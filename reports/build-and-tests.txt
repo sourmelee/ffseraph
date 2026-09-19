@@ -1,0 +1,88 @@
+-- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26200.
+-- Configuring done (0.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  actor.cpp
+  assets.cpp
+  battle_script.cpp
+  Generating Code...
+  seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
+  main.cpp
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\main.cpp(17,5): warning C4530: C++ exception handler used, but unwind semantics are not enabled. Specify /EHsc [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\ffseraph.vcxproj]
+  ffseraph.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph.exe
+  core_tests.cpp
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\core_tests.cpp(24,5): warning C4530: C++ exception handler used, but unwind semantics are not enabled. Specify /EHsc [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_tests.vcxproj]
+  seraph_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_tests.exe
+
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 1: reconstruction_contracts
+1/1 Test #1: reconstruction_contracts .........   Passed    0.04 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.07 sec
+
+PASS mixed-endian readers
+PASS ARM-verified signed big-endian word
+PASS truncated reads rejected
+PASS overflow-sized offset rejected
+PASS mode100 entry skips four hook words
+PASS invalid script bank
+PASS script index cannot read into code
+PASS 32-bit addition wraps without C++ undefined behavior
+PASS 32-bit subtraction wraps
+PASS 32-bit multiplication wraps
+PASS division/remainder truncate toward zero
+PASS zero-divisor path from decompile
+PASS min max abs
+PASS ambiguous abs edge blocked
+PASS false condition operand-relative jump
+PASS true condition fallthrough
+PASS unconditional operand-relative jump
+PASS negative branch before buffer rejected
+PASS ARM-verified backward branch
+PASS wait preserves continuation and requests scheduler
+PASS wait cannot be silently bypassed
+PASS explicit host release resumes continuation
+PASS completed frame cannot execute again
+PASS battle flag set
+PASS battle flag toggle
+PASS unknown roster is not assumed empty
+PASS unsupported operation retains diagnostic PC
+PASS active enemy identity lookup
+PASS unreconstructed opcode fails explicitly
+PASS truncated instruction rejected
+PASS monster native loader preserves sparse IDs
+PASS enemy level/maxHP/derived maxMP
+PASS enemy initializes full life stats
+PASS missing HP and MP parameters
+PASS percentages truncate integer division
+PASS formation flag bit zero clears HP without removing actor
+PASS ARM SDIV zero maximum yields zero percentage
+PASS percentage numerator uses original 32-bit multiplication
+PASS unreconstructed initial-status effects blocked
+PASS missing actor vitals cannot masquerade as zero HP
+PASS unrecovered actor parameter stays blocked
+PASS truncated sparse monster table rejected
+PASS unknown battle control word remains blocked
+PASS control flag write preserves other bits
+PASS F0 requests exact phase words and yields to scheduler
+PASS unserviced phase transition cannot continue
+PASS retail prologue formation 150 maps to script 1000 and enemy 48
+PASS retail script entry offsets
+PASS retail missing-player branch under explicit enemy-only fixture
+PASS retail enemy-present fallthrough
+PASS retail actor select resolves enemy 48
+PASS identity-only fixture still blocks uninitialized actor stats
+PASS retail monster 48 original level and HP
+PASS retail prologue enemy starts at full HP
+PASS retail HP below 30 condition correctly branches at full HP
+PASS full-health fixture completes mode100 frame without ending battle
+PASS retail below-30-percent branch sets control bit 8 and requests end phase
+PASS retail F0 continuation and scheduler words
+PASS retail exactly-30-percent boundary does not request end phase
+59 checks, 0 failures
+
