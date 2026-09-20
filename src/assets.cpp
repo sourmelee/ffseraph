@@ -2,6 +2,7 @@
 #include <fstream>
 #include <iterator>
 #include <limits>
+#include <cstring>
 
 namespace seraph {
 Bytes Bytes::load(const std::filesystem::path& path) {
@@ -106,9 +107,108 @@ std::vector<std::optional<Monster>> monsters(const Bytes& boot) {
         pos+=size; auto hp=boot.be32(pos+2);
         // The original stores signed int HP; abnormal high-bit data is not guessed.
         if(hp>0x7fffffffU) throw Unsupported("Negative/high-bit monster HP");
-        result.push_back(Monster{boot.u8(pos),std::int32_t(hp),boot.be32(pos+42)});
+        auto signedByte=[](unsigned v) { return v<128 ? int(v) : int(v)-256; };
+        result.push_back(Monster{boot.u8(pos),std::int32_t(hp),boot.be32(pos+42),
+            boot.sbe16(pos+56),signedByte(boot.u8(pos+58)),signedByte(boot.u8(pos+59))});
         pos+=64;
     }
     return result;
+}
+namespace {
+std::array<std::size_t,2> animationRange(const Bytes& b,std::size_t start,std::size_t end,unsigned id) {
+        if(end-start<4) throw std::runtime_error("Missing animation table");
+        auto count=b.le32(start);
+        if(count>(end-start-4)/4 || id>=count) throw std::runtime_error("Animation index outside table");
+        auto lo=b.le32(start+4+4*id);
+        auto hi=id+1<count ? b.le32(start+8+4*id) : end-start;
+        if(lo<4+4*std::size_t(count) || hi<lo || hi>end-start) throw std::runtime_error("Invalid animation range");
+        return std::array<std::size_t,2>{start+lo,start+hi};
+}
+}
+std::vector<SpriteRect> battleSpriteFrames(const Bytes& b,unsigned bank,unsigned entry) {
+    // btlanm_sp: outer bank table, inner entry table, then MtxAnm frame section.
+    auto section=animationRange(b,0,b.data.size(),bank);
+    auto record=animationRange(b,section[0],section[1],entry);
+    auto base=record[0],end=record[1];
+    if(end-base<24) throw std::runtime_error("Truncated animation entry");
+    auto header=b.le32(base),frames=b.le32(base+4),animations=b.le32(base+8);
+    if(header<24 || frames<header || frames-header<6 || animations<frames || animations>end-base)
+        throw std::runtime_error("Invalid animation subsections");
+    auto le16=[&](std::size_t p) { return unsigned(b.u8(p)) | (unsigned(b.u8(p+1))<<8); };
+    auto count=le16(base+header+4);
+    if(count>(animations-frames)/10) throw std::runtime_error("Truncated sprite frame table");
+    std::vector<SpriteRect> result;
+    for(unsigned i=0;i<count;++i) {
+        auto p=base+frames+10*i;
+        result.push_back({le16(p),le16(p+4),le16(p+2),le16(p+6),le16(p+8)});
+    }
+    return result;
+}
+BattleAnimation battleAnimation(const Bytes& b,unsigned bank,unsigned entry) {
+    BattleAnimation result;
+    result.frames=battleSpriteFrames(b,bank,entry);
+    auto section=animationRange(b,0,b.data.size(),bank);
+    auto record=animationRange(b,section[0],section[1],entry);
+    const auto base=record[0],length=record[1]-base;
+    std::array<std::size_t,7> s{};
+    for(unsigned i=0;i<6;++i) {
+        s[i]=b.le32(base+4*i);
+        if(s[i]<24 || s[i]>length || (i && s[i]<s[i-1]))
+            throw std::runtime_error("Invalid animation subsection order");
+    }
+    s[6]=length;
+    auto u16=[&](std::size_t p) { return unsigned(b.u8(p)) | (unsigned(b.u8(p+1))<<8); };
+    auto i16=[&](std::size_t p) { auto v=u16(p); return v<32768 ? int(v) : int(v)-65536; };
+    if(s[1]-s[0]<8) throw std::runtime_error("Truncated animation header");
+    auto count=b.le32(base+s[0]),images=u16(base+s[0]+6);
+    if(count>(s[3]-s[2])/16 || images>(s[1]-s[0]-8)/2)
+        throw std::runtime_error("Animation header exceeds subsections");
+    for(unsigned i=0;i<images;++i) result.imageSlots.push_back(u16(base+s[0]+8+2*i));
+    auto span=[](std::size_t first,std::size_t count,std::size_t capacity) {
+        if(first>capacity || count>capacity-first) throw std::runtime_error("Animation record span exceeds subsection");
+    };
+    for(unsigned a=0;a<count;++a) {
+        auto p=base+s[2]+16*a;
+        auto nk=b.le32(p),ki=b.le32(p+4),nl=b.le32(p+8),li=b.le32(p+12);
+        if(!nk) throw Unsupported("Animation without keyframes");
+        span(ki,nk,(s[5]-s[4])/8); span(li,nl,(s[4]-s[3])/6);
+        AnimationSequence seq;
+        for(unsigned j=0;j<nl;++j) {
+            auto q=base+s[3]+6*(std::size_t(li)+j);
+            seq.loops.push_back({i16(q),i16(q+2),i16(q+4)});
+        }
+        for(unsigned k=0;k<nk;++k) {
+            auto q=base+s[4]+8*(std::size_t(ki)+k);
+            AnimationKey key{i16(q),{}};
+            auto np=i16(q+2); auto pi=b.le32(q+4);
+            if(np<0) throw Unsupported("Negative animation part count");
+            span(pi,unsigned(np),(s[6]-s[5])/20);
+            for(int j=0;j<np;++j) {
+                auto r=base+s[5]+20*(std::size_t(pi)+j);
+                auto bits=b.le32(r+16); float rotation;
+                static_assert(sizeof(rotation)==sizeof(bits));
+                std::memcpy(&rotation,&bits,sizeof(rotation));
+                key.parts.push_back({i16(r),i16(r+2),i16(r+4),i16(r+10),b.le32(r+12),rotation});
+            }
+            seq.keys.push_back(std::move(key));
+        }
+        result.sequences.push_back(std::move(seq));
+    }
+    return result;
+}
+std::size_t animationKeyAt(const AnimationSequence& sequence,std::int32_t tick) {
+    if(sequence.keys.empty() || tick<0) throw Unsupported("Animation sampling requires keys and nonnegative time");
+    // MtxAnmData::Draw: loop limits compare with current time, then duration scan.
+    std::int64_t time=tick;
+    for(const auto& loop:sequence.loops) {
+        if(time<loop.start) break;
+        auto span=std::int64_t(loop.end)-loop.start;
+        if(span>0 && (loop.limit<1 || time<=loop.limit)) time=(time-loop.start)%span+loop.start;
+    }
+    for(std::size_t k=0;k+1<sequence.keys.size();++k) {
+        time-=sequence.keys[k].duration;
+        if(time<0) return k;
+    }
+    return sequence.keys.size()-1;
 }
 }

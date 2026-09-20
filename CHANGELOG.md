@@ -1,0 +1,135 @@
+# Changelog
+
+## 0.1.15 � 2026-09-20
+
+- Added bounded native animation sequence, keyframe, loop, and part decoding.
+- Reconstructed integer tick selection and loop limits from MtxAnmData::Draw.
+- Preview plays sequence 13 with original local offsets and horizontal flip;
+  arrows browse sequences, Space pauses, N steps. Timer speed remains provisional.
+- Added deterministic --snapshot ... --tick N exports. Three key poses visually
+  inspected; 242 checks pass. Interactive window controls not manually exercised.
+- Original global placement, battle-selected animation IDs, and combat remain pending.
+
+## 0.1.14 — 2026-09-20
+
+- Added original enemy model metadata and native battle sprite frame decoding.
+- Preview draws enemy 48 through the recovered character-backed model path;
+  Left/Right browse original frames with explicit out-of-sheet boundaries.
+- Verified actor screenshot and 227 passing checks. Pose selection, scale and
+  placement are diagnostic; original animation playback remains pending.
+
+## 0.1.13 — 2026-09-20
+
+- Added Windows-native background preview window with original PNG decoding,
+  aspect-preserving resize and diagnostic data from the native monster loader.
+- Added headless PNG export using the same rendering routine; visually verified.
+- All 221 logic checks remain passing. Actor sprites, animation and combat are
+  not present; original background-to-encounter mapping remains unverified.
+
+## 0.1.12 — 2026-09-20
+
+- Added integrated initial-character snapshot and --inspect-initial-state mode.
+- Connected allocated slots, innate upgrades, resolved magic, passive effects
+  and partial numeric equipment stats under explicit initial-state assumptions.
+- Preserved rejected slot inserts and per-character numeric boundaries. All 21
+  original records assemble; 20 yield partial stats, one stops at passive 102.
+- All 221 checks pass. Full equipment calculation and prologue party remain pending.
+
+## 0.1.11 — 2026-09-20
+
+- Reconstructed ability-slot insertion/replacement, negative continuation cells,
+  and the original append-overlap behavior.
+- Added explicit invalid-layout boundaries and a base-capacity inspection probe.
+- All 211 checks pass; capacity/mastery progression and final party integration remain.
+
+## 0.1.10 — 2026-09-20
+
+- Reconstructed linked-spell knowledge with original category/ID restrictions,
+  recursive short-circuiting and explicit malformed-cycle rejection.
+- Expanded job loading and reconstructed innate ability refresh/upgrades.
+- Inspection shows linked knowledge and innate abilities with explicit empty
+  shared-state assumptions. All 196 checks pass; equipped-slot initialization remains.
+
+## 0.1.9 — 2026-09-20
+
+- Added original passive candidate traversal from explicit job, ability-slot,
+  equipment and resolved magic-knowledge snapshots.
+- Added native magic category loader; documented linked-spell knowledge as a
+  required dependency rather than treating missing learned bits as false.
+- All 181 checks pass; actual party-state integration remains pending.
+
+## 0.1.8 — 2026-09-19
+
+- Connected passive selection to recovered flag/modifier/command-mask effects
+  with explicit shared/member learned context and atomic unsupported boundaries.
+- Added original command category-mask loader and learned-rank merging rules.
+- Added 14 checks; all 168 pass. Actual candidate gathering and party integration
+  remain pending; CLI stat probes retain their existing limited scope.
+
+## 0.1.7 — 2026-09-19
+
+- Added native passive definition loader, original selected-list update logic,
+  and isolated flat/percentage stat effects using a fixed base snapshot.
+- Preserved command-rank replacement, stacking and incoming-effect decisions;
+  unsupported eighth-stat targeting remains explicit.
+- Full passive effects and candidate gathering remain pending. All 154 checks pass.
+
+## 0.1.6 — 2026-09-19
+
+- Added native original item records and signed direct equipment bonuses.
+- Preserved slot order and per-item attribute clamping; inspection shows a
+  separate direct-item probe without claiming final stats.
+- Traced passive source ordering and dependencies. Added 13 checks; all 137 pass.
+
+## 0.1.5 — 2026-09-19
+
+- Added native 99-row level and 33-job growth readers with section bounds checks.
+- Reconstructed the initial fixed-point base-stat path with character additions,
+  integer behavior and original caps, for explicit zero-mastery snapshots.
+- Inspection now shows pre-equipment stats; final equipment/passive effects and
+  party initialization remain pending. All 124 checks pass.
+
+## 0.1.4 — 2026-09-19
+
+- Decoded the additional starting ability section into learned ability/magic
+  lists and original bit masks; inspection now distinguishes these from slots.
+- Preserved original zero/high-ID, duplicate, pair-count and member-count
+  behavior, with explicit rejection of negative out-of-mask writes.
+- Added 14 checks; all 110 pass. Slot refresh and stat calculation remain pending.
+- Traced fixed-point player-stat dependencies and documented the incorrect
+  attribute-label assumption in the earlier Toolkit notes without modifying it.
+
+## 0.1.3 — 2026-09-19
+
+- Added checked native starting-character loader and `--inspect-start-data`.
+- Recovered jobs, raw levels, attributes, equipment and six signed ability slots;
+  retained the additional ability section for later reconstruction.
+- Cross-checked all 21 retail records with the Toolkit; 96 checks pass.
+- Documented player initialization dependencies and saved-mode request semantics.
+- Corrected the CLI version banner, which was stale in 0.1.2.
+
+## 0.1.2 — 2026-09-19
+
+- Reconstructed EndBattle party HP/MP writeback, conditional personal/shared
+  recovery and persistent status normalization from source and ARM instructions.
+- Added explicit snapshot API and 14 cleanup checks; all 85 checks pass.
+- Documented remaining resource-release and mode-change dependencies. The CLI
+  retains its honest cleanup boundary; actual party initialization is still absent.
+
+## 0.1.1 — 2026-09-19
+
+- Recovered enemy life stats directly from boot_data and original formation flags.
+- Verified actor parameter dispatch and signed word reads against the Android
+  binary; enabled parameters 2..10 and backward branches.
+- Added original control-flag writes and F0 phase transition requests.
+- Added an explicit damaged-state fixture and an isolated phase-6 end driver;
+  script continuation, 15-count fade and timer/fade wait ordering reach the
+  scene-4 cleanup boundary. Full scheduler and cleanup remain unimplemented.
+- Added reproducible binary provenance/disassembly audit and independent Toolkit
+  parser cross-check. 71 native checks pass, including retail threshold paths.
+- Enabled MSVC exception unwinding explicitly for all targets.
+
+## 0.1.0 — 2026-09-19
+
+- Initial native x64 research harness: original formation/BSC loading, limited
+  mode-100 interpreter, explicit unsupported boundaries, 34 passing checks.

@@ -14,18 +14,27 @@ Select the substantive function body, not the trailing forwarding stub.
 | Function | Line | Use |
 |---|---:|---|
 | GetRand | 59726 | lazily seeds and calls imported srand/rand |
-| GetBuffToWord | 61028 | big-endian word; signedness unresolved in C export |
+| GetBuffToWord | 61028 | signed big-endian word, now binary-verified |
 | InitBattleScript | 61932 | 32 frames, stride 0x2c; clear flags/variables |
 | StartBattleScript | 67981 | bank/record offsets, mode-specific entry, owner/selection |
 | BattleScriptExec | 68793 | instruction decoder, continuation, yields |
 | BSC_GetFlag / SetFlag | 91118 / 91229 | flag banks |
 | BSC_GetValue / SetValue | 91352 / 91432 | value banks |
 | BSC_SearchCharacter | 91612 | owner, party, enemy and target-list lookup |
-| BSC_GetParamValue | 92849 | next actor-state dependency |
+| BSC_GetParamValue | 92849 | parameters 2..10 recovered; remaining fields open |
+| BattleMain / IsBtlWait | 62884 / 63238 | end-fade update and wait gates |
+| BattleScaduleEnd | 72221 | phase 6 to cleanup scene 4 |
 
 Supporting source: `../../Mobile/Decompiled_Java_Classes/class_20.java:6875`
-(`method_1036`) explicitly sign-extends a big-endian word. That supports a
-signed-reader hypothesis but is not Android assembly verification.
+(`method_1036`) explicitly sign-extends a big-endian word. On 2026-09-19 the
+Android implementation was verified independently: `ldrsb` plus `bfi` at ELF VA
+0x382114. HIGH: signed 16-bit reads and backward branches are now implemented.
+The old high-bit blocker is retired. Hook-based entry modes are still unimplemented.
+
+IMPORTANT: Ghidra addresses in these exports are **ELF VA + 0x100000** for the
+verified Android binary. Treating a decompiler address as a raw file offset
+reads unrelated bytes. `reports/binary-audit.json` pins the binary hash, named
+symbol anchors and ELF segment mapping; see ACTOR_PARAMETERS.md.
 
 ## Container and entry lookup
 
@@ -57,6 +66,9 @@ already-decoded format. Prologue bank 0 / formation 150 is no-escape, script
 | +0x874c | 128 battle flag bytes | BSC flag bank 2 |
 | +0x87cc | 128 battle variable words | BSC value bank 3 |
 | +0x7df4 / +0x7df8 | pending wait bits / amount | requests only, no invented timing |
+| +0x7dec | battle control bits | known initialization; flag bank 5 / 0x1xxx |
+| +0x6dfc..+0x6e08 | phase/substate words | F0 writes 6,0,0,0 |
+| +0x6dec | requested scene | phase 6 requests 4; cleanup remains open |
 
 The 128-byte/128-word limits derive from the 0x280-byte clear starting at
 0x874c and the variable base 0x87cc. They are conservative bounds for this subset.
@@ -66,24 +78,26 @@ The 128-byte/128-word limits derive from the 0x280-byte clear starting at
 | Opcode | Implemented behavior | Limits |
 |---|---|---|
 | 00 / FF | finish mode-100 frame | other modes have unrecovered ATB/death effects |
-| 01 | operand-relative branch | high-bit offsets blocked pending signedness proof |
+| 01 | signed operand-relative branch | bounds-checked; ARM reader verified |
 | 02 | max(waitAmount, operand), pending bit 2, yield | external scheduler required |
-| 07 | set/clear/toggle flag | battle bank 2 only |
-| 08 | assignment/arithmetic/min/max/abs | immediate reads and battle variables only |
+| 07 | set/clear/toggle flag | bank 2 and bank 5 control bits (0x1xxx) |
+| 08 | assignment/arithmetic/min/max/abs | immediate, variable, life-parameter reads; variable writes |
 | 09/01 | signed comparisons | true skips 2-byte branch; false is operand-relative |
 | 09/04 | active character presence | explicit roster required, kinds 0/1/2 only |
 | 0B | select character | same lookup limits |
 | 51 | advance four bytes | matches the original handler's observed no-op |
 | 52 | pending bit 4, yield | scheduler required |
+| F0 | request phase 6 with zeroed phase counters | not a victory; isolated end driver available |
 
 Arithmetic uses explicit 32-bit wrap for add/subtract/multiply. Division and
 remainder follow the decompiled zero-divisor path (zero result). Abs(INT_MIN)
 is blocked. Synthetic checks establish these reconstructed contracts, not
 instruction-level or original-runtime equivalence.
 
-Audio/message/render commands, actor parameters, target selection, RNG calls,
-nested frames and the scheduler are NOT implemented. They produce explicit
-unsupported diagnostics. No fabricated actor stats, time units or random stream.
+Audio/message/render commands, actor parameters outside 2..10, target selection,
+RNG calls, nested frames and the full scheduler are NOT implemented. Timer and
+end-fade waits are recovered as bounded primitives; object/effect/input waits
+remain explicit blockers. No fabricated actor stats, wall-clock units or RNG.
 
 ## Retail trace and limits
 
@@ -98,10 +112,20 @@ With explicitly empty player party and enemy 48 active in slot 5:
 1. PC 108018: player 0 absent -> branch to 108052.
 2. PC 108052: enemy 48 present -> fall through to 108060.
 3. PC 108060: select enemy 48 -> slot 5, PC 108065.
-4. PC 108065: blocked on value type 2, key 9.
+4. PC 108065: HP% read. With native initial HP=43/43, branch to 108086.
+5. PC 108086: player 0 absent -> 108120.
+6. PC 108120: FF completes the mode-100 frame.
+
+With explicitly overridden HP=12/43 (27%), step 4 falls through to 108080,
+sets bank 5 key 0x1008, then F0 at 108085 requests phase 6. The continuation is
+still 108086: it must run and finish before phase dispatch. The isolated driver
+then implements BattleScaduleEnd and BattleMain's end-fade path. The fade has
+original count 15; due to poll-before-update ordering, scene 4 is requested on
+isolated update 17. Cleanup and field return remain blocked. Control bit 11 skips
+the fade; this is a different bit from the script's control bit 8.
 
 MEDIUM: this is a deliberately constrained test scenario. It does not recover
-the prologue's actual state, execute the complete script or validate combat.
+the prologue's actual party/state, execute its other paths or validate combat.
 
 ## Newly narrowed RNG question
 

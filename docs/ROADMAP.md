@@ -6,10 +6,15 @@ Goal: a native PC version driven by recovered Dimensions engine logic.
    formation/BSC loading, mode-100 entry and instruction subset, explicit stops,
    synthetic and retail checks. This is the foundation for the proof, not the
    completed battle-execution proof.
-2. **Original battle execution proof.** Recover BSC_GetParamValue and the actor
-   fields it needs; initialize real actors from original tables; recover flags,
+2. **Original battle execution proof — in progress.** Parameter IDs 2..10 and
+   enemy life-stat initialization from original tables now work. Mode-100 script
+   1000 completes in the enemy-only fixture; a damaged-state fixture executes its
+   phase-6 request and isolated end-fade path to the cleanup boundary. Party
+   persistence/recovery is reconstructed in an independently tested snapshot API.
+   Still recover
+   the real party, additional actor state, flags,
    targets and action commands along the selected battle's path. Recover the
-   frame stack and scheduler before claiming waits work in real time. Execute
+   frame stack and full scheduler before claiming waits work in real time. Execute
    script 1000 with the actual party and encounter state, with documented
    conditions and state transitions. Compare against original execution where
    possible. A script that merely terminates under a made-up fixture is not the

@@ -5,25 +5,19 @@
 
 MSBuild version 17.14.40+3e7442088 for .NET Framework
 
-  actor.cpp
-  assets.cpp
-  battle_script.cpp
-  Generating Code...
   seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
   main.cpp
-D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\main.cpp(17,5): warning C4530: C++ exception handler used, but unwind semantics are not enabled. Specify /EHsc [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\ffseraph.vcxproj]
   ffseraph.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph.exe
-  core_tests.cpp
-D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\core_tests.cpp(24,5): warning C4530: C++ exception handler used, but unwind semantics are not enabled. Specify /EHsc [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_tests.vcxproj]
+  ffseraph_preview.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_preview.exe
   seraph_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_tests.exe
 
 Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
     Start 1: reconstruction_contracts
-1/1 Test #1: reconstruction_contracts .........   Passed    0.04 sec
+1/1 Test #1: reconstruction_contracts .........   Passed    0.02 sec
 
 100% tests passed, 0 tests failed out of 1
 
-Total Test time (real) =   0.07 sec
+Total Test time (real) =   0.03 sec
 
 PASS mixed-endian readers
 PASS ARM-verified signed big-endian word
@@ -71,18 +65,201 @@ PASS unknown battle control word remains blocked
 PASS control flag write preserves other bits
 PASS F0 requests exact phase words and yields to scheduler
 PASS unserviced phase transition cannot continue
+PASS original timer poll decrements and still waits
+PASS zero reached this poll does not prematurely clear wait
+PASS next timer poll clears exhausted wait
+PASS unknown object-movement wait cannot be assumed complete
+PASS phase dispatch requires script frame completion
+PASS original control bit 11 suppresses fade
+PASS phase6 requests cleanup scene on second substate
+PASS cleanup request is not treated as a returned field
+PASS cleanup copies battle vitals without recovery flag
+PASS cleanup clears original byte and leaves input snapshot untouched
+PASS cleanup combines personal and party recovery percentages
+PASS status mask excludes both recovery donor and recipient
+PASS inactive party slot neither contributes nor gets overwritten
+PASS all eligible party bonuses are accumulated before writeback
+PASS positive recovery rounds up to at least one point
+PASS zero and negative total recovery do not heal
+PASS cleanup clamps to persistent maxima rather than battle maxima
+PASS cleanup does not invent a lower HP clamp
+PASS cleanup normalizes status bit one and keeps only original persistence mask
+PASS cleanup percentage multiplication wraps as ARM 32-bit arithmetic
+PASS explicit zero-count cleanup snapshot is supported
+PASS enemy slots cannot enter party writeback
+PASS starting data reads job and raw level
+PASS starting equipment and signed ability words keep distinct layouts
+PASS starting data retains additional ability section
+PASS character body cannot spill into ability section
+PASS truncated source name rejected
+PASS negative signed name length not treated as unsigned skip
+PASS negative signed record count rejected
+PASS starting data size mismatch rejected
+PASS learned abilities accept zero and 127 but skip 128 bit write
+PASS learned magic uses distinct 256-bit range
+PASS short learned-list count leaves later members empty
+PASS odd learned-list count still consumes complete pair as original loop
+PASS duplicate learned IDs retain sequence but set a single bit
+PASS disabled learned section leaves bitsets empty
+PASS negative learned IDs cannot corrupt preceding member fields
+PASS missing second learned list fails instead of being treated as empty
+PASS truncated learned word rejected
+PASS original character count limits learned-list traversal
+PASS base stats use HP MP and shared five-stat base
+PASS character additions follow HP MP then five stats
+PASS base stat minimum is one
+PASS base caps differ for HP MP and attributes
+PASS fractional base is retained until additions and final shift
+PASS base multiplication preserves 32-bit wrap
+PASS level rows start after two-byte count
+PASS unsupported level row count rejected
+PASS truncated level section rejected
+PASS job growth follows both text fields
+PASS job text cannot overrun section
+PASS item attributes sign-extend original bytes
+PASS item name cannot cross section boundary
+PASS truncated item section rejected
+PASS item count above original 640-slot capacity rejected
+PASS equipment clamps after each slot rather than after summed bonuses
+PASS equipment order affects saturated attributes
+PASS empty slots skip item zero even if its record has bonuses
+PASS repeated items apply once per occupied slot
+PASS negative item bonus clamps to one before later positive bonus
+PASS direct attribute subpass does not invent item HP or MP changes
+PASS missing equipped record is not silently ignored
+PASS passive zero ignored
+PASS non-command passive duplicates stack
+PASS identical command passive returns before effect application
+PASS higher command rank replaces selected entry
+PASS lower command rank retains entry but still requests incoming effects
+PASS category upgrade may replace multiple entries without deduplication
+PASS zero passive at capacity ignored
+PASS passive capacity rejects append
+PASS unknown passive fails explicitly
+PASS passive percentages use fixed base snapshot instead of compounding
+PASS positive passive percentage recovers at least one stat point
+PASS numeric passive subpass does not prematurely cap stats
+PASS unrecovered eighth stat target remains explicit
+PASS passive loader keeps body fields after two names
+PASS truncated passive section rejected
+PASS passive flags preserve signed word extension and original masks
+PASS ordinary modifiers stack while type 26 takes maximum
+PASS modifier type 27 also takes maximum
+PASS out-of-block modifier is rejected
+PASS unsupported passive leaves state unmodified
+PASS command-linked passive requires original category context
+PASS missing command context does not append partial selection
+PASS command masks combine incoming shared and personal learned ranks
+PASS learned passive exclusion flag prevents rank merge
+PASS learned passive must match incoming slot-cost field
+PASS exact command duplicate does not reapply effects
+PASS command category loader reads big-endian mask
+PASS truncated command table rejected
+PASS passive collection preserves baseline job slot item order and job flags
+PASS item passive sources repeat in each occupied slot
+PASS nonpositive ability slot markers are ignored
+PASS magic-derived candidates require resolved learned state
+PASS matching learned magic appends candidate after item sources
+PASS multiple matching spells add candidate only once
+PASS unlearned magic does not activate candidate
+PASS learned magic must match command category
+PASS original category shift masks to five bits
+PASS mismatched learned result count rejected
+PASS magic category reader decodes original record body
+PASS truncated magic category section rejected
+PASS spell knowledge combines shared personal and recursive linked spells
+PASS original knowledge cutoff excludes IDs 256 and above
+PASS linked knowledge restricted to categories one through thirteen
+PASS direct learned bit bypasses category and cyclic link
+PASS unresolved linked cycle stops explicitly
+PASS link order short-circuits after successful prerequisite
+PASS high prerequisite IDs remain unknown
+PASS linked spell table decodes BE pairs
+PASS truncated linked table rejected
+PASS job innate refresh skips empty entries in source order
+PASS personal learned upgrade replaces matching innate category
+PASS shared learned upgrade also refreshes job abilities
+PASS learned ability without upgrade flag leaves innate list intact
+PASS three-slot ability writes negative relative continuations
+PASS replacement inside continuation clears original whole ability
+PASS append uses empty start and clears occupied overlap
+PASS append places duplicate ability when space remains
+PASS full allocation rejects append without mutation
+PASS ability cannot extend beyond capacity
+PASS explicit setter rejects negative position and zero ability
+PASS zero ability append can succeed without changing empty slots
+PASS zero-cost positive ability still occupies its starting cell
+PASS unsafe zero-cost boundary write stays blocked
+PASS malformed continuation cannot address before slot array
+PASS unsupported replacement retains original allocation
+PASS unrecovered capacity beyond six slots blocked
+PASS zero-capacity append returns false
+PASS integrated snapshot preserves innate and equipped stacking with fixed-base percentages
+PASS rejected initial slot remains reported while innate ability survives
+PASS integrated snapshot preserves passive evidence at global-stat replacement boundary
+PASS integrated snapshot blocks unrecovered eighth-stat target
+PASS integrated snapshot refuses unnormalized starting level
+PASS native sprite frames preserve original y/x field order
+PASS invalid animation bank rejected
+PASS invalid animation entry rejected
+PASS frame count cannot cross animation section
+PASS animation parses signed offsets and external texture binding
+PASS animation duration and loop boundary ticks
+PASS loop limit inclusive then final key held
+PASS zero and reversed loop spans do not wrap
+PASS loop scan stops before an unreached loop
+PASS negative animation sample refused
+PASS empty animation sample refused
+PASS all keyframe parts preserved
+PASS part span cannot cross entry boundary
+PASS overflowing keyframe index refused
+PASS loop span cannot cross subsection boundary
+PASS descending animation subsection refused
+PASS retail character zero integrated initial snapshot
+PASS retail multi-slot allocation feeds passive collection without continuation IDs
+PASS retail zero-capacity character obtains job abilities despite rejected slot inserts
+PASS retail character 13 exposes precise integrated numeric boundary
+PASS all 21 original characters exercise integrated initial probe
+PASS retail linked spell table contains ten original mappings
+PASS retail spell 137 follows learned spell 25 without granting neighboring spell
+PASS retail magic categories match original table and Toolkit decode
+PASS retail character zero initial ability allocates using original cost and base capacity
+PASS retail baseline passive loads its original command dependency
+PASS retail passive definitions preserve command association
+PASS retail passive 6 applies original twenty-percent strength bonus
+PASS retail item 397 original attribute bonuses
+PASS retail character zero items have no direct attribute bonuses
+PASS retail level rows preserve count header and experience thresholds
+PASS retail warrior job growth matches original table
+PASS retail character zero base stats match source formula with original additions
+PASS retail character zero learned lists preserve original zero magic ID
+PASS retail character one has separate abilities and magic
+PASS retail learned ability is distinct from equipped starting slots
+PASS retail final learned pair keeps section alignment
+PASS retail starting data has 21 records and separate ability section
+PASS retail character zero original starting job level and equipment
+PASS retail abilities and final record preserve alignment
 PASS retail prologue formation 150 maps to script 1000 and enemy 48
 PASS retail script entry offsets
 PASS retail missing-player branch under explicit enemy-only fixture
 PASS retail enemy-present fallthrough
 PASS retail actor select resolves enemy 48
 PASS identity-only fixture still blocks uninitialized actor stats
+PASS retail enemy 48 uses character-backed model 20 and animation entry 2
+PASS retail enemy has 18 original sequences and external sheet binding
+PASS retail sequence 13 preserves four-key infinite loop
+PASS retail cycle timing offsets and horizontal flip
+PASS retail enemy pose comes from original animation frame table
 PASS retail monster 48 original level and HP
 PASS retail prologue enemy starts at full HP
 PASS retail HP below 30 condition correctly branches at full HP
 PASS full-health fixture completes mode100 frame without ending battle
 PASS retail below-30-percent branch sets control bit 8 and requests end phase
 PASS retail F0 continuation and scheduler words
+PASS retail outstanding script drains before end phase
+PASS retail end fixture uses original 15-count fade ordering (17 updates)
+PASS original end fade words and completion flags
+PASS retail end sequence reaches explicit cleanup boundary
 PASS retail exactly-30-percent boundary does not request end phase
-59 checks, 0 failures
+242 checks, 0 failures
 

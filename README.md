@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java and the accumulated Toolkit research as supporting
-references. Started 2026-09-19. Research harness version **0.1.0**.
+references. Started 2026-09-19. Research harness version **0.1.15**.
 
 The intended product is a native executable with recovered original game logic
 and PC implementations of platform services. It will not execute the Android
@@ -12,19 +12,47 @@ binary or use FF5's executable as its host.
 
 **An initial native battle-script harness, not a playable game.**
 
+A [native visual preview](docs/NATIVE_PREVIEW.md) is now available on Windows:
+`./build/Release/ffseraph_preview.exe ../Android/proper_obb`. It displays an
+original battle background and enemy 48's original sprite in a resizable window.
+Original keyframes and loops now play automatically. Left/Right browse sequences;
+Space pauses and N advances one tick. Playback speed and global placement remain
+provisional; combat is pending.
+
 - Compiles to Windows x64 using C++17 and the installed Visual Studio compiler.
-- Reads the original `form.bin` and `bsc.dat`, without a Toolkit bake.
+- Reads original `form.bin`, `bsc.dat`, and enemy life stats from `boot_data.dat`.
 - Recovers mode-100 script entry lookup and a limited instruction subset.
-- Implements battle variables/flags, comparisons, forward branches, actor
-  identity lookup, and scheduler wait requests within the documented subset.
+- Implements variables/flags, signed branches, actor identity and life-parameter
+  reads, and the isolated phase-6 end sequence with original fade/wait ordering.
 - Stops on unreconstructed behavior instead of inventing values or skipping it.
-- 28 synthetic checks plus 6 retail-data checks pass (34 total).
+- Reconstructs party HP/MP recovery and status writeback in an isolated cleanup module.
+- Reads original starting character records from `chara_set.dat` for inspection.
+- Decodes separate learned ability/magic lists and their original bit masks.
+- Reads level/job-growth tables and calculates initial stats before equipment,
+  under explicit zero-mastery/no-permanent-boost assumptions.
+- Reads item records and reconstructs their direct five-attribute bonus pass.
+- Reads passive definitions and tests original selection and numeric bonus stages.
+- Applies passive flags, modifiers and command-level masks from explicit context.
+- Collects passive candidates in original order from explicit source snapshots.
+- Resolves linked spell knowledge and refreshes a job's built-in ability list.
+- Reconstructs equipped ability-slot insertion, continuations and replacement.
+- Connects initial slots, knowledge, passives and partial stats in a single probe.
+- 196 synthetic checks plus 46 retail-data checks pass (242 total).
 
 Retail evidence: bank 0 formation 150 selects script 1000 and enemy 48. Under an
-**explicit enemy-only test fixture**, three instructions execute before the
-harness stops at byte 108065: `BSC_GetValue(type=2, key=9)` requires actor state.
-The actual prologue party, HP, scheduler, and battle outcome have not been
-reconstructed. This trace is not a claim that the prologue battle works.
+**explicit enemy-only test fixture**, the enemy starts at the original level 2,
+43 HP and 5 MP. Its full-health mode-100 script frame now completes. Parameter 9
+is remaining HP percentage, verified against the Android binary jump table.
+
+A separate, explicit 12-HP test scenario follows the original below-30% branch,
+sets control bit 8, requests phase 6, drains the outstanding script, and advances
+the isolated end phase to scene 4 (cleanup). At 13 HP the truncated percentage is
+30 and that branch is not taken. Damage itself is not being simulated here.
+
+The actual prologue party, action-priority scheduler, battle-actor rendering, full cleanup, and
+field return remain absent. These traces do not mean the prologue battle works.
+The [party writeback module](docs/BATTLE_CLEANUP.md) is verified with explicit
+snapshots; the CLI still stops at the cleanup boundary until real party state exists.
 
 ## Build and verify
 
@@ -32,15 +60,37 @@ From this directory in PowerShell 7, with Visual Studio 2022 C++ tools and CMake
 
 ```powershell
 ./build.ps1 -Retail
+./build/Release/ffseraph_preview.exe ../Android/proper_obb
+./build/Release/ffseraph.exe ../Android/proper_obb --inspect-initial-state
+./build/Release/ffseraph.exe ../Android/proper_obb --inspect-start-data
 ./build/Release/ffseraph.exe ../Android/proper_obb 150
 ./build/Release/ffseraph.exe ../Android/proper_obb 150 --enemy-only-fixture
+./build/Release/ffseraph.exe ../Android/proper_obb 150 --enemy-only-fixture --enemy-hp 12 --run-end-sequence
 ```
 
-The first probe stops before actor lookup because no roster is supplied. The
-second explicitly supplies formation enemies only. Expected probe exit code is
-**2 (unsupported boundary)**; this is not a successful battle. Exit 3 means a
-scheduler wait, 1 means invalid input, and 0 means only that the selected
-mode-100 script frame finished. The probe has a 1,000-instruction safety budget.
+The first probe stops before actor lookup (exit 2). The second completes only the
+script frame (exit 0). The last uses an explicit damaged-enemy fixture and reaches
+the cleanup boundary (exit 5). The isolated end driver assumes no other queued
+actions and an initially idle fade. It is not the complete battle scheduler.
+
+`--inspect-start-data` prints 21 original starting character records, including
+equipped ability slots, learned lists and pre-equipment base stats, and exits 0.
+It needs existing `chara_set.dat` and `boot_data.dat` in the asset directory. It does not initialize
+the active party. See [starting party research](docs/STARTING_PARTY.md).
+See [player base statistics](docs/PLAYER_STATS.md) for the calculation's scope.
+The additional `direct_item_probe` applies only direct attribute bonuses to that
+base snapshot. See [equipment research](docs/EQUIPMENT.md); passive and other
+equipment effects are still absent, so this is not final combat initialization.
+The [passive reconstruction](docs/PASSIVES.md) is independently tested; actual
+equipped-slot snapshots and stat-probe integration remain pending. The new
+[knowledge and innate-ability probes](docs/MAGIC_KNOWLEDGE.md) assume empty shared
+knowledge and do not represent actual prologue progression. The
+[ability-slot probe](docs/ABILITY_SLOTS.md) uses the job's original base capacity.
+
+Exit 1 = invalid input, 2 = unsupported, 3 = unserviced wait, 4 = phase transition
+requested, 5 = cleanup boundary. Without `--run-end-sequence`, the 12-HP scenario
+stops at the phase request (exit 4). The instruction budget is 1,000; the end
+driver is bounded to 100 updates. Update counts are not claimed to be milliseconds.
 
 The build script normalizes duplicate environment variable casing in child
 processes because this environment supplies both `Path` and `PATH`, which
@@ -50,6 +100,11 @@ For another compiler/platform: standard CMake configure/build and CTest should
 work, but only the Windows x64 Release build has been verified.
 
 ## Project boundaries
+
+The [integrated initial-state probe](docs/INITIAL_STATE.md) processes all 21
+characters with explicit zero-mastery/empty-shared-state assumptions. Twenty
+produce partial numeric results; character 13 stops at an unreconstructed eighth
+passive-stat target (exit 2). These are not final combat stats or the actual party.
 
 - Android routines are authoritative for Dimensions. Mobile Java clarifies
   intent but does not override Android differences.
@@ -66,3 +121,8 @@ work, but only the Windows x64 Release build has been verified.
 Start with [the reconstruction ledger](docs/BATTLE_SCRIPT.md),
 [the next-session handoff](HANDOFF.md), and [the roadmap](docs/ROADMAP.md).
 Saved test output is in `reports/`.
+
+See [actor parameters and binary evidence](docs/ACTOR_PARAMETERS.md) for the new
+findings. `tools/audit_binary.py` independently verifies binary identity,
+instruction signatures and the Toolkit monster decode; it requires Python and
+the installed NDK LLVM tools, not for building or running the native executable.

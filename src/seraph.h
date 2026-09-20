@@ -24,8 +24,130 @@ struct ScriptEntry { std::size_t section, record, pc, sectionEnd; };
 ScriptEntry mainEntry(const Bytes&, std::uint32_t bank, std::uint32_t script);
 struct Formation { int script; bool noEscape; std::vector<int> enemyIds; std::vector<std::uint8_t> enemyFlags; };
 Formation formation(const Bytes&, std::uint32_t bank, std::uint32_t id);
-struct Monster { std::uint8_t level; std::int32_t maxHp; std::uint32_t initialStatus; };
+struct Monster { std::uint8_t level; std::int32_t maxHp; std::uint32_t initialStatus;
+    std::int32_t modelId=0, modelVariant=0, modelSub=0;
+};
+struct SpriteRect { unsigned texture,x,y,width,height; };
+std::vector<SpriteRect> battleSpriteFrames(const Bytes&,unsigned bank,unsigned entry);
+struct AnimationPart { int sprite,x,y,flip; std::uint32_t color; float rotation; };
+struct AnimationKey { int duration; std::vector<AnimationPart> parts; };
+struct AnimationLoop { int start,end,limit; };
+struct AnimationSequence { std::vector<AnimationKey> keys; std::vector<AnimationLoop> loops; };
+struct BattleAnimation {
+    std::vector<SpriteRect> frames;
+    std::vector<unsigned> imageSlots;
+    std::vector<AnimationSequence> sequences;
+};
+BattleAnimation battleAnimation(const Bytes&,unsigned bank,unsigned entry);
+std::size_t animationKeyAt(const AnimationSequence&,std::int32_t tick);
 std::vector<std::optional<Monster>> monsters(const Bytes& boot);
+struct StartingCharacter {
+    std::vector<std::uint8_t> sourceName; // source encoding; localized names loaded separately
+    std::array<std::uint8_t,2> rawIdentity;
+    std::uint8_t job, level;
+    std::array<std::uint8_t,7> attributes;
+    std::uint8_t rawEquipmentFlag;
+    std::array<std::uint16_t,5> equipment;
+    std::uint8_t rawAbilityFlag;
+    std::array<std::int32_t,6> abilities;
+    std::array<std::uint8_t,6> rawAppearance;
+};
+struct StartingData {
+    std::vector<StartingCharacter> characters;
+    Bytes abilitySection; // retained source bytes
+};
+StartingData startingData(const Bytes&);
+struct StartingKnowledge {
+    std::vector<std::int32_t> abilityIds, magicIds; // preserve order, including skipped high IDs
+    std::array<std::uint8_t,16> abilityBits{}; // MEMBER_STATUS +0x9c
+    std::array<std::uint8_t,32> magicBits{}; // MEMBER_STATUS +0x5c
+};
+// Decodes learned sets only; slot refresh/stat callbacks remain separate.
+std::vector<StartingKnowledge> startingKnowledge(const StartingData&);
+struct LevelRow { std::int32_t hp, mp, stat, experience; };
+std::vector<LevelRow> levelRows(const Bytes&);
+struct JobDefinition {
+    std::array<std::uint8_t,7> growth;
+    std::array<std::uint8_t,6> innateAbilities;
+    std::uint8_t baseSlotCount;
+    std::uint32_t flags;
+};
+std::vector<JobDefinition> jobDefinitions(const Bytes&);
+std::vector<std::array<std::uint8_t,7>> jobGrowth(const Bytes&);
+// Explicit zero mastery, no permanent boosts, before equipment/ability effects.
+std::array<std::int32_t,7> initialBaseStats(const LevelRow&,
+    const std::array<std::uint8_t,7>& growth,const std::array<std::uint8_t,7>& additions);
+struct EquipmentRecord {
+    std::array<std::uint8_t,54> body;
+    std::array<std::int32_t,5> attributeBonuses;
+};
+std::vector<EquipmentRecord> equipmentRecords(const Bytes&);
+// Direct five-attribute item pass only; input must already include passive effects.
+std::array<std::int32_t,7> directEquipmentStats(std::array<std::int32_t,7>,
+    const std::array<std::uint16_t,5>& slots,const std::vector<EquipmentRecord>&);
+struct PassiveRecord { std::array<std::uint8_t,24> body{}; };
+std::vector<PassiveRecord> passiveRecords(const Bytes&);
+struct AbilitySlots { std::array<std::int16_t,6> cells{}; unsigned capacity=0; };
+bool setAbilitySlot(AbilitySlots&,int position,int ability,const std::vector<PassiveRecord>&);
+bool addAbilitySlot(AbilitySlots&,int ability,const std::vector<PassiveRecord>&);
+std::vector<int> innateJobAbilities(const JobDefinition&,const std::vector<PassiveRecord>&,
+    const std::array<std::uint8_t,16>& shared,const std::array<std::uint8_t,16>& personal);
+std::vector<std::uint32_t> commandCategoryMasks(const Bytes&);
+// AddPassiveAbility list stage. Return whether caller must apply incoming effects.
+bool selectPassive(std::vector<int>& selected,int incoming,const std::vector<PassiveRecord>&);
+// Numeric stat stage only, using the final selected list and a fixed base snapshot.
+std::array<std::int32_t,7> passiveStatBonuses(const std::array<std::int32_t,7>&,
+    const std::vector<int>& selected,const std::vector<PassiveRecord>&);
+struct PassiveEffects {
+    std::vector<int> selected;
+    std::uint32_t flags124=0, flags128=0, flags12c=0, flags130=0;
+    std::array<std::int32_t,32> modifiers{}; // MEMBER_STATUS +0x138..+0x1b4
+    std::array<std::uint16_t,20> commandLevels{}; // +0x28c
+};
+struct PassiveContext {
+    std::vector<std::uint32_t> commandCategoryMasks; // command runtime +0x20
+    std::array<std::uint8_t,16> sharedLearned{}, memberLearned{};
+};
+// Requires explicit learned masks and command data; commits only a supported operation.
+void addPassive(PassiveEffects&,int,const std::vector<PassiveRecord>&,const PassiveContext&);
+struct PassiveSources {
+    std::vector<int> jobAbilities, equippedAbilities;
+    std::array<std::uint16_t,5> equipment{};
+    std::uint32_t jobFlags=0; // initial MEMBER_STATUS +0x128
+    // Full IsMagicLearn results required, including linked-spell knowledge.
+    std::optional<std::vector<bool>> learnedMagic;
+};
+std::vector<std::uint8_t> magicCategories(const Bytes&);
+struct MagicLink { std::uint16_t spell, prerequisite; };
+std::vector<MagicLink> magicLinks(const Bytes&);
+std::vector<bool> resolvedMagicKnowledge(const std::vector<std::uint8_t>& categories,
+    const std::vector<MagicLink>&,const std::array<std::uint8_t,32>& shared,
+    const std::array<std::uint8_t,32>& personal);
+PassiveEffects collectPassives(const PassiveSources&,const std::vector<PassiveRecord>&,
+    const std::vector<EquipmentRecord>&,const std::vector<std::uint8_t>& magic,
+    const PassiveContext&);
+struct InitialTables {
+    std::vector<LevelRow> levels;
+    std::vector<JobDefinition> jobs;
+    std::vector<EquipmentRecord> items;
+    std::vector<PassiveRecord> passives;
+    std::vector<std::uint32_t> commands;
+    std::vector<std::uint8_t> categories;
+    std::vector<MagicLink> links;
+};
+InitialTables initialTables(const Bytes&);
+struct InitialSnapshot {
+    AbilitySlots slots;
+    std::vector<int> rejectedAbilities, innate;
+    std::vector<bool> knownMagic;
+    PassiveEffects effects;
+    std::array<std::int32_t,7> base;
+    std::optional<std::array<std::int32_t,7>> partialStats;
+    std::string numericBoundary;
+};
+// Explicit probe: zero mastery/boosts, base slot capacity; NOT full ReadStartData.
+InitialSnapshot initialSnapshot(const StartingCharacter&,const StartingKnowledge&,const InitialTables&,
+    const std::array<std::uint8_t,16>& sharedAbilities,const std::array<std::uint8_t,32>& sharedMagic);
 
 struct Vitals { std::int32_t level, maxHp, hp, maxMp, mp; };
 struct Actor {
@@ -50,6 +172,37 @@ struct State {
 };
 enum class Outcome { running, yielded, finished, transition };
 struct Step { std::size_t pc, next; unsigned opcode; Outcome outcome; std::string detail; };
+// Isolated phase-6 test driver state, NOT the full action-priority scheduler.
+struct EndFade {
+    std::uint32_t flags=0;
+    std::array<std::uint32_t,4> rawWords{}; // +0xac,+0xb0,+0xb4,+0xb8
+    int remaining=0, total=0; // +0xbc/+0xc0
+};
+struct EndPhase {
+    std::array<std::int32_t,4> words;
+    EndFade fade;
+    std::optional<int> sceneRequest; // +0x6dec; 4 calls EndBattle next scene update
+};
+bool pollEndWait(State&, const EndFade&);
+void tickEndFade(EndFade&);
+void stepEndPhase(State&, EndPhase&, bool scriptFrameActive);
+// Explicit snapshot inputs: never infer an absent real party from enemy-only actors.
+struct PersistentMember {
+    std::int32_t hp, mp, maxHp, maxMp;
+    std::uint32_t status;
+    std::uint8_t rawB0;
+    std::int32_t ownHpRecovery, ownMpRecovery; // +0x174/+0x178
+    std::int32_t partyHpRecovery, partyMpRecovery; // +0x17c/+0x180
+};
+struct CleanupMember {
+    bool active;
+    Vitals battle;
+    std::uint32_t battleStatus; // actor +0xb4
+    PersistentMember persistent;
+};
+// EndBattle's party writeback only. No rewards, resource release or ModeChange.
+std::vector<CleanupMember> writeBackParty(const std::vector<CleanupMember>&,
+                                        std::uint32_t controlFlags);
 class ScriptMachine {
 public:
     ScriptMachine(const Bytes& bytes, std::size_t pc, std::size_t begin, std::size_t end);
