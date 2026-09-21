@@ -5,19 +5,37 @@
 
 MSBuild version 17.14.40+3e7442088 for .NET Framework
 
+  assets.cpp
+  battle_presentation.cpp
+  battle_script.cpp
+  actor.cpp
+  end_phase.cpp
+  battle_cleanup.cpp
+  start_data.cpp
+  scenario_start.cpp
+  player_stats.cpp
+  equipment.cpp
+  passives.cpp
+  magic_knowledge.cpp
+  ability_slots.cpp
+  initial_state.cpp
+  field_assets.cpp
+  Generating Code...
   seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
   main.cpp
   ffseraph.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph.exe
+  preview.cpp
   ffseraph_preview.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_preview.exe
+  core_tests.cpp
   seraph_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_tests.exe
 
 Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
     Start 1: reconstruction_contracts
-1/1 Test #1: reconstruction_contracts .........   Passed    0.02 sec
+1/1 Test #1: reconstruction_contracts .........   Passed    0.05 sec
 
 100% tests passed, 0 tests failed out of 1
 
-Total Test time (real) =   0.03 sec
+Total Test time (real) =   0.10 sec
 
 PASS mixed-endian readers
 PASS ARM-verified signed big-endian word
@@ -199,7 +217,7 @@ PASS rejected initial slot remains reported while innate ability survives
 PASS integrated snapshot preserves passive evidence at global-stat replacement boundary
 PASS integrated snapshot blocks unrecovered eighth-stat target
 PASS integrated snapshot refuses unnormalized starting level
-PASS native sprite frames preserve original y/x field order
+PASS ARM-verified sprite frame source X at +2 and Y at +4
 PASS invalid animation bank rejected
 PASS invalid animation entry rejected
 PASS frame count cannot cross animation section
@@ -215,6 +233,83 @@ PASS part span cannot cross entry boundary
 PASS overflowing keyframe index refused
 PASS loop span cannot cross subsection boundary
 PASS descending animation subsection refused
+PASS formation preserves signed enemy coordinates
+PASS enemy records cannot consume next formation
+PASS animated enemy anchor uses controller box half size
+PASS signed formation position limits retain safe center adjustment
+PASS invalid source coordinate cannot reach presentation
+PASS original steady battle background uses four extra horizontal pixels
+PASS background negative half pixels truncate toward zero
+PASS zero texture size refused
+PASS neutral enemy wait selection is sequence zero
+PASS secondary wait override selects sequence ten
+PASS primary override mask selects zero before status precedence
+PASS status pose takes precedence over base override
+PASS death pose takes precedence over other status poses
+PASS high byte status bit selects alternate wait pose
+PASS active action bypasses wait status override
+PASS enemy wait returns facing and controller flag
+PASS enemy-specific primary status can reverse facing
+PASS locked wait leaves existing animation unchanged
+PASS scenario signed map and unsigned position fields preserve source meaning
+PASS scenario party leaders and selection decode at original tail offsets
+PASS party seeding retains original active-group overwrite and empty cells
+PASS third active group retains initial leader assignment
+PASS invalid scenario party cannot address past stored groups
+PASS missing scenario leader is not treated as an empty slot
+PASS scenario title length is unsigned and does not disturb following fields
+PASS scenario title cannot consume following sections
+PASS negative scenario count refused
+PASS scenario bounds use section end rather than whole file
+PASS scenario section cannot overlap its pointers
+PASS empty scenario table remains empty
+PASS map index preserves source order and resets offsets between packs
+PASS map chunk uses recorded offset and length
+PASS map chunk cannot overrun pack
+PASS map chunk offset arithmetic cannot wrap
+PASS zero-length map chunk at pack end is bounded
+PASS map index sign-extends one-byte IDs with four-byte count
+PASS map index sign-extends four-byte IDs with two-byte lengths
+PASS unknown map index integer width refused
+PASS negative original pack count refused
+PASS negative original entry count refused
+PASS map index count cannot consume absent entries
+PASS negative original map size refused
+PASS cumulative map offsets cannot exceed original signed range
+PASS truncated map index rejected
+PASS map metadata preserves dimensions and environment bytes
+PASS map default spawn follows all layer payloads and nonzero boolean flags
+PASS map spawn cannot read into event data even when whole buffer is longer
+PASS nonpositive map dimensions refused
+PASS map layer headers must fit before event data
+PASS map event pointer must be inside chunk
+PASS field events preserve headers and source offsets across variable-sized packets
+PASS field packets retain empty blocks and unsigned byte lengths
+PASS field event may contain no command blocks
+PASS field event IDs use ARM-verified signed word semantics
+PASS empty field event pool preserves zero count
+PASS field event count byte is unsigned in original local and common loaders
+PASS truncated field header refused
+PASS truncated field command payload refused
+PASS field command count cannot consume missing length prefixes
+PASS negative original field command count refused even with sufficient bytes
+PASS overflow-sized field event pointer refused
+PASS truncated field event pointer refused
+PASS retail opening and common events use original map-index pack offsets
+PASS retail New Game map default is tile1,1 rather than raw scenario0,0
+PASS retail opening map preserves five original event headers and boot modes
+PASS retail opening event retains common104 call and payload offset
+PASS retail candidate opening route maps match independent archive offsets and event counts
+PASS retail map300 battle request belongs to original event5
+PASS retail map300 retains formation150 variable setup and common101 call without executing it
+PASS retail common event104 retains all36 original command blocks
+PASS retail common104 ends with original indirect map-change operands
+PASS retail common101 retains seven indirect battle operands and trailing byte
+PASS retail scenario section has 16 complete records
+PASS retail scenario zero original party seed and map origin
+PASS retail new-game seed establishes leaders without inventing remaining party
+PASS retail alternate scenario chooses second party
+PASS late retail scenario fields verify variable-length record traversal
 PASS retail character zero integrated initial snapshot
 PASS retail multi-slot allocation feeds passive collection without continuation IDs
 PASS retail zero-capacity character obtains job abilities despite rejected slot inserts
@@ -239,6 +334,7 @@ PASS retail final learned pair keeps section alignment
 PASS retail starting data has 21 records and separate ability section
 PASS retail character zero original starting job level and equipment
 PASS retail abilities and final record preserve alignment
+PASS retail formation150 original enemy position
 PASS retail prologue formation 150 maps to script 1000 and enemy 48
 PASS retail script entry offsets
 PASS retail missing-player branch under explicit enemy-only fixture
@@ -249,7 +345,8 @@ PASS retail enemy 48 uses character-backed model 20 and animation entry 2
 PASS retail enemy has 18 original sequences and external sheet binding
 PASS retail sequence 13 preserves four-key infinite loop
 PASS retail cycle timing offsets and horizontal flip
-PASS retail enemy pose comes from original animation frame table
+PASS retail enemy pose uses ARM-verified source axes
+PASS all 17 retail rectangles fit sheet after correcting axes
 PASS retail monster 48 original level and HP
 PASS retail prologue enemy starts at full HP
 PASS retail HP below 30 condition correctly branches at full HP
@@ -261,5 +358,5 @@ PASS retail end fixture uses original 15-count fade ordering (17 updates)
 PASS original end fade words and completion flags
 PASS retail end sequence reaches explicit cleanup boundary
 PASS retail exactly-30-percent boundary does not request end phase
-242 checks, 0 failures
+321 checks, 0 failures
 

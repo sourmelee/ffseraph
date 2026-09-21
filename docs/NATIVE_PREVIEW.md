@@ -1,4 +1,4 @@
-# Native rendering preview (0.1.15)
+# Native rendering preview (0.1.16)
 
 FFSeraph has a native Win32/GDI+ preview using the original background and enemy
 48 assets. It is separate from the console battle-script harness. No Android
@@ -11,24 +11,33 @@ From FFSeraph:
 .\build\Release\ffseraph_preview.exe '..\Android\proper_obb'
 ```
 
-No asset copying is necessary. The existing asset directory supplies boot_data.dat,
-btlanm_sp.dat, btlbg0_0.png and fldchr20_0.png. The resizable window preserves the
-background aspect ratio. Left/Right select an animation sequence and reset its
-clock; Space pauses/resumes; N pauses and advances one tick; Escape closes.
+No asset copying is necessary. The existing asset directory supplies form.bin,
+boot_data.dat, btlanm_sp.dat, btlbg0_0.png and fldchr20_0.png. Left/Right select a
+sequence and reset its clock; Space pauses/resumes; N pauses and advances one
+tick; R returns to the resting pose; Escape closes.
 
-Sequence 13 is the preview default, not a recovered battle-state selection.
-It has four keys of four ticks each, referencing frames 12,13,12,14, with an
-unlimited loop over [0,16). Original local offsets (-24,-24) and horizontal flip
-are applied. Automatic playback advances one original-data tick per 33ms Windows
-timer message (approximately 30 ticks/s, without catch-up). This is a provisional
-preview cadence, not recovered game timing. Original controller speed and game
-update scheduling remain to be traced.
+The default is sequence0, selected by the original enemy wait logic for an
+explicit neutral actor snapshot. It is intentionally a static resting pose.
+This is not execution of the actual prologue startup scripts. Sequence13 is a
+walking cycle with four keys of four ticks each, referencing frames12,13,12,14
+and looping over [0,16). `--sequence 13` or the arrow keys
+selects it. Original part offsets(-24,-24) and horizontal flip are applied.
 
-The actor's global anchor (360,390), 3x scale and background choice are diagnostic.
-Formation placement, camera mapping, actor-level transforms, battle animation
-selection, combat input and field navigation are not implemented. Footer HP/MP
-are original enemy data, not a running battle. GDI+ is an initial presentation
-host, not a claim of original renderer fidelity or a final cross-platform backend.
+Automatic playback advances one tick per33ms timer message, approximately 30
+ticks/s without catch-up. Controller speed and full game update scheduling
+remain unrecovered. The preview's speed is explicitly provisional.
+
+Version0.1.16 fixes the earlier source-rectangle axis error: original fields are
+X,Y rather than Y,X. This was verified directly against ARM64, independently of
+the Toolkit. All17 rectangles now fit; frames10/11 were never missing. See
+[axis evidence](../reports/animation-axis-audit.txt).
+
+Position is now derived from formation150: raw(140,116), controller base(156,140).
+The steady battle background and actors share the original640x384 logical scene,
+enlarged1.5x in the desktop window. See [placement evidence](BATTLE_PRESENTATION.md).
+Background choice remains a preview selection; entry zoom, shake, encounter flips,
+startup scripts, party actors and combat are absent. GDI+ remains an initial
+Windows presentation host, not a claim of full renderer fidelity.
 
 ## Recovered animation contract
 
@@ -56,14 +65,13 @@ Evidence in Decomp/Functions/libjniproxy_c.c:
 The native parser bounds each subsection and each referenced span. Empty
 sequences and negative part counts are refused rather than dereferenced. The
 preview requires the single external image slot [0]; other bindings are blocked.
-Enemy48 has 18 sequences and 17 rectangles. Sequences9/10 reference rectangles
-10/11, which exceed the supplied sheet width and show a blocked label.
+Enemy48 has18 sequences and17 rectangles; all fit its256x512 sheet.
 
 Model evidence: SetBtlEnemyParam c:79806 uses monster body56..59 for model,
 variant and sub. SetBtlEnemyModel c:79247 selects LoadCharaImage for model>=512.
 Enemy48 is model532/variant0/sub3: character20, bank0 entry2. LoadCharaImage
 c:150471 resolves fldchr20_0 (with original variant0 fallback). mon532_0 would
-be the wrong path. The animation frame table stores texture,y,x,width,height.
+be the wrong path. The animation frame table stores texture,x,y,width,height.
 
 ## Verification
 
@@ -71,13 +79,13 @@ The same draw routine exports deterministic PNGs without opening a window:
 
 ```powershell
 .\build\Release\ffseraph_preview.exe '..\Android\proper_obb' --snapshot '.\reports\native-scene-preview.png'
-.\build\Release\ffseraph_preview.exe '..\Android\proper_obb' --snapshot '.\reports\native-scene-tick4.png' --tick 4
-.\build\Release\ffseraph_preview.exe '..\Android\proper_obb' --snapshot '.\reports\native-scene-tick12.png' --tick 12
+.\build\Release\ffseraph_preview.exe '..\Android\proper_obb' --snapshot '.\reports\native-scene-tick4.png' --sequence 13 --tick 4
+.\build\Release\ffseraph_preview.exe '..\Android\proper_obb' --snapshot '.\reports\native-scene-tick12.png' --sequence 13 --tick 12
 ```
 
-Windows x64 build and 242 checks pass (196 synthetic,46 retail). Animation tests
-cover key/loop boundaries, inclusive loop limits, held final keys, ordered loop
-stopping, multiple parts, negative offsets, malformed spans and the retail cycle.
-Tick0/4/12 PNGs were exported and visually inspected. Interactive timer, keyboard
-and resize behavior have not been manually exercised. The next visual milestone
-is original formation/camera placement and battle-driven animation selection.
+Windows x64 build and262 checks pass(214 synthetic,48 retail). Tests cover
+animation boundaries, source axes, malformed spans, signed formation positions,
+center/background placement and enemy wait-selection precedence. Resting and
+sequence13 tick4/12 PNGs were exported and visually inspected. Interactive timer,
+keyboard and resize behavior have not been manually exercised. The next major
+milestone is connecting real actor state, actions and input into a battle loop.

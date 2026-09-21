@@ -10,19 +10,64 @@ Read README.md, docs/BATTLE_SCRIPT.md and docs/ROADMAP.md first. The original
 root CLAUDE.md maintenance requirements apply to changes in Python/ or Engine/;
 this first milestone changed neither. FFSeraph is versioned independently.
 
-State: FFSeraph 0.1.15 builds natively; 196 synthetic + 46 retail checks pass (242).
-Latest visual result: native original sequence playback for enemy 48, bank0
-entry2 of btlanm_sp. Sequence13 defaults to four 4-tick keys, frames12/13/12/14,
-loop [0,16), local offsets -24/-24 and horizontal flip1. Left/Right browse18
-sequences, Space pauses, N single-steps. ~30 ticks/s preview timer is provisional.
-Native parser retains all key parts and supports original loop-limit semantics.
-Preview only renders white, zero-rotation parts with flips0..3; other transforms
-and out-of-sheet frames display an explicit blocked label. No silent cropping.
-Snapshot supports --tick N. Tick0/4/12 PNGs in reports visually inspected; window
-controls still not manually exercised. Read docs/NATIVE_PREVIEW.md.
-Next visual step: original formation placement and caller-selected animation IDs,
-then recover controller update cadence. Global position/scale/background choice
-remain diagnostic. No playable battle yet. Older Next notes below are historical.
+Latest steering: user decided against external Claude participation. Continue
+directly. docs/COLLABORATION.md is an inactive draft; no assignment was dispatched.
+Current state: 0.1.18, 258 synthetic + 63 retail checks pass (321). Native
+field_assets.cpp reads map indices/chunks, metadata through default spawn, and
+complete field-event records. --inspect-field-map 0/300/10000 works against the
+existing assets. Reports field-map-*.txt contain native outputs; read
+docs/FIELD_EVENTS.md and reports/opening-event-trace.txt for contracts/offsets.
+Map0 New Game default is layer0/tile1,1/direction0, because FieldMapStart passes
+layer-1 and LoadMap substitutes the default; raw scenario0 tile0,0 is not spawn.
+Static candidate route: 0->101->100->101->200->1->300->1->300. Map300/event5
+blocks26/27 assign [150,0,0,2,31,18,2,1] and call common0x101, whose ScriptEncount
+reads formation150/background0,0/transition2/music31,comparison18/flags2.
+This route is NOT executed. Local scripts have no direct party mutations;
+common0x104/0x105/0x107 call closure, conditions and ambient events remain open.
+Map300/event6 adds characters6/7 behind a separate flag branch. Do not seed them
+into first battle or claim the solo leader is the proven live roster.
+Next: recover field initialization/reference banks, appearance/trigger selection,
+ScriptIf, call/return and waits for this route, then connect real party state to
+complete final member stats and battle actors. Preserve explicit stops.
+ARM64 review confirmed BOTH global and GameClass GetBuffToWord are signed16
+(LDRSB/LDRB/BFI), despite GameClass's misleading CONCAT11 decompilation. Command
+counts and event IDs are signed; event-count and packet-length bytes unsigned.
+Map-index pack count is signed8. CLI payload offsets exclude length prefix;
+the independent static report records prefix offsets (one byte earlier).
+Preview unchanged and no playable battle. Build completed without warnings;
+CLI inspections exit0. Work remains uncommitted; Toolkit/FFSmith unchanged.
+
+Previous state: 0.1.17, 226 synthetic + 53 retail checks pass (279). New native
+scenario_start.cpp reads all16 boot scenario records and reconstructs only the
+InitGameData party-array seed. --inspect-scenario-start shows group0 leader0,
+group1 leader4, active0 and raw map0/tile0,0 for scenario0. It does not execute
+field events or establish the first battle roster. Read docs/SCENARIO_START.md
+and docs/PLAYER_STATE_PROVENANCE.md. Next trace map0 startup events and party
+changes, then finish final member-stat fields for actual player actors.
+The /tests ignore rule was removed so the suite can be included in Git; it was
+previously excluded. Current work remains uncommitted. Preview remains as below.
+
+Previous visual milestone: FFSeraph 0.1.16, 262 checks.
+IMPORTANT correction: frame records are texture,X,Y,width,height, NOT Y,X.
+Earlier Toolkit-derived assumption was wrong. ARM64 confirms both parameter
+and GL texcoord flow; reports/animation-axis-audit.txt contains reproducible proof.
+All17 enemy48 rectangles fit256x512. Toolkit/FFSmith were deliberately unchanged.
+Presentation now reads formation150 position140,116, adds the original animated
+controller half-box16,24 to obtain156,140, and renders on a640x384 logical canvas.
+DrawBtlBg steady placement uses PNG650x398 -> rect(-7,-7,654,398); scene clip then
+1.5x desktop enlargement. No independent 3x actor scale. Background choice remains
+provisional and shake/entry zoom are omitted. See docs/BATTLE_PRESENTATION.md.
+EnemyWaitAppearance recovers the enemy-only selector, facing and raw controller
+flag1f from an explicit snapshot; no effect lifecycle. Neutral default sequence0.
+Preview neutral state is not an executed prologue startup. R resets to rest;
+arrows browse, Space pauses, N steps; --sequence13 enables cycle snapshots.
+Tick cadence remains provisional. Resting/tick4/tick12 PNGs visually inspected;
+interactive window controls not manually exercised. No playable battle yet.
+User requested progress/timetable; docs/PROGRESS.md contains provisional active-work
+estimates and critical path. Prioritize real player state + one full action round
+trip (Attack, original resolution, HP update, enemy response) over broad polish.
+Next: integrate player actor provenance and scheduler/action path; recover actual
+startup animation changes and controller cadence. Older Next notes are historical.
 Current next step: read docs/INITIAL_STATE.md. initial_state.cpp connects slots,
 innate/learned knowledge, passive effects and partial stats. New CLI mode
 --inspect-initial-state assembles all 21 characters under explicit zero mastery,

@@ -22,11 +22,25 @@ struct Bytes {
 struct ScriptEntry { std::size_t section, record, pc, sectionEnd; };
 // StartBattleScript mode 100: bank LE pointer, script BE relative pointer, +8.
 ScriptEntry mainEntry(const Bytes&, std::uint32_t bank, std::uint32_t script);
-struct Formation { int script; bool noEscape; std::vector<int> enemyIds; std::vector<std::uint8_t> enemyFlags; };
+struct Formation { int script; bool noEscape; std::vector<int> enemyIds; std::vector<std::uint8_t> enemyFlags;
+    std::vector<std::array<int,2>> enemyPositions;
+};
 Formation formation(const Bytes&, std::uint32_t bank, std::uint32_t id);
 struct Monster { std::uint8_t level; std::int32_t maxHp; std::uint32_t initialStatus;
     std::int32_t modelId=0, modelVariant=0, modelSub=0;
 };
+// Animated enemy branch only; logical battle coordinates, before encounter/camera effects.
+std::array<int,2> animatedEnemyBasePosition(const std::array<int,2>& formationPosition);
+// DrawBtlBg steady scene, no shake/entry zoom. {x,y,width,height} on the 640x384 canvas.
+std::array<int,4> battleBackgroundRect(int imageWidth,int imageHeight);
+struct EnemyWaitState {
+    std::uint32_t flagsB4=0,flagsB8=0,flagsBC=0,flagsC0=0;
+    int baseSequence=0;
+    bool locked=false,actionActive=false;
+};
+struct EnemyWaitAppearance { int sequence; bool flipX,animationFlag1f; };
+// SetChrWaitAnim enemy selection only; effect allocation/release is separate.
+std::optional<EnemyWaitAppearance> enemyWaitAppearance(const EnemyWaitState&);
 struct SpriteRect { unsigned texture,x,y,width,height; };
 std::vector<SpriteRect> battleSpriteFrames(const Bytes&,unsigned bank,unsigned entry);
 struct AnimationPart { int sprite,x,y,flip; std::uint32_t color; float rotation; };
@@ -56,6 +70,44 @@ struct StartingData {
     std::vector<StartingCharacter> characters;
     Bytes abilitySection; // retained source bytes
 };
+struct ScenarioStart {
+    std::size_t sourceOffset=0;
+    std::array<std::vector<std::uint8_t>,4> titles;
+    std::array<std::uint8_t,18> metadata{};
+    std::array<std::uint8_t,46> tail{};
+    std::array<unsigned,2> leaders{};
+    unsigned activeParty=0,beforeStory=0,tileX=0,tileY=0;
+    int map=0;
+};
+std::vector<ScenarioStart> scenarioStarts(const Bytes& boot);
+struct InitialParty {
+    unsigned active=0;
+    std::array<std::array<int,8>,3> groups{};
+};
+// Only InitGameData's party seed; field events and battle roster are not applied.
+InitialParty scenarioInitialParty(const ScenarioStart&,std::size_t characterCount);
+struct MapPackEntry { unsigned pack; int mapId; std::size_t offset,size; };
+std::vector<MapPackEntry> mapPackIndex(const Bytes&);
+Bytes mapPackChunk(const Bytes& pack,const MapPackEntry&);
+struct FieldMapStart {
+    int width,height,x,y;
+    unsigned layer,direction;
+    std::array<std::uint8_t,7> environment{};
+};
+// LoadMapInfo prefix through default spawn; rendering and trailing map options are separate.
+FieldMapStart fieldMapStart(const Bytes& chunk);
+// Command sourceOffset points to payload bytes, after the one-byte length prefix.
+struct FieldCommand { std::size_t sourceOffset; std::vector<std::uint8_t> bytes; };
+struct FieldEvent {
+    std::size_t sourceOffset;
+    std::array<std::uint8_t,63> header;
+    std::vector<FieldCommand> commands;
+    int id() const {
+        const int value=int(header[0])*256+int(header[1]);
+        return value<32768 ? value : value-65536;
+    }
+};
+std::vector<FieldEvent> fieldEvents(const Bytes& chunk);
 StartingData startingData(const Bytes&);
 struct StartingKnowledge {
     std::vector<std::int32_t> abilityIds, magicIds; // preserve order, including skipped high IDs

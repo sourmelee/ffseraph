@@ -1,6 +1,38 @@
 # Changelog
 
-## 0.1.15 � 2026-09-20
+## 0.1.18 - 2026-09-20
+
+- Added native map-index/chunk, map-prefix/default-spawn and complete field-event
+  readers, plus --inspect-field-map with original command bytes and offsets.
+- Verified map 0's New Game default tile (1,1), the candidate opening map chain,
+  and map 300/event 5's formation-150 request through common event 0x101.
+- Confirmed signed event IDs/counts against ARM64. Preserved original unsigned
+  packet lengths and rejected invalid counts, truncated data and offset overflow.
+- 321 checks pass. Saved native inspection reports and static route evidence;
+  event conditions, scheduling and the first-battle party remain unexecuted.
+
+## 0.1.17 - 2026-09-20
+
+- Added bounded native scenario records and the original InitGameData party-seed
+  assignment order. New --inspect-scenario-start command reports all16 records.
+- Verified scenario0 leaders0/4, active party0 and raw map0/tile0,0; no field
+  events or live battle roster are assumed. 279 checks pass.
+- Recorded the player-state provenance chain and deferred external collaboration
+  at the user's request. Removed the Git ignore rule excluding the test suite.
+
+## 0.1.16 — 2026-09-20
+
+- Corrected sprite source X/Y order against original ARM64 instructions; all17
+  enemy48 frames fit the sheet. Earlier out-of-bounds labels were decoder errors.
+- Read signed formation positions and enforce formation record boundaries.
+- Recovered animated enemy center adjustment, 640x384 scene coordinates and
+  steady background centering/stretch; removed arbitrary 3x actor placement.
+- Added the enemy wait-appearance selector and neutral resting default; R resets
+  to rest, and --sequence supports deterministic inspection of other animations.
+- 262 checks pass; resting and two corrected walking poses visually inspected.
+- Added progress/timetable assessment; no playable combat or full startup yet.
+
+## 0.1.15 — 2026-09-20
 
 - Added bounded native animation sequence, keyframe, loop, and part decoding.
 - Reconstructed integer tick selection and loop limits from MtxAnmData::Draw.

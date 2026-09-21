@@ -2,11 +2,14 @@
 #include <iostream>
 #include <iomanip>
 #include <limits>
+#include <algorithm>
 
 int main(int argc, char** argv) {
     using namespace seraph;
     if (argc<3) {
-        std::cout << "FFSeraph 0.1.15 - native reconstruction research harness\n"
+        std::cout << "FFSeraph 0.1.18 - native reconstruction research harness\n"
+            "Inspect field records: ffseraph <asset-directory> --inspect-field-map <map-id>\n"
+            "Inspect scenario party seeds: ffseraph <asset-directory> --inspect-scenario-start\n"
             "Integrated initial probe: ffseraph <asset-directory> --inspect-initial-state\n"
             "Inspect starting records: ffseraph <asset-directory> --inspect-start-data\n"
             "Usage: ffseraph <asset-directory> <formation-id> [--enemy-only-fixture] [--enemy-hp N] [--run-end-sequence]\n"
@@ -18,6 +21,58 @@ int main(int argc, char** argv) {
         return argc==1 ? 0 : 1;
     }
     try {
+        if(argc==4 && std::string(argv[2])=="--inspect-field-map") {
+            std::string value=argv[3]; std::size_t used=0; auto id=std::stoll(value,&used);
+            if(used!=value.size() || id<0 || id>32767) throw std::runtime_error("Invalid field map ID");
+            auto root=std::filesystem::path(argv[1]); auto entries=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
+            auto entry=std::find_if(entries.begin(),entries.end(),[&](const MapPackEntry& e) { return e.mapId==id; });
+            if(entry==entries.end()) throw std::runtime_error("Map ID absent from scenario0 index");
+            auto filename="mpk0_"+std::to_string(entry->pack)+".dat";
+            auto chunk=mapPackChunk(Bytes::load(root/filename),*entry);
+            auto events=fieldEvents(chunk);
+            std::cout << "FIELD RECORD INSPECTION: scenario0 map=" << id << " file=" << filename
+                      << " offset=" << entry->offset << " size=" << entry->size << '\n';
+            try {
+                const auto start=fieldMapStart(chunk);
+                std::cout << "dimensions=" << start.width << 'x' << start.height << " map_default_spawn="
+                          << start.layer << ',' << start.x << ',' << start.y << " direction=" << start.direction << '\n';
+            } catch(const std::exception& e) { std::cout << "Map-prefix boundary: " << e.what() << '\n'; }
+            std::cout << "events=" << events.size() << " (raw original command blocks; NOT executed)\n";
+            for(const auto& event:events) {
+                std::cout << "event=" << event.id()
+                          << " type=" << unsigned(event.header[7]) << " boot=" << unsigned(event.header[8])
+                          << " offset=" << event.sourceOffset << " blocks=" << event.commands.size() << '\n';
+                for(std::size_t i=0;i<event.commands.size();++i) {
+                    const auto& command=event.commands[i];
+                    std::cout << "  block=" << i << " payload_offset=" << command.sourceOffset << " bytes=";
+                    for(auto byte:command.bytes) std::cout << std::hex << std::setw(2) << std::setfill('0') << unsigned(byte);
+                    std::cout << std::dec << '\n';
+                }
+            }
+            std::cout << "STOP: appearance conditions, triggers, calls and field scheduling are not executed.\n";
+            return 0;
+        }
+        if(argc==3 && std::string(argv[2])=="--inspect-scenario-start") {
+            auto root=std::filesystem::path(argv[1]);
+            auto scenarios=scenarioStarts(Bytes::load(root/"boot_data.dat"));
+            auto characters=startingData(Bytes::load(root/"chara_set.dat"));
+            std::cout << "SCENARIO START PROBE: InitGameData party seeds, BEFORE field events.\n"
+                         "Stored party groups are not an established battle roster. Map positions are raw scenario fields.\n";
+            for(std::size_t id=0;id<scenarios.size();++id) {
+                const auto& start=scenarios[id]; auto party=scenarioInitialParty(start,characters.characters.size());
+                std::cout << "scenario=" << id << " offset=" << start.sourceOffset << " active_party=" << party.active
+                          << " map=" << start.map << " tile=" << start.tileX << ',' << start.tileY
+                          << " before_story=" << start.beforeStory << " groups=";
+                for(const auto& group:party.groups) {
+                    std::cout << '[';
+                    for(std::size_t slot=0;slot<group.size();++slot) std::cout << (slot ? "," : "") << group[slot];
+                    std::cout << ']';
+                }
+                std::cout << '\n';
+            }
+            std::cout << "STOP: selected field-event chain and formation150 party not yet executed.\n";
+            return 0;
+        }
         if(argc==3 && std::string(argv[2])=="--inspect-initial-state") {
             auto root=std::filesystem::path(argv[1]);
             auto data=startingData(Bytes::load(root/"chara_set.dat"));

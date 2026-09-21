@@ -1,0 +1,19 @@
+SCENARIO START PROBE: InitGameData party seeds, BEFORE field events.
+Stored party groups are not an established battle roster. Map positions are raw scenario fields.
+scenario=0 offset=70 active_party=0 map=0 tile=0,0 before_story=0 groups=[0,-1,-1,-1,-1,-1,-1,-1][4,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=1 offset=171 active_party=0 map=0 tile=0,0 before_story=0 groups=[0,-1,-1,-1,-1,-1,-1,-1][4,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=2 offset=257 active_party=0 map=0 tile=0,0 before_story=0 groups=[0,-1,-1,-1,-1,-1,-1,-1][0,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=3 offset=349 active_party=1 map=0 tile=0,0 before_story=0 groups=[4,-1,-1,-1,-1,-1,-1,-1][4,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=4 offset=449 active_party=0 map=0 tile=0,0 before_story=0 groups=[0,-1,-1,-1,-1,-1,-1,-1][0,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=5 offset=545 active_party=1 map=0 tile=0,0 before_story=0 groups=[4,-1,-1,-1,-1,-1,-1,-1][4,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=6 offset=641 active_party=0 map=0 tile=0,0 before_story=0 groups=[0,-1,-1,-1,-1,-1,-1,-1][0,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=7 offset=741 active_party=1 map=0 tile=0,0 before_story=0 groups=[4,-1,-1,-1,-1,-1,-1,-1][4,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=8 offset=833 active_party=0 map=0 tile=0,0 before_story=0 groups=[0,-1,-1,-1,-1,-1,-1,-1][0,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=9 offset=925 active_party=1 map=0 tile=0,0 before_story=0 groups=[4,-1,-1,-1,-1,-1,-1,-1][4,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=10 offset=1013 active_party=0 map=0 tile=1,2 before_story=0 groups=[0,-1,-1,-1,-1,-1,-1,-1][4,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=11 offset=1105 active_party=0 map=0 tile=3,0 before_story=10 groups=[0,-1,-1,-1,-1,-1,-1,-1][4,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=12 offset=1203 active_party=0 map=0 tile=3,0 before_story=11 groups=[0,-1,-1,-1,-1,-1,-1,-1][4,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=13 offset=1301 active_party=0 map=0 tile=3,0 before_story=12 groups=[0,-1,-1,-1,-1,-1,-1,-1][4,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=14 offset=1375 active_party=0 map=1 tile=4,0 before_story=12 groups=[0,-1,-1,-1,-1,-1,-1,-1][4,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+scenario=15 offset=1467 active_party=0 map=0 tile=3,0 before_story=12 groups=[0,-1,-1,-1,-1,-1,-1,-1][4,-1,-1,-1,-1,-1,-1,-1][-1,-1,-1,-1,-1,-1,-1,-1]
+STOP: selected field-event chain and formation150 party not yet executed.

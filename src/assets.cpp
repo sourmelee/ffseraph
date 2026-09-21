@@ -78,16 +78,21 @@ Formation formation(const Bytes& b, std::uint32_t bank, std::uint32_t id) {
     auto relative = b.be16(base + std::size_t(id)*2);
     if (relative < first || relative >= end-base)
         throw std::runtime_error("Missing/invalid formation");
+    for(std::size_t i=0;i<first;i+=2) {
+        auto off=b.be16(base+i);
+        if(off>relative && base+off<end) end=base+off;
+    }
     pos = base + relative;
     if (end-pos < 4) throw std::runtime_error("Truncated formation header");
     int raw = b.be16(pos+1);
-    Formation f{raw >= 32768 ? raw-65536 : raw, b.u8(pos)!=0, {}, {}};
+    Formation f{raw >= 32768 ? raw-65536 : raw, b.u8(pos)!=0, {}, {}, {}};
     auto enemies = b.u8(pos+3); pos += 4;
     if (enemies > 8 || std::size_t(enemies)*7 > end-pos)
         throw std::runtime_error("Invalid formation enemies");
     for (unsigned i=0; i<enemies; ++i, pos+=7) {
         f.enemyIds.push_back(b.sbe16(pos));
         f.enemyFlags.push_back(b.u8(pos+6));
+        f.enemyPositions.push_back({b.sbe16(pos+2),b.sbe16(pos+4)});
     }
     return f;
 }
@@ -140,7 +145,8 @@ std::vector<SpriteRect> battleSpriteFrames(const Bytes& b,unsigned bank,unsigned
     std::vector<SpriteRect> result;
     for(unsigned i=0;i<count;++i) {
         auto p=base+frames+10*i;
-        result.push_back({le16(p),le16(p+4),le16(p+2),le16(p+6),le16(p+8)});
+        // DrawImageEx receives +2 as source X and +4 as source Y (ARM64 verified).
+        result.push_back({le16(p),le16(p+2),le16(p+4),le16(p+6),le16(p+8)});
     }
     return result;
 }

@@ -2,6 +2,12 @@
 
 Goal: a native PC version driven by recovered Dimensions engine logic.
 
+Current status and provisional prototype estimates: [PROGRESS.md](PROGRESS.md).
+Immediate priority: actual player state and one complete original action round
+trip, connected to PC command input and presentation. The visual preview already
+loads original sprites/animation and formation coordinates; it is not a battle
+loop.
+
 1. **Initial harness — completed, bounded scope.** Native build, original
    formation/BSC loading, mode-100 entry and instruction subset, explicit stops,
    synthetic and retail checks. This is the foundation for the proof, not the
@@ -19,6 +25,9 @@ Goal: a native PC version driven by recovered Dimensions engine logic.
    conditions and state transitions. Compare against original execution where
    possible. A script that merely terminates under a made-up fixture is not the
    acceptance criterion.
+   Native scenario seeds and field-asset readers now expose a static candidate
+   route to formation150; see [FIELD_EVENTS.md](FIELD_EVENTS.md). Execute its
+   conditions/common calls and waits before treating the roster as established.
 3. **One original battle with PC presentation.** Native input, rendering and
    audio; recovered ATB/action resolution, formulas, damage/status rules, results.
 4. **Field-to-battle integration.** Reconstruct field events, movement and state

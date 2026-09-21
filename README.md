@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java and the accumulated Toolkit research as supporting
-references. Started 2026-09-19. Research harness version **0.1.15**.
+references. Started 2026-09-19. Research harness version **0.1.18**.
 
 The intended product is a native executable with recovered original game logic
 and PC implementations of platform services. It will not execute the Android
@@ -15,9 +15,12 @@ binary or use FF5's executable as its host.
 A [native visual preview](docs/NATIVE_PREVIEW.md) is now available on Windows:
 `./build/Release/ffseraph_preview.exe ../Android/proper_obb`. It displays an
 original battle background and enemy 48's original sprite in a resizable window.
-Original keyframes and loops now play automatically. Left/Right browse sequences;
-Space pauses and N advances one tick. Playback speed and global placement remain
-provisional; combat is pending.
+Original keyframes and loops are supported, with corrected source-sheet axes.
+The default is the original neutral enemy resting pose at formation 150's base
+position. Left/Right browse sequences; Space pauses, N steps, R returns to rest.
+The 640x384 logical battle canvas and steady background placement are recovered;
+background choice and playback cadence remain provisional. Combat is pending.
+See [progress and prototype estimates](docs/PROGRESS.md).
 
 - Compiles to Windows x64 using C++17 and the installed Visual Studio compiler.
 - Reads original `form.bin`, `bsc.dat`, and enemy life stats from `boot_data.dat`.
@@ -37,7 +40,11 @@ provisional; combat is pending.
 - Resolves linked spell knowledge and refreshes a job's built-in ability list.
 - Reconstructs equipped ability-slot insertion, continuations and replacement.
 - Connects initial slots, knowledge, passives and partial stats in a single probe.
-- 196 synthetic checks plus 46 retail-data checks pass (242 total).
+- Reads all 16 scenario records and reconstructs the original party seeds before
+  field events; inspect with `--inspect-scenario-start`. See [scenario startup](docs/SCENARIO_START.md).
+- Reads original map archives, default spawn and field-event records; inspect
+  with `--inspect-field-map 0`. See [field assets and opening route](docs/FIELD_EVENTS.md).
+- 258 synthetic checks plus 63 retail-data checks pass (321 total).
 
 Retail evidence: bank 0 formation 150 selects script 1000 and enemy 48. Under an
 **explicit enemy-only test fixture**, the enemy starts at the original level 2,
@@ -63,6 +70,7 @@ From this directory in PowerShell 7, with Visual Studio 2022 C++ tools and CMake
 ./build/Release/ffseraph_preview.exe ../Android/proper_obb
 ./build/Release/ffseraph.exe ../Android/proper_obb --inspect-initial-state
 ./build/Release/ffseraph.exe ../Android/proper_obb --inspect-start-data
+./build/Release/ffseraph.exe ../Android/proper_obb --inspect-field-map 0
 ./build/Release/ffseraph.exe ../Android/proper_obb 150
 ./build/Release/ffseraph.exe ../Android/proper_obb 150 --enemy-only-fixture
 ./build/Release/ffseraph.exe ../Android/proper_obb 150 --enemy-only-fixture --enemy-hp 12 --run-end-sequence

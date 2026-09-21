@@ -1,0 +1,109 @@
+FFSeraph animation rectangle axis audit -- 2026-09-20
+
+Conclusion
+----------
+The native 10-byte animation frame record is five signed little-endian shorts:
+texture index, source X, source Y, width, height.
+The old FFSeraph interpretation (texture, Y, X, width, height), inherited from
+the Toolkit parser, was transposed. This finding is independently verified in
+the Android ARM64 library, rather than inferred from the appearance of sprites.
+Toolkit and FFSmith files were not changed by this audit.
+
+Input identity
+--------------
+Workspace-relative binary:
+Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so
+SHA256:
+4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e
+
+Source evidence (Decomp/Functions/libjniproxy_c.c)
+------------------------------------------------
+MtxAnmData::SetData, lines 36068-36102, assigns the frame-table pointer directly
+from subsection offset 1 to object+0x20. It does not transpose the frame data.
+MtxAnmData::Draw, lines 36249-36270, reads signed shorts:
+  frame+6 -> width; frame+8 -> height;
+  frame+2 -> fVar21 -> DrawImageEx param_6;
+  frame+4 -> fVar22 -> DrawImageEx param_7.
+The optional inset path adds 0.5 to each origin and subtracts 1 from each source
+extent; it does not exchange axes.
+DrawImageEx line 46721 divides param_6 by texture+0x40; line 46731 divides
+param_7 by texture+0x44. The resulting pairs are the OpenGL (u,v) texture
+coordinates; the first coordinate is horizontal and the second vertical.
+
+Reproduction commands (PowerShell, run at workspace root)
+---------------------------------------------------------
+Get-FileHash -LiteralPath 'Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so' -Algorithm SHA256
+& 'C:/ndk/toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-nm.exe' -D -C 'Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so' | Select-String 'MtxAnmData::Draw\(|MtxGraphics3D::DrawImageEx'
+& 'C:/ndk/toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-objdump.exe' -d --demangle --start-address=0x369104 --stop-address=0x36918c 'Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so'
+& 'C:/ndk/toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-objdump.exe' -d --demangle --start-address=0x368ff0 --stop-address=0x369000 'Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so'
+& 'C:/ndk/toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-objdump.exe' -d --demangle --start-address=0x373a90 --stop-address=0x373d34 'Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so'
+
+Named ELF virtual addresses (decompiler addresses have a +0x100000 bias):
+  0x368df4 MtxAnmData::Draw(MtxGraphics3D&, MtxTexture**, int, int, vector3&, int, int)
+  0x373a90 MtxGraphics3D::DrawImageEx(MtxTexture&, float, float, float, float, float, float, float, float, int, int, int)
+
+Relevant disassembly excerpts
+------------------------------
+MtxAnmData::Draw:
+  369104: 52800149  mov   w9, #0xa
+  369108: 9b096b68  madd  x8, x27, x9, x26       ; frame table + frame index*10
+  36910c: 7d400d00  ldr   h0, [x8, #0x6]        ; width
+  369110: 7d401101  ldr   h1, [x8, #0x8]        ; height
+  369114: 7d400502  ldr   h2, [x8, #0x2]        ; first source coordinate
+  369124: 0f10a442  sshll v2.4s, v2.4h, #0x0
+  369130: 5e21d84a  scvtf s10, s2
+  369138: 9b096b68  madd  x8, x27, x9, x26
+  369140: 7d400900  ldr   h0, [x8, #0x4]        ; second source coordinate
+  36914c: 0f10a400  sshll v0.4s, v0.4h, #0x0
+  369154: 5e21d80b  scvtf s11, s0
+  369160: 2f00e400  movi  d0, #0                ; destination x=0
+  369164: 2f00e401  movi  d1, #0                ; destination y=0
+  369170: 1e204122  fmov  s2, s9                ; destination width
+  369174: 1e204103  fmov  s3, s8                ; destination height
+  369178: 1e204144  fmov  s4, s10               ; frame+2 -> source X
+  36917c: 1e204165  fmov  s5, s11               ; frame+4 -> source Y
+  369180: 1e204126  fmov  s6, s9                ; source width
+  369184: 1e204107  fmov  s7, s8                ; source height
+  369188: 17ffff9a  b     0x368ff0
+  368ff0: 2a1903e2  mov   w2, w25
+  368ff4: 52800124  mov   w4, #0x9
+  368ff8: 94033c86  bl    0x438210 <DrawImageEx@plt>
+
+DrawImageEx:
+  373aec: 1e2040aa  fmov  s10, s5               ; preserve source Y
+  373af0: 1e20408f  fmov  s15, s4               ; preserve source X
+  373c2c: 5ea1b9e4  fcvtzs s4, s15
+  373c30: 2d481a85  ldp   s5, s6, [x20, #0x40] ; texture width,height as integer bits
+  373c48: 5e21d884  scvtf s4, s4
+  373c4c: 5e21d8a5  scvtf s5, s5
+  373c50: 5e21d8c6  scvtf s6, s6
+  373c6c: 1e251884  fdiv  s4, s4, s5            ; u = source X / width
+  373cb0: 5ea1b947  fcvtzs s7, s10
+  373cbc: 5e21d8e7  scvtf s7, s7
+  373cc4: 1e2618e7  fdiv  s7, s7, s6            ; v = source Y / height
+  373cd0: 2d031fe4  stp   s4, s7, [sp, #0x18]   ; first (u,v) pair
+  373d1c: 910063e3  add   x3, sp, #0x18
+  373d20: 52800040  mov   w0, #0x2
+  373d24: 528280c1  mov   w1, #0x1406
+  373d28: 2a1f03e2  mov   w2, wzr
+  373d2c: 9403132d  bl    0x4389e0 <glTexCoordPointer@plt>
+
+Retail data consequence
+------------------------
+btlanm_sp.dat outer bank 0 begins at 40; inner entry 2 begins at 2520 and has
+17 frames. Corrected (x,y) coordinates, all with texture 0 and size 48x48:
+  0: (1,151)       1: (51,151)      2: (101,151)
+  3: (151,151)     4: (201,151)     5: (1,201)
+  6: (51,201)      7: (101,201)     8: (151,201)
+  9: (201,201)    10: (1,251)      11: (51,251)
+ 12: (1,101)      13: (51,101)     14: (101,101)
+ 15: (1,1)        16: (151,101)
+All 17 rectangles fit the supplied 256x512 fldchr20_0.png sheet.
+The previous out-of-bounds diagnosis for frames 10 and 11 was caused by the
+transposed parser, not by incompatible assets. Sequence 13 selects horizontal
+neighbors (1,101), (51,101), (1,101), (101,101), with durations 4,4,4,4 ticks.
+
+Scope
+-----
+This audit establishes frame axes and signedness. It does not establish the
+original wall-clock playback frequency, formation placement, or battle actions.
