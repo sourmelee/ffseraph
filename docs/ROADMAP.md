@@ -3,8 +3,8 @@
 Goal: a native PC version driven by recovered Dimensions engine logic.
 
 Current status and provisional prototype estimates: [PROGRESS.md](PROGRESS.md).
-Immediate priority: actual player state and one complete original action round
-trip, connected to PC command input and presentation. The visual preview already
+Immediate priority: native opening field state, then complete player actors and
+the FFOracle-defined battle kernel. The visual preview already
 loads original sprites/animation and formation coordinates; it is not a battle
 loop.
 
@@ -17,17 +17,18 @@ loop.
    1000 completes in the enemy-only fixture; a damaged-state fixture executes its
    phase-6 request and isolated end-fade path to the cleanup boundary. Party
    persistence/recovery is reconstructed in an independently tested snapshot API.
-   Still recover
-   the real party, additional actor state, flags,
-   targets and action commands along the selected battle's path. Recover the
-   frame stack and full scheduler before claiming waits work in real time. Execute
+   All2,137 FFOracle BSC fixture cases now pass natively; this does not cover the
+   complete VM or its battle services. Establish the real party and implement
+   additional actor state, targets and actions from the recovered FFOracle models.
+   Port the verified frame stack and scheduler before claiming real battle waits. Execute
    script 1000 with the actual party and encounter state, with documented
    conditions and state transitions. Compare against original execution where
    possible. A script that merely terminates under a made-up fixture is not the
    acceptance criterion.
-   Native scenario seeds and field-asset readers now expose a static candidate
-   route to formation150; see [FIELD_EVENTS.md](FIELD_EVENTS.md). Execute its
-   conditions/common calls and waits before treating the roster as established.
+   Native scenario banks and field dispatch execute map0/event0 and reach
+   event1/block0's palette boundary; see [FIELD_RUNTIME.md](FIELD_RUNTIME.md).
+   Next implement field texture/palette/fade lifecycle, narration and common
+   events0x104/105/107/101 to prove the route and live party before battle actors.
 3. **One original battle with PC presentation.** Native input, rendering and
    audio; recovered ATB/action resolution, formulas, damage/status rules, results.
 4. **Field-to-battle integration.** Reconstruct field events, movement and state
@@ -35,7 +36,9 @@ loop.
 5. **Story progression.** Jobs/AP/abilities, menus, shops, saves, world map,
    chapter transitions and regression routes. Expand tested story coverage.
 
-Before expanding a subsystem, recover its state layout and dependencies. Keep
+Before expanding a subsystem, consume FFOracle's existing recovered specification
+and vectors. The test transport already imports all3,727 records;1,590 remain
+unimplemented. Do new source/binary research only for actual gaps. Keep
 source citations and confidence labels. Use fixed-width integers and explicit
 arithmetic semantics instead of relying on Windows `long` matching Android.
 Do not copy offset layouts between different binary builds without verification.

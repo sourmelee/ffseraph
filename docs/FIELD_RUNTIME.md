@@ -1,0 +1,124 @@
+# Native field execution (0.1.19)
+
+`--trace-field-start` executes the first supported opening event pass from the
+original scenario0, map0 and common-event assets. It reaches **map0/event1,
+block0, payload offset303: palette command 0x27**. This is a headless state
+trace, not a rendered opening or a completed route to formation150.
+
+The path actually executed is event0 blocks **0 -> 2 -> 3 -> 4**, then event1
+block0. New Game clears the tested flags, so ScriptIf reads bank1/flag109 as
+false and selects block2. ReserveBGM(1) updates the logical asynchronous sound
+reservation and map music state. The control entity ID comes from byte11 of
+`field_constant.dat` (125); its visibility bit becomes false. END finishes the
+root and file-order dispatch selects the opening presentation event. Audio is
+not played and unknown previous playback state is not invented.
+
+Run from FFSeraph:
+
+```powershell
+./build.ps1 -Retail
+./build/Release/ffseraph.exe ../Android/proper_obb --trace-field-start
+```
+
+Exit2 is the expected unimplemented palette-service boundary. The command
+retains the current event/block and does not acknowledge the pending service.
+`reports/field-start-trace.txt` records the result.
+
+## Native scope
+
+`src/field_runtime.{h,cpp}` owns a bounded field state, a single-root call
+machine, a limited file-order root dispatcher and two logical scene services.
+It has no renderer-owned gameplay state and does not depend on FFSmith's Host.
+
+- Six pages of flags/variables, global banks and verified contiguous work/page
+  storage. Work-bank index32 aliases page0/index0; index112 aliases page1/index0.
+  The advertised work-bank size is32, but original indirect reads use the
+  contiguous region; FFSeraph owns the verified512-word range explicitly.
+- New-game bank clearing and base/current page from scenario metadata byte7.
+  Global special flag word is cleared by InitGameData. Unestablished special
+  variables stay unknown. Page writes >=255 restore the base page; negative
+  writes are retained diagnostically but cannot access paged storage.
+- Appearance slots for flags and variables, in original order. Item, member
+  and timer appearance conditions stop explicitly when encountered.
+- Range triggers check appearance, layer byte46 and half-open rectangles.
+  Trigger order is always-in, movement-end, then select. Boot0 is call-only;
+  boot4/5 use appearance; other boot modes require their matching trigger.
+- ScriptIf indirection and signed comparisons; block jumps; reference variable
+  assignment/calculation; flag control; atomic validated bulk-variable writes;
+  local/common calls with retained continuation; explicit and implicit returns;
+  original decrement-first timer waits. Field and BSC arithmetic/comparison
+  tables differ and are intentionally separate.
+- Synchronous waits gate later synchronous roots. Boot5 parallel roots can
+  continue. Supported services reserve BGM and change control-actor visibility.
+  Unsupported services retain their instruction. NPC appearance, duplicate-ID
+  root dispatch and unimplemented references are explicit boundaries.
+- Map-change packets resolve their five operands but remain a service boundary;
+  completing a map transition must replace the event context, not advance it.
+
+This is **not complete InitGameData/LoadMap or a full field scheduler**. The
+current trace has no party mutation, common0x104 execution, map transition or
+encounter invocation. Formation150's actual party, side, member statistics and
+encounter flags remain unproven. Historical scenario seeds remain valid seeds.
+
+## Source and binary evidence
+
+Line numbers below refer to `../Decomp/Functions/libjniproxy_c.c` relative to
+the FFSeraph repository, not the other decompilation export.
+
+| Routine | Line | Contract |
+| --- | ---: | --- |
+| LoadScenarioData | 134432 | metadata+7 page table; final base/current page assignment |
+| InitGameData | 135010 | flag/variable clearing and global special flag word |
+| InitFlagAndVariableOfStart | 113364 | six-page initialization |
+| GetFlagValue / SetFlagValue | 120105 / 120152 | global/paged flag storage |
+| GetVariable / SetVariable | 120291 / 120362 | bank locations and special fields |
+| SetReferenceFlag / SetReferenceVariable | 121176 / 121401 | flag controls and field arithmetic |
+| ScriptIf / GetReference | 120869 / 120996 | signed operands, indirection and comparisons |
+| CheckEventAppear | 123602 | ordered appearance slots; jump targets checked in ARM |
+| CheckRangeEvent / CheckStartEvent | 101223 / 124625 | trigger generation and root eligibility |
+| MoveEvent / MoveEventScript | 125186 / 125334 | root order, parallel gating and calls/waits |
+| UpdateWait | 111922 | timer decrements before release; N=2 releases on second poll |
+| MoveScript | 125492 | packets, including0x03/04/21/27/32/35/3d/3f/41/57/66/6b |
+| InitChara / InitPlayer | 96972 / 102327 | initial visible bit and constant-defined control ID |
+| ReserveBGM | 177262 | nonblocking reservation; previous track controls restart flag |
+
+`tools/audit_field_binary.py` pins the existing SHA-256, maps ELF LOAD segments,
+checks named constant addresses and instruction bytes, and writes
+`reports/field-binary-audit.json`. It confirms flag-word sizes4/16/3/16/1/1,
+variable sizes128/80/32/24/8/8, operator table0..8 and appearance spans4/4/8/2/2/5.
+
+The palette wrapper's decompilation loses an argument: byte9 is an integer
+target mask, **not Boolean**, and byte11 is the extra Boolean argument.
+MoveScript ELF0x3d37b0 loads byte9 into w6; SetPaletteChange ELF0x3c0a60
+forwards it unchanged to SetPaletteChangeTarget. Byte11 is normalized into w7,
+but this wrapper ignores it and passes constant true to PaletteCtrl instead.
+The native packet retains both. The retail opening mask7 must not become1.
+
+## Exact next integration boundary
+
+Pending packet at offset303:
+`27 03 00 00 c8 00 00 01 00 07 01 00`.
+It requests mode-index3 (original palette mode2), RGB(0,0,200), duration0,
+loop count1, target-kind0/mask7, wait enabled, final Boolean false.
+
+`FieldClass::SetPaletteChangeTarget` selects active character image slots,
+loaded map chips and effects. `SetPaletteChange` returns the first selected
+controller (or -1); MoveScript waits on that controller when enabled.
+`UpdateWait` type13 polls `PaletteCtrlClass::IsPaletteChange` and generates
+the completion trigger. We do not yet own the original field texture registry
+or controller lifecycle, so cannot truthfully select a controller or release
+this wait. For duration0, prior controller activity also matters: applying a
+color is not proof that an existing animation has ended.
+
+This is an **implementation dependency**, not a new unsolved battle formula.
+Next: native field resource/texture ownership plus palette/fade controllers and
+their wait triggers, then narration and common0x105 during waits. Use FFSmith's
+asset/rendering techniques after checking the original contracts. Do not
+auto-acknowledge effects to push the script onward. If original behavior still
+cannot be established, the smallest research question is the exact live palette
+target set/controller state after scenario0 LoadMap and InitControlMember.
+
+The test suite covers aliasing, signed comparisons/overflow, unknown state,
+appearance/trigger edges, calls/returns, timer ordering, synchronous/parallel
+dispatch and the exact retail branch/service trace. Retail tests that manually
+set flag109 true are labelled alternate-state tests, not fresh-start evidence.

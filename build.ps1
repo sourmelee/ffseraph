@@ -1,4 +1,4 @@
-param([switch]$Retail)
+param([switch]$Retail, [string]$OraclePython)
 $ErrorActionPreference = 'Stop'
 # MSBuild's .NET Framework host rejects simultaneous Path/PATH environment keys.
 # Normalize only the child process environment; do not alter user/system settings.
@@ -26,9 +26,12 @@ function Invoke-SeraphNative([string]$Program, [string[]]$Arguments) {
     if ($seraphErrors) { Write-Output $seraphErrors }
     if ($seraphProcess.ExitCode -ne 0) { throw "$Program failed with exit $($seraphProcess.ExitCode)" }
 }
-Invoke-SeraphNative cmake @('-S', '.', '-B', 'build', '-G', 'Visual Studio 17 2022', '-A', 'x64')
+$seraphCmakeArgs = @('-S', '.', '-B', 'build', '-G', 'Visual Studio 17 2022', '-A', 'x64')
+if ($OraclePython) { $seraphCmakeArgs += "-DPython3_EXECUTABLE=$OraclePython" }
+Invoke-SeraphNative cmake $seraphCmakeArgs
 Invoke-SeraphNative cmake @('--build', 'build', '--config', 'Release')
 Invoke-SeraphNative ctest @('--test-dir', 'build', '-C', 'Release', '--output-on-failure')
 if ($Retail) {
     Invoke-SeraphNative (Join-Path $PSScriptRoot 'build/Release/seraph_tests.exe') @((Join-Path $PSScriptRoot '../Android/proper_obb'))
+    Invoke-SeraphNative (Join-Path $PSScriptRoot 'build/Release/seraph_field_tests.exe') @((Join-Path $PSScriptRoot '../Android/proper_obb'))
 }

@@ -1,5 +1,11 @@
 # Passive reconstruction (0.1.9)
 
+Current0.1.19 reconciliation: retain these bounded native contracts, but use
+FFOracle progression.py and battle/derive.py for the recovered complete passive,
+member and battle-actor pipeline. Old unrecovered-field/next-step notes below
+describe this historical probe, not the current upstream knowledge frontier.
+See [FFORACLE_RECONCILIATION.md](FFORACLE_RECONCILIATION.md).
+
 Native code now reads 113 passive definitions and implements two isolated
 stages: selected-list updates and numeric stat bonuses. Full passive application
 is still incomplete. The CLI reads the definitions but does not feed guessed

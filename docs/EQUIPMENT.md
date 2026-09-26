@@ -1,5 +1,12 @@
 # Equipment reconstruction (0.1.6)
 
+Current0.1.19 reconciliation: FFOracle battle_resolution.md and battle/derive.py
+now recover the full equipment/member-to-actor pipeline and correct EVA/MDEF
+identities. Native direct-attribute probes below are preserved; remaining
+equipment integration is implementation work, not an unresolved formula.
+The dated next-step guidance is superseded by
+[FFORACLE_RECONCILIATION.md](FFORACLE_RECONCILIATION.md).
+
 The native item reader loads the original 640 records. The direct five-attribute
 equipment pass is reconstructed independently, with explicit input stats. This
 does not implement the full SetMemberEquipStatus routine or final combat stats.

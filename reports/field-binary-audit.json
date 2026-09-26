@@ -1,0 +1,69 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "address_rule": "ELF VA; Ghidra export labels are ELF VA + 0x100000",
+  "tables": {
+    "s_FlagSizes": {
+      "elf_va": "0x3189b8",
+      "values": [
+        4,
+        16,
+        3,
+        16,
+        1,
+        1
+      ]
+    },
+    "s_VariableSizes": {
+      "elf_va": "0x3189d0",
+      "values": [
+        128,
+        80,
+        32,
+        24,
+        8,
+        8
+      ]
+    },
+    "s_Operators": {
+      "elf_va": "0x3189e8",
+      "values": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "s_AppearIndexMaxs": {
+      "elf_va": "0x318ad8",
+      "values": [
+        4,
+        4,
+        8,
+        2,
+        2,
+        5
+      ]
+    }
+  },
+  "appearance_jump_bytes": "000016324b53",
+  "palette_modes": [
+    -1,
+    0,
+    1,
+    2,
+    3,
+    4,
+    7
+  ],
+  "palette_argument_proof": {
+    "0x3d37b0": "MoveScript loads raw byte9 into w6 (mask)",
+    "0x3d3794..0x3d37b4": "byte11 becomes Boolean w7; decompile dropped this argument",
+    "0x3c0a60": "Field SetPaletteChange forwards mask w6 to target selector w2",
+    "0x3c0adc": "Field wrapper passes constant true to PaletteCtrl; incoming w7 unused"
+  }
+}

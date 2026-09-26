@@ -1,5 +1,14 @@
 # Integrated initial snapshot (0.1.12)
 
+Current0.1.19 reconciliation: the CLI below still runs its bounded assumptions;
+it is not the initial game state. FFOracle now provides substantially complete
+job/member/battle derivation, so old numeric research blockers below are native
+implementation gaps. Field execution currently reaches map0/event1/block0,
+before any proven party mutation or encounter. Establish that provenance, then
+replace the probe with the verified progression/derivation models and native
+conformance cases. See [FFORACLE_RECONCILIATION.md](FFORACLE_RECONCILIATION.md).
+Historical results and next-step notes follow.
+
 Run from FFSeraph:
 
 ```powershell

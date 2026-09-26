@@ -1,0 +1,155 @@
+{
+  "format": "FOV1",
+  "fixtures": [
+    {
+      "source": "bsc_vm_vectors.json",
+      "sha256": "fa0e5266ce46b034c3b3e8c58612aaa13ed03c98c0297cb37dcd2c304238e305",
+      "counts": {
+        "vectors": {
+          "if_cmp": 648,
+          "calc": 810,
+          "if_flag": 8,
+          "flag": 8,
+          "if_status": 384,
+          "random_action": 211,
+          "rand_value": 36,
+          "select": 25,
+          "flow": 7
+        }
+      }
+    },
+    {
+      "source": "job_oracle_vectors.json",
+      "sha256": "c024e3449078564169ee21cefde62f93892ac52951aab265cd6a5a57bd3c9121",
+      "counts": {
+        "cases": {
+          "AddAp": 180,
+          "IsMemberAddApEnable": 60,
+          "SetJobStatus": 60,
+          "InitMemberAbilitySlot": 30,
+          "CreateMemberSelectAbilityList": 30,
+          "Passives": 60,
+          "LearnLv": 30,
+          "IsJobAllMaster": 30
+        }
+      }
+    },
+    {
+      "source": "battle_oracle_vectors.json",
+      "sha256": "75b6d637db0af439b58cf7770976efa85ccb834f963b9175809c0af0314adc0b",
+      "counts": {
+        "cases": {
+          "elem": 8,
+          "race": 8,
+          "rev": 8,
+          "rangeback": 8,
+          "hit": 12,
+          "crit": 12,
+          "pdmg": 24,
+          "addst": 8,
+          "addhp": 8,
+          "addmp": 8,
+          "div": 8,
+          "swing": 24,
+          "cparam": 8,
+          "mhit": 12,
+          "weapon": 8,
+          "mdmg": 24,
+          "nmdmg": 8,
+          "nmswing": 8,
+          "atkstat": 12,
+          "tnphys": 12,
+          "tnmagic": 12,
+          "tacast": 12,
+          "bscatk": 36,
+          "msint": 24,
+          "csint": 16,
+          "atbwait": 12,
+          "clsdead": 8,
+          "sched": 24,
+          "basetimer": 6,
+          "startatb": 12,
+          "queue": 8,
+          "guard": 8,
+          "clrcmd": 8,
+          "resetact": 8,
+          "dropitem": 8,
+          "dropdata": 12,
+          "dead": 16,
+          "revive": 12,
+          "btlend": 8,
+          "endtype": 8,
+          "deadscript": 8,
+          "reflect": 16,
+          "dmgexec": 12,
+          "actwait": 8,
+          "scadule": 16,
+          "endaction": 8,
+          "autoplayer": 12,
+          "setcmd": 12,
+          "autoenemy": 12,
+          "tgtbuf": 16,
+          "schedauto": 16,
+          "startaction": 8,
+          "startscript": 8,
+          "tgtlist": 12,
+          "mhp": 16,
+          "mmp": 16,
+          "caddst": 8,
+          "cmstat": 8,
+          "setmdmg": 24,
+          "setstat": 16,
+          "addstatus": 16,
+          "clsstatus": 8,
+          "timer": 8,
+          "apply": 16,
+          "settime": 8
+        },
+        "equip": {
+          "equip": 24
+        },
+        "loaders": {
+          "loaders": 18
+        }
+      }
+    },
+    {
+      "source": "command_oracle_vectors.json",
+      "sha256": "b93c81f27635a77686de066294ddb5e57df01699368745ac39f85bba138d6f35",
+      "counts": {
+        "cases": {
+          "btlability": 30,
+          "abiluse": 16,
+          "menucmd": 16,
+          "selcmd": 12,
+          "mklist": 20,
+          "mlearn": 16,
+          "alearn": 8,
+          "memory": 16,
+          "memedit": 10,
+          "partymem": 10
+        }
+      }
+    },
+    {
+      "source": "shop_oracle_vectors.json",
+      "sha256": "523dc94ac6c2a8f0cbc6b298e02c3f1e05cf1baf20d87756ec690215532ceeed",
+      "counts": {
+        "cases": {
+          "money": 8,
+          "additem": 8,
+          "sellprice": 8,
+          "makelist": 8,
+          "scriptshop": 8,
+          "itemnum": 8,
+          "buyselect": 16,
+          "buyitem": 14,
+          "buymagic": 8,
+          "sellselect": 14,
+          "sellitem": 8,
+          "sellcomplete": 12
+        }
+      }
+    }
+  ]
+}

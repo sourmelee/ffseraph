@@ -1,5 +1,11 @@
 # Scenario start and party seeding (0.1.17)
 
+Current0.1.19: scenario metadata byte7 now initializes the native field base/current
+page (scenario0=0), and original banks feed map0's first event pass. This preserves
+the party seeds below without promoting them to a battle roster. See
+[FIELD_RUNTIME.md](FIELD_RUNTIME.md) for the executed prefix and current next task.
+Historical counts and next-step notes below describe their original checkpoint.
+
 The native engine now reads scenario records directly from boot_data.dat and
 reconstructs the party-seeding portion of InitGameData. This closes one provenance
 gap between the character tables and the eventual battle actors. It does not

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.19 - 2026-09-26
+
+- Reconciled FFSeraph a459b10 against FFOracle0.10.0 d3d006a and FFSmith8cdd3da,
+  preserving their existing working-tree edits and historical evidence.
+- Added reproducible test-only import of five unchanged FFOracle vector files,
+  SHA manifests and native coverage reporting. All2,137 BSC records pass;
+  other1,590 records are explicitly not implemented.
+- Corrected BSC arithmetic edge cases, comparison/flag defaults, status/flag
+  conditions, random ranges/biased weighted choice, actor search, message waits
+  and action/end-service boundaries. Removed guessed party-size fallback.
+- Added native field banks with six-page aliasing, signed references and field
+  arithmetic, appearance/trigger subset, call/return, timer waits, root dispatch,
+  logical BGM reservation and control-actor visibility. No Host dependency.
+- Added --trace-field-start: original map0/event0 takes blocks0->2->3->4, then
+  event1/block0 stops at the palette-controller boundary, payload offset303.
+  Party mutations, warps and formation150 are still not executed.
+- Added reproducible ARM audit of field tables and the palette argument
+  correction: preserve byte9 mask7; byte11's Boolean is ignored by the wrapper.
+- 401 reconstruction checks pass (327 synthetic,74 retail), plus2,137 native
+  conformance cases. Battle preview remains unchanged; no playable battle yet.
+
 ## 0.1.18 - 2026-09-20
 
 - Added native map-index/chunk, map-prefix/default-spawn and complete field-event

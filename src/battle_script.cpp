@@ -1,6 +1,5 @@
 #include "seraph.h"
 #include <algorithm>
-#include <limits>
 
 namespace seraph {
 namespace {
@@ -18,11 +17,8 @@ std::int32_t calculate(unsigned op, std::int32_t a, std::int32_t b) {
     case 5: return b ? std::int32_t(std::int64_t(a)%b) : 0;
     case 6: return std::min(a,b);
     case 7: return std::max(a,b);
-    case 8:
-        if (b == std::numeric_limits<std::int32_t>::min())
-            throw Unsupported("MATH_ABS(INT_MIN) needs instruction-level verification");
-        return b < 0 ? -b : b;
-    default: throw Unsupported("Unknown arithmetic operator " + std::to_string(op));
+    case 8: return b < 0 ? signed32(0U-ub) : b;
+    default: return a; // FFOracle ARM vectors: original rewrites destination unchanged.
     }
 }
 bool compare(unsigned op, std::int32_t a, std::int32_t b) {
@@ -30,8 +26,13 @@ bool compare(unsigned op, std::int32_t a, std::int32_t b) {
     case 0: return a==b; case 1: return a!=b;
     case 2: return a<b; case 3: return a<=b;
     case 4: return a>b; case 5: return a>=b;
-    default: throw Unsupported("Unknown comparison " + std::to_string(op));
+    default: return false; // FFOracle if_cmp vectors include comparison modes 6/7.
     }
+}
+std::uint32_t randomBelow(State& s,std::uint32_t n) {
+    if(n==0) return 0;
+    if(!s.randomWord) throw Unsupported("BSC random value requires an explicit RNG service");
+    return (s.randomWord()&0x7fffffffU)%n;
 }
 }
 ScriptMachine::ScriptMachine(const Bytes& b, std::size_t pc, std::size_t begin, std::size_t end)
@@ -63,53 +64,75 @@ std::int32_t ScriptMachine::value(State& s, unsigned type, std::uint32_t key) co
         if (key>=s.variables.size()) throw std::runtime_error("Battle variable index out of bounds");
         return s.variables[key];
     }
+    if(type==5) {
+        auto lo=key>>16,hi=key&0xffffU;
+        return std::int32_t(hi<lo ? lo : lo+randomBelow(s,hi-lo+1));
+    }
     throw Unsupported("BSC_GetValue type " + std::to_string(type) + " key " + std::to_string(key));
 }
 int ScriptMachine::findActor(const State& s, unsigned kind, int id) const {
-    if (!s.rosterKnown) throw Unsupported("Actor lookup requires an explicit roster fixture");
-    if (kind>2) throw Unsupported("Actor lookup kind " + std::to_string(kind));
-    for (const auto& a:s.actors) {
-        if (kind==0 ? a.slot==s.ownerSlot : a.active && a.side==int(kind) && a.contentId==id)
-            return a.slot;
+    if (!s.rosterKnown) throw Unsupported("Actor lookup requires an initialized roster");
+    if(kind==0) return s.ownerSlot;
+    if(kind==3) {
+        if(!s.targetSlots) throw Unsupported("Actor lookup requires initialized target list");
+        return id>=0 && std::size_t(id)<s.targetSlots->size() ? s.targetSlots->at(id) : -1;
+    }
+    if(kind>3) return -1;
+    if(kind==1 && !s.partySize) throw Unsupported("Party lookup requires the initialized active slot count");
+    if(kind==1 && *s.partySize>5) throw Unsupported("Party slot count exceeds original actor partition");
+    const auto end=kind==1 ? int(*s.partySize) : 13;
+    for(int slot=kind==1 ? 0 : 5;slot<end;++slot) {
+        const auto a=std::find_if(s.actors.begin(),s.actors.end(),[&](const Actor& actor){return actor.slot==slot;});
+        if(a!=s.actors.end() && a->contentId==id) return slot;
     }
     return -1;
+}
+bool ScriptMachine::flag(const State& s,unsigned kind,int key) const {
+    if(kind==2) {
+        if(key<0 || std::size_t(key)>=s.flags.size()) throw std::runtime_error("Flag index out of bounds");
+        return s.flags[key]!=0;
+    }
+    if(kind==5 && (key&0xf000)==0x1000) {
+        if(!s.controlFlags) throw Unsupported("Battle control flags are not initialized");
+        return (*s.controlFlags&(1U<<(key&31)))!=0;
+    }
+    throw Unsupported("BSC flag bank " + std::to_string(kind) + " key " + std::to_string(key));
+}
+void ScriptMachine::setFlag(State& s,unsigned kind,int key,bool value) const {
+    flag(s,kind,key); // validate before any write
+    if(kind==2) s.flags[key]=value;
+    else { auto mask=1U<<(key&31); *s.controlFlags=value ? *s.controlFlags|mask : *s.controlFlags&~mask; }
 }
 Step ScriptMachine::step(State& s) {
     if (finished_) throw std::runtime_error("Cannot step a completed script");
     if(s.schedulerTransition) throw Unsupported("Battle phase transition requires the original scheduler");
     if (s.pending) throw Unsupported("Pending battle wait requires the original scheduler");
+    if (s.actionQueued) throw Unsupported("Queued battle action requires the action executor");
     require(pc_,1);
     const auto p=pc_; auto op=bytes_.u8(p);
     Step out{p,p+1,op,Outcome::running,{}};
     // Citations and supported scope: docs/BATTLE_SCRIPT.md.
     switch(op) {
-    case 0: case 0xff:
-        // Only mode-100 frames supported. Other modes have ATB/death side effects.
-        out.outcome=Outcome::finished; out.detail="mode-100 frame finished"; break;
+    case 0xfe: case 0xff:
+        if(s.scriptMode!=100) {
+            if(!s.endAction) throw Unsupported("Non-mode100 frame end requires death/ATB lifecycle service");
+            s.endAction(op);
+        }
+        [[fallthrough]];
+    case 0: case 0x13: // 0x13 has no original handler and takes the END path (ARM flow vector).
+        out.outcome=Outcome::finished; out.detail="script frame finished"; break;
     case 1:
         out.next=branch(p+1); out.detail="relative branch"; break;
     case 2:
         require(p,2); out.next=p+2;
         s.waitAmount=std::max(s.waitAmount,int(bytes_.u8(p+1))); s.pending |= 2;
-        out.outcome=Outcome::yielded; out.detail="battle wait requested; duration unit unresolved"; break;
+        out.outcome=Outcome::yielded; out.detail="battle wait requested; decoded scheduler service not integrated"; break;
     case 7: {
-        require(p,5); auto kind=bytes_.u8(p+1); auto key=bytes_.be16(p+2); auto action=bytes_.u8(p+4);
-        if (action>2) throw Unsupported("Unknown flag operation");
-        bool old;
-        if(kind==2) {
-            if(key>=s.flags.size()) throw std::runtime_error("Flag index out of bounds");
-            old=s.flags[key]!=0;
-        } else if(kind==5 && (key&0xf000)==0x1000) {
-            if(!s.controlFlags) throw Unsupported("Battle control flags are not initialized");
-            old=(*s.controlFlags & (1U<<(key&31)))!=0;
-        } else throw Unsupported("BSC flag bank " + std::to_string(kind) + " key " + std::to_string(key));
-        bool next=action==0 ? true : action==1 ? false : !old;
+        require(p,5); auto kind=bytes_.u8(p+1); auto key=bytes_.sbe16(p+2); auto action=bytes_.u8(p+4);
+        bool old=flag(s,kind,key);
+        bool next=action==0 ? true : action==1 ? false : action==2 ? !old : old;
         out.next=p+5; require(out.next,1);
-        if(kind==2) s.flags[key]=next;
-        else {
-            auto mask=1U<<(key&31);
-            *s.controlFlags=next ? *s.controlFlags|mask : *s.controlFlags&~mask;
-        }
+        setFlag(s,kind,key,next);
         out.detail="flag bank=" + std::to_string(kind) + " key=" + std::to_string(key) + " value=" + std::to_string(next); break;
     }
     case 8: {
@@ -122,10 +145,24 @@ Step ScriptMachine::step(State& s) {
     }
     case 9: {
         require(p,2); auto kind=bytes_.u8(p+1); bool passed; std::size_t operand;
-        if (kind==1) {
+        if(kind==0) {
+            require(p,9); auto bank=bytes_.u8(p+2); auto key=bytes_.sbe16(p+3);
+            passed=flag(s,bank,key)!=(bytes_.u8(p+5)!=0); operand=p+7;
+            if(bytes_.u8(p+6)) setFlag(s,bank,key,false);
+        } else if (kind==1) {
             require(p,15); auto a=value(s,bytes_.u8(p+2),bytes_.be32(p+3));
             auto b=value(s,bytes_.u8(p+8),bytes_.be32(p+9));
             passed=compare(bytes_.u8(p+7),a,b); operand=p+13;
+        } else if(kind==2) {
+            require(p,11); auto field=bytes_.u8(p+2); auto mask=bytes_.be32(p+3);
+            auto mode=bytes_.u8(p+7); operand=p+9;
+            auto actor=std::find_if(s.actors.begin(),s.actors.end(),[&](const Actor& a) { return a.slot==s.selectedSlot; });
+            if(!s.rosterKnown || actor==s.actors.end() || !actor->scriptStatus)
+                throw Unsupported("BSC status condition requires initialized selected-actor status");
+            if(field>=actor->scriptStatus->size()) throw Unsupported("BSC status field " + std::to_string(field));
+            auto& status=actor->scriptStatus->at(field);
+            passed=mode==0 ? (mask&~status)==0 : mode==1 ? (status&mask)!=0 : mode==2 ? (status&mask)==0 : false;
+            if(bytes_.u8(p+8)) status&=~mask;
         } else if (kind==4) {
             require(p,8); int id=bytes_.sbe16(p+4);
             if (bytes_.u8(p+3)) id=value(s,3,std::uint32_t(id));
@@ -137,6 +174,9 @@ Step ScriptMachine::step(State& s) {
         out.next=passed ? operand+2 : branch(operand);
         out.detail=passed ? "condition true: fall through" : "condition false: branch"; break;
     }
+    case 0x0e:
+        s.pending|=0x100; out.outcome=Outcome::yielded;
+        out.detail="message wait requested; message service required"; break;
     case 0xb: {
         require(p,5); int id=bytes_.sbe16(p+3);
         if(bytes_.u8(p+2)) id=value(s,3,std::uint32_t(id));
@@ -146,6 +186,28 @@ Step ScriptMachine::step(State& s) {
     case 0x51: require(p,4); out.next=p+4; out.detail="original handler advances four bytes"; break;
     case 0x52:
         s.pending |= 4; out.outcome=Outcome::yielded; out.detail="battle action wait requested"; break;
+    case 0x64: case 0x65: {
+        int type=-1,id=-1;
+        if(op==0x64) { require(p,4); type=bytes_.u8(p+1); id=bytes_.sbe16(p+2); out.next=p+4; }
+        else {
+            require(p,2); const auto count=bytes_.u8(p+1); require(p+2,std::size_t(count)*4);
+            out.next=p+2+std::size_t(count)*4;
+            if(count==0) break;
+            if(!s.queueAction) throw Unsupported("BSC action selection requires an action queue service");
+            unsigned sum=0;
+            for(unsigned i=0;i<count;++i) sum+=bytes_.u8(p+2+4*i);
+            int roll=int(randomBelow(s,sum));
+            for(unsigned i=0;i<count;++i) {
+                const auto q=p+2+4*i; roll-=bytes_.u8(q);
+                // Preserve original <= cumulative boundary: even a zero first weight can win.
+                if(roll<1) { type=bytes_.u8(q+1); id=bytes_.sbe16(q+2); break; }
+            }
+        }
+        require(out.next,1);
+        if(!s.queueAction) throw Unsupported("BSC action selection requires an action queue service");
+        if(s.queueAction(type,id)) { s.actionQueued=true; out.outcome=Outcome::yielded; }
+        out.detail="original action selection delegated to queue service"; break;
+    }
     case 0xf0:
         // BattleScriptExec c:70458: writes four consecutive words {6,0,0,0}.
         // BattleScadule case 6 calls BattleScaduleEnd; transition is NOT a victory.

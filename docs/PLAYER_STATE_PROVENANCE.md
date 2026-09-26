@@ -1,5 +1,14 @@
 # Player-state provenance: next battle integration work
 
+Current0.1.19 update: native scenario banks, appearance/triggers and event
+dispatch execute map0/event0, then stop at event1/block0's palette service.
+No recruitment, party switch, warp or encounter is yet executed; the formation150
+roster remains unproven. The member/actor formulas discussed as future research
+below are now largely specified in FFOracle; use progression.py and battle/derive.py.
+See [FIELD_RUNTIME.md](FIELD_RUNTIME.md) and
+[FFORACLE_RECONCILIATION.md](FFORACLE_RECONCILIATION.md) for current priorities.
+The original source traces below remain historical evidence.
+
 Research checkpoint 2026-09-20, updated for version 0.1.18. The native scenario
 reader and initial party-array seed now implement the bounded portion documented
 in SCENARIO_START.md. The remaining findings are source traces, not proof of the

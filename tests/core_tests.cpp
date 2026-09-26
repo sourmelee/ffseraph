@@ -39,7 +39,8 @@ int main(int argc,char** argv) {
         check(arithmetic(4,-7,3)==-2 && arithmetic(5,-7,3)==-1,"division/remainder truncate toward zero");
         check(arithmetic(4,19,0)==0 && arithmetic(5,19,0)==0,"zero-divisor path from decompile");
         check(arithmetic(6,10,-4)==-4 && arithmetic(7,10,-4)==10 && arithmetic(8,0,-4)==4,"min max abs");
-        rejects<Unsupported>([]{arithmetic(8,0,std::numeric_limits<std::int32_t>::min());},"ambiguous abs edge blocked");
+        check(arithmetic(8,0,std::numeric_limits<std::int32_t>::min())==std::numeric_limits<std::int32_t>::min(),"FFOracle ARM vectors resolve abs INT_MIN as wrap");
+        check(arithmetic(9,17,99)==17,"FFOracle ARM vectors resolve unknown CALC as unchanged destination");
         // True must skip exactly the branch operand; false is relative to its first byte.
         for (bool truth:{false,true}) {
             Bytes b{{9,1,0,0,0,0,7,0,0,0,0,0,std::uint8_t(truth ? 7 : 8),0,3,0xff,0xff}};
@@ -66,8 +67,16 @@ int main(int argc,char** argv) {
         check(av.pc()==0,"unsupported operation retains diagnostic PC");
         actors.rosterKnown=true; actors.actors.push_back({5,2,48,true});
         check(av.step(actors).next==8,"active enemy identity lookup");
-        Bytes unknown{{0x64,0,0xff}}; State u; ScriptMachine uv(unknown,0,0,unknown.data.size());
-        rejects<Unsupported>([&]{uv.step(u);},"unreconstructed opcode fails explicitly");
+        Bytes selectParty{{0x0b,1,0,0,42,0xff}};State partySearch;partySearch.rosterKnown=true;
+        partySearch.actors={{3,1,42,true},{1,1,42,false}};
+        ScriptMachine selectPartyVm(selectParty,0,0,selectParty.data.size());
+        rejects<Unsupported>([&]{selectPartyVm.step(partySearch);},"party search cannot guess active slot count");
+        partySearch.partySize=5;selectPartyVm.step(partySearch);
+        check(partySearch.selectedSlot==1,"search follows original slot order including inactive matches");
+        Bytes unknown{{0x64,0,0,0,0xff}}; State u; ScriptMachine uv(unknown,0,0,unknown.data.size());
+        rejects<Unsupported>([&]{uv.step(u);},"decoded action selector still requires an explicit queue service");
+        Bytes missingAttack{{0x6e,0,0,0,0,0,0,0xff}}; ScriptMachine missingAttackVm(missingAttack,0,0,missingAttack.data.size());
+        rejects<Unsupported>([&]{missingAttackVm.step(u);},"unimplemented ATTACK remains an explicit integration boundary");
         Bytes truncated{{8,3,0}}; ScriptMachine tv(truncated,0,0,truncated.data.size());
         rejects([&]{tv.step(u);},"truncated instruction rejected");
         Bytes boot; boot.data.resize(113,0);
@@ -673,7 +682,7 @@ int main(int argc,char** argv) {
             check(f.script==1000 && f.noEscape && f.enemyIds==std::vector<int>{48},"retail prologue formation 150 maps to script 1000 and enemy 48");
             auto b=Bytes::load(root/"bsc.dat"); auto e=mainEntry(b,0,1000);
             check(e.record==108010 && e.pc==108018,"retail script entry offsets");
-            State fixture; fixture.rosterKnown=true; fixture.actors={{5,2,48,true}};
+            State fixture; fixture.rosterKnown=true; fixture.partySize=0; fixture.actors={{5,2,48,true}};
             ScriptMachine vm(b,e.pc,e.section,e.sectionEnd);
             check(vm.step(fixture).next==108052,"retail missing-player branch under explicit enemy-only fixture");
             check(vm.step(fixture).next==108060,"retail enemy-present fallthrough");
@@ -699,7 +708,7 @@ int main(int argc,char** argv) {
             check(vm.step(fixture).outcome==Outcome::finished,"full-health fixture completes mode100 frame without ending battle");
             // 43 HP makes 12/43 = 27%, 13/43 = 30% after integer truncation.
             for(int hp:{12,13}) {
-                State damaged; damaged.rosterKnown=true; damaged.controlFlags=0;
+                State damaged; damaged.rosterKnown=true; damaged.partySize=0; damaged.controlFlags=0;
                 damaged.actors={enemyVitals(5,48,*m[48],f.enemyFlags[0])};
                 damaged.actors[0].vitals->hp=hp;
                 ScriptMachine path(b,e.pc,e.section,e.sectionEnd);

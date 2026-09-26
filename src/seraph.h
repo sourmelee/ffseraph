@@ -6,6 +6,7 @@
 #include <vector>
 #include <array>
 #include <optional>
+#include <functional>
 
 namespace seraph {
 struct Unsupported : std::runtime_error { using std::runtime_error::runtime_error; };
@@ -206,6 +207,8 @@ struct Actor {
     int slot, side, contentId;
     bool active = true;
     std::optional<Vitals> vitals;
+    // BSC_GetStatus fields 0..9; unknown until initialized from actual actor state.
+    std::optional<std::array<std::uint32_t,10>> scriptStatus;
 };
 // Recovered enemy life-stat initialization only; not a complete battle actor.
 Actor enemyVitals(int slot, int id, const Monster&, std::uint8_t formationFlags);
@@ -218,9 +221,16 @@ struct State {
     int ownerSlot = -1, selectedSlot = -1;
     bool rosterKnown = false;
     std::uint32_t pending = 0; // +0x7df4, NOT a frame countdown
-    int waitAmount = 0;        // +0x7df8; scheduler not yet recovered
+    int waitAmount = 0;        // +0x7df8; scheduler decoded upstream, not integrated here
     std::optional<std::uint32_t> controlFlags; // +0x7dec, InitBtl clears this word
     std::optional<std::array<std::int32_t,4>> schedulerTransition; // +0x6dfc..+0x6e08
+    std::optional<unsigned> partySize;
+    std::optional<std::vector<int>> targetSlots;
+    std::function<std::uint32_t()> randomWord; // original GetRand input; no fallback RNG
+    std::function<bool(int,int)> queueAction; // BSC_SetAction service; true only if queued
+    std::function<void(unsigned)> endAction; // non-mode100 FF/FE lifecycle service
+    int scriptMode=100;
+    bool actionQueued=false;
 };
 enum class Outcome { running, yielded, finished, transition };
 struct Step { std::size_t pc, next; unsigned opcode; Outcome outcome; std::string detail; };
@@ -268,5 +278,7 @@ private:
     std::size_t branch(std::size_t operand) const;
     std::int32_t value(State&, unsigned type, std::uint32_t key) const;
     int findActor(const State&, unsigned kind, int id) const;
+    bool flag(const State&, unsigned kind, int key) const;
+    void setFlag(State&, unsigned kind, int key, bool) const;
 };
 }

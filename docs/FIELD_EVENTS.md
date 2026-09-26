@@ -1,5 +1,12 @@
 # Original field assets and opening route (0.1.18)
 
+Current0.1.19: the readers below are now joined by a bounded native field runtime.
+Original map0/event0 executes blocks0->2->3->4; dispatch reaches event1/block0
+and stops at the palette-controller service. Read [FIELD_RUNTIME.md](FIELD_RUNTIME.md)
+for current banks, calls, waits, source evidence and exact boundary. The rest of
+the opening route below remains static evidence; formation150's party is not
+established. Historical "next" notes below are superseded by that runtime ledger.
+
 FFSeraph now reads original map archives, the map prefix through its default
 spawn, and complete field-event records. These native readers provide the input
 for the field interpreter. They do not yet select or execute events.

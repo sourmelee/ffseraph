@@ -1,5 +1,14 @@
 # Player base statistics (0.1.5)
 
+Current0.1.19 reconciliation: this remains a deliberately partial native probe.
+FFOracle's job_progression.md, `ffd/jobs/progression.py` and `ffd/battle/derive.py`
+now recover the fuller job/mastery/equipment/member-to-actor pipeline. Current-job
+level scaling and real learned/shared state must come from those models and
+proven field state. Do not extend the historical zero-mastery assumptions into
+gameplay or use the older simplified `ffd/jobs/derive.py` as authority. The
+historical evidence and next-step notes below are superseded by
+[FFORACLE_RECONCILIATION.md](FFORACLE_RECONCILIATION.md).
+
 Native level and job-growth loaders now feed the initial base-stat calculation.
 This is SetJobStatus's numeric base path for explicitly zero mastery and zero
 permanent boosts. It is not final combat initialization: equipment, passive

@@ -1,5 +1,14 @@
 # Battle reconstruction ledger
 
+Current0.1.19 update (2026-09-26): all2,137 FFOracle BSC fixture contracts now
+pass in the native VM; see [CONFORMANCE.md](CONFORMANCE.md). Corrected arithmetic,
+flags/status tests, random ranges/action choice, selection and explicit services
+supersede corresponding old limitations below. Hook entry, ATTACK, damage/apply,
+full frame scheduling and lifecycle integration remain unimplemented natively.
+Their specifications are largely recovered in FFOracle; do not rediscover them.
+The dated ledger and "open" research notes below are historical; current
+priorities are in [FFORACLE_RECONCILIATION.md](FFORACLE_RECONCILIATION.md).
+
 Snapshot: 2026-09-19. HIGH = directly supported by inspected source and tested
 contracts/data; MEDIUM = inferred or fixture-limited; OPEN = unresolved. No
 runtime comparison against the Android game has been performed.

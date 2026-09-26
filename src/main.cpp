@@ -1,4 +1,5 @@
 #include "seraph.h"
+#include "field_runtime.h"
 #include <iostream>
 #include <iomanip>
 #include <limits>
@@ -7,8 +8,9 @@
 int main(int argc, char** argv) {
     using namespace seraph;
     if (argc<3) {
-        std::cout << "FFSeraph 0.1.18 - native reconstruction research harness\n"
+        std::cout << "FFSeraph 0.1.19 - native reconstruction research harness\n"
             "Inspect field records: ffseraph <asset-directory> --inspect-field-map <map-id>\n"
+            "Trace opening field events: ffseraph <asset-directory> --trace-field-start\n"
             "Inspect scenario party seeds: ffseraph <asset-directory> --inspect-scenario-start\n"
             "Integrated initial probe: ffseraph <asset-directory> --inspect-initial-state\n"
             "Inspect starting records: ffseraph <asset-directory> --inspect-start-data\n"
@@ -21,6 +23,39 @@ int main(int argc, char** argv) {
         return argc==1 ? 0 : 1;
     }
     try {
+        if(argc==3 && std::string(argv[2])=="--trace-field-start") {
+            const auto root=std::filesystem::path(argv[1]);const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
+            const auto scenario=scenarioStarts(Bytes::load(root/"boot_data.dat")).at(0);
+            auto banks=scenarioFieldBanks(scenario,0);
+            auto loadMap=[&](int id) {
+                auto entry=std::find_if(index.begin(),index.end(),[&](const MapPackEntry& e){return e.mapId==id;});
+                if(entry==index.end()) throw std::runtime_error("Opening map not found");
+                return mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(entry->pack)+".dat")),*entry);
+            };
+            const auto chunk=loadMap(scenario.map);const auto spawn=fieldMapStart(chunk);
+            const auto local=fieldEvents(chunk);
+            const auto triggers=fieldRangeTriggers(local,banks,int(spawn.layer),spawn.x,spawn.y,false,false);
+            const auto constants=Bytes::load(root/"field_constant.dat");
+            auto all=local;auto common=fieldEvents(loadMap(constants.sbe16(0x8d)));all.insert(all.end(),common.begin(),common.end());
+            std::cout<<"ORIGINAL OPENING EVENT PASS: scenario0 map="<<scenario.map<<" page="<<banks.page()
+                <<" spawn="<<spawn.layer<<','<<spawn.x<<','<<spawn.y<<" direction="<<spawn.direction<<'\n';
+            for(const auto& t:triggers) std::cout<<"range_trigger="<<t.type<<" event="<<t.parameter<<'\n';
+            for(std::size_t i=0;i<local.size();++i) if(fieldEventStarts(local,i,banks,triggers,false)) {
+                std::cout<<"eligible_local_root="<<local[i].id()<<'\n';
+            }
+            FieldEventLoop loop(all);FieldSceneServices services(constants);
+            const auto result=loop.tick(banks,triggers,services);
+            for(const auto& p:loop.trace()) std::cout<<"event="<<p.event<<" block="<<p.block<<" payload_offset="<<p.sourceOffset<<'\n';
+            if(services.soundReservation) std::cout<<"BGM reservation="<<services.soundReservation->id<<" (logical reservation; no audio backend)\n";
+            std::cout<<"control_event="<<services.controlEventId<<" visible="<<services.controlVisible<<'\n';
+            if(result.service) {
+                const auto& service=*result.service;std::cout<<"STOP: native field service required, opcode=0x"<<std::hex<<unsigned(service.opcode)<<std::dec<<" arguments=";
+                for(auto a:service.arguments) std::cout<<a<<' ';
+                std::cout<<"\nContinuation is retained. No party mutation, warp or encounter has been executed.\n";return 2;
+            }
+            std::cout<<"Opening event pass complete; field render/movement loop is not integrated.\n";
+            return result.outcome==FieldOutcome::waiting ? 3 : 0;
+        }
         if(argc==4 && std::string(argv[2])=="--inspect-field-map") {
             std::string value=argv[3]; std::size_t used=0; auto id=std::stoll(value,&used);
             if(used!=value.size() || id<0 || id>32767) throw std::runtime_error("Invalid field map ID");
@@ -170,7 +205,10 @@ int main(int argc, char** argv) {
         std::cout << "formation=" << id << " script=" << f.script << " no_escape=" << f.noEscape
                   << " record=" << entry.record << " mode100_pc=" << entry.pc << " enemies=";
         State state; state.rosterKnown=fixture;
-        if(fixture) state.controlFlags=0; // InitBtl c:62810 clears +0x7dec
+        if(fixture) {
+            state.controlFlags=0; // InitBtl c:62810 clears +0x7dec
+            state.partySize=0; // Explicit enemy-only fixture, never a live-party default.
+        }
         std::vector<std::optional<Monster>> monsterTable;
         if(fixture) monsterTable=monsters(Bytes::load(root/"boot_data.dat"));
         for (std::size_t i=0;i<f.enemyIds.size();++i) {

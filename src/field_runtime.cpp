@@ -1,0 +1,306 @@
+#include "field_runtime.h"
+#include <algorithm>
+#include <limits>
+
+namespace seraph {
+namespace {
+std::size_t bounded(int index,std::size_t size,const char* label) {
+    if(index<0 || std::size_t(index)>=size) throw Unsupported(label);
+    return std::size_t(index);
+}
+std::int32_t signedWord(std::uint32_t value) {
+    return value<=0x7fffffffU ? std::int32_t(value) : std::int32_t(std::int64_t(value)-0x100000000LL);
+}
+std::int32_t known(const std::optional<std::int32_t>& value) {
+    if(!value) throw Unsupported("Field special variable has no established state");
+    return *value;
+}
+}
+FieldBanks::FieldBanks(int basePage):basePage_(basePage),page_(basePage) {
+    bounded(basePage,6,"Field base page outside original six pages");
+}
+std::uint32_t& FieldBanks::flagWord(int bank,int index) {
+    static constexpr std::array<int,6> sizes{128,512,96,512,32,32};
+    auto b=bounded(bank,sizes.size(),"Unknown field flag bank");
+    auto i=bounded(index,sizes[b],"Field flag index outside owned bank")/32;
+    switch(bank) {
+    case 0:return flags0_[i];
+    case 1:return flags1_[bounded(page_,6,"Invalid field page")][i];
+    case 2:return flags2_[i];
+    case 3:return flags3_[bounded(page_,6,"Invalid field page")][i];
+    case 4:return flags4_[bounded(page_,6,"Invalid field page")];
+    default:return flags5_;
+    }
+}
+bool FieldBanks::flag(int bank,int index) const {
+    return (const_cast<FieldBanks*>(this)->flagWord(bank,index)>>(index&31)&1)!=0;
+}
+void FieldBanks::setFlag(int bank,int index,bool value) {
+    auto& word=flagWord(bank,index); auto mask=std::uint32_t(1)<<(index&31);
+    word=value ? word|mask : word&~mask;
+}
+std::int32_t& FieldBanks::variableCell(int bank,int index) {
+    switch(bank) {
+    case 0:return vars0_[bounded(index,vars0_.size(),"Field global variable out of bounds")];
+    case 1:return workAndPages_[32+80*bounded(page_,6,"Invalid field page")+bounded(index,80,"Field page variable out of bounds")];
+    case 2:return workAndPages_[bounded(index,workAndPages_.size(),"Field work variable outside verified contiguous storage")];
+    case 3:return vars3_[bounded(index,vars3_.size(),"Field map variable out of bounds")];
+    case 4:return vars4_[bounded(page_,6,"Invalid field page")][bounded(index,8,"Field page-local variable out of bounds")];
+    default:throw Unsupported("Unknown field variable bank");
+    }
+}
+std::int32_t FieldBanks::variable(int bank,int index) const {
+    if(bank!=5) return const_cast<FieldBanks*>(this)->variableCell(bank,index);
+    switch(index) {
+    case 0:return known(messageBank);
+    case 2:return page_;
+    case 3:return known(story);
+    case 4:{ const auto mode=known(mainMode); return mode==5 ? 1 : mode; }
+    case 5:return known(system5);
+    case 6:return known(system6);
+    case 7:return known(system7);
+    case 8:return 1;
+    default:throw Unsupported("Unspecified field special-variable read");
+    }
+}
+void FieldBanks::setVariable(int bank,int index,std::int32_t value) {
+    if(bank!=5) { variableCell(bank,index)=value; return; }
+    switch(index) {
+    case 0:messageBank=value;break;
+    case 2:page_=value<255 ? value : basePage_;break;
+    case 3:story=value;break;
+    case 5:system5=value;break;
+    case 6:system6=int(value!=0);break;
+    case 7:system7=value;break;
+    default:break; // SetVariable's original special-bank default is a no-op.
+    }
+}
+FieldBanks scenarioFieldBanks(const ScenarioStart& scenario,int scenarioId) {
+    // LoadScenarioData metadata+7 -> GameClass+1a050[scenario] -> base/current page.
+    FieldBanks state(scenario.metadata[7]); state.messageBank=scenarioId;
+    return state;
+}
+bool fieldCompare(std::int32_t a,int op,std::int32_t b) {
+    switch(op) {
+    case 0:return a==b;
+    case 1:case 8:return a!=b;
+    case 2:return a>b;
+    case 3:return a<b;
+    case 4:return a>=b;
+    case 5:return a<=b;
+    case 6:return (std::uint32_t(a)&std::uint32_t(b))!=0;
+    case 7:return a!=0 || b!=0;
+    default:return false;
+    }
+}
+std::int32_t fieldCalculate(std::int32_t a,int op,std::int32_t b) {
+    const auto ua=std::uint32_t(a),ub=std::uint32_t(b);
+    switch(op) {
+    case 0:return b;
+    case 1:return signedWord(ua+ub);
+    case 2:return signedWord(ua-ub);
+    case 3:return signedWord(ua*ub);
+    case 4:return b==0 ? 0 : signedWord(std::uint32_t(std::int64_t(a)/b));
+    case 5:return b==0 ? 0 : std::int32_t(std::int64_t(a)%b);
+    case 6:return signedWord(ua&ub);
+    case 7:return signedWord(ua|ub);
+    case 8:return signedWord(ua^ub);
+    default:return 0; // Unlike BSC CALC, invalid field calculations write zero.
+    }
+}
+std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int type,std::int32_t index) {
+    (void)parameter; // These reference families do not use the extra operand.
+    switch(target) {
+    case 0:bounded(index,9,"Field operator reference out of bounds");return index;
+    case 1:return int(state.flag(type,index));
+    case 2:return int(index!=0);
+    case 3:return state.variable(type,index);
+    case 9:case 10:return index;
+    default:throw Unsupported("Field reference target "+std::to_string(target)+" requires an unimplemented service");
+    }
+}
+bool fieldEventAppears(const FieldEvent& event,const FieldBanks& state) {
+    const Bytes b{{event.header.begin(),event.header.end()}};
+    // s_AppearIndexMaxs = {4,4,8,2,2,5}; each slot includes its presence byte.
+    for(auto at:{9U,14U}) if(b.u8(at) && state.flag(b.u8(at+1),b.sbe16(at+2))!=(b.u8(at+4)!=0)) return false;
+    if(b.u8(19) && !fieldCompare(state.variable(b.u8(20),b.sbe16(21)),b.u8(27),signedWord(b.be32(23)))) return false;
+    for(auto at:{28U,31U,34U}) if(b.u8(at))
+        throw Unsupported("Field item/member/timer appearance service is not implemented");
+    return true;
+}
+std::vector<FieldTrigger> fieldRangeTriggers(const std::vector<FieldEvent>& events,const FieldBanks& state,
+    int layer,int x,int y,bool moveEnded,bool selectPressed) {
+    std::vector<FieldTrigger> out;
+    auto add=[&](int type,int id) { if(out.size()<32) out.push_back({type,id}); }; // Original overflow logs/drops.
+    for(const auto& e:events) {
+        const auto& h=e.header;
+        if(h[8]<6 || h[8]>8 || layer!=h[46] || !fieldEventAppears(e,state)) continue;
+        if(x<h[2] || x>=int(h[2])+h[4] || y<h[3] || y>=int(h[3])+h[5]) continue;
+        add(0x1c,e.id()); if(moveEnded) add(0x1b,e.id()); if(selectPressed) add(0x1d,e.id());
+    }
+    return out;
+}
+bool fieldEventStarts(const std::vector<FieldEvent>& events,std::size_t index,const FieldBanks& state,
+    const std::vector<FieldTrigger>& triggers,bool rootActive) {
+    if(rootActive) return false;
+    const auto& e=events.at(index); auto boot=e.header[8];
+    if(boot==4 || boot==5) {
+        const auto first=std::find_if(events.begin(),events.end(),[&](const FieldEvent& candidate){return candidate.id()==e.id();});
+        return fieldEventAppears(*first,state); // Duplicate IDs resolve in local-then-common order.
+    }
+    static constexpr std::array<int,9> types{0,0x1e,0x19,0x1a,0,0,0x1b,0x1c,0x1d};
+    if(boot==0 || boot>=types.size()) return false;
+    return std::any_of(triggers.begin(),triggers.end(),[&](const FieldTrigger& t){return t.type==types[boot] && t.parameter==e.id();});
+}
+std::size_t FieldMachine::findEvent(int id) const {
+    for(std::size_t i=0;i<events_.size();++i) if(events_[i].id()==id) return i;
+    throw Unsupported("Field call references absent event "+std::to_string(id));
+}
+void FieldMachine::validateBlock(std::size_t event,int block) const {
+    // Exactly count is an original implicit return. Further/negative targets are rejected.
+    if(block<0 || std::size_t(block)>events_.at(event).commands.size())
+        throw Unsupported("Field branch outside command records");
+}
+FieldMachine::FieldMachine(std::vector<FieldEvent> events,int id,int block):events_(std::move(events)) {
+    auto index=findEvent(id);validateBlock(index,block);stack_.push_back({index,std::size_t(block)});
+}
+FieldLocation FieldMachine::location() const {
+    if(finished()) throw std::runtime_error("Field root has completed");
+    const auto& f=stack_.back(); const auto& e=events_[f.event];
+    return {e.id(),f.block,f.block<e.commands.size() ? e.commands[f.block].sourceOffset : e.sourceOffset};
+}
+FieldOutcome FieldMachine::step(FieldBanks& state) {
+    if(service_) return FieldOutcome::service;
+    if(wait_) return FieldOutcome::waiting;
+    if(finished()) return FieldOutcome::finished;
+    const auto frame=stack_.back(); const auto& e=events_[frame.event];
+    if(frame.block==e.commands.size()) { stack_.pop_back();return finished() ? FieldOutcome::finished : FieldOutcome::running; }
+    const Bytes b{e.commands[frame.block].bytes};const auto opcode=b.u8(0);
+    auto next=frame.block+1;
+    auto indirect=[&](std::int32_t value,bool lookup){return lookup ? state.variable(2,value) : value;};
+    auto request=[&](std::vector<std::int32_t> args) {
+        service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
+    };
+    switch(opcode) {
+    case 0x03: {
+        b.require(0,17);const auto mask=b.u8(2);std::array<std::int32_t,6> a{};
+        for(unsigned i=0;i<5;++i) a[i]=indirect(b.sbe16(3+i*2),(mask&(1U<<i))!=0);
+        a[5]=indirect(signedWord(b.be32(13)),(mask&32)!=0);
+        // Original reads the destination even for assignment; preserve unknown-state boundary.
+        const auto old=state.variable(a[0],a[1]);
+        const auto rhs=fieldReference(state,b.u8(1),a[3],a[4],a[5]);
+        state.setVariable(a[0],a[1],fieldCalculate(old,a[2],rhs));break;
+    }
+    case 0x04: {
+        b.require(0,8);const auto mask=b.u8(1);
+        const auto bank=indirect(b.sbe16(2),(mask&1)!=0),index=indirect(b.sbe16(4),(mask&2)!=0),control=indirect(b.sbe16(6),(mask&4)!=0);
+        if(control==0 || control==1) state.setFlag(bank,index,control==1);
+        else if(control==2) state.setFlag(bank,index,!state.flag(bank,index));
+        break; // Other controls log without writing in original SetReferenceFlag.
+    }
+    case 0x3d: {
+        b.require(0,26);auto mask=b.u8(1);
+        auto left=fieldReference(state,b.u8(3),indirect(b.sbe16(4),(mask&1)!=0),indirect(b.sbe16(6),(mask&2)!=0),indirect(signedWord(b.be32(8)),(mask&4)!=0));
+        auto right=fieldReference(state,b.u8(13),indirect(b.sbe16(14),(mask&8)!=0),indirect(b.sbe16(16),(mask&16)!=0),indirect(signedWord(b.be32(18)),(mask&32)!=0));
+        if(!fieldCompare(left,indirect(b.sbe16(22),(mask&64)!=0),right)) {
+            auto block=b.sbe16(24);validateBlock(frame.event,block);next=std::size_t(block);
+        }
+        break;
+    }
+    case 0x3f: { auto block=b.sbe16(1);validateBlock(frame.event,block);next=std::size_t(block);break; }
+    case 0x57:stack_.pop_back();return finished() ? FieldOutcome::finished : FieldOutcome::running;
+    case 0x66: {
+        b.require(0,7);auto mask=b.u8(2);
+        auto id=indirect(b.sbe16(3),(mask&1)!=0),block=indirect(b.sbe16(5),(mask&2)!=0);
+        auto target=findEvent(id);validateBlock(target,block);
+        if(stack_.size()>=256) throw Unsupported("Field call depth exceeds native safety bound");
+        stack_.back().block=next;stack_.push_back({target,std::size_t(block)});return FieldOutcome::running;
+    }
+    case 0x32:wait_=b.sbe16(1);break;
+    case 0x6b: {
+        b.require(0,3);auto count=b.u8(2);b.require(3,std::size_t(count)*6);
+        auto updated=state; // Malformed writes must not partially modify the live banks.
+        for(unsigned i=0;i<count;++i) updated.setVariable(b.u8(1),b.sbe16(3+i*6),signedWord(b.be32(5+i*6)));
+        state=std::move(updated);break;
+    }
+    case 0x35:case 0x36:case 0x75:
+        b.require(0,4);return request({indirect(b.sbe16(2),b.u8(1)!=0)});
+    case 0x21:b.require(0,3);return request({b.u8(1),int(b.u8(2)!=0)});
+    case 0x27: {
+        b.require(0,12);
+        // Keep target mask as a byte. Original w6 is forwarded to SetPaletteChangeTarget;
+        // the decompiler's bool annotation would incorrectly turn retail mask 7 into 1.
+        return request({b.u8(1),b.u8(2),b.u8(3),b.u8(4),b.sbe16(5),b.u8(7),b.u8(8),b.u8(9),b.u8(10),int(b.u8(11)!=0)});
+    }
+    case 0x41: {
+        b.require(0,12);std::vector<std::int32_t> args;
+        for(unsigned i=0;i<5;++i) args.push_back(indirect(b.sbe16(2+i*2),(b.u8(1)&(1U<<i))!=0));
+        return request(std::move(args));
+    }
+    default:throw Unsupported("Unimplemented field opcode "+std::to_string(opcode)+" at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
+    }
+    stack_.back().block=next;
+    return wait_ ? FieldOutcome::waiting : FieldOutcome::running;
+}
+bool FieldMachine::tickWait() {
+    if(!wait_) return false;
+    const auto old=*wait_;*wait_=signedWord(std::uint32_t(old)-1U);
+    if(*wait_==0 || old<=0) wait_.reset();
+    return wait_.has_value();
+}
+void FieldMachine::completeService() {
+    if(!service_) throw std::runtime_error("No field service to complete");
+    // Map transitions dispose/rebuild roots; advancing a stale root is not valid.
+    if(service_->opcode==0x41) throw Unsupported("Map-change lifecycle must replace the field root");
+    if(service_->opcode==0x27) throw Unsupported("Palette completion requires target controller and wait state");
+    ++stack_.back().block;service_.reset();
+}
+FieldSceneServices::FieldSceneServices(const Bytes& constants):controlEventId(constants.u8(11)) {}
+bool FieldSceneServices::apply(const FieldService& request) {
+    if(request.opcode==0x35) {
+        const auto id=request.arguments.at(0);
+        if(id<100) {
+            FieldSoundReservation reservation{id,0,false,std::nullopt};
+            if(playingBgm) reservation.restart=*playingBgm!=id;
+            soundReservation=reservation;currentMapBgm=id;
+        }
+        return true; // ReserveBGM is asynchronous and does not wait for playback.
+    }
+    if(request.opcode==0x21 && request.arguments.at(0)==controlEventId) {
+        controlVisible=request.arguments.at(1)!=0;return true;
+    }
+    return false;
+}
+FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events):events_(std::move(events)),roots_(events_.size()) {
+    // NPC appearance also changes native actor flags: not yet owned by this module.
+    for(const auto& e:events_) if(e.header[7]==0)
+        throw Unsupported("Field loop needs native NPC appearance state for type-zero event");
+    for(std::size_t i=0;i<events_.size();++i) for(std::size_t j=0;j<i;++j)
+        if(events_[i].id()==events_[j].id()) throw Unsupported("Field root dispatch with duplicate IDs is not integrated");
+}
+FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrigger>& triggers,FieldSceneServices& services) {
+    bool permitSync=true,anyWait=false;trace_.clear();
+    // MoveEvent starts roots in file order; a synchronous wait gates later
+    // synchronous roots, but boot5 parallel roots keep running.
+    for(std::size_t i=0;i<events_.size();++i) {
+        if(!roots_[i] && fieldEventStarts(events_,i,banks,triggers,false)) roots_[i].emplace(events_,events_[i].id());
+        if(!roots_[i]) continue;
+        const bool parallel=events_[i].header[8]==5;
+        if(!permitSync && !parallel) continue;
+        auto& vm=*roots_[i];
+        if(vm.waiting() && vm.tickWait()) { anyWait=true;permitSync=parallel && permitSync;continue; }
+        bool stopped=false;
+        for(unsigned budget=0;budget<10000;++budget) {
+            trace_.push_back(vm.location());auto outcome=vm.step(banks);
+            if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
+            if(outcome==FieldOutcome::service) {
+                if(!services.apply(*vm.service())) return {FieldOutcome::service,vm.service()};
+                vm.completeService();continue;
+            }
+            if(outcome==FieldOutcome::waiting) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+        }
+        if(!stopped) throw Unsupported("Field root exceeded instruction budget before yield");
+    }
+    return {anyWait ? FieldOutcome::waiting : FieldOutcome::running,std::nullopt};
+}
+}

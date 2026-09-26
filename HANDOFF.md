@@ -1,5 +1,84 @@
 # FFSeraph next-session handoff
 
+Updated 2026-09-26. Current version **0.1.19**, uncommitted integration work.
+
+## Current task and evidence
+
+The current user brief supersedes the historical steering below: integrate the
+new FFOracle0.10.0 knowledge into FFSeraph, preserving original quirks and explicit
+unsupported boundaries. Read docs/FFORACLE_RECONCILIATION.md, CONFORMANCE.md and
+FIELD_RUNTIME.md first. No upstream repository files or fixtures were changed.
+
+Inspected intake: FFSeraph a459b10, FFOracle/Python d3d006a, FFSmith/Engine8cdd3da.
+Python and Engine already had uncommitted identity/documentation edits; preserve
+them. FFSeraph's preexisting untracked PROJECT_RELATIONSHIPS.md is also preserved.
+
+Final repository refresh: FFOracle advanced independently to d0f752d (identity
+rename commit, 2026-09-26) and is now clean. All five fixture hashes are unchanged;
+reviewed model diffs are docstrings. FFSeraph/FFSmith HEADs remain unchanged.
+
+Implemented now:
+- Reusable stdlib JSON-to-FOV1 test import, all five fixtures preserved with SHA.
+  2,137 BSC native cases pass; other1,590 cases are inventoried, not implemented.
+  Action queue/end callbacks in these fixtures are explicit upstream test stubs.
+  Do not call the BSC VM complete or equate these cases with battle execution.
+- BSC edge corrections, IF_FLAG/IF_STATUS, original random selection, actor-slot
+  selection with explicit party size and explicit runtime service requirements.
+- Native field_runtime: banks/aliasing, appearance/triggers, references,
+  calculations/flags, jumps/calls/returns, timer waits and bounded root dispatch.
+- Original startup pass from scenario0/map0/common assets: event0 blocks0,2,3,4
+  execute; music1 is reserved logically and control entity125 is hidden. Event1
+  stops at block0/payload303, palette0x27. No audio backend or field rendering.
+
+Validation: 401 reconstruction checks (327 synthetic +74 retail), plus2,137
+native FFOracle BSC cases. Three CTest targets pass. Build/report commands:
+
+```powershell
+./build.ps1 -Retail
+./build/Release/ffseraph.exe ../Android/proper_obb --trace-field-start
+```
+
+The trace's exit2 is expected. Python3 is needed only for conformance import;
+build.ps1 accepts -OraclePython if discovery needs help. This machine's working
+interpreter is C:/Users/sourm/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe.
+The WindowsApps python/python3 aliases are unusable; do not retry them. Use -B.
+Reports: build-and-tests.txt, oracle-conformance.txt, oracle-vector-manifest.json,
+field-start-trace.txt and field-binary-audit.json. The last is reproducible with
+tools/audit_field_binary.py and the installed NDK LLVM tools; no Unicorn required.
+
+## Next concrete work
+
+Implement the original field texture registry/ownership and palette/fade
+controllers, with completion triggers, then narration and common0x105 during
+waits. Current packet:27030000c800000100070100. It selects mode2 via mode-index3,
+RGB0,0,200, duration0, loops1, target kind0/mask7 and wait=true. The current code
+does not know the selected texture/controller state and therefore cannot release
+the wait. This is an implementation dependency, not a request to rediscover
+known battle mechanics. See FIELD_RUNTIME.md for exact source/ARM addresses.
+
+ARM correction: palette byte9 is an integer mask; byte11 is the extra Boolean
+argument lost by decompilation. The field wrapper ignores that Boolean and
+passes true to PaletteCtrl. Preserve the retail mask7. Other differences:
+original field pages=6, FFSmith headroom=8; field/BSC arithmetic tables differ;
+event IDs and command counts are signed despite stale upstream overview text.
+
+Then follow the actual opening chain/common events to prove party/side/member
+and encounter state. None of those are yet proven for formation150. Derive
+complete players from FFOracle progression.py and battle/derive.py; replace the
+old empty-shared/zero-mastery probes only once genuine state is available.
+Consume verified models and pending vectors for the BSC services, scheduler,
+resolution/status/death/commands. Full ChrAction/EneAction orchestration remains
+an upstream frontier; never fabricate it. Preview/asset readers remain useful.
+
+UI order: palette/fades/narration with field events; movement/collision/camera
+with the native map loop; battle command/target UI with real actors and supported
+actions. No revised calendar estimate is justified by this checkpoint.
+
+## Historical handoff entries — superseded next-step guidance
+
+The entries below preserve earlier evidence. Their "current"/"next" statements
+describe their dated checkpoint, not the present implementation priority.
+
 Updated 2026-09-20.
 
 The user explicitly prefers a proper native PC reconstruction from decompilation,

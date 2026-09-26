@@ -1,5 +1,13 @@
 # Actor life parameters and end-phase proof
 
+Current0.1.19 reconciliation: FFOracle0.10.0 now specifies complete actor
+derivation, status and death/result behavior. The native code below remains a
+bounded life-stat/end-phase probe; its old "unrecovered" notes do not describe
+the upstream knowledge frontier. Use BTLACT+0x5c=EVA and+0x60=MDEF from FFOracle
+battle_resolution.md, preserving its verified loader chain. Complete native
+actors and kernel integration are still pending. See
+[FFORACLE_RECONCILIATION.md](FFORACLE_RECONCILIATION.md). Historical proof follows.
+
 Snapshot 2026-09-19, FFSeraph 0.1.1. HIGH means source/binary supported with
 tested contracts. Fixture results are MEDIUM evidence of integration; they are
 not a runtime comparison with the original Android game.

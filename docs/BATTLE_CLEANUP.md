@@ -1,5 +1,12 @@
 # Battle cleanup reconstruction
 
+Current0.1.19 reconciliation: FFOracle0.10.0 now specifies death hooks,
+damage commitment, revival, results and action-end cleanup. The native snapshot
+writeback API below is preserved, but those upstream discoveries are not yet
+integrated. HP<=0 alone must not trigger death; monster revival restores full HP.
+Historical research/next-step notes below are superseded by
+[FFORACLE_RECONCILIATION.md](FFORACLE_RECONCILIATION.md).
+
 Version 0.1.2 implements the party-state portion of `BattleClass::EndBattle` as
 `writeBackParty`. It accepts explicit snapshots of up to five player slots and
 returns updated snapshots. It is tested independently; the enemy-only CLI does

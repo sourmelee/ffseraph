@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-09-20. Current version: 0.1.18.
+Assessment date: 2026-09-26. Current version: 0.1.19.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -12,19 +12,25 @@ and FFSmith remain valuable references and are preserved.
 - Native C++17 build and original asset readers; no Android binary execution.
 - Original background and enemy rendering, original animation keys/loops/parts,
   verified sprite source axes, formation base position and resting selector.
-- A limited battle-script interpreter with source-backed conditions and branches.
-  Formation150/script1000 runs through an explicit enemy-only test fixture.
+- Native BSC execution passing all2,137 unchanged FFOracle VM fixture cases.
+  It still needs hooks, ATTACK/services and full battle lifecycle integration.
+  Formation150/script1000 remains an explicit enemy-only retail fixture.
 - An isolated battle-ending/fade path and party recovery/writeback contracts.
 - Starting records for21 characters, jobs/level growth, equipment and learned
   abilities/magic, linked spells, ability slots and passive effects.
 - Native scenario startup records and the party-array seed before field events;
   this identifies initial leaders but not the eventual battle roster.
-- Native map archives, default spawn and field-event records; a static candidate
-  opening chain reaches the formation-150 request. Field execution is pending.
+- Native map archives, default spawn and field-event records; field banks,
+  appearance/triggers, calls/returns, arithmetic, timer waits and root ordering.
+  Real map0/event0 executes through music reservation and hiding the control
+  character; event1/block0 stops at palette service. The remaining route to
+  formation150 is still static evidence, not an executed encounter.
 - An integrated partial starting-stat probe:20 results, one explicit unsupported
   eighth-field boundary. This is not complete actor combat initialization.
-- 321 passing checks:258 synthetic,63 retail. Source and selected ARM64 evidence
-  are recorded. This is not yet a differential comparison with a running game.
+- 401 passing reconstruction checks:327 synthetic,74 retail; separately2,137
+  native FFOracle BSC cases. Another1,590 imported records remain unimplemented.
+  Source/ARM evidence and fixture hashes are recorded. This is not a full runtime
+  comparison against the original game.
 
 ## What still prevents play
 
@@ -35,12 +41,26 @@ original hit/damage/status/RNG logic, enemy decisions and encounter completion.
 Field events/navigation, persistent saves, full menus, audio integration and
 story progression are also absent.
 
-The next target is one full action round trip: select Attack, choose a target,
-resolve the recovered original action, change HP, show the result, and execute
-an enemy response. We should follow that narrow path before broadening mechanics
-or polishing the preview. It exposes integration blockers much sooner.
+The immediate target is original field texture/palette/fade state and wait
+completion, then narration and common-event execution to establish the genuine
+opening party. Full actor derivation and the decoded battle kernel follow that
+proven state. FFOracle has resolved much of the old research backlog: formulas,
+commands, progression, ATB/status and death/results now need native implementation
+and conformance, not another reverse-engineering pass. Full action orchestration
+remains partly undecoded. See FFORACLE_RECONCILIATION.md and FIELD_RUNTIME.md.
 
-## Provisional timetable
+Field movement, collision and camera belong with the native map loop after these
+event/services foundations; dialogue/fades are needed immediately by the opening.
+Battle command and target UI belongs with real player actors and supported actions.
+The existing battle preview is preserved and unchanged by this checkpoint.
+
+## Historical provisional timetable (2026-09-20)
+
+The estimates below predate FFOracle0.10.0 and are retained as historical planning
+context, not a fresh delivery forecast. Reduced research uncertainty does not
+remove the native implementation/integration backlog. Re-estimate after the real
+opening state and first supported action path are connected; no playable-prototype
+date has been established in0.1.19.
 
 These are planning judgments about focused active development time, not measured
 completion forecasts, promises, or automatic work scheduled in the background.
