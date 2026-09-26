@@ -1,8 +1,31 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-26. Current version **0.1.19**, uncommitted integration work.
+Updated 2026-09-26. Current version **0.1.20**, uncommitted palette integration.
 
-## Current task and evidence
+## Latest continuation — read first
+
+Prior0.1.19 work was observed committed independently as225d6b5 (FFOracle imports).
+Current edits build on that commit. Read docs/FIELD_PALETTE.md and
+docs/CHECKPOINT_0_1_20.md for exact scope, source chain and test counts.
+
+Implemented native PaletteControllers, field target selection and wait13 with
+shared completion triggers. FieldSceneServices.palette is intentionally absent
+until real field image/resource initialization supplies its state. The dispatcher
+can use an explicitly supplied scene; the production startup trace still stops
+at event1/block0/offset303. Three real-packet checks use named resource fixtures
+and are not proof of startup or a live party. PaletteSync belongs after the field
+pass; PaletteExec/intermediate rendering remains a separate effect path.
+
+Validation:463 reconstruction checks (386 synthetic,77 retail/retail-packet),
+plus2,137 native BSC cases, total2,600; three CTest targets and ARM audit pass.
+Next port field image ownership/bootstrap along the concrete source chain in
+FIELD_PALETTE.md, then fades/narration. Do not rediscover the palette timing or
+invent a loaded startup snapshot. No original opening warp/encounter has run.
+
+The0.1.19 record below remains historical context. Its controller work item is
+now implemented in isolation; resource bootstrap is the remaining dependency.
+
+## Historical 0.1.19 task and evidence
 
 The current user brief supersedes the historical steering below: integrate the
 new FFOracle0.10.0 knowledge into FFSeraph, preserving original quirks and explicit
@@ -46,7 +69,7 @@ Reports: build-and-tests.txt, oracle-conformance.txt, oracle-vector-manifest.jso
 field-start-trace.txt and field-binary-audit.json. The last is reproducible with
 tools/audit_field_binary.py and the installed NDK LLVM tools; no Unicorn required.
 
-## Next concrete work
+## Historical 0.1.19 next work (partly implemented above)
 
 Implement the original field texture registry/ownership and palette/fade
 controllers, with completion triggers, then narration and common0x105 during

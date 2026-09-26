@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-09-26. Current version: 0.1.19.
+Assessment date: 2026-09-26. Current version: 0.1.20.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -27,7 +27,10 @@ and FFSmith remain valuable references and are preserved.
   formation150 is still static evidence, not an executed encounter.
 - An integrated partial starting-stat probe:20 results, one explicit unsupported
   eighth-field boundary. This is not complete actor combat initialization.
-- 401 passing reconstruction checks:327 synthetic,74 retail; separately2,137
+- Native field palette controllers, original target selection and event waits,
+  verified with synthetic and explicit retail-packet resource fixtures. Actual
+  startup image initialization and intermediate rendering remain to connect.
+- 463 passing reconstruction checks:386 synthetic,77 retail/retail-packet; separately2,137
   native FFOracle BSC cases. Another1,590 imported records remain unimplemented.
   Source/ARM evidence and fixture hashes are recorded. This is not a full runtime
   comparison against the original game.
@@ -41,8 +44,8 @@ original hit/damage/status/RNG logic, enemy decisions and encounter completion.
 Field events/navigation, persistent saves, full menus, audio integration and
 story progression are also absent.
 
-The immediate target is original field texture/palette/fade state and wait
-completion, then narration and common-event execution to establish the genuine
+The immediate target is original field texture ownership to supply the implemented
+palette controller, then fades, narration and common events to establish the genuine
 opening party. Full actor derivation and the decoded battle kernel follow that
 proven state. FFOracle has resolved much of the old research backlog: formulas,
 commands, progression, ATB/status and death/results now need native implementation

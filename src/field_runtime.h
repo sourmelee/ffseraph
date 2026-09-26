@@ -1,5 +1,6 @@
 #pragma once
 #include "seraph.h"
+#include "field_palette.h"
 
 namespace seraph {
 // InitFlagAndVariableOfStart clears six pages, not FFSmith's eight-page headroom.
@@ -55,18 +56,21 @@ public:
     FieldLocation location() const;
     FieldOutcome step(FieldBanks&);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
-    bool tickWait();
+    bool tickWait(const PaletteControllers* palettes=nullptr,std::vector<FieldTrigger>* triggers=nullptr);
     const std::optional<FieldService>& service() const { return service_; }
     // Only the service implementation may call this after completing its contract.
     void completeService();
+    void applyPaletteService(FieldPaletteScene&);
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
-    bool waiting() const { return wait_.has_value(); }
+    bool waiting() const { return wait_.has_value() || paletteWait_.has_value(); }
+    std::optional<int> paletteWaitController() const { return paletteWait_; }
 private:
     struct Frame { std::size_t event,block; };
     std::vector<FieldEvent> events_;
     std::vector<Frame> stack_;
     std::optional<std::int32_t> wait_;
+    std::optional<int> paletteWait_;
     std::optional<FieldService> service_;
     std::size_t findEvent(int id) const;
     void validateBlock(std::size_t event,int block) const;
@@ -83,9 +87,11 @@ struct FieldSceneServices {
     bool controlVisible=true; // InitChara 0x443, then InitPlayer OR 0xc00.
     std::optional<int> playingBgm,currentMapBgm;
     std::optional<FieldSoundReservation> soundReservation;
+    // Empty until native field resource ownership supplies a proven snapshot.
+    std::optional<FieldPaletteScene> palette;
     explicit FieldSceneServices(const Bytes& fieldConstants);
     // Implements only ReserveBGM and the control actor's visible bit.
-    // Other services remain pending, including palettes with unknown texture state.
+    // Other services remain pending. The event loop separately handles palette waits.
     bool apply(const FieldService&);
 };
 struct FieldDispatch {

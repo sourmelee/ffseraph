@@ -49,6 +49,10 @@ assert read(0x3d3794, 4).hex() == "882e4039"  # ldrb w8,[x20,#11]
 assert read(0x3d37b4, 4).hex() == "e7079f1a"  # cset w7,ne (byte11's Boolean)
 assert read(0x3c0a60, 4).hex() == "e203062a"  # mov w2,w6 -> SetPaletteChangeTarget
 assert read(0x3c0adc, 4).hex() == "26008052"  # mov w6,#1 -> PaletteCtrl SetPaletteChange
+assert read(0x413d04, 4).hex() == "08050011"  # PaletteSync increments elapsed before compare
+assert read(0x413d10, 4).hex() == "ebfdff54"  # signed b.lt, not an unsigned comparison
+assert read(0x413d30, 4).hex() == "e9fcff34"  # zero loops skips decrement/store (endless)
+assert read(0x413d78, 4).hex() == "0801090a"  # IsPaletteChange flags & 5
 report = {
     "binary_sha256": digest,
     "address_rule": "ELF VA; Ghidra export labels are ELF VA + 0x100000",
@@ -61,6 +65,12 @@ report = {
         "0x3c0a60": "Field SetPaletteChange forwards mask w6 to target selector w2",
         "0x3c0adc": "Field wrapper passes constant true to PaletteCtrl; incoming w7 unused",
     },
+    "palette_sync_proof": {
+        "0x413d04": "increment elapsed before duration comparison",
+        "0x413d10": "signed elapsed < duration branch",
+        "0x413d30": "zero loop count remains zero after direction toggle",
+        "0x413d78": "IsPaletteChange masks active and pause flags with 5",
+    },
 }
 (project / "reports/field-binary-audit.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-print("Verified field tables, ELF mapping and palette argument flow; report: reports/field-binary-audit.json")
+print("Verified field tables, ELF mapping, palette arguments and sync branches; report: reports/field-binary-audit.json")

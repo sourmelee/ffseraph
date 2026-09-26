@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.19**.
+Started 2026-09-19. Research harness version **0.1.20**.
 
 The intended product is a native executable with recovered original game logic
 and PC implementations of platform services. It will not execute the Android
@@ -21,6 +21,10 @@ The new [native field runtime](docs/FIELD_RUNTIME.md) executes map0's first even
 from original startup banks, reserves music1 and hides the control character.
 It reaches event1/block0's palette service and retains that continuation.
 The opening party and formation150 encounter have not yet been established.
+Native [palette controllers and waits](docs/FIELD_PALETTE.md) now pass component
+tests, including the original opening packet under explicit resource fixtures.
+The production trace still needs actual field image initialization before using
+them. See the [0.1.20 checkpoint](docs/CHECKPOINT_0_1_20.md).
 
 A [native visual preview](docs/NATIVE_PREVIEW.md) is now available on Windows:
 `./build/Release/ffseraph_preview.exe ../Android/proper_obb`. It displays an

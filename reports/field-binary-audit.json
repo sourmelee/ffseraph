@@ -65,5 +65,11 @@
     "0x3d3794..0x3d37b4": "byte11 becomes Boolean w7; decompile dropped this argument",
     "0x3c0a60": "Field SetPaletteChange forwards mask w6 to target selector w2",
     "0x3c0adc": "Field wrapper passes constant true to PaletteCtrl; incoming w7 unused"
+  },
+  "palette_sync_proof": {
+    "0x413d04": "increment elapsed before duration comparison",
+    "0x413d10": "signed elapsed < duration branch",
+    "0x413d30": "zero loop count remains zero after direction toggle",
+    "0x413d78": "IsPaletteChange masks active and pause flags with 5"
   }
 }

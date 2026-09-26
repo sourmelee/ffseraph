@@ -171,7 +171,7 @@ FieldLocation FieldMachine::location() const {
 }
 FieldOutcome FieldMachine::step(FieldBanks& state) {
     if(service_) return FieldOutcome::service;
-    if(wait_) return FieldOutcome::waiting;
+    if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
     const auto frame=stack_.back(); const auto& e=events_[frame.event];
     if(frame.block==e.commands.size()) { stack_.pop_back();return finished() ? FieldOutcome::finished : FieldOutcome::running; }
@@ -242,7 +242,18 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
     stack_.back().block=next;
     return wait_ ? FieldOutcome::waiting : FieldOutcome::running;
 }
-bool FieldMachine::tickWait() {
+bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<FieldTrigger>* triggers) {
+    if(paletteWait_) {
+        if(!palettes) throw Unsupported("Palette wait requires its controller state");
+        std::vector<FieldTrigger> localTriggers;
+        auto& queue=triggers ? *triggers : localTriggers;
+        if(!palettes->changing(*paletteWait_) && queue.size()<32) queue.push_back({0xe,*paletteWait_});
+        const bool complete=std::any_of(queue.begin(),queue.end(),[&](const FieldTrigger& t){
+            return t.type==0xe && t.parameter==*paletteWait_;
+        });
+        if(complete) paletteWait_.reset();
+        return paletteWait_.has_value();
+    }
     if(!wait_) return false;
     const auto old=*wait_;*wait_=signedWord(std::uint32_t(old)-1U);
     if(*wait_==0 || old<=0) wait_.reset();
@@ -253,6 +264,16 @@ void FieldMachine::completeService() {
     // Map transitions dispose/rebuild roots; advancing a stale root is not valid.
     if(service_->opcode==0x41) throw Unsupported("Map-change lifecycle must replace the field root");
     if(service_->opcode==0x27) throw Unsupported("Palette completion requires target controller and wait state");
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
+    if(!service_ || service_->opcode!=0x27) throw std::runtime_error("No palette request to service");
+    const auto& a=service_->arguments;
+    const auto first=fieldPaletteChange(scene.controllers,scene.targets,a.at(0),
+        {std::uint8_t(a.at(1)),std::uint8_t(a.at(2)),std::uint8_t(a.at(3)),255},
+        a.at(4),a.at(5),a.at(6),a.at(7));
+    if(first!=-1 && a.at(5)!=0 && a.at(8)!=0) paletteWait_=first;
+    // a[9] is the unused Boolean argument in the original field wrapper.
     ++stack_.back().block;service_.reset();
 }
 FieldSceneServices::FieldSceneServices(const Bytes& constants):controlEventId(constants.u8(11)) {}
@@ -280,20 +301,26 @@ FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events):events_(std::move
 }
 FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrigger>& triggers,FieldSceneServices& services) {
     bool permitSync=true,anyWait=false;trace_.clear();
+    auto frameTriggers=triggers;
     // MoveEvent starts roots in file order; a synchronous wait gates later
     // synchronous roots, but boot5 parallel roots keep running.
     for(std::size_t i=0;i<events_.size();++i) {
-        if(!roots_[i] && fieldEventStarts(events_,i,banks,triggers,false)) roots_[i].emplace(events_,events_[i].id());
+        if(!roots_[i] && fieldEventStarts(events_,i,banks,frameTriggers,false)) roots_[i].emplace(events_,events_[i].id());
         if(!roots_[i]) continue;
         const bool parallel=events_[i].header[8]==5;
         if(!permitSync && !parallel) continue;
         auto& vm=*roots_[i];
-        if(vm.waiting() && vm.tickWait()) { anyWait=true;permitSync=parallel && permitSync;continue; }
+        if(vm.waiting() && vm.tickWait(services.palette ? &services.palette->controllers : nullptr,&frameTriggers)) { anyWait=true;permitSync=parallel && permitSync;continue; }
         bool stopped=false;
         for(unsigned budget=0;budget<10000;++budget) {
             trace_.push_back(vm.location());auto outcome=vm.step(banks);
             if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==0x27 && services.palette) {
+                    vm.applyPaletteService(*services.palette);
+                    if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+                    continue;
+                }
                 if(!services.apply(*vm.service())) return {FieldOutcome::service,vm.service()};
                 vm.completeService();continue;
             }

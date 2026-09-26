@@ -5,7 +5,6 @@
 
 MSBuild version 17.14.40+3e7442088 for .NET Framework
 
-  field_runtime.cpp
   seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
   main.cpp
   ffseraph.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph.exe
@@ -17,15 +16,15 @@ MSBuild version 17.14.40+3e7442088 for .NET Framework
 
 Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
     Start 1: reconstruction_contracts
-1/3 Test #1: reconstruction_contracts .........   Passed    0.05 sec
+1/3 Test #1: reconstruction_contracts .........   Passed    0.02 sec
     Start 2: field_contracts
-2/3 Test #2: field_contracts ..................   Passed    0.04 sec
+2/3 Test #2: field_contracts ..................   Passed    0.05 sec
     Start 3: oracle_conformance
-3/3 Test #3: oracle_conformance ...............   Passed    5.35 sec
+3/3 Test #3: oracle_conformance ...............   Passed    5.47 sec
 
 100% tests passed, 0 tests failed out of 3
 
-Total Test time (real) =   5.52 sec
+Total Test time (real) =   5.58 sec
 
 PASS mixed-endian readers
 PASS ARM-verified signed big-endian word
@@ -354,6 +353,65 @@ PASS retail end sequence reaches explicit cleanup boundary
 PASS retail exactly-30-percent boundary does not request end phase
 325 checks, 0 failures
 
+PASS missing texture ignores palette request entirely
+PASS palette rejects controller past original array
+PASS palette rejects negative controller
+PASS palette modes zero through four share original color path
+PASS palette modes zero through four share original color path
+PASS palette modes zero through four share original color path
+PASS palette modes zero through four share original color path
+PASS palette modes zero through four share original color path
+PASS mode seven applies both color vectors even for negative duration
+PASS original palette mode restores neutral colors
+PASS timed palette starts without inventing intermediate rendering; time retains original doubled formula
+PASS palette remains active before final sync
+PASS final forward sync applies color and retains original counters
+PASS reverse completion does not write target color
+PASS original palette mode forces forward direction
+PASS instant change preserves active timing and direction
+PASS existing transition completes using overwritten instant target
+PASS paused palette is not changing but time still reports active flag
+PASS new change preserves paused flag
+PASS restart resumes paused controller
+PASS reset schedules final sync and removes pause
+PASS reset completes on next sync
+PASS multi-loop boundary reverses and resets elapsed
+PASS even-loop reverse finish retains texture color
+PASS zero-loop palette stays active indefinitely
+PASS reset ends infinite palette loop
+PASS signed negative loop count is retained and decremented
+PASS palette time uses original 32-bit wrap
+PASS unknown low-level palette mode retains previous target
+PASS work reset does not release image or reset its color
+PASS failed image replacement still disposes previous controller
+PASS zero target mask selects nothing
+PASS actor mask selects active image slots, not event IDs
+PASS chip mask follows image IDs including absent first chip
+PASS effect mask keeps sixteen unconditional slots and reference count greater than one
+PASS combined raw target mask retains all families and ignores unused bit
+PASS single event target selects original image slot
+PASS duplicate actor IDs resolve first occurrence
+PASS missing palette actor stops before original out-of-bounds search
+PASS unknown target kind selects nothing
+PASS first selected controller can be an unloaded effect slot
+PASS first palette controller follows numeric slot order, not actor order
+PASS field palette table bounds reject invalid mode index
+PASS invalid character image slot cannot spill into chip registry
+PASS instant palette with wait flag still yields and saves next block
+PASS palette wait cannot poll unknown controller state
+PASS full trigger queue prevents palette wait completion
+PASS inactive palette emits matching completion trigger
+PASS completed palette wait resumes original continuation
+PASS timed palette cannot complete before sync
+PASS palette duration two still waits after first sync
+PASS palette duration two releases after second sync
+PASS earlier same-frame completion trigger remains visible after a controller restarts
+PASS zero loops or disabled wait continues immediately
+PASS zero loops or disabled wait continues immediately
+PASS no selected controller creates no wait
+PASS palette wait gates root continuation while parallel event still executes
+PASS dispatcher preserves pending palette after one frame tail
+PASS dispatcher resumes after palette completion on subsequent field pass
 PASS new-game clearing includes six pages and global flags
 PASS page-three variable aliases work word 351
 PASS work-bank alias survives page switch
@@ -428,7 +486,10 @@ PASS retail existing flag109 follows different conditional branch
 PASS retail flagged branch skips music and requests hide control actor125
 PASS retail palette request preserves original mask7 without bool normalization
 PASS palette cannot be acknowledged without wait/controller semantics
+PASS retail palette packet applies mode2 blue and retains wait in explicitly supplied image fixture
+PASS retail instant palette releases next poll only under supplied inactive-controller fixture
+PASS same retail instant packet preserves an earlier active transition in alternate-state fixture
 PASS retail file-order dispatcher finishes event0 and reaches event1 palette service
 PASS retail execution reserves music1 and hides actual constant-defined control actor125
-76 field checks, 0 failures
+138 field checks, 0 failures
 

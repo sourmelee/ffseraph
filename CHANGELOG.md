@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.20 - 2026-09-26
+
+- Implemented native palette modes/colors, frame-tail timing, loops, pause/restart,
+  delayed reset, texture lifecycle state and original target selection.
+- Connected optional verified palette scene state to field wait13, shared
+  completion triggers and synchronous/parallel event dispatch. Uninitialized
+  production resource state remains an explicit boundary.
+- Added59 synthetic and3 retail-packet fixture checks. Instant changes preserve
+  prior activity; an unloaded selected controller can still govern the wait.
+- 463 reconstruction checks and2,137 native BSC cases pass (2,600 combined).
+  Real startup still stops at map0/event1/block0 pending image ownership; no new
+  rendered scene, encounter or player roster is claimed.
+
 ## 0.1.19 - 2026-09-26
 
 - Reconciled FFSeraph a459b10 against FFOracle0.10.0 d3d006a and FFSmith8cdd3da,

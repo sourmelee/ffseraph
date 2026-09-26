@@ -27,7 +27,9 @@ loop.
    acceptance criterion.
    Native scenario banks and field dispatch execute map0/event0 and reach
    event1/block0's palette boundary; see [FIELD_RUNTIME.md](FIELD_RUNTIME.md).
-   Next implement field texture/palette/fade lifecycle, narration and common
+   Palette controllers/target selection/waits are now implemented against explicit
+   resource snapshots; [FIELD_PALETTE.md](FIELD_PALETTE.md) records the source chain.
+   Next implement actual field texture ownership/bootstrap, fade lifecycle, narration and common
    events0x104/105/107/101 to prove the route and live party before battle actors.
 3. **One original battle with PC presentation.** Native input, rendering and
    audio; recovered ATB/action resolution, formulas, damage/status rules, results.

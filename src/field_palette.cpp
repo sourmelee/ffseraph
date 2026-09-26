@@ -1,0 +1,101 @@
+#include "field_palette.h"
+
+namespace seraph {
+namespace {
+std::size_t paletteId(int id) {
+    if(id<0 || id>=512) throw Unsupported("Palette controller outside original 512 slots");
+    return std::size_t(id);
+}
+std::int32_t wrap(std::uint32_t n) {
+    return n<=0x7fffffffU ? std::int32_t(n) : std::int32_t(std::int64_t(n)-0x100000000LL);
+}
+}
+const PaletteController& PaletteControllers::controller(int id) const { return controllers_[paletteId(id)]; }
+const PaletteTexture& PaletteControllers::texture(int id) const { return textures_[paletteId(id)]; }
+void PaletteControllers::resetWork(int id) { controllers_[paletteId(id)]={}; }
+void PaletteControllers::disposeImage(int id) { const auto i=paletteId(id);textures_[i]={};controllers_[i]={}; }
+void PaletteControllers::loadImage(int id,bool valid,int references) {
+    if(references<0) throw Unsupported("Negative texture reference count");
+    disposeImage(id);auto& t=textures_[paletteId(id)];t.valid=valid;t.references=references;
+}
+void PaletteControllers::setOriginal(int id) {
+    const auto i=paletteId(id);
+    if(textures_[i].valid) {textures_[i].color={};controllers_[i]={};}
+}
+void PaletteControllers::setChange(int id,int mode,const std::array<std::uint8_t,4>& rgba,
+    std::int32_t duration,std::int32_t loops,bool forward) {
+    const auto i=paletteId(id);auto& t=textures_[i];auto& c=controllers_[i];
+    if(!t.valid) return; // No flags or target colors change for a missing image.
+    if((mode>=0 && mode<=4) || mode==7) {
+        c.target.blend=0xbe2;
+        for(std::size_t n=0;n<4;++n) c.target.multiply[n]=float(rgba[n])/255.0f;
+        c.target.add=mode==7 ? c.target.multiply : std::array<float,4>{0,0,0,1};
+    } else if(mode==-1) { c.target={};forward=true; }
+    // Unrecognized modes retain the old target, but still apply the timing path.
+    if(duration<1) t.color=c.target; // Does not cancel previous activity.
+    else {
+        c.flags|=1;c.elapsed=0;c.duration=duration;c.loops=loops;c.reverse=!forward;
+    }
+}
+bool PaletteControllers::changing(int id) const { return (controller(id).flags&5)==1; }
+std::int32_t PaletteControllers::time(int id) const {
+    const auto& c=controller(id);
+    if(!(c.flags&1) || c.loops==0) return 0;
+    return wrap(std::uint32_t(c.duration)-std::uint32_t(c.elapsed)+std::uint32_t(c.duration)*std::uint32_t(c.loops));
+}
+void PaletteControllers::pause(int id) { controllers_[paletteId(id)].flags|=4; }
+void PaletteControllers::restart(int id) { controllers_[paletteId(id)].flags&=~4U; }
+void PaletteControllers::resetChange(int id) {
+    auto& c=controllers_[paletteId(id)];
+    if(c.flags&1) {c.flags&=~4U;c.loops=1;c.elapsed=wrap(std::uint32_t(c.duration)-1U);}
+}
+void PaletteControllers::sync() {
+    for(std::size_t i=0;i<controllers_.size();++i) {
+        auto& c=controllers_[i];auto& t=textures_[i];
+        if((c.flags&5)!=1 || !t.valid) continue;
+        c.elapsed=wrap(std::uint32_t(c.elapsed)+1U);
+        if(c.elapsed<c.duration) continue;
+        const auto remaining=wrap(std::uint32_t(c.loops)-1U);
+        if(remaining==0) {
+            c.flags&=~1U;
+            if(!c.reverse) t.color=c.target;
+            // Original keeps the old elapsed/duration/loop counters here.
+        } else {
+            c.elapsed=0;c.reverse=!c.reverse;
+            if(c.loops!=0) c.loops=remaining; // Zero loops is endless.
+        }
+    }
+}
+std::bitset<512> FieldPaletteTargets::select(int kind,int maskOrEvent,const PaletteControllers& palettes) const {
+    std::bitset<512> out;
+    auto actor=[&](const FieldPaletteActor& a) {
+        if(!a.active || a.imageInfo==-1) return;
+        if(a.imageInfo<0 || a.imageInfo>=64) throw Unsupported("Field character image slot outside original registry");
+        out.set(std::size_t(a.imageInfo+44));
+    };
+    if(kind==0) {
+        if(maskOrEvent&2) for(const auto& a:actors) actor(a);
+        if(maskOrEvent&1) for(std::size_t i=0;i<mapChips.size();++i) if(mapChips[i]!=-1) out.set(108+i);
+        if(maskOrEvent&4) {
+            for(std::size_t i=111;i<127;++i) out.set(i); // Always selected, including unloaded slots.
+            for(int i=127;i<512;++i) if(palettes.texture(i).references>1) out.set(std::size_t(i));
+        }
+    } else if(kind==1) {
+        for(const auto& a:actors) if(a.eventId==maskOrEvent) {actor(a);return out;}
+        // Original unbounded search would leave the actor array for an absent ID.
+        throw Unsupported("Palette target event has no field actor");
+    }
+    return out; // Other target kinds select nothing in the original.
+}
+int fieldPaletteChange(PaletteControllers& palettes,const FieldPaletteTargets& targets,int modeIndex,
+    const std::array<std::uint8_t,4>& rgba,int duration,int loops,int kind,int maskOrEvent) {
+    static constexpr std::array<int,7> modes{-1,0,1,2,3,4,7};
+    if(modeIndex<0 || std::size_t(modeIndex)>=modes.size()) throw Unsupported("Field palette mode index outside original table");
+    const auto selected=targets.select(kind,maskOrEvent,palettes);int first=-1;
+    for(int id=44;id<512;++id) if(selected.test(std::size_t(id))) {
+        if(first==-1) first=id;
+        palettes.setChange(id,modes[std::size_t(modeIndex)],rgba,duration,loops,true);
+    }
+    return first;
+}
+}

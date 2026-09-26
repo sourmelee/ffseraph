@@ -1,4 +1,10 @@
-# Native field execution (0.1.19)
+# Native field execution (0.1.20)
+
+Update0.1.20: native palette target/controller/wait logic is implemented and
+tested with explicit resource snapshots; see [FIELD_PALETTE.md](FIELD_PALETTE.md).
+The production trace below is unchanged because field resource bootstrap has
+not yet supplied its actual snapshot. The three additional retail-packet tests
+do not advance the claimed fresh-start path.
 
 `--trace-field-start` executes the first supported opening event pass from the
 original scenario0, map0 and common-event assets. It reaches **map0/event1,
@@ -20,7 +26,7 @@ Run from FFSeraph:
 ./build/Release/ffseraph.exe ../Android/proper_obb --trace-field-start
 ```
 
-Exit2 is the expected unimplemented palette-service boundary. The command
+Exit2 is the expected palette resource-initialization boundary. The command
 retains the current event/block and does not acknowledge the pending service.
 `reports/field-start-trace.txt` records the result.
 
@@ -105,14 +111,15 @@ loop count1, target-kind0/mask7, wait enabled, final Boolean false.
 loaded map chips and effects. `SetPaletteChange` returns the first selected
 controller (or -1); MoveScript waits on that controller when enabled.
 `UpdateWait` type13 polls `PaletteCtrlClass::IsPaletteChange` and generates
-the completion trigger. We do not yet own the original field texture registry
-or controller lifecycle, so cannot truthfully select a controller or release
-this wait. For duration0, prior controller activity also matters: applying a
+the completion trigger. We now own the controller lifecycle, target selector and
+wait consumer, but have not connected the original field texture registry's
+startup state. The production trace cannot yet select a proven controller or
+release this wait. For duration0, prior activity also matters: applying a
 color is not proof that an existing animation has ended.
 
 This is an **implementation dependency**, not a new unsolved battle formula.
-Next: native field resource/texture ownership plus palette/fade controllers and
-their wait triggers, then narration and common0x105 during waits. Use FFSmith's
+Next: native field resource/texture ownership supplying palette controllers,
+then fades, narration and common0x105 during waits. Use FFSmith's
 asset/rendering techniques after checking the original contracts. Do not
 auto-acknowledge effects to push the script onward. If original behavior still
 cannot be established, the smallest research question is the exact live palette

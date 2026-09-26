@@ -35,7 +35,7 @@ unchanged. FFSeraph/FFSmith HEADs are unchanged. No upstream edits were made her
 | Death / revival / results | Complete action-end and cleanup integration | `death.py`, `auto.py`, resolution §8.6–8.8 | Isolated writeback preserved; full lifecycle pending. HP <=0 alone is not death |
 | Physical / magic / ATTACK | Original action-resolution formulas and operands | `physical.py`, `magic.py`, `script_attack.py` | Not integrated; preserve pending/commit/apply order and target-list state |
 | Shops | Shop rules and inventory interactions | `ffd/shops`, 120 ARM-derived vectors | Deferred implementation; no new reverse engineering needed |
-| Opening field route | Live party and encounter provenance | Existing event specs / FFSmith cover many commands, not a verified full opening replay | Native bank/reference subset, appearance/triggers, calls, timers and dispatch; actual event0 completes, event1 stops at palette service |
+| Opening field route | Live party and encounter provenance | Existing event specs / FFSmith cover many commands, not a verified full opening replay | Native bank/reference subset, appearance/triggers, calls, timers and dispatch; actual event0 completes, event1 stops at palette resource initialization. 0.1.20 implements palette controllers/targets/waits against explicit snapshots; see FIELD_PALETTE.md |
 | Full actions | ChrAction / EneAction, Cover, Escape, some Counter / Reflect orchestration | Still incomplete upstream; see unresolved questions and resolution §13 | Explicit unsupported boundaries; ask precise questions when reached |
 | Presentation | Sprite axes / formation placement | Existing FFSeraph ARM-backed evidence remains useful | Preserve native preview, animation and 640x384 canvas |
 
@@ -89,7 +89,7 @@ contract. It does not establish complete action orchestration or a retail run.
 1. Conformance transport and all BSC fixture contracts are established. Other
    1,590 fixture records remain explicitly unimplemented.
 2. Continue genuine scenario / field state from map0/event1/block0: native field
-   texture ownership, palette/fade lifecycle and wait triggers, narration and
+   texture ownership supplying the implemented palette service, fade lifecycle, narration and
    common-event scheduling. No real party/encounter proof yet.
 3. Derive complete battle actors from proven party state, integrate BSC and the
    decoded battle kernel, then reconnect presentation and field continuation.

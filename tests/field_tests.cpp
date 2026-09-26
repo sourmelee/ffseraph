@@ -18,9 +18,107 @@ Bytes map(const std::filesystem::path& root,const std::vector<MapPackEntry>& ind
     if(i==index.end()) throw std::runtime_error("Retail map missing");
     return mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(i->pack)+".dat")),*i);
 }
+void paletteTests() {
+    const std::array<std::uint8_t,4> blue{0,0,200,255},red{255,0,0,255};
+    PaletteControllers p;
+    p.setChange(44,2,blue,3,1,true);
+    check(!p.changing(44) && p.controller(44).target.blend==0x2100,"missing texture ignores palette request entirely");
+    rejects([&]{p.pause(512);},"palette rejects controller past original array");
+    rejects([&]{p.texture(-1);},"palette rejects negative controller");
+    p.loadImage(44,true,1);
+    for(int mode=0;mode<=4;++mode) {
+        p.setChange(44,mode,blue,0,1,false);
+        check(p.texture(44).color.blend==0xbe2 && p.texture(44).color.multiply==std::array<float,4>{0,0,200.0f/255,1}
+            && p.texture(44).color.add==std::array<float,4>{0,0,0,1},"palette modes zero through four share original color path");
+    }
+    p.setChange(44,7,red,-1,1,false);
+    check(p.texture(44).color.add==p.texture(44).color.multiply,"mode seven applies both color vectors even for negative duration");
+    p.setChange(44,-1,red,0,1,false);
+    check(p.texture(44).color.blend==0x2100 && p.texture(44).color.multiply==std::array<float,4>{1,1,1,1},"original palette mode restores neutral colors");
+    p.setChange(44,2,blue,3,1,true);
+    check(p.changing(44) && p.time(44)==6 && p.texture(44).color.blend==0x2100,"timed palette starts without inventing intermediate rendering; time retains original doubled formula");
+    p.sync();p.sync();check(p.changing(44) && p.controller(44).elapsed==2 && p.time(44)==4,"palette remains active before final sync");
+    p.sync();check(!p.changing(44) && p.controller(44).elapsed==3 && p.controller(44).loops==1 && p.time(44)==0
+        && p.texture(44).color.multiply[2]==200.0f/255,"final forward sync applies color and retains original counters");
+    p.setOriginal(44);p.setChange(44,7,red,1,1,false);p.sync();
+    check(!p.changing(44) && p.texture(44).color.blend==0x2100,"reverse completion does not write target color");
+    p.setChange(44,-1,red,1,1,false);check(!p.controller(44).reverse,"original palette mode forces forward direction");p.sync();
+    p.setChange(44,2,blue,2,1,true);p.sync();p.setChange(44,7,red,0,9,false);
+    check(p.changing(44) && p.controller(44).elapsed==1 && p.controller(44).duration==2 && p.controller(44).loops==1
+        && !p.controller(44).reverse && p.texture(44).color.multiply[0]==1,"instant change preserves active timing and direction");
+    p.sync();check(!p.changing(44) && p.texture(44).color.add[0]==1,"existing transition completes using overwritten instant target");
+    p.setChange(44,2,blue,2,1,true);p.pause(44);p.sync();
+    check(!p.changing(44) && p.time(44)==4 && p.controller(44).elapsed==0,"paused palette is not changing but time still reports active flag");
+    p.setChange(44,2,blue,2,1,true);p.sync();check(!p.changing(44) && p.controller(44).elapsed==0,"new change preserves paused flag");
+    p.restart(44);p.sync();check(p.changing(44) && p.controller(44).elapsed==1,"restart resumes paused controller");
+    p.pause(44);p.resetChange(44);check(p.changing(44) && p.controller(44).elapsed==1,"reset schedules final sync and removes pause");
+    p.sync();check(!p.changing(44),"reset completes on next sync");
+    p.setOriginal(44);p.setChange(44,2,blue,1,2,true);p.sync();
+    check(p.changing(44) && p.controller(44).reverse && p.controller(44).loops==1 && p.controller(44).elapsed==0,"multi-loop boundary reverses and resets elapsed");
+    p.sync();check(!p.changing(44) && p.texture(44).color.blend==0x2100,"even-loop reverse finish retains texture color");
+    p.setChange(44,2,blue,1,0,true);for(int i=0;i<10;++i) p.sync();
+    check(p.changing(44) && p.controller(44).loops==0 && !p.controller(44).reverse && p.time(44)==0,"zero-loop palette stays active indefinitely");
+    p.resetChange(44);p.sync();check(!p.changing(44),"reset ends infinite palette loop");
+    p.setChange(44,2,blue,1,-1,true);p.sync();check(p.controller(44).loops==-2,"signed negative loop count is retained and decremented");
+    p.setChange(44,2,blue,2147483647,1,true);check(p.time(44)==-2,"palette time uses original 32-bit wrap");
+    p.setChange(44,999,red,0,1,true);check(p.texture(44).color.multiply[2]==200.0f/255,"unknown low-level palette mode retains previous target");
+    p.resetWork(44);check(!p.changing(44) && p.texture(44).valid && p.texture(44).color.blend==0xbe2,"work reset does not release image or reset its color");
+    p.setChange(44,2,blue,3,1,true);p.loadImage(44,false,0);
+    check(!p.changing(44) && !p.texture(44).valid && p.controller(44).duration==0,"failed image replacement still disposes previous controller");
+    FieldPaletteTargets targets;targets.actors[0]={125,5,true};targets.actors[1]={7,0,false};
+    targets.actors[2]={8,2,true};targets.mapChips={-1,6};p.loadImage(127,true,1);p.loadImage(128,true,2);
+    check(targets.select(0,0,p).none(),"zero target mask selects nothing");
+    const auto actors=targets.select(0,2,p);
+    check(actors.count()==2 && actors[46] && actors[49] && !actors[44],"actor mask selects active image slots, not event IDs");
+    const auto chips=targets.select(0,1,p);check(chips.count()==1 && chips[109] && !chips[108],"chip mask follows image IDs including absent first chip");
+    const auto effects=targets.select(0,4,p);check(effects.count()==17 && effects[111] && effects[126] && !effects[110] && !effects[127] && effects[128],"effect mask keeps sixteen unconditional slots and reference count greater than one");
+    check(targets.select(0,7,p).count()==20 && targets.select(0,8,p).none(),"combined raw target mask retains all families and ignores unused bit");
+    check(targets.select(1,125,p).count()==1 && targets.select(1,125,p)[49],"single event target selects original image slot");
+    targets.actors[3]={125,0,true};check(targets.select(1,125,p)[49] && !targets.select(1,125,p)[44],"duplicate actor IDs resolve first occurrence");
+    rejects([&]{targets.select(1,999,p);},"missing palette actor stops before original out-of-bounds search");
+    check(targets.select(2,125,p).none(),"unknown target kind selects nothing");
+    FieldPaletteTargets empty;
+    check(fieldPaletteChange(p,empty,3,blue,0,1,0,4)==111 && !p.texture(111).valid,"first selected controller can be an unloaded effect slot");
+    check(fieldPaletteChange(p,targets,3,blue,0,1,0,7)==44,"first palette controller follows numeric slot order, not actor order");
+    rejects([&]{fieldPaletteChange(p,targets,7,blue,0,1,0,7);},"field palette table bounds reject invalid mode index");
+    targets.actors[3].imageInfo=64;rejects([&]{targets.select(0,2,p);},"invalid character image slot cannot spill into chip registry");
+    FieldBanks banks(0);FieldPaletteScene scene;
+    auto packet=std::vector<std::uint8_t>{0x27,3,0,0,200,0,0,1,0,4,1,0};
+    FieldMachine instant({event(1,{packet,{0x57}})},1);instant.step(banks);instant.applyPaletteService(scene);
+    check(instant.waiting() && instant.paletteWaitController()==111 && instant.location().block==1,"instant palette with wait flag still yields and saves next block");
+    rejects([&]{instant.tickWait();},"palette wait cannot poll unknown controller state");
+    std::vector<FieldTrigger> full(32,{99,0});check(instant.tickWait(&scene.controllers,&full),"full trigger queue prevents palette wait completion");
+    std::vector<FieldTrigger> triggers;check(!instant.tickWait(&scene.controllers,&triggers) && triggers.size()==1 && triggers[0].type==0xe && triggers[0].parameter==111,"inactive palette emits matching completion trigger");
+    check(instant.step(banks)==FieldOutcome::finished,"completed palette wait resumes original continuation");
+    packet[6]=2;scene.controllers.loadImage(111,true,1);
+    FieldMachine timed({event(1,{packet,{0x57}})},1);timed.step(banks);timed.applyPaletteService(scene);
+    check(timed.tickWait(&scene.controllers),"timed palette cannot complete before sync");
+    scene.controllers.sync();check(timed.tickWait(&scene.controllers),"palette duration two still waits after first sync");
+    scene.controllers.sync();check(!timed.tickWait(&scene.controllers),"palette duration two releases after second sync");
+    FieldMachine cached({event(1,{packet,{0x57}})},1);cached.step(banks);cached.applyPaletteService(scene);
+    check(scene.controllers.changing(111) && !cached.tickWait(&scene.controllers,&triggers),"earlier same-frame completion trigger remains visible after a controller restarts");
+    for(int mode=0;mode<2;++mode) {
+        auto noWait=packet;noWait[mode==0 ? 7 : 10]=0;
+        FieldMachine machine({event(1,{noWait,{0x57}})},1);machine.step(banks);machine.applyPaletteService(scene);
+        check(!machine.waiting() && machine.step(banks)==FieldOutcome::finished,"zero loops or disabled wait continues immediately");
+    }
+    auto noTarget=packet;noTarget[9]=0;FieldMachine untargeted({event(1,{noTarget,{0x57}})},1);
+    untargeted.step(banks);untargeted.applyPaletteService(scene);check(!untargeted.waiting(),"no selected controller creates no wait");
+    Bytes constants;constants.data.resize(12);constants.data[11]=125;
+    FieldSceneServices services(constants);services.palette.emplace();services.palette->controllers.loadImage(111,true,1);
+    auto root=event(1,{packet,{0x6b,2,1,0,0,0,0,0,9},{0x57}});root.header[8]=7;
+    auto parallel=event(2,{{0x04,0,0,0,0,7,0,1},{0x57}});parallel.header[8]=5;
+    FieldEventLoop loop({root,parallel});
+    check(loop.tick(banks,{{0x1c,1}},services).outcome==FieldOutcome::waiting && banks.flag(0,7) && banks.variable(2,0)==0,"palette wait gates root continuation while parallel event still executes");
+    services.palette->controllers.sync();loop.tick(banks,{},services);
+    check(banks.variable(2,0)==0,"dispatcher preserves pending palette after one frame tail");
+    services.palette->controllers.sync();loop.tick(banks,{},services);
+    check(banks.variable(2,0)==9,"dispatcher resumes after palette completion on subsequent field pass");
+}
 }
 int main(int argc,char** argv) {
     try {
+        paletteTests();
         FieldBanks s(3);
         check(s.page()==3 && !s.flag(5,31) && s.variable(2,511)==0,"new-game clearing includes six pages and global flags");
         s.setVariable(1,79,-7);check(s.variable(2,351)==-7,"page-three variable aliases work word 351");
@@ -121,6 +219,19 @@ int main(int argc,char** argv) {
             FieldMachine intro(all,1);
             check(intro.step(banks)==FieldOutcome::service && intro.service()->opcode==0x27 && intro.service()->arguments[7]==7,"retail palette request preserves original mask7 without bool normalization");
             rejects([&]{intro.completeService();},"palette cannot be acknowledged without wait/controller semantics");
+            // A supplied resource fixture exercises the unchanged retail packet.
+            // It is deliberately not passed to the fresh-start production trace.
+            FieldPaletteScene paletteFixture;paletteFixture.targets.actors[0]={125,0,true};
+            paletteFixture.controllers.loadImage(44,true,1);intro.applyPaletteService(paletteFixture);
+            check(intro.paletteWaitController()==44 && intro.location().block==1 && intro.location().sourceOffset==316
+                && paletteFixture.controllers.texture(44).color.multiply==std::array<float,4>{0,0,200.0f/255,1},
+                "retail palette packet applies mode2 blue and retains wait in explicitly supplied image fixture");
+            check(!intro.tickWait(&paletteFixture.controllers),"retail instant palette releases next poll only under supplied inactive-controller fixture");
+            FieldMachine previouslyActive(all,1);previouslyActive.step(banks);
+            paletteFixture.controllers.setChange(44,2,{255,255,255,255},5,1,true);
+            previouslyActive.applyPaletteService(paletteFixture);
+            check(previouslyActive.tickWait(&paletteFixture.controllers) && paletteFixture.controllers.controller(44).duration==5,
+                "same retail instant packet preserves an earlier active transition in alternate-state fixture");
             banks=scenarioFieldBanks(scenario,0);FieldSceneServices openingScene(fieldConstants);FieldEventLoop openingLoop(all);
             auto dispatch=openingLoop.tick(banks,triggers,openingScene);
             check(dispatch.outcome==FieldOutcome::service && dispatch.service->location.event==1 && dispatch.service->location.block==0 && dispatch.service->location.sourceOffset==303,"retail file-order dispatcher finishes event0 and reaches event1 palette service");
