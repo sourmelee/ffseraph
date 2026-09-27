@@ -1,8 +1,36 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-27. Current version **0.1.23**, with a Windows presentation repair.
+Updated 2026-09-27. Current version **0.1.24**, with a native field walking preview.
 
 ## Latest continuation — read first
+
+User requested a field walking or menu preview, with FFOracle/FFSmith reviewed.
+Delivered ffseraph_walk and Walk Preview.cmd. Read docs/FIELD_WALKING.md.
+Original room501, Sol's initial appearance, two chip sheets, overhead rendering,
+cardinal6-tick stepping, directional map collision and wall-clock animation.
+Arrows/WASD, P pause, R reset, Esc close. Existing Android/proper_obb assets suffice.
+The map/kernel are native; keyboard driver, camera and33ms timer are preview choices.
+No NPC/event/warp/battle/menu/audio integration, no change to real opening stop659.
+
+FFOracle d0f752d and FFSmith189e0ce were reviewed and remain clean/untouched.
+Android direction table proves0=Up,1=Down,2=Left,3=Right (older companion code/docs
+swap vertical directions). Serialized layer bytes3/4 are scroll factors16;
+bytes5/6 are wrap flags. Shared MtxAnm parser keeps FFSeraph's corrected XY axes
+and4-byte references. Sol uses entry1, idle1..4/walk5..8,48x48 frames,(-24,-48).
+Map501's animated chip is a wall clock at(19,1), not the fireplace.
+
+44 new checks pass:30 synthetic,14 retail. Total651 reconstruction checks plus
+2,137 BSC and11 presentation checks. Five CTest targets and extended ARM audit pass.
+Initial245,760 scene pixels exactly match FFOracle composition + original ANM idle.
+Four facing snapshots inspected; raw mc19/mc20/fldchr13 ICP pixels equal Toolkit PNGs.
+Reports and reproducible commands in FIELD_WALKING.md. Live desktop keyboard and
+flicker were not captured automatically. No new calendar estimate.
+
+Prior flicker work was independently committed as3d62fb5 during this continuation;
+preserved. No commits created here. NEXT: original player/camera controller and
+NPC/event interaction, plus pending opening effect lifecycle before story integration.
+
+## Historical presentation repair
 
 User requested investigation of flickering text/sprites before engine work
 continues. Both previews drew/cleared directly into the visible window each tick.

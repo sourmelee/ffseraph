@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.24 - 2026-09-27
+
+- Added a native field walking preview and double-click launcher: original room501,
+  Sol's source appearance/animation, ground/overhead layers and animated wall clock.
+- Reconstructed flat cardinal stepping and directional map collision, with source
+  speed/duration tables. Verified original0=Up/1=Down mapping against ARM data;
+  preserved serialized numeric scroll factors separately from wrap flags.
+- Shared the validated MtxAnm parser between field and battle archives. New window
+  uses the flicker fix's completed-frame presentation.
+- 44 new checks pass (30 synthetic,14 retail); all five CTest targets pass. Initial
+  native scene is pixel-identical to FFOracle composition plus the original idle
+  sprite. Raw ICP/PNG sheet equivalence and updated ARM audit pass.
+- Preview keyboard/camera remain explicit PC choices. NPCs, events, exits, battles,
+  audio and menus are inactive. Original opening still stops at effect0x25/frame659.
+
 ## 0.1.23 presentation repair - 2026-09-27
 
 - Fixed direct-to-window repainting in both previews: compose offscreen and copy

@@ -75,7 +75,59 @@
         30,
         15
       ]
+    },
+    "s_MoveDirToMoves": {
+      "elf_va": "0x318900",
+      "values": [
+        0,
+        0,
+        -1,
+        1,
+        -1,
+        -1,
+        1,
+        1,
+        -1,
+        1,
+        0,
+        0,
+        -1,
+        1,
+        -1,
+        1
+      ]
+    },
+    "s_AttributeEffectToFlags": {
+      "elf_va": "0x318954",
+      "values": [
+        0,
+        1,
+        2,
+        8,
+        4,
+        64,
+        128,
+        16,
+        32,
+        1280,
+        256,
+        512,
+        0,
+        0,
+        1024,
+        0,
+        2048,
+        4096,
+        8192
+      ]
     }
+  },
+  "walking_proof": {
+    "directions": "0=Up,1=Down,2=Left,3=Right; first8 table entries are dx, next8 dy",
+    "0x3b6cac / 0x3b6cbc / 0x3b6ccc": "outgoing bit at source AND opposite incoming bit at destination",
+    "0x3b8d20 / 0x3b8d34": "signed truncating divisions for32-pixel movement deltas",
+    "0x3be9cc": "chip cadence comes from field_constant.dat+0x91+speed",
+    "scope": "Static binary evidence for isolated map/walk kernel, not full controller equivalence"
   },
   "effect_context_proof": {
     "language_table_elf_va": "0x319024",

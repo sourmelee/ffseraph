@@ -1,0 +1,233 @@
+#include "field_walk.h"
+#include <algorithm>
+#include <limits>
+
+namespace seraph {
+namespace {
+// Original s_MoveDirToMoves (ELF0x318900): Up, Down, Left, Right.
+constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};
+constexpr std::uint32_t effectFlags[]{0,1,2,8,4,64,128,16,32,1280,256,512,0,0,1024,0,2048,4096,8192};
+void directionCheck(unsigned d) {if(d>=4) throw Unsupported("Walking preview supports cardinal directions only");}
+const FieldChip& chip(const std::array<std::vector<FieldChip>,2>& chips,unsigned tile) {
+    const auto slot=tile>>8,id=tile&255;
+    if(slot>=chips.size() || id>=chips[slot].size()) throw Unsupported("Map chip has no decoded attributes");
+    return chips[slot][id];
+}
+std::uint32_t effects(const FieldTileLayer& layer,const FieldChip& tile,std::size_t at) {
+    auto flags=tile.b&0x7fffff;
+    if(!layer.effects.empty()) {
+        auto id=layer.effects.at(at);
+        if(id>=std::size(effectFlags)) throw Unsupported("Unknown map effect index");
+        if(effectFlags[id]) flags=effectFlags[id];
+    }
+    return flags;
+}
+void blit(ImagePixels& out,const ImagePixels& src,int sx,int sy,int w,int h,int x,int y,int flip=0) {
+    if(sx<0 || sy<0 || w<=0 || h<=0 || sx>src.width-w || sy>src.height-h)
+        throw Unsupported("Field sprite/tile rectangle exceeds original image");
+    for(int j=std::max(0,-y);j<std::min(h,out.height-y);++j)
+        for(int i=std::max(0,-x);i<std::min(w,out.width-x);++i) {
+            auto s=(std::size_t(sy+((flip&2)?h-1-j:j))*src.width+sx+((flip&1)?w-1-i:i))*4;
+            auto d=(std::size_t(y+j)*out.width+x+i)*4;
+            const unsigned a=src.rgba.at(s+3);
+            for(int c=0;c<3;++c) out.rgba[d+c]=std::uint8_t((src.rgba[s+c]*a+out.rgba[d+c]*(255-a)+127)/255);
+        }
+}
+}
+FieldTileMap fieldTileMap(const Bytes& b) {
+    FieldTileMap out;out.start=fieldMapStart(b);out.images=fieldMapImages(b);out.color=b.be32(14);
+    const auto end=std::size_t(b.be32(0))+4,tail=out.start.afterSpawn;
+    if(tail>end || end-tail<15) throw std::runtime_error("Missing map overhead threshold");
+    out.overhead=b.u8(tail+14);
+    const auto cells=std::size_t(out.start.width)*out.start.height;
+    std::size_t at=26+7*std::size_t(b.u8(25));
+    for(unsigned i=0;i<b.u8(25);++i) {
+        auto p=26+7*std::size_t(i);
+        FieldTileLayer layer;layer.enabled=b.u8(p)!=0;
+        layer.scrollX=b.u8(p+3);layer.scrollY=b.u8(p+4);
+        // Serialized header bytes5/6 become runtime layer bytes3/4.
+        layer.wrapX=b.u8(p+5)!=0;layer.wrapY=b.u8(p+6)!=0;
+        if(layer.enabled) {
+            layer.tiles.reserve(cells);
+            for(std::size_t c=0;c<cells;++c,at+=2) layer.tiles.push_back(std::uint16_t(b.u8(at)|(unsigned(b.u8(at+1))<<8)));
+            for(auto pair:{std::make_pair(b.u8(p+2),&layer.attributes),std::make_pair(b.u8(p+1),&layer.effects)})
+                if(pair.first) {b.require(at,cells);pair.second->assign(b.data.begin()+at,b.data.begin()+at+cells);at+=cells;}
+        }
+        out.layers.push_back(std::move(layer));
+    }
+    return out;
+}
+std::vector<FieldChip> fieldChipAttributes(const Bytes& b,unsigned image) {
+    const auto count=b.le32(0);
+    if(image>=count) throw Unsupported("Chip attribute image outside archive");
+    b.require(4,(std::size_t(count)+1)*4);
+    const auto begin=b.le32(4+4*std::size_t(image)),end=b.le32(8+4*std::size_t(image));
+    if(begin<4+(std::size_t(count)+1)*4 || end<begin || end>b.data.size() || end-begin<4)
+        throw std::runtime_error("Invalid chip attribute section");
+    const auto n=b.be16(begin);
+    if(n>256 || std::size_t(n)*7>end-begin-4) throw std::runtime_error("Invalid chip attribute count");
+    std::vector<FieldChip> out;
+    for(unsigned i=0;i<n;++i) {
+        const auto p=begin+2+std::size_t(i)*7;
+        out.push_back({b.be32(p),(std::uint32_t(b.u8(p+4))<<16)|(unsigned(b.u8(p+5))<<8)|b.u8(p+6)});
+    }
+    return out;
+}
+int fieldChipFrame(const FieldChip& c,int tile,int tick,const Bytes& constants) {
+    if(tick<0) throw Unsupported("Negative field animation time");
+    if(!(c.a&256)) return tile;
+    const int frames=(c.a>>11)&15,type=(c.a>>9)&3,speed=(c.a>>15)&7;
+    const auto duration=constants.u8(0x91+speed);
+    const int phase=duration ? tick/duration : 0;
+    int offset=0;
+    if(type==0) {if(frames<=0) throw Unsupported("Empty chip animation");offset=phase%frames;}
+    else if(type==1) {if(frames<2) throw Unsupported("Degenerate ping-pong chip animation");offset=frames-1-std::abs(phase%(2*(frames-1))-(frames-1));}
+    return tile+offset; // Original types2/3 keep offset zero.
+}
+bool fieldMapPass(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
+                  unsigned index,int x,int y,unsigned direction) {
+    directionCheck(direction);
+    if(index>=map.layers.size()) throw Unsupported("Walking layer outside map");
+    const auto& layer=map.layers[index];
+    if(!layer.enabled || layer.wrapX || layer.wrapY || !layer.attributes.empty())
+        throw Unsupported("Walking requires an enabled flat nonwrapping layer");
+    const auto w=map.start.width,h=map.start.height;
+    if(x<0 || y<0 || x>=w || y>=h) throw Unsupported("Walking origin outside map");
+    const int nx=x+dx[direction],ny=y+dy[direction];
+    if(nx<0 || ny<0 || nx>=w || ny>=h) return false;
+    const auto from=std::size_t(y)*w+x,to=std::size_t(ny)*w+nx;
+    const auto& a=chip(chips,layer.tiles.at(from));const auto& b=chip(chips,layer.tiles.at(to));
+    const auto af=effects(layer,a,from),bf=effects(layer,b,to);
+    // Counter flag32 has no extra collision test in CheckMovePass. Layer changes,
+    // special terrain, other characters and appear-event collisions are separate.
+    if((af|bf)&~35U) throw Unsupported("Walking fixture reached unsupported terrain behavior");
+    if(bf&2) return true;
+    if(bf&1) return false;
+    const auto pass=(af&2)?15U:a.a;
+    return ((pass>>direction)&1) && ((b.a>>(direction^1))&1);
+}
+int fieldWalkDuration(const Bytes& constants,int speed) {
+    if(speed<0 || speed>=128) throw Unsupported("Only normal field walking speed indices are implemented");
+    const int low=constants.u8(0x32),high=constants.u8(0x34)-1;
+    if(high<low) throw std::runtime_error("Invalid field speed interval");
+    auto result=constants.u8(0x37+std::clamp(speed,low,high));
+    if(!result) throw Unsupported("Zero walking duration");
+    return result;
+}
+std::array<int,2> fieldWalkPosition(int x,int y,unsigned direction,int elapsed,int duration) {
+    directionCheck(direction);
+    if(x<0 || y<0 || x>32767 || y>32767 || duration<=0 || elapsed<0 || elapsed>duration)
+        throw Unsupported("Invalid isolated walking interval");
+    // MoveCharaActionOfWalk telescopes the differences of truncating divisions.
+    return {x*32+16+int(std::int64_t(elapsed)*dx[direction]*32/duration),
+            y*32+16+int(std::int64_t(elapsed)*dy[direction]*32/duration)};
+}
+FieldWalkPreview::FieldWalkPreview(const std::filesystem::path& root) {
+    const auto entries=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
+    const auto found=std::find_if(entries.begin(),entries.end(),[](const MapPackEntry& e){return e.mapId==501;});
+    if(found==entries.end()) throw std::runtime_error("Walking preview map501 missing");
+    map_=fieldTileMap(mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(found->pack)+".dat")),*found));
+    if(map_.images.farEnabled || map_.images.backgroundAnimationEnabled || map_.start.layer>=map_.layers.size())
+        throw Unsupported("Walking fixture requires a flat map without far/background effects");
+    for(const auto& layer:map_.layers) if(layer.enabled && (layer.wrapX || layer.wrapY ||
+        layer.scrollX!=16 || layer.scrollY!=16 || !layer.attributes.empty()))
+        throw Unsupported("Walking fixture does not support parallax/wrap/attribute planes");
+    constants_=Bytes::load(root/"field_constant.dat");
+    const auto capk=Bytes::load(root/"capk.dat");
+    for(unsigned i=0;i<2;++i) if(map_.images.ids[i]>=0) {
+        attributes_[i]=fieldChipAttributes(capk,unsigned(map_.images.ids[i]));
+        chips_[i]=loadFieldImage(root,"mc",map_.images.ids[i],map_.images.palettes[i]).pixels;
+    }
+    // Explicit Sol appearance fixture from starting member0, not a constructed live party.
+    const auto appearance=startingData(Bytes::load(root/"chara_set.dat")).characters.at(0).rawAppearance;
+    actor_=loadFieldImage(root,"fldchr",appearance[0],appearance[1]).pixels;
+    const auto anm=Bytes::load(root/"field_anm.dat");
+    animation_=fieldAnimation(anm,appearance[2]<anm.le32(0) ? appearance[2] : 1);
+    const auto boot=Bytes::load(root/"boot_data.dat");
+    const auto begin=boot.le32(0x38),end=boot.le32(0x3c);
+    // InitChara clears animation type to0. The type row has5 bases and4 facings.
+    if(begin>end || end>boot.data.size() || end-begin<11 || boot.be16(begin)<1)
+        throw std::runtime_error("Missing field animation type0");
+    for(unsigned d=0;d<4;++d) {idle_[d]=1+boot.u8(begin+7+d);walk_[d]=boot.u8(begin+4)+boot.u8(begin+7+d);}
+    animationRate16_=constants_.u8(0x4a+constants_.u8(0x49));
+    duration_=fieldWalkDuration(constants_,constants_.u8(0x36));
+    if(animation_.imageSlots!=std::vector<unsigned>{0}) throw Unsupported("Field fixture requires one externally bound character image");
+    for(auto sequences:{idle_,walk_}) for(auto s:sequences) {
+        if(s>=animation_.sequences.size()) throw Unsupported("Missing field facing animation");
+        for(const auto& key:animation_.sequences[s].keys) for(const auto& p:key.parts) {
+            if(p.sprite<0) continue;
+            if(std::size_t(p.sprite)>=animation_.frames.size() || p.rotation || p.color!=0xffffffffU || p.flip<0 || p.flip>3)
+                throw Unsupported("Unsupported field animation part");
+            const auto& f=animation_.frames[p.sprite];
+            if(f.texture || !f.width || !f.height || std::uint64_t(f.x)+f.width>unsigned(actor_.width) || std::uint64_t(f.y)+f.height>unsigned(actor_.height))
+                throw Unsupported("Field animation rectangle outside bound sheet");
+        }
+    }
+    reset();
+}
+void FieldWalkPreview::select(bool walk) {
+    auto s=(walk?walk_:idle_)[facing_];
+    if(s!=sequence_) {sequence_=s;animationTime16_=0;}
+}
+void FieldWalkPreview::reset() {
+    directionCheck(map_.start.direction);
+    px_=map_.start.x*32+16;py_=map_.start.y*32+16;facing_=map_.start.direction;
+    if(map_.start.x<0 || map_.start.y<0 || map_.start.x>=map_.start.width || map_.start.y>=map_.start.height)
+        throw Unsupported("Preview spawn outside map");
+    moving_=false;blocked_=false;elapsed_=0;tick_=0;steps_=0;sequence_=idle_[facing_];animationTime16_=0;
+}
+void FieldWalkPreview::tick(std::optional<unsigned> direction) {
+    if(direction) directionCheck(*direction);
+    if(tick_==std::numeric_limits<int>::max() || animationTime16_>std::numeric_limits<int>::max()-animationRate16_)
+        throw Unsupported("Walking preview clock exhausted; reset the preview");
+    if(!moving_) {
+        blocked_=false;
+        if(direction) {
+            facing_=*direction;
+            if(fieldMapPass(map_,attributes_,map_.start.layer,x(),y(),facing_)) {
+                fromX_=x();fromY_=y();elapsed_=0;moving_=true;
+            } else blocked_=true;
+        }
+        select(moving_);
+    }
+    if(moving_) {
+        const auto pos=fieldWalkPosition(fromX_,fromY_,facing_,++elapsed_,duration_);
+        px_=pos[0];py_=pos[1];
+        if(elapsed_==duration_) {moving_=false;++steps_;}
+    }
+    animationTime16_+=animationRate16_;++tick_;
+}
+ImagePixels FieldWalkPreview::render(int width,int height) const {
+    if(width<=0 || height<=0 || width>2048 || height>2048) throw Unsupported("Invalid field preview viewport");
+    ImagePixels out{width,height,std::vector<std::uint8_t>(std::size_t(width)*height*4)};
+    // Preview camera: follow/clamp. The original camera controller is still pending.
+    const int cx=std::clamp(px_-width/2,0,std::max(0,map_.start.width*32-width));
+    const int cy=std::clamp(py_-height/2,0,std::max(0,map_.start.height*32-height));
+    for(std::size_t i=0;i<out.rgba.size();i+=4) {out.rgba[i]=std::uint8_t(map_.color>>16);out.rgba[i+1]=std::uint8_t(map_.color>>8);out.rgba[i+2]=std::uint8_t(map_.color);out.rgba[i+3]=255;}
+    auto actor=[&] {
+        const auto& seq=animation_.sequences.at(sequence_);
+        const auto& key=seq.keys.at(animationKeyAt(seq,animationTime16_/16));
+        for(const auto& p:key.parts) if(p.sprite>=0) {
+            const auto& f=animation_.frames.at(std::size_t(p.sprite));
+            // DrawChara anchor = centerX, centerY+16; MtxAnm supplies part offsets.
+            blit(out,actor_,int(f.x),int(f.y),int(f.width),int(f.height),px_+p.x-cx,py_+16+p.y-cy,p.flip);
+        }
+    };
+    for(unsigned l=0;l<map_.layers.size();++l) {
+        const auto& layer=map_.layers[l];
+        if(layer.enabled) for(int y=std::max(0,cy/32);y<std::min(map_.start.height,(cy+height+31)/32);++y)
+            for(int x=std::max(0,cx/32);x<std::min(map_.start.width,(cx+width+31)/32);++x) {
+                const auto tile=layer.tiles.at(std::size_t(y)*map_.start.width+x);
+                if(!tile) continue;
+                const auto& c=chip(attributes_,tile);
+                if(c.b&0x800000) throw Unsupported("Animated chip palettes are not in the walking fixture");
+                const auto frame=fieldChipFrame(c,tile,tick_,constants_);
+                if(frame<0 || frame>>8!=tile>>8) throw Unsupported("Animated chip crossed its sheet");
+                blit(out,chips_.at(unsigned(frame)>>8),(frame&15)*32,((frame&255)>>4)*32,32,32,x*32-cx,y*32-cy);
+            }
+        if(l==map_.overhead) actor();
+    }
+    if(map_.overhead>=map_.layers.size()) throw Unsupported("Overhead threshold outside preview layers");
+    return out;
+}
+}

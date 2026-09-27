@@ -2,7 +2,14 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.23**.
+Started 2026-09-19. Research harness version **0.1.24**.
+
+A [field walking preview](docs/FIELD_WALKING.md) is ready: double-click
+**Walk Preview.cmd**, or run `./build/Release/ffseraph_walk.exe ../Android/proper_obb`.
+Walk Sol around original room501 with Arrows/WASD. P pauses, R resets, Esc closes.
+It uses the existing assets, original sprite animations, directional map collision
+and six-tick steps. This separate inspection scene has no active story events,
+NPCs, map exits, battles or game menus; camera/input timing are preview choices.
 
 The intended product is a native executable with recovered original game logic
 and PC implementations of platform services. It will not execute the Android
@@ -69,8 +76,8 @@ See [progress and prototype estimates](docs/PROGRESS.md).
   field events; inspect with `--inspect-scenario-start`. See [scenario startup](docs/SCENARIO_START.md).
 - Reads original map archives, default spawn and field-event records; inspect
   with `--inspect-field-map 0`. See [field assets and opening route](docs/FIELD_EVENTS.md).
-- 505 synthetic checks plus 102 retail-data/packet checks pass (607 total), separately
-  from the 2,137 FFOracle BSC conformance cases. Four Windows CTest targets pass,
+- 535 synthetic checks plus 116 retail-data/packet checks pass (651 total), separately
+  from the 2,137 FFOracle BSC conformance cases. Five Windows CTest targets pass,
   including 11 additional presentation checks for the [preview flicker fix](docs/PREVIEW_FLICKER.md).
 
 Retail evidence: bank 0 formation 150 selects script 1000 and enemy 48. Under an
@@ -94,6 +101,7 @@ From this directory in PowerShell 7, with Visual Studio 2022 C++ tools and CMake
 
 ```powershell
 ./build.ps1 -Retail
+./build/Release/ffseraph_walk.exe ../Android/proper_obb
 ./build/Release/ffseraph_preview.exe ../Android/proper_obb
 ./build/Release/ffseraph_narration.exe ../Android/proper_obb
 ./build/Release/ffseraph.exe ../Android/proper_obb --inspect-initial-state

@@ -57,6 +57,7 @@ struct BattleAnimation {
     std::vector<AnimationSequence> sequences;
 };
 BattleAnimation battleAnimation(const Bytes&,unsigned bank,unsigned entry);
+BattleAnimation fieldAnimation(const Bytes&,unsigned entry);
 std::size_t animationKeyAt(const AnimationSequence&,std::int32_t tick);
 std::vector<std::optional<Monster>> monsters(const Bytes& boot);
 struct StartingCharacter {

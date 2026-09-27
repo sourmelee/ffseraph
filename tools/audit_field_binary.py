@@ -39,6 +39,8 @@ for name, va, expected in [
     ("s_EncountEffectFadeStarts", 0x318b0c, [0,0,0,0]),
     ("s_EncountEffectFlags", 0x318b1c, [8,15,15,15]),
     ("s_EncountEffectTimes", 0x318b2c, [15,15,30,15]),
+    ("s_MoveDirToMoves", 0x318900, [0,0,-1,1,-1,-1,1,1,-1,1,0,0,-1,1,-1,1]),
+    ("s_AttributeEffectToFlags", 0x318954, [0,1,2,8,4,64,128,16,32,1280,256,512,0,0,1024,0,2048,4096,8192]),
 ]:
     matches = [line for line in symbols.splitlines() if line.endswith(" R FieldClass::" + name)]
     assert len(matches) == 1 and int(matches[0].split()[0], 16) == va
@@ -74,10 +76,23 @@ assert read(0x3c7ce8, 4).hex() == "2020201e"  # fcmp elapsed,duration
 assert read(0x3c7cec, 4).hex() == "14b59f1a"  # elapsed<duration =>2, else1
 assert read(0x3c882c, 4).hex() == "5f3100f1"  # thirteen table rows: counter starts -1
 assert read(0x3c8870, 4).hex() == "38796ab8"  # select raw GameClass language column
+assert read(0x3b6cac, 4).hex() == "ad25ca1a"  # source pass >> direction
+assert read(0x3b6cbc, 4).hex() == "4a010052"  # opposite direction = direction XOR1
+assert read(0x3b6ccc, 4).hex() == "6a25ca1a"  # destination pass >> opposite direction
+assert read(0x3b8d20, 4).hex() == "2b0dca1a"  # previous X delta signed division
+assert read(0x3b8d34, 4).hex() == "170dca1a"  # current Y delta signed division
+assert read(0x3be9cc, 4).hex() == "29454239"  # actual chip animation cadence table +0x91
 report = {
     "binary_sha256": digest,
     "address_rule": "ELF VA; Ghidra export labels are ELF VA + 0x100000",
     "tables": tables,
+    "walking_proof": {
+        "directions": "0=Up,1=Down,2=Left,3=Right; first8 table entries are dx, next8 dy",
+        "0x3b6cac / 0x3b6cbc / 0x3b6ccc": "outgoing bit at source AND opposite incoming bit at destination",
+        "0x3b8d20 / 0x3b8d34": "signed truncating divisions for32-pixel movement deltas",
+        "0x3be9cc": "chip cadence comes from field_constant.dat+0x91+speed",
+        "scope": "Static binary evidence for isolated map/walk kernel, not full controller equivalence",
+    },
     "effect_context_proof": {
         "language_table_elf_va": "0x319024", "language_rows": effect_languages,
         "0x3d36c8 / 0x3d36cc": "position-mode masks use 32-bit variable shifts",
@@ -106,4 +121,4 @@ report = {
     },
 }
 (project / "reports/field-binary-audit.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-print("Verified field tables, palette/sentence contracts, effect shifts/localization/state branches; report: reports/field-binary-audit.json")
+print("Verified field tables, palette/sentence/effect and walking contracts; report: reports/field-binary-audit.json")

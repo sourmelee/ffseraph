@@ -130,10 +130,8 @@ std::array<std::size_t,2> animationRange(const Bytes& b,std::size_t start,std::s
         return std::array<std::size_t,2>{start+lo,start+hi};
 }
 }
-std::vector<SpriteRect> battleSpriteFrames(const Bytes& b,unsigned bank,unsigned entry) {
-    // btlanm_sp: outer bank table, inner entry table, then MtxAnm frame section.
-    auto section=animationRange(b,0,b.data.size(),bank);
-    auto record=animationRange(b,section[0],section[1],entry);
+namespace {
+std::vector<SpriteRect> spriteFrames(const Bytes& b,const std::array<std::size_t,2>& record) {
     auto base=record[0],end=record[1];
     if(end-base<24) throw std::runtime_error("Truncated animation entry");
     auto header=b.le32(base),frames=b.le32(base+4),animations=b.le32(base+8);
@@ -150,11 +148,9 @@ std::vector<SpriteRect> battleSpriteFrames(const Bytes& b,unsigned bank,unsigned
     }
     return result;
 }
-BattleAnimation battleAnimation(const Bytes& b,unsigned bank,unsigned entry) {
+BattleAnimation animationRecord(const Bytes& b,const std::array<std::size_t,2>& record) {
     BattleAnimation result;
-    result.frames=battleSpriteFrames(b,bank,entry);
-    auto section=animationRange(b,0,b.data.size(),bank);
-    auto record=animationRange(b,section[0],section[1],entry);
+    result.frames=spriteFrames(b,record);
     const auto base=record[0],length=record[1]-base;
     std::array<std::size_t,7> s{};
     for(unsigned i=0;i<6;++i) {
@@ -204,6 +200,19 @@ BattleAnimation battleAnimation(const Bytes& b,unsigned bank,unsigned entry) {
         result.sequences.push_back(std::move(seq));
     }
     return result;
+}
+}
+std::vector<SpriteRect> battleSpriteFrames(const Bytes& b,unsigned bank,unsigned entry) {
+    const auto section=animationRange(b,0,b.data.size(),bank);
+    return spriteFrames(b,animationRange(b,section[0],section[1],entry));
+}
+BattleAnimation battleAnimation(const Bytes& b,unsigned bank,unsigned entry) {
+    const auto section=animationRange(b,0,b.data.size(),bank);
+    return animationRecord(b,animationRange(b,section[0],section[1],entry));
+}
+BattleAnimation fieldAnimation(const Bytes& b,unsigned entry) {
+    // SetCharaAnimeControl: a single absolute-offset table, same MtxAnm records.
+    return animationRecord(b,animationRange(b,0,b.data.size(),entry));
 }
 std::size_t animationKeyAt(const AnimationSequence& sequence,std::int32_t tick) {
     if(sequence.keys.empty() || tick<0) throw Unsupported("Animation sampling requires keys and nonnegative time");

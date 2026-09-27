@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-09-27. Current version: 0.1.23.
+Assessment date: 2026-09-27. Current version: 0.1.24.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -10,6 +10,10 @@ and FFSmith remain valuable references and are preserved.
 ## What works
 
 - Native C++17 build and original asset readers; no Android binary execution.
+- Native [field walking preview](FIELD_WALKING.md): original room501 and Sol,
+  ground/overhead tiles, original character/wall-clock animation, directional map
+  collision and six-tick stepping. Keyboard/camera are preview choices; story
+  events, NPCs, map transitions and menus are not connected.
 - Original background and enemy rendering, original animation keys/loops/parts,
   verified sprite source axes, formation base position and resting selector.
 - Native BSC execution passing all2,137 unchanged FFOracle VM fixture cases.
@@ -29,15 +33,15 @@ and FFSmith remain valuable references and are preserved.
   eighth-field boundary. This is not complete actor combat initialization.
 - Native character image sharing and chip ownership, original ICP/INP/PNG
   decoding, fresh opening image bootstrap, palette controllers and fade waits.
-  Original character/chip ICP pixels match the Toolkit PNGs. Field rendering
-  and intermediate palette rendering remain to connect.
+  Original character/chip ICP pixels match the Toolkit PNGs. Connecting field
+  rendering to story state and intermediate palette rendering remains pending.
 - Native English opening narration, original sentence timing/input waits and a
   Windows narration preview. Confirming continues to original image effect0x25
   at event3/block3. The PC font/backdrop are presentation choices; no map is drawn.
 - Native effect resource preparation identifies the original opening logo, reads
   its layered effect and resolves its shared animation/texture. Original packed
   pixels match the Toolkit copy. Effect playback and live ownership remain pending.
-- 607 passing reconstruction checks:505 synthetic,102 retail/retail-packet; separately2,137
+- 651 passing reconstruction checks:535 synthetic,116 retail/retail-packet; separately2,137
   native FFOracle BSC cases. Another1,590 imported records remain unimplemented.
   Source/ARM evidence and fixture hashes are recorded. This is not a full runtime
   comparison against the original game.
@@ -51,16 +55,17 @@ original hit/damage/status/RNG logic, enemy decisions and encounter completion.
 Field events/navigation, persistent saves, full menus, audio integration and
 story progression are also absent.
 
-The immediate target is original opening image-effect0x25 playback and live resource lifecycle,
-followed by field rendering and subsequent common events/map transitions to establish
+The story target is original opening image-effect0x25 playback and live resource lifecycle,
+followed by connecting field rendering and subsequent common events/map transitions to establish
 the genuine opening party. Full actor derivation and the decoded battle kernel follow that
 proven state. FFOracle has resolved much of the old research backlog: formulas,
 commands, progression, ATB/status and death/results now need native implementation
 and conformance, not another reverse-engineering pass. Full action orchestration
 remains partly undecoded. See FFORACLE_RECONCILIATION.md and FIELD_RUNTIME.md.
 
-Field movement, collision and camera belong with the native map loop after these
-event/services foundations; narration now has a visible native component.
+Field movement and map collision now have a separate visible inspection fixture.
+The full original player controller/camera and NPC/event integration remain pending;
+connecting them to story playback still requires the opening effect/service work.
 Battle command and target UI belongs with real player actors and supported actions.
 The existing battle preview is preserved and unchanged by this checkpoint.
 

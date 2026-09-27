@@ -34,4 +34,5 @@ Invoke-SeraphNative ctest @('--test-dir', 'build', '-C', 'Release', '--output-on
 if ($Retail) {
     Invoke-SeraphNative (Join-Path $PSScriptRoot 'build/Release/seraph_tests.exe') @((Join-Path $PSScriptRoot '../Android/proper_obb'))
     Invoke-SeraphNative (Join-Path $PSScriptRoot 'build/Release/seraph_field_tests.exe') @((Join-Path $PSScriptRoot '../Android/proper_obb'))
+    Invoke-SeraphNative (Join-Path $PSScriptRoot 'build/Release/seraph_walk_tests.exe') @((Join-Path $PSScriptRoot '../Android/proper_obb'))
 }
