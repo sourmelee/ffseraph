@@ -1,10 +1,12 @@
-# Native opening narration (0.1.22)
+# Native opening narration (0.1.23)
 
 `ffseraph_narration` runs the original opening field events with a Windows text
 provider. It shows the original English narration, progressively changes each
 line from blue to white, waits for input and executes the exit transition.
 The following original event call reaches image effect0x25 at event3/block3,
-offset922, which is not implemented and is not skipped.
+offset922. The preview now prepares its original logo animation/texture resources,
+then stops because effect playback and live ownership remain pending. It does not
+skip the command or draw the atlas as a substitute. See [FIELD_EFFECTS.md](FIELD_EFFECTS.md).
 
 This is a narration-only presentation. The blue inspection backdrop comes from
 the narration packet's secondary color. Map tiles, camera, actors and image

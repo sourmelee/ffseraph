@@ -30,7 +30,8 @@ loop.
    See [FIELD_RUNTIME.md](FIELD_RUNTIME.md) and [FIELD_RESOURCES.md](FIELD_RESOURCES.md).
    Native English narration/font presentation now works in a separate window;
    confirmation continues to image-effect0x25 at event3/block3. Next implement
-   its original resource lifecycle, field rendering and subsequent common
+   its original playback/live resource lifecycle (asset preparation now works;
+   see [FIELD_EFFECTS.md](FIELD_EFFECTS.md)), field rendering and subsequent common
    events0x104/107/101 with map transitions to prove the live party.
 3. **One original battle with PC presentation.** Native input, rendering and
    audio; recovered ATB/action resolution, formulas, damage/status rules, results.

@@ -1,4 +1,9 @@
-# Native field execution (0.1.22)
+# Native field execution (0.1.23)
+
+Update0.1.23: opcode0x25 produces a typed effect request and preserves its field
+continuation. Native resource preparation resolves the opening title-logo effect,
+animation and texture. Playback, live ownership and wait completion remain pending;
+generic service acknowledgement rejects it. See [FIELD_EFFECTS.md](FIELD_EFFECTS.md).
 
 Update0.1.22: the runtime now owns narration slots/timing and wait9, with an
 optional text/font provider. `ffseraph_narration` attaches the native Windows

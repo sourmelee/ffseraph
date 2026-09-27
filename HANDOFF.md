@@ -1,8 +1,45 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-27. Current version **0.1.22**, uncommitted opening/narration integration.
+Updated 2026-09-27. Current version **0.1.23**, uncommitted opening/effect preparation.
 
 ## Latest continuation — read first
+
+Read docs/FIELD_EFFECTS.md and docs/CHECKPOINT_0_1_23.md. The typed effect0x25
+request now prepares effect7/72, shared animation7/3 and texture3/38/0 (title logo,
+512x362) natively. Three visual layers share one decoded animation/texture.
+Original ICP and Toolkit PNG match. Animation image references are signed
+(group,entry) pairs with FOUR-byte stride; the old two-byte interpretation was
+incomplete. Existing battle preview tests still pass.
+
+The preview STILL stops at frame659/event3/block3/offset922. It reports decoded
+resources but no effect playback. Preparation does not allocate original live
+actors/controllers, emit trigger or advance the PC. completeService rejects0x25.
+Do not acknowledge it merely because assets are decoded. New CLI:
+./build/Release/ffseraph.exe ../Android/proper_obb --inspect-effect 7 72 1
+Append ../Android/raw_obb to verify original image decoding separately.
+
+Native effect reader retains24 sections and decodes layers/tracks/keys/loops/
+variants. Original key selection and sequential loop mapping are tested. Bank7
+localization uses13 six-language rows at ELF0x319024 and RAW language (Korean5
+is not normalized here). ARM GetEffectState really reports2 before duration,
+1 at/after it and3 without a matching controller; preserve this unusual rule.
+It is tested in isolation, not an integrated lifetime. Original duration_field2
+does not justify treating the logo as a two-frame display.
+
+NEXT: type3 property evaluator/anchor transforms; original effect actor/object/
+controller and texture ownership; MoveEffect tail order, wait15/completion and
+RemoveEffect; then render original layers. Detailed source addresses are in
+FIELD_EFFECTS.md. Map/camera/collision/movement remain later steps.
+
+Validation:607 reconstruction checks (505 synthetic,102 retail) plus2,137 BSC
+cases pass;1,590 imported cases remain unimplemented. Three CTest targets and
+binary audit pass. Final observed HEAD is b730d61: earlier work was independently
+committed as7fba912, then current effect code/reports asb730d61 during this turn.
+Version/documentation updates remain dirty. Prior work was preserved.
+Python d0f752d and Engine189e0ce are clean and untouched. All5 upstream fixture
+hashes unchanged. No commits made by this agent, no playable battle and no new calendar promise.
+
+## Historical 0.1.22 continuation
 
 This continuation preserves the uncommitted0.1.21 work below; HEAD remains8ef5b91.
 Read docs/NARRATION.md and docs/CHECKPOINT_0_1_22.md. New Windows executable:

@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-09-27. Current version: 0.1.22.
+Assessment date: 2026-09-27. Current version: 0.1.23.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -34,7 +34,10 @@ and FFSmith remain valuable references and are preserved.
 - Native English opening narration, original sentence timing/input waits and a
   Windows narration preview. Confirming continues to original image effect0x25
   at event3/block3. The PC font/backdrop are presentation choices; no map is drawn.
-- 569 passing reconstruction checks:474 synthetic,95 retail/retail-packet; separately2,137
+- Native effect resource preparation identifies the original opening logo, reads
+  its layered effect and resolves its shared animation/texture. Original packed
+  pixels match the Toolkit copy. Effect playback and live ownership remain pending.
+- 607 passing reconstruction checks:505 synthetic,102 retail/retail-packet; separately2,137
   native FFOracle BSC cases. Another1,590 imported records remain unimplemented.
   Source/ARM evidence and fixture hashes are recorded. This is not a full runtime
   comparison against the original game.
@@ -48,7 +51,7 @@ original hit/damage/status/RNG logic, enemy decisions and encounter completion.
 Field events/navigation, persistent saves, full menus, audio integration and
 story progression are also absent.
 
-The immediate target is original opening image-effect0x25 and its resource lifecycle,
+The immediate target is original opening image-effect0x25 playback and live resource lifecycle,
 followed by field rendering and subsequent common events/map transitions to establish
 the genuine opening party. Full actor derivation and the decoded battle kernel follow that
 proven state. FFOracle has resolved much of the old research backlog: formulas,

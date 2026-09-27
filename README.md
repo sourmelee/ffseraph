@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.22**.
+Started 2026-09-19. Research harness version **0.1.23**.
 
 The intended product is a native executable with recovered original game logic
 and PC implementations of platform services. It will not execute the Android
@@ -31,8 +31,11 @@ input-driven dismissal. Run `./build/Release/ffseraph_narration.exe ../Android/p
 Enter/Space continues, P pauses, N steps, R restarts. It uses a Windows font and
 a solid inspection backdrop; the map is not rendered. Following confirmation,
 the original event continues to image effect0x25 at event3/block3/offset922 and
-stops there. The formation150 encounter and its live party remain unestablished.
-See the [0.1.22 checkpoint](docs/CHECKPOINT_0_1_22.md).
+stops there. Native [effect resource preparation](docs/FIELD_EFFECTS.md) now
+decodes the selected title-logo effect, animation and texture at that stop.
+Its playback and live ownership remain pending; the logo is not drawn yet.
+The formation150 encounter and its live party remain unestablished.
+See the [0.1.23 checkpoint](docs/CHECKPOINT_0_1_23.md).
 
 A [native visual preview](docs/NATIVE_PREVIEW.md) is now available on Windows:
 `./build/Release/ffseraph_preview.exe ../Android/proper_obb`. It displays an
@@ -66,7 +69,7 @@ See [progress and prototype estimates](docs/PROGRESS.md).
   field events; inspect with `--inspect-scenario-start`. See [scenario startup](docs/SCENARIO_START.md).
 - Reads original map archives, default spawn and field-event records; inspect
   with `--inspect-field-map 0`. See [field assets and opening route](docs/FIELD_EVENTS.md).
-- 474 synthetic checks plus 95 retail-data/packet checks pass (569 total), separately
+- 505 synthetic checks plus 102 retail-data/packet checks pass (607 total), separately
   from the 2,137 FFOracle BSC conformance cases. Three CTest targets pass.
 
 Retail evidence: bank 0 formation 150 selects script 1000 and enemy 48. Under an
@@ -95,6 +98,7 @@ From this directory in PowerShell 7, with Visual Studio 2022 C++ tools and CMake
 ./build/Release/ffseraph.exe ../Android/proper_obb --inspect-initial-state
 ./build/Release/ffseraph.exe ../Android/proper_obb --inspect-start-data
 ./build/Release/ffseraph.exe ../Android/proper_obb --inspect-field-map 0
+./build/Release/ffseraph.exe ../Android/proper_obb --inspect-effect 7 72 1
 ./build/Release/ffseraph.exe ../Android/proper_obb --trace-field-start
 ./build/Release/ffseraph.exe ../Android/proper_obb --trace-field-start ../Android/raw_obb
 ./build/Release/ffseraph.exe ../Android/proper_obb 150

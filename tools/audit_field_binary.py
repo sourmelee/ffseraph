@@ -106,4 +106,4 @@ report = {
     },
 }
 (project / "reports/field-binary-audit.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-print("Verified field tables, ELF mapping, palette arguments and sync branches; report: reports/field-binary-audit.json")
+print("Verified field tables, palette/sentence contracts, effect shifts/localization/state branches; report: reports/field-binary-audit.json")

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.23 - 2026-09-27
+
+- Added typed opcode-0x25 requests and native effect archive/layer/track readers,
+  original language replacement, loop/key selection and isolated actor-state logic.
+- Corrected animation texture bindings to signed four-byte (group, entry) pairs.
+  Opening effect 7/72 now resolves animation 7/3 and the original title-logo atlas
+  3/38/0; packed ICP pixels match the Toolkit PNG exactly.
+- Added native effect resource inspection and preview preparation. The event
+  remains pending at frame 659: playback, live ownership and drawing are not yet
+  integrated. Asset preparation cannot acknowledge or bypass the command.
+- Added 31 synthetic and 7 retail checks: 607 reconstruction checks and 2,137 BSC
+  cases pass (2,744 combined). Three CTest targets and updated binary audit pass.
+
 ## 0.1.22 - 2026-09-27
 
 - Added native story text/name parsing for six language slots, bounded English
