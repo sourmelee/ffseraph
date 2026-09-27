@@ -36,6 +36,9 @@ for name, va, expected in [
     ("s_VariableSizes", 0x3189d0, [128, 80, 32, 24, 8, 8]),
     ("s_Operators", 0x3189e8, list(range(9))),
     ("s_AppearIndexMaxs", 0x318ad8, [4, 4, 8, 2, 2, 5]),
+    ("s_EncountEffectFadeStarts", 0x318b0c, [0,0,0,0]),
+    ("s_EncountEffectFlags", 0x318b1c, [8,15,15,15]),
+    ("s_EncountEffectTimes", 0x318b2c, [15,15,30,15]),
 ]:
     matches = [line for line in symbols.splitlines() if line.endswith(" R FieldClass::" + name)]
     assert len(matches) == 1 and int(matches[0].split()[0], 16) == va
@@ -53,6 +56,11 @@ assert read(0x413d04, 4).hex() == "08050011"  # PaletteSync increments elapsed b
 assert read(0x413d10, 4).hex() == "ebfdff54"  # signed b.lt, not an unsigned comparison
 assert read(0x413d30, 4).hex() == "e9fcff34"  # zero loops skips decrement/store (endless)
 assert read(0x413d78, 4).hex() == "0801090a"  # IsPaletteChange flags & 5
+assert read(0x3bbd38, 4).hex() == "e6008052"  # InitPaletteChange mask7, not bool true/mask1
+assert read(0x3b232c, 4).hex() == "e6008052"  # LoadMap inline call also mask7
+assert read(0x3e089c, 4).hex() == "44008052"  # Story text/name pair count2
+assert read(0x3e08a0, 4).hex() == "c5008052"  # Six languages, lost from decompiled callee signature
+assert read(0x3adb34, 4).hex() == "01028052"  # App font SetSize receives integer16, not bool true
 report = {
     "binary_sha256": digest,
     "address_rule": "ELF VA; Ghidra export labels are ELF VA + 0x100000",
@@ -64,12 +72,18 @@ report = {
         "0x3d3794..0x3d37b4": "byte11 becomes Boolean w7; decompile dropped this argument",
         "0x3c0a60": "Field SetPaletteChange forwards mask w6 to target selector w2",
         "0x3c0adc": "Field wrapper passes constant true to PaletteCtrl; incoming w7 unused",
+        "0x3bbd38 / 0x3b232c": "InitPaletteChange and LoadMap both pass integer mask7, not mask1",
     },
     "palette_sync_proof": {
         "0x413d04": "increment elapsed before duration comparison",
         "0x413d10": "signed elapsed < duration branch",
         "0x413d30": "zero loop count remains zero after direction toggle",
         "0x413d78": "IsPaletteChange masks active and pause flags with 5",
+    },
+    "sentence_context_proof": {
+        "0x3e089c": "ReadStoryMessageData passes two strings per language (text, speaker)",
+        "0x3e08a0": "ReadStoryMessageData passes six languages in w5",
+        "0x3adb34": "App font initialization selects size16; exact glyph metrics are platform-owned",
     },
 }
 (project / "reports/field-binary-audit.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

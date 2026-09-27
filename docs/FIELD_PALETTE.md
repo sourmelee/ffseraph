@@ -1,9 +1,10 @@
-# Native field palette controllers (0.1.20)
+# Native field palette controllers (updated0.1.21)
 
 The SetPaletteChange / PaletteSync lifecycle, target selection and field wait13
 are implemented in native C++. This is a logical controller implementation;
-the actual startup resource snapshot and intermediate rendering are not connected.
-The production opening trace consequently still retains map0/event1/block0.
+the actual startup resource state is now connected through native image ownership.
+The production opening trace advances to narration53 at map0/event1/block3.
+Intermediate rendering is still pending. See [FIELD_RESOURCES.md](FIELD_RESOURCES.md).
 
 ## Implemented contract
 
@@ -49,8 +50,9 @@ dispatcher shares that trigger across roots in the current pass, including its
 32-entry capacity: a matching earlier trigger can release a later wait even if
 another root has since restarted the controller. Parallel roots keep executing.
 
-`FieldSceneServices::palette` remains absent by default. A caller must supply a
-verified resource/controller snapshot. `FieldMachine::completeService` still
+`FieldSceneServices::palette` remains absent by default. The fresh-start CLI now
+supplies the actual native bootstrap; other callers must supply known state.
+`FieldMachine::completeService` still
 rejects generic palette acknowledgements; `applyPaletteService` performs the
 actual selection/change and retains the wait. Frame callers must invoke
 `PaletteControllers::sync` after the field pass, not inside each event root.
@@ -77,7 +79,11 @@ ARM audit additionally pins PaletteSync at ELF0x413c98 and IsPaletteChange at
 0x413d68, with byte assertions for increment, signed comparison, endless-loop
 branch and flag mask. Existing mask7/extra-Boolean argument proofs remain.
 
-## Validation and remaining integration
+## Historical 0.1.20 validation and source chain
+
+The following describes the fixture-only checkpoint before0.1.21. Bootstrap and
+fades below are now implemented for the fresh script-only opening map. Scene
+transitions, NPC ownership and field rendering remain to connect.
 
 59 new synthetic checks exercise controller edges, all target families,
 wait creation/polling, trigger capacity/reuse and synchronous/parallel dispatch.
@@ -85,7 +91,7 @@ Three additional retail-packet checks use an explicitly supplied image fixture:
 the real opening packet colors controller44 blue and advances its saved block to
 1/offset316 while waiting; an idle controller releases on the next poll; an
 earlier five-tick transition remains active. These are **not retail startup
-execution claims**. The unmodified production trace still stops at offset303.
+execution claims**. At that checkpoint the production trace stopped at offset303.
 
 The remaining dependency is resource ownership and bootstrap, not an unknown
 palette formula. The source chain for the next implementation is:

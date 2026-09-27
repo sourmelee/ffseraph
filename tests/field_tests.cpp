@@ -1,4 +1,5 @@
 #include "field_runtime.h"
+#include "field_resources.h"
 #include <algorithm>
 #include <iostream>
 #include <limits>
@@ -115,10 +116,176 @@ void paletteTests() {
     services.palette->controllers.sync();loop.tick(banks,{},services);
     check(banks.variable(2,0)==9,"dispatcher resumes after palette completion on subsequent field pass");
 }
+void resourceTests() {
+    Bytes header{{'I','C','P',1,1,0,1,0,2,0,1,0}};
+    std::vector<std::uint8_t> packed(1032,0);packed[0]=0;packed[1]=1;packed[2]=2;packed[3]=77;
+    const std::array<std::uint8_t,12> colors{255,0,255,255,1,2,3,128,10,20,30,0};
+    std::copy(colors.begin(),colors.end(),packed.begin()+4);packed[1028]=1;packed[1029]=2;
+    ImagePixels embedded{344,1,std::vector<std::uint8_t>(344*4,255)};
+    for(std::size_t i=0;i<packed.size();++i) embedded.rgba[(i/3)*4+2-i%3]=packed[i];
+    const auto decoded=decodeIcpPixels(header,embedded);
+    check(decoded.pixels.width==2 && decoded.pixels.height==1 && decoded.pixels.rgba==std::vector<std::uint8_t>{1,2,3,128,10,20,30,0},"ICP unpacks index stream with exact RGBA including hidden transparent RGB");
+    check(decoded.logicalSize==std::array<int,2>{1,1} && decoded.nearest==true,"ICP retains logical size separately from pixel allocation and filter bit");
+    auto permuted=embedded;
+    for(std::size_t i=0;i<packed.size();++i) permuted.rgba[(i/3)*4+i%3]=packed[i];
+    check(decodeIcpPixels(header,permuted).pixels.rgba==decoded.pixels.rgba,"ICP honors channel permutation marker instead of hardcoded triplet reversal");
+    embedded.rgba[(1028/3)*4+2-1028%3]=0;
+    check(decodeIcpPixels(header,embedded).pixels.rgba[0]==255 && decodeIcpPixels(header,embedded).pixels.rgba[3]==255,"native ICP preserves magenta placeholder instead of Toolkit transparency substitution");
+    auto bad=header;bad.data[8]=0;rejects([&]{decodeIcpPixels(bad,embedded);},"zero-sized ICP image rejected");
+    bad=header;bad.data[9]=128;rejects([&]{decodeIcpPixels(bad,embedded);},"signed negative ICP dimensions rejected");
+    auto truncated=embedded;truncated.rgba.pop_back();rejects([&]{decodeIcpPixels(header,truncated);},"truncated embedded pixels rejected");
+    auto wrong=embedded;wrong.rgba[0]=wrong.rgba[1]=wrong.rgba[2]=0;rejects([&]{decodeIcpPixels(header,wrong);},"incomplete ICP channel marker rejected");
+    rejects([&]{decodeFieldImage(Bytes{{1,2,3,4}});},"unknown short image format rejected");
+    Bytes png;png.data.resize(33);rejects([&]{decodePng(png);},"invalid PNG signature cannot create a valid texture");
+    unsigned loads=0;
+    FieldResources resources([&](const std::string&,int id,int)->FieldImage {
+        if(id==9) throw std::runtime_error("fixture load failure");
+        ++loads;FieldImage f;f.pixels={1,1,{1,2,3,255}};return f;
+    });
+    resources.setCharacterImage(0,13,2);resources.setCharacterImage(1,13,2);
+    check(loads==1 && resources.characters()[0].owners==2 && resources.palette.targets.actors[1].imageInfo==0,"character image pair is shared with original owner count");
+    resources.setCharacterImage(0,13,2);check(loads==1 && resources.characters()[0].owners==2,"reassigning same image slot does not increment ownership");
+    check(resources.palette.controllers.texture(44).valid && resources.palette.controllers.texture(44).references==0,"character owners do not become texture-manager reference work");
+    resources.palette.controllers.setChange(44,2,{0,0,255,255},10,1,true);
+    resources.releaseCharacterImage(0);check(resources.characters()[0].owners==1 && resources.palette.controllers.changing(44),"releasing one owner preserves shared image and active palette");
+    resources.releaseCharacterImage(1);check(resources.characters()[0].image==-1 && !resources.palette.controllers.texture(44).valid && !resources.palette.controllers.changing(44),"final owner disposes image and palette work");
+    resources.setCharacterImage(0,1,0);resources.setCharacterImage(1,2,0);resources.setCharacterImage(0,2,0);
+    check(resources.characters()[0].image==-1 && resources.characters()[1].owners==2 && resources.palette.targets.actors[0].imageInfo==1,"switch to an existing pair releases old pair and shares target");
+    resources.setCharacterImage(2,3,0);check(resources.palette.targets.actors[2].imageInfo==0,"new pair reuses first free image-info slot");
+    rejects([&]{resources.setCharacterImage(2,9,0);},"missing resource stops ownership change");
+    check(resources.characters()[0].image==3 && resources.palette.targets.actors[2].imageInfo==0,"failed native load preserves old scene for diagnostics");
+    rejects([&]{resources.setCharacterImage(64,1,0);},"actor beyond original registry rejected");
+    resources.setChipImage(0,0,0);const auto count=loads;resources.setChipImage(0,0,0);
+    check(loads==count && resources.palette.targets.mapChips[0]==0 && resources.palette.controllers.texture(108).valid,"same map-chip pair recycles image");
+    resources.palette.controllers.setChange(108,2,{0,0,255,255},10,1,true);resources.setChipImage(0,1,0);
+    check(resources.palette.controllers.changing(108),"direct map-chip texture replacement preserves palette controller work");
+    resources.setChipImage(0,-1,0);check(resources.palette.targets.mapChips[0]==-1 && resources.palette.controllers.texture(108).valid,"disabled map chip leaves original texture allocation intact but unselected");
+}
+void fadeTests() {
+    FieldFade fade;std::vector<FieldTrigger> triggers;
+    fade.set(1,0,0x123456ff,2);fade.advance(triggers);
+    check(fade.state==1 && fade.nextState==2 && fade.progress==2 && triggers.empty(),"fade creation frame advances state without consuming duration");
+    fade.advance(triggers);check(fade.progress==1 && triggers.empty(),"fade-in decrements on first active frame");
+    fade.advance(triggers);check(fade.state==0 && fade.color==0 && triggers.size()==2 && triggers[0].type==6 && triggers[1].type==4,"fade-in clears controller and emits direction then generic completion");
+    triggers.clear();fade.set(0,0,0xabcdef80,1);fade.advance(triggers);fade.advance(triggers);
+    check(fade.state==2 && fade.nextState==3 && fade.progress==1 && triggers.size()==2 && triggers[0].type==5 && triggers[1].type==4,"fade-out retains full overlay and schedules hold state");
+    triggers.clear();fade.advance(triggers);check(fade.state==3 && triggers.empty(),"held fade does not repeat completion trigger");
+    for(int mode=0;mode<2;++mode) {
+        fade.set(mode,0,0xffffffff,0);fade.advance(triggers);fade.advance(triggers);
+        check(fade.state==2 && triggers.empty() && fade.progress==(mode==0 ? 1 : -1),"zero-duration original fade does not complete immediately");
+    }
+    fade.set(1,3,0xffffffff,1);check(fade.color==0 && fade.type==3,"wipe type preserves type while ignoring solid color");
+    triggers.assign(31,{99,0});fade.advance(triggers);fade.advance(triggers);
+    check(triggers.size()==32 && triggers.back().type==6,"nearly-full queue can lose generic fade completion after direction trigger");
+    FieldBanks banks(0);FieldMachine vm({event(1,{{0x2a,1,0,0,0,0,255,0,2,1},{0x57}})},1);
+    vm.step(banks);rejects([&]{vm.completeService();},"generic acknowledgement cannot skip fade wait");vm.applyFadeService(fade);
+    triggers.clear();check(vm.waiting() && vm.tickWait(nullptr,&triggers),"fade wait needs completion trigger, not duration alone");
+    triggers={{5,0}};check(vm.tickWait(nullptr,&triggers),"direction trigger alone does not satisfy generic fade wait");
+    triggers={{4,9}};check(!vm.tickWait(nullptr,&triggers) && vm.step(banks)==FieldOutcome::finished,"generic fade wait ignores trigger parameter as original MoveWait does");
+    Bytes constants;constants.data.resize(12);FieldSceneServices services(constants);
+    auto e=event(1,{{0x2a,1,0,0,0,0,255,0,1,1},{0x6b,2,1,0,0,0,0,0,9},{0x57}});e.header[8]=7;
+    FieldEventLoop loop({e});loop.tick(banks,{{0x1c,1}},services);services.finishFrame();
+    loop.tick(banks,{},services);check(banks.variable(2,0)==0,"field pass cannot see fade completion before its frame tail");services.finishFrame();
+    loop.tick(banks,{},services);check(banks.variable(2,0)==9,"tail fade trigger resumes root on following field pass");
+}
+void contextTests() {
+    Bytes bytes;bytes.data.resize(66);bytes.data[3]=61;bytes.data[9]=1;bytes.data[11]=1;
+    for(unsigned i=0;i<7;++i) bytes.data[18+i]=std::uint8_t(11+i);
+    bytes.data[47]=2;bytes.data[50]=2;bytes.data[53]=3;bytes.data[60]=7;
+    const auto refs=fieldMapReferences(bytes);
+    check(refs.values==std::array<std::int32_t,12>{17,2,13,14,11,12,10,15,16,17,11,12},"map references retain current/default music and rate separately and sum encounter weights");
+    check(!refs.flags[0] && refs.flags[1],"map reference flag order follows dc31 then dc30 and normalizes nonzero");
+    bytes.data[50]=3;rejects([&]{fieldMapReferences(bytes);},"map encounter metadata cannot consume event records");
+    FieldBanks banks(0);
+    rejects([&]{fieldReference(banks,17,0,0,4);},"map reference cannot invent unloaded metadata");
+    banks.map=refs;banks.map->values[4]=99;
+    check(fieldReference(banks,17,999,0,4)==99 && fieldReference(banks,17,0,0,10)==11
+        && fieldReference(banks,17,0,1,1)==1 && fieldReference(banks,17,0,2,0)==0,"map references ignore target operand and preserve original invalid-index default");
+    rejects([&]{fieldReference(banks,6,125,0,4);},"control movement reference requires explicit startup state");
+    Bytes constants;constants.data.resize(12);constants.data[11]=125;banks.controlMotion=startingFieldControl(constants);
+    check(fieldReference(banks,6,125,0,4)==1,"fresh control actor is stationary from original cleared movement counters");
+    banks.controlMotion->duration=2;banks.controlMotion->endedThisPass=true;
+    check(fieldReference(banks,6,125,0,4)==2,"incomplete movement takes precedence over completion trigger");
+    banks.controlMotion->elapsed=2;
+    check(fieldReference(banks,6,125,0,4)==3,"finished movement reports completion only in its trigger pass");
+    rejects([&]{fieldReference(banks,6,124,0,4);},"unknown event does not reuse control actor state");
+    rejects([&]{fieldReference(banks,6,125,1,4);},"other control actor reference families remain explicit boundaries");
+    FieldSceneServices services(constants);FieldEventLoop loop({});
+    loop.tick(banks,{{0x13,1}},services);check(fieldReference(banks,6,125,0,4)==1,"control movement completion rejects trigger for another actor");
+    services.nextFrameTriggers={{0x13,0}};loop.tick(banks,{},services);
+    check(fieldReference(banks,6,125,0,4)==3,"frame-tail control completion is visible in next event pass");
+    loop.tick(banks,{},services);check(fieldReference(banks,6,125,0,4)==1,"control movement completion does not persist across passes");
+    const FieldService remove{{1,0,100},0xa1,{1}};
+    check(!services.apply(remove),"button removal cannot acknowledge unknown UI state");
+    services.scriptButtons.emplace();check(services.apply(remove),"original empty startup button slots allow removal of absent ID");
+    (*services.scriptButtons)[0]=1;
+    check(!services.apply(remove) && services.apply({{1,0,100},0xa1,{2}}),"existing widget removal remains pending while unrelated absent ID is harmless");
+    FieldMachine effect({event(1,{{0x74,3,0xff,0xff},{0x57}})},1);effect.step(banks);
+    check(effect.service()->arguments==std::vector<std::int32_t>{3,-1} && services.apply(*effect.service())
+        && services.encounterEffect->duration==22 && services.encounterEffect->flags==15 && services.encounterEffect->elapsed==0,
+        "encounter effect parses signed duration but preserves original table-based override");
+    rejects([&]{services.apply({{1,0,100},0x74,{4,20}});},"encounter effect rejects kind beyond original four tables");
+}
+void sentenceTests() {
+    Bytes messages{{0,1}};
+    for(int i=0;i<12;++i) {messages.data.push_back(0);messages.data.push_back(1);messages.data.push_back(std::uint8_t('A'+i));messages.data.push_back(0);}
+    messages.data.push_back(77);
+    const auto en=storyMessages(messages,1);
+    check(en.records.size()==1 && en.records[0].text=="C" && en.records[0].speaker=="D" && en.consumed==50,"story reader selects language text/name pair and preserves counted boundary before trailer");
+    check(storyMessages(messages,5).records[0].text=="K","story reader reaches sixth language without flattening records");
+    rejects([&]{storyMessages(messages,6);},"story reader rejects nonexistent language");
+    auto bad=messages;bad.data[5]=1;rejects([&]{storyMessages(bad,1);},"story parser validates terminators even in unselected languages");
+    bad=messages;bad.data.resize(48);rejects([&]{storyMessages(bad,1);},"story parser rejects truncated language pair");
+    bad=messages;bad.data[2]=128;rejects([&]{storyMessages(bad,1);},"story parser rejects signed negative string lengths");
+    const SentenceMeasure measure=[](const std::string& s){return int(s.size());};
+    check(sentenceLines("  one two\nthree",8,measure)==std::vector<std::string>{"one two","three"},"sentence layout strips leading spaces and honors explicit newlines");
+    check(sentenceLines("one two",4,measure)==std::vector<std::string>{"one ","two"},"original word wrapping retains trailing space in previous line");
+    check(sentenceLines("ab-cd",3,measure)==std::vector<std::string>{"ab-","cd"},"original English word boundary includes the hyphen");
+    check(sentenceLines("\nA\n\n",640,measure)==std::vector<std::string>{"\n","A","\n"} && sentenceLines("",640,measure).empty(),"blank and terminal newlines preserve original line-count behavior");
+    rejects([&]{sentenceLines("longword",2,measure);},"oversized word stops instead of entering original nonprogress loop");
+    rejects([&]{sentenceLines("<NAME>",640,measure);},"unimplemented message substitutions cannot appear as literal tags");
+    rejects([&]{sentenceLines(std::string(1024,'a'),0,measure);},"sentence layout respects original line buffer bound");
+    Bytes packet{{1,0,53,0,5,0,0,2,0,5,0,0,0,110,2,128,1,128,1,255,255,255,0,0,255}};
+    const auto c=sentenceCommand(packet);
+    check(c.message==53 && c.enterTicks==5 && c.mode==2 && c.x==0 && c.y==110 && c.width==640 && c.height==384 && c.wait && c.foreground==0xffffff && c.background==255,"sentence packet preserves signed timings, clip, alignment and RGB colors");
+    FieldSentences sentences;check(sentences.start(c,{"one","two"})==0 && sentences.slots()[0].exitTicks==2,"sentence mode2 uses truncated per-line exit duration");
+    check(!sentences.advance(true) && sentences.slots()[0].elapsed==1 && sentences.slots()[0].nextState==1,"sentence reveal consumes creation tick and ignores early confirm");
+    sentences.advance(false);const auto draws=sentences.drawLines(0);
+    check(draws.size()==2 && draws[0].rgb==0xccccff && draws[1].rgb==255 && draws[1].y==135 && draws[1].anchorX==320,"mode2 draw preserves integer color fractions, center anchor and original25-pixel line stride");
+    for(int i=0;i<3;++i) sentences.advance(false);
+    check(sentences.slots()[0].state==1 && sentences.slots()[0].nextState==2 && !sentences.awaitingInput(),"reveal endpoint schedules hold for following frame");
+    sentences.advance(false);check(sentences.awaitingInput() && sentences.slots()[0].elapsed==1,"hold begins on next frame at elapsed one");
+    for(int i=0;i<10;++i) sentences.advance(false);
+    check(sentences.awaitingInput(),"zero hold duration waits for input indefinitely");
+    sentences.advance(true);check(!sentences.awaitingInput() && sentences.slots()[0].nextState==3,"confirm schedules exit without skipping its transition");
+    sentences.advance(false);sentences.advance(false);
+    check(sentences.slots()[0].state==3 && sentences.slots()[0].nextState==0,"exit endpoint schedules disposal rather than completing early");
+    check(!sentences.advance(false) && sentences.slots()[0].state==0 && sentences.enabled(),"slot disposal precedes shared completion by one frame");
+    check(sentences.advance(false) && !sentences.enabled() && !sentences.advance(false),"all-empty cleanup emits shared sentence completion only once");
+    auto instant=c;instant.enterTicks=0;instant.holdTicks=1;
+    FieldSentences full;for(int i=0;i<16;++i) full.start(instant,{"x"});
+    check(!full.hasFreeSlot() && !full.start(c,{"ignored"}),"original sixteen-slot capacity rejects seventeenth allocation");
+    full.advance(false);full.advance(false);check(full.advance(false),"zero reveal/exit sentence completes through hold and cleanup states");
+    Bytes constants;constants.data.resize(12);FieldBanks banks(0);FieldSceneServices services(constants);
+    services.sentenceLayout=[](int,int){return std::vector<std::string>{"one"};};
+    packet.data[4]=0;packet.data[6]=1;
+    auto e=event(1,{packet.data,{0x6b,2,1,0,0,0,0,0,9},{0x57}});e.header[8]=7;FieldEventLoop loop({e});
+    loop.tick(banks,{{0x1c,1}},services);services.finishFrame();loop.tick(banks,{},services);services.finishFrame();loop.tick(banks,{},services);
+    check(banks.variable(2,0)==0,"sentence wait remains blocked through disposal frame");
+    services.finishFrame();loop.tick(banks,{},services);
+    check(banks.variable(2,0)==9,"sentence tail completion releases event on following pass");
+    FieldMachine vm({event(1,{packet.data,{0x57}})},1);vm.step(banks);rejects([&]{vm.completeService();},"generic service acknowledgement cannot bypass sentence timing");
+    FieldSentences busy;for(int i=0;i<16;++i) busy.start(c,{"x"});bool layoutCalled=false;
+    vm.applySentenceService(busy,[&](int,int){layoutCalled=true;return std::vector<std::string>{};});
+    check(!vm.waiting() && !layoutCalled && vm.step(banks)==FieldOutcome::finished,"full sentence table continues opcode without layout or wait as original does");
+    FieldSceneServices crowded(constants);crowded.sentences.start(instant,{"x"});crowded.finishFrame();crowded.finishFrame();crowded.nextFrameTriggers.assign(32,{99,0});crowded.finishFrame();
+    check(!crowded.sentences.enabled() && crowded.nextFrameTriggers.size()==32,"full shared trigger queue can drop sentence completion without retry");
+}
 }
 int main(int argc,char** argv) {
     try {
         paletteTests();
+        resourceTests();fadeTests();contextTests();sentenceTests();
         FieldBanks s(3);
         check(s.page()==3 && !s.flag(5,31) && s.variable(2,511)==0,"new-game clearing includes six pages and global flags");
         s.setVariable(1,79,-7);check(s.variable(2,351)==-7,"page-three variable aliases work word 351");
@@ -130,8 +297,8 @@ int main(int argc,char** argv) {
         rejects([&]{s.flag(2,96);},"reject flag word beyond original bank");
         rejects([&]{s.variable(1,80);},"reject unverified page-bank overflow");
         rejects([&]{s.variable(2,-1);},"reject negative reference into unrelated memory");
-        rejects([&]{s.variable(5,4);},"unknown main mode is not fabricated as field");
-        s.mainMode=5;check(s.variable(5,4)==1,"main mode five is normalized to one");
+        rejects([&]{s.variable(5,4);},"unknown language is not fabricated for localized event branches");
+        s.language=5;check(s.variable(5,4)==1,"Korean language uses English field asset branch");
         s.setVariable(5,6,-123);check(s.variable(5,6)==1,"special boolean write normalizes nonzero");
         s.setVariable(5,2,-1);check(s.page()==-1,"signed invalid page assignment retained for diagnosis");
         rejects([&]{s.variable(1,0);},"invalid page cannot silently select page zero");
@@ -236,6 +403,85 @@ int main(int argc,char** argv) {
             auto dispatch=openingLoop.tick(banks,triggers,openingScene);
             check(dispatch.outcome==FieldOutcome::service && dispatch.service->location.event==1 && dispatch.service->location.block==0 && dispatch.service->location.sourceOffset==303,"retail file-order dispatcher finishes event0 and reaches event1 palette service");
             check(openingScene.currentMapBgm==1 && !openingScene.controlVisible && openingLoop.trace().size()==5,"retail execution reserves music1 and hides actual constant-defined control actor125");
+            const auto imageInfo=fieldMapImages(bytes);
+            check(imageInfo.ids==std::array<int,2>{0,-1} && imageInfo.palettes==std::array<int,2>{0,0}
+                && !imageInfo.farEnabled && !imageInfo.backgroundAnimationEnabled,"retail map0 loads chip0 and has no second chip or far/background animation");
+            const auto starts=startingData(Bytes::load(root/"chara_set.dat"));
+            auto resources=startingFieldResources(root,bytes,local,fieldConstants,scenario,starts);
+            check(resources.characters()[0].image==13 && resources.characters()[0].palette==0 && resources.characters()[0].owners==1
+                && resources.palette.targets.actors[0].eventId==125 && resources.palette.targets.actors[0].imageInfo==0,"retail initial party leader selects actual image13 in controller44 for control actor125");
+            check(resources.characters()[0].asset->pixels.width==256 && resources.characters()[0].asset->pixels.height==512
+                && resources.chips()[0]->pixels.width==512 && resources.palette.targets.select(0,7,resources.palette.controllers).count()==18,
+                "retail bootstrap decodes real character/chip images and selects eighteen original palette targets");
+            const auto rawImages=root.parent_path()/"raw_obb";
+            if(std::filesystem::is_directory(rawImages)) {
+                for(const auto& key:std::vector<std::pair<std::string,int>>{{"fldchr",13},{"mc",0}}) {
+                    const auto raw=loadFieldImage(rawImages,key.first,key.second,0),converted=loadFieldImage(root,key.first,key.second,0);
+                    check(raw.pixels.width==converted.pixels.width && raw.pixels.height==converted.pixels.height && raw.pixels.rgba==converted.pixels.rgba,
+                        "retail native original ICP pixels match independent Toolkit PNG decode");
+                }
+                const auto raw=loadFieldImage(rawImages,"fldchr",13,0);
+                check(raw.logicalSize==std::array<int,2>{250,300} && raw.nearest==false,"retail raw character preserves original logical dimensions and filter flag");
+                const auto fallback=loadFieldImage(rawImages,"fldchr",13,255);
+                check(fallback.source.filename()=="fldchr13_0.dat" && fallback.pixels.rgba==raw.pixels.rgba,"retail absent palette variant uses original palette-zero file fallback");
+            }
+            banks=scenarioFieldBanks(scenario,0);banks.map=fieldMapReferences(bytes);
+            banks.controlMotion=startingFieldControl(fieldConstants);
+            FieldSceneServices live(fieldConstants);live.currentMapBgm=banks.map->values[4];live.palette=std::move(resources.palette);FieldEventLoop liveLoop(all);
+            live.scriptButtons.emplace();
+            unsigned frame=0,ambient110=0,ambient118=0;bool commonCall=false,commonReturn=false,commonEnd=false;
+            FieldDispatch liveResult{FieldOutcome::running,std::nullopt};
+            for(;frame<100;++frame) {
+                liveResult=liveLoop.tick(banks,fieldRangeTriggers(local,banks,int(start.layer),start.x,start.y,false,false),live);
+                for(const auto& p:liveLoop.trace()) {
+                    if(p.event==261 && p.block==37) commonCall=true;
+                    if(p.event==261 && p.block==64) commonReturn=true;
+                    if(p.event==261 && p.block==41 && frame==32) commonEnd=true;
+                    if(p.event==272 && p.block==0) ++ambient110;
+                    if(p.event==280 && p.block==0) ++ambient118;
+                }
+                if(liveResult.service) break;live.finishFrame();
+            }
+            check(frame==52 && liveResult.service && liveResult.service->opcode==1 && liveResult.service->arguments[0]==53
+                && liveResult.service->location.event==1 && liveResult.service->location.block==3 && liveResult.service->location.sourceOffset==331,
+                "retail original bootstrap passes palette, thirty-tick fade and twenty-tick wait to narration53 at frame52");
+            check(live.fade.state==0 && !live.palette->controllers.changing(44) && live.currentMapBgm==1 && !live.controlVisible,
+                "retail narration boundary retains completed visual waits and original music/visibility state");
+            check(commonCall && commonReturn && commonEnd && banks.flag(0,10) && banks.flag(0,12) && !banks.flag(0,52),
+                "retail common105 calls its music branch and finishes alongside the opening fade without skipped events");
+            check(ambient110==52 && ambient118==52 && live.encounterEffect && live.encounterEffect->kind==3 && live.encounterEffect->duration==22,
+                "retail parallel110 and118 execute throughout waits while common105 configures original encounter effect");
+            const auto text=storyMessages(Bytes::load(root/"msg0.msd"),1);
+            check(text.records.size()==1069 && text.consumed==248704 && text.records[53].speaker.empty()
+                && text.records[53].text.rfind("In an age long past, ",0)==0,"retail original six-language story records resolve English narration53 with empty speaker");
+            const SentenceMeasure fixtureMeasure=[](const std::string& s){return int(s.size())*10;};
+            const auto lines=sentenceLines(text.records[53].text,640,fixtureMeasure);
+            check(lines.size()==6 && lines.back()=="it toward a new age of prosperity.","retail opening preserves six explicit lines under labelled ten-pixel glyph fixture");
+            const auto command=*liveResult.service->sentence;
+            check(command.enterTicks==480 && command.holdTicks==0 && command.mode==2 && command.wait,"retail narration reveals over480 ticks then requires input");
+            FieldSentences retailSentence;retailSentence.start(command,lines);
+            for(int i=0;i<481;++i) retailSentence.advance(false);
+            check(retailSentence.awaitingInput() && retailSentence.slots()[0].exitTicks==80,"retail six-line narration reaches input hold with80-tick exit");
+            retailSentence.advance(true);for(int i=0;i<81;++i) retailSentence.advance(false);
+            check(retailSentence.advance(false),"retail explicit confirmation completes exit and shared cleanup");
+            auto narrationBanks=scenarioFieldBanks(scenario,0);narrationBanks.map=fieldMapReferences(bytes);
+            narrationBanks.language=1;narrationBanks.controlMotion=startingFieldControl(fieldConstants);
+            auto narrationResources=startingFieldResources(root,bytes,local,fieldConstants,scenario,starts);
+            FieldSceneServices narrationScene(fieldConstants);narrationScene.palette=std::move(narrationResources.palette);
+            narrationScene.scriptButtons.emplace();narrationScene.currentMapBgm=narrationBanks.map->values[4];
+            narrationScene.sentenceLayout=[&](int id,int width){return sentenceLines(text.records.at(std::size_t(id)).text,width,fixtureMeasure);};
+            FieldEventLoop narrationLoop(all);bool held=false;std::string boundary;unsigned narrationFrame=0;
+            for(;narrationFrame<700;++narrationFrame) {
+                if(narrationFrame==533) held=narrationScene.sentences.awaitingInput();
+                try {
+                    const auto result=narrationLoop.tick(narrationBanks,fieldRangeTriggers(local,narrationBanks,int(start.layer),start.x,start.y,false,false),narrationScene);
+                    if(result.service) throw std::runtime_error("Unexpected service before narration continuation");
+                    narrationScene.finishFrame(narrationFrame==533); // Explicit test input, never a runtime auto-confirm.
+                } catch(const Unsupported& e) {boundary=e.what();break;}
+            }
+            check(held && narrationFrame==659 && !narrationScene.sentences.enabled(),"retail event loop holds for input then completes narration and following waits under explicit font/input fixture");
+            check(boundary.find("opcode 37")!=std::string::npos && narrationLoop.trace().back().event==3 && narrationLoop.trace().back().block==3
+                && narrationLoop.trace().back().sourceOffset==922,"retail English continuation reaches original image-effect0x25 at event3 block3 without skipping it");
         }
     } catch(const std::exception& e) {++failures;std::cout<<"ERROR "<<e.what()<<'\n';}
     std::cout<<checks<<" field checks, "<<failures<<" failures\n";return failures ? 1 : 0;

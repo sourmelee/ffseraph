@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.20**.
+Started 2026-09-19. Research harness version **0.1.22**.
 
 The intended product is a native executable with recovered original game logic
 and PC implementations of platform services. It will not execute the Android
@@ -17,14 +17,22 @@ implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**;
 the other **1,590** imported cases are explicitly unimplemented. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 
-The new [native field runtime](docs/FIELD_RUNTIME.md) executes map0's first event
-from original startup banks, reserves music1 and hides the control character.
-It reaches event1/block0's palette service and retains that continuation.
-The opening party and formation150 encounter have not yet been established.
-Native [palette controllers and waits](docs/FIELD_PALETTE.md) now pass component
-tests, including the original opening packet under explicit resource fixtures.
-The production trace still needs actual field image initialization before using
-them. See the [0.1.20 checkpoint](docs/CHECKPOINT_0_1_20.md).
+The [native field runtime](docs/FIELD_RUNTIME.md) now loads map0's original field
+images, executes the opening palette/fades and timer, and keeps common events
+0x105/110/118 running. It reaches **event1/block3, narration53, at frame52**.
+Native [resource ownership](docs/FIELD_RESOURCES.md) supplies the
+[palette controllers](docs/FIELD_PALETTE.md); both original ICP images decode to
+the same pixels as the independent Toolkit PNGs. The headless CLI retains this
+boundary until a text/font provider is attached.
+
+A new [native narration window](docs/NARRATION.md) attaches that provider and
+shows the original English opening text with progressive color reveal and
+input-driven dismissal. Run `./build/Release/ffseraph_narration.exe ../Android/proper_obb`.
+Enter/Space continues, P pauses, N steps, R restarts. It uses a Windows font and
+a solid inspection backdrop; the map is not rendered. Following confirmation,
+the original event continues to image effect0x25 at event3/block3/offset922 and
+stops there. The formation150 encounter and its live party remain unestablished.
+See the [0.1.22 checkpoint](docs/CHECKPOINT_0_1_22.md).
 
 A [native visual preview](docs/NATIVE_PREVIEW.md) is now available on Windows:
 `./build/Release/ffseraph_preview.exe ../Android/proper_obb`. It displays an
@@ -58,7 +66,7 @@ See [progress and prototype estimates](docs/PROGRESS.md).
   field events; inspect with `--inspect-scenario-start`. See [scenario startup](docs/SCENARIO_START.md).
 - Reads original map archives, default spawn and field-event records; inspect
   with `--inspect-field-map 0`. See [field assets and opening route](docs/FIELD_EVENTS.md).
-- 327 synthetic checks plus 74 retail-data checks pass (401 total), separately
+- 474 synthetic checks plus 95 retail-data/packet checks pass (569 total), separately
   from the 2,137 FFOracle BSC conformance cases. Three CTest targets pass.
 
 Retail evidence: bank 0 formation 150 selects script 1000 and enemy 48. Under an
@@ -83,10 +91,12 @@ From this directory in PowerShell 7, with Visual Studio 2022 C++ tools and CMake
 ```powershell
 ./build.ps1 -Retail
 ./build/Release/ffseraph_preview.exe ../Android/proper_obb
+./build/Release/ffseraph_narration.exe ../Android/proper_obb
 ./build/Release/ffseraph.exe ../Android/proper_obb --inspect-initial-state
 ./build/Release/ffseraph.exe ../Android/proper_obb --inspect-start-data
 ./build/Release/ffseraph.exe ../Android/proper_obb --inspect-field-map 0
 ./build/Release/ffseraph.exe ../Android/proper_obb --trace-field-start
+./build/Release/ffseraph.exe ../Android/proper_obb --trace-field-start ../Android/raw_obb
 ./build/Release/ffseraph.exe ../Android/proper_obb 150
 ./build/Release/ffseraph.exe ../Android/proper_obb 150 --enemy-only-fixture
 ./build/Release/ffseraph.exe ../Android/proper_obb 150 --enemy-only-fixture --enemy-hp 12 --run-end-sequence
@@ -95,7 +105,10 @@ From this directory in PowerShell 7, with Visual Studio 2022 C++ tools and CMake
 Conformance tests use a Python3 interpreter to import unchanged sibling-repository
 fixtures. If needed, configure it once with `./build.ps1 -OraclePython 'C:/path/to/python.exe'`.
 Normal native executables do not use Python. The field trace intentionally exits2
-at the unimplemented palette-controller service; it does not skip the opening.
+at the pending narration service. Its optional final argument chooses the image
+directory; data files still come from the first directory. Existing assets can
+stay where they are. Raw images preserve original logical size/filter metadata;
+converted PNGs lack that metadata and leave it unknown.
 
 The first probe stops before actor lookup (exit 2). The second completes only the
 script frame (exit 0). The last uses an explicit damaged-enemy fixture and reaches

@@ -19,6 +19,23 @@ std::int32_t known(const std::optional<std::int32_t>& value) {
 FieldBanks::FieldBanks(int basePage):basePage_(basePage),page_(basePage) {
     bounded(basePage,6,"Field base page outside original six pages");
 }
+void FieldFade::set(int newMode,int newType,std::uint32_t rgba,std::int32_t ticks) {
+    state=nextState=1;mode=newMode;type=newType;color=type==0 ? rgba : 0;
+    duration=ticks;progress=mode==1 ? duration : 0;
+}
+void FieldFade::advance(std::vector<FieldTrigger>& triggers) {
+    state=nextState;
+    auto add=[&](int trigger){if(triggers.size()<32) triggers.push_back({trigger,0});};
+    if(state==1) {nextState=2;return;}
+    if(state!=2) return;
+    if(mode==1) {
+        progress=signedWord(std::uint32_t(progress)-1U);
+        if(progress==0) {*this={};add(6);add(4);}
+    } else if(mode==0) {
+        progress=signedWord(std::uint32_t(progress)+1U);
+        if(progress==duration) {nextState=3;add(5);add(4);}
+    }
+}
 std::uint32_t& FieldBanks::flagWord(int bank,int index) {
     static constexpr std::array<int,6> sizes{128,512,96,512,32,32};
     auto b=bounded(bank,sizes.size(),"Unknown field flag bank");
@@ -55,7 +72,7 @@ std::int32_t FieldBanks::variable(int bank,int index) const {
     case 0:return known(messageBank);
     case 2:return page_;
     case 3:return known(story);
-    case 4:{ const auto mode=known(mainMode); return mode==5 ? 1 : mode; }
+    case 4:{ const auto id=known(language); return id==5 ? 1 : id; } // GameClass+0xc, Korean uses English asset branch.
     case 5:return known(system5);
     case 6:return known(system6);
     case 7:return known(system7);
@@ -109,16 +126,32 @@ std::int32_t fieldCalculate(std::int32_t a,int op,std::int32_t b) {
     }
 }
 std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int type,std::int32_t index) {
-    (void)parameter; // These reference families do not use the extra operand.
     switch(target) {
     case 0:bounded(index,9,"Field operator reference out of bounds");return index;
     case 1:return int(state.flag(type,index));
     case 2:return int(index!=0);
     case 3:return state.variable(type,index);
+    case 6:
+        if(type==0 && index==4 && state.controlMotion && parameter==state.controlMotion->eventId) {
+            const auto& motion=*state.controlMotion;
+            return motion.elapsed<motion.duration ? 2 : motion.endedThisPass ? 3 : 1;
+        }
+        throw Unsupported("Field event reference requires owned actor/root state: target="+std::to_string(parameter)+" type="+std::to_string(type)+" index="+std::to_string(index));
     case 9:case 10:return index;
+    case 17:
+        if(type==0 && index>=0 && index<12) {
+            if(!state.map) throw Unsupported("Field map reference requires loaded metadata");
+            return state.map->values[std::size_t(index)];
+        }
+        if(type==1 && (index==0 || index==1)) {
+            if(!state.map) throw Unsupported("Field map flag requires loaded metadata");
+            return int(state.map->flags[std::size_t(index)]);
+        }
+        return 0; // Verified GetReferenceMap invalid-parameter default.
     default:throw Unsupported("Field reference target "+std::to_string(target)+" requires an unimplemented service");
     }
 }
+FieldControlMotion startingFieldControl(const Bytes& constants) {return {constants.u8(11),0,0,false};}
 bool fieldEventAppears(const FieldEvent& event,const FieldBanks& state) {
     const Bytes b{{event.header.begin(),event.header.end()}};
     // s_AppearIndexMaxs = {4,4,8,2,2,5}; each slot includes its presence byte.
@@ -182,6 +215,10 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x01: {
+        const auto command=sentenceCommand(b);const auto result=request({command.message});
+        service_->sentence=command;return result;
+    }
     case 0x03: {
         b.require(0,17);const auto mask=b.u8(2);std::array<std::int32_t,6> a{};
         for(unsigned i=0;i<5;++i) a[i]=indirect(b.sbe16(3+i*2),(mask&(1U<<i))!=0);
@@ -232,6 +269,10 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         // the decompiler's bool annotation would incorrectly turn retail mask 7 into 1.
         return request({b.u8(1),b.u8(2),b.u8(3),b.u8(4),b.sbe16(5),b.u8(7),b.u8(8),b.u8(9),b.u8(10),int(b.u8(11)!=0)});
     }
+    case 0x2a:
+        b.require(0,10);return request({b.u8(1),b.u8(2),b.u8(3),b.u8(4),b.u8(5),b.u8(6),b.sbe16(7),int(b.u8(9)!=0)});
+    case 0x74:b.require(0,4);return request({b.u8(1),b.sbe16(2)});
+    case 0xa1:b.require(0,2);return request({b.u8(1)});
     case 0x41: {
         b.require(0,12);std::vector<std::int32_t> args;
         for(unsigned i=0;i<5;++i) args.push_back(indirect(b.sbe16(2+i*2),(b.u8(1)&(1U<<i))!=0));
@@ -243,6 +284,16 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
     return wait_ ? FieldOutcome::waiting : FieldOutcome::running;
 }
 bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<FieldTrigger>* triggers) {
+    if(sentenceWait_) {
+        if(!triggers) throw Unsupported("Sentence wait requires field completion triggers");
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==10;})) sentenceWait_=false;
+        return sentenceWait_;
+    }
+    if(fadeWait_) {
+        if(!triggers) throw Unsupported("Fade wait requires field completion triggers");
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==4;})) fadeWait_=false;
+        return fadeWait_;
+    }
     if(paletteWait_) {
         if(!palettes) throw Unsupported("Palette wait requires its controller state");
         std::vector<FieldTrigger> localTriggers;
@@ -264,6 +315,8 @@ void FieldMachine::completeService() {
     // Map transitions dispose/rebuild roots; advancing a stale root is not valid.
     if(service_->opcode==0x41) throw Unsupported("Map-change lifecycle must replace the field root");
     if(service_->opcode==0x27) throw Unsupported("Palette completion requires target controller and wait state");
+    if(service_->opcode==0x2a) throw Unsupported("Fade completion requires its controller and wait state");
+    if(service_->opcode==0x01) throw Unsupported("Narration completion requires font layout and sentence state");
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
@@ -276,8 +329,41 @@ void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
     // a[9] is the unused Boolean argument in the original field wrapper.
     ++stack_.back().block;service_.reset();
 }
+void FieldMachine::applyFadeService(FieldFade& fade) {
+    if(!service_ || service_->opcode!=0x2a) throw std::runtime_error("No fade request to service");
+    const auto& a=service_->arguments;
+    const auto color=(std::uint32_t(a.at(2))<<24)|(std::uint32_t(a.at(3))<<16)|(std::uint32_t(a.at(4))<<8)|std::uint32_t(a.at(5));
+    fade.set(a.at(0),a.at(1),color,a.at(6));fadeWait_=a.at(7)!=0;
+    ++stack_.back().block;service_.reset();
+}
 FieldSceneServices::FieldSceneServices(const Bytes& constants):controlEventId(constants.u8(11)) {}
+void FieldMachine::applySentenceService(FieldSentences& sentences,const std::function<std::vector<std::string>(int,int)>& layout) {
+    if(!service_ || !service_->sentence || !layout) throw std::runtime_error("No sentence request/layout to service");
+    const auto c=*service_->sentence;
+    // A full registry returns null before message/font work; original opcode then continues without wait.
+    if(sentences.hasFreeSlot()) {
+        const auto slot=sentences.start(c,layout(c.message,c.width));sentenceWait_=slot.has_value() && c.wait;
+    }
+    ++stack_.back().block;service_.reset();
+}
+void FieldSceneServices::finishFrame(bool sentenceConfirm) {
+    if(sentences.advance(sentenceConfirm) && nextFrameTriggers.size()<32) nextFrameTriggers.push_back({10,0});
+    fade.advance(nextFrameTriggers);
+    if(palette) palette->controllers.sync();
+}
 bool FieldSceneServices::apply(const FieldService& request) {
+    if(request.opcode==0xa1) {
+        if(!scriptButtons) return false;
+        // RemoveScriptButton returns without changes when no allocated slot has this ID.
+        // Removing an existing MenuItem requires its widget and input lifecycle.
+        return std::none_of(scriptButtons->begin(),scriptButtons->end(),[&](const std::optional<int>& id){return id && *id==request.arguments.at(0);});
+    }
+    if(request.opcode==0x74) {
+        static constexpr std::array<int,4> times{15,15,30,15},flags{8,15,15,15};
+        const auto index=bounded(request.arguments.at(0),times.size(),"Encounter effect outside original table");
+        // Original SetEncountEffect(int,int) ignores incoming duration in w2.
+        encounterEffect=FieldEncounterEffect{int(index),0,times[index]*3/2,0,flags[index],0};return true;
+    }
     if(request.opcode==0x35) {
         const auto id=request.arguments.at(0);
         if(id<100) {
@@ -301,7 +387,10 @@ FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events):events_(std::move
 }
 FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrigger>& triggers,FieldSceneServices& services) {
     bool permitSync=true,anyWait=false;trace_.clear();
-    auto frameTriggers=triggers;
+    // Tail-generated triggers survive to the next pass; range triggers append.
+    auto frameTriggers=std::move(services.nextFrameTriggers);services.nextFrameTriggers.clear();
+    for(const auto& t:triggers) if(frameTriggers.size()<32) frameTriggers.push_back(t);
+    if(banks.controlMotion) banks.controlMotion->endedThisPass=std::any_of(frameTriggers.begin(),frameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
     // MoveEvent starts roots in file order; a synchronous wait gates later
     // synchronous roots, but boot5 parallel roots keep running.
     for(std::size_t i=0;i<events_.size();++i) {
@@ -313,15 +402,29 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
         if(vm.waiting() && vm.tickWait(services.palette ? &services.palette->controllers : nullptr,&frameTriggers)) { anyWait=true;permitSync=parallel && permitSync;continue; }
         bool stopped=false;
         for(unsigned budget=0;budget<10000;++budget) {
-            trace_.push_back(vm.location());auto outcome=vm.step(banks);
+            trace_.push_back(vm.location());FieldOutcome outcome;
+            try {outcome=vm.step(banks);} catch(const Unsupported& e) {
+                const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
+            }
             if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==1 && services.sentenceLayout) {
+                    vm.applySentenceService(services.sentences,services.sentenceLayout);
+                    if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+                    continue;
+                }
+                if(vm.service()->opcode==0x2a) {
+                    vm.applyFadeService(services.fade);
+                    if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+                    continue;
+                }
                 if(vm.service()->opcode==0x27 && services.palette) {
                     vm.applyPaletteService(*services.palette);
                     if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
                 }
                 if(!services.apply(*vm.service())) return {FieldOutcome::service,vm.service()};
+                if(vm.service()->opcode==0x35 && banks.map && services.currentMapBgm) banks.map->values[4]=*services.currentMapBgm;
                 vm.completeService();continue;
             }
             if(outcome==FieldOutcome::waiting) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}

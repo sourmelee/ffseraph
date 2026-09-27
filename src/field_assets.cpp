@@ -65,7 +65,25 @@ FieldMapStart fieldMapStart(const Bytes& b) {
     }
     require(at,6);
     result.layer=b.u8(at); result.x=b.sbe16(at+1); result.y=b.sbe16(at+3); result.direction=b.u8(at+5);
+    result.afterSpawn=at+6;
     return result;
+}
+FieldMapImages fieldMapImages(const Bytes& b) {
+    const auto at=fieldMapStart(b).afterSpawn,end=eventStart(b);
+    if(at>end || end-at<8) throw std::runtime_error("Field image metadata crosses event boundary");
+    FieldMapImages out;
+    for(unsigned i=0;i<2;++i) {const auto id=b.u8(at+i*2);out.ids[i]=id<128 ? int(id) : int(id)-256;out.palettes[i]=b.u8(at+i*2+1);}
+    out.farEnabled=b.u8(at+4)!=0;out.backgroundAnimationEnabled=b.u8(at+7)!=0;return out;
+}
+FieldMapReferences fieldMapReferences(const Bytes& b) {
+    const auto start=fieldMapStart(b);const auto at=start.afterSpawn,end=eventStart(b);
+    if(at>end || end-at<19) throw std::runtime_error("Field map reference metadata crosses event boundary");
+    const auto count=b.u8(at+18);
+    if(std::size_t(count)*7>end-at-19) throw std::runtime_error("Field encounter records cross event boundary");
+    std::int32_t weights=0;for(unsigned i=0;i<count;++i) weights+=b.u8(at+19+i*7+2);
+    const auto& e=start.environment;
+    FieldMapReferences out;out.values={e[6],count,e[2],e[3],e[0],e[1],weights,e[4],e[5],e[6],e[0],e[1]};
+    out.flags={b.u8(at+16)!=0,b.u8(at+15)!=0};return out;
 }
 std::vector<FieldEvent> fieldEvents(const Bytes& b) {
     auto at=eventStart(b); auto count=b.u8(at++);

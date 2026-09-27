@@ -1,0 +1,66 @@
+#include "field_resources.h"
+#include <algorithm>
+
+namespace seraph {
+namespace {
+std::size_t slot(int value,std::size_t count) {
+    if(value<0 || std::size_t(value)>=count) throw Unsupported("Field resource slot outside original array");
+    return std::size_t(value);
+}
+}
+void FieldResources::releaseCharacterImage(int actor) {
+    auto& a=palette.targets.actors[slot(actor,64)];if(a.imageInfo==-1) return;
+    const auto index=slot(a.imageInfo,64);auto& info=characters_[index];
+    if(info.owners<=0) throw std::runtime_error("Field image ownership underflow");
+    if(--info.owners==0) {info={};palette.controllers.disposeImage(int(index)+44);}
+    a.imageInfo=-1;
+}
+void FieldResources::setCharacterImage(int actor,int image,int variant) {
+    auto& a=palette.targets.actors[slot(actor,64)];
+    if(image<0 || variant<0) throw Unsupported("Negative field character image key");
+    for(std::size_t i=0;i<characters_.size();++i) {
+        auto& info=characters_[i];if(info.image!=image || info.palette!=variant) continue;
+        if(a.imageInfo==int(i)) return;
+        ++info.owners;releaseCharacterImage(actor);a.imageInfo=int(i);return;
+    }
+    // Decode before mutating native ownership so a missing/corrupt asset leaves
+    // an explicit resumable boundary instead of committing a half-loaded scene.
+    auto asset=loader_("fldchr",image,variant);
+    releaseCharacterImage(actor);
+    const auto found=std::find_if(characters_.begin(),characters_.end(),[](const FieldCharacterImage& i){return i.image==-1;});
+    if(found==characters_.end()) throw Unsupported("Original field character image registry exhausted");
+    const auto index=std::size_t(found-characters_.begin());
+    *found={image,variant,1,std::move(asset)};a.imageInfo=int(index);
+    palette.controllers.loadImage(int(index)+44,true,0); // Manager ref-work count is separate from owners.
+}
+void FieldResources::setChipImage(int index,int image,int variant) {
+    const auto i=slot(index,2);
+    if(palette.targets.mapChips[i]==image && chipPalettes_[i]==variant) return;
+    if(image==-1) {palette.targets.mapChips[i]=-1;return;} // Original keeps the unused texture allocated.
+    auto asset=loader_("mc",image,variant);
+    // LoadChipImage uses MtxTexture directly: loading does not reset PaletteCtrl.
+    chips_[i]=std::move(asset);palette.targets.mapChips[i]=image;chipPalettes_[i]=variant;
+    palette.controllers.replaceTexture(108+index,true,0);
+}
+FieldResources startingFieldResources(const std::filesystem::path& images,const Bytes& map,
+    const std::vector<FieldEvent>& local,const Bytes& constants,const ScenarioStart& scenario,const StartingData& data) {
+    const auto info=fieldMapImages(map);
+    if(info.farEnabled || info.backgroundAnimationEnabled) throw Unsupported("Startup far/background animation resource ownership is not implemented");
+    for(const auto& e:local) if(e.header[7]==0) throw Unsupported("Startup NPC image/appearance ownership is not implemented");
+    FieldResources result([images](const std::string& prefix,int id,int variant){return loadFieldImage(images,prefix,id,variant);});
+    // Fresh GameClass::init -> BattleClass::init resets texture reference work
+    // 35..512. Field initialization has no effect images; map0 has no NPCs.
+    for(int i=0;i<2;++i) result.setChipImage(i,info.ids[std::size_t(i)],info.palettes[std::size_t(i)]);
+    result.palette.targets.actors[0]={constants.u8(11),-1,true}; // InitChara + InitPlayer.
+    const auto party=scenarioInitialParty(scenario,data.characters.size());
+    const auto& group=party.groups.at(party.active);
+    const auto member=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});
+    if(member!=group.end()) {
+        const auto& appearance=data.characters.at(std::size_t(*member)).rawAppearance;
+        result.setCharacterImage(0,appearance[0],appearance[1]);
+    }
+    // ARM LoadMap at 0x3b232c uses mask7; decompiled bool true loses bits1/2.
+    fieldPaletteChange(result.palette.controllers,result.palette.targets,0,{0,0,0,255},0,1,0,7);
+    return result;
+}
+}

@@ -1,14 +1,17 @@
-# Native field execution (0.1.20)
+# Native field execution (0.1.22)
 
-Update0.1.20: native palette target/controller/wait logic is implemented and
-tested with explicit resource snapshots; see [FIELD_PALETTE.md](FIELD_PALETTE.md).
-The production trace below is unchanged because field resource bootstrap has
-not yet supplied its actual snapshot. The three additional retail-packet tests
-do not advance the claimed fresh-start path.
+Update0.1.22: the runtime now owns narration slots/timing and wait9, with an
+optional text/font provider. `ffseraph_narration` attaches the native Windows
+provider, presents narration53, and continues after user input to the next
+image-effect0x25 at event3/block3/offset922. See [NARRATION.md](NARRATION.md).
+The headless CLI described below deliberately supplies no font and retains its
+previous boundary; this no longer means the sentence controller is absent.
 
-`--trace-field-start` executes the first supported opening event pass from the
-original scenario0, map0 and common-event assets. It reaches **map0/event1,
-block0, payload offset303: palette command 0x27**. This is a headless state
+`--trace-field-start` executes the supported opening passes from original
+scenario0, map0 and common-event assets, with native image ownership and waits.
+It reaches **map0/event1, block3, payload offset331: narration0x01, message53**
+at zero-based frame52. See [FIELD_RESOURCES.md](FIELD_RESOURCES.md) for bootstrap,
+image evidence and the fade/frame sequence. This is a headless state
 trace, not a rendered opening or a completed route to formation150.
 
 The path actually executed is event0 blocks **0 -> 2 -> 3 -> 4**, then event1
@@ -16,24 +19,27 @@ block0. New Game clears the tested flags, so ScriptIf reads bank1/flag109 as
 false and selects block2. ReserveBGM(1) updates the logical asynchronous sound
 reservation and map music state. The control entity ID comes from byte11 of
 `field_constant.dat` (125); its visibility bit becomes false. END finishes the
-root and file-order dispatch selects the opening presentation event. Audio is
-not played and unknown previous playback state is not invented.
+root and file-order dispatch selects the opening presentation event. The palette
+wait now releases from actual initialized controller state; fade30 and timer20
+then finish. Common0x105/110/118 execute alongside those waits. Audio is not
+played and unknown previous playback state is not invented.
 
 Run from FFSeraph:
 
 ```powershell
 ./build.ps1 -Retail
 ./build/Release/ffseraph.exe ../Android/proper_obb --trace-field-start
+./build/Release/ffseraph.exe ../Android/proper_obb --trace-field-start ../Android/raw_obb
 ```
 
-Exit2 is the expected palette resource-initialization boundary. The command
+Exit2 is the expected narration layout/timing boundary. The command
 retains the current event/block and does not acknowledge the pending service.
 `reports/field-start-trace.txt` records the result.
 
 ## Native scope
 
 `src/field_runtime.{h,cpp}` owns a bounded field state, a single-root call
-machine, a limited file-order root dispatcher and two logical scene services.
+machine, a limited file-order root dispatcher and logical scene services.
 It has no renderer-owned gameplay state and does not depend on FFSmith's Host.
 
 - Six pages of flags/variables, global banks and verified contiguous work/page
@@ -55,11 +61,19 @@ It has no renderer-owned gameplay state and does not depend on FFSmith's Host.
   original decrement-first timer waits. Field and BSC arithmetic/comparison
   tables differ and are intentionally separate.
 - Synchronous waits gate later synchronous roots. Boot5 parallel roots can
-  continue. Supported services reserve BGM and change control-actor visibility.
+  continue. Services reserve BGM, change control visibility, configure encounter
+  effects and remove absent script buttons from a known slot registry. Removal
+  of allocated widgets remains pending. Palette/fade services own real waits.
   Unsupported services retain their instruction. NPC appearance, duplicate-ID
   root dispatch and unimplemented references are explicit boundaries.
 - Map-change packets resolve their five operands but remain a service boundary;
   completing a map transition must replace the event context, not advance it.
+- Map reference family17 reads loaded metadata and current/default music/rate.
+  Family6/type0/index4 reads only the owned control actor's movement counters
+  and current completion trigger; other actors/reference properties still stop.
+- Fade completion triggers are emitted at the frame tail and consumed in the
+  following event pass. Direction-specific5/6 precedes generic4; the original
+  32-trigger capacity can drop completion. Zero-duration fades do not auto-end.
 
 This is **not complete InitGameData/LoadMap or a full field scheduler**. The
 current trace has no party mutation, common0x104 execution, map transition or
@@ -102,7 +116,7 @@ The native packet retains both. The retail opening mask7 must not become1.
 
 ## Exact next integration boundary
 
-Pending packet at offset303:
+The implemented palette packet at offset303 is:
 `27 03 00 00 c8 00 00 01 00 07 01 00`.
 It requests mode-index3 (original palette mode2), RGB(0,0,200), duration0,
 loop count1, target-kind0/mask7, wait enabled, final Boolean false.
@@ -111,19 +125,19 @@ loop count1, target-kind0/mask7, wait enabled, final Boolean false.
 loaded map chips and effects. `SetPaletteChange` returns the first selected
 controller (or -1); MoveScript waits on that controller when enabled.
 `UpdateWait` type13 polls `PaletteCtrlClass::IsPaletteChange` and generates
-the completion trigger. We now own the controller lifecycle, target selector and
-wait consumer, but have not connected the original field texture registry's
-startup state. The production trace cannot yet select a proven controller or
-release this wait. For duration0, prior activity also matters: applying a
-color is not proof that an existing animation has ended.
+the completion trigger. The fresh bootstrap supplies controller44, chip108 and
+the original sixteen effect targets. Controller44 is first, valid and inactive;
+the palette wait releases at frame1. Prior activity still matters for alternate
+states; the earlier fixture tests retain that contract.
 
-This is an **implementation dependency**, not a new unsolved battle formula.
-Next: native field resource/texture ownership supplying palette controllers,
-then fades, narration and common0x105 during waits. Use FFSmith's
-asset/rendering techniques after checking the original contracts. Do not
-auto-acknowledge effects to push the script onward. If original behavior still
-cannot be established, the smallest research question is the exact live palette
-target set/controller state after scenario0 LoadMap and InitControlMember.
+The25-byte narration packet at offset331 references message53. A provider must
+supply decoded text and font-derived lines. The runtime then creates its original
+sentence state, yields on wait9 when requested, and consumes shared trigger10
+after frame-tail sentence cleanup. Generic acknowledgement remains forbidden.
+Without a provider the instruction stays pending. The Windows preview now uses
+that path, selects English explicitly and reaches the following image-effect
+boundary. Special variable5/4 is language (GameClass+0xc), not main mode; Korean5
+uses English1 for this field reference. Other locales remain explicitly selected.
 
 The test suite covers aliasing, signed comparisons/overflow, unknown state,
 appearance/trigger edges, calls/returns, timer ordering, synchronous/parallel

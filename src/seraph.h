@@ -94,9 +94,14 @@ struct FieldMapStart {
     int width,height,x,y;
     unsigned layer,direction;
     std::array<std::uint8_t,7> environment{};
+    std::size_t afterSpawn=0;
 };
 // LoadMapInfo prefix through default spawn; rendering and trailing map options are separate.
 FieldMapStart fieldMapStart(const Bytes& chunk);
+struct FieldMapImages {std::array<int,2> ids{},palettes{};bool farEnabled=false,backgroundAnimationEnabled=false;};
+FieldMapImages fieldMapImages(const Bytes& chunk);
+struct FieldMapReferences {std::array<std::int32_t,12> values{};std::array<bool,2> flags{};};
+FieldMapReferences fieldMapReferences(const Bytes& chunk);
 // Command sourceOffset points to payload bytes, after the one-byte length prefix.
 struct FieldCommand { std::size_t sourceOffset; std::vector<std::uint8_t> bytes; };
 struct FieldEvent {

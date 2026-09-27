@@ -1,5 +1,6 @@
 #include "seraph.h"
 #include "field_runtime.h"
+#include "field_resources.h"
 #include <iostream>
 #include <iomanip>
 #include <limits>
@@ -8,9 +9,9 @@
 int main(int argc, char** argv) {
     using namespace seraph;
     if (argc<3) {
-        std::cout << "FFSeraph 0.1.20 - native reconstruction research harness\n"
+        std::cout << "FFSeraph 0.1.22 - native reconstruction research harness\n"
             "Inspect field records: ffseraph <asset-directory> --inspect-field-map <map-id>\n"
-            "Trace opening field events: ffseraph <asset-directory> --trace-field-start\n"
+            "Trace opening field events: ffseraph <asset-directory> --trace-field-start [image-directory]\n"
             "Inspect scenario party seeds: ffseraph <asset-directory> --inspect-scenario-start\n"
             "Integrated initial probe: ffseraph <asset-directory> --inspect-initial-state\n"
             "Inspect starting records: ffseraph <asset-directory> --inspect-start-data\n"
@@ -23,7 +24,7 @@ int main(int argc, char** argv) {
         return argc==1 ? 0 : 1;
     }
     try {
-        if(argc==3 && std::string(argv[2])=="--trace-field-start") {
+        if((argc==3 || argc==4) && std::string(argv[2])=="--trace-field-start") {
             const auto root=std::filesystem::path(argv[1]);const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
             const auto scenario=scenarioStarts(Bytes::load(root/"boot_data.dat")).at(0);
             auto banks=scenarioFieldBanks(scenario,0);
@@ -33,28 +34,49 @@ int main(int argc, char** argv) {
                 return mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(entry->pack)+".dat")),*entry);
             };
             const auto chunk=loadMap(scenario.map);const auto spawn=fieldMapStart(chunk);
+            banks.map=fieldMapReferences(chunk);
             const auto local=fieldEvents(chunk);
             const auto triggers=fieldRangeTriggers(local,banks,int(spawn.layer),spawn.x,spawn.y,false,false);
             const auto constants=Bytes::load(root/"field_constant.dat");
+            banks.controlMotion=startingFieldControl(constants);
             auto all=local;auto common=fieldEvents(loadMap(constants.sbe16(0x8d)));all.insert(all.end(),common.begin(),common.end());
-            std::cout<<"ORIGINAL OPENING EVENT PASS: scenario0 map="<<scenario.map<<" page="<<banks.page()
+            std::cout<<"ORIGINAL OPENING EVENT TRACE: scenario0 map="<<scenario.map<<" page="<<banks.page()
                 <<" spawn="<<spawn.layer<<','<<spawn.x<<','<<spawn.y<<" direction="<<spawn.direction<<'\n';
             for(const auto& t:triggers) std::cout<<"range_trigger="<<t.type<<" event="<<t.parameter<<'\n';
             for(std::size_t i=0;i<local.size();++i) if(fieldEventStarts(local,i,banks,triggers,false)) {
                 std::cout<<"eligible_local_root="<<local[i].id()<<'\n';
             }
             FieldEventLoop loop(all);FieldSceneServices services(constants);
-            const auto result=loop.tick(banks,triggers,services);
-            for(const auto& p:loop.trace()) std::cout<<"event="<<p.event<<" block="<<p.block<<" payload_offset="<<p.sourceOffset<<'\n';
+            services.scriptButtons.emplace();
+            services.currentMapBgm=banks.map->values[4];
+            const auto imageRoot=argc==4 ? std::filesystem::path(argv[3]) : root;
+            const auto starts=startingData(Bytes::load(root/"chara_set.dat"));
+            auto resources=startingFieldResources(imageRoot,chunk,local,constants,scenario,starts);
+            for(std::size_t i=0;i<resources.characters().size();++i) if(resources.characters()[i].asset) {
+                const auto& r=resources.characters()[i];std::cout<<"character_controller="<<44+i<<" image="<<r.image<<" palette="<<r.palette<<" owners="<<r.owners
+                    <<" dimensions="<<r.asset->pixels.width<<'x'<<r.asset->pixels.height<<" file="<<r.asset->source.string()<<'\n';
+            }
+            for(std::size_t i=0;i<2;++i) if(resources.chips()[i]) std::cout<<"chip_controller="<<108+i<<" file="<<resources.chips()[i]->source.string()<<'\n';
+            services.palette=std::move(resources.palette);
+            FieldDispatch result{FieldOutcome::running,std::nullopt};
+            unsigned frame=0;
+            for(;frame<1000;++frame) {
+                result=loop.tick(banks,fieldRangeTriggers(local,banks,int(spawn.layer),spawn.x,spawn.y,false,false),services);
+                for(const auto& p:loop.trace()) if(frame==0 || p.event!=0)
+                    std::cout<<"frame="<<frame<<" event="<<p.event<<" block="<<p.block<<" payload_offset="<<p.sourceOffset<<'\n';
+                if(result.service) break;
+                services.finishFrame();
+            }
+            std::cout<<"event_passes="<<std::min(frame+1,1000U)<<" (repeated event0 trace entries after frame0 omitted)\n";
             if(services.soundReservation) std::cout<<"BGM reservation="<<services.soundReservation->id<<" (logical reservation; no audio backend)\n";
             std::cout<<"control_event="<<services.controlEventId<<" visible="<<services.controlVisible<<'\n';
             if(result.service) {
                 const auto& service=*result.service;std::cout<<"STOP: native field service required, opcode=0x"<<std::hex<<unsigned(service.opcode)<<std::dec<<" arguments=";
-                for(auto a:service.arguments) std::cout<<a<<' ';
+                for(std::size_t i=0;i<service.arguments.size();++i) std::cout<<(i ? " " : "")<<service.arguments[i];
                 std::cout<<"\nContinuation is retained. No party mutation, warp or encounter has been executed.\n";return 2;
             }
-            std::cout<<"Opening event pass complete; field render/movement loop is not integrated.\n";
-            return result.outcome==FieldOutcome::waiting ? 3 : 0;
+            std::cout<<"STOP: opening trace reached its frame budget; field render/movement loop is not integrated.\n";
+            return 3;
         }
         if(argc==4 && std::string(argv[2])=="--inspect-field-map") {
             std::string value=argv[3]; std::size_t used=0; auto id=std::stoll(value,&used);

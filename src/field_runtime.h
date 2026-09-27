@@ -1,8 +1,12 @@
 #pragma once
 #include "seraph.h"
 #include "field_palette.h"
+#include "field_sentence.h"
 
 namespace seraph {
+struct FieldControlMotion {int eventId;std::int32_t elapsed=0,duration=0;bool endedThisPass=false;};
+// InitChara clears +44/+68; InitPlayer assigns the constant-defined event ID.
+FieldControlMotion startingFieldControl(const Bytes& fieldConstants);
 // InitFlagAndVariableOfStart clears six pages, not FFSmith's eight-page headroom.
 // Special fields without established initialization remain unknown until supplied.
 class FieldBanks {
@@ -13,7 +17,9 @@ public:
     void setFlag(int bank,int index,bool value);
     std::int32_t variable(int bank,int index) const;
     void setVariable(int bank,int index,std::int32_t value);
-    std::optional<std::int32_t> messageBank,story,mainMode,system5,system6,system7;
+    std::optional<std::int32_t> messageBank,story,language,system5,system6,system7;
+    std::optional<FieldMapReferences> map;
+    std::optional<FieldControlMotion> controlMotion;
 private:
     int basePage_,page_;
     std::array<std::uint32_t,4> flags0_{};
@@ -35,6 +41,13 @@ bool fieldCompare(std::int32_t left,int operation,std::int32_t right);
 std::int32_t fieldReference(const FieldBanks&,int target,int parameter,int type,std::int32_t index);
 bool fieldEventAppears(const FieldEvent&,const FieldBanks&);
 struct FieldTrigger { int type,parameter; };
+struct FieldFade {
+    int state=0,nextState=0,mode=0,type=0;
+    std::uint32_t color=0;
+    std::int32_t progress=0,duration=0;
+    void set(int newMode,int newType,std::uint32_t rgba,std::int32_t ticks);
+    void advance(std::vector<FieldTrigger>&);
+};
 // Caller supplies observed player tile/layer and movement/key edges. Only local events.
 std::vector<FieldTrigger> fieldRangeTriggers(const std::vector<FieldEvent>&,const FieldBanks&,
     int layer,int x,int y,bool moveEnded,bool selectPressed);
@@ -48,6 +61,7 @@ struct FieldService {
     FieldLocation location;
     std::uint8_t opcode;
     std::vector<std::int32_t> arguments;
+    std::optional<SentenceCommand> sentence;
 };
 // A single original root/call stack. Cross-root arbitration is a separate boundary.
 class FieldMachine {
@@ -61,9 +75,11 @@ public:
     // Only the service implementation may call this after completing its contract.
     void completeService();
     void applyPaletteService(FieldPaletteScene&);
+    void applyFadeService(FieldFade&);
+    void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
-    bool waiting() const { return wait_.has_value() || paletteWait_.has_value(); }
+    bool waiting() const { return wait_.has_value() || paletteWait_.has_value() || fadeWait_ || sentenceWait_; }
     std::optional<int> paletteWaitController() const { return paletteWait_; }
 private:
     struct Frame { std::size_t event,block; };
@@ -71,6 +87,8 @@ private:
     std::vector<Frame> stack_;
     std::optional<std::int32_t> wait_;
     std::optional<int> paletteWait_;
+    bool fadeWait_=false;
+    bool sentenceWait_=false;
     std::optional<FieldService> service_;
     std::size_t findEvent(int id) const;
     void validateBlock(std::size_t event,int block) const;
@@ -82,6 +100,7 @@ struct FieldSoundReservation {
     bool sourceFlag1c=false; // Original reservation byte is cleared; meaning not inferred here.
     std::optional<bool> restart;
 };
+struct FieldEncounterEffect {int kind=0,elapsed=0,duration=0,fadeStart=0,flags=0,fieldFba0=0;};
 struct FieldSceneServices {
     int controlEventId;
     bool controlVisible=true; // InitChara 0x443, then InitPlayer OR 0xc00.
@@ -89,9 +108,17 @@ struct FieldSceneServices {
     std::optional<FieldSoundReservation> soundReservation;
     // Empty until native field resource ownership supplies a proven snapshot.
     std::optional<FieldPaletteScene> palette;
+    FieldFade fade;
+    FieldSentences sentences;
+    std::function<std::vector<std::string>(int,int)> sentenceLayout;
+    std::optional<FieldEncounterEffect> encounterEffect;
+    // InitScriptButton's eight empty slots. An occupied widget still needs UI ownership.
+    std::optional<std::array<std::optional<int>,8>> scriptButtons;
+    std::vector<FieldTrigger> nextFrameTriggers;
+    void finishFrame(bool sentenceConfirm=false); // MoveSentence, MoveFade, then PaletteSync.
     explicit FieldSceneServices(const Bytes& fieldConstants);
-    // Implements only ReserveBGM and the control actor's visible bit.
-    // Other services remain pending. The event loop separately handles palette waits.
+    // Logical BGM/visibility/effect configuration and removal of absent buttons.
+    // Other services remain pending. The event loop owns palette/fade waits.
     bool apply(const FieldService&);
 };
 struct FieldDispatch {
@@ -101,8 +128,8 @@ struct FieldDispatch {
 class FieldEventLoop {
 public:
     explicit FieldEventLoop(std::vector<FieldEvent> localAndCommon);
-    // One MoveEvent pass. Scene-change, appearance side effects on NPCs and
-    // non-timer wait producers remain explicit integration boundaries.
+    // One MoveEvent pass. Scene changes, NPC appearance side effects and
+    // wait producers beyond timer/palette/fade remain integration boundaries.
     FieldDispatch tick(FieldBanks&,const std::vector<FieldTrigger>&,FieldSceneServices&);
     const std::vector<FieldLocation>& trace() const { return trace_; }
 private:

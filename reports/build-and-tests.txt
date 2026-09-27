@@ -8,6 +8,7 @@ MSBuild version 17.14.40+3e7442088 for .NET Framework
   seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
   main.cpp
   ffseraph.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph.exe
+  ffseraph_narration.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_narration.exe
   ffseraph_preview.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_preview.exe
   field_tests.cpp
   seraph_field_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_tests.exe
@@ -20,11 +21,11 @@ Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/bui
     Start 2: field_contracts
 2/3 Test #2: field_contracts ..................   Passed    0.05 sec
     Start 3: oracle_conformance
-3/3 Test #3: oracle_conformance ...............   Passed    5.47 sec
+3/3 Test #3: oracle_conformance ...............   Passed    5.46 sec
 
 100% tests passed, 0 tests failed out of 3
 
-Total Test time (real) =   5.58 sec
+Total Test time (real) =   5.56 sec
 
 PASS mixed-endian readers
 PASS ARM-verified signed big-endian word
@@ -412,6 +413,94 @@ PASS no selected controller creates no wait
 PASS palette wait gates root continuation while parallel event still executes
 PASS dispatcher preserves pending palette after one frame tail
 PASS dispatcher resumes after palette completion on subsequent field pass
+PASS ICP unpacks index stream with exact RGBA including hidden transparent RGB
+PASS ICP retains logical size separately from pixel allocation and filter bit
+PASS ICP honors channel permutation marker instead of hardcoded triplet reversal
+PASS native ICP preserves magenta placeholder instead of Toolkit transparency substitution
+PASS zero-sized ICP image rejected
+PASS signed negative ICP dimensions rejected
+PASS truncated embedded pixels rejected
+PASS incomplete ICP channel marker rejected
+PASS unknown short image format rejected
+PASS invalid PNG signature cannot create a valid texture
+PASS character image pair is shared with original owner count
+PASS reassigning same image slot does not increment ownership
+PASS character owners do not become texture-manager reference work
+PASS releasing one owner preserves shared image and active palette
+PASS final owner disposes image and palette work
+PASS switch to an existing pair releases old pair and shares target
+PASS new pair reuses first free image-info slot
+PASS missing resource stops ownership change
+PASS failed native load preserves old scene for diagnostics
+PASS actor beyond original registry rejected
+PASS same map-chip pair recycles image
+PASS direct map-chip texture replacement preserves palette controller work
+PASS disabled map chip leaves original texture allocation intact but unselected
+PASS fade creation frame advances state without consuming duration
+PASS fade-in decrements on first active frame
+PASS fade-in clears controller and emits direction then generic completion
+PASS fade-out retains full overlay and schedules hold state
+PASS held fade does not repeat completion trigger
+PASS zero-duration original fade does not complete immediately
+PASS zero-duration original fade does not complete immediately
+PASS wipe type preserves type while ignoring solid color
+PASS nearly-full queue can lose generic fade completion after direction trigger
+PASS generic acknowledgement cannot skip fade wait
+PASS fade wait needs completion trigger, not duration alone
+PASS direction trigger alone does not satisfy generic fade wait
+PASS generic fade wait ignores trigger parameter as original MoveWait does
+PASS field pass cannot see fade completion before its frame tail
+PASS tail fade trigger resumes root on following field pass
+PASS map references retain current/default music and rate separately and sum encounter weights
+PASS map reference flag order follows dc31 then dc30 and normalizes nonzero
+PASS map encounter metadata cannot consume event records
+PASS map reference cannot invent unloaded metadata
+PASS map references ignore target operand and preserve original invalid-index default
+PASS control movement reference requires explicit startup state
+PASS fresh control actor is stationary from original cleared movement counters
+PASS incomplete movement takes precedence over completion trigger
+PASS finished movement reports completion only in its trigger pass
+PASS unknown event does not reuse control actor state
+PASS other control actor reference families remain explicit boundaries
+PASS control movement completion rejects trigger for another actor
+PASS frame-tail control completion is visible in next event pass
+PASS control movement completion does not persist across passes
+PASS button removal cannot acknowledge unknown UI state
+PASS original empty startup button slots allow removal of absent ID
+PASS existing widget removal remains pending while unrelated absent ID is harmless
+PASS encounter effect parses signed duration but preserves original table-based override
+PASS encounter effect rejects kind beyond original four tables
+PASS story reader selects language text/name pair and preserves counted boundary before trailer
+PASS story reader reaches sixth language without flattening records
+PASS story reader rejects nonexistent language
+PASS story parser validates terminators even in unselected languages
+PASS story parser rejects truncated language pair
+PASS story parser rejects signed negative string lengths
+PASS sentence layout strips leading spaces and honors explicit newlines
+PASS original word wrapping retains trailing space in previous line
+PASS original English word boundary includes the hyphen
+PASS blank and terminal newlines preserve original line-count behavior
+PASS oversized word stops instead of entering original nonprogress loop
+PASS unimplemented message substitutions cannot appear as literal tags
+PASS sentence layout respects original line buffer bound
+PASS sentence packet preserves signed timings, clip, alignment and RGB colors
+PASS sentence mode2 uses truncated per-line exit duration
+PASS sentence reveal consumes creation tick and ignores early confirm
+PASS mode2 draw preserves integer color fractions, center anchor and original25-pixel line stride
+PASS reveal endpoint schedules hold for following frame
+PASS hold begins on next frame at elapsed one
+PASS zero hold duration waits for input indefinitely
+PASS confirm schedules exit without skipping its transition
+PASS exit endpoint schedules disposal rather than completing early
+PASS slot disposal precedes shared completion by one frame
+PASS all-empty cleanup emits shared sentence completion only once
+PASS original sixteen-slot capacity rejects seventeenth allocation
+PASS zero reveal/exit sentence completes through hold and cleanup states
+PASS sentence wait remains blocked through disposal frame
+PASS sentence tail completion releases event on following pass
+PASS generic service acknowledgement cannot bypass sentence timing
+PASS full sentence table continues opcode without layout or wait as original does
+PASS full shared trigger queue can drop sentence completion without retry
 PASS new-game clearing includes six pages and global flags
 PASS page-three variable aliases work word 351
 PASS work-bank alias survives page switch
@@ -421,8 +510,8 @@ PASS global flags survive page switch
 PASS reject flag word beyond original bank
 PASS reject unverified page-bank overflow
 PASS reject negative reference into unrelated memory
-PASS unknown main mode is not fabricated as field
-PASS main mode five is normalized to one
+PASS unknown language is not fabricated for localized event branches
+PASS Korean language uses English field asset branch
 PASS special boolean write normalizes nonzero
 PASS signed invalid page assignment retained for diagnosis
 PASS invalid page cannot silently select page zero
@@ -491,5 +580,23 @@ PASS retail instant palette releases next poll only under supplied inactive-cont
 PASS same retail instant packet preserves an earlier active transition in alternate-state fixture
 PASS retail file-order dispatcher finishes event0 and reaches event1 palette service
 PASS retail execution reserves music1 and hides actual constant-defined control actor125
-138 field checks, 0 failures
+PASS retail map0 loads chip0 and has no second chip or far/background animation
+PASS retail initial party leader selects actual image13 in controller44 for control actor125
+PASS retail bootstrap decodes real character/chip images and selects eighteen original palette targets
+PASS retail native original ICP pixels match independent Toolkit PNG decode
+PASS retail native original ICP pixels match independent Toolkit PNG decode
+PASS retail raw character preserves original logical dimensions and filter flag
+PASS retail absent palette variant uses original palette-zero file fallback
+PASS retail original bootstrap passes palette, thirty-tick fade and twenty-tick wait to narration53 at frame52
+PASS retail narration boundary retains completed visual waits and original music/visibility state
+PASS retail common105 calls its music branch and finishes alongside the opening fade without skipped events
+PASS retail parallel110 and118 execute throughout waits while common105 configures original encounter effect
+PASS retail original six-language story records resolve English narration53 with empty speaker
+PASS retail opening preserves six explicit lines under labelled ten-pixel glyph fixture
+PASS retail narration reveals over480 ticks then requires input
+PASS retail six-line narration reaches input hold with80-tick exit
+PASS retail explicit confirmation completes exit and shared cleanup
+PASS retail event loop holds for input then completes narration and following waits under explicit font/input fixture
+PASS retail English continuation reaches original image-effect0x25 at event3 block3 without skipping it
+244 field checks, 0 failures
 

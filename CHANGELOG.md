@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.1.22 - 2026-09-27
+
+- Added native story text/name parsing for six language slots, bounded English
+  word/newline layout, sixteen sentence slots and original reveal/hold/exit timing.
+- Connected narration wait9 to shared completion trigger10 at the frame tail.
+  Input is required for the opening's zero-duration hold; it is never auto-confirmed.
+- Added ffseraph_narration, a Windows presentation of the original opening text
+  driven by actual field events. It uses a PC font and solid inspection backdrop,
+  not a reconstructed map or pixel-identical Android glyphs.
+- Confirming at test frame533 continues to event3/block3/offset922, image effect
+  0x25, at frame659. The image service remains an explicit stop.
+- Corrected special variable5/4's name from mainMode to language: GameClass+0xc
+  selects localization and maps Korean5 to English1 for event asset branches.
+- Added31 synthetic and7 retail checks:569 reconstruction checks plus2,137 BSC
+  cases pass (2,706 combined). Three CTest targets and updated ARM audit pass.
+
+## 0.1.21 - 2026-09-27
+
+- Added native ICP/INP/PNG image loading, character image sharing, chip ownership
+  and fresh opening bootstrap from original map/scenario/character records.
+  Both opening ICP images match independent Toolkit PNG pixels exactly.
+- Connected actual resource state to palette waits; ARM verifies startup reset
+  uses mask7, correcting another decompiler Boolean annotation.
+- Ported field fade timing/completion, map references, control-motion status and
+  encounter-effect configuration. An absent script button can be removed only
+  with known slot state; allocated widgets still require UI ownership.
+- The original opening and common0x105/110/118 reach narration53 at frame52,
+  event1/block3/offset331. Added optional raw image directory to the trace CLI.
+- Added57 synthetic and11 retail checks:531 reconstruction checks and2,137 BSC
+  cases pass (2,668 combined). No rendered field, warp or playable battle yet.
+
 ## 0.1.20 - 2026-09-26
 
 - Implemented native palette modes/colors, frame-tail timing, loops, pause/restart,

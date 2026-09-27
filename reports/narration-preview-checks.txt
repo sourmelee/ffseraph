@@ -1,0 +1,5 @@
+frame=293 awaiting_input=0 sentence_enabled=1
+frame=533 awaiting_input=1 sentence_enabled=1
+Unimplemented field opcode 37 at event 3 block 3 at event 3 block 3 offset 922
+frame=659 awaiting_input=0 sentence_enabled=0
+STOP: Unimplemented field opcode 37 at event 3 block 3 at event 3 block 3 offset 922

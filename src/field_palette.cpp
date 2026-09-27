@@ -18,6 +18,10 @@ void PaletteControllers::loadImage(int id,bool valid,int references) {
     if(references<0) throw Unsupported("Negative texture reference count");
     disposeImage(id);auto& t=textures_[paletteId(id)];t.valid=valid;t.references=references;
 }
+void PaletteControllers::replaceTexture(int id,bool valid,int references) {
+    if(references<0) throw Unsupported("Negative texture reference count");
+    auto& t=textures_[paletteId(id)];t.valid=valid;t.references=references;
+}
 void PaletteControllers::setOriginal(int id) {
     const auto i=paletteId(id);
     if(textures_[i].valid) {textures_[i].color={};controllers_[i]={};}

@@ -1,0 +1,116 @@
+# Native opening narration (0.1.22)
+
+`ffseraph_narration` runs the original opening field events with a Windows text
+provider. It shows the original English narration, progressively changes each
+line from blue to white, waits for input and executes the exit transition.
+The following original event call reaches image effect0x25 at event3/block3,
+offset922, which is not implemented and is not skipped.
+
+This is a narration-only presentation. The blue inspection backdrop comes from
+the narration packet's secondary color. Map tiles, camera, actors and image
+effects are not drawn. Segoe UI16px and a33ms preview timer are explicit Windows
+choices; Android glyph metrics/pixels and original wall-clock timing are not
+claimed. The original uses Android Paint through JNI rather than a supplied
+bitmap font. Native sentence timing is measured in engine ticks independently.
+
+## Run
+
+From FFSeraph in PowerShell:
+
+```powershell
+./build.ps1 -Retail
+./build/Release/ffseraph_narration.exe ../Android/proper_obb
+```
+
+Enter or Space sends a fresh confirmation edge. Early input during reveal does
+not dismiss it. P pauses, N advances one tick, R restarts and Esc closes.
+Assets stay in their existing directory. Python and Android are not used by the
+window. The headless --trace-field-start caller still has no text/font provider
+and therefore stops at narration53; this is intentional and separately tested.
+
+For repeatable native rendering checks (no visible window):
+
+```powershell
+./build/Release/ffseraph_narration.exe ../Android/proper_obb --snapshot reports/narration-ready.png --tick 533
+./build/Release/ffseraph_narration.exe ../Android/proper_obb --snapshot reports/narration-reveal.png --tick 293
+./build/Release/ffseraph_narration.exe ../Android/proper_obb --snapshot reports/narration-after-input.png --tick 1000 --confirm-tick 533
+```
+
+`--confirm-tick` is explicit test input for snapshots. Interactive execution never
+auto-confirms. The last command stops at frame659 with the image-effect boundary.
+Both reveal and ready snapshots were visually checked; the final image is the
+inspection backdrop after text disposal, not a reconstructed next scene.
+
+## Recovered behavior
+
+Story records contain a signed BE16 count, then six language pairs per record:
+text and speaker, each signed BE16 byte length, UTF-8 bytes and NUL. ARM confirms
+two strings and six languages in the reader call; the decompiler dropped the
+last argument. The original msg0.msd count is1069. Parsing consumes248704 of
+248889 bytes; the185 trailing bytes are outside the counted table and are not
+invented as extra messages. The reader validates bounds and terminators.
+
+The English layout port retains explicit newlines, leading-space removal,
+word/hyphen boundaries, trailing spaces on wrapped lines and the1024-byte line
+buffer limit. An oversized word that would stall the original loop stops safely.
+Markup substitutions and non-ASCII layout are explicit unsupported cases.
+Widths come from an injected font service; tests label fixed-width fixtures.
+Windows measurement/drawing advance per glyph without introducing kerning.
+
+ScriptSentence allocates the first of16 free slots and parses the complete25-byte
+packet. When full, it returns before text layout and the opcode continues without
+a wait. For opening message53 the packet supplies enter480, hold0, mode2,
+center alignment, spacing5, clip(0,110,640,384), wait=true, white foreground and
+blue secondary color. Six original explicit lines yield exit480/6=80 ticks.
+
+MoveSentence advances at the frame tail before MoveFade and PaletteSync. It
+increments on the creation frame, schedules state transitions for the following
+frame, and releases allocations when entering state0. The all-empty cleanup
+occurs on a further tick and emits shared trigger10. Wait9 is global rather
+than per sentence slot and ignores trigger parameters. A full32-entry trigger
+queue can drop completion with no retry, as in the original.
+
+The zero hold duration means key/touch input, not immediate completion. Enter
+and exit durations use equality checks; negative values and integer division
+quirks are retained. Mode2 colors use original per-line integer arithmetic:
+non-divisible durations can finish a reveal slightly short of the final color
+before the hold state uses the full foreground. Line stride is20+spacing and
+alignment/clip anchors come from the packet. Logical timing covers other modes,
+but their scroll/global-color drawing is still explicitly unsupported.
+
+With the real opening assets and the native Windows provider:
+
+| Point | Zero-based event frame / preview status |
+| --- | --- |
+| Sentence starts | 52; first reveal tick consumed at its frame tail |
+| Reveal reaches480 | 531 tail; next state becomes hold |
+| Hold entered | 532 tail; preview counter533, waiting for input |
+| Explicit test confirm | 533 tail; next state becomes exit |
+| Shared completion | 615 tail; root resumes on the next pass |
+| Next unsupported operation | 659, event3/block3/offset922, opcode0x25 |
+
+The preview deliberately selects language1. Bank5/index4 reads GameClass+0xc,
+the language value: Korean5 maps to English1 for event asset selection. Its
+older native name mainMode was incorrect and has been replaced by language.
+Unknown language remains unknown outside explicitly configured callers.
+
+## Primary evidence
+
+All C source references are to `../Decomp/Functions/libjniproxy_c.c`.
+
+| Routine | Line | Contract |
+| --- | ---: | --- |
+| CalcWordEnd / MtxFont::DrawStringR | 41799 / 42531 | English token boundaries and line wrapping |
+| MtxFont::Create / App::initFont | 41975 / 95422 | system-font service; native glyph atlas initialization |
+| GetMessageData | 108470 | original story text index and substitution path |
+| ScriptSentence | 115335 | sixteen slots, packet, per-line duration and flags |
+| MoveSentence / DrawSentence | 115513 / 115769 | transitions, input, cleanup, line/color drawing |
+| MoveWait / MoveMainProcess | 111818 / 100723 | wait9 trigger10 and frame-tail ordering |
+| GetVariable / SetLanguageType | 120291 / 128059 | language source and normalization |
+| LoadMessageData_UTF8 / ReadStoryMessageData | 133199 / 135487 | localized text/name records |
+| StrParseMessageOneLine | 141706 | substitution boundary, plain text retained |
+
+`MainActivity.smali` drawFont/getFontHeight uses Android Paint metrics, glyph
+rasterization and measureText. ARM audit pins ReadStoryMessageData w4=2/w5=6
+and App font initialization's integer size16; the latter was mis-decompiled as
+a Boolean. This does not establish identical PC and Android glyphs.

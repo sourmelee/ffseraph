@@ -1,0 +1,27 @@
+#pragma once
+#include "field_palette.h"
+#include "image_assets.h"
+
+namespace seraph {
+struct FieldCharacterImage {int image=-1,palette=0,owners=0;std::optional<FieldImage> asset;};
+class FieldResources {
+public:
+    using Loader=std::function<FieldImage(const std::string&,int,int)>;
+    explicit FieldResources(Loader loader):loader_(std::move(loader)) {}
+    FieldPaletteScene palette;
+    const std::array<FieldCharacterImage,64>& characters() const {return characters_;}
+    const std::array<std::optional<FieldImage>,2>& chips() const {return chips_;}
+    void setCharacterImage(int actor,int image,int variant);
+    void releaseCharacterImage(int actor);
+    void setChipImage(int slot,int image,int variant);
+private:
+    Loader loader_;
+    std::array<FieldCharacterImage,64> characters_{};
+    std::array<std::optional<FieldImage>,2> chips_{};
+    std::array<int,2> chipPalettes_{};
+};
+// Fresh startup only. NPC, far background and background-animation resource
+// lifecycles remain explicit boundaries; no existing scene is silently reset.
+FieldResources startingFieldResources(const std::filesystem::path& images,const Bytes& map,
+    const std::vector<FieldEvent>& local,const Bytes& constants,const ScenarioStart&,const StartingData&);
+}

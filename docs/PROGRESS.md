@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-09-26. Current version: 0.1.20.
+Assessment date: 2026-09-27. Current version: 0.1.22.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -22,15 +22,19 @@ and FFSmith remain valuable references and are preserved.
   this identifies initial leaders but not the eventual battle roster.
 - Native map archives, default spawn and field-event records; field banks,
   appearance/triggers, calls/returns, arithmetic, timer waits and root ordering.
-  Real map0/event0 executes through music reservation and hiding the control
-  character; event1/block0 stops at palette service. The remaining route to
+  Real map0 executes through palette/fade/timer waits and common0x105/110/118,
+  reaching event1/block3's narration53 at frame52. The remaining route to
   formation150 is still static evidence, not an executed encounter.
 - An integrated partial starting-stat probe:20 results, one explicit unsupported
   eighth-field boundary. This is not complete actor combat initialization.
-- Native field palette controllers, original target selection and event waits,
-  verified with synthetic and explicit retail-packet resource fixtures. Actual
-  startup image initialization and intermediate rendering remain to connect.
-- 463 passing reconstruction checks:386 synthetic,77 retail/retail-packet; separately2,137
+- Native character image sharing and chip ownership, original ICP/INP/PNG
+  decoding, fresh opening image bootstrap, palette controllers and fade waits.
+  Original character/chip ICP pixels match the Toolkit PNGs. Field rendering
+  and intermediate palette rendering remain to connect.
+- Native English opening narration, original sentence timing/input waits and a
+  Windows narration preview. Confirming continues to original image effect0x25
+  at event3/block3. The PC font/backdrop are presentation choices; no map is drawn.
+- 569 passing reconstruction checks:474 synthetic,95 retail/retail-packet; separately2,137
   native FFOracle BSC cases. Another1,590 imported records remain unimplemented.
   Source/ARM evidence and fixture hashes are recorded. This is not a full runtime
   comparison against the original game.
@@ -44,16 +48,16 @@ original hit/damage/status/RNG logic, enemy decisions and encounter completion.
 Field events/navigation, persistent saves, full menus, audio integration and
 story progression are also absent.
 
-The immediate target is original field texture ownership to supply the implemented
-palette controller, then fades, narration and common events to establish the genuine
-opening party. Full actor derivation and the decoded battle kernel follow that
+The immediate target is original opening image-effect0x25 and its resource lifecycle,
+followed by field rendering and subsequent common events/map transitions to establish
+the genuine opening party. Full actor derivation and the decoded battle kernel follow that
 proven state. FFOracle has resolved much of the old research backlog: formulas,
 commands, progression, ATB/status and death/results now need native implementation
 and conformance, not another reverse-engineering pass. Full action orchestration
 remains partly undecoded. See FFORACLE_RECONCILIATION.md and FIELD_RUNTIME.md.
 
 Field movement, collision and camera belong with the native map loop after these
-event/services foundations; dialogue/fades are needed immediately by the opening.
+event/services foundations; narration now has a visible native component.
 Battle command and target UI belongs with real player actors and supported actions.
 The existing battle preview is preserved and unchanged by this checkpoint.
 

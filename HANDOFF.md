@@ -1,8 +1,76 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-26. Current version **0.1.20**, uncommitted palette integration.
+Updated 2026-09-27. Current version **0.1.22**, uncommitted opening/narration integration.
 
 ## Latest continuation — read first
+
+This continuation preserves the uncommitted0.1.21 work below; HEAD remains8ef5b91.
+Read docs/NARRATION.md and docs/CHECKPOINT_0_1_22.md. New Windows executable:
+./build/Release/ffseraph_narration.exe ../Android/proper_obb
+It runs the real opening events, shows narration53 with a Windows font and solid
+inspection backdrop, accepts Enter/Space after reveal, and continues to the next
+unsupported image-effect command0x25: event3/block3/offset922. No map rendered yet.
+P pauses, N steps, R restarts, Esc closes. Existing battle preview is unchanged.
+
+Native story reader selects English from six text/name language pairs per record;
+msg0.msd has1069 counted records,248704 consumed bytes and185 trailing bytes which
+the original count excludes. It is not an English-only flat string list.
+Sentence engine has16 slots, mode2 draw colors/line placement, reveal/hold/exit
+states and wait9/trigger10. Opening reveal480, six lines, input hold, exit80.
+Tail cleanup emits completion one frame after disposal. With explicit test input
+at zero-based frame533, the image boundary is attempted at frame659. No runtime
+auto-confirm. See snapshots/reports. Tags/non-ASCII layout and draw modes0/1 stop.
+
+Correction: bank5/index4 reads GameClass+0xc, which is language, NOT main mode.
+Native API renamed accordingly. Narration preview explicitly selects English1;
+Korean5 normalizes to1 for event asset branches. Keep language selection explicit.
+
+The old --trace-field-start deliberately remains at narration53 because that
+headless caller has no font/text provider. The new window attaches the provider
+to the same event runtime. Do not confuse that CLI boundary with absent sentence
+logic. Font pixels/metrics and33ms desktop timer are platform choices, not proof
+of pixel-identical Android rendering or original wall-clock cadence.
+
+Next port image-effect0x25/resource ownership and the remaining original opening
+presentation; then native map rendering, camera/collision/movement. Complete
+non-ASCII/tag parsing and other sentence draw modes as their actual paths require.
+569 reconstruction checks (474 synthetic,95 retail/packet) plus2,137 BSC cases
+pass;1,590 imported cases remain unimplemented. Three CTest targets and ARM audit
+pass. Python/Engine were not modified. No playable battle or new calendar promise.
+
+## Historical 0.1.21 continuation
+
+The prior0.1.20 work was committed independently as8ef5b91 (FFOracle implementations).
+This continuation builds on it. Read docs/CHECKPOINT_0_1_21.md and
+docs/FIELD_RESOURCES.md. Python/Engine and their fixtures were not modified.
+
+Production --trace-field-start now reaches map0/event1/block3/payload331,
+opcode0x01 narration53, at zero-based frame52 (53 event passes). The trace really
+loads field leader image13/palette0/controller44 and map-chip0/controller108,
+uses the original scenario party seed only for that image, and executes palette,
+fade, timer and common0x105/110/118. No warp/party mutation/encounter has run.
+Original ICP decoding matches both Toolkit PNGs; raw logical/filter metadata is
+preserved. InitPaletteChange uses mask7 in ARM, not decompiler bool true/mask1.
+
+Next implement ScriptSentence/GetMessageData, original font layout and sentence
+timing, then connect the field presentation. Do not acknowledge narration as a
+no-op. Keep the shared events intact. Common105 calls itself at block2->57,
+configures encounter effect3 (22 ticks from table, packet duration24 ignored),
+starts fade12; main event replaces it with fade30 at frame1. Both waits release
+at frame32, narration follows timer20 at frame52. See saved traces.
+
+Validation:531 reconstruction checks (443 synthetic,88 retail/packet), plus2,137
+unchanged FFOracle BSC cases, total2,668. Three CTest targets and ARM audit pass.
+Another1,590 imported records remain unimplemented. Native image PNG backend is
+Windows GDI+; it does not invoke Python or Android. The existing battle preview
+is unchanged. No new playable-prototype date is justified.
+
+From FFSeraph: ./build.ps1 -Retail, then
+./build/Release/ffseraph.exe ../Android/proper_obb --trace-field-start
+or append ../Android/raw_obb to use original container images. Exit2 means the
+expected narration boundary. No asset copying is needed in this workspace.
+
+## Historical 0.1.20 continuation
 
 Prior0.1.19 work was observed committed independently as225d6b5 (FFOracle imports).
 Current edits build on that commit. Read docs/FIELD_PALETTE.md and

@@ -1,0 +1,111 @@
+#include "image_assets.h"
+#include <algorithm>
+#include <memory>
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#include <objidl.h>
+#include <gdiplus.h>
+#endif
+
+namespace seraph {
+namespace {
+std::size_t pixelCount(int width,int height) {
+    if(width<=0 || height<=0 || std::uint64_t(width)*height>16*1024*1024)
+        throw Unsupported("Invalid image dimensions or image exceeds native 16M-pixel bound");
+    return std::size_t(width)*height;
+}
+int signedLittle(const Bytes& b,std::size_t at) {
+    const auto value=int(b.u8(at))+(int(b.u8(at+1))<<8);return value<32768 ? value : value-65536;
+}
+}
+ImagePixels decodePng(const Bytes& b) {
+    static constexpr std::array<std::uint8_t,8> signature{137,80,78,71,13,10,26,10};
+    b.require(0,33);
+    if(!std::equal(signature.begin(),signature.end(),b.data.begin()) || b.be32(8)!=13 || b.be32(12)!=0x49484452)
+        throw Unsupported("Image is not a PNG with an IHDR header");
+    const auto w=b.be32(16),h=b.be32(20);
+    if(w>32767 || h>32767 || b.data.size()>128*1024*1024) throw Unsupported("PNG exceeds native size bound");
+    const auto count=pixelCount(int(w),int(h));
+#ifdef _WIN32
+    struct Runtime {
+        ULONG_PTR token=0;
+        Runtime() {Gdiplus::GdiplusStartupInput input;if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) throw std::runtime_error("PNG runtime initialization failed");}
+        ~Runtime() {Gdiplus::GdiplusShutdown(token);}
+    } runtime;
+    IStream* raw=nullptr;
+    if(FAILED(CreateStreamOnHGlobal(nullptr,TRUE,&raw))) throw std::runtime_error("PNG memory stream failed");
+    const auto release=[](IStream* p){p->Release();};std::unique_ptr<IStream,decltype(release)> stream(raw,release);
+    ULONG written=0;
+    if(FAILED(raw->Write(b.data.data(),ULONG(b.data.size()),&written)) || written!=b.data.size()) throw std::runtime_error("PNG stream write failed");
+    LARGE_INTEGER begin{};if(FAILED(raw->Seek(begin,STREAM_SEEK_SET,nullptr))) throw std::runtime_error("PNG stream seek failed");
+    Gdiplus::Bitmap bitmap(raw,FALSE);
+    if(bitmap.GetLastStatus()!=Gdiplus::Ok || bitmap.GetWidth()!=w || bitmap.GetHeight()!=h) throw std::runtime_error("PNG decoding failed");
+    Gdiplus::Rect rect(0,0,int(w),int(h));Gdiplus::BitmapData data{};
+    if(bitmap.LockBits(&rect,Gdiplus::ImageLockModeRead,PixelFormat32bppARGB,&data)!=Gdiplus::Ok) throw std::runtime_error("PNG pixel access failed");
+    // Allocate before locking would avoid an allocation exception while locked;
+    // the guard also covers all other exits from this scope.
+    struct Unlock {Gdiplus::Bitmap& bitmap;Gdiplus::BitmapData& data;~Unlock(){bitmap.UnlockBits(&data);}} unlock{bitmap,data};
+    ImagePixels out{int(w),int(h),std::vector<std::uint8_t>(count*4)};
+    for(unsigned y=0;y<h;++y) {
+        const auto* row=static_cast<const std::uint8_t*>(data.Scan0)+std::ptrdiff_t(y)*data.Stride;
+        for(unsigned x=0;x<w;++x) {
+            const auto at=(std::size_t(y)*w+x)*4;
+            out.rgba[at]=row[x*4+2];out.rgba[at+1]=row[x*4+1];out.rgba[at+2]=row[x*4];out.rgba[at+3]=row[x*4+3];
+        }
+    }
+    return out;
+#else
+    (void)count;throw Unsupported("Native PNG platform decoder is currently implemented for Windows");
+#endif
+}
+FieldImage decodeIcpPixels(const Bytes& b,const ImagePixels& embedded) {
+    b.require(0,12);
+    if(b.u8(0)!='I' || b.u8(1)!='C' || b.u8(2)!='P') throw Unsupported("Not an ICP image");
+    FieldImage out;out.logicalSize=std::array<int,2>{signedLittle(b,4),signedLittle(b,6)};out.nearest=(b.u8(3)&1)!=0;
+    const auto width=signedLittle(b,8),height=signedLittle(b,10);const auto count=pixelCount(width,height);
+    const auto embeddedCount=pixelCount(embedded.width,embedded.height);
+    if(embedded.rgba.size()!=embeddedCount*4 || embeddedCount*3<4+1024+count) throw std::runtime_error("Truncated ICP palette/index stream");
+    // Android loadTexture supplies ARGB ints. On little-endian ARM, the first
+    // pixel's BGRA bytes specify the source-byte permutation for the packed stream.
+    const std::array<unsigned,4> bgra{2,1,0,3};std::array<int,4> order{-1,-1,-1,-1};
+    for(unsigned i=0;i<4;++i) {
+        auto marker=embedded.rgba[bgra[i]];
+        if(marker>=128) {if(i!=0) continue;marker=3;}
+        if(marker>3) throw Unsupported("ICP channel marker outside original permutation table");
+        order[marker]=int(bgra[i]);
+    }
+    for(unsigned i=0;i<3;++i) if(order[i]<0) throw Unsupported("Incomplete ICP channel permutation");
+    auto packed=[&](std::size_t at) {return embedded.rgba[(at/3)*4+std::size_t(order[at%3])];};
+    out.pixels={width,height,std::vector<std::uint8_t>(count*4)};
+    for(std::size_t i=0;i<count;++i) {
+        const auto index=packed(4+1024+i);
+        for(unsigned c=0;c<4;++c) out.pixels.rgba[i*4+c]=packed(4+std::size_t(index)*4+c);
+    }
+    // Preserve all original RGBA entries, including magenta placeholder colors.
+    return out;
+}
+FieldImage decodeFieldImage(const Bytes& b) {
+    b.require(0,4);
+    if(b.u8(0)=='I' && b.u8(1)=='C' && b.u8(2)=='P') {
+        b.require(0,12);Bytes embedded{{b.data.begin()+12,b.data.end()}};
+        return decodeIcpPixels(b,decodePng(embedded));
+    }
+    if(b.u8(0)=='I' && b.u8(1)=='N' && b.u8(2)=='P') {
+        FieldImage out;out.pixels=decodePng(Bytes{{b.data.begin()+4,b.data.end()}});
+        out.logicalSize=std::array<int,2>{out.pixels.width,out.pixels.height};out.nearest=(b.u8(3)&1)!=0;return out;
+    }
+    FieldImage out;out.pixels=decodePng(b);return out; // Converted PNG lacks original ICP metadata.
+}
+FieldImage loadFieldImage(const std::filesystem::path& root,const std::string& prefix,int image,int palette) {
+    if((prefix!="fldchr" && prefix!="mc") || image<0 || palette<0) throw Unsupported("Invalid field image key");
+    auto find=[&](int pal) -> std::optional<std::filesystem::path> {
+        const auto stem=prefix+std::to_string(image)+"_"+std::to_string(pal);
+        for(const auto* ext:{".dat",".png"}) {auto path=root/(stem+ext);if(std::filesystem::is_regular_file(path)) return path;}
+        return std::nullopt;
+    };
+    auto path=find(palette);if(!path) path=find(0);
+    if(!path) throw std::runtime_error("Missing field image and palette-zero fallback: "+prefix+std::to_string(image));
+    auto out=decodeFieldImage(Bytes::load(*path));out.source=*path;return out;
+}
+}
