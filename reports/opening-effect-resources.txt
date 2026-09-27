@@ -1,0 +1,9 @@
+NATIVE EFFECT RESOURCE INSPECTION: no playback or live actor/controller allocation
+bank=7 requested=72 language=1 resolved=72 offset=2206528 duration_field=2 layers=4
+layer=0 category=1 type=0 resource=0/0 parent=0 tracks=4
+layer=1 category=0 type=3 resource=7/3 parent=0 tracks=8 animation_binding=0
+layer=2 category=0 type=3 resource=7/3 parent=0 tracks=8 animation_binding=0
+layer=3 category=0 type=3 resource=7/3 parent=0 tracks=8 animation_binding=0
+animation=7/3 sequences=4 frames=4 image_references=1
+image=3/38/0 pixels=512x362 file=./Android/proper_obb\efcimg3_38_0.png
+STOP: effect interpolation, live resource ownership, draw ordering and wait/cleanup remain unimplemented.

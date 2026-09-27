@@ -2,6 +2,7 @@
 #include "seraph.h"
 #include "field_palette.h"
 #include "field_sentence.h"
+#include "field_effect.h"
 
 namespace seraph {
 struct FieldControlMotion {int eventId;std::int32_t elapsed=0,duration=0;bool endedThisPass=false;};
@@ -62,6 +63,7 @@ struct FieldService {
     std::uint8_t opcode;
     std::vector<std::int32_t> arguments;
     std::optional<SentenceCommand> sentence;
+    std::optional<FieldEffectCommand> effect;
 };
 // A single original root/call stack. Cross-root arbitration is a separate boundary.
 class FieldMachine {

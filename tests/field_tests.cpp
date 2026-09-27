@@ -19,6 +19,51 @@ Bytes map(const std::filesystem::path& root,const std::vector<MapPackEntry>& ind
     if(i==index.end()) throw std::runtime_error("Retail map missing");
     return mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(i->pack)+".dat")),*i);
 }
+void effectTests() {
+    Bytes packet{{0x25,7,72,1,3,0,2,1,64,0,150,2,0,0,0,0,5}};
+    const auto command=fieldEffectCommand(packet);
+    check(command.bank==7 && command.entry==72 && command.observe==1 && command.drawOrder==3 && command.variant==0
+        && command.sourceX==320 && command.sourceY==150 && command.targetX==0 && command.flags==0x3005,"effect packet decodes flags, observe ID, draw order and two coordinate pairs");
+    packet.data[7]=255;packet.data[8]=255;check(fieldEffectCommand(packet).sourceX==-1,"effect coordinates retain signed words");
+    packet.data[16]=0;check(fieldEffectCommand(packet).flags==1,"effect without attachment bits replaces entire flag word with wait1");
+    packet.data[16]=6;check(fieldEffectCommand(packet).observe==0,"auto-release effect clears observe ID");
+    packet.data[6]=7;packet.data[11]=7;packet.data[16]=4;
+    check(fieldEffectCommand(packet).flags==4,"effect position shifts preserve original 32-bit overflow");
+    packet.data.pop_back();rejects([&]{fieldEffectCommand(packet);},"truncated effect packet rejected");
+    packet.data.push_back(5);packet.data[0]=0x26;rejects([&]{fieldEffectCommand(packet);},"wrong effect opcode rejected");
+    check(localizedFieldEffect(7,5,1)==8 && localizedFieldEffect(7,145,2)==9 && localizedFieldEffect(7,127,5)==157,"effect localization matches any member of all thirteen six-language rows");
+    check(localizedFieldEffect(7,72,1)==72 && localizedFieldEffect(6,5,1)==5,"unlisted effects and other banks retain entry ID");
+    rejects([&]{localizedFieldEffect(7,5,6);},"effect language cannot index beyond six-column table");
+    EffectTrack track{0,{{2,0,10},{5,0,11},{9,0,12}}, {}};
+    check(!effectTrackKey(track,1) && effectTrackKey(track,2)==0 && effectTrackKey(track,8)==1 && effectTrackKey(track,999)==2,"effect key search preserves before-first, exact, preceding and held-last cases");
+    track.keys={{2,0,0},{2,0,1},{2,0,2}};check(effectTrackKey(track,2)==1,"effect duplicate timestamps preserve original binary-search midpoint");
+    track.loops={{2,6,10}};check(effectTrackFrame(track,6)==2 && effectTrackFrame(track,10)==2 && effectTrackFrame(track,11)==11,"effect loop end wraps and limit is inclusive");
+    track.loops={{2,6,0},{3,5,0}};check(effectTrackFrame(track,9)==3,"effect loops apply sequentially to remapped time");
+    track.loops={{8,12,0},{0,3,0}};check(effectTrackFrame(track,5)==5,"effect loop iteration stops before a future loop");
+    track.loops={{2,2,0},{3,2,0}};check(effectTrackFrame(track,20)==20,"zero and reversed effect loop spans do not wrap");
+    check(fieldEffectState(std::nullopt,std::nullopt)==3,"effect with no actor-linked controller reports removed");
+    check(fieldEffectState(EffectActorClock{2,1},std::nullopt)==2 && fieldEffectState(EffectActorClock{2,2},std::nullopt)==1,"ARM effect state retains unusual before-end2 / at-end1 comparison");
+    check(fieldEffectState(EffectActorClock{2,2},EffectActorClock{5,1})==1,"effect actor state1 takes precedence over state2");
+    FieldBanks banks(0);FieldMachine vm({event(0,{{0x25,7,72,1,3,0,2,1,64,0,150,2,0,0,0,0,5},{0x57}})},0);
+    check(vm.step(banks)==FieldOutcome::service && vm.service()->effect->entry==72,"field effect produces typed resumable service");
+    rejects([&]{vm.completeService();},"effect cannot be acknowledged without playback and actor ownership");
+    check(vm.location().block==0 && vm.step(banks)==FieldOutcome::service,"unimplemented effect preserves exact continuation");
+    // Minimal archive: one layer, one track/key and one loop; payload remains raw.
+    Bytes data;data.data.resize(168);auto put=[&](std::size_t p,std::uint32_t v){for(unsigned i=0;i<4;++i) data.data.at(p+i)=std::uint8_t(v>>(8*i));};
+    put(0,1);put(4,8);put(8,1);put(12,8);
+    const std::array<unsigned,24> offsets{96,104,120,130,136,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,142,148};
+    for(unsigned i=0;i<24;++i) put(16+4*i,offsets[i]);
+    put(112,2);put(116,1);data.data[122]=3;data.data[124]=7;data.data[126]=3;data.data[128]=1;
+    data.data[138]=1;data.data[142]=1;data.data[154]=2;
+    auto parsed=effectData(data,0,0);
+    check(parsed.duration==2 && parsed.layers.size()==1 && parsed.layers[0].type==3 && parsed.layers[0].tracks[0].keys.size()==1,"native effect reader decodes layer, track, key and duration");
+    check(parsed.layers[0].tracks[0].loops[0].end==2 && parsed.sourceOffset==16,"effect loop records and archive provenance retained");
+    rejects([&]{effectData(data,1,0);},"effect bank outside table rejected");
+    put(20,95);rejects([&]{effectData(data,0,0);},"effect subsection cannot point into its header");put(20,104);
+    data.data[128]=255;data.data[129]=127;rejects([&]{effectData(data,0,0);},"effect layer cannot overrun track table");data.data[128]=1;data.data[129]=0;
+    data.data[140]=255;data.data[141]=127;rejects([&]{effectData(data,0,0);},"effect track cannot overrun key table");data.data[140]=0;data.data[141]=0;
+    data.data.resize(166);rejects([&]{effectData(data,0,0);},"truncated effect variant count rejected");
+}
 void paletteTests() {
     const std::array<std::uint8_t,4> blue{0,0,200,255},red{255,0,0,255};
     PaletteControllers p;
@@ -285,7 +330,7 @@ void sentenceTests() {
 int main(int argc,char** argv) {
     try {
         paletteTests();
-        resourceTests();fadeTests();contextTests();sentenceTests();
+        resourceTests();fadeTests();contextTests();sentenceTests();effectTests();
         FieldBanks s(3);
         check(s.page()==3 && !s.flag(5,31) && s.variable(2,511)==0,"new-game clearing includes six pages and global flags");
         s.setVariable(1,79,-7);check(s.variable(2,351)==-7,"page-three variable aliases work word 351");
@@ -470,18 +515,36 @@ int main(int argc,char** argv) {
             FieldSceneServices narrationScene(fieldConstants);narrationScene.palette=std::move(narrationResources.palette);
             narrationScene.scriptButtons.emplace();narrationScene.currentMapBgm=narrationBanks.map->values[4];
             narrationScene.sentenceLayout=[&](int id,int width){return sentenceLines(text.records.at(std::size_t(id)).text,width,fixtureMeasure);};
-            FieldEventLoop narrationLoop(all);bool held=false;std::string boundary;unsigned narrationFrame=0;
+            FieldEventLoop narrationLoop(all);bool held=false;std::optional<FieldService> effectRequest;unsigned narrationFrame=0;
             for(;narrationFrame<700;++narrationFrame) {
                 if(narrationFrame==533) held=narrationScene.sentences.awaitingInput();
-                try {
-                    const auto result=narrationLoop.tick(narrationBanks,fieldRangeTriggers(local,narrationBanks,int(start.layer),start.x,start.y,false,false),narrationScene);
-                    if(result.service) throw std::runtime_error("Unexpected service before narration continuation");
-                    narrationScene.finishFrame(narrationFrame==533); // Explicit test input, never a runtime auto-confirm.
-                } catch(const Unsupported& e) {boundary=e.what();break;}
+                const auto result=narrationLoop.tick(narrationBanks,fieldRangeTriggers(local,narrationBanks,int(start.layer),start.x,start.y,false,false),narrationScene);
+                if(result.service) {effectRequest=result.service;break;}
+                narrationScene.finishFrame(narrationFrame==533); // Explicit test input, never a runtime auto-confirm.
             }
             check(held && narrationFrame==659 && !narrationScene.sentences.enabled(),"retail event loop holds for input then completes narration and following waits under explicit font/input fixture");
-            check(boundary.find("opcode 37")!=std::string::npos && narrationLoop.trace().back().event==3 && narrationLoop.trace().back().block==3
+            check(effectRequest && effectRequest->effect && narrationLoop.trace().back().event==3 && narrationLoop.trace().back().block==3
                 && narrationLoop.trace().back().sourceOffset==922,"retail English continuation reaches original image-effect0x25 at event3 block3 without skipping it");
+            const auto prepared=prepareFieldEffect(*effectRequest->effect,1,Bytes::load(root/"btlefc_sp.dat"),Bytes::load(root/"btlanm_sp.dat"),
+                [&](const EffectImageKey& key){return loadEffectImage(root,key);});
+            check(prepared.resolvedEntry==72 && prepared.data.sourceOffset==2206528 && prepared.data.duration==2
+                && prepared.data.layers.size()==4,"retail opening effect resolves original bank7 entry72 and four layers");
+            check(prepared.data.layers[0].category==1 && prepared.bindings.size()==4 && !prepared.bindings[0].animation
+                && prepared.bindings[1].animation==0 && prepared.bindings[2].animation==0 && prepared.bindings[3].animation==0,
+                "retail event layer retained and three drawable layers share decoded animation7/3");
+            check(prepared.animations.size()==1 && prepared.animations[0].data.sequences.size()==4
+                && prepared.animations[0].data.imageReferences==std::vector<std::array<int,2>>{{3,38}},"retail animation resolves full group3 image38 reference");
+            check(prepared.images.size()==1 && prepared.images[0].asset.pixels.width==512 && prepared.images[0].asset.pixels.height==362
+                && prepared.images[0].asset.source.filename()=="efcimg3_38_0.png","retail native effect preparation decodes actual title-logo atlas once");
+            check(prepared.data.layers[1].tracks.size()==8 && prepared.data.layers[2].tracks.size()==8
+                && prepared.data.layers[3].tracks.size()==8,"retail drawable layers retain eight original property tracks each");
+            if(std::filesystem::is_directory(rawImages)) {
+                const auto raw=loadEffectImage(rawImages,{3,38,0});
+                check(raw.pixels.rgba==prepared.images[0].asset.pixels.rgba && raw.logicalSize.has_value(),"retail raw effect image decodes identically to independent Toolkit PNG");
+            }
+            const auto stillPending=narrationLoop.tick(narrationBanks,{},narrationScene);
+            check(stillPending.service && stillPending.service->location.event==3 && stillPending.service->location.block==3,
+                "retail asset preparation does not advance event or synthesize effect completion");
         }
     } catch(const std::exception& e) {++failures;std::cout<<"ERROR "<<e.what()<<'\n';}
     std::cout<<checks<<" field checks, "<<failures<<" failures\n";return failures ? 1 : 0;

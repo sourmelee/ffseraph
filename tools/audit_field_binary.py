@@ -61,10 +61,29 @@ assert read(0x3b232c, 4).hex() == "e6008052"  # LoadMap inline call also mask7
 assert read(0x3e089c, 4).hex() == "44008052"  # Story text/name pair count2
 assert read(0x3e08a0, 4).hex() == "c5008052"  # Six languages, lost from decompiled callee signature
 assert read(0x3adb34, 4).hex() == "01028052"  # App font SetSize receives integer16, not bool true
+effect_languages = [list(struct.unpack("<6i", read(0x319024 + i * 24, 24))) for i in range(13)]
+assert effect_languages == [
+    [5,8,9,6,7,145], [10,13,14,11,12,146], [15,18,19,16,17,147],
+    [20,23,24,21,22,148], [25,28,29,26,27,149], [89,92,93,90,91,150],
+    [94,97,98,95,96,151], [99,102,103,100,101,152], [104,107,108,105,106,153],
+    [109,112,113,110,111,154], [114,117,118,115,116,155],
+    [119,122,123,120,121,156], [124,127,128,125,126,157]]
+assert read(0x3d36c8, 4).hex() == "6821c81a"  # lsl w8,w11,w8: 32-bit shift
+assert read(0x3d36cc, 4).hex() == "8921c91a"  # lsl w9,w12,w9
+assert read(0x3c7ce8, 4).hex() == "2020201e"  # fcmp elapsed,duration
+assert read(0x3c7cec, 4).hex() == "14b59f1a"  # elapsed<duration =>2, else1
+assert read(0x3c882c, 4).hex() == "5f3100f1"  # thirteen table rows: counter starts -1
+assert read(0x3c8870, 4).hex() == "38796ab8"  # select raw GameClass language column
 report = {
     "binary_sha256": digest,
     "address_rule": "ELF VA; Ghidra export labels are ELF VA + 0x100000",
     "tables": tables,
+    "effect_context_proof": {
+        "language_table_elf_va": "0x319024", "language_rows": effect_languages,
+        "0x3d36c8 / 0x3d36cc": "position-mode masks use 32-bit variable shifts",
+        "0x3c7ce8 / 0x3c7cec": "actor-linked effect state2 before duration, state1 at/after duration",
+        "0x3c882c / 0x3c8870": "thirteen six-language rows; raw language column, not bank5 Korean normalization",
+    },
     "appearance_jump_bytes": read(0x319346, 6).hex(),
     "palette_modes": list(struct.unpack("<7i", read(0x318af0, 28))),
     "palette_argument_proof": {

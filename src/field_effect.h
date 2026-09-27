@@ -1,0 +1,60 @@
+#pragma once
+#include "image_assets.h"
+
+namespace seraph {
+struct FieldEffectCommand {
+    int bank=0,entry=0,observe=0,drawOrder=0,variant=0;
+    int sourceMode=0,sourceX=0,sourceY=0,targetMode=0,targetX=0,targetY=0;
+    std::uint32_t flags=0;
+};
+// Decode only: actor lookup and map/screen coordinate conversion belong to playback.
+FieldEffectCommand fieldEffectCommand(const Bytes&);
+int localizedFieldEffect(int bank,int entry,int language);
+struct EffectKey {int frame=0,interpolate=0,value=0;};
+struct EffectTrack {
+    int kind=0;
+    std::vector<EffectKey> keys;
+    std::vector<AnimationLoop> loops;
+};
+struct EffectLayer {
+    int category=0,type=0,bank=0,entry=0,parent=0,reserved=0;
+    std::vector<EffectTrack> tracks;
+};
+struct EffectData {
+    std::size_t sourceOffset=0;
+    int duration=0;
+    std::array<Bytes,24> sections;
+    std::vector<EffectLayer> layers;
+    std::vector<std::int32_t> variants;
+};
+EffectData effectData(const Bytes&,unsigned bank,unsigned entry);
+int effectTrackFrame(const EffectTrack&,int frame);
+std::optional<std::size_t> effectTrackKey(const EffectTrack&,int frame);
+// Field GetEffectState's original comparison is intentionally preserved. Inputs
+// represent the two actors' first matching live effect, not a fabricated lifetime.
+struct EffectActorClock {int duration;float elapsed;};
+int fieldEffectState(std::optional<EffectActorClock> source,std::optional<EffectActorClock> target);
+
+struct EffectImageKey {int bank,entry,variant;};
+struct PreparedEffectImage {EffectImageKey key;FieldImage asset;};
+struct PreparedEffectAnimation {
+    int bank,entry;
+    BattleAnimation data;
+    std::vector<std::size_t> images;
+};
+struct EffectLayerBinding {std::optional<std::size_t> image,animation;};
+struct PreparedFieldEffect {
+    FieldEffectCommand command;
+    int resolvedEntry;
+    EffectData data;
+    std::vector<EffectLayerBinding> bindings;
+    std::vector<PreparedEffectImage> images;
+    std::vector<PreparedEffectAnimation> animations;
+};
+using EffectImageLoader=std::function<FieldImage(const EffectImageKey&)>;
+// Asset preparation only. Does not allocate original actors/controllers, advance
+// the field PC, emit completion or approximate nested/actor-dependent bindings.
+PreparedFieldEffect prepareFieldEffect(const FieldEffectCommand&,int language,
+    const Bytes& effects,const Bytes& animations,const EffectImageLoader&);
+FieldImage loadEffectImage(const std::filesystem::path&,const EffectImageKey&);
+}

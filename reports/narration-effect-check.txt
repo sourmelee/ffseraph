@@ -1,0 +1,5 @@
+Prepared original effect resources: layers=4 animations=1 images=1; event continuation retained
+Image: ./Android/proper_obb\efcimg3_38_0.png
+Effect playback pending: bank 7, entry 72, event 3, block 3
+frame=659 awaiting_input=0 sentence_enabled=0
+STOP: Effect playback pending: bank 7, entry 72, event 3, block 3

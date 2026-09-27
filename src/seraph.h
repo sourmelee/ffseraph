@@ -51,6 +51,9 @@ struct AnimationSequence { std::vector<AnimationKey> keys; std::vector<Animation
 struct BattleAnimation {
     std::vector<SpriteRect> frames;
     std::vector<unsigned> imageSlots;
+    // Original header stores signed (resource group, entry) pairs, four bytes each.
+    // imageSlots retains the group component for existing externally bound previews.
+    std::vector<std::array<int,2>> imageReferences;
     std::vector<AnimationSequence> sequences;
 };
 BattleAnimation battleAnimation(const Bytes&,unsigned bank,unsigned entry);

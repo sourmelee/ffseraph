@@ -167,9 +167,12 @@ BattleAnimation battleAnimation(const Bytes& b,unsigned bank,unsigned entry) {
     auto i16=[&](std::size_t p) { auto v=u16(p); return v<32768 ? int(v) : int(v)-65536; };
     if(s[1]-s[0]<8) throw std::runtime_error("Truncated animation header");
     auto count=b.le32(base+s[0]),images=u16(base+s[0]+6);
-    if(count>(s[3]-s[2])/16 || images>(s[1]-s[0]-8)/2)
+    if(count>(s[3]-s[2])/16 || images>(s[1]-s[0]-8)/4)
         throw std::runtime_error("Animation header exceeds subsections");
-    for(unsigned i=0;i<images;++i) result.imageSlots.push_back(u16(base+s[0]+8+2*i));
+    for(unsigned i=0;i<images;++i) {
+        result.imageSlots.push_back(u16(base+s[0]+8+4*i));
+        result.imageReferences.push_back({i16(base+s[0]+8+4*i),i16(base+s[0]+10+4*i)});
+    }
     auto span=[](std::size_t first,std::size_t count,std::size_t capacity) {
         if(first>capacity || count>capacity-first) throw std::runtime_error("Animation record span exceeds subsection");
     };

@@ -8,24 +8,26 @@ MSBuild version 17.14.40+3e7442088 for .NET Framework
   seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
   main.cpp
   ffseraph.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph.exe
+  narration_preview.cpp
   ffseraph_narration.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_narration.exe
   ffseraph_preview.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_preview.exe
   field_tests.cpp
   seraph_field_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_tests.exe
   seraph_oracle_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_oracle_tests.exe
+  core_tests.cpp
   seraph_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_tests.exe
 
 Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
     Start 1: reconstruction_contracts
-1/3 Test #1: reconstruction_contracts .........   Passed    0.02 sec
+1/3 Test #1: reconstruction_contracts .........   Passed    0.05 sec
     Start 2: field_contracts
 2/3 Test #2: field_contracts ..................   Passed    0.05 sec
     Start 3: oracle_conformance
-3/3 Test #3: oracle_conformance ...............   Passed    5.46 sec
+3/3 Test #3: oracle_conformance ...............   Passed    5.53 sec
 
 100% tests passed, 0 tests failed out of 3
 
-Total Test time (real) =   5.56 sec
+Total Test time (real) =   5.70 sec
 
 PASS mixed-endian readers
 PASS ARM-verified signed big-endian word
@@ -216,6 +218,8 @@ PASS invalid animation bank rejected
 PASS invalid animation entry rejected
 PASS frame count cannot cross animation section
 PASS animation parses signed offsets and external texture binding
+PASS animation image bindings read full signed pairs with four-byte stride
+PASS animation pair count cannot consume sprite records
 PASS animation duration and loop boundary ticks
 PASS loop limit inclusive then final key held
 PASS zero and reversed loop spans do not wrap
@@ -352,7 +356,7 @@ PASS retail end fixture uses original 15-count fade ordering (17 updates)
 PASS original end fade words and completion flags
 PASS retail end sequence reaches explicit cleanup boundary
 PASS retail exactly-30-percent boundary does not request end phase
-325 checks, 0 failures
+327 checks, 0 failures
 
 PASS missing texture ignores palette request entirely
 PASS palette rejects controller past original array
@@ -501,6 +505,35 @@ PASS sentence tail completion releases event on following pass
 PASS generic service acknowledgement cannot bypass sentence timing
 PASS full sentence table continues opcode without layout or wait as original does
 PASS full shared trigger queue can drop sentence completion without retry
+PASS effect packet decodes flags, observe ID, draw order and two coordinate pairs
+PASS effect coordinates retain signed words
+PASS effect without attachment bits replaces entire flag word with wait1
+PASS auto-release effect clears observe ID
+PASS effect position shifts preserve original 32-bit overflow
+PASS truncated effect packet rejected
+PASS wrong effect opcode rejected
+PASS effect localization matches any member of all thirteen six-language rows
+PASS unlisted effects and other banks retain entry ID
+PASS effect language cannot index beyond six-column table
+PASS effect key search preserves before-first, exact, preceding and held-last cases
+PASS effect duplicate timestamps preserve original binary-search midpoint
+PASS effect loop end wraps and limit is inclusive
+PASS effect loops apply sequentially to remapped time
+PASS effect loop iteration stops before a future loop
+PASS zero and reversed effect loop spans do not wrap
+PASS effect with no actor-linked controller reports removed
+PASS ARM effect state retains unusual before-end2 / at-end1 comparison
+PASS effect actor state1 takes precedence over state2
+PASS field effect produces typed resumable service
+PASS effect cannot be acknowledged without playback and actor ownership
+PASS unimplemented effect preserves exact continuation
+PASS native effect reader decodes layer, track, key and duration
+PASS effect loop records and archive provenance retained
+PASS effect bank outside table rejected
+PASS effect subsection cannot point into its header
+PASS effect layer cannot overrun track table
+PASS effect track cannot overrun key table
+PASS truncated effect variant count rejected
 PASS new-game clearing includes six pages and global flags
 PASS page-three variable aliases work word 351
 PASS work-bank alias survives page switch
@@ -598,5 +631,12 @@ PASS retail six-line narration reaches input hold with80-tick exit
 PASS retail explicit confirmation completes exit and shared cleanup
 PASS retail event loop holds for input then completes narration and following waits under explicit font/input fixture
 PASS retail English continuation reaches original image-effect0x25 at event3 block3 without skipping it
-244 field checks, 0 failures
+PASS retail opening effect resolves original bank7 entry72 and four layers
+PASS retail event layer retained and three drawable layers share decoded animation7/3
+PASS retail animation resolves full group3 image38 reference
+PASS retail native effect preparation decodes actual title-logo atlas once
+PASS retail drawable layers retain eight original property tracks each
+PASS retail raw effect image decodes identically to independent Toolkit PNG
+PASS retail asset preparation does not advance event or synthesize effect completion
+280 field checks, 0 failures
 

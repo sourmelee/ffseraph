@@ -428,6 +428,13 @@ int main(int argc,char** argv) {
         put(116,0xffffffffU); put(136,0xffffffffU);
         auto anim=battleAnimation(animData,0,0);
         check(anim.sequences.size()==1 && anim.imageSlots==std::vector<unsigned>{0} && anim.sequences[0].keys[0].parts[0].x==-24,"animation parses signed offsets and external texture binding");
+        auto pairData=animData;pairData.data.insert(pairData.data.begin()+52,{3,0,38,0});
+        for(unsigned i=1;i<6;++i) {const auto n=pairData.le32(16+4*i)+4;for(unsigned j=0;j<4;++j) pairData.data[16+4*i+j]=std::uint8_t(n>>(8*j));}
+        pairData.data[46]=2;pairData.data[48]=255;pairData.data[49]=255;pairData.data[50]=254;pairData.data[51]=255;
+        const auto pairs=battleAnimation(pairData,0,0);
+        check(pairs.imageReferences==std::vector<std::array<int,2>>{{-1,-2},{3,38}} && pairs.imageSlots==std::vector<unsigned>{65535,3},
+            "animation image bindings read full signed pairs with four-byte stride");
+        pairData.data[46]=3;rejects([&]{battleAnimation(pairData,0,0);},"animation pair count cannot consume sprite records");
         auto seq=anim.sequences[0];
         check(animationKeyAt(seq,0)==0 && animationKeyAt(seq,1)==0 && animationKeyAt(seq,2)==1 && animationKeyAt(seq,3)==1 && animationKeyAt(seq,4)==0,"animation duration and loop boundary ticks");
         seq.loops[0].limit=5;

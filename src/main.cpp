@@ -11,6 +11,7 @@ int main(int argc, char** argv) {
     if (argc<3) {
         std::cout << "FFSeraph 0.1.22 - native reconstruction research harness\n"
             "Inspect field records: ffseraph <asset-directory> --inspect-field-map <map-id>\n"
+            "Inspect effect resources: ffseraph <asset-directory> --inspect-effect <bank> <entry> <language> [image-directory]\n"
             "Trace opening field events: ffseraph <asset-directory> --trace-field-start [image-directory]\n"
             "Inspect scenario party seeds: ffseraph <asset-directory> --inspect-scenario-start\n"
             "Integrated initial probe: ffseraph <asset-directory> --inspect-initial-state\n"
@@ -24,6 +25,34 @@ int main(int argc, char** argv) {
         return argc==1 ? 0 : 1;
     }
     try {
+        if((argc==6 || argc==7) && std::string(argv[2])=="--inspect-effect") {
+            auto number=[](const char* input,int maximum) {
+                const std::string value=input;std::size_t used=0;const auto n=std::stoll(value,&used);
+                if(used!=value.size() || n<0 || n>maximum) throw std::runtime_error("Invalid effect inspection argument");return int(n);
+            };
+            const std::filesystem::path root=argv[1],images=argc==7 ? argv[6] : argv[1];
+            FieldEffectCommand command;command.bank=number(argv[3],255);command.entry=number(argv[4],255);
+            const auto language=number(argv[5],5);
+            const auto prepared=prepareFieldEffect(command,language,Bytes::load(root/"btlefc_sp.dat"),Bytes::load(root/"btlanm_sp.dat"),
+                [&](const EffectImageKey& key){return loadEffectImage(images,key);});
+            std::cout<<"NATIVE EFFECT RESOURCE INSPECTION: no playback or live actor/controller allocation\n"
+                <<"bank="<<command.bank<<" requested="<<command.entry<<" language="<<language<<" resolved="<<prepared.resolvedEntry
+                <<" offset="<<prepared.data.sourceOffset<<" duration_field="<<prepared.data.duration<<" layers="<<prepared.data.layers.size()<<'\n';
+            for(std::size_t i=0;i<prepared.data.layers.size();++i) {
+                const auto& layer=prepared.data.layers[i];const auto& binding=prepared.bindings[i];
+                std::cout<<"layer="<<i<<" category="<<layer.category<<" type="<<layer.type<<" resource="<<layer.bank<<'/'<<layer.entry
+                    <<" parent="<<layer.parent<<" tracks="<<layer.tracks.size();
+                if(binding.animation) std::cout<<" animation_binding="<<*binding.animation;
+                if(binding.image) std::cout<<" image_binding="<<*binding.image;
+                std::cout<<'\n';
+            }
+            for(const auto& a:prepared.animations) std::cout<<"animation="<<a.bank<<'/'<<a.entry<<" sequences="<<a.data.sequences.size()
+                <<" frames="<<a.data.frames.size()<<" image_references="<<a.data.imageReferences.size()<<'\n';
+            for(const auto& i:prepared.images) std::cout<<"image="<<i.key.bank<<'/'<<i.key.entry<<'/'<<i.key.variant
+                <<" pixels="<<i.asset.pixels.width<<'x'<<i.asset.pixels.height<<" file="<<i.asset.source.string()<<'\n';
+            std::cout<<"STOP: effect interpolation, live resource ownership, draw ordering and wait/cleanup remain unimplemented.\n";
+            return 0;
+        }
         if((argc==3 || argc==4) && std::string(argv[2])=="--trace-field-start") {
             const auto root=std::filesystem::path(argv[1]);const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
             const auto scenario=scenarioStarts(Bytes::load(root/"boot_data.dat")).at(0);

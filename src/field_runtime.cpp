@@ -215,6 +215,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x25: {
+        const auto command=fieldEffectCommand(b);
+        const auto result=request({command.bank,command.entry,command.observe});
+        service_->effect=command;return result;
+    }
     case 0x01: {
         const auto command=sentenceCommand(b);const auto result=request({command.message});
         service_->sentence=command;return result;
@@ -317,6 +322,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x27) throw Unsupported("Palette completion requires target controller and wait state");
     if(service_->opcode==0x2a) throw Unsupported("Fade completion requires its controller and wait state");
     if(service_->opcode==0x01) throw Unsupported("Narration completion requires font layout and sentence state");
+    if(service_->opcode==0x25) throw Unsupported("Effect completion requires original actor/controller ownership, playback and wait state");
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {

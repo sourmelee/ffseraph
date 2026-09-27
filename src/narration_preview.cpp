@@ -25,6 +25,7 @@ std::unique_ptr<Gdiplus::StringFormat> format;
 unsigned frame=0;
 bool paused=false;
 std::string stopped;
+std::optional<PreparedFieldEffect> preparedEffect;
 std::wstring wide(const std::string& text) {return {text.begin(),text.end()};} // Supported ASCII layout only.
 int measure(const std::string& text) {
     // Original glyph drawing advances one glyph at a time. Do not introduce kerning.
@@ -59,7 +60,7 @@ void reset() {
         if(id<0 || std::size_t(id)>=messages.records.size()) throw Unsupported("Story message outside loaded table");
         return sentenceLines(messages.records[std::size_t(id)].text,width,measure);
     };
-    loop=std::make_unique<FieldEventLoop>(std::move(all));frame=0;paused=false;stopped.clear();
+    loop=std::make_unique<FieldEventLoop>(std::move(all));frame=0;paused=false;stopped.clear();preparedEffect.reset();
 }
 void advance(bool confirm=false) {
     if(!stopped.empty()) return;
@@ -67,6 +68,16 @@ void advance(bool confirm=false) {
         const auto result=loop->tick(*banks,fieldRangeTriggers(local,*banks,int(spawn.layer),spawn.x,spawn.y,false,false),*scene);
         if(result.service) {
             stopped="Next scene service: event "+std::to_string(result.service->location.event)+", block "+std::to_string(result.service->location.block);
+            if(result.service->effect) {
+                preparedEffect=prepareFieldEffect(*result.service->effect,*banks->language,Bytes::load(root/"btlefc_sp.dat"),Bytes::load(root/"btlanm_sp.dat"),
+                    [](const EffectImageKey& key){return loadEffectImage(root,key);});
+                stopped="Effect playback pending: bank "+std::to_string(preparedEffect->command.bank)+", entry "+std::to_string(preparedEffect->resolvedEntry)
+                    +", event "+std::to_string(result.service->location.event)+", block "+std::to_string(result.service->location.block);
+                std::cout<<"Prepared original effect resources: layers="<<preparedEffect->data.layers.size()<<" animations="<<preparedEffect->animations.size()
+                    <<" images="<<preparedEffect->images.size()<<"; event continuation retained\n";
+                for(const auto& i:preparedEffect->images) std::cout<<"Image: "<<i.asset.source.string()<<'\n';
+            }
+            std::cout<<stopped<<'\n';
             return;
         }
         scene->finishFrame(confirm);++frame;
@@ -104,6 +115,7 @@ void draw(HDC dc,int w,int h) {
     if(scene->sentences.awaitingInput()) status=L"Press Enter or Space to continue";
     if(paused) status=L"Paused";
     if(!stopped.empty()) status=L"Next engine boundary reached - see console";
+    if(preparedEffect) status=L"Opening visual assets decoded; effect playback pending";
     status+=L"  |  Tick "+std::to_wstring(frame);
     g.DrawString(status.c_str(),-1,&body,Gdiplus::PointF(20,632),&white);
     g.DrawString(L"P pause   N step   R restart   Esc close  |  Narration-only view; Windows font; provisional 30 ticks/sec",-1,&body,Gdiplus::PointF(20,655),&muted);
