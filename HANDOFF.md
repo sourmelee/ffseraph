@@ -1,8 +1,21 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-27. Current version **0.1.23**, uncommitted opening/effect preparation.
+Updated 2026-09-27. Current version **0.1.23**, with a Windows presentation repair.
 
 ## Latest continuation — read first
+
+User requested investigation of flickering text/sprites before engine work
+continues. Both previews drew/cleared directly into the visible window each tick.
+They now share src/preview_buffer.h: compose offscreen, then BitBlt once. Snapshot
+output uses that same path; three before/after images are pixel-identical. Eleven
+new Windows presentation tests verify destination isolation, resize/clipping,
+failure handling and GDI lifetime. Four Windows CTest targets now pass, alongside
+the existing607 reconstruction/2,137 BSC checks. Narration no longer invalidates
+on timer messages while paused/stopped. See docs/PREVIEW_FLICKER.md and reports.
+Live monitor flicker was not captured; user should reopen the rebuilt executable.
+This repair began from clean HEAD0221a93; no engine/story advancement was attempted.
+
+## 0.1.23 engine checkpoint
 
 Read docs/FIELD_EFFECTS.md and docs/CHECKPOINT_0_1_23.md. The typed effect0x25
 request now prepares effect7/72, shared animation7/3 and texture3/38/0 (title logo,

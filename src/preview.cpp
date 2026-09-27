@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <gdiplus.h>
 #include "seraph.h"
+#include "preview_buffer.h"
 #include <iostream>
 #include <memory>
 #include <algorithm>
@@ -17,6 +18,7 @@ unsigned restingSequence=0;
 std::array<int,2> enemyAnchor{};
 std::int32_t tick=0;
 bool paused=false;
+seraph::PreviewBuffer windowBuffer;
 void advance() { if(tick<std::numeric_limits<std::int32_t>::max()) ++tick; else paused=true; }
 bool drawable(const seraph::SpriteRect& f) {
     return f.texture==0 && f.width && f.height && std::uint64_t(f.x)+f.width<=actor->GetWidth()
@@ -72,9 +74,9 @@ void draw(HDC dc,int w,int h) {
 }
 LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
     if(message==WM_PAINT) {
-        PAINTSTRUCT paint; HDC dc=BeginPaint(window,&paint);
-        RECT area; GetClientRect(window,&area); draw(dc,area.right,area.bottom);
-        EndPaint(window,&paint); return 0;
+        try {seraph::paintPreview(window,windowBuffer,draw);}
+        catch(const std::exception& e) {paused=true;std::cerr<<"Preview repaint failed: "<<e.what()<<'\n';}
+        return 0;
     }
     if(message==WM_SIZE) { InvalidateRect(window,nullptr,FALSE); return 0; }
     if(message==WM_ERASEBKGND) return 1;
@@ -93,13 +95,16 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
     if(message==WM_KEYDOWN && wp=='R') {
         selectedSequence=restingSequence; tick=0; InvalidateRect(window,nullptr,FALSE); return 0;
     }
-    if(message==WM_DESTROY) { PostQuitMessage(0); return 0; }
+    if(message==WM_DESTROY) { windowBuffer.reset();PostQuitMessage(0); return 0; }
     return DefWindowProcW(window,message,wp,lp);
 }
 void snapshot(const std::filesystem::path& path) {
     Gdiplus::Bitmap frame(width,height,PixelFormat32bppARGB);
     Gdiplus::Graphics graphics(&frame);
-    HDC dc=graphics.GetHDC(); draw(dc,width,height); graphics.ReleaseHDC(dc);
+    HDC dc=graphics.GetHDC();
+    try {seraph::PreviewBuffer buffer;buffer.present(dc,width,height,draw);}
+    catch(...) {graphics.ReleaseHDC(dc);throw;}
+    graphics.ReleaseHDC(dc);
     UINT count=0,size=0; Gdiplus::GetImageEncodersSize(&count,&size);
     std::vector<std::uint8_t> storage(size);
     auto codecs=reinterpret_cast<Gdiplus::ImageCodecInfo*>(storage.data());

@@ -70,7 +70,8 @@ See [progress and prototype estimates](docs/PROGRESS.md).
 - Reads original map archives, default spawn and field-event records; inspect
   with `--inspect-field-map 0`. See [field assets and opening route](docs/FIELD_EVENTS.md).
 - 505 synthetic checks plus 102 retail-data/packet checks pass (607 total), separately
-  from the 2,137 FFOracle BSC conformance cases. Three CTest targets pass.
+  from the 2,137 FFOracle BSC conformance cases. Four Windows CTest targets pass,
+  including 11 additional presentation checks for the [preview flicker fix](docs/PREVIEW_FLICKER.md).
 
 Retail evidence: bank 0 formation 150 selects script 1000 and enemy 48. Under an
 **explicit enemy-only test fixture**, the enemy starts at the original level 2,

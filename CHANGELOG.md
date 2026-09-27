@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.23 presentation repair - 2026-09-27
+
+- Fixed direct-to-window repainting in both previews: compose offscreen and copy
+  the completed frame, preventing intermediate clears/text/sprite drawing from
+  being displayed. Reuse the buffer and release its resources on resize/close.
+- Stop redundant narration timer repaints while paused or at a service boundary.
+- Added 11 Windows presentation checks. Three real before/after snapshots are
+  pixel-identical; all four CTest targets and existing retail checks pass.
+  See docs/PREVIEW_FLICKER.md. Effect playback and field progress are unchanged.
+
 ## 0.1.23 - 2026-09-27
 
 - Added typed opcode-0x25 requests and native effect archive/layer/track readers,

@@ -15,6 +15,9 @@ choices; Android glyph metrics/pixels and original wall-clock timing are not
 claimed. The original uses Android Paint through JNI rather than a supplied
 bitmap font. Native sentence timing is measured in engine ticks independently.
 
+The Windows presentation now uses an offscreen frame buffer and avoids redundant
+timer repaints while paused/stopped. See [flicker repair](PREVIEW_FLICKER.md).
+
 ## Run
 
 From FFSeraph in PowerShell:

@@ -3,6 +3,7 @@
 #include <gdiplus.h>
 #include "field_resources.h"
 #include "field_runtime.h"
+#include "preview_buffer.h"
 #include <algorithm>
 #include <iostream>
 #include <memory>
@@ -26,6 +27,7 @@ unsigned frame=0;
 bool paused=false;
 std::string stopped;
 std::optional<PreparedFieldEffect> preparedEffect;
+PreviewBuffer windowBuffer;
 std::wstring wide(const std::string& text) {return {text.begin(),text.end()};} // Supported ASCII layout only.
 int measure(const std::string& text) {
     // Original glyph drawing advances one glyph at a time. Do not introduce kerning.
@@ -122,7 +124,10 @@ void draw(HDC dc,int w,int h) {
 }
 void snapshot(const std::filesystem::path& path) {
     Gdiplus::Bitmap bitmap(canvasWidth,canvasHeight,PixelFormat32bppARGB);Gdiplus::Graphics g(&bitmap);
-    HDC dc=g.GetHDC();draw(dc,canvasWidth,canvasHeight);g.ReleaseHDC(dc);
+    HDC dc=g.GetHDC();
+    try {PreviewBuffer buffer;buffer.present(dc,canvasWidth,canvasHeight,draw);}
+    catch(...) {g.ReleaseHDC(dc);throw;}
+    g.ReleaseHDC(dc);
     UINT count=0,size=0;Gdiplus::GetImageEncodersSize(&count,&size);std::vector<std::uint8_t> data(size);
     auto codecs=reinterpret_cast<Gdiplus::ImageCodecInfo*>(data.data());Gdiplus::GetImageEncoders(count,size,codecs);
     for(UINT i=0;i<count;++i) if(wcscmp(codecs[i].MimeType,L"image/png")==0) {
@@ -132,10 +137,13 @@ void snapshot(const std::filesystem::path& path) {
 }
 LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
     try {
-        if(message==WM_PAINT) {PAINTSTRUCT p;const auto dc=BeginPaint(window,&p);RECT r;GetClientRect(window,&r);draw(dc,r.right,r.bottom);EndPaint(window,&p);return 0;}
+        if(message==WM_PAINT) {paintPreview(window,windowBuffer,draw);return 0;}
         if(message==WM_SIZE) {InvalidateRect(window,nullptr,FALSE);return 0;}
         if(message==WM_ERASEBKGND) return 1;
-        if(message==WM_TIMER && wp==1) {if(!paused) advance();InvalidateRect(window,nullptr,FALSE);return 0;}
+        if(message==WM_TIMER && wp==1) {
+            if(!paused && stopped.empty()) {advance();InvalidateRect(window,nullptr,FALSE);}
+            return 0;
+        }
         if(message==WM_KEYDOWN && !(lp&(1L<<30))) {
             if(wp==VK_ESCAPE) DestroyWindow(window);
             else if(wp=='R') reset();
@@ -144,7 +152,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             else if(wp==VK_RETURN || wp==VK_SPACE) advance(true);
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
-        if(message==WM_DESTROY) {PostQuitMessage(0);return 0;}
+        if(message==WM_DESTROY) {windowBuffer.reset();PostQuitMessage(0);return 0;}
     } catch(const std::exception& e) {stopped=e.what();paused=true;std::cerr<<stopped<<'\n';}
     return DefWindowProcW(window,message,wp,lp);
 }

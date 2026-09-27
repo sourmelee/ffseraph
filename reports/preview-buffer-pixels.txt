@@ -1,0 +1,3 @@
+battle: same_dimensions=True, pixel_identical_RGBA=True
+narration: same_dimensions=True, pixel_identical_RGBA=True
+reveal: same_dimensions=True, pixel_identical_RGBA=True

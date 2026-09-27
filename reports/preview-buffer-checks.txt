@@ -1,0 +1,12 @@
+PASS visible destination keeps previous frame during background clear
+PASS visible destination excludes partially composed sprite/text frame
+PASS completed background and foreground presented together
+PASS failed drawing preserves last displayed frame
+PASS minimized client areas skip drawing
+PASS resizing presents a complete frame without stale foreground
+PASS presentation respects window paint clipping
+PASS repeated repainting reuses GDI resources
+PASS repeated resizing does not leak GDI resources
+PASS buffer release returns GDI handles and is repeatable
+PASS buffer destruction releases the rebuilt surface
+11 Windows presentation checks, 0 failures

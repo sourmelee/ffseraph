@@ -4,6 +4,10 @@ FFSeraph has a native Win32/GDI+ preview using the original background and enemy
 48 assets. It is separate from the console battle-script harness. No Android
 binary is executed, and neither Toolkit nor FFSmith is modified.
 
+Presentation repair (0.1.23): both preview windows now compose frames offscreen
+before displaying them, preventing visible clears and partial draws. Reopen the
+rebuilt executable to use the fix. See [flicker investigation](PREVIEW_FLICKER.md).
+
 From FFSeraph:
 
 ```powershell
