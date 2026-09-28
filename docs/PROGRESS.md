@@ -51,11 +51,19 @@ and FFSmith remain valuable references and are preserved.
   normal-speed command setup and movement-completion signals. 3,216 ARM reference
   cases verify these contracts with explicit collision/event/RNG/motor service
   boundaries. This is not full original player/event integration.
+- Native flat-map actor occupancy, ordered appearing-event lookup, active/passive
+  hit, counter reach, Boolean event selection and talk-trigger/look-change contracts.
+  768 synthetic worlds cover 5,376 original ARM calls with explicit appearance and
+  destination services. The walking fixture still has one actor; persistent NPC
+  lifecycle, rendering and live event dispatch remain integration work.
 - 661 passing reconstruction checks:536 synthetic,125 retail/retail-packet; separately2,137
   native FFOracle BSC cases. Another1,590 imported records remain unimplemented.
   Source/ARM evidence and fixture hashes are recorded. This is not a full runtime
   comparison against the original game. Another 788 camera, 3,226 controller and
-  11 presentation checks pass, with seven CTest targets in total.
+  11 presentation checks pass. Collision adds792 checks (786 synthetic/inventory,
+  6 retail). All eight CTest targets and the Release build pass at stabilization.
+  Initial walking scene matches245,760 reference pixels; both binary audits pass.
+  See `../reports/stabilization-0.1.26.md` for the complete validation record.
 
 ## What still prevents play
 
@@ -71,12 +79,17 @@ followed by connecting field rendering and subsequent common events/map transiti
 the genuine opening party. Full actor derivation and the decoded battle kernel follow that
 proven state. FFOracle has resolved much of the old research backlog: formulas,
 commands, progression, ATB/status and death/results now need native implementation
-and conformance, not another reverse-engineering pass. Full action orchestration
-remains partly undecoded. See FFORACLE_RECONCILIATION.md and FIELD_RUNTIME.md.
+and conformance, not another reverse-engineering pass. Whole ChrAction/EneAction,
+Counter, Cover, Reflect, Runic, Backup, counter stance and Escape are now decoded
+and vector-covered in FFOracle. They remain largely unimplemented in FFSeraph.
+The150 `fforacle.battle.action/1` vectors are pending import/native implementation;
+they are not included in the existing1,590 pending count. See CONFORMANCE.md,
+FFORACLE_RECONCILIATION.md and FIELD_RUNTIME.md.
 
 Field movement and map collision now have a separate visible inspection fixture.
-The keyboard branch is connected in that fixture. NPC occupancy, active-hit/event
-services, the live RNG stream and scripted camera lifecycle remain pending;
+The keyboard branch and shared collision query are connected in that fixture.
+The occupancy/hit/selection kernels are implemented with explicit state inputs;
+persistent actors, appearance transitions, event dispatch, live RNG and scripted camera lifecycle remain pending;
 connecting them to story playback still requires the opening effect/service work.
 Battle command and target UI belongs with real player actors and supported actions.
 The existing battle preview is preserved and unchanged by this checkpoint.

@@ -1,10 +1,23 @@
-# FFOracle reconciliation — 2026-09-26
+# FFOracle reconciliation — refreshed 2026-09-28
 
 This is the current integration ledger. Earlier subsystem documents retain
 historical evidence; their old research tasks are superseded by this ledger.
 Decoded upstream does not mean implemented in FFSeraph.
 
-## Inspected working trees
+## Current intake and migration decision
+
+FFSeraph0.1.26 HEAD8f9a6f2, FFOracle dd0ae2f and FFSmith189e0ce were clean at
+stabilization intake. The latest FFOracle action/reaction/Escape work is complete
+upstream and largely unimplemented natively. Consume `action_oracle_vectors.json`
+(`fforacle.battle.action/1`,150 vectors) through the existing FOV1 importer and
+pending inventory first; exact three-file integration and hash are in CONFORMANCE.md.
+Port the verified action stack/reaction order/Escape state machine subsequently.
+Do not import FFSmith approximations or ask Opus to rediscover general actions.
+Keep existing native readers/BSC/camera/controller/collision contracts and their
+unchanged expected outputs. Opening effect execution remains the immediate story
+blocker; the two specific research questions are in `../HANDOFF.md`.
+
+## Historical inspected working trees (2026-09-26)
 
 - FFSeraph: `a459b10` (2026-09-21), version 0.1.18, clean tracked files at intake.
   The existing untracked `docs/PROJECT_RELATIONSHIPS.md` was supplied upstream
@@ -35,8 +48,8 @@ unchanged. FFSeraph/FFSmith HEADs are unchanged. No upstream edits were made her
 | Death / revival / results | Complete action-end and cleanup integration | `death.py`, `auto.py`, resolution §8.6–8.8 | Isolated writeback preserved; full lifecycle pending. HP <=0 alone is not death |
 | Physical / magic / ATTACK | Original action-resolution formulas and operands | `physical.py`, `magic.py`, `script_attack.py` | Not integrated; preserve pending/commit/apply order and target-list state |
 | Shops | Shop rules and inventory interactions | `ffd/shops`, 120 ARM-derived vectors | Deferred implementation; no new reverse engineering needed |
-| Opening field route | Live party and encounter provenance | Existing event specs / FFSmith cover many commands, not a verified full opening replay | Native bank/reference subset, appearance/triggers, calls, timers and dispatch; actual event0 completes, event1 stops at palette resource initialization. 0.1.20 implements palette controllers/targets/waits against explicit snapshots; see FIELD_PALETTE.md |
-| Full actions | ChrAction / EneAction, Cover, Escape, some Counter / Reflect orchestration | Still incomplete upstream; see unresolved questions and resolution §13 | Explicit unsupported boundaries; ask precise questions when reached |
+| Opening field route | Live party and encounter provenance | Existing event specs / FFSmith cover many commands, not a verified full opening replay | Palette/fade/narration now run; explicit confirm reaches frame659/event3/block3/payload922/effect0x25. Resource preparation is complete; effect execution/ownership is pending |
+| Full actions | ChrAction / EneAction, Counter, Cover, Reflect, Runic, Backup, counter stance, Escape | Decoded and vector-covered upstream; resolution §8.9–8.10, action.py, action_oracle_vectors.json | Largely unimplemented in FFSeraph;150 new vectors await import/native implementation, not another general RE pass |
 | Presentation | Sprite axes / formation placement | Existing FFSeraph ARM-backed evidence remains useful | Preserve native preview, animation and 640x384 canvas |
 
 ## Reconciliation cautions
@@ -52,8 +65,8 @@ unchanged. FFSeraph/FFSmith HEADs are unchanged. No upstream edits were made her
   the battle VM unresolved. Preserve FFSeraph's signed-word ARM evidence and
   prefer the newer battle specification. These are documentation differences,
   not grounds to alter ARM-derived expectations.
-- `docs/development/conformance_vectors.md` is referenced upstream but absent
-  in this checkout. Use the actual fixture schemas, exporters and replay code.
+- `docs/development/conformance_vectors.md` is now present upstream and documents
+  the new action schema and its three drivers; use it with the actual fixture.
 - FFSmith's field `rdW` is unsigned and its short-read helpers return zero.
   Native field integration must retain FFSeraph's signed, bounded reads and
   explicit failures. Its recursive execution/continuation techniques can still

@@ -1,8 +1,137 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-28. Current version **0.1.26**, with original keyboard control rules.
+Updated 2026-09-28. Current version **0.1.26**, stabilized with native collision/interaction contracts.
 
-## Latest continuation — read first
+## Stabilized checkpoint — authoritative continuation
+
+No new subsystem was started during stabilization. The tree was clean at intake:
+`dde5bf8` (walk preview, including 0.1.25/0.1.26), `b2b48dd` (field collision),
+then HEAD `8f9a6f2` (battle actions documentation). Those changes are already committed.
+This handoff refresh changes documentation and validation reports only; commit the
+remaining documentation/report diff as one checkpoint. No source or fixtures discarded.
+FFOracle HEAD `dd0ae2f` and FFSmith HEAD `189e0ce` were clean and left untouched.
+
+Validation: Release build and **8/8 CTest targets pass**. Inclusive retail totals:
+327 core, 280 field, 54 walking, 792 collision checks; separately 788 camera,
+3,226 controller, 2,137 BSC and 11 presentation checks, all zero failures.
+CTest's synthetic subsets (264/241/31/786) are contained in those retail totals;
+do not add them twice. Another 1,590 imported oracle cases remain explicitly
+unimplemented. The new 150 action vectors are available upstream, not yet imported.
+Binary and field audits pass. Spawn/wall/blocked-turn snapshot commands pass;
+the spawn scene matches all 245,760 independent reference pixels. Live desktop
+input/flicker was not assessed by these headless regressions.
+See `reports/build-and-tests.txt`, `reports/stabilization-0.1.26.md` and
+`docs/CONFORMANCE.md` for exact scope and reproduction.
+
+`src/field_collision.*` now implements the supported flat cardinal CheckMovePass,
+ordered actor/event lookup, MoveCharaActiveHit, MoveCharaPassiveHit, IsSelectedEvent
+and SelectedEvent (talk trigger plus conditional look change). The fixture covers
+768 worlds / 5,376 original ARM calls; GetAfterPosition results and CheckEventAppear
+booleans are explicit prescribed seams. It does not execute the whole actor lifecycle.
+The walking fixture uses the shared collision service with one player and no NPCs.
+
+### Astra implementation work versus research
+
+The listed collision/hit/selection routines are **category A: sufficiently known**,
+already ported within their declared flat-map scope. Active hit emits 0x19, passive
+hit 0x1a, talk selection 0x1e. IsSelectedEvent is a Boolean query, not the talk action.
+SelectedEvent also allows non-character events and records the conditional actor
+look mutation; do not replace it with the Boolean query. Local event order, moving
+destination occupancy, counter reach, actor flag gates and wait/action exclusions
+are covered by the fixture and native tests.
+
+Remaining ordinary implementation: create persistent actors from InitEventDataOfChara,
+apply UpdateEventAppear -> SetCharaAppear/SetCharaHide transitions with explicit RNG,
+derive supported GetAfterPosition from motor state, then connect selection/hit triggers
+to the real event queue and rendering. Source owners are FieldClass::MoveCharaControl,
+MoveChara, InitEventDataOfChara, UpdateEventAppear and the above appearance routines
+in `../Decomp/Functions/libjniproxy_c.c`. No specific contradictory or missing original
+behavior was found that warrants an Opus field-controller research request now.
+Jump/wrap/other unsupported terrain must remain explicit boundaries until their
+existing source contracts are ported; lack of integration alone is not an RE blocker.
+
+Map501 event2 is a concrete integration fixture: image19/0, ANM1, cell(4,6),
+appearance bank1/flag50 set and flag61 clear, boot1. A bump must not start its talk
+script. This is fixture state, not claimed real opening state.
+
+FFOracle now decodes and vector-covers ChrAction/EneAction orchestration, Counter,
+Cover, Reflect, Runic, Backup, counter stance and Escape. These remain largely
+**unimplemented in FFSeraph**, not undecoded upstream. See `docs/CONFORMANCE.md`
+for the exact 150-vector intake and `docs/FFORACLE_RECONCILIATION.md` for migration.
+
+**First Astra task after reset:** add `action_oracle_vectors.json` to the existing
+lossless import/inventory in the three locations listed in CONFORMANCE.md, marking
+all 150 records pending (2,137 pass / 1,740 pending). Do not implement combat or alter
+expectations during intake. Then use Opus's scoped effect contract below to implement
+the opening runtime; if that contract is not ready, the actor lifecycle work above
+is available without asking Opus to rediscover controller behavior.
+
+## Questions for FFOracle / Opus
+
+Only two linked questions, both for the actual opening effect. No asset search or
+whole-player-controller rewrite is requested. The decompilation already exposes
+much of this logic; the missing deliverable is an unambiguous, source/ARM-verified
+execution contract across the controller/actor boundaries, not proof assets exist.
+
+**Reproducer / exact stop:** scenario0/map0, explicit narration confirmation at
+frame533, then frame659, event3/block3/**payload offset922**, retained opcode **0x25**.
+Packet `2507480103000201400096020000000005`. Native preparation succeeds but
+`FieldMachine::completeService` deliberately refuses to acknowledge this request.
+No live effect is allocated; no effect wait/completion or later script is executed.
+Without a sentence provider/confirmation, the CLI's earlier narration53 stop at
+frame52 is a different boundary. The retail field regression proves the 659 route.
+
+**Already known and implemented:** typed request/flag normalization (`0x3005`),
+observe ID1, draw order3, variant0; source/target mode2 with preconversion positions
+(320,150)/(0,0); effect7/72 at `btlefc_sp.dat` byte2206528; one category1 event layer
+(4 tracks), three category0/type3 animation layers (8 tracks each); shared ANM7/3
+(4 sequences/4 frames); original title-logo atlas group3/38/0, 512x362.
+Archive sections, layers/tracks/keys/loops, variant selection, exact key search/loop
+remapping, deduplicated resource preparation and packed-image/PNG equivalence are
+native. Duration field2 is **not** an established display lifetime. Do not re-find
+these assets. Details/addresses: `docs/FIELD_EFFECTS.md`.
+
+1. **For precisely effect7/72, what state does each type3 layer produce per tick?**
+   Inputs: the decoded tracks/keyframes/loops, variant0, ANM7/3 and the above source/
+   target modes/coordinates at the original 640x384 viewport. Pin the property
+   channel defaults/interpolation, evaluated animation selection/phase, anchor
+   transform and visibility/color/scale/rotation outputs actually used by this
+   effect. Owners: MtxEfcData::SetViewParam (C39148), CalcLoopFrame/CalcKeyIndex
+   (already ported), MtxEfcCtrl::SetEffectData (C40260), and the type3 path under
+   BattleClass::EffectPlay (object overload, C77002), reached by FieldClass::SetEffect
+   (C116833 / ELF0x3c867c). Needed output: a field/property map and deterministic
+   per-layer traces at initial, key/loop-boundary and final ticks, including numeric
+   rounding and any external clock inputs. Prefer small synthetic portable vectors
+   plus a retail trace identifying ticks/resources. FFSeraph currently has parsed
+   values but no evaluated layer state; showing the whole atlas would be a guess.
+
+2. **For that same request, what exact allocation/update/release sequence makes
+   wait15 finish and the script continue?** Inputs: observe1/flags0x3005, the prepared
+   dependencies and the real opening's effect registry/viewport state. Pin actual
+   effect slot, source/target actor/object/controller allocation and texture reference
+   ownership, controller clock changes/disappearance, and the first completion tick.
+   Owners: FieldClass::MoveScript case0x25 (C126265), AddEffect (C116524 /
+   ELF0x3c7fe4), SetEffect, BattleClass::EffectPlay/ReadPackBufferImage (C77942),
+   EfcCtrlWorkExec/ObjCtrlWorkExec, FieldClass::MoveEffect (C116113 / ELF0x3c7740),
+   GetEffectState (C116340 / ELF0x3c7c28), RemoveEffect (C116409 / ELF0x3c7d74),
+   SetTriggerEffectEnd (C112570), and the script wait consumer.
+   Already known: MoveEffect runs MoveEffects, EfcCtrlWorkExec, ObjCtrlWorkExec,
+   then scans13 slots. Old state1 changing away from1 emits trigger0x10 with the
+   slot index; state3 removes the effect. GetEffectState's isolated selector is
+   already native: present controller elapsed<duration ->2, otherwise1; absent ->3;
+   precedence1>2>3. **Do not redo this comparison.** MoveScript requests wait15 with
+   effect record[1] only after successful AddEffect with flag bit0 set. What is missing
+   is the concrete ownership/clock progression linking these known pieces, including
+   frame order relative to script acknowledgement/trigger consumption. Needed output:
+   a compact create-to-remove trace (IDs/owners, clock/state before/after, emitted
+   trigger and consumed wait/PC tick), and allocation-failure/early-removal rules for
+   these same slots. Never infer completion from duration2 or acknowledge preparation.
+
+All C line references above are to `../Decomp/Functions/libjniproxy_c.c`; ELF VAs
+use the pinned Android ARM64 binary (Ghidra labels add0x100000). Broader effect
+variants, combat presentation and unrelated research are outside this request.
+
+## Historical controller checkpoint — superseded by stabilization above
 
 Read docs/FIELD_CONTROL.md and FIELD_CAMERA.md. Camera0.1.25 below is preserved.
 New field_control module ports the keyboard branch of MoveCharaControl, pass-mask
@@ -302,8 +431,9 @@ and encounter state. None of those are yet proven for formation150. Derive
 complete players from FFOracle progression.py and battle/derive.py; replace the
 old empty-shared/zero-mastery probes only once genuine state is available.
 Consume verified models and pending vectors for the BSC services, scheduler,
-resolution/status/death/commands. Full ChrAction/EneAction orchestration remains
-an upstream frontier; never fabricate it. Preview/asset readers remain useful.
+resolution/status/death/commands. Update 2026-09-28: full ChrAction/EneAction and
+reaction/Escape orchestration are now decoded upstream; native implementation is
+pending. Preview/asset readers remain useful.
 
 UI order: palette/fades/narration with field events; movement/collision/camera
 with the native map loop; battle command/target UI with real actors and supported

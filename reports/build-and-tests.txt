@@ -1,11 +1,13 @@
 -- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26200.
--- Configuring done (0.4s)
+-- Configuring done (0.5s)
 -- Generating done (0.4s)
 -- Build files have been written to: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
 
 MSBuild version 17.14.40+3e7442088 for .NET Framework
 
+  field_collision.cpp
   field_walk.cpp
+  Generating Code...
   seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
   ffseraph.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph.exe
   ffseraph_narration.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_narration.exe
@@ -16,6 +18,8 @@ MSBuild version 17.14.40+3e7442088 for .NET Framework
   seraph_collision_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_collision_tests.exe
   seraph_control_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_control_tests.exe
   seraph_field_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_tests.exe
+  Generating oracle/manifest.json, oracle/bsc_vm_vectors.fov, oracle/job_oracle_vectors.fov, oracle/battle_oracle_vectors.fov, oracle/command_oracle_vectors.fov, oracle/shop_oracle_vectors.fov
+  Imported 5 unchanged FFOracle fixtures; manifest records SHA-256 and coverage inventory.
   seraph_oracle_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_oracle_tests.exe
   seraph_preview_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_preview_tests.exe
   seraph_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_tests.exe
@@ -25,23 +29,23 @@ Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/bui
     Start 1: windows_presentation_contracts
 1/8 Test #1: windows_presentation_contracts ...   Passed    0.04 sec
     Start 2: reconstruction_contracts
-2/8 Test #2: reconstruction_contracts .........   Passed    0.05 sec
+2/8 Test #2: reconstruction_contracts .........   Passed    0.21 sec
     Start 3: field_contracts
-3/8 Test #3: field_contracts ..................   Passed    0.05 sec
+3/8 Test #3: field_contracts ..................   Passed    0.11 sec
     Start 4: field_walking_contracts
-4/8 Test #4: field_walking_contracts ..........   Passed    0.07 sec
+4/8 Test #4: field_walking_contracts ..........   Passed    0.20 sec
     Start 5: field_camera_contracts
-5/8 Test #5: field_camera_contracts ...........   Passed    0.08 sec
+5/8 Test #5: field_camera_contracts ...........   Passed    0.13 sec
     Start 6: field_control_contracts
-6/8 Test #6: field_control_contracts ..........   Passed    0.06 sec
+6/8 Test #6: field_control_contracts ..........   Passed    0.15 sec
     Start 7: field_collision_contracts
-7/8 Test #7: field_collision_contracts ........   Passed    0.08 sec
+7/8 Test #7: field_collision_contracts ........   Passed    0.27 sec
     Start 8: oracle_conformance
-8/8 Test #8: oracle_conformance ...............   Passed    5.39 sec
+8/8 Test #8: oracle_conformance ...............   Passed    6.27 sec
 
 100% tests passed, 0 tests failed out of 8
 
-Total Test time (real) =   6.05 sec
+Total Test time (real) =   7.65 sec
 
 PASS mixed-endian readers
 PASS ARM-verified signed big-endian word

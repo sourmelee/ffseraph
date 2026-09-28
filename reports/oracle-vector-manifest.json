@@ -3,7 +3,7 @@
   "fixtures": [
     {
       "source": "bsc_vm_vectors.json",
-      "sha256": "fa0e5266ce46b034c3b3e8c58612aaa13ed03c98c0297cb37dcd2c304238e305",
+      "sha256": "5fdd2f50a5589b358afbc63b059d37783fbbcc85443a39d8ed0dfc837a0107c4",
       "counts": {
         "vectors": {
           "if_cmp": 648,
@@ -20,7 +20,7 @@
     },
     {
       "source": "job_oracle_vectors.json",
-      "sha256": "c024e3449078564169ee21cefde62f93892ac52951aab265cd6a5a57bd3c9121",
+      "sha256": "b1e49bbc03cf00e34764bfc546f5517d5a0dd507af9e6d3f7a39c66358d922fe",
       "counts": {
         "cases": {
           "AddAp": 180,
@@ -36,7 +36,7 @@
     },
     {
       "source": "battle_oracle_vectors.json",
-      "sha256": "75b6d637db0af439b58cf7770976efa85ccb834f963b9175809c0af0314adc0b",
+      "sha256": "a726acac5a232ed3a5502a1888f93a67e0c70380ace473534911de38c51205ce",
       "counts": {
         "cases": {
           "elem": 8,
@@ -115,7 +115,7 @@
     },
     {
       "source": "command_oracle_vectors.json",
-      "sha256": "b93c81f27635a77686de066294ddb5e57df01699368745ac39f85bba138d6f35",
+      "sha256": "33ad4dfcc65be8cea05f9aee88da4d87cb2e3b5717bbc4606bbe8d355af1bc61",
       "counts": {
         "cases": {
           "btlability": 30,
@@ -133,7 +133,7 @@
     },
     {
       "source": "shop_oracle_vectors.json",
-      "sha256": "523dc94ac6c2a8f0cbc6b298e02c3f1e05cf1baf20d87756ec690215532ceeed",
+      "sha256": "dc53412703fee542d62180b8ba3aaa8267fedf441d60b2b93a10af3489a571d7",
       "counts": {
         "cases": {
           "money": 8,

@@ -2,6 +2,18 @@
 
 ## 0.1.26 - 2026-09-28
 
+- Stabilization: Release build, all8 CTest targets and inclusive retail suites pass:
+  core327, field280, walking54, collision792; camera788, controller3,226,
+  BSC2,137 and presentation11. Binary audits and walking snapshot/pixel regressions
+  pass. Opening remains frame659/event3/block3/payload922/opcode0x25.
+- Added native flat-map actor occupancy, appearing-event order, active/passive hit,
+  counter reach, IsSelectedEvent and SelectedEvent/talk look changes. The768-world
+  fixture covers5,376 original ARM calls with prescribed appearance/destination
+  seams. NPC lifecycle/rendering/live event integration remain pending.
+- Refreshed the handoff with two scoped opening effect execution/ownership research
+  questions. Recorded FFOracle's completed action/reaction/Escape contract and150
+  whole-action vectors as pending native intake; no battle action implementation
+  or expected vector output was changed during stabilization.
 - Connected the original keyboard-controller branch to the walking fixture:
   direction priority, step locking, blocked-turn/retain-action rules, normal-speed
   restoration and movement-complete signaling. Windows keys now supply original

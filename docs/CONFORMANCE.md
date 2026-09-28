@@ -1,4 +1,4 @@
-# FFOracle native conformance (0.1.19)
+# FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
 The test build imports five unchanged synthetic JSON fixtures from
 `../Python/tests/fixtures`. The importer executes no Python game model: it
@@ -74,3 +74,45 @@ Party lookup requires an explicit active slot count, not a guessed five.
 The original binary hash in upstream fixtures matches FFSeraph's pinned ARM64
 library. Existing retail formation150/script1000 checks remain separate,
 explicit enemy-only fixtures, not a real party/encounter integration test.
+
+## Pending whole-action intake — FFOracle dd0ae2f
+
+Upstream `../Python/tests/fixtures/action_oracle_vectors.json` now contains exactly
+**150** vectors, schema **`fforacle.battle.action/1`**, seed20260928, SHA-256
+`8734c87db143359d8370a119efe51d43ea03dd6c5e9029ffd7a2aecc4113536c`.
+Its `so_sha256` matches the existing pinned original binary. This file was read,
+not regenerated or modified. It is **not yet imported** by the five-file manifest
+and none of its records is claimed as a native pass.
+
+Inventory by `kind`: escape34, cmd23, stance14, magic14, script11, auto11,
+backup10, react10, init10, solo9, phase5 four. These are whole-action scenarios,
+not150 separately complete mechanic implementations. The verified upstream action
+layer covers ChrAction/EneAction, Counter, Cover, Reflect, Runic, Backup, counter
+stance and Escape; FFSeraph must port their gameplay state and orchestration.
+
+First intake task (no combat implementation): add `action_oracle_vectors.json` to
+`FILES` in `tools/import_oracle_vectors.py`, add `action_oracle_vectors` to the
+fixture `foreach` in `CMakeLists.txt`, and to the fixture-name loop in
+`tests/oracle_tests.cpp`. The existing generic FOV1 transport supports its nested
+JSON and the adapter already inventories non-BSC `vectors` as pending. Rebuild,
+then refresh `reports/oracle-vector-manifest.json` from `build/oracle/manifest.json`
+and the conformance report. Expected accounting: **2,137 pass, 0 fail, 1,740 pending**.
+Check source SHA retention; do not edit expected outputs or count inventory as a pass.
+This change is intentionally deferred to make the current five-fixture checkpoint
+and next-session intake boundary unambiguous.
+
+Later native action adapter: consume `state` including BTLACT/member images,
+queues/targets, supplied RNG and `aux` BSC frames; compare the original `expect`
+changes, RNG use and gameplay state. `driver=scadule` (also the default) runs the
+scheduled action; `driver=escape` applies each input then CheckEscape -> IsBtlWait
+-> BattleScadule; `driver=init` runs the encounter initiative roll once. Preserve
+all three drivers. Full frame/hook parity requires the fixture's explicit
+presentation services; omitting them cannot be called frame-exact conformance.
+
+Read `../Python/docs/development/conformance_vectors.md`,
+`../Python/docs/formats/battle_resolution.md` §8.9–8.10,
+`../Python/ffd/battle/action.py`, `../Python/tools/action_oracle.py` and
+`../Python/docs/development/migration_notes.md`. Upstream still excludes Fusion,
+chain explosion and Auto-battle research; these are not blockers for the present
+field checkpoint and are not new Opus requests. Do not confuse the `auto` vector
+kind with completion of the separately unresolved Auto-battle system.

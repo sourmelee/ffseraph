@@ -113,8 +113,10 @@ targets and controller states does SetPaletteChangeTarget(kind0,mask7) select?
 Known packet/state/functions and the reason this controls wait completion are
 recorded in FIELD_RUNTIME.md. Continue from that point rather than forcing the
 wait to finish. Afterwards derive real actors and port the recovered battle
-models against pending vectors. Full ChrAction/EneAction, Cover, Escape and some
-Counter/Reflect/special-action orchestration remain the actual upstream frontier.
+models against pending vectors. Correction 2026-09-28: ChrAction/EneAction,
+Counter/Cover/Reflect/Runic/Backup/counter stance and Escape are now decoded and
+vector-covered upstream; they remain largely unimplemented in FFSeraph. Current
+priorities and the remaining effect research questions are in HANDOFF.md.
 
 Field fades/narration are the immediate UI-related work; movement/collision/camera
 follow with the native field loop. Battle menus and target selection follow real
