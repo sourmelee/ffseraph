@@ -5,6 +5,7 @@
 #include "field_effect.h"
 
 namespace seraph {
+class FieldActors;
 struct FieldControlMotion {int eventId;std::int32_t elapsed=0,duration=0;bool endedThisPass=false;};
 // InitChara clears +44/+68; InitPlayer assigns the constant-defined event ID.
 FieldControlMotion startingFieldControl(const Bytes& fieldConstants);
@@ -110,6 +111,10 @@ struct FieldSceneServices {
     std::optional<FieldSoundReservation> soundReservation;
     // Empty until native field resource ownership supplies a proven snapshot.
     std::optional<FieldPaletteScene> palette;
+    // A persistent actor registry keeps palette/image ownership in FieldResources.
+    // Borrowed for the same lifetime as the registry; do not copy its targets.
+    FieldPaletteScene* actorPalette=nullptr;
+    FieldPaletteScene* paletteState() {return actorPalette ? actorPalette : palette ? &*palette : nullptr;}
     FieldFade fade;
     FieldSentences sentences;
     std::function<std::vector<std::string>(int,int)> sentenceLayout;
@@ -129,8 +134,9 @@ struct FieldDispatch {
 };
 class FieldEventLoop {
 public:
-    explicit FieldEventLoop(std::vector<FieldEvent> localAndCommon);
-    // One MoveEvent pass. Scene changes, NPC appearance side effects and
+    explicit FieldEventLoop(std::vector<FieldEvent> localAndCommon,FieldActors* actors=nullptr);
+    // One MoveEvent pass. Character events require an initialized actor registry.
+    // Scene changes and
     // wait producers beyond timer/palette/fade remain integration boundaries.
     FieldDispatch tick(FieldBanks&,const std::vector<FieldTrigger>&,FieldSceneServices&);
     const std::vector<FieldLocation>& trace() const { return trace_; }
@@ -138,5 +144,7 @@ private:
     std::vector<FieldEvent> events_;
     std::vector<std::optional<FieldMachine>> roots_;
     std::vector<FieldLocation> trace_;
+    FieldActors* actors_; // Borrowed; caller owns actors, resource and RNG services.
+    unsigned appearanceObservers_=0;
 };
 }

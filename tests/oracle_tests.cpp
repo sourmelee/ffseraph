@@ -68,7 +68,7 @@ int main(int argc,char** argv) {
     unsigned passed=0,failed=0,pending=0;
     try {
         const std::filesystem::path root=argv[1];
-        for(const auto& name:{"bsc_vm_vectors","job_oracle_vectors","battle_oracle_vectors","command_oracle_vectors","shop_oracle_vectors"}) {
+        for(const auto& name:{"bsc_vm_vectors","job_oracle_vectors","battle_oracle_vectors","command_oracle_vectors","shop_oracle_vectors","action_oracle_vectors"}) {
             auto package=oracle::load(root/(std::string(name)+".fov")); const auto& doc=package.at("document");
             std::cout << "SOURCE " << package.at("source").string() << " sha256=" << package.at("sha256").string() << '\n';
             std::map<std::string,std::array<unsigned,3>> counts;

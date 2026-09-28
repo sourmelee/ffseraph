@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.26**.
+Started 2026-09-19. Research harness version **0.1.27**.
 
 A [field walking preview](docs/FIELD_WALKING.md) is ready: double-click
 **Walk Preview.cmd**, or run `./build/Release/ffseraph_walk.exe ../Android/proper_obb`.

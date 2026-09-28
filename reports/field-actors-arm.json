@@ -1,0 +1,37 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "seed": 20260928,
+  "cases": {
+    "I": 64,
+    "E": 128,
+    "A": 128,
+    "H": 128,
+    "U": 64
+  },
+  "total": 512,
+  "fixture_sha256": "8a68b328bb46354fcf363a22f0fe93308e91beecbe2381bb1b90fa37bba7c1e0",
+  "native_helpers": [
+    "CompressPosition",
+    "GetBuffToWordPci",
+    "SetCharaCommand",
+    "CommandToMoveDir",
+    "CommandToFrequency",
+    "CommandToAlpha",
+    "CommandToSpeed",
+    "SetCharaAction",
+    "SetCharaAppear",
+    "SetCharaHide",
+    "IsCharaFlags",
+    "GetEventID",
+    "GetCharaOfEventID",
+    "MATH_"
+  ],
+  "prescribed_service_calls": {
+    "_ZN10FieldClass14EventIDToIndexEi": 128,
+    "_ZN10FieldClass14LoadCharaImageEPiii": 128,
+    "_ZN10MtxAnmCtrl10SetAnimeIDEi": 249,
+    "_ZN9GameClass4RandEi": 106
+  },
+  "null_guard": "enabled; all runs require zero low-address accesses",
+  "scope": "Original InitChara, InitEventDataOfChara, appearance/hide and indexed UpdateEventAppear. Full 50-word actor state compared. Native command/action scalar and animation selection paths execute. Image assignment, event index, controller SetAnimeID (records sequence and resets phase) and bounded random result are explicit seams. No autonomous movement, renderer, global RNG stream or opening effect lifecycle."
+}

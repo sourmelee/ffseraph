@@ -109,4 +109,6 @@ SOURCE shop_oracle_vectors.json sha256=dc53412703fee542d62180b8ba3aaa8267fedf441
   sellitem: 0 pass, 0 fail, 8 not implemented
   sellprice: 0 pass, 0 fail, 8 not implemented
   sellselect: 0 pass, 0 fail, 14 not implemented
-FFOracle native conformance: 2137 passed, 0 failed, 1590 not implemented
+SOURCE action_oracle_vectors.json sha256=8734c87db143359d8370a119efe51d43ea03dd6c5e9029ffd7a2aecc4113536c
+  action: 0 pass, 0 fail, 150 not implemented
+FFOracle native conformance: 2137 passed, 0 failed, 1740 not implemented

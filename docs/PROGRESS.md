@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-09-28. Current version: 0.1.26.
+Assessment date: 2026-09-28. Current version: 0.1.27.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -55,9 +55,18 @@ and FFSmith remain valuable references and are preserved.
   hit, counter reach, Boolean event selection and talk-trigger/look-change contracts.
   768 synthetic worlds cover 5,376 original ARM calls with explicit appearance and
   destination services. The walking fixture still has one actor; persistent NPC
-  lifecycle, rendering and live event dispatch remain integration work.
+  rendering and full movement/interaction dispatch remain integration work.
+- Persistent64-slot field actor registry, original event-header initialization,
+  shared image ownership, appearance/hide state and command/animation selection.
+  An explicitly supplied registry connects appearance changes to the native event
+  loop before dispatch and after observed bank writes.512 ARM reference cases and
+  room501 event2 integration checks verify this scope. RNG results and animation
+  controller execution remain explicit services; no live NPC renderer is connected.
+  See [actor lifecycle](FIELD_ACTORS.md).
+  Release and all9 CTest targets pass; the actor suite adds553 retail-inclusive
+  checks (including536 synthetic/inventory checks), with zero failures.
 - 661 passing reconstruction checks:536 synthetic,125 retail/retail-packet; separately2,137
-  native FFOracle BSC cases. Another1,590 imported records remain unimplemented.
+  native FFOracle BSC cases. Another1,740 imported records remain unimplemented.
   Source/ARM evidence and fixture hashes are recorded. This is not a full runtime
   comparison against the original game. Another 788 camera, 3,226 controller and
   11 presentation checks pass. Collision adds792 checks (786 synthetic/inventory,
@@ -82,14 +91,15 @@ commands, progression, ATB/status and death/results now need native implementati
 and conformance, not another reverse-engineering pass. Whole ChrAction/EneAction,
 Counter, Cover, Reflect, Runic, Backup, counter stance and Escape are now decoded
 and vector-covered in FFOracle. They remain largely unimplemented in FFSeraph.
-The150 `fforacle.battle.action/1` vectors are pending import/native implementation;
-they are not included in the existing1,590 pending count. See CONFORMANCE.md,
+The150 `fforacle.battle.action/1` vectors are imported and pending native implementation;
+they are included in the1,740 pending count. See CONFORMANCE.md,
 FFORACLE_RECONCILIATION.md and FIELD_RUNTIME.md.
 
 Field movement and map collision now have a separate visible inspection fixture.
 The keyboard branch and shared collision query are connected in that fixture.
 The occupancy/hit/selection kernels are implemented with explicit state inputs;
-persistent actors, appearance transitions, event dispatch, live RNG and scripted camera lifecycle remain pending;
+persistent actors and appearance transitions now feed the event-loop fixture; live
+motor/animation controllers, rendered NPC interaction, RNG and scripted camera lifecycle remain pending;
 connecting them to story playback still requires the opening effect/service work.
 Battle command and target UI belongs with real player actors and supported actions.
 The existing battle preview is preserved and unchanged by this checkpoint.

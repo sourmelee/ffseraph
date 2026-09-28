@@ -1,0 +1,55 @@
+#pragma once
+#include "field_collision.h"
+#include "field_resources.h"
+
+namespace seraph {
+// Original 200-byte actor record. Indices are named here to keep motor, script,
+// image and animation state in one persistent slot (InitChara: 64 slots).
+struct FieldActor {
+    enum Word { id=0,image=1,layer=2,x=3,y=4,z=5,facing=6,anime=7,
+        speed=12,pattern=15,frequency=16,elapsed=17,flags=18,eventIndex=19,
+        slot=20,pixelX=21,pixelY=22,moveDirection=23,look=24,previousLook=25,
+        duration=26,alpha=27,eventOwner=28,state=29,action=30,previousAction=31,
+        pose=32,commandIndex=33,commandCount=34,origin=38,animeType=39,
+        animeBase=40,baseSpeed=41,baseFrequency=42,header40=43,idleAnime=44,
+        hiddenAnime=45,normalSpeed=46 };
+    std::array<std::int32_t,50> words{};
+    std::int32_t& operator[](Word w) {return words[w];}
+    std::int32_t operator[](Word w) const {return words[w];}
+};
+FieldActor initialFieldActor(const Bytes& constants,unsigned slot);
+// Only the three commands emitted by appearance initialization/transitions.
+// Animation controller execution remains an explicit service: receives final
+// sequence, rate in sixteenths and whether its previous phase must be preserved.
+using FieldActorAnimation=std::function<void(unsigned,int,unsigned,bool)>;
+void fieldAppearanceCommand(FieldActor&,int command,const Bytes& constants,
+    const Bytes& animationTypes,const FieldActorAnimation&);
+struct FieldActorServices {
+    std::function<void(FieldActor&,int)> command;
+    std::function<int(int)> random;
+};
+void fieldActorAppear(FieldActor&,const FieldActorServices&);
+void fieldActorHide(FieldActor&,const FieldActorServices&);
+
+class FieldActors {
+public:
+    FieldActors(const Bytes& constants,FieldResources&,FieldActorServices);
+    const std::array<FieldActor,64>& slots() const {return slots_;}
+    FieldActor& at(std::size_t i) {return slots_.at(i);}
+    const FieldActor& at(std::size_t i) const {return slots_.at(i);}
+    FieldPaletteScene& palette() {return resources_.palette;}
+    std::optional<std::size_t> find(int eventId) const;
+    // First free slot; false/empty on original capacity exhaustion.
+    std::optional<std::size_t> initialize(const FieldEvent&,int eventIndex);
+    void update(const std::vector<FieldEvent>&,const FieldBanks&);
+    void update(const FieldEvent&,bool appears);
+    // Snapshot keeps original slot indices; stationary destinations come from
+    // the saved action origin. Moving actors require a motor-owned destination.
+    std::vector<FieldCollisionActor> collision() const;
+private:
+    std::array<FieldActor,64> slots_;
+    FieldResources& resources_;
+    FieldActorServices services_;
+    void sync(std::size_t);
+};
+}

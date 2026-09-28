@@ -1,8 +1,53 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-28. Current version **0.1.26**, stabilized with native collision/interaction contracts.
+Updated 2026-09-28. Current version **0.1.27**, with persistent field actor/appearance contracts.
 
-## Stabilized checkpoint — authoritative continuation
+## Actor lifecycle continuation — authoritative next step
+
+Read `docs/FIELD_ACTORS.md`. The previous action-vector intake changes are preserved.
+New `field_actors` owns64 persistent original actor records, first-free initialization,
+shared character-image references, appearance/hide transitions and their three native
+command/animation-selection paths. An explicitly supplied registry now allows character
+roots in FieldEventLoop, updating appearance at pass entry and immediately after observed
+flag/variable commands. Explicit RNG and animation-controller services are mandatory;
+no global RNG or live NPC renderer has been invented.
+
+512 original ARM reference records verify initialization, full actor state, appearance,
+hidden transitions, command/animation selection and RNG demand. The exporter enables
+FFOracle0.11.0's NULL guard and rejects unexpected calls/low-address accesses. Image load,
+event index, SetAnimeID and random results are documented seams. Room501 event2 tests
+use its original header/image, prescribed flags and a small substituted talk script;
+this is still a fixture, not the real opening. See `reports/field-actors-build.txt`.
+Release and9/9 CTest targets pass; actor checks536 synthetic/553 retail-inclusive,
+zero failures. Existing retail suites retain327 core/280 field/54 walking/792 collision.
+See `reports/field-actors-0.1.27.md` for validation scope.
+
+Next implementation: motor-owned flat GetAfterPosition, persistent actor animation
+controllers and NPC render/interaction integration. Moving destinations still stop
+explicitly in the collision snapshot; autonomous/scripted movement is not implemented.
+Recheck Opus's effect7/72 contract before advancing the real opening. Effect research
+is still Opus-owned; opening remains frame659/event3/block3/payload922/opcode0x25.
+Battle actions remain pending; native conformance remains2,137 pass/0 fail/1,740 pending.
+FFOracle was not edited and no commits were made.
+
+## Action intake continuation — completed 2026-09-28
+
+Started from clean FFSeraph dbf43ec (the stabilization documentation is committed).
+FFOracle 5f5af6f is clean, version0.11.0; its174 tests pass with no skips.
+The150 whole-action vectors are byte-identical to dd0ae2f and now imported
+losslessly, all pending: **2,137 pass / 0 fail / 1,740 pending**. No battle action
+implementation or expectation change. Release,8/8 CTest targets and retail suites
+pass. See `reports/action-intake-0.1.26.md`. No commits made during intake.
+
+After intake, reviewed local FFOracle files/roadmap and available chat inventory:
+no delivered Opus effect7/72 execution contract was found. Effect research remains
+Opus-owned. Next implementation task selected: persistent field actors from
+InitEventDataOfChara and appearance transitions, using the existing source contracts
+outlined below. That implementation has not started in this intake checkpoint.
+The real opening remains frame659/event3/block3/payload922/opcode0x25.
+The older first-task/intake counts below describe the prior stabilization checkpoint.
+
+## Historical stabilized checkpoint
 
 No new subsystem was started during stabilization. The tree was clean at intake:
 `dde5bf8` (walk preview, including 0.1.25/0.1.26), `b2b48dd` (field collision),

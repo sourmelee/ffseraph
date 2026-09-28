@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.27 - 2026-09-28
+
+- Added persistent64-slot field actors, original event initialization, shared image
+  ownership, appearance/hide transitions and the three appearance command paths.
+  Character roots can use the native event loop with an explicit actor registry;
+  observed flag/variable mutations refresh appearance in the same script pass.
+- Added512 original ARM reference records with the FFOracle NULL guard enabled,
+  plus synthetic and retail room501 event2 integration checks. Animation controller
+  execution and RNG remain explicit services; NPC rendering/motor integration is next.
+- Imported all150 unchanged action vectors as pending. Native conformance remains
+  2,137 passing, zero failures,1,740 pending. No battle action implementation.
+- Preserved the real opening boundary at frame659/event3/block3/payload922/opcode0x25;
+  Opus retains ownership of effect evaluation and lifetime research.
+
 ## 0.1.26 - 2026-09-28
 
 - Stabilization: Release build, all8 CTest targets and inclusive retail suites pass:

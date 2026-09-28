@@ -150,6 +150,15 @@
           "sellcomplete": 12
         }
       }
+    },
+    {
+      "source": "action_oracle_vectors.json",
+      "sha256": "8734c87db143359d8370a119efe51d43ea03dd6c5e9029ffd7a2aecc4113536c",
+      "counts": {
+        "vectors": {
+          "action": 150
+        }
+      }
     }
   ]
 }

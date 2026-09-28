@@ -36,4 +36,5 @@ if ($Retail) {
     Invoke-SeraphNative (Join-Path $PSScriptRoot 'build/Release/seraph_field_tests.exe') @((Join-Path $PSScriptRoot '../Android/proper_obb'))
     Invoke-SeraphNative (Join-Path $PSScriptRoot 'build/Release/seraph_walk_tests.exe') @((Join-Path $PSScriptRoot '../Android/proper_obb'))
     Invoke-SeraphNative (Join-Path $PSScriptRoot 'build/Release/seraph_collision_tests.exe') @((Join-Path $PSScriptRoot 'tests/fixtures/field_collision_arm.txt'), (Join-Path $PSScriptRoot '../Android/proper_obb'))
+    Invoke-SeraphNative (Join-Path $PSScriptRoot 'build/Release/seraph_actor_tests.exe') @((Join-Path $PSScriptRoot 'tests/fixtures/field_actor_arm.txt'), (Join-Path $PSScriptRoot '../Android/proper_obb'))
 }

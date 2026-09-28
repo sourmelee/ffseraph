@@ -1,4 +1,5 @@
 #include "field_runtime.h"
+#include "field_actors.h"
 #include <algorithm>
 #include <limits>
 
@@ -355,7 +356,7 @@ void FieldMachine::applySentenceService(FieldSentences& sentences,const std::fun
 void FieldSceneServices::finishFrame(bool sentenceConfirm) {
     if(sentences.advance(sentenceConfirm) && nextFrameTriggers.size()<32) nextFrameTriggers.push_back({10,0});
     fade.advance(nextFrameTriggers);
-    if(palette) palette->controllers.sync();
+    if(auto* state=paletteState()) state->controllers.sync();
 }
 bool FieldSceneServices::apply(const FieldService& request) {
     if(request.opcode==0xa1) {
@@ -384,14 +385,24 @@ bool FieldSceneServices::apply(const FieldService& request) {
     }
     return false;
 }
-FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events):events_(std::move(events)),roots_(events_.size()) {
-    // NPC appearance also changes native actor flags: not yet owned by this module.
-    for(const auto& e:events_) if(e.header[7]==0)
-        throw Unsupported("Field loop needs native NPC appearance state for type-zero event");
+FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events,FieldActors* actors):events_(std::move(events)),roots_(events_.size()),actors_(actors) {
+    for(const auto& e:events_) {
+        if(e.header[7]==0 && (!actors_ || !actors_->find(e.id())))
+            throw Unsupported("Field loop needs native NPC appearance state for type-zero event");
+        unsigned bit=1;
+        for(auto offset:{9,14,19,28,31,34}) {if(e.header[offset]) appearanceObservers_|=bit;bit<<=1;}
+    }
     for(std::size_t i=0;i<events_.size();++i) for(std::size_t j=0;j<i;++j)
         if(events_[i].id()==events_[j].id()) throw Unsupported("Field root dispatch with duplicate IDs is not integrated");
 }
 FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrigger>& triggers,FieldSceneServices& services) {
+    if(actors_) {
+        if(services.palette || (services.actorPalette && services.actorPalette!=&actors_->palette()))
+            throw Unsupported("Actor event loop requires its live resource palette, not a separate snapshot");
+        services.actorPalette=&actors_->palette();
+        actors_->update(events_,banks); // MoveEvent entry, before root dispatch.
+    }
+    auto* palette=services.paletteState();
     bool permitSync=true,anyWait=false;trace_.clear();
     // Tail-generated triggers survive to the next pass; range triggers append.
     auto frameTriggers=std::move(services.nextFrameTriggers);services.nextFrameTriggers.clear();
@@ -405,13 +416,30 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
         const bool parallel=events_[i].header[8]==5;
         if(!permitSync && !parallel) continue;
         auto& vm=*roots_[i];
-        if(vm.waiting() && vm.tickWait(services.palette ? &services.palette->controllers : nullptr,&frameTriggers)) { anyWait=true;permitSync=parallel && permitSync;continue; }
+        if(vm.waiting() && vm.tickWait(palette ? &palette->controllers : nullptr,&frameTriggers)) { anyWait=true;permitSync=parallel && permitSync;continue; }
         bool stopped=false;
         for(unsigned budget=0;budget<10000;++budget) {
+            unsigned opcode=0;
+            if(actors_) {
+                const auto p=vm.location();
+                const auto e=std::find_if(events_.begin(),events_.end(),[&](const FieldEvent& v){return v.id()==p.event;});
+                if(e!=events_.end() && p.block<e->commands.size() && !e->commands[p.block].bytes.empty())
+                    opcode=e->commands[p.block].bytes[0];
+            }
             trace_.push_back(vm.location());FieldOutcome outcome;
             try {outcome=vm.step(banks);} catch(const Unsupported& e) {
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }
+            // IsUpdateEventAppear / MoveEventScript: refresh immediately after
+            // an observed bank mutation, before the next instruction/root.
+            unsigned mask=0;
+            if(opcode==3 || opcode==0x6b) mask=4;
+            else if(opcode==4) mask=3;
+            else if(opcode==6) mask=32;
+            else if(opcode==8) mask=8;
+            else if(opcode==0x17 || opcode==0x18) mask=16;
+            else if(opcode==0x6f || opcode==0x71) mask=24;
+            if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
                 if(vm.service()->opcode==1 && services.sentenceLayout) {
@@ -424,8 +452,8 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
                     if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
                 }
-                if(vm.service()->opcode==0x27 && services.palette) {
-                    vm.applyPaletteService(*services.palette);
+                if(vm.service()->opcode==0x27 && palette) {
+                    vm.applyPaletteService(*palette);
                     if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
                 }

@@ -1,5 +1,12 @@
 # Native field execution (0.1.23)
 
+Update0.1.27: character roots are supported when FieldEventLoop receives an initialized
+FieldActors registry. Original appearance updates run before dispatch and after observed
+bank-changing instructions. The registry owns persistent actor/image state; command/RNG
+and animation-controller boundaries are explicit. See [FIELD_ACTORS.md](FIELD_ACTORS.md).
+The opening still stops at0x25/frame659. The older NPC-boundary descriptions below
+apply when no registry is supplied; full live NPC movement/rendering remains pending.
+
 Update0.1.23: opcode0x25 produces a typed effect request and preserves its field
 continuation. Native resource preparation resolves the opening title-logo effect,
 animation and texture. Playback, live ownership and wait completion remain pending;

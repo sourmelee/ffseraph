@@ -13,7 +13,7 @@ import struct
 
 FILES = ('bsc_vm_vectors.json', 'job_oracle_vectors.json',
          'battle_oracle_vectors.json', 'command_oracle_vectors.json',
-         'shop_oracle_vectors.json')
+         'shop_oracle_vectors.json', 'action_oracle_vectors.json')
 
 
 def encode(value):
@@ -69,7 +69,7 @@ def main():
         manifest['fixtures'].append({'source': name, 'sha256': digest, 'counts': counts})
     (args.output / 'manifest.json').write_text(
         json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-    print('Imported 5 unchanged FFOracle fixtures; manifest records SHA-256 and coverage inventory.')
+    print(f'Imported {len(FILES)} unchanged FFOracle fixtures; manifest records SHA-256 and coverage inventory.')
 
 
 if __name__ == '__main__':
