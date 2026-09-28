@@ -1,43 +1,47 @@
 -- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26200.
 -- Configuring done (0.4s)
--- Generating done (0.3s)
+-- Generating done (0.4s)
 -- Build files have been written to: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
 
 MSBuild version 17.14.40+3e7442088 for .NET Framework
 
+  field_walk.cpp
   seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
   ffseraph.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph.exe
   ffseraph_narration.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_narration.exe
   ffseraph_preview.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_preview.exe
   ffseraph_walk.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_walk.exe
   seraph_camera_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_camera_tests.exe
+  field_collision_tests.cpp
+  seraph_collision_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_collision_tests.exe
   seraph_control_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_control_tests.exe
   seraph_field_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_tests.exe
   seraph_oracle_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_oracle_tests.exe
   seraph_preview_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_preview_tests.exe
   seraph_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_tests.exe
-  field_walk_tests.cpp
   seraph_walk_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_walk_tests.exe
 
 Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
     Start 1: windows_presentation_contracts
-1/7 Test #1: windows_presentation_contracts ...   Passed    0.04 sec
+1/8 Test #1: windows_presentation_contracts ...   Passed    0.04 sec
     Start 2: reconstruction_contracts
-2/7 Test #2: reconstruction_contracts .........   Passed    0.02 sec
+2/8 Test #2: reconstruction_contracts .........   Passed    0.05 sec
     Start 3: field_contracts
-3/7 Test #3: field_contracts ..................   Passed    0.03 sec
+3/8 Test #3: field_contracts ..................   Passed    0.05 sec
     Start 4: field_walking_contracts
-4/7 Test #4: field_walking_contracts ..........   Passed    0.08 sec
+4/8 Test #4: field_walking_contracts ..........   Passed    0.07 sec
     Start 5: field_camera_contracts
-5/7 Test #5: field_camera_contracts ...........   Passed    0.03 sec
+5/8 Test #5: field_camera_contracts ...........   Passed    0.08 sec
     Start 6: field_control_contracts
-6/7 Test #6: field_control_contracts ..........   Passed    0.03 sec
-    Start 7: oracle_conformance
-7/7 Test #7: oracle_conformance ...............   Passed    5.48 sec
+6/8 Test #6: field_control_contracts ..........   Passed    0.06 sec
+    Start 7: field_collision_contracts
+7/8 Test #7: field_collision_contracts ........   Passed    0.08 sec
+    Start 8: oracle_conformance
+8/8 Test #8: oracle_conformance ...............   Passed    5.39 sec
 
-100% tests passed, 0 tests failed out of 7
+100% tests passed, 0 tests failed out of 8
 
-Total Test time (real) =   5.77 sec
+Total Test time (real) =   6.05 sec
 
 PASS mixed-endian readers
 PASS ARM-verified signed big-endian word
@@ -706,4 +710,30 @@ PASS retail field animation shares recovered MtxAnm record parser
 PASS retail Sol up rectangle/anchor come from original ANM
 PASS both chip sheets and Sol decode identically from original ICP and converted PNG
 54 walking checks, 0 failures
+
+PASS moving actor reserves its destination before its current tile arrives
+PASS destination reservation alone does not create active-hit interaction
+PASS stationary actor with unfinished wait emits active_hit for its event ID
+PASS recovered active_hit starts original boot2 event only when its root is idle
+PASS expired wait suppresses active_hit
+PASS position lookup requires flag0x800 but collision requires all0xc40
+PASS missing reserved destination stops instead of assuming current cell
+PASS unknown event appearance cannot silently become empty
+PASS original actor-flag bypass precedes map bounds and event lookup
+PASS force-pass terrain still collides with another actor
+PASS NPC restriction512 applies even with force-pass and exempts controlled player
+PASS first appearing event wins in original order
+PASS off-position events do not evaluate appearance conditions
+PASS character-event lookup uses destination rather than header rectangle/current cell
+PASS missing event actor stops before appearance evaluation, matching lookup order
+PASS original final actor slot63 participates in collision and lookup
+PASS actor inventories cannot exceed original64 slots
+PASS all768 original collision/interaction cases replayed natively
+PASS retail room501 event2 retains image19/animation1 and original spawn4,6
+PASS explicit zero-flag fixture includes event1 appearance but excludes conditional event2
+PASS retail event2 appears with flag1/50 set and flag1/61 clear
+PASS retail room collision/selection/active-hit agree with an explicit appeared NPC snapshot
+PASS retail NPC boot1 talk event is not incorrectly started by bump trigger0x19
+PASS hidden NPC snapshot and actual appearance flags remove occupancy and event selection
+792 collision checks, 0 failures
 

@@ -7,6 +7,7 @@ add_library(seraph_core src/assets.cpp src/battle_presentation.cpp src/battle_sc
 target_sources(seraph_core PRIVATE src/field_assets.cpp src/field_runtime.cpp src/field_palette.cpp src/field_resources.cpp src/image_assets.cpp src/field_sentence.cpp src/field_effect.cpp)
 target_include_directories(seraph_core PUBLIC src)
 target_sources(seraph_core PRIVATE src/field_walk.cpp src/field_camera.cpp src/field_control.cpp)
+target_sources(seraph_core PRIVATE src/field_collision.cpp)
 if(MSVC)
   target_compile_options(seraph_core PRIVATE /W4 /permissive-)
   target_compile_options(seraph_core PUBLIC /EHsc)
@@ -49,6 +50,9 @@ add_test(NAME field_camera_contracts COMMAND seraph_camera_tests "${CMAKE_CURREN
 add_executable(seraph_control_tests tests/field_control_tests.cpp)
 target_link_libraries(seraph_control_tests PRIVATE seraph_core)
 add_test(NAME field_control_contracts COMMAND seraph_control_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_control_arm.txt")
+add_executable(seraph_collision_tests tests/field_collision_tests.cpp)
+target_link_libraries(seraph_collision_tests PRIVATE seraph_core)
+add_test(NAME field_collision_contracts COMMAND seraph_collision_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_collision_arm.txt")
 
 option(SERAPH_ORACLE_TESTS "Import and run FFOracle native conformance tests" ON)
 set(SERAPH_ORACLE_FIXTURES "${CMAKE_CURRENT_SOURCE_DIR}/../Python/tests/fixtures" CACHE PATH "FFOracle synthetic fixture directory")

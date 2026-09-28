@@ -1,4 +1,5 @@
 #include "field_walk.h"
+#include "field_collision.h"
 #include <algorithm>
 #include <limits>
 
@@ -86,27 +87,31 @@ int fieldChipFrame(const FieldChip& c,int tile,int tick,const Bytes& constants) 
     else if(type==1) {if(frames<2) throw Unsupported("Degenerate ping-pong chip animation");offset=frames-1-std::abs(phase%(2*(frames-1))-(frames-1));}
     return tile+offset; // Original types2/3 keep offset zero.
 }
-bool fieldMapPass(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
-                  unsigned index,int x,int y,unsigned direction) {
-    directionCheck(direction);
+FieldCellCollision fieldCellCollision(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
+                                      unsigned index,int x,int y) {
     if(index>=map.layers.size()) throw Unsupported("Walking layer outside map");
     const auto& layer=map.layers[index];
     if(!layer.enabled || layer.wrapX || layer.wrapY || !layer.attributes.empty())
         throw Unsupported("Walking requires an enabled flat nonwrapping layer");
-    const auto w=map.start.width,h=map.start.height;
-    if(x<0 || y<0 || x>=w || y>=h) throw Unsupported("Walking origin outside map");
+    if(x<0 || y<0 || x>=map.start.width || y>=map.start.height) return {};
+    const auto at=std::size_t(y)*map.start.width+x;
+    const auto& c=chip(chips,layer.tiles.at(at));
+    return {c.a,effects(layer,c,at)};
+}
+bool fieldMapPass(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
+                  unsigned index,int x,int y,unsigned direction) {
+    directionCheck(direction);
+    if(x<0 || y<0 || x>=map.start.width || y>=map.start.height) throw Unsupported("Walking origin outside map");
+    const auto a=fieldCellCollision(map,chips,index,x,y);
     const int nx=x+dx[direction],ny=y+dy[direction];
-    if(nx<0 || ny<0 || nx>=w || ny>=h) return false;
-    const auto from=std::size_t(y)*w+x,to=std::size_t(ny)*w+nx;
-    const auto& a=chip(chips,layer.tiles.at(from));const auto& b=chip(chips,layer.tiles.at(to));
-    const auto af=effects(layer,a,from),bf=effects(layer,b,to);
-    // Counter flag32 has no extra collision test in CheckMovePass. Layer changes,
-    // special terrain, other characters and appear-event collisions are separate.
-    if((af|bf)&~35U) throw Unsupported("Walking fixture reached unsupported terrain behavior");
-    if(bf&2) return true;
-    if(bf&1) return false;
-    const auto pass=(af&2)?15U:a.a;
-    return ((pass>>direction)&1) && ((b.a>>(direction^1))&1);
+    if(nx<0 || ny<0 || nx>=map.start.width || ny>=map.start.height) return false;
+    const auto b=fieldCellCollision(map,chips,index,nx,ny);
+    // Counter32 and NPC restriction512 do not change the map-only directional test.
+    if((a.effects|b.effects)&~547U) throw Unsupported("Walking fixture reached unsupported terrain behavior");
+    if(b.effects&2) return true;
+    if(b.effects&1) return false;
+    const auto pass=(a.effects&2)?15U:a.directions;
+    return ((pass>>direction)&1) && ((b.directions>>(direction^1))&1);
 }
 std::array<int,2> fieldWalkPosition(int x,int y,unsigned direction,int elapsed,int duration) {
     directionCheck(direction);
@@ -184,10 +189,21 @@ void FieldWalkPreview::tickKeys(std::uint32_t originalKeys) {
     if(!walking()) blocked_=false;
     controlState_.moveEnded=false;
     FieldControlContext context;context.keys=originalKeys; // Explicit ready, event-free inspection scene.
+    const FieldEventAt noEvents=[](FieldCell){return std::optional<FieldContactEvent>{};};
+    const auto collisionActors=[&] {
+        const FieldCell cell{int(map_.start.layer),x(),y()};auto end=cell;
+        if(controlActor_.action==2) {
+            const auto p=fieldWalkPosition(fromX_,fromY_,controlActor_.facing,controlActor_.duration,controlActor_.duration);
+            end.x=p[0]/32;end.y=p[1]/32;
+        }
+        // InitChara's0x443 plus InitPlayer's0xc00, with the original player ID.
+        return std::vector<FieldCollisionActor>{{constants_.u8(11),0xc43,cell,end,controlActor_.facing,
+            controlActor_.action,controlActor_.elapsed,controlActor_.duration}};
+    };
     FieldControlServices services;
     services.passFlags=[&](unsigned flags) {
         unsigned d=0;while(d<4 && flags!=(1U<<d)) ++d;directionCheck(d);
-        blocked_=!fieldMapPass(map_,attributes_,map_.start.layer,x(),y(),d);
+        blocked_=fieldMovePass(map_,attributes_,collisionActors(),0,0,d,noEvents)!=FieldPass::open;
         return fieldControlPassFlags(flags|(blocked_ ? flags<<4 : 0),15);
     };
     services.random=[&](unsigned count) {
@@ -199,7 +215,11 @@ void FieldWalkPreview::tickKeys(std::uint32_t originalKeys) {
         if(next.action==2) {fromX_=x();fromY_=y();}
         controlActor_=next;select(next.action==2);
     };
-    services.activeHit=[&] {++interactionChecks_;}; // Observed request; this explicit fixture has no event/NPC actors.
+    services.activeHit=[&] {
+        ++interactionChecks_;
+        if(fieldActiveHit(map_,attributes_,collisionActors(),0,0,noEvents))
+            throw Unsupported("Single-actor inspection scene unexpectedly produced an NPC hit");
+    };
     services.moveAction=[&] {
         auto& a=controlActor_;++a.elapsed;
         if(a.action==2) {

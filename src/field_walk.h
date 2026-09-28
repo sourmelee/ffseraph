@@ -21,6 +21,9 @@ struct FieldTileMap {
 };
 FieldTileMap fieldTileMap(const Bytes&);
 struct FieldChip {std::uint32_t a=0,b=0;};
+struct FieldCellCollision {std::uint32_t directions=0,effects=1;};
+FieldCellCollision fieldCellCollision(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,
+                                      unsigned layer,int x,int y);
 std::vector<FieldChip> fieldChipAttributes(const Bytes&,unsigned image);
 int fieldChipFrame(const FieldChip&,int tile,int tick,const Bytes& constants);
 // Empty actor/event fixture. These are the map portion of CheckMovePass only.
