@@ -33,3 +33,26 @@ The workspace holds three repositories:
 Information flow: original evidence → FFOracle discovery → executable model → ARM / corpus
 verification → portable vectors + spec → FFSmith reference and/or FFSeraph production
 implementation → retail / story regression.
+
+## Update 2026-09-28 — the combat execution path is closed
+
+FFOracle now specifies and ARM-verifies the whole normal combat path, so FFSeraph should not
+reverse engineer any of it:
+
+* **Action layer** — `../Python/docs/formats/battle_resolution.md` §8.9: the action stack and
+  `ChrActionExec`'s 22 action ids, `ChrActionStart` (party commands, pass by pass),
+  `ChrActionAttack` (swings, **Cover**, the **counter stance**), the magic chain
+  (`ChrActionMagic` → `MagicUse` → `PlayMagicEffect`, **Reflect**, **Runic**),
+  `EneActionStart` → `ChrActionEnd` (monster turns), **Backup**, **`CheckCounter`**, and the
+  death / transform / swap / self-destruct actions. §8.9.9 splits gameplay from presentation.
+* **Escape / Run** — §8.10: a hold-to-run frame counter (no chance roll), the ambush debt, the
+  blockers, phase 5, the escaped result bit, **no rewards**, plus the encounter-initiative roll.
+* **Acceptance** — `../Python/tests/fixtures/action_oracle_vectors.json`
+  (schema `fforacle.battle.action/1`): whole actions and escapes run frame by frame through the
+  original `BattleScadule`; consuming them from another language is described in
+  `../Python/docs/development/conformance_vectors.md`.
+* **Migration classifications** (PORT / KEEP / REIMPLEMENT / MERGE / DISCARD / STILL-NEEDS-RE),
+  including the FFSmith behaviours now known to be obsolete:
+  `../Python/docs/development/migration_notes.md`.
+* Still open in this area (do not guess): **Fusion**, chain explosion (magic special 11, unused
+  in retail) and **Auto-battle** — `../Python/docs/reverse_engineering/unresolved_questions.md` 1e.
