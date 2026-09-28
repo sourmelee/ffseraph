@@ -1,0 +1,17 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "seed": 20260927,
+  "axis_cases": 512,
+  "scroll_cases": 256,
+  "routine_calls": 1792,
+  "fixture_sha256": "ab990cbea3aed653cc5804395b6efccb1f6fcc7fefc5a768d8bbdb3b6d17498e",
+  "native_helpers": [
+    "MATH_MIN",
+    "MATH_MAX",
+    "GetCharaOfLook",
+    "GetScrollPosX",
+    "GetScrollPosY"
+  ],
+  "stubbed_calls": 0,
+  "scope": "GetScrollPosX/Y, MoveScroll, GetCurrentScrollX/Y; synthetic single-layer objects. Original code only in test tooling."
+}

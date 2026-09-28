@@ -1,0 +1,21 @@
+PASS unclamped map keeps look actor centered left of map bounds
+PASS unclamped map may look beyond bottom edge
+PASS map clamp flag bounds both axes
+PASS small clamped maps are centered with negative camera position
+PASS original camera range rounds viewport down to whole tiles
+PASS zero scroll factor freezes at center regardless of look offset
+PASS negative half-rate scroll truncates toward zero
+PASS look offsets require map flag0x1000
+PASS scroll stores both prior base and prior presented positions
+PASS auto-scroll and shake affect presentation after target tracking
+PASS original auto-scroll uses4096 units per pixel
+PASS disabled auto-scroll preserves phase without applying it; shake requires flag
+PASS negative original remainder stays negative rather than wrapping positive
+PASS zero map dimensions rejected
+PASS zero viewport rejected
+PASS non-byte scroll factor rejected
+PASS out-of-contract signed target overflow stops
+PASS unrepresentable fixed-point map period stops
+PASS failed scroll step cannot leave partially updated layer
+PASS all768 original ARM camera cases replayed natively
+788 camera checks, 0 failures

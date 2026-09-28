@@ -2,14 +2,17 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.24**.
+Started 2026-09-19. Research harness version **0.1.26**.
 
 A [field walking preview](docs/FIELD_WALKING.md) is ready: double-click
 **Walk Preview.cmd**, or run `./build/Release/ffseraph_walk.exe ../Android/proper_obb`.
 Walk Sol around original room501 with Arrows/WASD. P pauses, R resets, Esc closes.
 It uses the existing assets, original sprite animations, directional map collision
 and six-tick steps. This separate inspection scene has no active story events,
-NPCs, map exits, battles or game menus; camera/input timing are preview choices.
+NPCs, map exits, battles or game menus. The [original field camera](docs/FIELD_CAMERA.md)
+now follows Sol using the map's own settings. The [original keyboard control rules](docs/FIELD_CONTROL.md)
+handle direction priority, blocked turns and step completion. Desktop key mapping
+and timer cadence remain PC choices.
 
 The intended product is a native executable with recovered original game logic
 and PC implementations of platform services. It will not execute the Android
@@ -76,8 +79,11 @@ See [progress and prototype estimates](docs/PROGRESS.md).
   field events; inspect with `--inspect-scenario-start`. See [scenario startup](docs/SCENARIO_START.md).
 - Reads original map archives, default spawn and field-event records; inspect
   with `--inspect-field-map 0`. See [field assets and opening route](docs/FIELD_EVENTS.md).
-- 535 synthetic checks plus 116 retail-data/packet checks pass (651 total), separately
-  from the 2,137 FFOracle BSC conformance cases. Five Windows CTest targets pass,
+- 536 synthetic checks plus 125 retail-data/packet checks pass (661 total), with
+  another 788 camera checks, including 768 cases executed against original ARM code.
+  Another 3,226 controller checks cover 3,216 original ARM reference cases with
+  explicit service boundaries. These are separate from the 2,137 FFOracle BSC cases.
+  Seven Windows CTest targets pass,
   including 11 additional presentation checks for the [preview flicker fix](docs/PREVIEW_FLICKER.md).
 
 Retail evidence: bank 0 formation 150 selects script 1000 and enemy 48. Under an

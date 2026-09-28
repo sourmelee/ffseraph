@@ -2,6 +2,7 @@ PASS map words retain LE slot/index and separate layer order
 PASS serialized attribute planes retain A then B order
 PASS wrap uses serialized bytes5/6, not numeric scroll bytes3/4
 PASS tile parser agrees with existing spawn/image offsets
+PASS map camera clamp and outside tile are retained from original header
 PASS tile planes cannot consume event records
 PASS chip reader keeps BE wordA and all24 bits of wordB
 PASS chip reader rejects missing sheet
@@ -31,16 +32,25 @@ PASS field animation offset cannot leave archive
 PASS retail room501 dimensions and original up-facing spawn
 PASS retail room uses both chip sheets and overhead layer1
 PASS retail InitPlayer speed3 gives6 ticks; idle up is sequence1
+PASS retail room501 selects original free-follow camera and outside chip32
 PASS retail scene renders original assets into preview viewport
 PASS retail up key starts original walking sequence5 and5-pixel first delta
+PASS new keyboard command consumes one selection draw and checks interaction before moving
 PASS a new direction does not redirect a step already in progress
+PASS active movement does not issue another input selection or interaction check
 PASS released input completes current six-tick step
+PASS original player_move_end signal is emitted on the final movement tick
 PASS released input returns to original idle facing
+PASS idle frame cannot duplicate the movement-complete signal
 PASS reset restores exact starting scene and clocks
 PASS held up reaches and remains blocked by actual room furniture/wall
 Retail up-wall stop=6,3 steps=7
-PASS at tick14 only the original wall-clock tile changes; actor stays idle
+PASS holding an already-faced wall retains the original walking action without moving or repeating completion
+PASS a different blocked direction issues the original stationary face-right command
+PASS already-facing blocked input does not restart the face action
+PASS simultaneous desktop directions enter original up-first arbitration
+PASS after14 idle ticks only the original wall-clock tile changes at its camera-relative position
 PASS retail field animation shares recovered MtxAnm record parser
 PASS retail Sol up rectangle/anchor come from original ANM
 PASS both chip sheets and Sol decode identically from original ICP and converted PNG
-44 walking checks, 0 failures
+54 walking checks, 0 failures

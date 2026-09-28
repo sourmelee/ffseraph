@@ -23,13 +23,10 @@ void refresh() {
     scene=std::make_unique<Gdiplus::Bitmap>(rgba.width,rgba.height,rgba.width*4,PixelFormat32bppARGB,pixels.data());
     if(scene->GetLastStatus()!=Gdiplus::Ok) throw std::runtime_error("Cannot create field preview surface");
 }
-std::optional<unsigned> heldDirection() {
-    // Desktop mapping is a preview choice; each command enters the recovered step kernel.
-    if(keys[VK_UP] || keys['W']) return 0;
-    if(keys[VK_DOWN] || keys['S']) return 1;
-    if(keys[VK_LEFT] || keys['A']) return 2;
-    if(keys[VK_RIGHT] || keys['D']) return 3;
-    return {};
+std::uint32_t heldKeys() {
+    // Map desktop keys to the original masks; the native controller chooses priority.
+    return ((keys[VK_UP] || keys['W'])?0x20000U:0U) | ((keys[VK_DOWN] || keys['S'])?0x80000U:0U) |
+        ((keys[VK_LEFT] || keys['A'])?0x10000U:0U) | ((keys[VK_RIGHT] || keys['D'])?0x40000U:0U);
 }
 void draw(HDC dc,int w,int h) {
     Gdiplus::Graphics g(dc);g.Clear(Gdiplus::Color(255,12,18,27));
@@ -64,7 +61,7 @@ LRESULT CALLBACK proc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_TIMER && wp==1) {
-            if(!paused && problem.empty()) {world->tick(heldDirection());refresh();InvalidateRect(window,nullptr,FALSE);}
+            if(!paused && problem.empty()) {world->tickKeys(heldKeys());refresh();InvalidateRect(window,nullptr,FALSE);}
             return 0;
         }
         if(message==WM_DESTROY) {buffer.reset();PostQuitMessage(0);return 0;}

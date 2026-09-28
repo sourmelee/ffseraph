@@ -1,6 +1,6 @@
-# Native field walking preview — 0.1.24
+# Native field walking preview — 0.1.26
 
-Updated 2026-09-27. Windows executable: `ffseraph_walk.exe`.
+Updated 2026-09-28. Windows executable: `ffseraph_walk.exe`.
 
 Double-click `Walk Preview.cmd` in FFSeraph. It uses the existing
 `../Android/proper_obb` folder; no copying or new asset placement is needed.
@@ -39,11 +39,24 @@ Supported movement is the original flat, cardinal32-pixel step calculation,
 with signed integer division. InitPlayer's normal speed3 resolves to6 ticks from
 field_constant.dat. Collision tests both source outgoing and destination opposite
 direction bits, plus supported chip/plane blocking overrides. Unsupported wrap,
-parallax, layer transitions and other special terrain stop explicitly.
+layer transitions and other special terrain stop explicitly.
 
-The keyboard command driver, clamped following camera,640x384 inspection viewport,
-desktop33ms timer and footer are PC preview choices. This is not yet the complete
-original player-input/controller/camera implementation. NPCs, conversations,
+The [original camera calculation](FIELD_CAMERA.md) now follows Sol separately for
+each layer using the map's scroll factors and edge-clamp flag. Map501's raw flag
+does not clamp: Sol stays centered and the original outside-map chip fills the
+edges. Its initial camera is(-112,144). The standard640x384 field viewport is also
+confirmed in the original constructor; version0.1.24's clamped camera was provisional.
+
+The [original keyboard controller](FIELD_CONTROL.md) now chooses commands, applies
+up/down/left/right priority, retains active steps and handles blocked turns. Holding
+an already-faced wall retains the current action, including walking animation;
+turning toward another blocked direction uses its original stationary face command.
+Releasing the keys returns to idle. Each completed step emits one captured
+player_move_end signal; no story event is dispatched in this fixture.
+
+Desktop key mapping, the33ms timer and footer are PC preview choices. Analog input,
+full original event/controller services and scripted camera lifecycle are pending.
+NPCs, conversations,
 exits/warps, story scripts, encounters, audio and menus are inactive here. In
 particular, walking into the doorway will not change maps.
 
@@ -109,19 +122,23 @@ Create `build/diagnostics` first if absent. `--route` executes each U/D/L/R comm
 for one step duration. `--tick` adds idle ticks after the route. Snapshot/scene
 options suppress window creation; the same scene/presentation functions run.
 
-44 new checks pass:30 synthetic and14 retail, including directional boundaries,
+54 walking checks pass:31 synthetic and23 retail, including directional boundaries,
 force-pass/block precedence, malformed assets, signed movement, step completion,
 reset, real wall stop(6,3), wall-clock-only pixel changes and raw/PNG equivalence.
-All five CTest targets pass; existing607 reconstruction,2,137 FFOracle BSC and
+All seven CTest targets pass; existing607 reconstruction,2,137 FFOracle BSC and
 11 presentation checks remain passing. Static ARM assertions were extended for
-direction tables, collision bits, signed division and chip cadence.
+direction tables, collision bits, signed division and chip cadence. Another788
+camera checks include768 original ARM cases; see FIELD_CAMERA.md for reproduction.
+Another3,226 controller checks include3,216 original ARM cases with documented
+external service seams. Retail tests verify input draw/interaction counts, final
+step signaling without duplicates, blocked turns and multi-key priority.
 
 Reports: field-walk-checks.txt, walk-oracle-pixels.txt, field-walk-assets.txt,
 field-binary-audit.json and build-and-tests.txt. Snapshots were visually inspected
 for all four facings. This verifies native snapshots and scripted input; live
 keyboard/window behavior and monitor flicker have not been captured automatically.
 
-Next: connect the recovered original camera and player-control state machine,
-NPC visibility/occupancy and event interaction, then connect the map presentation
+Next: implement NPC visibility/occupancy and active-hit/event services, connect the
+scripted camera lifecycle, then connect the map presentation
 to the real opening after implementing the pending effect lifecycle. Actual game
 menus need original MenuClass behavior; FFSmith's approximate menus are not that port.

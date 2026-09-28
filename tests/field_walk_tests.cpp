@@ -15,12 +15,13 @@ void synthetic() {
     b.data[44]=11;b.data[45]=12;b.data[46]=1;b.data[47]=2; // A before B.
     b.data[48]=6;b.data[50]=9;
     b.data[55]=0;b.data[56]=0;b.data[57]=3; // Spawn facing3.
-    b.data[58]=19;b.data[60]=20;b.data[72]=1;
+    b.data[58]=19;b.data[60]=20;b.data[72]=1;b.data[75]=1;b.data[13]=32;
     auto parsed=fieldTileMap(b);
     check(parsed.layers.size()==2 && parsed.layers[0].tiles==std::vector<std::uint16_t>{260,7} && parsed.layers[1].tiles==std::vector<std::uint16_t>{6,9},"map words retain LE slot/index and separate layer order");
     check(parsed.layers[0].attributes==std::vector<std::uint8_t>{11,12} && parsed.layers[0].effects==std::vector<std::uint8_t>{1,2},"serialized attribute planes retain A then B order");
     check(parsed.layers[0].wrapX && !parsed.layers[0].wrapY && !parsed.layers[1].wrapX && parsed.layers[1].wrapY && parsed.layers[0].scrollX==16,"wrap uses serialized bytes5/6, not numeric scroll bytes3/4");
     check(parsed.start.direction==3 && parsed.images.ids==std::array<int,2>{19,20} && parsed.overhead==1,"tile parser agrees with existing spawn/image offsets");
+    check(parsed.clampCamera && parsed.outsideTile==32,"map camera clamp and outside tile are retained from original header");
     b.data[3]=44;rejects([&]{fieldTileMap(b);},"tile planes cannot consume event records");
     Bytes cap;cap.data.resize(30);le(cap,0,1);le(cap,4,12);le(cap,8,30);cap.data[13]=2;
     cap.data[17]=5;cap.data[18]=0x80;cap.data[19]=1;cap.data[20]=2;cap.data[24]=15;
@@ -71,31 +72,49 @@ void retail(const std::filesystem::path& root) {
     check(world.map().start.width==21 && world.map().start.height==14 && world.x()==6 && world.y()==10 && world.facing()==0,"retail room501 dimensions and original up-facing spawn");
     check(world.map().images.ids==std::array<int,2>{19,20} && world.map().overhead==0 && world.map().layers[1].enabled,"retail room uses both chip sheets and overhead layer1");
     check(world.duration()==6 && world.sequence()==1,"retail InitPlayer speed3 gives6 ticks; idle up is sequence1");
+    check(!world.map().clampCamera && world.map().outsideTile==32 && world.camera()==std::array<int,2>{-112,144},"retail room501 selects original free-follow camera and outside chip32");
     const auto initial=world.render();
     check(initial.width==640 && initial.height==384 && initial.rgba.size()==640*384*4,"retail scene renders original assets into preview viewport");
     world.tick(0);
     check(world.walking() && world.pixelY()==331 && world.sequence()==5 && world.steps()==0,"retail up key starts original walking sequence5 and5-pixel first delta");
+    check(world.selectionDraws()==1 && world.interactionChecks()==1 && !world.moveEnded(),"new keyboard command consumes one selection draw and checks interaction before moving");
     world.tick(3);
     check(world.facing()==0 && world.pixelX()==208 && world.pixelY()==326,"a new direction does not redirect a step already in progress");
+    check(world.selectionDraws()==1 && world.interactionChecks()==1,"active movement does not issue another input selection or interaction check");
     for(int i=0;i<4;++i) world.tick();
     check(!world.walking() && world.y()==9 && world.pixelY()==304 && world.steps()==1,"released input completes current six-tick step");
+    check(world.moveEnded(),"original player_move_end signal is emitted on the final movement tick");
     world.tick();
     check(world.sequence()==1,"released input returns to original idle facing");
+    check(!world.moveEnded() && world.steps()==1,"idle frame cannot duplicate the movement-complete signal");
     world.reset();check(world.render().rgba==initial.rgba && world.clock()==0 && world.steps()==0,"reset restores exact starting scene and clocks");
     for(int i=0;i<240;++i) world.tick(0);
     check(world.blocked() && world.y()<10 && world.y()>=0 && !world.walking(),"held up reaches and remains blocked by actual room furniture/wall");
     std::cout<<"Retail up-wall stop="<<world.x()<<','<<world.y()<<" steps="<<world.steps()<<'\n';
-    world.reset();const auto full=world.render(672,448);
+    const auto stoppedSteps=world.steps(),draws=world.selectionDraws();world.tick(0);
+    check(world.sequence()==5 && world.steps()==stoppedSteps && !world.moveEnded() && world.selectionDraws()==draws+1,
+          "holding an already-faced wall retains the original walking action without moving or repeating completion");
+    world.tick(3);
+    check(world.blocked() && world.x()==6 && world.y()==3 && world.facing()==3 && world.sequence()==4 && world.steps()==stoppedSteps,
+          "a different blocked direction issues the original stationary face-right command");
+    const auto faceElapsed=world.elapsed();world.tick(3);
+    check(world.elapsed()==faceElapsed+1 && world.sequence()==4,"already-facing blocked input does not restart the face action");
+    world.reset();world.tickKeys(0xf0000);
+    check(world.facing()==0 && world.pixelY()==331 && world.selectionDraws()==1,"simultaneous desktop directions enter original up-first arbitration");
+    world.reset();for(int i=0;i<11*world.duration();++i) world.tick(3);
+    for(int i=0;i<4*world.duration();++i) world.tick(0);
+    world.tick(); // Idle the actor before isolating the clock's animation.
+    const auto full=world.render(672,448);const auto camera=world.camera(0,672,448);
     for(int i=0;i<14;++i) world.tick();
     const auto after=world.render(672,448);
     bool clockOnly=false,elsewhere=false;
     for(int y=0;y<448;++y) for(int x=0;x<672;++x) {
         const auto p=(std::size_t(y)*672+x)*4;
         if(!std::equal(full.rgba.begin()+p,full.rgba.begin()+p+4,after.rgba.begin()+p)) {
-            if(x>=608 && x<640 && y>=32 && y<64) clockOnly=true;else elsewhere=true;
+            if(x>=608-camera[0] && x<640-camera[0] && y>=32-camera[1] && y<64-camera[1]) clockOnly=true;else elsewhere=true;
         }
     }
-    check(world.x()==6 && world.y()==10 && world.clock()==14 && clockOnly && !elsewhere,"at tick14 only the original wall-clock tile changes; actor stays idle");
+    check(world.x()==17 && world.y()==6 && clockOnly && !elsewhere,"after14 idle ticks only the original wall-clock tile changes at its camera-relative position");
     const auto anim=fieldAnimation(Bytes::load(root/"field_anm.dat"),1);
     check(anim.imageReferences==std::vector<std::array<int,2>>{{0,16}} && anim.sequences.size()==53,"retail field animation shares recovered MtxAnm record parser");
     const auto& up=anim.sequences[1].keys[0].parts[0];const auto& upFrame=anim.frames.at(up.sprite);

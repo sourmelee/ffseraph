@@ -1,0 +1,38 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "seed": 20260928,
+  "cases": {
+    "P": 1296,
+    "C": 868,
+    "D": 512,
+    "A": 540
+  },
+  "total": 3216,
+  "fixture_sha256": "0d23d6dd908b05a8d5484ffe1551c17009f2710e0ef00ec0795ee15937910871",
+  "native_helpers": [
+    "GameClass4Rand",
+    "GameClass8KeyState",
+    "SetMoveCharaControlParam",
+    "GetBuffToWordPci",
+    "CommandToMoveDir",
+    "CommandToFrequency",
+    "CommandToAlpha",
+    "CommandToSpeed",
+    "MATH_"
+  ],
+  "prescribed_services": [
+    "_ZN10FieldClass12GetPassFlagsEPiiiii",
+    "_ZN10FieldClass20GetResultCommonEventEi",
+    "_ZN10FieldClass21GetPassFlagsOfControlEPii",
+    "_Z7GetRandv",
+    "_ZN10FieldClass15SetCharaCommandEPiib",
+    "_ZN10FieldClass18MoveCharaActiveHitEPi",
+    "_ZN10FieldClass15MoveCharaActionEPi",
+    "_ZN10FieldClass20CheckSyncEventActiveEv",
+    "_Z12GetTouchInfov",
+    "_Z6IsIPadv",
+    "_ZN16JobsMenuSlidePad7CalcDirEPf",
+    "_ZN10FieldClass14SetCharaActionEPiiiiiiiii"
+  ],
+  "scope": "Control pass-mask composition, exhaustive valid selector, keyboard dispatcher with explicit external service results, flat command decoding/speed duration. Does not verify full motor, event service, RNG algorithm or analog pad."
+}

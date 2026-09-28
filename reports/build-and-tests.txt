@@ -1,37 +1,43 @@
 -- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26200.
--- Configuring done (0.5s)
+-- Configuring done (0.4s)
 -- Generating done (0.3s)
 -- Build files have been written to: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
 
 MSBuild version 17.14.40+3e7442088 for .NET Framework
 
   seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
-  main.cpp
   ffseraph.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph.exe
   ffseraph_narration.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_narration.exe
   ffseraph_preview.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_preview.exe
   ffseraph_walk.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_walk.exe
+  seraph_camera_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_camera_tests.exe
+  seraph_control_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_control_tests.exe
   seraph_field_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_tests.exe
   seraph_oracle_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_oracle_tests.exe
   seraph_preview_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_preview_tests.exe
   seraph_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_tests.exe
+  field_walk_tests.cpp
   seraph_walk_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_walk_tests.exe
 
 Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
     Start 1: windows_presentation_contracts
-1/5 Test #1: windows_presentation_contracts ...   Passed    0.04 sec
+1/7 Test #1: windows_presentation_contracts ...   Passed    0.04 sec
     Start 2: reconstruction_contracts
-2/5 Test #2: reconstruction_contracts .........   Passed    0.02 sec
+2/7 Test #2: reconstruction_contracts .........   Passed    0.02 sec
     Start 3: field_contracts
-3/5 Test #3: field_contracts ..................   Passed    0.03 sec
+3/7 Test #3: field_contracts ..................   Passed    0.03 sec
     Start 4: field_walking_contracts
-4/5 Test #4: field_walking_contracts ..........   Passed    0.03 sec
-    Start 5: oracle_conformance
-5/5 Test #5: oracle_conformance ...............   Passed    5.62 sec
+4/7 Test #4: field_walking_contracts ..........   Passed    0.08 sec
+    Start 5: field_camera_contracts
+5/7 Test #5: field_camera_contracts ...........   Passed    0.03 sec
+    Start 6: field_control_contracts
+6/7 Test #6: field_control_contracts ..........   Passed    0.03 sec
+    Start 7: oracle_conformance
+7/7 Test #7: oracle_conformance ...............   Passed    5.48 sec
 
-100% tests passed, 0 tests failed out of 5
+100% tests passed, 0 tests failed out of 7
 
-Total Test time (real) =   5.75 sec
+Total Test time (real) =   5.77 sec
 
 PASS mixed-endian readers
 PASS ARM-verified signed big-endian word
@@ -648,6 +654,7 @@ PASS map words retain LE slot/index and separate layer order
 PASS serialized attribute planes retain A then B order
 PASS wrap uses serialized bytes5/6, not numeric scroll bytes3/4
 PASS tile parser agrees with existing spawn/image offsets
+PASS map camera clamp and outside tile are retained from original header
 PASS tile planes cannot consume event records
 PASS chip reader keeps BE wordA and all24 bits of wordB
 PASS chip reader rejects missing sheet
@@ -677,17 +684,26 @@ PASS field animation offset cannot leave archive
 PASS retail room501 dimensions and original up-facing spawn
 PASS retail room uses both chip sheets and overhead layer1
 PASS retail InitPlayer speed3 gives6 ticks; idle up is sequence1
+PASS retail room501 selects original free-follow camera and outside chip32
 PASS retail scene renders original assets into preview viewport
 PASS retail up key starts original walking sequence5 and5-pixel first delta
+PASS new keyboard command consumes one selection draw and checks interaction before moving
 PASS a new direction does not redirect a step already in progress
+PASS active movement does not issue another input selection or interaction check
 PASS released input completes current six-tick step
+PASS original player_move_end signal is emitted on the final movement tick
 PASS released input returns to original idle facing
+PASS idle frame cannot duplicate the movement-complete signal
 PASS reset restores exact starting scene and clocks
 PASS held up reaches and remains blocked by actual room furniture/wall
 Retail up-wall stop=6,3 steps=7
-PASS at tick14 only the original wall-clock tile changes; actor stays idle
+PASS holding an already-faced wall retains the original walking action without moving or repeating completion
+PASS a different blocked direction issues the original stationary face-right command
+PASS already-facing blocked input does not restart the face action
+PASS simultaneous desktop directions enter original up-first arbitration
+PASS after14 idle ticks only the original wall-clock tile changes at its camera-relative position
 PASS retail field animation shares recovered MtxAnm record parser
 PASS retail Sol up rectangle/anchor come from original ANM
 PASS both chip sheets and Sol decode identically from original ICP and converted PNG
-44 walking checks, 0 failures
+54 walking checks, 0 failures
 

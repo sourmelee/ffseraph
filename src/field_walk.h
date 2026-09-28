@@ -1,5 +1,7 @@
 #pragma once
 #include "image_assets.h"
+#include "field_camera.h"
+#include "field_control.h"
 
 namespace seraph {
 struct FieldTileLayer {
@@ -13,6 +15,8 @@ struct FieldTileMap {
     FieldMapImages images{};
     std::uint32_t color=0;
     unsigned overhead=0;
+    int outsideTile=0;
+    bool clampCamera=false;
     std::vector<FieldTileLayer> layers;
 };
 FieldTileMap fieldTileMap(const Bytes&);
@@ -22,7 +26,6 @@ int fieldChipFrame(const FieldChip&,int tile,int tick,const Bytes& constants);
 // Empty actor/event fixture. These are the map portion of CheckMovePass only.
 bool fieldMapPass(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,
                   unsigned layer,int x,int y,unsigned direction);
-int fieldWalkDuration(const Bytes& constants,int speed);
 std::array<int,2> fieldWalkPosition(int x,int y,unsigned direction,int elapsed,int duration);
 
 // An explicit asset-inspection fixture, independent of the story FieldRuntime.
@@ -31,20 +34,25 @@ public:
     explicit FieldWalkPreview(const std::filesystem::path& root);
     void reset();
     void tick(std::optional<unsigned> direction={});
+    void tickKeys(std::uint32_t originalKeys);
     ImagePixels render(int width=640,int height=384) const;
+    std::array<int,2> camera(unsigned layer=0,int width=640,int height=384) const;
     const FieldTileMap& map() const {return map_;}
     int x() const {return px_/32;}
     int y() const {return py_/32;}
     int pixelX() const {return px_;}
     int pixelY() const {return py_;}
-    unsigned facing() const {return facing_;}
+    unsigned facing() const {return controlActor_.facing;}
     unsigned sequence() const {return sequence_;}
-    int elapsed() const {return elapsed_;}
+    int elapsed() const {return controlActor_.elapsed;}
     int duration() const {return duration_;}
     int clock() const {return tick_;}
     int steps() const {return steps_;}
-    bool walking() const {return moving_;}
+    bool walking() const {return controlActor_.action==2 && controlActor_.elapsed<controlActor_.duration;}
     bool blocked() const {return blocked_;}
+    bool moveEnded() const {return controlState_.moveEnded;}
+    int selectionDraws() const {return selectionDraws_;}
+    int interactionChecks() const {return interactionChecks_;}
     const ImagePixels& sheet() const {return actor_;}
 private:
     FieldTileMap map_;
@@ -54,10 +62,13 @@ private:
     ImagePixels actor_;
     BattleAnimation animation_;
     std::array<unsigned,4> idle_{},walk_{};
-    unsigned facing_=0,sequence_=0;
-    int px_=0,py_=0,fromX_=0,fromY_=0,elapsed_=0,duration_=0,tick_=0,steps_=0;
+    unsigned sequence_=0;
+    int px_=0,py_=0,fromX_=0,fromY_=0,duration_=0,tick_=0,steps_=0;
     int animationTime16_=0,animationRate16_=16;
-    bool moving_=false,blocked_=false;
+    int selectionDraws_=0,interactionChecks_=0;
+    FieldControlActor controlActor_;
+    FieldControlState controlState_;
+    bool blocked_=false;
     void select(bool walk);
 };
 }

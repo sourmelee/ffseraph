@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.1.26 - 2026-09-28
+
+- Connected the original keyboard-controller branch to the walking fixture:
+  direction priority, step locking, blocked-turn/retain-action rules, normal-speed
+  restoration and movement-complete signaling. Windows keys now supply original
+  masks directly to the native controller.
+- Preserved random-selection demand even for one candidate. The inspection scene
+  records these Rand(1) draws and interaction requests; live game RNG, NPC/event
+  services and analog controls remain unconnected.
+- Added 3,216 original ARM reference cases for pass masks, selection, dispatcher
+  ordering and flat command setup, with explicit external service seams. All
+  3,226 controller checks and seven CTest targets pass. Eight additional retail
+  walking checks bring other reconstruction coverage to661 checks.
+- Camera and pixel comparison remain passing. The real opening still stops at
+  effect0x25/frame659; no fabricated party, interaction, warp or menu is added.
+
+## 0.1.25 - 2026-09-27
+
+- Replaced the walking preview's provisional camera with original per-layer
+  tracking, scroll factors, edge-clamp settings and outside-map chip rendering.
+  Map501 follows Sol without clamping, as specified by its original metadata.
+- Reconstructed isolated scroll history, fixed-point auto-scroll and map-shake
+  ordering. These calculations are not yet connected to event-driven playback.
+- Reused FFOracle's ARM harness to export 768 synthetic cases from the original
+  camera routines, with zero stubbed calls. All 788 native camera checks pass;
+  the executable has no emulation or Python dependency.
+- All six CTest targets and 653 other reconstruction checks pass. The initial
+  camera-adjusted scene matches all 245,760 pixels of the independent reference.
+- Original keyboard path evidence confirms the fixture's six-tick normal speed.
+  Full player control, NPCs, exits and menus remain pending; opening stop unchanged.
+
 ## 0.1.24 - 2026-09-27
 
 - Added a native field walking preview and double-click launcher: original room501,

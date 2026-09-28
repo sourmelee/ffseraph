@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-09-27. Current version: 0.1.24.
+Assessment date: 2026-09-28. Current version: 0.1.26.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -12,7 +12,9 @@ and FFSmith remain valuable references and are preserved.
 - Native C++17 build and original asset readers; no Android binary execution.
 - Native [field walking preview](FIELD_WALKING.md): original room501 and Sol,
   ground/overhead tiles, original character/wall-clock animation, directional map
-  collision and six-tick stepping. Keyboard/camera are preview choices; story
+  collision and six-tick stepping. Original per-layer camera tracking now follows
+  the map's clamp/scroll settings. Original keyboard arbitration, blocked turns
+  and move-completion signaling now drive the fixture. Timer cadence is a PC choice; story
   events, NPCs, map transitions and menus are not connected.
 - Original background and enemy rendering, original animation keys/loops/parts,
   verified sprite source axes, formation base position and resting selector.
@@ -41,10 +43,19 @@ and FFSmith remain valuable references and are preserved.
 - Native effect resource preparation identifies the original opening logo, reads
   its layered effect and resolves its shared animation/texture. Original packed
   pixels match the Toolkit copy. Effect playback and live ownership remain pending.
-- 651 passing reconstruction checks:535 synthetic,116 retail/retail-packet; separately2,137
+- Original field camera position, scroll phase/history and map-shake calculations,
+  checked against 768 executions of synthetic inputs on original ARM routines.
+  The walking preview uses normal following; auto-scroll/shake are isolated contracts
+  awaiting script and renderer integration. See [camera evidence](FIELD_CAMERA.md).
+- Native keyboard controller gates and ordering, direction/pass-mask selection,
+  normal-speed command setup and movement-completion signals. 3,216 ARM reference
+  cases verify these contracts with explicit collision/event/RNG/motor service
+  boundaries. This is not full original player/event integration.
+- 661 passing reconstruction checks:536 synthetic,125 retail/retail-packet; separately2,137
   native FFOracle BSC cases. Another1,590 imported records remain unimplemented.
   Source/ARM evidence and fixture hashes are recorded. This is not a full runtime
-  comparison against the original game.
+  comparison against the original game. Another 788 camera, 3,226 controller and
+  11 presentation checks pass, with seven CTest targets in total.
 
 ## What still prevents play
 
@@ -64,7 +75,8 @@ and conformance, not another reverse-engineering pass. Full action orchestration
 remains partly undecoded. See FFORACLE_RECONCILIATION.md and FIELD_RUNTIME.md.
 
 Field movement and map collision now have a separate visible inspection fixture.
-The full original player controller/camera and NPC/event integration remain pending;
+The keyboard branch is connected in that fixture. NPC occupancy, active-hit/event
+services, the live RNG stream and scripted camera lifecycle remain pending;
 connecting them to story playback still requires the opening effect/service work.
 Battle command and target UI belongs with real player actors and supported actions.
 The existing battle preview is preserved and unchanged by this checkpoint.

@@ -1,8 +1,74 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-27. Current version **0.1.24**, with a native field walking preview.
+Updated 2026-09-28. Current version **0.1.26**, with original keyboard control rules.
 
 ## Latest continuation — read first
+
+Read docs/FIELD_CONTROL.md and FIELD_CAMERA.md. Camera0.1.25 below is preserved.
+New field_control module ports the keyboard branch of MoveCharaControl, pass-mask
+composition, SetMoveCharaControlParam and supported flat command scalar setup.
+Windows keys feed original masks; up/down/left/right priority now lives in the
+native controller. Active movement finishes before new input. A blocked new
+direction turns; holding an already-faced obstacle retains the previous action.
+This means walking animation can persist while held against a wall, as in source.
+
+Controller owns input gate/idle/speed ordering and post-motor trigger0x13 signaling.
+Preview services remain an explicit ready/event-free/one-actor fixture. Rand(1)
+returns zero and is counted; there is NO invented live RNG stream. Active-hit
+requests are counted against the empty NPC/event fixture. Each move-end increments
+completed steps once; no trigger is injected into the real story runtime.
+
+3,216 ARM reference cases (1296 pass masks,868 selectors,512 dispatcher cases,
+540 flat command/speed cases) and10 local/inventory assertions pass natively.
+Unlike the camera oracle, these use EXPLICIT prescribed external services. They
+verify controller contracts, NOT complete original motor/event/RNG execution.
+Exporter and report list every accepted seam; unexpected callees fail.
+
+All seven CTest targets pass. Other reconstruction checks661 (536 synthetic,
+125 retail), camera788, BSC2,137 and presentation11. Walking now54 checks (31+23).
+Initial245,760 scene pixels still match independent reference. Blocked walk/turn
+snapshots inspected. Initial map camera/asset placement/launcher unchanged.
+
+Current changes span0.1.25 and0.1.26 from preserved ec0399b. No commits made.
+FFOracle/FFSmith remain untouched; all5 upstream fixture hashes unchanged.
+NEXT: CheckMovePass actor occupancy/appearance state and MoveCharaActiveHit /
+IsSelectedEvent / MoveCharaPassiveHit; keep live story gates and RNG explicit.
+Then NPC interaction can join rendering. Opening still stops at effect0x25/frame659
+until effect playback/ownership is complete. No menu/battle/warp/audio integration.
+
+## Historical 0.1.25 camera checkpoint
+
+Read docs/FIELD_CAMERA.md. The walking preview now uses original GetScrollPosX/Y
+per layer, including numeric scroll factors, map edge-clamp flag and outside-map
+chip. Map501 raw clamp=false, outside chip32; camera at spawn=(-112,144). Standard
+640x384 viewport is confirmed from the original constructor. Sol stays centered.
+
+New field_camera module also ports isolated MoveScroll: prior/current base and
+presentation positions,4096-unit auto-scroll phase, shake-before-phase and signed
+remainders. Auto-scroll/shake are NOT wired to scripts/preview rendering yet.
+768 deterministic cases from original ARM routines pass natively, with no helper
+stubs;20 local/inventory checks give788 camera checks. Original code runs only in
+the test exporter via FFOracle's existing harness; native executables do not use it.
+Optional exporter dependencies are inside ignored build/arm-oracle-deps.
+
+All six CTest targets pass. Other reconstruction checks now653 (536 synthetic,
+117 retail), plus2,137 BSC and11 presentation checks. 1,590 imported upstream
+cases remain unimplemented. Initial245,760 camera-adjusted pixels match FFOracle
+composition. Spawn, upper-wall and clock-area snapshots inspected. Raw/PNG and
+clock tests pass. Live keyboard/flicker still not captured automatically.
+
+Checked MoveCharaControl/SetCharaCommand: keyboard passes false, restoring the
+normal saved speed before duration lookup; InitPlayer speed3 really gives6 ticks.
+The global special speed5 belongs to another path. Do not change the fixture to5
+or claim the whole original controller is integrated. Relevant addresses in camera doc.
+
+Started from clean FFSeraph HEAD ec0399b (previous walking work committed externally).
+No commits made here. FFOracle d0f752d and FFSmith189e0ce remain clean/untouched;
+all five upstream fixture hashes unchanged. Real opening stop remains frame659,
+effect0x25. NEXT: original player controller/occupancy/event interaction; complete
+effect ownership/playback before connecting the walking renderer to story state.
+
+## Historical 0.1.24 walking preview
 
 User requested a field walking or menu preview, with FFOracle/FFSmith reviewed.
 Delivered ffseraph_walk and Walk Preview.cmd. Read docs/FIELD_WALKING.md.

@@ -37,8 +37,10 @@ void blit(ImagePixels& out,const ImagePixels& src,int sx,int sy,int w,int h,int 
 FieldTileMap fieldTileMap(const Bytes& b) {
     FieldTileMap out;out.start=fieldMapStart(b);out.images=fieldMapImages(b);out.color=b.be32(14);
     const auto end=std::size_t(b.be32(0))+4,tail=out.start.afterSpawn;
-    if(tail>end || end-tail<15) throw std::runtime_error("Missing map overhead threshold");
+    if(tail>end || end-tail<18) throw std::runtime_error("Missing map overhead/camera fields");
     out.overhead=b.u8(tail+14);
+    out.outsideTile=b.sbe16(12);out.clampCamera=b.u8(tail+17)!=0;
+    if(out.outsideTile<0) throw Unsupported("Negative outside-map chip ID");
     const auto cells=std::size_t(out.start.width)*out.start.height;
     std::size_t at=26+7*std::size_t(b.u8(25));
     for(unsigned i=0;i<b.u8(25);++i) {
@@ -106,14 +108,6 @@ bool fieldMapPass(const FieldTileMap& map,const std::array<std::vector<FieldChip
     const auto pass=(af&2)?15U:a.a;
     return ((pass>>direction)&1) && ((b.a>>(direction^1))&1);
 }
-int fieldWalkDuration(const Bytes& constants,int speed) {
-    if(speed<0 || speed>=128) throw Unsupported("Only normal field walking speed indices are implemented");
-    const int low=constants.u8(0x32),high=constants.u8(0x34)-1;
-    if(high<low) throw std::runtime_error("Invalid field speed interval");
-    auto result=constants.u8(0x37+std::clamp(speed,low,high));
-    if(!result) throw Unsupported("Zero walking duration");
-    return result;
-}
 std::array<int,2> fieldWalkPosition(int x,int y,unsigned direction,int elapsed,int duration) {
     directionCheck(direction);
     if(x<0 || y<0 || x>32767 || y>32767 || duration<=0 || elapsed<0 || elapsed>duration)
@@ -130,8 +124,8 @@ FieldWalkPreview::FieldWalkPreview(const std::filesystem::path& root) {
     if(map_.images.farEnabled || map_.images.backgroundAnimationEnabled || map_.start.layer>=map_.layers.size())
         throw Unsupported("Walking fixture requires a flat map without far/background effects");
     for(const auto& layer:map_.layers) if(layer.enabled && (layer.wrapX || layer.wrapY ||
-        layer.scrollX!=16 || layer.scrollY!=16 || !layer.attributes.empty()))
-        throw Unsupported("Walking fixture does not support parallax/wrap/attribute planes");
+        !layer.attributes.empty()))
+        throw Unsupported("Walking fixture does not support wrap/attribute planes");
     constants_=Bytes::load(root/"field_constant.dat");
     const auto capk=Bytes::load(root/"capk.dat");
     for(unsigned i=0;i<2;++i) if(map_.images.ids[i]>=0) {
@@ -166,43 +160,66 @@ FieldWalkPreview::FieldWalkPreview(const std::filesystem::path& root) {
     reset();
 }
 void FieldWalkPreview::select(bool walk) {
-    auto s=(walk?walk_:idle_)[facing_];
+    auto s=(walk?walk_:idle_)[controlActor_.facing];
     if(s!=sequence_) {sequence_=s;animationTime16_=0;}
 }
 void FieldWalkPreview::reset() {
     directionCheck(map_.start.direction);
-    px_=map_.start.x*32+16;py_=map_.start.y*32+16;facing_=map_.start.direction;
+    px_=map_.start.x*32+16;py_=map_.start.y*32+16;
     if(map_.start.x<0 || map_.start.y<0 || map_.start.x>=map_.start.width || map_.start.y>=map_.start.height)
         throw Unsupported("Preview spawn outside map");
-    moving_=false;blocked_=false;elapsed_=0;tick_=0;steps_=0;sequence_=idle_[facing_];animationTime16_=0;
+    controlActor_={};controlActor_.facing=map_.start.direction;
+    controlActor_.speed=constants_.u8(0x36);controlActor_.normalSpeed=controlActor_.speed;
+    controlState_={};selectionDraws_=0;interactionChecks_=0;
+    blocked_=false;tick_=0;steps_=0;sequence_=idle_[controlActor_.facing];animationTime16_=0;
 }
 void FieldWalkPreview::tick(std::optional<unsigned> direction) {
     if(direction) directionCheck(*direction);
+    constexpr std::uint32_t keys[]{0x20000,0x80000,0x10000,0x40000};
+    tickKeys(direction ? keys[*direction] : 0);
+}
+void FieldWalkPreview::tickKeys(std::uint32_t originalKeys) {
     if(tick_==std::numeric_limits<int>::max() || animationTime16_>std::numeric_limits<int>::max()-animationRate16_)
         throw Unsupported("Walking preview clock exhausted; reset the preview");
-    if(!moving_) {
-        blocked_=false;
-        if(direction) {
-            facing_=*direction;
-            if(fieldMapPass(map_,attributes_,map_.start.layer,x(),y(),facing_)) {
-                fromX_=x();fromY_=y();elapsed_=0;moving_=true;
-            } else blocked_=true;
+    if(!walking()) blocked_=false;
+    controlState_.moveEnded=false;
+    FieldControlContext context;context.keys=originalKeys; // Explicit ready, event-free inspection scene.
+    FieldControlServices services;
+    services.passFlags=[&](unsigned flags) {
+        unsigned d=0;while(d<4 && flags!=(1U<<d)) ++d;directionCheck(d);
+        blocked_=!fieldMapPass(map_,attributes_,map_.start.layer,x(),y(),d);
+        return fieldControlPassFlags(flags|(blocked_ ? flags<<4 : 0),15);
+    };
+    services.random=[&](unsigned count) {
+        if(count!=1) throw Unsupported("Walking fixture has no multi-candidate RNG state");
+        ++selectionDraws_;return 0; // Rand(1) always returns zero; retain draw count for later live RNG integration.
+    };
+    services.command=[&](int command) {
+        const auto next=fieldKeyboardAction(controlActor_,command,constants_);
+        if(next.action==2) {fromX_=x();fromY_=y();}
+        controlActor_=next;select(next.action==2);
+    };
+    services.activeHit=[&] {++interactionChecks_;}; // Observed request; this explicit fixture has no event/NPC actors.
+    services.moveAction=[&] {
+        auto& a=controlActor_;++a.elapsed;
+        if(a.action==2) {
+            const auto pos=fieldWalkPosition(fromX_,fromY_,a.facing,std::min(a.elapsed,a.duration),a.duration);
+            px_=pos[0];py_=pos[1];
         }
-        select(moving_);
-    }
-    if(moving_) {
-        const auto pos=fieldWalkPosition(fromX_,fromY_,facing_,++elapsed_,duration_);
-        px_=pos[0];py_=pos[1];
-        if(elapsed_==duration_) {moving_=false;++steps_;}
-    }
+    };
+    services.moveEnd=[&] {++steps_;}; // Original trigger0x13, captured here without advancing story state.
+    fieldKeyboardStep(controlActor_,controlState_,context,services);
     animationTime16_+=animationRate16_;++tick_;
+}
+std::array<int,2> FieldWalkPreview::camera(unsigned layer,int width,int height) const {
+    const auto& l=map_.layers.at(layer);
+    return {fieldCameraPosition(map_.start.width,width,px_,0,l.scrollX,map_.clampCamera,false),
+            fieldCameraPosition(map_.start.height,height,py_,0,l.scrollY,map_.clampCamera,false)};
 }
 ImagePixels FieldWalkPreview::render(int width,int height) const {
     if(width<=0 || height<=0 || width>2048 || height>2048) throw Unsupported("Invalid field preview viewport");
     ImagePixels out{width,height,std::vector<std::uint8_t>(std::size_t(width)*height*4)};
-    // Preview camera: follow/clamp. The original camera controller is still pending.
-    const int cx=std::clamp(px_-width/2,0,std::max(0,map_.start.width*32-width));
-    const int cy=std::clamp(py_-height/2,0,std::max(0,map_.start.height*32-height));
+    const auto actorCamera=camera(map_.start.layer,width,height);
     for(std::size_t i=0;i<out.rgba.size();i+=4) {out.rgba[i]=std::uint8_t(map_.color>>16);out.rgba[i+1]=std::uint8_t(map_.color>>8);out.rgba[i+2]=std::uint8_t(map_.color);out.rgba[i+3]=255;}
     auto actor=[&] {
         const auto& seq=animation_.sequences.at(sequence_);
@@ -210,19 +227,24 @@ ImagePixels FieldWalkPreview::render(int width,int height) const {
         for(const auto& p:key.parts) if(p.sprite>=0) {
             const auto& f=animation_.frames.at(std::size_t(p.sprite));
             // DrawChara anchor = centerX, centerY+16; MtxAnm supplies part offsets.
-            blit(out,actor_,int(f.x),int(f.y),int(f.width),int(f.height),px_+p.x-cx,py_+16+p.y-cy,p.flip);
+            blit(out,actor_,int(f.x),int(f.y),int(f.width),int(f.height),px_+p.x-actorCamera[0],py_+16+p.y-actorCamera[1],p.flip);
         }
     };
     for(unsigned l=0;l<map_.layers.size();++l) {
         const auto& layer=map_.layers[l];
-        if(layer.enabled) for(int y=std::max(0,cy/32);y<std::min(map_.start.height,(cy+height+31)/32);++y)
-            for(int x=std::max(0,cx/32);x<std::min(map_.start.width,(cx+width+31)/32);++x) {
-                const auto tile=layer.tiles.at(std::size_t(y)*map_.start.width+x);
+        const auto scroll=camera(l,width,height);const int cx=scroll[0],cy=scroll[1];
+        const auto floorTile=[](int n) {return n>=0 ? n/32 : -int((-std::int64_t(n)+31)/32);};
+        // DrawMapChips/GetUpdateChipIDOfPosition fill outside layer0 with dc20;
+        // upper layers leave it transparent. Negative scroll must include edge tiles.
+        if(layer.enabled) for(int y=floorTile(cy);y<=floorTile(cy+height-1);++y)
+            for(int x=floorTile(cx);x<=floorTile(cx+width-1);++x) {
+                const bool inside=x>=0 && y>=0 && x<map_.start.width && y<map_.start.height;
+                const unsigned tile=inside ? layer.tiles.at(std::size_t(y)*map_.start.width+x) : l==0 ? unsigned(map_.outsideTile) : 0U;
                 if(!tile) continue;
                 const auto& c=chip(attributes_,tile);
                 if(c.b&0x800000) throw Unsupported("Animated chip palettes are not in the walking fixture");
-                const auto frame=fieldChipFrame(c,tile,tick_,constants_);
-                if(frame<0 || frame>>8!=tile>>8) throw Unsupported("Animated chip crossed its sheet");
+                const auto frame=fieldChipFrame(c,int(tile),tick_,constants_);
+                if(frame<0 || unsigned(frame)>>8!=tile>>8) throw Unsupported("Animated chip crossed its sheet");
                 blit(out,chips_.at(unsigned(frame)>>8),(frame&15)*32,((frame&255)>>4)*32,32,32,x*32-cx,y*32-cy);
             }
         if(l==map_.overhead) actor();
