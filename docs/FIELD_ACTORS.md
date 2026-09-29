@@ -1,5 +1,10 @@
 # Persistent field actors — 0.1.27
 
+Update0.1.28: the geometry-aware collision overload now derives flat actor
+destinations from saved motor state. Native motor and persistent animation-clock
+execution feed the new NPC inspection fixture. See [FIELD_MOTOR.md](FIELD_MOTOR.md)
+for current scope; the no-geometry snapshot below deliberately retains its boundary.
+
 `src/field_actors.{h,cpp}` owns the original64-slot actor registry. Each persistent
 record retains all50 original32-bit words, with named indices for the fields used
 by initialization, commands, appearance and collision. This preserves fields that

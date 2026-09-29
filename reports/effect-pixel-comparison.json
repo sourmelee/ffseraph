@@ -1,0 +1,20 @@
+[
+  {
+    "tick": 0,
+    "changed_pixels": 38,
+    "total_pixels": 245760,
+    "max_channel_delta": 1,
+    "byte_framebuffer_changed_pixels": 0,
+    "native_sha256": "7881206170e21aba6b49b5586846687e8d15246e8d7102a7fb018501767f9606",
+    "reference_sha256": "90983ce031d721e2fa300205fb50b97cae4b57c502449d2ca2016e1ec5251bf3"
+  },
+  {
+    "tick": 1,
+    "changed_pixels": 38,
+    "total_pixels": 245760,
+    "max_channel_delta": 1,
+    "byte_framebuffer_changed_pixels": 0,
+    "native_sha256": "7881206170e21aba6b49b5586846687e8d15246e8d7102a7fb018501767f9606",
+    "reference_sha256": "90983ce031d721e2fa300205fb50b97cae4b57c502449d2ca2016e1ec5251bf3"
+  }
+]

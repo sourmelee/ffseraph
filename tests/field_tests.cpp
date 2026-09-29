@@ -1,4 +1,5 @@
 #include "field_runtime.h"
+#include "field_effect_player.h"
 #include "field_resources.h"
 #include <algorithm>
 #include <iostream>
@@ -545,6 +546,131 @@ int main(int argc,char** argv) {
             const auto stillPending=narrationLoop.tick(narrationBanks,{},narrationScene);
             check(stillPending.service && stillPending.service->location.event==3 && stillPending.service->location.block==3,
                 "retail asset preparation does not advance event or synthesize effect completion");
+            FieldEffectPlayer player(root,1);narrationScene.effects=player.runtime;
+            const auto started=narrationLoop.tick(narrationBanks,{},narrationScene);
+            auto& fx=*player.runtime;
+            check(!started.service && fx.records[0].state==1 && fx.records[0].controller==255
+                && fx.actorObject[0]==31 && fx.actorObject[1]==30 && fx.animationPool.used==std::vector<int>{1023,1022,1021},
+                "retail frame659 allocates original effect record, borrowed actors and LIFO controllers");
+            narrationScene.finishFrame();
+            check(fx.records[0].state==2 && fx.controllers[255].elapsed==1 && fx.textureReferences.size()==3
+                && std::any_of(narrationScene.nextFrameTriggers.begin(),narrationScene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==16 && t.parameter==0;}),
+                "retail frame659 evaluates layers then emits effect trigger with three texture references");
+            const auto resumed=narrationLoop.tick(narrationBanks,{},narrationScene);
+            check(!resumed.service && std::any_of(narrationLoop.trace().begin(),narrationLoop.trace().end(),[](const FieldLocation& p){return p.event==3 && p.block==4;}),
+                "retail frame660 consumes wait15 and resumes event3 in the same call");
+            narrationScene.finishFrame();
+            ImagePixels logo{640,384,std::vector<std::uint8_t>(640*384*4,255)};player.draw(logo);
+            check(fx.records[0].state==2 && fx.controllers[255].elapsed==2
+                && std::any_of(logo.rgba.begin(),logo.rgba.end(),[](std::uint8_t b){return b!=255;}),
+                "retail duration2 retains live looping logo and renders original animation parts");
+            unsigned nextFrame=661;std::string boundary;
+            for(;nextFrame<2000;++nextFrame) {
+                try {
+                    const auto result=narrationLoop.tick(narrationBanks,{},narrationScene);
+                    if(result.service) {boundary="service "+std::to_string(result.service->opcode)+" event "+std::to_string(result.service->location.event)+" block "+std::to_string(result.service->location.block)+" offset "+std::to_string(result.service->location.sourceOffset);break;}
+                    narrationScene.finishFrame();
+                } catch(const Unsupported& e) {boundary=e.what();break;}
+            }
+            std::cout<<"OPENING next frame="<<nextFrame<<" boundary="<<boundary<<'\n';
+            check(nextFrame==697 && boundary.find("service 103 event 1 block 10")!=std::string::npos && boundary.find("offset 417")!=std::string::npos
+                && fx.records[0].state==2 && fx.controllers[255].elapsed==38,
+                "retail opening preserves live logo at next opcode67 boundary on frame697 event1 block10 payload417");
+            narrationScene.heldKeys=0;narrationScene.eventMode=FieldEventMode{0x20000,0x20000};
+            narrationLoop.tick(narrationBanks,{},narrationScene);narrationScene.finishFrame();
+            check(narrationLoop.awaitingKey() && narrationScene.eventMode->next==0x20100 && narrationScene.eventMode->nextParameter==1,
+                "retail opcode67 creates wait2 and requests same-scene event mode for root1");
+            for(unsigned frame=698;frame<700;++frame) {narrationLoop.tick(narrationBanks,{},narrationScene);narrationScene.finishFrame();}
+            check(narrationLoop.awaitingKey() && narrationBanks.variable(0,3)==0 && fx.records[0].state==2,
+                "retail logo stays visible indefinitely without a key and polling writes zero to global3");
+            narrationScene.heldKeys=0x100000;narrationLoop.tick(narrationBanks,{},narrationScene);narrationScene.finishFrame();narrationScene.heldKeys=0;
+            check(!narrationLoop.awaitingKey() && narrationBanks.variable(0,3)==16,
+                "explicit key at700 resumes original logo fade and records confirm bit16");
+            unsigned removedAt=0;bool logoReleased=false;boundary.clear();
+            for(nextFrame=701;nextFrame<1000;++nextFrame) {
+                try {
+                    narrationScene.heldKeys=nextFrame==800 ? 0x100000U : 0U;
+                    const auto result=narrationLoop.tick(narrationBanks,{},narrationScene);
+                    if(result.service) {boundary="service "+std::to_string(result.service->opcode);break;}
+                    narrationScene.finishFrame();if(!fx.records[0].state && !removedAt) {
+                        removedAt=nextFrame;logoReleased=fx.active.empty() && fx.objectPool.used.empty() && fx.animationPool.used.empty()
+                            && fx.textureReferences.size()==3 && fx.present[0]==0 && fx.present[1]==0;
+                    }
+                    if(nextFrame==748) check(fx.records[0].state==2 && fx.controllers[fx.records[0].controller].duration==40
+                        && fx.controllers[fx.records[0].controller].elapsed==1 && fx.textureReferences.size()==4 && fx.animationPool.used.empty()
+                        && narrationScene.nextFrameTriggers.size()==1 && narrationScene.nextFrameTriggers[0].type==16,
+                        "retail chapter image starts at748 with one direct texture and original wait15 trigger");
+                    if(nextFrame==749) check(narrationLoop.awaitingKey(),"chapter creation wait releases at749 and original script reaches its second key wait");
+                    if(nextFrame==787) {
+                        const auto& controller=fx.controllers[fx.records[0].controller];
+                        check(controller.elapsed==40 && controller.keys.at(1).real(0x78)==1 && fx.records[0].state==2,
+                            "chapter opacity reaches one at frame39 and duration40 retains its live record");
+                    }
+                    if(nextFrame==799) {
+                        ImagePixels card{640,384,std::vector<std::uint8_t>(640*384*4,255)};player.draw(card);
+                        check(narrationLoop.awaitingKey() && std::any_of(card.rgba.begin(),card.rgba.end(),[](auto b){return b!=255;}),
+                            "chapter title remains drawn while original script waits for another key");
+                        FieldEffectCommand unknown;unknown.bank=7;unknown.entry=13;unknown.sourceMode=unknown.targetMode=2;
+                        const auto used=fx.controllerPool.used,objects=fx.objectPool.used;const auto refs=fx.textureReferences.size();bool refused=false;
+                        try {fx.start(unknown);} catch(const Unsupported&) {refused=true;}
+                        check(refused && fx.controllerPool.used==used && fx.objectPool.used==objects && fx.textureReferences.size()==refs && fx.records[1].state==0,
+                            "unbound next effect refuses before changing pools, references or records");
+                    }
+                } catch(const Unsupported& e) {boundary=e.what();break;}
+            }
+            std::cout<<"KEY OPENING removed="<<removedAt<<" next frame="<<nextFrame<<" boundary="<<boundary<<'\n';
+            check(removedAt==737 && logoReleased,
+                "original opening script now executes opcode26 and releases logo ownership while retaining textures");
+            const auto stop=narrationLoop.trace().back();
+            std::cout<<"KEY LOCATION event="<<stop.event<<" block="<<stop.block<<" offset="<<stop.sourceOffset<<'\n';
+            check(nextFrame==800 && stop.event==1 && stop.block==16 && stop.sourceOffset==462 && boundary=="service 52",
+                "third explicit key retains opcode34 at frame800 without an initialized sound provider");
+            narrationScene.bgmFade.emplace();
+            narrationLoop.tick(narrationBanks,{},narrationScene);narrationScene.finishFrame();
+            check(narrationScene.bgmFade->mode==0 && narrationScene.bgmFade->elapsed==0 && narrationScene.bgmFade->duration==24 && narrationScene.fade.duration==30,
+                "retail frame800 schedules nonblocking music fade24 then original visual fade30 in the same pass");
+            narrationScene.heldKeys=0;boundary.clear();
+            // A supported owner must be present before the pass begins. Retrying
+            // the deliberately unserved branch below starts another MoveEvent pass.
+            auto transitionBanks=narrationBanks;auto transitionLoop=narrationLoop;
+            auto transitionScene=std::make_unique<FieldSceneServices>(narrationScene);
+            transitionScene->effects=std::make_shared<FieldEffects>(fx);
+            transitionScene->mapChange=FieldMapChange{true};
+            for(nextFrame=801;nextFrame<2000;++nextFrame) {
+                try {
+                    const auto result=narrationLoop.tick(narrationBanks,{},narrationScene);
+                    if(result.service) {boundary="service "+std::to_string(result.service->opcode);break;}
+                    narrationScene.finishFrame();
+                } catch(const Unsupported& e) {boundary=e.what();break;}
+            }
+            const auto next=narrationLoop.trace().back();
+            std::cout<<"BGM OPENING frame="<<nextFrame<<" event="<<next.event<<" block="<<next.block<<" offset="<<next.sourceOffset<<" boundary="<<boundary<<'\n';
+            check(narrationScene.currentMapBgm==0 && narrationBanks.map->values[4]==0 && narrationScene.soundReservation->id==0 && !narrationScene.playingBgm,
+                "original stop-BGM clears map music and reserves zero without inventing playback state");
+            check(fx.records[0].state==0 && fx.present[0]==0 && fx.present[1]==0 && fx.textureReferences.size()==4,
+                "original script removes Prologue actors while retaining all four texture references");
+            const auto pending=narrationLoop.tick(narrationBanks,{},narrationScene);
+            check(nextFrame==831 && next.event==260 && next.block==35 && next.sourceOffset==2362
+                && pending.service && pending.service->opcode==0x41 && pending.service->arguments==std::vector<std::int32_t>{101,0,1,1,0}
+                && pending.service->location.block==35,
+                "retail map101 request retains all five resolved operands and continuation at831 common104 block35 payload2362");
+            FieldDispatch handoff{FieldOutcome::running,std::nullopt};unsigned transitionFrame=801;
+            for(;transitionFrame<2000;++transitionFrame) {
+                handoff=transitionLoop.tick(transitionBanks,{},*transitionScene);
+                if(handoff.outcome==FieldOutcome::transition || handoff.service) break;
+                transitionScene->finishFrame();
+            }
+            check(handoff.outcome==FieldOutcome::transition && !handoff.service
+                && transitionFrame==831 && transitionScene->mapChange->load==std::array<std::int32_t,6>{101,0,1,1,0,0}
+                && transitionScene->eventMode->next==0x10000 && transitionScene->eventMode->current==0x20100,
+                "retail frame831 executes map select and ends event dispatch with original load parameters");
+            transitionScene->finishFrame();const auto& handedOff=*transitionScene->effects;
+            check(handedOff.active.empty() && handedOff.controllerPool.used.empty() && handedOff.objectPool.used.empty() && handedOff.animationPool.used.empty()
+                && handedOff.textureReferences.size()==4 && transitionScene->currentMapBgm==0 && transitionBanks.map->values[4]==0,
+                "old frame831 tail frees the removed Prologue controller before map initialization");
+            bool initBoundary=false;try{transitionLoop.tick(transitionBanks,{},*transitionScene);}catch(const Unsupported& e){initBoundary=std::string(e.what()).find("Map 101 initialization pending")!=std::string::npos;}
+            check(initBoundary && transitionScene->eventMode->current==0x20100 && transitionScene->mapChange->load->at(0)==101,
+                "frame832 retains destination and old scene before unimplemented InitInit ownership");
         }
     } catch(const std::exception& e) {++failures;std::cout<<"ERROR "<<e.what()<<'\n';}
     std::cout<<checks<<" field checks, "<<failures<<" failures\n";return failures ? 1 : 0;

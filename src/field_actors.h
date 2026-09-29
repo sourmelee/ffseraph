@@ -46,6 +46,8 @@ public:
     // Snapshot keeps original slot indices; stationary destinations come from
     // the saved action origin. Moving actors require a motor-owned destination.
     std::vector<FieldCollisionActor> collision() const;
+    std::vector<FieldCollisionActor> collision(const FieldTileMap&,
+        const std::array<std::vector<FieldChip>,2>&) const;
 private:
     std::array<FieldActor,64> slots_;
     FieldResources& resources_;

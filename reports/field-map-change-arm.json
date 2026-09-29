@@ -1,0 +1,16 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "fixture_sha256": "b5305e04b468f18839be748dc719764593320fc52907d99687f4f7099f925647",
+  "cases": 256,
+  "seed": 20260929,
+  "native_helpers": [
+    "SetMapChange",
+    "ReadScriptVariableParamsOfShort",
+    "GetBuffToWord"
+  ],
+  "prescribed_services": [
+    "GameClass::ModeCheck(3) returns true (existing field host)",
+    "GetModeName and diagnostic logging"
+  ],
+  "scope": "Original MoveScript0x41 request scheduling, direct/indirect operands, six load words, next mode/parameter and continuation flags. NULL guard enabled. Does not execute UpdateMode/InitInit/ModeInit/LoadMap or new-map actors."
+}

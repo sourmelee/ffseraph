@@ -2,6 +2,7 @@
 #include "image_assets.h"
 #include "field_camera.h"
 #include "field_control.h"
+#include <memory>
 
 namespace seraph {
 struct FieldTileLayer {
@@ -34,10 +35,16 @@ std::array<int,2> fieldWalkPosition(int x,int y,unsigned direction,int elapsed,i
 // An explicit asset-inspection fixture, independent of the story FieldRuntime.
 class FieldWalkPreview {
 public:
-    explicit FieldWalkPreview(const std::filesystem::path& root);
+    explicit FieldWalkPreview(const std::filesystem::path& root,bool npcFixture=false);
+    ~FieldWalkPreview();
     void reset();
     void tick(std::optional<unsigned> direction={});
     void tickKeys(std::uint32_t originalKeys);
+    void interact();
+    void toggleNpc();
+    bool hasNpc() const {return bool(npc_);}
+    bool npcVisible() const;
+    int talkEvent() const;
     ImagePixels render(int width=640,int height=384) const;
     std::array<int,2> camera(unsigned layer=0,int width=640,int height=384) const;
     const FieldTileMap& map() const {return map_;}
@@ -72,6 +79,8 @@ private:
     FieldControlActor controlActor_;
     FieldControlState controlState_;
     bool blocked_=false;
+    struct NpcState;
+    std::unique_ptr<NpcState> npc_;
     void select(bool walk);
 };
 }

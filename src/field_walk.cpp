@@ -1,5 +1,6 @@
 #include "field_walk.h"
 #include "field_collision.h"
+#include "field_motor.h"
 #include <algorithm>
 #include <limits>
 
@@ -121,11 +122,24 @@ std::array<int,2> fieldWalkPosition(int x,int y,unsigned direction,int elapsed,i
     return {x*32+16+int(std::int64_t(elapsed)*dx[direction]*32/duration),
             y*32+16+int(std::int64_t(elapsed)*dy[direction]*32/duration)};
 }
-FieldWalkPreview::FieldWalkPreview(const std::filesystem::path& root) {
+struct FieldWalkPreview::NpcState {
+    Bytes types;
+    FieldResources resources;
+    FieldBanks banks{0};
+    std::array<FieldActorAnimationState,64> clocks;
+    std::unique_ptr<FieldActors> actors;
+    FieldEvent event;
+    BattleAnimation animation;
+    int talk=-1;
+    explicit NpcState(const std::filesystem::path& root):resources([root](const std::string& p,int i,int v){return loadFieldImage(root,p,i,v);}) {}
+};
+FieldWalkPreview::~FieldWalkPreview()=default;
+FieldWalkPreview::FieldWalkPreview(const std::filesystem::path& root,bool npcFixture) {
     const auto entries=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
     const auto found=std::find_if(entries.begin(),entries.end(),[](const MapPackEntry& e){return e.mapId==501;});
     if(found==entries.end()) throw std::runtime_error("Walking preview map501 missing");
-    map_=fieldTileMap(mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(found->pack)+".dat")),*found));
+    const auto mapData=mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(found->pack)+".dat")),*found);
+    map_=fieldTileMap(mapData);
     if(map_.images.farEnabled || map_.images.backgroundAnimationEnabled || map_.start.layer>=map_.layers.size())
         throw Unsupported("Walking fixture requires a flat map without far/background effects");
     for(const auto& layer:map_.layers) if(layer.enabled && (layer.wrapX || layer.wrapY ||
@@ -162,6 +176,14 @@ FieldWalkPreview::FieldWalkPreview(const std::filesystem::path& root) {
                 throw Unsupported("Field animation rectangle outside bound sheet");
         }
     }
+    if(npcFixture) {
+        npc_=std::make_unique<NpcState>(root);npc_->types={{boot.data.begin()+begin,boot.data.begin()+end}};
+        const auto events=fieldEvents(mapData);
+        const auto e=std::find_if(events.begin(),events.end(),[](const FieldEvent& v){return v.id()==2;});
+        if(e==events.end() || e->header[7]!=0 || e->header[53]>1) throw Unsupported("NPC fixture requires stationary room501 event2");
+        npc_->event=*e;
+        const auto entry=e->header[40];npc_->animation=fieldAnimation(anm,entry<anm.le32(0)?entry:1);
+    }
     reset();
 }
 void FieldWalkPreview::select(bool walk) {
@@ -177,6 +199,39 @@ void FieldWalkPreview::reset() {
     controlActor_.speed=constants_.u8(0x36);controlActor_.normalSpeed=controlActor_.speed;
     controlState_={};selectionDraws_=0;interactionChecks_=0;
     blocked_=false;tick_=0;steps_=0;sequence_=idle_[controlActor_.facing];animationTime16_=0;
+    if(npc_) {
+        using A=FieldActor;auto& n=*npc_;
+        for(int i=0;i<64;++i) n.resources.releaseCharacterImage(i);
+        n.clocks={};n.banks=FieldBanks(0);n.banks.setFlag(1,50,true);n.banks.setFlag(1,61,false);n.talk=-1;
+        FieldActorServices services;
+        services.command=[this](A& a,int command) {
+            fieldAppearanceCommand(a,command,constants_,npc_->types,[this](unsigned slot,int seq,unsigned rate,bool preserve){npc_->clocks.at(slot).select(seq,rate,preserve);});
+        };
+        // Inspection fixture phase, explicitly prescribed; no live RNG stream.
+        services.random=[](int){return 0;};
+        n.actors=std::make_unique<FieldActors>(constants_,n.resources,services);
+        auto& player=n.actors->at(0);player[A::id]=constants_.u8(11);player[A::flags]=0xc43;player[A::state]=3;
+        player[A::layer]=int(map_.start.layer);player[A::x]=x();player[A::y]=y();player[A::pixelX]=px_;player[A::pixelY]=py_;
+        player[A::look]=player[A::previousLook]=int(controlActor_.facing);player[A::speed]=player[A::normalSpeed]=controlActor_.speed;
+        fieldActorKeyboardCommand(player,n.clocks[0],0x90,constants_,n.types);
+        n.actors->initialize(n.event,0);n.actors->update({n.event},n.banks);
+    }
+}
+bool FieldWalkPreview::npcVisible() const {return npc_ && (npc_->actors->at(1)[FieldActor::flags]&0xc00)==0xc00;}
+int FieldWalkPreview::talkEvent() const {return npc_?npc_->talk:-1;}
+void FieldWalkPreview::toggleNpc() {
+    if(!npc_) return;
+    npc_->banks.setFlag(1,61,!npc_->banks.flag(1,61));npc_->actors->update({npc_->event},npc_->banks);npc_->talk=-1;
+}
+void FieldWalkPreview::interact() {
+    if(!npc_ || walking()) return;
+    const auto actors=npc_->actors->collision(map_,attributes_);
+    const auto lookup=[&](FieldCell cell){return fieldAppearingEventAt({npc_->event},actors,cell,[&](const FieldEvent& e){return fieldEventAppears(e,npc_->banks);});};
+    const auto selected=fieldSelectEvent(map_,attributes_,actors,0,controlActor_.facing,lookup);
+    npc_->talk=selected.trigger?selected.trigger->parameter:-1;
+    if(selected.look) {
+        auto& a=npc_->actors->at(selected.look->actor);a[FieldActor::look]=int(selected.look->direction);a[FieldActor::previousLook]=int(selected.look->previous);
+    }
 }
 void FieldWalkPreview::tick(std::optional<unsigned> direction) {
     if(direction) directionCheck(*direction);
@@ -189,8 +244,8 @@ void FieldWalkPreview::tickKeys(std::uint32_t originalKeys) {
     if(!walking()) blocked_=false;
     controlState_.moveEnded=false;
     FieldControlContext context;context.keys=originalKeys; // Explicit ready, event-free inspection scene.
-    const FieldEventAt noEvents=[](FieldCell){return std::optional<FieldContactEvent>{};};
     const auto collisionActors=[&] {
+        if(npc_) return npc_->actors->collision(map_,attributes_);
         const FieldCell cell{int(map_.start.layer),x(),y()};auto end=cell;
         if(controlActor_.action==2) {
             const auto p=fieldWalkPosition(fromX_,fromY_,controlActor_.facing,controlActor_.duration,controlActor_.duration);
@@ -199,6 +254,10 @@ void FieldWalkPreview::tickKeys(std::uint32_t originalKeys) {
         // InitChara's0x443 plus InitPlayer's0xc00, with the original player ID.
         return std::vector<FieldCollisionActor>{{constants_.u8(11),0xc43,cell,end,controlActor_.facing,
             controlActor_.action,controlActor_.elapsed,controlActor_.duration}};
+    };
+    const FieldEventAt noEvents=[&](FieldCell cell)->std::optional<FieldContactEvent> {
+        if(!npc_) return {};
+        return fieldAppearingEventAt({npc_->event},collisionActors(),cell,[&](const FieldEvent& e){return fieldEventAppears(e,npc_->banks);});
     };
     FieldControlServices services;
     services.passFlags=[&](unsigned flags) {
@@ -214,13 +273,21 @@ void FieldWalkPreview::tickKeys(std::uint32_t originalKeys) {
         const auto next=fieldKeyboardAction(controlActor_,command,constants_);
         if(next.action==2) {fromX_=x();fromY_=y();}
         controlActor_=next;select(next.action==2);
+        if(npc_) {
+            auto& a=npc_->actors->at(0);a[FieldActor::speed]=next.speed;a[FieldActor::normalSpeed]=next.normalSpeed;
+            fieldActorKeyboardCommand(a,npc_->clocks[0],command,constants_,npc_->types);
+        }
     };
     services.activeHit=[&] {
         ++interactionChecks_;
-        if(fieldActiveHit(map_,attributes_,collisionActors(),0,0,noEvents))
+        if(fieldActiveHit(map_,attributes_,collisionActors(),0,0,noEvents) && !npc_)
             throw Unsupported("Single-actor inspection scene unexpectedly produced an NPC hit");
     };
     services.moveAction=[&] {
+        if(npc_) {
+            auto& a=npc_->actors->at(0);fieldActorMotor(a,npc_->clocks[0],map_,attributes_,npc_->types);
+            controlActor_.elapsed=a[FieldActor::elapsed];px_=a[FieldActor::pixelX];py_=a[FieldActor::pixelY];return;
+        }
         auto& a=controlActor_;++a.elapsed;
         if(a.action==2) {
             const auto pos=fieldWalkPosition(fromX_,fromY_,a.facing,std::min(a.elapsed,a.duration),a.duration);
@@ -229,6 +296,14 @@ void FieldWalkPreview::tickKeys(std::uint32_t originalKeys) {
     };
     services.moveEnd=[&] {++steps_;}; // Original trigger0x13, captured here without advancing story state.
     fieldKeyboardStep(controlActor_,controlState_,context,services);
+    if(npc_) {
+        auto& a=npc_->actors->at(1);
+        if(a[FieldActor::flags]&0x800) {
+            if(a[FieldActor::state]==2 && a[FieldActor::elapsed]>=a[FieldActor::duration])
+                fieldAppearanceCommand(a,a[FieldActor::pattern]==1?0x45:0xb,constants_,npc_->types,[&](unsigned slot,int seq,unsigned rate,bool preserve){npc_->clocks[slot].select(seq,rate,preserve);});
+            fieldActorMotor(a,npc_->clocks[1],map_,attributes_,npc_->types);
+        }
+    }
     animationTime16_+=animationRate16_;++tick_;
 }
 std::array<int,2> FieldWalkPreview::camera(unsigned layer,int width,int height) const {
@@ -241,14 +316,37 @@ ImagePixels FieldWalkPreview::render(int width,int height) const {
     ImagePixels out{width,height,std::vector<std::uint8_t>(std::size_t(width)*height*4)};
     const auto actorCamera=camera(map_.start.layer,width,height);
     for(std::size_t i=0;i<out.rgba.size();i+=4) {out.rgba[i]=std::uint8_t(map_.color>>16);out.rgba[i+1]=std::uint8_t(map_.color>>8);out.rgba[i+2]=std::uint8_t(map_.color);out.rgba[i+3]=255;}
+    const auto drawNpc=[&] {
+        if(!npcVisible()) return;
+        const auto& a=npc_->actors->at(1);const auto& clock=npc_->clocks[1];
+        const auto& seq=npc_->animation.sequences.at(std::size_t(clock.sequence));
+        const auto& key=seq.keys.at(animationKeyAt(seq,clock.tick()));
+        const auto& image=*npc_->resources.characters().at(std::size_t(a[FieldActor::image])).asset;
+        const auto scroll=camera(unsigned(a[FieldActor::layer]),width,height);
+        for(const auto& p:key.parts) if(p.sprite>=0) {
+            if(p.rotation || p.color!=0xffffffffU || p.flip<0 || p.flip>3) throw Unsupported("NPC fixture animation transform unsupported");
+            const auto& f=npc_->animation.frames.at(std::size_t(p.sprite));
+            if(f.texture) throw Unsupported("NPC fixture requires one image");
+            blit(out,image.pixels,int(f.x),int(f.y),int(f.width),int(f.height),a[FieldActor::pixelX]+p.x-scroll[0],a[FieldActor::pixelY]+16+p.y-scroll[1],p.flip);
+        }
+    };
     auto actor=[&] {
+        const auto depth=[&](const FieldActor& a) {
+            const unsigned bias=constants_.u8(0x52+std::size_t(a.words[10]));
+            return a[FieldActor::pixelY]+16+(bias<128?int(bias):int(bias)-256);
+        };
+        // Flat same-layer SortIndexOfChara; IndexSort swaps equal keys, so
+        // slot1 precedes slot0 when their depths tie.
+        const bool npcFirst=npc_ && depth(npc_->actors->at(1))<=depth(npc_->actors->at(0));
+        if(npcFirst) drawNpc();
         const auto& seq=animation_.sequences.at(sequence_);
-        const auto& key=seq.keys.at(animationKeyAt(seq,animationTime16_/16));
+        const auto& key=seq.keys.at(animationKeyAt(seq,npc_?npc_->clocks[0].tick():animationTime16_/16));
         for(const auto& p:key.parts) if(p.sprite>=0) {
             const auto& f=animation_.frames.at(std::size_t(p.sprite));
             // DrawChara anchor = centerX, centerY+16; MtxAnm supplies part offsets.
             blit(out,actor_,int(f.x),int(f.y),int(f.width),int(f.height),px_+p.x-actorCamera[0],py_+16+p.y-actorCamera[1],p.flip);
         }
+        if(!npcFirst) drawNpc();
     };
     for(unsigned l=0;l<map_.layers.size();++l) {
         const auto& layer=map_.layers[l];

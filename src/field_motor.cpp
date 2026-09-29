@@ -1,0 +1,107 @@
+#include "field_motor.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace seraph {
+namespace {
+using A=FieldActor;
+constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};
+void flat(const FieldTileMap& map,int layer) {
+    if(map.start.width<=0 || map.start.height<=0 || map.start.width>256 || map.start.height>256 ||
+       layer<0 || std::size_t(layer)>=map.layers.size()) throw Unsupported("Invalid flat actor geometry");
+    const auto& l=map.layers[std::size_t(layer)];
+    if(l.wrapX || l.wrapY || !l.attributes.empty()) throw Unsupported("Actor motor wrap/attribute planes not implemented");
+}
+void sameLayer(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,FieldCell c) {
+    const auto flags=fieldCellCollision(map,chips,unsigned(c.layer),c.x,c.y).effects;
+    const int layer=(flags&4)?0:(flags&8)?1:(flags&0x800)?2:c.layer;
+    if(layer!=c.layer) throw Unsupported("Actor motor layer transition not implemented");
+}
+void direction(int d) {if(d<0 || d>=4) throw Unsupported("Actor motor requires cardinal direction");}
+}
+void FieldActorAnimationState::select(int id,unsigned rate16,bool preservePhase) {
+    if(id<0 || rate16>255) throw Unsupported("Invalid field animation selection");
+    sequence=id;if(!preservePhase) phase=0;rate=float(rate16)*0.0625f;
+}
+void FieldActorAnimationState::advance() {
+    if(enabled) phase+=rate;
+    if(!std::isfinite(phase)) throw Unsupported("Field animation phase exhausted");
+}
+int FieldActorAnimationState::tick() const {
+    if(!std::isfinite(phase) || phase<0 || double(phase)>std::numeric_limits<int>::max())
+        throw Unsupported("Field animation phase outside supported key range");
+    return int(phase);
+}
+FieldCell fieldActorDestination(const A& a,const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips) {
+    flat(map,a[A::layer]);
+    if(a[A::action]==4) throw Unsupported("Jump destination not implemented");
+    FieldCell cell{a[A::layer],a[A::origin]&255,(a[A::origin]>>8)&255};
+    if(a[A::action]==2) {
+        direction(a[A::moveDirection]);
+        cell.x=std::clamp(cell.x+dx[a[A::moveDirection]],0,map.start.width-1);
+        cell.y=std::clamp(cell.y+dy[a[A::moveDirection]],0,map.start.height-1);
+        sameLayer(map,chips,cell);
+    }
+    return cell;
+}
+bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMap& map,
+    const std::array<std::vector<FieldChip>,2>& chips,const Bytes& types) {
+    flat(map,a[A::layer]);
+    if(a[A::action]<0 || a[A::action]>9 || a[A::action]==4 || a[A::action]==7 || a[A::action]==8 ||
+       a[A::z]!=0) throw Unsupported("Non-flat actor action not implemented");
+    if(a[A::elapsed]<0 || a[A::elapsed]==std::numeric_limits<int>::max() || a[A::duration]<0)
+        throw Unsupported("Actor motor clock outside supported range");
+    A next=a;auto animation=controller;++next[A::elapsed];
+    if(next[A::action]==2) {
+        direction(next[A::moveDirection]);
+        const auto t=std::min(next[A::elapsed],next[A::duration]);
+        const auto previous=std::min(std::max(t-1,0),next[A::duration]-1);
+        const auto axis=[&](int pixel,int move,int size) {
+            const auto delta=[&](int time){return next[A::duration]?std::int64_t(time)*move*32/next[A::duration]:0;};
+            int out=int(std::clamp(std::int64_t(pixel)-delta(previous)+delta(t),std::int64_t(16),std::int64_t(size)*32-16));
+            if(t==next[A::duration]) out=(out&~31)|16;
+            return out;
+        };
+        next[A::pixelX]=axis(next[A::pixelX],dx[next[A::moveDirection]],map.start.width);
+        next[A::pixelY]=axis(next[A::pixelY],dy[next[A::moveDirection]],map.start.height);
+    }
+    next[A::x]=next[A::pixelX]/32;next[A::y]=next[A::pixelY]/32;
+    sameLayer(map,chips,{next[A::layer],next[A::x],next[A::y]});
+    if(next[A::previousLook]!=next[A::look]) {
+        constexpr int kind[]{0,1,2,1,1,4,3,2,2,5};
+        int offset=0;
+        const auto type=kind[next[A::action]];
+        if(type>=1 && type<=3) {
+            direction(next[A::look]);
+            if(next[A::animeType]<0 || next[A::animeType]>=types.be16(0)) throw Unsupported("Unknown actor animation type");
+            offset=types.u8(std::size_t(next[A::animeType])*9+7+next[A::look]);
+        } else if(type==4) offset=next[A::pose];
+        next[A::anime]=next[A::animeBase]+offset;next[A::previousLook]=next[A::look];
+        if(!(next[A::flags]&0x200)) animation.sequence=next[A::anime]; // Direction changes preserve phase/rate.
+    }
+    if(next[A::flags]&2) animation.advance();
+    a=next;controller=animation;return a[A::elapsed]<a[A::duration];
+}
+void fieldActorKeyboardCommand(A& a,FieldActorAnimationState& animation,int command,const Bytes& c,const Bytes& types) {
+    FieldControlActor control{a[A::elapsed],a[A::duration],a[A::action],a[A::speed],a[A::normalSpeed],unsigned(a[A::look])};
+    const auto scalar=fieldKeyboardAction(control,command,c);
+    A next=a;
+    next[A::speed]=scalar.speed;next[A::elapsed]=0;next[A::duration]=scalar.duration;
+    next[A::previousAction]=a[A::action];next[A::action]=scalar.action;next[A::pose]=0;
+    next[A::origin]=std::int32_t(std::uint32_t(a[A::x])|(std::uint32_t(a[A::y])<<8)|(std::uint32_t(a[A::layer])<<20));
+    next[A::moveDirection]=int(scalar.facing);next[A::facing]=int(scalar.facing);
+    if(!(a[A::flags]&0x100)) next[A::look]=int(scalar.facing);
+    next[A::previousLook]=next[A::look];
+    // These command rows preserve current speed/frequency (unlike appearance rows).
+    if(!(a[A::flags]&0x200)) {
+        direction(next[A::look]);
+        if(a[A::animeType]<0 || a[A::animeType]>=types.be16(0)) throw Unsupported("Unknown keyboard animation type");
+        const auto row=std::size_t(a[A::animeType])*9;
+        const int base=scalar.action==2 ? types.u8(row+4) : a[A::idleAnime]-std::max(a[A::idleAnime]-1,0)%4;
+        next[A::animeBase]=base;next[A::anime]=base+types.u8(row+7+next[A::look]);
+        if(next[A::anime]!=a[A::anime]) animation.select(next[A::anime],c.u8(0x4a+std::size_t(a.words[11])),(a[A::flags]&16)!=0);
+    }
+    a=next;
+}
+}

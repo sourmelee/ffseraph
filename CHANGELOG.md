@@ -1,5 +1,85 @@
 # Changelog
 
+## 0.1.34 - 2026-09-29
+
+- Added original map-select local-bank reset, preserving globals, six persistent
+  pages, work/page aliases and special metadata. 72 original ARM snapshots and1
+  local check pass. Integration awaits InitInit/ReleaseProcess; the live opening
+  remains at832 before destination initialization.
+- Release/15 CTest targets pass:10,469 unique checks, zero failures. Tested battle
+  inventory remains2,137/0/1,796, with all150 actions pending. Exact imported hashes
+  saved separately; existing work and FFOracle preserved. No commits.
+
+## 0.1.33 - 2026-09-29
+
+- Native0x41 request scheduling in an explicit field host, ending event dispatch
+  while allowing old-frame cleanup. The opening now stops at832 before InitInit;
+  map101 loading/actor ownership remain unimplemented. 256 ARM records and5
+  boundaries pass, with3 additional retail checks.
+- Release/14 CTest targets pass:10,396 unique checks,302 retail field checks.
+  Concurrent upstream additions increased imported pending cases to1,796;150
+  action records also changed upstream and remain pending. Original intake reports
+  preserved; no FFOracle edits, battle action implementation or commits.
+
+## 0.1.32 - 2026-09-29
+
+- Native0x34 music-fade scheduling/optional wait11 and0x37 logical stop reservation.
+  Explicit sound state is required; no audio backend or sound-update clock added.
+  416 original ARM records and4 local boundaries pass.
+- Opening now reaches the retained map101 request at831/common0x104/block35/
+  payload2362/opcode0x41, operands101,0,1,1,0. Map transition remains unimplemented.
+- Release/13 CTest targets pass:10,132 unique checks,299 retail field checks.
+  Battle inventory unchanged at2,137/0/1,740. Existing and upstream work preserved.
+
+## 0.1.31 - 2026-09-29
+
+- Added original English Prologue effect7/8 to the live player, with direct-image
+  resource binding, crop and opacity drawing. Existing effect contracts unchanged.
+- Title starts748 and resumes the script into another key wait749. Third explicit
+  input800 reaches opcode0x34 at event1/block16/payload462. Repeatable `--key-tick`
+  supplies those inputs for snapshots; unsupported instructions remain retained.
+- Release/12 CTest targets pass:9,708 unique checks,295 retail field checks.
+  Six sampled title frames exactly match the unchanged FFOracle renderer. Battle
+  inventory stays2,137/0/1,740; no battle actions or upstream changes.
+
+## 0.1.30 - 2026-09-29
+
+- Native opcode0x67 keyboard wait and same-scene event-mode request. Ordered input
+  alias writes, bounded trigger queue and variable-write/release behavior pass576
+  original ARM records plus4 boundary checks.
+- Opening now waits for input at697; explicit confirmation at700 reaches original
+  logo removal at737 and the next effect request at748/event4/block3/payload1212.
+  Narration preview supplies keyboard state and a second explicit snapshot input.
+- Release and12 CTest targets pass:9,703 unique checks,290 retail field checks,
+  zero failures. Battle inventory stays2,137/0/1,740. Existing work preserved;
+  FFOracle and upstream expectations untouched. No battle action implementation.
+
+## 0.1.29 - 2026-09-29
+
+- Native effect layer evaluation/draw stream and field ownership lifecycle follow
+  Opus's delivered contract. All350 unchanged upstream vectors plus6 explicit
+  boundary checks pass; full binary32 key states and graphics calls are compared.
+- Opening effect7/72 allocates on659 and resumes event3 on660. The narration
+  preview draws its original three logo layers; the real script now stops at
+  frame697/event1/block10/payload417/opcode0x67. Later removal remains unreachable
+  through the script and is tested separately.
+- Preserved motor/NPC work and1,740 pending battle cases. Release/11 CTest targets
+  pass, with287 retail field checks and9,120 unique checks overall. Pixel comparison
+  documents the one-level byte-versus-float blending difference; no GL parity claim.
+
+## 0.1.28 - 2026-09-28
+
+- Added native flat actor destinations and incremental motor, persistent float32
+  animation clocks, direction changes and complete supported keyboard command setup.
+  576 original ARM cases run without helper stubs;581 motor checks pass.
+- Added `NPC Preview.cmd`: original room501 event2 image/animation, persistent
+  appearance and collision, Space talk selection and H visibility toggle. Flags
+  and initial appearance phase are explicit fixture inputs. Dialogue is not run.
+- Release and10/10 CTest targets pass;62 walking checks include8 new NPC checks.
+  Hidden-NPC initial pixels match the existing one-player scene; snapshots inspected.
+- Preserved opening frame659/effect0x25 and all pending battle actions. FFOracle
+  and expected upstream outputs remain unchanged; conformance2,137/0/1,740.
+
 ## 0.1.27 - 2026-09-28
 
 - Added persistent64-slot field actors, original event initialization, shared image

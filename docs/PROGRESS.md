@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-09-28. Current version: 0.1.27.
+Assessment date: 2026-09-29. Current version: 0.1.34.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -8,6 +8,40 @@ and asset research remain useful enough to justify continuing FFSeraph. Toolkit
 and FFSmith remain valuable references and are preserved.
 
 ## What works
+
+- [Map-select bank reset](FIELD_MAP_SELECT.md):72 original ARM cases and1 local
+  metadata check pass. The reset preserves all persistent pages and clears only
+  the original local banks. It awaits scene-teardown integration; the live opening
+  remains at832. Release and15 CTest targets pass (10,469 unique checks, zero
+  failures). [Current validation](../reports/map-select-0.1.34.md) records the
+  tested sibling hashes; battle inventory remains2,137/0/1,796. Earlier milestone
+  totals below describe their respective validation runs.
+
+- [Opening effect playback](EFFECT_PLAYBACK.md): original logo layers, allocation,
+  per-tick evaluation and wait15 trigger timing. All350 upstream effect cases and
+  six additional boundaries pass. [Keyboard waiting](FIELD_KEY_WAIT.md) now handles
+  opcode0x67 at697; confirmation at700 reaches original logo removal737 and the
+  Prologue title748 and another key wait749. Third input800 schedules the original
+  music/visual fades; at831 common0x104/block35/payload2362 requests map101.
+  [Music scheduling](FIELD_BGM.md) and wait11 pass416 original ARM cases plus4
+  boundaries. The [map request](FIELD_MAP_CHANGE.md) now schedules the transition
+  and finishes old-frame cleanup, then stops at832 before destination initialization.
+  Its256 ARM records and5 boundaries pass. Map101 has not been entered; audio
+  playback and destination-map loading remain unimplemented. Six title
+  frames match the reference renderer exactly. Key waiting's576 ARM records and4
+  boundaries pass. Release and all14 CTest targets pass (10,396 unique checks);
+  retail field suite:302 checks. Concurrent upstream fixture changes increased
+  pending battle inventory from1,740 to1,796; all150 action records remain pending.
+  Their current inputs/expectations differ from the historical intake. See
+  [current validation](../reports/map-change-0.1.33.md); FFOracle was not modified.
+
+- [NPC inspection fixture](FIELD_MOTOR.md): room501 event2 renders from its original
+  image/animation, blocks Sol, responds to talk selection, and appears/disappears
+  through explicit fixture flags. Persistent flat actor motor and animation clocks
+  pass576 original ARM cases without helper stubs (581 motor checks). Release and
+  all10 CTest targets pass; walking has62 retail-inclusive checks. Dialogue and
+  the real opening are not connected to this fixture. Older milestone counts below
+  are retained as their respective validation records.
 
 - Native C++17 build and original asset readers; no Android binary execution.
 - Native [field walking preview](FIELD_WALKING.md): original room501 and Sol,
@@ -38,11 +72,14 @@ and FFSmith remain valuable references and are preserved.
   Original character/chip ICP pixels match the Toolkit PNGs. Connecting field
   rendering to story state and intermediate palette rendering remains pending.
 - Native English opening narration, original sentence timing/input waits and a
-  Windows narration preview. Confirming continues to original image effect0x25
-  at event3/block3. The PC font/backdrop are presentation choices; no map is drawn.
+  Windows narration preview. Confirming continues through original image effect0x25
+  and its wait to the key prompt at697, then scripted removal after confirmation.
+  The Prologue title then appears and waits for another key. The PC font/backdrop are
+  presentation choices; no map is drawn.
 - Native effect resource preparation identifies the original opening logo, reads
   its layered effect and resolves its shared animation/texture. Original packed
-  pixels match the Toolkit copy. Effect playback and live ownership remain pending.
+  pixels match the Toolkit copy. Opening playback and live ownership are now
+  implemented in the scope described above; general effect presentation remains pending.
 - Original field camera position, scroll phase/history and map-shake calculations,
   checked against 768 executions of synthetic inputs on original ARM routines.
   The walking preview uses normal following; auto-scroll/shake are isolated contracts
@@ -83,9 +120,10 @@ original hit/damage/status/RNG logic, enemy decisions and encounter completion.
 Field events/navigation, persistent saves, full menus, audio integration and
 story progression are also absent.
 
-The story target is original opening image-effect0x25 playback and live resource lifecycle,
-followed by connecting field rendering and subsequent common events/map transitions to establish
-the genuine opening party. Full actor derivation and the decoded battle kernel follow that
+The story target is the map101 transition at831/common0x104/block35/payload2362,
+followed by field rendering and subsequent common events/map transitions to establish
+the genuine opening party. Opus's effect7/72 contract from FFOracle commitc48ae62
+now has native playback and350 passing imported effect cases. Full actor derivation and the decoded battle kernel follow that
 proven state. FFOracle has resolved much of the old research backlog: formulas,
 commands, progression, ATB/status and death/results now need native implementation
 and conformance, not another reverse-engineering pass. Whole ChrAction/EneAction,
@@ -99,7 +137,7 @@ Field movement and map collision now have a separate visible inspection fixture.
 The keyboard branch and shared collision query are connected in that fixture.
 The occupancy/hit/selection kernels are implemented with explicit state inputs;
 persistent actors and appearance transitions now feed the event-loop fixture; live
-motor/animation controllers, rendered NPC interaction, RNG and scripted camera lifecycle remain pending;
+general motor actions, full controller resource allocation, dialogue dispatch, RNG and scripted camera lifecycle remain pending;
 connecting them to story playback still requires the opening effect/service work.
 Battle command and target UI belongs with real player actors and supported actions.
 The existing battle preview is preserved and unchanged by this checkpoint.

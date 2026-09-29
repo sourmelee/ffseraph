@@ -2,7 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.27**.
+Started 2026-09-19. Research harness version **0.1.34**.
+
+`NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
+press Space to inspect talk selection, and H to show/hide the NPC. Original
+appearance, collision and animation state are connected; dialogue and the real
+opening remain separate. See [FIELD_MOTOR.md](docs/FIELD_MOTOR.md).
 
 A [field walking preview](docs/FIELD_WALKING.md) is ready: double-click
 **Walk Preview.cmd**, or run `./build/Release/ffseraph_walk.exe ../Android/proper_obb`.
@@ -24,7 +29,9 @@ binary or use FF5's executable as its host.
 
 The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**;
-the other **1,590** imported cases are explicitly unimplemented. This verifies
+the other **1,796** currently imported battle/progression cases are explicitly unimplemented
+(the original intake had1,740, before56 upstream additions). Another
+**350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 
 The [native field runtime](docs/FIELD_RUNTIME.md) now loads map0's original field
@@ -40,10 +47,23 @@ shows the original English opening text with progressive color reveal and
 input-driven dismissal. Run `./build/Release/ffseraph_narration.exe ../Android/proper_obb`.
 Enter/Space continues, P pauses, N steps, R restarts. It uses a Windows font and
 a solid inspection backdrop; the map is not rendered. Following confirmation,
-the original event continues to image effect0x25 at event3/block3/offset922 and
-stops there. Native [effect resource preparation](docs/FIELD_EFFECTS.md) now
-decodes the selected title-logo effect, animation and texture at that stop.
-Its playback and live ownership remain pending; the logo is not drawn yet.
+the original event creates and draws the title logo at frame659, releases its
+effect wait on660, then waits for input at697. With explicit confirmations at533
+and700, [native keyboard waiting](docs/FIELD_KEY_WAIT.md) reaches scripted logo
+removal at737 and the original Prologue title at748. It waits for another key;
+third explicit input800 schedules the original music/visual fades. At831 the
+script executes **common event0x104/block35/payload2362/opcode0x41**, requesting
+map101 with operands101,0,1,1,0. The [map-request handoff](docs/FIELD_MAP_CHANGE.md)
+finishes old-frame cleanup and stops at832 before map initialization; map101 has
+not been entered. [Logical sound scheduling](docs/FIELD_BGM.md) is connected;
+audio playback and destination-map loading remain unimplemented.
+The [map-select bank reset](docs/FIELD_MAP_SELECT.md) is implemented and verified
+as a prerequisite; it awaits scene-teardown integration and does not advance the
+live opening beyond832.
+Native [effect playback](docs/EFFECT_PLAYBACK.md)
+uses the original layer evaluation and actor/controller ownership. The backdrop,
+Windows text and final rasterization remain inspection presentation; map/fade
+composition is not connected.
 The formation150 encounter and its live party remain unestablished.
 See the [0.1.23 checkpoint](docs/CHECKPOINT_0_1_23.md).
 

@@ -1,5 +1,11 @@
 # Native field execution (0.1.23)
 
+Update0.1.34: [map-select bank reset](FIELD_MAP_SELECT.md) clears only the original
+local banks and preserves all persistent pages, special metadata and work/page
+aliases. It is an independently verified map-initialization prerequisite. The
+current opening runs through the [map request](FIELD_MAP_CHANGE.md) at831 and
+stops at832 before teardown/initialization. Earlier boundaries below are historical.
+
 Update0.1.27: character roots are supported when FieldEventLoop receives an initialized
 FieldActors registry. Original appearance updates run before dispatch and after observed
 bank-changing instructions. The registry owns persistent actor/image state; command/RNG

@@ -116,6 +116,26 @@ void retail(const std::filesystem::path& root) {
     }
     check(world.x()==17 && world.y()==6 && clockOnly && !elsewhere,"after14 idle ticks only the original wall-clock tile changes at its camera-relative position");
     const auto anim=fieldAnimation(Bytes::load(root/"field_anm.dat"),1);
+    FieldWalkPreview npc(root,true);
+    check(npc.hasNpc() && npc.npcVisible() && npc.talkEvent()==-1,"explicit NPC fixture initializes original event2 appearance");
+    const auto visible=npc.render();npc.toggleNpc();
+    const auto hidden=npc.render();
+    check(!npc.npcVisible() && visible.rgba!=hidden.rgba,"appearance flag hides the rendered NPC");
+    FieldWalkPreview empty(root);
+    check(hidden.rgba==empty.render().rgba,"hidden NPC fixture preserves the original initial scene pixels");
+    npc.reset();
+    const unsigned route[]{0,0,0,2,2,0};
+    for(auto d:route) for(int tick=0;tick<npc.duration();++tick) npc.tick(d);
+    check(npc.x()==4 && npc.y()==7 && npc.blocked() && npc.talkEvent()==-1,"NPC occupancy blocks the approach without starting talk");
+    npc.interact();npc.tick();
+    check(npc.talkEvent()==2,"Space-equivalent selection finds original room501 event2");
+    npc.toggleNpc();npc.interact();
+    check(npc.talkEvent()==-1,"hidden NPC cannot be selected");
+    for(int tick=0;tick<npc.duration();++tick) npc.tick(0);
+    check(npc.x()==4 && npc.y()==6,"hiding NPC releases its collision cell");
+    npc.reset();
+    check(npc.x()==6 && npc.y()==10 && npc.npcVisible() && npc.talkEvent()==-1 && npc.render().rgba==visible.rgba,
+        "NPC reset restores position, appearance, animation phase and inspection selection");
     check(anim.imageReferences==std::vector<std::array<int,2>>{{0,16}} && anim.sequences.size()==53,"retail field animation shares recovered MtxAnm record parser");
     const auto& up=anim.sequences[1].keys[0].parts[0];const auto& upFrame=anim.frames.at(up.sprite);
     check(upFrame.x==1 && upFrame.y==51 && upFrame.width==48 && upFrame.height==48 && up.x==-24 && up.y==-48,"retail Sol up rectangle/anchor come from original ANM");

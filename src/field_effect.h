@@ -22,6 +22,7 @@ struct EffectLayer {
 };
 struct EffectData {
     std::size_t sourceOffset=0;
+    Bytes record; // Contiguous storage: original value interpolation can cross section boundaries.
     int duration=0;
     std::array<Bytes,24> sections;
     std::vector<EffectLayer> layers;

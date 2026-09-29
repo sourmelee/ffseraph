@@ -1,0 +1,144 @@
+#include "effect_runtime.h"
+#include <algorithm>
+#include <cmath>
+
+namespace seraph {
+namespace {
+int word(std::uint32_t n) {return n<=INT32_MAX ? int(n) : int(std::int64_t(n)-0x100000000LL);}
+int trunc32(float f) {if(!std::isfinite(f)) throw Unsupported("Non-finite effect coordinate/clock");if(f>=2147483648.f) return INT32_MAX;if(f<=-2147483648.f) return INT32_MIN;return int(f);}
+void erase(std::vector<int>& a,int i) {const auto p=std::find(a.begin(),a.end(),i);if(p==a.end()) throw std::runtime_error("Effect pool/list ownership mismatch");a.erase(p);}
+}
+EffectPool::EffectPool(int count) {if(count<0) throw std::runtime_error("Negative effect pool capacity");for(int i=count-1;i>=0;--i) free.push_back(i);}
+int EffectPool::allocate() {if(free.empty()) return -1;int i=free.front();free.erase(free.begin());used.push_back(i);return i;}
+void EffectPool::release(int i) {erase(used,i);free.insert(free.begin(),i);}
+FieldEffects::FieldEffects(Definition d,Images a,int no,int ne,int na):objectPool(no),controllerPool(ne),animationPool(na),objects(no),controllers(ne),definition_(std::move(d)),images_(std::move(a)) {
+    actorObject.fill(-1);for(int i=0;i<13;++i) records[i].index=i;
+}
+int FieldEffects::toScreen(int x,unsigned axis) const {
+    const int camera=trunc32(view.camera[axis]);
+    if(view.layers>0 && view.wrap[axis]) {
+        const int width=word(std::uint32_t(view.map[axis])*32U);
+        const int value=word(std::uint32_t(x)-std::uint32_t(view.origin[axis])+std::uint32_t(width));
+        const auto rem=width ? std::int64_t(value)%width : value;
+        return word(std::uint32_t(rem)-std::uint32_t(camera));
+    }
+    return word(std::uint32_t(x)-std::uint32_t(view.origin[axis])-std::uint32_t(camera));
+}
+std::optional<int> FieldEffects::start(const FieldEffectCommand& command) {
+    if(command.sourceMode==0 || command.targetMode==0) throw Unsupported("Character-attached effects require field actor binding");
+    int k=-1,s=-1,t=-1;
+    for(int i=0;i<13;++i) if(records[i].state==0) {k=i;break;}
+    if(k<0) return std::nullopt;
+    for(int i=0;i<12;++i) if(!present[i]) {s=i;break;}
+    if(s<0) return std::nullopt;
+    for(int i=s+1;i<13;++i) if(!present[i]) {t=i;break;}
+    if(t<0) return std::nullopt;
+    if(validateCommand) validateCommand(command);
+    auto& r=records[k];r.state=1;r.flags=command.flags;
+    if(!(r.flags&12)) r.flags=1;
+    r.observe=(r.flags&2) ? 0 : command.observe;r.sourceActor=s;r.targetActor=t;
+    r.sourceCharacter=r.targetCharacter=-1;r.controller=-1;
+    r.position={command.sourceX,command.sourceY,command.targetX,command.targetY};
+    for(unsigned side=0;side<2;++side) for(unsigned axis=0;axis<2;++axis) {
+        auto& p=r.position[side*2+axis];
+        const float shift=(view.screen[axis]-(axis ? 384.f : 640.f))*0.5f;
+        p=trunc32(shift+float(p));
+        if(r.flags&(0x100U<<side)) p=word((std::uint32_t(p)<<5)|16U);
+        if(!(r.flags&(0x1000U<<side))) p=toScreen(p,axis);
+    }
+    for(unsigned side=0;side<2;++side) {
+        const int actor=side ? t : s,idx=objectPool.allocate();actorObject[actor]=idx;
+        if(idx>=0) {objects[idx]={float(r.position[side*2]),float(r.position[side*2+1]),32,48};present[actor]=1;}
+    }
+    if(!present[s] || !present[t]) {remove(k);return k;} // Original NULL-controller fault is explicit below.
+    r.controller=play(command.bank,localizedFieldEffect(command.bank,command.entry,language),actorObject[s],actorObject[t],command.variant,command.drawOrder);
+    if(r.controller>=0) controllers[r.controller].autoRelease=(r.flags>>1)&1;
+    return k;
+}
+int FieldEffects::play(int bank,int entry,int base,int target,int variant,int draw,unsigned depth) {
+    if(depth>64) throw Unsupported("Nested effect depth exceeds safety bound");
+    const auto data=definition_(bank,entry);if(!data) return -1;
+    const int i=controllerPool.allocate();if(i<0) return -1;
+    auto& c=controllers[i];c=EffectController{};c.index=i;c.duration=data->duration;c.base=base;c.target=target;c.data=data;c.drawOrder=draw;
+    c.baseStart=base<0 ? std::array<float,2>{} : std::array<float,2>{objects[base].x,objects[base].y};
+    c.targetStart=target<0 ? std::array<float,2>{} : std::array<float,2>{objects[target].x,objects[target].y};
+    const auto n=data->layers.size();c.boundObjects.assign(n,-1);c.animations.assign(n,-1);c.nested.assign(n,-1);c.keys.resize(n);
+    if(variant>0 && std::size_t(variant)<=data->variants.size()) c.variant=variant-1;
+    active.push_back(i);bool seen[2]={false,false};
+    for(std::size_t li=0;li<n;++li) {
+        const auto& l=data->layers[li];if(l.category!=0 || l.bank<0 || l.entry<0) continue;
+        if(l.type==2 || l.type==3) {
+            if(l.bank<2) {
+                const int obj=l.bank==0 ? base : target;
+                if(!seen[l.bank]) c.boundObjects[li]=obj;
+                else if(obj>=0) c.animations[li]=animationPool.allocate();
+                seen[l.bank]=true;
+            } else if(l.bank==5) throw Unsupported("Effect character/monster image binding is not implemented");
+            else {
+                c.animations[li]=animationPool.allocate();
+                if(c.animations[li]>=0 && l.bank!=2 && !(l.bank==6 && l.entry==0))
+                    for(const auto& ref:images_(l.bank,l.entry)) textureReferences.push_back({ref[0],ref[1],0});
+            }
+        } else if(l.type==4) {
+            const int sub=play(l.bank,l.entry,base,target,0,draw,depth+1);c.nested[li]=sub;
+            if(sub>=0) {erase(active,sub);controllers[sub].autoRelease=1;controllers[sub].active=0;}
+        } else if(l.type==1) textureReferences.push_back({l.bank,l.entry,0});
+    }
+    return i;
+}
+void FieldEffects::finalize(int i) {
+    auto& c=controllers[i];
+    for(std::size_t li=0;li<c.animations.size();++li) {
+        if(c.animations[li]>=0) animationPool.release(c.animations[li]);
+        else if(c.nested[li]>=0) {finalize(c.nested[li]);controllerPool.release(c.nested[li]);}
+    }
+    c.base=c.target=-1;c.duration=0;c.boundObjects.clear();c.animations.clear();c.nested.clear();c.keys.clear();c.data.reset();c.elapsed=0;c.speed=1;c.playing=1;
+}
+void FieldEffects::remove(int k) {
+    auto& r=records.at(k);r.state=0;
+    for(const int actor:{r.sourceActor,r.targetActor}) {
+        if(actor<0 || actor>=13) continue;
+        if(r.controller<0) throw Unsupported("Original NULL dereference: RemoveEffect without controller");
+        const auto& c=controllers.at(r.controller);const int obj=actorObject[actor];
+        if(obj<0) throw Unsupported("Original NULL dereference: RemoveEffect without object");
+        if(std::find(c.boundObjects.begin(),c.boundObjects.end(),obj)==c.boundObjects.end()) objectPool.release(obj);
+        present[actor]=0;actorObject[actor]=-1;
+    }
+    if(r.controller>=0) {auto& c=controllers[r.controller];c.autoRelease=1;c.elapsed=float(c.duration+1);}
+    r.controller=-1;
+}
+int FieldEffects::state(int k) const {
+    const auto actorState=[&](int actor) {
+        if(actor<0 || actor>=13) return 3;
+        const int obj=actorObject[actor];
+        for(const int i:active) {const auto& c=controllers[i];if(c.base==obj || c.target==obj) return c.elapsed<float(c.duration) ? 2 : 1;}
+        return 3;
+    };
+    const auto& r=records.at(k);int a=actorState(r.sourceActor),b=actorState(r.targetActor);
+    return a==1 || b==1 ? 1 : a==2 || b==2 ? 2 : 3;
+}
+std::optional<int> FieldEffects::observe(int id) const {for(const auto& r:records) if(r.state && !(r.flags&2) && r.observe==id) return r.index;return std::nullopt;}
+void FieldEffects::advance(const std::function<void(int,int)>& trigger) {
+    for(const auto& r:records) if(r.state) for(unsigned side=0;side<2;++side) {
+        if((r.flags&(4U<<side)) && (r.flags&(16U<<side))) throw Unsupported("Effect side follows an unbound field actor");
+        int obj=actorObject[side ? r.targetActor : r.sourceActor];if(obj<0) throw Unsupported("Original NULL dereference: MoveEffect without object");
+        auto& o=objects[obj];o.x=float(trunc32((float(r.position[side*2])-view.camera[0])*view.zoom[0]));o.y=float(trunc32((float(r.position[side*2+1])-view.camera[1])*view.zoom[1]));
+    }
+    const auto list=active;
+    for(const int i:list) {
+        auto& c=controllers[i];if(!c.active) continue;
+        for(std::size_t li=0;li<c.boundObjects.size();++li)
+            if(c.boundObjects[li]>=0 && !c.data->layers[li].tracks.empty())
+                throw Unsupported("Effect layer object updates require MtxObjCtrl execution");
+        EffectView v;v.base=c.base<0 ? std::nullopt : std::optional<EffectObjectView>(objects[c.base]);v.target=c.target<0 ? std::nullopt : std::optional<EffectObjectView>(objects[c.target]);v.baseStart=c.baseStart;v.targetStart=c.targetStart;v.sine=sine;
+        evaluateEffect(*c.data,c.keys,trunc32(c.elapsed),v);
+        if(c.playing) c.elapsed+=c.speed;
+        if(c.autoRelease && float(c.duration)<=c.elapsed) {erase(active,i);finalize(i);controllerPool.release(i);}
+    }
+    for(int k=0;k<13;++k) if(records[k].state) {
+        auto& r=records[k];const int s=state(k);
+        if(r.state==1) {if(s!=1) trigger(16,k);r.state=s;}
+        if(s==3) remove(k);
+    }
+}
+}

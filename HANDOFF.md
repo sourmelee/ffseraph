@@ -1,8 +1,212 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-28. Current version **0.1.27**, with persistent field actor/appearance contracts.
+Updated 2026-09-29. Current version **0.1.34**, verifying map-select bank reset.
 
-## Actor lifecycle continuation — authoritative next step
+## Map initialization — authoritative next step
+
+Read `docs/FIELD_MAP_SELECT.md` and `reports/map-select-0.1.34.md` first.
+`FieldBanks::resetForMapSelect()` is now implemented and ARM-verified: clear
+flag2, variable3 and only work indices0–31; preserve every persistent page and
+work alias32–511, global banks, page selectors and special metadata. Do not
+repeat that work or call it early: original ModeInit0x10000 runs it after
+InitInit/ReleaseProcess, before LoadMap. Live transition integration is pending.
+
+**The opening remains stopped at frame832 before InitInit.** Next implement
+scene teardown/resource ownership, then destination actor/control loading and
+the reset at its original lifecycle position. Map101 has not been entered.
+The request/frame-tail details in the0.1.33 section below remain authoritative.
+
+Release and15 CTest targets pass:10,469 unique checks, zero failures. New reset
+suite73 (72 original ARM cases with full bank snapshots,1 metadata check); retail
+field302. All existing dirty work is preserved; no commits or upstream edits.
+Opus's delivered effect contracts remain in use; no duplicate effect research.
+
+FFOracle remains2d4155d/package0.11.1 with concurrent dirty work. Tested inventory
+is2,137/0/1,796; all150 actions pending. The0.1.34 manifest records action hash
+f779d8ef... (full hash in report); all six matched live bytes at the final read.
+Separate AI/fusion/win fixtures remain unimported. No battle actions were added.
+
+## Map-request frame — historical0.1.33, live boundary unchanged
+
+All existing dirty work on79e749c is preserved; no commits or upstream edits.
+Read `docs/FIELD_MAP_CHANGE.md` and `reports/map-change-0.1.33.md`. Opcode0x41
+now executes on831/common0x104/block35/payload2362 with load words101,0,1,1,0,0.
+It schedules next mode0x10000, advances the old PC and ends event dispatch. The
+old frame tail frees the Prologue controller; effect pools are empty but four
+texture references remain. Current mode remains0x20100.
+
+The real next boundary is **frame832 before UpdateMode/InitInit**, reporting
+`Map 101 initialization pending: scene teardown and actor/control ownership are not implemented`.
+Map101 has not been entered. Next: InitInit/ReleaseProcess, select-bank reset,
+LoadMap and destination actor/control/resource ownership, including disposal of
+old event roots. Map101 contains8 character events among11 local events; requested
+direction0 differs from header default1. Do not substitute an empty fresh-start
+scene. Audio remains logical scheduling without playback or a sound-update clock.
+
+Release and14 CTest targets pass:10,396 unique checks, zero failures; retail field
+302, map request261 (256 original ARM records plus5 boundaries). Snapshot832 was
+inspected. Existing Opus effect evaluation/lifecycle contracts remain in use.
+
+FFOracle remains2d4155d/package0.11.1 with concurrent dirty work, untouched.
+Its current battle fixture appends56 cases, so automatic six-file import now
+reports **2,137/0/1,796**. The150 action records also changed inputs/expectations
+upstream and are no longer byte-identical to the historical intake. All remain
+pending. Current hashes and differences are in the0.1.33 report; original intake
+reports are preserved. Separate AI/fusion files remain unimported. No battle actions.
+The action fixture changed again after validation; the saved0.1.33 manifest pins
+the tested hash. Read the report before claiming parity with the live sibling.
+
+## Map request boundary — historical0.1.32
+
+All existing dirty work on79e749c is preserved; no commits or upstream edits.
+Read `docs/FIELD_BGM.md` and `reports/bgm-0.1.32.md`. Native0x34 now schedules
+music fade state with its original optional wait11, and0x37 updates the stop
+reservation/map music. The preview has no audio backend; sound scheduling is
+logical, and sound fade clocks/volume output remain unimplemented.
+
+Inputs533/700/800 reach music fade24 and visual fade30 at800, then stop BGM and
+Prologue actor/object removal831. The real next stop is **frame831/event260
+(common0x104)/block35/payload2362/opcode0x41**, operands **101,0,1,1,0**.
+The request and old root remain retained; map101 has not been entered. The stop
+is inside the event pass, before removed effect controller cleanup at the frame
+tail, so the stopped preview can still display the title. Four texture references
+remain. Next: establish map-change ownership and initialization for this request;
+do not simply acknowledge it or carry a disposed root into the next scene.
+
+Release and13 CTest targets pass:10,132 unique checks, zero failures; retail field
+299, BGM420 (416 original ARM records plus4 boundaries). Existing battle inventory
+remains2,137/0/1,740. No battle actions. The upstream AI-action fixture remains
+unimported and outside that inventory. FFOracle work/expectations untouched.
+
+## Prologue continuation — historical0.1.31
+
+All pre-existing dirty work on79e749c is preserved; no commits made. Read
+`reports/chapter-effect-0.1.31.md`. The live effect player now binds the next
+original request7/8, which displays the English Prologue image3/5/0. It reuses
+Opus's delivered evaluator/lifecycle; new code supplies direct-image drawing with
+opacity and per-controller resource ownership. No duplicate effect research.
+
+Inputs533/700 retain the original logo route and remove it at737. Prologue
+allocation748 emits wait15's trigger, then749 resumes event1 into another key
+wait. Title opacity reaches one at787; duration40 does not remove it. With a third
+explicit input800, the real next stop is **frame800/event1/block16/payload462/
+opcode0x34**. The instruction and live title remain retained. Next task: establish
+that service's original behavior and ownership, then follow the unchanged script.
+Do not skip it or claim the later title removal/map transition has run.
+
+Release and12/12 CTest targets pass:9,708 unique checks, zero failures,295 retail
+field checks. Six title frames match the unchanged reference renderer exactly.
+The logo comparison retains its documented byte-versus-float rounding difference.
+Snapshots were inspected; map/fade composition and live keyboard validation remain
+outside this milestone. `--key-tick` can be repeated for snapshot inputs700/800.
+
+Battle inventory stays2,137 pass /0 fail /1,740 pending; all150 action vectors
+remain pending. No expected outputs or FFOracle work were modified.
+Read-only status also found a new, untracked upstream `action_oracle_ai_vectors.json`
+and related concurrent battle work. That separate file has not been imported or
+validated here and is not included in1,740 pending. Preserve it for a future
+explicit intake; the original150-action fixture hash remains unchanged.
+
+## Keyboard continuation — historical0.1.30
+
+Preserved all existing motor/NPC/effect changes on79e749c; no commits made.
+Read `docs/FIELD_KEY_WAIT.md` and `reports/key-wait-0.1.30.md`. Opcode0x67 is a
+keyboard wait with same-scene mode0x20100, correcting the previous handoff's
+unresolved dispatch interpretation. Its keyboard path is now native, with576
+original ARM records and4 local boundary checks. No touch path is claimed.
+
+With narration confirmation at533, logo allocation659 and wait15 release660
+remain unchanged. At697 the original script waits for a key. Explicit confirmation
+at700 writes16 to global3 and resumes it; opcode0x26 removes the logo at737.
+The actual next unsupported request is **frame748/event4/block3/payload1212/
+opcode0x25**, beyond the player's7/72 binding. It remains retained. Next task:
+inspect that effect's existing evidence and implement the required resource/draw
+binding. Do not repeat Opus's effect evaluation/lifecycle research.
+
+Release and12/12 CTest targets pass:9,703 unique checks, zero failures,290 retail
+field checks and580 key-wait checks. BSC inventory remains2,137/0/1,740; all150
+action vectors remain pending and byte-identical. The350 upstream effect vectors
+also remain unchanged. Snapshots verify the live logo at750 without input and its
+absence after confirmation/removal. Preview remains an inspection view without
+map/fade composition. Live keyboard/monitor behavior was not assessed.
+
+FFOracle is still2d4155d with concurrent dirty work, untouched. Package/README now
+report0.11.1; the earlier174-test0.11.0 release verification is historical, not a
+current-suite claim. No FFOracle files or original expected outputs were edited.
+
+## Opening effect continuation — historical0.1.29
+
+Preserved all uncommitted0.1.28 motor/NPC work on79e749c. No commits made.
+Read `docs/EFFECT_PLAYBACK.md` and `reports/effect-0.1.29.md`. Opus's delivered
+contract is now implemented within its declared field slice; do not repeat that
+research. FFOracle2d4155d and its concurrent working changes remain untouched.
+
+With explicit narration confirmation at533, original0x25 allocates on659 and
+emits scan trigger(0x10,0); wait15 releases and event3 resumes on660. The logo
+continues looping. The actual next stop is **frame697/event1/block10/payload417/
+opcode0x67**. The pending instruction is retained. Later event1 opcode0x26 has
+not been reached; removal of the retail effect is verified separately, not claimed
+as executed story progress. Next task: port the original0x67 dispatch/mode request
+and its owning event/scene continuation, then follow the unchanged script. Never
+skip the request or silently acknowledge a scene transition.
+
+150 keyframe/draw vectors and200 lifecycle vectors pass natively, preserving all
+upstream expectations. Six extra boundary checks give356 effect checks. Import
+uses a separate `build/effect-oracle` manifest; the six-file battle inventory is
+still2,137 passing /0 failed /1,740 pending. Release and all11 CTest targets pass;
+retail field suite now287. Unique total9,120 passing checks. Snapshot logo/timing
+inspected; reference geometry agrees, with38 one-level blending differences
+versus FFOracle's float canvas and zero differences with byte storage per draw.
+
+`ffseraph_narration` now draws the original logo layers. It remains an inspection
+view with a blue backdrop/Windows text; map, fade/palette composition and full
+scene ordering remain separate. Live keyboard/monitor behavior was not assessed.
+The player binding explicitly supports7/72, variant0, screen modes2/2; unknown
+bindings, effect palette requests and object-bound layer updates stop explicitly.
+General native evaluation/lifecycle coverage is broader than that player binding.
+Battle actions remain unimplemented; NPC fixture/dialogue scope is unchanged.
+
+## Motor / NPC continuation — historical0.1.28
+
+Started from clean79e749c (the preceding actor work was committed externally).
+Read `docs/FIELD_MOTOR.md`. Native flat GetAfterPosition, incremental MoveCharaAction,
+direction-change animation and float32 controller clocks are implemented.576 original
+ARM vectors execute without helper stubs, with the NULL guard enabled;581 motor
+checks pass. Jump/wrap/layer changes remain explicit boundaries.
+
+`NPC Preview.cmd` / `ffseraph_walk --npc on` adds room501 event2 to an explicit
+inspection fixture. Arrows/WASD move Sol; Space records original talk selection;
+H toggles appearance bank1/flag61; R resets. Original header/image19/ANM and
+persistent actor state supply rendering and collision. Flags50=true/61=false,
+initial appearance Rand result0 and event-free controller gates are prescribed.
+This does not run the retail dialogue. Existing Walk Preview remains the original
+one-player fixture. Initial hidden-NPC pixels exactly equal that fixture.
+
+Release and10/10 CTest targets pass; walking now62 checks, motor581, all other
+totals unchanged. See `reports/field-motor-0.1.28.md`. Spawn and selected-NPC
+snapshots were inspected. Live keyboard/monitor behavior was not assessed.
+Native conformance remains2,137 pass/0 fail/1,740 pending. FFOracle was not edited;
+no commits made here.
+
+Next: implement native opening effect7/72 playback and ownership from Opus's
+delivered `../Python/docs/development/contract_opcode_0x25.md` and full
+`../Python/docs/formats/effects.md`. Reviewed after this milestone: FFOracle has
+advanced externally to2d4155d, including the effect contract atc48ae62. Its
+unrelated working changes are preserved. Do not duplicate Opus's research.
+Opening still stops at659/event3/block3/payload922/opcode0x25.
+
+The contract requires allocation and evaluation on659, scan trigger(0x10,0),
+then wait15 release and event3 continuation on660. The logo stays until explicit
+opcode0x26; duration2 is not its lifetime. Preserve pool order, borrowed actors,
+three texture references, and removal behavior. Layers1..3 use ANM7/3 IDs3,0,1
+with alternating phase0/1. Review the stated presentation seams before porting.
+The200 lifecycle and150 keyframe fixtures were inspected, not imported or replayed
+natively; they are not in the1,740 pending count. Hashes and review scope are in
+`reports/field-motor-0.1.28.md`. Connect NPC talk to the event/scene loop afterward;
+general autonomous/scripted movement and controller resource allocation remain
+further work. No battle actions were implemented.
+
+## Historical actor lifecycle continuation — 0.1.27
 
 Read `docs/FIELD_ACTORS.md`. The previous action-vector intake changes are preserved.
 New `field_actors` owns64 persistent original actor records, first-free initialization,

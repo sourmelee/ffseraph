@@ -20,6 +20,18 @@ std::int32_t known(const std::optional<std::int32_t>& value) {
 FieldBanks::FieldBanks(int basePage):basePage_(basePage),page_(basePage) {
     bounded(basePage,6,"Field base page outside original six pages");
 }
+void FieldBanks::resetForMapSelect() {
+    // InitFlagAndVariableOfSelect iterates six pages, but all three target
+    // banks are unpaged. Work indices32..511 alias persistent bank1 pages.
+    flags2_.fill(0);vars3_.fill(0);
+    std::fill_n(workAndPages_.begin(),32,0);
+}
+std::uint32_t fieldKeyPush(std::uint32_t& held) {
+    static constexpr std::uint32_t observed[]{0x20004,0x80100,0x10010,0x40040,0x100020,0,0x200000,0x400000};
+    std::uint32_t result=0;
+    for(unsigned i=0;i<8;++i) if(held&observed[i]) {result|=1U<<i;held|=1U<<i;}
+    return result;
+}
 void FieldFade::set(int newMode,int newType,std::uint32_t rgba,std::int32_t ticks) {
     state=nextState=1;mode=newMode;type=newType;color=type==0 ? rgba : 0;
     duration=ticks;progress=mode==1 ? duration : 0;
@@ -216,6 +228,10 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x34:b.require(0,5);return request({b.u8(1),b.u8(2),b.sbe16(3)});
+    case 0x37:return request({});
+    case 0x67:b.require(0,5);return request({signedWord(b.be32(1))});
+    case 0x26:b.require(0,2);return request({b.u8(1)});
     case 0x25: {
         const auto command=fieldEffectCommand(b);
         const auto result=request({command.bank,command.entry,command.observe});
@@ -289,7 +305,33 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
     stack_.back().block=next;
     return wait_ ? FieldOutcome::waiting : FieldOutcome::running;
 }
-bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<FieldTrigger>* triggers) {
+bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<FieldTrigger>* triggers,FieldBanks* banks,std::uint32_t* heldKeys) {
+    if(bgmWait_) {
+        if(!triggers) throw Unsupported("BGM wait requires shared field trigger queue");
+        const auto old=*bgmWait_;*bgmWait_=signedWord(std::uint32_t(old)-1U);
+        if((*bgmWait_==0 || old<=0) && triggers->size()<32) triggers->push_back({12,0});
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==12;})) bgmWait_.reset();
+        return bgmWait_.has_value();
+    }
+    if(keyWait_) {
+        if(!triggers || !banks || !heldKeys) throw Unsupported("Key wait requires explicit keyboard state, banks and trigger queue");
+        const auto pushed=fieldKeyPush(*heldKeys);
+        if(triggers->size()<32) triggers->push_back({2,int(pushed)});
+        bool complete=false;const auto packed=*keyWait_;
+        for(const auto& t:*triggers) if(t.type==2) {
+            const auto matched=std::uint32_t(t.parameter)&packed&255U;
+            // Every matching-type trigger writes, even zero or after an earlier hit.
+            banks->setVariable(int(packed>>24),int((packed>>8)&65535),int(matched));
+            complete=complete || matched!=0;
+        }
+        if(complete) keyWait_.reset();
+        return keyWait_.has_value();
+    }
+    if(effectWait_) {
+        if(!triggers) throw Unsupported("Effect wait requires field scan triggers");
+        if(std::any_of(triggers->begin(),triggers->end(),[&](const FieldTrigger& t){return t.type==16 && t.parameter==*effectWait_;})) effectWait_.reset();
+        return effectWait_.has_value();
+    }
     if(sentenceWait_) {
         if(!triggers) throw Unsupported("Sentence wait requires field completion triggers");
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==10;})) sentenceWait_=false;
@@ -324,6 +366,9 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x2a) throw Unsupported("Fade completion requires its controller and wait state");
     if(service_->opcode==0x01) throw Unsupported("Narration completion requires font layout and sentence state");
     if(service_->opcode==0x25) throw Unsupported("Effect completion requires original actor/controller ownership, playback and wait state");
+    if(service_->opcode==0x26) throw Unsupported("Effect removal requires original controller ownership");
+    if(service_->opcode==0x67) throw Unsupported("Key wait requires keyboard and event-mode ownership");
+    if(service_->opcode==0x34) throw Unsupported("BGM fade requires initialized sound state and wait ownership");
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
@@ -356,7 +401,43 @@ void FieldMachine::applySentenceService(FieldSentences& sentences,const std::fun
 void FieldSceneServices::finishFrame(bool sentenceConfirm) {
     if(sentences.advance(sentenceConfirm) && nextFrameTriggers.size()<32) nextFrameTriggers.push_back({10,0});
     fade.advance(nextFrameTriggers);
+    if(effects) effects->advance([&](int type,int parameter){if(nextFrameTriggers.size()<32) nextFrameTriggers.push_back({type,parameter});});
     if(auto* state=paletteState()) state->controllers.sync();
+}
+void FieldMachine::applyEffectService(FieldEffects& effects) {
+    if(!service_) throw std::runtime_error("No effect request to service");
+    if(service_->opcode==0x25 && service_->effect) {
+        const auto k=effects.start(*service_->effect);
+        if(k && (effects.records[*k].flags&1)) effectWait_=*k;
+    } else if(service_->opcode==0x26) {
+        const auto k=effects.observe(service_->arguments.at(0));if(k) effects.remove(*k);
+    } else throw std::runtime_error("Not an effect request");
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyKeyService(FieldEventMode& mode,int rootIndex,bool parallel) {
+    if(!service_ || service_->opcode!=0x67) throw std::runtime_error("No key wait request");
+    if((std::uint32_t(mode.current)&0xffff0000U)!=0x20000U || (std::uint32_t(mode.next)&0xffff0000U)!=0x20000U)
+        throw Unsupported("Key wait outside initialized field event mode needs scene transition ownership");
+    if(!parallel) {mode.next=0x20100;mode.nextParameter=rootIndex;}
+    keyWait_=std::uint32_t(service_->arguments.at(0));++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyBgmFadeService(FieldBgmFade& fade) {
+    if(!service_ || service_->opcode!=0x34) throw std::runtime_error("No BGM fade request");
+    const auto& a=service_->arguments;fade.set(a.at(0),a.at(2));
+    if(a.at(1)!=0) bgmWait_=a.at(2);
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyMapChangeService(FieldMapChange& change,FieldEventMode& mode) {
+    if(!service_ || service_->opcode!=0x41) throw std::runtime_error("No map-change request");
+    if(!change.inFieldGameMode) throw Unsupported("Map change from another game mode requires host mode/wipe ownership");
+    if(change.load || (std::uint32_t(mode.current)>>16)!=2 || (std::uint32_t(mode.next)>>16)!=2)
+        throw Unsupported("Map change requires an idle transition owner in field event mode");
+    const auto& a=service_->arguments;
+    const std::array<std::int32_t,6> request{a.at(0),a.at(1),a.at(2),a.at(3),a.at(4),0};
+    change.load=request;mode.next=0x10000;mode.nextParameter=0;
+    if(change.continueSource) change.continuePending=true;
+    change.continueSource=false;
+    ++stack_.back().block;service_.reset();
 }
 bool FieldSceneServices::apply(const FieldService& request) {
     if(request.opcode==0xa1) {
@@ -371,8 +452,8 @@ bool FieldSceneServices::apply(const FieldService& request) {
         // Original SetEncountEffect(int,int) ignores incoming duration in w2.
         encounterEffect=FieldEncounterEffect{int(index),0,times[index]*3/2,0,flags[index],0};return true;
     }
-    if(request.opcode==0x35) {
-        const auto id=request.arguments.at(0);
+    if(request.opcode==0x35 || request.opcode==0x37) {
+        const auto id=request.opcode==0x37 ? 0 : request.arguments.at(0);
         if(id<100) {
             FieldSoundReservation reservation{id,0,false,std::nullopt};
             if(playingBgm) reservation.restart=*playingBgm!=id;
@@ -396,6 +477,13 @@ FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events,FieldActors* actor
         if(events_[i].id()==events_[j].id()) throw Unsupported("Field root dispatch with duplicate IDs is not integrated");
 }
 FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrigger>& triggers,FieldSceneServices& services) {
+    if(services.mapChange && services.mapChange->load)
+        throw Unsupported("Map "+std::to_string(services.mapChange->load->at(0))+" initialization pending: scene teardown and actor/control ownership are not implemented");
+    if(services.eventMode) {
+        auto& m=*services.eventMode;
+        if((std::uint32_t(m.current)^std::uint32_t(m.next))>65535) throw Unsupported("Cross-scene event mode transition is not implemented");
+        m.current=m.next;m.currentParameter=m.nextParameter;
+    }
     if(actors_) {
         if(services.palette || (services.actorPalette && services.actorPalette!=&actors_->palette()))
             throw Unsupported("Actor event loop requires its live resource palette, not a separate snapshot");
@@ -416,7 +504,7 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
         const bool parallel=events_[i].header[8]==5;
         if(!permitSync && !parallel) continue;
         auto& vm=*roots_[i];
-        if(vm.waiting() && vm.tickWait(palette ? &palette->controllers : nullptr,&frameTriggers)) { anyWait=true;permitSync=parallel && permitSync;continue; }
+        if(vm.waiting() && vm.tickWait(palette ? &palette->controllers : nullptr,&frameTriggers,&banks,services.heldKeys ? &*services.heldKeys : nullptr)) { anyWait=true;permitSync=parallel && permitSync;continue; }
         bool stopped=false;
         for(unsigned budget=0;budget<10000;++budget) {
             unsigned opcode=0;
@@ -442,6 +530,24 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
             if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==0x41 && services.mapChange && services.eventMode) {
+                    vm.applyMapChangeService(*services.mapChange,*services.eventMode);
+                    return {FieldOutcome::transition,std::nullopt}; // End event dispatch; the old frame tail still runs.
+                }
+                if(vm.service()->opcode==0x34 && services.bgmFade) {
+                    vm.applyBgmFadeService(*services.bgmFade);
+                    if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+                    continue;
+                }
+                if(vm.service()->opcode==0x67 && services.heldKeys && services.eventMode) {
+                    vm.applyKeyService(*services.eventMode,int(i),parallel);
+                    anyWait=true;permitSync=parallel && permitSync;stopped=true;break;
+                }
+                if((vm.service()->opcode==0x25 || vm.service()->opcode==0x26) && services.effects) {
+                    vm.applyEffectService(*services.effects);
+                    if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+                    continue;
+                }
                 if(vm.service()->opcode==1 && services.sentenceLayout) {
                     vm.applySentenceService(services.sentences,services.sentenceLayout);
                     if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
@@ -453,12 +559,15 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
                     continue;
                 }
                 if(vm.service()->opcode==0x27 && palette) {
+                    const auto& a=vm.service()->arguments;
+                    if(services.effects && !services.effects->textureReferences.empty() && a.at(6)==0 && (a.at(7)&4))
+                        throw Unsupported("Effect palette changes require texture-manager palette bindings");
                     vm.applyPaletteService(*palette);
                     if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
                 }
                 if(!services.apply(*vm.service())) return {FieldOutcome::service,vm.service()};
-                if(vm.service()->opcode==0x35 && banks.map && services.currentMapBgm) banks.map->values[4]=*services.currentMapBgm;
+                if((vm.service()->opcode==0x35 || vm.service()->opcode==0x37) && banks.map && services.currentMapBgm) banks.map->values[4]=*services.currentMapBgm;
                 vm.completeService();continue;
             }
             if(outcome==FieldOutcome::waiting) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
@@ -466,5 +575,8 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
         if(!stopped) throw Unsupported("Field root exceeded instruction budget before yield");
     }
     return {anyWait ? FieldOutcome::waiting : FieldOutcome::running,std::nullopt};
+}
+bool FieldEventLoop::awaitingKey() const {
+    return std::any_of(roots_.begin(),roots_.end(),[](const auto& root){return root && root->keyWait().has_value();});
 }
 }

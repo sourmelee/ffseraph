@@ -51,10 +51,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--files', nargs='+', default=FILES)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     manifest = {'format': 'FOV1', 'fixtures': []}
-    for name in FILES:
+    for name in args.files:
         raw = (args.source / name).read_bytes()
         doc = json.loads(raw, object_pairs_hook=unique_object)
         digest = hashlib.sha256(raw).hexdigest()
@@ -69,7 +70,7 @@ def main():
         manifest['fixtures'].append({'source': name, 'sha256': digest, 'counts': counts})
     (args.output / 'manifest.json').write_text(
         json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-    print(f'Imported {len(FILES)} unchanged FFOracle fixtures; manifest records SHA-256 and coverage inventory.')
+    print(f'Imported {len(args.files)} unchanged FFOracle fixtures; manifest records SHA-256 and coverage inventory.')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,168 @@
+{
+  "format": "FOV1",
+  "fixtures": [
+    {
+      "source": "bsc_vm_vectors.json",
+      "sha256": "5fdd2f50a5589b358afbc63b059d37783fbbcc85443a39d8ed0dfc837a0107c4",
+      "counts": {
+        "vectors": {
+          "if_cmp": 648,
+          "calc": 810,
+          "if_flag": 8,
+          "flag": 8,
+          "if_status": 384,
+          "random_action": 211,
+          "rand_value": 36,
+          "select": 25,
+          "flow": 7
+        }
+      }
+    },
+    {
+      "source": "job_oracle_vectors.json",
+      "sha256": "b1e49bbc03cf00e34764bfc546f5517d5a0dd507af9e6d3f7a39c66358d922fe",
+      "counts": {
+        "cases": {
+          "AddAp": 180,
+          "IsMemberAddApEnable": 60,
+          "SetJobStatus": 60,
+          "InitMemberAbilitySlot": 30,
+          "CreateMemberSelectAbilityList": 30,
+          "Passives": 60,
+          "LearnLv": 30,
+          "IsJobAllMaster": 30
+        }
+      }
+    },
+    {
+      "source": "battle_oracle_vectors.json",
+      "sha256": "5db768d88065d1619ef3e25dfb208352d0bfcb00ca655b31ca6c5f3e946866cc",
+      "counts": {
+        "cases": {
+          "elem": 8,
+          "race": 8,
+          "rev": 8,
+          "rangeback": 8,
+          "hit": 12,
+          "crit": 12,
+          "pdmg": 24,
+          "addst": 8,
+          "addhp": 8,
+          "addmp": 8,
+          "div": 8,
+          "swing": 24,
+          "cparam": 8,
+          "mhit": 12,
+          "weapon": 8,
+          "mdmg": 24,
+          "nmdmg": 8,
+          "nmswing": 8,
+          "atkstat": 12,
+          "tnphys": 12,
+          "tnmagic": 12,
+          "tacast": 12,
+          "bscatk": 36,
+          "msint": 24,
+          "csint": 16,
+          "atbwait": 12,
+          "clsdead": 8,
+          "sched": 24,
+          "basetimer": 6,
+          "startatb": 12,
+          "queue": 8,
+          "guard": 8,
+          "clrcmd": 8,
+          "resetact": 8,
+          "dropitem": 8,
+          "dropdata": 12,
+          "dead": 16,
+          "revive": 12,
+          "btlend": 8,
+          "endtype": 8,
+          "deadscript": 8,
+          "reflect": 16,
+          "dmgexec": 12,
+          "actwait": 8,
+          "scadule": 16,
+          "endaction": 8,
+          "autoplayer": 12,
+          "setcmd": 12,
+          "autoenemy": 12,
+          "tgtbuf": 16,
+          "schedauto": 16,
+          "startaction": 8,
+          "startscript": 8,
+          "tgtlist": 12,
+          "mhp": 16,
+          "mmp": 16,
+          "caddst": 8,
+          "cmstat": 8,
+          "setmdmg": 24,
+          "setstat": 16,
+          "addstatus": 16,
+          "clsstatus": 8,
+          "timer": 8,
+          "apply": 16,
+          "settime": 8,
+          "automode": 16,
+          "shake": 12,
+          "scrfx": 16,
+          "bgexec": 12
+        },
+        "equip": {
+          "equip": 24
+        },
+        "loaders": {
+          "loaders": 18
+        }
+      }
+    },
+    {
+      "source": "command_oracle_vectors.json",
+      "sha256": "33ad4dfcc65be8cea05f9aee88da4d87cb2e3b5717bbc4606bbe8d355af1bc61",
+      "counts": {
+        "cases": {
+          "btlability": 30,
+          "abiluse": 16,
+          "menucmd": 16,
+          "selcmd": 12,
+          "mklist": 20,
+          "mlearn": 16,
+          "alearn": 8,
+          "memory": 16,
+          "memedit": 10,
+          "partymem": 10
+        }
+      }
+    },
+    {
+      "source": "shop_oracle_vectors.json",
+      "sha256": "dc53412703fee542d62180b8ba3aaa8267fedf441d60b2b93a10af3489a571d7",
+      "counts": {
+        "cases": {
+          "money": 8,
+          "additem": 8,
+          "sellprice": 8,
+          "makelist": 8,
+          "scriptshop": 8,
+          "itemnum": 8,
+          "buyselect": 16,
+          "buyitem": 14,
+          "buymagic": 8,
+          "sellselect": 14,
+          "sellitem": 8,
+          "sellcomplete": 12
+        }
+      }
+    },
+    {
+      "source": "action_oracle_vectors.json",
+      "sha256": "f779d8efcdcc5ad55bddc28841d3553f58b4b6d97349f38b190ec223dabd6228",
+      "counts": {
+        "vectors": {
+          "action": 150
+        }
+      }
+    }
+  ]
+}

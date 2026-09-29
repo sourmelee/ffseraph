@@ -3,6 +3,7 @@
 #include <gdiplus.h>
 #include "field_resources.h"
 #include "field_runtime.h"
+#include "field_effect_player.h"
 #include "preview_buffer.h"
 #include <algorithm>
 #include <iostream>
@@ -25,8 +26,9 @@ std::unique_ptr<Gdiplus::Graphics> measuring;
 std::unique_ptr<Gdiplus::StringFormat> format;
 unsigned frame=0;
 bool paused=false;
+std::array<bool,256> heldKeys{};
 std::string stopped;
-std::optional<PreparedFieldEffect> preparedEffect;
+std::unique_ptr<FieldEffectPlayer> effectPlayer;
 PreviewBuffer windowBuffer;
 std::wstring wide(const std::string& text) {return {text.begin(),text.end()};} // Supported ASCII layout only.
 int measure(const std::string& text) {
@@ -57,28 +59,28 @@ void reset() {
     resources=startingFieldResources(root,map,local,constants,scenario,startingData(Bytes::load(root/"chara_set.dat")));
     scene=std::make_unique<FieldSceneServices>(constants);scene->palette=std::move(resources->palette);
     scene->currentMapBgm=banks->map->values[4];scene->scriptButtons.emplace();
+    scene->bgmFade.emplace(); // Original sound initialization; scheduling only, no audio backend.
+    effectPlayer=std::make_unique<FieldEffectPlayer>(root,*banks->language);scene->effects=effectPlayer->runtime;
+    scene->heldKeys=0;scene->eventMode=FieldEventMode{0x20000,0x20000};heldKeys.fill(false);
+    scene->mapChange=FieldMapChange{true}; // Explicit active GameClass field mode3.
     messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
     scene->sentenceLayout=[](int id,int width) {
         if(id<0 || std::size_t(id)>=messages.records.size()) throw Unsupported("Story message outside loaded table");
         return sentenceLines(messages.records[std::size_t(id)].text,width,measure);
     };
-    loop=std::make_unique<FieldEventLoop>(std::move(all));frame=0;paused=false;stopped.clear();preparedEffect.reset();
+    loop=std::make_unique<FieldEventLoop>(std::move(all));frame=0;paused=false;stopped.clear();
 }
 void advance(bool confirm=false) {
     if(!stopped.empty()) return;
     try {
+        scene->heldKeys=(confirm || heldKeys[VK_RETURN] || heldKeys[VK_SPACE] ? 0x100000U : 0U)
+            |(heldKeys[VK_UP] ? 0x20000U : 0U)|(heldKeys[VK_DOWN] ? 0x80000U : 0U)
+            |(heldKeys[VK_LEFT] ? 0x10000U : 0U)|(heldKeys[VK_RIGHT] ? 0x40000U : 0U);
         const auto result=loop->tick(*banks,fieldRangeTriggers(local,*banks,int(spawn.layer),spawn.x,spawn.y,false,false),*scene);
         if(result.service) {
-            stopped="Next scene service: event "+std::to_string(result.service->location.event)+", block "+std::to_string(result.service->location.block);
-            if(result.service->effect) {
-                preparedEffect=prepareFieldEffect(*result.service->effect,*banks->language,Bytes::load(root/"btlefc_sp.dat"),Bytes::load(root/"btlanm_sp.dat"),
-                    [](const EffectImageKey& key){return loadEffectImage(root,key);});
-                stopped="Effect playback pending: bank "+std::to_string(preparedEffect->command.bank)+", entry "+std::to_string(preparedEffect->resolvedEntry)
-                    +", event "+std::to_string(result.service->location.event)+", block "+std::to_string(result.service->location.block);
-                std::cout<<"Prepared original effect resources: layers="<<preparedEffect->data.layers.size()<<" animations="<<preparedEffect->animations.size()
-                    <<" images="<<preparedEffect->images.size()<<"; event continuation retained\n";
-                for(const auto& i:preparedEffect->images) std::cout<<"Image: "<<i.asset.source.string()<<'\n';
-            }
+            stopped="Pending field service "+std::to_string(result.service->opcode)+": event "+std::to_string(result.service->location.event)
+                +", block "+std::to_string(result.service->location.block)+", payload "+std::to_string(result.service->location.sourceOffset)+", operands";
+            for(const auto argument:result.service->arguments) stopped+=" "+std::to_string(argument);
             std::cout<<stopped<<'\n';
             return;
         }
@@ -91,12 +93,21 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph / Opening narration",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph / Opening narration and logo",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto saved=g.Save();g.TranslateTransform(0,48);g.ScaleTransform(1.5f,1.5f);
     // Inspection backdrop uses the original narration's secondary color, not a rendered map.
     const auto secondary=sentenceCommand(Bytes{local.at(1).commands.at(3).bytes}).background;
     Gdiplus::SolidBrush backdrop(Gdiplus::Color(255,(secondary>>16)&255,(secondary>>8)&255,secondary&255));
     g.FillRectangle(&backdrop,0,0,640,384);
+    if(!scene->effects->active.empty()) {
+        ImagePixels image{640,384,std::vector<std::uint8_t>(640*384*4)};
+        for(std::size_t p=0;p<image.rgba.size();p+=4) {image.rgba[p]=std::uint8_t(secondary>>16);image.rgba[p+1]=std::uint8_t(secondary>>8);image.rgba[p+2]=std::uint8_t(secondary);image.rgba[p+3]=255;}
+        effectPlayer->draw(image);
+        for(std::size_t p=0;p<image.rgba.size();p+=4) std::swap(image.rgba[p],image.rgba[p+2]);
+        Gdiplus::Bitmap bitmap(640,384,640*4,PixelFormat32bppARGB,image.rgba.data());
+        g.SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+        g.DrawImage(&bitmap,0,0,640,384);
+    }
     for(int i=0;i<16;++i) {
         const auto& slot=scene->sentences.slots()[std::size_t(i)];if(slot.state==0) continue;
         const auto clip=g.Save();const auto& c=slot.command;g.SetClip(Gdiplus::Rect(c.x,c.y,c.width,c.height));
@@ -115,12 +126,13 @@ void draw(HDC dc,int w,int h) {
     g.Restore(saved);
     std::wstring status=L"Revealing opening text";
     if(scene->sentences.awaitingInput()) status=L"Press Enter or Space to continue";
+    if(!scene->effects->active.empty()) status=L"Original opening effect playing";
+    if(loop->awaitingKey()) status=L"Press Enter or Space to continue";
     if(paused) status=L"Paused";
     if(!stopped.empty()) status=L"Next engine boundary reached - see console";
-    if(preparedEffect) status=L"Opening visual assets decoded; effect playback pending";
     status+=L"  |  Tick "+std::to_wstring(frame);
     g.DrawString(status.c_str(),-1,&body,Gdiplus::PointF(20,632),&white);
-    g.DrawString(L"P pause   N step   R restart   Esc close  |  Narration-only view; Windows font; provisional 30 ticks/sec",-1,&body,Gdiplus::PointF(20,655),&muted);
+    g.DrawString(L"P pause   N step   R restart   Esc close  |  Opening inspection; Windows font; provisional 30 ticks/sec",-1,&body,Gdiplus::PointF(20,655),&muted);
 }
 void snapshot(const std::filesystem::path& path) {
     Gdiplus::Bitmap bitmap(canvasWidth,canvasHeight,PixelFormat32bppARGB);Gdiplus::Graphics g(&bitmap);
@@ -140,11 +152,14 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_PAINT) {paintPreview(window,windowBuffer,draw);return 0;}
         if(message==WM_SIZE) {InvalidateRect(window,nullptr,FALSE);return 0;}
         if(message==WM_ERASEBKGND) return 1;
+        if(message==WM_KEYUP) {if(wp<heldKeys.size()) heldKeys[wp]=false;return 0;}
+        if(message==WM_KILLFOCUS) {heldKeys.fill(false);return 0;}
         if(message==WM_TIMER && wp==1) {
             if(!paused && stopped.empty()) {advance();InvalidateRect(window,nullptr,FALSE);}
             return 0;
         }
         if(message==WM_KEYDOWN && !(lp&(1L<<30))) {
+            if(wp<heldKeys.size()) heldKeys[wp]=true;
             if(wp==VK_ESCAPE) DestroyWindow(window);
             else if(wp=='R') reset();
             else if(wp=='P') paused=!paused;
@@ -158,19 +173,19 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
 }
 }
 int wmain(int argc,wchar_t** argv) {
-    if(argc<2) {std::cout<<"ffseraph_narration <asset-directory> [--snapshot output.png --tick N] [--confirm-tick N]\n";return 0;}
+    if(argc<2) {std::cout<<"ffseraph_narration <asset-directory> [--snapshot output.png --tick N] [--confirm-tick N] [--key-tick N]\n";return 0;}
     Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) return 1;
     int result=0;
     try {
-        root=argv[1];std::optional<std::filesystem::path> output;unsigned ticks=533;std::optional<unsigned> confirmTick;
+        root=argv[1];std::optional<std::filesystem::path> output;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
             const std::wstring option=argv[i];
             if(option==L"--snapshot") {output=argv[i+1];continue;}
             std::size_t used=0;const std::wstring number=argv[i+1];const auto n=std::stoll(number,&used);
             if(used!=number.size() || n<0 || n>100000) throw std::runtime_error("Invalid preview tick");
-            if(option==L"--tick") ticks=unsigned(n);else if(option==L"--confirm-tick") confirmTick=unsigned(n);
+            if(option==L"--tick") ticks=unsigned(n);else if(option==L"--confirm-tick") confirmTick=unsigned(n);else if(option==L"--key-tick") keyTicks.push_back(unsigned(n));
             else throw std::runtime_error("Unknown preview option");
         }
         font=std::make_unique<Gdiplus::Font>(L"Segoe UI",16.0f,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
@@ -180,17 +195,17 @@ int wmain(int argc,wchar_t** argv) {
         format->SetFormatFlags(format->GetFormatFlags()|Gdiplus::StringFormatFlagsMeasureTrailingSpaces);
         reset();
         if(output) {
-            for(unsigned i=0;i<ticks && stopped.empty();++i) advance(confirmTick && i==*confirmTick);
+            for(unsigned i=0;i<ticks && stopped.empty();++i) advance((confirmTick && i==*confirmTick) || std::find(keyTicks.begin(),keyTicks.end(),i)!=keyTicks.end());
             snapshot(*output);
-            std::cout<<"frame="<<frame<<" awaiting_input="<<scene->sentences.awaitingInput()<<" sentence_enabled="<<scene->sentences.enabled()<<'\n';
+            std::cout<<"frame="<<frame<<" awaiting_input="<<scene->sentences.awaitingInput()<<" awaiting_key="<<loop->awaitingKey()<<" sentence_enabled="<<scene->sentences.enabled()<<'\n';
             if(!stopped.empty()) std::cout<<"STOP: "<<stopped<<'\n';
         } else {
-            if(confirmTick) throw std::runtime_error("Confirm tick is a snapshot/test input; interactive mode uses key presses");
+            if(confirmTick || !keyTicks.empty()) throw std::runtime_error("Input ticks are snapshot/test inputs; interactive mode uses key presses");
             const auto instance=GetModuleHandleW(nullptr);WNDCLASSW type{};type.lpfnWndProc=windowProc;type.hInstance=instance;
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph - Opening narration",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph - Opening narration and logo",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             ShowWindow(window,SW_SHOW);UpdateWindow(window);MSG msg;BOOL status;

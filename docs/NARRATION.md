@@ -1,16 +1,23 @@
-# Native opening narration (0.1.23)
+# Native opening narration and titles (0.1.33)
 
 `ffseraph_narration` runs the original opening field events with a Windows text
 provider. It shows the original English narration, progressively changes each
 line from blue to white, waits for input and executes the exit transition.
-The following original event call reaches image effect0x25 at event3/block3,
-offset922. The preview now prepares its original logo animation/texture resources,
-then stops because effect playback and live ownership remain pending. It does not
-skip the command or draw the atlas as a substitute. See [FIELD_EFFECTS.md](FIELD_EFFECTS.md).
+The following original event call creates image effect0x25 at frame659, event3/block3,
+offset922. Native ownership/evaluation draws the three original logo layers and
+releases wait15 on660. With explicit confirmation at533, event1 enters a key wait
+at697. A second confirmation at700 reaches original logo removal737 and the
+Prologue title748. Its creation wait releases749 into another key wait; third
+confirmation800 schedules music/visual fades and executes the map101 request
+at831/common0x104/block35/payload2362/opcode0x41. The old frame finishes title
+cleanup; frame832 stops before map initialization. Map101 has not been entered.
+See [map-request ownership](FIELD_MAP_CHANGE.md). Audio remains silent;
+[sound scheduling](FIELD_BGM.md) preserves logical state only. See
+[EFFECT_PLAYBACK.md](EFFECT_PLAYBACK.md) and [FIELD_KEY_WAIT.md](FIELD_KEY_WAIT.md).
 
-This is a narration-only presentation. The blue inspection backdrop comes from
-the narration packet's secondary color. Map tiles, camera, actors and image
-effects are not drawn. Segoe UI16px and a33ms preview timer are explicit Windows
+This is an opening inspection presentation. The blue backdrop comes from
+the narration packet's secondary color. Map tiles, field camera/actors and full
+fade/palette composition are not drawn. Segoe UI16px and a33ms preview timer are explicit Windows
 choices; Android glyph metrics/pixels and original wall-clock timing are not
 claimed. The original uses Android Paint through JNI rather than a supplied
 bitmap font. Native sentence timing is measured in engine ticks independently.
@@ -27,8 +34,10 @@ From FFSeraph in PowerShell:
 ./build/Release/ffseraph_narration.exe ../Android/proper_obb
 ```
 
-Enter or Space sends a fresh confirmation edge. Early input during reveal does
-not dismiss it. P pauses, N advances one tick, R restarts and Esc closes.
+Enter or Space sends a fresh sentence confirmation edge and supplies held keyboard
+state to the later logo wait. Early input during reveal does not dismiss it.
+Arrows also satisfy the logo's original input mask. P pauses, N advances one tick,
+R restarts and Esc closes. Losing focus clears held keys.
 Assets stay in their existing directory. Python and Android are not used by the
 window. The headless --trace-field-start caller still has no text/font provider
 and therefore stops at narration53; this is intentional and separately tested.
@@ -39,12 +48,16 @@ For repeatable native rendering checks (no visible window):
 ./build/Release/ffseraph_narration.exe ../Android/proper_obb --snapshot reports/narration-ready.png --tick 533
 ./build/Release/ffseraph_narration.exe ../Android/proper_obb --snapshot reports/narration-reveal.png --tick 293
 ./build/Release/ffseraph_narration.exe ../Android/proper_obb --snapshot reports/narration-after-input.png --tick 1000 --confirm-tick 533
+./build/Release/ffseraph_narration.exe ../Android/proper_obb --snapshot build/diagnostics/opening-after-logo.png --tick 1000 --confirm-tick 533 --key-tick 700
+./build/Release/ffseraph_narration.exe ../Android/proper_obb --snapshot build/diagnostics/prologue-boundary.png --tick 1000 --confirm-tick 533 --key-tick 700 --key-tick 800
 ```
 
-`--confirm-tick` is explicit test input for snapshots. Interactive execution never
-auto-confirms. The last command stops at frame659 with the image-effect boundary.
-Both reveal and ready snapshots were visually checked; the final image is the
-inspection backdrop after text disposal, not a reconstructed next scene.
+`--confirm-tick` and `--key-tick` are explicit test inputs for snapshots. Interactive
+execution never auto-confirms. With only the first input the logo stays live;
+the second input lets the script remove it and display the Prologue title. Repeat
+`--key-tick` for a third input to reach the map initialization boundary at832.
+Reveal, ready, held-logo and post-removal snapshots were visually checked. The
+Prologue image retains the inspection backdrop; no next map is reconstructed.
 
 ## Recovered behavior
 
@@ -92,7 +105,13 @@ With the real opening assets and the native Windows provider:
 | Hold entered | 532 tail; preview counter533, waiting for input |
 | Explicit test confirm | 533 tail; next state becomes exit |
 | Shared completion | 615 tail; root resumes on the next pass |
-| Next unsupported operation | 659, event3/block3/offset922, opcode0x25 |
+| Logo allocation / wait15 release | 659 /660 |
+| Keyboard wait entered | 697, event1/block10/offset417, opcode0x67 |
+| Explicit second confirm | 700; global variable3 becomes16 |
+| Original logo removal | 737, opcode0x26 |
+| Prologue title / creation wait release | 748 /749 |
+| Third input / music and visual fade scheduling | 800, event1/block16, opcode0x34 |
+| Next pending map transition | 831, common0x104/block35/offset2362, opcode0x41; operands101,0,1,1,0 |
 
 The preview deliberately selects language1. Bank5/index4 reads GameClass+0xc,
 the language value: Korean5 maps to English1 for event asset selection. Its

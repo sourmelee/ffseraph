@@ -1,0 +1,3 @@
+SOURCE effect_keyframe_vectors.json sha256=45b29366767470f60b221485c37b79e3b9ab93fbd1d6de63072bd00c9c003387
+SOURCE effect_lifecycle_vectors.json sha256=ada7d9a44f788020d1a4d8c2030f598a1d5087176950dc2274bb6dc305aa3284
+356 effect checks, 0 failures

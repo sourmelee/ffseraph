@@ -1,0 +1,60 @@
+#pragma once
+#include "effect_keyframe.h"
+#include <memory>
+
+namespace seraph {
+struct EffectPool {
+    std::vector<int> free,used;
+    explicit EffectPool(int count=0);
+    int allocate();
+    void release(int);
+};
+struct EffectRecord {
+    int state=0,index=0;std::uint32_t flags=0;
+    int sourceCharacter=-1,targetCharacter=-1,sourceActor=-1,targetActor=-1,observe=0;
+    std::array<int,4> position{};
+    int controller=-1;
+};
+struct EffectController {
+    int index=0,autoRelease=1,active=1,playing=1,duration=0,base=-1,target=-1,variant=-1,drawOrder=0;
+    float elapsed=0,speed=1;
+    std::vector<int> boundObjects,animations,nested;
+    std::array<float,2> baseStart{},targetStart{};
+    std::shared_ptr<const EffectData> data;
+    std::vector<EffectKeyState> keys;
+};
+struct EffectRuntimeView {
+    std::array<float,2> screen{640,384},camera{320,192},zoom{1,1};
+    std::array<int,2> origin{},wrap{},map{};int layers=0;
+};
+// Scene-owned effect pools and borrowed battle-actor slots. Defaults are original
+// capacities. Test adapters may supply smaller pools to verify exhaustion order.
+class FieldEffects {
+public:
+    using Definition=std::function<std::shared_ptr<const EffectData>(int,int)>;
+    using Images=std::function<std::vector<std::array<int,2>>(int,int)>;
+    FieldEffects(Definition,Images,int objects=32,int effects=256,int animations=1024);
+    EffectRuntimeView view;
+    int language=0;
+    const std::array<float,721>* sine=nullptr;
+    std::function<void(const FieldEffectCommand&)> validateCommand;
+    std::array<EffectRecord,13> records;
+    std::array<int,13> present{},actorObject;
+    EffectPool objectPool,controllerPool,animationPool;
+    std::vector<EffectObjectView> objects;
+    std::vector<EffectController> controllers;
+    std::vector<int> active;
+    std::vector<EffectImageKey> textureReferences;
+    std::optional<int> start(const FieldEffectCommand&);
+    void remove(int record);
+    std::optional<int> observe(int id) const;
+    // Caller appends returned scan triggers to the shared bounded field queue.
+    void advance(const std::function<void(int,int)>& trigger);
+    int state(int record) const;
+private:
+    Definition definition_;Images images_;
+    int play(int bank,int entry,int base,int target,int variant,int draw,unsigned depth=0);
+    void finalize(int controller);
+    int toScreen(int value,unsigned axis) const;
+};
+}

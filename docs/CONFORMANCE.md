@@ -1,5 +1,41 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
+Addendum0.1.34: [map-select reset](FIELD_MAP_SELECT.md) adds72 original ARM cases
+and1 local metadata check, independently of battle intake. The tested six-file
+inventory remains2,137/0/1,796. Current validation and exact imported hashes are
+in `../reports/map-select-0.1.34.md` and `../reports/map-select-oracle-manifest.json`.
+All150 actions remain pending; AI/fusion/win fixtures remain unimported.
+
+Current-source addendum0.1.33: six-file import now reports **2,137 passing /0
+failing /1,796 pending**. FFOracle's concurrent battle work appended56 cases;
+its150-action fixture also changed inputs/expectations and is no longer byte-identical
+to the original intake. No upstream file was modified here. All actions remain
+pending; AI/fusion files remain outside this inventory. The1,740 totals and original
+saved reports below describe the historical intake. See
+[current comparison and hashes](../reports/map-change-0.1.33.md) and
+`../reports/map-change-oracle-manifest.json` for the current import.
+The action fixture changed again after validation; that manifest and log record
+the tested revision, not a freeze of the live sibling files.
+The separate [map-request suite](FIELD_MAP_CHANGE.md) adds256 ARM records plus5
+boundaries without implementing any battle action.
+
+Sound scheduling addendum0.1.32:416 original ARM records plus4 local boundaries
+pass in `field_bgm_contracts`. This separate suite does not alter the six-file
+battle inventory. See [FIELD_BGM.md](FIELD_BGM.md); no audio backend is claimed.
+
+Keyboard addendum0.1.30:576 original ARM records plus4 local boundaries pass in
+`field_key_wait_contracts`. This separate fixture does not alter this six-file
+inventory or its1,740 pending cases. See [FIELD_KEY_WAIT.md](FIELD_KEY_WAIT.md).
+The present FFOracle package reports0.11.1 at2d4155d with concurrent dirty work;
+the174-test0.11.0 release validation below is the historical intake result.
+
+Effect addendum0.1.29: another350 unchanged upstream records pass in the separate
+`effect_contracts` suite (150 keyframe/draw and200 lifecycle). Its lossless import
+uses `build/effect-oracle`, leaving this six-file inventory and1,740 pending
+unchanged. Six local effect boundary checks are additional to the350 upstream
+records. See [EFFECT_PLAYBACK.md](EFFECT_PLAYBACK.md) and
+`../reports/effect-vector-manifest.json`; no expectation values were changed.
+
 The test build imports six unchanged synthetic JSON fixtures from
 `../Python/tests/fixtures`. The importer executes no Python game model: it
 transports every JSON value, expected result and source SHA-256 into a small

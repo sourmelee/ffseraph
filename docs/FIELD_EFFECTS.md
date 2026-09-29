@@ -1,5 +1,10 @@
 # Native field effect resources (0.1.23)
 
+Historical resource-preparation checkpoint. As of0.1.29, opening effect7/72 has
+native evaluation, ownership and playback. See [EFFECT_PLAYBACK.md](EFFECT_PLAYBACK.md)
+for the current scope, evidence and new frame697 boundary. The pending statements
+below describe0.1.23 only.
+
 The opening's next command now has a typed native request and native resource
 preparation. Its playback remains pending. Preparation does not acknowledge the
 command, create live effect actors, emit completion or move the event PC.

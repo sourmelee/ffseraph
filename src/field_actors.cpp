@@ -1,4 +1,5 @@
 #include "field_actors.h"
+#include "field_motor.h"
 #include <algorithm>
 
 namespace seraph {
@@ -142,6 +143,12 @@ std::vector<FieldCollisionActor> FieldActors::collision() const {
         if(a[A::action]!=2 && a[A::action]!=4) c.after=FieldCell{a[A::layer],a[A::origin]&255,(a[A::origin]>>8)&255};
         out.push_back(c);
     }
+    return out;
+}
+std::vector<FieldCollisionActor> FieldActors::collision(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips) const {
+    auto out=collision();
+    for(std::size_t i=0;i<out.size();++i) if(slots_[i][A::id]!=-1)
+        out[i].after=fieldActorDestination(slots_[i],map,chips);
     return out;
 }
 }

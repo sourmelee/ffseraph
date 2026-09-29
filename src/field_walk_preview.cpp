@@ -37,12 +37,15 @@ void draw(HDC dc,int w,int h) {
     g.DrawImage(scene.get(),Gdiplus::Rect(0,48,960,576),0,0,640,384,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,234,240,248)),muted(Gdiplus::Color(255,157,181,201));
     Gdiplus::Font title(L"Segoe UI",18,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",15,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
-    g.DrawString(L"FFSERAPH  /  Field walking preview",-1,&title,Gdiplus::PointF(20,13),&white);
+    g.DrawString(world->hasNpc()?L"FFSERAPH  /  NPC inspection":L"FFSERAPH  /  Field walking preview",-1,&title,Gdiplus::PointF(20,13),&white);
     std::wstring status=L"Map 501  /  Sol     Tile "+std::to_wstring(world->x())+L", "+std::to_wstring(world->y())+
         L"     "+(paused?L"Paused":world->blocked()?L"Blocked":world->walking()?L"Walking":L"Ready")+L"     |     Story events inactive";
     if(!problem.empty()) status=L"Stopped: "+problem;
+    else if(world->hasNpc()) status=L"NPC inspection  /  "+std::wstring(world->npcVisible()?L"NPC visible":L"NPC hidden")+
+        (world->talkEvent()==2?L"  /  Talk selected (dialogue not connected)":L"  /  Opening not connected")+
+        L"  /  Tile "+std::to_wstring(world->x())+L", "+std::to_wstring(world->y());
     g.DrawString(status.c_str(),-1,&body,Gdiplus::PointF(20,638),&white);
-    g.DrawString(L"Arrows / WASD: walk     P: pause     R: reset     Esc: close",-1,&body,Gdiplus::PointF(20,671),&muted);
+    g.DrawString(world->hasNpc()?L"Arrows / WASD: walk   Space: interact   H: show / hide NPC   P: pause   R: reset   Esc: close":L"Arrows / WASD: walk     P: pause     R: reset     Esc: close",-1,&body,Gdiplus::PointF(20,671),&muted);
 }
 LRESULT CALLBACK proc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
     try {
@@ -57,6 +60,8 @@ LRESULT CALLBACK proc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             if(!(lp&(1LL<<30))) {
                 if(wp=='P') paused=!paused;
                 if(wp=='R') {world->reset();problem.clear();refresh();}
+                if(wp==VK_SPACE && !paused && problem.empty()) {world->interact();refresh();}
+                if(wp=='H' && problem.empty()) {world->toggleNpc();refresh();}
             }
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
@@ -92,7 +97,7 @@ void snapshot(const std::filesystem::path& path) {
 }
 int wmain(int argc,wchar_t** argv) {
     if(argc<2 || argc%2!=0) {
-        std::cout<<"Usage: ffseraph_walk <assets> [--snapshot preview.png] [--scene scene.png] [--route UDLR] [--tick N]\n";
+        std::cout<<"Usage: ffseraph_walk <assets> [--npc on] [--interact yes] [--snapshot preview.png] [--scene scene.png] [--route UDLR] [--tick N]\n";
         return argc==1?0:1;
     }
     ULONG_PTR token=0;Gdiplus::GdiplusStartupInput startup;
@@ -101,9 +106,12 @@ int wmain(int argc,wchar_t** argv) {
     try {
         std::optional<std::filesystem::path> output,raw;
         std::optional<std::wstring> route;std::optional<int> ticks;
+        bool npc=false,interact=false;
         for(int i=2;i<argc;i+=2) {
             std::wstring option=argv[i],value=argv[i+1];
             if(option==L"--snapshot" && !output) output=value;
+            else if(option==L"--npc" && value==L"on" && !npc) npc=true;
+            else if(option==L"--interact" && value==L"yes" && !interact) interact=true;
             else if(option==L"--scene" && !raw) raw=value;
             else if(option==L"--route" && !route) {
                 if(value.size()>10000 || value.find_first_not_of(L"UDLR")!=std::wstring::npos) throw std::runtime_error("Route must contain only U, D, L and R");
@@ -114,15 +122,18 @@ int wmain(int argc,wchar_t** argv) {
                 ticks=int(n);
             } else throw std::runtime_error("Unknown/duplicate field preview option");
         }
-        world=std::make_unique<seraph::FieldWalkPreview>(std::filesystem::path(argv[1]));
+        if(interact && !npc) throw std::runtime_error("Interaction requires --npc on");
+        world=std::make_unique<seraph::FieldWalkPreview>(std::filesystem::path(argv[1]),npc);
         if(route) for(auto c:*route) {
             const unsigned d=c==L'U'?0:c==L'D'?1:c==L'L'?2:3;
             for(int t=0;t<world->duration();++t) world->tick(d);
         }
         for(int i=0;i<ticks.value_or(0);++i) world->tick();
+        if(interact) {world->interact();world->tick();}
         refresh();
         std::cout<<"Field inspection fixture: map501, Sol, tile="<<world->x()<<','<<world->y()<<", pixel="<<world->pixelX()<<','<<world->pixelY()
             <<", tick="<<world->clock()<<", sequence="<<world->sequence()<<", completed_steps="<<world->steps()<<", duration="<<world->duration()<<'\n';
+        if(npc) std::cout<<"Explicit NPC fixture: event2, visible="<<world->npcVisible()<<", talk_event="<<world->talkEvent()<<"; retail dialogue/story not executed\n";
         if(raw) save(*scene,*raw);
         if(output) snapshot(*output);
         if(!raw && !output) {

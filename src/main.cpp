@@ -9,7 +9,7 @@
 int main(int argc, char** argv) {
     using namespace seraph;
     if (argc<3) {
-        std::cout << "FFSeraph 0.1.27 - native reconstruction research harness\n"
+        std::cout << "FFSeraph 0.1.34 - native reconstruction research harness\n"
             "Inspect field records: ffseraph <asset-directory> --inspect-field-map <map-id>\n"
             "Inspect effect resources: ffseraph <asset-directory> --inspect-effect <bank> <entry> <language> [image-directory]\n"
             "Trace opening field events: ffseraph <asset-directory> --trace-field-start [image-directory]\n"
@@ -50,7 +50,7 @@ int main(int argc, char** argv) {
                 <<" frames="<<a.data.frames.size()<<" image_references="<<a.data.imageReferences.size()<<'\n';
             for(const auto& i:prepared.images) std::cout<<"image="<<i.key.bank<<'/'<<i.key.entry<<'/'<<i.key.variant
                 <<" pixels="<<i.asset.pixels.width<<'x'<<i.asset.pixels.height<<" file="<<i.asset.source.string()<<'\n';
-            std::cout<<"STOP: effect interpolation, live resource ownership, draw ordering and wait/cleanup remain unimplemented.\n";
+            std::cout<<"Inspection only. The narration preview connects native playback for opening effects7/72 and7/8.\n";
             return 0;
         }
         if((argc==3 || argc==4) && std::string(argv[2])=="--trace-field-start") {

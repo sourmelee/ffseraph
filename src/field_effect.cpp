@@ -53,7 +53,7 @@ EffectData effectData(const Bytes& b,unsigned bank,unsigned entry) {
         offsets[i]=b.le32(base+4*i);
         if(offsets[i]<96 || offsets[i]>length || (i && offsets[i]<offsets[i-1])) throw std::runtime_error("Invalid effect section order");
     }
-    EffectData out;out.sourceOffset=base;
+    EffectData out;out.sourceOffset=base;out.record.data.assign(b.data.begin()+base,b.data.begin()+record[1]);
     for(unsigned i=0;i<24;++i) out.sections[i].data.assign(b.data.begin()+base+offsets[i],b.data.begin()+base+offsets[i+1]);
     const auto& header=out.sections[0];const auto& layers=out.sections[1];const auto& tracks=out.sections[2];
     const auto& keys=out.sections[3];const auto& loops=out.sections[4];
