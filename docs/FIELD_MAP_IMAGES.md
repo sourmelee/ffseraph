@@ -1,0 +1,61 @@
+# Character-image teardown — 0.1.35
+
+The character-image phase of InitInit is implemented independently of the rest
+of scene teardown. `FieldActors::disposeImagesForMapInit()` coordinates persistent
+actor bindings with `FieldResources::disposeCharacterImages()`. The latter is
+also usable by resource owners that do not have a FieldActors registry.
+
+The phase disposes all64 character palette/texture slots44–107, invalidates all
+character image keys and actor image bindings, and clears actor flag0x8000.
+Actor IDs, positions, visibility, commands and every other actor word survive.
+This is not InitChara and does not reset the actor registry to fresh defaults.
+Map-chip textures, cached chip keys and palette slots outside44–107 are untouched
+by this phase. Later phases still need their own ownership contracts.
+
+Bulk invalidation differs from decrementing each actor's shared image reference:
+the original disposes every character texture slot, including unused/stale ones.
+Native code drops each owned decoded asset and clears its logical owner count,
+then invalidates all palette-target image indices. Repeated disposal is safe,
+and subsequent image assignment decodes and acquires fresh ownership. Identity
+and visibility in the palette-target table remain intact.
+
+The original image-info table retains stale palette/count words after setting
+each key to-1. `FieldCharacterImage::owners` is native live ownership bookkeeping,
+so it becomes0 once its decoded asset is destroyed; inactive metadata is reset.
+This is not a byte-layout emulation of the original inactive table entry.
+
+## Evidence and tests
+
+Original source: `../../Decomp/Functions/libjniproxy_c.c`, InitInit at99565.
+After ReleaseProcess, its64-iteration loop disposes palette IDs44–107 in order,
+writes-1 to each image registry key at+9a78+i*12 and actor image at+c6c+i*200,
+then clears bit0x8000 at+cb0+i*200. No other actor words are changed by this loop.
+
+`tools/export_map_images_arm.py` executes original InitInit with16 synthetic
+cases. Each compares the complete50-word records for all64 actors and records
+the ordered64 disposal calls. The exporter separately checks all image registry
+keys and the original preservation of their two inactive metadata words.
+
+This is a deliberately isolated slice: ReleaseProcess, DisposeImage and the
+remaining InitInit subsystems are recorded no-op services. GetBuffToWord executes
+natively, the NULL guard must remain clean, and unexpected calls fail export.
+The fixture proves inline actor/key writes and disposal arguments, not complete
+scene teardown or the internals of the prescribed services. Existing palette
+tests cover the native DisposeImage implementation.
+
+The new C++ suite has16 ARM replay cases and3 ownership checks: shared-image
+disposal/reacquisition, all64 occupied image slots, and preservation of chip and
+neighboring palette state. All64 actors in each case are one replay case, not64
+separate passing tests. See `../reports/field-map-images-arm.json`.
+
+## Integration boundary
+
+ReleaseProcess must first release event roots and animation-controller bindings.
+This new image phase then runs at its original point in InitInit, followed by
+resource-image disposal, the other scene subsystems, effect work and shadows.
+Only after that can ModeInit run the existing map-select bank reset and LoadMap.
+
+The opening still stops at832 before InitInit. Neither image disposal nor the
+bank reset is called prematurely in the live transition. Map101 has not been
+entered. Opus's effect contract is reused unchanged; this work does not replace
+or extend its evaluator/lifecycle research.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.35 - 2026-09-29
+
+- Added InitInit's character-image cleanup shared by resource and actor owners.
+  It preserves actor state, chip textures and other palettes;16 original ARM cases
+  and3 ownership checks pass. Full scene teardown remains pending; opening still832.
+- Release/16 CTest targets pass:10,488 unique checks, zero failures. Upstream job
+  additions raised pending inventory to1,856; BSC remains2,137/0 and all150 actions
+  remain pending. Started from clean user commit9584468; no new commits/upstream edits.
+
 ## 0.1.34 - 2026-09-29
 
 - Added original map-select local-bank reset, preserving globals, six persistent

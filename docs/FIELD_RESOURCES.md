@@ -1,5 +1,10 @@
 # Opening images, resources and fades (0.1.21)
 
+Update0.1.35: [character-image cleanup](FIELD_MAP_IMAGES.md) now invalidates all
+character texture slots and shared owners while preserving chips and other
+palettes. It is a verified InitInit phase, awaiting full scene-teardown integration.
+The opening currently stops at832; earlier boundaries below are historical.
+
 The original opening now reaches map0/event1/block3/payload331, narration53,
 after53 field event passes (zero-based frame52). Both converted PNG and original
 ICP image inputs reach this same boundary. This is headless execution; field

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.34 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.35 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -72,6 +72,9 @@ add_test(NAME field_map_change_contracts COMMAND seraph_map_change_tests "${CMAK
 add_executable(seraph_map_select_tests tests/field_map_select_tests.cpp)
 target_link_libraries(seraph_map_select_tests PRIVATE seraph_core)
 add_test(NAME field_map_select_contracts COMMAND seraph_map_select_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_map_select_arm.txt")
+add_executable(seraph_map_images_tests tests/field_map_images_tests.cpp)
+target_link_libraries(seraph_map_images_tests PRIVATE seraph_core)
+add_test(NAME field_map_images_contracts COMMAND seraph_map_images_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_map_images_arm.txt")
 
 option(SERAPH_ORACLE_TESTS "Import and run FFOracle native conformance tests" ON)
 set(SERAPH_ORACLE_FIXTURES "${CMAKE_CURRENT_SOURCE_DIR}/../Python/tests/fixtures" CACHE PATH "FFOracle synthetic fixture directory")

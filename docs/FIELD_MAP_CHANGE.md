@@ -1,5 +1,9 @@
 # Field map-request handoff — 0.1.33
 
+Continuation0.1.35: [character-image teardown](FIELD_MAP_IMAGES.md) is ready for
+its position after ReleaseProcess. Full InitInit integration remains pending;
+the live frame832 boundary is unchanged.
+
 Continuation0.1.34: [map-select bank reset](FIELD_MAP_SELECT.md) is now implemented
 and independently checked against ARM. It is not yet connected to the live
 transition because InitInit/ReleaseProcess ownership must precede it. The frame832

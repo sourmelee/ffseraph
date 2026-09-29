@@ -13,6 +13,9 @@ public:
     const std::array<std::optional<FieldImage>,2>& chips() const {return chips_;}
     void setCharacterImage(int actor,int image,int variant);
     void releaseCharacterImage(int actor);
+    // InitInit's character-image phase, after animation/event release. Map-chip
+    // textures and other palette slots survive; this is not full scene teardown.
+    void disposeCharacterImages();
     void setChipImage(int slot,int image,int variant);
 private:
     Loader loader_;

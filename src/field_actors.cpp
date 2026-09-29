@@ -98,6 +98,10 @@ void FieldActors::sync(std::size_t i) {
     const auto& a=slots_[i];auto& target=resources_.palette.targets.actors[i];
     target.eventId=a[A::id];target.active=(a[A::flags]&0x400)!=0;
 }
+void FieldActors::disposeImagesForMapInit() {
+    resources_.disposeCharacterImages();
+    for(auto& a:slots_) {a[A::image]=-1;a[A::flags]&=~0x8000;}
+}
 std::optional<std::size_t> FieldActors::initialize(const FieldEvent& e,int index) {
     if(e.header[7]!=0) throw Unsupported("Actor initialization requires character event");
     if(e.id()==-1) throw Unsupported("Character event uses free-slot sentinel");

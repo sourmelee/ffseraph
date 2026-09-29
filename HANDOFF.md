@@ -1,8 +1,37 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-29. Current version **0.1.34**, verifying map-select bank reset.
+Updated 2026-09-29. Current version **0.1.35**, character-image teardown.
 
 ## Map initialization — authoritative next step
+
+Started clean at the user's9584468 (`Map Initialization`), matching the local
+origin/main reference. No new commits/pushes or FFOracle edits. Read
+`docs/FIELD_MAP_IMAGES.md` and `reports/map-images-0.1.35.md`.
+
+`FieldResources::disposeCharacterImages()` and
+`FieldActors::disposeImagesForMapInit()` now implement InitInit's character-image
+phase: dispose slots44–107, invalidate shared image ownership/actor bindings and
+clear flag0x8000. Preserve all other actor words, chip textures/cache keys and other
+palette state. Do not replace this phase with fresh actors or reference decrements.
+
+**The live opening remains at frame832 before InitInit.** New cleanup is not yet
+called there: ReleaseProcess must first release old roots and animation bindings.
+Next implement that ownership plus remaining InitInit phases (resource images,
+scene subsystems, effect work and shadows), then ModeInit's existing bank reset
+and destination LoadMap/actor/control ownership. Map101 remains unentered.
+
+Release and16 CTest targets pass:10,488 unique checks, zero failures. New image
+suite19 (16 ARM cases, each covering64 actors, plus3 ownership checks); field302.
+The ARM fixture isolates the inline image phase with explicit recorded no-op
+surrounding services; it does not validate complete InitInit. Opus effect work
+remains unchanged and was not duplicated.
+
+FFOracle is nowe8192c6/package0.11.1 with concurrent dirty work. Its job fixture
+appended60 cases, so the tested six-file inventory is2,137/0/1,856; all150 whole
+actions still pending. Exact hashes are in the0.1.35 manifest/report; all matched
+live bytes at the final comparison. AI/fusion/win fixtures remain unimported.
+
+## Map-select reset — historical0.1.34, prerequisite remains ready
 
 Read `docs/FIELD_MAP_SELECT.md` and `reports/map-select-0.1.34.md` first.
 `FieldBanks::resetForMapSelect()` is now implemented and ARM-verified: clear

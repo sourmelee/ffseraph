@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.34**.
+Started 2026-09-19. Research harness version **0.1.35**.
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -29,8 +29,8 @@ binary or use FF5's executable as its host.
 
 The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**;
-the other **1,796** currently imported battle/progression cases are explicitly unimplemented
-(the original intake had1,740, before56 upstream additions). Another
+the other **1,856** currently imported battle/progression cases are explicitly unimplemented
+(the original intake had1,740, before56 battle and60 job additions upstream). Another
 **350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 
@@ -60,6 +60,8 @@ audio playback and destination-map loading remain unimplemented.
 The [map-select bank reset](docs/FIELD_MAP_SELECT.md) is implemented and verified
 as a prerequisite; it awaits scene-teardown integration and does not advance the
 live opening beyond832.
+The [character-image cleanup phase](docs/FIELD_MAP_IMAGES.md) is also ready;
+complete scene teardown and destination loading remain pending.
 Native [effect playback](docs/EFFECT_PLAYBACK.md)
 uses the original layer evaluation and actor/controller ownership. The backdrop,
 Windows text and final rasterization remain inspection presentation; map/fade

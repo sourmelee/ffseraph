@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-09-29. Current version: 0.1.34.
+Assessment date: 2026-09-29. Current version: 0.1.35.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -8,6 +8,13 @@ and asset research remain useful enough to justify continuing FFSeraph. Toolkit
 and FFSmith remain valuable references and are preserved.
 
 ## What works
+
+- [Character-image teardown](FIELD_MAP_IMAGES.md): shared resource/actor cleanup
+  preserves actor state and chip/other palette ownership.16 ARM cases and3 local
+  checks pass. This phase awaits complete teardown integration; the opening remains
+  at832. Release and16 CTest targets pass (10,488 unique checks, zero failures).
+  Upstream job additions raised pending inventory to1,856; BSC remains2,137/0.
+  [Current validation](../reports/map-images-0.1.35.md) records exact tested hashes.
 
 - [Map-select bank reset](FIELD_MAP_SELECT.md):72 original ARM cases and1 local
   metadata check pass. The reset preserves all persistent pages and clears only

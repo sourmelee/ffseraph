@@ -41,6 +41,9 @@ public:
     std::optional<std::size_t> find(int eventId) const;
     // First free slot; false/empty on original capacity exhaustion.
     std::optional<std::size_t> initialize(const FieldEvent&,int eventIndex);
+    // InitInit's image invalidation only; preserves IDs, positions and action
+    // state until the later InitChara. Caller first releases animation owners.
+    void disposeImagesForMapInit();
     void update(const std::vector<FieldEvent>&,const FieldBanks&);
     void update(const FieldEvent&,bool appears);
     // Snapshot keeps original slot indices; stationary destinations come from

@@ -15,6 +15,15 @@ void FieldResources::releaseCharacterImage(int actor) {
     if(--info.owners==0) {info={};palette.controllers.disposeImage(int(index)+44);}
     a.imageInfo=-1;
 }
+void FieldResources::disposeCharacterImages() {
+    // Dispose all 64 texture slots once, including unused/stale slots. This is
+    // a registry invalidation, not 64 independent shared-owner decrements.
+    for(int i=0;i<64;++i) {
+        palette.controllers.disposeImage(44+i);
+        characters_[std::size_t(i)]={};
+        palette.targets.actors[std::size_t(i)].imageInfo=-1;
+    }
+}
 void FieldResources::setCharacterImage(int actor,int image,int variant) {
     auto& a=palette.targets.actors[slot(actor,64)];
     if(image<0 || variant<0) throw Unsupported("Negative field character image key");

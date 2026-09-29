@@ -1,5 +1,11 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
+Addendum0.1.35: [character-image teardown](FIELD_MAP_IMAGES.md) adds16 original
+ARM slice cases plus3 ownership checks. The current six-file import reports
+**2,137/0/1,856** after60 upstream AddExp/LevelUp additions. All150 actions remain
+pending. See `../reports/map-images-0.1.35.md` and the accompanying source manifest.
+No source fixture or expected result was modified here; earlier totals are historical.
+
 Addendum0.1.34: [map-select reset](FIELD_MAP_SELECT.md) adds72 original ARM cases
 and1 local metadata check, independently of battle intake. The tested six-file
 inventory remains2,137/0/1,796. Current validation and exact imported hashes are
