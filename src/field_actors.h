@@ -42,6 +42,10 @@ public:
     // MoveScript0x21 changes only visibility bit0x400, not appearance state.
     // False means the original lookup missed; the script still advances.
     bool setVisible(int eventId,bool visible);
+    // MoveScript0x20: resolved layer/x/y/direction/z-tile operands and update mask.
+    // Always recenters/clamps coordinates and refreshes packed origin/direction.
+    void setPosition(int eventId,unsigned updateMask,const std::array<std::int32_t,5>&,
+        const FieldTileMap&);
     // First free slot; false/empty on original capacity exhaustion.
     std::optional<std::size_t> initialize(const FieldEvent&,int eventIndex);
     // InitInit's image invalidation only; preserves IDs, positions and action

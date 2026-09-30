@@ -174,7 +174,7 @@ void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     record("BindCharacterAnimations");
     fieldPaletteChange(resources.palette.controllers,resources.palette.targets,0,{0,0,0,255},0,1,0,7);
     scene.nextFrameTriggers.clear();auto all=local;all.insert(all.end(),common_.begin(),common_.end());
-    loop=std::make_unique<FieldEventLoop>(std::move(all),actors.get());record("InitEventInfoAndObservers");
+    loop=std::make_unique<FieldEventLoop>(std::move(all),actors.get(),&map);record("InitEventInfoAndObservers");
     banks.system5=0;banks.system7=0;mapId=request[0];lastLoad=request;++mapGeneration;record("LoadMap.complete");
 }
 void FieldStoryRuntime::transition() {

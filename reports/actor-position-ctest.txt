@@ -1,0 +1,43 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+      Start  1: windows_presentation_contracts
+ 1/19 Test  #1: windows_presentation_contracts .....   Passed    0.07 sec
+      Start  2: reconstruction_contracts
+ 2/19 Test  #2: reconstruction_contracts ...........   Passed    0.14 sec
+      Start  3: field_contracts
+ 3/19 Test  #3: field_contracts ....................   Passed    0.10 sec
+      Start  4: field_walking_contracts
+ 4/19 Test  #4: field_walking_contracts ............   Passed    0.10 sec
+      Start  5: field_camera_contracts
+ 5/19 Test  #5: field_camera_contracts .............   Passed    0.08 sec
+      Start  6: field_control_contracts
+ 6/19 Test  #6: field_control_contracts ............   Passed    0.08 sec
+      Start  7: field_collision_contracts
+ 7/19 Test  #7: field_collision_contracts ..........   Passed    0.14 sec
+      Start  8: field_actor_contracts
+ 8/19 Test  #8: field_actor_contracts ..............   Passed    0.15 sec
+      Start  9: field_actor_visibility_contracts
+ 9/19 Test  #9: field_actor_visibility_contracts ...   Passed    0.15 sec
+      Start 10: field_actor_position_contracts
+10/19 Test #10: field_actor_position_contracts .....   Passed    0.13 sec
+      Start 11: field_motor_contracts
+11/19 Test #11: field_motor_contracts ..............   Passed    0.17 sec
+      Start 12: field_key_wait_contracts
+12/19 Test #12: field_key_wait_contracts ...........   Passed    0.12 sec
+      Start 13: field_bgm_contracts
+13/19 Test #13: field_bgm_contracts ................   Passed    0.11 sec
+      Start 14: field_map_change_contracts
+14/19 Test #14: field_map_change_contracts .........   Passed    0.11 sec
+      Start 15: field_map_select_contracts
+15/19 Test #15: field_map_select_contracts .........   Passed    0.16 sec
+      Start 16: field_map_images_contracts
+16/19 Test #16: field_map_images_contracts .........   Passed    0.13 sec
+      Start 17: field_map_lifecycle_contracts
+17/19 Test #17: field_map_lifecycle_contracts ......   Passed    1.11 sec
+      Start 18: oracle_conformance
+18/19 Test #18: oracle_conformance .................   Passed   12.25 sec
+      Start 19: effect_contracts
+19/19 Test #19: effect_contracts ...................   Passed    3.10 sec
+
+100% tests passed, 0 tests failed out of 19
+
+Total Test time (real) =  19.42 sec

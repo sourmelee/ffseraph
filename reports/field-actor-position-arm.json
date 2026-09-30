@@ -1,0 +1,186 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "fixture_sha256": "1f38322be2c135662a39b171b7586685efa3665556a6a4552e16d12b0bc6bd62",
+  "cases": 256,
+  "first_seed": 20261001,
+  "native_helpers": [
+    "GetCharaOfEventID",
+    "SetCharaPosition",
+    "CompressPosition",
+    "MATH_"
+  ],
+  "prescribed_services": [],
+  "update_masks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+  ],
+  "indirect_masks": [
+    0,
+    63,
+    1,
+    2,
+    4,
+    8,
+    16,
+    32
+  ],
+  "work_indices": [
+    32,
+    47,
+    111,
+    112,
+    191,
+    255
+  ],
+  "observed_mutated_actor_words": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    21,
+    22,
+    23,
+    24,
+    25,
+    38
+  ],
+  "missing_id_probe": {
+    "passing_case": false,
+    "null_hits": [
+      {
+        "pc": "0x3d3514",
+        "address": "0x10",
+        "size": 4,
+        "write": false
+      },
+      {
+        "pc": "0x3d3514",
+        "address": "0x14",
+        "size": 4,
+        "write": false
+      },
+      {
+        "pc": "0x3d351c",
+        "address": "0xc",
+        "size": 4,
+        "write": false
+      },
+      {
+        "pc": "0x3d3520",
+        "address": "0x5c",
+        "size": 4,
+        "write": false
+      },
+      {
+        "pc": "0x3b6f64",
+        "address": "0x54",
+        "size": 4,
+        "write": true
+      },
+      {
+        "pc": "0x3b6f64",
+        "address": "0x58",
+        "size": 4,
+        "write": true
+      },
+      {
+        "pc": "0x3b6f7c",
+        "address": "0x8",
+        "size": 4,
+        "write": true
+      },
+      {
+        "pc": "0x3b6f7c",
+        "address": "0xc",
+        "size": 4,
+        "write": true
+      },
+      {
+        "pc": "0x3b6f88",
+        "address": "0x10",
+        "size": 4,
+        "write": true
+      },
+      {
+        "pc": "0x3b6f88",
+        "address": "0x14",
+        "size": 4,
+        "write": true
+      },
+      {
+        "pc": "0x3b6f98",
+        "address": "0x49",
+        "size": 1,
+        "write": false
+      },
+      {
+        "pc": "0x3b6fa0",
+        "address": "0x98",
+        "size": 4,
+        "write": true
+      },
+      {
+        "pc": "0x3b6fa4",
+        "address": "0x5c",
+        "size": 4,
+        "write": true
+      },
+      {
+        "pc": "0x3b6fac",
+        "address": "0x18",
+        "size": 4,
+        "write": true
+      },
+      {
+        "pc": "0x3b6fb4",
+        "address": "0x60",
+        "size": 4,
+        "write": false
+      },
+      {
+        "pc": "0x3b6fb8",
+        "address": "0x60",
+        "size": 4,
+        "write": true
+      },
+      {
+        "pc": "0x3b6fb8",
+        "address": "0x64",
+        "size": 4,
+        "write": true
+      }
+    ]
+  },
+  "scope": "Native MoveScript0x20, GetCharaOfEventID, SetCharaPosition, CompressPosition and MATH helpers. 256 packet cases with clean NULL guard; every actor word, unrelated actor slot, controller bytes, work storage, game bytes and script result checked. All32 update masks crossed with literal/all/single indirection, unsigned high bytes, work aliases32..255, signed extremes, wrapping pixel/origin arithmetic, clamps, recentering, truncated old elevation, look lock, duplicate IDs and indirect target-1. A separate missing-ID NULL probe is not counted as a passing case. No frame-tail or renderer claim."
+}

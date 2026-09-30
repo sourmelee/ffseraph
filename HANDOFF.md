@@ -1,8 +1,51 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-30. Current version **0.1.37**, live actor visibility.
+Updated 2026-09-30. Current version **0.1.38**, live actor position.
 
-## Actor visibility — authoritative checkpoint
+## Actor position — authoritative checkpoint
+
+Started clean at the user's commit `1055c0d82b8e0fe085a15f4d0acef6a866ea8703`
+(`Enter Map 101 through the live lifecycle and add actor visibility`). The0.1.36/
+0.1.37 milestone is now committed. The0.1.38 milestone is validated before its
+checkpoint commit. Follow the user's updated discipline: one coherent verified
+milestone, commit, then continue the real story corridor. Always provide a
+GitHub Desktop Summary and Description as well. Do not push without authorization.
+
+Read [FIELD_ACTOR_POSITION.md](docs/FIELD_ACTOR_POSITION.md) and
+[actor-position-0.1.38.md](reports/actor-position-0.1.38.md).
+The opening still enters Map101 through its pending request at832. Frame833 now
+executes actor6 visibility and opcode0x20 elevation2 tiles. Actor6 remains hidden,
+state2, with image77 and animation parent11/sequence4 retained. It now has z64,
+tile0,21, pixels16,688, origin0x21500 and direction/facing3. The position helper
+always clamps/recenters and refreshes origin/look bookkeeping, including fields
+whose update bits are clear. Do not replace it with a z-only assignment.
+
+**Next boundary: frame833, Map101 event10/block2/payload3437/opcode0x1b**,
+packet `1b0008` (select actor8 as look/camera target). It remains unexecuted and
+no destination frame tail runs. Original source is available; this is ordinary
+Astra implementation, not a new Opus research question. Elevated actor motor,
+camera ownership and map rendering remain separate integration work.
+
+The position service requires both the persistent actor registry and actual map
+geometry. Missing actors remain unsupported because the original dereferences
+NULL. Indirect target-1 literally matches a free slot; it is not a missing lookup.
+The256 native ARM records run without helper stubs and require clean NULL guards;
+the separate missing-ID probe is diagnostic evidence, not a passing fixture case.
+Release and19 CTest targets pass:260 position cases,68 lifecycle cases and302
+retail field checks, all zero failures. No combined unique total is inferred.
+Complete validation results and exact hashes are in the report.
+
+Keep the same eight pinned files at `build/map-transition-oracle-source`; no
+FFOracle/FFSmith edits or new battle intake. All150 action vectors remain pending.
+Opus's effect contract is already in use. Opus owns scheduler/trigger ordering,
+boot2/3, common102/105/106, script timers, GetReferenceChara/Event/Map and reload
+mode10003/init_reload. Do not duplicate those; preserve an exact blocker until
+the event-VM contract arrives. Continue ordinary source-backed actor/map/camera
+implementation toward the first genuine battle hand-over. If blocked by an
+Opus-owned contract, consume the completed battle-core contract in dependency
+order against a separately pinned intake; do not reverse-engineer battle again.
+
+## Actor visibility — historical0.1.37
 
 Read [FIELD_ACTOR_VISIBILITY.md](docs/FIELD_ACTOR_VISIBILITY.md) and
 [actor-visibility-0.1.37.md](reports/actor-visibility-0.1.37.md).

@@ -1,5 +1,12 @@
 # Native field execution (0.1.23)
 
+Update0.1.38: the live opening enters Map101 at832 through the original
+[transition lifecycle](FIELD_MAP_LIFECYCLE.md). Persistent actor visibility and
+[scripted position](FIELD_ACTOR_POSITION.md) now run at833, retaining event10/
+block2/payload3437/opcode0x1b before camera selection. The event loop requires a
+borrowed actor registry and map for position execution; missing owners retain
+the request. Earlier opening boundaries below are historical.
+
 Update0.1.34: [map-select bank reset](FIELD_MAP_SELECT.md) clears only the original
 local banks and preserves all persistent pages, special metadata and work/page
 aliases. It is an independently verified map-initialization prerequisite. The

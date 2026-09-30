@@ -1,5 +1,9 @@
 # Scripted actor visibility — 0.1.37
 
+Current0.1.38 also executes [scripted position](FIELD_ACTOR_POSITION.md), reaching
+event10/block2/payload3437/opcode0x1b at833. The0.1.37 boundary and evidence below
+are historical; visibility semantics and the ARM fixture remain unchanged.
+
 The live opening enters Map101 at frame832 through the established lifecycle.
 At833, event10/block0/payload3423 (`21 06 00`) now hides actor6. The next packet,
 `20 10 00 06 00 00 00 00 02`, remains unexecuted at block1/payload3427. Actor6

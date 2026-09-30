@@ -7,6 +7,7 @@
 
 namespace seraph {
 class FieldActors;
+struct FieldTileMap;
 struct FieldControlMotion {int eventId;std::int32_t elapsed=0,duration=0;bool endedThisPass=false;};
 // InitChara clears +44/+68; InitPlayer assigns the constant-defined event ID.
 FieldControlMotion startingFieldControl(const Bytes& fieldConstants);
@@ -97,6 +98,7 @@ public:
     const std::optional<FieldService>& service() const { return service_; }
     // Only the service implementation may call this after completing its contract.
     void completeService();
+    void applyPositionService(FieldActors&,const FieldTileMap&);
     void applyPaletteService(FieldPaletteScene&);
     void applyFadeService(FieldFade&);
     void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
@@ -169,7 +171,8 @@ struct FieldDispatch {
 };
 class FieldEventLoop {
 public:
-    explicit FieldEventLoop(std::vector<FieldEvent> localAndCommon,FieldActors* actors=nullptr);
+    explicit FieldEventLoop(std::vector<FieldEvent> localAndCommon,FieldActors* actors=nullptr,
+        const FieldTileMap* map=nullptr);
     // One MoveEvent pass. Character events require an initialized actor registry.
     // Scene changes and
     // wait producers beyond timer/palette/fade remain integration boundaries.
@@ -184,6 +187,7 @@ private:
     std::vector<std::optional<FieldMachine>> roots_;
     std::vector<FieldLocation> trace_;
     FieldActors* actors_; // Borrowed; caller owns actors, resource and RNG services.
+    const FieldTileMap* map_; // Borrowed live geometry for scripted position clamping.
     unsigned appearanceObservers_=0;
 };
 }

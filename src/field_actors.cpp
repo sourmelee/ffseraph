@@ -104,6 +104,32 @@ bool FieldActors::setVisible(int eventId,bool visible) {
     if(visible) flags|=0x400;else flags&=~0x400;
     sync(*i);return true;
 }
+void FieldActors::setPosition(int eventId,unsigned updateMask,const std::array<std::int32_t,5>& values,
+    const FieldTileMap& map) {
+    // This packet can indirectly name -1, which literally matches a free slot
+    // in GetCharaOfEventID. Keep find()'s occupied-actor semantics unchanged.
+    const auto actor=std::find_if(slots_.begin(),slots_.end(),[&](const A& a){return a[A::id]==eventId;});
+    if(actor==slots_.end()) throw Unsupported("Position script target has no field actor (original NULL dereference)");
+    if(map.start.width<=0 || map.start.height<=0) throw Unsupported("Position script requires positive map dimensions");
+    A next=*actor;
+    std::array<std::int32_t,5> position{next[A::layer],next[A::x],next[A::y],next[A::moveDirection],next[A::z]/32};
+    for(unsigned i=0;i<5;++i) if(updateMask&(1U<<i)) position[i]=values[i];
+    const auto facing=direction(position[3]); // Validate before any actor mutation.
+    position[1]=std::clamp(position[1],0,map.start.width-1);
+    position[2]=std::clamp(position[2],0,map.start.height-1);
+    const auto signedBits=[](std::uint32_t bits) {
+        return bits<=0x7fffffffU ? std::int32_t(bits) : std::int32_t(std::int64_t(bits)-0x100000000LL);
+    };
+    next[A::pixelX]=signedBits((std::uint32_t(position[1])<<5)|16U);
+    next[A::pixelY]=signedBits((std::uint32_t(position[2])<<5)|16U);
+    next[A::layer]=position[0];next[A::x]=next[A::pixelX]/32;next[A::y]=next[A::pixelY]/32;
+    next[A::z]=signedBits(std::uint32_t(position[4])<<5);
+    next[A::origin]=signedBits(std::uint32_t(next[A::x])|(std::uint32_t(next[A::y])<<8)|
+        (std::uint32_t(position[0])<<20)|(std::uint32_t(position[4])<<16));
+    next[A::moveDirection]=position[3];next[A::facing]=facing;
+    if(!(next[A::flags]&0x100)) {next[A::previousLook]=next[A::look];next[A::look]=facing;}
+    *actor=next;
+}
 void FieldActors::disposeImagesForMapInit() {
     resources_.disposeCharacterImages();
     for(auto& a:slots_) {a[A::image]=-1;a[A::flags]&=~0x8000;}

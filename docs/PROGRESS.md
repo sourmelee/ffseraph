@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-09-30. Current version: 0.1.37.
+Assessment date: 2026-09-30. Current version: 0.1.38.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -11,13 +11,15 @@ and FFSmith remain valuable references and are preserved.
 
 - [Live map transition](FIELD_MAP_LIFECYCLE.md): the opening enters Map101 at832
   through its pending request, with original release/init/reset/load ordering.
-  Frame833 executes destination boot logic and [actor6 visibility](FIELD_ACTOR_VISIBILITY.md),
-  then retains event10/block1/payload3427/opcode0x20 (actor6 elevation). Nine actors,
+  Frame833 executes destination boot logic, [actor6 visibility](FIELD_ACTOR_VISIBILITY.md)
+  and [elevation2 tiles](FIELD_ACTOR_POSITION.md), then retains event10/block2/
+  payload3437/opcode0x1b (camera target). Nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
-  banks and actor/resource registries survive the transition. Release/18 CTest
-  targets pass;67 visibility cases,68 lifecycle cases and302 retail field checks
-  pass. No combined unique total is inferred. [Validation](../reports/actor-visibility-0.1.37.md) pins
+  banks and actor/resource registries survive the transition. Release/19 CTest
+  targets pass;260 position cases,67 visibility cases,68 lifecycle cases and302
+  retail field checks pass. No combined unique total is inferred.
+  [Validation](../reports/actor-position-0.1.38.md) pins
   eight FFOracle files; six-file inventory2,137/0/1,900, all150 actions pending.
   The narration UI still uses an inspection backdrop; Map101 is not yet playable.
 
@@ -142,7 +144,7 @@ original hit/damage/status/RNG logic, enemy decisions and encounter completion.
 Field events/navigation, persistent saves, full menus, audio integration and
 story progression are also absent.
 
-The story target is now Map101 event10/block1/payload3427/opcode0x20 at833,
+The story target is now Map101 event10/block2/payload3437/opcode0x1b at833,
 followed by field rendering and subsequent events/map transitions to establish
 the genuine opening encounter party. Live Map101 entry is proven. Opus's effect7/72 contract from FFOracle commitc48ae62
 now has native playback and350 passing imported effect cases. Full actor derivation and the decoded battle kernel follow that

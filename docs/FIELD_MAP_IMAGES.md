@@ -2,8 +2,8 @@
 
 Current integration: [the live lifecycle](FIELD_MAP_LIFECYCLE.md) now calls this
 unchanged phase after ReleaseProcess and before resource-image disposal. The
-opening enters Map101 at832. Current0.1.37 hides actor6 without releasing images,
-then stops at833/event10/block1/payload3427/opcode0x20.
+opening enters Map101 at832. Current0.1.38 hides and elevates actor6 without
+releasing images, then stops at833/event10/block2/payload3437/opcode0x1b.
 
 The character-image phase of InitInit is implemented independently of the rest
 of scene teardown. `FieldActors::disposeImagesForMapInit()` coordinates persistent

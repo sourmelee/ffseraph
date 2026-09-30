@@ -11,12 +11,12 @@ void require(bool ok,const char* text) {if(!ok) throw std::runtime_error(text);}
 Bytes constants() {Bytes c;c.data.resize(0x80);c.data[11]=125;return c;}
 FieldEvent script(int id,int visible) {
     FieldEvent e{};e.header[1]=250;e.header[7]=1;e.header[8]=4;
-    e.commands={{0,{0x21,std::uint8_t(id),std::uint8_t(visible)}},{3,{0x20}}};return e;
+    e.commands={{0,{0x21,std::uint8_t(id),std::uint8_t(visible)}},{3,{0xff}}};return e;
 }
 void stopAtNext(FieldEventLoop& loop,FieldBanks& banks,FieldSceneServices& scene) {
     bool stopped=false;
     try {loop.tick(banks,{},scene);} catch(const Unsupported& e) {
-        stopped=std::string(e.what()).find("Unimplemented field opcode 32")!=std::string::npos;
+        stopped=std::string(e.what()).find("Unimplemented field opcode 255")!=std::string::npos;
     }
     require(stopped && loop.trace().back().block==1 && loop.trace().back().sourceOffset==3,"visibility did not advance to retained next opcode");
 }

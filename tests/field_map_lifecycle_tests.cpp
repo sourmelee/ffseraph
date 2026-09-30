@@ -93,20 +93,21 @@ void opening(const std::filesystem::path& root) {
     const auto pos=[&](const char* name){const auto i=std::find(phases.begin(),phases.end(),name);require(i!=phases.end(),"missing lifecycle phase");return i-phases.begin();};
     require(pos("ReleaseEvent")<pos("ReleaseCharacterAnimations") && pos("ReleaseCharacterAnimations")<pos("DisposeCharacterImages") && pos("DisposeResourceImages")<pos("InitEffect") && pos("InitEffect")<pos("LoadShadow") && pos("LoadShadow")<pos("MapSelectReset") && pos("MapSelectReset")<pos("LoadMap.begin"),"original lifecycle phase order");
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 32")!=std::string::npos;}
-        require(stopped,"expected retained destination position instruction");const auto& p=s.loop->trace().back();
-        require(s.frame==833 && p.event==10 && p.block==1 && p.sourceOffset==3427,"exact destination unsupported event boundary");
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 27")!=std::string::npos;}
+        require(stopped,"expected retained destination look-actor instruction");const auto& p=s.loop->trace().back();
+        require(s.frame==833 && p.event==10 && p.block==2 && p.sourceOffset==3437,"exact destination unsupported event boundary");
     };
     boundary();const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=32 control_member="<<s.controlMember<<" rng_draws="<<s.randomDraws<<'\n';
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=27 control_member="<<s.controlMember<<" rng_draws="<<s.randomDraws<<'\n';
     require(s.banks.flag(0,10) && s.banks.flag(0,11),"Map101 boot event did not run");
     for(int id:{6,8,9}) require(s.actors->at(*s.actors->find(id))[A::state]==2,"initial destination appearance");
     const auto actor6=*s.actors->find(6);const auto saved=s.actors->at(actor6);
-    require(saved[A::flags]==18442 && saved[A::z]==0 && !s.resources.palette.targets.actors[actor6].active,"actor6 visibility or unexecuted elevation");
+    require(saved[A::flags]==18442 && saved[A::z]==64 && !s.resources.palette.targets.actors[actor6].active,"actor6 visibility/elevation");
+    require(saved[A::layer]==0 && saved[A::x]==0 && saved[A::y]==21 && saved[A::pixelX]==16 && saved[A::pixelY]==688 && saved[A::origin]==0x21500 && saved[A::moveDirection]==3 && saved[A::facing]==3,"actor6 native position bookkeeping");
     require(s.characterAnimations[actor6].data && s.resources.characters()[1].owners==1 && s.resources.characters()[1].asset,"hidden actor lost animation/image ownership");
     boundary();require(s.actors->at(actor6).words==saved.words,"retry changed retained actor state");
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {
-        const auto& a=s.actors->at(i);std::cout<<"actor slot="<<i<<" id="<<a[A::id]<<" image_slot="<<a[A::image]<<" animation="<<a[A::header40]<<" sequence="<<a[A::anime]<<" state="<<a[A::state]<<" flags="<<a[A::flags]<<'\n';
+        const auto& a=s.actors->at(i);std::cout<<"actor slot="<<i<<" id="<<a[A::id]<<" image_slot="<<a[A::image]<<" animation="<<a[A::header40]<<" sequence="<<a[A::anime]<<" state="<<a[A::state]<<" flags="<<a[A::flags]<<" tile="<<a[A::x]<<','<<a[A::y]<<" pixels="<<a[A::pixelX]<<','<<a[A::pixelY]<<" z="<<a[A::z]<<" origin="<<a[A::origin]<<'\n';
     }
     for(unsigned i=0;i<16;++i) {const auto& r=s.resources.resourceImages()[i];if(r.owners) std::cout<<"resource slot="<<111+i<<" image="<<r.image<<" palette="<<r.palette<<" refs="<<r.owners<<'\n';}
 }

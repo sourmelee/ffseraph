@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.38 - 2026-09-30
+
+- Native opcode0x20 resolves literal/work operands and performs original position
+  clamping, recentering, elevation, origin and direction bookkeeping. It preserves
+  action/appearance, images, animation and palette ownership. Missing actors and
+  unavailable geometry retain explicit boundaries.
+- The live opening now raises hidden actor6 to64 pixels and retains frame833,
+  Map101 event10/block2/payload3437/opcode0x1b before camera target selection.
+- Release/19 CTest targets pass:260 position cases (256 native ARM,4 local),
+  68 lifecycle cases and302 retail field checks. Pinned conformance remains
+  2,137/0/1,900 with150 actions pending. No combined unique count is inferred.
+- Started clean from user commit1055c0d. No FFOracle/FFSmith edits, new upstream
+  intake or battle implementation. Scheduler/reference/reload research remains
+  with Opus; source-backed field implementation continues toward the first battle.
+
 ## 0.1.37 - 2026-09-30
 
 - Script visibility now changes persistent actor flag0x400 and palette selection,

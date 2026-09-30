@@ -284,6 +284,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
     }
     case 0x35:case 0x36:case 0x75:
         b.require(0,4);return request({indirect(b.sbe16(2),b.u8(1)!=0)});
+    case 0x20: {
+        b.require(0,9);std::vector<std::int32_t> args{b.u8(1)};
+        for(unsigned i=0;i<6;++i) args.push_back(indirect(b.u8(3+i),(b.u8(2)&(1U<<i))!=0));
+        return request(std::move(args));
+    }
     case 0x21:b.require(0,3);return request({b.u8(1),int(b.u8(2)!=0)});
     case 0x27: {
         b.require(0,12);
@@ -360,6 +365,7 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
 }
 void FieldMachine::completeService() {
     if(!service_) throw std::runtime_error("No field service to complete");
+    if(service_->opcode==0x20) throw Unsupported("Position completion requires persistent actors and map geometry");
     // Map transitions dispose/rebuild roots; advancing a stale root is not valid.
     if(service_->opcode==0x41) throw Unsupported("Map-change lifecycle must replace the field root");
     if(service_->opcode==0x27) throw Unsupported("Palette completion requires target controller and wait state");
@@ -369,6 +375,12 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x26) throw Unsupported("Effect removal requires original controller ownership");
     if(service_->opcode==0x67) throw Unsupported("Key wait requires keyboard and event-mode ownership");
     if(service_->opcode==0x34) throw Unsupported("BGM fade requires initialized sound state and wait ownership");
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyPositionService(FieldActors& actors,const FieldTileMap& map) {
+    if(!service_ || service_->opcode!=0x20) throw std::runtime_error("No position request to service");
+    const auto& a=service_->arguments;
+    actors.setPosition(a.at(1),unsigned(a.at(0)),{a.at(2),a.at(3),a.at(4),a.at(5),a.at(6)},map);
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
@@ -466,7 +478,8 @@ bool FieldSceneServices::apply(const FieldService& request) {
     }
     return false;
 }
-FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events,FieldActors* actors):events_(std::move(events)),roots_(events_.size()),actors_(actors) {
+FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events,FieldActors* actors,const FieldTileMap* map)
+    :events_(std::move(events)),roots_(events_.size()),actors_(actors),map_(map) {
     for(const auto& e:events_) {
         if(e.header[7]==0 && (!actors_ || !actors_->find(e.id())))
             throw Unsupported("Field loop needs native NPC appearance state for type-zero event");
@@ -530,6 +543,9 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
             if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==0x20 && actors_ && map_) {
+                    vm.applyPositionService(*actors_,*map_);continue;
+                }
                 if(vm.service()->opcode==0x41 && services.mapChange && services.eventMode) {
                     vm.applyMapChangeService(*services.mapChange,*services.eventMode);
                     return {FieldOutcome::transition,std::nullopt}; // End event dispatch; the old frame tail still runs.

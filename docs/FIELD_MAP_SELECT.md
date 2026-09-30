@@ -4,8 +4,8 @@
 `FieldClass::InitFlagAndVariableOfSelect()`. It is independently callable and
 tested, and now runs in the [live lifecycle](FIELD_MAP_LIFECYCLE.md) after
 ReleaseProcess/InitInit and before LoadMap. The opening enters Map101 at832 and
-current0.1.37 stops at833/event10/block1/payload3427/opcode0x20 after actor6
-visibility. The map-select implementation is unchanged.
+current0.1.38 stops at833/event10/block2/payload3437/opcode0x1b after actor6
+visibility and elevation. The map-select implementation is unchanged.
 
 ## Reset and preservation
 

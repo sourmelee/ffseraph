@@ -1,5 +1,11 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
+Addendum0.1.38: [scripted position](FIELD_ACTOR_POSITION.md) adds256 native ARM
+packet records and4 local contracts. Release/19 CTest targets pass; the live
+opening reaches event10/block2/payload3437/opcode0x1b at833. The eight pinned
+FFOracle files remain unchanged at2,137/0/1,900, with150 actions pending.
+See [validation](../reports/actor-position-0.1.38.md). No aggregate unique count.
+
 Addendum0.1.37: [actor visibility](FIELD_ACTOR_VISIBILITY.md) adds64 original ARM
 records and3 local cases. Release and18 CTest targets pass; the existing live
 lifecycle case now proves execution through actor6 visibility before opcode0x20.
