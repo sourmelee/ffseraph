@@ -1,0 +1,206 @@
+#include "field_story.h"
+#include <algorithm>
+#include <limits>
+
+namespace seraph {
+namespace {
+using A=FieldActor;
+ScenarioStart start(const std::filesystem::path& root) {return scenarioStarts(Bytes::load(root/"boot_data.dat")).at(0);}
+void bindAnimation(FieldAnimationBinding& b,std::shared_ptr<const BattleAnimation> data,std::vector<int> textures,int sequence,unsigned rate=16) {
+    if(sequence<0 || std::size_t(sequence)>=data->sequences.size()) throw Unsupported("Field animation sequence outside loaded parent");
+    b.release();b.data=std::move(data);b.textures=std::move(textures);b.clock.select(sequence,rate);
+}
+std::array<int,4> animeRect(const BattleAnimation& data) {
+    // GetAnimeRect scans every key/part; flips and rotations do not alter its box.
+    int x=INT32_MAX,y=INT32_MAX,right=INT32_MIN,bottom=INT32_MIN;
+    for(const auto& k:data.sequences.at(0).keys) for(const auto& p:k.parts) {
+        if(p.sprite<0 || std::size_t(p.sprite)>=data.frames.size()) continue;
+        const auto& f=data.frames[std::size_t(p.sprite)];if(f.texture>data.imageReferences.size()) continue;
+        x=std::min(x,p.x);y=std::min(y,p.y);right=std::max(right,p.x+int(f.width));bottom=std::max(bottom,p.y+int(f.height));
+    }
+    if(x==INT32_MAX) throw Unsupported("Far animation has no rectangle");
+    return {x,y,right-x,bottom-y};
+}
+}
+FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint32_t seed)
+    :banks(scenarioFieldBanks(start(root),0)),scene(Bytes::load(root/"field_constant.dat")),
+     resources([root](const std::string& prefix,int id,int palette){return loadFieldImage(root,prefix,id,palette,prefix=="fldchr");}),
+     effectPlayer(root,1),root_(root),constants_(Bytes::load(root/"field_constant.dat")),
+     characterData_(Bytes::load(root/"field_anm.dat")),resourceData_(Bytes::load(root/"feanm.dat")),
+     starting_(startingData(Bytes::load(root/"chara_set.dat"))),party_(scenarioInitialParty(start(root),starting_.characters.size())),
+     index_(mapPackIndex(Bytes::load(root/"mpkh0.dat"))),random_(seed) {
+    const auto boot=Bytes::load(root/"boot_data.dat");const auto begin=boot.le32(0x38),end=boot.le32(0x3c);
+    if(end<begin) throw std::runtime_error("Invalid animation-type section");boot.require(begin,end-begin);
+    types_={{boot.data.begin()+begin,boot.data.begin()+end}};
+    banks.language=1;banks.story=0;scene.effects=effectPlayer.runtime;scene.actorPalette=&resources.palette;
+    scene.heldKeys=0;scene.eventMode=FieldEventMode{0x20000,0x20000};scene.mapChange=FieldMapChange{true};
+    scene.scriptButtons.emplace();scene.bgmFade.emplace();
+    FieldActorServices services;
+    services.command=[this](FieldActor& a,int command) {
+        if(command==0x90) fieldActorKeyboardCommand(a,characterAnimations.at(std::size_t(a[A::slot])).clock,command,constants_,types_);
+        else fieldAppearanceCommand(a,command,constants_,types_,[this](unsigned slot,int seq,unsigned rate,bool preserve) {
+            characterAnimations.at(slot).clock.select(seq,rate,preserve);
+        });
+    };
+    services.random=[this](int bound) {
+        if(bound<0) throw Unsupported("Negative appearance RNG bound");
+        if(!bound) return 0; // GameClass::Rand(0) does not call GetRand.
+        ++randomDraws;return int((random_()&0x7fffffffU)%unsigned(bound));
+    };
+    actors=std::make_unique<FieldActors>(constants_,resources,std::move(services));
+    common_=fieldEvents(readMap(constants_.sbe16(0x8d)));
+    initInit();const auto scenario=start(root);
+    // Startup's map header spawn is the existing scenario0 inspection contract.
+    loadMap({scenario.map,-1,0,0,0,0});lifecycle.clear();
+}
+Bytes FieldStoryRuntime::readMap(int id) const {
+    const auto e=std::find_if(index_.begin(),index_.end(),[&](const auto& row){return row.mapId==id;});
+    if(e==index_.end()) throw Unsupported("Requested map is absent from map pack index");
+    return mapPackChunk(Bytes::load(root_/("mpk0_"+std::to_string(e->pack)+".dat")),*e);
+}
+void FieldStoryRuntime::record(const char* phase) {
+    lifecycle.push_back({frame,phase,loop?loop->rootCount():0,loop?loop->eventCount():0,map.layers.size(),
+        std::size_t(std::count_if(characterAnimations.begin(),characterAnimations.end(),[](const auto& a){return bool(a.data);})),
+        scene.effects->textureReferences.size()});
+}
+void FieldStoryRuntime::releaseProcess() {
+    record("ReleaseProcess.begin");
+    // The opening never constructs script widgets; their services stop before
+    // allocation. Refuse an externally injected widget before releasing anything.
+    if(!scene.scriptButtons || std::any_of(scene.scriptButtons->begin(),scene.scriptButtons->end(),[](const auto& b){return bool(b);}))
+        throw Unsupported("ReleaseScriptButton needs widget ownership");
+    scene.scriptButtons->fill({});record("ReleaseScriptButton");
+    map.layers.clear();for(auto& c:chipAttributes) c.clear();mapBytes_.data.clear();
+    work.miniMapMode=work.nextMiniMapMode=0;record("ReleaseMap");
+    if(loop) loop->release();local.clear();record("ReleaseEvent");
+    for(auto& a:characterAnimations) a.release();record("ReleaseCharacterAnimations");
+    for(auto& f:farAnimations) f.reset();record("ReleaseFar");
+    background.reset();record("ReleaseBGLayerAnime");
+    work.screenFilter=false;record("ReleaseScreenFilter");
+    work.dialogueLines.clear();work.dialogueWidths.clear();work.dialogue.fill(0);work.dialogue[3]=6;record("ReleaseMessage");
+    scene.sentences={};record("ReleaseSentence");
+    scroll.clear();
+    // List4 also owns the scroll array; immutable common definitions,
+    // chip textures, actors and global resource parents survive this release.
+    record("ReleaseMemoryList4");
+}
+void FieldStoryRuntime::initInit() {
+    releaseProcess();
+    actors->disposeImagesForMapInit();record("DisposeCharacterImages");
+    resources.disposeResourceImages();record("DisposeResourceImages");
+    work.messageY=work.previousMessageY=386;work.messageMotion={};work.selection={};
+    work.selection[0]=(unsigned(constants_.u8(0xa5))<<24)|(unsigned(constants_.u8(0xa6))<<16)|(unsigned(constants_.u8(0xa7))<<8)|255U;
+    work.selection[12]=constants_.u8(0x9c);work.selection[17]=std::uint32_t(constants_.sbe16(0xa3));
+    record("InitMessageSelectionWork");
+    work.miniMap[0]=62;work.miniMap[1]=0;std::fill(work.miniMap.begin()+5,work.miniMap.end(),0);record("InitMiniMap");
+    for(auto& f:farAnimations) f=std::make_unique<FieldAnimationBinding>();work.farWork={};record("InitFar");
+    background=std::make_unique<FieldAnimationBinding>();work.background={};record("InitBGLayerAnime");
+    // InitScrollInfo iterates the released layer count (zero). InitScroll
+    // allocates the destination's array later during LoadMap.
+    if(!map.layers.empty()) throw std::logic_error("InitScrollInfo after ReleaseMap");record("InitScrollInfo");
+    work.screenFilter=false;record("InitScreenFilter");
+    work.messageEnabled=false;work.dialogue.fill(0);work.dialogue[3]=6;
+    work.select={};record("InitSelectInfo");
+    scene.sentences={};record("InitSentence");record("InitSentenceInfo");
+    scene.effects->resetForFieldInit();record("InitEffect");
+    work.shake={};work.shake[0]=-1;record("InitShakeInfo");
+    loadShadow();record("LoadShadow");
+}
+std::shared_ptr<const BattleAnimation> FieldStoryRuntime::resourceParent(unsigned entry) {
+    if(entry>=resourceData_.le32(0)) throw Unsupported("Field resource animation outside parent table");
+    if(resourceParents_.empty()) resourceParents_.resize(resourceData_.le32(0));
+    auto& parent=resourceParents_.at(entry);
+    if(!parent) parent=std::make_shared<BattleAnimation>(fieldAnimation(resourceData_,entry));
+    return parent;
+}
+void FieldStoryRuntime::loadShadow() {
+    auto parent=resourceParent(constants_.u8(9));
+    const int first=resources.loadResourceImage(constants_.u8(7),0);
+    if(first<0) throw Unsupported("Shadow resource image registry exhausted");
+    for(unsigned i=0;i<64;++i) bindAnimation(shadows[i],parent,{111+first},1);
+    const int player=resources.loadResourceImage(constants_.u8(8),0);
+    if(player<0) throw Unsupported("Player shadow resource registry exhausted");
+    bindAnimation(shadows[64],parent,{111+player},2);
+}
+void FieldStoryRuntime::loadFar(int entry,int palette) {
+    auto parent=resourceParent(unsigned(entry));
+    if(parent->sequences.size()>farAnimations.size()) throw Unsupported("Far animation exceeds original three controllers");
+    std::vector<int> textures;
+    for(const auto& ref:parent->imageReferences) {
+        const int image=resources.loadResourceImage(ref[1],palette);
+        if(image<0) throw Unsupported("Far resource image registry exhausted");textures.push_back(111+image);
+    }
+    for(unsigned i=0;i<parent->sequences.size();++i) bindAnimation(*farAnimations[i],parent,textures,int(i));
+    const auto rect=animeRect(*parent);std::copy(rect.begin(),rect.end(),work.farWork.begin()+2);
+}
+void FieldStoryRuntime::bindCharacter(unsigned i) {
+    const auto& a=actors->at(i);int entry=a[A::header40];if(entry>=int(characterData_.le32(0))) entry=1;
+    auto parent=std::make_shared<BattleAnimation>(fieldAnimation(characterData_,unsigned(entry)));
+    bindAnimation(characterAnimations[i],std::move(parent),{44+a[A::image]},a[A::anime],constants_.u8(0x4a+std::size_t(a.words[11])));
+}
+void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
+    if(request[5]!=0) throw Unsupported("Live field reload ownership is not implemented");
+    if(!banks.story || *banks.story!=0) throw Unsupported("Story-change game-data loading is not implemented");
+    if(request[0]<constants_.sbe16(0x89) || request[0]>constants_.sbe16(0x8b)) throw Unsupported("Map outside original field range");
+    record("LoadMap.begin");mapBytes_=readMap(request[0]);map=fieldTileMap(mapBytes_);banks.map=fieldMapReferences(mapBytes_);
+    for(int i=0;i<2;++i) resources.setChipImage(i,map.images.ids[std::size_t(i)],map.images.palettes[std::size_t(i)]);
+    const auto at=map.start.afterSpawn;
+    if(map.images.farEnabled) loadFar(mapBytes_.u8(at+5),mapBytes_.u8(at+6));
+    if(map.images.backgroundAnimationEnabled) throw Unsupported("Destination background animation binding is not implemented");
+    scene.currentMapBgm=banks.map->values[4];
+    actors->resetForLoadMap(constants_);record("InitChara");
+    const bool defaults=request[1]==-1;
+    actors->initializePlayer(constants_,defaults?int(map.start.layer):request[1],defaults?map.start.x:request[2],defaults?map.start.y:request[3],defaults?int(map.start.direction):request[4]);
+    const auto& player=actors->at(0);banks.controlMotion=FieldControlMotion{player[A::id],player[A::elapsed],player[A::duration],false};
+    scene.controlEventId=player[A::id];scene.controlVisible=(player[A::flags]&0x400)!=0;record("InitPlayer");
+    scroll.assign(map.layers.size(),{});
+    for(std::size_t i=0;i<scroll.size();++i) {
+        const auto& l=map.layers[i];
+        std::array<int,2> base{fieldCameraPosition(map.start.width,640,player[A::pixelX],0,l.scrollX,map.clampCamera,true),
+            fieldCameraPosition(map.start.height,384,player[A::pixelY],0,l.scrollY,map.clampCamera,true)};
+        fieldScrollStep(scroll[i],base,{map.start.width,map.start.height},false,{});scroll[i].previousPresented=scroll[i].presented;
+    }
+    record("InitScroll");const auto attributes=Bytes::load(root_/"capk.dat");
+    for(unsigned i=0;i<2;++i) if(map.images.ids[i]>=0) chipAttributes[i]=fieldChipAttributes(attributes,unsigned(map.images.ids[i]));
+    local=fieldEvents(mapBytes_);
+    for(std::size_t i=0;i<local.size();++i) if(local[i].header[7]==0 && !actors->initialize(local[i],int(i)))
+        throw Unsupported("Destination actor registry exhausted");
+    record("InitEventData");
+    const auto& group=party_.groups.at(party_.active);const auto member=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});
+    if(member!=group.end()) {controlMember=*member;const auto& appearance=starting_.characters.at(std::size_t(*member)).rawAppearance;
+        actors->setControlImage(appearance[0],appearance[1],appearance[2]);bindCharacter(0);}
+    record("SetControlMember");
+    for(unsigned i=0;i<64;++i) if(actors->at(i)[A::id]!=-1) bindCharacter(i);
+    record("BindCharacterAnimations");
+    fieldPaletteChange(resources.palette.controllers,resources.palette.targets,0,{0,0,0,255},0,1,0,7);
+    scene.nextFrameTriggers.clear();auto all=local;all.insert(all.end(),common_.begin(),common_.end());
+    loop=std::make_unique<FieldEventLoop>(std::move(all),actors.get());record("InitEventInfoAndObservers");
+    banks.system5=0;banks.system7=0;mapId=request[0];lastLoad=request;++mapGeneration;record("LoadMap.complete");
+}
+void FieldStoryRuntime::transition() {
+    if(!scene.eventMode || scene.eventMode->next!=0x10000 || !scene.mapChange || !scene.mapChange->load)
+        throw Unsupported("Unowned field scene transition");
+    const auto request=*scene.mapChange->load;
+    auto& mode=*scene.eventMode;mode.current=mode.next;mode.currentParameter=mode.nextParameter;record("UpdateMode.InitInit");
+    initInit();scene.scriptButtons->fill({});record("ModeInit.ReleaseScriptButton");
+    banks.resetForMapSelect();record("MapSelectReset");loadMap(request);
+    scene.mapChange->continuePending=false;banks.setVariable(0,constants_.u8(0x27),mode.current&65535);
+    scene.fade={};scene.bgmFade=FieldBgmFade{};work.previousMap=-1;
+    // This keyboard inspection host has no system MenuWidget. The original
+    // ModeInit touch reset and ResetSystemMenuButtonState both guard that pointer.
+    mode.next=0x20000;mode.nextParameter=0;scene.mapChange->load.reset();record("ModeInit.complete");
+}
+FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
+    if(pendingService) return {FieldOutcome::service,pendingService};
+    scene.heldKeys=keys;
+    if(scene.mapChange->load) {
+        transition();resources.palette.controllers.sync();++frame;return {FieldOutcome::transition,{}};
+    }
+    // SceneMain invokes the empty original InitMain on the high-word change.
+    if(scene.eventMode->current==0x10000 && scene.eventMode->next==0x20000) scene.eventMode->current=0x20000;
+    const auto& player=actors->at(0);
+    const auto result=loop->tick(banks,fieldRangeTriggers(local,banks,player[A::layer],player[A::x],player[A::y],false,false),scene);
+    if(result.service) {pendingService=result.service;return result;}
+    scene.finishFrame(confirm);++frame;return result;
+}
+}

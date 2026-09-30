@@ -1,9 +1,11 @@
-# Map-select bank reset — 0.1.34
+# Map-select bank reset — introduced0.1.34, integrated0.1.36
 
 `FieldBanks::resetForMapSelect()` implements the original
-`FieldClass::InitFlagAndVariableOfSelect()`. It is a prerequisite for map101
-initialization, independently callable and tested. The opening still stops at
-frame832 before InitInit; this routine is not called early to bypass teardown.
+`FieldClass::InitFlagAndVariableOfSelect()`. It is independently callable and
+tested, and now runs in the [live lifecycle](FIELD_MAP_LIFECYCLE.md) after
+ReleaseProcess/InitInit and before LoadMap. The opening enters Map101 at832 and
+current0.1.37 stops at833/event10/block1/payload3427/opcode0x20 after actor6
+visibility. The map-select implementation is unchanged.
 
 ## Reset and preservation
 
@@ -50,10 +52,9 @@ FFOracle fixture expectations are never replaced with native outputs.
 
 ModeInit case0x10000 calls this reset after UpdateMode has invoked InitInit and
 ReleaseProcess, and before LoadMap. Integrating it directly into the0x41 request
-would erase source work variables too early. The frame831 request and frame832
-stop remain unchanged; old scene ownership and the destination's actors/resources
-must be implemented before calling this method in the live transition.
+would erase source work variables too early. Frame831 still ends the old event
+dispatch and finishes its tail. Frame832 now runs teardown/initialization, this
+reset, and destination loading in order. Live bank-sentinel assertions cover the
+reset scope alongside the unchanged isolated ARM fixture.
 
-Next work remains InitInit/ReleaseProcess and LoadMap actor/control ownership.
-The reset portion is now established and should be reused at its original point.
 Load, continue and reload modes use different reset routines and remain unsupported.

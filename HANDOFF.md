@@ -1,8 +1,79 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-29. Current version **0.1.35**, character-image teardown.
+Updated 2026-09-30. Current version **0.1.37**, live actor visibility.
 
-## Map initialization — authoritative next step
+## Actor visibility — authoritative checkpoint
+
+Read [FIELD_ACTOR_VISIBILITY.md](docs/FIELD_ACTOR_VISIBILITY.md) and
+[actor-visibility-0.1.37.md](reports/actor-visibility-0.1.37.md).
+Started and ended at `c3b9b7788effbbd744b69b33189a2ec87cb0104f`. The existing
+0.1.36 diff was still uncommitted and is preserved. A local ignored snapshot,
+`build/checkpoint-0.1.36.zip`, retains that exact source/docs/report checkpoint.
+No commits or FFOracle/FFSmith changes. Keep the pinned eight fixture files.
+
+The live opening still enters Map101 on frame832 through its pending request.
+On frame833, opcode0x21 now hides persistent actor6 by clearing only flag0x400;
+its appearance/action, image owners and animation remain intact. Earlier opening
+control visibility now also updates the persistent actor and palette target.
+
+**Next boundary: frame833, Map101 event10/block1/payload3427/opcode0x20**,
+packet `201000060000000002`. This instruction is unexecuted: actor6 elevation
+remains0. The PC is retained and no destination frame tail runs. The packet
+requests elevation2 tiles, not direction2. Its original source is available;
+this is ordinary Astra implementation, not an Opus research question.
+
+Release and all18 CTest targets pass. Visibility has67 cases (64 native ARM
+records,3 ownership/integration cases); the live lifecycle suite retains68 cases.
+Retail field302 and all existing field regressions pass. No aggregate unique
+test count is inferred. Pinned conformance remains2,137/0/1,900, all150 actions
+pending. No new fixture family or battle implementation.
+
+**User workflow:** include a ready-to-paste GitHub Desktop Summary and Description
+with every checkpoint. The current uncommitted diff includes both0.1.36 and0.1.37,
+so its commit text must describe both. Leave committing to the user unless asked.
+
+## Live map transition — historical0.1.36
+
+Started clean at `c3b9b7788effbbd744b69b33189a2ec87cb0104f` (`Character-image cleanup`).
+The user's0.1.35 milestone was already committed, so no checkpoint commit was
+needed. HEAD is unchanged; this0.1.36 work is left for review. No FFOracle or
+FFSmith files were edited, reverted or committed.
+
+Read [FIELD_MAP_LIFECYCLE.md](docs/FIELD_MAP_LIFECYCLE.md) and
+[map-transition-0.1.36.md](reports/map-transition-0.1.36.md).
+**The live opening entered Map101 on frame832.** The original request remains
+101,0,1,1,0,0; requested direction0 is preserved despite header default1.
+`FieldStoryRuntime`, shared by preview and regression, retains the scene/banks/
+resource/actor-registry owners, explicitly releases old map/event/controller
+ownership, runs InitInit, then the existing MapSelect reset and destination load.
+
+**Next boundary: frame833, Map101 event10/block0/payload3423/opcode0x21,
+operands6,0.** Event0 has already set flags10/11. The service is retained and
+the destination frame tail has not run. Implement actor6 visibility using the
+available original source; this is ordinary Astra work, not a new Opus question.
+Do not continue beyond this boundary during the map-entry milestone.
+
+Proven destination: nine actors (player125 plus real IDs1–6,8,9), nine animation
+bindings,65 shadows, far parent2/images3/4, chip attributes/scroll,37 event entries.
+Image0 is absent and correctly retains six owners with an invalid texture; the
+other character images and four shadow/far images decode. Appearance has run.
+Map rendering, general movement/dialogue and subsequent story execution remain
+separate work. No playable Map101 or whole-InitInit ARM parity is claimed.
+
+Validation: Release,17/17 CTest targets,302 retail field checks and68 new lifecycle
+cases pass with zero failures.64 lifecycle cases replay native ARM InitPlayer;
+the other four test ownership/live entry. Additional ARM probes record top-level
+call ordering and destination far data with explicit service seams. No new global
+unique-test total is asserted. Exact logs, hashes and scope are in the report.
+
+FFOracle inputs are frozen at `build/map-transition-oracle-source` and recorded
+in `reports/map-transition-oracle-manifest.json`. Configure with
+`build.ps1 -OracleFixtures <absolute-path-to-that-snapshot>`; do not silently use
+the live sibling for this checkpoint. Six-file inventory is2,137/0/1,900; all150
+actions remain pending. No AI/fusion/win import or battle implementation. Opus's
+existing effect contract is reused; battle result/EndBattle research stays with Opus.
+
+## Map initialization — historical0.1.35
 
 Started clean at the user's9584468 (`Map Initialization`), matching the local
 origin/main reference. No new commits/pushes or FFOracle edits. Read

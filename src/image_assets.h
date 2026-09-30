@@ -18,5 +18,7 @@ FieldImage decodeIcpPixels(const Bytes& header,const ImagePixels& embedded);
 FieldImage decodeFieldImage(const Bytes&);
 // Original missing-palette fallback. Converted .png represents the same .dat key;
 // a present but corrupt requested file does not fall back to another palette.
-FieldImage loadFieldImage(const std::filesystem::path&,const std::string& prefix,int image,int palette);
+// Native character loading may retain an image-info owner for an absent file.
+// allowMissing returns empty pixels in that case; corrupt present files still fail.
+FieldImage loadFieldImage(const std::filesystem::path&,const std::string& prefix,int image,int palette,bool allowMissing=false);
 }

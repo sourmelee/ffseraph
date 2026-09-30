@@ -1,0 +1,14 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "fixture_sha256": "90bb7e842bac4f29bd932f9280745efa76a9888b13cbaa6817a01cdf60da4c81",
+  "cases": 64,
+  "first_seed": 20260930,
+  "native_helpers": [
+    "GetCharaOfEventID",
+    "SetCharaFlags"
+  ],
+  "prescribed_services": [
+    "Diagnostic _sprintf only for missing actor IDs"
+  ],
+  "scope": "Original MoveScript0x21 with native GetCharaOfEventID and SetCharaFlags. All 64 actor records checked for mutation scope; fixture stores full selected record. IDs0/6/125/255, visibility bytes0/1/128/255, first/middle/last/missing slots, duplicate IDs, free-slot sentinel, clean NULL guard. No appearance or frame-tail execution."
+}

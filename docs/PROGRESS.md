@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-09-29. Current version: 0.1.35.
+Assessment date: 2026-09-30. Current version: 0.1.37.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -9,7 +9,22 @@ and FFSmith remain valuable references and are preserved.
 
 ## What works
 
-- [Character-image teardown](FIELD_MAP_IMAGES.md): shared resource/actor cleanup
+- [Live map transition](FIELD_MAP_LIFECYCLE.md): the opening enters Map101 at832
+  through its pending request, with original release/init/reset/load ordering.
+  Frame833 executes destination boot logic and [actor6 visibility](FIELD_ACTOR_VISIBILITY.md),
+  then retains event10/block1/payload3427/opcode0x20 (actor6 elevation). Nine actors,
+  image/animation ownership,65 shadows,
+  far parent2, geometry/scroll and37 event entries are installed. The same scene,
+  banks and actor/resource registries survive the transition. Release/18 CTest
+  targets pass;67 visibility cases,68 lifecycle cases and302 retail field checks
+  pass. No combined unique total is inferred. [Validation](../reports/actor-visibility-0.1.37.md) pins
+  eight FFOracle files; six-file inventory2,137/0/1,900, all150 actions pending.
+  The narration UI still uses an inspection backdrop; Map101 is not yet playable.
+
+The following milestone counts and former boundaries are historical records.
+Character-image cleanup and MapSelect reset are now integrated as described above.
+
+- Historical0.1.35 [character-image teardown](FIELD_MAP_IMAGES.md): shared resource/actor cleanup
   preserves actor state and chip/other palette ownership.16 ARM cases and3 local
   checks pass. This phase awaits complete teardown integration; the opening remains
   at832. Release and16 CTest targets pass (10,488 unique checks, zero failures).
@@ -127,9 +142,9 @@ original hit/damage/status/RNG logic, enemy decisions and encounter completion.
 Field events/navigation, persistent saves, full menus, audio integration and
 story progression are also absent.
 
-The story target is the map101 transition at831/common0x104/block35/payload2362,
-followed by field rendering and subsequent common events/map transitions to establish
-the genuine opening party. Opus's effect7/72 contract from FFOracle commitc48ae62
+The story target is now Map101 event10/block1/payload3427/opcode0x20 at833,
+followed by field rendering and subsequent events/map transitions to establish
+the genuine opening encounter party. Live Map101 entry is proven. Opus's effect7/72 contract from FFOracle commitc48ae62
 now has native playback and350 passing imported effect cases. Full actor derivation and the decoded battle kernel follow that
 proven state. FFOracle has resolved much of the old research backlog: formulas,
 commands, progression, ATB/status and death/results now need native implementation
@@ -137,15 +152,16 @@ and conformance, not another reverse-engineering pass. Whole ChrAction/EneAction
 Counter, Cover, Reflect, Runic, Backup, counter stance and Escape are now decoded
 and vector-covered in FFOracle. They remain largely unimplemented in FFSeraph.
 The150 `fforacle.battle.action/1` vectors are imported and pending native implementation;
-they are included in the1,740 pending count. See CONFORMANCE.md,
+they are included in the current pinned1,900 pending count. See CONFORMANCE.md,
 FFORACLE_RECONCILIATION.md and FIELD_RUNTIME.md.
 
 Field movement and map collision now have a separate visible inspection fixture.
 The keyboard branch and shared collision query are connected in that fixture.
 The occupancy/hit/selection kernels are implemented with explicit state inputs;
 persistent actors and appearance transitions now feed the event-loop fixture; live
-general motor actions, full controller resource allocation, dialogue dispatch, RNG and scripted camera lifecycle remain pending;
-connecting them to story playback still requires the opening effect/service work.
+general motor actions, dialogue dispatch, original process RNG parity and scripted
+camera lifecycle remain pending. Map101's actual character/control/resource
+bindings are connected; later story services still stop explicitly.
 Battle command and target UI belongs with real player actors and supported actions.
 The existing battle preview is preserved and unchanged by this checkpoint.
 

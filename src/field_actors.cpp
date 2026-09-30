@@ -98,9 +98,36 @@ void FieldActors::sync(std::size_t i) {
     const auto& a=slots_[i];auto& target=resources_.palette.targets.actors[i];
     target.eventId=a[A::id];target.active=(a[A::flags]&0x400)!=0;
 }
+bool FieldActors::setVisible(int eventId,bool visible) {
+    const auto i=find(eventId);if(!i) return false;
+    auto& flags=slots_[*i][A::flags];
+    if(visible) flags|=0x400;else flags&=~0x400;
+    sync(*i);return true;
+}
 void FieldActors::disposeImagesForMapInit() {
     resources_.disposeCharacterImages();
     for(auto& a:slots_) {a[A::image]=-1;a[A::flags]&=~0x8000;}
+}
+void FieldActors::resetForLoadMap(const Bytes& c) {
+    for(unsigned i=0;i<64;++i) {slots_[i]=initialFieldActor(c,i);sync(i);}
+}
+void FieldActors::initializePlayer(const Bytes& c,int layer,int x,int y,int dir) {
+    if(!services_.command) throw Unsupported("InitPlayer requires command ownership");
+    auto& a=slots_[0];a[A::id]=c.u8(11);
+    a[A::speed]=a[A::baseSpeed]=a[A::normalSpeed]=c.u8(0x36);
+    a[A::pixelX]=std::int32_t((std::uint32_t(x)<<5)|16U);
+    a[A::pixelY]=std::int32_t((std::uint32_t(y)<<5)|16U);
+    a[A::layer]=layer;a[A::x]=a[A::pixelX]/32;a[A::y]=a[A::pixelY]/32;a[A::z]=0;
+    a[A::flags]|=0xc00;a[A::origin]=packed(layer,a[A::x],a[A::y]);
+    a[A::moveDirection]=dir;a[A::facing]=direction(dir);
+    if(!(a[A::flags]&0x100)) {a[A::previousLook]=a[A::look];a[A::look]=a[A::facing];}
+    if(a[A::state]!=3) {clearEvent(a);a[A::state]=3;services_.command(a,0x90);}
+    sync(0);
+}
+void FieldActors::setControlImage(int image,int palette,int animation) {
+    auto& a=slots_[0];if(a[A::flags]&0x8000) return;
+    resources_.setCharacterImage(0,image,palette);
+    a[A::image]=resources_.palette.targets.actors[0].imageInfo;a[A::header40]=animation;
 }
 std::optional<std::size_t> FieldActors::initialize(const FieldEvent& e,int index) {
     if(e.header[7]!=0) throw Unsupported("Actor initialization requires character event");

@@ -24,6 +24,17 @@ int FieldEffects::toScreen(int x,unsigned axis) const {
     }
     return word(std::uint32_t(x)-std::uint32_t(view.origin[axis])-std::uint32_t(camera));
 }
+void FieldEffects::resetForFieldInit() {
+    // Finalize before reinitializing the free lists. Definitions remain global
+    // resources; controller keys and borrowed object/animation bindings do not.
+    while(!active.empty()) {const int i=active.back();active.pop_back();finalize(i);}
+    objectPool=EffectPool(int(objects.size()));controllerPool=EffectPool(int(controllers.size()));
+    animationPool=EffectPool(int(animationPool.free.size()+animationPool.used.size()));
+    for(auto& o:objects) o={};for(auto& c:controllers) c={};
+    present.fill(0);actorObject.fill(-1);records={};
+    for(int i=0;i<13;++i) records[i].index=i;
+    textureReferences.clear();
+}
 std::optional<int> FieldEffects::start(const FieldEffectCommand& command) {
     if(command.sourceMode==0 || command.targetMode==0) throw Unsupported("Character-attached effects require field actor binding");
     int k=-1,s=-1,t=-1;

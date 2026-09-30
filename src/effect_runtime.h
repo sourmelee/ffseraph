@@ -47,6 +47,7 @@ public:
     std::vector<EffectImageKey> textureReferences;
     std::optional<int> start(const FieldEffectCommand&);
     void remove(int record);
+    void resetForFieldInit(); // ReleaseEffectWork / InitBtlAct / InitEffectWork(127).
     std::optional<int> observe(int id) const;
     // Caller appends returned scan triggers to the shared bounded field queue.
     void advance(const std::function<void(int,int)>& trigger);

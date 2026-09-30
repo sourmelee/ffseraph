@@ -1,0 +1,131 @@
+# Live Map0 to Map101 lifecycle — introduced0.1.36
+
+The opening genuinely enters Map101. `FieldStoryRuntime` is the shared owner used
+by the narration preview and the live regression; there is no public destination
+fixture entry point. It starts scenario0 and consumes the request produced by
+common0x104 on frame831. Inputs remain533/700/800. Frame832 runs UpdateMode,
+InitInit and ModeInit. Frame833 runs Map101 event0 (sets global flags10/11).
+Current0.1.37 also executes event10/block0/payload3423/opcode0x21, hiding actor6
+without releasing its image/animation ownership. It retains the next instruction,
+event10/block1/payload3427/opcode0x20, before elevation changes or the frame tail.
+See [actor visibility](FIELD_ACTOR_VISIBILITY.md). The0.1.36 report and logs retain
+their original pre-visibility boundary; lifecycle implementation is unchanged.
+
+## Ownership and release order
+
+The same scene, bank, resource and actor-registry objects survive the transition.
+They are not replaced with a clean scene. The old dispatch table has31 events and
+three retained roots at832; their owned programs/call stacks are released explicitly.
+The immutable26 common-event definitions survive separately and are reattached.
+
+ReleaseProcess follows the original order:
+
+1. ReleaseScriptButton. This host has eight initialized empty slots. An injected
+   occupied widget refuses before mutation; no widget is silently acknowledged.
+2. ReleaseMap: release layer tile/attribute/effect arrays, chip-attribute tables,
+   retained map/encounter bytes; clear minimap mode. Keep chip texture/cache owners.
+3. ReleaseEvent: destroy every old root/call stack, local program and dispatch
+   table. Common definitions remain globally owned.
+4. Release all64 character animation bindings and their parsed controller data.
+5. Release the three far controllers and background animation controller.
+6. Release screen filter, message lines/widths and message work, then sentence
+   strings/work. The original dialogue default at+34c becomes6.
+7. Release remaining map allocation ownership (including scroll storage).
+
+Actors' scalar words remain intact during release. Their old lifetime ends at
+the later LoadMap/InitChara phase, which resets the existing64-slot registry.
+Shadows and global resource-animation parents survive ReleaseProcess. Effect
+work is not released there: its four old texture references persist until InitEffect.
+The PC effect asset cache retains immutable decoded inputs, separately from live
+texture references and object/controller ownership.
+
+## InitInit and ModeInit
+
+After release, call the existing verified character-image phase exactly once:
+dispose44–107, invalidate shared images/bindings, clear0x8000, preserve other actor
+words and chip/unrelated palette state. Then dispose referenced resource images
+111–126, zero their owner counts and retain inactive image/palette keys.
+
+Next initialize message/selection scalar work, minimap, three new far controllers,
+one background controller, scroll information, screen filter, message state,
+selection, sentence buffers/work, effect work, shake and shadows in original order.
+Scalar offsets without recovered UI names are explicit in `FieldInitWork`.
+InitMiniMap preserves unwritten words+fa30..fa38. InitScrollInfo has zero layers
+after ReleaseMap, as in the original; destination InitScroll allocates four layers.
+InitEffect finalizes live controllers, restores original descending free-list
+order, resets borrowed actor/record work and clears texture-reference work.
+LoadShadow binds64 controllers to resource animation1/sequence1 and the extra
+player shadow to sequence2, loading feimg1 and feimg2 once each.
+
+ModeInit repeats the empty script-button release, calls the already verified
+`resetForMapSelect()` and only then loads the pending six words
+**101,0,1,1,0,0**. It clears continuation-pending, writes the mode variable,
+initializes fade/BGM-fade work, sets previous-map sentinel-1 and schedules0x20000.
+The host explicitly has no system MenuWidget/touch provider. Both original menu
+reset paths are guarded by that absent widget; this is not a generic UI no-op.
+SceneMain calls ModeInit only on832, not MoveEvent/MoveMainProcess. The global
+palette sync still occurs; InitMain is originally empty on833.
+
+## Actual destination data
+
+Map101 is read from mpkh0/mpk0_0, chunk offset119330/length3568. It is27x45 with
+four layers, eleven local events and eight character events: IDs1,2,3,4,5,6,8,9.
+Its header direction is1; requested direction0 wins. The player is event125 in
+slot0, layer0, cell1,1, pixel48,48, facing/look0, control member0 from the preserved
+scenario party. Initial player setup is compared against the original ARM routine.
+
+| Slots | Event IDs | Image-info / image | Animation parent | Initial appearance at833 |
+|---|---|---|---|---|
+| 0 | 125 | 3 / 1 | 1 | control state3, sequence1 |
+| 1–5 | 1–5 | 0 / 0 | 0 | hidden state5, sequence0 |
+| 6 | 6 | 1 / 77 | 11 | state2, sequence4 |
+| 7 | 8 | 0 / 0 | 0 | state2, sequence0 |
+| 8 | 9 | 2 / 10 | 9 | state2, sequence1 |
+
+Image0 is absent in the actual asset set. Original LoadCharaImage retains its
+image-info entry and references even when the underlying ICP load fails. The
+six owners therefore share an **invalid texture**, not invented pixels. Their
+actors/animations still exist. Nonzero images1/77/10 decode and bind normally.
+The missing-file branch is distinct from a corrupt present file, which still fails.
+
+Map chip0 is reused where its key matches, chip1 remains unused. Chip attributes
+and camera scroll state are loaded. Resource texture slots111–114 contain images
+1/2 (shadows) and3/4 (far), palette0, one field resource reference each. Far parent2
+has original rectangle0,0,640,120. The background controller exists but Map101's
+background-animation enable byte is false. All nine actor animation bindings and
+65 shadows are installed. The event runtime has37 entries (11 local+26 common).
+Appearance uses explicit PC mt19937 seed0x53455241 with the original signed31-bit
+modulo rule. Rand(0) does not draw; two nonzero appearance draws occur. This does
+not claim Android's original process RNG stream.
+
+## Evidence and scope
+
+`tools/export_map_lifecycle_arm.py` produces64 InitPlayer full50-word/controller
+snapshots with native command/math/SetAnimeID helpers, no prescribed player
+services and a clean NULL guard. It also records isolated original top-level
+ReleaseProcess/InitInit/ModeInit call ordering; those callees are prescribed seams,
+so that evidence **does not prove whole InitInit ARM parity**. Additional probes
+execute GetAnimeRect on actual feanm parent2, and LoadMapInfo on actual Map101
+bytes with explicit ROM/allocation services to verify LoadFar arguments2,0.
+
+Source: `../../Decomp/Functions/libjniproxy_c.c`: ReleaseProcess97767,
+ReleaseMap97939, LoadMap98914, SceneMain97584, UpdateMode99523, InitInit99565,
+ModeInit99777, LoadShadow100470, InitPlayer102327, LoadMapInfo106317,
+LoadCharaImage107312/150471, LoadResourceImage107601, SetControlMember108253,
+InitEffect116039, InitScroll117376, InitFar117519, LoadFar117605,
+InitMiniMap118697, ReleaseEvent124285 and LoadTextureFromICPFile57813.
+
+The native suite has68 executed cases:64 ARM replays plus resource ownership,
+effect reset, missing-character-image ownership and the complete live opening.
+Its lifecycle trace checks ordering, retained owners, released controller lifetime,
+bank sentinels, actor/resource state, boot-event writes and retained instruction.
+The existing302-case retail field suite still checks its deliberately lower-level
+frame832 boundary when no lifecycle host is supplied.
+
+This milestone establishes logical map entry, not a rendered/playable Map101.
+The narration window still uses its inspection backdrop. General movement,
+dialogue and later story transitions remain work. Actor visibility is connected
+in0.1.37; next opcode0x20/actor6 elevation is ordinary implementation against
+available source. No new FFOracle/Opus research question is required.
+
+See [validation and pinned fixture hashes](../reports/map-transition-0.1.36.md).

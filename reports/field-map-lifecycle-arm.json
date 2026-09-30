@@ -1,0 +1,192 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "fixture_sha256": "3a7dd0f97556ea0e022fac60976616793bd69fa37e331f1f58dfbda4e4c5ae36",
+  "init_player_cases": 64,
+  "native_player_helpers": [
+    "CompressPosition",
+    "SetCharaCommand",
+    "CommandTo",
+    "SetCharaAction",
+    "CalcCharaAnimeSpeed",
+    "MtxAnmCtrl10SetAnimeID",
+    "MATH_"
+  ],
+  "player_prescribed_services": [],
+  "null_guard": true,
+  "lifecycle_scope": "Top-level original ReleaseProcess, InitInit and ModeInit call ordering only; callees are recorded seams, NOT whole-lifecycle verification.",
+  "call_order": {
+    "ReleaseProcess": [
+      {
+        "symbol": "_ZN10FieldClass19ReleaseScriptButtonEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass10ReleaseMapEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass12ReleaseEventEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10MtxAnmCtrl7ReleaseEv",
+        "count": 64
+      },
+      {
+        "symbol": "_ZN10FieldClass10ReleaseFarEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass19ReleaseBGLayerAnimeEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass19ReleaseScreenFilterEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass15ReleaseSentenceEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN3App17releaseMemoryListEi",
+        "count": 1
+      }
+    ],
+    "InitInit": [
+      {
+        "symbol": "_ZN10FieldClass14ReleaseProcessEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN16PaletteCtrlClass12DisposeImageEi",
+        "count": 64
+      },
+      {
+        "symbol": "_ZN9GameClass8GetColorEiiii",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass11InitMiniMapEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass7InitFarEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass16InitBGLayerAnimeEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass14InitScrollInfoEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass16InitScreenFilterEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass14InitSelectInfoEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass12InitSentenceEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass16InitSentenceInfoEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass10InitEffectEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass13InitShakeInfoEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass10LoadShadowEv",
+        "count": 1
+      }
+    ],
+    "ModeInit": [
+      {
+        "symbol": "_ZN10FieldClass19ReleaseScriptButtonEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass27InitFlagAndVariableOfSelectEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN3App17releaseMemoryListEi",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN3App17setMemoryListTypeEi",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass7LoadMapEiiiiib",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN3App19resetMemoryListTypeEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass11SetVariableEiii",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass12InitFadeInfoEv",
+        "count": 1
+      },
+      {
+        "symbol": "_Z12GetTouchInfov",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN14SoundCtrlClass11BGMFadeInitEv",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass26ResetSystemMenuButtonStateEib",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass11GetModeNameEi",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN9GameClass8_sprintfEPKcz",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN10FieldClass11GetModeNameEi",
+        "count": 1
+      },
+      {
+        "symbol": "_ZN9GameClass8_sprintfEPKcz",
+        "count": 2
+      }
+    ]
+  },
+  "far_parent2_rect": [
+    0.0,
+    0.0,
+    640.0,
+    120.0
+  ],
+  "far_rect_scope": "Native GetAnimeRect on actual feanm.dat parent2; parsed native data pointers, native MATH helpers; no controller allocation/rendering claim.",
+  "map101_sha256": "9c2dad4c68c308e7a8fa9a45646c135e0d8fac2842634189eb07d598df0798cb",
+  "load_map_info_far_arguments": [
+    [
+      2,
+      0
+    ]
+  ],
+  "map_info_scope": "Native LoadMapInfo with actual Map101 bytes; prescribed ROM reading and allocation; child image/far/encounter services recorded, not executed."
+}

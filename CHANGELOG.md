@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.1.37 - 2026-09-30
+
+- Script visibility now changes persistent actor flag0x400 and palette selection,
+  preserving appearance/action state and animation/image ownership. Literal IDs,
+  first-match lookup and missing-actor completion follow the original ARM code.
+  The earlier control-only opening service now updates its real actor as well.
+- After live Map101 entry at832, actor6 is hidden at833. The opening retains
+  event10/block1/payload3427/opcode0x20 before changing elevation or running the
+  destination frame tail. This next instruction is ordinary source-backed work.
+- Release and18 CTest targets pass, with67 visibility cases (64 ARM,3 local),
+  68 lifecycle cases and302 retail field checks. Pinned conformance remains
+  2,137/0/1,900 with all150 actions pending. No combined unique count is inferred.
+- Preserved the uncommitted0.1.36 milestone and its historical evidence; no
+  FFOracle/FFSmith edits, fixture intake or battle changes. Commit text is supplied
+  for the user's GitHub Desktop workflow.
+
+## 0.1.36 - 2026-09-30
+
+- The live opening now releases Map0 through ReleaseProcess, runs the required
+  InitInit phases and existing MapSelect reset, and enters Map101 at832 using
+  the original pending request. The scene and persistent registries remain owned.
+- Destination player, eight actual character events, images/animations, shadows,
+  far background and event roots are installed. Requested direction0 is retained.
+  Frame833 executes boot flags10/11 then retains event10/block0/payload3423/opcode0x21.
+- Release/17 CTest targets pass, including68 lifecycle cases and302 retail field
+  checks. ARM InitPlayer has64 native replay cases; lifecycle call-order probes
+  use explicit seams and do not claim whole-InitInit ARM parity. No aggregate
+  unique-test count is inferred. Snapshot hashes and reproduction are recorded.
+- FFOracle's eight existing inputs were pinned before implementation; six-file
+  inventory2,137/0/1,900, all150 actions pending. No battle implementation or new
+  fixture families. Started clean at user commitc3b9b77; no commits/upstream edits.
+
 ## 0.1.35 - 2026-09-29
 
 - Added InitInit's character-image cleanup shared by resource and actor owners.

@@ -566,6 +566,13 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
                     if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
                 }
+                if(vm.service()->opcode==0x21 && actors_) {
+                    const auto& a=vm.service()->arguments;const bool visible=a.at(1)!=0;
+                    if(actors_->setVisible(a.at(0),visible) && a.at(0)==services.controlEventId)
+                        services.controlVisible=visible;
+                    // Original missing-ID path diagnoses and returns without mutation.
+                    vm.completeService();continue;
+                }
                 if(!services.apply(*vm.service())) return {FieldOutcome::service,vm.service()};
                 if((vm.service()->opcode==0x35 || vm.service()->opcode==0x37) && banks.map && services.currentMapBgm) banks.map->values[4]=*services.currentMapBgm;
                 vm.completeService();continue;
@@ -578,5 +585,11 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
 }
 bool FieldEventLoop::awaitingKey() const {
     return std::any_of(roots_.begin(),roots_.end(),[](const auto& root){return root && root->keyWait().has_value();});
+}
+std::size_t FieldEventLoop::rootCount() const {
+    return std::size_t(std::count_if(roots_.begin(),roots_.end(),[](const auto& r){return bool(r);}));
+}
+void FieldEventLoop::release() {
+    roots_.clear();events_.clear();trace_.clear();appearanceObservers_=0;
 }
 }

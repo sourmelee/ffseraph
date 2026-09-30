@@ -1,0 +1,53 @@
+phase UpdateMode.InitInit roots=3 events=31 layers=4 bindings=1 effect_refs=4
+phase ReleaseProcess.begin roots=3 events=31 layers=4 bindings=1 effect_refs=4
+phase ReleaseScriptButton roots=3 events=31 layers=4 bindings=1 effect_refs=4
+phase ReleaseMap roots=3 events=31 layers=0 bindings=1 effect_refs=4
+phase ReleaseEvent roots=0 events=0 layers=0 bindings=1 effect_refs=4
+phase ReleaseCharacterAnimations roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase ReleaseFar roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase ReleaseBGLayerAnime roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase ReleaseScreenFilter roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase ReleaseMessage roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase ReleaseSentence roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase ReleaseMemoryList4 roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase DisposeCharacterImages roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase DisposeResourceImages roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitMessageSelectionWork roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitMiniMap roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitFar roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitBGLayerAnime roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitScrollInfo roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitScreenFilter roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitSelectInfo roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitSentence roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitSentenceInfo roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitEffect roots=0 events=0 layers=0 bindings=0 effect_refs=0
+phase InitShakeInfo roots=0 events=0 layers=0 bindings=0 effect_refs=0
+phase LoadShadow roots=0 events=0 layers=0 bindings=0 effect_refs=0
+phase ModeInit.ReleaseScriptButton roots=0 events=0 layers=0 bindings=0 effect_refs=0
+phase MapSelectReset roots=0 events=0 layers=0 bindings=0 effect_refs=0
+phase LoadMap.begin roots=0 events=0 layers=0 bindings=0 effect_refs=0
+phase InitChara roots=0 events=0 layers=4 bindings=0 effect_refs=0
+phase InitPlayer roots=0 events=0 layers=4 bindings=0 effect_refs=0
+phase InitScroll roots=0 events=0 layers=4 bindings=0 effect_refs=0
+phase InitEventData roots=0 events=0 layers=4 bindings=0 effect_refs=0
+phase SetControlMember roots=0 events=0 layers=4 bindings=1 effect_refs=0
+phase BindCharacterAnimations roots=0 events=0 layers=4 bindings=9 effect_refs=0
+phase InitEventInfoAndObservers roots=0 events=37 layers=4 bindings=9 effect_refs=0
+phase LoadMap.complete roots=0 events=37 layers=4 bindings=9 effect_refs=0
+phase ModeInit.complete roots=0 events=37 layers=4 bindings=9 effect_refs=0
+LIVE frame=833 map=101 event=10 block=1 offset=3427 opcode=32 control_member=0 rng_draws=2
+actor slot=0 id=125 image_slot=3 animation=1 sequence=1 state=3 flags=3139
+actor slot=1 id=1 image_slot=0 animation=0 sequence=0 state=5 flags=0
+actor slot=2 id=2 image_slot=0 animation=0 sequence=0 state=5 flags=0
+actor slot=3 id=3 image_slot=0 animation=0 sequence=0 state=5 flags=0
+actor slot=4 id=4 image_slot=0 animation=0 sequence=0 state=5 flags=0
+actor slot=5 id=5 image_slot=0 animation=0 sequence=0 state=5 flags=0
+actor slot=6 id=6 image_slot=1 animation=11 sequence=4 state=2 flags=18442
+actor slot=7 id=8 image_slot=0 animation=0 sequence=0 state=2 flags=19456
+actor slot=8 id=9 image_slot=2 animation=9 sequence=1 state=2 flags=19488
+resource slot=111 image=1 palette=0 refs=1
+resource slot=112 image=2 palette=0 refs=1
+resource slot=113 image=3 palette=0 refs=1
+resource slot=114 image=4 palette=0 refs=1
+68 map-lifecycle cases, 0 failures

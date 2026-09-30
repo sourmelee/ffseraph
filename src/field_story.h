@@ -1,0 +1,84 @@
+#pragma once
+#include "field_runtime.h"
+#include "field_motor.h"
+#include "field_effect_player.h"
+#include <random>
+
+namespace seraph {
+struct FieldAnimationBinding {
+    std::shared_ptr<const BattleAnimation> data;
+    std::vector<int> textures;
+    FieldActorAnimationState clock;
+    void release() {data.reset();textures.clear();clock={};}
+};
+// Scalar work not yet drawn by the inspection UI. Offsets identify original
+// fields whose meaning is not established; no larger memory range is cleared.
+struct FieldInitWork {
+    float messageY=386,previousMessageY=386;
+    std::array<int,2> messageMotion{}; // f8c4..f8c8
+    std::array<std::uint32_t,22> selection{}; // f9d0..fa24
+    std::array<int,30> miniMap{}; // fa28..fa9c; indices2..4 preserved
+    std::array<int,16> dialogue{}; // 340..37f; pointer owners below
+    std::vector<std::string> dialogueLines;
+    std::vector<int> dialogueWidths;
+    std::array<int,18> select{}; // 390..3d7
+    std::array<int,16> shake{}; // da70..daaf
+    std::array<int,12> farWork{}; // db18..db47
+    std::array<int,8> background{}; // db68..db87
+    bool screenFilter=false,messageEnabled=false;
+    int miniMapMode=0,nextMiniMapMode=0,previousMap=-1;
+};
+struct FieldLifecycleEvidence {
+    unsigned frame=0;
+    std::string phase;
+    std::size_t roots=0,events=0,layers=0,actorBindings=0,effectReferences=0;
+};
+// Live scenario0 host. Owns the scene continuously across ModeInit, with a
+// keyboard provider and an explicit PC RNG seed (not an Android RNG-parity claim).
+class FieldStoryRuntime {
+public:
+    explicit FieldStoryRuntime(const std::filesystem::path&,std::uint32_t randomSeed=0x53455241);
+    FieldStoryRuntime(const FieldStoryRuntime&)=delete;
+    FieldStoryRuntime& operator=(const FieldStoryRuntime&)=delete;
+    FieldBanks banks;
+    FieldSceneServices scene;
+    FieldResources resources;
+    std::unique_ptr<FieldActors> actors;
+    std::unique_ptr<FieldEventLoop> loop;
+    FieldEffectPlayer effectPlayer;
+    FieldTileMap map;
+    std::vector<FieldEvent> local;
+    std::array<std::vector<FieldChip>,2> chipAttributes;
+    std::array<FieldAnimationBinding,64> characterAnimations;
+    std::array<FieldAnimationBinding,65> shadows;
+    std::array<std::unique_ptr<FieldAnimationBinding>,3> farAnimations;
+    std::unique_ptr<FieldAnimationBinding> background;
+    std::vector<FieldScrollLayer> scroll;
+    FieldInitWork work;
+    std::vector<FieldLifecycleEvidence> lifecycle;
+    std::optional<std::array<int,6>> lastLoad;
+    std::optional<FieldService> pendingService;
+    unsigned frame=0,mapGeneration=0,randomDraws=0;
+    int mapId=-1,controlMember=-1;
+    FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
+private:
+    std::filesystem::path root_;
+    Bytes constants_,types_,characterData_,resourceData_,mapBytes_;
+    StartingData starting_;
+    InitialParty party_;
+    std::vector<MapPackEntry> index_;
+    std::vector<FieldEvent> common_;
+    std::vector<std::shared_ptr<const BattleAnimation>> resourceParents_;
+    std::mt19937 random_;
+    Bytes readMap(int id) const;
+    void record(const char* phase);
+    void releaseProcess();
+    void initInit();
+    void loadMap(const std::array<int,6>&);
+    void bindCharacter(unsigned);
+    void loadShadow();
+    std::shared_ptr<const BattleAnimation> resourceParent(unsigned entry);
+    void loadFar(int entry,int palette);
+    void transition();
+};
+}

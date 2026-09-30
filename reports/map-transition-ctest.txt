@@ -1,0 +1,1075 @@
+Start testing: Sep 30 07:48 GTB Daylight Time
+----------------------------------------------------------
+1/17 Testing: windows_presentation_contracts
+1/17 Test: windows_presentation_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_preview_tests.exe"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"windows_presentation_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+PASS visible destination keeps previous frame during background clear
+PASS visible destination excludes partially composed sprite/text frame
+PASS completed background and foreground presented together
+PASS failed drawing preserves last displayed frame
+PASS minimized client areas skip drawing
+PASS resizing presents a complete frame without stale foreground
+PASS presentation respects window paint clipping
+PASS repeated repainting reuses GDI resources
+PASS repeated resizing does not leak GDI resources
+PASS buffer release returns GDI handles and is repeatable
+PASS buffer destruction releases the rebuilt surface
+11 Windows presentation checks, 0 failures
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"windows_presentation_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"windows_presentation_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/17 Testing: reconstruction_contracts
+2/17 Test: reconstruction_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_tests.exe"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"reconstruction_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+PASS mixed-endian readers
+PASS ARM-verified signed big-endian word
+PASS truncated reads rejected
+PASS overflow-sized offset rejected
+PASS mode100 entry skips four hook words
+PASS invalid script bank
+PASS script index cannot read into code
+PASS 32-bit addition wraps without C++ undefined behavior
+PASS 32-bit subtraction wraps
+PASS 32-bit multiplication wraps
+PASS division/remainder truncate toward zero
+PASS zero-divisor path from decompile
+PASS min max abs
+PASS FFOracle ARM vectors resolve abs INT_MIN as wrap
+PASS FFOracle ARM vectors resolve unknown CALC as unchanged destination
+PASS false condition operand-relative jump
+PASS true condition fallthrough
+PASS unconditional operand-relative jump
+PASS negative branch before buffer rejected
+PASS ARM-verified backward branch
+PASS wait preserves continuation and requests scheduler
+PASS wait cannot be silently bypassed
+PASS explicit host release resumes continuation
+PASS completed frame cannot execute again
+PASS battle flag set
+PASS battle flag toggle
+PASS unknown roster is not assumed empty
+PASS unsupported operation retains diagnostic PC
+PASS active enemy identity lookup
+PASS party search cannot guess active slot count
+PASS search follows original slot order including inactive matches
+PASS decoded action selector still requires an explicit queue service
+PASS unimplemented ATTACK remains an explicit integration boundary
+PASS truncated instruction rejected
+PASS monster native loader preserves sparse IDs
+PASS enemy level/maxHP/derived maxMP
+PASS enemy initializes full life stats
+PASS missing HP and MP parameters
+PASS percentages truncate integer division
+PASS formation flag bit zero clears HP without removing actor
+PASS ARM SDIV zero maximum yields zero percentage
+PASS percentage numerator uses original 32-bit multiplication
+PASS unreconstructed initial-status effects blocked
+PASS missing actor vitals cannot masquerade as zero HP
+PASS unrecovered actor parameter stays blocked
+PASS truncated sparse monster table rejected
+PASS unknown battle control word remains blocked
+PASS control flag write preserves other bits
+PASS F0 requests exact phase words and yields to scheduler
+PASS unserviced phase transition cannot continue
+PASS original timer poll decrements and still waits
+PASS zero reached this poll does not prematurely clear wait
+PASS next timer poll clears exhausted wait
+PASS unknown object-movement wait cannot be assumed complete
+PASS phase dispatch requires script frame completion
+PASS original control bit 11 suppresses fade
+PASS phase6 requests cleanup scene on second substate
+PASS cleanup request is not treated as a returned field
+PASS cleanup copies battle vitals without recovery flag
+PASS cleanup clears original byte and leaves input snapshot untouched
+PASS cleanup combines personal and party recovery percentages
+PASS status mask excludes both recovery donor and recipient
+PASS inactive party slot neither contributes nor gets overwritten
+PASS all eligible party bonuses are accumulated before writeback
+PASS positive recovery rounds up to at least one point
+PASS zero and negative total recovery do not heal
+PASS cleanup clamps to persistent maxima rather than battle maxima
+PASS cleanup does not invent a lower HP clamp
+PASS cleanup normalizes status bit one and keeps only original persistence mask
+PASS cleanup percentage multiplication wraps as ARM 32-bit arithmetic
+PASS explicit zero-count cleanup snapshot is supported
+PASS enemy slots cannot enter party writeback
+PASS starting data reads job and raw level
+PASS starting equipment and signed ability words keep distinct layouts
+PASS starting data retains additional ability section
+PASS character body cannot spill into ability section
+PASS truncated source name rejected
+PASS negative signed name length not treated as unsigned skip
+PASS negative signed record count rejected
+PASS starting data size mismatch rejected
+PASS learned abilities accept zero and 127 but skip 128 bit write
+PASS learned magic uses distinct 256-bit range
+PASS short learned-list count leaves later members empty
+PASS odd learned-list count still consumes complete pair as original loop
+PASS duplicate learned IDs retain sequence but set a single bit
+PASS disabled learned section leaves bitsets empty
+PASS negative learned IDs cannot corrupt preceding member fields
+PASS missing second learned list fails instead of being treated as empty
+PASS truncated learned word rejected
+PASS original character count limits learned-list traversal
+PASS base stats use HP MP and shared five-stat base
+PASS character additions follow HP MP then five stats
+PASS base stat minimum is one
+PASS base caps differ for HP MP and attributes
+PASS fractional base is retained until additions and final shift
+PASS base multiplication preserves 32-bit wrap
+PASS level rows start after two-byte count
+PASS unsupported level row count rejected
+PASS truncated level section rejected
+PASS job growth follows both text fields
+PASS job text cannot overrun section
+PASS item attributes sign-extend original bytes
+PASS item name cannot cross section boundary
+PASS truncated item section rejected
+PASS item count above original 640-slot capacity rejected
+PASS equipment clamps after each slot rather than after summed bonuses
+PASS equipment order affects saturated attributes
+PASS empty slots skip item zero even if its record has bonuses
+PASS repeated items apply once per occupied slot
+PASS negative item bonus clamps to one before later positive bonus
+PASS direct attribute subpass does not invent item HP or MP changes
+PASS missing equipped record is not silently ignored
+PASS passive zero ignored
+PASS non-command passive duplicates stack
+PASS identical command passive returns before effect application
+PASS higher command rank replaces selected entry
+PASS lower command rank retains entry but still requests incoming effects
+PASS category upgrade may replace multiple entries without deduplication
+PASS zero passive at capacity ignored
+PASS passive capacity rejects append
+PASS unknown passive fails explicitly
+PASS passive percentages use fixed base snapshot instead of compounding
+PASS positive passive percentage recovers at least one stat point
+PASS numeric passive subpass does not prematurely cap stats
+PASS unrecovered eighth stat target remains explicit
+PASS passive loader keeps body fields after two names
+PASS truncated passive section rejected
+PASS passive flags preserve signed word extension and original masks
+PASS ordinary modifiers stack while type 26 takes maximum
+PASS modifier type 27 also takes maximum
+PASS out-of-block modifier is rejected
+PASS unsupported passive leaves state unmodified
+PASS command-linked passive requires original category context
+PASS missing command context does not append partial selection
+PASS command masks combine incoming shared and personal learned ranks
+PASS learned passive exclusion flag prevents rank merge
+PASS learned passive must match incoming slot-cost field
+PASS exact command duplicate does not reapply effects
+PASS command category loader reads big-endian mask
+PASS truncated command table rejected
+PASS passive collection preserves baseline job slot item order and job flags
+PASS item passive sources repeat in each occupied slot
+PASS nonpositive ability slot markers are ignored
+PASS magic-derived candidates require resolved learned state
+PASS matching learned magic appends candidate after item sources
+PASS multiple matching spells add candidate only once
+PASS unlearned magic does not activate candidate
+PASS learned magic must match command category
+PASS original category shift masks to five bits
+PASS mismatched learned result count rejected
+PASS magic category reader decodes original record body
+PASS truncated magic category section rejected
+PASS spell knowledge combines shared personal and recursive linked spells
+PASS original knowledge cutoff excludes IDs 256 and above
+PASS linked knowledge restricted to categories one through thirteen
+PASS direct learned bit bypasses category and cyclic link
+PASS unresolved linked cycle stops explicitly
+PASS link order short-circuits after successful prerequisite
+PASS high prerequisite IDs remain unknown
+PASS linked spell table decodes BE pairs
+PASS truncated linked table rejected
+PASS job innate refresh skips empty entries in source order
+PASS personal learned upgrade replaces matching innate category
+PASS shared learned upgrade also refreshes job abilities
+PASS learned ability without upgrade flag leaves innate list intact
+PASS three-slot ability writes negative relative continuations
+PASS replacement inside continuation clears original whole ability
+PASS append uses empty start and clears occupied overlap
+PASS append places duplicate ability when space remains
+PASS full allocation rejects append without mutation
+PASS ability cannot extend beyond capacity
+PASS explicit setter rejects negative position and zero ability
+PASS zero ability append can succeed without changing empty slots
+PASS zero-cost positive ability still occupies its starting cell
+PASS unsafe zero-cost boundary write stays blocked
+PASS malformed continuation cannot address before slot array
+PASS unsupported replacement retains original allocation
+PASS unrecovered capacity beyond six slots blocked
+PASS zero-capacity append returns false
+PASS integrated snapshot preserves innate and equipped stacking with fixed-base percentages
+PASS rejected initial slot remains reported while innate ability survives
+PASS integrated snapshot preserves passive evidence at global-stat replacement boundary
+PASS integrated snapshot blocks unrecovered eighth-stat target
+PASS integrated snapshot refuses unnormalized starting level
+PASS ARM-verified sprite frame source X at +2 and Y at +4
+PASS invalid animation bank rejected
+PASS invalid animation entry rejected
+PASS frame count cannot cross animation section
+PASS animation parses signed offsets and external texture binding
+PASS animation image bindings read full signed pairs with four-byte stride
+PASS animation pair count cannot consume sprite records
+PASS animation duration and loop boundary ticks
+PASS loop limit inclusive then final key held
+PASS zero and reversed loop spans do not wrap
+PASS loop scan stops before an unreached loop
+PASS negative animation sample refused
+PASS empty animation sample refused
+PASS all keyframe parts preserved
+PASS part span cannot cross entry boundary
+PASS overflowing keyframe index refused
+PASS loop span cannot cross subsection boundary
+PASS descending animation subsection refused
+PASS formation preserves signed enemy coordinates
+PASS enemy records cannot consume next formation
+PASS animated enemy anchor uses controller box half size
+PASS signed formation position limits retain safe center adjustment
+PASS invalid source coordinate cannot reach presentation
+PASS original steady battle background uses four extra horizontal pixels
+PASS background negative half pixels truncate toward zero
+PASS zero texture size refused
+PASS neutral enemy wait selection is sequence zero
+PASS secondary wait override selects sequence ten
+PASS primary override mask selects zero before status precedence
+PASS status pose takes precedence over base override
+PASS death pose takes precedence over other status poses
+PASS high byte status bit selects alternate wait pose
+PASS active action bypasses wait status override
+PASS enemy wait returns facing and controller flag
+PASS enemy-specific primary status can reverse facing
+PASS locked wait leaves existing animation unchanged
+PASS scenario signed map and unsigned position fields preserve source meaning
+PASS scenario party leaders and selection decode at original tail offsets
+PASS party seeding retains original active-group overwrite and empty cells
+PASS third active group retains initial leader assignment
+PASS invalid scenario party cannot address past stored groups
+PASS missing scenario leader is not treated as an empty slot
+PASS scenario title length is unsigned and does not disturb following fields
+PASS scenario title cannot consume following sections
+PASS negative scenario count refused
+PASS scenario bounds use section end rather than whole file
+PASS scenario section cannot overlap its pointers
+PASS empty scenario table remains empty
+PASS map index preserves source order and resets offsets between packs
+PASS map chunk uses recorded offset and length
+PASS map chunk cannot overrun pack
+PASS map chunk offset arithmetic cannot wrap
+PASS zero-length map chunk at pack end is bounded
+PASS map index sign-extends one-byte IDs with four-byte count
+PASS map index sign-extends four-byte IDs with two-byte lengths
+PASS unknown map index integer width refused
+PASS negative original pack count refused
+PASS negative original entry count refused
+PASS map index count cannot consume absent entries
+PASS negative original map size refused
+PASS cumulative map offsets cannot exceed original signed range
+PASS truncated map index rejected
+PASS map metadata preserves dimensions and environment bytes
+PASS map default spawn follows all layer payloads and nonzero boolean flags
+PASS map spawn cannot read into event data even when whole buffer is longer
+PASS nonpositive map dimensions refused
+PASS map layer headers must fit before event data
+PASS map event pointer must be inside chunk
+PASS field events preserve headers and source offsets across variable-sized packets
+PASS field packets retain empty blocks and unsigned byte lengths
+PASS field event may contain no command blocks
+PASS field event IDs use ARM-verified signed word semantics
+PASS empty field event pool preserves zero count
+PASS field event count byte is unsigned in original local and common loaders
+PASS truncated field header refused
+PASS truncated field command payload refused
+PASS field command count cannot consume missing length prefixes
+PASS negative original field command count refused even with sufficient bytes
+PASS overflow-sized field event pointer refused
+PASS truncated field event pointer refused
+264 checks, 0 failures
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"reconstruction_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"reconstruction_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/17 Testing: field_contracts
+3/17 Test: field_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_field_tests.exe"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+PASS missing texture ignores palette request entirely
+PASS palette rejects controller past original array
+PASS palette rejects negative controller
+PASS palette modes zero through four share original color path
+PASS palette modes zero through four share original color path
+PASS palette modes zero through four share original color path
+PASS palette modes zero through four share original color path
+PASS palette modes zero through four share original color path
+PASS mode seven applies both color vectors even for negative duration
+PASS original palette mode restores neutral colors
+PASS timed palette starts without inventing intermediate rendering; time retains original doubled formula
+PASS palette remains active before final sync
+PASS final forward sync applies color and retains original counters
+PASS reverse completion does not write target color
+PASS original palette mode forces forward direction
+PASS instant change preserves active timing and direction
+PASS existing transition completes using overwritten instant target
+PASS paused palette is not changing but time still reports active flag
+PASS new change preserves paused flag
+PASS restart resumes paused controller
+PASS reset schedules final sync and removes pause
+PASS reset completes on next sync
+PASS multi-loop boundary reverses and resets elapsed
+PASS even-loop reverse finish retains texture color
+PASS zero-loop palette stays active indefinitely
+PASS reset ends infinite palette loop
+PASS signed negative loop count is retained and decremented
+PASS palette time uses original 32-bit wrap
+PASS unknown low-level palette mode retains previous target
+PASS work reset does not release image or reset its color
+PASS failed image replacement still disposes previous controller
+PASS zero target mask selects nothing
+PASS actor mask selects active image slots, not event IDs
+PASS chip mask follows image IDs including absent first chip
+PASS effect mask keeps sixteen unconditional slots and reference count greater than one
+PASS combined raw target mask retains all families and ignores unused bit
+PASS single event target selects original image slot
+PASS duplicate actor IDs resolve first occurrence
+PASS missing palette actor stops before original out-of-bounds search
+PASS unknown target kind selects nothing
+PASS first selected controller can be an unloaded effect slot
+PASS first palette controller follows numeric slot order, not actor order
+PASS field palette table bounds reject invalid mode index
+PASS invalid character image slot cannot spill into chip registry
+PASS instant palette with wait flag still yields and saves next block
+PASS palette wait cannot poll unknown controller state
+PASS full trigger queue prevents palette wait completion
+PASS inactive palette emits matching completion trigger
+PASS completed palette wait resumes original continuation
+PASS timed palette cannot complete before sync
+PASS palette duration two still waits after first sync
+PASS palette duration two releases after second sync
+PASS earlier same-frame completion trigger remains visible after a controller restarts
+PASS zero loops or disabled wait continues immediately
+PASS zero loops or disabled wait continues immediately
+PASS no selected controller creates no wait
+PASS palette wait gates root continuation while parallel event still executes
+PASS dispatcher preserves pending palette after one frame tail
+PASS dispatcher resumes after palette completion on subsequent field pass
+PASS ICP unpacks index stream with exact RGBA including hidden transparent RGB
+PASS ICP retains logical size separately from pixel allocation and filter bit
+PASS ICP honors channel permutation marker instead of hardcoded triplet reversal
+PASS native ICP preserves magenta placeholder instead of Toolkit transparency substitution
+PASS zero-sized ICP image rejected
+PASS signed negative ICP dimensions rejected
+PASS truncated embedded pixels rejected
+PASS incomplete ICP channel marker rejected
+PASS unknown short image format rejected
+PASS invalid PNG signature cannot create a valid texture
+PASS character image pair is shared with original owner count
+PASS reassigning same image slot does not increment ownership
+PASS character owners do not become texture-manager reference work
+PASS releasing one owner preserves shared image and active palette
+PASS final owner disposes image and palette work
+PASS switch to an existing pair releases old pair and shares target
+PASS new pair reuses first free image-info slot
+PASS missing resource stops ownership change
+PASS failed native load preserves old scene for diagnostics
+PASS actor beyond original registry rejected
+PASS same map-chip pair recycles image
+PASS direct map-chip texture replacement preserves palette controller work
+PASS disabled map chip leaves original texture allocation intact but unselected
+PASS fade creation frame advances state without consuming duration
+PASS fade-in decrements on first active frame
+PASS fade-in clears controller and emits direction then generic completion
+PASS fade-out retains full overlay and schedules hold state
+PASS held fade does not repeat completion trigger
+PASS zero-duration original fade does not complete immediately
+PASS zero-duration original fade does not complete immediately
+PASS wipe type preserves type while ignoring solid color
+PASS nearly-full queue can lose generic fade completion after direction trigger
+PASS generic acknowledgement cannot skip fade wait
+PASS fade wait needs completion trigger, not duration alone
+PASS direction trigger alone does not satisfy generic fade wait
+PASS generic fade wait ignores trigger parameter as original MoveWait does
+PASS field pass cannot see fade completion before its frame tail
+PASS tail fade trigger resumes root on following field pass
+PASS map references retain current/default music and rate separately and sum encounter weights
+PASS map reference flag order follows dc31 then dc30 and normalizes nonzero
+PASS map encounter metadata cannot consume event records
+PASS map reference cannot invent unloaded metadata
+PASS map references ignore target operand and preserve original invalid-index default
+PASS control movement reference requires explicit startup state
+PASS fresh control actor is stationary from original cleared movement counters
+PASS incomplete movement takes precedence over completion trigger
+PASS finished movement reports completion only in its trigger pass
+PASS unknown event does not reuse control actor state
+PASS other control actor reference families remain explicit boundaries
+PASS control movement completion rejects trigger for another actor
+PASS frame-tail control completion is visible in next event pass
+PASS control movement completion does not persist across passes
+PASS button removal cannot acknowledge unknown UI state
+PASS original empty startup button slots allow removal of absent ID
+PASS existing widget removal remains pending while unrelated absent ID is harmless
+PASS encounter effect parses signed duration but preserves original table-based override
+PASS encounter effect rejects kind beyond original four tables
+PASS story reader selects language text/name pair and preserves counted boundary before trailer
+PASS story reader reaches sixth language without flattening records
+PASS story reader rejects nonexistent language
+PASS story parser validates terminators even in unselected languages
+PASS story parser rejects truncated language pair
+PASS story parser rejects signed negative string lengths
+PASS sentence layout strips leading spaces and honors explicit newlines
+PASS original word wrapping retains trailing space in previous line
+PASS original English word boundary includes the hyphen
+PASS blank and terminal newlines preserve original line-count behavior
+PASS oversized word stops instead of entering original nonprogress loop
+PASS unimplemented message substitutions cannot appear as literal tags
+PASS sentence layout respects original line buffer bound
+PASS sentence packet preserves signed timings, clip, alignment and RGB colors
+PASS sentence mode2 uses truncated per-line exit duration
+PASS sentence reveal consumes creation tick and ignores early confirm
+PASS mode2 draw preserves integer color fractions, center anchor and original25-pixel line stride
+PASS reveal endpoint schedules hold for following frame
+PASS hold begins on next frame at elapsed one
+PASS zero hold duration waits for input indefinitely
+PASS confirm schedules exit without skipping its transition
+PASS exit endpoint schedules disposal rather than completing early
+PASS slot disposal precedes shared completion by one frame
+PASS all-empty cleanup emits shared sentence completion only once
+PASS original sixteen-slot capacity rejects seventeenth allocation
+PASS zero reveal/exit sentence completes through hold and cleanup states
+PASS sentence wait remains blocked through disposal frame
+PASS sentence tail completion releases event on following pass
+PASS generic service acknowledgement cannot bypass sentence timing
+PASS full sentence table continues opcode without layout or wait as original does
+PASS full shared trigger queue can drop sentence completion without retry
+PASS effect packet decodes flags, observe ID, draw order and two coordinate pairs
+PASS effect coordinates retain signed words
+PASS effect without attachment bits replaces entire flag word with wait1
+PASS auto-release effect clears observe ID
+PASS effect position shifts preserve original 32-bit overflow
+PASS truncated effect packet rejected
+PASS wrong effect opcode rejected
+PASS effect localization matches any member of all thirteen six-language rows
+PASS unlisted effects and other banks retain entry ID
+PASS effect language cannot index beyond six-column table
+PASS effect key search preserves before-first, exact, preceding and held-last cases
+PASS effect duplicate timestamps preserve original binary-search midpoint
+PASS effect loop end wraps and limit is inclusive
+PASS effect loops apply sequentially to remapped time
+PASS effect loop iteration stops before a future loop
+PASS zero and reversed effect loop spans do not wrap
+PASS effect with no actor-linked controller reports removed
+PASS ARM effect state retains unusual before-end2 / at-end1 comparison
+PASS effect actor state1 takes precedence over state2
+PASS field effect produces typed resumable service
+PASS effect cannot be acknowledged without playback and actor ownership
+PASS unimplemented effect preserves exact continuation
+PASS native effect reader decodes layer, track, key and duration
+PASS effect loop records and archive provenance retained
+PASS effect bank outside table rejected
+PASS effect subsection cannot point into its header
+PASS effect layer cannot overrun track table
+PASS effect track cannot overrun key table
+PASS truncated effect variant count rejected
+PASS new-game clearing includes six pages and global flags
+PASS page-three variable aliases work word 351
+PASS work-bank alias survives page switch
+PASS special page 255 restores scenario base page
+PASS paged flags remain isolated
+PASS global flags survive page switch
+PASS reject flag word beyond original bank
+PASS reject unverified page-bank overflow
+PASS reject negative reference into unrelated memory
+PASS unknown language is not fabricated for localized event branches
+PASS Korean language uses English field asset branch
+PASS special boolean write normalizes nonzero
+PASS signed invalid page assignment retained for diagnosis
+PASS invalid page cannot silently select page zero
+PASS all page values at least 255 restore base
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS field OR condition is truthiness, not arithmetic
+PASS field arithmetic wraps addition and signed division overflow
+PASS field division truncates, unknown operation writes zero unlike BSC
+PASS unimplemented party reference stops instead of returning zero
+PASS literal and boolean references preserve source rules
+PASS range triggers retain original insertion order
+PASS range excludes right edge and wrong layer
+PASS boot7 consumes matching trigger but active root cannot restart
+PASS boot7 does not start without trigger
+PASS boot0 is call-only
+PASS auto event respects appearance flag
+PASS appearance flag enables auto event
+PASS duplicate event IDs use first local/common appearance record
+PASS unknown member appearance predicate cannot be skipped
+PASS common event call pushes real continuation
+PASS timer saves next command before yielding
+PASS wait cannot be bypassed by stepping
+PASS field timer two releases on second poll
+PASS callee writes shared work bank
+PASS END returns to caller, not end of root
+PASS caller resumes after call
+PASS root finishes after its own END
+PASS nonpositive original wait still yields once
+PASS nonpositive original wait still yields once
+PASS empty callee implicitly returns
+PASS missing call does not fall back to event zero
+PASS failed call retains diagnostic continuation
+PASS bulk write rejects invalid second index
+PASS failed bulk write leaves banks intact
+PASS original BGM command issues explicit service request
+PASS unserved audio retains same command
+PASS acknowledged service resumes continuation
+PASS unsupported narration cannot be treated as no-op
+PASS BGM reservation preserves unknown playback state
+PASS same playing track does not request restart
+PASS field BGM IDs at least100 do not reserve or replace map BGM
+PASS synchronous wait gates later root but permits parallel flag mutation
+PASS field wait is not consumed in its creation pass
+PASS later synchronous root runs when earlier timer ends
+PASS native field SetReferenceVariable writes literal arithmetic
+241 field checks, 0 failures
+<end of output>
+Test time =   0.12 sec
+----------------------------------------------------------
+Test Passed.
+"field_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/17 Testing: field_walking_contracts
+4/17 Test: field_walking_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_walk_tests.exe"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_walking_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+PASS map words retain LE slot/index and separate layer order
+PASS serialized attribute planes retain A then B order
+PASS wrap uses serialized bytes5/6, not numeric scroll bytes3/4
+PASS tile parser agrees with existing spawn/image offsets
+PASS map camera clamp and outside tile are retained from original header
+PASS tile planes cannot consume event records
+PASS chip reader keeps BE wordA and all24 bits of wordB
+PASS chip reader rejects missing sheet
+PASS chip count cannot consume section tail/next section
+PASS open tiles permit all cardinal crossings
+PASS original direction0 up/1 down and all edges clamp
+PASS nonzero destination nibble still blocks wrong incoming direction
+PASS source outgoing direction is also required
+PASS source effect2 opens outgoing pass bits
+PASS destination effect2 overrides directional walls
+PASS destination effect1 overrides open directions
+PASS counter flag32 is not itself a collision wall
+PASS map effect plane overrides chip effects when nonzero
+PASS effect table index2 is force-pass
+PASS unknown effect index stops
+PASS layer-change terrain stops rather than flattening it
+PASS unsupported wrap cannot silently clamp
+PASS diagonal command rejected
+PASS upward walk uses signed truncation and exact sixth-tick center
+PASS down/left/right end at neighboring cell centers
+PASS walking cannot overrun completed step
+PASS normal speed clamps to original table range
+PASS special contextual speed does not invent game state
+PASS chip loop reads actual30-tick cadence and wraps three frames
+PASS chip ping-pong endpoints do not duplicate
+PASS field animation offset cannot leave archive
+31 walking checks, 0 failures
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"field_walking_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_walking_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/17 Testing: field_camera_contracts
+5/17 Test: field_camera_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_camera_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_camera_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_camera_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+PASS unclamped map keeps look actor centered left of map bounds
+PASS unclamped map may look beyond bottom edge
+PASS map clamp flag bounds both axes
+PASS small clamped maps are centered with negative camera position
+PASS original camera range rounds viewport down to whole tiles
+PASS zero scroll factor freezes at center regardless of look offset
+PASS negative half-rate scroll truncates toward zero
+PASS look offsets require map flag0x1000
+PASS scroll stores both prior base and prior presented positions
+PASS auto-scroll and shake affect presentation after target tracking
+PASS original auto-scroll uses4096 units per pixel
+PASS disabled auto-scroll preserves phase without applying it; shake requires flag
+PASS negative original remainder stays negative rather than wrapping positive
+PASS zero map dimensions rejected
+PASS zero viewport rejected
+PASS non-byte scroll factor rejected
+PASS out-of-contract signed target overflow stops
+PASS unrepresentable fixed-point map period stops
+PASS failed scroll step cannot leave partially updated layer
+PASS all768 original ARM camera cases replayed natively
+788 camera checks, 0 failures
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"field_camera_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_camera_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/17 Testing: field_control_contracts
+6/17 Test: field_control_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_control_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_control_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_control_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+PASS keyboard priority is up, down, left, right
+PASS mobile legacy key bits do not masquerade as desktop direction keys
+PASS blocked flags require a candidate direction
+PASS noncardinal facing rejected
+PASS single-candidate selection still requires RNG service
+PASS out-of-range random result rejected
+PASS unsupported pass flag bits rejected
+PASS missing engine services stop before movement
+PASS idle counter overflow stops explicitly
+PASS all 3216 original ARM control cases replayed natively
+3226 control checks, 0 failures
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"field_control_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_control_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/17 Testing: field_collision_contracts
+7/17 Test: field_collision_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_collision_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_collision_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_collision_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+PASS moving actor reserves its destination before its current tile arrives
+PASS destination reservation alone does not create active-hit interaction
+PASS stationary actor with unfinished wait emits active_hit for its event ID
+PASS recovered active_hit starts original boot2 event only when its root is idle
+PASS expired wait suppresses active_hit
+PASS position lookup requires flag0x800 but collision requires all0xc40
+PASS missing reserved destination stops instead of assuming current cell
+PASS unknown event appearance cannot silently become empty
+PASS original actor-flag bypass precedes map bounds and event lookup
+PASS force-pass terrain still collides with another actor
+PASS NPC restriction512 applies even with force-pass and exempts controlled player
+PASS first appearing event wins in original order
+PASS off-position events do not evaluate appearance conditions
+PASS character-event lookup uses destination rather than header rectangle/current cell
+PASS missing event actor stops before appearance evaluation, matching lookup order
+PASS original final actor slot63 participates in collision and lookup
+PASS actor inventories cannot exceed original64 slots
+PASS all768 original collision/interaction cases replayed natively
+786 collision checks, 0 failures
+<end of output>
+Test time =   0.13 sec
+----------------------------------------------------------
+Test Passed.
+"field_collision_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_collision_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/17 Testing: field_actor_contracts
+8/17 Test: field_actor_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_actor_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_actor_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_actor_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+PASS all512 original actor lifecycle vectors replayed
+PASS NPC takes first free slot after explicit control actor
+PASS event actor retains original spawn and begins hidden
+PASS false appearance does not consume random draw
+PASS appearance enables collision/palette state and consumes exactly one explicit draw
+PASS unchanged appearance preserves phase and consumes no extra RNG
+PASS persistent appeared actor is visible to shared position lookup
+PASS hiding disables occupancy without releasing its shared image
+PASS hidden actor no longer occupies its cell
+PASS event loop uses the registry's live image/palette ownership
+PASS script flag update refreshes actor appearance before its same-pass wait
+PASS bump does not start boot1 NPC talk script
+PASS talk trigger reaches persistent NPC root through the native event loop
+PASS character root still requires a persistent actor registry
+PASS appearance selects original animation through explicit controller service
+PASS two persistent actors share one decoded image with separate ownership
+PASS full64-slot registry refuses allocation
+PASS hide issues original hidden command
+PASS flag4 retains hidden collision bits; event exit clears queue without resetting controller
+PASS appearance refuses missing RNG/command service
+PASS changed animation refuses an absent controller service
+PASS failed appearance preserves persistent actor state for retry
+PASS ordered duplicate appearance records apply in file order
+PASS unported moving destination remains explicit rather than guessed
+536 actor checks, 0 failures
+<end of output>
+Test time =   0.12 sec
+----------------------------------------------------------
+Test Passed.
+"field_actor_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_actor_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/17 Testing: field_motor_contracts
+9/17 Test: field_motor_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_motor_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_motor_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_motor_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+PASS destination remains saved-origin based after the motor crosses the cell boundary
+PASS six incremental steps finish at the original destination center
+PASS unimplemented wrap refuses without advancing the actor
+PASS jump destination stays an explicit boundary
+PASS persistent animation retains float32 rounding instead of integer-clock extrapolation
+581 motor checks, 0 failures
+<end of output>
+Test time =   0.14 sec
+----------------------------------------------------------
+Test Passed.
+"field_motor_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_motor_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/17 Testing: field_key_wait_contracts
+10/17 Test: field_key_wait_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_key_wait_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_key_wait_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_key_wait_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+580 key wait checks, 0 failures
+<end of output>
+Test time =   0.17 sec
+----------------------------------------------------------
+Test Passed.
+"field_key_wait_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_key_wait_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/17 Testing: field_bgm_contracts
+11/17 Test: field_bgm_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_bgm_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_bgm_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_bgm_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+420 BGM checks, 0 failures
+<end of output>
+Test time =   0.14 sec
+----------------------------------------------------------
+Test Passed.
+"field_bgm_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_bgm_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/17 Testing: field_map_change_contracts
+12/17 Test: field_map_change_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_map_change_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_map_change_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_map_change_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+261 map-change checks, 0 failures
+<end of output>
+Test time =   0.10 sec
+----------------------------------------------------------
+Test Passed.
+"field_map_change_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_map_change_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/17 Testing: field_map_select_contracts
+13/17 Test: field_map_select_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_map_select_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_map_select_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_map_select_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+73 map-select checks, 0 failures
+<end of output>
+Test time =   0.22 sec
+----------------------------------------------------------
+Test Passed.
+"field_map_select_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_map_select_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/17 Testing: field_map_images_contracts
+14/17 Test: field_map_images_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_map_images_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_map_images_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_map_images_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+19 map-image checks, 0 failures
+<end of output>
+Test time =   0.20 sec
+----------------------------------------------------------
+Test Passed.
+"field_map_images_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_map_images_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/17 Testing: field_map_lifecycle_contracts
+15/17 Test: field_map_lifecycle_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_map_lifecycle_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_map_lifecycle_arm.txt" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_map_lifecycle_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+phase UpdateMode.InitInit roots=3 events=31 layers=4 bindings=1 effect_refs=4
+phase ReleaseProcess.begin roots=3 events=31 layers=4 bindings=1 effect_refs=4
+phase ReleaseScriptButton roots=3 events=31 layers=4 bindings=1 effect_refs=4
+phase ReleaseMap roots=3 events=31 layers=0 bindings=1 effect_refs=4
+phase ReleaseEvent roots=0 events=0 layers=0 bindings=1 effect_refs=4
+phase ReleaseCharacterAnimations roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase ReleaseFar roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase ReleaseBGLayerAnime roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase ReleaseScreenFilter roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase ReleaseMessage roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase ReleaseSentence roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase ReleaseMemoryList4 roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase DisposeCharacterImages roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase DisposeResourceImages roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitMessageSelectionWork roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitMiniMap roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitFar roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitBGLayerAnime roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitScrollInfo roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitScreenFilter roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitSelectInfo roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitSentence roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitSentenceInfo roots=0 events=0 layers=0 bindings=0 effect_refs=4
+phase InitEffect roots=0 events=0 layers=0 bindings=0 effect_refs=0
+phase InitShakeInfo roots=0 events=0 layers=0 bindings=0 effect_refs=0
+phase LoadShadow roots=0 events=0 layers=0 bindings=0 effect_refs=0
+phase ModeInit.ReleaseScriptButton roots=0 events=0 layers=0 bindings=0 effect_refs=0
+phase MapSelectReset roots=0 events=0 layers=0 bindings=0 effect_refs=0
+phase LoadMap.begin roots=0 events=0 layers=0 bindings=0 effect_refs=0
+phase InitChara roots=0 events=0 layers=4 bindings=0 effect_refs=0
+phase InitPlayer roots=0 events=0 layers=4 bindings=0 effect_refs=0
+phase InitScroll roots=0 events=0 layers=4 bindings=0 effect_refs=0
+phase InitEventData roots=0 events=0 layers=4 bindings=0 effect_refs=0
+phase SetControlMember roots=0 events=0 layers=4 bindings=1 effect_refs=0
+phase BindCharacterAnimations roots=0 events=0 layers=4 bindings=9 effect_refs=0
+phase InitEventInfoAndObservers roots=0 events=37 layers=4 bindings=9 effect_refs=0
+phase LoadMap.complete roots=0 events=37 layers=4 bindings=9 effect_refs=0
+phase ModeInit.complete roots=0 events=37 layers=4 bindings=9 effect_refs=0
+LIVE frame=833 map=101 event=10 block=0 offset=3423 opcode=33 control_member=0 rng_draws=2
+actor slot=0 id=125 image_slot=3 animation=1 sequence=1 state=3 flags=3139
+actor slot=1 id=1 image_slot=0 animation=0 sequence=0 state=5 flags=0
+actor slot=2 id=2 image_slot=0 animation=0 sequence=0 state=5 flags=0
+actor slot=3 id=3 image_slot=0 animation=0 sequence=0 state=5 flags=0
+actor slot=4 id=4 image_slot=0 animation=0 sequence=0 state=5 flags=0
+actor slot=5 id=5 image_slot=0 animation=0 sequence=0 state=5 flags=0
+actor slot=6 id=6 image_slot=1 animation=11 sequence=4 state=2 flags=19466
+actor slot=7 id=8 image_slot=0 animation=0 sequence=0 state=2 flags=19456
+actor slot=8 id=9 image_slot=2 animation=9 sequence=1 state=2 flags=19488
+resource slot=111 image=1 palette=0 refs=1
+resource slot=112 image=2 palette=0 refs=1
+resource slot=113 image=3 palette=0 refs=1
+resource slot=114 image=4 palette=0 refs=1
+68 map-lifecycle cases, 0 failures
+<end of output>
+Test time =   0.94 sec
+----------------------------------------------------------
+Test Passed.
+"field_map_lifecycle_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"field_map_lifecycle_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/17 Testing: oracle_conformance
+16/17 Test: oracle_conformance
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_oracle_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/oracle"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"oracle_conformance" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+SOURCE bsc_vm_vectors.json sha256=5fdd2f50a5589b358afbc63b059d37783fbbcc85443a39d8ed0dfc837a0107c4
+  calc: 810 pass, 0 fail, 0 not implemented
+  flag: 8 pass, 0 fail, 0 not implemented
+  flow: 7 pass, 0 fail, 0 not implemented
+  if_cmp: 648 pass, 0 fail, 0 not implemented
+  if_flag: 8 pass, 0 fail, 0 not implemented
+  if_status: 384 pass, 0 fail, 0 not implemented
+  rand_value: 36 pass, 0 fail, 0 not implemented
+  random_action: 211 pass, 0 fail, 0 not implemented
+  select: 25 pass, 0 fail, 0 not implemented
+SOURCE job_oracle_vectors.json sha256=bf00aade5446a3541f98d47bed3d13f9a581b8c153f91ed5a7e48de5f699b07f
+  AddAp: 0 pass, 0 fail, 180 not implemented
+  AddExp: 0 pass, 0 fail, 30 not implemented
+  CreateMemberSelectAbilityList: 0 pass, 0 fail, 30 not implemented
+  InitMemberAbilitySlot: 0 pass, 0 fail, 30 not implemented
+  IsJobAllMaster: 0 pass, 0 fail, 30 not implemented
+  IsMemberAddApEnable: 0 pass, 0 fail, 60 not implemented
+  LearnLv: 0 pass, 0 fail, 30 not implemented
+  LevelUp: 0 pass, 0 fail, 30 not implemented
+  Passives: 0 pass, 0 fail, 60 not implemented
+  SetJobStatus: 0 pass, 0 fail, 60 not implemented
+SOURCE battle_oracle_vectors.json sha256=110ecec1b9354f9f135f8e462fff848668a112ce884fd52f5de4e87fecb166ae
+  actwait: 0 pass, 0 fail, 8 not implemented
+  addhp: 0 pass, 0 fail, 8 not implemented
+  addmp: 0 pass, 0 fail, 8 not implemented
+  addst: 0 pass, 0 fail, 8 not implemented
+  addstatus: 0 pass, 0 fail, 16 not implemented
+  apply: 0 pass, 0 fail, 16 not implemented
+  atbwait: 0 pass, 0 fail, 12 not implemented
+  atkstat: 0 pass, 0 fail, 12 not implemented
+  autoenemy: 0 pass, 0 fail, 12 not implemented
+  automode: 0 pass, 0 fail, 16 not implemented
+  autoplayer: 0 pass, 0 fail, 12 not implemented
+  basetimer: 0 pass, 0 fail, 6 not implemented
+  bgexec: 0 pass, 0 fail, 12 not implemented
+  bscatk: 0 pass, 0 fail, 36 not implemented
+  btlend: 0 pass, 0 fail, 8 not implemented
+  caddst: 0 pass, 0 fail, 8 not implemented
+  clrcmd: 0 pass, 0 fail, 8 not implemented
+  clsdead: 0 pass, 0 fail, 8 not implemented
+  clsstatus: 0 pass, 0 fail, 8 not implemented
+  cmstat: 0 pass, 0 fail, 8 not implemented
+  cparam: 0 pass, 0 fail, 8 not implemented
+  crit: 0 pass, 0 fail, 12 not implemented
+  csint: 0 pass, 0 fail, 16 not implemented
+  dead: 0 pass, 0 fail, 16 not implemented
+  deadscript: 0 pass, 0 fail, 8 not implemented
+  div: 0 pass, 0 fail, 8 not implemented
+  dmgexec: 0 pass, 0 fail, 12 not implemented
+  dropdata: 0 pass, 0 fail, 12 not implemented
+  dropitem: 0 pass, 0 fail, 8 not implemented
+  elem: 0 pass, 0 fail, 8 not implemented
+  endaction: 0 pass, 0 fail, 8 not implemented
+  endbattle: 0 pass, 0 fail, 12 not implemented
+  endtype: 0 pass, 0 fail, 8 not implemented
+  equip: 0 pass, 0 fail, 24 not implemented
+  guard: 0 pass, 0 fail, 8 not implemented
+  hit: 0 pass, 0 fail, 12 not implemented
+  loaders: 0 pass, 0 fail, 18 not implemented
+  mdmg: 0 pass, 0 fail, 24 not implemented
+  mhit: 0 pass, 0 fail, 12 not implemented
+  mhp: 0 pass, 0 fail, 16 not implemented
+  mmp: 0 pass, 0 fail, 16 not implemented
+  msint: 0 pass, 0 fail, 24 not implemented
+  nmdmg: 0 pass, 0 fail, 8 not implemented
+  nmswing: 0 pass, 0 fail, 8 not implemented
+  pdmg: 0 pass, 0 fail, 24 not implemented
+  queue: 0 pass, 0 fail, 8 not implemented
+  race: 0 pass, 0 fail, 8 not implemented
+  rangeback: 0 pass, 0 fail, 8 not implemented
+  reflect: 0 pass, 0 fail, 16 not implemented
+  resetact: 0 pass, 0 fail, 8 not implemented
+  result: 0 pass, 0 fail, 16 not implemented
+  rev: 0 pass, 0 fail, 8 not implemented
+  revive: 0 pass, 0 fail, 12 not implemented
+  scadule: 0 pass, 0 fail, 16 not implemented
+  scene: 0 pass, 0 fail, 16 not implemented
+  sched: 0 pass, 0 fail, 24 not implemented
+  schedauto: 0 pass, 0 fail, 16 not implemented
+  scrfx: 0 pass, 0 fail, 16 not implemented
+  setcmd: 0 pass, 0 fail, 12 not implemented
+  setmdmg: 0 pass, 0 fail, 24 not implemented
+  setstat: 0 pass, 0 fail, 16 not implemented
+  settime: 0 pass, 0 fail, 8 not implemented
+  shake: 0 pass, 0 fail, 12 not implemented
+  startaction: 0 pass, 0 fail, 8 not implemented
+  startatb: 0 pass, 0 fail, 12 not implemented
+  startscript: 0 pass, 0 fail, 8 not implemented
+  swing: 0 pass, 0 fail, 24 not implemented
+  tacast: 0 pass, 0 fail, 12 not implemented
+  tgtbuf: 0 pass, 0 fail, 16 not implemented
+  tgtlist: 0 pass, 0 fail, 12 not implemented
+  timer: 0 pass, 0 fail, 8 not implemented
+  tnmagic: 0 pass, 0 fail, 12 not implemented
+  tnphys: 0 pass, 0 fail, 12 not implemented
+  weapon: 0 pass, 0 fail, 8 not implemented
+SOURCE command_oracle_vectors.json sha256=33ad4dfcc65be8cea05f9aee88da4d87cb2e3b5717bbc4606bbe8d355af1bc61
+  abiluse: 0 pass, 0 fail, 16 not implemented
+  alearn: 0 pass, 0 fail, 8 not implemented
+  btlability: 0 pass, 0 fail, 30 not implemented
+  memedit: 0 pass, 0 fail, 10 not implemented
+  memory: 0 pass, 0 fail, 16 not implemented
+  menucmd: 0 pass, 0 fail, 16 not implemented
+  mklist: 0 pass, 0 fail, 20 not implemented
+  mlearn: 0 pass, 0 fail, 16 not implemented
+  partymem: 0 pass, 0 fail, 10 not implemented
+  selcmd: 0 pass, 0 fail, 12 not implemented
+SOURCE shop_oracle_vectors.json sha256=dc53412703fee542d62180b8ba3aaa8267fedf441d60b2b93a10af3489a571d7
+  additem: 0 pass, 0 fail, 8 not implemented
+  buyitem: 0 pass, 0 fail, 14 not implemented
+  buymagic: 0 pass, 0 fail, 8 not implemented
+  buyselect: 0 pass, 0 fail, 16 not implemented
+  itemnum: 0 pass, 0 fail, 8 not implemented
+  makelist: 0 pass, 0 fail, 8 not implemented
+  money: 0 pass, 0 fail, 8 not implemented
+  scriptshop: 0 pass, 0 fail, 8 not implemented
+  sellcomplete: 0 pass, 0 fail, 12 not implemented
+  sellitem: 0 pass, 0 fail, 8 not implemented
+  sellprice: 0 pass, 0 fail, 8 not implemented
+  sellselect: 0 pass, 0 fail, 14 not implemented
+SOURCE action_oracle_vectors.json sha256=f779d8efcdcc5ad55bddc28841d3553f58b4b6d97349f38b190ec223dabd6228
+  action: 0 pass, 0 fail, 150 not implemented
+FFOracle native conformance: 2137 passed, 0 failed, 1900 not implemented
+<end of output>
+Test time =  10.06 sec
+----------------------------------------------------------
+Test Passed.
+"oracle_conformance" end time: Sep 30 07:48 GTB Daylight Time
+"oracle_conformance" time elapsed: 00:00:10
+----------------------------------------------------------
+
+17/17 Testing: effect_contracts
+17/17 Test: effect_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_effect_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/effect-oracle" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"effect_contracts" start time: Sep 30 07:48 GTB Daylight Time
+Output:
+----------------------------------------------------------
+SOURCE effect_keyframe_vectors.json sha256=45b29366767470f60b221485c37b79e3b9ab93fbd1d6de63072bd00c9c003387
+SOURCE effect_lifecycle_vectors.json sha256=ada7d9a44f788020d1a4d8c2030f598a1d5087176950dc2274bb6dc305aa3284
+356 effect checks, 0 failures
+<end of output>
+Test time =   2.88 sec
+----------------------------------------------------------
+Test Passed.
+"effect_contracts" end time: Sep 30 07:48 GTB Daylight Time
+"effect_contracts" time elapsed: 00:00:02
+----------------------------------------------------------
+
+End testing: Sep 30 07:48 GTB Daylight Time

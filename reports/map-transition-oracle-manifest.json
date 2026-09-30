@@ -1,0 +1,44 @@
+{
+  "source_snapshot": "build/map-transition-oracle-source",
+  "policy": "Pinned once before implementation; no subsequent live FFOracle fixture reads/imports. Expected outputs unchanged.",
+  "fixtures": [
+    {
+      "source": "action_oracle_vectors.json",
+      "sha256": "f779d8efcdcc5ad55bddc28841d3553f58b4b6d97349f38b190ec223dabd6228"
+    },
+    {
+      "source": "battle_oracle_vectors.json",
+      "sha256": "110ecec1b9354f9f135f8e462fff848668a112ce884fd52f5de4e87fecb166ae"
+    },
+    {
+      "source": "bsc_vm_vectors.json",
+      "sha256": "5fdd2f50a5589b358afbc63b059d37783fbbcc85443a39d8ed0dfc837a0107c4"
+    },
+    {
+      "source": "command_oracle_vectors.json",
+      "sha256": "33ad4dfcc65be8cea05f9aee88da4d87cb2e3b5717bbc4606bbe8d355af1bc61"
+    },
+    {
+      "source": "effect_keyframe_vectors.json",
+      "sha256": "45b29366767470f60b221485c37b79e3b9ab93fbd1d6de63072bd00c9c003387"
+    },
+    {
+      "source": "effect_lifecycle_vectors.json",
+      "sha256": "ada7d9a44f788020d1a4d8c2030f598a1d5087176950dc2274bb6dc305aa3284"
+    },
+    {
+      "source": "job_oracle_vectors.json",
+      "sha256": "bf00aade5446a3541f98d47bed3d13f9a581b8c153f91ed5a7e48de5f699b07f"
+    },
+    {
+      "source": "shop_oracle_vectors.json",
+      "sha256": "dc53412703fee542d62180b8ba3aaa8267fedf441d60b2b93a10af3489a571d7"
+    }
+  ],
+  "battle_conformance": {
+    "passed": 2137,
+    "failed": 0,
+    "pending": 1900
+  },
+  "action_pending": 150
+}

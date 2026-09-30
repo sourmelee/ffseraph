@@ -11,6 +11,9 @@ public:
     FieldPaletteScene palette;
     const std::array<FieldCharacterImage,64>& characters() const {return characters_;}
     const std::array<std::optional<FieldImage>,2>& chips() const {return chips_;}
+    const std::array<FieldCharacterImage,16>& resourceImages() const {return resourceImages_;}
+    int loadResourceImage(int image,int variant);
+    void disposeResourceImages();
     void setCharacterImage(int actor,int image,int variant);
     void releaseCharacterImage(int actor);
     // InitInit's character-image phase, after animation/event release. Map-chip
@@ -22,6 +25,7 @@ private:
     std::array<FieldCharacterImage,64> characters_{};
     std::array<std::optional<FieldImage>,2> chips_{};
     std::array<int,2> chipPalettes_{};
+    std::array<FieldCharacterImage,16> resourceImages_{};
 };
 // Fresh startup only. NPC, far background and background-animation resource
 // lifecycles remain explicit boundaries; no existing scene is silently reset.

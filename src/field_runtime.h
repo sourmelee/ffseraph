@@ -176,6 +176,9 @@ public:
     FieldDispatch tick(FieldBanks&,const std::vector<FieldTrigger>&,FieldSceneServices&);
     const std::vector<FieldLocation>& trace() const { return trace_; }
     bool awaitingKey() const;
+    void release(); // ReleaseEvent: roots/call stacks, then local dispatch data.
+    std::size_t rootCount() const;
+    std::size_t eventCount() const {return events_.size();}
 private:
     std::vector<FieldEvent> events_;
     std::vector<std::optional<FieldMachine>> roots_;

@@ -1,5 +1,12 @@
 # Field map-request handoff — 0.1.33
 
+Current0.1.37: [the live lifecycle](FIELD_MAP_LIFECYCLE.md) consumes this request
+at832 after its original old-frame tail. It releases Map0 and loads Map101 with
+the requested direction0. After actor6 visibility, the next retained instruction
+is833/event10/block1/payload3427/opcode0x20. The former frame832 stop described below remains the
+lower-level loop's guard when no lifecycle host is supplied; earlier milestones
+and their evidence are historical.
+
 Continuation0.1.35: [character-image teardown](FIELD_MAP_IMAGES.md) is ready for
 its position after ReleaseProcess. Full InitInit integration remains pending;
 the live frame832 boundary is unchanged.

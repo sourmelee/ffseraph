@@ -39,8 +39,9 @@ void FieldResources::setCharacterImage(int actor,int image,int variant) {
     const auto found=std::find_if(characters_.begin(),characters_.end(),[](const FieldCharacterImage& i){return i.image==-1;});
     if(found==characters_.end()) throw Unsupported("Original field character image registry exhausted");
     const auto index=std::size_t(found-characters_.begin());
-    *found={image,variant,1,std::move(asset)};a.imageInfo=int(index);
-    palette.controllers.loadImage(int(index)+44,true,0); // Manager ref-work count is separate from owners.
+    const bool valid=asset.pixels.width>0 && asset.pixels.height>0;
+    *found={image,variant,1,valid?std::optional<FieldImage>(std::move(asset)):std::nullopt};a.imageInfo=int(index);
+    palette.controllers.loadImage(int(index)+44,valid,0); // Manager ref-work count is separate from owners.
 }
 void FieldResources::setChipImage(int index,int image,int variant) {
     const auto i=slot(index,2);
@@ -50,6 +51,25 @@ void FieldResources::setChipImage(int index,int image,int variant) {
     // LoadChipImage uses MtxTexture directly: loading does not reset PaletteCtrl.
     chips_[i]=std::move(asset);palette.targets.mapChips[i]=image;chipPalettes_[i]=variant;
     palette.controllers.replaceTexture(108+index,true,0);
+}
+int FieldResources::loadResourceImage(int image,int variant) {
+    for(std::size_t i=0;i<resourceImages_.size();++i) {
+        auto& r=resourceImages_[i];
+        if(r.owners>0 && r.image==image && r.palette==variant) {++r.owners;return int(i);}
+    }
+    for(std::size_t i=0;i<resourceImages_.size();++i) if(resourceImages_[i].owners==0) {
+        auto asset=loader_("feimg",image,variant);
+        resourceImages_[i]={image,variant,1,std::move(asset)};
+        palette.controllers.loadImage(111+int(i),true,0);return int(i);
+    }
+    return -1;
+}
+void FieldResources::disposeResourceImages() {
+    for(std::size_t i=0;i<resourceImages_.size();++i) {
+        auto& r=resourceImages_[i];if(r.owners<=0) continue;
+        palette.controllers.disposeImage(111+int(i));r.owners=0;r.asset.reset();
+        // Original retains the image/palette keys; zero references make them reusable.
+    }
 }
 FieldResources startingFieldResources(const std::filesystem::path& images,const Bytes& map,
     const std::vector<FieldEvent>& local,const Bytes& constants,const ScenarioStart& scenario,const StartingData& data) {

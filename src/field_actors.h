@@ -39,11 +39,17 @@ public:
     const FieldActor& at(std::size_t i) const {return slots_.at(i);}
     FieldPaletteScene& palette() {return resources_.palette;}
     std::optional<std::size_t> find(int eventId) const;
+    // MoveScript0x21 changes only visibility bit0x400, not appearance state.
+    // False means the original lookup missed; the script still advances.
+    bool setVisible(int eventId,bool visible);
     // First free slot; false/empty on original capacity exhaustion.
     std::optional<std::size_t> initialize(const FieldEvent&,int eventIndex);
     // InitInit's image invalidation only; preserves IDs, positions and action
     // state until the later InitChara. Caller first releases animation owners.
     void disposeImagesForMapInit();
+    void resetForLoadMap(const Bytes& constants);
+    void initializePlayer(const Bytes& constants,int layer,int x,int y,int direction);
+    void setControlImage(int image,int palette,int animation);
     void update(const std::vector<FieldEvent>&,const FieldBanks&);
     void update(const FieldEvent&,bool appears);
     // Snapshot keeps original slot indices; stationary destinations come from

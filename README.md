@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.35**.
+Started 2026-09-19. Research harness version **0.1.37**.
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -29,8 +29,9 @@ binary or use FF5's executable as its host.
 
 The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**;
-the other **1,856** currently imported battle/progression cases are explicitly unimplemented
-(the original intake had1,740, before56 battle and60 job additions upstream). Another
+the other **1,900** pinned battle/progression cases are explicitly unimplemented
+(the original intake had1,740). The exact eight-file snapshot is recorded in the
+[current validation](reports/actor-visibility-0.1.37.md). Another
 **350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 
@@ -54,14 +55,16 @@ removal at737 and the original Prologue title at748. It waits for another key;
 third explicit input800 schedules the original music/visual fades. At831 the
 script executes **common event0x104/block35/payload2362/opcode0x41**, requesting
 map101 with operands101,0,1,1,0. The [map-request handoff](docs/FIELD_MAP_CHANGE.md)
-finishes old-frame cleanup and stops at832 before map initialization; map101 has
-not been entered. [Logical sound scheduling](docs/FIELD_BGM.md) is connected;
-audio playback and destination-map loading remain unimplemented.
-The [map-select bank reset](docs/FIELD_MAP_SELECT.md) is implemented and verified
-as a prerequisite; it awaits scene-teardown integration and does not advance the
-live opening beyond832.
-The [character-image cleanup phase](docs/FIELD_MAP_IMAGES.md) is also ready;
-complete scene teardown and destination loading remain pending.
+finishes old-frame cleanup. The [live map lifecycle](docs/FIELD_MAP_LIFECYCLE.md)
+now releases Map0 and enters Map101 at832 through the pending request. Frame833
+runs destination boot logic and hides actor6 through its
+[persistent visibility state](docs/FIELD_ACTOR_VISIBILITY.md), then stops at
+event10/block1/payload3427/opcode0x20 before changing its elevation.
+The destination has its real player, eight character events, image/animation
+bindings, shadows, far background and event roots. Requested direction0 is retained.
+[Logical sound scheduling](docs/FIELD_BGM.md) is connected; audio playback remains
+unimplemented. The existing [bank reset](docs/FIELD_MAP_SELECT.md) and
+[character-image cleanup](docs/FIELD_MAP_IMAGES.md) run at their original lifecycle points.
 Native [effect playback](docs/EFFECT_PLAYBACK.md)
 uses the original layer evaluation and actor/controller ownership. The backdrop,
 Windows text and final rasterization remain inspection presentation; map/fade

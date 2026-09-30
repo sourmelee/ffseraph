@@ -1,0 +1,845 @@
+-- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26200.
+-- Configuring done (0.7s)
+-- Generating done (1.2s)
+-- Build files have been written to: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  field_story.cpp
+  seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
+  main.cpp
+  ffseraph.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph.exe
+  narration_preview.cpp
+  ffseraph_narration.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_narration.exe
+  ffseraph_preview.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_preview.exe
+  ffseraph_walk.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_walk.exe
+  seraph_actor_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_actor_tests.exe
+  seraph_bgm_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_bgm_tests.exe
+  seraph_camera_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_camera_tests.exe
+  seraph_collision_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_collision_tests.exe
+  seraph_control_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_control_tests.exe
+  seraph_effect_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_effect_tests.exe
+  seraph_field_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_tests.exe
+  seraph_key_wait_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_key_wait_tests.exe
+  seraph_map_change_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_map_change_tests.exe
+  seraph_map_images_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_map_images_tests.exe
+  field_map_lifecycle_tests.cpp
+  seraph_map_lifecycle_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_map_lifecycle_tests.exe
+  seraph_map_select_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_map_select_tests.exe
+  seraph_motor_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_motor_tests.exe
+  seraph_oracle_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_oracle_tests.exe
+  seraph_preview_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_preview_tests.exe
+  seraph_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_tests.exe
+  seraph_walk_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_walk_tests.exe
+
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+      Start  1: windows_presentation_contracts
+ 1/17 Test  #1: windows_presentation_contracts ...   Passed    0.04 sec
+      Start  2: reconstruction_contracts
+ 2/17 Test  #2: reconstruction_contracts .........   Passed    0.08 sec
+      Start  3: field_contracts
+ 3/17 Test  #3: field_contracts ..................   Passed    0.12 sec
+      Start  4: field_walking_contracts
+ 4/17 Test  #4: field_walking_contracts ..........   Passed    0.13 sec
+      Start  5: field_camera_contracts
+ 5/17 Test  #5: field_camera_contracts ...........   Passed    0.07 sec
+      Start  6: field_control_contracts
+ 6/17 Test  #6: field_control_contracts ..........   Passed    0.08 sec
+      Start  7: field_collision_contracts
+ 7/17 Test  #7: field_collision_contracts ........   Passed    0.13 sec
+      Start  8: field_actor_contracts
+ 8/17 Test  #8: field_actor_contracts ............   Passed    0.12 sec
+      Start  9: field_motor_contracts
+ 9/17 Test  #9: field_motor_contracts ............   Passed    0.14 sec
+      Start 10: field_key_wait_contracts
+10/17 Test #10: field_key_wait_contracts .........   Passed    0.17 sec
+      Start 11: field_bgm_contracts
+11/17 Test #11: field_bgm_contracts ..............   Passed    0.14 sec
+      Start 12: field_map_change_contracts
+12/17 Test #12: field_map_change_contracts .......   Passed    0.10 sec
+      Start 13: field_map_select_contracts
+13/17 Test #13: field_map_select_contracts .......   Passed    0.22 sec
+      Start 14: field_map_images_contracts
+14/17 Test #14: field_map_images_contracts .......   Passed    0.20 sec
+      Start 15: field_map_lifecycle_contracts
+15/17 Test #15: field_map_lifecycle_contracts ....   Passed    0.94 sec
+      Start 16: oracle_conformance
+16/17 Test #16: oracle_conformance ...............   Passed   10.06 sec
+      Start 17: effect_contracts
+17/17 Test #17: effect_contracts .................   Passed    2.88 sec
+
+100% tests passed, 0 tests failed out of 17
+
+Total Test time (real) =  16.12 sec
+
+PASS mixed-endian readers
+PASS ARM-verified signed big-endian word
+PASS truncated reads rejected
+PASS overflow-sized offset rejected
+PASS mode100 entry skips four hook words
+PASS invalid script bank
+PASS script index cannot read into code
+PASS 32-bit addition wraps without C++ undefined behavior
+PASS 32-bit subtraction wraps
+PASS 32-bit multiplication wraps
+PASS division/remainder truncate toward zero
+PASS zero-divisor path from decompile
+PASS min max abs
+PASS FFOracle ARM vectors resolve abs INT_MIN as wrap
+PASS FFOracle ARM vectors resolve unknown CALC as unchanged destination
+PASS false condition operand-relative jump
+PASS true condition fallthrough
+PASS unconditional operand-relative jump
+PASS negative branch before buffer rejected
+PASS ARM-verified backward branch
+PASS wait preserves continuation and requests scheduler
+PASS wait cannot be silently bypassed
+PASS explicit host release resumes continuation
+PASS completed frame cannot execute again
+PASS battle flag set
+PASS battle flag toggle
+PASS unknown roster is not assumed empty
+PASS unsupported operation retains diagnostic PC
+PASS active enemy identity lookup
+PASS party search cannot guess active slot count
+PASS search follows original slot order including inactive matches
+PASS decoded action selector still requires an explicit queue service
+PASS unimplemented ATTACK remains an explicit integration boundary
+PASS truncated instruction rejected
+PASS monster native loader preserves sparse IDs
+PASS enemy level/maxHP/derived maxMP
+PASS enemy initializes full life stats
+PASS missing HP and MP parameters
+PASS percentages truncate integer division
+PASS formation flag bit zero clears HP without removing actor
+PASS ARM SDIV zero maximum yields zero percentage
+PASS percentage numerator uses original 32-bit multiplication
+PASS unreconstructed initial-status effects blocked
+PASS missing actor vitals cannot masquerade as zero HP
+PASS unrecovered actor parameter stays blocked
+PASS truncated sparse monster table rejected
+PASS unknown battle control word remains blocked
+PASS control flag write preserves other bits
+PASS F0 requests exact phase words and yields to scheduler
+PASS unserviced phase transition cannot continue
+PASS original timer poll decrements and still waits
+PASS zero reached this poll does not prematurely clear wait
+PASS next timer poll clears exhausted wait
+PASS unknown object-movement wait cannot be assumed complete
+PASS phase dispatch requires script frame completion
+PASS original control bit 11 suppresses fade
+PASS phase6 requests cleanup scene on second substate
+PASS cleanup request is not treated as a returned field
+PASS cleanup copies battle vitals without recovery flag
+PASS cleanup clears original byte and leaves input snapshot untouched
+PASS cleanup combines personal and party recovery percentages
+PASS status mask excludes both recovery donor and recipient
+PASS inactive party slot neither contributes nor gets overwritten
+PASS all eligible party bonuses are accumulated before writeback
+PASS positive recovery rounds up to at least one point
+PASS zero and negative total recovery do not heal
+PASS cleanup clamps to persistent maxima rather than battle maxima
+PASS cleanup does not invent a lower HP clamp
+PASS cleanup normalizes status bit one and keeps only original persistence mask
+PASS cleanup percentage multiplication wraps as ARM 32-bit arithmetic
+PASS explicit zero-count cleanup snapshot is supported
+PASS enemy slots cannot enter party writeback
+PASS starting data reads job and raw level
+PASS starting equipment and signed ability words keep distinct layouts
+PASS starting data retains additional ability section
+PASS character body cannot spill into ability section
+PASS truncated source name rejected
+PASS negative signed name length not treated as unsigned skip
+PASS negative signed record count rejected
+PASS starting data size mismatch rejected
+PASS learned abilities accept zero and 127 but skip 128 bit write
+PASS learned magic uses distinct 256-bit range
+PASS short learned-list count leaves later members empty
+PASS odd learned-list count still consumes complete pair as original loop
+PASS duplicate learned IDs retain sequence but set a single bit
+PASS disabled learned section leaves bitsets empty
+PASS negative learned IDs cannot corrupt preceding member fields
+PASS missing second learned list fails instead of being treated as empty
+PASS truncated learned word rejected
+PASS original character count limits learned-list traversal
+PASS base stats use HP MP and shared five-stat base
+PASS character additions follow HP MP then five stats
+PASS base stat minimum is one
+PASS base caps differ for HP MP and attributes
+PASS fractional base is retained until additions and final shift
+PASS base multiplication preserves 32-bit wrap
+PASS level rows start after two-byte count
+PASS unsupported level row count rejected
+PASS truncated level section rejected
+PASS job growth follows both text fields
+PASS job text cannot overrun section
+PASS item attributes sign-extend original bytes
+PASS item name cannot cross section boundary
+PASS truncated item section rejected
+PASS item count above original 640-slot capacity rejected
+PASS equipment clamps after each slot rather than after summed bonuses
+PASS equipment order affects saturated attributes
+PASS empty slots skip item zero even if its record has bonuses
+PASS repeated items apply once per occupied slot
+PASS negative item bonus clamps to one before later positive bonus
+PASS direct attribute subpass does not invent item HP or MP changes
+PASS missing equipped record is not silently ignored
+PASS passive zero ignored
+PASS non-command passive duplicates stack
+PASS identical command passive returns before effect application
+PASS higher command rank replaces selected entry
+PASS lower command rank retains entry but still requests incoming effects
+PASS category upgrade may replace multiple entries without deduplication
+PASS zero passive at capacity ignored
+PASS passive capacity rejects append
+PASS unknown passive fails explicitly
+PASS passive percentages use fixed base snapshot instead of compounding
+PASS positive passive percentage recovers at least one stat point
+PASS numeric passive subpass does not prematurely cap stats
+PASS unrecovered eighth stat target remains explicit
+PASS passive loader keeps body fields after two names
+PASS truncated passive section rejected
+PASS passive flags preserve signed word extension and original masks
+PASS ordinary modifiers stack while type 26 takes maximum
+PASS modifier type 27 also takes maximum
+PASS out-of-block modifier is rejected
+PASS unsupported passive leaves state unmodified
+PASS command-linked passive requires original category context
+PASS missing command context does not append partial selection
+PASS command masks combine incoming shared and personal learned ranks
+PASS learned passive exclusion flag prevents rank merge
+PASS learned passive must match incoming slot-cost field
+PASS exact command duplicate does not reapply effects
+PASS command category loader reads big-endian mask
+PASS truncated command table rejected
+PASS passive collection preserves baseline job slot item order and job flags
+PASS item passive sources repeat in each occupied slot
+PASS nonpositive ability slot markers are ignored
+PASS magic-derived candidates require resolved learned state
+PASS matching learned magic appends candidate after item sources
+PASS multiple matching spells add candidate only once
+PASS unlearned magic does not activate candidate
+PASS learned magic must match command category
+PASS original category shift masks to five bits
+PASS mismatched learned result count rejected
+PASS magic category reader decodes original record body
+PASS truncated magic category section rejected
+PASS spell knowledge combines shared personal and recursive linked spells
+PASS original knowledge cutoff excludes IDs 256 and above
+PASS linked knowledge restricted to categories one through thirteen
+PASS direct learned bit bypasses category and cyclic link
+PASS unresolved linked cycle stops explicitly
+PASS link order short-circuits after successful prerequisite
+PASS high prerequisite IDs remain unknown
+PASS linked spell table decodes BE pairs
+PASS truncated linked table rejected
+PASS job innate refresh skips empty entries in source order
+PASS personal learned upgrade replaces matching innate category
+PASS shared learned upgrade also refreshes job abilities
+PASS learned ability without upgrade flag leaves innate list intact
+PASS three-slot ability writes negative relative continuations
+PASS replacement inside continuation clears original whole ability
+PASS append uses empty start and clears occupied overlap
+PASS append places duplicate ability when space remains
+PASS full allocation rejects append without mutation
+PASS ability cannot extend beyond capacity
+PASS explicit setter rejects negative position and zero ability
+PASS zero ability append can succeed without changing empty slots
+PASS zero-cost positive ability still occupies its starting cell
+PASS unsafe zero-cost boundary write stays blocked
+PASS malformed continuation cannot address before slot array
+PASS unsupported replacement retains original allocation
+PASS unrecovered capacity beyond six slots blocked
+PASS zero-capacity append returns false
+PASS integrated snapshot preserves innate and equipped stacking with fixed-base percentages
+PASS rejected initial slot remains reported while innate ability survives
+PASS integrated snapshot preserves passive evidence at global-stat replacement boundary
+PASS integrated snapshot blocks unrecovered eighth-stat target
+PASS integrated snapshot refuses unnormalized starting level
+PASS ARM-verified sprite frame source X at +2 and Y at +4
+PASS invalid animation bank rejected
+PASS invalid animation entry rejected
+PASS frame count cannot cross animation section
+PASS animation parses signed offsets and external texture binding
+PASS animation image bindings read full signed pairs with four-byte stride
+PASS animation pair count cannot consume sprite records
+PASS animation duration and loop boundary ticks
+PASS loop limit inclusive then final key held
+PASS zero and reversed loop spans do not wrap
+PASS loop scan stops before an unreached loop
+PASS negative animation sample refused
+PASS empty animation sample refused
+PASS all keyframe parts preserved
+PASS part span cannot cross entry boundary
+PASS overflowing keyframe index refused
+PASS loop span cannot cross subsection boundary
+PASS descending animation subsection refused
+PASS formation preserves signed enemy coordinates
+PASS enemy records cannot consume next formation
+PASS animated enemy anchor uses controller box half size
+PASS signed formation position limits retain safe center adjustment
+PASS invalid source coordinate cannot reach presentation
+PASS original steady battle background uses four extra horizontal pixels
+PASS background negative half pixels truncate toward zero
+PASS zero texture size refused
+PASS neutral enemy wait selection is sequence zero
+PASS secondary wait override selects sequence ten
+PASS primary override mask selects zero before status precedence
+PASS status pose takes precedence over base override
+PASS death pose takes precedence over other status poses
+PASS high byte status bit selects alternate wait pose
+PASS active action bypasses wait status override
+PASS enemy wait returns facing and controller flag
+PASS enemy-specific primary status can reverse facing
+PASS locked wait leaves existing animation unchanged
+PASS scenario signed map and unsigned position fields preserve source meaning
+PASS scenario party leaders and selection decode at original tail offsets
+PASS party seeding retains original active-group overwrite and empty cells
+PASS third active group retains initial leader assignment
+PASS invalid scenario party cannot address past stored groups
+PASS missing scenario leader is not treated as an empty slot
+PASS scenario title length is unsigned and does not disturb following fields
+PASS scenario title cannot consume following sections
+PASS negative scenario count refused
+PASS scenario bounds use section end rather than whole file
+PASS scenario section cannot overlap its pointers
+PASS empty scenario table remains empty
+PASS map index preserves source order and resets offsets between packs
+PASS map chunk uses recorded offset and length
+PASS map chunk cannot overrun pack
+PASS map chunk offset arithmetic cannot wrap
+PASS zero-length map chunk at pack end is bounded
+PASS map index sign-extends one-byte IDs with four-byte count
+PASS map index sign-extends four-byte IDs with two-byte lengths
+PASS unknown map index integer width refused
+PASS negative original pack count refused
+PASS negative original entry count refused
+PASS map index count cannot consume absent entries
+PASS negative original map size refused
+PASS cumulative map offsets cannot exceed original signed range
+PASS truncated map index rejected
+PASS map metadata preserves dimensions and environment bytes
+PASS map default spawn follows all layer payloads and nonzero boolean flags
+PASS map spawn cannot read into event data even when whole buffer is longer
+PASS nonpositive map dimensions refused
+PASS map layer headers must fit before event data
+PASS map event pointer must be inside chunk
+PASS field events preserve headers and source offsets across variable-sized packets
+PASS field packets retain empty blocks and unsigned byte lengths
+PASS field event may contain no command blocks
+PASS field event IDs use ARM-verified signed word semantics
+PASS empty field event pool preserves zero count
+PASS field event count byte is unsigned in original local and common loaders
+PASS truncated field header refused
+PASS truncated field command payload refused
+PASS field command count cannot consume missing length prefixes
+PASS negative original field command count refused even with sufficient bytes
+PASS overflow-sized field event pointer refused
+PASS truncated field event pointer refused
+PASS retail opening and common events use original map-index pack offsets
+PASS retail New Game map default is tile1,1 rather than raw scenario0,0
+PASS retail opening map preserves five original event headers and boot modes
+PASS retail opening event retains common104 call and payload offset
+PASS retail candidate opening route maps match independent archive offsets and event counts
+PASS retail map300 battle request belongs to original event5
+PASS retail map300 retains formation150 variable setup and common101 call without executing it
+PASS retail common event104 retains all36 original command blocks
+PASS retail common104 ends with original indirect map-change operands
+PASS retail common101 retains seven indirect battle operands and trailing byte
+PASS retail scenario section has 16 complete records
+PASS retail scenario zero original party seed and map origin
+PASS retail new-game seed establishes leaders without inventing remaining party
+PASS retail alternate scenario chooses second party
+PASS late retail scenario fields verify variable-length record traversal
+PASS retail character zero integrated initial snapshot
+PASS retail multi-slot allocation feeds passive collection without continuation IDs
+PASS retail zero-capacity character obtains job abilities despite rejected slot inserts
+PASS retail character 13 exposes precise integrated numeric boundary
+PASS all 21 original characters exercise integrated initial probe
+PASS retail linked spell table contains ten original mappings
+PASS retail spell 137 follows learned spell 25 without granting neighboring spell
+PASS retail magic categories match original table and Toolkit decode
+PASS retail character zero initial ability allocates using original cost and base capacity
+PASS retail baseline passive loads its original command dependency
+PASS retail passive definitions preserve command association
+PASS retail passive 6 applies original twenty-percent strength bonus
+PASS retail item 397 original attribute bonuses
+PASS retail character zero items have no direct attribute bonuses
+PASS retail level rows preserve count header and experience thresholds
+PASS retail warrior job growth matches original table
+PASS retail character zero base stats match source formula with original additions
+PASS retail character zero learned lists preserve original zero magic ID
+PASS retail character one has separate abilities and magic
+PASS retail learned ability is distinct from equipped starting slots
+PASS retail final learned pair keeps section alignment
+PASS retail starting data has 21 records and separate ability section
+PASS retail character zero original starting job level and equipment
+PASS retail abilities and final record preserve alignment
+PASS retail formation150 original enemy position
+PASS retail prologue formation 150 maps to script 1000 and enemy 48
+PASS retail script entry offsets
+PASS retail missing-player branch under explicit enemy-only fixture
+PASS retail enemy-present fallthrough
+PASS retail actor select resolves enemy 48
+PASS identity-only fixture still blocks uninitialized actor stats
+PASS retail enemy 48 uses character-backed model 20 and animation entry 2
+PASS retail enemy has 18 original sequences and external sheet binding
+PASS retail sequence 13 preserves four-key infinite loop
+PASS retail cycle timing offsets and horizontal flip
+PASS retail enemy pose uses ARM-verified source axes
+PASS all 17 retail rectangles fit sheet after correcting axes
+PASS retail monster 48 original level and HP
+PASS retail prologue enemy starts at full HP
+PASS retail HP below 30 condition correctly branches at full HP
+PASS full-health fixture completes mode100 frame without ending battle
+PASS retail below-30-percent branch sets control bit 8 and requests end phase
+PASS retail F0 continuation and scheduler words
+PASS retail outstanding script drains before end phase
+PASS retail end fixture uses original 15-count fade ordering (17 updates)
+PASS original end fade words and completion flags
+PASS retail end sequence reaches explicit cleanup boundary
+PASS retail exactly-30-percent boundary does not request end phase
+327 checks, 0 failures
+
+PASS missing texture ignores palette request entirely
+PASS palette rejects controller past original array
+PASS palette rejects negative controller
+PASS palette modes zero through four share original color path
+PASS palette modes zero through four share original color path
+PASS palette modes zero through four share original color path
+PASS palette modes zero through four share original color path
+PASS palette modes zero through four share original color path
+PASS mode seven applies both color vectors even for negative duration
+PASS original palette mode restores neutral colors
+PASS timed palette starts without inventing intermediate rendering; time retains original doubled formula
+PASS palette remains active before final sync
+PASS final forward sync applies color and retains original counters
+PASS reverse completion does not write target color
+PASS original palette mode forces forward direction
+PASS instant change preserves active timing and direction
+PASS existing transition completes using overwritten instant target
+PASS paused palette is not changing but time still reports active flag
+PASS new change preserves paused flag
+PASS restart resumes paused controller
+PASS reset schedules final sync and removes pause
+PASS reset completes on next sync
+PASS multi-loop boundary reverses and resets elapsed
+PASS even-loop reverse finish retains texture color
+PASS zero-loop palette stays active indefinitely
+PASS reset ends infinite palette loop
+PASS signed negative loop count is retained and decremented
+PASS palette time uses original 32-bit wrap
+PASS unknown low-level palette mode retains previous target
+PASS work reset does not release image or reset its color
+PASS failed image replacement still disposes previous controller
+PASS zero target mask selects nothing
+PASS actor mask selects active image slots, not event IDs
+PASS chip mask follows image IDs including absent first chip
+PASS effect mask keeps sixteen unconditional slots and reference count greater than one
+PASS combined raw target mask retains all families and ignores unused bit
+PASS single event target selects original image slot
+PASS duplicate actor IDs resolve first occurrence
+PASS missing palette actor stops before original out-of-bounds search
+PASS unknown target kind selects nothing
+PASS first selected controller can be an unloaded effect slot
+PASS first palette controller follows numeric slot order, not actor order
+PASS field palette table bounds reject invalid mode index
+PASS invalid character image slot cannot spill into chip registry
+PASS instant palette with wait flag still yields and saves next block
+PASS palette wait cannot poll unknown controller state
+PASS full trigger queue prevents palette wait completion
+PASS inactive palette emits matching completion trigger
+PASS completed palette wait resumes original continuation
+PASS timed palette cannot complete before sync
+PASS palette duration two still waits after first sync
+PASS palette duration two releases after second sync
+PASS earlier same-frame completion trigger remains visible after a controller restarts
+PASS zero loops or disabled wait continues immediately
+PASS zero loops or disabled wait continues immediately
+PASS no selected controller creates no wait
+PASS palette wait gates root continuation while parallel event still executes
+PASS dispatcher preserves pending palette after one frame tail
+PASS dispatcher resumes after palette completion on subsequent field pass
+PASS ICP unpacks index stream with exact RGBA including hidden transparent RGB
+PASS ICP retains logical size separately from pixel allocation and filter bit
+PASS ICP honors channel permutation marker instead of hardcoded triplet reversal
+PASS native ICP preserves magenta placeholder instead of Toolkit transparency substitution
+PASS zero-sized ICP image rejected
+PASS signed negative ICP dimensions rejected
+PASS truncated embedded pixels rejected
+PASS incomplete ICP channel marker rejected
+PASS unknown short image format rejected
+PASS invalid PNG signature cannot create a valid texture
+PASS character image pair is shared with original owner count
+PASS reassigning same image slot does not increment ownership
+PASS character owners do not become texture-manager reference work
+PASS releasing one owner preserves shared image and active palette
+PASS final owner disposes image and palette work
+PASS switch to an existing pair releases old pair and shares target
+PASS new pair reuses first free image-info slot
+PASS missing resource stops ownership change
+PASS failed native load preserves old scene for diagnostics
+PASS actor beyond original registry rejected
+PASS same map-chip pair recycles image
+PASS direct map-chip texture replacement preserves palette controller work
+PASS disabled map chip leaves original texture allocation intact but unselected
+PASS fade creation frame advances state without consuming duration
+PASS fade-in decrements on first active frame
+PASS fade-in clears controller and emits direction then generic completion
+PASS fade-out retains full overlay and schedules hold state
+PASS held fade does not repeat completion trigger
+PASS zero-duration original fade does not complete immediately
+PASS zero-duration original fade does not complete immediately
+PASS wipe type preserves type while ignoring solid color
+PASS nearly-full queue can lose generic fade completion after direction trigger
+PASS generic acknowledgement cannot skip fade wait
+PASS fade wait needs completion trigger, not duration alone
+PASS direction trigger alone does not satisfy generic fade wait
+PASS generic fade wait ignores trigger parameter as original MoveWait does
+PASS field pass cannot see fade completion before its frame tail
+PASS tail fade trigger resumes root on following field pass
+PASS map references retain current/default music and rate separately and sum encounter weights
+PASS map reference flag order follows dc31 then dc30 and normalizes nonzero
+PASS map encounter metadata cannot consume event records
+PASS map reference cannot invent unloaded metadata
+PASS map references ignore target operand and preserve original invalid-index default
+PASS control movement reference requires explicit startup state
+PASS fresh control actor is stationary from original cleared movement counters
+PASS incomplete movement takes precedence over completion trigger
+PASS finished movement reports completion only in its trigger pass
+PASS unknown event does not reuse control actor state
+PASS other control actor reference families remain explicit boundaries
+PASS control movement completion rejects trigger for another actor
+PASS frame-tail control completion is visible in next event pass
+PASS control movement completion does not persist across passes
+PASS button removal cannot acknowledge unknown UI state
+PASS original empty startup button slots allow removal of absent ID
+PASS existing widget removal remains pending while unrelated absent ID is harmless
+PASS encounter effect parses signed duration but preserves original table-based override
+PASS encounter effect rejects kind beyond original four tables
+PASS story reader selects language text/name pair and preserves counted boundary before trailer
+PASS story reader reaches sixth language without flattening records
+PASS story reader rejects nonexistent language
+PASS story parser validates terminators even in unselected languages
+PASS story parser rejects truncated language pair
+PASS story parser rejects signed negative string lengths
+PASS sentence layout strips leading spaces and honors explicit newlines
+PASS original word wrapping retains trailing space in previous line
+PASS original English word boundary includes the hyphen
+PASS blank and terminal newlines preserve original line-count behavior
+PASS oversized word stops instead of entering original nonprogress loop
+PASS unimplemented message substitutions cannot appear as literal tags
+PASS sentence layout respects original line buffer bound
+PASS sentence packet preserves signed timings, clip, alignment and RGB colors
+PASS sentence mode2 uses truncated per-line exit duration
+PASS sentence reveal consumes creation tick and ignores early confirm
+PASS mode2 draw preserves integer color fractions, center anchor and original25-pixel line stride
+PASS reveal endpoint schedules hold for following frame
+PASS hold begins on next frame at elapsed one
+PASS zero hold duration waits for input indefinitely
+PASS confirm schedules exit without skipping its transition
+PASS exit endpoint schedules disposal rather than completing early
+PASS slot disposal precedes shared completion by one frame
+PASS all-empty cleanup emits shared sentence completion only once
+PASS original sixteen-slot capacity rejects seventeenth allocation
+PASS zero reveal/exit sentence completes through hold and cleanup states
+PASS sentence wait remains blocked through disposal frame
+PASS sentence tail completion releases event on following pass
+PASS generic service acknowledgement cannot bypass sentence timing
+PASS full sentence table continues opcode without layout or wait as original does
+PASS full shared trigger queue can drop sentence completion without retry
+PASS effect packet decodes flags, observe ID, draw order and two coordinate pairs
+PASS effect coordinates retain signed words
+PASS effect without attachment bits replaces entire flag word with wait1
+PASS auto-release effect clears observe ID
+PASS effect position shifts preserve original 32-bit overflow
+PASS truncated effect packet rejected
+PASS wrong effect opcode rejected
+PASS effect localization matches any member of all thirteen six-language rows
+PASS unlisted effects and other banks retain entry ID
+PASS effect language cannot index beyond six-column table
+PASS effect key search preserves before-first, exact, preceding and held-last cases
+PASS effect duplicate timestamps preserve original binary-search midpoint
+PASS effect loop end wraps and limit is inclusive
+PASS effect loops apply sequentially to remapped time
+PASS effect loop iteration stops before a future loop
+PASS zero and reversed effect loop spans do not wrap
+PASS effect with no actor-linked controller reports removed
+PASS ARM effect state retains unusual before-end2 / at-end1 comparison
+PASS effect actor state1 takes precedence over state2
+PASS field effect produces typed resumable service
+PASS effect cannot be acknowledged without playback and actor ownership
+PASS unimplemented effect preserves exact continuation
+PASS native effect reader decodes layer, track, key and duration
+PASS effect loop records and archive provenance retained
+PASS effect bank outside table rejected
+PASS effect subsection cannot point into its header
+PASS effect layer cannot overrun track table
+PASS effect track cannot overrun key table
+PASS truncated effect variant count rejected
+PASS new-game clearing includes six pages and global flags
+PASS page-three variable aliases work word 351
+PASS work-bank alias survives page switch
+PASS special page 255 restores scenario base page
+PASS paged flags remain isolated
+PASS global flags survive page switch
+PASS reject flag word beyond original bank
+PASS reject unverified page-bank overflow
+PASS reject negative reference into unrelated memory
+PASS unknown language is not fabricated for localized event branches
+PASS Korean language uses English field asset branch
+PASS special boolean write normalizes nonzero
+PASS signed invalid page assignment retained for diagnosis
+PASS invalid page cannot silently select page zero
+PASS all page values at least 255 restore base
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS signed ScriptIf comparison contract
+PASS field OR condition is truthiness, not arithmetic
+PASS field arithmetic wraps addition and signed division overflow
+PASS field division truncates, unknown operation writes zero unlike BSC
+PASS unimplemented party reference stops instead of returning zero
+PASS literal and boolean references preserve source rules
+PASS range triggers retain original insertion order
+PASS range excludes right edge and wrong layer
+PASS boot7 consumes matching trigger but active root cannot restart
+PASS boot7 does not start without trigger
+PASS boot0 is call-only
+PASS auto event respects appearance flag
+PASS appearance flag enables auto event
+PASS duplicate event IDs use first local/common appearance record
+PASS unknown member appearance predicate cannot be skipped
+PASS common event call pushes real continuation
+PASS timer saves next command before yielding
+PASS wait cannot be bypassed by stepping
+PASS field timer two releases on second poll
+PASS callee writes shared work bank
+PASS END returns to caller, not end of root
+PASS caller resumes after call
+PASS root finishes after its own END
+PASS nonpositive original wait still yields once
+PASS nonpositive original wait still yields once
+PASS empty callee implicitly returns
+PASS missing call does not fall back to event zero
+PASS failed call retains diagnostic continuation
+PASS bulk write rejects invalid second index
+PASS failed bulk write leaves banks intact
+PASS original BGM command issues explicit service request
+PASS unserved audio retains same command
+PASS acknowledged service resumes continuation
+PASS unsupported narration cannot be treated as no-op
+PASS BGM reservation preserves unknown playback state
+PASS same playing track does not request restart
+PASS field BGM IDs at least100 do not reserve or replace map BGM
+PASS synchronous wait gates later root but permits parallel flag mutation
+PASS field wait is not consumed in its creation pass
+PASS later synchronous root runs when earlier timer ends
+PASS native field SetReferenceVariable writes literal arithmetic
+PASS retail scenario0 selects original flag/variable page zero
+PASS retail map0 default spawn generates event1 range trigger
+PASS retail opening selects auto event0 and range event1, not alternate event2
+PASS retail fresh ScriptIf jumps to block2 music request
+PASS retail execution stops at unserved ReserveBGM(1) without forged state
+PASS retail existing flag109 follows different conditional branch
+PASS retail flagged branch skips music and requests hide control actor125
+PASS retail palette request preserves original mask7 without bool normalization
+PASS palette cannot be acknowledged without wait/controller semantics
+PASS retail palette packet applies mode2 blue and retains wait in explicitly supplied image fixture
+PASS retail instant palette releases next poll only under supplied inactive-controller fixture
+PASS same retail instant packet preserves an earlier active transition in alternate-state fixture
+PASS retail file-order dispatcher finishes event0 and reaches event1 palette service
+PASS retail execution reserves music1 and hides actual constant-defined control actor125
+PASS retail map0 loads chip0 and has no second chip or far/background animation
+PASS retail initial party leader selects actual image13 in controller44 for control actor125
+PASS retail bootstrap decodes real character/chip images and selects eighteen original palette targets
+PASS retail native original ICP pixels match independent Toolkit PNG decode
+PASS retail native original ICP pixels match independent Toolkit PNG decode
+PASS retail raw character preserves original logical dimensions and filter flag
+PASS retail absent palette variant uses original palette-zero file fallback
+PASS retail original bootstrap passes palette, thirty-tick fade and twenty-tick wait to narration53 at frame52
+PASS retail narration boundary retains completed visual waits and original music/visibility state
+PASS retail common105 calls its music branch and finishes alongside the opening fade without skipped events
+PASS retail parallel110 and118 execute throughout waits while common105 configures original encounter effect
+PASS retail original six-language story records resolve English narration53 with empty speaker
+PASS retail opening preserves six explicit lines under labelled ten-pixel glyph fixture
+PASS retail narration reveals over480 ticks then requires input
+PASS retail six-line narration reaches input hold with80-tick exit
+PASS retail explicit confirmation completes exit and shared cleanup
+PASS retail event loop holds for input then completes narration and following waits under explicit font/input fixture
+PASS retail English continuation reaches original image-effect0x25 at event3 block3 without skipping it
+PASS retail opening effect resolves original bank7 entry72 and four layers
+PASS retail event layer retained and three drawable layers share decoded animation7/3
+PASS retail animation resolves full group3 image38 reference
+PASS retail native effect preparation decodes actual title-logo atlas once
+PASS retail drawable layers retain eight original property tracks each
+PASS retail raw effect image decodes identically to independent Toolkit PNG
+PASS retail asset preparation does not advance event or synthesize effect completion
+PASS retail frame659 allocates original effect record, borrowed actors and LIFO controllers
+PASS retail frame659 evaluates layers then emits effect trigger with three texture references
+PASS retail frame660 consumes wait15 and resumes event3 in the same call
+PASS retail duration2 retains live looping logo and renders original animation parts
+OPENING next frame=697 boundary=service 103 event 1 block 10 offset 417
+PASS retail opening preserves live logo at next opcode67 boundary on frame697 event1 block10 payload417
+PASS retail opcode67 creates wait2 and requests same-scene event mode for root1
+PASS retail logo stays visible indefinitely without a key and polling writes zero to global3
+PASS explicit key at700 resumes original logo fade and records confirm bit16
+PASS retail chapter image starts at748 with one direct texture and original wait15 trigger
+PASS chapter creation wait releases at749 and original script reaches its second key wait
+PASS chapter opacity reaches one at frame39 and duration40 retains its live record
+PASS chapter title remains drawn while original script waits for another key
+PASS unbound next effect refuses before changing pools, references or records
+KEY OPENING removed=737 next frame=800 boundary=service 52
+PASS original opening script now executes opcode26 and releases logo ownership while retaining textures
+KEY LOCATION event=1 block=16 offset=462
+PASS third explicit key retains opcode34 at frame800 without an initialized sound provider
+PASS retail frame800 schedules nonblocking music fade24 then original visual fade30 in the same pass
+BGM OPENING frame=831 event=260 block=35 offset=2362 boundary=service 65
+PASS original stop-BGM clears map music and reserves zero without inventing playback state
+PASS original script removes Prologue actors while retaining all four texture references
+PASS retail map101 request retains all five resolved operands and continuation at831 common104 block35 payload2362
+PASS retail frame831 executes map select and ends event dispatch with original load parameters
+PASS old frame831 tail frees the removed Prologue controller before map initialization
+PASS frame832 retains destination and old scene before unimplemented InitInit ownership
+302 field checks, 0 failures
+
+PASS map words retain LE slot/index and separate layer order
+PASS serialized attribute planes retain A then B order
+PASS wrap uses serialized bytes5/6, not numeric scroll bytes3/4
+PASS tile parser agrees with existing spawn/image offsets
+PASS map camera clamp and outside tile are retained from original header
+PASS tile planes cannot consume event records
+PASS chip reader keeps BE wordA and all24 bits of wordB
+PASS chip reader rejects missing sheet
+PASS chip count cannot consume section tail/next section
+PASS open tiles permit all cardinal crossings
+PASS original direction0 up/1 down and all edges clamp
+PASS nonzero destination nibble still blocks wrong incoming direction
+PASS source outgoing direction is also required
+PASS source effect2 opens outgoing pass bits
+PASS destination effect2 overrides directional walls
+PASS destination effect1 overrides open directions
+PASS counter flag32 is not itself a collision wall
+PASS map effect plane overrides chip effects when nonzero
+PASS effect table index2 is force-pass
+PASS unknown effect index stops
+PASS layer-change terrain stops rather than flattening it
+PASS unsupported wrap cannot silently clamp
+PASS diagonal command rejected
+PASS upward walk uses signed truncation and exact sixth-tick center
+PASS down/left/right end at neighboring cell centers
+PASS walking cannot overrun completed step
+PASS normal speed clamps to original table range
+PASS special contextual speed does not invent game state
+PASS chip loop reads actual30-tick cadence and wraps three frames
+PASS chip ping-pong endpoints do not duplicate
+PASS field animation offset cannot leave archive
+PASS retail room501 dimensions and original up-facing spawn
+PASS retail room uses both chip sheets and overhead layer1
+PASS retail InitPlayer speed3 gives6 ticks; idle up is sequence1
+PASS retail room501 selects original free-follow camera and outside chip32
+PASS retail scene renders original assets into preview viewport
+PASS retail up key starts original walking sequence5 and5-pixel first delta
+PASS new keyboard command consumes one selection draw and checks interaction before moving
+PASS a new direction does not redirect a step already in progress
+PASS active movement does not issue another input selection or interaction check
+PASS released input completes current six-tick step
+PASS original player_move_end signal is emitted on the final movement tick
+PASS released input returns to original idle facing
+PASS idle frame cannot duplicate the movement-complete signal
+PASS reset restores exact starting scene and clocks
+PASS held up reaches and remains blocked by actual room furniture/wall
+Retail up-wall stop=6,3 steps=7
+PASS holding an already-faced wall retains the original walking action without moving or repeating completion
+PASS a different blocked direction issues the original stationary face-right command
+PASS already-facing blocked input does not restart the face action
+PASS simultaneous desktop directions enter original up-first arbitration
+PASS after14 idle ticks only the original wall-clock tile changes at its camera-relative position
+PASS explicit NPC fixture initializes original event2 appearance
+PASS appearance flag hides the rendered NPC
+PASS hidden NPC fixture preserves the original initial scene pixels
+PASS NPC occupancy blocks the approach without starting talk
+PASS Space-equivalent selection finds original room501 event2
+PASS hidden NPC cannot be selected
+PASS hiding NPC releases its collision cell
+PASS NPC reset restores position, appearance, animation phase and inspection selection
+PASS retail field animation shares recovered MtxAnm record parser
+PASS retail Sol up rectangle/anchor come from original ANM
+PASS both chip sheets and Sol decode identically from original ICP and converted PNG
+62 walking checks, 0 failures
+
+PASS moving actor reserves its destination before its current tile arrives
+PASS destination reservation alone does not create active-hit interaction
+PASS stationary actor with unfinished wait emits active_hit for its event ID
+PASS recovered active_hit starts original boot2 event only when its root is idle
+PASS expired wait suppresses active_hit
+PASS position lookup requires flag0x800 but collision requires all0xc40
+PASS missing reserved destination stops instead of assuming current cell
+PASS unknown event appearance cannot silently become empty
+PASS original actor-flag bypass precedes map bounds and event lookup
+PASS force-pass terrain still collides with another actor
+PASS NPC restriction512 applies even with force-pass and exempts controlled player
+PASS first appearing event wins in original order
+PASS off-position events do not evaluate appearance conditions
+PASS character-event lookup uses destination rather than header rectangle/current cell
+PASS missing event actor stops before appearance evaluation, matching lookup order
+PASS original final actor slot63 participates in collision and lookup
+PASS actor inventories cannot exceed original64 slots
+PASS all768 original collision/interaction cases replayed natively
+PASS retail room501 event2 retains image19/animation1 and original spawn4,6
+PASS explicit zero-flag fixture includes event1 appearance but excludes conditional event2
+PASS retail event2 appears with flag1/50 set and flag1/61 clear
+PASS retail room collision/selection/active-hit agree with an explicit appeared NPC snapshot
+PASS retail NPC boot1 talk event is not incorrectly started by bump trigger0x19
+PASS hidden NPC snapshot and actual appearance flags remove occupancy and event selection
+792 collision checks, 0 failures
+
+PASS all512 original actor lifecycle vectors replayed
+PASS NPC takes first free slot after explicit control actor
+PASS event actor retains original spawn and begins hidden
+PASS false appearance does not consume random draw
+PASS appearance enables collision/palette state and consumes exactly one explicit draw
+PASS unchanged appearance preserves phase and consumes no extra RNG
+PASS persistent appeared actor is visible to shared position lookup
+PASS hiding disables occupancy without releasing its shared image
+PASS hidden actor no longer occupies its cell
+PASS event loop uses the registry's live image/palette ownership
+PASS script flag update refreshes actor appearance before its same-pass wait
+PASS bump does not start boot1 NPC talk script
+PASS talk trigger reaches persistent NPC root through the native event loop
+PASS character root still requires a persistent actor registry
+PASS appearance selects original animation through explicit controller service
+PASS two persistent actors share one decoded image with separate ownership
+PASS full64-slot registry refuses allocation
+PASS hide issues original hidden command
+PASS flag4 retains hidden collision bits; event exit clears queue without resetting controller
+PASS appearance refuses missing RNG/command service
+PASS changed animation refuses an absent controller service
+PASS failed appearance preserves persistent actor state for retry
+PASS ordered duplicate appearance records apply in file order
+PASS unported moving destination remains explicit rather than guessed
+PASS NPC takes first free slot after explicit control actor
+PASS event actor retains original spawn and begins hidden
+PASS false appearance does not consume random draw
+PASS appearance enables collision/palette state and consumes exactly one explicit draw
+PASS unchanged appearance preserves phase and consumes no extra RNG
+PASS persistent appeared actor is visible to shared position lookup
+PASS hiding disables occupancy without releasing its shared image
+PASS hidden actor no longer occupies its cell
+PASS event loop uses the registry's live image/palette ownership
+PASS script flag update refreshes actor appearance before its same-pass wait
+PASS bump does not start boot1 NPC talk script
+PASS talk trigger reaches persistent NPC root through the native event loop
+PASS character root still requires a persistent actor registry
+PASS appearance selects original animation through explicit controller service
+PASS retail event2 owns decoded image19
+PASS two persistent actors share one decoded image with separate ownership
+PASS full64-slot registry refuses allocation
+553 actor checks, 0 failures
+

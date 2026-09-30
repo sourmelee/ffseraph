@@ -1,4 +1,9 @@
-# Character-image teardown — 0.1.35
+# Character-image teardown — introduced0.1.35, integrated0.1.36
+
+Current integration: [the live lifecycle](FIELD_MAP_LIFECYCLE.md) now calls this
+unchanged phase after ReleaseProcess and before resource-image disposal. The
+opening enters Map101 at832. Current0.1.37 hides actor6 without releasing images,
+then stops at833/event10/block1/payload3427/opcode0x20.
 
 The character-image phase of InitInit is implemented independently of the rest
 of scene teardown. `FieldActors::disposeImagesForMapInit()` coordinates persistent
@@ -48,7 +53,7 @@ disposal/reacquisition, all64 occupied image slots, and preservation of chip and
 neighboring palette state. All64 actors in each case are one replay case, not64
 separate passing tests. See `../reports/field-map-images-arm.json`.
 
-## Integration boundary
+## Historical0.1.35 integration boundary
 
 ReleaseProcess must first release event roots and animation-controller bindings.
 This new image phase then runs at its original point in InitInit, followed by

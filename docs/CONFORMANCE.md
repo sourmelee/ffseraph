@@ -1,5 +1,22 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
+Addendum0.1.37: [actor visibility](FIELD_ACTOR_VISIBILITY.md) adds64 original ARM
+records and3 local cases. Release and18 CTest targets pass; the existing live
+lifecycle case now proves execution through actor6 visibility before opcode0x20.
+The same eight pinned FFOracle files and expected outputs are unchanged:
+2,137 passing,0 failures,1,900 pending, with all150 actions pending. No new battle
+fixture families or implementation. See [validation](../reports/actor-visibility-0.1.37.md).
+No aggregate unique-test count is inferred.
+
+Addendum0.1.36: the [live Map101 transition](FIELD_MAP_LIFECYCLE.md) adds68
+lifecycle cases (64 native ARM InitPlayer replays and4 ownership/live-path cases).
+Release and17 CTest targets pass. Existing FFOracle inputs are pinned independently
+of the concurrent sibling work: six-file inventory **2,137/0/1,900**, all150 action
+vectors still pending, plus the existing separate effect fixtures. Exact eight-file
+hashes are in `../reports/map-transition-oracle-manifest.json`; reproduction and
+ARM evidence limits are in `../reports/map-transition-0.1.36.md`. No AI/fusion/win
+fixtures or battle implementations were added. Older totals below remain historical.
+
 Addendum0.1.35: [character-image teardown](FIELD_MAP_IMAGES.md) adds16 original
 ARM slice cases plus3 ownership checks. The current six-file import reports
 **2,137/0/1,856** after60 upstream AddExp/LevelUp additions. All150 actions remain

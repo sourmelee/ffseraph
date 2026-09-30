@@ -97,14 +97,15 @@ FieldImage decodeFieldImage(const Bytes& b) {
     }
     FieldImage out;out.pixels=decodePng(b);return out; // Converted PNG lacks original ICP metadata.
 }
-FieldImage loadFieldImage(const std::filesystem::path& root,const std::string& prefix,int image,int palette) {
-    if((prefix!="fldchr" && prefix!="mc") || image<0 || palette<0) throw Unsupported("Invalid field image key");
+FieldImage loadFieldImage(const std::filesystem::path& root,const std::string& prefix,int image,int palette,bool allowMissing) {
+    if((prefix!="fldchr" && prefix!="mc" && prefix!="feimg") || image<0 || palette<0) throw Unsupported("Invalid field image key");
     auto find=[&](int pal) -> std::optional<std::filesystem::path> {
         const auto stem=prefix+std::to_string(image)+"_"+std::to_string(pal);
         for(const auto* ext:{".dat",".png"}) {auto path=root/(stem+ext);if(std::filesystem::is_regular_file(path)) return path;}
         return std::nullopt;
     };
-    auto path=find(palette);if(!path) path=find(0);
+    auto path=find(palette);if(!path && prefix!="feimg") path=find(0);
+    if(!path && allowMissing) return {};
     if(!path) throw std::runtime_error("Missing field image and palette-zero fallback: "+prefix+std::to_string(image));
     auto out=decodeFieldImage(Bytes::load(*path));out.source=*path;return out;
 }

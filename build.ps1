@@ -1,4 +1,4 @@
-param([switch]$Retail, [string]$OraclePython)
+param([switch]$Retail, [string]$OraclePython, [string]$OracleFixtures)
 $ErrorActionPreference = 'Stop'
 # MSBuild's .NET Framework host rejects simultaneous Path/PATH environment keys.
 # Normalize only the child process environment; do not alter user/system settings.
@@ -28,6 +28,7 @@ function Invoke-SeraphNative([string]$Program, [string[]]$Arguments) {
 }
 $seraphCmakeArgs = @('-S', '.', '-B', 'build', '-G', 'Visual Studio 17 2022', '-A', 'x64')
 if ($OraclePython) { $seraphCmakeArgs += "-DPython3_EXECUTABLE=$OraclePython" }
+if ($OracleFixtures) { $seraphCmakeArgs += "-DSERAPH_ORACLE_FIXTURES=$OracleFixtures" }
 Invoke-SeraphNative cmake $seraphCmakeArgs
 Invoke-SeraphNative cmake @('--build', 'build', '--config', 'Release')
 Invoke-SeraphNative ctest @('--test-dir', 'build', '-C', 'Release', '--output-on-failure')
