@@ -228,6 +228,9 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x1b:b.require(0,3);return request({indirect(b.u8(2),(b.u8(1)&1)!=0)});
+    case 0x43:b.require(0,5);return request({b.u8(1),b.sbe16(2),int(b.u8(4)!=0)});
+    case 0x64:b.require(0,5);return request({b.sbe16(1),b.sbe16(3)});
     case 0x34:b.require(0,5);return request({b.u8(1),b.u8(2),b.sbe16(3)});
     case 0x37:return request({});
     case 0x67:b.require(0,5);return request({signedWord(b.be32(1))});
@@ -476,7 +479,7 @@ bool FieldSceneServices::apply(const FieldService& request) {
     if(request.opcode==0x21 && request.arguments.at(0)==controlEventId) {
         controlVisible=request.arguments.at(1)!=0;return true;
     }
-    return false;
+    return view.apply(request);
 }
 FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events,FieldActors* actors,const FieldTileMap* map)
     :events_(std::move(events)),roots_(events_.size()),actors_(actors),map_(map) {

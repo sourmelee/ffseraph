@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.39 - 2026-10-01
+
+- Connect live0x1b camera selection, zero-duration0x43 oblique and0x64's map
+  option0x200 update to their original owners. Preserve player/control state,
+  actors/resources and unrelated serialized map mirrors. Unsupported timed view
+  changes and other defined map-flag selectors remain explicit boundaries.
+- The opening now reaches833/Map101/event10/block6/payload3464/opcode0x68 after
+  selecting actor8, setting angle70 and scheduling the existing fade. No actor
+  command progression or destination frame tail is claimed.
+- Release/20 CTest targets pass, including196 view cases (192 native ARM,4 local),
+  68 lifecycle cases and302 retail field checks. Pinned conformance2,137/0/1,900
+  is unchanged; all150 actions pending. No combined unique total is inferred.
+- New Opus event-VM delivery was located but not imported mid-milestone. No
+  FFOracle/FFSmith edits, battle work or new upstream fixture intake.
+
 ## 0.1.38 - 2026-09-30
 
 - Native opcode0x20 resolves literal/work operands and performs original position

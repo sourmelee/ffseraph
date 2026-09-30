@@ -1,5 +1,11 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
+Addendum0.1.39: [camera/map-view commands](FIELD_VIEW_COMMANDS.md) add192 native
+ARM cases and4 local contracts. Release/20 CTest targets pass. The live opening
+reaches833/event10/block6/payload3464/opcode0x68. Eight frozen FFOracle inputs
+remain2,137/0/1,900 with150 actions pending. A newer uncommitted event contract was
+located but not imported here. [Validation](../reports/field-view-0.1.39.md).
+
 Addendum0.1.38: [scripted position](FIELD_ACTOR_POSITION.md) adds256 native ARM
 packet records and4 local contracts. Release/19 CTest targets pass; the live
 opening reaches event10/block2/payload3437/opcode0x1b at833. The eight pinned

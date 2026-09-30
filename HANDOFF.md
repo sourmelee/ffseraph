@@ -1,8 +1,46 @@
 # FFSeraph next-session handoff
 
-Updated 2026-09-30. Current version **0.1.38**, live actor position.
+Updated 2026-10-01. Current version **0.1.39**, live camera and map-view commands.
 
-## Actor position — authoritative checkpoint
+## Camera and map-view commands — authoritative checkpoint
+
+Started clean at `8b14b6b07a1a2e15fa61a5bef8b72b9955f2a4da`, the verified0.1.38
+position milestone. Continue the user's discipline: one verified milestone,
+commit, then next implementation. Include GitHub Desktop Summary/Description
+each time; do not push without authorization.
+
+Read [FIELD_VIEW_COMMANDS.md](docs/FIELD_VIEW_COMMANDS.md) and
+[field-view-0.1.39.md](reports/field-view-0.1.39.md). The live opening still enters
+Map101 through its pending request at832. Frame833 executes0x1b camera target8/
+slot7, immediate0x43 angle70 and0x64 selector0x40/value0, then the existing fade.
+Player125 remains the control/range-trigger actor. Existing oblique selection
+work is70,40,70,0,0; raw map flags0 and dc33=false. Other serialized map mirrors
+are independent and preserved. Actor6 remains hidden at z64 with its owners intact.
+
+**Next boundary: frame833, Map101 event10/block6/payload3464/opcode0x68**,
+packet `680804000e0000000000000000000000000000`. No actor commands or destination
+frame tail have executed. This14-command actor8 sequence is ordinary Astra
+implementation. Subsequent0x69 action-wait timing must consume Opus's contract.
+
+Release/20 CTest targets pass:196 view cases (192 native ARM,4 local),68 lifecycle
+cases,302 retail field checks; all zero failures. Pinned battle inventory remains
+2,137/0/1,900 with150 actions pending. No combined unique-test total is inferred.
+The same eight FFOracle fixture files remain frozen and no battle work was added.
+
+A read-only audit found Opus's event-VM contract at
+`../Python/docs/development/contract_ffseraph_event_vm.md`, together with scheduler,
+reference and reload vectors, as an untracked delivery at observed HEAD609437c.
+It has NOT been imported in0.1.39. After committing this milestone, inspect actual
+state and freeze the required contract/fixture bytes and SHA256s before intake.
+Do not claim they are commit-pinned while dirty. Do not duplicate Opus scheduler,
+trigger, boot2/3, common102/105/106, timer, reference or reload research.
+
+Primary mission remains the real New Game→story→first battle corridor. Do not
+stop simply for a source-defined actor/map/camera opcode. If genuinely blocked
+on Opus, record the exact packet/state/missing contract, then consume the completed
+battle-core contract in dependency order against separately frozen inputs.
+
+## Actor position — historical0.1.38
 
 Started clean at the user's commit `1055c0d82b8e0fe085a15f4d0acef6a866ea8703`
 (`Enter Map 101 through the live lifecycle and add actor visibility`). The0.1.36/

@@ -1,5 +1,9 @@
 # Native field execution (0.1.23)
 
+Update0.1.39: [view commands](FIELD_VIEW_COMMANDS.md) execute on live Map101,
+retaining833/event10/block6/payload3464/opcode0x68. The camera target is separate
+from player/control ownership; no actor commands or frame tail are skipped.
+
 Update0.1.38: the live opening enters Map101 at832 through the original
 [transition lifecycle](FIELD_MAP_LIFECYCLE.md). Persistent actor visibility and
 [scripted position](FIELD_ACTOR_POSITION.md) now run at833, retaining event10/

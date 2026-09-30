@@ -59,7 +59,7 @@ public:
     std::optional<std::array<int,6>> lastLoad;
     std::optional<FieldService> pendingService;
     unsigned frame=0,mapGeneration=0,randomDraws=0;
-    int mapId=-1,controlMember=-1;
+    int mapId=-1,controlMember=-1,lookActorSlot=-1;
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
 private:
     std::filesystem::path root_;

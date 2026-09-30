@@ -4,6 +4,7 @@
 #include "field_sentence.h"
 #include "field_effect.h"
 #include "effect_runtime.h"
+#include "field_view.h"
 
 namespace seraph {
 class FieldActors;
@@ -156,6 +157,7 @@ struct FieldSceneServices {
     std::optional<FieldMapChange> mapChange;
     std::function<std::vector<std::string>(int,int)> sentenceLayout;
     std::optional<FieldEncounterEffect> encounterEffect;
+    FieldViewServices view; // Borrows the live map, look slot and existing selection work.
     // InitScriptButton's eight empty slots. An occupied widget still needs UI ownership.
     std::optional<std::array<std::optional<int>,8>> scriptButtons;
     std::vector<FieldTrigger> nextFrameTriggers;

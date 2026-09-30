@@ -1,0 +1,16 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "fixture_sha256": "0b8128eb99db5a46b8b4ae0b4408d49a6cbc8431d77d8f9dd73f898ce34e01bb",
+  "cases": 192,
+  "native_helpers": [
+    "GetCharaOfEventID",
+    "SetLookChara",
+    "GetBuffToWord",
+    "SetOblique",
+    "IsObliqueActive",
+    "IsMapFlags",
+    "MATH_"
+  ],
+  "prescribed_services": [],
+  "scope": "64 native camera target cases,64 zero-duration oblique cases,64 map option0x200 cases. All require clean NULL guards and no helper stubs. Other actor/field words and script wait result are unchanged except documented scratch/output. Excludes timed oblique, other map flags, camera frame tail and scheduler semantics."
+}

@@ -1,5 +1,9 @@
 # Scripted actor position — 0.1.38
 
+Current0.1.39 adds [view commands](FIELD_VIEW_COMMANDS.md), reaching frame833,
+event10/block6/payload3464/opcode0x68. The0.1.38 stopping point below is historical;
+position semantics and its ARM fixture are unchanged.
+
 Opcode0x20 updates an existing actor through the live field registry and the
 loaded map's dimensions. The opening's packet `201000060000000002` requests
 actor6 elevation2 tiles. It runs after Map101 entry at832 and visibility at833;

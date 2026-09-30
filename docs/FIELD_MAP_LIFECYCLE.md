@@ -5,9 +5,9 @@ by the narration preview and the live regression; there is no public destination
 fixture entry point. It starts scenario0 and consumes the request produced by
 common0x104 on frame831. Inputs remain533/700/800. Frame832 runs UpdateMode,
 InitInit and ModeInit. Frame833 runs Map101 event0 (sets global flags10/11).
-Current0.1.38 executes actor6 visibility and [elevation2 tiles](FIELD_ACTOR_POSITION.md)
-without releasing image/animation ownership. It retains the next instruction,
-event10/block2/payload3437/opcode0x1b, before camera selection or the frame tail.
+Current0.1.39 executes actor6 visibility, [elevation2 tiles](FIELD_ACTOR_POSITION.md)
+and [camera/map-view commands](FIELD_VIEW_COMMANDS.md). It retains the next
+instruction, event10/block6/payload3464/opcode0x68, before actor commands or the frame tail.
 The0.1.36/0.1.37 reports retain their original boundaries; lifecycle implementation
 is unchanged. The event loop now borrows the actual map for position clamping.
 
@@ -125,8 +125,8 @@ frame832 boundary when no lifecycle host is supplied.
 This milestone establishes logical map entry, not a rendered/playable Map101.
 The narration window still uses its inspection backdrop. General movement,
 dialogue and later story transitions remain work. Actor visibility is connected
-in0.1.37 and scripted position in0.1.38. Next opcode0x1b/actor8 camera selection
-is ordinary implementation against available source. No new FFOracle/Opus research
-question is required.
+in0.1.37, scripted position in0.1.38 and immediate view commands in0.1.39. Next
+opcode0x68/actor8 command setup is ordinary implementation; subsequent action-wait
+timing must consume Opus's delivered contract rather than duplicate its research.
 
 See [validation and pinned fixture hashes](../reports/map-transition-0.1.36.md).

@@ -15,7 +15,7 @@ Bytes constants() {Bytes c;c.data.resize(0x80);c.data[11]=125;return c;}
 FieldTileMap geometry(int width=27,int height=45) {FieldTileMap m;m.start.width=width;m.start.height=height;return m;}
 FieldEvent script(const std::vector<std::uint8_t>& packet) {
     FieldEvent e{};e.header[1]=250;e.header[7]=1;e.header[8]=4;
-    e.commands={{77,packet},{99,{0x1b,0,8}}};return e;
+    e.commands={{77,packet},{99,{0xff}}};return e;
 }
 void sameActors(const FieldActors& actors,const std::array<A,64>& expected) {
     for(unsigned i=0;i<64;++i) require(actors.at(i).words==expected[i].words,"actor record changed outside original position contract");
@@ -149,8 +149,8 @@ void integration() {
     require(noActors.tick(banks,{},bare).service.has_value(),"missing actors were silently acknowledged");
     FieldEventLoop loop({event},&actors,&map);
     auto boundary=[&]{
-        bool stopped=false;try {loop.tick(banks,{},scene);} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 27")!=std::string::npos;}
-        require(stopped && loop.trace().back().block==1 && loop.trace().back().sourceOffset==99,"loop did not retain next look-actor instruction");
+        bool stopped=false;try {loop.tick(banks,{},scene);} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 255")!=std::string::npos;}
+        require(stopped && loop.trace().back().block==1 && loop.trace().back().sourceOffset==99,"loop did not retain next unsupported instruction");
     };
     boundary();auto expected=before;auto& e=expected[0];
     e[A::pixelX]=16;e[A::pixelY]=688;e[A::z]=64;e[A::origin]=0x21500;e[A::facing]=3;e[A::look]=3;e[A::previousLook]=2;

@@ -48,6 +48,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         ++randomDraws;return int((random_()&0x7fffffffU)%unsigned(bound));
     };
     actors=std::make_unique<FieldActors>(constants_,resources,std::move(services));
+    scene.view={actors.get(),&map,&lookActorSlot,&work.selection,&constants_};
     common_=fieldEvents(readMap(constants_.sbe16(0x8d)));
     initInit();const auto scenario=start(root);
     // Startup's map header spawn is the existing scenario0 inspection contract.
@@ -153,6 +154,7 @@ void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     actors->initializePlayer(constants_,defaults?int(map.start.layer):request[1],defaults?map.start.x:request[2],defaults?map.start.y:request[3],defaults?int(map.start.direction):request[4]);
     const auto& player=actors->at(0);banks.controlMotion=FieldControlMotion{player[A::id],player[A::elapsed],player[A::duration],false};
     scene.controlEventId=player[A::id];scene.controlVisible=(player[A::flags]&0x400)!=0;record("InitPlayer");
+    lookActorSlot=player[A::slot];record("InitLookActor");
     scroll.assign(map.layers.size(),{});
     for(std::size_t i=0;i<scroll.size();++i) {
         const auto& l=map.layers[i];

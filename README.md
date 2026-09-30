@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.38**.
+Started 2026-09-19. Research harness version **0.1.39**.
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -31,7 +31,7 @@ The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**;
 the other **1,900** pinned battle/progression cases are explicitly unimplemented
 (the original intake had1,740). The exact eight-file snapshot is recorded in the
-[current validation](reports/actor-position-0.1.38.md). Another
+[current validation](reports/field-view-0.1.39.md). Another
 **350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 
@@ -59,8 +59,9 @@ finishes old-frame cleanup. The [live map lifecycle](docs/FIELD_MAP_LIFECYCLE.md
 now releases Map0 and enters Map101 at832 through the pending request. Frame833
 runs destination boot logic and hides actor6 through its
 [persistent visibility state](docs/FIELD_ACTOR_VISIBILITY.md). It then executes
-[actor6 elevation2 tiles](docs/FIELD_ACTOR_POSITION.md) and stops at
-event10/block2/payload3437/opcode0x1b before selecting actor8 as the camera target.
+[actor6 elevation2 tiles](docs/FIELD_ACTOR_POSITION.md) and the
+[camera/map-view commands](docs/FIELD_VIEW_COMMANDS.md), then stops at
+event10/block6/payload3464/opcode0x68 before actor8's command sequence.
 The destination has its real player, eight character events, image/animation
 bindings, shadows, far background and event roots. Requested direction0 is retained.
 [Logical sound scheduling](docs/FIELD_BGM.md) is connected; audio playback remains

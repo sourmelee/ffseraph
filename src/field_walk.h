@@ -18,6 +18,10 @@ struct FieldTileMap {
     unsigned overhead=0;
     int outsideTile=0;
     bool clampCamera=false;
+    // LoadMapInfo initializes the raw flag word independently of serialized
+    // mirrors. Opcode0x64's supported selector0x40 updates flag0x200/dc33 only.
+    std::uint32_t scriptFlags=0;
+    bool optionDc33=false;
     std::vector<FieldTileLayer> layers;
 };
 FieldTileMap fieldTileMap(const Bytes&);
