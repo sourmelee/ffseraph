@@ -59,6 +59,7 @@ public:
     std::vector<FieldLifecycleEvidence> lifecycle;
     std::optional<std::array<int,6>> lastLoad;
     std::optional<FieldService> pendingService;
+    std::optional<std::string> retainedBoundary;
     unsigned frame=0,mapGeneration=0,randomDraws=0;
     int mapId=-1,controlMember=-1,lookActorSlot=-1;
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
@@ -82,5 +83,7 @@ private:
     std::shared_ptr<const BattleAnimation> resourceParent(unsigned entry);
     void loadFar(int entry,int palette);
     void transition();
+    void moveActors();
+    void moveView();
 };
 }

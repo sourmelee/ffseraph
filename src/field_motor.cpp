@@ -49,7 +49,7 @@ bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMa
     const std::array<std::vector<FieldChip>,2>& chips,const Bytes& types) {
     flat(map,a[A::layer]);
     if(a[A::action]<0 || a[A::action]>9 || a[A::action]==4 || a[A::action]==7 || a[A::action]==8 ||
-       a[A::z]!=0) throw Unsupported("Non-flat actor action not implemented");
+       (a[A::z]!=0 && a[A::action]==2)) throw Unsupported("Non-flat actor action not implemented");
     if(a[A::elapsed]<0 || a[A::elapsed]==std::numeric_limits<int>::max() || a[A::duration]<0)
         throw Unsupported("Actor motor clock outside supported range");
     A next=a;auto animation=controller;++next[A::elapsed];

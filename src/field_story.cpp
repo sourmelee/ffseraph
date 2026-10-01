@@ -197,7 +197,72 @@ void FieldStoryRuntime::transition() {
     // ModeInit touch reset and ResetSystemMenuButtonState both guard that pointer.
     mode.next=0x20000;mode.nextParameter=0;scene.mapChange->load.reset();record("ModeInit.complete");
 }
+void FieldStoryRuntime::moveActors() {
+    const auto command=[&](A& a,FieldActorAnimationState& clock,int cmd) {
+        if(cmd==0x90) fieldActorKeyboardCommand(a,clock,cmd,constants_,types_);
+        else fieldAppearanceCommand(a,cmd,constants_,types_,[&](unsigned,int seq,unsigned rate,bool preserve){clock.select(seq,rate,preserve);});
+    };
+    for(unsigned i=0;i<64;++i) {
+        auto& owner=actors->at(i);if(!(owner[A::flags]&0x800)) continue;
+        if(owner[A::state]==4) {
+            const auto trigger=actorCommands_->tick(i);
+            if(trigger && scene.nextFrameTriggers.size()<32) scene.nextFrameTriggers.push_back(*trigger);
+            continue;
+        }
+        auto a=owner;auto clock=characterAnimations[i].clock;
+        switch(a[A::state]) {
+        case 1:
+            if(a[A::elapsed]>=a[A::duration]) throw Unsupported("Actor wait-state return requires full state service");
+            break;
+        case 2: {
+            const bool active=loop->eventActive(a[A::id]);
+            const bool moving=a[A::action]>=0 && a[A::action]<9 && ((1U<<a[A::action])&0x196)!=0;
+            if(active) {if(!(moving && a[A::elapsed]<a[A::duration])) command(a,clock,0x90);}
+            else if(a[A::elapsed]>=a[A::duration]) {
+                if((a[A::pattern]&~1)==2 && (!moving || a[A::frequency]==int(constants_.u8(0x40))-1))
+                    throw Unsupported("Automatic actor movement needs its pass-flag/RNG service");
+                command(a,clock,a[A::pattern]==1?0x45:0xb);
+            }
+            break;
+        }
+        case 3:
+            if(a[A::elapsed]>=a[A::duration] && banks.system5.value_or(0)<=0) {
+                if(!loop->synchronousActive() && scene.eventMode->current==scene.eventMode->next && (scene.heldKeys.value_or(0)&0xf0000))
+                    throw Unsupported("Live player input movement is not integrated");
+                if(std::uint32_t(a[A::speed])>=0xfffffffeU) a[A::speed]=a[A::normalSpeed];
+                command(a,clock,0x90);
+            } else if(std::uint32_t(a[A::speed])>=0xfffffffeU) a[A::speed]=a[A::normalSpeed];
+            break;
+        case 5:break;
+        default:continue; // Original switch has no action for other state values.
+        }
+        fieldActorMotor(a,clock,map,chipAttributes,types_);
+        owner=a;characterAnimations[i].clock=clock;
+        if(a[A::state]==3 && a[A::action]==2 && a[A::elapsed]==a[A::duration] && scene.nextFrameTriggers.size()<32)
+            scene.nextFrameTriggers.push_back({0x13,0});
+    }
+    const auto& player=actors->at(0);
+    banks.controlMotion=FieldControlMotion{player[A::id],player[A::elapsed],player[A::duration],false};
+}
+void FieldStoryRuntime::moveView() {
+    if(lookActorSlot<0 || lookActorSlot>=64) throw Unsupported("Look actor slot outside registry");
+    const auto& look=actors->at(std::size_t(lookActorSlot));
+    for(std::size_t i=0;i<scroll.size();++i) {
+        const auto& layer=map.layers.at(i);
+        const std::array<int,2> base{
+            fieldCameraPosition(map.start.width,640,look[A::pixelX],look.words[8],layer.scrollX,map.clampCamera,(map.scriptFlags&0x1000)!=0),
+            fieldCameraPosition(map.start.height,384,look[A::pixelY],look.words[9],layer.scrollY,map.clampCamera,(map.scriptFlags&0x1000)!=0)};
+        fieldScrollStep(scroll[i],base,{map.start.width,map.start.height},(work.shake[2]&1)!=0,{work.shake[6],work.shake[7]});
+    }
+    if(farAnimations[0] && farAnimations[0]->data && farAnimations[0]->data->sequences.size()>1)
+        throw Unsupported("Live multi-layer far scroll requires its native accumulator contract");
+    // A bound far animation remains the same controller allocated at InitFar.
+    for(auto& far:farAnimations) if(far && far->data) far->clock.advance();
+    if(background && background->data) throw Unsupported("Live background animation scroll is not integrated");
+}
 FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
+    if(retainedBoundary) throw Unsupported(*retainedBoundary);
+    try {
     if(pendingService) return {FieldOutcome::service,pendingService};
     scene.heldKeys=keys;
     if(scene.mapChange->load) {
@@ -206,8 +271,18 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     // SceneMain invokes the empty original InitMain on the high-word change.
     if(scene.eventMode->current==0x10000 && scene.eventMode->next==0x20000) scene.eventMode->current=0x20000;
     const auto& player=actors->at(0);
-    const auto result=loop->tick(banks,fieldRangeTriggers(local,banks,player[A::layer],player[A::x],player[A::y],false,false),scene);
+    const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
+    const auto result=loop->tick(banks,fieldRangeTriggers(local,banks,player[A::layer],player[A::x],player[A::y],moveEnded,false),scene);
     if(result.service) {pendingService=result.service;return result;}
-    scene.finishFrame(confirm);++frame;return result;
+    moveActors();
+    if(banks.system5) banks.system5=fieldCalculate(*banks.system5,2,1);
+    if(banks.system7) banks.system7=fieldCalculate(*banks.system7,2,1);
+    scene.finishFrame(confirm,[this]{moveView();});
+    auto& mode=*scene.eventMode;
+    if(mode.current==0x20100 && (std::uint32_t(mode.next)^std::uint32_t(mode.current))<65536 && !loop->rootWaiting(mode.currentParameter)) {
+        mode.next=0x20000;mode.nextParameter=0;
+    }
+    ++frame;return result;
+    } catch(const Unsupported& e) {retainedBoundary=e.what();throw;}
 }
 }

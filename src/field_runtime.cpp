@@ -229,6 +229,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x69:return request({e.id()});
     case 0x68: {
         b.require(0,5);b.require(5,b.u8(4));
         std::vector<std::int32_t> args{indirect(b.u8(1),(b.u8(3)&4)!=0),e.id(),b.u8(2),int((b.u8(3)&3)<<12)};
@@ -320,7 +321,13 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
     stack_.back().block=next;
     return wait_ ? FieldOutcome::waiting : FieldOutcome::running;
 }
-bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<FieldTrigger>* triggers,FieldBanks* banks,std::uint32_t* heldKeys) {
+bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<FieldTrigger>* triggers,FieldBanks* banks,std::uint32_t* heldKeys,const FieldActors* actors) {
+    if(actorWait_) {
+        if(!actors || !triggers) throw Unsupported("Actor wait requires persistent actors and the shared trigger queue");
+        if(!fieldActorActionActive(*actors,*actorWait_) && triggers->size()<32) triggers->push_back({0x15,*actorWait_});
+        if(std::any_of(triggers->begin(),triggers->end(),[&](const FieldTrigger& t){return t.type==0x15 && t.parameter==*actorWait_;})) actorWait_.reset();
+        return actorWait_.has_value();
+    }
     if(bgmWait_) {
         if(!triggers) throw Unsupported("BGM wait requires shared field trigger queue");
         const auto old=*bgmWait_;*bgmWait_=signedWord(std::uint32_t(old)-1U);
@@ -377,6 +384,7 @@ void FieldMachine::completeService() {
     if(!service_) throw std::runtime_error("No field service to complete");
     if(service_->opcode==0x20) throw Unsupported("Position completion requires persistent actors and map geometry");
     if(service_->opcode==0x68) throw Unsupported("Actor command completion requires persistent queue/controller ownership");
+    if(service_->opcode==0x69) throw Unsupported("Actor wait completion requires persistent action ownership");
     // Map transitions dispose/rebuild roots; advancing a stale root is not valid.
     if(service_->opcode==0x41) throw Unsupported("Map-change lifecycle must replace the field root");
     if(service_->opcode==0x27) throw Unsupported("Palette completion requires target controller and wait state");
@@ -399,6 +407,20 @@ void FieldMachine::applyActorCommandsService(FieldActorCommands& commands) {
     const auto& a=service_->arguments;
     commands.start(a.at(0),a.at(1),a.at(2),unsigned(a.at(3)),{a.begin()+4,a.end()});
     ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyActorWaitService(const FieldActors& actors) {
+    if(!service_ || service_->opcode!=0x69) throw std::runtime_error("No actor wait request to service");
+    const int owner=service_->arguments.at(0);
+    if(fieldActorActionActive(actors,owner)) actorWait_=owner;
+    ++stack_.back().block;service_.reset();
+}
+bool FieldMachine::activeEvent(int id) const {
+    return std::any_of(stack_.begin(),stack_.end(),[&](const Frame& f){return events_[f.event].id()==id;});
+}
+void FieldMachine::dropTopRecord() {
+    if(stack_.empty()) return;
+    stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
+    fadeWait_=sentenceWait_=false;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
     if(!service_ || service_->opcode!=0x27) throw std::runtime_error("No palette request to service");
@@ -427,8 +449,9 @@ void FieldMachine::applySentenceService(FieldSentences& sentences,const std::fun
     }
     ++stack_.back().block;service_.reset();
 }
-void FieldSceneServices::finishFrame(bool sentenceConfirm) {
+void FieldSceneServices::finishFrame(bool sentenceConfirm,const std::function<void()>& viewTail) {
     if(sentences.advance(sentenceConfirm) && nextFrameTriggers.size()<32) nextFrameTriggers.push_back({10,0});
+    if(viewTail) viewTail();
     fade.advance(nextFrameTriggers);
     if(effects) effects->advance([&](int type,int parameter){if(nextFrameTriggers.size()<32) nextFrameTriggers.push_back({type,parameter});});
     if(auto* state=paletteState()) state->controllers.sync();
@@ -532,9 +555,12 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
         if(!roots_[i] && fieldEventStarts(events_,i,banks,frameTriggers,false)) roots_[i].emplace(events_,events_[i].id());
         if(!roots_[i]) continue;
         const bool parallel=events_[i].header[8]==5;
-        if(!permitSync && !parallel) continue;
+        const auto requestWaitMode=[&] {
+            if(!parallel && services.eventMode) {services.eventMode->next=0x20100;services.eventMode->nextParameter=int(i);}
+        };
+        if(!permitSync && !parallel) {roots_[i]->dropTopRecord();if(roots_[i]->finished()) roots_[i].reset();continue;}
         auto& vm=*roots_[i];
-        if(vm.waiting() && vm.tickWait(palette ? &palette->controllers : nullptr,&frameTriggers,&banks,services.heldKeys ? &*services.heldKeys : nullptr)) { anyWait=true;permitSync=parallel && permitSync;continue; }
+        if(vm.waiting() && vm.tickWait(palette ? &palette->controllers : nullptr,&frameTriggers,&banks,services.heldKeys ? &*services.heldKeys : nullptr,actors_)) { anyWait=true;permitSync=parallel && permitSync;continue; }
         bool stopped=false;
         for(unsigned budget=0;budget<10000;++budget) {
             unsigned opcode=0;
@@ -560,6 +586,11 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
             if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==0x69 && actors_) {
+                    vm.applyActorWaitService(*actors_);
+                    if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+                    continue;
+                }
                 if(vm.service()->opcode==0x68 && services.actorCommands) {
                     vm.applyActorCommandsService(*services.actorCommands);continue;
                 }
@@ -613,7 +644,7 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
                 if((vm.service()->opcode==0x35 || vm.service()->opcode==0x37) && banks.map && services.currentMapBgm) banks.map->values[4]=*services.currentMapBgm;
                 vm.completeService();continue;
             }
-            if(outcome==FieldOutcome::waiting) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+            if(outcome==FieldOutcome::waiting) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
         }
         if(!stopped) throw Unsupported("Field root exceeded instruction budget before yield");
     }
@@ -621,6 +652,17 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
 }
 bool FieldEventLoop::awaitingKey() const {
     return std::any_of(roots_.begin(),roots_.end(),[](const auto& root){return root && root->keyWait().has_value();});
+}
+bool FieldEventLoop::synchronousActive() const {
+    for(std::size_t i=0;i<roots_.size();++i) if(roots_[i] && events_[i].header[8]!=5) return true;
+    return false;
+}
+bool FieldEventLoop::eventActive(int id) const {
+    return std::any_of(roots_.begin(),roots_.end(),[&](const auto& r){return r && r->activeEvent(id);});
+}
+bool FieldEventLoop::rootWaiting(int index) const {
+    if(index<0 || std::size_t(index)>=roots_.size()) throw Unsupported("Wait mode references an absent root");
+    const auto& r=roots_[std::size_t(index)];return r && (r->waiting() || r->depth()>1);
 }
 std::size_t FieldEventLoop::rootCount() const {
     return std::size_t(std::count_if(roots_.begin(),roots_.end(),[](const auto& r){return bool(r);}));

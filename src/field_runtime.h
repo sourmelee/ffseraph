@@ -96,12 +96,16 @@ public:
     FieldOutcome step(FieldBanks&);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
     bool tickWait(const PaletteControllers* palettes=nullptr,std::vector<FieldTrigger>* triggers=nullptr,
-        FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr);
+        FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr,const FieldActors* actors=nullptr);
     const std::optional<FieldService>& service() const { return service_; }
     // Only the service implementation may call this after completing its contract.
     void completeService();
     void applyPositionService(FieldActors&,const FieldTileMap&);
     void applyActorCommandsService(FieldActorCommands&);
+    void applyActorWaitService(const FieldActors&);
+    std::optional<int> actorWaitOwner() const {return actorWait_;}
+    bool activeEvent(int id) const;
+    void dropTopRecord(); // Pinned MoveEvent(i,false) pops/discards a synchronous record.
     void applyPaletteService(FieldPaletteScene&);
     void applyFadeService(FieldFade&);
     void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
@@ -113,7 +117,7 @@ public:
     std::optional<std::uint32_t> keyWait() const {return keyWait_;}
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
-    bool waiting() const { return wait_.has_value() || paletteWait_.has_value() || fadeWait_ || sentenceWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value(); }
+    bool waiting() const { return wait_.has_value() || paletteWait_.has_value() || fadeWait_ || sentenceWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
     std::array<int,2> effectScriptWait() const {return effectWait_ ? std::array<int,2>{15,*effectWait_} : wait_ ? std::array<int,2>{1,*wait_} : std::array<int,2>{0,0};}
     std::optional<int> paletteWaitController() const { return paletteWait_; }
 private:
@@ -125,6 +129,7 @@ private:
     std::optional<int> effectWait_;
     std::optional<std::uint32_t> keyWait_;
     std::optional<std::int32_t> bgmWait_;
+    std::optional<int> actorWait_;
     bool fadeWait_=false;
     bool sentenceWait_=false;
     std::optional<FieldService> service_;
@@ -164,7 +169,7 @@ struct FieldSceneServices {
     // InitScriptButton's eight empty slots. An occupied widget still needs UI ownership.
     std::optional<std::array<std::optional<int>,8>> scriptButtons;
     std::vector<FieldTrigger> nextFrameTriggers;
-    void finishFrame(bool sentenceConfirm=false); // MoveSentence, MoveFade, MoveEffect, PaletteSync.
+    void finishFrame(bool sentenceConfirm=false,const std::function<void()>& viewTail={}); // Sentence, view, fade, effect, palette.
     explicit FieldSceneServices(const Bytes& fieldConstants);
     // Logical BGM/visibility/effect configuration and removal of absent buttons.
     // Other services remain pending. The event loop owns palette/fade waits.
@@ -184,6 +189,9 @@ public:
     FieldDispatch tick(FieldBanks&,const std::vector<FieldTrigger>&,FieldSceneServices&);
     const std::vector<FieldLocation>& trace() const { return trace_; }
     bool awaitingKey() const;
+    bool synchronousActive() const;
+    bool eventActive(int id) const;
+    bool rootWaiting(int index) const;
     void release(); // ReleaseEvent: roots/call stacks, then local dispatch data.
     std::size_t rootCount() const;
     std::size_t eventCount() const {return events_.size();}
