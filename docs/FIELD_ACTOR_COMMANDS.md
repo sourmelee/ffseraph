@@ -1,4 +1,27 @@
-# Actor-owned script commands — 0.1.40
+# Actor-owned script commands
+
+## Current integration — 0.1.41
+
+Opcode0x69 now polls flag0x800/state4/owner=current executing event ID. The root
+wait suspends calls too. An inactive owner produces trigger0x15 in the same pass,
+subject to32-entry capacity; matches do not consume it. The actor tail's0x14(slot)
+is a separate next-frame producer. Synchronous waits request0x20100 with root
+index, while boot5 parallel common events continue. Later synchronous top records
+are discarded. These have focused tests, not whole `field_sched` conformance.
+
+The live opening waits on event10's actor8 at833; common261 then sets player125
+speed=-1 and its global animation duration via packet `1f7dff`. The next retained
+packet is0x5e at261/block13/payload2591. No destination tail has run. Original
+MoveScript0x1f/CalcCharaAnimeSpeed evidence covers unsigned bytes,0xff, clamp order,
+player-global mutation and unrelated-word preservation.128 native ARM records
+and64 stationary elevated motor records use no stubs and clean NULL guards.
+The latter permits hidden actor6's stationary z64 without dropping its actor tick.
+
+Live actor/view tail integration remains partial and throws on unsupported
+state paths, elevated movement, far/BG behavior or player input. Read the
+[field-runtime reconciliation](FIELD_RUNTIME_RECONCILIATION.md) before expanding it.
+
+## Historical setup milestone — 0.1.40
 
 The real opening enters Map101 through its pending request, then executes packet
 `680804000e0000000000000000000000000000` at frame833/event10/block6/payload3464.

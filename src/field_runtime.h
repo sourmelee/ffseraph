@@ -103,6 +103,7 @@ public:
     void applyPositionService(FieldActors&,const FieldTileMap&);
     void applyActorCommandsService(FieldActorCommands&);
     void applyActorWaitService(const FieldActors&);
+    void applySpeedService(FieldActors&,const Bytes&,std::optional<int>& playerAnimationDuration);
     std::optional<int> actorWaitOwner() const {return actorWait_;}
     bool activeEvent(int id) const;
     void dropTopRecord(); // Pinned MoveEvent(i,false) pops/discards a synchronous record.
@@ -150,6 +151,7 @@ struct FieldSceneServices {
     std::optional<int> playingBgm,currentMapBgm;
     std::optional<FieldSoundReservation> soundReservation;
     std::optional<FieldBgmFade> bgmFade; // Explicit initialized logical sound service; no mixer attached.
+    std::optional<int> playerAnimationDuration; // GameClass+169cc, set by player speed command.
     // Empty until native field resource ownership supplies a proven snapshot.
     std::optional<FieldPaletteScene> palette;
     // A persistent actor registry keeps palette/image ownership in FieldResources.

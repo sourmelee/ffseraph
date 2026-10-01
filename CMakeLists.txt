@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.40 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.41 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -70,6 +70,9 @@ add_test(NAME field_view_contracts COMMAND seraph_view_tests "${CMAKE_CURRENT_SO
 add_executable(seraph_actor_commands_tests tests/field_actor_commands_tests.cpp)
 target_link_libraries(seraph_actor_commands_tests PRIVATE seraph_core)
 add_test(NAME field_actor_commands_contracts COMMAND seraph_actor_commands_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_actor_commands_arm.txt")
+add_executable(seraph_actor_wait_tests tests/field_actor_wait_tests.cpp)
+target_link_libraries(seraph_actor_wait_tests PRIVATE seraph_core)
+add_test(NAME field_actor_wait_contracts COMMAND seraph_actor_wait_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_actor_speed_arm.txt")
 add_executable(seraph_motor_tests tests/field_motor_tests.cpp)
 target_link_libraries(seraph_motor_tests PRIVATE seraph_core)
 add_test(NAME field_motor_contracts COMMAND seraph_motor_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_motor_arm.txt")
@@ -125,15 +128,15 @@ if(SERAPH_ORACLE_TESTS)
   add_test(NAME effect_contracts COMMAND seraph_effect_tests "${EFFECT_OUTPUT}" "${CMAKE_CURRENT_SOURCE_DIR}/../Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so")
   set(EVENT_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/event-oracle")
   set(EVENT_FOV)
-  foreach(family sched frame calls evref reload mapinfo select scene)
+  foreach(family sched frame calls evref reload mapinfo select scene screen hits)
     list(APPEND EVENT_FOV "${EVENT_OUTPUT}/field_${family}_vectors.fov")
   endforeach()
   add_custom_command(OUTPUT "${EVENT_OUTPUT}/manifest.json" ${EVENT_FOV}
     COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/import_event_oracle.py"
-      --source "${CMAKE_CURRENT_BINARY_DIR}/event-vm-source/tests/fixtures"
-      --source-manifest "${CMAKE_CURRENT_SOURCE_DIR}/reports/event-vm-source-manifest.json"
+      --source "${CMAKE_CURRENT_BINARY_DIR}/field-runtime-0.13.0/tests/fixtures"
+      --source-manifest "${CMAKE_CURRENT_SOURCE_DIR}/reports/field-runtime-0.13.0-manifest.json"
       --output "${EVENT_OUTPUT}"
-    DEPENDS tools/import_event_oracle.py tools/import_oracle_vectors.py reports/event-vm-source-manifest.json VERBATIM)
+    DEPENDS tools/import_event_oracle.py tools/import_oracle_vectors.py reports/field-runtime-0.13.0-manifest.json VERBATIM)
   add_custom_target(event_oracle_import DEPENDS "${EVENT_OUTPUT}/manifest.json" ${EVENT_FOV})
   add_executable(seraph_event_oracle_tests tests/event_oracle_tests.cpp)
   target_link_libraries(seraph_event_oracle_tests PRIVATE seraph_core)

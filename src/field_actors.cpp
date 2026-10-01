@@ -104,6 +104,20 @@ bool FieldActors::setVisible(int eventId,bool visible) {
     if(visible) flags|=0x400;else flags&=~0x400;
     sync(*i);return true;
 }
+void FieldActors::setSpeed(int eventId,unsigned packetSpeed,const Bytes& c,std::optional<int>& playerDuration) {
+    if(packetSpeed>255) throw Unsupported("Actor speed is an unsigned packet byte");
+    const auto i=find(eventId);if(!i) return;
+    const int speed=packetSpeed==255 ? -1 : packetSpeed>=128 ? int(packetSpeed) :
+        std::min(std::max(int(packetSpeed),int(c.u8(0x32))),int(c.u8(0x34))-1);
+    auto duration=playerDuration;
+    if(eventId==c.u8(11)) {
+        if(packetSpeed==255) duration=c.u8(0x11e);
+        else if(speed==-1) {if(!duration) throw Unsupported("Actor speed depends on uninitialized player animation duration");}
+        else if(speed&128) duration=c.u8(0x11e+std::size_t(speed&15));
+        else duration=c.u8(0x37+std::size_t(std::min(std::max(speed,int(c.u8(0x32))),int(c.u8(0x34))-1)));
+    }
+    slots_[*i][A::speed]=speed;playerDuration=duration;
+}
 void FieldActors::setPosition(int eventId,unsigned updateMask,const std::array<std::int32_t,5>& values,
     const FieldTileMap& map) {
     // This packet can indirectly name -1, which literally matches a free slot

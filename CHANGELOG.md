@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.1.40 — 2026-10-01
+## 0.1.41 - 2026-10-01
+
+- Connect0x69 owner waits, same-pass non-consuming completion triggers, synchronous record discard and parallel common execution. Preserve called-event ownership and root wait modes.
+- Implement0x1f unsigned speed/clamp/player-duration semantics; preserve stationary elevation in the actor motor. Add192 original ARM cases and focused wait/scheduler checks.
+- Live opening reaches833/Map101/event261/block13/payload2591/0x5e. Map101 was entered through the existing pending request; no destination frame tail or first battle is claimed.
+- Freeze FFOracle0.13.0 at35d1207, reconcile native field coverage, and add screen/hit lossless intake. All2,425 field vectors remain pending; battle inputs unchanged.
+
+## 0.1.40 â€” 2026-10-01
 
 - Execute live0x68 with persistent32-word actor queues, original immediate first-command setup and existing animation ownership. Map101 actor8 now has14 upward commands owned by event10; retain0x69 at833/block7/payload3484.
 - Freeze the delivered event contract at FFOracle5df8266; separately import1,825 field vectors losslessly as pending. Preserve all battle/effect fixture bytes.

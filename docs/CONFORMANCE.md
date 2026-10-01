@@ -1,5 +1,12 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
+Addendum0.1.41: FFOracle0.13.0 is frozen at35d1207. Screen/hits join the earlier
+eight field families: **0 passing/0 failing/2,425 pending**, lossless transport
+only. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records native coverage.
+192 new original ARM speed/stationary-elevation records and2 local wait/scheduler
+cases pass;23 CTest targets pass. Battle2,137/0/1,900 and350 separate effect cases
+retain their prior hashes. [Validation](../reports/actor-wait-0.1.41.md).
+
 Addendum0.1.40: actor command setup adds128 ARM records and2 local cases;22 CTest
  targets pass. Eight event-VM families from exact FFOracle commit5df8266 are imported
 losslessly into a SEPARATE0/0/1,825 pending inventory. Full typed documents and

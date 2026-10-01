@@ -94,12 +94,14 @@ void opening(const std::filesystem::path& root) {
     const auto pos=[&](const char* name){const auto i=std::find(phases.begin(),phases.end(),name);require(i!=phases.end(),"missing lifecycle phase");return i-phases.begin();};
     require(pos("ReleaseEvent")<pos("ReleaseCharacterAnimations") && pos("ReleaseCharacterAnimations")<pos("DisposeCharacterImages") && pos("DisposeResourceImages")<pos("InitEffect") && pos("InitEffect")<pos("LoadShadow") && pos("LoadShadow")<pos("MapSelectReset") && pos("MapSelectReset")<pos("LoadMap.begin"),"original lifecycle phase order");
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 105")!=std::string::npos;}
-        require(stopped,"expected retained destination actor-wait instruction");const auto& p=s.loop->trace().back();
-        require(s.frame==833 && p.event==10 && p.block==7 && p.sourceOffset==3484,"exact destination unsupported event boundary");
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 94")!=std::string::npos;}
+        require(stopped,"expected retained common dungeon-reset instruction");const auto& p=s.loop->trace().back();
+        require(s.frame==833 && p.event==261 && p.block==13 && p.sourceOffset==2591,"exact destination unsupported event boundary");
     };
     boundary();const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=105 control_member="<<s.controlMember<<" rng_draws="<<s.randomDraws<<'\n';
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=94 control_member="<<s.controlMember<<" rng_draws="<<s.randomDraws<<'\n';
+    require(s.loop->rootWaiting(10) && s.scene.eventMode->next==0x20100 && s.scene.eventMode->nextParameter==10,"live actor wait/root mode");
+    require(s.actors->at(0)[A::speed]==-1 && s.scene.playerAnimationDuration==Bytes::load(root/"field_constant.dat").u8(0x11e),"parallel common player speed/duration");
     require(s.lookActorSlot==7 && s.actors->at(std::size_t(s.lookActorSlot))[A::id]==8 && s.scene.controlEventId==125 && s.banks.controlMotion->eventId==125,"camera target must not replace control/trigger actor");
     require(s.work.selection[12]==70 && s.work.selection[13]==40 && s.work.selection[14]==70 && s.work.selection[15]==0 && s.work.selection[16]==0,"zero-duration oblique state");
     require(s.map.scriptFlags==0 && !s.map.optionDc33 && !s.map.clampCamera && s.banks.map->flags[0] && !s.banks.map->flags[1],"map flag operation changed unrelated serialized mirrors");

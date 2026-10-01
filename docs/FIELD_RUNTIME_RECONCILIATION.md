@@ -1,0 +1,59 @@
+# Field-runtime reconciliation against FFOracle 0.13.0
+
+Assessment: 2026-10-01, FFSeraph 0.1.41 implementation checkpoint. Authority is
+FFOracle commit `35d1207868f7ef3b072d0d529b5b08a56b4bdb96` (`v0.13.0`),
+`docs/development/contract_ffseraph_event_vm.md`, its canonical `events.md` and
+the referenced models/vectors. [Frozen manifest](../reports/field-runtime-0.13.0-manifest.json)
+records every byte tested or retained as reference. No sibling-tree edits.
+
+## Phase 1: existing native systems
+
+| Subsystem | Classification | Present evidence and remaining work |
+|---|---|---|
+| VM data machine | Partially conformant | Native bank pages, aliases, map-select reset, arithmetic/comparison, direct/work operands and opening flag/variable operations have focused tests/ARM evidence. Full `field_vm`/`field_vmop` replay is missing. Target0's immediate shortcut contradicts the contract's refused operator-table case; reference families beyond the opening subset remain missing. |
+| Event list / record stacks | Partially conformant | Map then common index order, persistent roots, call/return and called-event waits exist. Duplicate IDs are explicitly refused; original ten seven-word slots, raw stale wait storage and exact overflow protocol are not represented. Current depth guard256 contradicts original capacity10. Do not claim stack-family conformance. |
+| Script-frame protocol | Partially conformant | Typed requests represent implemented op operands/waits/modes and preserve unsupported PCs. Current event ID owns actor commands/waits; root index owns wait mode. Full seventeen-word registry/call/scene-change protocol and all op side effects still need native replay. |
+| MoveEventScript | Partially conformant | Sequential execution, branch, call/return, observed appearance refresh and implemented waits run. Missing original overflow/end details and references. A fixed10,000-command guard currently contradicts unbounded commands until yield; replace it during scheduler reconciliation, not with silent yielding. |
+| Scheduler pass | Partially conformant | Indexed order, one synchronous waiting chain, parallel execution, synchronous top-record discard, actor wait polling and non-consuming trigger matches have focused tests. Full `field_sched` vectors remain pending; boot no-start byte, duplicate IDs, engine-called common stack protocol and complete waits are not implemented. |
+| Frame ordering | Partially conformant | Actual opening owns UpdateMode, range scan, event pass, actor pass, counters5/7, sentence, scroll/far seam, fade/effect/palette. Tail triggers carry to the next event pass. Map0 tail and destination entry are exercised. Timer, map-name/shake/menu/save/suspend, all pause modes, full far/BG updates and player-movement integration remain incomplete. Whole `field_frame`/`field_scene` conformance is not claimed. |
+
+“Partially conformant” does not mean a whole portable family passes. Contradictions
+above are explicit implementation debt, not new reverse-engineering questions.
+Good actor/resource/bank ownership stays in place as the original protocol is added.
+
+## Phase 2: progressive lossless intake
+
+Ten field families are imported into the separately counted native inventory:
+`sched`217, `evref`300, `reload`140, `mapinfo`200, `select`300, `scene`200,
+`frame`231, `screen`300, `hits`300, `calls`237. Total **2,425 pending**, zero
+native passes claimed. All inputs and expected outputs survive typed transport
+and native decode/re-encode. The previous eight families are byte-identical to
+the earlier5df8266 pin; screen/hits are the only new imported families here.
+
+The release snapshot also freezes the following existing families as references.
+They are **not yet imported into the native conformance inventory**:
+
+| Family | Current native coverage / missing integration |
+|---|---|
+| field_vm | Banks/arithmetic/condition subset; complete operand/reference replay missing. |
+| field_subref | Only opening control/map/etc shortcuts; full references missing. |
+| field_op / field_party / field_side / field_prog / field_pdata | Scenario party provenance exists; event-driven party/progression/inventory mutations missing. |
+| field_vmop | Opening flag/variable/bulk/jump subset; timer/dungeon/app state incomplete. |
+| field_flow | Calls, return, frame waits, fade/key/BGM subset; full mode/frame protocol missing. |
+| field_hazard | Field disease/hazard progression missing. |
+| field_handover | Real encounter request/battle-return integration missing. |
+| field_dialog | Opening narration supported; full message/menu/choice services missing. |
+
+New release `producers`, `message`, and `sentence` fixtures also remain frozen
+references. Existing native sentence/effect tests are separate evidence and do
+not count those portable families as passing. Battle/effect inventory retains
+the earlier frozen eight-file source; no action, AI, Fusion or win intake.
+
+## Implementation order
+
+Continue the live boundary first. Use the contract for scheduler/trigger/boot/
+common/reference/reload integration, with progressively replayed native families.
+Do not ask Opus to rediscover source-defined actor/map/view work. After the real
+encounter, consume battle-core in dependency order. Reload must rebuild event
+records: no script survives battle return. A precise contract/vector contradiction
+is an Opus question; missing native coverage is ordinary implementation work.

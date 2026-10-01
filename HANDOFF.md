@@ -1,8 +1,45 @@
 # FFSeraph next-session handoff
 
-Updated 2026-10-01. Current version **0.1.40**, live actor command ownership.
+Updated 2026-10-01. Current version **0.1.41**, actor waits and frozen field contract.
 
-## Actor command ownership — authoritative checkpoint
+## Actor wait / speed — authoritative checkpoint
+
+Started at the user's intermediate commit
+`e023684ba8cc17476ad5b30078283d9bd3eafec0`, preserving its unfinished work.
+Last green milestone was0.1.40 (`aaf83e1`). Read
+[reconciliation](docs/FIELD_RUNTIME_RECONCILIATION.md) and
+[validation](reports/actor-wait-0.1.41.md).
+
+The real opening still enters Map101 at832. At833/event10/block7/payload3484,
+0x69 now waits on active flag0x800/state4 actors owned by event10. Parallel common
+0x105 runs in the same event pass and executes `1f7dff`: player125 speed=-1,
+global player animation duration=constant0x11e. Actor8 remains state4, index1/14,
+elapsed0/duration14, tile12,34; destination tail has not run.
+
+**Retained boundary:833 / Map101 / event261 / block13 / payload2591 / opcode0x5e**,
+packet `5e00ffff000000000000`. Implement DungeonReset from frozen `vm_ops.py`;
+then reconnect the live route. This is ordinary implementation, not an Opus blocker.
+Subsequent view-mode and multi-layer far ownership must be implemented explicitly.
+
+FFOracle is frozen at clean0.13.0, tagv0.13.0, commit
+`35d1207868f7ef3b072d0d529b5b08a56b4bdb96`.
+[Manifest](reports/field-runtime-0.13.0-manifest.json) covers55 reference files.
+Ten progressively imported field families:0 passing/0 failing/2,425 pending;
+screen/hits are new, earlier eight fixture hashes unchanged. Expected outputs
+are preserved. Existing battle inventory remains2,137/0/1,900, all150 actions pending.
+
+Actor-local evidence:128 original speed packets and64 stationary elevated motor
+ticks, plus focused owner/trigger/call/drop tests. Release/23 CTest targets and
+all retail suites pass. The frame tail now connects actors and view in the
+opening's required order, with explicit unsupported branches. Full scheduler/frame
+families remain pending; use the reconciliation inventory to assess remaining
+protocol work. Retained Unsupported errors freeze retries of partial frames.
+
+Keep one coherent verified milestone per commit. GitHub Desktop text:
+[commit-0.1.41.txt](reports/commit-0.1.41.txt). Continue toward genuine battle
+handover; do not reopen Opus research or edit FFOracle/FFSmith.
+
+## Actor command ownership — historical0.1.40
 
 Started clean at `6d6e9493b99fcb041d3e30d09252f87cff72559c`. Release and22 CTest
 targets pass. Read [FIELD_ACTOR_COMMANDS.md](docs/FIELD_ACTOR_COMMANDS.md) and

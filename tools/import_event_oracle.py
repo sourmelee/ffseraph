@@ -3,7 +3,7 @@ import argparse, hashlib, json, subprocess
 from pathlib import Path
 from import_oracle_vectors import encode, unique_object
 
-FAMILIES = ('sched','frame','calls','evref','reload','mapinfo','select','scene')
+FAMILIES = ('sched','frame','calls','evref','reload','mapinfo','select','scene','screen','hits')
 def canonical(value):
     if isinstance(value,dict): return {k:canonical(value[k]) for k in sorted(value)}
     if isinstance(value,list): return list(map(canonical,value))
