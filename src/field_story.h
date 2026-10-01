@@ -1,6 +1,7 @@
 #pragma once
 #include "field_runtime.h"
 #include "field_motor.h"
+#include "field_actor_commands.h"
 #include "field_effect_player.h"
 #include <random>
 
@@ -70,6 +71,7 @@ private:
     std::vector<FieldEvent> common_;
     std::vector<std::shared_ptr<const BattleAnimation>> resourceParents_;
     std::mt19937 random_;
+    std::unique_ptr<FieldActorCommands> actorCommands_;
     Bytes readMap(int id) const;
     void record(const char* phase);
     void releaseProcess();

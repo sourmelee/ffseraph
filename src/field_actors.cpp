@@ -135,7 +135,7 @@ void FieldActors::disposeImagesForMapInit() {
     for(auto& a:slots_) {a[A::image]=-1;a[A::flags]&=~0x8000;}
 }
 void FieldActors::resetForLoadMap(const Bytes& c) {
-    for(unsigned i=0;i<64;++i) {slots_[i]=initialFieldActor(c,i);sync(i);}
+    for(unsigned i=0;i<64;++i) {slots_[i]=initialFieldActor(c,i);commands_[i].fill(0);sync(i);}
 }
 void FieldActors::initializePlayer(const Bytes& c,int layer,int x,int y,int dir) {
     if(!services_.command) throw Unsupported("InitPlayer requires command ownership");

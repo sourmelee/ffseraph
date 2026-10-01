@@ -1,0 +1,9 @@
+Summary:
+Start the live Map 101 actor queue and pin the event contract
+
+Description:
+Implement opcode 0x68 with persistent actor command storage and immediate first-action setup. The real opening now gives actor 8 its 14 upward commands and retains frame 833, event 10/block 7/payload 3484 before opcode 0x69.
+
+Pin FFOracle's committed event contract at 5df8266 and import 1,825 field vectors losslessly into a separate pending inventory. Preserve all existing battle/effect inputs and expected outputs.
+
+Release and all 22 CTest targets pass, including 130 actor-command cases and 68 lifecycle cases. Existing conformance remains 2,137 passing, zero failures and 1,900 pending. No FFOracle/FFSmith edits or battle implementation.

@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-01. Current version: 0.1.39.
+Assessment date: 2026-10-01. Current version: 0.1.40.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -13,14 +13,16 @@ and FFSmith remain valuable references and are preserved.
   through its pending request, with original release/init/reset/load ordering.
   Frame833 executes destination boot logic, [actor6 visibility](FIELD_ACTOR_VISIBILITY.md)
   and [elevation2 tiles](FIELD_ACTOR_POSITION.md), then [view commands](FIELD_VIEW_COMMANDS.md).
-  It retains event10/block6/payload3464/opcode0x68 before actor8's commands. Nine actors,
+  Actor8's [command queue](FIELD_ACTOR_COMMANDS.md) starts its first upward walk.
+  It retains event10/block7/payload3484/opcode0x69 before the action wait. Nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
-  banks and actor/resource registries survive the transition. Release/20 CTest
-  targets pass;196 view cases,260 position cases,67 visibility cases,68 lifecycle cases and302
+  banks and actor/resource registries survive the transition. Release/22 CTest
+  targets pass;130 actor-command cases,196 view cases,260 position cases,67 visibility cases,68 lifecycle cases and302
   retail field checks pass. No combined unique total is inferred.
-  [Validation](../reports/field-view-0.1.39.md) pins
-  eight FFOracle files; six-file inventory2,137/0/1,900, all150 actions pending.
+  [Validation](../reports/actor-commands-0.1.40.md) pins
+  eight battle/effect files; six-file inventory2,137/0/1,900, all150 actions pending.
+  Eight separately pinned event families add1,825 pending records; expected outputs unchanged.
   The narration UI still uses an inspection backdrop; Map101 is not yet playable.
 
 The following milestone counts and former boundaries are historical records.

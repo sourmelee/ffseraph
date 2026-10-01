@@ -1,5 +1,9 @@
 # Native field execution (0.1.23)
 
+Current0.1.40: the live actor8 queue is initialized; the opening retains833/Map101/
+event10/block7/payload3484/opcode0x69. See [actor command ownership](FIELD_ACTOR_COMMANDS.md).
+The previous checkpoint details below remain historical.
+
 Update0.1.39: [view commands](FIELD_VIEW_COMMANDS.md) execute on live Map101,
 retaining833/event10/block6/payload3464/opcode0x68. The camera target is separate
 from player/control ownership; no actor commands or frame tail are skipped.

@@ -1,0 +1,38 @@
+"""Lossless, separately inventoried field fixtures from the pinned FFOracle commit."""
+import argparse, hashlib, json, subprocess
+from pathlib import Path
+from import_oracle_vectors import encode, unique_object
+
+FAMILIES = ('sched','frame','calls','evref','reload','mapinfo','select','scene')
+def canonical(value):
+    if isinstance(value,dict): return {k:canonical(value[k]) for k in sorted(value)}
+    if isinstance(value,list): return list(map(canonical,value))
+    return value
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source',type=Path,required=True)
+    parser.add_argument('--source-manifest',type=Path,required=True)
+    parser.add_argument('--output',type=Path,required=True)
+    args=parser.parse_args();pin=json.loads(args.source_manifest.read_text())
+    sources={r['source']:r for r in pin['files']};rows=[]
+    args.output.mkdir(parents=True,exist_ok=True)
+    for family in FAMILIES:
+        name='field_'+family+'_vectors.json';source='tests/fixtures/'+name
+        local=args.source/name
+        if not local.exists():
+            # Reconstruct a missing ignored snapshot only from the recorded commit.
+            upstream=Path(__file__).resolve().parents[2]/'Python'
+            data=subprocess.check_output(['git','show',pin['commit']+':'+source],cwd=upstream)
+        else: data=local.read_bytes()
+        digest=hashlib.sha256(data).hexdigest()
+        if digest!=sources[source]['sha256']: raise ValueError('Pinned fixture hash mismatch: '+name)
+        doc=json.loads(data,object_pairs_hook=unique_object)
+        if doc['schema']!='fforacle.field.sched/1' or any(r['family']!=family for r in doc['vectors']):
+            raise ValueError('Unexpected event fixture schema/family')
+        package={'source':name,'sha256':digest,'document':doc}
+        payload=b'FOV1'+encode(canonical(package))
+        (args.output/(Path(name).stem+'.fov')).write_bytes(payload)
+        rows.append(dict(source=name,sha256=digest,family=family,records=len(doc['vectors'])))
+    (args.output/'manifest.json').write_text(json.dumps(dict(format='FOV1',commit=pin['commit'],fixtures=rows),indent=2)+'\n')
+    print('Imported',sum(r['records'] for r in rows),'unchanged field records; all pending native conformance.')
+if __name__=='__main__': main()

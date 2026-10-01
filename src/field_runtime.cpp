@@ -1,5 +1,6 @@
 #include "field_runtime.h"
 #include "field_actors.h"
+#include "field_actor_commands.h"
 #include <algorithm>
 #include <limits>
 
@@ -228,6 +229,12 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x68: {
+        b.require(0,5);b.require(5,b.u8(4));
+        std::vector<std::int32_t> args{indirect(b.u8(1),(b.u8(3)&4)!=0),e.id(),b.u8(2),int((b.u8(3)&3)<<12)};
+        for(unsigned i=0;i<b.u8(4);++i) args.push_back(b.u8(5+i));
+        return request(std::move(args));
+    }
     case 0x1b:b.require(0,3);return request({indirect(b.u8(2),(b.u8(1)&1)!=0)});
     case 0x43:b.require(0,5);return request({b.u8(1),b.sbe16(2),int(b.u8(4)!=0)});
     case 0x64:b.require(0,5);return request({b.sbe16(1),b.sbe16(3)});
@@ -369,6 +376,7 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
 void FieldMachine::completeService() {
     if(!service_) throw std::runtime_error("No field service to complete");
     if(service_->opcode==0x20) throw Unsupported("Position completion requires persistent actors and map geometry");
+    if(service_->opcode==0x68) throw Unsupported("Actor command completion requires persistent queue/controller ownership");
     // Map transitions dispose/rebuild roots; advancing a stale root is not valid.
     if(service_->opcode==0x41) throw Unsupported("Map-change lifecycle must replace the field root");
     if(service_->opcode==0x27) throw Unsupported("Palette completion requires target controller and wait state");
@@ -384,6 +392,12 @@ void FieldMachine::applyPositionService(FieldActors& actors,const FieldTileMap& 
     if(!service_ || service_->opcode!=0x20) throw std::runtime_error("No position request to service");
     const auto& a=service_->arguments;
     actors.setPosition(a.at(1),unsigned(a.at(0)),{a.at(2),a.at(3),a.at(4),a.at(5),a.at(6)},map);
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyActorCommandsService(FieldActorCommands& commands) {
+    if(!service_ || service_->opcode!=0x68) throw std::runtime_error("No actor command request to service");
+    const auto& a=service_->arguments;
+    commands.start(a.at(0),a.at(1),a.at(2),unsigned(a.at(3)),{a.begin()+4,a.end()});
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
@@ -546,6 +560,9 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
             if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==0x68 && services.actorCommands) {
+                    vm.applyActorCommandsService(*services.actorCommands);continue;
+                }
                 if(vm.service()->opcode==0x20 && actors_ && map_) {
                     vm.applyPositionService(*actors_,*map_);continue;
                 }

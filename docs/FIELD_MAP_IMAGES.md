@@ -1,5 +1,9 @@
 # Character-image teardown — introduced0.1.35, integrated0.1.36
 
+Current0.1.40: the live actor8 queue is initialized; the opening retains833/Map101/
+event10/block7/payload3484/opcode0x69. See [actor command ownership](FIELD_ACTOR_COMMANDS.md).
+The previous checkpoint details below remain historical.
+
 Current integration: [the live lifecycle](FIELD_MAP_LIFECYCLE.md) now calls this
 unchanged phase after ReleaseProcess and before resource-image disposal. The
 opening enters Map101 at832. Current0.1.39 retains833/event10/block6/payload3464/

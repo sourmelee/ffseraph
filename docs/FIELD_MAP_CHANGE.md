@@ -1,5 +1,9 @@
 # Field map-request handoff — 0.1.33
 
+Current0.1.40: the live actor8 queue is initialized; the opening retains833/Map101/
+event10/block7/payload3484/opcode0x69. See [actor command ownership](FIELD_ACTOR_COMMANDS.md).
+The previous checkpoint details below remain historical.
+
 Current0.1.39: [the live lifecycle](FIELD_MAP_LIFECYCLE.md) consumes this request
 at832 after its original old-frame tail. It releases Map0 and loads Map101 with
 the requested direction0. After actor6 visibility and elevation, the next retained

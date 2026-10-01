@@ -37,6 +37,9 @@ public:
     const std::array<FieldActor,64>& slots() const {return slots_;}
     FieldActor& at(std::size_t i) {return slots_.at(i);}
     const FieldActor& at(std::size_t i) const {return slots_.at(i);}
+    // GetCharaCommands: fixed 32-word storage for each persistent actor slot.
+    std::array<std::int32_t,32>& commands(std::size_t i) {return commands_.at(i);}
+    const std::array<std::int32_t,32>& commands(std::size_t i) const {return commands_.at(i);}
     FieldPaletteScene& palette() {return resources_.palette;}
     std::optional<std::size_t> find(int eventId) const;
     // MoveScript0x21 changes only visibility bit0x400, not appearance state.
@@ -63,6 +66,7 @@ public:
         const std::array<std::vector<FieldChip>,2>&) const;
 private:
     std::array<FieldActor,64> slots_;
+    std::array<std::array<std::int32_t,32>,64> commands_{};
     FieldResources& resources_;
     FieldActorServices services_;
     void sync(std::size_t);

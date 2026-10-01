@@ -1,5 +1,12 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
+Addendum0.1.40: actor command setup adds128 ARM records and2 local cases;22 CTest
+ targets pass. Eight event-VM families from exact FFOracle commit5df8266 are imported
+losslessly into a SEPARATE0/0/1,825 pending inventory. Full typed documents and
+expected outputs survive native decode/re-encode unchanged. No upstream execution
+case is promoted by this intake. Prior2,137/0/1,900 battle inventory and350 effects
+stay unchanged. [Validation](../reports/actor-commands-0.1.40.md).
+
 Addendum0.1.39: [camera/map-view commands](FIELD_VIEW_COMMANDS.md) add192 native
 ARM cases and4 local contracts. Release/20 CTest targets pass. The live opening
 reaches833/event10/block6/payload3464/opcode0x68. Eight frozen FFOracle inputs

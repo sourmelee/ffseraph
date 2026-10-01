@@ -8,6 +8,7 @@
 
 namespace seraph {
 class FieldActors;
+struct FieldActorCommands;
 struct FieldTileMap;
 struct FieldControlMotion {int eventId;std::int32_t elapsed=0,duration=0;bool endedThisPass=false;};
 // InitChara clears +44/+68; InitPlayer assigns the constant-defined event ID.
@@ -100,6 +101,7 @@ public:
     // Only the service implementation may call this after completing its contract.
     void completeService();
     void applyPositionService(FieldActors&,const FieldTileMap&);
+    void applyActorCommandsService(FieldActorCommands&);
     void applyPaletteService(FieldPaletteScene&);
     void applyFadeService(FieldFade&);
     void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
@@ -158,6 +160,7 @@ struct FieldSceneServices {
     std::function<std::vector<std::string>(int,int)> sentenceLayout;
     std::optional<FieldEncounterEffect> encounterEffect;
     FieldViewServices view; // Borrows the live map, look slot and existing selection work.
+    FieldActorCommands* actorCommands=nullptr;
     // InitScriptButton's eight empty slots. An occupied widget still needs UI ownership.
     std::optional<std::array<std::optional<int>,8>> scriptButtons;
     std::vector<FieldTrigger> nextFrameTriggers;

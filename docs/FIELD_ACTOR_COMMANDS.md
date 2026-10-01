@@ -1,0 +1,55 @@
+# Actor-owned script commands — 0.1.40
+
+The real opening enters Map101 through its pending request, then executes packet
+`680804000e0000000000000000000000000000` at frame833/event10/block6/payload3464.
+Actor8/slot7 receives14 command-zero entries owned by event10. State4, frequency4,
+index1/count14, action2, direction0, duration14/elapsed0 prove the first negative-Y
+walk was initialized inside the opcode. Tile12,34/pixels400,1104 remain unchanged.
+The retained next instruction is0x69 at block7/payload3484; no destination frame
+tail or action wait has executed in this checkpoint.
+
+## Storage and ordering
+
+Original source `libjniproxy_c.c`: MoveScript0x68 at126846, GetCharaCommands at98663,
+InitCharaCommands at106185, SetCharaEventActionStart at103081, SetNextCharaCommand
+at103208, IsValidCharaCommand at105061, SetCharaState at102392, MoveCharaEvent
+at103533. Command0's original table row at ELF0x318d40 is0xe4555002.
+
+- Fixed64×32 signed-word queues belong to the actor registry. InitChara clears
+  them; leaving event state clears owner/index/count without freeing storage.
+- Target is an unsigned byte, optionally bank2-indirected by flag4. Lookup is
+  first literal match, including-1; missing target completes without changes.
+- Clear queue, copy unsigned bytes, write owner/frequency/index/count, OR the
+  two action flags. Entering state4 immediately initializes its first command.
+  Replacing an already-state4 actor preserves the current action/controller.
+- Reuse the original-backed cardinal command/motor and appearance command code;
+  retain the actor's image, palette and animation controller ownership.
+- Cardinal walks, facing commands and existing idle/appearance commands are
+  supported. Collidable map-edge deltas, jump continuation, unported commands,
+  packets exceeding32 entries and passive-hit production without a queue owner
+  remain explicit before actor/queue mutation. Nothing is truncated or skipped.
+
+`FieldActorCommands::tick` implements the actor-local event update and is tested
+for short native traces. It is not yet connected to the live whole-frame tail.
+Queue completion's state/RNG branch is source-backed and is not included in the
+128 ARM records; do not claim whole-queue or whole-frame conformance from those.
+
+## Evidence and next integration
+
+128 original ARM runs execute0x68 and0–3 native MoveCharaEvent ticks without helper
+stubs, with clean NULL guards. Compare every actor word, all32 command words and
+controller sequence/float phase/rate. Two additional local cases cover missing
+ownership, malformed/unsupported packets, reset and immediate setup.
+
+Opus's scheduler/frame contract is pinned at FFOracle
+`5df8266d3e9ac0b4f6f335fc50aeb92a26f0aadb`; see the
+[source manifest](../reports/event-vm-source-manifest.json). The old dirty-tree
+audit is superseded by this committed intake. Eight field families are preserved
+losslessly as1,825 pending records. They do not count as native implementation passes.
+
+Next0x69 checks flag0x800/state4/eventOwner, with wait0x12 and trigger0x15. Consume
+the pinned scheduler contract for timing, sync record drop, queue lifetime and
+MoveChara placement. Do not independently research them. All active actors must
+receive their actual state path, including hidden elevated actor6; never tick
+only actor8 to manufacture completion. Source files and native fixtures remain
+separate from a future whole-event conformance claim.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.40 — 2026-10-01
+
+- Execute live0x68 with persistent32-word actor queues, original immediate first-command setup and existing animation ownership. Map101 actor8 now has14 upward commands owned by event10; retain0x69 at833/block7/payload3484.
+- Freeze the delivered event contract at FFOracle5df8266; separately import1,825 field vectors losslessly as pending. Preserve all battle/effect fixture bytes.
+- Validate128 original ARM setups/short actor ticks,2 local boundary cases,68 live lifecycle cases, all22 CTest targets and retail regressions. No whole-frame claim.
+
 ## 0.1.39 - 2026-10-01
 
 - Connect live0x1b camera selection, zero-duration0x43 oblique and0x64's map

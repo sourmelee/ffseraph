@@ -1,0 +1,87 @@
+#include "field_actor_commands.h"
+#include <fstream>
+#include <iostream>
+#include <sstream>
+using namespace seraph;
+namespace {
+using A=FieldActor;
+void require(bool ok,const char* why) {if(!ok) throw std::runtime_error(why);}
+FieldEvent event(std::vector<std::uint8_t> packet) {
+    FieldEvent e{};e.header[1]=10;e.header[7]=1;e.commands={{0,std::move(packet)},{40,{0xff}}};return e;
+}
+struct World {
+    FieldResources resources{[](const auto&,int,int)->FieldImage {throw std::runtime_error("unexpected image work");}};
+    FieldActors actors;
+    FieldTileMap map;
+    std::array<std::vector<FieldChip>,2> chips;
+    std::array<FieldActorAnimationState,64> clocks;
+    FieldActorCommands commands;
+    World(const Bytes& c,const Bytes& types):actors(c,resources,{}),commands{actors,c,types,map,chips,
+        [this](std::size_t i)->FieldActorAnimationState&{return clocks.at(i);},
+        [](FieldCell)->std::optional<FieldContactEvent>{return {};},[](int){return 0;}} {
+        map.start.width=map.start.height=8;map.layers.resize(1);map.layers[0].enabled=true;
+        map.layers[0].tiles.assign(64,0);chips[0]={{15,0}};
+    }
+};
+void replay(const std::string& line,const Bytes& c,const Bytes& types) {
+    std::istringstream row(line);int frequency,flags,operand,count;row>>frequency>>flags>>operand>>count;
+    std::vector<std::uint8_t> packet{0x68,std::uint8_t(operand),std::uint8_t(frequency),std::uint8_t(flags),std::uint8_t(count)};
+    for(int i=0,v;i<count;++i) {row>>v;packet.push_back(std::uint8_t(v));}
+    int ticks;row>>ticks;
+    A a,expected;for(auto& v:a.words) row>>v;for(auto& v:expected.words) row>>v;
+    std::array<std::int32_t,32> queue;for(auto& v:queue) row>>v;
+    int seq;float phase,rate;row>>seq>>phase>>rate;require(bool(row),"truncated command fixture");std::string extra;require(!(row>>extra),"extra command fixture fields");
+    World w(c,types);const auto slot=std::size_t(a[A::slot]);w.actors.at(slot)=a;
+    for(unsigned i=0;i<32;++i) w.actors.commands(slot)[i]=100+int(i);
+    w.clocks[slot]={2,7.25f,1.5f,true};const auto other=w.actors.slots();
+    FieldBanks banks(0);banks.setVariable(2,operand,8);FieldMachine vm({event(packet)},10);
+    require(vm.step(banks)==FieldOutcome::service,"missing command service");
+    bool refused=false;try {vm.completeService();} catch(const Unsupported&) {refused=true;}
+    require(refused && vm.location().block==0,"generic acknowledgement bypassed ownership");
+    vm.applyActorCommandsService(w.commands);
+    for(int i=0;i<ticks;++i) w.commands.tick(slot);
+    if(w.actors.at(slot).words!=expected.words) {
+        for(unsigned i=0;i<50;++i) if(w.actors.at(slot).words[i]!=expected.words[i]) std::cout<<" word"<<i<<" got="<<w.actors.at(slot).words[i]<<" expected="<<expected.words[i]<<'\n';
+        throw std::runtime_error("actor words differ from ARM");
+    }
+    require(w.actors.commands(slot)==queue && w.clocks[slot].sequence==seq && w.clocks[slot].phase==phase && w.clocks[slot].rate==rate,"queue/controller differs from ARM");
+    require(vm.location().block==1 && !vm.waiting(),"0x68 did not complete immediately");
+    for(unsigned i=0;i<64;++i) if(i!=slot) require(w.actors.at(i).words==other[i].words,"unrelated actor changed");
+}
+void boundaries(const Bytes& c,const Bytes& types) {
+    World w(c,types);auto& a=w.actors.at(7);a=initialFieldActor(c,7);a[A::id]=8;a[A::flags]=0x4c00;
+    a[A::x]=a[A::y]=4;a[A::pixelX]=a[A::pixelY]=144;a[A::state]=2;a[A::animeType]=0;
+    a[A::speed]=a[A::baseSpeed]=a[A::normalSpeed]=2;a[A::baseFrequency]=2;
+    const auto before=a.words;const auto queue=w.actors.commands(7);
+    require(!w.commands.start(200,10,4,0,{0}) && a.words==before,"missing target changed state");
+    for(const auto& values:std::vector<std::vector<std::int32_t>>{std::vector<std::int32_t>(33,0),{0x25}}) {
+        bool refused=false;try {w.commands.start(8,10,4,0,values);} catch(const Unsupported&) {refused=true;}
+        require(refused && a.words==before && w.actors.commands(7)==queue,"unsupported queue mutated actor/storage");
+    }
+    require(w.commands.start(8,10,4,0,{0,0}) && a[A::commandIndex]==1 && a[A::elapsed]==0 && a[A::action]==2,"first command must start inside packet");
+    require(fieldActorActionActive(w.actors,10) && !fieldActorActionActive(w.actors,8),"wait must test event owner, not target ID");
+    w.actors.resetForLoadMap(c);require(w.actors.commands(7)==std::array<std::int32_t,32>{},"InitChara must clear queue");
+}
+void malformed(const Bytes& c) {
+    const std::vector<std::uint8_t> packet{0x68,8,4,0,2,0,0};
+    for(std::size_t n=1;n<packet.size();++n) {
+        FieldMachine vm({event({packet.begin(),packet.begin()+n})},10);FieldBanks banks(0);bool refused=false;
+        try {vm.step(banks);} catch(const std::exception&) {refused=true;}
+        require(refused && vm.location().block==0 && !vm.service(),"truncated command packet advanced");
+    }
+    FieldSceneServices scene(c);auto e=event(packet);e.header[8]=4;FieldEventLoop loop({e});FieldBanks banks(0);
+    const auto r=loop.tick(banks,{},scene);require(r.service && r.service->opcode==0x68 && r.service->location.block==0,"missing queue owner was acknowledged");
+}
+}
+int main(int argc,char** argv) {
+    int pass=0,fail=0;
+    try {
+        require(argc==2,"Expected actor command fixture");std::ifstream in(argv[1]);std::string line;
+        std::getline(in,line);require(line=="SERAPH_ACTOR_COMMANDS_ARM_V1","command fixture version");
+        const auto bytes=[&] {std::getline(in,line);std::istringstream row(line);Bytes b;int n;while(row>>n) b.data.push_back(std::uint8_t(n));return b;};
+        const auto c=bytes(),types=bytes();int rows=0;
+        while(std::getline(in,line)) if(!line.empty()) {try {replay(line,c,types);++pass;} catch(const std::exception& e) {++fail;std::cout<<"FAIL ARM "<<rows<<": "<<e.what()<<'\n';}++rows;}
+        require(rows==128,"command fixture inventory");boundaries(c,types);++pass;malformed(c);++pass;
+    } catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
+    std::cout<<pass<<" actor-command cases, "<<fail<<" failures\n";return fail?1:0;
+}

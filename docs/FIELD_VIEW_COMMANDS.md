@@ -1,5 +1,9 @@
 # Live camera and immediate map-view commands — 0.1.39
 
+Current0.1.40: the live actor8 queue is initialized; the opening retains833/Map101/
+event10/block7/payload3484/opcode0x69. See [actor command ownership](FIELD_ACTOR_COMMANDS.md).
+The previous checkpoint details below remain historical.
+
 These operations continue the real opening at frame833 in Map101. They update
 existing scene ownership without replacing the map or advancing a frame tail.
 

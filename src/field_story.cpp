@@ -49,6 +49,11 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     };
     actors=std::make_unique<FieldActors>(constants_,resources,std::move(services));
     scene.view={actors.get(),&map,&lookActorSlot,&work.selection,&constants_};
+    actorCommands_=std::make_unique<FieldActorCommands>(FieldActorCommands{*actors,constants_,types_,map,chipAttributes,
+        [this](std::size_t i)->FieldActorAnimationState& {return characterAnimations.at(i).clock;},
+        [this](FieldCell cell) {return fieldAppearingEventAt(local,actors->collision(map,chipAttributes),cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});},
+        [this](int bound) {if(bound<0) throw Unsupported("Negative actor RNG bound");if(!bound) return 0;++randomDraws;return int((random_()&0x7fffffffU)%unsigned(bound));}});
+    scene.actorCommands=actorCommands_.get();
     common_=fieldEvents(readMap(constants_.sbe16(0x8d)));
     initInit();const auto scenario=start(root);
     // Startup's map header spawn is the existing scenario0 inspection contract.

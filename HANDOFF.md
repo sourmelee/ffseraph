@@ -1,8 +1,36 @@
 # FFSeraph next-session handoff
 
-Updated 2026-10-01. Current version **0.1.39**, live camera and map-view commands.
+Updated 2026-10-01. Current version **0.1.40**, live actor command ownership.
 
-## Camera and map-view commands — authoritative checkpoint
+## Actor command ownership — authoritative checkpoint
+
+Started clean at `6d6e9493b99fcb041d3e30d09252f87cff72559c`. Release and22 CTest
+targets pass. Read [FIELD_ACTOR_COMMANDS.md](docs/FIELD_ACTOR_COMMANDS.md) and
+[the validation report](reports/actor-commands-0.1.40.md). One verified milestone,
+commit, then continue; [GitHub Desktop text](reports/commit-0.1.40.txt) is saved.
+
+The live opening executes0x68 at833/Map101/event10/block6/payload3464. Actor8/slot7
+owns14 command-zero entries, event owner10, state4, frequency4, index1/count14.
+Its first upward walk is initialized immediately (duration14/elapsed0); position
+remains tile12,34/pixels400,1104. No destination frame tail has run. All prior
+Map0-to-Map101 lifecycle, actors, images, animation and camera ownership is preserved.
+
+**Retained boundary: frame833, Map101/event10/block7/payload3484/opcode0x69**, packet
+`69`. This is implementation from an available Opus contract, not a research blocker.
+Next: connect its owner-based wait to real actor frame progression. Actor6 remains
+hidden/elevated z64; do not skip it during MoveChara. General frame tails, sync-drop
+rules and trigger visibility must follow the pinned contract.
+
+FFOracle event contract is pinned to committed checkpoint
+`5df8266d3e9ac0b4f6f335fc50aeb92a26f0aadb`, excluding later sibling dirty changes.
+[Manifest](reports/event-vm-source-manifest.json) records all frozen docs/models and
+8 field vector files. Separate lossless inventory:0 passing/0 failing/1,825 pending.
+Whole-event/frame conformance is not claimed. Original8 battle/effect inputs stay
+unchanged; BSC/battle inventory2,137/0/1,900 and all150 actions remain pending.
+128 original ARM setup/0–3 actor-tick records plus2 local cases pass;68 lifecycle
+cases and all retail suites pass. No aggregate unique-test count is inferred.
+
+## Camera and map-view commands — historical0.1.39
 
 Started clean at `8b14b6b07a1a2e15fa61a5bef8b72b9955f2a4da`, the verified0.1.38
 position milestone. Continue the user's discipline: one verified milestone,

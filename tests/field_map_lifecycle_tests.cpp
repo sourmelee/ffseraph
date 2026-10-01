@@ -94,24 +94,28 @@ void opening(const std::filesystem::path& root) {
     const auto pos=[&](const char* name){const auto i=std::find(phases.begin(),phases.end(),name);require(i!=phases.end(),"missing lifecycle phase");return i-phases.begin();};
     require(pos("ReleaseEvent")<pos("ReleaseCharacterAnimations") && pos("ReleaseCharacterAnimations")<pos("DisposeCharacterImages") && pos("DisposeResourceImages")<pos("InitEffect") && pos("InitEffect")<pos("LoadShadow") && pos("LoadShadow")<pos("MapSelectReset") && pos("MapSelectReset")<pos("LoadMap.begin"),"original lifecycle phase order");
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 104")!=std::string::npos;}
-        require(stopped,"expected retained destination actor-command instruction");const auto& p=s.loop->trace().back();
-        require(s.frame==833 && p.event==10 && p.block==6 && p.sourceOffset==3464,"exact destination unsupported event boundary");
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 105")!=std::string::npos;}
+        require(stopped,"expected retained destination actor-wait instruction");const auto& p=s.loop->trace().back();
+        require(s.frame==833 && p.event==10 && p.block==7 && p.sourceOffset==3484,"exact destination unsupported event boundary");
     };
     boundary();const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=104 control_member="<<s.controlMember<<" rng_draws="<<s.randomDraws<<'\n';
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=105 control_member="<<s.controlMember<<" rng_draws="<<s.randomDraws<<'\n';
     require(s.lookActorSlot==7 && s.actors->at(std::size_t(s.lookActorSlot))[A::id]==8 && s.scene.controlEventId==125 && s.banks.controlMotion->eventId==125,"camera target must not replace control/trigger actor");
     require(s.work.selection[12]==70 && s.work.selection[13]==40 && s.work.selection[14]==70 && s.work.selection[15]==0 && s.work.selection[16]==0,"zero-duration oblique state");
     require(s.map.scriptFlags==0 && !s.map.optionDc33 && !s.map.clampCamera && s.banks.map->flags[0] && !s.banks.map->flags[1],"map flag operation changed unrelated serialized mirrors");
     require(s.scene.fade.duration==60 && s.scene.fade.progress==60 && s.scene.fade.state==1 && s.scene.fade.nextState==1,"fade request or premature destination frame tail");
     std::cout<<"view look_slot="<<s.lookActorSlot<<" look_actor=8 oblique="<<s.work.selection[12]<<" previous="<<s.work.selection[13]<<" target="<<s.work.selection[14]<<" flags="<<s.map.scriptFlags<<" dc33="<<s.map.optionDc33<<'\n';
     require(s.banks.flag(0,10) && s.banks.flag(0,11),"Map101 boot event did not run");
-    for(int id:{6,8,9}) require(s.actors->at(*s.actors->find(id))[A::state]==2,"initial destination appearance");
+    for(int id:{6,9}) require(s.actors->at(*s.actors->find(id))[A::state]==2,"initial destination appearance");
+    const auto& moving=s.actors->at(7);
+    require(moving[A::id]==8 && moving[A::state]==4 && moving[A::eventOwner]==10 && moving[A::frequency]==4 && moving[A::commandIndex]==1 && moving[A::commandCount]==14 && moving[A::action]==2 && moving[A::elapsed]==0 && moving[A::duration]==14 && moving[A::facing]==0 && moving[A::moveDirection]==0,"live actor8 first command setup");
+    require(moving[A::x]==12 && moving[A::y]==34 && moving[A::pixelX]==400 && moving[A::pixelY]==1104 && s.actors->commands(7)==std::array<std::int32_t,32>{},"queue bytes or premature actor movement");
+    const auto movingBefore=moving.words;
     const auto actor6=*s.actors->find(6);const auto saved=s.actors->at(actor6);
     require(saved[A::flags]==18442 && saved[A::z]==64 && !s.resources.palette.targets.actors[actor6].active,"actor6 visibility/elevation");
     require(saved[A::layer]==0 && saved[A::x]==0 && saved[A::y]==21 && saved[A::pixelX]==16 && saved[A::pixelY]==688 && saved[A::origin]==0x21500 && saved[A::moveDirection]==3 && saved[A::facing]==3,"actor6 native position bookkeeping");
     require(s.characterAnimations[actor6].data && s.resources.characters()[1].owners==1 && s.resources.characters()[1].asset,"hidden actor lost animation/image ownership");
-    boundary();require(s.actors->at(actor6).words==saved.words,"retry changed retained actor state");
+    boundary();require(s.actors->at(actor6).words==saved.words && moving.words==movingBefore,"retry changed retained actor state");
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {
         const auto& a=s.actors->at(i);std::cout<<"actor slot="<<i<<" id="<<a[A::id]<<" image_slot="<<a[A::image]<<" animation="<<a[A::header40]<<" sequence="<<a[A::anime]<<" state="<<a[A::state]<<" flags="<<a[A::flags]<<" tile="<<a[A::x]<<','<<a[A::y]<<" pixels="<<a[A::pixelX]<<','<<a[A::pixelY]<<" z="<<a[A::z]<<" origin="<<a[A::origin]<<'\n';
     }
