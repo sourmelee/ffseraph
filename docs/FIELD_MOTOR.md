@@ -1,5 +1,13 @@
 # Flat actor motor and NPC inspection — 0.1.28
 
+Current0.1.45: native speed commands0x25..0x29 and elevated walking let the
+actual opening enter Map200 at1616 and Map1 at2254 through pending requests.
+Retain2255/Map1/event0/block3/payload44295/opcode0x64, packet6401401000.
+[Speed/elevation evidence](FIELD_ACTOR_ELEVATED.md) covers320 ARM cases;
+[validation](../reports/actor-elevated-0.1.45.md) covers all28 CTest targets.
+The0.1.44 phrase "frequency increment" for command0x25 below was a label error:
+original ARM writes the speed word. Historical trace outcomes remain unchanged.
+
 Open `../NPC Preview.cmd`. Arrows/WASD move Sol, Space selects a talk target,
 H hides/shows the NPC, P pauses, R resets and Esc closes. This is room501 with
 the original event2 header, image19/0 and its field animation entry. It uses

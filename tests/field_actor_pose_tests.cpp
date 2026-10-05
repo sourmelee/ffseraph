@@ -20,7 +20,7 @@ void replay(const std::string& line,const Bytes& c,const Bytes& types) {
     std::array<FieldActorAnimationState,64> clocks;clocks[slot]={2,7.25f,1.5f,true};const auto others=actors.slots();
     FieldActorCommands commands{actors,c,types,map,chips,[&](std::size_t i)->FieldActorAnimationState& {return clocks.at(i);},
         [](FieldCell)->std::optional<FieldContactEvent>{return {};},[](int)->int {throw std::runtime_error("unexpected queue completion RNG");}};
-    if(tick) commands.tick(slot);else fieldActorPoseCommand(actors.at(slot),clocks[slot],queue[0],c,types);
+    if(tick) commands.tick(slot);else fieldActorStateCommand(actors.at(slot),clocks[slot],queue[0],c,types);
     if(actors.at(slot).words!=expected.words) {
         for(unsigned i=0;i<50;++i) if(actors.at(slot).words[i]!=expected.words[i]) std::cout<<" word"<<i<<" got="<<actors.at(slot).words[i]<<" expected="<<expected.words[i]<<'\n';
         throw std::runtime_error("pose/flag actor words differ from ARM");

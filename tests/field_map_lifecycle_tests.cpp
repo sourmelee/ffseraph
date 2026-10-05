@@ -169,22 +169,55 @@ void opening(const std::filesystem::path& root) {
     std::cout<<"MESSAGE frame=1349 id=50 confirm=1360 close=1361 third_request="<<thirdRequest<<" third_load="<<thirdLoad<<'\n';
     require(messageSeen && thirdRequest==1395 && thirdLoad==1396 && s.mapId==101 && s.mapGeneration==4 && s.lastLoad==std::optional<std::array<int,6>>({101,0,2,1,0,0}),"live dialogue must return through real Map101 request");
     require(s.actors->at(0)[A::x]==2 && s.actors->at(0)[A::y]==1 && s.actors->at(0)[A::facing]==0 && s.local.size()==11 && s.loop->eventCount()==37,"third live destination/player provenance");
+    unsigned elevatedEnd=0,map200Request=0,map200Load=0,map1Request=0,map1Load=0;
+    for(unsigned i=1407;i<2255;++i) {
+        require(!s.tick((i==2000 || i==2200)?0x100000:0,i==2000 || i==2200).service,"live elevated continuation stopped early");
+        require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"later transitions changed story wallets");
+        if(i==1407) {
+            const auto& a=s.actors->at(6);
+            std::cout<<"ELEVATED start="<<i<<" speed="<<a[A::speed]<<" frequency="<<a[A::frequency]<<" queue="<<a[A::commandIndex]<<'/'<<a[A::commandCount]<<" duration="<<a[A::duration]<<" z="<<a[A::z]<<'\n';
+            require(a[A::state]==4 && a[A::eventOwner]==7 && a[A::commandIndex]==2 && a[A::commandCount]==27 && a[A::speed]==3 && a[A::frequency]==4 && a[A::duration]==6 && a[A::z]==64,"speed command and immediate first elevated walk");
+        }
+        if(s.mapGeneration==4 && !elevatedEnd) {const auto& a=s.actors->at(6);
+            if(a[A::commandIndex]==27 && a[A::elapsed]==a[A::duration]) {elevatedEnd=i;require(a[A::x]==26 && a[A::y]==21 && a[A::z]==64 && a[A::pixelX]==848 && a[A::pixelY]==688,"all26 right walks preserve elevation");}}
+        if(s.scene.mapChange->load) {
+            const auto& load=*s.scene.mapChange->load;
+            if(load[0]==200) {map200Request=i;require(load==std::array<int,6>{200,0,1,1,0,0},"real Map200 request");std::cout<<"REQUEST map200 frame="<<i<<" words=";for(auto n:load) std::cout<<n<<',';std::cout<<'\n';}
+            if(load[0]==1) {map1Request=i;require(load==std::array<int,6>{1,0,3,1,0,0},"real Map1 request");std::cout<<"REQUEST map1 frame="<<i<<" words=";for(auto n:load) std::cout<<n<<',';std::cout<<'\n';}
+        }
+        if((s.mapId==200 && !map200Load) || (s.mapId==1 && !map1Load)) {
+            (s.mapId==200?map200Load:map1Load)=i;
+            require(&s.scene==scene && s.actors.get()==actors && &s.resources==resources,"later map transitions replaced persistent owners");
+            require(s.loop->rootCount()==0 && !s.scene.mapChange->load && s.shadows[64].data && s.shadows[0].data==shadowParent,"later destination event/shadow ownership");
+            const bool world=s.mapId==1;
+            require(s.local.size()==(world?23U:5U) && s.loop->eventCount()==(world?49U:31U) && std::count_if(s.local.begin(),s.local.end(),[](const auto& e){return e.header[7]==0;})==(world?10:3),"actual later destination event inventories");
+            std::cout<<"DESTINATION map="<<s.mapId<<" generation="<<s.mapGeneration<<" local_events="<<s.local.size()<<" all_events="<<s.loop->eventCount()<<" character_events="<<std::count_if(s.local.begin(),s.local.end(),[](const auto& e){return e.header[7]==0;})<<'\n';
+        }
+    }
+    std::cout<<"ELEVATED completed="<<elevatedEnd<<" map200_request="<<map200Request<<" load="<<map200Load<<" map1_request="<<map1Request<<" load="<<map1Load<<'\n';
+    require(elevatedEnd==1562 && map200Request==1615 && map200Load==1616 && map1Request==2253 && map1Load==2254,"later live walk/transition timing");
+    require(s.mapId==1 && s.mapGeneration==6 && s.controlMember==0 && s.lastLoad==std::optional<std::array<int,6>>({1,0,3,1,0,0}),"real Map1 placement provenance");
+    const auto& destinationPlayer=s.actors->at(0);
+    require(destinationPlayer[A::id]==125 && destinationPlayer[A::layer]==0 && destinationPlayer[A::x]==3 && destinationPlayer[A::y]==1 && destinationPlayer[A::pixelX]==112 && destinationPlayer[A::pixelY]==48 && destinationPlayer[A::facing]==0,"real Map1 player");
+    require(std::count_if(s.actors->slots().begin(),s.actors->slots().end(),[](const auto& a){return a[A::id]!=-1;})==11,"real Map1 actor inventory");
+    for(int id:{1,2,3,4,5,13,15,16,18,19}) {const auto slot=s.actors->find(id);require(slot && s.characterAnimations[*slot].data && s.actors->at(*slot)[A::image]>=0,"real Map1 character bindings");}
+    for(unsigned i=0;i<4;++i) require(s.resources.resourceImages()[i].image==int(i)+1 && s.resources.resourceImages()[i].owners==1 && s.resources.resourceImages()[i].asset && s.resources.palette.controllers.texture(111+int(i)).valid,"later destination resource ownership");
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Actor queue command 37 ")!=std::string::npos;}
-        require(stopped,"expected retained actor property instruction");const auto& loc=s.loop->trace().back();
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Map flag selection requires unsupported field owners")!=std::string::npos;}
+        require(stopped,"expected retained map flag instruction");const auto& loc=s.loop->trace().back();
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
-        require(s.frame==1407 && loc.event==7 && loc.block==9 && loc.sourceOffset==3108,"exact actor property boundary");
+        require(s.frame==2255 && s.mapId==1 && loc.event==0 && loc.block==3 && loc.sourceOffset==44295,"exact map flag boundary");
+        require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"boundary retry changed story wallets");
     };
     boundary(); // UpdateEventAppear legitimately runs before the first unsupported op.
     const auto before=s.actors->slots();const auto far=s.work.farWork;
-    boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map100 actor");
-    require(s.work.farWork==far,"retry advanced retained Map100 far work");
+    boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map1 actor");
+    require(s.work.farWork==far,"retry advanced retained Map1 far work");
     const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=104 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=100 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
     const auto ev=std::find_if(s.local.begin(),s.local.end(),[&](const auto& e){return e.id()==location.event;});
-    require(ev!=s.local.end(),"retained instruction must be a real local event");std::cout<<"PACKET ";
-    std::vector<std::uint8_t> expected{0x68,6,4,0,27,0x25};expected.insert(expected.end(),26,3);
-    require(ev->commands.at(location.block).bytes==expected,"exact retained NPC6 frequency/walk packet");
+    require(ev!=s.local.end(),"retained instruction must be a real local event");
+    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0x64,1,0x40,0x10,0},"exact retained map flag packet");std::cout<<"PACKET ";
     for(auto b:ev->commands.at(location.block).bytes) std::cout<<std::hex<<std::setfill('0')<<std::setw(2)<<int(b);
     std::cout<<std::dec<<'\n';
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {

@@ -1,0 +1,15 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "fixture_sha256": "b7f860edd88d897b0885ae8e726bd63e17272251e359a8523b36450d460028e2",
+  "cases": 320,
+  "speed_cases": 128,
+  "elevated_walk_cases": 192,
+  "native_helpers": [
+    "_ZN10FieldClass",
+    "MtxAnmCtrl4Exec",
+    "MtxAnmCtrl10SetAnimeID",
+    "MATH_"
+  ],
+  "prescribed_services": [],
+  "scope": "128 native speed commands0x25..0x29, temporary-speed restore, current/base distinction, unrelated extreme frequency/bounds preservation;192 native walk commands plus0..12 motor ticks retaining positive/negative elevation. All50 actor words and controller scalars; no stubs, clean NULL guards. Flat no-wrap three-layer geometry; no terrain/jump/wrap or whole-frame claim."
+}

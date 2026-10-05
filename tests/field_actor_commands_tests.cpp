@@ -54,7 +54,7 @@ void boundaries(const Bytes& c,const Bytes& types) {
     a[A::speed]=a[A::baseSpeed]=a[A::normalSpeed]=2;a[A::baseFrequency]=2;
     const auto before=a.words;const auto queue=w.actors.commands(7);
     require(!w.commands.start(200,10,4,0,{0}) && a.words==before,"missing target changed state");
-    for(const auto& values:std::vector<std::vector<std::int32_t>>{std::vector<std::int32_t>(33,0),{0x25}}) {
+    for(const auto& values:std::vector<std::vector<std::int32_t>>{std::vector<std::int32_t>(33,0),{0x2e}}) {
         bool refused=false;try {w.commands.start(8,10,4,0,values);} catch(const Unsupported&) {refused=true;}
         require(refused && a.words==before && w.actors.commands(7)==queue,"unsupported queue mutated actor/storage");
     }

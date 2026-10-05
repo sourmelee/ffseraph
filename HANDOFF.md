@@ -1,8 +1,37 @@
 # FFSeraph next-session handoff
 
-Updated 2026-10-05. Current version **0.1.44**, live dialogue and third map transition.
+## Current 0.1.45: actual story reaches Map1
 
-## Live dialogue - authoritative0.1.44
+Started clean at fc0a245d9f5bd4c50605b2c71f5896e0a321b35b. Read
+[actor speed/elevation](docs/FIELD_ACTOR_ELEVATED.md) and
+[validation](reports/actor-elevated-0.1.45.md).
+
+Start1407/Map101/event7/block9/payload3108/opcode0x68. Command0x25 increases
+SPEED, not frequency (correcting the0.1.44 packet label). Original speed
+commands0x25..0x29 and cardinal walking with retained elevation are native.
+Actor6 starts with speed3/frequency4/z64 and completes26 right steps at1562,
+tile26,21/pixels848,688. The story requests200,0,1,1,0,0 at1615, loading1616;
+after explicit message input2000/2200 it requests1,0,3,1,0,0 at2253, loading2254.
+Same scene/actors/resources and original release/init/reset/load phases persist.
+Map1 has23 locals+26 commons,10 character events+player,65 shadows and
+resource111..114/image1..4. Player125/member0 is layer0/tile3,1/direction0;
+wallets[300,0] survive. No battle or event-driven party mutation yet.
+
+**Retain2255 / Map1 / event0 / block3 / payload44295 / opcode0x64**,
+packet6401401000, selectors0x0140/value0x1000. Bit8 updates map flag0x1000/dc34;
+bit6 clears0x200/dc33. This is source-defined ordinary Astra implementation,
+not an Opus blocker. Other unsupported map-flag owners remain explicit.
+
+320 original ARM cases (128 speed+192 elevated setup/motor), no helper stubs,
+clean NULL guards; all28 Release CTest targets and retail checks pass.
+Field inventory300/0/3,325, battle2,137/0/1,900;150 actions remain pending.
+Frozen FFOracle35d1207/0.13.0 and all hashes retained. Newer sibling HEAD
+3f64692fac7703b45f4f9e121c49ae86bac1fa83 and dirty mobile work are excluded.
+[GitHub Desktop text](reports/commit-0.1.45.txt). One milestone per commit.
+
+Updated 2026-10-05. Current version **0.1.45**, elevated movement and live Map1 entry.
+
+## Historical0.1.44: live dialogue
 
 Started clean at `2b917ed344a8ea1c762e1bd4c78de127f7f9a701` (0.1.43).
 Read [message ownership](docs/FIELD_MESSAGE.md) and

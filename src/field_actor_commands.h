@@ -22,6 +22,6 @@ private:
         std::vector<FieldTrigger>&);
 };
 bool fieldActorActionActive(const FieldActors&,int owner);
-// Original pose rows0x40..0x44 and flag rows0x80..0x8d. No new controller owner.
-void fieldActorPoseCommand(FieldActor&,FieldActorAnimationState&,int,const Bytes&,const Bytes&);
+// Original speed0x25..0x29, pose0x40..0x44 and flag0x80..0x8d rows.
+void fieldActorStateCommand(FieldActor&,FieldActorAnimationState&,int,const Bytes&,const Bytes&);
 }

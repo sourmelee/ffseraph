@@ -1,5 +1,11 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
+Addendum0.1.45:320 original actor speed/elevation ARM cases pass (128+192), with
+no helper stubs and clean NULL guards. The real corridor enters Map200 then Map1;
+all28 Release CTest targets and existing retail checks pass. Field300/0/3,325,
+battle2,137/0/1,900 and150 pending actions are unchanged. No new imports or
+combined unique count. [Validation](../reports/actor-elevated-0.1.45.md).
+
 Addendum0.1.44: flow250/dialog250/message300 join the prior12 frozen families.
 **300 passing/0 failing/3,325 pending**,15 lossless transports. The inventory
 actually runs complete native MoveMessage replay before reporting300 passes;

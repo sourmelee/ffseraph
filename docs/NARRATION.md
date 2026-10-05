@@ -1,5 +1,13 @@
 # Native opening narration and titles (0.1.33)
 
+Current0.1.45: native speed commands0x25..0x29 and elevated walking let the
+actual opening enter Map200 at1616 and Map1 at2254 through pending requests.
+Retain2255/Map1/event0/block3/payload44295/opcode0x64, packet6401401000.
+[Speed/elevation evidence](FIELD_ACTOR_ELEVATED.md) covers320 ARM cases;
+[validation](../reports/actor-elevated-0.1.45.md) covers all28 CTest targets.
+The0.1.44 phrase "frequency increment" for command0x25 below was a label error:
+original ARM writes the speed word. Historical trace outcomes remain unchanged.
+
 Current0.1.44: the actual opening enters Map101 at832, Map100 at1082 and
 Map101 again at1396 through real pending requests. The window now shows the
 native retail message box for story message50 at1349. Confirmation1360 resumes

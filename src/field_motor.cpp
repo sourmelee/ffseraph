@@ -48,8 +48,8 @@ FieldCell fieldActorDestination(const A& a,const FieldTileMap& map,const std::ar
 bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMap& map,
     const std::array<std::vector<FieldChip>,2>& chips,const Bytes& types) {
     flat(map,a[A::layer]);
-    if(a[A::action]<0 || a[A::action]>9 || a[A::action]==4 || a[A::action]==7 || a[A::action]==8 ||
-       (a[A::z]!=0 && a[A::action]==2)) throw Unsupported("Non-flat actor action not implemented");
+    if(a[A::action]<0 || a[A::action]>9 || a[A::action]==4 || a[A::action]==7 || a[A::action]==8)
+        throw Unsupported("Non-flat actor action not implemented");
     if(a[A::elapsed]<0 || a[A::elapsed]==std::numeric_limits<int>::max() || a[A::duration]<0)
         throw Unsupported("Actor motor clock outside supported range");
     A next=a;auto animation=controller;++next[A::elapsed];
@@ -89,7 +89,8 @@ void fieldActorKeyboardCommand(A& a,FieldActorAnimationState& animation,int comm
     A next=a;
     next[A::speed]=scalar.speed;next[A::elapsed]=0;next[A::duration]=scalar.duration;
     next[A::previousAction]=a[A::action];next[A::action]=scalar.action;next[A::pose]=0;
-    next[A::origin]=std::int32_t(std::uint32_t(a[A::x])|(std::uint32_t(a[A::y])<<8)|(std::uint32_t(a[A::layer])<<20));
+    next[A::origin]=std::int32_t(std::uint32_t(a[A::x])|(std::uint32_t(a[A::y])<<8)|
+        (std::uint32_t(a[A::z]/32)<<16)|(std::uint32_t(a[A::layer])<<20));
     next[A::moveDirection]=int(scalar.facing);next[A::facing]=int(scalar.facing);
     if(!(a[A::flags]&0x100)) next[A::look]=int(scalar.facing);
     next[A::previousLook]=next[A::look];

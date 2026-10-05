@@ -1,6 +1,12 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Assessment: 2026-10-05, FFSeraph 0.1.44 implementation checkpoint. Authority is
+Current continuation: actor speed commands and elevated cardinal walking have320
+isolated native ARM comparisons. The actual opening enters Map200 at1616 and
+Map1 at2254, retaining2255/event0/block3/payload44295/0x64. Full scheduler/frame
+families stay partially conformant/pending; no new portable family is promoted.
+The frozen0.13.0 inputs are unchanged despite newer sibling HEAD/mobile work.
+
+Assessment: 2026-10-05, FFSeraph 0.1.45 implementation checkpoint. Authority is
 FFOracle commit `35d1207868f7ef3b072d0d529b5b08a56b4bdb96` (`v0.13.0`),
 `docs/development/contract_ffseraph_event_vm.md`, its canonical `events.md` and
 the referenced models/vectors. [Frozen manifest](../reports/field-runtime-0.13.0-manifest.json)

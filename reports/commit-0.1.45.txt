@@ -1,0 +1,7 @@
+Summary:
+Advance the live opening through elevated walking into Map1
+
+Description:
+Implement original actor speed commands0x25..0x29 and preserve elevation during cardinal walking. Actor6 completes26 right steps; the actual story enters Map200 at1616 and Map1 at2254 through pending requests and the existing ownership lifecycle. Retain2255/event0/block3/payload44295/opcode0x64 (6401401000).
+
+Verify320 native ARM records without helper stubs, all28 Release CTest targets, retail regressions and exact live actor/resource/wallet provenance. Correct the prior0x25 packet label: it increases speed, not frequency. Frozen FFOracle35d1207 inputs, expected outputs and pending battle actions remain unchanged. No FFOracle/FFSmith edits.

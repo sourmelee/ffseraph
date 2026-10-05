@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.45 - 2026-10-05
+
+- Implement original actor speed commands0x25..0x29 and cardinal walking that preserves elevation. Correct the historical0.1.44 command0x25 label: speed increases, frequency is unchanged.
+- Actor6 completes26 elevated right steps at1562. Real pending requests enter Map200 at1616 and Map1 at2254. Retain2255/Map1/event0/block3/payload44295/opcode0x64, packet6401401000.
+- Validate320 original ARM records without stubs, exact live timings/ownership/retries, all28 Release CTest targets and retail regressions. Preserve frozen FFOracle inputs and all battle work.
+
 ## 0.1.44 - 2026-10-05
 
 - Implement native message ownership, original page/typing/input/trigger timing and root waits. Run ReserveSE66 through the logical audio seam and show actual story message50.
