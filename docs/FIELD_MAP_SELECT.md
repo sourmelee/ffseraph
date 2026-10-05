@@ -1,5 +1,11 @@
 # Map-select bank reset — introduced0.1.34, integrated0.1.36
 
+Current0.1.43: the existing release/init/reset/load lifecycle is unchanged.
+The actual Map100 event now awards300 gil and completes NPC2's pose/animation
+lock sequence. Retain1289/Map100/event1/block6/payload2528/opcode0x36 (ReserveSE66).
+See [current ownership](FIELD_STORY_MONEY.md) and [validation](../reports/story-money-0.1.43.md).
+The earlier checkpoint descriptions below retain their historical boundaries.
+
 Current0.1.42: the live actor8 queue completes and MapSelect reset runs again
 before the story loads Map100 at1082. The retained boundary is1083/Map100/event1/
 block0/payload2490/opcode0x07. See [view-tail continuation](FIELD_VIEW_TAIL.md).

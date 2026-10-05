@@ -7,6 +7,7 @@
 #include "field_view.h"
 
 namespace seraph {
+struct FieldMoney;
 class FieldActors;
 struct FieldActorCommands;
 struct FieldTileMap;
@@ -105,6 +106,7 @@ public:
     void applyActorWaitService(const FieldActors&);
     void applySpeedService(FieldActors&,const Bytes&,std::optional<int>& playerAnimationDuration);
     void applyDungeonService(std::optional<std::array<std::int32_t,4>>&);
+    void applyMoneyService(FieldMoney&);
     const std::array<std::int32_t,10>& scriptWork() const {return scriptWork_;}
     std::optional<int> actorWaitOwner() const {return actorWait_;}
     bool activeEvent(int id) const;
@@ -148,6 +150,11 @@ struct FieldSoundReservation {
     std::optional<bool> restart;
 };
 struct FieldEncounterEffect {int kind=0,elapsed=0,duration=0,fadeStart=0,flags=0,fieldFba0=0;};
+struct FieldMoney {
+    std::array<std::int32_t,2> wallets{}; // GameClass+21488/+2148c, initialized by InitGameData.
+    unsigned side=0; // GameClass+21730, from scenario BeforeStory.
+    void add(std::int32_t);
+};
 struct FieldSceneServices {
     int controlEventId;
     bool controlVisible=true; // InitChara 0x443, then InitPlayer OR 0xc00.
@@ -156,6 +163,7 @@ struct FieldSceneServices {
     std::optional<FieldBgmFade> bgmFade; // Explicit initialized logical sound service; no mixer attached.
     std::optional<int> playerAnimationDuration; // GameClass+169cc, set by player speed command.
     std::optional<std::array<std::int32_t,4>> dungeon; // GameClass+25348; persists across field loads.
+    std::optional<FieldMoney> money;
     // Empty until native field resource ownership supplies a proven snapshot.
     std::optional<FieldPaletteScene> palette;
     // A persistent actor registry keeps palette/image ownership in FieldResources.

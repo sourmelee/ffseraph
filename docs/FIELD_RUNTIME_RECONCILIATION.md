@@ -1,6 +1,6 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Assessment: 2026-10-05, FFSeraph 0.1.42 implementation checkpoint. Authority is
+Assessment: 2026-10-05, FFSeraph 0.1.43 implementation checkpoint. Authority is
 FFOracle commit `35d1207868f7ef3b072d0d529b5b08a56b4bdb96` (`v0.13.0`),
 `docs/development/contract_ffseraph_event_vm.md`, its canonical `events.md` and
 the referenced models/vectors. [Frozen manifest](../reports/field-runtime-0.13.0-manifest.json)
@@ -23,14 +23,16 @@ Good actor/resource/bank ownership stays in place as the original protocol is ad
 
 ## Phase 2: progressive lossless intake
 
-Eleven field families are imported into the separately counted native inventory:
+Twelve field families are imported into the separately counted native inventory:
 `sched`217, `evref`300, `reload`140, `mapinfo`200, `select`300, `scene`200,
-`frame`231, `screen`300, `hits`300, `calls`237, `vmop`200. Total **2,625 pending**, zero
+`frame`231, `screen`300, `hits`300, `calls`237, `vmop`200, `op`200. Total **2,825 pending**, zero
 native passes claimed. All inputs and expected outputs survive typed transport
 and native decode/re-encode. The previous eight families are byte-identical to
 the earlier5df8266 pin; screen/hits entered0.1.41, vmop entered0.1.42. Twelve
 DungeonReset projections verify owned outputs separately; other VM-op native
-coverage includes the opening flag/variable/bulk/jump subset. Full replay remains pending.
+coverage includes the opening flag/variable/bulk/jump subset. field_op entered0.1.43;
+15 AddMoney projections and128 separate ARM packets verify wallet ownership,
+not full party/inventory replay. Full replay remains pending.
 
 The release snapshot also freezes the following existing families as references.
 They are **not yet imported into the native conformance inventory**:
@@ -39,7 +41,7 @@ They are **not yet imported into the native conformance inventory**:
 |---|---|
 | field_vm | Banks/arithmetic/condition subset; complete operand/reference replay missing. |
 | field_subref | Only opening control/map/etc shortcuts; full references missing. |
-| field_op / field_party / field_side / field_prog / field_pdata | Scenario party provenance exists; event-driven party/progression/inventory mutations missing. |
+| field_party / field_side / field_prog / field_pdata | Scenario party provenance exists; event-driven party/progression/inventory mutations missing. field_op is now imported; only AddMoney is implemented from it. |
 | field_flow | Calls, return, frame waits, fade/key/BGM subset; full mode/frame protocol missing. |
 | field_hazard | Field disease/hazard progression missing. |
 | field_handover | Real encounter request/battle-return integration missing. |

@@ -1,5 +1,20 @@
 # Actor-owned script commands
 
+## Current continuation - 0.1.43
+
+The actual Map100 event awards300 gil, then executes `680203000411014286`.
+NPC2 faces down and walks to13,10; pose2 selects sequence15 at1242. The final
+0x86 command sets animation lock0x200 at1287, with action0 scalar changes.
+By1289 the owner/queue are cleared and the event resumes to ReserveSE66 at
+block6/payload2528/opcode0x36. Read [money/pose ownership](FIELD_STORY_MONEY.md).
+
+Pose rows0x40..0x44 and flag rows0x80..0x8d retain controller/image ownership,
+restore temporary speeds, preserve unrelated words and use the original phase
+rules. Consecutive action0 commands execute within one SetNextCharaCommand call.
+256 direct native commands plus64 native actor queue ticks pass; all50 words
+and controller scalars, no helper stubs or NULL accesses. Whole scheduler/frame
+families remain pending. The0.1.42 and earlier boundaries below are historical.
+
 ## Current continuation — 0.1.42
 
 Native [view/far/minimap work](FIELD_VIEW_TAIL.md) lets the actual Map101 tail

@@ -1,8 +1,38 @@
 # FFSeraph next-session handoff
 
-Updated 2026-10-05. Current version **0.1.42**, live Map101 actor completion and Map100 entry.
+Updated 2026-10-05. Current version **0.1.43**, live Map100 gil award and actor pose.
 
-## View tail / second live transition — authoritative checkpoint
+## Story money and actor pose - authoritative0.1.43
+
+Started clean at `d4c018385635516c61d54a08c11e92d26c53e220` (0.1.42).
+Read [money/actor ownership](docs/FIELD_STORY_MONEY.md) and
+[validation](reports/story-money-0.1.43.md).
+
+Start1083/Map100/event1/block0/payload2490/opcode0x07. New Game initializes both
+wallets and the scenario BeforeStory side; the live opcode adds300 once to side0,
+wallets[300,0]. Map initialization preserves money. The real NPC2 packet
+`680203000411014286` faces down, walks to13,10/pixels432,336, poses at1242
+(sequence15) and sets animation lock0x200 at1287. Its existing controller/image
+remain owned; by1289 state2, owner=-1 and queue0/0. Player125/member0 stays1,1,
+direction0. Both real map transitions and actor8 completion1028 are preserved.
+
+**Retained boundary:1289/Map100/event1/block6/payload2528/opcode0x36**,
+`36000042` (ReserveSE66, unexecuted). This is ordinary native implementation;
+next is the real message box from the existing flow/message/dialog contracts.
+No battle has been reached; no new Opus question. Repeated boundary calls freeze
+PC, wallets, actors and far work. No synthetic scene or instruction skip.
+
+FFOracle pin0.13.0 /35d1207868f7ef3b072d0d529b5b08a56b4bdb96 is unchanged.
+Concurrent mobile working-tree changes are excluded. field_op200 joins the
+prior11 lossless families: **0/0/2,825 pending**, expected outputs untouched.
+Two committed economy sources are pinned in an additive manifest. Battle/effect
+hashes remain unchanged; all150 actions pending. Native money128 and pose320 ARM
+records pass without stubs;15 portable money projections are separate evidence.
+Release/26 CTest targets,68 lifecycle cases and retail regressions pass. No combined
+unique total. One coherent verified milestone per commit; prepared
+[GitHub Desktop text](reports/commit-0.1.43.txt).
+
+## Historical0.1.42: view tail / second live transition — authoritative checkpoint
 
 Started at clean `64540a9678ed3f4cfa76f3664b9b71a03aa4c08f` (0.1.41).
 Read [view-tail ownership](docs/FIELD_VIEW_TAIL.md),

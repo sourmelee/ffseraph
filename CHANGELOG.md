@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.43 - 2026-10-05
+
+- Implement persistent scenario-side AddMoney with original signed32 wrap/clamp. The actual Map100 event awards300 gil once.
+- Add actor pose0x40..0x44 and flag0x80..0x8d commands, preserving existing controller ownership and same-call action0 chains. NPC2 moves/poses/locks; retain1289/Map100/event1/block6/payload2528/opcode0x36 (ReserveSE66).
+- Validate128 money and320 pose/queue ARM records,15 frozen AddMoney projections, all26 Release CTest targets and retail regressions.
+- Import200 frozen field_op vectors losslessly:0/0/2,825 field pending. Preserve FFOracle0.13.0 and battle/effect hashes.
+
 ## 0.1.42 - 2026-10-05
 
 - Implement DungeonReset from the pinned FFOracle model, deferred view changes, native minimap texture110 ownership and far-background signed scroll accumulation.

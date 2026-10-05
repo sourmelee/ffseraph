@@ -1,5 +1,11 @@
 # Character-image teardown — introduced0.1.35, integrated0.1.36
 
+Current0.1.43: the existing release/init/reset/load lifecycle is unchanged.
+The actual Map100 event now awards300 gil and completes NPC2's pose/animation
+lock sequence. Retain1289/Map100/event1/block6/payload2528/opcode0x36 (ReserveSE66).
+See [current ownership](FIELD_STORY_MONEY.md) and [validation](../reports/story-money-0.1.43.md).
+The earlier checkpoint descriptions below retain their historical boundaries.
+
 Current0.1.42: the live actor8 queue completes and the same image teardown runs
 again on the story's Map100 transition. The opening retains1083/Map100/event1/
 block0/payload2490/opcode0x07. See [view-tail continuation](FIELD_VIEW_TAIL.md).

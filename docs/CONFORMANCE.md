@@ -1,5 +1,13 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
+Addendum0.1.43: field_op200 from the same frozen FFOracle0.13.0 commit joins
+11 prior families: **0 passing/0 failing/2,825 pending**. All expected outputs
+are unchanged.128 money and320 actor pose/queue ARM records pass without stubs;
+15 money operand/output projections plus one ownership case are checked
+separately. Full field families remain pending. Release/26 CTest targets and
+retail regressions pass. [Validation](../reports/story-money-0.1.43.md) records
+exact hashes and the genuine live1289/Map100 sound boundary.
+
 Addendum0.1.42: eleven field families from the same FFOracle0.13.0 pin preserve
 **0 passing/0 failing/2,625 pending** after VM-op intake. Twelve DungeonReset
 output projections pass separately; this does not promote the full family.

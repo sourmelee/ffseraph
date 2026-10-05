@@ -1,5 +1,11 @@
 # Live Map0 to Map101 lifecycle — introduced0.1.36
 
+Current0.1.43: the existing release/init/reset/load lifecycle is unchanged.
+The actual Map100 event now awards300 gil and completes NPC2's pose/animation
+lock sequence. Retain1289/Map100/event1/block6/payload2528/opcode0x36 (ReserveSE66).
+See [current ownership](FIELD_STORY_MONEY.md) and [validation](../reports/story-money-0.1.43.md).
+The earlier checkpoint descriptions below retain their historical boundaries.
+
 The opening genuinely enters Map101. `FieldStoryRuntime` is the shared owner used
 by the narration preview and the live regression; there is no public destination
 fixture entry point. It starts scenario0 and consumes the request produced by

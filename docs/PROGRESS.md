@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-05. Current version: 0.1.42.
+Assessment date: 2026-10-05. Current version: 0.1.43.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -17,17 +17,18 @@ and FFSmith remain valuable references and are preserved.
   Event10 waits on its actor actions; parallel common0x105 executes player
   speed0xff, DungeonReset and view toggle. Native far/minimap work runs in the
   real tail. Actor8 completes fourteen steps at1028; the story requests Map100
-  at1081 and enters it at1082. It retains1083/Map100/event1/block0/payload2490/
-  opcode0x07 (AddMoney300). Map100 owns its real player and2 NPCs/30 events.
+  at1081 and enters it at1082. The live event awards300 gil and moves/poses/locks
+  NPC2, then retains1289/Map100/event1/block6/payload2528/opcode0x36 (ReserveSE66).
+  Map100 owns its real player and2 NPCs/30 events. [Money/actor evidence](FIELD_STORY_MONEY.md).
   At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
-  banks and actor/resource registries survive both transitions. Release/24 CTest
+  banks and actor/resource registries survive both transitions. Release/26 CTest
   targets pass;130 actor-command cases,196 view cases,260 position cases,67 visibility cases,68 lifecycle cases and302
   retail field checks pass. No combined unique total is inferred.
-  [Validation](../reports/view-tail-0.1.42.md) pins
+  [Validation](../reports/story-money-0.1.43.md) pins
   eight battle/effect files; six-file inventory2,137/0/1,900, all150 actions pending.
-  Eleven field families pinned to FFOracle0.13.0 add2,625 pending records; expected
+  Twelve field families pinned to FFOracle0.13.0 add2,825 pending records; expected
   outputs unchanged. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records
   partial native scheduler/frame coverage and remaining implementation debt.
   The narration UI still uses an inspection backdrop; Map101 is not yet playable.

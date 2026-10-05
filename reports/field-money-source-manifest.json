@@ -1,0 +1,18 @@
+{
+  "upstream": "FFOracle",
+  "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "source_snapshot": "build/field-money-source",
+  "policy": "Frozen committed economy authority; additive intake for native field money. Existing release fixture snapshot retained unchanged.",
+  "files": [
+    {
+      "source": "ffd/shops/model.py",
+      "sha256": "b40ae72504e402b457c13140cb5ca9b0ab8fc5ac0bd70440708d76eba6ef1720",
+      "bytes": 16919
+    },
+    {
+      "source": "docs/formats/shops.md",
+      "sha256": "790eb4e5ef45c6d0e2d1cee10b4145d8a0685705d96b96cb683799de41574ccf",
+      "bytes": 6677
+    }
+  ]
+}

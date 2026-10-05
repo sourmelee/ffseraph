@@ -5,6 +5,10 @@
 #include <limits>
 
 namespace seraph {
+void FieldMoney::add(std::int32_t amount) {
+    if(side>=wallets.size()) throw Unsupported("Money side outside original two wallets");
+    wallets[side]=std::clamp(fieldCalculate(wallets[side],1,amount),0,99999999);
+}
 namespace {
 std::size_t bounded(int index,std::size_t size,const char* label) {
     if(index<0 || std::size_t(index)>=size) throw Unsupported(label);
@@ -229,6 +233,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x07:b.require(0,6);return request({indirect(signedWord(b.be32(2)),b.u8(1)!=0)});
     case 0x42:return request({});
     case 0x5e: {
         b.require(0,10);std::vector<std::int32_t> values;
@@ -389,6 +394,7 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
 }
 void FieldMachine::completeService() {
     if(!service_) throw std::runtime_error("No field service to complete");
+    if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
     if(service_->opcode==0x5e) throw Unsupported("Dungeon reset completion requires persistent game-state ownership");
     if(service_->opcode==0x20) throw Unsupported("Position completion requires persistent actors and map geometry");
     if(service_->opcode==0x68) throw Unsupported("Actor command completion requires persistent queue/controller ownership");
@@ -432,6 +438,10 @@ void FieldMachine::applyDungeonService(std::optional<std::array<std::int32_t,4>>
     if(!service_ || service_->opcode!=0x5e) throw std::runtime_error("No dungeon reset request to service");
     const auto& a=service_->arguments;dungeon=std::array<std::int32_t,4>{a.at(0),a.at(2),a.at(3),a.at(1)};
     ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyMoneyService(FieldMoney& money) {
+    if(!service_ || service_->opcode!=0x07) throw std::runtime_error("No money request to service");
+    money.add(service_->arguments.at(0));++stack_.back().block;service_.reset();
 }
 bool FieldMachine::activeEvent(int id) const {
     return std::any_of(stack_.begin(),stack_.end(),[&](const Frame& f){return events_[f.event].id()==id;});
@@ -605,6 +615,7 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
             if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==0x07 && services.money) {vm.applyMoneyService(*services.money);continue;}
                 if(vm.service()->opcode==0x5e) {vm.applyDungeonService(services.dungeon);continue;}
                 if(vm.service()->opcode==0x1f && actors_ && services.view.constants) {
                     vm.applySpeedService(*actors_,*services.view.constants,services.playerAnimationDuration);continue;

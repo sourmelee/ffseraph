@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.42**.
+Started 2026-09-19. Research harness version **0.1.43**.
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -31,7 +31,7 @@ The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**;
 the other **1,900** pinned battle/progression cases are explicitly unimplemented
 (the original intake had1,740). The exact eight-file snapshot is recorded in the
-[current validation](reports/view-tail-0.1.42.md). Another
+[current validation](reports/story-money-0.1.43.md). Another
 **350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 
@@ -64,8 +64,9 @@ runs destination boot logic and hides actor6 through its
 command sequence and waits for its owner. Parallel common0x105 sets player speed,
 resets dungeon state and schedules minimap view. [Native far/minimap work](docs/FIELD_VIEW_TAIL.md)
 allows the real frame tail and all fourteen actor8 steps to complete. The story
-then requests Map100 at1081 and enters it at1082. The retained boundary is
-1083/Map100/event1/block0/payload2490/opcode0x07 (AddMoney300).
+then requests Map100 at1081 and enters it at1082. The live event awards300 gil, moves NPC2 down, poses and locks its animation.
+The retained boundary is1289/Map100/event1/block6/payload2528/opcode0x36
+(ReserveSE66), before its sound request. See [story money](docs/FIELD_STORY_MONEY.md).
 The destination has its real player, eight character events, image/animation
 bindings, shadows, far background and event roots. Requested direction0 is retained.
 [Logical sound scheduling](docs/FIELD_BGM.md) is connected; audio playback remains

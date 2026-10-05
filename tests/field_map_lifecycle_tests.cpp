@@ -54,6 +54,7 @@ void missingCharacterImage() {
 }
 void opening(const std::filesystem::path& root) {
     FieldStoryRuntime s(root);const auto* scene=&s.scene;const auto* actors=s.actors.get();const auto* resources=&s.resources;
+    require(s.scene.money && s.scene.money->side==0 && s.scene.money->wallets==std::array<std::int32_t,2>{0,0},"New Game wallet provenance");
     const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
     s.scene.sentenceLayout=[&](int id,int width){return sentenceLines(messages.records.at(std::size_t(id)).text,width,[](const auto& text){return int(text.size())*10;});};
     for(unsigned i=0;i<832;++i) {
@@ -131,17 +132,34 @@ void opening(const std::filesystem::path& root) {
     require(s.local.size()==4 && s.loop->eventCount()==30 && s.actors->find(2) && s.actors->find(3) &&
         std::count_if(s.actors->slots().begin(),s.actors->slots().end(),[](const auto& a){return a[A::id]!=-1;})==3,"actual Map100 event/actor inventory");
     require(s.scene.dungeon==std::optional<std::array<std::int32_t,4>>({-1,0,0,0}) && s.resources.miniMap(),"persistent game/minimap state lost during map release");
+    require(s.scene.money->wallets==std::array<std::int32_t,2>{0,0},"map lifecycle fabricated money before the story award");
+    bool poseSeen=false,lockSeen=false;unsigned poseFrame=0,lockFrame=0;
+    for(unsigned i=1083;i<1289;++i) {
+        require(!s.tick().service,"Map100 money/actor continuation stopped early");
+        require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"live AddMoney must award once to scenario side0");
+        const auto& a=s.actors->at(*s.actors->find(2));
+        if(!poseSeen && a[A::action]==5 && a[A::pose]==2) {poseSeen=true;poseFrame=i;
+            require(a[A::state]==4 && a[A::eventOwner]==1 && a[A::commandIndex]==3 && a[A::commandCount]==4 && a[A::anime]==15 && s.characterAnimations[1].clock.sequence==15,"live pose/controller ownership");}
+        if(!lockSeen && a[A::action]==0 && (a[A::flags]&0x200)) {lockSeen=true;lockFrame=i;
+            require(a[A::state]==4 && a[A::previousAction]==5 && a[A::commandIndex]==4 && a[A::commandCount]==4 && a[A::anime]==15,"live final animation-lock command");}
+    }
+    const auto& npc=s.actors->at(*s.actors->find(2));
+    std::cout<<"NPC2 frame="<<s.frame<<" tile="<<npc[A::x]<<','<<npc[A::y]<<" pixels="<<npc[A::pixelX]<<','<<npc[A::pixelY]<<" flags="<<npc[A::flags]<<" state="<<npc[A::state]<<" queue="<<npc[A::commandIndex]<<'/'<<npc[A::commandCount]<<" action="<<npc[A::action]<<" duration="<<npc[A::duration]<<" elapsed="<<npc[A::elapsed]<<" sequence="<<npc[A::anime]<<'\n';
+    require(npc[A::x]==13 && npc[A::y]==10 && npc[A::pixelX]==432 && npc[A::pixelY]==336 &&
+        (npc[A::flags]&0x200) && npc[A::state]==2 && npc[A::commandIndex]==0 && npc[A::commandCount]==0 &&
+        npc[A::eventOwner]==-1 && npc[A::anime]==15 && poseSeen && lockSeen && poseFrame==1242 && lockFrame==1287,"real NPC2 walk/pose/animation-lock completion");
+    std::cout<<"NPC2 pose_frame="<<poseFrame<<" lock_frame="<<lockFrame<<" owner_cleared="<<npc[A::eventOwner]<<'\n';
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 7 ")!=std::string::npos;}
-        require(stopped,"expected retained party instruction");const auto& loc=s.loop->trace().back();
-        require(s.frame==1083 && loc.event==1 && loc.block==0 && loc.sourceOffset==2490,"exact Map100 boundary");
+        const auto result=s.tick();require(result.service && result.service->opcode==0x36 && result.service->arguments==std::vector<std::int32_t>{66},"expected retained sound instruction");
+        const auto& loc=result.service->location;
+        require(s.frame==1289 && loc.event==1 && loc.block==6 && loc.sourceOffset==2528,"exact Map100 boundary");
     };
     boundary(); // UpdateEventAppear legitimately runs before the first unsupported op.
     const auto before=s.actors->slots();const auto far=s.work.farWork;
     boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map100 actor");
     require(s.work.farWork==far,"retry advanced retained Map100 far work");
     const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=7 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<'\n';
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=54 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {
         const auto& a=s.actors->at(i);std::cout<<"actor slot="<<i<<" id="<<a[A::id]<<" image_slot="<<a[A::image]<<" animation="<<a[A::header40]<<" sequence="<<a[A::anime]<<" state="<<a[A::state]<<" flags="<<a[A::flags]<<" tile="<<a[A::x]<<','<<a[A::y]<<" pixels="<<a[A::pixelX]<<','<<a[A::pixelY]<<" z="<<a[A::z]<<" origin="<<a[A::origin]<<'\n';
     }

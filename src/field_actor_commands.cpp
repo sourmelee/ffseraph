@@ -6,6 +6,40 @@ namespace {
 using A=FieldActor;
 bool movement(int action) {return action>=0 && action<9 && ((1U<<action)&0x196)!=0;}
 }
+void fieldActorPoseCommand(A& a,FieldActorAnimationState& clock,int cmd,const Bytes& c,const Bytes& types) {
+    const bool pose=cmd>=0x40 && cmd<=0x44;
+    if(!pose && (cmd<0x80 || cmd>0x8d)) throw Unsupported("Unsupported actor pose/flag command");
+    A next=a;auto animation=clock;
+    if(std::uint32_t(next[A::speed])>=0xfffffffeU) next[A::speed]=next[A::normalSpeed];
+    if(!pose) {
+        constexpr unsigned masks[]{0x100,0x40,2,0x200,0x400,8,16};
+        const auto mask=masks[(cmd-0x80)/2];
+        next[A::flags]=(cmd&1)?next[A::flags]&~int(mask):next[A::flags]|int(mask);
+    }
+    next[A::elapsed]=0;next[A::duration]=0;next[A::previousAction]=a[A::action];
+    next[A::action]=pose?5:0;next[A::pose]=pose?cmd-0x40:0;
+    next[A::origin]=std::int32_t(std::uint32_t(a[A::x])|(std::uint32_t(a[A::y])<<8)|
+        (std::uint32_t(a[A::z]/32)<<16)|(std::uint32_t(a[A::layer])<<20));
+    const int facing=pose?0:a[A::look];
+    if(facing<0 || facing>=4) throw Unsupported("Actor pose/flag requires cardinal look");
+    next[A::moveDirection]=next[A::facing]=facing;
+    if(!(next[A::flags]&0x100)) next[A::look]=facing;
+    next[A::previousLook]=next[A::look];
+    if(pose) {
+        if(a[A::frequency]<0) throw Unsupported("Negative actor pose frequency");
+        next[A::duration]=c.u8(0x42+std::size_t(a[A::frequency]));
+        if(!(next[A::flags]&0x200)) {
+            if(a[A::animeType]<0 || a[A::animeType]>=types.be16(0)) throw Unsupported("Unknown actor pose animation type");
+            next[A::animeBase]=types.u8(std::size_t(a[A::animeType])*9+6);
+            next[A::anime]=next[A::animeBase]+next[A::pose];
+            if(next[A::anime]!=a[A::anime]) {
+                if(a.words[11]<0) throw Unsupported("Negative actor pose animation speed");
+                animation.select(next[A::anime],c.u8(0x4a+std::size_t(a.words[11])),(next[A::flags]&16)!=0);
+            }
+        }
+    } // Action0 returns before touching the animation controller or anime words.
+    a=next;clock=animation;
+}
 bool fieldActorActionActive(const FieldActors& actors,int owner) {
     return std::any_of(actors.slots().begin(),actors.slots().end(),[&](const A& a) {
         return (a[A::flags]&0x800) && a[A::eventOwner]==owner && a[A::state]==4;
@@ -16,6 +50,8 @@ void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd) {
         fieldActorKeyboardCommand(a,clock,cmd,constants,animationTypes);
     else if(cmd==0xb || cmd==0x45 || cmd==0x91)
         fieldAppearanceCommand(a,cmd,constants,animationTypes,[&](unsigned,int seq,unsigned rate,bool preserve) {clock.select(seq,rate,preserve);});
+    else if((cmd>=0x40 && cmd<=0x44) || (cmd>=0x80 && cmd<=0x8d))
+        fieldActorPoseCommand(a,clock,cmd,constants,animationTypes);
     else throw Unsupported("Actor queue command "+std::to_string(cmd)+" is not implemented");
 }
 void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::array<std::int32_t,32>& queue,
@@ -45,7 +81,8 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
                 ++a[A::commandIndex];continue;
             }
         }
-        ++a[A::commandIndex];command(a,clock,cmd);return;
+        ++a[A::commandIndex];command(a,clock,cmd);
+        if(a[A::action]!=0) return; // Original executes consecutive property commands in one call.
     }
 }
 bool FieldActorCommands::start(int target,int owner,int frequency,unsigned flags,const std::vector<std::int32_t>& values) {
