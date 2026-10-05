@@ -1,0 +1,23 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "fixture_sha256": "c0b69181beb6b508408fa6cf87f0e87b0966c86a05b52fda3bb447bea247fe08",
+  "far_cases": 128,
+  "view_cases": 32,
+  "minimap_cases": 24,
+  "far_view_prescribed_services": [],
+  "minimap_prescribed_services": [
+    "_Z10GetTexturei",
+    "_Z10_FREE_CTRLPv",
+    "_Z12_MALLOC_CTRLi",
+    "_Z14_FREE_NON_CTRLPv",
+    "_Z16_MALLOC_NON_CTRLi",
+    "_Z5_FREEPv",
+    "_Z7_MALLOCi",
+    "_ZN10MtxTexture10InitializeEv",
+    "_ZN10MtxTexture10SetImage2DEPciiiiiiii",
+    "_ZN10MtxTexture11SetWrapModeENS_9WRAP_MODEES0_",
+    "_ZN10MtxTexture13CreateTextureEii",
+    "_ZN10MtxTexture7ReleaseEv"
+  ],
+  "scope": "Native far/view scalar behavior without stubs; native minimap palette/tile/class/padding loops with prescribed platform memory and GPU texture allocation/upload. CPU pixels and wrap arguments captured. Not whole SceneMain, renderer or frame verification."
+}

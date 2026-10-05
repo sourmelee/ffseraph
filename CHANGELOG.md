@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.42 - 2026-10-05
+
+- Implement DungeonReset from the pinned FFOracle model, deferred view changes, native minimap texture110 ownership and far-background signed scroll accumulation.
+- Run the actual Map101 actor/frame path: actor8 completes fourteen steps at1028, story requests Map100 at1081, and the existing lifecycle enters it at1082. Retain1083/event1/block0/payload2490/opcode0x07 before AddMoney300.
+- Validate184 isolated original ARM cases plus12 frozen DungeonReset projections, all24 CTest targets and retail regressions. Full field families remain pending.
+- Import the frozen200 VM-op vectors losslessly; field inventory is0/0/2,625. Preserve battle/effect hashes and concurrent sibling work.
+
 ## 0.1.41 - 2026-10-01
 
 - Connect0x69 owner waits, same-pass non-consuming completion triggers, synchronous record discard and parallel common execution. Preserve called-event ownership and root wait modes.

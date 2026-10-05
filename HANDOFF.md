@@ -1,8 +1,47 @@
 # FFSeraph next-session handoff
 
-Updated 2026-10-01. Current version **0.1.41**, actor waits and frozen field contract.
+Updated 2026-10-05. Current version **0.1.42**, live Map101 actor completion and Map100 entry.
 
-## Actor wait / speed — authoritative checkpoint
+## View tail / second live transition — authoritative checkpoint
+
+Started at clean `64540a9678ed3f4cfa76f3664b9b71a03aa4c08f` (0.1.41).
+Read [view-tail ownership](docs/FIELD_VIEW_TAIL.md),
+[validation](reports/view-tail-0.1.42.md), and the
+[reconciliation](docs/FIELD_RUNTIME_RECONCILIATION.md).
+
+Starting boundary was833/Map101/event261/block13/payload2591/opcode0x5e.
+DungeonReset now writes persistent game words in original a,b,c,d order;
+0x42 schedules the minimap view change. The first real destination tail runs at833:
+actor8 moves2 pixels, all active actors tick (including hidden z64 actor6),
+far scroll/animation advance, fade retains its one-frame delay, and minimap
+texture110 gets actual Map101 pixels (27x45 logical,32x64 padded).
+
+Actor8 finishes fourteen upward steps at1028, tile12,20/pixels400,656; its
+owner wait then resumes the story. At1081 common0x104 requests
+`100,0,1,1,0,0`. At1082 the existing ReleaseProcess/InitInit/MapSelect/LoadMap
+lifecycle enters Map100 with the same scene/actor/resource owners, fresh event
+records and actual destination data. Player125/member0 remains layer0/tile1,1/
+direction0. Map100 has4 local +26 common events,2 NPCs and the player; shadows
+use resource111/112. Old Map101 actor animation data is released.
+
+**Retained boundary:1083 / Map100 / event1 / block0 / payload2490 / opcode0x07**,
+packet `07000000012c` (AddMoney300). This is ordinary native implementation
+from the frozen party-op/economy contracts, not an Opus blocker. Battle has not
+been reached. Do not fabricate funds or party state; preserve live provenance.
+
+FFOracle release pin remains0.13.0 / `35d1207868f7ef3b072d0d529b5b08a56b4bdb96`.
+The sibling now has untracked mobile work; it is excluded. `field_vmop` joins
+the10 earlier lossless families: **0 passing/0 failing/2,625 pending**. Twelve
+DungeonReset output projections are checked separately; full VM-op/scheduler/frame
+families remain pending. Expected outputs and prior battle/effect hashes unchanged.
+
+Release/24 CTest targets and retail regressions pass.184 view-tail ARM cases
+(far128, view32, minimap24) plus12 frozen DungeonReset projections pass.
+Minimap ARM uses prescribed memory/GPU seams; native pixel loops run. These
+are isolated contracts, not whole-SceneMain parity. See exact hashes in the report.
+Keep one verified milestone per commit; [GitHub Desktop text](reports/commit-0.1.42.txt).
+
+## Actor wait / speed — historical0.1.41
 
 Started at the user's intermediate commit
 `e023684ba8cc17476ad5b30078283d9bd3eafec0`, preserving its unfinished work.

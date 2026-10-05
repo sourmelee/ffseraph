@@ -4,8 +4,39 @@
 #include <algorithm>
 
 namespace seraph {
+void fieldFarScroll(std::array<int,12>& work,int sequences,unsigned factor,
+    const std::array<int,2>& cells,const std::array<int,2>& base,const std::array<int,2>& previous) {
+    if(sequences<=1) return;
+    if(sequences>3 || factor>255) throw Unsupported("Far scroll outside original controller capacity");
+    const auto wrap=[](std::int64_t v) {const auto bits=std::uint32_t(v);return bits<=0x7fffffffU?int(bits):int(std::int64_t(bits)-0x100000000LL);};
+    auto next=work;
+    for(unsigned axis=0;axis<2;++axis) {
+        if(cells[axis]<=0) throw Unsupported("Far scroll requires map dimensions");
+        const auto size=wrap(std::int64_t(cells[axis])*32);
+        auto delta=wrap(std::int64_t(base[axis])-previous[axis]);
+        const auto magnitude=delta<0?wrap(-std::int64_t(delta)):delta;
+        if(wrap(std::int64_t(size)-32)<magnitude)
+            delta=previous[axis]<0?wrap(std::int64_t(base[axis])-wrap(std::int64_t(size)+previous[axis])):
+                wrap(std::int64_t(wrap(std::int64_t(size)+base[axis]))-previous[axis]);
+        next[axis]=wrap(std::int64_t(delta)+work[axis]);
+    }
+    int scale=wrap(std::int64_t(sequences)*factor);
+    for(int i=1;i<sequences;++i) {
+        scale/=2;
+        for(unsigned axis=0;axis<2;++axis) {
+            const auto period=wrap(std::int64_t(scale)*work[4+axis]*(axis?2:1));
+            const auto remainder=period?std::int64_t(next[axis])%std::int64_t(period):next[axis];
+            next[std::size_t(6+i+axis*3)]=int(remainder);
+        }
+    }
+    work=next;
+}
 bool FieldViewServices::apply(const FieldService& request) const {
     const auto& a=request.arguments;
+    if(request.opcode==0x42) {
+        if(!currentMode || !nextMode) return false;
+        *nextMode=*currentMode!=1;return true; // Deferred until after ModeMain.
+    }
     if(request.opcode==0x1b) {
         if(!actors || !lookActorSlot) return false;
         // GetCharaOfEventID scans literal IDs, including indirect -1.

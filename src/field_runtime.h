@@ -104,6 +104,8 @@ public:
     void applyActorCommandsService(FieldActorCommands&);
     void applyActorWaitService(const FieldActors&);
     void applySpeedService(FieldActors&,const Bytes&,std::optional<int>& playerAnimationDuration);
+    void applyDungeonService(std::optional<std::array<std::int32_t,4>>&);
+    const std::array<std::int32_t,10>& scriptWork() const {return scriptWork_;}
     std::optional<int> actorWaitOwner() const {return actorWait_;}
     bool activeEvent(int id) const;
     void dropTopRecord(); // Pinned MoveEvent(i,false) pops/discards a synchronous record.
@@ -134,6 +136,7 @@ private:
     bool fadeWait_=false;
     bool sentenceWait_=false;
     std::optional<FieldService> service_;
+    std::array<std::int32_t,10> scriptWork_{}; // Original parameter scratch f46c..f493.
     std::size_t findEvent(int id) const;
     void validateBlock(std::size_t event,int block) const;
 };
@@ -152,6 +155,7 @@ struct FieldSceneServices {
     std::optional<FieldSoundReservation> soundReservation;
     std::optional<FieldBgmFade> bgmFade; // Explicit initialized logical sound service; no mixer attached.
     std::optional<int> playerAnimationDuration; // GameClass+169cc, set by player speed command.
+    std::optional<std::array<std::int32_t,4>> dungeon; // GameClass+25348; persists across field loads.
     // Empty until native field resource ownership supplies a proven snapshot.
     std::optional<FieldPaletteScene> palette;
     // A persistent actor registry keeps palette/image ownership in FieldResources.

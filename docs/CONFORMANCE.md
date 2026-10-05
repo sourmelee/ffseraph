@@ -1,5 +1,12 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
+Addendum0.1.42: eleven field families from the same FFOracle0.13.0 pin preserve
+**0 passing/0 failing/2,625 pending** after VM-op intake. Twelve DungeonReset
+output projections pass separately; this does not promote the full family.
+128 far/32 view/24 minimap ARM cases and the live Map101→Map100 trace pass;
+Release/24 CTest targets pass. [Validation](../reports/view-tail-0.1.42.md)
+records CPU/GPU seam limits and unchanged battle/effect hashes.
+
 Addendum0.1.41: FFOracle0.13.0 is frozen at35d1207. Screen/hits join the earlier
 eight field families: **0 passing/0 failing/2,425 pending**, lossless transport
 only. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records native coverage.

@@ -5,11 +5,13 @@ by the narration preview and the live regression; there is no public destination
 fixture entry point. It starts scenario0 and consumes the request produced by
 common0x104 on frame831. Inputs remain533/700/800. Frame832 runs UpdateMode,
 InitInit and ModeInit. Frame833 runs Map101 event0 (sets global flags10/11).
-Current0.1.41 executes actor6 visibility, [elevation2 tiles](FIELD_ACTOR_POSITION.md)
+Current0.1.42 executes actor6 visibility, [elevation2 tiles](FIELD_ACTOR_POSITION.md)
 and [camera/map-view commands](FIELD_VIEW_COMMANDS.md), then initializes actor8's
 [command queue](FIELD_ACTOR_COMMANDS.md). Event10 waits on its actor owner;
-parallel common261 sets player speed. It retains event261/block13/payload2591/
-opcode0x5e before the destination frame tail.
+parallel common261 sets player speed and dungeon/view state. Native
+[far/minimap frame work](FIELD_VIEW_TAIL.md) allows actor8's fourteen steps to
+finish at1028. The story requests Map100 at1081; the same lifecycle enters it
+at1082. The retained boundary is1083/Map100/event1/block0/payload2490/opcode0x07.
 The0.1.36/0.1.37 reports retain their original boundaries; lifecycle implementation
 is unchanged. The event loop now borrows the actual map for position clamping.
 

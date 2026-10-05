@@ -1,13 +1,14 @@
 # Character-image teardown — introduced0.1.35, integrated0.1.36
 
-Current0.1.40: the live actor8 queue is initialized; the opening retains833/Map101/
-event10/block7/payload3484/opcode0x69. See [actor command ownership](FIELD_ACTOR_COMMANDS.md).
+Current0.1.42: the live actor8 queue completes and the same image teardown runs
+again on the story's Map100 transition. The opening retains1083/Map100/event1/
+block0/payload2490/opcode0x07. See [view-tail continuation](FIELD_VIEW_TAIL.md).
 The previous checkpoint details below remain historical.
 
-Current integration: [the live lifecycle](FIELD_MAP_LIFECYCLE.md) now calls this
+Current integration: [the live lifecycle](FIELD_MAP_LIFECYCLE.md) calls this
 unchanged phase after ReleaseProcess and before resource-image disposal. The
-opening enters Map101 at832. Current0.1.39 retains833/event10/block6/payload3464/
-opcode0x68 after actor6 visibility/elevation and view commands, preserving images.
+opening enters Map101 at832 and Map100 at1082; the independently verified
+character-image phase is preserved unchanged.
 
 The character-image phase of InitInit is implemented independently of the rest
 of scene teardown. `FieldActors::disposeImagesForMapInit()` coordinates persistent

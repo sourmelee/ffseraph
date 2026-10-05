@@ -1,7 +1,30 @@
 #include "field_resources.h"
+#include "field_walk.h"
 #include <algorithm>
 
 namespace seraph {
+void FieldResources::loadMiniMap(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,const Bytes& c) {
+    const int width=map.start.width,height=map.start.height;
+    if(width<=0 || height<=0 || width>32767 || height>32767) throw Unsupported("Invalid minimap dimensions");
+    const auto pow2=[](int v){int n=1;while(n<v) n*=2;return n;};
+    FieldMiniMapImage next;next.width=width;next.height=height;
+    next.pixels.width=pow2(width);next.pixels.height=pow2(height);
+    next.pixels.rgba.resize(std::size_t(next.pixels.width)*next.pixels.height*4);
+    if(!map.layers.empty()) {next.wrapX=map.layers[0].wrapX;next.wrapY=map.layers[0].wrapY;}
+    for(int y=0;y<next.pixels.height;++y) for(int x=0;x<next.pixels.width;++x) {
+        unsigned tile=0;
+        if(!map.layers.empty() && map.layers[0].enabled) tile=map.layers[0].tiles.at(std::size_t(x%width+(y%height)*width));
+        const auto group=tile>>8,index=tile&255;
+        if(group>=chips.size() || index>=chips[group].size()) throw Unsupported("Minimap chip outside loaded attributes");
+        const auto color=c.u8(0xb8+(chips[group][index].a>>28));
+        if(color>=c.u8(0xab)) throw Unsupported("Minimap color outside original palette");
+        const auto output=(std::size_t(y)*next.pixels.width+x)*4;
+        for(unsigned channel=0;channel<3;++channel) next.pixels.rgba[output+channel]=c.u8(0xac+color*3+channel);
+        next.pixels.rgba[output+3]=color?255:0;
+    }
+    miniMap_=std::move(next);
+    palette.controllers.replaceTexture(110,true,palette.controllers.texture(110).references);
+}
 namespace {
 std::size_t slot(int value,std::size_t count) {
     if(value<0 || std::size_t(value)>=count) throw Unsupported("Field resource slot outside original array");

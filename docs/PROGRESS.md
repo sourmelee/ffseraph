@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-01. Current version: 0.1.41.
+Assessment date: 2026-10-05. Current version: 0.1.42.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -14,16 +14,20 @@ and FFSmith remain valuable references and are preserved.
   Frame833 executes destination boot logic, [actor6 visibility](FIELD_ACTOR_VISIBILITY.md)
   and [elevation2 tiles](FIELD_ACTOR_POSITION.md), then [view commands](FIELD_VIEW_COMMANDS.md).
   Actor8's [command queue](FIELD_ACTOR_COMMANDS.md) starts its first upward walk.
-  Event10 now waits on its actor actions; parallel common0x105 executes player
-  speed0xff. It retains event261/block13/payload2591/opcode0x5e at833. Nine actors,
+  Event10 waits on its actor actions; parallel common0x105 executes player
+  speed0xff, DungeonReset and view toggle. Native far/minimap work runs in the
+  real tail. Actor8 completes fourteen steps at1028; the story requests Map100
+  at1081 and enters it at1082. It retains1083/Map100/event1/block0/payload2490/
+  opcode0x07 (AddMoney300). Map100 owns its real player and2 NPCs/30 events.
+  At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
-  banks and actor/resource registries survive the transition. Release/23 CTest
+  banks and actor/resource registries survive both transitions. Release/24 CTest
   targets pass;130 actor-command cases,196 view cases,260 position cases,67 visibility cases,68 lifecycle cases and302
   retail field checks pass. No combined unique total is inferred.
-  [Validation](../reports/actor-wait-0.1.41.md) pins
+  [Validation](../reports/view-tail-0.1.42.md) pins
   eight battle/effect files; six-file inventory2,137/0/1,900, all150 actions pending.
-  Ten field families pinned to FFOracle0.13.0 add2,425 pending records; expected
+  Eleven field families pinned to FFOracle0.13.0 add2,625 pending records; expected
   outputs unchanged. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records
   partial native scheduler/frame coverage and remaining implementation debt.
   The narration UI still uses an inspection backdrop; Map101 is not yet playable.

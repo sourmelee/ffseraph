@@ -3,7 +3,7 @@ import argparse, hashlib, json, subprocess
 from pathlib import Path
 from import_oracle_vectors import encode, unique_object
 
-FAMILIES = ('sched','frame','calls','evref','reload','mapinfo','select','scene','screen','hits')
+FAMILIES = ('sched','frame','calls','evref','reload','mapinfo','select','scene','screen','hits','vmop')
 def canonical(value):
     if isinstance(value,dict): return {k:canonical(value[k]) for k in sorted(value)}
     if isinstance(value,list): return list(map(canonical,value))
@@ -27,7 +27,8 @@ def main():
         digest=hashlib.sha256(data).hexdigest()
         if digest!=sources[source]['sha256']: raise ValueError('Pinned fixture hash mismatch: '+name)
         doc=json.loads(data,object_pairs_hook=unique_object)
-        if doc['schema']!='fforacle.field.sched/1' or any(r['family']!=family for r in doc['vectors']):
+        schema='fforacle.field.vm/1' if family=='vmop' else 'fforacle.field.sched/1'
+        if doc['schema']!=schema or any(r['family']!=family for r in doc['vectors']):
             raise ValueError('Unexpected event fixture schema/family')
         package={'source':name,'sha256':digest,'document':doc}
         payload=b'FOV1'+encode(canonical(package))

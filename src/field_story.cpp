@@ -48,7 +48,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         ++randomDraws;return int((random_()&0x7fffffffU)%unsigned(bound));
     };
     actors=std::make_unique<FieldActors>(constants_,resources,std::move(services));
-    scene.view={actors.get(),&map,&lookActorSlot,&work.selection,&constants_};
+    scene.view={actors.get(),&map,&lookActorSlot,&work.selection,&constants_,&work.miniMapMode,&work.nextMiniMapMode};
     actorCommands_=std::make_unique<FieldActorCommands>(FieldActorCommands{*actors,constants_,types_,map,chipAttributes,
         [this](std::size_t i)->FieldActorAnimationState& {return characterAnimations.at(i).clock;},
         [this](FieldCell cell) {return fieldAppearingEventAt(local,actors->collision(map,chipAttributes),cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});},
@@ -254,8 +254,9 @@ void FieldStoryRuntime::moveView() {
             fieldCameraPosition(map.start.height,384,look[A::pixelY],look.words[9],layer.scrollY,map.clampCamera,(map.scriptFlags&0x1000)!=0)};
         fieldScrollStep(scroll[i],base,{map.start.width,map.start.height},(work.shake[2]&1)!=0,{work.shake[6],work.shake[7]});
     }
-    if(farAnimations[0] && farAnimations[0]->data && farAnimations[0]->data->sequences.size()>1)
-        throw Unsupported("Live multi-layer far scroll requires its native accumulator contract");
+    if(farAnimations[0] && farAnimations[0]->data)
+        fieldFarScroll(work.farWork,int(farAnimations[0]->data->sequences.size()),constants_.u8(0x98),
+            {map.start.width,map.start.height},scroll.at(0).base,scroll.at(0).previousPresented);
     // A bound far animation remains the same controller allocated at InitFar.
     for(auto& far:farAnimations) if(far && far->data) far->clock.advance();
     if(background && background->data) throw Unsupported("Live background animation scroll is not integrated");
@@ -281,6 +282,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     auto& mode=*scene.eventMode;
     if(mode.current==0x20100 && (std::uint32_t(mode.next)^std::uint32_t(mode.current))<65536 && !loop->rootWaiting(mode.currentParameter)) {
         mode.next=0x20000;mode.nextParameter=0;
+    }
+    if(work.miniMapMode!=work.nextMiniMapMode) {
+        if(work.nextMiniMapMode==1) {resources.loadMiniMap(map,chipAttributes,constants_);work.miniMap[29]=110;}
+        // Original ReleaseMiniMap returns without freeing texture110.
+        work.miniMapMode=work.nextMiniMapMode;
     }
     ++frame;return result;
     } catch(const Unsupported& e) {retainedBoundary=e.what();throw;}

@@ -1,15 +1,15 @@
 # Map-select bank reset — introduced0.1.34, integrated0.1.36
 
-Current0.1.40: the live actor8 queue is initialized; the opening retains833/Map101/
-event10/block7/payload3484/opcode0x69. See [actor command ownership](FIELD_ACTOR_COMMANDS.md).
+Current0.1.42: the live actor8 queue completes and MapSelect reset runs again
+before the story loads Map100 at1082. The retained boundary is1083/Map100/event1/
+block0/payload2490/opcode0x07. See [view-tail continuation](FIELD_VIEW_TAIL.md).
 The previous checkpoint details below remain historical.
 
 `FieldBanks::resetForMapSelect()` implements the original
 `FieldClass::InitFlagAndVariableOfSelect()`. It is independently callable and
 tested, and now runs in the [live lifecycle](FIELD_MAP_LIFECYCLE.md) after
 ReleaseProcess/InitInit and before LoadMap. The opening enters Map101 at832 and
-current0.1.39 stops at833/event10/block6/payload3464/opcode0x68 after actor6
-visibility/elevation and view commands. The map-select implementation is unchanged.
+Map100 at1082. The map-select implementation is unchanged.
 
 ## Reset and preservation
 

@@ -229,6 +229,12 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x42:return request({});
+    case 0x5e: {
+        b.require(0,10);std::vector<std::int32_t> values;
+        for(unsigned i=0;i<4;++i) values.push_back(indirect(b.sbe16(2+i*2),(b.u8(1)&(1U<<i))!=0));
+        scriptWork_={};std::copy(values.begin(),values.end(),scriptWork_.begin());return request(std::move(values));
+    }
     case 0x1f:b.require(0,3);return request({b.u8(1),b.u8(2)});
     case 0x69:return request({e.id()});
     case 0x68: {
@@ -383,6 +389,7 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
 }
 void FieldMachine::completeService() {
     if(!service_) throw std::runtime_error("No field service to complete");
+    if(service_->opcode==0x5e) throw Unsupported("Dungeon reset completion requires persistent game-state ownership");
     if(service_->opcode==0x20) throw Unsupported("Position completion requires persistent actors and map geometry");
     if(service_->opcode==0x68) throw Unsupported("Actor command completion requires persistent queue/controller ownership");
     if(service_->opcode==0x69) throw Unsupported("Actor wait completion requires persistent action ownership");
@@ -419,6 +426,11 @@ void FieldMachine::applyActorWaitService(const FieldActors& actors) {
 void FieldMachine::applySpeedService(FieldActors& actors,const Bytes& constants,std::optional<int>& duration) {
     if(!service_ || service_->opcode!=0x1f) throw std::runtime_error("No actor speed request to service");
     actors.setSpeed(service_->arguments.at(0),unsigned(service_->arguments.at(1)),constants,duration);
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyDungeonService(std::optional<std::array<std::int32_t,4>>& dungeon) {
+    if(!service_ || service_->opcode!=0x5e) throw std::runtime_error("No dungeon reset request to service");
+    const auto& a=service_->arguments;dungeon=std::array<std::int32_t,4>{a.at(0),a.at(2),a.at(3),a.at(1)};
     ++stack_.back().block;service_.reset();
 }
 bool FieldMachine::activeEvent(int id) const {
@@ -593,6 +605,7 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
             if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==0x5e) {vm.applyDungeonService(services.dungeon);continue;}
                 if(vm.service()->opcode==0x1f && actors_ && services.view.constants) {
                     vm.applySpeedService(*actors_,*services.view.constants,services.playerAnimationDuration);continue;
                 }

@@ -93,31 +93,55 @@ void opening(const std::filesystem::path& root) {
         std::cout<<"phase "<<e.phase<<" roots="<<e.roots<<" events="<<e.events<<" layers="<<e.layers<<" bindings="<<e.actorBindings<<" effect_refs="<<e.effectReferences<<'\n';}
     const auto pos=[&](const char* name){const auto i=std::find(phases.begin(),phases.end(),name);require(i!=phases.end(),"missing lifecycle phase");return i-phases.begin();};
     require(pos("ReleaseEvent")<pos("ReleaseCharacterAnimations") && pos("ReleaseCharacterAnimations")<pos("DisposeCharacterImages") && pos("DisposeResourceImages")<pos("InitEffect") && pos("InitEffect")<pos("LoadShadow") && pos("LoadShadow")<pos("MapSelectReset") && pos("MapSelectReset")<pos("LoadMap.begin"),"original lifecycle phase order");
-    auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 94")!=std::string::npos;}
-        require(stopped,"expected retained common dungeon-reset instruction");const auto& p=s.loop->trace().back();
-        require(s.frame==833 && p.event==261 && p.block==13 && p.sourceOffset==2591,"exact destination unsupported event boundary");
-    };
-    boundary();const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=94 control_member="<<s.controlMember<<" rng_draws="<<s.randomDraws<<'\n';
+    require(!s.tick().service && s.frame==834,"first complete Map101 main frame");
+    require(s.scene.dungeon==std::optional<std::array<std::int32_t,4>>({-1,0,0,0}),"live common dungeon reset");
+    require(s.work.miniMapMode==1 && s.work.nextMiniMapMode==1 && s.work.miniMap[29]==110 && s.resources.miniMap(),"deferred minimap creation");
+    const auto& mini=*s.resources.miniMap();require(mini.width==27 && mini.height==45 && mini.pixels.width==32 && mini.pixels.height==64,"Map101 native padded minimap");
+    std::cout<<"MAP101 first_tail=833 minimap="<<mini.width<<','<<mini.height<<" padded="<<mini.pixels.width<<','<<mini.pixels.height<<" far="<<s.work.farWork[0]<<','<<s.work.farWork[1]<<'\n';
     require(s.loop->rootWaiting(10) && s.scene.eventMode->next==0x20100 && s.scene.eventMode->nextParameter==10,"live actor wait/root mode");
-    require(s.actors->at(0)[A::speed]==-1 && s.scene.playerAnimationDuration==Bytes::load(root/"field_constant.dat").u8(0x11e),"parallel common player speed/duration");
+    require(s.actors->at(0)[A::speed]==s.actors->at(0)[A::normalSpeed] && s.scene.playerAnimationDuration==Bytes::load(root/"field_constant.dat").u8(0x11e),"parallel speed duration and control tail restore");
     require(s.lookActorSlot==7 && s.actors->at(std::size_t(s.lookActorSlot))[A::id]==8 && s.scene.controlEventId==125 && s.banks.controlMotion->eventId==125,"camera target must not replace control/trigger actor");
     require(s.work.selection[12]==70 && s.work.selection[13]==40 && s.work.selection[14]==70 && s.work.selection[15]==0 && s.work.selection[16]==0,"zero-duration oblique state");
     require(s.map.scriptFlags==0 && !s.map.optionDc33 && !s.map.clampCamera && s.banks.map->flags[0] && !s.banks.map->flags[1],"map flag operation changed unrelated serialized mirrors");
-    require(s.scene.fade.duration==60 && s.scene.fade.progress==60 && s.scene.fade.state==1 && s.scene.fade.nextState==1,"fade request or premature destination frame tail");
+    require(s.scene.fade.duration==60 && s.scene.fade.progress==60 && s.scene.fade.state==1 && s.scene.fade.nextState==2,"destination fade first-tail delay");
     std::cout<<"view look_slot="<<s.lookActorSlot<<" look_actor=8 oblique="<<s.work.selection[12]<<" previous="<<s.work.selection[13]<<" target="<<s.work.selection[14]<<" flags="<<s.map.scriptFlags<<" dc33="<<s.map.optionDc33<<'\n';
     require(s.banks.flag(0,10) && s.banks.flag(0,11),"Map101 boot event did not run");
     for(int id:{6,9}) require(s.actors->at(*s.actors->find(id))[A::state]==2,"initial destination appearance");
     const auto& moving=s.actors->at(7);
-    require(moving[A::id]==8 && moving[A::state]==4 && moving[A::eventOwner]==10 && moving[A::frequency]==4 && moving[A::commandIndex]==1 && moving[A::commandCount]==14 && moving[A::action]==2 && moving[A::elapsed]==0 && moving[A::duration]==14 && moving[A::facing]==0 && moving[A::moveDirection]==0,"live actor8 first command setup");
-    require(moving[A::x]==12 && moving[A::y]==34 && moving[A::pixelX]==400 && moving[A::pixelY]==1104 && s.actors->commands(7)==std::array<std::int32_t,32>{},"queue bytes or premature actor movement");
-    const auto movingBefore=moving.words;
+    require(moving[A::id]==8 && moving[A::state]==4 && moving[A::eventOwner]==10 && moving[A::frequency]==4 && moving[A::commandIndex]==1 && moving[A::commandCount]==14 && moving[A::action]==2 && moving[A::elapsed]==1 && moving[A::duration]==14 && moving[A::facing]==0 && moving[A::moveDirection]==0,"live actor8 first motor tick");
+    require(moving[A::x]==12 && moving[A::y]==34 && moving[A::pixelX]==400 && moving[A::pixelY]==1102 && s.actors->commands(7)==std::array<std::int32_t,32>{},"live actor8 first pixel delta");
     const auto actor6=*s.actors->find(6);const auto saved=s.actors->at(actor6);
     require(saved[A::flags]==18442 && saved[A::z]==64 && !s.resources.palette.targets.actors[actor6].active,"actor6 visibility/elevation");
     require(saved[A::layer]==0 && saved[A::x]==0 && saved[A::y]==21 && saved[A::pixelX]==16 && saved[A::pixelY]==688 && saved[A::origin]==0x21500 && saved[A::moveDirection]==3 && saved[A::facing]==3,"actor6 native position bookkeeping");
     require(s.characterAnimations[actor6].data && s.resources.characters()[1].owners==1 && s.resources.characters()[1].asset,"hidden actor lost animation/image ownership");
-    boundary();require(s.actors->at(actor6).words==saved.words && moving.words==movingBefore,"retry changed retained actor state");
+    const auto oldMap101Parent=std::weak_ptr<const BattleAnimation>(s.characterAnimations[7].data);
+    bool complete=false;unsigned completionFrame=0,requestFrame=0;
+    for(unsigned i=834;i<1083;++i) {
+        const auto result=s.tick();require(!result.service,"live Map101 continuation service boundary");
+        if(s.mapId==101 && !complete && moving[A::commandIndex]==14 && moving[A::elapsed]==14) {
+            complete=true;completionFrame=i;
+            require(moving[A::x]==12 && moving[A::y]==20 && moving[A::pixelY]==656,"all fourteen original upward steps");
+            require(std::any_of(s.scene.nextFrameTriggers.begin(),s.scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x14 && t.parameter==7;}),"actor completion producer for next pass");
+        }
+        if(s.scene.mapChange->load) {requestFrame=i;require(*s.scene.mapChange->load==std::array<int,6>{100,0,1,1,0,0},"live Map100 request provenance");}
+    }
+    require(complete && completionFrame==1028 && requestFrame==1081 && s.frame==1083 && s.mapId==100 && s.mapGeneration==3,"live command completion and second transition timing");
+    require(s.lastLoad==std::optional<std::array<int,6>>({100,0,1,1,0,0}) && s.controlMember==0,"Map100 requested player provenance");
+    require(&s.scene==scene && s.actors.get()==actors && &s.resources==resources && oldMap101Parent.expired(),"second transition ownership lifecycle");
+    require(s.local.size()==4 && s.loop->eventCount()==30 && s.actors->find(2) && s.actors->find(3) &&
+        std::count_if(s.actors->slots().begin(),s.actors->slots().end(),[](const auto& a){return a[A::id]!=-1;})==3,"actual Map100 event/actor inventory");
+    require(s.scene.dungeon==std::optional<std::array<std::int32_t,4>>({-1,0,0,0}) && s.resources.miniMap(),"persistent game/minimap state lost during map release");
+    auto boundary=[&] {
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 7 ")!=std::string::npos;}
+        require(stopped,"expected retained party instruction");const auto& loc=s.loop->trace().back();
+        require(s.frame==1083 && loc.event==1 && loc.block==0 && loc.sourceOffset==2490,"exact Map100 boundary");
+    };
+    boundary(); // UpdateEventAppear legitimately runs before the first unsupported op.
+    const auto before=s.actors->slots();const auto far=s.work.farWork;
+    boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map100 actor");
+    require(s.work.farWork==far,"retry advanced retained Map100 far work");
+    const auto& location=s.loop->trace().back();
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=7 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<'\n';
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {
         const auto& a=s.actors->at(i);std::cout<<"actor slot="<<i<<" id="<<a[A::id]<<" image_slot="<<a[A::image]<<" animation="<<a[A::header40]<<" sequence="<<a[A::anime]<<" state="<<a[A::state]<<" flags="<<a[A::flags]<<" tile="<<a[A::x]<<','<<a[A::y]<<" pixels="<<a[A::pixelX]<<','<<a[A::pixelY]<<" z="<<a[A::z]<<" origin="<<a[A::origin]<<'\n';
     }

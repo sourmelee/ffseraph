@@ -1,6 +1,6 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Assessment: 2026-10-01, FFSeraph 0.1.41 implementation checkpoint. Authority is
+Assessment: 2026-10-05, FFSeraph 0.1.42 implementation checkpoint. Authority is
 FFOracle commit `35d1207868f7ef3b072d0d529b5b08a56b4bdb96` (`v0.13.0`),
 `docs/development/contract_ffseraph_event_vm.md`, its canonical `events.md` and
 the referenced models/vectors. [Frozen manifest](../reports/field-runtime-0.13.0-manifest.json)
@@ -15,7 +15,7 @@ records every byte tested or retained as reference. No sibling-tree edits.
 | Script-frame protocol | Partially conformant | Typed requests represent implemented op operands/waits/modes and preserve unsupported PCs. Current event ID owns actor commands/waits; root index owns wait mode. Full seventeen-word registry/call/scene-change protocol and all op side effects still need native replay. |
 | MoveEventScript | Partially conformant | Sequential execution, branch, call/return, observed appearance refresh and implemented waits run. Missing original overflow/end details and references. A fixed10,000-command guard currently contradicts unbounded commands until yield; replace it during scheduler reconciliation, not with silent yielding. |
 | Scheduler pass | Partially conformant | Indexed order, one synchronous waiting chain, parallel execution, synchronous top-record discard, actor wait polling and non-consuming trigger matches have focused tests. Full `field_sched` vectors remain pending; boot no-start byte, duplicate IDs, engine-called common stack protocol and complete waits are not implemented. |
-| Frame ordering | Partially conformant | Actual opening owns UpdateMode, range scan, event pass, actor pass, counters5/7, sentence, scroll/far seam, fade/effect/palette. Tail triggers carry to the next event pass. Map0 tail and destination entry are exercised. Timer, map-name/shake/menu/save/suspend, all pause modes, full far/BG updates and player-movement integration remain incomplete. Whole `field_frame`/`field_scene` conformance is not claimed. |
+| Frame ordering | Partially conformant | Actual opening owns UpdateMode, range scan, event pass, actor pass, counters5/7, sentence, scroll/far clocks, fade/effect/palette and deferred minimap creation after ModeMain. Tail triggers carry to the next event pass. Map0/Map101 tails, actor8's fourteen steps and subsequent live Map100 entry are exercised. Timer, map-name/shake/menu/save/suspend, pause modes, BG updates and player-movement integration remain incomplete. Whole `field_frame`/`field_scene` conformance is not claimed. |
 
 “Partially conformant” does not mean a whole portable family passes. Contradictions
 above are explicit implementation debt, not new reverse-engineering questions.
@@ -23,12 +23,14 @@ Good actor/resource/bank ownership stays in place as the original protocol is ad
 
 ## Phase 2: progressive lossless intake
 
-Ten field families are imported into the separately counted native inventory:
+Eleven field families are imported into the separately counted native inventory:
 `sched`217, `evref`300, `reload`140, `mapinfo`200, `select`300, `scene`200,
-`frame`231, `screen`300, `hits`300, `calls`237. Total **2,425 pending**, zero
+`frame`231, `screen`300, `hits`300, `calls`237, `vmop`200. Total **2,625 pending**, zero
 native passes claimed. All inputs and expected outputs survive typed transport
 and native decode/re-encode. The previous eight families are byte-identical to
-the earlier5df8266 pin; screen/hits are the only new imported families here.
+the earlier5df8266 pin; screen/hits entered0.1.41, vmop entered0.1.42. Twelve
+DungeonReset projections verify owned outputs separately; other VM-op native
+coverage includes the opening flag/variable/bulk/jump subset. Full replay remains pending.
 
 The release snapshot also freezes the following existing families as references.
 They are **not yet imported into the native conformance inventory**:
@@ -38,7 +40,6 @@ They are **not yet imported into the native conformance inventory**:
 | field_vm | Banks/arithmetic/condition subset; complete operand/reference replay missing. |
 | field_subref | Only opening control/map/etc shortcuts; full references missing. |
 | field_op / field_party / field_side / field_prog / field_pdata | Scenario party provenance exists; event-driven party/progression/inventory mutations missing. |
-| field_vmop | Opening flag/variable/bulk/jump subset; timer/dungeon/app state incomplete. |
 | field_flow | Calls, return, frame waits, fade/key/BGM subset; full mode/frame protocol missing. |
 | field_hazard | Field disease/hazard progression missing. |
 | field_handover | Real encounter request/battle-return integration missing. |

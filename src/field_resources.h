@@ -3,6 +3,9 @@
 #include "image_assets.h"
 
 namespace seraph {
+struct FieldTileMap;
+struct FieldChip;
+struct FieldMiniMapImage {ImagePixels pixels;int width=0,height=0;bool wrapX=false,wrapY=false;};
 struct FieldCharacterImage {int image=-1,palette=0,owners=0;std::optional<FieldImage> asset;};
 class FieldResources {
 public:
@@ -20,12 +23,15 @@ public:
     // textures and other palette slots survive; this is not full scene teardown.
     void disposeCharacterImages();
     void setChipImage(int slot,int image,int variant);
+    void loadMiniMap(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,const Bytes&);
+    const std::optional<FieldMiniMapImage>& miniMap() const {return miniMap_;}
 private:
     Loader loader_;
     std::array<FieldCharacterImage,64> characters_{};
     std::array<std::optional<FieldImage>,2> chips_{};
     std::array<int,2> chipPalettes_{};
     std::array<FieldCharacterImage,16> resourceImages_{};
+    std::optional<FieldMiniMapImage> miniMap_; // Texture110; ReleaseMiniMap is empty in the original.
 };
 // Fresh startup only. NPC, far background and background-animation resource
 // lifecycles remain explicit boundaries; no existing scene is silently reset.

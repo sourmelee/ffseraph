@@ -1,6 +1,14 @@
 # Actor-owned script commands
 
-## Current integration — 0.1.41
+## Current continuation — 0.1.42
+
+Native [view/far/minimap work](FIELD_VIEW_TAIL.md) lets the actual Map101 tail
+run. Actor8 finishes its fourteen original commands at1028, tile12,20/pixels400,656.
+The owner wait resumes; the story requests Map100 at1081 and enters it through
+the same lifecycle at1082. Retain1083/Map100/event1/block0/payload2490/opcode0x07.
+Earlier setup/wait checkpoints below retain their historical evidence limits.
+
+## Wait integration — historical0.1.41
 
 Opcode0x69 now polls flag0x800/state4/owner=current executing event ID. The root
 wait suspends calls too. An inactive owner produces trigger0x15 in the same pass,

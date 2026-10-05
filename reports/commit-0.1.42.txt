@@ -1,0 +1,9 @@
+Summary:
+Complete the live Map 101 actor sequence and enter Map 100
+
+Description:
+Implement DungeonReset, deferred view changes, native minimap texture ownership and far-background scroll accumulation. The real opening completes actor 8's fourteen steps at frame 1028, requests Map 100 at 1081 and enters it through the existing lifecycle at 1082. Retain AddMoney300 at frame 1083, event 1, block 0, payload 2490.
+
+Preserve the frozen FFOracle 0.13.0 checkpoint and expected outputs. Add VM-op lossless intake: 2,625 field vectors remain pending; battle inputs and all 150 pending actions are unchanged.
+
+Release, all 24 CTest targets and retail regressions pass. Added 184 isolated original ARM records and 12 DungeonReset output checks. Full scheduler/frame conformance and the first battle remain future implementation work.
