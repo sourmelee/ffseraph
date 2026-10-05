@@ -1,5 +1,11 @@
 # Live field-to-battle handover (0.1.54)
 
+Current0.1.55: [native BattleState](BATTLE_STATE.md) supplies checked views of this
+same owner; Auto reads/writes BC+0x6e35. All handover contracts remain green.
+The live boundary is still4274 before BattleSceneInit/InitBtl. Persistent member
+initialization/derivation is the next implementation dependency; no replacement
+party or scene is created. [Validation](../reports/battle-state-0.1.55.md).
+
 The real opening executes op0x50 at4238/Map300/common257/block11/payload406.
 Its original packet5001000001000101000201000301000401000501000600 resolves
 150,0,0,2,31,18,2. The extra trailing byte remains in the source record.

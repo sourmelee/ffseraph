@@ -1,11 +1,20 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-05. Current version: 0.1.54.
+Assessment date: 2026-10-06. Current version: 0.1.55.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
 and asset research remain useful enough to justify continuing FFSeraph. Toolkit
 and FFSmith remain valuable references and are preserved.
+
+The [native battle state/RNG foundation](BATTLE_STATE.md) now closes the frozen
+contract's first dependency: actor views share the live handover's BattleClass
+image, persistent member/table images have the original widths, and injected
+random words preserve masking/modulo/draw behavior.936 records decode unchanged;
+these are input/image checks, not newly passing gameplay routines. The live
+opening remains4274/Map300 before BattleSceneInit/InitBtl while actual saved-member
+initialization and actor derivation are implemented next. All40 Release CTest
+targets/retail regressions pass; [current validation](../reports/battle-state-0.1.55.md).
 
 ## What works
 
@@ -32,10 +41,10 @@ and FFSmith remain valuable references and are preserved.
   At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
-  banks and actor/resource registries survive both transitions. Release/39 CTest
+  banks and actor/resource registries survive both transitions. Release/40 CTest
   targets pass;130 actor-command cases,196 view cases,260 position cases,67 visibility cases,68 lifecycle cases and302
   retail field checks pass. No combined unique total is inferred.
-  [Validation](../reports/battle-handover-0.1.54.md) pins
+  [Validation](../reports/battle-state-0.1.55.md) pins
   eight battle/effect files; six-file inventory2,137/0/1,900, all150 actions pending.
   Seventeen field families pinned to FFOracle0.13.0 report920 native passes (message/screen/scene plus120 encounter/reference records),
   0 failures/3,085 pending; all60 full pause records remain pending, expected outputs unchanged. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records

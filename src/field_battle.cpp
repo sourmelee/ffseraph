@@ -50,7 +50,7 @@ void fieldScriptEncounter(BattleEncounter& battle,const std::array<std::int32_t,
         next.at(0x6cf0+i*16)=std::uint32_t(f.enemyIds[i]);next.at(0x6cf4+i*16)=std::uint32_t(f.enemyPositions[i][0]);
         next.at(0x6cf8+i*16)=std::uint32_t(f.enemyPositions[i][1]);next.at(0x6cfc+i*16)=f.enemyFlags[i];
     }
-    if(f.found) {if(f.autoOff) next.autoOn=0;next.at(0x8bc0)=std::uint32_t(f.script);}
+    if(f.found) {if(f.autoOff) next.setAutoOn(0);next.at(0x8bc0)=std::uint32_t(f.script);}
     battle=std::move(next);
     work={};std::copy(p.begin(),p.end(),work.begin());
 }

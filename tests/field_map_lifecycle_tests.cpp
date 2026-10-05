@@ -303,7 +303,7 @@ void opening(const std::filesystem::path& root) {
     require(s.encounterLocation && s.encounterLocation->event==257 && s.encounterLocation->block==11 && s.encounterLocation->sourceOffset==406 && s.encounterMembers==std::vector<int>{0},"Actual common launcher/party provenance captured");
     std::cout<<"ENCOUNTER initial flags="<<s.battle.at(0x7dd4)<<" start="<<s.battle.at(0x7de8)<<" lost_return="<<s.banks.variable(0,13)<<'\n';
     require(s.battle.at(0x7dc4)==150 && s.battle.at(0x7dc8)==0 && s.battle.at(0x7dcc)==0 && s.battle.at(0x7dd0)==31 && s.battle.at(0x7dd4)==10 && s.battle.at(0x7de8)==26 && s.banks.variable(0,13)==1,"Actual encounter flags/background/BGM/initiative/lost-return variable");
-    require(s.battle.autoOn==0 && s.battle.at(0x8bc0)==1000 && s.battle.at(0x6cec)==1 && s.battle.at(0x6cf0)==48 && s.battle.at(0x6cf4)==140 && s.battle.at(0x6cf8)==116 && s.battle.at(0x6cfc)==0 && !s.battle.party,"Actual formation150 native ownership");
+    require(s.battle.autoOn()==0 && s.battle.at(0x8bc0)==1000 && s.battle.at(0x6cec)==1 && s.battle.at(0x6cf0)==48 && s.battle.at(0x6cf4)==140 && s.battle.at(0x6cf8)==116 && s.battle.at(0x6cfc)==0 && !s.battle.party,"Actual formation150 native ownership");
     require(!s.loop->eventActive(257) && s.loop->eventActive(5),"Scene change discards launcher record but preserves caller until reload");
     const auto pauseActors=s.actors->slots();const auto pauseFar=s.work.farWork;const auto mainFrames=s.modeWork.mainFrames;
     unsigned startEffect=0,releasedEffect=0;
@@ -316,12 +316,14 @@ void opening(const std::filesystem::path& root) {
         for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==pauseActors[i].words,"Battle pause advanced old field actors");
     }
     require(startEffect==4239 && releasedEffect==4273,"Actual encounter transition frame timing");
+    const auto battleWords=s.battle.words;
     auto boundary=[&] {
         bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Live battle requires native BattleSceneInit/InitBtl ownership")!=std::string::npos;}
         require(stopped,"expected retained real battle request");const auto& loc=s.loop->trace().back();
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
         require(s.frame==4274 && s.mapId==300 && loc.event==257 && loc.block==11 && loc.sourceOffset==406 && s.battleGame.current==4 && s.scene.eventMode->current==0x40004 && s.scene.eventMode->next==0x40100,"exact live battle scene entry boundary/source request");
         require(!s.pendingService,"Native battle packet must not remain pending");
+        require(s.battle.words==battleWords && s.battle.view().u32(0x7de8)==26 && s.battle.view().u8(0x6e35)==0,"Retained battle entry mutated the shared native image");
         require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0,"boundary retry changed persistent game owners");
     };
     boundary();

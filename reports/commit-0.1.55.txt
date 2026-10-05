@@ -1,0 +1,9 @@
+Summary
+Add native battle state and RNG foundation
+
+Description
+Share the existing live encounter's BattleClass image with checked BTLACT views, original-width persistent member/table images, portable target handles and explicit GetRand/injected-stream behavior. Store Auto at its actual shared byte and preserve the existing field handover and native BSC VM.
+
+Decode every frozen battle routine family: 894 routine inputs, 24 equipment inputs and 18 loader images, with zero state-intake failures. These checks do not execute pending gameplay routines; battle 2137/0/1900 and all 150 action vectors remain unchanged. Pin three layout/replay sources from FFOracle 35d1207 and verify 122 frozen source/asset hashes.
+
+Release build, all 40 CTest targets and existing retail regressions pass. The actual New Game opening remains precisely at frame 4274 / Map 300 before BattleSceneInit/InitBtl, with real Sol/party/formation150 provenance and retained ownership. No fabricated actor, completed battle or field return is claimed. Next is actual persistent member initialization and actor derivation. Evidence: reports/battle-state-0.1.55.md. FFOracle and FFSmith preserved.

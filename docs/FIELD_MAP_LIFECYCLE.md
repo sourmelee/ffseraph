@@ -1,6 +1,11 @@
 # Live Map0 to Map101 lifecycle — introduced0.1.36
 
-Current0.1.54: [native handover](FIELD_BATTLE_HANDOVER.md) services the actual
+Current0.1.55: [battle state/RNG foundation](BATTLE_STATE.md) shares the existing
+handover memory owner and preserves the exact4274 boundary. All40 Release CTest
+targets/retail checks pass; no map/scene ownership or return semantics change.
+[Validation](../reports/battle-state-0.1.55.md).
+
+Historical0.1.54: [native handover](FIELD_BATTLE_HANDOVER.md) services the actual
 4238 request and reaches4274 before BattleSceneInit/InitBtl, requesting game4/
 return3/Map300. The same Map300 generation9, actor/resource registries, party and
 persistent banks remain owned throughout the pause. ReleaseProcess/InitInit/

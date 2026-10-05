@@ -1,6 +1,15 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.54: native ScriptEncount/LoadFormation execute the actual4238 request;
+Addendum0.1.55: native shared BattleClass/BTLACT/MEMBER_STATUS/table images and RNG
+input semantics close battle-core step1.936 records decode unchanged (894 routine
+states,24 equipment inputs,18 loader images); three grouped alias/bounds/handle/
+RNG tests pass. These are intake checks, not battle gameplay passes. All40 Release
+CTest targets/retail checks pass,122 frozen hashes match. Battle2137/0/1900,
+all150 actions pending and field920/0/3085 remain unchanged. Actual opening retains
+4274/Map300 before BattleSceneInit/InitBtl. [Native state](BATTLE_STATE.md),
+[validation](../reports/battle-state-0.1.55.md). No combined unique total inferred.
+
+Historical addendum0.1.54: native ScriptEncount/LoadFormation execute the actual4238 request;
 ModeBattlePause runs effect6/45 for32 ticks and requests game mode4, return3/Map300.
 Retain4274 before BattleSceneInit/InitBtl; no completed battle/return claimed.
 [Handover](FIELD_BATTLE_HANDOVER.md), [validation](../reports/battle-handover-0.1.54.md).

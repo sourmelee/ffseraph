@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.54**.
+Started 2026-09-19. Research harness version **0.1.55**.
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -31,7 +31,9 @@ The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**;
 the other **1,900** pinned battle/progression cases are explicitly unimplemented
 (the original intake had1,740). The exact eight-file snapshot is recorded in the
-[current validation](reports/battle-handover-0.1.54.md). Another
+[current validation](reports/battle-state-0.1.55.md). Native
+[battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
+family without changing its pending gameplay classification. Another
 **350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 

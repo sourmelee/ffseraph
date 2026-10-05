@@ -1,0 +1,23 @@
+{
+  "version": "0.13.0",
+  "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "source_snapshot": "build/battle-state-0.13.0",
+  "policy": "Additive state/RNG model intake from the frozen commit. No fixtures or expectations changed.",
+  "files": [
+    {
+      "source": "ffd/battle/actor.py",
+      "sha256": "253f0446a707789df73b0f52fccebe193023c67450ab14935e0c817deb10edc3",
+      "bytes": 53972
+    },
+    {
+      "source": "ffd/battle/vectors.py",
+      "sha256": "decf2ee734566d7d3031def49c3dc122029c0a797bc362889ea4edf72a2165ed",
+      "bytes": 49175
+    },
+    {
+      "source": "ffd/battle/commands.py",
+      "sha256": "c224884ec16f1d896edf90b04784e555a2fd4ce4bb6f209aba8773e7d9549471",
+      "bytes": 19924
+    }
+  ]
+}

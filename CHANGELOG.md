@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.55 - 2026-10-06
+
+- Add checked native BattleClass/BTLACT views, MEMBER_STATUS/table byte images, portable actor handles and shared GetRand/injected-stream semantics. Share the existing encounter owner and its actual Auto byte; preserve BSC and field behavior.
+- Decode all894 routine states,24 equipment inputs and18 loader images from the frozen fixture:936 state records, with no gameplay pass-count change. Pin three model/layout sources from FFOracle35d1207;122 source/asset hash checks match.
+- All40 Release CTest targets and retail regressions pass. Actual opening retains4274/Map300 before BattleSceneInit/InitBtl; no fabricated saved member, initialized battle actor, completed battle or return. Field920/0/3085, battle2137/0/1900/all150 actions remain unchanged. [Validation](reports/battle-state-0.1.55.md).
+
 ## 0.1.54 - 2026-10-05
 
 - Execute the real opening's op50 with native encounter/drop/formation ownership, battle references and wait7/extra/root handling. Correct formation byte0 to Auto-off; preserve missing-record/stale owners and unspecified party parameters.

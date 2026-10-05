@@ -1,20 +1,17 @@
 #pragma once
 #include "seraph.h"
+#include "battle_state.h"
 namespace seraph {
 class FieldBanks;
 struct FieldEventMode;
 struct FieldEncounterEffect;
 struct FieldTrigger;
 struct FieldMapChange;
-// BattleClass words touched by the field handover. The battle core will share
-// this owner; result and unrelated words survive ScriptEncount.
-struct BattleEncounter {
-    std::array<std::uint32_t,0x8bc8/4> words{};
-    std::uint8_t autoOn=0;
+// The field handover and battle actor views share one BattleClass image;
+// result and unrelated words survive ScriptEncount.
+struct BattleEncounter : BattleState {
     struct PartyRow {int member=-1;std::optional<int> parameter;};
     std::optional<std::vector<PartyRow>> party;
-    std::uint32_t& at(unsigned offset) {return words.at(offset/4);}
-    std::uint32_t at(unsigned offset) const {return words.at(offset/4);}
 };
 struct FormationSource {
     std::function<void()> load,release;

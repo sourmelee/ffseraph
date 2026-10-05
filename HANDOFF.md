@@ -1,6 +1,43 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.54: the real battle handover requests game mode4
+## Current 0.1.55: native battle state/RNG foundation
+
+Started clean4ef14fcab466faeda5c1f58dc0039c8c74697a9a. Read
+[native state](docs/BATTLE_STATE.md), [validation](reports/battle-state-0.1.55.md),
+[hash audit](reports/battle-state-fixtures.json). Step1 of the frozen battle-core
+handoff is implemented: shared BattleClass/BTLACT views, MEMBER_STATUS/table
+images, checked little-endian signed access, portable/pseudo actor handles and
+explicit shared GetRand/injected stream semantics. Auto now aliases BC+0x6e35.
+Existing field handover behavior and native BSC VM are preserved.
+
+936 frozen records decode unchanged:894 routine states across every family,
+24 equipment inputs and18 loader images. These are state/transport checks,
+not gameplay execution. Battle2137/0/1900/all150 actions pending and field920/0/
+3085 remain unchanged. All40 Release CTest targets and retail regressions pass;
+122 frozen source/asset hashes and all transport manifests match.
+
+**Live starting/ending boundary remains4274/Map300 before BattleSceneInit/InitBtl**:
+game4 applied, field current0x40004/next0x40100. Last field source4238/common257/
+block11/payload406/op50 is serviced; packet5001000001000101000201000301000501000600,
+operands150,0,0,2,31,18,2, encounter flags10/start flags26. Real Sol/member0,
+wallets300/0, formation150/script1000/enemy48 at140,116/flags0, Map300 generation9,
+four actors/resources/shadows and old scene remain owned. No initialized battle
+actors, completed battle, reload or field return is claimed. Retry remains frozen.
+
+Next: populate actual persistent New Game MEMBER_STATUS (not a boot-built
+sandbox party), reconcile existing job/passive/equipment derivation and implement
+table/actor dependencies in frozen contract order. Native images alone are not
+ReadStartData/InitBtl. RNG requires an explicit production source; fixture zero
+extension is test-only. Do not reopen battle ARM research or use FFSmith models.
+No Opus semantic blocker. On return no old event script may survive init_reload.
+
+Additional state-model sources are pinned from FFOracle35d1207 by
+reports/battle-state-source-manifest.json; sibling8397ea8 is excluded. No vectors,
+expected outputs, FFOracle/FFSmith work, AI/Fusion/win intake or push changed.
+[GitHub Desktop text](reports/commit-0.1.55.txt). Make one coherent checkpoint
+before proceeding to the next contract step.
+
+## Historical 0.1.54: the real battle handover requests game mode4
 
 Started clean0f8947e5770b3e4cde6a0c31ea76961ecb47ab19. Read
 [native handover](docs/FIELD_BATTLE_HANDOVER.md),

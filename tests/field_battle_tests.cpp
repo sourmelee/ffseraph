@@ -46,9 +46,9 @@ void protocol(const std::filesystem::path& root) {
     require(vm.step(b)==FieldOutcome::service,"Battle service packet");bool refused=false;try {vm.completeService();}catch(const Unsupported&){refused=true;}require(refused,"Generic battle acknowledgement must refuse");
     vm.applyBattleService(battle,b,c,0,1,source,m,9);require(vm.location().block==1 && vm.battleWaiting() && m.next==0x40000 && m.nextParameter==9,"Battle wait kind7/extra/root/PC protocol");
     std::vector<FieldTrigger> q{{8,999}};require(!vm.tickWait(nullptr,&q) && q.size()==1,"Battle wait matches type8 without consuming/parameter filtering");
-    battle.autoOn=1;battle.party=std::vector<BattleEncounter::PartyRow>{{7,123}};
+    battle.setAutoOn(1);battle.party=std::vector<BattleEncounter::PartyRow>{{7,123}};
     std::array<int,10> work;work.fill(-1);const std::array<int,7> p{150,0,0,2,31,18,2};fieldScriptEncounter(battle,p,b,c,0,1,source,work);
-    require(battle.autoOn==0 && battle.party && battle.party->at(0).member==7 && battle.party->at(0).parameter==123,"Auto-off and absent formation party table preserve existing party owner");
+    require(battle.autoOn()==0 && battle.party && battle.party->at(0).member==7 && battle.party->at(0).parameter==123,"Auto-off and absent formation party table preserve existing party owner");
 }
 }
 int main(int argc,char** argv) {try {

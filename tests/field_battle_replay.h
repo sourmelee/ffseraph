@@ -20,7 +20,7 @@ inline int replay(const oracle::Node& doc) {
         } else {
             require(family=="encount","Unexpected handover family");
             for(const auto& [k,n]:s.at("bc").object) battle.at(unsigned(std::stoul(k,nullptr,16)))=std::uint32_t(n.number());
-            battle.autoOn=std::uint8_t(s.at("auto").number());std::array<int,10> work{};for(unsigned i=0;i<10;++i) work[i]=word(s.at("work").at(i).number());
+            battle.setAutoOn(std::uint8_t(s.at("auto").number()));std::array<int,10> work{};for(unsigned i=0;i<10;++i) work[i]=word(s.at("work").at(i).number());
             const auto op=bytes(s.at("op").string()),form=bytes(s.at("form").string());
             FieldEvent event{};event.header[1]=1;event.commands.push_back({0,op.data});FieldMachine vm({event},1);
             require(vm.step(banks)==FieldOutcome::service && vm.service()->opcode==0x50,"Native battle packet decode");
@@ -30,7 +30,7 @@ inline int replay(const oracle::Node& doc) {
             source.partyParameter=[](unsigned)->std::optional<int>{return 0;}; // The oracle's explicitly fresh heap; production leaves unspecified cells unknown.
             fieldScriptEncounter(battle,p,banks,c,word(s.at("bank").number()),word(s.at("party_count").number()),source,work);
             for(const auto& [k,n]:e.at("bc").object) if(battle.at(unsigned(std::stoul(k,nullptr,16)))!=std::uint32_t(n.number())) throw std::runtime_error("Battle encounter ARM word "+k+" case "+std::to_string(count));
-            require(battle.autoOn==e.at("auto").number(),"Formation Auto toggle differs from ARM");
+            require(battle.autoOn()==e.at("auto").number(),"Formation Auto toggle differs from ARM");
             const auto& ep=e.at("party");require(battle.party.has_value()==(ep.type!='n'),"Formation party pointer differs from ARM");
             if(battle.party) {require(battle.party->size()==ep.array.size(),"Formation party size");for(unsigned i=0;i<ep.array.size();++i) require((*battle.party)[i].member==word(ep.at(i).at(0).number()) && (*battle.party)[i].parameter==word(ep.at(i).at(1).number()),"Formation party row differs from ARM");}
             for(unsigned i=0;i<10;++i) require(work[i]==word(e.at("work").at(i).number()),"Encounter scratch differs from ARM");
