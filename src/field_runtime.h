@@ -103,6 +103,7 @@ public:
     // Only the service implementation may call this after completing its contract.
     void completeService();
     void applyPositionService(FieldActors&,const FieldTileMap&);
+    void applyOffsetService(FieldActors&);
     void applyActorCommandsService(FieldActorCommands&);
     void applyActorWaitService(const FieldActors&);
     void applySpeedService(FieldActors&,const Bytes&,std::optional<int>& playerAnimationDuration);

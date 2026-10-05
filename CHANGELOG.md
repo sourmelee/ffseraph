@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.46 - 2026-10-05
+
+- Implement map selectorbit8/raw0x1000/dc34 and native actor offset packets0x22/0x23. Camera tracking uses the original offset mirror and actor words13/14.
+- Continue the real Map1 pass through actor19 offset/teleport/action setup. Retain2255/common280/block6/payload18693/opcode0x3d before item418 stock lookup; no2255 frame tail is claimed.
+- Validate256 original ARM cases, including256 camera calls, ownership/boundary checks, all30 Release CTest targets and retail regressions. Preserve all frozen inputs and pending battle work.
+
 ## 0.1.45 - 2026-10-05
 
 - Implement original actor speed commands0x25..0x29 and cardinal walking that preserves elevation. Correct the historical0.1.44 command0x25 label: speed increases, frequency is unchanged.

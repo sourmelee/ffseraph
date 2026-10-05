@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.45**.
+Started 2026-09-19. Research harness version **0.1.46**.
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -31,7 +31,7 @@ The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**;
 the other **1,900** pinned battle/progression cases are explicitly unimplemented
 (the original intake had1,740). The exact eight-file snapshot is recorded in the
-[current validation](reports/actor-elevated-0.1.45.md). Another
+[current validation](reports/camera-offset-0.1.46.md). Another
 **350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 
@@ -68,8 +68,9 @@ then requests Map100 at1081 and enters it at1082. The live event awards300 gil, 
 [Native dialogue](docs/FIELD_MESSAGE.md) displays story message50 and accepts
 confirmation1360. The original request1395 loads Map101 again at1396 with
 player2,1/direction0. Actor6 increases speed and completes26 elevated steps at1562.
-The real requests enter Map200 at1616 and Map1 at2254. Retain2255/Map1/event0/
-block3/payload44295/opcode0x64 before the map flags packet6401401000.
+The real requests enter Map200 at1616 and Map1 at2254. Map1 now executes its map flags, camera offset, teleport and actor19 action queue.
+Retain2255/Map1/common280/block6/payload18693/opcode0x3d before an item418 stock
+query. [Camera offsets](docs/FIELD_CAMERA_OFFSETS.md) preserve the original owners.
 [Elevated actor evidence](docs/FIELD_ACTOR_ELEVATED.md). The300 message vectors pass;
 full scheduler/frame families remain pending. See [story money](docs/FIELD_STORY_MONEY.md).
 Map101 has its real player, eight character events, image/animation bindings,

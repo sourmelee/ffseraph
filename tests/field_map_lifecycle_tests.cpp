@@ -203,21 +203,28 @@ void opening(const std::filesystem::path& root) {
     for(int id:{1,2,3,4,5,13,15,16,18,19}) {const auto slot=s.actors->find(id);require(slot && s.characterAnimations[*slot].data && s.actors->at(*slot)[A::image]>=0,"real Map1 character bindings");}
     for(unsigned i=0;i<4;++i) require(s.resources.resourceImages()[i].image==int(i)+1 && s.resources.resourceImages()[i].owners==1 && s.resources.resourceImages()[i].asset && s.resources.palette.controllers.texture(111+int(i)).valid,"later destination resource ownership");
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Map flag selection requires unsupported field owners")!=std::string::npos;}
-        require(stopped,"expected retained map flag instruction");const auto& loc=s.loop->trace().back();
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Field reference target 7 requires an unimplemented service")!=std::string::npos;}
+        require(stopped,"expected retained item reference instruction");const auto& loc=s.loop->trace().back();
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
-        require(s.frame==2255 && s.mapId==1 && loc.event==0 && loc.block==3 && loc.sourceOffset==44295,"exact map flag boundary");
+        require(s.frame==2255 && s.mapId==1 && loc.event==280 && loc.block==6 && loc.sourceOffset==18693,"exact item reference boundary");
         require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"boundary retry changed story wallets");
     };
     boundary(); // UpdateEventAppear legitimately runs before the first unsupported op.
+    const auto& cameraActor=s.actors->at(*s.actors->find(19));
+    require(s.map.scriptFlags==0x1000 && !s.map.optionDc33 && s.map.optionDc34 && s.lookActorSlot==10,"live map flags and camera selection");
+    require(cameraActor[A::offsetX]==16 && cameraActor[A::offsetY]==0 && cameraActor[A::layer]==0 && cameraActor[A::x]==66 && cameraActor[A::y]==80 && cameraActor[A::pixelX]==2128 && cameraActor[A::pixelY]==2576 && cameraActor[A::facing]==0,"live offset/teleport bookkeeping");
+    require(cameraActor[A::state]==4 && cameraActor[A::eventOwner]==14 && cameraActor[A::commandIndex]==1 && cameraActor[A::commandCount]==14 && cameraActor[A::elapsed]==0 && s.loop->rootWaiting(14),"real camera actor queue/wait before frame tail");
+    std::cout<<"CAMERA actor19 offset="<<cameraActor[A::offsetX]<<','<<cameraActor[A::offsetY]<<" tile="<<cameraActor[A::x]<<','<<cameraActor[A::y]<<" queue="<<cameraActor[A::commandIndex]<<'/'<<cameraActor[A::commandCount]<<" flags="<<s.map.scriptFlags<<" dc34="<<s.map.optionDc34<<" tail_not_run=1\n";
     const auto before=s.actors->slots();const auto far=s.work.farWork;
     boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map1 actor");
     require(s.work.farWork==far,"retry advanced retained Map1 far work");
     const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=100 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
-    const auto ev=std::find_if(s.local.begin(),s.local.end(),[&](const auto& e){return e.id()==location.event;});
-    require(ev!=s.local.end(),"retained instruction must be a real local event");
-    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0x64,1,0x40,0x10,0},"exact retained map flag packet");std::cout<<"PACKET ";
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=61 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
+    const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));const auto commonPack=std::find_if(index.begin(),index.end(),[](const auto& e){return e.mapId==10000;});require(commonPack!=index.end(),"missing real common event pack");
+    const auto common=fieldEvents(mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(commonPack->pack)+".dat")),*commonPack));
+    const auto ev=std::find_if(common.begin(),common.end(),[&](const auto& e){return e.id()==location.event;});
+    require(ev!=common.end(),"retained instruction must be a real common event");
+    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0x3d,0,2,7,1,0xa2,0,3,0,0,0,0,4,0x0a,0,0,0,0,0,0,0,1,0,4,0,8},"exact retained item reference packet");std::cout<<"PACKET ";
     for(auto b:ev->commands.at(location.block).bytes) std::cout<<std::hex<<std::setfill('0')<<std::setw(2)<<int(b);
     std::cout<<std::dec<<'\n';
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {

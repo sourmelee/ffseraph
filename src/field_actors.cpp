@@ -104,6 +104,10 @@ bool FieldActors::setVisible(int eventId,bool visible) {
     if(visible) flags|=0x400;else flags&=~0x400;
     sync(*i);return true;
 }
+bool FieldActors::setOffset(int eventId,bool vertical,std::int32_t pixels) {
+    const auto slot=find(eventId);if(!slot) return false;
+    slots_[*slot][vertical?A::offsetY:A::offsetX]=pixels;return true;
+}
 void FieldActors::setSpeed(int eventId,unsigned packetSpeed,const Bytes& c,std::optional<int>& playerDuration) {
     if(packetSpeed>255) throw Unsupported("Actor speed is an unsigned packet byte");
     const auto i=find(eventId);if(!i) return;

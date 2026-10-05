@@ -1,5 +1,11 @@
 # Original field camera — 0.1.25
 
+Current0.1.46: the real Map1 event pass executes map flags, actor19 offsetX16,
+camera selection, teleport66,80 and14 upward commands. Retain2255/common280/
+block6/payload18693/opcode0x3d before item418 stock lookup; the2255 tail has not
+run. [Camera offsets](FIELD_CAMERA_OFFSETS.md) and
+[validation](../reports/camera-offset-0.1.46.md) give exact evidence and hashes.
+
 Updated 2026-09-27. The walking preview now uses the original camera-position
 calculation instead of a provisional map-edge clamp. Reopen `Walk Preview.cmd`;
 asset placement and controls are unchanged.

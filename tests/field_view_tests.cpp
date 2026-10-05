@@ -71,7 +71,7 @@ void guardedScopes() {
         bool refused=false;try {scene.apply({{0,0,0},0x43,args});} catch(const Unsupported&) {refused=true;}
         require(refused && work==before,"timed oblique boundary mutated state");
     }
-    for(int selector:{1,2,4,8,16,32,128,256,512,0x41}) {
+    for(int selector:{1,2,4,8,16,32,128,512,0x41,0x101}) {
         bool refused=false;try {scene.apply({{0,0,0},0x64,{selector,0}});} catch(const Unsupported&) {refused=true;}
         require(refused && map.scriptFlags==0xdeadbeef && map.optionDc33,"unsupported map flag owner mutated state");
     }

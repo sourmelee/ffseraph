@@ -1,5 +1,11 @@
 # Native opening narration and titles (0.1.33)
 
+Current0.1.46: the real Map1 event pass executes map flags, actor19 offsetX16,
+camera selection, teleport66,80 and14 upward commands. Retain2255/common280/
+block6/payload18693/opcode0x3d before item418 stock lookup; the2255 tail has not
+run. [Camera offsets](FIELD_CAMERA_OFFSETS.md) and
+[validation](../reports/camera-offset-0.1.46.md) give exact evidence and hashes.
+
 Current0.1.45: native speed commands0x25..0x29 and elevated walking let the
 actual opening enter Map200 at1616 and Map1 at2254 through pending requests.
 Retain2255/Map1/event0/block3/payload44295/opcode0x64, packet6401401000.

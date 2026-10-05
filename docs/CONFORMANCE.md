@@ -1,5 +1,10 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
+Addendum0.1.46:128 original map flag +128 actor offset cases pass, the latter
+including256 native camera reads. Each new suite adds one grouped boundary check:
+129+129 passing, all30 Release CTest targets and retail suites green. Frozen field
+and battle counts/hashes are unchanged. [Validation](../reports/camera-offset-0.1.46.md).
+
 Addendum0.1.45:320 original actor speed/elevation ARM cases pass (128+192), with
 no helper stubs and clean NULL guards. The real corridor enters Map200 then Map1;
 all28 Release CTest targets and existing retail checks pass. Field300/0/3,325,

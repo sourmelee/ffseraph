@@ -1,5 +1,11 @@
 # Live camera and immediate map-view commands — 0.1.39
 
+Current0.1.46: the real Map1 event pass executes map flags, actor19 offsetX16,
+camera selection, teleport66,80 and14 upward commands. Retain2255/common280/
+block6/payload18693/opcode0x3d before item418 stock lookup; the2255 tail has not
+run. [Camera offsets](FIELD_CAMERA_OFFSETS.md) and
+[validation](../reports/camera-offset-0.1.46.md) give exact evidence and hashes.
+
 Current0.1.40: the live actor8 queue is initialized; the opening retains833/Map101/
 event10/block7/payload3484/opcode0x69. See [actor command ownership](FIELD_ACTOR_COMMANDS.md).
 The previous checkpoint details below remain historical.

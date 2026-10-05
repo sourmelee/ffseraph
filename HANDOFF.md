@@ -1,6 +1,33 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.45: actual story reaches Map1
+## Current 0.1.46: Map1 camera setup
+
+Started clean at a21a08b24d40e0b2fe7c210bb9df1faa3de1ab20. Read
+[camera/offset ownership](docs/FIELD_CAMERA_OFFSETS.md) and
+[validation](reports/camera-offset-0.1.46.md).
+
+Start2255/Map1/event0/block3/payload44295/0x64 (6401401000). Native selectorbit8
+now updates raw0x1000/dc34, after existing bit6/dc33. Camera tracking consumes
+that mirror and actor words13/14. Native0x22/0x23 read unsigned IDs and signed16
+pixel offsets, preserving all other actor/controller/image ownership.
+
+The same real event pass executes actor19 offsetX16, selects slot10, teleports
+to66,80/pixels2128,2576/direction0 and starts14 upward commands owned by event14.
+Root14 waits; no2255 actor/message/view tail has run yet.
+**Retain2255 / Map1 / common280 (0x118) / block6 / payload18693 / opcode0x3d**,
+packet3d00020701a2000300000000040a000000000000000100040008.
+This queries item418 stock through GetReferenceItem(type3,index0) and compares
+against1 with operation4. It needs native inventory/reference ownership from
+frozen field_subref, not fresh Opus research. Do not guess a missing bag as zero.
+
+128 flag ARM +128 offset/256 camera calls pass without stubs, clean NULL guards;
+129 checks in each new native test and all30 Release CTest targets/retail checks
+pass. Scene/map/actors/resources, initial party/member0 and wallets[300,0] retain
+real provenance. Field300/0/3,325, battle2,137/0/1,900,150 actions pending unchanged.
+Frozen FFOracle35d1207 remains the only intake; newer sibling/mobile work excluded.
+[GitHub Desktop text](reports/commit-0.1.46.txt). No new portable vector intake.
+
+## Historical 0.1.45: actual story reaches Map1
 
 Started clean at fc0a245d9f5bd4c50605b2c71f5896e0a321b35b. Read
 [actor speed/elevation](docs/FIELD_ACTOR_ELEVATED.md) and
@@ -29,7 +56,7 @@ Frozen FFOracle35d1207/0.13.0 and all hashes retained. Newer sibling HEAD
 3f64692fac7703b45f4f9e121c49ae86bac1fa83 and dirty mobile work are excluded.
 [GitHub Desktop text](reports/commit-0.1.45.txt). One milestone per commit.
 
-Updated 2026-10-05. Current version **0.1.45**, elevated movement and live Map1 entry.
+Updated 2026-10-05. Current version **0.1.46**, Map1 flags and camera offsets.
 
 ## Historical0.1.44: live dialogue
 

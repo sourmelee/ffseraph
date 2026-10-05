@@ -58,11 +58,16 @@ bool FieldViewServices::apply(const FieldService& request) const {
     if(request.opcode==0x64) {
         if(!map) return false;
         const auto selectors=std::uint32_t(a.at(0))&0x3ffU;
-        if(selectors&~0x40U) throw Unsupported("Map flag selection requires unsupported field owners");
+        if(selectors&~0x140U) throw Unsupported("Map flag selection requires unsupported field owners");
         if(selectors&0x40U) {
             const auto value=std::uint32_t(a.at(1))&0x200U;
             map->scriptFlags=(map->scriptFlags&~0x200U)|value;
             map->optionDc33=value!=0;
+        }
+        if(selectors&0x100U) {
+            const auto value=std::uint32_t(a.at(1))&0x1000U;
+            map->scriptFlags=(map->scriptFlags&~0x1000U)|value;
+            map->optionDc34=value!=0;
         }
         return true;
     }

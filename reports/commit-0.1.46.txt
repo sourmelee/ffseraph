@@ -1,0 +1,7 @@
+Summary:
+Execute Map1 flags and actor camera-offset setup
+
+Description:
+Implement map selectorbit8/raw0x1000/dc34 and original signed actor offset packets0x22/0x23. Connect the camera to the correct actor words and mirror. The live Map1 event executes actor19 offset, teleport and14-step queue; retain2255/common280/block6/payload18693/opcode0x3d before item418 stock lookup.
+
+Verify256 original ARM cases including256 camera reads, ownership/retry checks, all30 Release CTest targets and existing retail regressions. Preserve frozen FFOracle expectations and all pending battle actions. The2255 movement tail has not run; no party or encounter state is fabricated. FFOracle/FFSmith untouched.

@@ -320,6 +320,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         return request(std::move(args));
     }
     case 0x21:b.require(0,3);return request({b.u8(1),int(b.u8(2)!=0)});
+    case 0x22:case 0x23:b.require(0,4);return request({b.u8(1),b.sbe16(2)});
     case 0x27: {
         b.require(0,12);
         // Keep target mask as a byte. Original w6 is forwarded to SetPaletteChangeTarget;
@@ -410,6 +411,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
     if(service_->opcode==0x5e) throw Unsupported("Dungeon reset completion requires persistent game-state ownership");
     if(service_->opcode==0x20) throw Unsupported("Position completion requires persistent actors and map geometry");
+    if(service_->opcode==0x22 || service_->opcode==0x23) throw Unsupported("Offset completion requires persistent actor ownership");
     if(service_->opcode==0x68) throw Unsupported("Actor command completion requires persistent queue/controller ownership");
     if(service_->opcode==0x69) throw Unsupported("Actor wait completion requires persistent action ownership");
     if(service_->opcode==0x1f) throw Unsupported("Actor speed completion requires actor/constants/player duration ownership");
@@ -428,6 +430,11 @@ void FieldMachine::applyPositionService(FieldActors& actors,const FieldTileMap& 
     if(!service_ || service_->opcode!=0x20) throw std::runtime_error("No position request to service");
     const auto& a=service_->arguments;
     actors.setPosition(a.at(1),unsigned(a.at(0)),{a.at(2),a.at(3),a.at(4),a.at(5),a.at(6)},map);
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyOffsetService(FieldActors& actors) {
+    if(!service_ || (service_->opcode!=0x22 && service_->opcode!=0x23)) throw std::runtime_error("No offset request to service");
+    actors.setOffset(service_->arguments.at(0),service_->opcode==0x23,service_->arguments.at(1));
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyActorCommandsService(FieldActorCommands& commands) {
@@ -659,6 +666,9 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
                 }
                 if(vm.service()->opcode==0x20 && actors_ && map_) {
                     vm.applyPositionService(*actors_,*map_);continue;
+                }
+                if((vm.service()->opcode==0x22 || vm.service()->opcode==0x23) && actors_) {
+                    vm.applyOffsetService(*actors_);continue;
                 }
                 if(vm.service()->opcode==0x41 && services.mapChange && services.eventMode) {
                     vm.applyMapChangeService(*services.mapChange,*services.eventMode);

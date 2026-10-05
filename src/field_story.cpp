@@ -253,8 +253,8 @@ void FieldStoryRuntime::moveView() {
     for(std::size_t i=0;i<scroll.size();++i) {
         const auto& layer=map.layers.at(i);
         const std::array<int,2> base{
-            fieldCameraPosition(map.start.width,640,look[A::pixelX],look.words[8],layer.scrollX,map.clampCamera,(map.scriptFlags&0x1000)!=0),
-            fieldCameraPosition(map.start.height,384,look[A::pixelY],look.words[9],layer.scrollY,map.clampCamera,(map.scriptFlags&0x1000)!=0)};
+            fieldCameraPosition(map.start.width,640,look[A::pixelX],look[A::offsetX],layer.scrollX,map.clampCamera,map.optionDc34),
+            fieldCameraPosition(map.start.height,384,look[A::pixelY],look[A::offsetY],layer.scrollY,map.clampCamera,map.optionDc34)};
         fieldScrollStep(scroll[i],base,{map.start.width,map.start.height},(work.shake[2]&1)!=0,{work.shake[6],work.shake[7]});
     }
     if(farAnimations[0] && farAnimations[0]->data)

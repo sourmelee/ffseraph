@@ -1,0 +1,16 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "fixture_sha256": "0aff6f910f56e32aa112344e1a719d9c6b1b22318cdd4c28af014f3e7d8a0d75",
+  "cases": 128,
+  "camera_calls": 256,
+  "native_helpers": [
+    "GetBuffToWord",
+    "GetCharaOfEventID",
+    "GetCharaOfLook",
+    "GetScrollPosX",
+    "GetScrollPosY",
+    "MATH_"
+  ],
+  "prescribed_services": [],
+  "scope": "Native MoveScript0x22/0x23 with unsigned IDs, signed16 offsets and first-slot lookup. All50 actor words, entire other field memory and script result preserved. Native GetScrollPosX/Y verify dc34 gates actor words13/14. No stubs, clean NULL guards; isolated camera viewport, not whole frame/scheduler parity."
+}

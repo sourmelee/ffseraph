@@ -6,7 +6,7 @@ class FieldActors;
 struct FieldTileMap;
 struct FieldService;
 // Borrowed live owners. Camera selection is separate from control ownership.
-// Immediate oblique, deferred minimap toggle and map option0x200 are supported;
+// Immediate oblique, deferred minimap toggle and map options0x200/0x1000 are supported;
 // timed view changes and other map flags retain their original boundaries.
 struct FieldViewServices {
     FieldActors* actors=nullptr;

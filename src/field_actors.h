@@ -7,7 +7,7 @@ namespace seraph {
 // image and animation state in one persistent slot (InitChara: 64 slots).
 struct FieldActor {
     enum Word { id=0,image=1,layer=2,x=3,y=4,z=5,facing=6,anime=7,
-        speed=12,pattern=15,frequency=16,elapsed=17,flags=18,eventIndex=19,
+        speed=12,offsetX=13,offsetY=14,pattern=15,frequency=16,elapsed=17,flags=18,eventIndex=19,
         slot=20,pixelX=21,pixelY=22,moveDirection=23,look=24,previousLook=25,
         duration=26,alpha=27,eventOwner=28,state=29,action=30,previousAction=31,
         pose=32,commandIndex=33,commandCount=34,origin=38,animeType=39,
@@ -45,6 +45,8 @@ public:
     // MoveScript0x21 changes only visibility bit0x400, not appearance state.
     // False means the original lookup missed; the script still advances.
     bool setVisible(int eventId,bool visible);
+    // MoveScript0x22/0x23 replace one signed pixel offset; missing ID is unchanged.
+    bool setOffset(int eventId,bool vertical,std::int32_t pixels);
     void setSpeed(int eventId,unsigned packetSpeed,const Bytes& constants,std::optional<int>& playerAnimationDuration);
     // MoveScript0x20: resolved layer/x/y/direction/z-tile operands and update mask.
     // Always recenters/clamps coordinates and refreshes packed origin/direction.
