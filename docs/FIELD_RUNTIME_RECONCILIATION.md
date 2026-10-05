@@ -1,18 +1,24 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Current0.1.46: Map1 flags/camera offsets use owned original state;256 isolated
+Current0.1.47: native target7/type3 item stock uses the real catalog and three
+persistent bags. Ten return projections pass separately; full subref200 records
+remain pending after lossless intake. Actual story enters Map3002504 and retains
+2505/event3/block2/payload4431/opcode0x24. No Opus blocker or battle yet.
+[Ownership](FIELD_ITEM_STOCK.md); [validation](../reports/item-stock-0.1.47.md).
+
+Historical0.1.46: Map1 flags/camera offsets use owned original state;256 isolated
 ARM cases plus camera reads pass. Retain2255/common280/block6/payload18693:
 GetReferenceItem/type3/index0/item418 needs real inventory ownership. The frozen
 subref contract covers it. No portable reference family is promoted by projections;
 whole scheduler/frame debt below remains explicit.
 
-Current continuation: actor speed commands and elevated cardinal walking have320
+Historical0.1.45 continuation: actor speed commands and elevated cardinal walking have320
 isolated native ARM comparisons. The actual opening enters Map200 at1616 and
 Map1 at2254, retaining2255/event0/block3/payload44295/0x64. Full scheduler/frame
 families stay partially conformant/pending; no new portable family is promoted.
 The frozen0.13.0 inputs are unchanged despite newer sibling HEAD/mobile work.
 
-Assessment: 2026-10-05, FFSeraph 0.1.46 implementation checkpoint. Authority is
+Assessment: 2026-10-05, FFSeraph 0.1.47 implementation checkpoint. Authority is
 FFOracle commit `35d1207868f7ef3b072d0d529b5b08a56b4bdb96` (`v0.13.0`),
 `docs/development/contract_ffseraph_event_vm.md`, its canonical `events.md` and
 the referenced models/vectors. [Frozen manifest](../reports/field-runtime-0.13.0-manifest.json)
@@ -35,10 +41,10 @@ Good actor/resource/bank ownership stays in place as the original protocol is ad
 
 ## Phase 2: progressive lossless intake
 
-Fifteen field families are imported into the separately counted native inventory:
+Sixteen field families are imported into the separately counted native inventory:
 `sched`217, `evref`300, `reload`140, `mapinfo`200, `select`300, `scene`200,
 `frame`231, `screen`300, `hits`300, `calls`237, `vmop`200, `op`200, `flow`250,
-`dialog`250, `message`300. Total **300 passing/0 failing/3,325 pending**.
+`dialog`250, `message`300, `subref`200. Total **300 passing/0 failing/3,525 pending**.
 The complete300 MoveMessage vectors pass native replay, executed by the inventory;
 this verifies message state/input/trigger updates, not whole scheduler/frame parity. All inputs and expected outputs survive typed transport
 and native decode/re-encode. The previous eight families are byte-identical to
@@ -54,7 +60,7 @@ The table records their remaining coverage; flow/dialog are now imported as note
 | Family | Current native coverage / missing integration |
 |---|---|
 | field_vm | Banks/arithmetic/condition subset; complete operand/reference replay missing. |
-| field_subref | Only opening control/map/etc shortcuts; full references missing. |
+| field_subref (now imported) | Native inventory stock target7/type3 uses actual catalog/three persistent bags;10 return projections pass separately. Opening control/map shortcuts exist; full references/replay missing. |
 | field_party / field_side / field_prog / field_pdata | Scenario party provenance exists; event-driven party/progression/inventory mutations missing. field_op is now imported; only AddMoney is implemented from it. |
 | field_flow (now imported) | Calls, return, frame waits, fade/key/BGM/SE subset; full mode/frame protocol missing.42 SE operand projections pass separately. |
 | field_hazard | Field disease/hazard progression missing. |

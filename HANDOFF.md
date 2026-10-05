@@ -1,6 +1,33 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.46: Map1 camera setup
+## Current 0.1.47: real story enters Map300
+
+Started clean at010560dc225a751f5dbf6e9ab6f7794286996f54. Read
+[item stock ownership](docs/FIELD_ITEM_STOCK.md) and
+[validation](reports/item-stock-0.1.47.md).
+
+Start2255/Map1/common280/block6/payload18693/opcode0x3d. Native target7/type3
+reads item418 from the real640-record catalog and scenario0 bag0. InitGameData
+zeroes all three count/slot arrays. The shared inventory owner survives bank
+transactions and all map lifecycles. Stock0 takes the original false branch;
+actor19 completes14 upward steps2450 at66,66/pixels2128,2128. Actual pending
+request300,0,1,1,0,0 occurs2503, and Map300 loads2504, generation7.
+
+**Retain2505 / Map300 / event3 / block2 / payload4431 / opcode0x24**,
+packet247d00: clear collisionflag0x40 for player125. Visibility already hides the
+player. This is ordinary Astra implementation, not an Opus research blocker.
+Four real actors (125/0/1/2), player1,1/direction0/member0,65 shadows and resource
+111/112 images1/2 are proven. Wallets[300,0], initial party and inventory persist.
+No battle yet; retries preserve exact PC/actor/far/persistent-owner state.
+
+Frozen FFOracle35d1207/0.13.0 remains the intake. New subref200 records are
+lossless and fully pending;10 native stock-return projections+1 ownership test
+pass separately. Sixteen field transports report300/0/3,525; battle2,137/0/1,900,
+150 actions pending. All31 Release CTest targets and existing retail checks pass.
+Exact hashes recorded; no sibling edits or push.
+[GitHub Desktop text](reports/commit-0.1.47.txt).
+
+## Historical 0.1.46: Map1 camera setup
 
 Started clean at a21a08b24d40e0b2fe7c210bb9df1faa3de1ab20. Read
 [camera/offset ownership](docs/FIELD_CAMERA_OFFSETS.md) and
@@ -56,7 +83,7 @@ Frozen FFOracle35d1207/0.13.0 and all hashes retained. Newer sibling HEAD
 3f64692fac7703b45f4f9e121c49ae86bac1fa83 and dirty mobile work are excluded.
 [GitHub Desktop text](reports/commit-0.1.45.txt). One milestone per commit.
 
-Updated 2026-10-05. Current version **0.1.46**, Map1 flags and camera offsets.
+Updated 2026-10-05. Current version **0.1.47**, native stock and real Map300 entry.
 
 ## Historical0.1.44: live dialogue
 

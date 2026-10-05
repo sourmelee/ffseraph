@@ -202,29 +202,52 @@ void opening(const std::filesystem::path& root) {
     require(std::count_if(s.actors->slots().begin(),s.actors->slots().end(),[](const auto& a){return a[A::id]!=-1;})==11,"real Map1 actor inventory");
     for(int id:{1,2,3,4,5,13,15,16,18,19}) {const auto slot=s.actors->find(id);require(slot && s.characterAnimations[*slot].data && s.actors->at(*slot)[A::image]>=0,"real Map1 character bindings");}
     for(unsigned i=0;i<4;++i) require(s.resources.resourceImages()[i].image==int(i)+1 && s.resources.resourceImages()[i].owners==1 && s.resources.resourceImages()[i].asset && s.resources.palette.controllers.texture(111+int(i)).valid,"later destination resource ownership");
+    require(s.banks.inventory && s.banks.inventory->activeBag==0 && s.banks.inventory->catalog.size()==640 && s.banks.inventory->stock(418)==0,"live New Game inventory provenance");
+    const auto inventoryOwner=s.banks.inventory;
+    const auto* inventoryCatalog=s.banks.inventory->catalog.data();
+    const auto oldCameraParent=std::weak_ptr<const BattleAnimation>(s.characterAnimations[10].data);
+    unsigned cameraEnd=0,map300Request=0,map300Load=0;
+    for(unsigned i=2255;i<2505;++i) {
+        require(!s.tick().service,"live stock/camera continuation stopped early");
+        require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0 && s.banks.inventory==inventoryOwner && s.banks.inventory->catalog.data()==inventoryCatalog,"live transition changed inventory/wallet ownership");
+        if(i==2255) {
+            const auto& a=s.actors->at(10);
+            require(s.map.scriptFlags==0x1000 && !s.map.optionDc33 && s.map.optionDc34 && s.lookActorSlot==10 && a[A::offsetX]==16 && a[A::offsetY]==0,"real Map1 camera flag/offset setup");
+            require(a[A::state]==4 && a[A::eventOwner]==14 && a[A::commandIndex]==1 && a[A::commandCount]==14 && a[A::elapsed]==1 && s.loop->rootWaiting(14),"actual first camera motor tail");
+            const auto& layer=s.map.layers[0];
+            require(s.scroll[0].base==std::array<int,2>{fieldCameraPosition(s.map.start.width,640,a[A::pixelX],a[A::offsetX],layer.scrollX,s.map.clampCamera,true),fieldCameraPosition(s.map.start.height,384,a[A::pixelY],a[A::offsetY],layer.scrollY,s.map.clampCamera,true)},"live camera must use original actor offset words");
+            std::cout<<"CAMERA first_tail="<<i<<" speed="<<a[A::speed]<<" duration="<<a[A::duration]<<" offset="<<a[A::offsetX]<<','<<a[A::offsetY]<<" scroll="<<s.scroll[0].base[0]<<','<<s.scroll[0].base[1]<<" item418_stock="<<s.banks.inventory->stock(418)<<'\n';
+        }
+        if(s.mapGeneration==6 && !cameraEnd) {const auto& a=s.actors->at(10);if(a[A::commandIndex]==14 && a[A::elapsed]==a[A::duration]) {cameraEnd=i;require(a[A::x]==66 && a[A::y]==66 && a[A::pixelX]==2128 && a[A::pixelY]==2128,"all14 camera actor walks");}}
+        if(s.scene.mapChange->load) {map300Request=i;require(*s.scene.mapChange->load==std::array<int,6>{300,0,1,1,0,0},"actual Map300 pending request");}
+        if(s.mapGeneration==7 && !map300Load) {map300Load=i;require(s.mapId==300 && s.local.size()==7 && s.loop->eventCount()==33 && s.loop->rootCount()==0 && oldCameraParent.expired(),"real Map300 event/controller ownership");
+            require(&s.scene==scene && s.actors.get()==actors && &s.resources==resources && !s.map.optionDc34 && s.map.scriptFlags==0,"Map300 lifecycle owners/offset flag reset");}
+    }
+    std::cout<<"MAP300 camera_completion="<<cameraEnd<<" request="<<map300Request<<" load="<<map300Load<<" generation="<<s.mapGeneration<<'\n';
+    require(cameraEnd==2450 && map300Request==2503 && map300Load==2504 && s.lastLoad==std::optional<std::array<int,6>>({300,0,1,1,0,0}),"real Map300 request/load provenance");
+    require(s.actors->at(0)[A::id]==125 && s.actors->at(0)[A::x]==1 && s.actors->at(0)[A::y]==1 && s.actors->at(0)[A::facing]==0 && s.controlMember==0,"real Map300 player placement");
+    require(std::count_if(s.actors->slots().begin(),s.actors->slots().end(),[](const auto& a){return a[A::id]!=-1;})==4,"real Map300 actor inventory");
+    for(int id:{0,1,2}) {const auto slot=s.actors->find(id);require(slot && s.characterAnimations[*slot].data && s.actors->at(*slot)[A::image]>=0,"real Map300 NPC bindings");}
+    for(const auto& shadow:s.shadows) require(shadow.data==shadowParent,"Map300 shadow parent ownership");
+    for(unsigned i=0;i<16;++i) {const auto& r=s.resources.resourceImages()[i];
+        require(i<2 ? r.owners==1 && r.image==int(i)+1 && r.asset && s.resources.palette.controllers.texture(111+int(i)).valid : r.owners==0,"Map300 actual two resource image owners");}
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Field reference target 7 requires an unimplemented service")!=std::string::npos;}
-        require(stopped,"expected retained item reference instruction");const auto& loc=s.loop->trace().back();
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 36")!=std::string::npos;}
+        require(stopped,"expected retained collision flag instruction");const auto& loc=s.loop->trace().back();
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
-        require(s.frame==2255 && s.mapId==1 && loc.event==280 && loc.block==6 && loc.sourceOffset==18693,"exact item reference boundary");
-        require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"boundary retry changed story wallets");
+        require(s.frame==2505 && s.mapId==300 && loc.event==3 && loc.block==2 && loc.sourceOffset==4431,"exact collision flag boundary");
+        require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0,"boundary retry changed persistent game owners");
     };
-    boundary(); // UpdateEventAppear legitimately runs before the first unsupported op.
-    const auto& cameraActor=s.actors->at(*s.actors->find(19));
-    require(s.map.scriptFlags==0x1000 && !s.map.optionDc33 && s.map.optionDc34 && s.lookActorSlot==10,"live map flags and camera selection");
-    require(cameraActor[A::offsetX]==16 && cameraActor[A::offsetY]==0 && cameraActor[A::layer]==0 && cameraActor[A::x]==66 && cameraActor[A::y]==80 && cameraActor[A::pixelX]==2128 && cameraActor[A::pixelY]==2576 && cameraActor[A::facing]==0,"live offset/teleport bookkeeping");
-    require(cameraActor[A::state]==4 && cameraActor[A::eventOwner]==14 && cameraActor[A::commandIndex]==1 && cameraActor[A::commandCount]==14 && cameraActor[A::elapsed]==0 && s.loop->rootWaiting(14),"real camera actor queue/wait before frame tail");
-    std::cout<<"CAMERA actor19 offset="<<cameraActor[A::offsetX]<<','<<cameraActor[A::offsetY]<<" tile="<<cameraActor[A::x]<<','<<cameraActor[A::y]<<" queue="<<cameraActor[A::commandIndex]<<'/'<<cameraActor[A::commandCount]<<" flags="<<s.map.scriptFlags<<" dc34="<<s.map.optionDc34<<" tail_not_run=1\n";
+    boundary();
+    require(!s.scene.controlVisible && !(s.actors->at(0)[A::flags]&0x400),"Map300 actually hides the controlled player before collision flag");
     const auto before=s.actors->slots();const auto far=s.work.farWork;
-    boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map1 actor");
-    require(s.work.farWork==far,"retry advanced retained Map1 far work");
+    boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map300 actor");
+    require(s.work.farWork==far,"retry advanced retained Map300 far work");
     const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=61 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
-    const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));const auto commonPack=std::find_if(index.begin(),index.end(),[](const auto& e){return e.mapId==10000;});require(commonPack!=index.end(),"missing real common event pack");
-    const auto common=fieldEvents(mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(commonPack->pack)+".dat")),*commonPack));
-    const auto ev=std::find_if(common.begin(),common.end(),[&](const auto& e){return e.id()==location.event;});
-    require(ev!=common.end(),"retained instruction must be a real common event");
-    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0x3d,0,2,7,1,0xa2,0,3,0,0,0,0,4,0x0a,0,0,0,0,0,0,0,1,0,4,0,8},"exact retained item reference packet");std::cout<<"PACKET ";
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=36 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
+    const auto ev=std::find_if(s.local.begin(),s.local.end(),[&](const auto& e){return e.id()==location.event;});
+    require(ev!=s.local.end(),"retained instruction must be a real Map300 event");
+    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0x24,0x7d,0},"exact retained collision flag packet");std::cout<<"PACKET ";
     for(auto b:ev->commands.at(location.block).bytes) std::cout<<std::hex<<std::setfill('0')<<std::setw(2)<<int(b);
     std::cout<<std::dec<<'\n';
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {

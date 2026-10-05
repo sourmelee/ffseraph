@@ -25,6 +25,20 @@ std::int32_t known(const std::optional<std::int32_t>& value) {
 FieldBanks::FieldBanks(int basePage):basePage_(basePage),page_(basePage) {
     bounded(basePage,6,"Field base page outside original six pages");
 }
+std::int32_t FieldItemInventory::stock(int item) const {
+    // GetItemData is called even though type3 does not dereference its record.
+    const auto id=bounded(item,640,"Item reference outside original640 records");
+    if(id>=catalog.size()) throw Unsupported("Item reference requires loaded item catalog");
+    const auto bag=bounded(int(activeBag),counts.size(),"Item reference outside original three bags");
+    return slots[bag][id]==-1?0:counts[bag][id];
+}
+FieldItemInventory newGameFieldItems(const ScenarioStart& scenario,const Bytes& boot) {
+    FieldItemInventory items;items.catalog=equipmentRecords(boot);
+    if(items.catalog.size()!=640) throw Unsupported("Live New Game requires original640 item records");
+    // LoadScenarioData tail+8 -> GameClass1a0e0 -> active pointers25338/25340.
+    items.activeBag=scenario.tail[8];bounded(int(items.activeBag),3,"Scenario item bag outside original three bags");
+    return items; // InitGameData memset21734,0,3c00: both arrays are zero, not -1.
+}
 void FieldBanks::resetForMapSelect() {
     // InitFlagAndVariableOfSelect iterates six pages, but all three target
     // banks are unpaged. Work indices32..511 alias persistent bank1 pages.
@@ -155,6 +169,10 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
             return motion.elapsed<motion.duration ? 2 : motion.endedThisPass ? 3 : 1;
         }
         throw Unsupported("Field event reference requires owned actor/root state: target="+std::to_string(parameter)+" type="+std::to_string(type)+" index="+std::to_string(index));
+    case 7:
+        if(type!=3) throw Unsupported("Item reference type requires unimplemented item record semantics");
+        if(!state.inventory) throw Unsupported("Item stock reference requires persistent game inventory");
+        return state.inventory->stock(parameter); // Original type3 ignores index.
     case 9:case 10:return index;
     case 17:
         if(type==0 && index>=0 && index<12) {

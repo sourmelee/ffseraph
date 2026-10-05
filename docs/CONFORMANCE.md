@@ -1,6 +1,12 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.46:128 original map flag +128 actor offset cases pass, the latter
+Addendum0.1.47: frozen field_subref200 imports losslessly; every complete record
+remains pending. Ten native stock-return projections+one ownership test pass
+separately. Field300/0/3,525 across16 families; battle2,137/0/1,900 unchanged.
+All31 Release CTest targets and retail checks pass; no inferred unique total.
+The real opening enters Map3002504; [validation](../reports/item-stock-0.1.47.md).
+
+Historical addendum0.1.46:128 original map flag +128 actor offset cases pass, the latter
 including256 native camera reads. Each new suite adds one grouped boundary check:
 129+129 passing, all30 Release CTest targets and retail suites green. Frozen field
 and battle counts/hashes are unchanged. [Validation](../reports/camera-offset-0.1.46.md).

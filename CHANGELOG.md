@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.47 - 2026-10-05
+
+- Implement native GetReferenceItem stock from actual New Game catalog and three persistent bags, with original zero initialization and scenario active-bag selection. Preserve inventory identity through bank copies and map transitions.
+- Import frozen field_subref200 losslessly; full family pending. Ten native stock-return projections and one ownership case pass. Field inventory300/0/3,525; battle unchanged.
+- Continue actual Map1 camera movement through completion2450; the real request2503 loads Map3002504, with four actors,65 shadows and two resource images. Retain2505/event3/block2/payload4431/opcode0x24 before player collision flag mutation.
+- All31 Release CTest targets and existing retail checks pass; pin hashes and preserve sibling work. No battle or new Opus blocker. [Validation](reports/item-stock-0.1.47.md).
+
 ## 0.1.46 - 2026-10-05
 
 - Implement map selectorbit8/raw0x1000/dc34 and native actor offset packets0x22/0x23. Camera tracking uses the original offset mirror and actor words13/14.

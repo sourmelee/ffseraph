@@ -6,9 +6,19 @@
 #include "effect_runtime.h"
 #include "field_view.h"
 #include "field_message.h"
+#include <memory>
 
 namespace seraph {
 struct FieldMoney;
+// InitGameData clears three640-word count arrays followed by three slot arrays.
+// These are persistent game owners; map selection/release must preserve them.
+struct FieldItemInventory {
+    std::vector<EquipmentRecord> catalog;
+    std::array<std::array<std::int32_t,640>,3> counts{},slots{};
+    unsigned activeBag=0;
+    std::int32_t stock(int item) const;
+};
+FieldItemInventory newGameFieldItems(const ScenarioStart&,const Bytes& boot);
 class FieldActors;
 struct FieldActorCommands;
 struct FieldTileMap;
@@ -31,6 +41,7 @@ public:
     std::optional<std::int32_t> messageBank,story,language,system5,system6,system7;
     std::optional<FieldMapReferences> map;
     std::optional<FieldControlMotion> controlMotion;
+    std::shared_ptr<FieldItemInventory> inventory;
 private:
     int basePage_,page_;
     std::array<std::uint32_t,4> flags0_{};

@@ -1,6 +1,13 @@
 # Live Map0 to Map101 lifecycle — introduced0.1.36
 
-Current0.1.46: the real Map1 event pass executes map flags, actor19 offsetX16,
+Current0.1.47: the real item418 stock query returns0 from the persistent New Game
+bag/catalog. Actor19 finishes2450; request300,0,1,1,0,0 at2503 loads Map300 at2504.
+The same scene/actor/resource registries and inventory owner persist; old event/
+controller ownership is released. Actual four actors,65 shadows and two resource
+images are installed. Retain2505/event3/block2/payload4431/opcode0x24.
+[Item ownership](FIELD_ITEM_STOCK.md); [validation](../reports/item-stock-0.1.47.md).
+
+Historical0.1.46: the real Map1 event pass executes map flags, actor19 offsetX16,
 camera selection, teleport66,80 and14 upward commands. Retain2255/common280/
 block6/payload18693/opcode0x3d before item418 stock lookup; the2255 tail has not
 run. [Camera offsets](FIELD_CAMERA_OFFSETS.md) and
