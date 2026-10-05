@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.53 - 2026-10-05
+
+- Implement native party/player/map/wallet references, explicit other game providers and actual running-common immediate-caller lookup.
+- Reach the real opening's first battle packet4238/Map300/common257/block11/payload406/opcode50. Resolve formation150/operands150,0,0,2,31,18,2 into a typed pending request; refuse generic acknowledgement before native battle ownership.
+-66 complete frozen party-query records+3 grouped cases and all38 Release CTest targets/retail regressions pass. Field800/0/3025, battle2137/0/1900 remain unchanged. Pin eight committed battle contract/canonical docs for the next implementation; no battle entry/return claimed. [Validation](reports/first-battle-0.1.53.md).
+
 ## 0.1.52 - 2026-10-05
 
 - Parse current persistent member names before dialogue/speaker layout and name-entry prompts, retaining original nested-word/ATOI behavior and explicit other providers.

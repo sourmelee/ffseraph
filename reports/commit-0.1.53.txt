@@ -1,0 +1,9 @@
+Summary:
+Reach the real opening's first battle request with live party provenance
+
+Description:
+Implement original party/player/map/wallet references and the running common event's immediate-caller lookup. Decode the real battle instruction into a typed pending request and refuse acknowledgement before native battle ownership.
+
+The actual New Game path reaches4238/Map300/common257/block11/payload406/opcode50, formation150 and operands150,0,0,2,31,18,2. Player1,2, caller5, Sol's real party, resources, inventory and300 gil retain provenance. Battle is not yet entered or completed.
+
+All38 Release CTest targets/retail regressions pass.66 complete frozen party-query records+three focused grouped cases and the68-case live lifecycle regression pass. Field800/0/3025 and battle2137/0/1900 unchanged. Pin eight committed battle contract documents from FFOracle35d1207 for the next implementation; no new vector intake, sibling edits, push or Opus blocker.

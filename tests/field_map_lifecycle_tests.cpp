@@ -300,13 +300,18 @@ void opening(const std::filesystem::path& root) {
     }
     require(s.actors->at(0)[A::x]==1 && s.actors->at(0)[A::y]==2 && s.actors->at(0)[A::facing]==0 && s.controlMember==0,"Real returned Map300 player provenance");
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Field reference target 5")!=std::string::npos;}
-        require(stopped,"expected retained actor reference");const auto& loc=s.loop->trace().back();
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Live service requires native owner")!=std::string::npos;}
+        require(stopped,"expected retained real battle request");const auto& loc=s.loop->trace().back();
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
-        require(s.frame==4238 && s.mapId==300 && loc.event==257 && loc.block==1 && loc.sourceOffset==240,"exact actor-reference boundary");
+        require(s.frame==4238 && s.mapId==300 && loc.event==257 && loc.block==11 && loc.sourceOffset==406,"exact live first battle boundary");
+        require(s.pendingService && s.pendingService->opcode==0x50 && s.pendingService->arguments.size()==7,"Actual battle packet must be resolved but not acknowledged");
+        for(unsigned k=0;k<7;++k) require(s.pendingService->arguments[k]==s.banks.variable(2,int(k)),"Battle request must come from actual common launcher work");
         require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0,"boundary retry changed persistent game owners");
     };
     boundary();
+    std::cout<<"ENCOUNTER operands=";for(auto value:s.pendingService->arguments) std::cout<<value<<',';std::cout<<" player_saved="<<s.banks.variable(0,10)<<','<<s.banks.variable(0,11)<<" caller="<<s.banks.variable(0,60)<<'\n';
+    require(s.pendingService->arguments==std::vector<std::int32_t>{150,0,0,2,31,18,2} && s.banks.variable(0,10)==1 && s.banks.variable(0,11)==2 && s.banks.variable(0,60)==5,"Actual story formation/player/caller provenance");
+    require(fieldReference(s.banks,5,0,2,0)==0 && fieldReference(s.banks,5,0,2,6)==1 && fieldReference(s.banks,5,0,3,0)==300,"Actual battle request party/member/money provenance");
     require(!s.scene.controlVisible && !(s.actors->at(0)[A::flags]&0x400),"Map300 keeps the controlled player hidden through the walk");
     const auto before=s.actors->slots();const auto far=s.work.farWork;
     boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map300 actor");
@@ -319,6 +324,7 @@ void opening(const std::filesystem::path& root) {
     const auto commons=fieldEvents(mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(entry->pack)+".dat")),*entry));
     const auto ev=std::find_if(commons.begin(),commons.end(),[&](const auto& e){return e.id()==location.event;});
     require(ev!=commons.end(),"retained instruction must be a real common event");std::cout<<"PACKET ";
+    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0x50,1,0,0,1,0,1,1,0,2,1,0,3,1,0,4,1,0,5,1,0,6,0},"Exact real indirect battle request including retained trailing byte");
     for(auto b:ev->commands.at(location.block).bytes) std::cout<<std::hex<<std::setfill('0')<<std::setw(2)<<int(b);
     std::cout<<std::dec<<'\n';
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {

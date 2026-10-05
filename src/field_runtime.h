@@ -8,6 +8,7 @@
 #include "field_message.h"
 #include "field_screen.h"
 #include "field_name.h"
+#include "field_party_reference.h"
 #include <memory>
 
 namespace seraph {
@@ -44,6 +45,7 @@ public:
     std::optional<FieldMapReferences> map;
     std::optional<FieldControlMotion> controlMotion;
     std::shared_ptr<FieldItemInventory> inventory;
+    std::shared_ptr<FieldPartyReferences> partyReferences;
 private:
     int basePage_,page_;
     std::array<std::uint32_t,4> flags0_{};
@@ -163,6 +165,7 @@ private:
     std::array<std::int32_t,10> scriptWork_{}; // Original parameter scratch f46c..f493.
     std::size_t findEvent(int id) const;
     void validateBlock(std::size_t event,int block) const;
+    std::int32_t readReference(const FieldBanks&,int target,int parameter,int type,std::int32_t index) const;
 };
 // Logical asynchronous reservation, separate from playback. The previous track
 // can remain unknown until the platform sound lifecycle has been initialized.

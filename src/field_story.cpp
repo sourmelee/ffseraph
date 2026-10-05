@@ -58,6 +58,24 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         ++randomDraws;return int((random_()&0x7fffffffU)%unsigned(bound));
     };
     actors=std::make_unique<FieldActors>(constants_,resources,std::move(services));
+    banks.partyReferences=std::make_shared<FieldPartyReferences>();
+    banks.partyReferences->player=&actors->at(0);banks.partyReferences->map=&mapId;
+    banks.partyReferences->game=[this](const std::string& name,int arg) {
+        const auto& group=party_.groups.at(party_.active);
+        if(name=="GameClass::GetPartyMemberID") {
+            if(arg<0 || std::size_t(arg)>=group.size()) throw Unsupported("Party position outside actual active group");
+            return group[std::size_t(arg)];
+        }
+        if(name=="GameClass::GetControlMemberPos") {
+            const auto first=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});return first==group.end()?0:int(first-group.begin());
+        }
+        if(name=="GameClass::GetMemberNum") return int(std::count_if(group.begin(),group.end(),[](int id){return id!=-1;}));
+        if(name=="GameClass::GetMoney") {
+            if(!scene.money || scene.money->side>=scene.money->wallets.size()) throw Unsupported("Party money requires actual wallet owner");
+            return scene.money->wallets[scene.money->side];
+        }
+        throw Unsupported("Live party reference requires "+name+" owner");
+    };
     scene.view={actors.get(),&map,&lookActorSlot,&work.selection,&constants_,&work.miniMapMode,&work.nextMiniMapMode};
     actorCommands_=std::make_unique<FieldActorCommands>(FieldActorCommands{*actors,constants_,types_,map,chipAttributes,
         [this](std::size_t i)->FieldActorAnimationState& {return characterAnimations.at(i).clock;},

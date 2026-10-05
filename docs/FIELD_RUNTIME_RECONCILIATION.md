@@ -1,6 +1,18 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Current0.1.52: persistent member names substitute before body/speaker layout and
+Current0.1.53: the real opening reaches its first battle instruction at
+**4238/Map300/common257/block11/payload406/opcode50**. Packet
+5001000001000101000201000301000401000501000600 resolves actual work operands
+**150,0,0,2,31,18,2**. Native party/player queries and immediate-caller lookup
+preserve real player1,2/caller5/Sol's party/resources/inventory/300 gil. The typed
+battle request remains pending; no4238 tail/battle entry/return is claimed.
+[References](FIELD_PARTY_REFERENCES.md), [validation](../reports/first-battle-0.1.53.md).
+All38 Release CTest targets/retail checks pass;66 frozen party-query records and
+three grouped cases are separate. Field800/0/3025, battle2137/0/1900/all150 actions
+pending unchanged. Eight battle contract documents are now pinned from the same
+FFOracle35d1207 release. Next is battle handover/core implementation, no Opus blocker.
+
+Historical0.1.52: persistent member names substitute before body/speaker layout and
 name-entry prompts. Actual message63 displays Sol4056; input4200 continues to
 **4238/Map300/common257/block1/payload240/opcode03**, packet
 0305000000000a00000000000100000001. GetReferenceParty target5/type1/index1
@@ -53,7 +65,7 @@ Map1 at2254, retaining2255/event0/block3/payload44295/0x64. Full scheduler/frame
 families stay partially conformant/pending; no new portable family is promoted.
 The frozen0.13.0 inputs are unchanged despite newer sibling HEAD/mobile work.
 
-Assessment: 2026-10-05, FFSeraph 0.1.52 implementation checkpoint. Authority is
+Assessment: 2026-10-05, FFSeraph 0.1.53 implementation checkpoint. Authority is
 FFOracle commit `35d1207868f7ef3b072d0d529b5b08a56b4bdb96` (`v0.13.0`),
 `docs/development/contract_ffseraph_event_vm.md`, its canonical `events.md` and
 the referenced models/vectors. [Frozen manifest](../reports/field-runtime-0.13.0-manifest.json)
@@ -64,7 +76,7 @@ records every byte tested or retained as reference. No sibling-tree edits.
 | Subsystem | Classification | Present evidence and remaining work |
 |---|---|---|
 | VM data machine | Partially conformant | Native bank pages, aliases, map-select reset, arithmetic/comparison, direct/work operands and opening flag/variable operations have focused tests/ARM evidence. Full `field_vm`/`field_vmop` replay is missing. Target0's immediate shortcut contradicts the contract's refused operator-table case; reference families beyond the opening subset remain missing. |
-| Event list / record stacks | Partially conformant | Map then common index order, persistent roots, call/return and called-event waits exist. Duplicate IDs are explicitly refused; original ten seven-word slots, raw stale wait storage and exact overflow protocol are not represented. Current depth guard256 contradicts original capacity10. Do not claim stack-family conformance. |
+| Event list / record stacks | Partially conformant | Map then common index order, persistent roots, call/return and called-event waits exist. Duplicate IDs are explicitly refused; original ten seven-word slots, raw stale wait storage and exact overflow protocol are not represented. Running-command caller-ID lookup uses the real chain; other-event stale records remain explicit. Current depth guard256 contradicts original capacity10. Do not claim stack-family conformance. |
 | Script-frame protocol | Partially conformant | Typed requests represent implemented op operands/waits/modes and preserve unsupported PCs. Current event ID owns actor commands/waits; root index owns wait mode. Full seventeen-word registry/call/scene-change protocol and all op side effects still need native replay. |
 | MoveEventScript | Partially conformant | Sequential execution, branch, call/return, observed appearance refresh and implemented waits run. Missing original overflow/end details and references. A fixed10,000-command guard currently contradicts unbounded commands until yield; replace it during scheduler reconciliation, not with silent yielding. |
 | Scheduler pass | Partially conformant | Indexed order, one synchronous waiting chain, parallel execution, synchronous top-record discard, actor wait polling and non-consuming trigger matches have focused tests. Full `field_sched` vectors remain pending; boot no-start byte, duplicate IDs, engine-called common stack protocol and complete waits are not implemented. |
@@ -95,11 +107,11 @@ The table records their remaining coverage; flow/dialog are now imported as note
 | Family | Current native coverage / missing integration |
 |---|---|
 | field_vm | Banks/arithmetic/condition subset; complete operand/reference replay missing. |
-| field_subref (now imported) | Native inventory stock target7/type3 uses actual catalog/three persistent bags;10 return projections pass separately. Opening control/map shortcuts exist; full references/replay missing. |
+| field_subref (now imported) | Native inventory stock target7/type3 uses actual catalog/three persistent bags;10 return projections pass separately. Opening control/map shortcuts exist; party-query records66 and actual party/player/wallet ownership now pass; other references/replay missing. |
 | field_party / field_side / field_prog / field_pdata | Scenario party provenance exists; event-driven party/progression/inventory mutations missing. field_op is now imported; only AddMoney is implemented from it. |
 | field_flow (now imported) | Calls, return, frame waits, fade/key/BGM/SE subset; full mode/frame protocol missing.42 SE operand projections pass separately. |
 | field_hazard | Field disease/hazard progression missing. |
-| field_handover | Real encounter request/battle-return integration missing. |
+| field_handover | Real formation150 packet reached/decoded at4238; encounter/battle owners and return integration missing. |
 | field_dialog (now imported) | Opening narration and fresh SetMessage/wait8 are connected.30 message argument projections pass. Member-name substitution and name-entry menu are native; append, system-message and other regular-name/choice providers remain missing. |
 
 New release `producers` and `sentence` fixtures remain frozen references.

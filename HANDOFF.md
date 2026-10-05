@@ -1,6 +1,42 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.52: persistent names in real story dialogue
+## Current 0.1.53: the first genuine opening battle request
+
+Started clean90053c821c98350fad3e19f95e4274508a774416. Read
+[reference/encounter scope](docs/FIELD_PARTY_REFERENCES.md),
+[validation](reports/first-battle-0.1.53.md), [hashes](reports/first-battle-fixtures.json).
+The actual New Game path now reaches **4238/Map300/common257/block11/payload406/
+opcode50**, packet5001000001000101000201000301000401000501000600. Native decoding
+resolves **150,0,0,2,31,18,2** from actual bank2:0..6. The request is retained in
+pendingService; generic completion refuses. No4238 tail/battle entry/return yet.
+
+Native GetReferenceParty and running-common caller-ID lookup execute the launcher.
+Player1,2/layer0 is saved in bank0:10/11/12; caller5 in bank0:60. Active party
+contains member0/Sol (count1), actual wallets300,0/bag0/stock418=0; Map300 generation9,
+four actors/resources/shadows retain real provenance. NPC2 is14,24.
+66 complete frozen party-query records plus3 grouped cases pass separately;
+68 lifecycle cases prove the actual opening. All38 Release CTest/retail checks pass.
+Field800/0/3025; battle2137/0/1900/all150 actions pending unchanged. Full subref/
+evref/scheduler/reload still require integration; no full-family claim from subsets.
+
+The field corridor has naturally reached battle. Consume the **committed frozen**
+`build/battle-core-contract-0.13.0/docs/development/contract_ffseraph_battle_core.md`
+and `contract_battle_handover.md`, with canonical authorities pinned by
+[additional8-document manifest](reports/battle-core-contract-0.13.0-manifest.json).
+First implement ScriptEncount/LoadFormation/ModeBattlePause, then battle-core
+state/RNG/derivation/formulas/etc in the contract's dependency order. Preserve
+headless simulation and presentation seam. Do not use FFSmith approximations or
+silently chase sibling fixtures. No old event script survives battle-return reload.
+
+Actual form.bin/150 inspection: Auto-off, script1000, enemy48 at140,116/flags0,
+no party override. **Existing Formation.noEscape misnames byte0 (Auto-off)**;
+resolve this known implementation contradiction before handover. Escape permission
+comes from operand6, not that formation byte. No new Opus research blocker.
+Frozen FFOracle35d1207 and all existing hashes preserved; newer sibling8397ea8
+excluded. No AI/Fusion/win intake, sibling edits or push.
+[GitHub Desktop text](reports/commit-0.1.53.txt).
+
+## Historical 0.1.52: persistent names in real story dialogue
 
 Started clean c568806a33f2fc814f2c3aec2b539df67194b1da. Read
 [text contract](docs/FIELD_NAME_TEXT.md), [validation](reports/name-text-0.1.52.md).

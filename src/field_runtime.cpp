@@ -163,6 +163,9 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
     case 1:return int(state.flag(type,index));
     case 2:return int(index!=0);
     case 3:return state.variable(type,index);
+    case 5:
+        if(!state.partyReferences) throw Unsupported("Field party reference requires persistent game/field owners");
+        return fieldPartyReference(*state.partyReferences,parameter,type,index);
     case 6:
         if(type==0 && index==4 && state.controlMotion && parameter==state.controlMotion->eventId) {
             const auto& motion=*state.controlMotion;
@@ -186,6 +189,16 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
         return 0; // Verified GetReferenceMap invalid-parameter default.
     default:throw Unsupported("Field reference target "+std::to_string(target)+" requires an unimplemented service");
     }
+}
+std::int32_t FieldMachine::readReference(const FieldBanks& banks,int target,int parameter,int type,std::int32_t index) const {
+    if(target==6 && type==0 && index==5 && !stack_.empty() && parameter==events_[stack_.back().event].id()) {
+        // GetPrevEventInfoID: the running frame redirects to its root stack.
+        // Original has popped the current record; our vector includes it.
+        // MAX(count-1,0) therefore selects size-2, clamped to the root.
+        const auto caller=stack_.size()>1?stack_.size()-2:0;
+        return events_[stack_[caller].event].id();
+    }
+    return fieldReference(banks,target,parameter,type,index);
 }
 FieldControlMotion startingFieldControl(const Bytes& constants) {return {constants.u8(11),0,0,false};}
 bool fieldEventAppears(const FieldEvent& event,const FieldBanks& state) {
@@ -251,6 +264,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x50: {
+        b.require(0,22);std::vector<std::int32_t> values;
+        for(unsigned i=0;i<7;++i) values.push_back(indirect(b.sbe16(2+i*3),b.u8(1+i*3)!=0));
+        return request(std::move(values)); // Decode only; battle ownership must service this before PC advance.
+    }
     case 0x6c:b.require(0,7);return request({b.sbe16(1),b.sbe16(3),b.u8(5),b.u8(6)});
     case 0x00: {
         b.require(0,8);const auto b3=b.u8(3),b6=b.u8(6),b7=b.u8(7);
@@ -295,7 +313,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         a[5]=indirect(signedWord(b.be32(13)),(mask&32)!=0);
         // Original reads the destination even for assignment; preserve unknown-state boundary.
         const auto old=state.variable(a[0],a[1]);
-        const auto rhs=fieldReference(state,b.u8(1),a[3],a[4],a[5]);
+        const auto rhs=readReference(state,b.u8(1),a[3],a[4],a[5]);
         state.setVariable(a[0],a[1],fieldCalculate(old,a[2],rhs));break;
     }
     case 0x04: {
@@ -307,8 +325,8 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
     }
     case 0x3d: {
         b.require(0,26);auto mask=b.u8(1);
-        auto left=fieldReference(state,b.u8(3),indirect(b.sbe16(4),(mask&1)!=0),indirect(b.sbe16(6),(mask&2)!=0),indirect(signedWord(b.be32(8)),(mask&4)!=0));
-        auto right=fieldReference(state,b.u8(13),indirect(b.sbe16(14),(mask&8)!=0),indirect(b.sbe16(16),(mask&16)!=0),indirect(signedWord(b.be32(18)),(mask&32)!=0));
+        auto left=readReference(state,b.u8(3),indirect(b.sbe16(4),(mask&1)!=0),indirect(b.sbe16(6),(mask&2)!=0),indirect(signedWord(b.be32(8)),(mask&4)!=0));
+        auto right=readReference(state,b.u8(13),indirect(b.sbe16(14),(mask&8)!=0),indirect(b.sbe16(16),(mask&16)!=0),indirect(signedWord(b.be32(18)),(mask&32)!=0));
         if(!fieldCompare(left,indirect(b.sbe16(22),(mask&64)!=0),right)) {
             auto block=b.sbe16(24);validateBlock(frame.event,block);next=std::size_t(block);
         }
@@ -442,6 +460,7 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
 }
 void FieldMachine::completeService() {
     if(!service_) throw std::runtime_error("No field service to complete");
+    if(service_->opcode==0x50) throw Unsupported("Battle completion requires encounter, formation and mode ownership");
     if(service_->opcode==0) throw Unsupported("Message completion requires text, layout and message ownership");
     if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");

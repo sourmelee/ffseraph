@@ -1,6 +1,18 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.52: persistent member names substitute before body/speaker layout and
+Addendum0.1.53: the real opening reaches its first battle instruction at
+**4238/Map300/common257/block11/payload406/opcode50**. Packet
+5001000001000101000201000301000401000501000600 resolves actual work operands
+**150,0,0,2,31,18,2**. Native party/player queries and immediate-caller lookup
+preserve real player1,2/caller5/Sol's party/resources/inventory/300 gil. The typed
+battle request remains pending; no4238 tail/battle entry/return is claimed.
+[References](FIELD_PARTY_REFERENCES.md), [validation](../reports/first-battle-0.1.53.md).
+All38 Release CTest targets/retail checks pass;66 frozen party-query records and
+three grouped cases are separate. Field800/0/3025, battle2137/0/1900/all150 actions
+pending unchanged. Eight battle contract documents are now pinned from the same
+FFOracle35d1207 release. Next is battle handover/core implementation, no Opus blocker.
+
+Historical addendum0.1.52: persistent member names substitute before body/speaker layout and
 name-entry prompts. Actual message63 displays Sol4056; input4200 continues to
 **4238/Map300/common257/block1/payload240/opcode03**, packet
 0305000000000a00000000000100000001. GetReferenceParty target5/type1/index1

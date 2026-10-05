@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-05. Current version: 0.1.52.
+Assessment date: 2026-10-05. Current version: 0.1.53.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -27,15 +27,15 @@ and FFSmith remain valuable references and are preserved.
   Native screen shake runs before scroll/far; inputs3000/3200 permit real Map1 load3206 and Map300 load3372.
   NPC0 executes two original stationary jumps, completing3449/3463; owner wait resumes3466.
   Inputs3600/3800 reach original name entry60/20/member0. Menu opens3826, confirms Sol4000, closes4005 and resumes4007.
-  Actual member-name substitution displays Sol4056; input4200 reaches4238/Map300/common257/block1/payload240/opcode03 before player-X reference. [Text ownership](FIELD_NAME_TEXT.md). [Name entry](FIELD_NAME_ENTRY.md). [Jump evidence](FIELD_ACTOR_JUMP.md). [Elevated actor evidence](FIELD_ACTOR_ELEVATED.md). Real player/actors/resources and
-  persistent300 gil survive; battle has not been reached.
+  Actual member-name substitution displays Sol4056; native party/caller queries now reach the first real battle request4238/Map300/common257/block11/payload406/opcode50, formation150/operands150,0,0,2,31,18,2. [Reference ownership](FIELD_PARTY_REFERENCES.md). [Text ownership](FIELD_NAME_TEXT.md). [Name entry](FIELD_NAME_ENTRY.md). [Jump evidence](FIELD_ACTOR_JUMP.md). [Elevated actor evidence](FIELD_ACTOR_ELEVATED.md). Real player/actors/resources and
+  persistent300 gil survive; the first battle instruction is reached, but battle entry and return remain unimplemented.
   At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
-  banks and actor/resource registries survive both transitions. Release/37 CTest
+  banks and actor/resource registries survive both transitions. Release/38 CTest
   targets pass;130 actor-command cases,196 view cases,260 position cases,67 visibility cases,68 lifecycle cases and302
   retail field checks pass. No combined unique total is inferred.
-  [Validation](../reports/name-text-0.1.52.md) pins
+  [Validation](../reports/first-battle-0.1.53.md) pins
   eight battle/effect files; six-file inventory2,137/0/1,900, all150 actions pending.
   Sixteen field families pinned to FFOracle0.13.0 report800 native message/screen/scene passes,
   0 failures/3,025 pending; expected outputs unchanged. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records

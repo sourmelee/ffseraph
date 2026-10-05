@@ -1,0 +1,48 @@
+{
+  "version": "0.13.0",
+  "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "source_snapshot": "build/battle-core-contract-0.13.0",
+  "policy": "Additive committed documentation-only intake after the first live battle request. No vectors or expectations changed. Concurrent sibling work excluded.",
+  "files": [
+    {
+      "source": "docs/development/contract_ffseraph_battle_core.md",
+      "sha256": "212e9d2043644a4080c5ea019b2fe2b1f7e7dd75d37ed3afc9484ff83c1e4d4e",
+      "bytes": 24883
+    },
+    {
+      "source": "docs/development/contract_battle_handover.md",
+      "sha256": "d0f109ec030294b1af1643b312dc3dda8c9f7045099ac43de4e03c5d5b087b54",
+      "bytes": 7443
+    },
+    {
+      "source": "docs/formats/battle_resolution.md",
+      "sha256": "d27d1374cf733b601a5dc3616b54698e46b15e7ffcf60155f6c892781f6b8246",
+      "bytes": 190416
+    },
+    {
+      "source": "docs/formats/battle_scripts.md",
+      "sha256": "8e9dcccbad519e99e0f1b80078c51afca1531aba21a7fcdeed8ffa23a6d3e517",
+      "bytes": 42367
+    },
+    {
+      "source": "docs/formats/job_progression.md",
+      "sha256": "b377b4983d0c21f1cc32e7a97267ac49665d5a1bf93d3307171fd8f79aba4aa3",
+      "bytes": 29064
+    },
+    {
+      "source": "docs/formats/shops.md",
+      "sha256": "790eb4e5ef45c6d0e2d1cee10b4145d8a0685705d96b96cb683799de41574ccf",
+      "bytes": 6677
+    },
+    {
+      "source": "docs/formats/battles.md",
+      "sha256": "d899c6bebef918af3f46256c85779539a68fe29eb92bafb7197ef8ab1aca5246",
+      "bytes": 17386
+    },
+    {
+      "source": "docs/development/conformance_vectors.md",
+      "sha256": "be95372ad72c0af0f2f138a6348b4cdc0efe55ad61ee2c884c63cee9136adba8",
+      "bytes": 39312
+    }
+  ]
+}

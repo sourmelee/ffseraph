@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.52**.
+Started 2026-09-19. Research harness version **0.1.53**.
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -31,7 +31,7 @@ The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**;
 the other **1,900** pinned battle/progression cases are explicitly unimplemented
 (the original intake had1,740). The exact eight-file snapshot is recorded in the
-[current validation](reports/name-text-0.1.52.md). Another
+[current validation](reports/first-battle-0.1.53.md). Another
 **350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 
@@ -71,7 +71,7 @@ player2,1/direction0. Actor6 increases speed and completes26 elevated steps at15
 The real requests enter Map200 at1616 and Map1 at2254. Map1 now executes its map flags, camera offset, teleport and actor19 action queue.
 Native item418 stock preserves the real New Game inventory/catalog; the actor19
 queue finishes2450. The real pending request2503 enters Map300 at2504. Retain
-4238/Map300/common257/block1/payload240/opcode03, before GetReferenceParty/player X, after actual name entry and message63 substitute persistent Sol. Earlier work includes two verified stationary jumps and
+4238/Map300/common257/block11/payload406/opcode50, the first real battle instruction (formation150), after native party/caller queries. Its typed request remains pending before battle ownership; no battle/return cycle is claimed. Earlier work includes two verified stationary jumps and
 native collision/walking/shake and real Map1/Map300 return requests. [Camera offsets](docs/FIELD_CAMERA_OFFSETS.md) preserve the original owners.
 [Elevated actor evidence](docs/FIELD_ACTOR_ELEVATED.md). All800 message/screen/scene vectors pass at their declared scopes;
 full scheduler/frame families remain pending. See [story money](docs/FIELD_STORY_MONEY.md).
