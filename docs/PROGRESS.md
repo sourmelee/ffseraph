@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-05. Current version: 0.1.47.
+Assessment date: 2026-10-05. Current version: 0.1.48.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -23,15 +23,16 @@ and FFSmith remain valuable references and are preserved.
   Actor6's speed/right-walk queue completes26 elevated steps at1562.
   Real requests enter Map200 at1616 and Map1 at2254. Native map flags and actor19 offset/teleport/queue execute in the2255 event pass.
   Native item418 stock reads the persistent New Game bag/catalog. Actor19 completes2450; the real pending request2503 loads Map300 at2504.
-  Retain2505/Map300/event3/block2/payload4431/opcode0x24, player collision flag clearing. [Elevated actor evidence](FIELD_ACTOR_ELEVATED.md). Real player/actors/resources and
+  Native collision0x24 clears player flag0x40; actual event4 follows NPC0 through eight down steps, finishing2616.
+  Retain2618/Map300/event4/block6/payload4574/opcode0x2c, original screen shake. [Elevated actor evidence](FIELD_ACTOR_ELEVATED.md). Real player/actors/resources and
   persistent300 gil survive; battle has not been reached.
   At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
-  banks and actor/resource registries survive both transitions. Release/31 CTest
+  banks and actor/resource registries survive both transitions. Release/32 CTest
   targets pass;130 actor-command cases,196 view cases,260 position cases,67 visibility cases,68 lifecycle cases and302
   retail field checks pass. No combined unique total is inferred.
-  [Validation](../reports/item-stock-0.1.47.md) pins
+  [Validation](../reports/actor-collision-0.1.48.md) pins
   eight battle/effect files; six-file inventory2,137/0/1,900, all150 actions pending.
   Sixteen field families pinned to FFOracle0.13.0 report300 native message passes,
   0 failures/3,525 pending; expected outputs unchanged. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records

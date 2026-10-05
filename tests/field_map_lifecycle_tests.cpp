@@ -231,23 +231,35 @@ void opening(const std::filesystem::path& root) {
     for(const auto& shadow:s.shadows) require(shadow.data==shadowParent,"Map300 shadow parent ownership");
     for(unsigned i=0;i<16;++i) {const auto& r=s.resources.resourceImages()[i];
         require(i<2 ? r.owners==1 && r.image==int(i)+1 && r.asset && s.resources.palette.controllers.texture(111+int(i)).valid : r.owners==0,"Map300 actual two resource image owners");}
+    unsigned map300WalkEnd=0;
+    for(unsigned i=2505;i<2618;++i) {
+        require(!s.tick().service,"live collision/walk continuation stopped early");
+        require(!s.scene.controlVisible && !(s.actors->at(0)[A::flags]&0x440),"Real collision/visibility instruction did not persist");
+        require(s.mapId==300 && s.mapGeneration==7 && s.banks.inventory==inventoryOwner && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Map300 continuation changed persistent owners");
+        if(i==2505) {const auto& npc=s.actors->at(1);
+            require(s.lookActorSlot==1 && npc[A::id]==0 && npc[A::state]==4 && npc[A::eventOwner]==4 && npc[A::commandCount]==8 && npc[A::commandIndex]==1 && npc[A::action]==2 && npc[A::elapsed]==1 && s.loop->rootWaiting(4),"Actual Map300 camera/walk/wait setup");
+            std::cout<<"MAP300 first_tail="<<i<<" speed="<<npc[A::speed]<<" duration="<<npc[A::duration]<<" player_flags="<<s.actors->at(0)[A::flags]<<" look_slot="<<s.lookActorSlot<<'\n';}
+        const auto& npc=s.actors->at(1);if(!map300WalkEnd && npc[A::commandIndex]==8 && npc[A::elapsed]==npc[A::duration]) {map300WalkEnd=i;require(npc[A::x]==13 && npc[A::y]==24 && npc[A::pixelX]==432 && npc[A::pixelY]==784,"Actual NPC0 eight down steps");}
+    }
+    require(map300WalkEnd==2616,"Actual Map300 walk completion frame");
+    std::cout<<"MAP300 walk_completion="<<map300WalkEnd<<" tile13,24 pixels432,784\n";
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 36")!=std::string::npos;}
-        require(stopped,"expected retained collision flag instruction");const auto& loc=s.loop->trace().back();
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 44")!=std::string::npos;}
+        require(stopped,"expected retained shake instruction");const auto& loc=s.loop->trace().back();
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
-        require(s.frame==2505 && s.mapId==300 && loc.event==3 && loc.block==2 && loc.sourceOffset==4431,"exact collision flag boundary");
+        require(s.frame==2618 && s.mapId==300 && loc.event==4 && loc.block==6 && loc.sourceOffset==4574,"exact shake boundary");
         require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0,"boundary retry changed persistent game owners");
     };
     boundary();
-    require(!s.scene.controlVisible && !(s.actors->at(0)[A::flags]&0x400),"Map300 actually hides the controlled player before collision flag");
+    require(!s.scene.controlVisible && !(s.actors->at(0)[A::flags]&0x400),"Map300 keeps the controlled player hidden through the walk");
     const auto before=s.actors->slots();const auto far=s.work.farWork;
     boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map300 actor");
     require(s.work.farWork==far,"retry advanced retained Map300 far work");
     const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=36 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=44 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
     const auto ev=std::find_if(s.local.begin(),s.local.end(),[&](const auto& e){return e.id()==location.event;});
     require(ev!=s.local.end(),"retained instruction must be a real Map300 event");
-    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0x24,0x7d,0},"exact retained collision flag packet");std::cout<<"PACKET ";
+    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0x2c,1,0,0,0,4,0,6,0,0,2,1,7,0},"exact retained shake packet");std::cout<<"PACKET ";
     for(auto b:ev->commands.at(location.block).bytes) std::cout<<std::hex<<std::setfill('0')<<std::setw(2)<<int(b);
     std::cout<<std::dec<<'\n';
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {

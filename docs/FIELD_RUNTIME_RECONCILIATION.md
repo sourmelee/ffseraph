@@ -1,6 +1,11 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Current0.1.47: native target7/type3 item stock uses the real catalog and three
+Current0.1.48: native0x24 changes collision bit0x40 only, with64 ARM packets and
+two grouped checks. The real Map300 NPC0 queue completes2616; retain2618/event4/
+block6/payload4574/opcode0x2c. Frozen screen contract covers the next work.
+[Validation](../reports/actor-collision-0.1.48.md). No portable family promoted.
+
+Historical0.1.47: native target7/type3 item stock uses the real catalog and three
 persistent bags. Ten return projections pass separately; full subref200 records
 remain pending after lossless intake. Actual story enters Map3002504 and retains
 2505/event3/block2/payload4431/opcode0x24. No Opus blocker or battle yet.
@@ -18,7 +23,7 @@ Map1 at2254, retaining2255/event0/block3/payload44295/0x64. Full scheduler/frame
 families stay partially conformant/pending; no new portable family is promoted.
 The frozen0.13.0 inputs are unchanged despite newer sibling HEAD/mobile work.
 
-Assessment: 2026-10-05, FFSeraph 0.1.47 implementation checkpoint. Authority is
+Assessment: 2026-10-05, FFSeraph 0.1.48 implementation checkpoint. Authority is
 FFOracle commit `35d1207868f7ef3b072d0d529b5b08a56b4bdb96` (`v0.13.0`),
 `docs/development/contract_ffseraph_event_vm.md`, its canonical `events.md` and
 the referenced models/vectors. [Frozen manifest](../reports/field-runtime-0.13.0-manifest.json)

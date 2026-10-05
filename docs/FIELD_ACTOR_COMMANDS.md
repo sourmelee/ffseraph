@@ -1,6 +1,11 @@
 # Actor-owned script commands
 
-Current0.1.46: the real Map1 event pass executes map flags, actor19 offsetX16,
+Current0.1.48: real Map300 event4 starts NPC0's eight-down queue after native
+player collisionflag clearing. The existing queue/motor completes2616 at13,24;
+retained2618/event4/block6/payload4574/0x2c needs original screen shake.
+[Collision/live evidence](FIELD_ACTOR_COLLISION.md). No new queue semantics.
+
+Historical0.1.46: the real Map1 event pass executes map flags, actor19 offsetX16,
 camera selection, teleport66,80 and14 upward commands. Retain2255/common280/
 block6/payload18693/opcode0x3d before item418 stock lookup; the2255 tail has not
 run. [Camera offsets](FIELD_CAMERA_OFFSETS.md) and

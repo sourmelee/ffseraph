@@ -1,0 +1,3 @@
+frame=2618 map=300 generation=7 awaiting_input=0 awaiting_key=0 sentence_enabled=0 message_mode=0
+STOP: Unimplemented field opcode 44 at event 4 block 6 at event 4 block 6 offset 4574
+Unimplemented field opcode 44 at event 4 block 6 at event 4 block 6 offset 4574

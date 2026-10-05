@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.48 - 2026-10-05
+
+- Implement native0x24 collisionflag0x40 with unsigned target/nonzero boolean, first-match lookup, missing-target return and persistent actor ownership. Preserve other actor/image/controller/palette state.
+- Continue real Map300 through NPC0's eight downward steps, completing2616 at13,24. Retain2618/event4/block6/payload4574/opcode0x2c before screen shake; frozen FFOracle covers it.
+-64 original ARM packets+2 grouped checks pass; all32 Release CTest targets and retail regressions pass. Hashes/frozen35d1207/portable counts unchanged; no battle or sibling changes. [Validation](reports/actor-collision-0.1.48.md).
+
 ## 0.1.47 - 2026-10-05
 
 - Implement native GetReferenceItem stock from actual New Game catalog and three persistent bags, with original zero initialization and scenario active-bag selection. Preserve inventory identity through bank copies and map transitions.

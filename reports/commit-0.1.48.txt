@@ -1,0 +1,9 @@
+Summary:
+Advance real Map300 through actor collision and camera walking
+
+Description:
+Implement opcode0x24 using original collision bit0x40 semantics and persistent actor ownership. Preserve all other actor, image, animation and palette state.
+
+The live opening completes NPC0's eight downward steps at2616, tile13,24. Retain2618/Map300/event4/block6/payload4574/opcode0x2c before original screen-shake setup. Actual scene, party, inventory and300 gil remain proven; battle not reached.
+
+64 original ARM packets and two grouped native tests pass. All32 Release CTest targets and retail checks pass. Frozen FFOracle35d1207 and all expected outputs preserved; field300/0/3525, battle2137/0/1900. No upstream edits or new research blocker.

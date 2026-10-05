@@ -115,6 +115,7 @@ public:
     void completeService();
     void applyPositionService(FieldActors&,const FieldTileMap&);
     void applyOffsetService(FieldActors&);
+    void applyCollisionService(FieldActors&);
     void applyActorCommandsService(FieldActorCommands&);
     void applyActorWaitService(const FieldActors&);
     void applySpeedService(FieldActors&,const Bytes&,std::optional<int>& playerAnimationDuration);

@@ -1,6 +1,30 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.47: real story enters Map300
+## Current 0.1.48: real Map300 collision and walking
+
+Started clean at149d32653516db7d761a18fd8e0724d7a7ef416b. Read
+[actor collision](docs/FIELD_ACTOR_COLLISION.md) and
+[validation](reports/actor-collision-0.1.48.md).
+
+Start2505/Map300/event3/block2/payload4431/opcode0x24, packet247d00. Native
+collisionflag0x40 clears for player125, preserving every other actor word and
+resource/controller owner. Actual event4 selects NPC0 for camera and starts its
+eight downward commands; completion2616 reaches13,24/pixels432,784. Root4 waits
+then resumes to SE66 and the next instruction.
+
+**Retain2618 / Map300 / event4 / block6 / payload4574 / opcode0x2c**,
+packet2c01000000040006000002010700. ScriptShake/MoveShake is covered by frozen
+field_screen/canonical screen contract: ordinary implementation, not new Opus
+research. No2618 tail, battle or synthetic scene. Real actors125/0/1/2, player
+hidden with collision disabled, member0,65 shadows/resource111/112 and persistent
+inventory/wallets[300,0] retain provenance. Retries preserve exact owners/PC.
+
+64 original ARM cases with native helpers and clean NULL guards+2 grouped native
+checks pass. All32 Release CTest targets/retail checks pass. Field300/0/3,525;
+battle2,137/0/1,900,150 actions pending unchanged. FFOracle35d1207 remains frozen;
+no portable intake or sibling edits. [GitHub Desktop text](reports/commit-0.1.48.txt).
+
+## Historical 0.1.47: real story enters Map300
 
 Started clean at010560dc225a751f5dbf6e9ab6f7794286996f54. Read
 [item stock ownership](docs/FIELD_ITEM_STOCK.md) and
@@ -83,7 +107,7 @@ Frozen FFOracle35d1207/0.13.0 and all hashes retained. Newer sibling HEAD
 3f64692fac7703b45f4f9e121c49ae86bac1fa83 and dirty mobile work are excluded.
 [GitHub Desktop text](reports/commit-0.1.45.txt). One milestone per commit.
 
-Updated 2026-10-05. Current version **0.1.47**, native stock and real Map300 entry.
+Updated 2026-10-05. Current version **0.1.48**, native collision and real Map300 walking.
 
 ## Historical0.1.44: live dialogue
 

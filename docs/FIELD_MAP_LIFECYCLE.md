@@ -1,6 +1,12 @@
 # Live Map0 to Map101 lifecycle — introduced0.1.36
 
-Current0.1.47: the real item418 stock query returns0 from the persistent New Game
+Current0.1.48: player collision0x40 clears2505; real Map300 event4 selects NPC0
+for camera and executes eight down steps, finishing2616 at13,24. Retain2618/
+event4/block6/payload4574/opcode0x2c before screen-shake setup. Original map and
+persistent inventory/party/resources retain ownership.
+[Collision](FIELD_ACTOR_COLLISION.md); [validation](../reports/actor-collision-0.1.48.md).
+
+Historical0.1.47: the real item418 stock query returns0 from the persistent New Game
 bag/catalog. Actor19 finishes2450; request300,0,1,1,0,0 at2503 loads Map300 at2504.
 The same scene/actor/resource registries and inventory owner persist; old event/
 controller ownership is released. Actual four actors,65 shadows and two resource

@@ -45,6 +45,8 @@ public:
     // MoveScript0x21 changes only visibility bit0x400, not appearance state.
     // False means the original lookup missed; the script still advances.
     bool setVisible(int eventId,bool visible);
+    // MoveScript0x24 changes only collision bit0x40; missing ID is unchanged.
+    bool setCollisionEnabled(int eventId,bool enabled);
     // MoveScript0x22/0x23 replace one signed pixel offset; missing ID is unchanged.
     bool setOffset(int eventId,bool vertical,std::int32_t pixels);
     void setSpeed(int eventId,unsigned packetSpeed,const Bytes& constants,std::optional<int>& playerAnimationDuration);

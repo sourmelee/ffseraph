@@ -1,6 +1,11 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.47: frozen field_subref200 imports losslessly; every complete record
+Addendum0.1.48:64 original MoveScript0x24 cases pass native collision-bit mutation,
+with two grouped ownership/VM tests. All32 Release CTest targets/retail checks
+pass. No portable intake or promotion; field300/0/3,525 and battle2,137/0/1,900
+unchanged. [Validation](../reports/actor-collision-0.1.48.md).
+
+Historical addendum0.1.47: frozen field_subref200 imports losslessly; every complete record
 remains pending. Ten native stock-return projections+one ownership test pass
 separately. Field300/0/3,525 across16 families; battle2,137/0/1,900 unchanged.
 All31 Release CTest targets and retail checks pass; no inferred unique total.

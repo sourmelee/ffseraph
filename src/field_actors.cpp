@@ -104,6 +104,11 @@ bool FieldActors::setVisible(int eventId,bool visible) {
     if(visible) flags|=0x400;else flags&=~0x400;
     sync(*i);return true;
 }
+bool FieldActors::setCollisionEnabled(int eventId,bool enabled) {
+    const auto slot=find(eventId);if(!slot) return false;
+    auto& flags=slots_[*slot][A::flags];
+    flags=enabled?flags|0x40:flags&~0x40;return true;
+}
 bool FieldActors::setOffset(int eventId,bool vertical,std::int32_t pixels) {
     const auto slot=find(eventId);if(!slot) return false;
     slots_[*slot][vertical?A::offsetY:A::offsetX]=pixels;return true;
