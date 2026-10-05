@@ -1,5 +1,11 @@
 # Opening image-effect playback — introduced0.1.29, continued0.1.31
 
+Continuation0.1.54: the real [battle handover](FIELD_BATTLE_HANDOVER.md) uses the
+existing effect pools for a manually driven effect6/45 controller. Actual32-tick
+evaluation and controller/animation cleanup run without synthetic field actors;
+texture references remain retained. Encounter drawing/event-layer composition
+are separate presentation seams, not part of the logo renderer described below.
+
 Continuation0.1.33: [map-request ownership](FIELD_MAP_CHANGE.md) now allows the
 old frame831 tail to free the removed Prologue controller. Four texture references
 remain;832 stops before InitInit/scene teardown. Map101 has not been entered.

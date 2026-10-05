@@ -9,6 +9,7 @@
 #include "field_screen.h"
 #include "field_name.h"
 #include "field_party_reference.h"
+#include "field_battle.h"
 #include <memory>
 
 namespace seraph {
@@ -46,6 +47,8 @@ public:
     std::optional<FieldControlMotion> controlMotion;
     std::shared_ptr<FieldItemInventory> inventory;
     std::shared_ptr<FieldPartyReferences> partyReferences;
+    const BattleEncounter* battleReferences=nullptr;
+    const Bytes* battleConstants=nullptr;
 private:
     int basePage_,page_;
     std::array<std::uint32_t,4> flags0_{};
@@ -127,6 +130,7 @@ public:
     void applyDungeonService(std::optional<std::array<std::int32_t,4>>&);
     void applyMoneyService(FieldMoney&);
     void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
+    void applyBattleService(BattleEncounter&,const FieldBanks&,const Bytes&,int bank,int partyCount,const FormationSource&,FieldEventMode&,int root);
     const std::array<std::int32_t,10>& scriptWork() const {return scriptWork_;}
     std::optional<int> actorWaitOwner() const {return actorWait_;}
     bool activeEvent(int id) const;
@@ -144,7 +148,8 @@ public:
     std::optional<std::uint32_t> keyWait() const {return keyWait_;}
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
-    bool waiting() const { return wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || sentenceWait_ || messageWait_ || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || sentenceWait_ || messageWait_ || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    bool battleWaiting() const {return battleWait_;}
     std::array<int,2> effectScriptWait() const {return effectWait_ ? std::array<int,2>{15,*effectWait_} : wait_ ? std::array<int,2>{1,*wait_} : std::array<int,2>{0,0};}
     std::optional<int> paletteWaitController() const { return paletteWait_; }
 private:
@@ -161,6 +166,7 @@ private:
     bool sentenceWait_=false;
     bool messageWait_=false;
     bool menuWait_=false;
+    bool battleWait_=false;
     std::optional<FieldService> service_;
     std::array<std::int32_t,10> scriptWork_{}; // Original parameter scratch f46c..f493.
     std::size_t findEvent(int id) const;
@@ -215,6 +221,9 @@ struct FieldSceneServices {
     std::optional<FieldMapChange> mapChange;
     std::function<std::vector<std::string>(int,int)> sentenceLayout;
     std::optional<FieldEncounterEffect> encounterEffect;
+    BattleEncounter* battle=nullptr;
+    FormationSource formationSource;
+    std::function<int()> battlePartyCount;
     FieldViewServices view; // Borrows the live map, look slot and existing selection work.
     FieldActorCommands* actorCommands=nullptr;
     // InitScriptButton's eight empty slots. An occupied widget still needs UI ownership.

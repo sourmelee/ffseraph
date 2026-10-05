@@ -34,7 +34,7 @@ reaches the real battle packet at common257/block11/payload406:
 Seven signed/indirect operands read actual bank2:0..6:
 **150,0,0,2,31,18,2**. The trailing byte remains retained in the raw packet.
 
-Opcode50 is now a typed pending service; it does not advance PC or prepare battle
+Historical0.1.53: opcode50 was a typed pending service; it did not advance PC or prepare battle
 owners. Generic acknowledgement refuses. No ScriptEncount flags/drop data,
 LoadFormation owner, ModeBattlePause/wipe, InitBtl, action or return/reload is
 claimed. This is the first genuine battle instruction reached by the live opening.
@@ -42,11 +42,14 @@ The long-range field/battle/field objective is still unfinished.
 
 Eight battle contract/canonical documents are pinned from the same committed
 release: [manifest](../reports/battle-core-contract-0.13.0-manifest.json).
-Next consume ScriptEncount/LoadFormation/ModeBattlePause and the battle-core
+0.1.54 [native handover](FIELD_BATTLE_HANDOVER.md) now executes this exact request,
+loads formation150 and runs the encounter effect before retaining4274 at native
+BattleSceneInit/InitBtl. Party/member/field provenance remains unchanged.
+Next consume the battle-core
 dependency order; preserve headless simulation and the presentation seam. On
 return, init_reload rebuilds events: **no old script resumes**. No new Opus question.
 
-Read-only frozen-model inspection of actual form.bin bank0/150 yields Auto-off,
+Historical0.1.53 read-only frozen-model inspection of actual form.bin bank0/150 yields Auto-off,
 script1000, enemy48 at140,116/flags0 and no party override. This is input provenance,
 not a native battle-load claim. Existing `Formation.noEscape` misnames record byte0:
 the contract identifies **Auto-off**. Reconcile that before battle ownership;

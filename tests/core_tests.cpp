@@ -455,7 +455,7 @@ int main(int argc,char** argv) {
         rejects([&]{battleAnimation(animData,0,0);},"loop span cannot cross subsection boundary");
         put(76,0); put(32,63);
         rejects([&]{battleAnimation(animData,0,0);},"descending animation subsection refused");
-        Bytes formData{{1,0,0,0,8,0,0,0,0,4,0,15,1,3,232,1,0,48,255,236,0,116,0,0,0,0,0}};
+        Bytes formData{{1,0,0,0,8,0,0,0,0,4,0,16,1,3,232,1,0,48,255,236,0,116,0,0,0,0,0,0}};
         auto formed=formation(formData,0,0);
         check(formed.enemyPositions==std::vector<std::array<int,2>>{{-20,116}},"formation preserves signed enemy coordinates");
         formData.data[15]=2;
@@ -686,7 +686,7 @@ int main(int argc,char** argv) {
             check(initial.characters[1].abilities==std::array<std::int32_t,6>{49,67,0,0,0,0} && initial.characters[20].job==31,"retail abilities and final record preserve alignment");
             auto f=formation(Bytes::load(root/"form.bin"),0,150);
             check(f.enemyPositions==std::vector<std::array<int,2>>{{140,116}},"retail formation150 original enemy position");
-            check(f.script==1000 && f.noEscape && f.enemyIds==std::vector<int>{48},"retail prologue formation 150 maps to script 1000 and enemy 48");
+            check(f.found && f.script==1000 && f.autoOff && f.enemyIds==std::vector<int>{48},"retail formation150 disables Auto and maps to script1000/enemy48");
             auto b=Bytes::load(root/"bsc.dat"); auto e=mainEntry(b,0,1000);
             check(e.record==108010 && e.pc==108018,"retail script entry offsets");
             State fixture; fixture.rosterKnown=true; fixture.partySize=0; fixture.actors={{5,2,48,true}};

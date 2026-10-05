@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.54 - 2026-10-05
+
+- Execute the real opening's op50 with native encounter/drop/formation ownership, battle references and wait7/extra/root handling. Correct formation byte0 to Auto-off; preserve missing-record/stale owners and unspecified party parameters.
+- Run actual encounter effect6/45 for32 ticks through the existing pools, release its controller/animations, retain texture references and request game mode4/return3/Map300. Reach4274 before BattleSceneInit/InitBtl with real Sol/party/map provenance; no completed battle/field return claimed.
+- Import frozen field_handover180 losslessly.120 complete encounter/reference records pass;60 full pause records remain pending.60 pause scalar/helper projections and two grouped cases are separate. Field920/0/3085 across17 transports, all39 Release CTest targets/retail regressions pass; battle2137/0/1900/all150 actions unchanged. [Validation](reports/battle-handover-0.1.54.md).
+
 ## 0.1.53 - 2026-10-05
 
 - Implement native party/player/map/wallet references, explicit other game providers and actual running-common immediate-caller lookup.

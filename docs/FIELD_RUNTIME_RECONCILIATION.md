@@ -1,6 +1,17 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Current0.1.53: the real opening reaches its first battle instruction at
+Current0.1.54: [native handover](FIELD_BATTLE_HANDOVER.md) executes actual
+ScriptEncount/LoadFormation at4238 and ModeBattlePause/effect6/45 through4273.
+Retain4274 before native BattleSceneInit/InitBtl, game mode4 requested/applied,
+return mode3/Map300. Actual Sol/member0/party/inventory/wallets/field actors
+retain provenance. Field920/0/3085 across17 transports;120 complete handover
+getref/encount records pass; full pause60 remains pending despite passing scalar
+projections/native lifetime tests. Whole scheduler/frame/reload remain partial;
+no whole-system rewrite or conformance claim. Battle2137/0/1900 unchanged.
+[Validation](../reports/battle-handover-0.1.54.md). Next: battle state/RNG and
+persistent member/actor derivation, ordinary implementation from frozen FFOracle.
+
+Historical0.1.53: the real opening reaches its first battle instruction at
 **4238/Map300/common257/block11/payload406/opcode50**. Packet
 5001000001000101000201000301000401000501000600 resolves actual work operands
 **150,0,0,2,31,18,2**. Native party/player queries and immediate-caller lookup

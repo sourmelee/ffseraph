@@ -1,6 +1,14 @@
 # Live Map0 to Map101 lifecycle — introduced0.1.36
 
-Current0.1.53: the real opening reaches its first battle instruction at
+Current0.1.54: [native handover](FIELD_BATTLE_HANDOVER.md) services the actual
+4238 request and reaches4274 before BattleSceneInit/InitBtl, requesting game4/
+return3/Map300. The same Map300 generation9, actor/resource registries, party and
+persistent banks remain owned throughout the pause. ReleaseProcess/InitInit/
+MapSelect semantics are preserved; no fresh scene or new teardown is fabricated.
+Battle return/reload is still unexecuted and must rebuild events without surviving
+scripts. [Validation](../reports/battle-handover-0.1.54.md).
+
+Historical0.1.53: the real opening reaches its first battle instruction at
 **4238/Map300/common257/block11/payload406/opcode50**. Packet
 5001000001000101000201000301000401000501000600 resolves actual work operands
 **150,0,0,2,31,18,2**. Native party/player queries and immediate-caller lookup

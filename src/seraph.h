@@ -23,8 +23,10 @@ struct Bytes {
 struct ScriptEntry { std::size_t section, record, pc, sectionEnd; };
 // StartBattleScript mode 100: bank LE pointer, script BE relative pointer, +8.
 ScriptEntry mainEntry(const Bytes&, std::uint32_t bank, std::uint32_t script);
-struct Formation { int script; bool noEscape; std::vector<int> enemyIds; std::vector<std::uint8_t> enemyFlags;
+struct Formation { int script=0; bool autoOff=false; std::vector<int> enemyIds; std::vector<std::uint8_t> enemyFlags;
     std::vector<std::array<int,2>> enemyPositions;
+    bool found=false;
+    std::vector<std::array<int,3>> partyEntries; // slot, member, signed parameter.
 };
 Formation formation(const Bytes&, std::uint32_t bank, std::uint32_t id);
 struct Monster { std::uint8_t level; std::int32_t maxHp; std::uint32_t initialStatus;

@@ -8,7 +8,9 @@ public:
     explicit FieldEffectPlayer(const std::filesystem::path&,int language);
     std::shared_ptr<FieldEffects> runtime;
     void draw(ImagePixels& opaqueCanvas) const;
+    int playEncounter(int bank,int entry);
 private:
     std::shared_ptr<std::vector<std::shared_ptr<PreparedFieldEffect>>> prepared_;
+    std::function<void(const FieldEffectCommand&)> prepare_;
 };
 }

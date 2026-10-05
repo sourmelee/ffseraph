@@ -1,6 +1,44 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.53: the first genuine opening battle request
+## Current 0.1.54: the real battle handover requests game mode4
+
+Started clean0f8947e5770b3e4cde6a0c31ea76961ecb47ab19. Read
+[native handover](docs/FIELD_BATTLE_HANDOVER.md),
+[validation](reports/battle-handover-0.1.54.md),
+[hashes](reports/battle-handover-fixtures.json).
+
+Actual opening op50 at4238/Map300/common257/block11/payload406 now executes.
+It resolves150,0,0,2,31,18,2, initializes drop/encounter ownership and loads actual
+form.bin/150: script1000, Auto off, enemy48 at140,116/flags0, no party override.
+Actual saved bank0:13=1 makes encounter flags10/start flags26. Escape comes from
+operand6; Formation.autoOff fixes the former noEscape mislabel. Native battle
+references preserve result/descriptor alias semantics. Wait7/extra/root5 executes;
+the scene-change check discards common257's current record, retaining caller5
+until the eventual reload rebuild. No generic service acknowledgement.
+
+4239 allocates actual effect6/45 (duration32, two ANM3/4 bindings),4241..4272
+evaluate it once per tick.4273 releases its controller/animations, preserving
+texture references, requests game mode4/return mode3/Map300 and field0x40100.
+Actors/far/main counter freeze during pause. **Retain4274 before native
+BattleSceneInit/InitBtl**: game mode4, field current0x40004/next0x40100; last source
+is257/11/406/op50, now serviced. No initialized battle actors, completed battle,
+reload or field return. Retries freeze the exact owner state.
+
+Real party member0/Sol, wallets300,0/bag0/stock418=0, Map300 generation9, four field
+actors/resources/shadows remain proven. No fabricated battle members/stats.
+Next implement shared battle state/RNG and persistent New Game member/actor
+derivation in the frozen battle-core dependency order. This is ordinary native
+implementation, not an Opus research blocker. No old script survives return.
+
+All39 Release CTest targets/retail checks pass.120 complete frozen getref/encount
+records pass;60 pause scalar/helper projections and two grouped cases are
+separate. Full pause60 stays pending (arbitrary intrusive-link/x19 snapshots not
+replayed). Field920/0/3085 across17 transports; battle2137/0/1900/all150 actions
+pending unchanged. FFOracle35d1207 remains frozen; additional committed effects.md
+is pinned separately. Newer sibling8397ea8 excluded; no FFOracle/FFSmith edits,
+AI/Fusion/win intake or push. [GitHub Desktop text](reports/commit-0.1.54.txt).
+
+## Historical 0.1.53: the first genuine opening battle request
 
 Started clean90053c821c98350fad3e19f95e4274508a774416. Read
 [reference/encounter scope](docs/FIELD_PARTY_REFERENCES.md),

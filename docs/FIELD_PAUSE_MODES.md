@@ -1,5 +1,11 @@
 # Original field pause modes - 0.1.51
 
+Continuation0.1.54: the real [battle handover](FIELD_BATTLE_HANDOVER.md) now supplies
+ModeBattlePause's native callback. Actual effect6/45 owns32 ticks, releases4273,
+requests game4/return3/Map300 and retains4274 before BattleSceneInit/InitBtl.
+Full pause fixture link snapshots and battle return remain pending; field_scene's
+prescribed-callee scope below is unchanged.
+
 Authority: frozen FFOracle35d1207868f7ef3b072d0d529b5b08a56b4bdb96/v0.13.0,
 contract_ffseraph_event_vm A.2 and modes.py, with all200 unchanged field_scene
 records. Source SceneMain97582, UpdateMode, ModeMenuPause99929,

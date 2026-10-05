@@ -1,0 +1,12 @@
+{
+  "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "source_snapshot": "build/battle-core-contract-0.13.0",
+  "policy": "Additional committed encounter presentation authority; existing eight-document manifest preserved.",
+  "files": [
+    {
+      "source": "docs/formats/effects.md",
+      "sha256": "3d240c48a72f3761d74c616a3ec7e3177473ff814b0bad7c03e23235398c2766",
+      "bytes": 21698
+    }
+  ]
+}

@@ -43,6 +43,11 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         return fieldNameText(texts->records[std::size_t(id)].text,owner);
     };
     scene.messageConstants=&constants_;scene.shake=&work.shake;
+    scene.battle=&battle;banks.battleReferences=&battle;banks.battleConstants=&constants_;
+    scene.formationSource.load=[this]{formationBytes_=Bytes::load(root_/"form.bin");};
+    scene.formationSource.get=[this]()->const Bytes&{return formationBytes_;};
+    scene.formationSource.release=[this]{formationBytes_.data.clear();};
+    scene.battlePartyCount=[this]{const auto& g=party_.groups.at(party_.active);return int(std::count_if(g.begin(),g.end(),[](int id){return id!=-1;}));};
     scene.heldKeys=0;scene.eventMode=FieldEventMode{0x20000,0x20000};scene.mapChange=FieldMapChange{true};
     scene.scriptButtons.emplace();scene.bgmFade.emplace();
     FieldActorServices services;
@@ -294,6 +299,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(retainedBoundary) throw Unsupported(*retainedBoundary);
     try {
     if(pendingService) return {FieldOutcome::service,pendingService};
+    if(battleGame.requestFlag) {battleGame.current=battleGame.requested;battleGame.requestFlag=0;}
+    if(battleGame.current==4) throw Unsupported("Live battle requires native BattleSceneInit/InitBtl ownership: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
     scene.heldKeys=keys;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};
     previousMessageKeys_=keys;
@@ -324,10 +331,39 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         throw Unsupported("Live pause mode requires "+name+" provider");
     };
     modes.init=[this,&result]{transition();resources.palette.controllers.sync();result={FieldOutcome::transition,{}};};
+    modes.battle=[this,&result] {
+        if(!scene.encounterEffect || !scene.mapChange) throw Unsupported("Battle pause requires actual field encounter/map owners");
+        FieldBattlePauseServices services;
+        services.play=[this](int bank,int id)->std::optional<int> {
+            encounterController=effectPlayer.playEncounter(bank,id);
+            if(encounterController<0) return {};return scene.effects->controllers.at(std::size_t(encounterController)).duration;
+        };
+        // MtxEfcEventCtrl::Initialize. Category1 event-layer colours/values
+        // belong to the documented presentation seam, not gameplay dispatch.
+        services.initializeEvents=[this] {
+            encounterPresentationWork={};
+            for(unsigned i=0x0c/4;i<=0x18/4;++i) encounterPresentationWork[i]=0x3f800000;
+            for(unsigned i=0x20/4;i<=0x2c/4;++i) encounterPresentationWork[i]=0x3f800000;
+        };
+        services.execute=[this]{scene.effects->executeControlled(encounterController);};
+        services.release=[this]{scene.effects->releaseControlled(encounterController);encounterController=-1;record("ReleaseEncounterEffect");};
+        services.sound=[this](int id){scene.apply(FieldService{{0,0,0},0x36,{id}});};
+        services.modeChange=[this](int mode){battleGame.requested=mode;battleGame.requestFlag=1;};
+        const auto mode=scene.eventMode->current;
+        fieldBattlePause(*scene.eventMode,*scene.encounterEffect,battleGame,mapId,encounterEffectOwned,*scene.mapChange,scene.nextFrameTriggers,services);
+        if(mode==0x40000) record("ModeBattlePause.init");
+        if(mode==0x40004) record("SetWipe.Battle");
+        result={FieldOutcome::transition,{}};
+    };
     modes.main=[this,confirm,&result] {
         const auto& player=actors->at(0);
         const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
         result=loop->tick(banks,fieldRangeTriggers(local,banks,player[A::layer],player[A::x],player[A::y],moveEnded,false),scene);
+        if(scene.eventMode->next==0x40000) {
+            encounterLocation=loop->trace().back();encounterMembers.clear();
+            const auto& group=party_.groups.at(party_.active);for(int id:group) if(id!=-1) encounterMembers.push_back(id);
+            record("ScriptEncount");
+        }
         if(result.service) {pendingService=result.service;throw Unsupported("Live service requires native owner at event "+std::to_string(result.service->location.event)+" block "+std::to_string(result.service->location.block)+" offset "+std::to_string(result.service->location.sourceOffset)+" opcode "+std::to_string(result.service->opcode));}
         moveActors();
         if(banks.system5) banks.system5=fieldCalculate(*banks.system5,2,1);

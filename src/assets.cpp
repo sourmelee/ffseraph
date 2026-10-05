@@ -55,14 +55,15 @@ ScriptEntry mainEntry(const Bytes& b, std::uint32_t bank, std::uint32_t script) 
     return {start, record, record+8, end};
 }
 Formation formation(const Bytes& b, std::uint32_t bank, std::uint32_t id) {
-    // Field offsets independently documented by Toolkit formats/form_bin.py.
+    // LoadFormation addresses the bank pointer directly, including synthetic
+    // archives whose unused count header is zero.
     auto count = b.le32(0);
-    if (bank >= count) throw std::runtime_error("Formation bank out of range");
-    b.require(4, std::size_t(count)*4);
+    b.require(4 + std::size_t(bank)*4,4);
     std::size_t base = b.le32(4 + std::size_t(bank)*4);
     if (base < 4 + std::size_t(count)*4 || base >= b.data.size())
         throw std::runtime_error("Invalid formation section");
     std::size_t end = b.data.size();
+    b.require(4,std::size_t(count)*4);
     for (std::uint32_t i=0; i<count; ++i) {
         auto offset = b.le32(4 + std::size_t(i)*4);
         if (offset > base && offset < end) end = offset;
@@ -75,25 +76,32 @@ Formation formation(const Bytes& b, std::uint32_t bank, std::uint32_t id) {
     }
     if (first % 2 || std::size_t(id)*2 >= first)
         throw std::runtime_error("Formation id outside offset table");
-    auto relative = b.be16(base + std::size_t(id)*2);
-    if (relative < first || relative >= end-base)
+    const auto relative = b.sbe16(base + std::size_t(id)*2);
+    if(!relative) return {};
+    if (relative < 0 || std::size_t(relative) < first || std::size_t(relative) >= end-base)
         throw std::runtime_error("Missing/invalid formation");
     for(std::size_t i=0;i<first;i+=2) {
         auto off=b.be16(base+i);
-        if(off>relative && base+off<end) end=base+off;
+        if(off>unsigned(relative) && base+off<end) end=base+off;
     }
     pos = base + relative;
     if (end-pos < 4) throw std::runtime_error("Truncated formation header");
     int raw = b.be16(pos+1);
     Formation f{raw >= 32768 ? raw-65536 : raw, b.u8(pos)!=0, {}, {}, {}};
+    f.found=true;
     auto enemies = b.u8(pos+3); pos += 4;
-    if (enemies > 8 || std::size_t(enemies)*7 > end-pos)
+    if (std::size_t(enemies)*7 > end-pos)
         throw std::runtime_error("Invalid formation enemies");
     for (unsigned i=0; i<enemies; ++i, pos+=7) {
+        if(i>=8) continue; // Consume every entry, retain the first eight.
         f.enemyIds.push_back(b.sbe16(pos));
         f.enemyFlags.push_back(b.u8(pos+6));
         f.enemyPositions.push_back({b.sbe16(pos+2),b.sbe16(pos+4)});
     }
+    if(pos>=end) throw std::runtime_error("Truncated formation party count");
+    const auto party=b.u8(pos++);
+    if(std::size_t(party)*4>end-pos) throw std::runtime_error("Truncated formation party entries");
+    for(unsigned i=0;i<party;++i,pos+=4) f.partyEntries.push_back({b.u8(pos),b.u8(pos+1),b.sbe16(pos+2)});
     return f;
 }
 std::vector<std::optional<Monster>> monsters(const Bytes& boot) {

@@ -58,8 +58,9 @@ harness validates that convention and bounds all accesses. Original native
 loaders did not necessarily do these checks. It is not a general format proof.
 
 HIGH, formation linkage: Toolkit `ffd/formats/form_bin.py:32` provides the
-already-decoded format. Prologue bank 0 / formation 150 is no-escape, script
-1000, enemy 48. The native probe checks this against original bytes.
+already-decoded format. Prologue bank0/formation150 is Auto-off, script1000,
+enemy48. Escape is forbidden by the live encounter operand6, rather than the
+formation byte. [Native handover](FIELD_BATTLE_HANDOVER.md) checks original bytes.
 
 ## Recovered state subset
 

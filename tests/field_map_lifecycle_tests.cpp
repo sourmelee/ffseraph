@@ -299,18 +299,34 @@ void opening(const std::filesystem::path& root) {
         require(s.names.members.at(0)=="Sol" && s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Text corridor changed persistent owners");
     }
     require(s.actors->at(0)[A::x]==1 && s.actors->at(0)[A::y]==2 && s.actors->at(0)[A::facing]==0 && s.controlMember==0,"Real returned Map300 player provenance");
+    require(!s.tick().service && s.frame==4239 && s.scene.eventMode->next==0x40000,"Actual op50 must execute and request battle pause");
+    require(s.encounterLocation && s.encounterLocation->event==257 && s.encounterLocation->block==11 && s.encounterLocation->sourceOffset==406 && s.encounterMembers==std::vector<int>{0},"Actual common launcher/party provenance captured");
+    std::cout<<"ENCOUNTER initial flags="<<s.battle.at(0x7dd4)<<" start="<<s.battle.at(0x7de8)<<" lost_return="<<s.banks.variable(0,13)<<'\n';
+    require(s.battle.at(0x7dc4)==150 && s.battle.at(0x7dc8)==0 && s.battle.at(0x7dcc)==0 && s.battle.at(0x7dd0)==31 && s.battle.at(0x7dd4)==10 && s.battle.at(0x7de8)==26 && s.banks.variable(0,13)==1,"Actual encounter flags/background/BGM/initiative/lost-return variable");
+    require(s.battle.autoOn==0 && s.battle.at(0x8bc0)==1000 && s.battle.at(0x6cec)==1 && s.battle.at(0x6cf0)==48 && s.battle.at(0x6cf4)==140 && s.battle.at(0x6cf8)==116 && s.battle.at(0x6cfc)==0 && !s.battle.party,"Actual formation150 native ownership");
+    require(!s.loop->eventActive(257) && s.loop->eventActive(5),"Scene change discards launcher record but preserves caller until reload");
+    const auto pauseActors=s.actors->slots();const auto pauseFar=s.work.farWork;const auto mainFrames=s.modeWork.mainFrames;
+    unsigned startEffect=0,releasedEffect=0;
+    while(s.frame<4274) {
+        const auto tick=s.frame;require(!s.tick().service,"Real encounter pause returned an unsupported field service");
+        if(tick==4239) {startEffect=tick;require(s.encounterEffectOwned && s.encounterController>=0 && s.scene.encounterEffect->kind==3 && s.scene.encounterEffect->duration==32 && s.scene.effects->controllers[std::size_t(s.encounterController)].autoRelease==0,"Actual effect6/45 native controller replaces configured22 ticks");}
+        if(tick>=4241 && tick<=4272) require(s.scene.encounterEffect->elapsed==int(tick-4240) && s.scene.effects->controllers[std::size_t(s.encounterController)].elapsed==float(tick-4240),"Real pause/effect advance exactly once per frame");
+        if(tick==4273) {releasedEffect=tick;require(!s.encounterEffectOwned && s.encounterController==-1 && s.scene.effects->active.empty() && s.battleGame.requested==4 && s.battleGame.requestFlag==1 && s.battleGame.returnMode==3 && s.battleGame.returnMap==300 && s.scene.eventMode->next==0x40100,"Actual SetWipe request and encounter ownership release");}
+        require(s.work.farWork==pauseFar && s.modeWork.mainFrames==mainFrames,"Battle pause advanced field tail/main counter");
+        for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==pauseActors[i].words,"Battle pause advanced old field actors");
+    }
+    require(startEffect==4239 && releasedEffect==4273,"Actual encounter transition frame timing");
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Live service requires native owner")!=std::string::npos;}
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Live battle requires native BattleSceneInit/InitBtl ownership")!=std::string::npos;}
         require(stopped,"expected retained real battle request");const auto& loc=s.loop->trace().back();
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
-        require(s.frame==4238 && s.mapId==300 && loc.event==257 && loc.block==11 && loc.sourceOffset==406,"exact live first battle boundary");
-        require(s.pendingService && s.pendingService->opcode==0x50 && s.pendingService->arguments.size()==7,"Actual battle packet must be resolved but not acknowledged");
-        for(unsigned k=0;k<7;++k) require(s.pendingService->arguments[k]==s.banks.variable(2,int(k)),"Battle request must come from actual common launcher work");
+        require(s.frame==4274 && s.mapId==300 && loc.event==257 && loc.block==11 && loc.sourceOffset==406 && s.battleGame.current==4 && s.scene.eventMode->current==0x40004 && s.scene.eventMode->next==0x40100,"exact live battle scene entry boundary/source request");
+        require(!s.pendingService,"Native battle packet must not remain pending");
         require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0,"boundary retry changed persistent game owners");
     };
     boundary();
-    std::cout<<"ENCOUNTER operands=";for(auto value:s.pendingService->arguments) std::cout<<value<<',';std::cout<<" player_saved="<<s.banks.variable(0,10)<<','<<s.banks.variable(0,11)<<" caller="<<s.banks.variable(0,60)<<'\n';
-    require(s.pendingService->arguments==std::vector<std::int32_t>{150,0,0,2,31,18,2} && s.banks.variable(0,10)==1 && s.banks.variable(0,11)==2 && s.banks.variable(0,60)==5,"Actual story formation/player/caller provenance");
+    std::cout<<"ENCOUNTER formation="<<s.battle.at(0x7dc4)<<" start_flags="<<s.battle.at(0x7de8)<<" flags="<<s.battle.at(0x7dd4)<<" script="<<s.battle.at(0x8bc0)<<" enemy="<<s.battle.at(0x6cf0)<<" effect_start="<<startEffect<<" effect_release="<<releasedEffect<<" game_mode="<<s.battleGame.current<<" player_saved="<<s.banks.variable(0,10)<<','<<s.banks.variable(0,11)<<" caller="<<s.banks.variable(0,60)<<'\n';
+    require(s.banks.variable(0,10)==1 && s.banks.variable(0,11)==2 && s.banks.variable(0,60)==5,"Actual story player/caller provenance");
     require(fieldReference(s.banks,5,0,2,0)==0 && fieldReference(s.banks,5,0,2,6)==1 && fieldReference(s.banks,5,0,3,0)==300,"Actual battle request party/member/money provenance");
     require(!s.scene.controlVisible && !(s.actors->at(0)[A::flags]&0x400),"Map300 keeps the controlled player hidden through the walk");
     const auto before=s.actors->slots();const auto far=s.work.farWork;

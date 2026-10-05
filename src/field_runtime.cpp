@@ -176,6 +176,9 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
         if(type!=3) throw Unsupported("Item reference type requires unimplemented item record semantics");
         if(!state.inventory) throw Unsupported("Item stock reference requires persistent game inventory");
         return state.inventory->stock(parameter); // Original type3 ignores index.
+    case 8:
+        if(!state.battleReferences || !state.battleConstants) throw Unsupported("Battle reference requires retained battle and field-constant owners");
+        return fieldBattleReference(state,*state.battleConstants,*state.battleReferences,type,index);
     case 9:case 10:return index;
     case 17:
         if(type==0 && index>=0 && index<12) {
@@ -385,6 +388,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
     return wait_ ? FieldOutcome::waiting : FieldOutcome::running;
 }
 bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<FieldTrigger>* triggers,FieldBanks* banks,std::uint32_t* heldKeys,const FieldActors* actors) {
+    if(battleWait_) {
+        if(!triggers) throw Unsupported("Battle wait requires the shared trigger queue");
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==8;})) battleWait_=false;
+        return battleWait_;
+    }
     if(messageWait_) {
         if(!triggers) throw Unsupported("Message wait requires the shared trigger queue");
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==9;})) messageWait_=false;
@@ -483,6 +491,13 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x34) throw Unsupported("BGM fade requires initialized sound state and wait ownership");
     ++stack_.back().block;service_.reset();
 }
+void FieldMachine::applyBattleService(BattleEncounter& battle,const FieldBanks& banks,const Bytes& constants,int bank,int partyCount,const FormationSource& source,FieldEventMode& mode,int root) {
+    if(!service_ || service_->opcode!=0x50 || service_->arguments.size()!=7) throw std::runtime_error("No battle request to service");
+    std::array<std::int32_t,7> p;std::copy_n(service_->arguments.begin(),7,p.begin());
+    fieldScriptEncounter(battle,p,banks,constants,bank,partyCount,source,scriptWork_);
+    battleWait_=true;mode.next=0x40000;mode.nextParameter=root; // extra=1 applies even to parallel roots.
+    ++stack_.back().block;service_.reset();
+}
 void FieldMachine::applyPositionService(FieldActors& actors,const FieldTileMap& map) {
     if(!service_ || service_->opcode!=0x20) throw std::runtime_error("No position request to service");
     const auto& a=service_->arguments;
@@ -536,7 +551,7 @@ bool FieldMachine::activeEvent(int id) const {
 void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
-    fadeWait_=shakeWait_=sentenceWait_=messageWait_=menuWait_=false;service_.reset();
+    fadeWait_=shakeWait_=sentenceWait_=messageWait_=menuWait_=battleWait_=false;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
     if(!service_ || service_->opcode!=0x27) throw std::runtime_error("No palette request to service");
@@ -719,6 +734,13 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
             if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==0x50 && services.battle && services.messageConstants && services.eventMode && services.battlePartyCount) {
+                    vm.applyBattleService(*services.battle,banks,*services.messageConstants,banks.variable(5,0),services.battlePartyCount(),services.formationSource,*services.eventMode,int(i));
+                    // MoveEvent's scene-change check drops only the current
+                    // popped record. Its callers remain until reload rebuilds.
+                    vm.dropTopRecord();if(vm.finished()) roots_[i].reset();
+                    return {FieldOutcome::transition,{}};
+                }
                 if(vm.service()->opcode==0x6c && services.names && services.nameText && services.eventMode) {
                     vm.applyNameService(services.nameInput,*services.names,services.nameText,*services.eventMode);
                     return {FieldOutcome::waiting,{}}; // Family change stops the pass before later roots.

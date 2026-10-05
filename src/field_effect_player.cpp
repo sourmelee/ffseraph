@@ -11,7 +11,7 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
         p->push_back(std::make_shared<PreparedFieldEffect>(prepareFieldEffect(command,language,
             Bytes::load(root/"btlefc_sp.dat"),Bytes::load(root/"btlanm_sp.dat"),[&](const EffectImageKey& key){return loadEffectImage(root,key);})));
     };
-    FieldEffectCommand c;c.bank=7;c.entry=72;prepare(c);
+    prepare_=prepare;FieldEffectCommand c;c.bank=7;c.entry=72;prepare(c);
     // Shared ownership keeps callbacks valid even if a scene outlives this wrapper.
     auto p=prepared_;
     runtime=std::make_shared<FieldEffects>([p](int bank,int entry)->std::shared_ptr<const EffectData> {
@@ -29,6 +29,11 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
         prepare(command); // Resolve assets before mutating live pools or acknowledging the script.
     };
 }
+int FieldEffectPlayer::playEncounter(int bank,int entry) {
+    if(bank!=6 || (entry!=44 && entry!=45)) throw Unsupported("Encounter effect outside original effect table");
+    FieldEffectCommand c;c.bank=bank;c.entry=entry;prepare_(c);
+    return runtime->playControlled(bank,entry);
+}
 void FieldEffectPlayer::draw(ImagePixels& out) const {
     if(out.width!=640 || out.height!=384 || out.rgba.size()!=640*384*4) throw Unsupported("Opening effect canvas must be640x384");
     // Execute the native draw stream. This renderer deliberately supports only
@@ -38,7 +43,9 @@ void FieldEffectPlayer::draw(ImagePixels& out) const {
     auto list=runtime->active;
     std::stable_sort(list.begin(),list.end(),[&](int a,int b){return runtime->controllers[a].drawOrder<runtime->controllers[b].drawOrder;});
     for(int id:list) {
-        const auto& c=runtime->controllers[id];EffectDrawControl dc;dc.variant=c.variant;dc.bound.resize(c.keys.size());
+        const auto& c=runtime->controllers[id];
+        if(c.externallyDriven) continue; // Encounter drawing is a separate presentation seam.
+        EffectDrawControl dc;dc.variant=c.variant;dc.bound.resize(c.keys.size());
         const auto found=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& asset){return &asset->data==c.data.get();});
         if(found==prepared_->end()) throw Unsupported("Effect controller lacks prepared resources");
         const auto& prepared=**found;

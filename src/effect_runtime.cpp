@@ -97,6 +97,21 @@ int FieldEffects::play(int bank,int entry,int base,int target,int variant,int dr
     }
     return i;
 }
+int FieldEffects::playControlled(int bank,int entry) {
+    const int i=play(bank,entry,-1,-1,0,0);
+    if(i>=0) {controllers[i].autoRelease=0;controllers[i].externallyDriven=true;}
+    return i;
+}
+void FieldEffects::executeControlled(int i) {
+    auto& c=controllers.at(std::size_t(i));if(!c.data) throw Unsupported("Encounter effect controller has no definition");
+    EffectView evaluation;evaluation.baseStart=c.baseStart;evaluation.targetStart=c.targetStart;evaluation.sine=sine;
+    evaluateEffect(*c.data,c.keys,trunc32(c.elapsed),evaluation);
+    if(c.playing) c.elapsed+=c.speed;
+}
+void FieldEffects::releaseControlled(int i) {
+    if(std::find(active.begin(),active.end(),i)==active.end()) return; // Already finalized by its owner.
+    erase(active,i);finalize(i);controllers[i]=EffectController{};controllerPool.release(i);
+}
 void FieldEffects::finalize(int i) {
     auto& c=controllers[i];
     for(std::size_t li=0;li<c.animations.size();++li) {
@@ -137,7 +152,7 @@ void FieldEffects::advance(const std::function<void(int,int)>& trigger) {
     }
     const auto list=active;
     for(const int i:list) {
-        auto& c=controllers[i];if(!c.active) continue;
+        auto& c=controllers[i];if(!c.active || c.externallyDriven) continue;
         for(std::size_t li=0;li<c.boundObjects.size();++li)
             if(c.boundObjects[li]>=0 && !c.data->layers[li].tracks.empty())
                 throw Unsupported("Effect layer object updates require MtxObjCtrl execution");

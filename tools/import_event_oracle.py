@@ -3,7 +3,7 @@ import argparse, hashlib, json, subprocess
 from pathlib import Path
 from import_oracle_vectors import encode, unique_object
 
-FAMILIES = ('sched','frame','calls','evref','reload','mapinfo','select','scene','screen','hits','vmop','op','flow','dialog','message','subref')
+FAMILIES = ('sched','frame','calls','evref','reload','mapinfo','select','scene','screen','hits','vmop','op','flow','dialog','message','subref','handover')
 def canonical(value):
     if isinstance(value,dict): return {k:canonical(value[k]) for k in sorted(value)}
     if isinstance(value,list): return list(map(canonical,value))
@@ -28,12 +28,14 @@ def main():
         if digest!=sources[source]['sha256']: raise ValueError('Pinned fixture hash mismatch: '+name)
         doc=json.loads(data,object_pairs_hook=unique_object)
         schema='fforacle.field.vm/1' if family in ('vmop','op','flow','dialog','subref') else 'fforacle.field.sched/1'
-        if doc['schema']!=schema or any(r['family']!=family for r in doc['vectors']):
+        if family=='handover': schema='fforacle.field.handover/1'
+        expected={'getref','encount','pause'} if family=='handover' else {family}
+        if doc['schema']!=schema or any(r['family'] not in expected for r in doc['vectors']):
             raise ValueError('Unexpected event fixture schema/family')
         package={'source':name,'sha256':digest,'document':doc}
         payload=b'FOV1'+encode(canonical(package))
         (args.output/(Path(name).stem+'.fov')).write_bytes(payload)
         rows.append(dict(source=name,sha256=digest,family=family,records=len(doc['vectors'])))
     (args.output/'manifest.json').write_text(json.dumps(dict(format='FOV1',commit=pin['commit'],fixtures=rows),indent=2)+'\n')
-    print('Imported',sum(r['records'] for r in rows),'unchanged field records; all pending native conformance.')
+    print('Imported',sum(r['records'] for r in rows),'unchanged field records; native status is determined by conformance tests.')
 if __name__=='__main__': main()

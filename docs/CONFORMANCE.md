@@ -1,6 +1,16 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.53: the real opening reaches its first battle instruction at
+Addendum0.1.54: native ScriptEncount/LoadFormation execute the actual4238 request;
+ModeBattlePause runs effect6/45 for32 ticks and requests game mode4, return3/Map300.
+Retain4274 before BattleSceneInit/InitBtl; no completed battle/return claimed.
+[Handover](FIELD_BATTLE_HANDOVER.md), [validation](../reports/battle-handover-0.1.54.md).
+Frozen field_handover180 imports unchanged;120 complete getref/encount records
+genuinely pass natively.60 pause scalar/helper projections and two grouped cases
+pass separately; full pause60 remains pending. Field920/0/3085 across17 lossless
+transports; battle2137/0/1900/all150 actions unchanged. All39 Release CTest targets
+and existing retail checks pass; no inferred combined unique test count.
+
+Historical addendum0.1.53: the real opening reaches its first battle instruction at
 **4238/Map300/common257/block11/payload406/opcode50**. Packet
 5001000001000101000201000301000401000501000600 resolves actual work operands
 **150,0,0,2,31,18,2**. Native party/player queries and immediate-caller lookup

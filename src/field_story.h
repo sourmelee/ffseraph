@@ -59,6 +59,13 @@ public:
     FieldInitWork work;
     FieldModeWork modeWork;
     FieldNames names;
+    BattleEncounter battle;
+    FieldBattleGame battleGame;
+    std::vector<int> encounterMembers;
+    std::optional<FieldLocation> encounterLocation;
+    int encounterController=-1;
+    bool encounterEffectOwned=false;
+    std::array<std::uint32_t,14> encounterPresentationWork{}; // MtxEfcEventCtrl, drawing seam.
     std::vector<FieldLifecycleEvidence> lifecycle;
     std::optional<std::array<int,6>> lastLoad;
     std::optional<FieldService> pendingService;
@@ -69,6 +76,7 @@ public:
 private:
     std::filesystem::path root_;
     Bytes constants_,types_,characterData_,resourceData_,mapBytes_;
+    Bytes formationBytes_;
     StartingData starting_;
     InitialParty party_;
     std::vector<MapPackEntry> index_;

@@ -9,7 +9,7 @@
 int main(int argc, char** argv) {
     using namespace seraph;
     if (argc<3) {
-        std::cout << "FFSeraph 0.1.53 - native reconstruction research harness\n"
+        std::cout << "FFSeraph 0.1.54 - native reconstruction research harness\n"
             "Inspect field records: ffseraph <asset-directory> --inspect-field-map <map-id>\n"
             "Inspect effect resources: ffseraph <asset-directory> --inspect-effect <bank> <entry> <language> [image-directory]\n"
             "Trace opening field events: ffseraph <asset-directory> --trace-field-start [image-directory]\n"
@@ -251,9 +251,9 @@ int main(int argc, char** argv) {
         if(runEnd && !fixture) throw std::runtime_error("--run-end-sequence requires --enemy-only-fixture");
         auto root=std::filesystem::path(argv[1]);
         auto f=formation(Bytes::load(root/"form.bin"),0,std::uint32_t(id));
-        if (f.script<0) throw std::runtime_error("Formation has no battle script");
+        if (!f.found || f.script<0) throw std::runtime_error("Formation has no battle script");
         auto bytes=Bytes::load(root/"bsc.dat"); auto entry=mainEntry(bytes,0,std::uint32_t(f.script));
-        std::cout << "formation=" << id << " script=" << f.script << " no_escape=" << f.noEscape
+        std::cout << "formation=" << id << " script=" << f.script << " auto_off=" << f.autoOff
                   << " record=" << entry.record << " mode100_pc=" << entry.pc << " enemies=";
         State state; state.rosterKnown=fixture;
         if(fixture) {
