@@ -38,10 +38,9 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     names.defaults=fieldMemberNames(Bytes::load(root/"system_message.msd"),1);names.members=names.defaults;scene.names=&names;
     if(names.members.size()!=starting_.characters.size()) throw Unsupported("Localized member-name/start-data inventory mismatch");
     const auto texts=std::make_shared<StoryMessages>(storyMessages(Bytes::load(root/"msg0.msd"),1));
-    scene.nameText=[texts](int id,const FieldNames&) {
+    scene.nameText=[texts](int id,const FieldNames& owner) {
         if(id<0 || std::size_t(id)>=texts->records.size()) throw Unsupported("Name text outside original story messages");
-        const auto& text=texts->records[std::size_t(id)].text;
-        for(unsigned char ch:text) if((ch<32 && ch!='\n') || ch>=127 || ch=='<') throw Unsupported("Name text needs original substitution/non-ASCII parser");return text;
+        return fieldNameText(texts->records[std::size_t(id)].text,owner);
     };
     scene.messageConstants=&constants_;scene.shake=&work.shake;
     scene.heldKeys=0;scene.eventMode=FieldEventMode{0x20000,0x20000};scene.mapChange=FieldMapChange{true};

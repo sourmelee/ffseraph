@@ -1,0 +1,9 @@
+Summary:
+Resolve persistent member names in the real opening dialogue
+
+Description:
+Implement original member-name tag parsing before dialogue/speaker layout and name-entry prompts, including nested-word and ATOI behavior. Read current persistent names; preserve explicit unsupported providers and transactional ownership.
+
+192 original ARM records plus one grouped owner/wrapping case pass. All37 Release CTest targets and retail regressions pass; frozen FFOracle35d1207 and unchanged field800/0/3025/battle2137/0/1900 inventories verified.
+
+Actual message63 now displays Sol on4056. Input4200 advances the original event to4238/Map300/common257/block1/payload240/opcode03, requesting player X through GetReferenceParty. Preserve real party/actors/resources/inventory/300 gil. This next boundary is existing-contract implementation, not new Opus research; no battle yet.

@@ -1,6 +1,16 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.51: all200 complete frozen field_scene records pass native scene-mode
+Addendum0.1.52: persistent member names substitute before body/speaker layout and
+name-entry prompts. Actual message63 displays Sol4056; input4200 continues to
+**4238/Map300/common257/block1/payload240/opcode03**, packet
+0305000000000a00000000000100000001. GetReferenceParty target5/type1/index1
+needs actual player X, covered by frozen field_subref. No4238 tail/battle/new
+Opus question. [Text ownership](FIELD_NAME_TEXT.md),
+[validation](../reports/name-text-0.1.52.md). All37 Release CTest targets/retail
+checks pass;192 ARM+one grouped parser cases are separate. Field800/0/3025 and
+battle2137/0/1900/all150 actions pending remain pinned.
+
+Historical addendum0.1.51: all200 complete frozen field_scene records pass native scene-mode
 replay at the gate's original prescribed-callee scope. Field800/0/3025 across16
 lossless transports; whole frame/scheduler/dialog families remain pending.
 256 native name/MenuFunc ARM cases+one grouped ownership case and10 dialog operand

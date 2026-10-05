@@ -45,12 +45,12 @@ void reset() {
     messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
     scene->sentenceLayout=[](int id,int width) {
         if(id<0 || std::size_t(id)>=messages.records.size()) throw Unsupported("Story message outside loaded table");
-        return sentenceLines(messages.records[std::size_t(id)].text,width,measure);
+        return sentenceLines(fieldNameText(messages.records[std::size_t(id)].text,story->names),width,measure);
     };
     scene->messageLayout=[](int bank,int id,int width) {
         if(bank!=0 || id<0 || std::size_t(id)>=messages.records.size()) throw Unsupported("Message outside the loaded story table");
         const auto& text=messages.records[std::size_t(id)];
-        return FieldMessageContent{sentenceLines(text.text,width,measure),text.speaker};
+        return FieldMessageContent{sentenceLines(fieldNameText(text.text,story->names),width,measure),fieldNameText(text.speaker,story->names)};
     };
     frame=0;paused=false;stopped.clear();
 }

@@ -1,6 +1,25 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.51: real name entry and original pause modes
+## Current 0.1.52: persistent names in real story dialogue
+
+Started clean c568806a33f2fc814f2c3aec2b539df67194b1da. Read
+[text contract](docs/FIELD_NAME_TEXT.md), [validation](reports/name-text-0.1.52.md).
+Actual message63 now displays persistent Sol4056. Input4200 advances the real
+Map300 event to common257. Retain **4238/Map300/common257/block1/payload240/
+opcode03**, packet0305000000000a00000000000100000001. Target5/type1/index1 is
+GetReferenceParty/player X. Consume the existing field_subref contract; this is
+ordinary Astra implementation. No4238 tail, acknowledgement or battle.
+
+Real Map300 generation9/actors125,0,1,2/resources111,112/shadows/party/names/bag0/
+stock418=0/wallets300,0 retain provenance. NPC2 has moved to14,24; see story log.
+192 original parser ARM cases+one grouped ownership/wrap case pass separately.
+All37 Release CTest targets and retail checks pass; field800/0/3025 and
+battle2137/0/1900/all150 action expectations unchanged. Frozen FFOracle35d1207,
+all58 sources and fixture hashes verified; newer sibling8397ea8 excluded/preserved.
+No Opus blocker, sibling edits or push.
+[GitHub Desktop text](reports/commit-0.1.52.txt).
+
+## Historical 0.1.51: real name entry and original pause modes
 
 Started clean at88d0a9ba1f337f35b9dacc5fc4ab7c8cd039c8b6. Read
 [name ownership](docs/FIELD_NAME_ENTRY.md), [pause modes](docs/FIELD_PAUSE_MODES.md),

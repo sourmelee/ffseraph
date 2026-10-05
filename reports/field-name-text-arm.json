@@ -1,0 +1,28 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "fixture_sha256": "e24e5758b8f1bcb732a907f122939ce1e2322ddaac3b7e18d65fa658519b360b",
+  "cases": 192,
+  "native": [
+    "StrParseMessageOneLine",
+    "StrParseWords",
+    "StrGetTagEnd",
+    "StrParseRegular",
+    "StrRegularToType",
+    "StrGetRegularName",
+    "MATH_"
+  ],
+  "prescribed_services": [
+    "_Z11_STRDUP_TMPPKc",
+    "_Z4ATOIPKc",
+    "_Z7_MALLOCi",
+    "_Z7_STRDUPPKc",
+    "_ZN3App17setMemoryListTypeEi",
+    "_ZN3App19resetMemoryListTypeEv",
+    "_ZN9GameClass8_sprintfEPKcz",
+    "memcpy",
+    "strchr",
+    "strlen",
+    "strstr"
+  ],
+  "scope": "Whole StrParseMessageOneLine member-name outputs including nested prefix/first-result rule. Actual StrGetRegularName reads 21 owned member statuses without mutations; clean NULL guard. libc/string formatting, temporary allocation and memory-list markers prescribed. No other regular-name providers or font layout claimed."
+}

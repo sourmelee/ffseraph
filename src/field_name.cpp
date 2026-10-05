@@ -1,6 +1,50 @@
 #include "field_name.h"
+#include <cctype>
+#include <limits>
 namespace seraph {
 namespace {int increment(int v){const auto u=std::uint32_t(v)+1U;return u<=0x7fffffffU?int(u):int(std::int64_t(u)-0x100000000LL);}}
+namespace {
+std::size_t tagEnd(const std::string& text,std::size_t start) {
+    unsigned depth=1;
+    for(auto i=start;i<text.size();++i) {
+        if(text[i]=='<') ++depth;
+        else if(text[i]=='>' && --depth==0) return i;
+    }
+    throw Unsupported("Member-name text has an unterminated tag");
+}
+int nameIndex(const std::string& text) {
+    std::size_t at=3;while(at<text.size() && std::isspace(static_cast<unsigned char>(text[at]))) ++at;
+    bool negative=false;if(at<text.size() && (text[at]=='+' || text[at]=='-')) negative=text[at++]=='-';
+    std::int64_t index=0;
+    while(at<text.size() && text[at]>='0' && text[at]<='9') {
+        index=index*10+text[at++]-'0';
+        if(index>std::int64_t(INT32_MAX)+int(negative)) throw Unsupported("Member-name index exceeds original signed32 range");
+    }
+    return int(negative?-index:index); // Original ATOI: empty/partial suffix is allowed.
+}
+std::string nameWord(const std::string& text,std::size_t start,const FieldNames& names) {
+    const auto end=tagEnd(text,start),nested=text.find('<',start);
+    // StrParseWords keeps the prefix and first nested result, discarding any
+    // suffix before the outer close. Returned names are not recursively parsed.
+    const auto word=nested<end ? text.substr(start,nested-start)+nameWord(text,nested+1,names) : text.substr(start,end-start);
+    constexpr std::array<const char*,12> types={"tmp","cha","par","ite","job","abc","abp","mag","blv","bsv","usv","usm"};
+    int type=-1;for(unsigned i=0;i<types.size();++i) if(word.find(types[i])!=std::string::npos) {type=int(i);break;}
+    if(type!=1) throw Unsupported("Text needs original regular-name provider: "+word);
+    const auto index=nameIndex(word);
+    if(index<0 || std::size_t(index)>=names.members.size()) throw Unsupported("Member-name text index outside owned status records");
+    return names.members[std::size_t(index)];
+}
+}
+std::string fieldNameText(const std::string& text,const FieldNames& names) {
+    if(text.find('\0')!=std::string::npos) throw Unsupported("Embedded NUL in member-name text");
+    std::string result;std::size_t at=0;
+    while(at<text.size()) {
+        const auto begin=text.find('<',at);
+        if(begin==std::string::npos) {result.append(text,at,std::string::npos);break;}
+        result.append(text,at,begin-at);result+=nameWord(text,begin+1,names);at=tagEnd(text,begin+1)+1;
+    }
+    return result;
+}
 std::vector<std::string> fieldMemberNames(const Bytes& b,int language) {
     if(language<0 || language>=6) throw Unsupported("Member name language outside original six slots");
     std::size_t at=b.le32(0x14);const auto end=b.le32(0x18);if(at>=end || end>b.data.size()) throw Unsupported("Member names section bounds");

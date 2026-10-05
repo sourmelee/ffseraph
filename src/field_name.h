@@ -4,6 +4,9 @@
 namespace seraph {
 std::vector<std::string> fieldMemberNames(const Bytes& systemMessages,int language);
 struct FieldNames {std::vector<std::string> defaults,members;};
+// StrParseMessageOneLine / StrParseWords, for the owned member-name family.
+// Other original regular-name providers remain explicit unsupported boundaries.
+std::string fieldNameText(const std::string&,const FieldNames&);
 enum class FieldNameAction {none,restore,accept};
 struct FieldNameInput {
     std::string text,backup,caption;

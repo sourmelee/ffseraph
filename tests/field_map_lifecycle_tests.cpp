@@ -57,10 +57,10 @@ void opening(const std::filesystem::path& root) {
     FieldStoryRuntime s(root);const auto* scene=&s.scene;const auto* actors=s.actors.get();const auto* resources=&s.resources;
     require(s.scene.money && s.scene.money->side==0 && s.scene.money->wallets==std::array<std::int32_t,2>{0,0},"New Game wallet provenance");
     const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
-    s.scene.sentenceLayout=[&](int id,int width){return sentenceLines(messages.records.at(std::size_t(id)).text,width,[](const auto& text){return int(text.size())*10;});};
+    s.scene.sentenceLayout=[&](int id,int width){return sentenceLines(fieldNameText(messages.records.at(std::size_t(id)).text,s.names),width,[](const auto& text){return int(text.size())*10;});};
     s.scene.messageLayout=[&](int bank,int id,int width) {
         require(bank==0,"opening requests story message bank");const auto& m=messages.records.at(std::size_t(id));
-        return FieldMessageContent{sentenceLines(m.text,width,[](const auto& text){return int(text.size())*10;}),m.speaker};
+        return FieldMessageContent{sentenceLines(fieldNameText(m.text,s.names),width,[](const auto& text){return int(text.size())*10;}),fieldNameText(m.speaker,s.names)};
     };
     for(unsigned i=0;i<832;++i) {
         const bool input=i==533 || i==700 || i==800;const auto result=s.tick(input?0x100000:0,input);
@@ -268,13 +268,13 @@ void opening(const std::filesystem::path& root) {
     require(s.frame==3817 && s.mapId==300 && s.mapGeneration==9,"Live jump corridor must reach original name-input packet");
     require(firstJumpEnd==3449 && secondJumpEnd==3463 && ownerRelease==3465 && waitResume==3466,"Original live paired jumps/owner wait completion timing");
     std::cout<<"JUMP first_end="<<firstJumpEnd<<" second_end="<<secondJumpEnd<<" owner_release="<<ownerRelease<<" wait_resume="<<waitResume<<'\n';
-    unsigned menuOpen=0,menuClose=0,pauseEnd=0,menuResume=0;bool textBoundary=false;
-    for(unsigned i=3817;i<5000;++i) {
+    unsigned menuOpen=0,menuClose=0,pauseEnd=0,menuResume=0;
+    for(unsigned i=3817;i<4056;++i) {
         const bool inMenu=s.scene.nameInput.active;const auto pausedActors=s.actors->slots();const auto pausedFar=s.work.farWork;
         const auto fieldFrames=s.modeWork.fieldFrames,mainFrames=s.modeWork.mainFrames,pauseFrames=s.modeWork.pauseFrames;
         std::array<float,64> phases{};for(unsigned k=0;k<64;++k) phases[k]=s.characterAnimations[k].clock.phase;
         try {require(!s.tick(i==4000?0x100000:0,i==4000).service,"Live name corridor stopped before its next message");}
-        catch(const Unsupported& e) {textBoundary=std::string(e.what()).find("Sentence needs unimplemented tag")!=std::string::npos;std::cout<<"RETAINED "<<e.what()<<'\n';break;}
+        catch(const Unsupported& e) {std::cout<<"RETAINED "<<e.what()<<'\n';break;}
         if(i==3817) require(s.scene.nameInput.prepared && s.scene.nameInput.member==0 && s.scene.nameInput.text=="Sol" && s.scene.nameInput.backup=="Sol" && s.scene.eventMode->next==0x30003 && s.loop->rootWaiting(5),"Actual name request/native names/menu wait");
         if(!menuOpen && s.scene.nameInput.active) {menuOpen=i;std::cout<<"NAME open="<<i<<" text="<<s.scene.nameInput.text<<" mode="<<s.scene.eventMode->current<<" next="<<s.scene.eventMode->next<<'\n';}
         if(inMenu) {
@@ -286,15 +286,24 @@ void opening(const std::filesystem::path& root) {
         if(!menuResume && i>3817 && std::any_of(s.loop->trace().begin(),s.loop->trace().end(),[](const auto& p){return p.event==5 && p.block>16;})) menuResume=i;
         require(s.names.members.at(0)=="Sol" && s.names.defaults.at(0)=="Sol" && s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Name corridor changed persistent provenance");
     }
-    require(textBoundary && s.frame==4056 && s.mapId==300 && s.mapGeneration==9,"Actual name corridor must retain next text-substitution boundary");
+    require(s.frame==4056 && s.mapId==300 && s.mapGeneration==9,"Actual name corridor must reach its original message");
     require(menuOpen==3826 && menuClose==4005 && pauseEnd==4006 && menuResume==4007,"Actual menu delay/close/queued trigger/resume timing");
     std::cout<<"NAME close="<<menuClose<<" pause_end="<<pauseEnd<<" resumed="<<menuResume<<" name="<<s.names.members.at(0)<<'\n';
+    for(unsigned i=4056;i<4238;++i) {
+        require(!s.tick(i==4200?0x100000:0,i==4200).service,"Live substituted dialogue stopped early");
+        if(i==4056) {
+            std::string text;for(const auto& line:s.scene.message.lines) text+=line;
+            require(text=="Always with your head in the clouds, Sol!" && s.scene.message.speaker=="???" && s.loop->rootWaiting(5),"Actual member substitution/message ownership");
+            std::cout<<"TEXT frame="<<i<<" speaker="<<s.scene.message.speaker<<" text="<<text<<'\n';
+        }
+        require(s.names.members.at(0)=="Sol" && s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Text corridor changed persistent owners");
+    }
     require(s.actors->at(0)[A::x]==1 && s.actors->at(0)[A::y]==2 && s.actors->at(0)[A::facing]==0 && s.controlMember==0,"Real returned Map300 player provenance");
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Sentence needs unimplemented tag")!=std::string::npos;}
-        require(stopped,"expected retained jump instruction");const auto& loc=s.loop->trace().back();
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Field reference target 5")!=std::string::npos;}
+        require(stopped,"expected retained actor reference");const auto& loc=s.loop->trace().back();
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
-        require(s.frame==4056 && s.mapId==300 && loc.event==5 && loc.block==21 && loc.sourceOffset==4944,"exact text-substitution boundary");
+        require(s.frame==4238 && s.mapId==300 && loc.event==257 && loc.block==1 && loc.sourceOffset==240,"exact actor-reference boundary");
         require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0,"boundary retry changed persistent game owners");
     };
     boundary();
@@ -303,10 +312,13 @@ void opening(const std::filesystem::path& root) {
     boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map300 actor");
     require(s.work.farWork==far,"retry advanced retained Map300 far work");
     const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=0 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
-    const auto ev=std::find_if(s.local.begin(),s.local.end(),[&](const auto& e){return e.id()==location.event;});
-    require(ev!=s.local.end(),"retained instruction must be a real Map300 event");
-    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0,0,63,0,0,0,0x72,0},"exact retained substituted message packet");std::cout<<"PACKET ";
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
+    const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
+    const auto entry=std::find_if(index.begin(),index.end(),[](const auto& e){return e.mapId==10000;});
+    require(entry!=index.end(),"Common map provenance");
+    const auto commons=fieldEvents(mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(entry->pack)+".dat")),*entry));
+    const auto ev=std::find_if(commons.begin(),commons.end(),[&](const auto& e){return e.id()==location.event;});
+    require(ev!=commons.end(),"retained instruction must be a real common event");std::cout<<"PACKET ";
     for(auto b:ev->commands.at(location.block).bytes) std::cout<<std::hex<<std::setfill('0')<<std::setw(2)<<int(b);
     std::cout<<std::dec<<'\n';
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {

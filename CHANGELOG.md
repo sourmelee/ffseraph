@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.52 - 2026-10-05
+
+- Parse current persistent member names before dialogue/speaker layout and name-entry prompts, retaining original nested-word/ATOI behavior and explicit other providers.
+- Actual message63 displays Sol4056; input4200 reaches4238/Map300/common257/block1/payload240/opcode03 before GetReferenceParty/player X.
+-192 original ARM records+one grouped ownership case and all37 Release CTest targets/retail checks pass. Frozen hashes/expectations/field800/0/3025/battle2137/0/1900 remain unchanged. [Validation](reports/name-text-0.1.52.md).
+
 ## 0.1.51 - 2026-10-05
 
 - Consume all200 frozen scene vectors with native pause/mode/counter/trigger behavior at the original prescribed-callee scope. Field800/0/3025; full field-frame/scheduler/dialog remain pending.

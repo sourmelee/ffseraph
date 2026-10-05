@@ -1,6 +1,16 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Current0.1.51: the real name-entry menu suspends the field, confirms Sol4000,
+Current0.1.52: persistent member names substitute before body/speaker layout and
+name-entry prompts. Actual message63 displays Sol4056; input4200 continues to
+**4238/Map300/common257/block1/payload240/opcode03**, packet
+0305000000000a00000000000100000001. GetReferenceParty target5/type1/index1
+needs actual player X, covered by frozen field_subref. No4238 tail/battle/new
+Opus question. [Text ownership](FIELD_NAME_TEXT.md),
+[validation](../reports/name-text-0.1.52.md). All37 Release CTest targets/retail
+checks pass;192 ARM+one grouped parser cases are separate. Field800/0/3025 and
+battle2137/0/1900/all150 actions pending remain pinned.
+
+Historical0.1.51: the real name-entry menu suspends the field, confirms Sol4000,
 closes4005, queues its end trigger4006 and resumes the original root4007.
 Retain4056/Map300/event5/block21/payload4944/0x00, packet00003f0000007200, before
 message63 <cha0> substitution. [Name ownership](FIELD_NAME_ENTRY.md),
@@ -43,7 +53,7 @@ Map1 at2254, retaining2255/event0/block3/payload44295/0x64. Full scheduler/frame
 families stay partially conformant/pending; no new portable family is promoted.
 The frozen0.13.0 inputs are unchanged despite newer sibling HEAD/mobile work.
 
-Assessment: 2026-10-05, FFSeraph 0.1.51 implementation checkpoint. Authority is
+Assessment: 2026-10-05, FFSeraph 0.1.52 implementation checkpoint. Authority is
 FFOracle commit `35d1207868f7ef3b072d0d529b5b08a56b4bdb96` (`v0.13.0`),
 `docs/development/contract_ffseraph_event_vm.md`, its canonical `events.md` and
 the referenced models/vectors. [Frozen manifest](../reports/field-runtime-0.13.0-manifest.json)
@@ -90,7 +100,7 @@ The table records their remaining coverage; flow/dialog are now imported as note
 | field_flow (now imported) | Calls, return, frame waits, fade/key/BGM/SE subset; full mode/frame protocol missing.42 SE operand projections pass separately. |
 | field_hazard | Field disease/hazard progression missing. |
 | field_handover | Real encounter request/battle-return integration missing. |
-| field_dialog (now imported) | Opening narration and fresh SetMessage/wait8 are connected.30 message argument projections pass. Append, system-message/substitution, menu/choice ownership missing. |
+| field_dialog (now imported) | Opening narration and fresh SetMessage/wait8 are connected.30 message argument projections pass. Member-name substitution and name-entry menu are native; append, system-message and other regular-name/choice providers remain missing. |
 
 New release `producers` and `sentence` fixtures remain frozen references.
 `message` entered0.1.44 and now passes completely. Existing native sentence/effect tests are separate evidence and do
