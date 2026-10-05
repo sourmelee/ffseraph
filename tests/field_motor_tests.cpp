@@ -42,8 +42,8 @@ int main(int argc,char** argv) {
         const auto before=a.words;map.layers[0].wrapX=true;bool refused=false;
         try {fieldActorMotor(a,clock,map,chips,types);} catch(const Unsupported&) {refused=true;}
         check(refused && a.words==before,"unimplemented wrap refuses without advancing the actor");map.layers[0].wrapX=false;
-        a[A::action]=4;refused=false;try {fieldActorDestination(a,map,chips);} catch(const Unsupported&) {refused=true;}
-        check(refused,"jump destination stays an explicit boundary");
+        a[A::action]=4;a.words[35]=32;refused=false;try {fieldActorDestination(a,map,chips);} catch(const Unsupported&) {refused=true;}
+        check(refused,"moving jump destination stays an explicit boundary");
         clock.phase=16777216.0f;clock.rate=1;clock.advance();
         check(clock.phase==16777216.0f,"persistent animation retains float32 rounding instead of integer-clock extrapolation");
         std::cout<<checks<<" motor checks, "<<failures<<" failures\n";

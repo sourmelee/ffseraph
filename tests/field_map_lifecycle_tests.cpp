@@ -244,7 +244,7 @@ void opening(const std::filesystem::path& root) {
     require(map300WalkEnd==2616,"Actual Map300 walk completion frame");
     std::cout<<"MAP300 walk_completion="<<map300WalkEnd<<" tile13,24 pixels432,784\n";
     bool jumpBoundary=false;unsigned previousGeneration=s.mapGeneration;
-    for(unsigned i=2618;i<5000;++i) {
+    for(unsigned i=2618;i<3436;++i) {
         try {require(!s.tick((i==3000 || i==3200)?0x100000:0,i==3000 || i==3200).service,"Live shake continuation stopped early");}
         catch(const Unsupported& e) {jumpBoundary=std::string(e.what()).find("Actor queue command 48")!=std::string::npos;std::cout<<"RETAINED "<<e.what()<<'\n';break;}
         require(s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Shake corridor changed persistent game owners");
@@ -252,13 +252,28 @@ void opening(const std::filesystem::path& root) {
         if(s.scene.mapChange->load) {std::cout<<"SHAKE_REQUEST frame="<<i<<" words=";for(auto value:*s.scene.mapChange->load) std::cout<<value<<',';std::cout<<'\n';}
         if(s.mapGeneration!=previousGeneration) {previousGeneration=s.mapGeneration;std::cout<<"SHAKE_DESTINATION frame="<<i<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" events="<<s.loop->eventCount()<<'\n';require(s.work.shake[0]==-1,"Original map InitInit did not clear shake owner");}
     }
-    require(jumpBoundary && s.mapGeneration==9 && s.lastLoad==std::optional<std::array<int,6>>({300,0,1,2,0,0}),"Live shake corridor must retain the next actor jump boundary");
+    require(s.frame==3436 && s.mapGeneration==9 && s.lastLoad==std::optional<std::array<int,6>>({300,0,1,2,0,0}),"Live shake corridor must reach the original jump queue");
+    unsigned firstJumpEnd=0,secondJumpEnd=0,ownerRelease=0,waitResume=0;
+    for(unsigned i=3436;i<5000;++i) {
+        try {require(!s.tick((i==3600 || i==3800)?0x100000:0,i==3600 || i==3800).service,"Live jump continuation stopped early");}
+        catch(const Unsupported& e) {jumpBoundary=std::string(e.what()).find("Unimplemented field opcode 108")!=std::string::npos;std::cout<<"RETAINED "<<e.what()<<'\n';break;}
+        const auto& a=s.actors->at(1);
+        if(i==3436) {require(a[A::id]==0 && a[A::state]==4 && a[A::eventOwner]==5 && a[A::commandIndex]==1 && a[A::commandCount]==4 && a[A::action]==4 && a[A::elapsed]==1 && s.loop->rootWaiting(5),"Actual first jump/wait ownership");std::cout<<"JUMP first_tail="<<i<<" duration="<<a[A::duration]<<" z="<<a[A::z]<<" height="<<a.words[9]<<'\n';}
+        require(a[A::x]==13 && a[A::y]==24 && a[A::pixelX]==432 && a[A::pixelY]==784,"Stationary jump moved NPC0 tile/pixels");
+        if(a[A::action]==4 && a[A::elapsed]==a[A::duration]) {if(a[A::commandIndex]==1) firstJumpEnd=i;else if(a[A::commandIndex]==3) secondJumpEnd=i;require(a[A::z]==0,"Jump end failed original z alignment");}
+        if(!ownerRelease && a[A::eventOwner]==-1) ownerRelease=i;
+        if(!waitResume && std::any_of(s.loop->trace().begin(),s.loop->trace().end(),[](const auto& p){return p.event==5 && p.block>10;})) waitResume=i;
+        require(s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Jump corridor changed persistent game owners");
+    }
+    require(jumpBoundary && s.frame==3817 && s.mapId==300 && s.mapGeneration==9,"Live jump corridor must retain original name-input packet");
+    require(firstJumpEnd==3449 && secondJumpEnd==3463 && ownerRelease==3465 && waitResume==3466,"Original live paired jumps/owner wait completion timing");
+    std::cout<<"JUMP first_end="<<firstJumpEnd<<" second_end="<<secondJumpEnd<<" owner_release="<<ownerRelease<<" wait_resume="<<waitResume<<'\n';
     require(s.actors->at(0)[A::x]==1 && s.actors->at(0)[A::y]==2 && s.actors->at(0)[A::facing]==0 && s.controlMember==0,"Real returned Map300 player provenance");
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Actor queue command 48")!=std::string::npos;}
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 108")!=std::string::npos;}
         require(stopped,"expected retained jump instruction");const auto& loc=s.loop->trace().back();
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
-        require(s.frame==3436 && s.mapId==300 && loc.event==5 && loc.block==9 && loc.sourceOffset==4834,"exact jump boundary");
+        require(s.frame==3817 && s.mapId==300 && loc.event==5 && loc.block==16 && loc.sourceOffset==4902,"exact name-input boundary");
         require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0,"boundary retry changed persistent game owners");
     };
     boundary();
@@ -267,10 +282,10 @@ void opening(const std::filesystem::path& root) {
     boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map300 actor");
     require(s.work.farWork==far,"retry advanced retained Map300 far work");
     const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=104 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=108 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
     const auto ev=std::find_if(s.local.begin(),s.local.end(),[&](const auto& e){return e.id()==location.event;});
     require(ev!=s.local.end(),"retained instruction must be a real Map300 event");
-    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0x68,0,4,0,4,0x30,0x31,0x30,0x31},"exact retained jump packet");std::cout<<"PACKET ";
+    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0x6c,0,60,0,20,0,0},"exact retained name-input packet");std::cout<<"PACKET ";
     for(auto b:ev->commands.at(location.block).bytes) std::cout<<std::hex<<std::setfill('0')<<std::setw(2)<<int(b);
     std::cout<<std::dec<<'\n';
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {

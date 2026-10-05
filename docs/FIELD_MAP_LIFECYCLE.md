@@ -1,6 +1,12 @@
 # Live Map0 to Map101 lifecycle — introduced0.1.36
 
-Current0.1.49: native triangle shake runs through the actual story; inputs3000/
+Current0.1.50: the real NPC0 jump queue runs at3436; two stationary jumps end
+3449/3463, owner releases3465, wait resumes3466. Retain3817/Map300/event5/block16/
+payload4902/opcode0x6c, packet6c003c00140000, before original name-entry ownership.
+[Jump contract](FIELD_ACTOR_JUMP.md); [validation](../reports/actor-jump-0.1.50.md).
+No portable family promotion, battle or new Opus question.
+
+Historical0.1.49: native triangle shake runs through the actual story; inputs3000/
 3200 permit request1,0,0,1,0,0 at3205/load3206, then300,0,1,2,0,0 at3371/load3372.
 Original InitInit clears shake on each real pending-request transition. Retain
 3436/Map300/event5/block9/payload4834/0x68 before NPC0's first jump command.

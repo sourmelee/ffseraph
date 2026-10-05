@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.50 - 2026-10-05
+
+- Implement original stationary actor jump30/32 and end markers31/33, signed32 parabola math, height/duration/animation and previous-jump queue rules. Preserve explicit moving/turning/collision boundaries.
+- Advance actual Map300 through two jumps ending3449/3463; owner releases3465 and wait resumes3466. Inputs3600/3800 retain3817/event5/block16/payload4902/opcode0x6c, packet6c003c00140000, before name entry.
+-256 original ARM cases plus one grouped boundary pass; all34 Release CTest targets/retail checks pass. Frozen fixtures/expectations/counts and sibling work preserved. [Validation](reports/actor-jump-0.1.50.md).
+
 ## 0.1.49 - 2026-10-05
 
 - Implement ScriptShake0x2c, original shake motor/wait/trigger behavior and frame ordering; preserve phase/target masks and reset through the existing map lifecycle. Keep original presentation tables/shared RNG as explicit providers.

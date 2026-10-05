@@ -1,6 +1,28 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.49: original screen controllers and live return path
+## Current 0.1.50: original stationary actor jumps
+
+Started clean at12efa2e8d2ce951642f5d14f46bd70f0e94a0ffa. Read
+[actor jumps](docs/FIELD_ACTOR_JUMP.md), [validation](reports/actor-jump-0.1.50.md).
+
+Start3436/Map300/event5/block9/payload4834/opcode0x68. Original30/31/30/31
+executes two stationary jumps with height16/duration14, ending3449 and3463.
+NPC0 keeps13,24/pixels432,784, image/controller and event owner5. Owner releases
+3465; the actor wait resumes3466. Inputs3600/3800 continue actual dialogue.
+
+**Retain3817 / Map300 / event5 / block16 / payload4902 / opcode0x6c**,
+packet6c003c00140000. SetMenuNameInput requests text60/20, member0, option0 and
+mode0x30003. No name mutation/menu acknowledgement or3817 tail. This is native
+implementation covered by the existing dialog/source contract, not a new Opus
+research blocker. Preserve the real map/party/inventory/resource provenance.
+
+256 original ARM jump records (192 direct,64 queue) and one grouped boundary
+pass separately; all34 Release CTest targets/retail checks pass. Field600/0/3225,
+battle2137/0/1900/all150 actions pending unchanged. Frozen FFOracle35d1207/0.13.0
+and all58 source hashes remain authoritative; no sibling changes or push.
+[GitHub Desktop text](reports/commit-0.1.50.txt).
+
+## Historical 0.1.49: original screen controllers and live return path
 
 Started clean at71236a81bd2933fc667c607d84340ec65bbe3afd. Read
 [screen ownership](docs/FIELD_SCREEN.md), [validation](reports/screen-0.1.49.md).

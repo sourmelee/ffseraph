@@ -1,6 +1,12 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Current0.1.49: all300 complete field_screen records pass native controller replay,
+Current0.1.50: the real NPC0 jump queue runs at3436; two stationary jumps end
+3449/3463, owner releases3465, wait resumes3466. Retain3817/Map300/event5/block16/
+payload4902/opcode0x6c, packet6c003c00140000, before original name-entry ownership.
+[Jump contract](FIELD_ACTOR_JUMP.md); [validation](../reports/actor-jump-0.1.50.md).
+No portable family promotion, battle or new Opus question.
+
+Historical0.1.49: all300 complete field_screen records pass native controller replay,
 including16 shake/9 fade-flash words, ordered triggers, helper calls/RNG draw counts
 and overflow diagnostics.64 ARM setup cases+one grouped wait case are separate.
 Actual corridor loads Map1/Map300 again, retaining3436/event5/block9/payload4834/
@@ -29,7 +35,7 @@ Map1 at2254, retaining2255/event0/block3/payload44295/0x64. Full scheduler/frame
 families stay partially conformant/pending; no new portable family is promoted.
 The frozen0.13.0 inputs are unchanged despite newer sibling HEAD/mobile work.
 
-Assessment: 2026-10-05, FFSeraph 0.1.49 implementation checkpoint. Authority is
+Assessment: 2026-10-05, FFSeraph 0.1.50 implementation checkpoint. Authority is
 FFOracle commit `35d1207868f7ef3b072d0d529b5b08a56b4bdb96` (`v0.13.0`),
 `docs/development/contract_ffseraph_event_vm.md`, its canonical `events.md` and
 the referenced models/vectors. [Frozen manifest](../reports/field-runtime-0.13.0-manifest.json)

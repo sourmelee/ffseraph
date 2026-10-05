@@ -7,9 +7,10 @@ using A=FieldActor;
 bool movement(int action) {return action>=0 && action<9 && ((1U<<action)&0x196)!=0;}
 }
 void fieldActorStateCommand(A& a,FieldActorAnimationState& clock,int cmd,const Bytes& c,const Bytes& types) {
+    const bool endJump=cmd==0x31 || cmd==0x33;
     const bool pose=cmd>=0x40 && cmd<=0x44;
     const bool speed=cmd>=0x25 && cmd<=0x29;
-    if(!pose && !speed && (cmd<0x80 || cmd>0x8d)) throw Unsupported("Unsupported actor state command");
+    if(!pose && !speed && !endJump && (cmd<0x80 || cmd>0x8d)) throw Unsupported("Unsupported actor state command");
     A next=a;auto animation=clock;
     if(std::uint32_t(next[A::speed])>=0xfffffffeU) next[A::speed]=next[A::normalSpeed];
     if(speed) {
@@ -20,7 +21,7 @@ void fieldActorStateCommand(A& a,FieldActorAnimationState& clock,int cmd,const B
         case 0x28:next[A::speed]=c.u8(0x32);break;
         case 0x29:next[A::speed]=a[A::baseSpeed];break;
         }
-    } else if(!pose) {
+    } else if(!pose && !endJump) {
         constexpr unsigned masks[]{0x100,0x40,2,0x200,0x400,8,16};
         const auto mask=masks[(cmd-0x80)/2];
         next[A::flags]=(cmd&1)?next[A::flags]&~int(mask):next[A::flags]|int(mask);
@@ -54,12 +55,13 @@ bool fieldActorActionActive(const FieldActors& actors,int owner) {
         return (a[A::flags]&0x800) && a[A::eventOwner]==owner && a[A::state]==4;
     });
 }
-void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd) {
+void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,const std::array<std::int32_t,32>* queue) {
+    if(cmd==0x30 || cmd==0x32) {if(!queue) throw Unsupported("Jump start requires original actor queue");fieldActorJumpCommand(a,clock,cmd,*queue,constants,animationTypes);return;}
     if((cmd>=0 && cmd<=3) || (cmd>=16 && cmd<=19) || cmd==0x90)
         fieldActorKeyboardCommand(a,clock,cmd,constants,animationTypes);
     else if(cmd==0xb || cmd==0x45 || cmd==0x91)
         fieldAppearanceCommand(a,cmd,constants,animationTypes,[&](unsigned,int seq,unsigned rate,bool preserve) {clock.select(seq,rate,preserve);});
-    else if((cmd>=0x25 && cmd<=0x29) || (cmd>=0x40 && cmd<=0x44) || (cmd>=0x80 && cmd<=0x8d))
+    else if(cmd==0x31 || cmd==0x33 || (cmd>=0x25 && cmd<=0x29) || (cmd>=0x40 && cmd<=0x44) || (cmd>=0x80 && cmd<=0x8d))
         fieldActorStateCommand(a,clock,cmd,constants,animationTypes);
     else throw Unsupported("Actor queue command "+std::to_string(cmd)+" is not implemented for actor "+std::to_string(a[A::id])+" slot "+std::to_string(a[A::slot])+" owner "+std::to_string(a[A::eventOwner])+" index "+std::to_string(a[A::commandIndex]-1));
 }
@@ -69,7 +71,15 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
         throw Unsupported("Actor queue outside original 32-word storage");
     while(a[A::commandIndex]<a[A::commandCount]) {
         const auto cmd=queue.at(std::size_t(a[A::commandIndex]));
-        if(a[A::action]==4) throw Unsupported("Actor queue continuation from a jump is not implemented");
+        if(a[A::action]==4) {
+            const bool property=cmd==0x31 || cmd==0x33 || (cmd>=0x25 && cmd<=0x29) || (cmd>=0x80 && cmd<=0x8d);
+            const bool known=property || (cmd>=0 && cmd<=3) || (cmd>=16 && cmd<=19) || cmd==0x30 || cmd==0x32 ||
+                (cmd>=0x40 && cmd<=0x45) || cmd==0xb || cmd==0x90 || cmd==0x91;
+            if(!known) throw Unsupported("Jump continuation needs the next command's original action kind");
+            if(!property) {++a[A::commandIndex];continue;} // Original skips nonzero action rows while leaving jump4.
+        }
+        if((cmd==0x30 || cmd==0x32) && (a[A::flags]&0xc40)==0xc40)
+            throw Unsupported("Stationary jump collision requires native destination-delta pass check");
         if(movement(a[A::action]) && a[A::frequency]!=int(constants.u8(0x40))-1) {command(a,clock,0xb);return;}
         if(cmd>=0 && cmd<=3) {
             constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};
@@ -90,7 +100,7 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
                 ++a[A::commandIndex];continue;
             }
         }
-        ++a[A::commandIndex];command(a,clock,cmd);
+        ++a[A::commandIndex];command(a,clock,cmd,&queue);
         if(a[A::action]!=0) return; // Original executes consecutive property commands in one call.
     }
 }

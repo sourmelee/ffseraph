@@ -17,11 +17,11 @@ struct FieldActorCommands {
     // MoveCharaEvent only; returns its optional actor_move_end trigger.
     std::optional<FieldTrigger> tick(std::size_t slot);
 private:
-    void command(FieldActor&,FieldActorAnimationState&,int);
+    void command(FieldActor&,FieldActorAnimationState&,int,const std::array<std::int32_t,32>* queue=nullptr);
     void next(FieldActor&,FieldActorAnimationState&,const std::array<std::int32_t,32>&,
         std::vector<FieldTrigger>&);
 };
 bool fieldActorActionActive(const FieldActors&,int owner);
-// Original speed0x25..0x29, pose0x40..0x44 and flag0x80..0x8d rows.
+// Original jump-end0x31/0x33, speed0x25..0x29, pose0x40..0x44 and flag0x80..0x8d rows.
 void fieldActorStateCommand(FieldActor&,FieldActorAnimationState&,int,const Bytes&,const Bytes&);
 }

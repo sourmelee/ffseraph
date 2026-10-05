@@ -1,6 +1,12 @@
 # Actor-owned script commands
 
-Current0.1.49: the actual story returns through Map1/Map300 pending requests.
+Current0.1.50: the real NPC0 jump queue runs at3436; two stationary jumps end
+3449/3463, owner releases3465, wait resumes3466. Retain3817/Map300/event5/block16/
+payload4902/opcode0x6c, packet6c003c00140000, before original name-entry ownership.
+[Jump contract](FIELD_ACTOR_JUMP.md); [validation](../reports/actor-jump-0.1.50.md).
+No portable family promotion, battle or new Opus question.
+
+Historical0.1.49: the actual story returns through Map1/Map300 pending requests.
 Retain3436/Map300/event5/block9/payload4834/opcode0x68, packet680004000430313031:
 NPC0 first jump0x30 remains unimplemented before actor/queue commit. Source-defined
 native actor work; no Opus blocker. [Screen/live evidence](FIELD_SCREEN.md).

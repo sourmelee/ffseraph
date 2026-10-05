@@ -35,7 +35,7 @@ int FieldActorAnimationState::tick() const {
 }
 FieldCell fieldActorDestination(const A& a,const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips) {
     flat(map,a[A::layer]);
-    if(a[A::action]==4) throw Unsupported("Jump destination not implemented");
+    if(a[A::action]==4 && (a.words[8] || a.words[35] || a.words[36] || a.words[37])) throw Unsupported("Moving jump destination not implemented");
     FieldCell cell{a[A::layer],a[A::origin]&255,(a[A::origin]>>8)&255};
     if(a[A::action]==2) {
         direction(a[A::moveDirection]);
@@ -48,10 +48,11 @@ FieldCell fieldActorDestination(const A& a,const FieldTileMap& map,const std::ar
 bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMap& map,
     const std::array<std::vector<FieldChip>,2>& chips,const Bytes& types) {
     flat(map,a[A::layer]);
-    if(a[A::action]<0 || a[A::action]>9 || a[A::action]==4 || a[A::action]==7 || a[A::action]==8)
+    if(a[A::action]<0 || a[A::action]>9 || a[A::action]==7 || a[A::action]==8)
         throw Unsupported("Non-flat actor action not implemented");
     if(a[A::elapsed]<0 || a[A::elapsed]==std::numeric_limits<int>::max() || a[A::duration]<0)
         throw Unsupported("Actor motor clock outside supported range");
+    if(a[A::action]==4 && (a.words[8] || a.words[35] || a.words[36] || a.words[37])) throw Unsupported("Moving/turning actor jump motor not implemented");
     A next=a;auto animation=controller;++next[A::elapsed];
     if(next[A::action]==2) {
         direction(next[A::moveDirection]);
@@ -65,6 +66,14 @@ bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMa
         };
         next[A::pixelX]=axis(next[A::pixelX],dx[next[A::moveDirection]],map.start.width);
         next[A::pixelY]=axis(next[A::pixelY],dy[next[A::moveDirection]],map.start.height);
+    }
+    if(next[A::action]==4) {
+        const int t=std::min(next[A::elapsed],next[A::duration]),previous=std::min(std::max(t-1,0),next[A::duration]-1);
+        next[A::z]=fieldCalculate(fieldCalculate(a[A::z],2,fieldParabola(a.words[9],previous,next[A::duration])),1,fieldParabola(a.words[9],t,next[A::duration]));
+        next[A::pixelX]=std::clamp(next[A::pixelX],16,map.start.width*32-16);
+        next[A::pixelY]=std::clamp(next[A::pixelY],16,map.start.height*32-16);
+        if(t==next[A::duration]) {next[A::pixelX]=(next[A::pixelX]&~31)|16;next[A::pixelY]=(next[A::pixelY]&~31)|16;
+            next[A::z]=(next[A::z]>=0?next[A::z]:fieldCalculate(next[A::z],1,31))&~31;}
     }
     next[A::x]=next[A::pixelX]/32;next[A::y]=next[A::pixelY]/32;
     sameLayer(map,chips,{next[A::layer],next[A::x],next[A::y]});
@@ -82,6 +91,22 @@ bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMa
     }
     if(next[A::flags]&2) animation.advance();
     a=next;controller=animation;return a[A::elapsed]<a[A::duration];
+}
+int fieldParabola(int amplitude,int tick,int duration) {
+    if(!duration) return -1;
+    const int curved=fieldCalculate(fieldCalculate(fieldCalculate(fieldCalculate(amplitude,3,tick),3,tick),3,-4),4,duration);
+    const int line=fieldCalculate(fieldCalculate(amplitude,3,tick),3,4);
+    return fieldCalculate(fieldCalculate(curved,1,line),4,duration);
+}
+void fieldActorJumpCommand(A& a,FieldActorAnimationState& clock,int cmd,const std::array<std::int32_t,32>& queue,const Bytes& c,const Bytes& types) {
+    if(cmd!=0x30 && cmd!=0x32) throw Unsupported("Unknown jump start command");
+    if(a[A::commandIndex]<0 || a[A::commandIndex]>=a[A::commandCount] || a[A::commandCount]>32 ||
+        (queue.at(std::size_t(a[A::commandIndex]))!=0x31 && queue.at(std::size_t(a[A::commandIndex]))!=0x33))
+        throw Unsupported("Jump destination needs native moving/turning queue evaluation");
+    A next=a;auto animation=clock;fieldActorKeyboardCommand(next,animation,0x90,c,types);
+    next[A::action]=4;next[A::duration]=fieldWalkDuration(c,next[A::speed]);
+    next.words[8]=next.words[35]=next.words[36]=next.words[37]=0;next.words[9]=cmd==0x32?0:c.u8(0x5a);
+    a=next;clock=animation;
 }
 void fieldActorKeyboardCommand(A& a,FieldActorAnimationState& animation,int command,const Bytes& c,const Bytes& types) {
     FieldControlActor control{a[A::elapsed],a[A::duration],a[A::action],a[A::speed],a[A::normalSpeed],unsigned(a[A::look])};

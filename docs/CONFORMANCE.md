@@ -1,6 +1,12 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.49: all300 complete frozen field_screen vectors genuinely pass native
+Addendum0.1.50:256 original stationary jump ARM records (192 direct,64 queues)
+and one grouped ownership/boundary case pass separately. All34 Release CTest
+targets/retail checks pass. No portable imports/promotions or manually combined
+unique count: field600/0/3225 and battle2137/0/1900 remain unchanged.
+[Validation](../reports/actor-jump-0.1.50.md).
+
+Historical addendum0.1.49: all300 complete frozen field_screen vectors genuinely pass native
 replay, including per-tick fade/flash/shake state, triggers/overflow, helper calls
 and RNG use. Field600/0/3,225,16 lossless transports; battle counts/hashes unchanged.
 64 original shake setup ARM cases+one grouped boundary pass separately. All33
