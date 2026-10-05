@@ -1,6 +1,33 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.50: original stationary actor jumps
+## Current 0.1.51: real name entry and original pause modes
+
+Started clean at88d0a9ba1f337f35b9dacc5fc4ab7c8cd039c8b6. Read
+[name ownership](docs/FIELD_NAME_ENTRY.md), [pause modes](docs/FIELD_PAUSE_MODES.md),
+[validation](reports/name-menu-0.1.51.md).
+
+Start3817/Map300/event5/block16/payload4902/opcode0x6c. Native names load from
+actual system_message section5; the real prompt uses story60/20/member0. Menu
+opens3826, input4000 confirms Sol, closes4005, pause ends4006 and root resumes4007.
+Field actors/controllers/counters/far work freeze throughout the game-level menu.
+The original end flag/trigger20 and control-member refresh execute in order.
+
+**Retain4056 / Map300 / event5 / block21 / payload4944 / opcode0x00**,
+packet00003f0000007200. Actual message63 is "Always with your head in the clouds,
+<cha0>!" (speaker???). Native text substitution is the next source-defined step;
+it must read the real persistent member name. Do not strip tags or bypass layout.
+No4056 tail/new message commit/battle; retries freeze the exact owners/PC.
+This is ordinary Astra implementation, not a new Opus question.
+
+All200 frozen scene records now pass native mode replay at their prescribed-callee
+scope.256 original name/MenuFunc ARM records+one grouped case and10 dialog operand
+projections pass separately. All36 Release CTest targets/retail regressions pass.
+Field800/0/3025 across16 lossless transports (message/screen/scene pass);
+battle2137/0/1900/all150 actions pending unchanged. Frozen FFOracle35d1207/0.13.0,
+all58 sources/expectations and sibling work preserved. No push.
+[GitHub Desktop text](reports/commit-0.1.51.txt).
+
+## Historical 0.1.50: original stationary actor jumps
 
 Started clean at12efa2e8d2ce951642f5d14f46bd70f0e94a0ffa. Read
 [actor jumps](docs/FIELD_ACTOR_JUMP.md), [validation](reports/actor-jump-0.1.50.md).

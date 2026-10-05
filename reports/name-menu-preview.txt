@@ -1,0 +1,3 @@
+Sentence needs unimplemented tag or non-ASCII font layout
+frame=4056 map=300 generation=9 awaiting_input=0 awaiting_key=0 sentence_enabled=0 message_mode=0 name_menu=0
+STOP: Sentence needs unimplemented tag or non-ASCII font layout

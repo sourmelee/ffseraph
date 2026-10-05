@@ -119,12 +119,20 @@ void draw(HDC dc,int w,int h) {
             g.DrawString(wide(m.lines[std::size_t(index)]).c_str(),-1,font.get(),Gdiplus::PointF(120,float(298+i*22)),format.get(),&ink);
         }
     }
+    if(scene->nameInput.active) {
+        const auto& input=scene->nameInput;Gdiplus::SolidBrush box(Gdiplus::Color(245,15,24,40)),ink(Gdiplus::Color(255,240,245,255));
+        g.FillRectangle(&box,100,90,440,210);
+        g.DrawString(wide(input.caption).c_str(),-1,font.get(),Gdiplus::RectF(120,110,400,90),format.get(),&ink);
+        g.DrawString(wide(input.text).c_str(),-1,font.get(),Gdiplus::PointF(120,220),format.get(),&ink);
+        g.DrawString(L"Type up to 6 characters.\nEnter confirms. F2 restores default.",-1,font.get(),Gdiplus::RectF(120,245,400,50),format.get(),&ink);
+    }
     g.Restore(saved);
     std::wstring status=L"Revealing opening text";
     if(scene->sentences.awaitingInput()) status=L"Press Enter or Space to continue";
     if(!scene->effects->active.empty()) status=L"Original opening effect playing";
     if(story->loop->awaitingKey()) status=L"Press Enter or Space to continue";
     if(scene->message.active()) status=L"Press Enter or Space to continue";
+    if(scene->nameInput.active) status=L"Choose a character name";
     if(paused) status=L"Paused";
     if(!stopped.empty()) status=L"Next engine boundary reached - see console";
     status+=L"  |  Tick "+std::to_wstring(frame)+L"  |  Map "+std::to_wstring(story->mapId);
@@ -151,12 +159,19 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_ERASEBKGND) return 1;
         if(message==WM_KEYUP) {if(wp<heldKeys.size()) heldKeys[wp]=false;return 0;}
         if(message==WM_KILLFOCUS) {heldKeys.fill(false);return 0;}
+        if(message==WM_CHAR && scene->nameInput.active && scene->nameInput.stage==1) {
+            auto text=scene->nameInput.text;
+            if(wp==8) {if(!text.empty()) text.pop_back();scene->nameInput.edit(text);}
+            else if(wp>=33 && wp<127) {text.push_back(char(wp));scene->nameInput.edit(text);}
+            InvalidateRect(window,nullptr,FALSE);return 0;
+        }
         if(message==WM_TIMER && wp==1) {
             if(!paused && stopped.empty()) {advance();InvalidateRect(window,nullptr,FALSE);}
             return 0;
         }
         if(message==WM_KEYDOWN && !(lp&(1L<<30))) {
             if(wp<heldKeys.size()) heldKeys[wp]=true;
+            if(wp==VK_F2 && scene->nameInput.active) {scene->nameAction=FieldNameAction::restore;advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_ESCAPE) DestroyWindow(window);
             else if(wp=='R') reset();
             else if(wp=='P') paused=!paused;
@@ -194,7 +209,7 @@ int wmain(int argc,wchar_t** argv) {
         if(output) {
             for(unsigned i=0;i<ticks && stopped.empty();++i) advance((confirmTick && i==*confirmTick) || std::find(keyTicks.begin(),keyTicks.end(),i)!=keyTicks.end());
             snapshot(*output);
-            std::cout<<"frame="<<frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration<<" awaiting_input="<<(scene->sentences.awaitingInput() || scene->message.active())<<" awaiting_key="<<story->loop->awaitingKey()<<" sentence_enabled="<<scene->sentences.enabled()<<" message_mode="<<scene->message.words[FieldMessage::mode]<<'\n';
+            std::cout<<"frame="<<frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration<<" awaiting_input="<<(scene->sentences.awaitingInput() || scene->message.active() || scene->nameInput.active)<<" awaiting_key="<<story->loop->awaitingKey()<<" sentence_enabled="<<scene->sentences.enabled()<<" message_mode="<<scene->message.words[FieldMessage::mode]<<" name_menu="<<scene->nameInput.active<<'\n';
             if(!stopped.empty()) std::cout<<"STOP: "<<stopped<<'\n';
         } else {
             if(confirmTick || !keyTicks.empty()) throw std::runtime_error("Input ticks are snapshot/test inputs; interactive mode uses key presses");

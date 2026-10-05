@@ -1,6 +1,13 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.50:256 original stationary jump ARM records (192 direct,64 queues)
+Addendum0.1.51: all200 complete frozen field_scene records pass native scene-mode
+replay at the gate's original prescribed-callee scope. Field800/0/3025 across16
+lossless transports; whole frame/scheduler/dialog families remain pending.
+256 native name/MenuFunc ARM cases+one grouped ownership case and10 dialog operand
+projections pass separately. All36 Release CTest targets/retail checks pass;
+no new portable intake or expectation updates. [Validation](../reports/name-menu-0.1.51.md).
+
+Historical addendum0.1.50:256 original stationary jump ARM records (192 direct,64 queues)
 and one grouped ownership/boundary case pass separately. All34 Release CTest
 targets/retail checks pass. No portable imports/promotions or manually combined
 unique count: field600/0/3225 and battle2137/0/1900 remain unchanged.

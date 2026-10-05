@@ -1,0 +1,48 @@
+#include "field_name.h"
+namespace seraph {
+namespace {int increment(int v){const auto u=std::uint32_t(v)+1U;return u<=0x7fffffffU?int(u):int(std::int64_t(u)-0x100000000LL);}}
+std::vector<std::string> fieldMemberNames(const Bytes& b,int language) {
+    if(language<0 || language>=6) throw Unsupported("Member name language outside original six slots");
+    std::size_t at=b.le32(0x14);const auto end=b.le32(0x18);if(at>=end || end>b.data.size()) throw Unsupported("Member names section bounds");
+    const auto count=b.sbe16(at);at+=2;if(count<0) throw Unsupported("Negative member name record count");std::vector<std::string> names;
+    for(int i=0;i<count;++i) for(int lang=0;lang<6;++lang) {
+        const auto n=b.sbe16(at);at+=2;if(n<0 || at+std::size_t(n)+1>end) throw Unsupported("Member name record bounds");
+        if(b.u8(at+n)!=0) throw Unsupported("Member name lacks original NUL terminator");
+        if(lang==language) {std::string text(b.data.begin()+at,b.data.begin()+at+n);if(text.find('\0')!=std::string::npos || text.size()>=48) throw Unsupported("Member name outside status buffer");names.push_back(std::move(text));}
+        at+=std::size_t(n)+1;
+    }
+    return names;
+}
+void FieldNameInput::set(int title,int name,int target,int flags,FieldNames& names,const std::function<std::string(int,const FieldNames&)>& parse) {
+    if(!parse || target<0 || std::size_t(target)>=names.defaults.size() || names.members.size()!=names.defaults.size()) throw Unsupported("Name entry requires original text and member-name owners");
+    FieldNameInput next=*this;next.caption=parse(title,names);next.text=parse(name,names);
+    auto updated=names;updated.members[std::size_t(target)]=updated.defaults[std::size_t(target)];next.backup=parse(name,updated);
+    if(next.text.size()>=37 || next.backup.find('\0')!=std::string::npos || next.text.find('\0')!=std::string::npos) throw Unsupported("Name input string outside original buffer");
+    next.member=target;next.option=flags;next.prepared=true;names=std::move(updated);*this=std::move(next);
+}
+void FieldNameInput::open() {
+    if(!prepared || active) throw Unsupported("Name menu initialization requires prepared unowned input");
+    active=true;stage=elapsed=frames=inputMode=0;
+}
+bool FieldNameInput::action(FieldNameAction button,FieldNames& names,const std::function<void(int)>& sound) {
+    if(inputMode==1) throw Unsupported("Native name entry awaits its platform text-control result");
+    if(inputMode!=0 || button==FieldNameAction::none) return false;
+    if(!sound || member<0 || std::size_t(member)>=names.members.size()) throw Unsupported("Name input requires member/sound owners");
+    if(button==FieldNameAction::restore) {if(backup.size()>=37) throw Unsupported("Name backup outside original buffer");sound(1);text=backup;return false;}
+    if(text.empty()) {sound(3);return false;}
+    if(text.size()>=48) throw Unsupported("Accepted name outside member buffer");sound(2);names.members[std::size_t(member)]=text;return true;
+}
+void FieldNameInput::edit(const std::string& value) {
+    if(!active || stage!=1) throw Unsupported("Name text input outside active menu");
+    for(unsigned char ch:value) if(ch<32 || ch>=127) throw Unsupported("Name text requires a non-ASCII platform character contract");
+    // Original text-control result longer than six characters retains old text.
+    if(value.size()<7) text=value;
+}
+bool FieldNameInput::tick(FieldNameAction button,FieldNames& names,const std::function<void(int)>& sound) {
+    if(!active) throw Unsupported("Name menu tick without ownership");bool done=false;
+    if(stage==2) done=elapsed>4;
+    else if(stage==1) {if(action(button,names,sound)) {stage=2;elapsed=0;}}
+    else if(stage==0 && elapsed>4) {stage=1;elapsed=increment(elapsed);}
+    frames=increment(frames);elapsed=increment(elapsed);if(done) active=false;return done;
+}
+}

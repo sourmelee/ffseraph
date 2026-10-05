@@ -1,6 +1,7 @@
 #include "oracle_data.h"
 #include "field_message_replay.h"
 #include "field_screen_replay.h"
+#include "field_modes_replay.h"
 #include <iostream>
 using oracle::Node;
 namespace {
@@ -33,13 +34,14 @@ int main(int argc,char** argv) {
             if(doc.at("schema").string()!=schema || vectors.size()!=count || package.at("source").string()!=name+".json") throw std::runtime_error("Event fixture inventory changed: "+name);
             for(const auto& v:vectors) {
                 if(v.at("family").string()!=family || v.at("state").type!='o' || v.at("expect").type!='o') throw std::runtime_error("Invalid field vector");
-                if(f!="message" && f!="screen") ++pending;
+                if(f!="message" && f!="screen" && f!="scene") ++pending;
             }
             if(f=="message") passed+=message_test::replay(doc);
             if(f=="screen") passed+=screen_test::replay(doc);
-            std::cout<<"SOURCE "<<name<<".json sha256="<<package.at("sha256").string()<<" records="<<count<<(f=="message"?" passed native MoveMessage":f=="screen"?" passed native screen replay":" pending")<<'\n';
+            if(f=="scene") passed+=modes_test::replay(doc);
+            std::cout<<"SOURCE "<<name<<".json sha256="<<package.at("sha256").string()<<" records="<<count<<(f=="message"?" passed native MoveMessage":f=="screen"?" passed native screen replay":f=="scene"?" passed native pause modes":" pending")<<'\n';
         }
         std::cout<<"FFOracle event inventory: "<<passed<<" passed, 0 failed, "<<pending<<" pending; 16 lossless transports verified\n";
-        return passed==600 && pending==3225?0:1;
+        return passed==800 && pending==3025?0:1;
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

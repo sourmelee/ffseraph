@@ -1,6 +1,14 @@
 # Actor-owned script commands
 
-Current0.1.50: the real NPC0 jump queue runs at3436; two stationary jumps end
+Current0.1.51: the real name-entry menu suspends the field, confirms Sol4000,
+closes4005, queues its end trigger4006 and resumes the original root4007.
+Retain4056/Map300/event5/block21/payload4944/0x00, packet00003f0000007200, before
+message63 <cha0> substitution. [Name ownership](FIELD_NAME_ENTRY.md),
+[pause modes](FIELD_PAUSE_MODES.md), [validation](../reports/name-menu-0.1.51.md).
+Scene200 now passes at its prescribed-callee scope; whole scheduler/frame remain
+pending. No battle, lifecycle teardown rewrite or new Opus question.
+
+Historical0.1.50: the real NPC0 jump queue runs at3436; two stationary jumps end
 3449/3463, owner releases3465, wait resumes3466. Retain3817/Map300/event5/block16/
 payload4902/opcode0x6c, packet6c003c00140000, before original name-entry ownership.
 [Jump contract](FIELD_ACTOR_JUMP.md); [validation](../reports/actor-jump-0.1.50.md).

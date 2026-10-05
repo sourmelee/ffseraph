@@ -3,6 +3,7 @@
 #include "field_motor.h"
 #include "field_actor_commands.h"
 #include "field_effect_player.h"
+#include "field_modes.h"
 #include <random>
 
 namespace seraph {
@@ -56,6 +57,8 @@ public:
     std::unique_ptr<FieldAnimationBinding> background;
     std::vector<FieldScrollLayer> scroll;
     FieldInitWork work;
+    FieldModeWork modeWork;
+    FieldNames names;
     std::vector<FieldLifecycleEvidence> lifecycle;
     std::optional<std::array<int,6>> lastLoad;
     std::optional<FieldService> pendingService;

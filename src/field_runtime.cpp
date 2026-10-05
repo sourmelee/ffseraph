@@ -251,6 +251,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x6c:b.require(0,7);return request({b.sbe16(1),b.sbe16(3),b.u8(5),b.u8(6)});
     case 0x00: {
         b.require(0,8);const auto b3=b.u8(3),b6=b.u8(6),b7=b.u8(7);
         const auto alignment=(1U<<((b7/3)&31))|(0x10U<<((b7%3)&31));
@@ -408,6 +409,11 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==10;})) sentenceWait_=false;
         return sentenceWait_;
     }
+    if(menuWait_) {
+        if(!triggers) throw Unsupported("Menu wait requires the shared pause-end trigger");
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0x20;})) menuWait_=false;
+        return menuWait_;
+    }
     if(shakeWait_) {
         if(!triggers) throw Unsupported("Shake wait requires shared completion triggers");
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0xf;})) shakeWait_=false;
@@ -437,6 +443,7 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
 void FieldMachine::completeService() {
     if(!service_) throw std::runtime_error("No field service to complete");
     if(service_->opcode==0) throw Unsupported("Message completion requires text, layout and message ownership");
+    if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
     if(service_->opcode==0x5e) throw Unsupported("Dungeon reset completion requires persistent game-state ownership");
     if(service_->opcode==0x24) throw Unsupported("Collision flag completion requires persistent actor ownership");
@@ -499,13 +506,18 @@ void FieldMachine::applyMoneyService(FieldMoney& money) {
     if(!service_ || service_->opcode!=0x07) throw std::runtime_error("No money request to service");
     money.add(service_->arguments.at(0));++stack_.back().block;service_.reset();
 }
+void FieldMachine::applyNameService(FieldNameInput& input,FieldNames& names,const std::function<std::string(int,const FieldNames&)>& parse,FieldEventMode& mode) {
+    if(!service_ || service_->opcode!=0x6c) throw std::runtime_error("No name-input request to service");
+    const auto& a=service_->arguments;input.set(a.at(0),a.at(1),a.at(2),a.at(3),names,parse);
+    menuWait_=true;mode.next=0x30003;mode.nextParameter=0;++stack_.back().block;service_.reset();
+}
 bool FieldMachine::activeEvent(int id) const {
     return std::any_of(stack_.begin(),stack_.end(),[&](const Frame& f){return events_[f.event].id()==id;});
 }
 void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
-    fadeWait_=shakeWait_=sentenceWait_=messageWait_=false;service_.reset();
+    fadeWait_=shakeWait_=sentenceWait_=messageWait_=menuWait_=false;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
     if(!service_ || service_->opcode!=0x27) throw std::runtime_error("No palette request to service");
@@ -688,6 +700,10 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
             if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==0x6c && services.names && services.nameText && services.eventMode) {
+                    vm.applyNameService(services.nameInput,*services.names,services.nameText,*services.eventMode);
+                    return {FieldOutcome::waiting,{}}; // Family change stops the pass before later roots.
+                }
                 if(vm.service()->opcode==0 && services.messageConstants && services.messageLayout) {
                     vm.applyMessageService(services.message,*services.messageConstants,services.messageLayout);
                     if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}

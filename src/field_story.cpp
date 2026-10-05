@@ -35,6 +35,14 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     banks.language=1;banks.story=0;scene.effects=effectPlayer.runtime;scene.actorPalette=&resources.palette;
     scene.money=FieldMoney{{0,0},start(root).beforeStory};
     banks.inventory=std::make_shared<FieldItemInventory>(newGameFieldItems(start(root),boot));
+    names.defaults=fieldMemberNames(Bytes::load(root/"system_message.msd"),1);names.members=names.defaults;scene.names=&names;
+    if(names.members.size()!=starting_.characters.size()) throw Unsupported("Localized member-name/start-data inventory mismatch");
+    const auto texts=std::make_shared<StoryMessages>(storyMessages(Bytes::load(root/"msg0.msd"),1));
+    scene.nameText=[texts](int id,const FieldNames&) {
+        if(id<0 || std::size_t(id)>=texts->records.size()) throw Unsupported("Name text outside original story messages");
+        const auto& text=texts->records[std::size_t(id)].text;
+        for(unsigned char ch:text) if((ch<32 && ch!='\n') || ch>=127 || ch=='<') throw Unsupported("Name text needs original substitution/non-ASCII parser");return text;
+    };
     scene.messageConstants=&constants_;scene.shake=&work.shake;
     scene.heldKeys=0;scene.eventMode=FieldEventMode{0x20000,0x20000};scene.mapChange=FieldMapChange{true};
     scene.scriptButtons.emplace();scene.bgmFade.emplace();
@@ -272,29 +280,47 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     scene.heldKeys=keys;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};
     previousMessageKeys_=keys;
-    if(scene.mapChange->load) {
-        transition();resources.palette.controllers.sync();++frame;return {FieldOutcome::transition,{}};
+    if(scene.nameInput.active) {
+        scene.nameInput.tick(scene.nameAction!=FieldNameAction::none?scene.nameAction:scene.messageInput.key?FieldNameAction::accept:FieldNameAction::none,names,
+            [this](int id){scene.apply(FieldService{{0,0,0},0x36,{id}});});
+        scene.nameAction=FieldNameAction::none;
+        ++frame;return {FieldOutcome::waiting,{}};
     }
-    // SceneMain invokes the empty original InitMain on the high-word change.
-    if(scene.eventMode->current==0x10000 && scene.eventMode->next==0x20000) scene.eventMode->current=0x20000;
-    const auto& player=actors->at(0);
-    const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
-    const auto result=loop->tick(banks,fieldRangeTriggers(local,banks,player[A::layer],player[A::x],player[A::y],moveEnded,false),scene);
-    if(result.service) {pendingService=result.service;return result;}
-    moveActors();
-    if(banks.system5) banks.system5=fieldCalculate(*banks.system5,2,1);
-    if(banks.system7) banks.system7=fieldCalculate(*banks.system7,2,1);
-    scene.finishFrame(confirm,[this]{moveView();});
-    scene.heldKeys=scene.messageInput.keys;
-    auto& mode=*scene.eventMode;
-    if(mode.current==0x20100 && (std::uint32_t(mode.next)^std::uint32_t(mode.current))<65536 && !loop->rootWaiting(mode.currentParameter)) {
-        mode.next=0x20000;mode.nextParameter=0;
-    }
-    if(work.miniMapMode!=work.nextMiniMapMode) {
-        if(work.nextMiniMapMode==1) {resources.loadMiniMap(map,chipAttributes,constants_);work.miniMap[29]=110;}
-        // Original ReleaseMiniMap returns without freeing texture110.
-        work.miniMapMode=work.nextMiniMapMode;
-    }
+    FieldDispatch result{FieldOutcome::running,{}};FieldModeServices modes;
+    // Original table at ELF0x318d04: the name-entry sub-mode is MenuClass mode15.
+    modes.menuTable={0,7,13,15,11};
+    const auto& group=party_.groups.at(party_.active);const auto member=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});
+    modes.controlPosition=member==group.end()?0:int(member-group.begin()); // GetControlMemberPos returns0 for an empty group too.
+    modes.call=[this,&group](const std::string& name,const std::vector<int>& args) {
+        if(name=="FieldClass::UpdateSoftkey") return 0; // PC presentation has no Android soft-key widgets.
+        if(name=="MenuClass::MenuInit") {
+            if(args.at(0)!=15) throw Unsupported("Live menu kind requires its native owner");
+            scene.nameInput.open();return 0;
+        }
+        if(name=="FieldClass::SetControlMember") {
+            const auto position=args.at(0);if(position<0 || std::size_t(position)>=group.size() || group[std::size_t(position)]<0) return 0;
+            controlMember=group[std::size_t(position)];const auto& appearance=starting_.characters.at(std::size_t(controlMember)).rawAppearance;
+            actors->setControlImage(appearance[0],appearance[1],appearance[2]);bindCharacter(0);return 0;
+        }
+        if(name=="FieldClass::ReleaseMiniMap") return 0; // Verified original returns without freeing texture110.
+        if(name=="FieldClass::LoadMiniMap") {resources.loadMiniMap(map,chipAttributes,constants_);work.miniMap[29]=110;return 0;}
+        throw Unsupported("Live pause mode requires "+name+" provider");
+    };
+    modes.init=[this,&result]{transition();resources.palette.controllers.sync();result={FieldOutcome::transition,{}};};
+    modes.main=[this,confirm,&result] {
+        const auto& player=actors->at(0);
+        const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
+        result=loop->tick(banks,fieldRangeTriggers(local,banks,player[A::layer],player[A::x],player[A::y],moveEnded,false),scene);
+        if(result.service) {pendingService=result.service;throw Unsupported("Live service requires native owner at event "+std::to_string(result.service->location.event)+" block "+std::to_string(result.service->location.block)+" offset "+std::to_string(result.service->location.sourceOffset)+" opcode "+std::to_string(result.service->opcode));}
+        moveActors();
+        if(banks.system5) banks.system5=fieldCalculate(*banks.system5,2,1);
+        if(banks.system7) banks.system7=fieldCalculate(*banks.system7,2,1);
+        scene.finishFrame(confirm,[this]{moveView();});scene.heldKeys=scene.messageInput.keys;
+        auto& mode=*scene.eventMode;
+        if(mode.current==0x20100 && (std::uint32_t(mode.next)^std::uint32_t(mode.current))<65536 && !loop->rootWaiting(mode.currentParameter)) {mode.next=0x20000;mode.nextParameter=0;}
+        modeWork.mainFrames=fieldCalculate(modeWork.mainFrames,1,1);
+    };
+    fieldModeFrame(*scene.eventMode,modeWork,banks,constants_,work.miniMapMode,work.nextMiniMapMode,scene.nextFrameTriggers,modes);
     ++frame;return result;
     } catch(const Unsupported& e) {retainedBoundary=e.what();throw;}
 }

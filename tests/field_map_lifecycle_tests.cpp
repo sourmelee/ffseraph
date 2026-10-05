@@ -254,7 +254,7 @@ void opening(const std::filesystem::path& root) {
     }
     require(s.frame==3436 && s.mapGeneration==9 && s.lastLoad==std::optional<std::array<int,6>>({300,0,1,2,0,0}),"Live shake corridor must reach the original jump queue");
     unsigned firstJumpEnd=0,secondJumpEnd=0,ownerRelease=0,waitResume=0;
-    for(unsigned i=3436;i<5000;++i) {
+    for(unsigned i=3436;i<3817;++i) {
         try {require(!s.tick((i==3600 || i==3800)?0x100000:0,i==3600 || i==3800).service,"Live jump continuation stopped early");}
         catch(const Unsupported& e) {jumpBoundary=std::string(e.what()).find("Unimplemented field opcode 108")!=std::string::npos;std::cout<<"RETAINED "<<e.what()<<'\n';break;}
         const auto& a=s.actors->at(1);
@@ -265,15 +265,36 @@ void opening(const std::filesystem::path& root) {
         if(!waitResume && std::any_of(s.loop->trace().begin(),s.loop->trace().end(),[](const auto& p){return p.event==5 && p.block>10;})) waitResume=i;
         require(s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Jump corridor changed persistent game owners");
     }
-    require(jumpBoundary && s.frame==3817 && s.mapId==300 && s.mapGeneration==9,"Live jump corridor must retain original name-input packet");
+    require(s.frame==3817 && s.mapId==300 && s.mapGeneration==9,"Live jump corridor must reach original name-input packet");
     require(firstJumpEnd==3449 && secondJumpEnd==3463 && ownerRelease==3465 && waitResume==3466,"Original live paired jumps/owner wait completion timing");
     std::cout<<"JUMP first_end="<<firstJumpEnd<<" second_end="<<secondJumpEnd<<" owner_release="<<ownerRelease<<" wait_resume="<<waitResume<<'\n';
+    unsigned menuOpen=0,menuClose=0,pauseEnd=0,menuResume=0;bool textBoundary=false;
+    for(unsigned i=3817;i<5000;++i) {
+        const bool inMenu=s.scene.nameInput.active;const auto pausedActors=s.actors->slots();const auto pausedFar=s.work.farWork;
+        const auto fieldFrames=s.modeWork.fieldFrames,mainFrames=s.modeWork.mainFrames,pauseFrames=s.modeWork.pauseFrames;
+        std::array<float,64> phases{};for(unsigned k=0;k<64;++k) phases[k]=s.characterAnimations[k].clock.phase;
+        try {require(!s.tick(i==4000?0x100000:0,i==4000).service,"Live name corridor stopped before its next message");}
+        catch(const Unsupported& e) {textBoundary=std::string(e.what()).find("Sentence needs unimplemented tag")!=std::string::npos;std::cout<<"RETAINED "<<e.what()<<'\n';break;}
+        if(i==3817) require(s.scene.nameInput.prepared && s.scene.nameInput.member==0 && s.scene.nameInput.text=="Sol" && s.scene.nameInput.backup=="Sol" && s.scene.eventMode->next==0x30003 && s.loop->rootWaiting(5),"Actual name request/native names/menu wait");
+        if(!menuOpen && s.scene.nameInput.active) {menuOpen=i;std::cout<<"NAME open="<<i<<" text="<<s.scene.nameInput.text<<" mode="<<s.scene.eventMode->current<<" next="<<s.scene.eventMode->next<<'\n';}
+        if(inMenu) {
+            require(s.modeWork.fieldFrames==fieldFrames && s.modeWork.mainFrames==mainFrames && s.modeWork.pauseFrames==pauseFrames && s.work.farWork==pausedFar,"Game-level menu advanced field counters/far work");
+            for(unsigned k=0;k<64;++k) require(s.actors->at(k).words==pausedActors[k].words && s.characterAnimations[k].clock.phase==phases[k],"Game-level menu advanced actor/controller ownership");
+            if(!s.scene.nameInput.active) menuClose=i;
+        }
+        if(s.scene.eventMode->current==0x31000 && s.scene.eventMode->next==0x20000) {pauseEnd=i;require(s.banks.flag(0,Bytes::load(root/"field_constant.dat").u8(0x24)) && std::any_of(s.scene.nextFrameTriggers.begin(),s.scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x20 && t.parameter==0;}),"Menu end flag/retained trigger");}
+        if(!menuResume && i>3817 && std::any_of(s.loop->trace().begin(),s.loop->trace().end(),[](const auto& p){return p.event==5 && p.block>16;})) menuResume=i;
+        require(s.names.members.at(0)=="Sol" && s.names.defaults.at(0)=="Sol" && s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Name corridor changed persistent provenance");
+    }
+    require(textBoundary && s.frame==4056 && s.mapId==300 && s.mapGeneration==9,"Actual name corridor must retain next text-substitution boundary");
+    require(menuOpen==3826 && menuClose==4005 && pauseEnd==4006 && menuResume==4007,"Actual menu delay/close/queued trigger/resume timing");
+    std::cout<<"NAME close="<<menuClose<<" pause_end="<<pauseEnd<<" resumed="<<menuResume<<" name="<<s.names.members.at(0)<<'\n';
     require(s.actors->at(0)[A::x]==1 && s.actors->at(0)[A::y]==2 && s.actors->at(0)[A::facing]==0 && s.controlMember==0,"Real returned Map300 player provenance");
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Unimplemented field opcode 108")!=std::string::npos;}
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Sentence needs unimplemented tag")!=std::string::npos;}
         require(stopped,"expected retained jump instruction");const auto& loc=s.loop->trace().back();
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
-        require(s.frame==3817 && s.mapId==300 && loc.event==5 && loc.block==16 && loc.sourceOffset==4902,"exact name-input boundary");
+        require(s.frame==4056 && s.mapId==300 && loc.event==5 && loc.block==21 && loc.sourceOffset==4944,"exact text-substitution boundary");
         require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0,"boundary retry changed persistent game owners");
     };
     boundary();
@@ -282,10 +303,10 @@ void opening(const std::filesystem::path& root) {
     boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map300 actor");
     require(s.work.farWork==far,"retry advanced retained Map300 far work");
     const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=108 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=0 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
     const auto ev=std::find_if(s.local.begin(),s.local.end(),[&](const auto& e){return e.id()==location.event;});
     require(ev!=s.local.end(),"retained instruction must be a real Map300 event");
-    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0x6c,0,60,0,20,0,0},"exact retained name-input packet");std::cout<<"PACKET ";
+    require(ev->commands.at(location.block).bytes==std::vector<std::uint8_t>{0,0,63,0,0,0,0x72,0},"exact retained substituted message packet");std::cout<<"PACKET ";
     for(auto b:ev->commands.at(location.block).bytes) std::cout<<std::hex<<std::setfill('0')<<std::setw(2)<<int(b);
     std::cout<<std::dec<<'\n';
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {

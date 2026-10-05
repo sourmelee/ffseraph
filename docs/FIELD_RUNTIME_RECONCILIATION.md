@@ -1,6 +1,14 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Current0.1.50: the real NPC0 jump queue runs at3436; two stationary jumps end
+Current0.1.51: the real name-entry menu suspends the field, confirms Sol4000,
+closes4005, queues its end trigger4006 and resumes the original root4007.
+Retain4056/Map300/event5/block21/payload4944/0x00, packet00003f0000007200, before
+message63 <cha0> substitution. [Name ownership](FIELD_NAME_ENTRY.md),
+[pause modes](FIELD_PAUSE_MODES.md), [validation](../reports/name-menu-0.1.51.md).
+Scene200 now passes at its prescribed-callee scope; whole scheduler/frame remain
+pending. No battle, lifecycle teardown rewrite or new Opus question.
+
+Historical0.1.50: the real NPC0 jump queue runs at3436; two stationary jumps end
 3449/3463, owner releases3465, wait resumes3466. Retain3817/Map300/event5/block16/
 payload4902/opcode0x6c, packet6c003c00140000, before original name-entry ownership.
 [Jump contract](FIELD_ACTOR_JUMP.md); [validation](../reports/actor-jump-0.1.50.md).
@@ -35,7 +43,7 @@ Map1 at2254, retaining2255/event0/block3/payload44295/0x64. Full scheduler/frame
 families stay partially conformant/pending; no new portable family is promoted.
 The frozen0.13.0 inputs are unchanged despite newer sibling HEAD/mobile work.
 
-Assessment: 2026-10-05, FFSeraph 0.1.50 implementation checkpoint. Authority is
+Assessment: 2026-10-05, FFSeraph 0.1.51 implementation checkpoint. Authority is
 FFOracle commit `35d1207868f7ef3b072d0d529b5b08a56b4bdb96` (`v0.13.0`),
 `docs/development/contract_ffseraph_event_vm.md`, its canonical `events.md` and
 the referenced models/vectors. [Frozen manifest](../reports/field-runtime-0.13.0-manifest.json)
@@ -50,7 +58,7 @@ records every byte tested or retained as reference. No sibling-tree edits.
 | Script-frame protocol | Partially conformant | Typed requests represent implemented op operands/waits/modes and preserve unsupported PCs. Current event ID owns actor commands/waits; root index owns wait mode. Full seventeen-word registry/call/scene-change protocol and all op side effects still need native replay. |
 | MoveEventScript | Partially conformant | Sequential execution, branch, call/return, observed appearance refresh and implemented waits run. Missing original overflow/end details and references. A fixed10,000-command guard currently contradicts unbounded commands until yield; replace it during scheduler reconciliation, not with silent yielding. |
 | Scheduler pass | Partially conformant | Indexed order, one synchronous waiting chain, parallel execution, synchronous top-record discard, actor wait polling and non-consuming trigger matches have focused tests. Full `field_sched` vectors remain pending; boot no-start byte, duplicate IDs, engine-called common stack protocol and complete waits are not implemented. |
-| Frame ordering | Partially conformant | Actual opening owns UpdateMode, range scan, event pass, actor pass, counters5/7, message/sentence, scroll/far clocks, fade/effect/palette and deferred minimap creation after ModeMain. Tail triggers carry to the next event pass. Map0/Map101 tails, actor8's fourteen steps and subsequent live Map100 entry are exercised. Timer, map-name/shake/menu/save/suspend, pause modes, BG updates and player-movement integration remain incomplete. Whole `field_frame`/`field_scene` conformance is not claimed. |
+| Frame ordering | Partially conformant | Actual opening owns UpdateMode, range scan, event pass, actor pass, counters5/7, message/sentence, scroll/far clocks, fade/effect/palette and deferred minimap creation after ModeMain. Tail triggers carry to the next event pass. Map0/Map101 tails, actor8's fourteen steps and subsequent live Map100 entry are exercised. Native menu/name pause and mode counters now use the verified scene contract; timer, map-name/save/suspend, other live pause providers, BG updates and player-movement integration remain incomplete. Whole `field_frame`/`field_scene` conformance is not claimed. |
 
 “Partially conformant” does not mean a whole portable family passes. Contradictions
 above are explicit implementation debt, not new reverse-engineering questions.
@@ -61,9 +69,9 @@ Good actor/resource/bank ownership stays in place as the original protocol is ad
 Sixteen field families are imported into the separately counted native inventory:
 `sched`217, `evref`300, `reload`140, `mapinfo`200, `select`300, `scene`200,
 `frame`231, `screen`300, `hits`300, `calls`237, `vmop`200, `op`200, `flow`250,
-`dialog`250, `message`300, `subref`200. Total **600 passing/0 failing/3,225 pending**.
-The complete300 MoveMessage and300 screen vectors pass native replay, executed by the inventory;
-this verifies message state/input/trigger updates, not whole scheduler/frame parity. All inputs and expected outputs survive typed transport
+`dialog`250, `message`300, `subref`200. Total **800 passing/0 failing/3,025 pending**.
+The complete300 MoveMessage,300 screen and200 scene-mode vectors pass native replay, executed by the inventory;
+these verify their declared outputs and prescribed-callee scope, not whole scheduler/frame parity. All inputs and expected outputs survive typed transport
 and native decode/re-encode. The previous eight families are byte-identical to
 the earlier5df8266 pin; screen/hits entered0.1.41, vmop entered0.1.42. Twelve
 DungeonReset projections verify owned outputs separately; other VM-op native

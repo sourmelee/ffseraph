@@ -1,0 +1,22 @@
+#pragma once
+#include "seraph.h"
+#include <functional>
+namespace seraph {
+std::vector<std::string> fieldMemberNames(const Bytes& systemMessages,int language);
+struct FieldNames {std::vector<std::string> defaults,members;};
+enum class FieldNameAction {none,restore,accept};
+struct FieldNameInput {
+    std::string text,backup,caption;
+    int member=-1,option=0,inputMode=0,stage=0,elapsed=0,frames=0;
+    bool prepared=false,active=false;
+    // Parse title/name, reset the member to its localized default, parse backup.
+    void set(int title,int name,int target,int option,FieldNames&,
+        const std::function<std::string(int,const FieldNames&)>& parse);
+    void open();
+    // NameInputFunc: platform text entry is a separate seam. ASCII text is six chars.
+    bool action(FieldNameAction,FieldNames&,const std::function<void(int)>& sound);
+    void edit(const std::string&);
+    // MenuFunc's original five-frame open/close delay, without field ticks.
+    bool tick(FieldNameAction,FieldNames&,const std::function<void(int)>& sound);
+};
+}

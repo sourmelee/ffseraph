@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.51 - 2026-10-05
+
+- Consume all200 frozen scene vectors with native pause/mode/counter/trigger behavior at the original prescribed-callee scope. Field800/0/3025; full field-frame/scheduler/dialog remain pending.
+- Implement native name-entry0x6c, actual localized member names, parse/reset/backup order, menu wait20/mode0x30003, original NameInputFunc and MenuFunc delays. PC name entry uses a separate text presentation/editor seam.
+- Live menu opens3826, confirms Sol4000, closes4005, queues pause-end4006 and resumes4007. Retain4056/Map300/event5/block21/payload4944/opcode0x00 before message63 <cha0> substitution.
+-256 original name/menu ARM records plus one grouped case and10 operand projections pass. All36 Release CTest targets/retail regressions pass; pinned expectations/sibling work/battle inventory preserved. [Validation](reports/name-menu-0.1.51.md).
+
 ## 0.1.50 - 2026-10-05
 
 - Implement original stationary actor jump30/32 and end markers31/33, signed32 parabola math, height/duration/animation and previous-jump queue rules. Preserve explicit moving/turning/collision boundaries.

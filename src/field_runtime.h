@@ -7,6 +7,7 @@
 #include "field_view.h"
 #include "field_message.h"
 #include "field_screen.h"
+#include "field_name.h"
 #include <memory>
 
 namespace seraph {
@@ -123,6 +124,7 @@ public:
     void applySpeedService(FieldActors&,const Bytes&,std::optional<int>& playerAnimationDuration);
     void applyDungeonService(std::optional<std::array<std::int32_t,4>>&);
     void applyMoneyService(FieldMoney&);
+    void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
     const std::array<std::int32_t,10>& scriptWork() const {return scriptWork_;}
     std::optional<int> actorWaitOwner() const {return actorWait_;}
     bool activeEvent(int id) const;
@@ -140,7 +142,7 @@ public:
     std::optional<std::uint32_t> keyWait() const {return keyWait_;}
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
-    bool waiting() const { return wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || sentenceWait_ || messageWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    bool waiting() const { return wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || sentenceWait_ || messageWait_ || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
     std::array<int,2> effectScriptWait() const {return effectWait_ ? std::array<int,2>{15,*effectWait_} : wait_ ? std::array<int,2>{1,*wait_} : std::array<int,2>{0,0};}
     std::optional<int> paletteWaitController() const { return paletteWait_; }
 private:
@@ -156,6 +158,7 @@ private:
     bool fadeWait_=false,shakeWait_=false;
     bool sentenceWait_=false;
     bool messageWait_=false;
+    bool menuWait_=false;
     std::optional<FieldService> service_;
     std::array<std::int32_t,10> scriptWork_{}; // Original parameter scratch f46c..f493.
     std::size_t findEvent(int id) const;
@@ -199,6 +202,10 @@ struct FieldSceneServices {
     const Bytes* messageConstants=nullptr;
     std::function<FieldMessageContent(int,int,int)> messageLayout; // bank, id, original wrap width.
     FieldMessageInput messageInput;
+    FieldNames* names=nullptr;
+    FieldNameInput nameInput;
+    FieldNameAction nameAction=FieldNameAction::none;
+    std::function<std::string(int,const FieldNames&)> nameText;
     std::shared_ptr<FieldEffects> effects;
     std::optional<std::uint32_t> heldKeys; // No touch path supplied by this keyboard provider.
     std::optional<FieldEventMode> eventMode; // Explicit initialized 0x2xxxx event context.
