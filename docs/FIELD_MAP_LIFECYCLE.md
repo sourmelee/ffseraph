@@ -1,6 +1,12 @@
 # Live Map0 to Map101 lifecycle — introduced0.1.36
 
-Current0.1.48: player collision0x40 clears2505; real Map300 event4 selects NPC0
+Current0.1.49: native triangle shake runs through the actual story; inputs3000/
+3200 permit request1,0,0,1,0,0 at3205/load3206, then300,0,1,2,0,0 at3371/load3372.
+Original InitInit clears shake on each real pending-request transition. Retain
+3436/Map300/event5/block9/payload4834/0x68 before NPC0's first jump command.
+[Screen ownership](FIELD_SCREEN.md); [validation](../reports/screen-0.1.49.md).
+
+Historical0.1.48: player collision0x40 clears2505; real Map300 event4 selects NPC0
 for camera and executes eight down steps, finishing2616 at13,24. Retain2618/
 event4/block6/payload4574/opcode0x2c before screen-shake setup. Original map and
 persistent inventory/party/resources retain ownership.

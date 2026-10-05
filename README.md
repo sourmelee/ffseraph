@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.48**.
+Started 2026-09-19. Research harness version **0.1.49**.
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -31,7 +31,7 @@ The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**;
 the other **1,900** pinned battle/progression cases are explicitly unimplemented
 (the original intake had1,740). The exact eight-file snapshot is recorded in the
-[current validation](reports/actor-collision-0.1.48.md). Another
+[current validation](reports/screen-0.1.49.md). Another
 **350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 
@@ -71,9 +71,9 @@ player2,1/direction0. Actor6 increases speed and completes26 elevated steps at15
 The real requests enter Map200 at1616 and Map1 at2254. Map1 now executes its map flags, camera offset, teleport and actor19 action queue.
 Native item418 stock preserves the real New Game inventory/catalog; the actor19
 queue finishes2450. The real pending request2503 enters Map300 at2504. Retain
-2618/Map300/event4/block6/payload4574/opcode0x2c, original screen shake, after
-player collision flag clearing and NPC0 eight-step completion2616. [Camera offsets](docs/FIELD_CAMERA_OFFSETS.md) preserve the original owners.
-[Elevated actor evidence](docs/FIELD_ACTOR_ELEVATED.md). The300 message vectors pass;
+3436/Map300/event5/block9/payload4834/opcode0x68, NPC0 jump commands30/31, after
+native collision/walking/shake and real Map1/Map300 return requests. [Camera offsets](docs/FIELD_CAMERA_OFFSETS.md) preserve the original owners.
+[Elevated actor evidence](docs/FIELD_ACTOR_ELEVATED.md). All600 message/screen vectors pass;
 full scheduler/frame families remain pending. See [story money](docs/FIELD_STORY_MONEY.md).
 Map101 has its real player, eight character events, image/animation bindings,
 shadows, far background and event roots. Requested direction0 is retained.

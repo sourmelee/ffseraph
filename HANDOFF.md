@@ -1,6 +1,33 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.48: real Map300 collision and walking
+## Current 0.1.49: original screen controllers and live return path
+
+Started clean at71236a81bd2933fc667c607d84340ec65bbe3afd. Read
+[screen ownership](docs/FIELD_SCREEN.md), [validation](reports/screen-0.1.49.md).
+
+Start2618/Map300/event4/block6/payload4574/opcode0x2c. Native ScriptShake cancels
+its duration0 wait and runs the original triangle every frame before scroll/far.
+Complete300 frozen screen records pass natively, including fade/flash/trigger/
+helper/RNG effects.64 extra native ARM setup cases and one grouped case pass.
+Other live wave helper providers remain explicit; no synthetic table/RNG attached.
+
+Actual inputs3000/3200 permit the pending Map1 request3205/load3206, then Map300
+request3371/load3372 with300,0,1,2,0,0. Same ordered lifecycle clears shake on each
+load. Map300 generation9 owns real actors125/0/1/2/resources/shadows/player member0,
+initial party, inventory bag0/stock418=0 and wallets[300,0]. No battle yet.
+
+**Retain3436 / Map300 / event5 / block9 / payload4834 / opcode0x68**,
+packet680004000430313031. NPC0/slot1/owner5 requests four jump commands30/31/30/31.
+First command48(0x30) is unimplemented, before actor/queue commit. Retries freeze
+exact PC/actors/far/game owners. This is ordinary Astra actor work, not an Opus
+research blocker; continue the live corridor.
+
+All33 Release CTest targets and retail checks pass. Field600/0/3,225 across16
+lossless transports (message+screen pass); battle2,137/0/1,900/all150 actions pending.
+Frozen FFOracle35d1207/0.13.0 inputs/expectations retained; no sibling edits.
+[GitHub Desktop text](reports/commit-0.1.49.txt).
+
+## Historical 0.1.48: real Map300 collision and walking
 
 Started clean at149d32653516db7d761a18fd8e0724d7a7ef416b. Read
 [actor collision](docs/FIELD_ACTOR_COLLISION.md) and
@@ -107,7 +134,7 @@ Frozen FFOracle35d1207/0.13.0 and all hashes retained. Newer sibling HEAD
 3f64692fac7703b45f4f9e121c49ae86bac1fa83 and dirty mobile work are excluded.
 [GitHub Desktop text](reports/commit-0.1.45.txt). One milestone per commit.
 
-Updated 2026-10-05. Current version **0.1.48**, native collision and real Map300 walking.
+Updated 2026-10-05. Current version **0.1.49**, screen controllers and real story return path.
 
 ## Historical0.1.44: live dialogue
 

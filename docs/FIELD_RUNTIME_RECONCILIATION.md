@@ -1,6 +1,12 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Current0.1.48: native0x24 changes collision bit0x40 only, with64 ARM packets and
+Current0.1.49: all300 complete field_screen records pass native controller replay,
+including16 shake/9 fade-flash words, ordered triggers, helper calls/RNG draw counts
+and overflow diagnostics.64 ARM setup cases+one grouped wait case are separate.
+Actual corridor loads Map1/Map300 again, retaining3436/event5/block9/payload4834/
+0x68 before NPC0 jumps. [Validation](../reports/screen-0.1.49.md).
+
+Historical0.1.48: native0x24 changes collision bit0x40 only, with64 ARM packets and
 two grouped checks. The real Map300 NPC0 queue completes2616; retain2618/event4/
 block6/payload4574/opcode0x2c. Frozen screen contract covers the next work.
 [Validation](../reports/actor-collision-0.1.48.md). No portable family promoted.
@@ -23,7 +29,7 @@ Map1 at2254, retaining2255/event0/block3/payload44295/0x64. Full scheduler/frame
 families stay partially conformant/pending; no new portable family is promoted.
 The frozen0.13.0 inputs are unchanged despite newer sibling HEAD/mobile work.
 
-Assessment: 2026-10-05, FFSeraph 0.1.48 implementation checkpoint. Authority is
+Assessment: 2026-10-05, FFSeraph 0.1.49 implementation checkpoint. Authority is
 FFOracle commit `35d1207868f7ef3b072d0d529b5b08a56b4bdb96` (`v0.13.0`),
 `docs/development/contract_ffseraph_event_vm.md`, its canonical `events.md` and
 the referenced models/vectors. [Frozen manifest](../reports/field-runtime-0.13.0-manifest.json)
@@ -49,8 +55,8 @@ Good actor/resource/bank ownership stays in place as the original protocol is ad
 Sixteen field families are imported into the separately counted native inventory:
 `sched`217, `evref`300, `reload`140, `mapinfo`200, `select`300, `scene`200,
 `frame`231, `screen`300, `hits`300, `calls`237, `vmop`200, `op`200, `flow`250,
-`dialog`250, `message`300, `subref`200. Total **300 passing/0 failing/3,525 pending**.
-The complete300 MoveMessage vectors pass native replay, executed by the inventory;
+`dialog`250, `message`300, `subref`200. Total **600 passing/0 failing/3,225 pending**.
+The complete300 MoveMessage and300 screen vectors pass native replay, executed by the inventory;
 this verifies message state/input/trigger updates, not whole scheduler/frame parity. All inputs and expected outputs survive typed transport
 and native decode/re-encode. The previous eight families are byte-identical to
 the earlier5df8266 pin; screen/hits entered0.1.41, vmop entered0.1.42. Twelve

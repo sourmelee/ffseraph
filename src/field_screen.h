@@ -1,0 +1,15 @@
+#pragma once
+#include "seraph.h"
+namespace seraph {
+class FieldActors;
+struct FieldTrigger;
+// The original per-frame screen controller; presentation tables and the shared
+// game random stream are explicit providers, never substitute live answers.
+struct FieldShakeHelpers {
+    std::function<int(int)> random,sine;
+    std::function<int(int,int,int)> parabola;
+};
+void fieldSetShake(std::array<int,16>&,const std::vector<std::int32_t>&,const FieldActors*);
+void fieldMoveShake(std::array<int,16>&,std::vector<FieldTrigger>&,
+    const FieldShakeHelpers& = {},unsigned* overflowDiagnostics=nullptr);
+}

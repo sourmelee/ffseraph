@@ -6,6 +6,7 @@
 #include "effect_runtime.h"
 #include "field_view.h"
 #include "field_message.h"
+#include "field_screen.h"
 #include <memory>
 
 namespace seraph {
@@ -83,7 +84,8 @@ struct FieldFade {
     std::uint32_t color=0;
     std::int32_t progress=0,duration=0;
     void set(int newMode,int newType,std::uint32_t rgba,std::int32_t ticks);
-    void advance(std::vector<FieldTrigger>&);
+    std::uint32_t flashColor=0;std::int32_t flashCount=0;
+    void advance(std::vector<FieldTrigger>&,unsigned* overflowDiagnostics=nullptr);
 };
 // Caller supplies observed player tile/layer and movement/key edges. Only local events.
 std::vector<FieldTrigger> fieldRangeTriggers(const std::vector<FieldEvent>&,const FieldBanks&,
@@ -127,6 +129,7 @@ public:
     void dropTopRecord(); // Pinned MoveEvent(i,false) pops/discards a synchronous record.
     void applyPaletteService(FieldPaletteScene&);
     void applyFadeService(FieldFade&);
+    void applyShakeService(std::array<int,16>&,const FieldActors*);
     void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
     void applyMessageService(FieldMessage&,const Bytes&,const std::function<FieldMessageContent(int,int,int)>&);
     void applyEffectService(FieldEffects&);
@@ -137,7 +140,7 @@ public:
     std::optional<std::uint32_t> keyWait() const {return keyWait_;}
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
-    bool waiting() const { return wait_.has_value() || paletteWait_.has_value() || fadeWait_ || sentenceWait_ || messageWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    bool waiting() const { return wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || sentenceWait_ || messageWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
     std::array<int,2> effectScriptWait() const {return effectWait_ ? std::array<int,2>{15,*effectWait_} : wait_ ? std::array<int,2>{1,*wait_} : std::array<int,2>{0,0};}
     std::optional<int> paletteWaitController() const { return paletteWait_; }
 private:
@@ -150,7 +153,7 @@ private:
     std::optional<std::uint32_t> keyWait_;
     std::optional<std::int32_t> bgmWait_;
     std::optional<int> actorWait_;
-    bool fadeWait_=false;
+    bool fadeWait_=false,shakeWait_=false;
     bool sentenceWait_=false;
     bool messageWait_=false;
     std::optional<FieldService> service_;
@@ -189,6 +192,8 @@ struct FieldSceneServices {
     FieldPaletteScene* actorPalette=nullptr;
     FieldPaletteScene* paletteState() {return actorPalette ? actorPalette : palette ? &*palette : nullptr;}
     FieldFade fade;
+    std::array<int,16>* shake=nullptr; // Borrow original InitShakeInfo work for the scene lifetime.
+    FieldShakeHelpers shakeHelpers;
     FieldSentences sentences;
     FieldMessage message;
     const Bytes* messageConstants=nullptr;

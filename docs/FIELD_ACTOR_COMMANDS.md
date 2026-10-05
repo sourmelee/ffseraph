@@ -1,6 +1,11 @@
 # Actor-owned script commands
 
-Current0.1.48: real Map300 event4 starts NPC0's eight-down queue after native
+Current0.1.49: the actual story returns through Map1/Map300 pending requests.
+Retain3436/Map300/event5/block9/payload4834/opcode0x68, packet680004000430313031:
+NPC0 first jump0x30 remains unimplemented before actor/queue commit. Source-defined
+native actor work; no Opus blocker. [Screen/live evidence](FIELD_SCREEN.md).
+
+Historical0.1.48: real Map300 event4 starts NPC0's eight-down queue after native
 player collisionflag clearing. The existing queue/motor completes2616 at13,24;
 retained2618/event4/block6/payload4574/0x2c needs original screen shake.
 [Collision/live evidence](FIELD_ACTOR_COLLISION.md). No new queue semantics.

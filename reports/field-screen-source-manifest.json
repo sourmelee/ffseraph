@@ -1,0 +1,12 @@
+{
+  "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "source_snapshot": "build/screen-source",
+  "policy": "Frozen committed helper answers for portable screen-vector presentation seams; no sibling edits.",
+  "files": [
+    {
+      "source": "tools/event_oracle.py",
+      "sha256": "78bfdd3c12b5db01ee713c0182a4d4e2a9aed121207463a3f0d6381cba255564",
+      "bytes": 141819
+    }
+  ]
+}

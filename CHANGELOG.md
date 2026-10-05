@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.49 - 2026-10-05
+
+- Implement ScriptShake0x2c, original shake motor/wait/trigger behavior and frame ordering; preserve phase/target masks and reset through the existing map lifecycle. Keep original presentation tables/shared RNG as explicit providers.
+- Reconcile native fade flash-counter ownership. All300 complete frozen screen vectors pass; field inventory600/0/3,225.64 additional native ARM setup packets and one grouped case pass separately.
+- Advance actual story through triangle shake, Map1 return3206 and Map300 return3372. Retain3436/event5/block9/payload4834/opcode0x68 before NPC0 jump commands30/31; no battle or Opus blocker.
+- All33 Release CTest targets/retail checks pass; pinned hashes/expectations and sibling work preserved. [Validation](reports/screen-0.1.49.md).
+
 ## 0.1.48 - 2026-10-05
 
 - Implement native0x24 collisionflag0x40 with unsigned target/nonzero boolean, first-match lookup, missing-target return and persistent actor ownership. Preserve other actor/image/controller/palette state.

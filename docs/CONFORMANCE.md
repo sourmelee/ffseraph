@@ -1,6 +1,12 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.48:64 original MoveScript0x24 cases pass native collision-bit mutation,
+Addendum0.1.49: all300 complete frozen field_screen vectors genuinely pass native
+replay, including per-tick fade/flash/shake state, triggers/overflow, helper calls
+and RNG use. Field600/0/3,225,16 lossless transports; battle counts/hashes unchanged.
+64 original shake setup ARM cases+one grouped boundary pass separately. All33
+Release CTest targets/retail checks pass. [Validation](../reports/screen-0.1.49.md).
+
+Historical addendum0.1.48:64 original MoveScript0x24 cases pass native collision-bit mutation,
 with two grouped ownership/VM tests. All32 Release CTest targets/retail checks
 pass. No portable intake or promotion; field300/0/3,525 and battle2,137/0/1,900
 unchanged. [Validation](../reports/actor-collision-0.1.48.md).

@@ -55,18 +55,18 @@ void FieldFade::set(int newMode,int newType,std::uint32_t rgba,std::int32_t tick
     state=nextState=1;mode=newMode;type=newType;color=type==0 ? rgba : 0;
     duration=ticks;progress=mode==1 ? duration : 0;
 }
-void FieldFade::advance(std::vector<FieldTrigger>& triggers) {
+void FieldFade::advance(std::vector<FieldTrigger>& triggers,unsigned* overflow) {
     state=nextState;
-    auto add=[&](int trigger){if(triggers.size()<32) triggers.push_back({trigger,0});};
-    if(state==1) {nextState=2;return;}
-    if(state!=2) return;
-    if(mode==1) {
+    auto add=[&](int trigger){if(triggers.size()<32) triggers.push_back({trigger,0});else if(overflow) ++*overflow;};
+    if(state==1) nextState=2;
+    if(state==2 && mode==1) {
         progress=signedWord(std::uint32_t(progress)-1U);
         if(progress==0) {*this={};add(6);add(4);}
-    } else if(mode==0) {
+    } else if(state==2 && mode==0) {
         progress=signedWord(std::uint32_t(progress)+1U);
         if(progress==duration) {nextState=3;add(5);add(4);}
     }
+    if(flashCount>0 && --flashCount==0) add(0xd);
 }
 std::uint32_t& FieldBanks::flagWord(int bank,int index) {
     static constexpr std::array<int,6> sizes{128,512,96,512,32,32};
@@ -346,6 +346,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         // the decompiler's bool annotation would incorrectly turn retail mask 7 into 1.
         return request({b.u8(1),b.u8(2),b.u8(3),b.u8(4),b.sbe16(5),b.u8(7),b.u8(8),b.u8(9),b.u8(10),int(b.u8(11)!=0)});
     }
+    case 0x2c: {
+        b.require(0,14);b.require(14,b.u8(13));
+        std::vector<std::int32_t> a{b.u8(1),b.u8(2),b.sbe16(3),b.u8(5),b.sbe16(6),b.u8(8),b.sbe16(9),int(b.u8(11)!=0),b.u8(12),b.u8(13)};
+        for(unsigned i=0;i<b.u8(13);++i) a.push_back(b.u8(14+i));return request(std::move(a));
+    }
     case 0x2a:
         b.require(0,10);return request({b.u8(1),b.u8(2),b.u8(3),b.u8(4),b.u8(5),b.u8(6),b.sbe16(7),int(b.u8(9)!=0)});
     case 0x74:b.require(0,4);return request({b.u8(1),b.sbe16(2)});
@@ -403,6 +408,11 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==10;})) sentenceWait_=false;
         return sentenceWait_;
     }
+    if(shakeWait_) {
+        if(!triggers) throw Unsupported("Shake wait requires shared completion triggers");
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0xf;})) shakeWait_=false;
+        return shakeWait_;
+    }
     if(fadeWait_) {
         if(!triggers) throw Unsupported("Fade wait requires field completion triggers");
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==4;})) fadeWait_=false;
@@ -438,6 +448,7 @@ void FieldMachine::completeService() {
     // Map transitions dispose/rebuild roots; advancing a stale root is not valid.
     if(service_->opcode==0x41) throw Unsupported("Map-change lifecycle must replace the field root");
     if(service_->opcode==0x27) throw Unsupported("Palette completion requires target controller and wait state");
+    if(service_->opcode==0x2c) throw Unsupported("Shake completion requires persistent screen work");
     if(service_->opcode==0x2a) throw Unsupported("Fade completion requires its controller and wait state");
     if(service_->opcode==0x01) throw Unsupported("Narration completion requires font layout and sentence state");
     if(service_->opcode==0x25) throw Unsupported("Effect completion requires original actor/controller ownership, playback and wait state");
@@ -494,7 +505,7 @@ bool FieldMachine::activeEvent(int id) const {
 void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
-    fadeWait_=sentenceWait_=messageWait_=false;service_.reset();
+    fadeWait_=shakeWait_=sentenceWait_=messageWait_=false;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
     if(!service_ || service_->opcode!=0x27) throw std::runtime_error("No palette request to service");
@@ -504,6 +515,11 @@ void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
         a.at(4),a.at(5),a.at(6),a.at(7));
     if(first!=-1 && a.at(5)!=0 && a.at(8)!=0) paletteWait_=first;
     // a[9] is the unused Boolean argument in the original field wrapper.
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyShakeService(std::array<int,16>& work,const FieldActors* actors) {
+    if(!service_ || service_->opcode!=0x2c) throw std::runtime_error("No shake request to service");
+    fieldSetShake(work,service_->arguments,actors);shakeWait_=work[12]==1;
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyFadeService(FieldFade& fade) {
@@ -533,6 +549,7 @@ void FieldSceneServices::finishFrame(bool sentenceConfirm,const std::function<vo
     if(messageConstants) message.advance(*messageConstants,messageInput,nextFrameTriggers);
     else if(message.active()) throw Unsupported("Message tail requires original field constants");
     if(sentences.advance(sentenceConfirm) && nextFrameTriggers.size()<32) nextFrameTriggers.push_back({10,0});
+    if(shake) fieldMoveShake(*shake,nextFrameTriggers,shakeHelpers);
     if(viewTail) viewTail();
     fade.advance(nextFrameTriggers);
     if(effects) effects->advance([&](int type,int parameter){if(nextFrameTriggers.size()<32) nextFrameTriggers.push_back({type,parameter});});
@@ -718,6 +735,11 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
                 }
                 if(vm.service()->opcode==1 && services.sentenceLayout) {
                     vm.applySentenceService(services.sentences,services.sentenceLayout);
+                    if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+                    continue;
+                }
+                if(vm.service()->opcode==0x2c && services.shake) {
+                    vm.applyShakeService(*services.shake,actors_);
                     if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
                 }
