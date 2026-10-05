@@ -72,6 +72,7 @@ private:
     std::vector<FieldEvent> common_;
     std::vector<std::shared_ptr<const BattleAnimation>> resourceParents_;
     std::mt19937 random_;
+    std::uint32_t previousMessageKeys_=0;
     std::unique_ptr<FieldActorCommands> actorCommands_;
     Bytes readMap(int id) const;
     void record(const char* phase);

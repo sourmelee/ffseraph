@@ -1,5 +1,14 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
+Addendum0.1.44: flow250/dialog250/message300 join the prior12 frozen families.
+**300 passing/0 failing/3,325 pending**,15 lossless transports. The inventory
+actually runs complete native MoveMessage replay before reporting300 passes;
+all ten words/input effects/triggers match on every frame. Full flow/dialog/
+scheduler/frame/scene remain pending.128 sound/64 fresh setup ARM records and
+72 operand projections plus one ownership/wait case are separate evidence.
+Release/all27 CTest targets pass. [Validation](../reports/field-message-0.1.44.md)
+pins exact hashes; existing battle/effect expectations are unchanged.
+
 Addendum0.1.43: field_op200 from the same frozen FFOracle0.13.0 commit joins
 11 prior families: **0 passing/0 failing/2,825 pending**. All expected outputs
 are unchanged.128 money and320 actor pose/queue ARM records pass without stubs;

@@ -34,6 +34,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     types_={{boot.data.begin()+begin,boot.data.begin()+end}};
     banks.language=1;banks.story=0;scene.effects=effectPlayer.runtime;scene.actorPalette=&resources.palette;
     scene.money=FieldMoney{{0,0},start(root).beforeStory};
+    scene.messageConstants=&constants_;
     scene.heldKeys=0;scene.eventMode=FieldEventMode{0x20000,0x20000};scene.mapChange=FieldMapChange{true};
     scene.scriptButtons.emplace();scene.bgmFade.emplace();
     FieldActorServices services;
@@ -85,6 +86,7 @@ void FieldStoryRuntime::releaseProcess() {
     background.reset();record("ReleaseBGLayerAnime");
     work.screenFilter=false;record("ReleaseScreenFilter");
     work.dialogueLines.clear();work.dialogueWidths.clear();work.dialogue.fill(0);work.dialogue[3]=6;record("ReleaseMessage");
+    scene.message={};scene.message.words[FieldMessage::flags]=6;
     scene.sentences={};record("ReleaseSentence");
     scroll.clear();
     // List4 also owns the scroll array; immutable common definitions,
@@ -267,6 +269,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     try {
     if(pendingService) return {FieldOutcome::service,pendingService};
     scene.heldKeys=keys;
+    scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};
+    previousMessageKeys_=keys;
     if(scene.mapChange->load) {
         transition();resources.palette.controllers.sync();++frame;return {FieldOutcome::transition,{}};
     }
@@ -280,6 +284,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(banks.system5) banks.system5=fieldCalculate(*banks.system5,2,1);
     if(banks.system7) banks.system7=fieldCalculate(*banks.system7,2,1);
     scene.finishFrame(confirm,[this]{moveView();});
+    scene.heldKeys=scene.messageInput.keys;
     auto& mode=*scene.eventMode;
     if(mode.current==0x20100 && (std::uint32_t(mode.next)^std::uint32_t(mode.current))<65536 && !loop->rootWaiting(mode.currentParameter)) {
         mode.next=0x20000;mode.nextParameter=0;

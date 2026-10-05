@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-05. Current version: 0.1.43.
+Assessment date: 2026-10-05. Current version: 0.1.44.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -18,18 +18,21 @@ and FFSmith remain valuable references and are preserved.
   speed0xff, DungeonReset and view toggle. Native far/minimap work runs in the
   real tail. Actor8 completes fourteen steps at1028; the story requests Map100
   at1081 and enters it at1082. The live event awards300 gil and moves/poses/locks
-  NPC2, then retains1289/Map100/event1/block6/payload2528/opcode0x36 (ReserveSE66).
-  Map100 owns its real player and2 NPCs/30 events. [Money/actor evidence](FIELD_STORY_MONEY.md).
+  NPC2. Native sound/message ownership displays actual story message50;
+  confirmation1360 resumes the event, requesting Map101 at1395/loading1396.
+  Retain1407/Map101/event7/block9/payload3108/opcode0x68, actor6's0x25/right-walk
+  queue. [Message evidence](FIELD_MESSAGE.md). Real player/actors/resources and
+  persistent300 gil survive; battle has not been reached.
   At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
-  banks and actor/resource registries survive both transitions. Release/26 CTest
+  banks and actor/resource registries survive both transitions. Release/27 CTest
   targets pass;130 actor-command cases,196 view cases,260 position cases,67 visibility cases,68 lifecycle cases and302
   retail field checks pass. No combined unique total is inferred.
-  [Validation](../reports/story-money-0.1.43.md) pins
+  [Validation](../reports/field-message-0.1.44.md) pins
   eight battle/effect files; six-file inventory2,137/0/1,900, all150 actions pending.
-  Twelve field families pinned to FFOracle0.13.0 add2,825 pending records; expected
-  outputs unchanged. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records
+  Fifteen field families pinned to FFOracle0.13.0 report300 native message passes,
+  0 failures/3,325 pending; expected outputs unchanged. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records
   partial native scheduler/frame coverage and remaining implementation debt.
   The narration UI still uses an inspection backdrop; Map101 is not yet playable.
 

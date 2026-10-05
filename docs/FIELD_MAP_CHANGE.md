@@ -1,5 +1,10 @@
 # Field map-request handoff — 0.1.33
 
+Current0.1.44: the same lifecycle runs the third real transition at1396,
+from the pending`101,0,2,1,0,0` request produced1395 after actual story dialogue.
+Retain1407/Map101/event7/block9/payload3108/opcode0x68 before actor6's queue.
+[Message ownership/evidence](FIELD_MESSAGE.md); earlier boundaries below are historical.
+
 Current0.1.43: the existing release/init/reset/load lifecycle is unchanged.
 The actual Map100 event now awards300 gil and completes NPC2's pose/animation
 lock sequence. Retain1289/Map100/event1/block6/payload2528/opcode0x36 (ReserveSE66).

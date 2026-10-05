@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.43**.
+Started 2026-09-19. Research harness version **0.1.44**.
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -31,7 +31,7 @@ The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**;
 the other **1,900** pinned battle/progression cases are explicitly unimplemented
 (the original intake had1,740). The exact eight-file snapshot is recorded in the
-[current validation](reports/story-money-0.1.43.md). Another
+[current validation](reports/field-message-0.1.44.md). Another
 **350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 
@@ -65,10 +65,13 @@ command sequence and waits for its owner. Parallel common0x105 sets player speed
 resets dungeon state and schedules minimap view. [Native far/minimap work](docs/FIELD_VIEW_TAIL.md)
 allows the real frame tail and all fourteen actor8 steps to complete. The story
 then requests Map100 at1081 and enters it at1082. The live event awards300 gil, moves NPC2 down, poses and locks its animation.
-The retained boundary is1289/Map100/event1/block6/payload2528/opcode0x36
-(ReserveSE66), before its sound request. See [story money](docs/FIELD_STORY_MONEY.md).
-The destination has its real player, eight character events, image/animation
-bindings, shadows, far background and event roots. Requested direction0 is retained.
+[Native dialogue](docs/FIELD_MESSAGE.md) displays story message50 and accepts
+confirmation1360. The original request1395 loads Map101 again at1396 with
+player2,1/direction0. Retain1407/Map101/event7/block9/payload3108/opcode0x68
+before actor6's frequency/right-walk queue. The300 message vectors pass;
+full scheduler/frame families remain pending. See [story money](docs/FIELD_STORY_MONEY.md).
+Map101 has its real player, eight character events, image/animation bindings,
+shadows, far background and event roots. Requested direction0 is retained.
 [Logical sound scheduling](docs/FIELD_BGM.md) is connected; audio playback remains
 unimplemented. The existing [bank reset](docs/FIELD_MAP_SELECT.md) and
 [character-image cleanup](docs/FIELD_MAP_IMAGES.md) run at their original lifecycle points.

@@ -1,8 +1,43 @@
 # FFSeraph next-session handoff
 
-Updated 2026-10-05. Current version **0.1.43**, live Map100 gil award and actor pose.
+Updated 2026-10-05. Current version **0.1.44**, live dialogue and third map transition.
 
-## Story money and actor pose - authoritative0.1.43
+## Live dialogue - authoritative0.1.44
+
+Started clean at `2b917ed344a8ea1c762e1bd4c78de127f7f9a701` (0.1.43).
+Read [message ownership](docs/FIELD_MESSAGE.md) and
+[validation](reports/field-message-0.1.44.md).
+
+Start1289/Map100/event1/block6/payload2528/opcode0x36. Native ReserveSE66 stores
+the original logical sound request; playback remains a platform seam. At1349
+actual message50 displays "This noise--I can almost feel it." with native page
+state and wait8. Confirmation1360 schedules close;1361 produces trigger9 for
+its next event pass. The original story requests`101,0,2,1,0,0` at1395 and the
+same release/init/reset/load lifecycle enters Map101 at1396, generation4.
+Player125/member0 is2,1/direction0; wallets[300,0] persist. Nine actual actors,
+37 event entries,65 shadows and resource111..114/image1..4 remain owned.
+
+**Retained boundary:1407/Map101/event7/block9/payload3108/opcode0x68**:
+`680604001b250303030303030303030303030303030303030303030303030303`.
+Actor6/slot6/owner7 requests27 commands:0x25 frequency increment then26 right
+walks. Start refuses the first unimplemented command before actor/queue commit;
+actor6 remains state2/owner-1/queue0/0, z64 at0,21/pixels16,688. This is ordinary
+native implementation, including the subsequent elevated walking path; no Opus
+blocker. Retried frames preserve the exact PC/actors/wallets/far work. No battle.
+
+FFOracle pin0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 is unchanged;
+concurrent mobile work is excluded. Flow250/dialog250/message300 join the prior
+12 families. All300 complete MoveMessage vectors genuinely pass native replay:
+**300/0/3,325**,15 lossless transports, other full families remain pending.
+Expected outputs and all battle/effect hashes unchanged;150 actions pending.
+128 native sound/64 fresh message ARM records,72 operand projections and one
+wait/ownership case pass separately. Release/all27 CTest targets and retail
+regressions pass. No combined unique total. Append/system-text/substitutions and
+whole scheduler/frame parity remain explicit debt. Windows retail message box
+was visually inspected. One milestone per commit;
+[GitHub Desktop text](reports/commit-0.1.44.txt).
+
+## Historical0.1.43: story money and actor pose
 
 Started clean at `d4c018385635516c61d54a08c11e92d26c53e220` (0.1.42).
 Read [money/actor ownership](docs/FIELD_STORY_MONEY.md) and

@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <iomanip>
 using namespace seraph;
 namespace {
 using A=FieldActor;
@@ -57,6 +58,10 @@ void opening(const std::filesystem::path& root) {
     require(s.scene.money && s.scene.money->side==0 && s.scene.money->wallets==std::array<std::int32_t,2>{0,0},"New Game wallet provenance");
     const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
     s.scene.sentenceLayout=[&](int id,int width){return sentenceLines(messages.records.at(std::size_t(id)).text,width,[](const auto& text){return int(text.size())*10;});};
+    s.scene.messageLayout=[&](int bank,int id,int width) {
+        require(bank==0,"opening requests story message bank");const auto& m=messages.records.at(std::size_t(id));
+        return FieldMessageContent{sentenceLines(m.text,width,[](const auto& text){return int(text.size())*10;}),m.speaker};
+    };
     for(unsigned i=0;i<832;++i) {
         const bool input=i==533 || i==700 || i==800;const auto result=s.tick(input?0x100000:0,input);
         require(!result.service,"opening stopped before established map request");
@@ -149,17 +154,39 @@ void opening(const std::filesystem::path& root) {
         (npc[A::flags]&0x200) && npc[A::state]==2 && npc[A::commandIndex]==0 && npc[A::commandCount]==0 &&
         npc[A::eventOwner]==-1 && npc[A::anime]==15 && poseSeen && lockSeen && poseFrame==1242 && lockFrame==1287,"real NPC2 walk/pose/animation-lock completion");
     std::cout<<"NPC2 pose_frame="<<poseFrame<<" lock_frame="<<lockFrame<<" owner_cleared="<<npc[A::eventOwner]<<'\n';
+    bool messageSeen=false;unsigned thirdRequest=0,thirdLoad=0;
+    for(unsigned i=1289;i<1407;++i) {
+        require(!s.tick(i==1360?0x100000:0,i==1360).service,"live message continuation stopped early");
+        require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"message/map cycle repeated gil award");
+        if(i==1289) require(s.scene.soundEffectReservation && s.scene.soundEffectReservation->id==66 && s.scene.soundEffectReservation->pending,"live ReserveSE66 ownership");
+        if(i==1349) {messageSeen=true;require(s.scene.message.words[FieldMessage::mode]==3 && s.scene.message.words[FieldMessage::timer]==1 &&
+            s.scene.message.words[FieldMessage::flags]==6 && s.scene.message.words[FieldMessage::count]==1 && s.scene.message.lines==std::vector<std::string>{"This noise--I can almost feel it."},"actual story message50/page state");}
+        if(i==1360) require(s.scene.message.words[FieldMessage::mode]==3 && s.scene.message.words[FieldMessage::next]==0 && s.scene.messageInput.keys==0x900000,"live confirmation and key injection");
+        if(i==1361) require(s.scene.message.words[FieldMessage::mode]==0 && std::any_of(s.scene.nextFrameTriggers.begin(),s.scene.nextFrameTriggers.end(),[](const auto& t){return t.type==9;}),"live next-frame message close trigger");
+        if(s.scene.mapChange->load) thirdRequest=i;
+        if(s.mapGeneration==4 && !thirdLoad) thirdLoad=i;
+    }
+    std::cout<<"MESSAGE frame=1349 id=50 confirm=1360 close=1361 third_request="<<thirdRequest<<" third_load="<<thirdLoad<<'\n';
+    require(messageSeen && thirdRequest==1395 && thirdLoad==1396 && s.mapId==101 && s.mapGeneration==4 && s.lastLoad==std::optional<std::array<int,6>>({101,0,2,1,0,0}),"live dialogue must return through real Map101 request");
+    require(s.actors->at(0)[A::x]==2 && s.actors->at(0)[A::y]==1 && s.actors->at(0)[A::facing]==0 && s.local.size()==11 && s.loop->eventCount()==37,"third live destination/player provenance");
     auto boundary=[&] {
-        const auto result=s.tick();require(result.service && result.service->opcode==0x36 && result.service->arguments==std::vector<std::int32_t>{66},"expected retained sound instruction");
-        const auto& loc=result.service->location;
-        require(s.frame==1289 && loc.event==1 && loc.block==6 && loc.sourceOffset==2528,"exact Map100 boundary");
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Actor queue command 37 ")!=std::string::npos;}
+        require(stopped,"expected retained actor property instruction");const auto& loc=s.loop->trace().back();
+        std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
+        require(s.frame==1407 && loc.event==7 && loc.block==9 && loc.sourceOffset==3108,"exact actor property boundary");
     };
     boundary(); // UpdateEventAppear legitimately runs before the first unsupported op.
     const auto before=s.actors->slots();const auto far=s.work.farWork;
     boundary();for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==before[i].words,"retry advanced retained Map100 actor");
     require(s.work.farWork==far,"retry advanced retained Map100 far work");
     const auto& location=s.loop->trace().back();
-    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=54 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
+    std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" opcode=104 control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
+    const auto ev=std::find_if(s.local.begin(),s.local.end(),[&](const auto& e){return e.id()==location.event;});
+    require(ev!=s.local.end(),"retained instruction must be a real local event");std::cout<<"PACKET ";
+    std::vector<std::uint8_t> expected{0x68,6,4,0,27,0x25};expected.insert(expected.end(),26,3);
+    require(ev->commands.at(location.block).bytes==expected,"exact retained NPC6 frequency/walk packet");
+    for(auto b:ev->commands.at(location.block).bytes) std::cout<<std::hex<<std::setfill('0')<<std::setw(2)<<int(b);
+    std::cout<<std::dec<<'\n';
     for(unsigned i=0;i<64;++i) if(s.actors->at(i)[A::id]!=-1) {
         const auto& a=s.actors->at(i);std::cout<<"actor slot="<<i<<" id="<<a[A::id]<<" image_slot="<<a[A::image]<<" animation="<<a[A::header40]<<" sequence="<<a[A::anime]<<" state="<<a[A::state]<<" flags="<<a[A::flags]<<" tile="<<a[A::x]<<','<<a[A::y]<<" pixels="<<a[A::pixelX]<<','<<a[A::pixelY]<<" z="<<a[A::z]<<" origin="<<a[A::origin]<<'\n';
     }

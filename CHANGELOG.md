@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.44 - 2026-10-05
+
+- Implement native message ownership, original page/typing/input/trigger timing and root waits. Run ReserveSE66 through the logical audio seam and show actual story message50.
+- Confirmation1360 resumes the real event; Map101 is requested1395 and loaded1396 with player2,1/direction0 and wallets[300,0]. Retain1407/event7/block9/payload3108/opcode0x68 before actor6's0x25/right-walk queue.
+- All300 complete frozen MoveMessage vectors pass natively; flow/dialog remain pending. Fifteen field families report300/0/3,325 with all expected outputs preserved.
+- Validate128 native sound and64 fresh message ARM cases,72 operand projections, focused waits, all27 Release CTest targets and retail regressions. Preserve sibling work and battle/effect hashes.
+
 ## 0.1.43 - 2026-10-05
 
 - Implement persistent scenario-side AddMoney with original signed32 wrap/clamp. The actual Map100 event awards300 gil once.

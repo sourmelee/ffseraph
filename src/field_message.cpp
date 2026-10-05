@@ -1,0 +1,64 @@
+#include "field_message.h"
+#include "field_runtime.h"
+#include <algorithm>
+namespace seraph {
+namespace {
+std::int32_t wrap(std::int64_t n) {auto u=std::uint32_t(n);return u<=0x7fffffffU?int(u):int(std::int64_t(u)-0x100000000LL);}
+}
+void FieldMessage::set(std::vector<std::string> text,std::string name,int close,int typing,
+    std::uint32_t align,int fl,bool defaults,bool append,int showName,const Bytes& c) {
+    const int n=c.u8(0x70);
+    if(append) throw Unsupported("Appending a message needs original parser ownership verification");
+    if(text.size()>0x7fffffffU-unsigned(n)) throw Unsupported("Message line count outside original signed range");
+    FieldMessage out;
+    out.lines=std::move(text);out.speaker=std::move(name);out.alignment=align;out.nameShown=showName;
+    // InitMessageInfo clears style before this check. A custom style is assigned afterwards.
+    out.words[mode]=c.u8(0x6e)==0?3:1;
+    if(out.words[mode]==3) out.words[shown]=std::min(n,int(out.lines.size()));
+    out.words[next]=out.words[mode];out.words[style]=defaults?c.u8(0x6e):typing;
+    out.words[flags]=fl;out.words[automatic]=close;out.words[count]=int(out.lines.size());*this=std::move(out);
+}
+void FieldMessage::advance(const Bytes& c,FieldMessageInput& input,std::vector<FieldTrigger>& queue) {
+    auto& w=words;const int c6c=c.u8(0x6c),c6d=c.u8(0x6d),c6e=c.u8(0x6e),n=c.u8(0x70);
+    auto flag=[&](int b){return (w[flags]&b)!=0;};
+    auto end=[&]{return wrap(std::int64_t(n)+std::int64_t(n)*w[page]);};
+    if(w[next]!=w[mode]) {
+        if(w[mode]==2) {
+            w[shown]=0;w[page]=wrap(std::int64_t(w[page])+1);
+            if(w[style]==c6e) {w[shown]=std::min(n,wrap(std::int64_t(w[count])-std::int64_t(w[page])*n));w[chars]=0;}
+        }
+        w[mode]=w[next];w[timer]=0;
+        if(w[mode]==4 || w[mode]==0) {if(queue.size()<32) queue.push_back({9,0});if(w[mode]==0) w[flags]&=~8;}
+    }
+    if(w[mode]==0) return;
+    w[timer]=wrap(std::int64_t(w[timer])+1);
+    if(w[mode]==2) {if(std::uint32_t(w[timer])==unsigned(c6d)) w[next]=w[style]==c6e?3:1;return;}
+    if(w[mode]==5) {w[automatic]=wrap(std::int64_t(w[automatic])-1);if(w[automatic]==0) w[next]=flag(2)?0:4;return;}
+    if(w[mode]==3) {
+        if(flag(8) && end()>=w[count]) {w[next]=4;return;}
+        bool go=false;
+        if(w[timer]<c6c) {if(!flag(1)) return;}
+        else {go=input.key || (input.released && input.tapped) || !flag(4);if(!flag(1) && !go) return;}
+        if(!go && end()>=w[count]) return;
+        w[next]=end()<w[count]?2:w[automatic]!=0?5:flag(2)?0:4;
+        input.tapped=0;input.keys|=0x800000;return;
+    }
+    if(w[mode]!=1) return;
+    w[shown]=std::min(n,wrap(std::int64_t(w[count])-std::int64_t(w[page])*n));
+    const int index=std::max(wrap(std::min(wrap(std::int64_t(w[shown])+std::int64_t(w[page])*n),w[count])-1LL),0);
+    if(std::size_t(index)>=lines.size()) throw Unsupported("Message typing has no original line owner");
+    const auto nul=lines[std::size_t(index)].find('\0');const auto length=int(nul==std::string::npos?lines[std::size_t(index)].size():nul);
+    switch(w[style]) {
+    case 1:w[chars]=length;break;
+    case 2:w[chars]=std::min(wrap(std::int64_t(w[chars])+2),length);break;
+    case 3:w[chars]=wrap(std::int64_t(w[chars])+1);break;
+    case 4:if(w[timer]>=1 && !(w[timer]&1)) w[chars]=wrap(std::int64_t(w[chars])+1);break;
+    default:break;
+    }
+    if(input.key || input.pressed || w[style]==c6e) w[chars]=length;
+    if(w[chars]!=length) return;
+    w[shown]=wrap(std::int64_t(w[shown])+1);
+    if(w[shown]==n || wrap(std::int64_t(w[shown])+std::int64_t(w[page])*n)>=w[count]) w[next]=3;
+    w[chars]=0;
+}
+}

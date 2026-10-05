@@ -1,5 +1,15 @@
 # Actor-owned script commands
 
+## Current continuation - 0.1.44
+
+After the real Map100 dialogue, Map101 is requested1395 and loaded1396.
+Retain1407/Map101/event7/block9/payload3108/opcode0x68 before actor6's27-entry
+queue:0x25 frequency increment then26 right walks. First-command setup is
+refused before actor/queue commit. Actor6 remains state2/z64/tile0,21 with its
+original image/controller. Property and elevated walk are ordinary implementation;
+no Opus blocker. [Message/live evidence](FIELD_MESSAGE.md).
+Earlier checkpoints below are historical.
+
 ## Current continuation - 0.1.43
 
 The actual Map100 event awards300 gil, then executes `680203000411014286`.

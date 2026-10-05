@@ -1,5 +1,13 @@
 # Native opening narration and titles (0.1.33)
 
+Current0.1.44: the actual opening enters Map101 at832, Map100 at1082 and
+Map101 again at1396 through real pending requests. The window now shows the
+native retail message box for story message50 at1349. Confirmation1360 resumes
+its original wait; retain1407/Map101/event7/block9/payload3108 before actor6's
+queue. [Message protocol](FIELD_MESSAGE.md) passes all300 frozen vectors.
+Windows box/font/backdrop remain inspection presentation; audio playback and
+map rendering are separate seams. The0.1.33 path below is historical.
+
 `ffseraph_narration` runs the original opening field events with a Windows text
 provider. It shows the original English narration, progressively changes each
 line from blue to white, waits for input and executes the exit transition.

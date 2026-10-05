@@ -1,0 +1,20 @@
+#pragma once
+#include "field_sentence.h"
+namespace seraph {
+struct FieldTrigger;
+struct FieldMessageContent {std::vector<std::string> lines;std::string speaker;};
+struct FieldMessageInput {bool key=false;int released=0,pressed=0,tapped=0;std::uint32_t keys=0;};
+struct FieldMessage {
+    enum Word {mode,next,style,flags,page,shown,chars,timer,automatic,count};
+    std::array<std::int32_t,10> words{};
+    std::vector<std::string> lines;
+    std::string speaker;
+    std::uint32_t alignment=0;
+    int nameShown=0;
+    // Original SetMessage arguments after the bank/id lookup and font layout seam.
+    void set(std::vector<std::string>,std::string,int autoClose,int typingStyle,
+        std::uint32_t align,int messageFlags,bool defaultStyle,bool append,int showName,const Bytes&);
+    void advance(const Bytes&,FieldMessageInput&,std::vector<FieldTrigger>&);
+    bool active() const {return words[mode]!=0;}
+};
+}

@@ -1,0 +1,19 @@
+{
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "sound_fixture_sha256": "b56bfb53c8de83afbb7842e934b2477bf130fedf0c0f04c68a31240857430b83",
+  "message_fixture_sha256": "553a461e3e26c3eea337d905b214ccbfcb0e764196c2d18b51b50a0f8bd9fec6",
+  "sound_cases": 128,
+  "message_cases": 64,
+  "sound_prescribed_services": [],
+  "message_prescribed_services": [
+    "_Z7_MALLOCi",
+    "_ZN10FieldClass14GetMessageDataEii",
+    "_ZN10FieldClass18GetMessageNameDataEii",
+    "_ZN3App17setMemoryListTypeEi",
+    "_ZN3App19resetMemoryListTypeEv",
+    "_ZN7MtxFont7SetSizeEib",
+    "_ZN9GameClass16CalcStrLineCountER7MtxFontPKci",
+    "_ZN9GameClass21CreateStrParseMessageER7MtxFontPKciPS3_"
+  ],
+  "scope": "Sound MoveScript/ReserveSE native; all unrelated game/field/script-result memory preserved, no stubs. Fresh SetMessage and InitMessageInfo native; prescribed message lookup/font parsing/count/memory services, verifies original twelve scalar words, line/speaker ownership and default-style order. Append excluded explicitly. Clean NULL guards."
+}

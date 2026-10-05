@@ -52,7 +52,7 @@ void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd) {
         fieldAppearanceCommand(a,cmd,constants,animationTypes,[&](unsigned,int seq,unsigned rate,bool preserve) {clock.select(seq,rate,preserve);});
     else if((cmd>=0x40 && cmd<=0x44) || (cmd>=0x80 && cmd<=0x8d))
         fieldActorPoseCommand(a,clock,cmd,constants,animationTypes);
-    else throw Unsupported("Actor queue command "+std::to_string(cmd)+" is not implemented");
+    else throw Unsupported("Actor queue command "+std::to_string(cmd)+" is not implemented for actor "+std::to_string(a[A::id])+" slot "+std::to_string(a[A::slot])+" owner "+std::to_string(a[A::eventOwner])+" index "+std::to_string(a[A::commandIndex]-1));
 }
 void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::array<std::int32_t,32>& queue,
     std::vector<FieldTrigger>& triggers) {

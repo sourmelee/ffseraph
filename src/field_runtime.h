@@ -5,6 +5,7 @@
 #include "field_effect.h"
 #include "effect_runtime.h"
 #include "field_view.h"
+#include "field_message.h"
 
 namespace seraph {
 struct FieldMoney;
@@ -114,6 +115,7 @@ public:
     void applyPaletteService(FieldPaletteScene&);
     void applyFadeService(FieldFade&);
     void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
+    void applyMessageService(FieldMessage&,const Bytes&,const std::function<FieldMessageContent(int,int,int)>&);
     void applyEffectService(FieldEffects&);
     void applyKeyService(FieldEventMode&,int rootIndex,bool parallel);
     void applyBgmFadeService(FieldBgmFade&);
@@ -122,7 +124,7 @@ public:
     std::optional<std::uint32_t> keyWait() const {return keyWait_;}
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
-    bool waiting() const { return wait_.has_value() || paletteWait_.has_value() || fadeWait_ || sentenceWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    bool waiting() const { return wait_.has_value() || paletteWait_.has_value() || fadeWait_ || sentenceWait_ || messageWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
     std::array<int,2> effectScriptWait() const {return effectWait_ ? std::array<int,2>{15,*effectWait_} : wait_ ? std::array<int,2>{1,*wait_} : std::array<int,2>{0,0};}
     std::optional<int> paletteWaitController() const { return paletteWait_; }
 private:
@@ -137,6 +139,7 @@ private:
     std::optional<int> actorWait_;
     bool fadeWait_=false;
     bool sentenceWait_=false;
+    bool messageWait_=false;
     std::optional<FieldService> service_;
     std::array<std::int32_t,10> scriptWork_{}; // Original parameter scratch f46c..f493.
     std::size_t findEvent(int id) const;
@@ -149,6 +152,7 @@ struct FieldSoundReservation {
     bool sourceFlag1c=false; // Original reservation byte is cleared; meaning not inferred here.
     std::optional<bool> restart;
 };
+struct FieldSoundEffectReservation {int id=0,kind=2;bool pending=true,reused=false;};
 struct FieldEncounterEffect {int kind=0,elapsed=0,duration=0,fadeStart=0,flags=0,fieldFba0=0;};
 struct FieldMoney {
     std::array<std::int32_t,2> wallets{}; // GameClass+21488/+2148c, initialized by InitGameData.
@@ -160,6 +164,7 @@ struct FieldSceneServices {
     bool controlVisible=true; // InitChara 0x443, then InitPlayer OR 0xc00.
     std::optional<int> playingBgm,currentMapBgm;
     std::optional<FieldSoundReservation> soundReservation;
+    std::optional<FieldSoundEffectReservation> soundEffectReservation; // SoundCtrl+14,+8,+1,+1d.
     std::optional<FieldBgmFade> bgmFade; // Explicit initialized logical sound service; no mixer attached.
     std::optional<int> playerAnimationDuration; // GameClass+169cc, set by player speed command.
     std::optional<std::array<std::int32_t,4>> dungeon; // GameClass+25348; persists across field loads.
@@ -172,6 +177,10 @@ struct FieldSceneServices {
     FieldPaletteScene* paletteState() {return actorPalette ? actorPalette : palette ? &*palette : nullptr;}
     FieldFade fade;
     FieldSentences sentences;
+    FieldMessage message;
+    const Bytes* messageConstants=nullptr;
+    std::function<FieldMessageContent(int,int,int)> messageLayout; // bank, id, original wrap width.
+    FieldMessageInput messageInput;
     std::shared_ptr<FieldEffects> effects;
     std::optional<std::uint32_t> heldKeys; // No touch path supplied by this keyboard provider.
     std::optional<FieldEventMode> eventMode; // Explicit initialized 0x2xxxx event context.

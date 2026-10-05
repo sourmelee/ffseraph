@@ -47,6 +47,11 @@ void reset() {
         if(id<0 || std::size_t(id)>=messages.records.size()) throw Unsupported("Story message outside loaded table");
         return sentenceLines(messages.records[std::size_t(id)].text,width,measure);
     };
+    scene->messageLayout=[](int bank,int id,int width) {
+        if(bank!=0 || id<0 || std::size_t(id)>=messages.records.size()) throw Unsupported("Message outside the loaded story table");
+        const auto& text=messages.records[std::size_t(id)];
+        return FieldMessageContent{sentenceLines(text.text,width,measure),text.speaker};
+    };
     frame=0;paused=false;stopped.clear();
 }
 void advance(bool confirm=false) {
@@ -101,11 +106,25 @@ void draw(HDC dc,int w,int h) {
         }
         g.Restore(clip);
     }
+    if(scene->message.active()) {
+        const auto& m=scene->message;const auto& state=m.words;
+        if(!scene->messageConstants || state[FieldMessage::style]!=scene->messageConstants->u8(0x6e)) throw Unsupported("Inspection message drawing requires the retail paged style");
+        const int pageSize=scene->messageConstants->u8(0x70);
+        Gdiplus::SolidBrush box(Gdiplus::Color(235,15,24,40)),ink(Gdiplus::Color(255,240,245,255));
+        g.FillRectangle(&box,110,276,420,100);
+        if(m.nameShown && !m.speaker.empty()) g.DrawString(wide(m.speaker).c_str(),-1,font.get(),Gdiplus::PointF(120,279),format.get(),&ink);
+        const auto first=state[FieldMessage::page]*pageSize;
+        for(int i=0;i<std::min(pageSize,state[FieldMessage::shown]);++i) {
+            const auto index=first+i;if(index<0 || std::size_t(index)>=m.lines.size()) continue;
+            g.DrawString(wide(m.lines[std::size_t(index)]).c_str(),-1,font.get(),Gdiplus::PointF(120,float(298+i*22)),format.get(),&ink);
+        }
+    }
     g.Restore(saved);
     std::wstring status=L"Revealing opening text";
     if(scene->sentences.awaitingInput()) status=L"Press Enter or Space to continue";
     if(!scene->effects->active.empty()) status=L"Original opening effect playing";
     if(story->loop->awaitingKey()) status=L"Press Enter or Space to continue";
+    if(scene->message.active()) status=L"Press Enter or Space to continue";
     if(paused) status=L"Paused";
     if(!stopped.empty()) status=L"Next engine boundary reached - see console";
     status+=L"  |  Tick "+std::to_wstring(frame)+L"  |  Map "+std::to_wstring(story->mapId);
@@ -175,7 +194,7 @@ int wmain(int argc,wchar_t** argv) {
         if(output) {
             for(unsigned i=0;i<ticks && stopped.empty();++i) advance((confirmTick && i==*confirmTick) || std::find(keyTicks.begin(),keyTicks.end(),i)!=keyTicks.end());
             snapshot(*output);
-            std::cout<<"frame="<<frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration<<" awaiting_input="<<scene->sentences.awaitingInput()<<" awaiting_key="<<story->loop->awaitingKey()<<" sentence_enabled="<<scene->sentences.enabled()<<'\n';
+            std::cout<<"frame="<<frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration<<" awaiting_input="<<(scene->sentences.awaitingInput() || scene->message.active())<<" awaiting_key="<<story->loop->awaitingKey()<<" sentence_enabled="<<scene->sentences.enabled()<<" message_mode="<<scene->message.words[FieldMessage::mode]<<'\n';
             if(!stopped.empty()) std::cout<<"STOP: "<<stopped<<'\n';
         } else {
             if(confirmTick || !keyTicks.empty()) throw std::runtime_error("Input ticks are snapshot/test inputs; interactive mode uses key presses");

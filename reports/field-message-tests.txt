@@ -1,0 +1,1 @@
+565 message/sound checks, 0 failures (300 complete MoveMessage vectors;72 isolated operand projections)

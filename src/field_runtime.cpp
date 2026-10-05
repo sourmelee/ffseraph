@@ -233,6 +233,12 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x00: {
+        b.require(0,8);const auto b3=b.u8(3),b6=b.u8(6),b7=b.u8(7);
+        const auto alignment=(1U<<((b7/3)&31))|(0x10U<<((b7%3)&31));
+        return request({(~(b6>>4))&1,b.sbe16(1),(~(b6>>3))&1,b.sbe16(4),b3>>1,signedWord(alignment),
+            (b6>>3&4)|(b6&3),int(b3==0),(b6>>2)&1,(b6>>6)&1});
+    }
     case 0x07:b.require(0,6);return request({indirect(signedWord(b.be32(2)),b.u8(1)!=0)});
     case 0x42:return request({});
     case 0x5e: {
@@ -307,6 +313,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
     }
     case 0x35:case 0x36:case 0x75:
         b.require(0,4);return request({indirect(b.sbe16(2),b.u8(1)!=0)});
+    case 0x38:return request({0});
     case 0x20: {
         b.require(0,9);std::vector<std::int32_t> args{b.u8(1)};
         for(unsigned i=0;i<6;++i) args.push_back(indirect(b.u8(3+i),(b.u8(2)&(1U<<i))!=0));
@@ -334,6 +341,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
     return wait_ ? FieldOutcome::waiting : FieldOutcome::running;
 }
 bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<FieldTrigger>* triggers,FieldBanks* banks,std::uint32_t* heldKeys,const FieldActors* actors) {
+    if(messageWait_) {
+        if(!triggers) throw Unsupported("Message wait requires the shared trigger queue");
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==9;})) messageWait_=false;
+        return messageWait_;
+    }
     if(actorWait_) {
         if(!actors || !triggers) throw Unsupported("Actor wait requires persistent actors and the shared trigger queue");
         if(!fieldActorActionActive(*actors,*actorWait_) && triggers->size()<32) triggers->push_back({0x15,*actorWait_});
@@ -394,6 +406,7 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
 }
 void FieldMachine::completeService() {
     if(!service_) throw std::runtime_error("No field service to complete");
+    if(service_->opcode==0) throw Unsupported("Message completion requires text, layout and message ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
     if(service_->opcode==0x5e) throw Unsupported("Dungeon reset completion requires persistent game-state ownership");
     if(service_->opcode==0x20) throw Unsupported("Position completion requires persistent actors and map geometry");
@@ -449,7 +462,7 @@ bool FieldMachine::activeEvent(int id) const {
 void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
-    fadeWait_=sentenceWait_=false;service_.reset();
+    fadeWait_=sentenceWait_=messageWait_=false;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
     if(!service_ || service_->opcode!=0x27) throw std::runtime_error("No palette request to service");
@@ -469,6 +482,12 @@ void FieldMachine::applyFadeService(FieldFade& fade) {
     ++stack_.back().block;service_.reset();
 }
 FieldSceneServices::FieldSceneServices(const Bytes& constants):controlEventId(constants.u8(11)) {}
+void FieldMachine::applyMessageService(FieldMessage& message,const Bytes& constants,const std::function<FieldMessageContent(int,int,int)>& layout) {
+    if(!service_ || service_->opcode!=0 || !layout) throw std::runtime_error("No message request/provider to service");
+    const auto& a=service_->arguments;auto content=layout(a.at(0),a.at(1),396);
+    auto next=message;next.set(std::move(content.lines),std::move(content.speaker),a.at(3),a.at(4),std::uint32_t(a.at(5)),a.at(6),a.at(7)!=0,a.at(8)!=0,a.at(2),constants);
+    message=std::move(next);messageWait_=a.at(9)!=0;++stack_.back().block;service_.reset();
+}
 void FieldMachine::applySentenceService(FieldSentences& sentences,const std::function<std::vector<std::string>(int,int)>& layout) {
     if(!service_ || !service_->sentence || !layout) throw std::runtime_error("No sentence request/layout to service");
     const auto c=*service_->sentence;
@@ -479,6 +498,8 @@ void FieldMachine::applySentenceService(FieldSentences& sentences,const std::fun
     ++stack_.back().block;service_.reset();
 }
 void FieldSceneServices::finishFrame(bool sentenceConfirm,const std::function<void()>& viewTail) {
+    if(messageConstants) message.advance(*messageConstants,messageInput,nextFrameTriggers);
+    else if(message.active()) throw Unsupported("Message tail requires original field constants");
     if(sentences.advance(sentenceConfirm) && nextFrameTriggers.size()<32) nextFrameTriggers.push_back({10,0});
     if(viewTail) viewTail();
     fade.advance(nextFrameTriggers);
@@ -521,6 +542,9 @@ void FieldMachine::applyMapChangeService(FieldMapChange& change,FieldEventMode& 
     ++stack_.back().block;service_.reset();
 }
 bool FieldSceneServices::apply(const FieldService& request) {
+    if(request.opcode==0x36 || request.opcode==0x38) {
+        soundEffectReservation=FieldSoundEffectReservation{request.arguments.at(0),2,true,false};return true;
+    }
     if(request.opcode==0xa1) {
         if(!scriptButtons) return false;
         // RemoveScriptButton returns without changes when no allocated slot has this ID.
@@ -615,6 +639,11 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
             if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==0 && services.messageConstants && services.messageLayout) {
+                    vm.applyMessageService(services.message,*services.messageConstants,services.messageLayout);
+                    if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+                    continue;
+                }
                 if(vm.service()->opcode==0x07 && services.money) {vm.applyMoneyService(*services.money);continue;}
                 if(vm.service()->opcode==0x5e) {vm.applyDungeonService(services.dungeon);continue;}
                 if(vm.service()->opcode==0x1f && actors_ && services.view.constants) {
