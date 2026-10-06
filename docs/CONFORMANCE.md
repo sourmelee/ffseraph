@@ -1,6 +1,16 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current addendum 0.1.60: native actor services and real scene-entry prefix.
+Current addendum 0.1.61: real BattleSceneInit finishes with native resource,
+script and menu ownership. 32 randomized complete images match331 source stores;
+five grouped ownership checks and the real opening regression verify selective
+texture release, original allocator order, persistent command-memory resets,
+actual bsc.dat and menu creation. This is source/native evidence, not whole-ARM
+SceneInit verification or a new gameplay vector family. Battle2,345 / 0 / 1,692,
+all150 actions pending; field920 / 0 / 3,085 unchanged. Live4274/Map300 retains
+before the first BattleScene frame / InitBtl. [Scope](BATTLE_SCENE.md),
+[validation](../reports/battle-scene-0.1.61.md).
+
+Historical addendum 0.1.60: native actor services and real scene-entry prefix.
 Eight cparam and eight weapon ARM records pass unchanged: battle 2,345 / 0 /
 1,692, all 150 actions pending; field 920 / 0 / 3,085 unchanged. Separately,
 396 full-image frozen model/source cases and one grouped retail/guard case

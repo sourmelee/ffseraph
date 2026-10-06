@@ -34,6 +34,17 @@ void FieldEffects::resetForFieldInit() {
     present.fill(0);actorObject.fill(-1);records={};
     for(int i=0;i<13;++i) records[i].index=i;
     textureReferences.clear();
+    particlePool=EffectPool(int(particlePool.free.size()+particlePool.used.size()));
+}
+void FieldEffects::initBattleManagers() {
+    // Original Initialize rebuilds allocator heads in animation/object/effect/
+    // particle order. RAII drops native controller payloads; field records and
+    // borrowed actor associations are not the work owned by this routine.
+    animationPool=EffectPool(int(animationPool.free.size()+animationPool.used.size()));
+    objectPool=EffectPool(int(objects.size()));for(auto& o:objects) o={};
+    controllerPool=EffectPool(int(controllers.size()));for(auto& c:controllers) c={};
+    active.clear();textureReferences.clear();
+    particlePool=EffectPool(int(particlePool.free.size()+particlePool.used.size()));
 }
 std::optional<int> FieldEffects::start(const FieldEffectCommand& command) {
     if(command.sourceMode==0 || command.targetMode==0) throw Unsupported("Character-attached effects require field actor binding");

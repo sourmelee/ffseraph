@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.60**.
+Started 2026-09-19. Native reconstruction version **0.1.61**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
@@ -14,9 +14,11 @@ The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
 The cemetery's tombstone/knight depth and the naming caption's drawing freeze
 are repaired. Drawing errors now show their stop reason in the current frame.
 New Game now also owns its21 original persistent combat members, including
-Sol's level 3 equipment/Counter/stats. The real battle scene entry now partially
-resets its actors and queues, then retains before effect/resource/window setup.
-Numeric actor services are verified; live party/enemy creation remains pending.
+Sol's level 3 equipment/Counter/stats. The real battle scene entry now completes
+its actor/queue prefix, shared texture/effect reset, actual script-buffer load
+and native menu ownership. It retains before InitBtl creates the party/enemy
+actors. The stop screen captures the real field stage before texture release.
+Numeric actor services are verified; playable battle remains pending.
 See [opening preview](docs/NARRATION.md).
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,

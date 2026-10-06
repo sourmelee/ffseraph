@@ -5,6 +5,7 @@
 #include "field_effect_player.h"
 #include "field_modes.h"
 #include "battle_members.h"
+#include "battle_scene.h"
 #include <random>
 
 namespace seraph {
@@ -35,6 +36,13 @@ struct FieldLifecycleEvidence {
     unsigned frame=0;
     std::string phase;
     std::size_t roots=0,events=0,layers=0,actorBindings=0,effectReferences=0;
+};
+// A read-only raster of the actual field owners. It can retain the stop screen
+// after battle initialization releases the original shared texture range.
+struct FieldStoryImage {
+    ImagePixels pixels;
+    std::vector<unsigned> layers,actors;
+    unsigned farBindings=0;
 };
 // Live scenario0 host. Owns the scene continuously across ModeInit, with a
 // keyboard provider and an explicit PC RNG seed (not an Android RNG-parity claim).
@@ -69,6 +77,8 @@ public:
     int encounterController=-1;
     bool encounterEffectOwned=false;
     bool battleSceneActorPrefixApplied=false;
+    BattleSceneWork battleScene;
+    std::optional<FieldStoryImage> battleOpeningStage;
     std::array<std::uint32_t,14> encounterPresentationWork{}; // MtxEfcEventCtrl, drawing seam.
     std::vector<FieldLifecycleEvidence> lifecycle;
     std::optional<std::array<int,6>> lastLoad;

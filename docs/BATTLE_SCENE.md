@@ -1,0 +1,98 @@
+# Native battle scene ownership (0.1.61)
+
+The real New Game opening now finishes `BattleSceneInit` on its retained
+BattleClass and persistent members. It stops before the first `BattleScene`
+frame / `InitBtl`: frame **4274**, Map **300**, generation **9**, game mode **4**.
+No party/enemy BTLACT is present yet. This is native scene setup, not a playable
+battle, completed InitBtl or whole-scene ARM verification.
+
+## Ordered ownership
+
+The existing actor/queue prefix from 0.1.60 executes once and is preserved.
+The continuation performs these original phases in order:
+
+1. `InitEffectWork(35)`: release shared textures **35–511** (inclusive, upper
+   bound clamped to the 512-slot manager). Drop their native image payloads and
+   reset texture colors/reference counts. Preserve texture slots 0–34 and all
+   separate PaletteCtrl work. Keep the old field registry keys, image-info
+   associations and reference metadata until field release/reload.
+2. Reinitialize the same animation/object/effect/particle allocator ownership,
+   with capacities **1024/32/256/512**. Restore the original descending free-list
+   order. Drop native controller payloads and effect texture references; do not
+   reset field effect records or borrowed field-actor associations as part of
+   this call. Native controller structures are presentation representations,
+   not byte-exact Mtx controller images.
+3. Reset command IDs, enable arrays and sublist work at their exact source
+   spans, retaining unrelated words and the pending formation request.
+4. Acquire the actual reference-counted **bsc.dat** buffer, initialize all 32
+   battle script records, battle flag bytes and hook work. `Get` adds no
+   reference; only the last `Release` drops the bytes. No script runs here.
+5. Initialize scene/input/screen scalar work, preserving Auto, encounter/start
+   flags, return mode, formation/background/palette/BGM, and pending script ID.
+6. Reset persistent last-command sentinels when **GC+0x1a158 != 1**. This is
+   the command-memory setting; New Game initializes it to 0. It is unrelated
+   to the FFL/FF5 edition. For each of four remembered target cells, nonzero
+   type resets its target; type 4 also clears its payload. Preserve identities,
+   names, stats, equipment, knowledge and the existing member allocations.
+7. Validate the positive formation script's signed word at record+8. A negative
+   value disables the script. Actual script **1000**, record **108010**, PC
+   **108018**, begins `0904` and survives; it is loaded, not executed.
+8. Create the native main widget, four-button slide list and auxiliary Auto Mode
+   button. Load the actual English system labels in original call order:
+   **471 AUTO**, **469 PAUSE**, **470 ESCAPE**, then raw **502 Auto Mode**.
+   Retain list ID 100, rectangle (586,275,160,109), motion step 24 / target −100,
+   the Auto-selected flag and source button rectangles/defaults. Attach the list
+   and inactive/invisible auxiliary button to the widget.
+9. Create and initialize six native sublists and six subwidgets. Bind their
+   explicit portable handles into BattleClass, clear final scene words and
+   finish setup. Host/ARM pointers are never serialized.
+
+Menu objects and controller payloads use the battle-core contract's native
+presentation seam. Their rendering/touch/command-selection behavior is a later
+integration task; creation does not supply input or acknowledge battle commands.
+The live system labels are plain text. A different formatted label stops
+explicitly until the corresponding parser is supplied.
+
+## Field stage and live provenance
+
+Before releasing shared textures, the host captures one read-only raster of the
+actual Map 300 owners. The stopped preview displays that retained image.
+Field event roots, map data, four actor records, animation data, 65 shadow
+bindings and persistent ownership remain attached; released field texture
+payloads are genuinely absent. The captured image is presentation only and
+does not create a replacement field scene, advance a tick or retain GPU/image
+resources which the original released. Repeated drawing/retry leaves all
+scene/menu/script/persistent state unchanged.
+
+The last field request remains frame 4238 / common 257 / block 11 / payload
+406 / opcode 0x50, bytes `5001000001000101000201000301000401000501000600`,
+resolved operands [150,0,0,2,31,18,2]. Formation 150 / monster 48, encounter/start
+flags 10/26, Auto off, return mode 3 / return map 300, wallets [300,0], party
+member 0 / Sol level 3 / HP 71 / MP 21 / ATK 12 / Counter 5 remain unchanged.
+All 21 persistent member owners and actual 640/512/645 item/magic/monster tables
+survive. No battle outcome or field return is claimed.
+
+## Authority and verification limits
+
+Frozen FFOracle **0.13.0 / 35d1207868f7ef3b072d0d529b5b08a56b4bdb96** remains
+authority: battle-core lifecycle stages 2–3, canonical battle_resolution §8.18
+and its presentation seam. No newer sibling expectation or new vector family
+is consumed. Source details use the existing pinned original decompile; exact
+function/range and retail script hashes are in the
+[scene manifest](../reports/battle-scene-source-manifest.json).
+
+32 randomized complete BattleClass images compare the native numeric continuation
+with **331 direct stores extracted from the original source**. Five separate
+grouped source/ownership checks cover texture selectivity, allocator lifetime/
+order, command-memory/typed resets, scalar preservation and actual script/UI
+ownership. The existing real opening regression proves installation and retry.
+These are source/native tests, not new ARM executions or unique gameplay vector
+passes. Battle stays **2,345 passing / zero failures / 1,692 pending**; all
+150 actions pending. Field stays **920 / 0 / 3,085**, 17 lossless transports.
+
+Next: implement the frozen InitBtl dependencies on these owners: real party/enemy
+derivation, ability/model/status ownership, script execution, initiative and ATB.
+This is ordinary native implementation. No new Opus semantic blocker has
+appeared. Eventual field return must run init_reload and rebuild all scripts.
+
+[Reproduction and validation](../reports/battle-scene-0.1.61.md).

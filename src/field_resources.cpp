@@ -3,6 +3,16 @@
 #include <algorithm>
 
 namespace seraph {
+void FieldResources::initBattleTextureWork(int first,int last) {
+    first=std::max(0,first);last=std::min(511,last);referenceRange_={first,last};
+    for(int i=first;i<=last;++i) {
+        palette.controllers.releaseTexture(i);
+        if(i>=44 && i<108) characters_[std::size_t(i-44)].asset.reset();
+        else if(i>=108 && i<110) chips_[std::size_t(i-108)].reset();
+        else if(i==110) miniMap_.reset();
+        else if(i>=111 && i<127) resourceImages_[std::size_t(i-111)].asset.reset();
+    }
+}
 void FieldResources::loadMiniMap(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,const Bytes& c) {
     const int width=map.start.width,height=map.start.height;
     if(width<=0 || height<=0 || width>32767 || height>32767) throw Unsupported("Invalid minimap dimensions");

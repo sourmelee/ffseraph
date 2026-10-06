@@ -1,6 +1,12 @@
 # Native battle state and RNG (0.1.55)
 
-Current 0.1.60: [native actor services](BATTLE_ACTORS.md) close 16 original ARM
+Current 0.1.61 completes [native battle scene ownership](BATTLE_SCENE.md) and
+retains 4274 / Map 300 before the first BattleScene frame / InitBtl. All present
+actor bytes remain zero; battle/field vector counts are unchanged. Shared field
+textures are released and the actual stop image is captured before release.
+Scene source/ownership tests remain separate from ARM conformance.
+
+Historical 0.1.60: [native actor services](BATTLE_ACTORS.md) close 16 original ARM
 query/weapon records: battle 2,345 / 0 / 1,692; all 150 actions pending. The real
 opening executes BattleSceneInit's numeric actor/queue prefix and retains before
 InitEffectWork(0x23) at 4274 / Map 300. All present bytes are zero; InitBtl has

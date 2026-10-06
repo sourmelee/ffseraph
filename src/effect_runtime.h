@@ -42,6 +42,7 @@ public:
     std::array<EffectRecord,13> records;
     std::array<int,13> present{},actorObject;
     EffectPool objectPool,controllerPool,animationPool;
+    EffectPool particlePool{512};
     std::vector<EffectObjectView> objects;
     std::vector<EffectController> controllers;
     std::vector<int> active;
@@ -52,6 +53,7 @@ public:
     void releaseControlled(int controller);
     void remove(int record);
     void resetForFieldInit(); // ReleaseEffectWork / InitBtlAct / InitEffectWork(127).
+    void initBattleManagers(); // InitEffectWork: same pools, not field record/actor reset.
     std::optional<int> observe(int id) const;
     // Caller appends returned scan triggers to the shared bounded field queue.
     void advance(const std::function<void(int,int)>& trigger);

@@ -1,6 +1,7 @@
 #include "field_story.h"
 #include "battle_tables.h"
 #include "battle_actors.h"
+#include "field_story_render.h"
 #include <algorithm>
 #include <limits>
 
@@ -315,7 +316,24 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             initBattleSceneActorPrefix(battle,battleGame.returnMode,5);
             battleSceneActorPrefixApplied=true;record("BattleSceneInit.actorPrefix");
         }
-        throw Unsupported("Live battle initialization requires BattleSceneInit::InitEffectWork(0x23) ownership: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+        if(!battleScene.initialized) {
+            battleOpeningStage=renderFieldStory(*this,constants_);
+            if(!banks.language) throw Unsupported("Battle scene needs the persistent language selector");
+            const auto messages=battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language);
+            BattleSceneServices services;
+            services.loadScript=[this]{return Bytes::load(root_/"bsc.dat");};
+            services.rawSystemMessage=[&](int id){return messages.at(std::size_t(id));};
+            services.parsedSystemMessage=[&](int id){
+                const auto& text=messages.at(std::size_t(id));
+                // These live system labels have no formatting tags. Stop before
+                // constructing an incorrect button if another locale needs them.
+                if(text.find('<')!=std::string::npos) throw Unsupported("Battle menu label requires parsed system-message tags");
+                return text;
+            };
+            initBattleSceneAfterActorPrefix(battleScene,battle,battlePersistent,resources,*scene.effects,services);
+            for(const auto& phase:battleScene.phases) record(phase.c_str());
+        }
+        throw Unsupported("Live battle initialization requires BattleScene::InitBtl: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
     }
     scene.heldKeys=keys;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};

@@ -1,0 +1,115 @@
+{
+  "source": "Decomp/Functions/libjniproxy_c.c",
+  "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "functions": [
+    {
+      "name": "BattleClass::BattleSceneInit()",
+      "first_line": 61342,
+      "last_line": 61754,
+      "sha256": "0f0604cc83f27ff6a6594e04cd241600badae880ea63b6632fa8d61fda57d268"
+    },
+    {
+      "name": "BattleClass::InitEffectWork(int)",
+      "first_line": 61830,
+      "last_line": 61926,
+      "sha256": "221b6e851d3770b8394d2d7ab8715d96b82bb8452ece4207c809cc311c5ee746"
+    },
+    {
+      "name": "MtxTextureManager::InitReferenceWork(int, int)",
+      "first_line": 58179,
+      "last_line": 58209,
+      "sha256": "ac1ff9b26aba8c6734edfc61e827338e68050188382a8bd9f9b62018a610d37e"
+    },
+    {
+      "name": "MtxTexture::Release()",
+      "first_line": 57286,
+      "last_line": 57338,
+      "sha256": "d80d7b7c460cdb53ebea3414c07b9949ddc773b6dd12cc459d256066470e1b9c"
+    },
+    {
+      "name": "MtxTexture::InitReferenceWork()",
+      "first_line": 57274,
+      "last_line": 57282,
+      "sha256": "564518aedf13f4172b2df4cc0085abfe6bda2a6011c844f4b8a94e4228ce3455"
+    },
+    {
+      "name": "BufferControl::Load()",
+      "first_line": 94627,
+      "last_line": 94652,
+      "sha256": "1a833299d0fa819c60f1730866f961f03fc176f0799d33d477b5e3e20871cc8f"
+    },
+    {
+      "name": "BufferControl::Get()",
+      "first_line": 94666,
+      "last_line": 94672,
+      "sha256": "14a1497b58934ba5b34877db41a3866b9f91f6bb10e5a694b55edb1070eff80c"
+    },
+    {
+      "name": "BufferControl::Release()",
+      "first_line": 94676,
+      "last_line": 94692,
+      "sha256": "50424a4fb6cae5e86d6d292502c912aa17393dc5f18a3a2a3c9120fd43416927"
+    },
+    {
+      "name": "GameClass::LoadMessageData()",
+      "first_line": 132719,
+      "last_line": 132852,
+      "sha256": "2ac262e7affaf61ddba5df185e4a3f940de97ee93ff586a17257510f1f2591b8"
+    },
+    {
+      "name": "GameClass::GetSystemMessage(int)",
+      "first_line": 135789,
+      "last_line": 135796,
+      "sha256": "3e12d941c598ed47c85f70a883834caa79aebd2f8bfd0a43e86d0b5ca350b802"
+    },
+    {
+      "name": "MenuWidget::MenuWidget()",
+      "first_line": 170538,
+      "last_line": 170554,
+      "sha256": "ab3335f5eb38e08486ce42e73746e567314f34e381df029dd517aeb3fb02d103"
+    },
+    {
+      "name": "MenuWidget::Initialize()",
+      "first_line": 170558,
+      "last_line": 170570,
+      "sha256": "1a8e50fe180b8e335fa3da90a87e9ae54a99d2c01a1e552441df6545cfd72755"
+    },
+    {
+      "name": "JobsMenuItemListControl::Initialize()",
+      "first_line": 151876,
+      "last_line": 151902,
+      "sha256": "427875b5c6391583ac6bcadcc8eca550dbecac197bd4a0f9dc070febb492c552"
+    },
+    {
+      "name": "JobsMenuButton::JobsMenuButton(int, int, int, char const*, int, int, int, int)",
+      "first_line": 93371,
+      "last_line": 93399,
+      "sha256": "2b4e485c15a7062e5874c25a09a3cc162a6353065d7fe176407cb04e57874f06"
+    },
+    {
+      "name": "GameClass::init shared manager capacities (subrange)",
+      "first_line": 128176,
+      "last_line": 128219,
+      "sha256": "41424db315af84700278b060dd09de5037baf4abec7083f6235d6732d68e75c2"
+    },
+    {
+      "name": "InitGameData settings / command-memory default (subrange)",
+      "first_line": 135080,
+      "last_line": 135090,
+      "sha256": "18c28d7bda86a772d5d128a3d7b6a61f1ed566824bdeb0c6af551651f382a59c"
+    }
+  ],
+  "projection": {
+    "source": "tests/fixtures/battle_scene_source.txt",
+    "sha256": "50dfa87b8d1cb751fdd182817d46d41ab5c071f8ca9710a504de3fb0e8fb2fbe",
+    "source_store_records": 331,
+    "randomized_images": 32,
+    "evidence": "Source projection, not ARM execution or whole SceneInit verification"
+  },
+  "new_retail_resources": [
+    {
+      "source": "Android/proper_obb/bsc.dat",
+      "sha256": "2c6265f4b71421f0d5ee0a8df45253ea88e4991a76ec73e02c9af8c545c2e8b1"
+    }
+  ]
+}

@@ -1,6 +1,13 @@
 # Live opening field presentation — 0.1.58
 
-Current0.1.58 corrects two gaps exposed by interactive use. Dimensions uses
+Current 0.1.61: battle scene entry captures the actual Map300 raster before
+releasing shared textures35–511. Stopped drawing uses that read-only capture;
+field image payloads are genuinely released while old field records/registry
+metadata remain attached until reload. No scene replacement or tick is
+introduced. [Battle scene ownership](BATTLE_SCENE.md),
+[validation](../reports/battle-scene-0.1.61.md).
+
+Historical0.1.58 corrects two gaps exposed by interactive use. Dimensions uses
 GameClass edition0 from the actual FFL ver.txt; only the shared engine's FF5
 edition1 uses actor-layer*3+1 priority. Normal FFL actors sort in group1 by
 ground Y (with the existing terrain overrides). Map200's grave actor4/slot3/

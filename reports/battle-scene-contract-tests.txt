@@ -1,0 +1,3 @@
+SCENE script1000 record=108010 pc=108018 bytes=146178 labels=AUTO,PAUSE,ESCAPE,Auto Mode owners=widget/list/autoMode/6lists/6widgets
+32 randomized complete-image source projections, 331 source stores, 0 failures; not ARM execution
+5 grouped source/ownership contracts, 0 failures; no whole-ARM scene claim

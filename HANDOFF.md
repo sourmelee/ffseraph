@@ -1,6 +1,50 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.60: native actor services and real BattleSceneInit prefix
+## Current 0.1.61: complete live BattleSceneInit ownership
+
+Started clean at f8df79d898640fbf652eb28d26ef831a3badc180 (0.1.60).
+The actual opening now finishes BattleSceneInit on the existing BattleClass,
+then retains frame 4274 / Map 300 / generation 9 / game mode 4, before the
+first BattleScene frame / InitBtl. Last field request remains frame 4238 /
+common 257 / block 11 / payload 406 / opcode 0x50, packet
+5001000001000101000201000301000401000501000600. No present party/enemy actor,
+battle outcome or field return is claimed.
+
+Preserve the actor/queue prefix. New ordered continuation releases shared
+textures 35–511, preserving lower slots/PaletteCtrl/field registry metadata;
+resets the same animation/object/effect/particle allocators (1024/32/256/512);
+resets command/script/scalar work; loads actual bsc.dat once; applies persistent
+command-memory/typed target resets; checks script1000; creates the main widget,
+four-button slide list, auxiliary Auto Mode button, six sublists/six subwidgets;
+and clears final scene words. Explicit native handles replace pointer addresses.
+The source command-memory setting GC+0x1a158 is unrelated to engine edition.
+
+The stopped preview retains a captured image of actual Map300 before shared
+texture release. Field image payloads are genuinely released; map/event/actor/
+animation records and their old registry metadata remain owned until reload.
+Retry/drawing do not rerun setup, reload scripts or tick. Formation150/enemy48,
+script1000, flags10/26, Auto off, return3/map300, all21 members and Sol's original
+stats/equipment/Counter, 300 gil, banks and field provenance remain intact.
+
+32 randomized full images match331 extracted source stores; five separate
+grouped source/ownership checks pass. These are not new ARM gameplay passes or
+whole-scene ARM verification. Battle 2,345 / 0 / 1,692; all150 actions pending;
+field920 / 0 / 3,085, 17 unchanged transports. No new FFOracle vector family.
+[Scope](docs/BATTLE_SCENE.md), [validation](reports/battle-scene-0.1.61.md),
+[pins](reports/battle-scene-fixtures.json), [commit comment](reports/commit-0.1.61.txt).
+All46 Release CTest targets and retail regressions pass; 187 frozen hash checks
+and allthree unchanged import manifests pass. The updated native preview was
+rendered through the actual opening and visually checked at the retained stop.
+
+Authority stays FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+FFOracle/FFSmith are untouched; current sibling state is excluded from intake.
+Next: ordinary native InitBtl dependencies, using the completed scene owners
+and real persistent party/monster tables. No new Opus question. Keep headless
+simulation separate from presentation; field return must rebuild every script
+through init_reload. Do not acknowledge unsupported services or implement the
+150 action vectors yet.
+
+## Historical 0.1.60: native actor services and real BattleSceneInit prefix
 
 Started clean at efbe0074c9e91cdf65f1c8f1ccc86ede7eaea68b (0.1.59).
 The actual opening still reaches Map 300 / frame 4274 / generation 9 / game mode 4.

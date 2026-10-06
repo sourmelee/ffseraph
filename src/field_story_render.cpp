@@ -115,6 +115,7 @@ void overlay(ImagePixels& dst,std::uint32_t rgba,unsigned alpha) {
 }
 }
 FieldStoryImage renderFieldStory(const FieldStoryRuntime& s,const Bytes& c) {
+    if(s.battleOpeningStage) return *s.battleOpeningStage;
     try {
     FieldStoryImage out;out.pixels={640,384,std::vector<std::uint8_t>(640*384*4)};
     // LoadMapInfo converts serialized ARGB through GameClass::GetColor.

@@ -1,0 +1,11 @@
+Summary:
+FFSeraph 0.1.61: complete live battle scene setup
+
+Description:
+Finish BattleSceneInit on the real opening's retained battle state: release shared texture slots 35–511, reset the original effect allocators, initialize command/script/scalar work, load actual bsc.dat, apply persistent command-memory resets and allocate native menu/widget owners in source order.
+
+Capture the actual Map 300 stage before texture release. Preserve original field records, all 21 persistent members, formation 150 and script 1000. Retain frame 4274 before the first BattleScene frame / InitBtl; live party/enemy creation and playable battle remain pending.
+
+Verify 32 complete numeric images against 331 extracted source stores, plus five grouped ownership contracts and real opening/retry regressions. Keep these separate from unchanged battle conformance: 2,345 passing, zero failures, 1,692 pending. All 150 action vectors remain pending; field stays 920 / 0 / 3,085.
+
+All 46 Release test targets and retail regressions pass, with 187 frozen hash checks and unchanged transport manifests. FFOracle and FFSmith remain untouched. Next: InitBtl party/enemy, ability/model/status, script, initiative and ATB dependencies from the frozen battle-core contract.

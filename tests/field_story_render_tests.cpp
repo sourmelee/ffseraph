@@ -55,13 +55,15 @@ void live(const std::filesystem::path& root) {
     for(unsigned i=0;i<5000;++i) {
         const bool key=inputs.count(i)!=0;
         try {const auto result=s.tick(key?0x100000U:0U,key);require(!result.service,"Renderer path reached an unimplemented field service");}
-        catch(const Unsupported& e) {require(std::string(e.what()).find("BattleSceneInit::InitEffectWork(0x23)")!=std::string::npos,"Unexpected live gameplay boundary");stopped=true;}
+        catch(const Unsupported& e) {require(std::string(e.what()).find("BattleScene::InitBtl")!=std::string::npos,"Unexpected live gameplay boundary");stopped=true;}
         render();if(stopped) break;
     }
     require(stopped && s.frame==4274 && s.mapId==300 && s.battleGame.current==4 && s.mapGeneration==9,"Rendering changed the actual battle boundary");
     require(maps==std::set<int>{0,1,100,101,200,300},"Rendered a synthetic or missing map");
     const auto image=renderFieldStory(s,c);require(image.pixels.rgba==renderFieldStory(s,c).pixels.rgba,"Repeated retained-boundary drawing differs");
     require(!image.layers.empty() && s.battlePersistent.members.size()==21,"Retained Map300 scene or member provenance lost");
+    require(s.battleOpeningStage && s.battleScene.initialized && !s.resources.chips()[0] && !s.resources.palette.controllers.texture(108).valid,"Stop raster must survive original shared texture release");
+    require(image.pixels.rgba==s.battleOpeningStage->pixels.rgba,"Stop raster differs from actual captured field stage");
     std::cout<<renders<<" read-only live frame render calls; exact boundary4274/Map300 retained\n";
 }
 }

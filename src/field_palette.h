@@ -28,6 +28,7 @@ public:
     void disposeImage(int id);
     void loadImage(int id,bool valid,int references);
     void replaceTexture(int id,bool valid,int references); // Direct MtxTexture path: preserves controller work.
+    void releaseTexture(int id); // MtxTexture::Release + reference work; preserves PaletteCtrl.
     void resetWork(int id);
     void setOriginal(int id);
     void setChange(int id,int mode,const std::array<std::uint8_t,4>& rgba,

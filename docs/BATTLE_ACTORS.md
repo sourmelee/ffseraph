@@ -1,6 +1,10 @@
 # Native battle actor services (0.1.60)
 
-The real opening now executes the numeric actor/queue prefix of
+Current 0.1.61 completes the remaining [native scene ownership](BATTLE_SCENE.md)
+and retains before the first BattleScene frame / InitBtl. The 0.1.60 actor
+contracts and prefix below remain valid; their live boundary is historical.
+
+The 0.1.60 opening executes the numeric actor/queue prefix of
 `BattleSceneInit` on its existing BattleClass image. It stops at the next
 original call, `InitEffectWork(0x23)`, before scene resource/window setup and
 before `InitBtl`. This is a partial lifecycle implementation, not a playable

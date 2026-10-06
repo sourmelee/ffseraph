@@ -17,6 +17,10 @@ public:
     const std::array<FieldCharacterImage,16>& resourceImages() const {return resourceImages_;}
     int loadResourceImage(int image,int variant);
     void disposeResourceImages();
+    // Shared MtxTextureManager range, inclusive/clamped like InitReferenceWork.
+    // Field registry keys/bindings remain old-scene metadata until field reload.
+    void initBattleTextureWork(int first,int last);
+    std::array<int,2> referenceRange() const {return referenceRange_;}
     void setCharacterImage(int actor,int image,int variant);
     void releaseCharacterImage(int actor);
     // InitInit's character-image phase, after animation/event release. Map-chip
@@ -27,6 +31,7 @@ public:
     const std::optional<FieldMiniMapImage>& miniMap() const {return miniMap_;}
 private:
     Loader loader_;
+    std::array<int,2> referenceRange_{127,511};
     std::array<FieldCharacterImage,64> characters_{};
     std::array<std::optional<FieldImage>,2> chips_{};
     std::array<int,2> chipPalettes_{};

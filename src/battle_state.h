@@ -94,6 +94,7 @@ struct BattlePersistentState {
     unsigned itemCount=0,magicCount=0,monsterCount=0; // Declared boot records, including skipped monster slots.
     std::uint32_t learnedJobs=0; // GameClass +0x21524, persistent learned-job mask.
     std::int32_t configActive=0; // GameClass +0x1a14c
+    std::int32_t configCommandMemory=0; // +0x1a158; New Game default0, setting1 preserves last command.
     std::int32_t experienceRate=0,gilRate=0,apRate=0; // +0x169d4/+0x169d8/+0x169dc
     BattleRandom random;
 };

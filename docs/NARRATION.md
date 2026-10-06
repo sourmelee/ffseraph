@@ -1,6 +1,14 @@
-# Native New Game opening preview (0.1.60)
+# Native New Game opening preview (0.1.61)
 
-Current 0.1.60: the same live opening now executes BattleSceneInit's numeric
+Current 0.1.61 finishes the real battle scene setup, including effect allocators,
+shared texture release, actual battle script buffer and native menu owners.
+It stops before InitBtl creates the party/enemy actors: scheduled4274/Map300.
+The preview captures the actual field stage before texture release and explains
+that party/enemy setup is next. Retry/drawing do not tick or reinitialize work.
+Audio and playable battle remain pending. [Scene scope](BATTLE_SCENE.md),
+[validation](../reports/battle-scene-0.1.61.md).
+
+Historical 0.1.60: the same live opening executes BattleSceneInit's numeric
 actor/queue prefix, installs return mode 3 and actor slot identities, then
 retains before InitEffectWork(0x23). The preview still shows the first-battle
 stop on Map 300 and explains that battle scene setup is next. Scheduled frame

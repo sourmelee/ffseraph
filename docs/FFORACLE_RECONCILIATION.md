@@ -4,18 +4,22 @@ This is the current integration ledger. Earlier subsystem documents retain
 historical evidence; their old research tasks are superseded by this ledger.
 Decoded upstream does not mean implemented in FFSeraph.
 
-## Current 0.1.60 implementation checkpoint
+## Current 0.1.61 implementation checkpoint
 
 Frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 remains authority.
 Consume contract_ffseraph_event_vm.md and contract_ffseraph_battle_core.md with
 their pinned canonical documents/models/vectors; do not duplicate Opus research.
 The actual New Game story has entered its real destination maps and requests
-formation 150 with real Sol/member 0 provenance. It retains 4274 / Map 300 inside
-the real BattleSceneInit call, before InitEffectWork(0x23) and before InitBtl,
-after native encounter/effect pause/game-mode handover and numeric scene prefix.
+formation 150 with real Sol/member 0 provenance. It finishes real BattleSceneInit
+and retains 4274 / Map 300 before the first BattleScene frame / InitBtl, after
+native encounter/effect pause/game-mode handover, actor prefix, shared texture/
+allocator reset, command/script/scalar work, actual battle script-buffer load,
+persistent command-memory resets and native menu/widget allocation.
 Opening Preview.cmd now draws actual loaded maps/actors behind text and titles.
-Drawing reads existing live ownership; no synthetic story scene or extra gameplay
-tick is introduced. Audio and playable battle/field return remain pending.
+At the battle stop, drawing uses the captured actual field raster from before
+shared texture release. Map/event/actor records stay owned; released image
+payloads are absent. No synthetic story scene or extra gameplay tick is
+introduced. Audio and playable battle/field return remain pending.
 Original Dimensions depth now orders Map200's knight/grave correctly. Modes0/1
 caption drawing repairs the actual naming-caption presentation stop; no gameplay
 vector is promoted by these fixes.
@@ -33,16 +37,18 @@ the same member; all21 owners survive to the retained battle request. Full
 nonzero-level SetJobStatus(true) learned-entry regrant is not claimed. Native
 BTLACT numeric derivation is now implemented and separately checked against 396
 frozen model/source cases. The real scene prefix resets 13 images/queues and
-installs return mode 3 once; all present bytes remain zero. Remaining effect /
-resource / window ownership and InitBtl dependencies are next; never fabricate
-the party from a probe snapshot. [Member scope](BATTLE_MEMBERS.md),
-[actor scope](BATTLE_ACTORS.md), [current validation](../reports/battle-actors-0.1.60.md).
+installs return mode 3 once; all present bytes remain zero. Remaining scene
+effect/resource/script/menu ownership is now installed in source order. 32
+full numeric source images and five grouped owner checks remain separate from
+ARM totals; whole-scene ARM verification is not claimed. InitBtl dependencies
+are next; never fabricate the party from a probe snapshot. [Member scope](BATTLE_MEMBERS.md),
+[actor scope](BATTLE_ACTORS.md), [scene scope](BATTLE_SCENE.md).
 Field920/0/3085 across17 lossless transports remains partially integrated;
 scheduler/reference/reload completion consumes the field contract. No script
 survives eventual battle-return init_reload. No identified Opus semantic blocker.
-[Current validation](../reports/battle-members-0.1.59.md) and
-[exact pins](../reports/battle-members-fixtures.json) supersede old status below.
-Final audit observed newer sibling698d16473eed6fef30ff60bbac6de0c442046d16 clean;
+[Current validation](../reports/battle-scene-0.1.61.md) and
+[exact pins](../reports/battle-scene-fixtures.json) supersede old status below.
+Starting observation: newer sibling0f546ce17825b554aa3aba4f0f9479b31c6a667b clean;
 it remains excluded from this frozen intake. No FFOracle/FFSmith edit.
 
 ## Historical0.1.26 intake and migration decision

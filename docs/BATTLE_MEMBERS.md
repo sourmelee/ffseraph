@@ -1,6 +1,11 @@
 # Persistent New Game combat members (0.1.59)
 
-Current 0.1.60 adds [native actor services and real scene-entry prefix](BATTLE_ACTORS.md).
+Current 0.1.61 finishes [native battle scene ownership](BATTLE_SCENE.md), applying
+the source command-memory and typed remembered-target resets to these same
+persistent member owners. Stats/equipment/knowledge/identity remain unchanged;
+live InitBtl party/enemy creation is next. Battle counts remain 2,345 / 0 / 1,692.
+
+Historical 0.1.60 adds [native actor services and real scene-entry prefix](BATTLE_ACTORS.md).
 The member initialization below remains valid; its battle boundary/counts are
 the historical 0.1.59 checkpoint. Current battle inventory is 2,345 / 0 / 1,692,
 and the opening retains inside BattleSceneInit before InitEffectWork(0x23).

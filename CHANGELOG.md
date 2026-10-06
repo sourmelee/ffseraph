@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.61 - 2026-10-06
+
+- Complete real BattleSceneInit ownership in original order: shared texture release, effect allocators, command/script/scalar work, persistent command-memory resets, actual battle script buffer and native menu/widget owners. Keep the existing actor prefix and all live encounter/member provenance.
+- Retain the actual field stage as a captured image after releasing shared texture payloads; do not replace the old field scene. Stop at frame 4274 / Map 300 before the first BattleScene frame / InitBtl. Party/enemy creation and playable battle remain pending.
+- Verify 32 complete numeric source images and five grouped ownership contracts separately from unchanged battle/field vector counts. Keep all 150 action vectors pending and FFOracle/FFSmith untouched. [Scope](docs/BATTLE_SCENE.md), [validation](reports/battle-scene-0.1.61.md).
+
 ## 0.1.60 - 2026-10-06
 
 - Implement native partial BTLACT reset, member/player/enemy numeric transfer, hand setup, actor timer/stat queries and weapon selection from frozen FFOracle contracts.
