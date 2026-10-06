@@ -1,0 +1,34 @@
+#pragma once
+#include "field_story.h"
+
+namespace seraph {
+struct BattleDrawCommand {
+    int texture=-1,actor=-1,priority=0,flip=0;
+    std::array<int,4> source{};
+    std::array<float,4> destination{};
+    std::uint32_t color=0xffffffffU;
+};
+// DrawBtlBg geometry/color only. Does not run its screen/effect producers.
+BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,
+    std::array<int,2> shake={});
+// Flat desktop raster seam: pixel-center nearest sampling, clipping and alpha.
+// Android filtering/GL pixel parity is deliberately not asserted.
+void drawBattleRectangle(ImagePixels&,const ImagePixels&,const BattleDrawCommand&,const PaletteColor& = {});
+std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel&,
+    std::array<float,2> anchor,bool facing=false);
+struct BattleRenderAssets {
+    int background=-1,palette=-1;
+    FieldImage image;
+};
+BattleRenderAssets prepareBattleRenderAssets(const std::filesystem::path&,const BattleState&);
+enum class BattleRenderMode { sceneVisibility,setupInspection };
+struct BattleRenderImage {
+    ImagePixels pixels;
+    std::vector<unsigned> actors;
+    std::vector<BattleDrawCommand> commands;
+};
+// Reads the actual pending encounter and its native owners. setupInspection
+// projects a stationary layout without executing appearance or changing actors.
+BattleRenderImage renderBattleStory(const FieldStoryRuntime&,const BattleRenderAssets&,
+    BattleRenderMode mode=BattleRenderMode::sceneVisibility);
+}

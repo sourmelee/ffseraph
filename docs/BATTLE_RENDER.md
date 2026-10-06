@@ -1,0 +1,104 @@
+# Battle rendering preparation (0.1.65)
+
+The opening preview now offers a **read-only battle art view** at the real
+formation150 boundary. It uses requested background0/palette0 and the actual
+Sol/actor0/object31 and enemy48/actor5/object30 image/animation owners created
+by InitBtl. It does not enter another scene or execute the initializer out of
+order. The live stop remains **frame4274 / Map300 / generation9 / game4 before
+InitBtlStatus**. Last field source remains4238/common257/block11/payload406/
+opcode0x50, bytes5001000001000101000201000301000401000501000600.
+
+## Visible build
+
+Run Opening Preview.cmd. After the real opening stops, the window shows
+"Battle art preview (gameplay paused)". Press **B** to switch between the battle
+composition and the retained original Map300 raster. R restarts; Esc closes.
+The battle view is stationary. Initiative, script1000, appearance, combat,
+menus, audio and field return have not executed. The caption states that limit.
+Snapshot tests can request `--battle-view 0` or1; interactive default is1.
+
+Background preparation is owned by the Windows presentation adapter. It reads
+the exact btlbg0_0 resource key once and caches decoded pixels. It does **not**
+load shared texture12 early, increment a resource reference, change BattleClass,
+call a service or advance a tick. Missing requested palettes do not fall back
+to palette0. Preparation failures retain the gameplay boundary and show the
+specific rendering error over the captured field scene.
+
+## Native drawing seam
+
+`battleBackgroundDraw` ports DrawBtlBg's original rectangle/color expressions:
+texture width+4, centered integer origin truncating toward zero, phase1 zoom
+clamped0..0.25, timer-based alpha128..255, and the supplied shake offsets.
+These are drawing calculations; the original phase/timer/shake producers are
+not supplied or advanced by this renderer. The retained encounter has phase0
+and no background shake. Its converted PNG measures650x398, giving rectangle
+(-7,-7,654,398) on the640x384 logical canvas.
+
+`battleModelDraw` samples each existing controller's sequence and float phase
+through the existing ARM-derived animation parser/key selector. It preserves
+part order, source X/Y rectangles, local offsets, part flips/colors and actor
+horizontal facing. Negative/invalid sprite IDs and out-of-range sequences
+draw nothing like the original guards. Unsupported rotations/bindings/flips
+remain explicit. The static path uses the controller box centered on the anchor.
+Drawing does not require the Exec flag or tick the controller.
+
+The scene renderer visits the actual object-pool list, binds present actors by
+their portable object handles and stable-sorts by ascending priority. The
+original strict-less-than sort preserves equal-priority insertion order. It
+draws the background first, then enemy priority1, then Sol priority2. The
+current three commands use texture12 for the UI background and existing
+textures19/14 for the two controllers. No replacement sprite is fabricated.
+The global start-flag4 reflection projects x→490-x and flips horizontal facing;
+it is not set in this actual request. Effect/particle/standalone-animation
+owners are explicit drawing boundaries when present.
+
+`drawBattleRectangle` is a headless flat CPU seam with clipping, pixel-center
+nearest sampling, palette multiply/add, part tint and alpha composition. It
+returns an RGBA640x384 raster for the Windows adapter to enlarge uniformly1.5x.
+Nonneutral blend modes and unsupported transforms stop explicitly.
+
+## Inspection versus gameplay
+
+Normal `sceneVisibility` mode respects each original native object's visibility
+and actual object position. Both live objects are still hidden, so it draws
+only the background. `setupInspection` can display their loaded controllers
+without changing those flags. It projects a stationary FFL base layout:
+Sol anchor(400,80), enemy anchor(156,140). Sol's actual actor base remains(0,80)
+and its scene object has not been positioned by AppearBtlCharacter. The player
+X formula is taken from SetPlayerBasePos/AppearBtlCharacter, but neither call
+runs. Script1000 could later alter this composition; its effects are not guessed.
+The enemy center is the already-completed real initialization result.
+
+The old `sharedSizes` controller marker denotes App's screen-ratio XY scale,
+not a size-list pointer. App::setScreenRatio sets it to(1,1) for a640x384 logical
+viewport; the Windows adapter enlarges that viewport uniformly. This establishes
+the neutral preparation seam, not all original controller/object transforms.
+Converted PNGs lack ICP logical-size/filter metadata. Their measured pixel
+extents are an explicit desktop presentation choice where metadata is absent;
+Android filtering, half-texel sampling and exact GL output are not claimed.
+Full object transforms, status drawing, battle menus, screen layers, particles,
+effects and appearance/movement remain later integration work.
+
+## Evidence
+
+Frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 remains gameplay
+authority. The battle-core contract delegates this native presentation seam.
+Nine complete original functions and btlbg0_0.png are newly pinned alongside
+the unchanged previous source/assets. Forty-eight literal source background
+projections and three grouped raster/controller/live contracts are separate
+from ARM gameplay totals. No new FFOracle vector intake or expectation change.
+
+The live regression runs New Game with the same scheduled inputs, proves the
+actual background and controller texture owners, hidden normal-mode output,
+inspection draw order and repeated read-only battle/field drawing. It checks
+BattleClass, all21 persistent members, field actors, animation parents/bindings/
+calls/phases, object positions, pool ownership, RNG and retained retry. Shared
+texture12 remains uninstalled; actor visibility and field raster stay intact.
+Battle2,405/0/1,632, field920/0/3,085, all150 actions pending.
+
+Next: resume the live initializer at InitBtlStatus using the frozen initiative/
+escape contract, then preserve background/script/appearance/ATB/BGM ordering.
+This remains ordinary native implementation. No new Opus semantic question.
+No field event script may survive the eventual init_reload after battle.
+
+[Reproduction, screenshots and hashes](../reports/battle-render-0.1.65.md).

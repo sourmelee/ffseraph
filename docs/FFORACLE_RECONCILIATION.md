@@ -4,7 +4,7 @@ This is the current integration ledger. Earlier subsystem documents retain
 historical evidence; their old research tasks are superseded by this ledger.
 Decoded upstream does not mean implemented in FFSeraph.
 
-## Current 0.1.64 implementation checkpoint
+## Current 0.1.65 implementation checkpoint
 
 Frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 remains authority.
 Consume contract_ffseraph_event_vm.md and contract_ffseraph_battle_core.md with
@@ -23,8 +23,11 @@ now owns texture19/fldchr20_0/battle-animation2, center156,140, real equipment
 and count1. Only actors0/5 are present. Both original objects remain invisible
 until the later appearance call. No RNG draws have occurred.
 Opening Preview.cmd now draws actual loaded maps/actors behind text and titles.
-At the battle stop, drawing uses the captured actual field raster from before
-shared texture release. Map/event/actor records stay owned; released image
+At the battle stop, a labelled read-only art preview draws requested background0/
+palette0 and the actual loaded Sol/enemy controllers. B switches to the captured
+field raster from before shared texture release. Both live objects stay hidden;
+texture12 is not installed early. No script1000, appearance or initiative runs.
+[Rendering scope](BATTLE_RENDER.md). Map/event/actor records stay owned; released image
 payloads are absent. No synthetic story scene or extra gameplay tick is
 introduced. Audio and playable battle/field return remain pending.
 Original Dimensions depth now orders Map200's knight/grave correctly. Modes0/1

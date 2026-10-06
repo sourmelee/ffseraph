@@ -1,9 +1,15 @@
 # Native battle scene ownership (0.1.61)
 
+Current0.1.65 prepares a labelled battle art preview using these retained owners
+without executing any further initializer phase. UI-owned background pixels
+do not install texture12 early. Both live objects remain hidden; B switches to
+the captured field scene. [Rendering scope](BATTLE_RENDER.md).
+
 Current0.1.64 preserves completed scene/player ownership and creates actual
 enemy48/object30 from the same pool. Native two-controller/image/equipment
 owners finish before InitBtlStatus at4274/Map300. [Enemy ownership](BATTLE_ENEMY_SETUP.md).
-The captured field stage remains visible until battle appearance/drawing is implemented.
+The captured field stage remains retained;0.1.65 optionally displays a read-only
+battle art view. Original appearance/gameplay drawing remains pending.
 
 Historical0.1.63 preserves this completed scene ownership and finishes Sol's real
 model/palette/equipment setup, retaining4274/Map300 before SetBtlEnemyParam.

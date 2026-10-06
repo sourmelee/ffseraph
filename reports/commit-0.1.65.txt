@@ -1,0 +1,13 @@
+Summary:
+FFSeraph 0.1.65: prepare battle rendering from the live encounter
+
+Description:
+Show a labelled stationary battle art preview using the real opening's requested
+background and existing Sol/enemy48 image and animation owners. Press B to switch
+to the retained field scene. Preserve frame4274/Map300 before initiative setup;
+live appearance, animation clocks, texture12 ownership and combat remain pending.
+
+All50 Release tests, retail regressions and231 frozen hash checks pass.
+Keep48 source background projections and three grouped rendering contracts
+separate from unchanged gameplay inventories. No new FFOracle intake or changed
+expectations; all150 whole actions remain pending. FFOracle/FFSmith untouched.

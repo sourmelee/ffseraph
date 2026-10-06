@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-06. Current version: 0.1.64.
+Assessment date: 2026-10-06. Current version: 0.1.65.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -27,21 +27,26 @@ stats and original enabled commands. [Player model ownership](BATTLE_PLAYER_MODE
 now installs Sol's real character image/battle animation, restores the neutral
 palette and finishes equipment/caller count. [Enemy setup](BATTLE_ENEMY_SETUP.md)
 now creates actual enemy48/actor5/object30 with real image/animation, original
-center position and equipment. The next service is InitBtlStatus.
+center position and equipment. [Battle rendering preparation](BATTLE_RENDER.md)
+now shows their real assets and the requested background in a labelled read-only
+stationary preview. B switches to the captured field stage. The live objects
+remain hidden and the next service is still InitBtlStatus.
 Double-click Opening Preview.cmd to run the real opening's narration, titles,
 dialogue and name entry over its actual loaded maps/characters. It retains4274/
 Map300 inside InitBtl, before InitBtlStatus;
 audio and playable battle/field return
 remain pending. A saved stop diagnostic preserves the boundary after closing.
-The stopped scene captures the actual field raster before releasing its shared
-texture payloads. 32 complete source images and five grouped owner contracts
+The stopped scene retains the actual field raster before releasing its shared
+texture payloads. Its optional battle art view does not install texture12 early,
+advance clocks or execute appearance. 32 complete source images and five grouped owner contracts
 are separate from gameplay conformance. Six new initializer-prefix source/timing
 images and two grouped edge/retail contracts also remain separate from ARM totals.
-[Current validation](../reports/battle-enemy-0.1.64.md).
+[Current validation](../reports/battle-render-0.1.65.md).
 The new256 source appearance projections and three grouped native contracts
 remain separate from ARM gameplay totals.288 enemy branch/center projections and
-two grouped retail/guard contracts are also separate evidence. All49 Release
-CTest targets, retail regressions and220 frozen hash checks pass, with allthree
+two grouped retail/guard contracts are also separate evidence.48 source background
+projections and three grouped rendering contracts are separate from ARM totals.
+All50 Release CTest targets, retail regressions and231 frozen hash checks pass, with allthree
 unchanged transport manifests.
 Battle inventory is2,405 /0 /1,632: thirty ARM player-command and thirty selectable
 ability-list vectors now pass unchanged. All150 actions remain pending, and field

@@ -1,6 +1,45 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.64: live enemy48 actor and model ownership
+## Current 0.1.65: read-only battle rendering from the real encounter
+
+Started clean at4f83d52bb8e8bf171114f6b323326269582f8b35 (0.1.64).
+The user chose rendering preparation before initiative. The Windows opening
+now shows a labelled stationary battle art preview at the same real stop:
+**frame4274 / Map300 / generation9 / game4 before InitBtlStatus**. B switches
+to the captured original field stage. No initializer phase is acknowledged or
+run out of order. Last field source remains4238/common257/block11/payload406/
+opcode50, packet5001000001000101000201000301000401000501000600.
+
+UI-owned background preparation uses actual requested btlbg0_0.png (650x398),
+without installing shared texture12 early. Native drawing uses the existing
+Sol image13/texture14/animation0 and enemy48 image532/fldchr20/texture19/
+animation2 controllers. Source rectangles, offsets, colors/flips, background
+geometry and original stable ascending priorities are connected. Actual draw
+order is enemy5 then Sol0. CPU nearest/flat rasterization is an explicit
+desktop seam; original GL/filter/half-texel pixel parity is not claimed.
+
+Both live objects remain hidden. Normal scene-visibility rendering draws only
+the background. Inspection projects stationary anchors Sol(400,80) and enemy
+(156,140), without changing actual player base(0,80), object positions, clocks,
+palette, resources, scripts or RNG. No script1000/appearance/combat execution.
+App::setScreenRatio establishes neutral XYscale(1,1) on the640x384 logical
+viewport; the preexisting sharedSizes marker is not a size-list pointer.
+Later arbitrary controller/object transforms remain explicit scope limits.
+
+All50 Release CTest targets, retail regressions and231 frozen hash checks pass.
+48 source background projections and three grouped native rendering contracts
+remain separate from gameplay inventories. Battle2,405/0/1,632 and field920/0/
+3,085 are unchanged; all150 actions pending. No new vector family or changed
+expectation. Frozen FFOracle0.13.0/35d1207 remains authority; siblings untouched.
+See [scope](docs/BATTLE_RENDER.md), [validation](reports/battle-render-0.1.65.md),
+[pins](reports/battle-render-fixtures.json), [commit comment](reports/commit-0.1.65.txt).
+
+Next recommended: real InitBtlStatus initiative/escape setup, then original
+background/script1000/appearance/ATB/BGM order. Ordinary implementation, no
+new Opus blocker. User wants options and a choice before another milestone;
+wait for that choice. Event scripts must be rebuilt on battle return.
+
+## Historical 0.1.64: live enemy48 actor and model ownership
 
 Started clean at4233679898dc46957bfcebdd55922528250929f3 (0.1.63).
 The same real opening now creates actor5/enemy48 through SetBtlEnemyParam,

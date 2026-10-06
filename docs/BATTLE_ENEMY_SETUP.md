@@ -1,5 +1,10 @@
 # Live enemy initialization (0.1.64)
 
+Current0.1.65 reads these same actor/controller/image owners for a labelled
+stationary battle art view. It preserves the precise live stop and hidden
+object state; texture12/appearance/initiative are not executed early.
+[Rendering scope](BATTLE_RENDER.md), [validation](../reports/battle-render-0.1.65.md).
+
 The real opening now creates formation150's actual enemy48 through
 SetBtlEnemyParam on actor5, using the same BattleClass, persistent monster
 definition, scene pool and pending encounter. It stops **before InitBtlStatus**,

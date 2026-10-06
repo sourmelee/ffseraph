@@ -1,0 +1,74 @@
+{
+  "source": "Decomp/Functions/libjniproxy_c.c",
+  "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "functions": [
+    {
+      "name": "BattleClass::BattleDraw(MtxGraphics3D*)",
+      "first_line": 63720,
+      "last_line": 63833,
+      "sha256": "affe9b2ca2cde5b908e8067ae8045040ce9a6da3d316a9bdddb58cd8a89383f5"
+    },
+    {
+      "name": "BattleClass::DrawBtlBg(MtxGraphics3D*)",
+      "first_line": 64942,
+      "last_line": 64992,
+      "sha256": "31f0b7cd385519902b2bee9945be79fc8c0de5e952783be787fcc6cfc93d445d"
+    },
+    {
+      "name": "MtxAnmCtrl::Draw(MtxGraphics3D&)",
+      "first_line": 37075,
+      "last_line": 37136,
+      "sha256": "7e9db09dad9435b494e2b4c5edef16b307a16136ae3160b874f3044c14f1ea2b"
+    },
+    {
+      "name": "MtxAnmData::Draw(MtxGraphics3D&, MtxTexture**, int, int, vector3&, int, int)",
+      "first_line": 36132,
+      "last_line": 36286,
+      "sha256": "9758ab068c341d15a5842af7554ee36897fe50469e2373b59e8ece7f290d3058"
+    },
+    {
+      "name": "MtxSpriteManager::Sort()",
+      "first_line": 54215,
+      "last_line": 54270,
+      "sha256": "c974f8fd5b67b370e0ee95a9f847f73981b3fb1e64997bd8e841547efec4f2dd"
+    },
+    {
+      "name": "MtxSpriteManager::SetObjctManager(MtxObjManager&)",
+      "first_line": 54481,
+      "last_line": 54521,
+      "sha256": "912e8757fb4f39ddfe7a598ea4b38a1be5584063ae10cdb69f6e20765a8c0af4"
+    },
+    {
+      "name": "App::setScreenRatio(MtxGraphics3D&)",
+      "first_line": 95374,
+      "last_line": 95391,
+      "sha256": "4275acd4d46170d083d5d068768dbde91609514c6856d9336b238eb1562f03c2"
+    },
+    {
+      "name": "BattleClass::AppearBtlCharacter()",
+      "first_line": 78756,
+      "last_line": 78948,
+      "sha256": "e126f8205512af1196f5c68447a2b7b251c764e0b465f50e177e022325ccd1ac"
+    },
+    {
+      "name": "BattleClass::SetPlayerBasePos(BTLACT&)",
+      "first_line": 79931,
+      "last_line": 79959,
+      "sha256": "f53663a5ebdd054daeeea337c6d543359a339313884de1f95cef02dd7c3ec7da"
+    }
+  ],
+  "projection": {
+    "source": "tests/fixtures/battle_background_source.txt",
+    "cases": 48,
+    "sha256": "b95696886c51a9e52129bd4133d36c86e25861979998639b67239e62b00faab5",
+    "evidence": "Original-source geometry/color projection; not ARM execution"
+  },
+  "new_retail_resources": [
+    {
+      "source": "Android/proper_obb/btlbg0_0.png",
+      "bytes": 545706,
+      "sha256": "11ecafaab3da0703bb223e4a3323885e34f43d1e20a7353474b7dafd16dac745"
+    }
+  ],
+  "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96"
+}

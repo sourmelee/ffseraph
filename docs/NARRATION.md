@@ -1,6 +1,13 @@
-# Native New Game opening preview (0.1.64)
+# Native New Game opening preview (0.1.65)
 
-Current0.1.64 completes the real encounter's enemy48 actor/image/animation/
+Current0.1.65 shows a labelled stationary battle art preview at the retained
+first-battle boundary. It uses the actual requested background and the loaded
+Sol/enemy48 controllers. Press B to switch back to the captured opening scene.
+The live stop remains4274/Map300 before InitBtlStatus; neither appearance nor
+combat is executed by drawing. R restarts, Esc closes. Audio and combat remain
+pending. [Scope](BATTLE_RENDER.md), [validation](../reports/battle-render-0.1.65.md).
+
+Historical0.1.64 completes the real encounter's enemy48 actor/image/animation/
 position/equipment setup after Sol. The visible stop explains that initiative
 is next, retaining4274/Map300 before InitBtlStatus. Both battle objects remain
 invisible until original appearance; the captured field stage remains visible.

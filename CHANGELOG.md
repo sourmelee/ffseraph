@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.65 - 2026-10-06
+
+- Prepare battle rendering from the actual opening encounter: exact requested background0/palette0 and the existing Sol/enemy48 controllers. Show a labelled stationary art preview at the retained stop; B switches to the captured field scene.
+- Port original background geometry/color, controller source rectangles/local offsets/flips/colors and stable draw priorities into a headless flat raster seam. Preserve hidden live object state, actual positions, animation clocks, texture12 lifecycle and the precise4274/Map300 before-InitBtlStatus boundary.
+- Verify48 source background projections and three grouped rendering/live ownership contracts separately from unchanged gameplay inventories. All50 Release tests, retail regressions and231 frozen hash checks pass. No changed FFOracle expectations, new intake or sibling edits. [Scope](docs/BATTLE_RENDER.md), [validation](reports/battle-render-0.1.65.md).
+
 ## 0.1.64 - 2026-10-06
 
 - Create the actual opening's formation150 enemy48 on actor5/object30 using the same scene pool and immutable monster definition. Load its real character image and battle animation, initialize/copy original controller ownership, apply float32 center positioning and equipment, and finish enemy count1. Retain4274/Map300 before InitBtlStatus; appearance and playable combat remain pending.

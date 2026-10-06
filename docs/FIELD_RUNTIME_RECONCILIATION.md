@@ -1,6 +1,12 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Current0.1.64: real field handover/scene entry now completes
+Current0.1.65 additionally prepares a labelled read-only battle art view from
+the actual requested background and existing controller owners. B switches
+back to the captured field scene. The precise live boundary and all field
+ownership remain unchanged. [Scope](BATTLE_RENDER.md),
+[validation](../reports/battle-render-0.1.65.md).
+
+Historical0.1.64: real field handover/scene entry now completes
 [InitBtl's Sol player setup](BATTLE_PLAYER_MODELS.md) and [actual enemy48 setup](BATTLE_ENEMY_SETUP.md),
 retaining4274/Map300/game4 before InitBtlStatus. Original field roots/actors/banks remain owned; no field
 return or script survival is claimed. Field920/0/3,085 unchanged, battle2,405/

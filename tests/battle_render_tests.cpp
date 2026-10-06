@@ -1,0 +1,81 @@
+#include "battle_render.h"
+#include "field_story_render.h"
+#include <fstream>
+#include <iostream>
+#include <set>
+using namespace seraph;
+namespace {
+void require(bool ok,const char* message) {if(!ok) throw std::runtime_error(message);}
+template<class F> void unsupported(F f) {try {f();} catch(const Unsupported&) {return;}throw std::runtime_error("Expected explicit rendering boundary");}
+void sourceCases(const std::filesystem::path& path) {
+    std::ifstream in(path);std::string magic;std::getline(in,magic);require(magic=="SERAPH_BATTLE_BACKGROUND_SOURCE_V1","Background fixture format");
+    int width,height,phase,timer,sx,sy,x,y;float w,h;std::uint32_t color;unsigned count=0;
+    while(in>>width) {
+        require(bool(in>>height>>phase>>timer>>sx>>sy>>x>>y>>w>>h>>color),"Truncated source background case");
+        const auto c=battleBackgroundDraw(width,height,phase,timer,{sx,sy});
+        require(c.texture==12 && c.source==std::array<int,4>{0,0,width,height} && c.destination==std::array<float,4>{float(x),float(y),w,h} && c.color==color,"Original DrawBtlBg geometry/color projection differs");++count;
+    }
+    require(count==48,"Background source inventory");std::cout<<count<<" source-derived background geometry/color cases, 0 failures; not ARM cases\n";
+}
+void raster() {
+    const ImagePixels colors{2,2,{255,0,0,255,0,255,0,255,0,0,255,255,255,255,255,255}};
+    for(int flip=0;flip<4;++flip) {
+        ImagePixels dst{2,2,std::vector<std::uint8_t>(16)};BattleDrawCommand c{19,5,1,flip,{0,0,2,2},{0,0,2,2}};
+        drawBattleRectangle(dst,colors,c);
+        for(int y=0;y<2;++y) for(int x=0;x<2;++x) for(unsigned k=0;k<4;++k)
+            require(dst.rgba[std::size_t(y*2+x)*4+k]==colors.rgba[std::size_t((flip&2?1-y:y)*2+(flip&1?1-x:x))*4+k],"Flip raster axes");
+    }
+    ImagePixels dst{4,1,std::vector<std::uint8_t>(16)};BattleDrawCommand c{19,5,1,0,{0,0,2,1},{0,0,4,1}};drawBattleRectangle(dst,colors,c);
+    require(dst.rgba[0]==255 && dst.rgba[4]==255 && dst.rgba[9]==255 && dst.rgba[13]==255,"Pixel-center nearest stretch");
+    dst={1,1,{0,0,0,255}};c.destination={-1,0,2,1};drawBattleRectangle(dst,colors,c);require(dst.rgba==std::vector<std::uint8_t>{0,255,0,255},"Clipped source mapping");
+    c.source={0,0,1,1};c.destination={0,0,1,1};c.color=0xffffff80U;dst={1,1,{0,0,0,255}};drawBattleRectangle(dst,colors,c);
+    require(dst.rgba==std::vector<std::uint8_t>{128,0,0,255},"Source alpha/tint composition");
+    PaletteColor pal;pal.multiply[0]=.5f;dst={1,1,{0,0,0,255}};drawBattleRectangle(dst,colors,c,pal);require(dst.rgba[0]==64,"Palette multiply precedes alpha");
+    c.source[2]=3;unsupported([&]{drawBattleRectangle(dst,colors,c);});c.source[2]=1;c.flip=4;unsupported([&]{drawBattleRectangle(dst,colors,c);});
+    c.flip=0;pal.blend=0;unsupported([&]{drawBattleRectangle(dst,colors,c,pal);});
+}
+void model() {
+    BattlePlayerModel m;m.singleImage=false;m.objectPriority=2;m.textures={14};auto data=std::make_shared<BattleAnimation>();m.data=data;
+    data->frames={{0,1,2,2,3}};data->sequences={{{{2,{{0,2,-3,1,0xff00ff80U,0},{-1,0,0,0,0,0},{4,0,0,0,0,0}}},{2,{{0,-4,5,2,0xffffffffU,0}}}}, {}}};
+    auto c=battleModelDraw(m,{10,20},true);require(c.size()==1 && c[0].source==std::array<int,4>{1,2,2,3} && c[0].destination==std::array<float,4>{6,17,2,3} && c[0].flip==0 && c[0].color==0xff00ff80U,"Local offset/facing/tint or invalid sprite guard");
+    m.clock.phase=2;m.clock.enabled=false;c=battleModelDraw(m,{10,20});require(c[0].destination==std::array<float,4>{6,25,2,3} && c[0].flip==2,"Drawing sampled global time or required Exec enabled");
+    m.clock.sequence=100;require(battleModelDraw(m,{0,0}).empty(),"Original invalid sequence guard");m.clock.sequence=0;m.clock.phase=0;
+    data->sequences[0].keys[0].parts[0].rotation=90;unsupported([&]{battleModelDraw(m,{0,0});});data->sequences[0].keys[0].parts[0].rotation=0;
+    m.textures.clear();unsupported([&]{battleModelDraw(m,{0,0});});m.visible=false;require(battleModelDraw(m,{0,0}).empty(),"Hidden controller draw guard");
+    m.visible=true;m.singleImage=true;m.textures={19};m.box={32,48};c=battleModelDraw(m,{156,140});require(c[0].destination==std::array<float,4>{140,116,32,48},"Static controller half-box layout");
+}
+void live(const std::filesystem::path& root) {
+    FieldStoryRuntime s(root);const auto constants=Bytes::load(root/"field_constant.dat"),messages=Bytes::load(root/"msg0.msd");const auto text=storyMessages(messages,1);
+    s.scene.sentenceLayout=[&](int id,int width){return sentenceLines(fieldNameText(text.records.at(std::size_t(id)).text,s.names),width,[](const auto& t){return int(t.size())*10;});};
+    s.scene.messageLayout=[&](int bank,int id,int width){require(bank==0,"Real opening message bank");const auto& t=text.records.at(std::size_t(id));return FieldMessageContent{sentenceLines(fieldNameText(t.text,s.names),width,[](const auto& p){return int(p.size())*10;}),fieldNameText(t.speaker,s.names)};};
+    const std::set<unsigned> keys{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};std::string boundary;
+    for(unsigned tick=0;tick<5000 && boundary.empty();++tick) try {const bool key=keys.count(tick)!=0;require(!s.tick(key?0x100000U:0U,key).service,"Unsupported real field service");}
+        catch(const Unsupported& e) {boundary=e.what();}
+    require(boundary.find("before InitBtlStatus")!=std::string::npos && s.frame==4274 && s.mapId==300 && s.battleEnemies.completed,"Real battle setup boundary");
+    const auto bc=s.battle.words;const auto members=s.battlePersistent.members;const auto models=s.battleModels;const auto used=s.scene.effects->objectPool.used,free=s.scene.effects->objectPool.free;
+    const auto objects=s.scene.effects->objects;const auto field=s.actors->slots();const auto* loop=s.loop.get();const auto draws=s.battlePersistent.random.used();const auto lifecycle=s.lifecycle.size();
+    const auto retainedField=renderFieldStory(s,constants);const auto assets=prepareBattleRenderAssets(root,s.battle);
+    require(assets.background==0 && assets.palette==0 && assets.image.source.filename()=="btlbg0_0.png" && assets.image.pixels.width==650 && assets.image.pixels.height==398,"Real requested background key/asset");
+    const auto hidden=renderBattleStory(s,assets);require(hidden.actors.empty() && hidden.commands.size()==1,"Drawing changed hidden live object visibility");
+    const auto image=renderBattleStory(s,assets,BattleRenderMode::setupInspection);
+    require(image.actors==std::vector<unsigned>{5,0} && image.commands.size()==3,"Original enemy/player object priority order");
+    require(image.commands[1].texture==19 && image.commands[1].actor==5 && image.commands[2].texture==14 && image.commands[2].actor==0,"Actual shared texture/controller owners");
+    require(image.pixels.rgba!=hidden.pixels.rgba && image.pixels.rgba!=retainedField.pixels.rgba,"Battle assets failed to draw");
+    for(int repeat=0;repeat<3;++repeat) require(renderBattleStory(s,assets,BattleRenderMode::setupInspection).pixels.rgba==image.pixels.rgba && renderFieldStory(s,constants).pixels.rgba==retainedField.pixels.rgba,"Read-only battle/field views changed pixels");
+    require(s.battle.words==bc && s.battlePersistent.random.used()==draws && s.loop.get()==loop && s.lifecycle.size()==lifecycle && s.scene.effects->objectPool.used==used && s.scene.effects->objectPool.free==free,"Drawing changed battle/field lifecycle, RNG or allocator");
+    for(const auto& [id,m]:members) require(s.battlePersistent.members.at(id).words==m.words,"Drawing mutated persistent member");
+    for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==field[i].words,"Drawing mutated field actors");
+    for(unsigned i=0;i<13;++i) require(s.battleModels[i].data==models[i].data && s.battleModels[i].textures==models[i].textures && s.battleModels[i].calls==models[i].calls && s.battleModels[i].clock.phase==models[i].clock.phase && s.battleModels[i].clock.sequence==models[i].clock.sequence,"Drawing advanced/rebound an animation");
+    for(unsigned i=0;i<objects.size();++i) require(s.scene.effects->objects[i].x==objects[i].x && s.scene.effects->objects[i].y==objects[i].y,"Inspection installed anticipated actor positions");
+    require(!s.battleInit.playerBeforeModel->visible && !s.battleEnemies.objects[0]->visible && s.battle.actor(0).i32(0x63c)==0 && !s.resources.palette.controllers.texture(12).valid,"Inspection executed appearance/background lifecycle early");
+    try {s.tick();throw std::runtime_error("Retained boundary advanced");}catch(const Unsupported& e) {require(e.what()==boundary && s.battle.words==bc,"Draw/retry altered original boundary");}
+    auto wrong=assets;wrong.palette=1;unsupported([&]{renderBattleStory(s,wrong);});
+    bool missing=false;try {loadFieldImage(root,"btlbg",0,9999);}catch(const std::exception&) {missing=true;}require(missing,"Battle background must not fall back to palette0");
+    std::cout<<"LIVE_BATTLE_RENDER frame4274/Map300 before InitBtlStatus; background0_0 650x398; textures19/14; actors5,0; hidden live owners preserved; repeated draw/retry unchanged; 0 RNG\n";
+    for(const auto& c:image.commands) std::cout<<"DRAW actor="<<c.actor<<" texture="<<c.texture<<" priority="<<c.priority<<" source="<<c.source[0]<<','<<c.source[1]<<','<<c.source[2]<<','<<c.source[3]<<" destination="<<c.destination[0]<<','<<c.destination[1]<<','<<c.destination[2]<<','<<c.destination[3]<<" flip="<<c.flip<<'\n';
+}
+}
+int main(int argc,char** argv) {
+    try {require(argc==3,"Expected source fixture and actual game assets");sourceCases(argv[1]);raster();model();live(argv[2]);std::cout<<"3 grouped raster/controller/live rendering contracts, 0 failures; no new ARM conformance cases\n";return 0;}
+    catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
+}

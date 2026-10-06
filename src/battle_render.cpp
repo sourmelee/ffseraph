@@ -1,0 +1,132 @@
+#include "battle_render.h"
+#include <algorithm>
+#include <cmath>
+
+namespace seraph {
+BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,std::array<int,2> shake) {
+    if(width<=0 || height<=0 || width>32767 || height>32767 || timer<0 || timer>32767)
+        throw Unsupported("Battle background extent/timer outside supported source range");
+    const float zoom=phase==1?1+std::max(0.0f,std::min(0.25f,float(10-timer)*0.25f/10)):1;
+    const auto alpha=phase==1?unsigned(std::min(255,(timer*128)/10+128)):255U;
+    const float w=zoom*float(width+4),h=zoom*float(height);
+    return {12,-1,0,0,{0,0,width,height},
+        {float(int(float(shake[0])+(640-w)*0.5f)),float(int(float(shake[1])+(384-h)*0.5f)),w,h},0xffffff00U|alpha};
+}
+void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDrawCommand& c,const PaletteColor& palette) {
+    if(src.width==0 || src.height==0) return;
+    const auto [sx,sy,sw,sh]=c.source;const auto [x,y,w,h]=c.destination;
+    if(dst.width<=0 || dst.height<=0 || dst.rgba.size()!=std::size_t(dst.width)*dst.height*4
+       || src.width<0 || src.height<0 || src.rgba.size()!=std::size_t(src.width)*src.height*4
+       || sx<0 || sy<0 || sw<0 || sh<0 || sx>src.width-sw || sy>src.height-sh || c.flip<0 || c.flip>3)
+        throw Unsupported("Battle rectangle exceeds its owned raster");
+    for(float n:c.destination) if(!std::isfinite(n) || std::abs(n)>1000000)
+        throw Unsupported("Battle rectangle has an unsupported transform");
+    if(w<=0 || h<=0 || sw==0 || sh==0) return;
+    if(palette.blend!=0x2100) throw Unsupported("Battle raster requires an unported palette blend mode");
+    const int left=std::max(0,int(std::ceil(x-0.5f))),top=std::max(0,int(std::ceil(y-0.5f)));
+    const int right=std::min(dst.width,int(std::ceil(x+w-0.5f))),bottom=std::min(dst.height,int(std::ceil(y+h-0.5f)));
+    for(int row=top;row<bottom;++row) for(int column=left;column<right;++column) {
+        int u=std::clamp(int((float(column)+0.5f-x)*float(sw)/w),0,sw-1);
+        int v=std::clamp(int((float(row)+0.5f-y)*float(sh)/h),0,sh-1);
+        if(c.flip&1) u=sw-1-u;if(c.flip&2) v=sh-1-v;
+        const auto from=(std::size_t(sy+v)*src.width+sx+u)*4,to=(std::size_t(row)*dst.width+column)*4;
+        const unsigned alpha=unsigned(std::clamp(float(src.rgba[from+3])*palette.multiply[3],0.0f,255.0f))*(c.color&255U)/255;
+        for(unsigned k=0;k<3;++k) {
+            const unsigned ink=unsigned(std::clamp(float(src.rgba[from+k])*palette.multiply[k]+255*palette.add[k],0.0f,255.0f))
+                *((c.color>>(24-8*k))&255U)/255;
+            dst.rgba[to+k]=std::uint8_t((ink*alpha+dst.rgba[to+k]*(255-alpha)+127)/255);
+        }
+        dst.rgba[to+3]=std::uint8_t(alpha+(unsigned(dst.rgba[to+3])*(255-alpha)+127)/255);
+    }
+}
+std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,std::array<float,2> anchor,bool facing) {
+    std::vector<BattleDrawCommand> out;if(!model.visible) return out;
+    if(model.singleImage) {
+        if(model.textures.empty() || model.textures[0]<0) return out;
+        for(float n:model.box) if(!std::isfinite(n) || n<=0 || n>32767)
+            throw Unsupported("Battle static model has an unsupported box");
+        const int w=int(model.box[0]),h=int(model.box[1]);
+        out.push_back({model.textures[0],-1,model.objectPriority,int(facing),{0,0,w,h},
+            {anchor[0]-model.box[0]*0.5f,anchor[1]-model.box[1]*0.5f,model.box[0],model.box[1]}});
+        return out;
+    }
+    if(!model.data || model.clock.sequence<0 || std::size_t(model.clock.sequence)>=model.data->sequences.size()) return out;
+    const auto& sequence=model.data->sequences[std::size_t(model.clock.sequence)];
+    const auto& key=sequence.keys.at(animationKeyAt(sequence,model.clock.tick()));
+    for(const auto& part:key.parts) {
+        if(part.sprite<0 || std::size_t(part.sprite)>=model.data->frames.size()) continue;
+        if(part.rotation!=0) throw Unsupported("Battle raster requires rotated animation parts");
+        const auto& r=model.data->frames[std::size_t(part.sprite)];
+        if(r.texture>=model.textures.size()) throw Unsupported("Battle sprite texture has no controller binding");
+        if(part.flip<0 || part.flip>3) throw Unsupported("Battle sprite has an unsupported flip");
+        float x=float(part.x);if(facing) x=-x-float(r.width);
+        out.push_back({model.textures[r.texture],-1,model.objectPriority,part.flip^int(facing),
+            {int(r.x),int(r.y),int(r.width),int(r.height)},
+            {anchor[0]+x,anchor[1]+float(part.y),float(r.width),float(r.height)},part.color});
+    }
+    return out;
+}
+BattleRenderAssets prepareBattleRenderAssets(const std::filesystem::path& root,const BattleState& battle) {
+    const int id=battle.view().i32(0x7dc8),palette=battle.view().i32(0x7dcc);
+    // This is UI-owned preparation, not InitBtl's later texture12 load.
+    return {id,palette,loadFieldImage(root,"btlbg",id,palette)};
+}
+BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRenderAssets& assets,BattleRenderMode mode) {
+    if(s.battleGame.current!=4 || !s.battleScene.initialized || !s.scene.effects
+       || assets.background!=s.battle.view().i32(0x7dc8) || assets.palette!=s.battle.view().i32(0x7dcc))
+        throw Unsupported("Battle drawing requires the real matching encounter owners");
+    BattleRenderImage out;out.pixels={640,384,std::vector<std::uint8_t>(640*384*4)};
+    for(std::size_t i=3;i<out.pixels.rgba.size();i+=4) out.pixels.rgba[i]=255;
+    const auto size=assets.image.logicalSize.value_or(std::array<int,2>{assets.image.pixels.width,assets.image.pixels.height});
+    // Converted PNGs supply desktop presentation extents, not recovered ICP metadata.
+    auto bg=battleBackgroundDraw(size[0],size[1],s.battle.view().i32(0x6de8),s.battle.view().i32(0x6df0),
+        s.battle.view().u32(0xe4)&1?std::array<int,2>{s.battle.view().i32(0xe8),s.battle.view().i32(0xec)}:std::array<int,2>{});
+    drawBattleRectangle(out.pixels,assets.image.pixels,bg);out.commands.push_back(bg);
+    // Other drawing producers stay explicit rather than silently disappearing.
+    if(!s.scene.effects->active.empty() || !s.scene.effects->animationPool.used.empty()
+       || !s.scene.effects->particlePool.used.empty() || s.battle.view().u64(0x28) || s.battle.view().u64(0x30))
+        throw Unsupported("Battle scene has unconnected effect/particle/animation drawing");
+    struct Actor {unsigned slot;int object,priority;};std::vector<Actor> order;
+    for(int object:s.scene.effects->objectPool.used) for(unsigned slot=0;slot<13;++slot) {
+        const auto a=s.battle.actor(slot);if(!a.u8(0) || a.u64(0x648)!=std::uint64_t(object)+1) continue;
+        bool complete=false,visible=false;
+        if(slot<5) {
+            const auto& p=s.battleInit.playerBeforeModel;
+            if(p && p->actorSlot==int(slot) && p->index==object) {complete=p->complete;visible=p->visible;}
+        } else {
+            const auto& e=s.battleEnemies.objects[slot-5];
+            if(e && e->actorSlot==int(slot) && e->index==object) {complete=e->complete;visible=e->visible;}
+        }
+        if(!complete) throw Unsupported("Battle drawing has an incomplete native object binding");
+        if(mode==BattleRenderMode::setupInspection || visible) order.push_back({slot,object,s.battleModels[slot].objectPriority});
+    }
+    // MtxSpriteManager uses strict less-than: preserve pool order on equal priorities.
+    std::stable_sort(order.begin(),order.end(),[](const auto& a,const auto& b){return a.priority<b.priority;});
+    for(const auto& entry:order) {
+        const auto a=s.battle.actor(entry.slot);const auto& object=s.scene.effects->objects.at(std::size_t(entry.object));
+        std::array<float,2> anchor{object.x,object.y};
+        if(mode==BattleRenderMode::setupInspection) {
+            anchor={float(a.i32(0x63c)),float(a.i32(0x640))};
+            // Stationary preview of the FFL base layout. Does not execute
+            // SetPlayerBasePos/AppearBtlCharacter or assume script1000 has run.
+            if(a.i32(0x14)==0) anchor[0]=float((a.i32(0xa0)?412:400)+int(entry.slot)*12);
+        }
+        auto commands=battleModelDraw(s.battleModels[entry.slot],anchor,(a.u32(0xbc)&0x8000)!=0);
+        bool drawn=false;
+        for(auto& cmd:commands) {
+            cmd.actor=int(entry.slot);
+            if(s.battle.view().u32(0x7de8)&4) {cmd.destination[0]=490-cmd.destination[0]-cmd.destination[2];cmd.flip^=1;}
+            const FieldImage* image=nullptr;
+            if(cmd.texture>=14 && cmd.texture<19) {const auto& p=s.resources.battleCharacters()[std::size_t(cmd.texture-14)];if(p) image=&*p;}
+            else if(cmd.texture>=19 && cmd.texture<35) {const auto& p=s.resources.battleEnemies()[std::size_t(cmd.texture-19)];if(p) image=&*p;}
+            else throw Unsupported("Battle drawing has an unsupported texture owner");
+            if(image && s.resources.palette.controllers.texture(cmd.texture).valid) {
+                drawBattleRectangle(out.pixels,image->pixels,cmd,s.resources.palette.controllers.texture(cmd.texture).color);drawn=true;
+            }
+            out.commands.push_back(cmd);
+        }
+        if(drawn) out.actors.push_back(entry.slot);
+    }
+    return out;
+}
+}

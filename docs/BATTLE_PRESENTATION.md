@@ -1,5 +1,11 @@
 # Battle presentation reconstruction, 0.1.16
 
+Current0.1.65 connects a read-only rendering seam to the actual live encounter's
+background and Sol/enemy controllers. The story stop remains before InitBtlStatus;
+its labelled stationary composition does not execute appearance or scripts.
+[Current scope](BATTLE_RENDER.md), [validation](../reports/battle-render-0.1.65.md).
+The enemy-only0.1.16 fixture and its limits below remain historical.
+
 Scope: enemy-only resting presentation on a steady battle canvas. The original
 battle scheduler and startup scripts are not running. No compatibility layer.
 

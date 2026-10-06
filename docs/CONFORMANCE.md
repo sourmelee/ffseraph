@@ -1,6 +1,14 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current addendum0.1.64: actual formation150 enemy48 initialization executes on
+Current addendum0.1.65: read-only battle rendering uses the actual pending
+encounter's requested background and existing Sol/enemy controllers. Retain
+4274/Map300 before InitBtlStatus; no live appearance/initiative is acknowledged.
+48 source background projections and three grouped raster/controller/live
+contracts are separate from ARM gameplay counts. No fixture expectations or
+vector promotions change. Battle2,405/0/1,632; field920/0/3,085, all150 actions
+pending. [Scope](BATTLE_RENDER.md), [validation](../reports/battle-render-0.1.65.md).
+
+Historical addendum0.1.64: actual formation150 enemy48 initialization executes on
 actor5/object30, with real image/animation, original center position, equipment
 and enemy count1. Retain4274/Map300 before InitBtlStatus.288 source branch/center
 projections and two grouped native retail/guard contracts remain separate
