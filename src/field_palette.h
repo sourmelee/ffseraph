@@ -11,6 +11,7 @@ struct PaletteController {
     std::uint32_t flags=0;
     std::int32_t elapsed=0,duration=0,loops=0;
     bool reverse=false;
+    int eventMode=0,eventLoops=0; // Original+4/+18; shares elapsed/duration/reverse with change work.
     PaletteColor target;
 };
 struct PaletteTexture {
@@ -30,6 +31,7 @@ public:
     void replaceTexture(int id,bool valid,int references); // Direct MtxTexture path: preserves controller work.
     void releaseTexture(int id); // MtxTexture::Release + reference work; preserves PaletteCtrl.
     void resetWork(int id);
+    void resetEvent(int id); // ResetPaletteEvent: preserves flag/change loop/color words.
     void setOriginal(int id);
     void setChange(int id,int mode,const std::array<std::uint8_t,4>& rgba,
         std::int32_t duration,std::int32_t loops,bool forward);

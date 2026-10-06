@@ -4,20 +4,22 @@ This is the current integration ledger. Earlier subsystem documents retain
 historical evidence; their old research tasks are superseded by this ledger.
 Decoded upstream does not mean implemented in FFSeraph.
 
-## Current 0.1.62 implementation checkpoint
+## Current 0.1.63 implementation checkpoint
 
 Frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 remains authority.
 Consume contract_ffseraph_event_vm.md and contract_ffseraph_battle_core.md with
 their pinned canonical documents/models/vectors; do not duplicate Opus research.
 The actual New Game story has entered its real destination maps and requests
 formation 150 with real Sol/member 0 provenance. It finishes real BattleSceneInit
-and now retains4274 /Map300 inside InitBtl before SetBtlPlayerModel, after
+and now retains4274 /Map300 inside InitBtl before SetBtlEnemyParam, after
 native encounter/effect pause/game-mode handover, actor prefix, shared texture/
 allocator reset, command/script/scalar work, actual battle script-buffer load,
 persistent command-memory resets and native menu/widget allocation. InitBtl's
 work/timing and party resets execute; Sol actor0/member0/object31 receives
-refreshed real stats and commands. Model/palette/equipment tail and player
-completion count remain pending; other actors remain absent.
+refreshed real stats and commands. Actual image13/palette0/animation0/texture14,
+embedded controller and neutral palette now belong to that same player;
+equipment tail and caller completion count1 execute. Other actors remain absent.
+The original player object remains invisible until the later appearance call.
 Opening Preview.cmd now draws actual loaded maps/actors behind text and titles.
 At the battle stop, drawing uses the captured actual field raster from before
 shared texture release. Map/event/actor records stay owned; released image
@@ -42,19 +44,21 @@ nonzero-level SetJobStatus(true) learned-entry regrant is not claimed. Native
 BTLACT numeric derivation is now implemented and separately checked against 396
 frozen model/source cases. The real scene prefix resets 13 images/queues and
 installs return mode3 once; the subsequent live initializer makes only Sol's
-partial actor present. Remaining scene
+completed player actor present. Remaining scene
 effect/resource/script/menu ownership is now installed in source order. 32
 full numeric source images and five grouped owner checks remain separate from
 ARM totals; whole-scene ARM verification is not claimed. Six initializer-prefix
 source/timing images and two grouped edge/retail contracts remain separate from
-ARM totals. SetBtlPlayerModel/ReadBtlPlayerModel and SetStatusPal are next;
+ARM totals.256 source appearance branches and three grouped native contracts
+verify real player model ownership separately. SetBtlEnemyParam is next;
 never fabricate the party from a probe snapshot. [Member scope](BATTLE_MEMBERS.md),
-[actor scope](BATTLE_ACTORS.md), [scene scope](BATTLE_SCENE.md), [InitBtl](BATTLE_INIT.md).
+[actor scope](BATTLE_ACTORS.md), [scene scope](BATTLE_SCENE.md), [InitBtl](BATTLE_INIT.md),
+[player model](BATTLE_PLAYER_MODELS.md).
 Field920/0/3085 across17 lossless transports remains partially integrated;
 scheduler/reference/reload completion consumes the field contract. No script
 survives eventual battle-return init_reload. No identified Opus semantic blocker.
-[Current validation](../reports/battle-init-0.1.62.md) and
-[exact pins](../reports/battle-init-fixtures.json) supersede old status below.
+[Current validation](../reports/battle-player-0.1.63.md) and
+[exact pins](../reports/battle-player-fixtures.json) supersede old status below.
 Starting observation: newer sibling13bdfe22995306303c211ccb1668dfe1193cd4b9 clean;
 it remains excluded from this frozen intake. No FFOracle/FFSmith edit.
 

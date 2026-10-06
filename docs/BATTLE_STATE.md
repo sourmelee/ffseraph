@@ -1,6 +1,11 @@
 # Native battle state and RNG (0.1.55)
 
-Current0.1.62 uses the same native state/RNG to execute the actual InitBtl
+Current0.1.63 completes Sol's real model/palette/equipment tail on the same
+state. Player count7dfc is1; enemy count7e00 is0 before SetBtlEnemyParam.
+No battle RNG draws occur. Field and persistent owners remain stable on retry.
+Battle2,405/0/1,632 and field920/0/3,085 are unchanged. [Scope](BATTLE_PLAYER_MODELS.md).
+
+Historical0.1.62 uses the same native state/RNG to execute the actual InitBtl
 work/timing and Sol numeric/command prefixes. Battle Random now borrows the
 live field runtime's seeded GetRand provider; no draws occur before the model
 boundary. Actor0 is present with object31, while completion count remains0.

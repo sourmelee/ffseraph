@@ -13,6 +13,9 @@ std::int32_t wrap(std::uint32_t n) {
 const PaletteController& PaletteControllers::controller(int id) const { return controllers_[paletteId(id)]; }
 const PaletteTexture& PaletteControllers::texture(int id) const { return textures_[paletteId(id)]; }
 void PaletteControllers::resetWork(int id) { controllers_[paletteId(id)]={}; }
+void PaletteControllers::resetEvent(int id) {
+    auto& c=controllers_[paletteId(id)];c.eventMode=0;c.elapsed=0;c.duration=0;c.reverse=false;c.eventLoops=0;
+}
 void PaletteControllers::disposeImage(int id) { const auto i=paletteId(id);textures_[i]={};controllers_[i]={}; }
 void PaletteControllers::loadImage(int id,bool valid,int references) {
     if(references<0) throw Unsupported("Negative texture reference count");

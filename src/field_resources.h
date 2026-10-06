@@ -15,6 +15,8 @@ public:
     const std::array<FieldCharacterImage,64>& characters() const {return characters_;}
     const std::array<std::optional<FieldImage>,2>& chips() const {return chips_;}
     const std::array<FieldCharacterImage,16>& resourceImages() const {return resourceImages_;}
+    const std::array<std::optional<FieldImage>,13>& battleCharacters() const {return battleCharacters_;}
+    bool loadBattleCharacterImage(unsigned actorSlot,int image,int palette); // Fixed texture14+actorSlot, independent of field registry.
     int loadResourceImage(int image,int variant);
     void disposeResourceImages();
     // Shared MtxTextureManager range, inclusive/clamped like InitReferenceWork.
@@ -36,6 +38,7 @@ private:
     std::array<std::optional<FieldImage>,2> chips_{};
     std::array<int,2> chipPalettes_{};
     std::array<FieldCharacterImage,16> resourceImages_{};
+    std::array<std::optional<FieldImage>,13> battleCharacters_{};
     std::optional<FieldMiniMapImage> miniMap_; // Texture110; ReleaseMiniMap is empty in the original.
 };
 // Fresh startup only. NPC, far background and background-animation resource

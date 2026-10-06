@@ -1,0 +1,31 @@
+#pragma once
+#include "battle_init.h"
+#include "field_resources.h"
+#include "field_motor.h"
+
+namespace seraph {
+struct BattlePlayerAppearance {
+    int image=0,palette=0,animation=0;
+    std::uint32_t packed() const;
+};
+BattlePlayerAppearance battlePlayerAppearance(const MemberStatusImage&,const BattleMemberTables&,
+    std::uint32_t status,bool forceStone=true,bool useJob=true);
+// Embedded native MtxAnm controller and object presentation ownership. It stays
+// invisible until the later original appearance service; setup does not tick.
+struct BattlePlayerModel {
+    std::shared_ptr<const BattleAnimation> data;
+    std::vector<int> textures;
+    FieldActorAnimationState clock;
+    bool mode18=false,visible=true,singleImage=true,sharedSizes=false;
+    std::array<float,2> box{32,48};
+    int objectPriority=0,animationPriority=0;
+    std::vector<std::string> calls;
+};
+using BattleAnimationLoader=std::function<std::shared_ptr<const BattleAnimation>(unsigned)>;
+void setBattlePlayerModel(BattlePlayerModel&,BattleImageView,const MemberStatusImage&,
+    const BattleMemberTables&,unsigned partySlots,FieldEffects&,FieldResources&,const BattleAnimationLoader&);
+// The neutral/Stone path reached by the live player. Other original palette
+// effects remain explicit presentation boundaries, never neutralized silently.
+void setBattleStatusPalette(BattlePlayerModel&,BattleImageView,PaletteControllers&);
+void finishBattlePlayer(BattlePlayerModel&,BattlePlayerObject&,BattleState&,BattlePersistentState&);
+}

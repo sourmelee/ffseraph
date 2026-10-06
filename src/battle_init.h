@@ -13,9 +13,12 @@ int setBattlePlayerBeforeModel(BattleState&,unsigned actorSlot,int memberId,int 
 struct BattlePlayerObject {
     int index=-1,actorSlot=-1,memberId=-1;
     bool present=false,active=false,visible=false;
+    bool complete=false;
 };
 struct BattleInitWork {
     bool prefixApplied=false;
+    bool partyCompleted=false;
+    unsigned nextPartySlot=0;
     std::optional<BattlePlayerObject> playerBeforeModel;
 };
 }

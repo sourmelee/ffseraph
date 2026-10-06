@@ -7,6 +7,7 @@ struct BattleJobDefinition {
     JobDefinition base{}; // Existing growth/innate/equipment-mask loader contract.
     std::array<BattleJobLearn,20> learn{};
     unsigned flags=0; // Job runtime+0x91, distinct from base.flags (equipment mask).
+    std::array<std::uint8_t,2> images{},animations{}; // Runtime+11/+12 and+14/+15, boot body1..4.
 };
 struct BattleMemberTables {
     InitialTables initial;

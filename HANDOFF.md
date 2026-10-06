@@ -1,6 +1,43 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.62: live InitBtl prefix and real Sol command setup
+## Current 0.1.63: complete live Sol player setup
+
+Started clean at c9e43c40382ba7bc9744190be4dab980eae73bc9 (0.1.62).
+The actual opening now completes SetBtlPlayerModel, the live neutral SetStatusPal
+path, original player numeric/equipment tail and caller completion count.
+Retain **frame4274 / Map300 / generation9 / game4 before SetBtlEnemyParam**,
+actor5/enemy48 (source62824). Last field request remains4238/common257/block11/
+payload406/opcode50, bytes5001000001000101000201000301000401000501000600,
+operands150,0,0,2,31,18,2. This is the same live formation150 corridor.
+
+Sol actor0/member0 owns the same object31/handle32 and actual texture14,
+fldchr13_0.png image13/palette0 and btlanm_sp.dat bank0/sub0. Embedded controller
+sequence0/phase0/rate1, exec/draw enabled, separate flag18 clear, box32x48,
+object/controller priority2. Actor628/834=1,838=FFFFFFFF, hands20/0,
+types2/0, hand mask1, BC7dfc=1. Object visibility remains off until original
+appearance. Enemy count7e00=0; other12 actors remain absent. No battle RNG draw.
+The same21 members, actual field scene/events/banks/wallets/inventory and captured
+Map300 raster survive. Existing SceneInit ownership is preserved. Retry cannot
+mutate/reload/advance any owner. Nonneutral palette effects remain explicit.
+
+Battle2,405/0/1,632; field920/0/3,085 across17 unchanged transports. All150 actions
+remain pending. No new vector family or changed expectation.256 source appearance
+branches and three grouped native model/palette/retail checks are separate
+from ARM totals; whole InitBtl is not claimed. Frozen FFOracle0.13.0/35d1207
+remains authority; newer sibling checkpoint is excluded. FFOracle/FFSmith untouched.
+All48 Release CTest targets pass in208.26s, retail regressions pass and210 frozen
+hash checks pass. Working/staged diff checks and allthree unchanged import
+manifests are green. Native preview is visually checked at the retained stop.
+[Scope](docs/BATTLE_PLAYER_MODELS.md), [validation](reports/battle-player-0.1.63.md),
+[pins](reports/battle-player-fixtures.json), [commit comment](reports/commit-0.1.63.txt).
+
+Next: ordinary native enemy48 actor/model/position/status ownership from the
+actual formation request, then remaining InitBtl dependencies. No Opus blocker.
+Keep the same live corridor and headless/presentation seams. No script survives
+battle return. The user wants reasonable next-step options and a choice before
+another milestone begins; do not proceed automatically from this checkpoint.
+
+## Historical 0.1.62: live InitBtl prefix and real Sol command setup
 
 Started clean at5895fcdad20c6b5cc983c5622b09b485b243af7c (0.1.61).
 The real opening now executes InitBtl's work/timing reset, the five-slot

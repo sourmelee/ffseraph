@@ -1,5 +1,11 @@
 # Native InitBtl prefix and player commands (0.1.62)
 
+Current0.1.63 completes the real Sol model/status/equipment tail and caller
+count through the same initializer. It retains4274/Map300 before SetBtlEnemyParam,
+actor5/enemy48. [Current player ownership](BATTLE_PLAYER_MODELS.md),
+[validation](../reports/battle-player-0.1.63.md). The0.1.62 live boundary below
+is historical; its prefix and command contracts remain valid.
+
 The actual opening now executes InitBtl's work reset and enters
 InitBtlPlayerParam through the existing formation150 request. It prepares
 Sol's first battle actor, then stops **before SetBtlPlayerModel** at scheduled

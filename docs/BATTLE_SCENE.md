@@ -1,6 +1,11 @@
 # Native battle scene ownership (0.1.61)
 
-Current0.1.62 preserves this completed scene ownership and advances the live
+Current0.1.63 preserves this completed scene ownership and finishes Sol's real
+model/palette/equipment setup, retaining4274/Map300 before SetBtlEnemyParam.
+[Player ownership](BATTLE_PLAYER_MODELS.md), [validation](../reports/battle-player-0.1.63.md).
+Earlier live boundaries below are historical; their scene contracts remain valid.
+
+Historical0.1.62 preserves this completed scene ownership and advances the live
 initializer through Sol's numeric/command setup, retaining before
 SetBtlPlayerModel. [InitBtl scope](BATTLE_INIT.md),
 [current validation](../reports/battle-init-0.1.62.md). The0.1.61 boundary below

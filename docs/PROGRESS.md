@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-06. Current version: 0.1.62.
+Assessment date: 2026-10-06. Current version: 0.1.63.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -23,18 +23,21 @@ numeric prefix resets all 13 actors/queues and installs return mode 3. The
 effect reset, command/script/scalar work, actual bsc.dat load, persistent
 command-memory resets and native menu/widget ownership. The [InitBtl prefix](BATTLE_INIT.md)
 now resets timing/work and prepares real Sol actor0/object31 with refreshed
-stats and original enabled commands. The next service is SetBtlPlayerModel.
+stats and original enabled commands. [Player model ownership](BATTLE_PLAYER_MODELS.md)
+now installs Sol's real character image/battle animation, restores the neutral
+palette and finishes equipment/caller count. The next service is SetBtlEnemyParam.
 Double-click Opening Preview.cmd to run the real opening's narration, titles,
 dialogue and name entry over its actual loaded maps/characters. It retains4274/
-Map300 inside InitBtl, before SetBtlPlayerModel;
+Map300 inside InitBtl, before SetBtlEnemyParam;
 audio and playable battle/field return
 remain pending. A saved stop diagnostic preserves the boundary after closing.
 The stopped scene captures the actual field raster before releasing its shared
 texture payloads. 32 complete source images and five grouped owner contracts
 are separate from gameplay conformance. Six new initializer-prefix source/timing
 images and two grouped edge/retail contracts also remain separate from ARM totals.
-[Current validation](../reports/battle-init-0.1.62.md).
-All47 Release CTest targets and retail regressions pass, with194 frozen hash
+[Current validation](../reports/battle-player-0.1.63.md).
+The new256 source appearance projections and three grouped native contracts
+remain separate from ARM gameplay totals. All48 Release CTest targets and retail regressions pass, with210 frozen hash
 checks and allthree unchanged transport manifests.
 Battle inventory is2,405 /0 /1,632: thirty ARM player-command and thirty selectable
 ability-list vectors now pass unchanged. All150 actions remain pending, and field
@@ -67,7 +70,7 @@ these observations are not a unique combined gameplay total.
   NPC0 executes two original stationary jumps, completing3449/3463; owner wait resumes3466.
   Inputs3600/3800 reach original name entry60/20/member0. Menu opens3826, confirms Sol4000, closes4005 and resumes4007.
   Actual member-name substitution displays Sol4056; native party/caller queries now reach the first real battle request4238/Map300/common257/block11/payload406/opcode50, formation150/operands150,0,0,2,31,18,2. [Reference ownership](FIELD_PARTY_REFERENCES.md). [Text ownership](FIELD_NAME_TEXT.md). [Name entry](FIELD_NAME_ENTRY.md). [Jump evidence](FIELD_ACTOR_JUMP.md). [Elevated actor evidence](FIELD_ACTOR_ELEVATED.md). Real player/actors/resources and
-  persistent300 gil survive. Native op50 now loads formation150; actual encounter effect6/45 runs32 ticks and releases4273, requesting game mode4/return3/Map300. Retain4274 before BattleSceneInit/InitBtl. [Handover](FIELD_BATTLE_HANDOVER.md). No initialized battle actors, completed battle or field return is claimed.
+  persistent300 gil survive. Native op50 now loads formation150; actual encounter effect6/45 runs32 ticks and releases4273, requesting game mode4/return3/Map300. BattleSceneInit completes, then InitBtl finishes real Sol actor0/member0/object31 with actual image/animation/palette/equipment ownership and count1. Retain4274 before SetBtlEnemyParam. [Handover](FIELD_BATTLE_HANDOVER.md), [player setup](BATTLE_PLAYER_MODELS.md). No enemy actor, completed battle or field return is claimed.
   At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,

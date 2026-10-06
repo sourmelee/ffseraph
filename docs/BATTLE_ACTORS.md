@@ -1,6 +1,12 @@
 # Native battle actor services (0.1.60)
 
-Current0.1.62 prepares actual Sol actor0/member0/object31 during
+Current0.1.63 completes actual Sol actor0/member0/object31 with image13/palette0/
+sub0/texture14, embedded animation, neutral palette and real equipment tail.
+Actor628/834=1,838=FFFFFFFF, hands20/0/types2/0, caller count1; the same object
+remains invisible until appearance. Retain before SetBtlEnemyParam for enemy48.
+[Player ownership](BATTLE_PLAYER_MODELS.md), [validation](../reports/battle-player-0.1.63.md).
+
+Historical0.1.62 prepares actual Sol actor0/member0/object31 during
 [InitBtl](BATTLE_INIT.md), with original numeric stats and enabled commands.
 It stops before SetBtlPlayerModel, retaining the incomplete player count and
 equipment tail. Other actors remain absent. The numeric leaves below are reused.

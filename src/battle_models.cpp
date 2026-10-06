@@ -1,0 +1,81 @@
+#include "battle_models.h"
+#include "battle_actors.h"
+#include <algorithm>
+
+namespace seraph {
+std::uint32_t BattlePlayerAppearance::packed() const {
+    return std::uint32_t(image)|(std::uint32_t(palette)<<16)|(std::uint32_t(animation)<<24);
+}
+BattlePlayerAppearance battlePlayerAppearance(const MemberStatusImage& member,const BattleMemberTables& tables,
+    std::uint32_t status,bool forceStone,bool useJob) {
+    const auto m=member.view();const auto palette=m.u8(0xbb);
+    if(status&32) return {2,palette,3};
+    if(status&16) return {4,palette,0};
+    if(m.u8(0xb0)) return {m.i16(0xb2),m.u8(0xb4),m.u8(0xb5)};
+    const auto& job=tables.jobs.at(m.u8(0x34));const auto sex=m.u8(0x31);
+    if(useJob) {
+        if(sex>=job.images.size()) throw Unsupported("Player job appearance reads uninitialized sex entry");
+        if(job.images[sex] && (!(status&128) || !forceStone)) return {job.images[sex],palette,job.animations[sex]};
+    }
+    return {m.i16(0xb6),m.u8(0xb8),m.u8(0xba)};
+}
+void setBattlePlayerModel(BattlePlayerModel& model,BattleImageView a,const MemberStatusImage& member,
+    const BattleMemberTables& tables,unsigned partySlots,FieldEffects& effects,FieldResources& resources,const BattleAnimationLoader& load) {
+    if(a.i32(0x14)!=0) return;
+    a.put8(0x628,1);
+    const auto objectHandle=a.u64(0x648);
+    if(!objectHandle || objectHandle>effects.objects.size()) throw Unsupported("Player model requires the original bound object");
+    const auto object=std::size_t(objectHandle-1);
+    if(std::find(effects.objectPool.used.begin(),effects.objectPool.used.end(),int(object))==effects.objectPool.used.end())
+        throw Unsupported("Player model object is not owned by the scene pool");
+    const auto appearance=battlePlayerAppearance(member,tables,a.u32(0xb4));
+    const auto previous=(a.u32(0x24)<<16)|(a.u32(0x1c)<<24)|a.u32(0x20);
+    if(appearance.packed()==previous) return;
+    const auto slot=a.i32(4);
+    if(slot<0 || slot>=13) throw Unsupported("Player model texture slot outside actor owner");
+    const bool valid=resources.loadBattleCharacterImage(unsigned(slot),appearance.image,appearance.palette);
+    model.calls.insert(model.calls.end(),{"ResetPaletteEvent","DisposeImage","LoadCharaImage"});
+    if(valid) {
+        if(!load) throw Unsupported("Player model requires battle animation buffer");
+        auto data=load(unsigned(appearance.animation));if(!data) throw Unsupported("Player animation record has no native owner");
+        model.data=std::move(data);model.textures.assign(model.data->imageReferences.size(),-1);
+        model.clock={};model.visible=true;model.singleImage=false;model.mode18=false;model.sharedSizes=true;
+        model.calls.push_back("SetAnimeData");
+    }
+    // On a failed image load, original SetImageList still runs and preserves
+    // the previous controller data. The texture object itself is now invalid.
+    if(model.singleImage && model.textures.empty()) model.textures.resize(1,-1);
+    if(!model.textures.empty()) model.textures[0]=slot+14;
+    model.calls.push_back("SetImageList");
+    const auto priority=slot>=0 && unsigned(slot)<partySlots?slot+2:1;
+    model.objectPriority=model.animationPriority=priority;model.box={32,48};
+    effects.objects[object].width=32;effects.objects[object].height=48;
+    a.put32(0x1c,appearance.packed()>>24);a.put32(0x20,appearance.packed()&0xffff);a.put32(0x24,(appearance.packed()>>16)&255);
+}
+void setBattleStatusPalette(BattlePlayerModel& model,BattleImageView a,PaletteControllers& palettes) {
+    if(!a.u8(0)) return;
+    a.put8(0x62a,0);
+    for(int texture:model.textures) {
+        if(texture<0) throw Unsupported("Status palette reads an unbound animation texture");
+        palettes.resetEvent(texture);palettes.setOriginal(texture);
+        model.calls.push_back("Status.ResetPaletteEvent");model.calls.push_back("Status.SetOriginalPalette");
+        const auto status=a.u32(0xb4),state=a.u32(0xb8),act=a.u32(0xc0);
+        if(!(status&128)) {
+            if((status&0x140) || (state&2)) throw Unsupported("SetStatusPal requires stopped/invisible/zombie palette color");
+            if(a.i32(0x14)!=0 && !a.u8(0x628) && (status&0xffffdfcfU)) throw Unsupported("SetStatusPal requires static enemy status fade");
+            if((state&0x40000e8U) || (act&4) || a.i32(0x138)!=16 || a.i32(0x140)!=32 || a.i32(0x144)!=32 || a.i32(0x14c)!=32)
+                throw Unsupported("SetStatusPal requires active combat palette event");
+        }
+        model.calls.push_back("Status.FlushPalette"); // Original function returns its argument; no mutation.
+    }
+}
+void finishBattlePlayer(BattlePlayerModel& model,BattlePlayerObject& object,BattleState& battle,BattlePersistentState& game) {
+    if(object.actorSlot<0 || object.memberId<0) throw Unsupported("Player completion requires its original actor/member binding");
+    auto a=battle.actor(unsigned(object.actorSlot));
+    if(a.u64(0x648)!=std::uint64_t(object.index)+1 || a.i32(0x10)!=object.memberId || !a.u8(0x628))
+        throw Unsupported("Player completion requires its real initialized model");
+    finishBattlePlayerNumbers(a,game.members.at(object.memberId),battle,game);
+    object.complete=true;
+    model.calls.push_back("SetBtlPlayerParam.tail");
+}
+}

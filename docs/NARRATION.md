@@ -1,6 +1,14 @@
-# Native New Game opening preview (0.1.62)
+# Native New Game opening preview (0.1.63)
 
-Current0.1.62 prepares Sol's battle object, refreshed stats and enabled original
+Current0.1.63 completes Sol's battle actor with its real image/animation,
+neutral palette and equipment setup through the actual opening. The visible
+stop explains that enemy setup is next; it retains4274/Map300 before
+SetBtlEnemyParam. Battle appearance, audio, playable combat and field return
+remain pending. Retry/drawing do not tick or rerun setup. The same captured
+actual field stage remains visible. [Scope](BATTLE_PLAYER_MODELS.md),
+[validation](../reports/battle-player-0.1.63.md).
+
+Historical0.1.62 prepares Sol's battle object, refreshed stats and enabled original
 commands inside the actual InitBtl corridor, then retains scheduled4274/Map300
 before SetBtlPlayerModel. The visible stop explains that battle sprites are next;
 the actual field stage remains captured. Retry/drawing do not tick or rerun

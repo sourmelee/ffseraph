@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.63 - 2026-10-06
+
+- Complete the actual opening's Sol player model, real character image/battle-animation ownership, neutral status palette, equipment tail and caller completion count. Preserve the same member/object/field scene. Retain frame4274/Map300 before SetBtlEnemyParam for actor5/enemy48; appearance and combat remain pending.
+- Preserve original appearance branch priority, unchanged-model behavior, palette fallback, failed-image controller ownership and five-slot party traversal. Keep unsupported nonneutral palettes explicit.
+- Verify256 source appearance projections and three grouped native ownership/palette/retail contracts separately from unchanged battle2,405/0/1,632 and field920/0/3,085. All150 whole actions remain pending; frozen FFOracle35d1207 authority and expected outputs stay unchanged. [Scope](docs/BATTLE_PLAYER_MODELS.md), [validation](reports/battle-player-0.1.63.md).
+
 ## 0.1.62 - 2026-10-06
 
 - Execute the actual opening's InitBtl work/timing and party prefixes; allocate Sol's real battle object, refresh the same persistent member and install numeric stats/commands. Retain at4274/Map300 before SetBtlPlayerModel; no model, palette, equipment tail, completed player count, enemy creation or combat is acknowledged.

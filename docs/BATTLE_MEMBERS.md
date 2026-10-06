@@ -1,6 +1,12 @@
 # Persistent New Game combat members (0.1.59)
 
-Current0.1.62 executes SetJobStatus(false)'s real equipment/passive/magic chain
+Current0.1.63 reuses the same member in complete live Sol player setup,
+including source job image/sub fields, real character/battle-animation ownership,
+neutral palette and equipment tail. Appearance reads an immutable member;
+all21 member owners survive and battle RNG draws remain0. The live stop is
+before SetBtlEnemyParam for enemy48. [Player ownership](BATTLE_PLAYER_MODELS.md).
+
+Historical0.1.62 executes SetJobStatus(false)'s real equipment/passive/magic chain
 on the same Sol member owner during [InitBtl](BATTLE_INIT.md), then installs
 actor stats/commands. Thirty selectable-list ARM cases join the existing
 member cases; battle2,405/0/1,632. No nonzero-level true-path regrant is claimed.

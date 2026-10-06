@@ -342,14 +342,31 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             initBattlePartyPrefix(battle,battlePartySlots);record("InitBtlPlayerParam.reset");
             battleInit.prefixApplied=true;
             if(battle.view().u64(0x8bb8)) throw Unsupported("BattleScene::InitBtl requires formation party-override ownership");
-            for(unsigned slot=0;slot<battlePartySlots;++slot) if(group[slot]!=-1) {
-                const auto object=setBattlePlayerBeforeModel(battle,slot,group[slot],0,battlePartySlots,battlePersistent,memberTables,*scene.effects);
-                battleInit.playerBeforeModel=BattlePlayerObject{object,int(slot),group[slot],true,true,false};
-                record("SetBtlPlayerParam.beforeModel");
-                throw Unsupported("BattleScene::InitBtl retained before SetBtlPlayerModel: actor "+std::to_string(slot)+", member "+std::to_string(group[slot])+", formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
-            }
         }
-        throw Unsupported("BattleScene::InitBtl requires enemy initialization after the real party");
+        if(!battleInit.partyCompleted) {
+            const auto& group=party_.groups.at(party_.active);
+            std::optional<Bytes> animationBytes;
+            const auto animation=[&](unsigned entry) {
+                if(!animationBytes) animationBytes=Bytes::load(root_/"btlanm_sp.dat");
+                return std::make_shared<const BattleAnimation>(battleAnimation(*animationBytes,0,entry));
+            };
+            for(unsigned slot=battleInit.nextPartySlot;slot<5;++slot) {
+                if(group[slot]!=-1) {
+                    const auto object=setBattlePlayerBeforeModel(battle,slot,group[slot],0,5,battlePersistent,memberTables,*scene.effects);
+                    battleInit.playerBeforeModel=BattlePlayerObject{object,int(slot),group[slot],true,true,false};
+                    record("SetBtlPlayerParam.beforeModel");auto& model=battleModels[slot];
+                    setBattlePlayerModel(model,battle.actor(slot),battlePersistent.members.at(group[slot]),memberTables,5,*scene.effects,resources,animation);
+                    record("SetBtlPlayerModel.complete");
+                    setBattleStatusPalette(model,battle.actor(slot),resources.palette.controllers);record("SetStatusPal.complete");
+                    finishBattlePlayer(model,*battleInit.playerBeforeModel,battle,battlePersistent);record("SetBtlPlayerParam.complete");
+                    battle.view().put32(0x7dfc,battle.view().u32(0x7dfc)+1);
+                }
+                battleInit.nextPartySlot=slot+1;
+            }
+            battleInit.partyCompleted=true;record("InitBtlPlayerParam.complete");
+            battle.view().put32(0x7e00,0);record("InitBtl.enemyCountReset");
+        }
+        throw Unsupported("BattleScene::InitBtl retained before SetBtlEnemyParam: actor 5, enemy "+std::to_string(battle.view().i32(0x6cf0))+", formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
     }
     scene.heldKeys=keys;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};

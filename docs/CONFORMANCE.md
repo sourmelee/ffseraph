@@ -1,6 +1,14 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current addendum0.1.62: thirty existing ARM btlability cases and thirty
+Current addendum0.1.63: real Sol model/neutral palette/equipment setup now
+completes in the live initializer, retaining4274/Map300 before SetBtlEnemyParam.
+Battle2,405/0/1,632 and field920/0/3,085 remain unchanged; all150 actions pending.
+256 original-source appearance projections and three grouped native ownership/
+palette/retail contracts are separate evidence, not new ARM gameplay passes.
+No new vector family or changed expectation; whole InitBtl is not claimed.
+[Scope](BATTLE_PLAYER_MODELS.md), [validation](../reports/battle-player-0.1.63.md).
+
+Historical addendum0.1.62: thirty existing ARM btlability cases and thirty
 CreateMemberSelectAbilityList cases now pass unchanged. Battle2,405/0/1,632,
 all150 actions pending; field920/0/3,085 unchanged. The real opening now executes
 InitBtl's work/timing and player prefixes, preparing Sol actor0/object31/stats/

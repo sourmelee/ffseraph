@@ -3,10 +3,19 @@
 #include <algorithm>
 
 namespace seraph {
+bool FieldResources::loadBattleCharacterImage(unsigned actorSlot,int image,int variant) {
+    if(actorSlot>=battleCharacters_.size() || image<0 || variant<0) throw Unsupported("Battle character texture/key outside original owner");
+    const auto texture=14+int(actorSlot);palette.controllers.resetEvent(texture);palette.controllers.disposeImage(texture);
+    battleCharacters_[actorSlot].reset();
+    auto asset=loader_("fldchr",image,variant);const bool valid=asset.pixels.width>0 && asset.pixels.height>0;
+    if(valid) battleCharacters_[actorSlot]=std::move(asset);
+    palette.controllers.loadImage(texture,valid,0);return valid;
+}
 void FieldResources::initBattleTextureWork(int first,int last) {
     first=std::max(0,first);last=std::min(511,last);referenceRange_={first,last};
     for(int i=first;i<=last;++i) {
         palette.controllers.releaseTexture(i);
+        if(i>=14 && i<27) battleCharacters_[std::size_t(i-14)].reset();
         if(i>=44 && i<108) characters_[std::size_t(i-44)].asset.reset();
         else if(i>=108 && i<110) chips_[std::size_t(i-108)].reset();
         else if(i==110) miniMap_.reset();

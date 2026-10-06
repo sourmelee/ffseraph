@@ -1,0 +1,100 @@
+{
+  "source": "Decomp/Functions/libjniproxy_c.c",
+  "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "functions": [
+    {
+      "name": "BattleClass::SetBtlPlayerModel(BTLACT&)",
+      "first_line": 79102,
+      "last_line": 79161,
+      "sha256": "7a9855b7c938b5ea756d92d84a4b49700a56825c8a4db1241b4968d6c7789da6"
+    },
+    {
+      "name": "BattleClass::ReadBtlPlayerModel(MEMBER_STATUS, MtxAnmCtrl&, int, int, bool, bool, int)",
+      "first_line": 79165,
+      "last_line": 79240,
+      "sha256": "352da16486b706cf8ee2e509b6d7b6a3b06417738a6fc8a0c1a33f83c2af7a14"
+    },
+    {
+      "name": "BattleClass::SetStatusPal(BTLACT&)",
+      "first_line": 79458,
+      "last_line": 79618,
+      "sha256": "5dcd5e0ef007fdb2fe3b81f76c822f5bfa94e7b56eff19e0d647bf8efcf9c893"
+    },
+    {
+      "name": "GameClass::LoadCharaImage(int, int, int, bool)",
+      "first_line": 150468,
+      "last_line": 150503,
+      "sha256": "479837107489890923c7d594bd8d78d66e0d86f2b66a05ab105e4357a60a2786"
+    },
+    {
+      "name": "GameClass::LoadJobData(char*)",
+      "first_line": 133867,
+      "last_line": 134108,
+      "sha256": "dbc35f16388352182e6d94417596d8c6960196dda8c53ac855a72020cfa43320"
+    },
+    {
+      "name": "MtxAnmCtrl::SetAnimeData(char*, int)",
+      "first_line": 36706,
+      "last_line": 36783,
+      "sha256": "49546011621a18e78cb6d9d24293aea549abdc96b8929963e60697daeed020bd"
+    },
+    {
+      "name": "MtxAnmCtrl::SetImageList(int, MtxTexture*)",
+      "first_line": 37018,
+      "last_line": 37046,
+      "sha256": "8f1dc8f50f8e937a24df44b52c28ff05bd061184317ddc4c30287f4effb3f424"
+    },
+    {
+      "name": "PaletteCtrlClass::ResetPaletteEvent(int)",
+      "first_line": 171760,
+      "last_line": 171769,
+      "sha256": "92af8a2e30d2a15b4d4b2767cbaed92ed354e92e376ef6128bb2304652114846"
+    },
+    {
+      "name": "PaletteCtrlClass::SetOriginalPalette(int)",
+      "first_line": 171431,
+      "last_line": 171474,
+      "sha256": "2115291c640248fb02878ad85a7b3db8c49768b4d6b863f91f97b966b90a6c2e"
+    },
+    {
+      "name": "PaletteCtrlClass::FlushPalette(int)",
+      "first_line": 171421,
+      "last_line": 171427,
+      "sha256": "944bbecd419c33352bbfe3b0bdb634118b5ef1a135602a50ee57fa2a76e93a54"
+    }
+  ],
+  "projection": {
+    "source": "tests/fixtures/battle_player_appearance_source.txt",
+    "cases": 256,
+    "sha256": "ad5c5401f9deab881fb23db4ccc1390701d6d071d763a457ea7170e86e74172b",
+    "evidence": "Original-source branch projection; not ARM execution"
+  },
+  "new_retail_resources": [
+    {
+      "source": "Android/proper_obb/btlanm_sp.dat",
+      "bytes": 49360,
+      "sha256": "0b9dbcf49dc76934e35f9f3efcf2fc574c70f51473488ab79e2ec143298ce388"
+    },
+    {
+      "source": "Android/proper_obb/fldchr1_0.png",
+      "bytes": 9102,
+      "sha256": "029a2ab3d9b531278b072d7c5dd989510b5cbe75ebcfb412ccc6d75b6ee56783"
+    },
+    {
+      "source": "Android/proper_obb/fldchr2_0.png",
+      "bytes": 5021,
+      "sha256": "e5e3e02220e2599cabeb4025c109157825ba7f64b4ead7356c55064b0d05b5e4"
+    },
+    {
+      "source": "Android/proper_obb/fldchr4_0.png",
+      "bytes": 4869,
+      "sha256": "2f1b3d0d4b027530f7a039db584fe80299b12218e3b8b856e93a3bf33b24f3ce"
+    },
+    {
+      "source": "Android/proper_obb/fldchr13_0.png",
+      "bytes": 8830,
+      "sha256": "ccf8b8867291015d85ee5e8ad29e2debaf1dcc1a520fbd404ee0033cc9a9f7fc"
+    }
+  ],
+  "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96"
+}
