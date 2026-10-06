@@ -1,6 +1,23 @@
-# Native New Game opening preview (0.1.56)
+# Native New Game opening preview (0.1.57)
 
-Current0.1.56: double-click [Opening Preview.cmd](../Opening%20Preview.cmd) for the
+Current0.1.57: double-click [Opening Preview.cmd](../Opening%20Preview.cmd).
+The real opening now draws its loaded maps, chips, far backgrounds, actors/shadows
+and title effects behind narration/dialogue. The fixed blue preview fill is gone;
+original narration palette state can still produce blue. The logo appears over
+white, and later scenes show their actual maps. Enter/Space continues, Enter
+accepts the name, P pauses, N steps, R restarts and Esc closes.
+
+The scheduled-input trace still stops at4274/Map300 before native
+BattleSceneInit/InitBtl. The footer explains that pending work; closing the window
+preserves its diagnostic in `build/Release/opening-preview-last-stop.txt`.
+Interactive confirmations change tick numbers. Tick3869 alone cannot identify
+the user's closed-session stop, so no exact diagnosis of that session is claimed.
+Audio, playable battles and field return remain pending. Windows text, flat 2D
+rasterization and other documented presentation seams do not claim Android pixel
+parity. [Drawing scope](FIELD_STORY_RENDER.md),
+[current validation/screenshots](../reports/story-render-0.1.57.md).
+
+Historical0.1.56: double-click [Opening Preview.cmd](../Opening%20Preview.cmd) for the
 updated Release build. Its executable/asset paths work from any launch folder.
 Enter/Space continues narration/dialogue; Enter accepts the name. P pauses,
 N steps, R restarts, Esc closes. The real New Game opening executes its titles,
@@ -70,7 +87,7 @@ timer repaints while paused/stopped. See [flicker repair](PREVIEW_FLICKER.md).
 From FFSeraph in PowerShell:
 
 ```powershell
-./build.ps1 -Retail
+./build.ps1 -Retail -OracleFixtures "$PWD/build/map-transition-oracle-source"
 ./build/Release/ffseraph_narration.exe ../Android/proper_obb
 ```
 

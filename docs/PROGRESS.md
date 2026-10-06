@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-06. Current version: 0.1.56.
+Assessment date: 2026-10-06. Current version: 0.1.57.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -13,9 +13,13 @@ all18 complete ARM loader records and populate the live startup's actual640 item
 512 magic and645 monster definitions. Enemy48 is level2 with43 HP. Persistent
 member initialization and actor derivation remain the next dependencies.
 Double-click Opening Preview.cmd to run the real opening's narration, titles,
-dialogue and name entry. It retains4274/Map300 before BattleSceneInit/InitBtl;
-map drawing and audio remain pending. All41 Release CTest targets/retail
-regressions pass; [current validation](../reports/battle-tables-0.1.56.md).
+dialogue and name entry over its actual loaded maps/characters. It retains4274/
+Map300 before BattleSceneInit/InitBtl; audio and playable battle/field return
+remain pending. A saved stop diagnostic preserves the boundary after closing.
+All42 Release CTest targets/retail regressions and143 frozen hash checks pass;
+[current validation](../reports/story-render-0.1.57.md). Three grouped presentation
+cases include4276 read-only live render calls, not a unique gameplay test total.
+[Drawing scope and remaining presentation seams](FIELD_STORY_RENDER.md).
 
 ## What works
 
@@ -42,15 +46,16 @@ regressions pass; [current validation](../reports/battle-tables-0.1.56.md).
   At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
-  banks and actor/resource registries survive both transitions. Release/41 CTest
+  banks and actor/resource registries survive both transitions. Release/42 CTest
   targets pass;130 actor-command cases,196 view cases,260 position cases,67 visibility cases,68 lifecycle cases and302
   retail field checks pass. No combined unique total is inferred.
-  [Validation](../reports/battle-tables-0.1.56.md) pins
+  [Validation](../reports/story-render-0.1.57.md) pins
   eight battle/effect files; six-file inventory2,155/0/1,882, all150 actions pending.
   Seventeen field families pinned to FFOracle0.13.0 report920 native passes (message/screen/scene plus120 encounter/reference records),
   0 failures/3,085 pending; all60 full pause records remain pending, expected outputs unchanged. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records
   partial native scheduler/frame coverage and remaining implementation debt.
-  The narration UI still uses an inspection backdrop; Map101 is not yet playable.
+  The opening UI now draws those real maps/actors, retaining PC presentation
+  limits; it is still a story preview without playable battle or free field control.
 
 The following milestone counts and former boundaries are historical records.
 Character-image cleanup and MapSelect reset are now integrated as described above.

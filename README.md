@@ -2,14 +2,15 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.56**.
+Started 2026-09-19. Native reconstruction version **0.1.57**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
 N steps, R restarts, Esc closes. The real New Game story reaches the first battle
 handover on Map300 (frame4274 in the scheduled validation trace), then retains
-that unfinished battle-initialization boundary. It currently shows text and
-titles over an inspection backdrop; map drawing and audio are pending.
+that unfinished battle-initialization boundary. It now shows the actual loaded
+maps and characters behind text and titles; audio and playable battles are pending.
+The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
 See [opening preview](docs/NARRATION.md).
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
@@ -40,7 +41,7 @@ implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**.
 Another **18 complete data-loader vectors pass**; the remaining **1,882** pinned
 battle/progression cases are explicitly unimplemented (the original intake had1,740).
 The exact eight-file snapshot is recorded in the
-[current validation](reports/battle-tables-0.1.56.md). Native
+[current validation](reports/story-render-0.1.57.md). Native
 [battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
 family without changing the classification of those state-intake checks.
 [Native tables](docs/BATTLE_TABLES.md) load actual boot definitions during New Game. Another
@@ -59,7 +60,7 @@ A new [native narration window](docs/NARRATION.md) attaches that provider and
 shows the original English opening text with progressive color reveal and
 input-driven dismissal. Run `./build/Release/ffseraph_narration.exe ../Android/proper_obb`.
 Enter/Space continues, P pauses, N steps, R restarts. It uses a Windows font and
-a solid inspection backdrop; the map is not rendered. Following confirmation,
+the actual live [field composition](docs/FIELD_STORY_RENDER.md). Following confirmation,
 the original event creates and draws the title logo at frame659, releases its
 effect wait on660, then waits for input at697. With explicit confirmations at533
 and700, [native keyboard waiting](docs/FIELD_KEY_WAIT.md) reaches scripted logo
@@ -97,9 +98,10 @@ shadows, far background and event roots. Requested direction0 is retained.
 unimplemented. The existing [bank reset](docs/FIELD_MAP_SELECT.md) and
 [character-image cleanup](docs/FIELD_MAP_IMAGES.md) run at their original lifecycle points.
 Native [effect playback](docs/EFFECT_PLAYBACK.md)
-uses the original layer evaluation and actor/controller ownership. The backdrop,
-Windows text and final rasterization remain inspection presentation; map/fade
-composition is not connected.
+uses the original layer evaluation and actor/controller ownership. Map chips,
+far backgrounds, actors/shadows, completed palette colors and type0 fades/flash
+are connected to the opening window. Windows text, flat 2D rasterization and
+the documented remaining presentation seams do not claim Android pixel parity.
 Formation150/script1000/enemy48 and the real Sol/member0 party are established.
 Native640 item/512 magic/645 monster definitions are owned; persistent member
 initialization and battle actor derivation remain pending.

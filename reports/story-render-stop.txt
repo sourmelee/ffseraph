@@ -1,0 +1,4 @@
+FFSeraph 0.1.57
+frame=4274 map=300 generation=9 game_mode=4
+Live battle requires native BattleSceneInit/InitBtl ownership: formation 150 from Map 300
+Last field source event=257 block=11 payload=406

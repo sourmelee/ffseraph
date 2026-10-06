@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.57 - 2026-10-06
+
+- Draw the actual opening's loaded maps, chips, far backgrounds, actors/shadows and title effects from existing runtime owners; remove the fixed blue preview backdrop. Respect serialized map ARGB, source animation guards, original 2D ordering/camera and type0 fade/flash composition.
+- Explain the retained first-battle stop and save its diagnostic beside the executable. Interactive tick numbers depend on confirmation timing.
+- Keep the real opening at4274/Map300 before BattleSceneInit/InitBtl with unchanged party, encounter and scene ownership. Three grouped presentation cases cover4276 read-only render calls; all42 Release CTest targets/retail checks and143 pinned hash checks pass. No new FFOracle vectors or gameplay pass-count promotion. [Validation](reports/story-render-0.1.57.md).
+
 ## 0.1.56 - 2026-10-06
 
 - Compute complete native item/magic/monster images from frozen FFOracle body contracts; all18 ARM loader records pass unchanged. Load actual640/512/645 tables into the live New Game persistent owner, preserving member/command/RNG lifetimes and absent monster slots.

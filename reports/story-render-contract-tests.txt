@@ -1,0 +1,17 @@
+28/42 Testing: field_story_render_contracts
+28/42 Test: field_story_render_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_story_render_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_story_render_contracts" start time: Oct 06 10:12 GTB Daylight Time
+Output:
+----------------------------------------------------------
+RENDER frame=0 map=0 layers=1 actors=1 far=0
+RENDER frame=833 map=101 layers=1 actors=1 far=3
+RENDER frame=1083 map=100 layers=2 actors=1 far=0
+RENDER frame=1617 map=200 layers=2 actors=1 far=0
+RENDER frame=2255 map=1 layers=1 actors=1 far=3
+RENDER frame=2505 map=300 layers=2 actors=1 far=0
+4276 read-only live frame render calls; exact boundary4274/Map300 retained
+3 grouped presentation/live corridor cases, 0 failures
+<end of output>
+Test time = 143.40 sec

@@ -5,14 +5,16 @@
 #include "field_runtime.h"
 #include "field_effect_player.h"
 #include "field_story.h"
+#include "field_story_render.h"
 #include "preview_buffer.h"
 #include <algorithm>
 #include <iostream>
 #include <memory>
+#include <fstream>
 
 namespace {
 using namespace seraph;
-constexpr int canvasWidth=960,canvasHeight=680;
+constexpr int canvasWidth=960,canvasHeight=736;
 std::filesystem::path root;
 std::unique_ptr<FieldStoryRuntime> story;
 FieldSceneServices* scene=nullptr;
@@ -25,7 +27,7 @@ unsigned frame=0;
 bool paused=false;
 std::array<bool,256> heldKeys{};
 std::string stopped;
-std::uint32_t openingBackdrop=0;
+Bytes fieldConstants;
 PreviewBuffer windowBuffer;
 std::wstring wide(const std::string& text) {return {text.begin(),text.end()};} // Supported ASCII layout only.
 int measure(const std::string& text) {
@@ -41,7 +43,7 @@ int measure(const std::string& text) {
 }
 void reset() {
     story=std::make_unique<FieldStoryRuntime>(root);scene=&story->scene;heldKeys.fill(false);
-    openingBackdrop=sentenceCommand(Bytes{story->local.at(1).commands.at(3).bytes}).background;
+    fieldConstants=Bytes::load(root/"field_constant.dat");
     messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
     scene->sentenceLayout=[](int id,int width) {
         if(id<0 || std::size_t(id)>=messages.records.size()) throw Unsupported("Story message outside loaded table");
@@ -53,6 +55,15 @@ void reset() {
         return FieldMessageContent{sentenceLines(fieldNameText(text.text,story->names),width,measure),fieldNameText(text.speaker,story->names)};
     };
     frame=0;paused=false;stopped.clear();
+}
+void retainStopReport() {
+    wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);if(!length || length>=32768) return;
+    std::ofstream out(std::filesystem::path(executable).parent_path()/"opening-preview-last-stop.txt");
+    out<<"FFSeraph 0.1.57\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+       <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
+    if(story->loop && !story->loop->trace().empty()) {
+        const auto& at=story->loop->trace().back();out<<"Last field source event="<<at.event<<" block="<<at.block<<" payload="<<at.sourceOffset<<'\n';
+    }
 }
 void advance(bool confirm=false) {
     if(!stopped.empty()) return;
@@ -66,9 +77,10 @@ void advance(bool confirm=false) {
                 +", block "+std::to_string(result.service->location.block)+", payload "+std::to_string(result.service->location.sourceOffset)+", operands";
             for(const auto argument:result.service->arguments) stopped+=" "+std::to_string(argument);
             std::cout<<stopped<<'\n';
+            retainStopReport();
             return;
         }
-    } catch(const Unsupported& e) {stopped=e.what();std::cerr<<stopped<<'\n';}
+    } catch(const Unsupported& e) {stopped=e.what();std::cerr<<stopped<<'\n';retainStopReport();}
 }
 void draw(HDC dc,int w,int h) {
     Gdiplus::Graphics g(dc);g.Clear(Gdiplus::Color(255,12,18,27));if(w<=0 || h<=0) return;
@@ -76,16 +88,10 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.56 / New Game opening preview",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.57 / New Game opening preview",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto saved=g.Save();g.TranslateTransform(0,48);g.ScaleTransform(1.5f,1.5f);
-    // Inspection backdrop uses the original narration's secondary color, not a rendered map.
-    const auto secondary=openingBackdrop;
-    Gdiplus::SolidBrush backdrop(Gdiplus::Color(255,(secondary>>16)&255,(secondary>>8)&255,secondary&255));
-    g.FillRectangle(&backdrop,0,0,640,384);
-    if(!scene->effects->active.empty()) {
-        ImagePixels image{640,384,std::vector<std::uint8_t>(640*384*4)};
-        for(std::size_t p=0;p<image.rgba.size();p+=4) {image.rgba[p]=std::uint8_t(secondary>>16);image.rgba[p+1]=std::uint8_t(secondary>>8);image.rgba[p+2]=std::uint8_t(secondary);image.rgba[p+3]=255;}
-        story->effectPlayer.draw(image);
+    {
+        auto image=renderFieldStory(*story,fieldConstants).pixels;
         for(std::size_t p=0;p<image.rgba.size();p+=4) std::swap(image.rgba[p],image.rgba[p+2]);
         Gdiplus::Bitmap bitmap(640,384,640*4,PixelFormat32bppARGB,image.rgba.data());
         g.SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
@@ -105,6 +111,10 @@ void draw(HDC dc,int w,int h) {
             }
         }
         g.Restore(clip);
+    }
+    for(const auto rgba:fieldFadeLayers(scene->fade,fieldConstants)) {
+        Gdiplus::SolidBrush fade(Gdiplus::Color(rgba&255U,(rgba>>24)&255U,(rgba>>16)&255U,(rgba>>8)&255U));
+        g.FillRectangle(&fade,0,0,640,384);
     }
     if(scene->message.active()) {
         const auto& m=scene->message;const auto& state=m.words;
@@ -127,17 +137,22 @@ void draw(HDC dc,int w,int h) {
         g.DrawString(L"Type up to 6 characters.\nEnter confirms. F2 restores default.",-1,font.get(),Gdiplus::RectF(120,245,400,50),format.get(),&ink);
     }
     g.Restore(saved);
-    std::wstring status=L"Revealing opening text";
+    std::wstring status=L"Opening story running";
     if(scene->sentences.awaitingInput()) status=L"Press Enter or Space to continue";
     if(!scene->effects->active.empty()) status=L"Original opening effect playing";
     if(story->loop->awaitingKey()) status=L"Press Enter or Space to continue";
     if(scene->message.active()) status=L"Press Enter or Space to continue";
     if(scene->nameInput.active) status=L"Choose a character name";
     if(paused) status=L"Paused";
-    if(!stopped.empty()) status=story->battleGame.current==4?L"Opening preview reached the first battle":L"Opening paused at the next unfinished gameplay step";
+    const bool battleStop=story->battleGame.current==4 && stopped.find("Live battle requires native BattleSceneInit/InitBtl ownership")!=std::string::npos;
+    if(!stopped.empty()) status=battleStop?L"Opening preview reached the first battle":L"Opening paused at the next unfinished gameplay step";
     status+=L"  |  Tick "+std::to_wstring(frame)+L"  |  Map "+std::to_wstring(story->mapId);
     g.DrawString(status.c_str(),-1,&body,Gdiplus::PointF(20,632),&white);
-    g.DrawString(L"Enter/Space continue   P pause   N step   R restart   Esc close  |  Map rendering and audio pending",-1,&body,Gdiplus::PointF(20,655),&muted);
+    if(!stopped.empty()) {
+        const auto detail=battleStop?L"Battle initialization is the next implementation step. The opening state is retained.":wide(stopped);
+        g.DrawString(detail.c_str(),-1,&body,Gdiplus::RectF(20,654,920,42),nullptr,&muted);
+    }
+    g.DrawString(L"Enter/Space continue   P pause   N step   R restart   Esc close  |  Audio and battles pending",-1,&body,Gdiplus::PointF(20,710),&muted);
 }
 void snapshot(const std::filesystem::path& path) {
     Gdiplus::Bitmap bitmap(canvasWidth,canvasHeight,PixelFormat32bppARGB);Gdiplus::Graphics g(&bitmap);
@@ -180,7 +195,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_DESTROY) {windowBuffer.reset();PostQuitMessage(0);return 0;}
-    } catch(const std::exception& e) {stopped=e.what();paused=true;std::cerr<<stopped<<'\n';}
+    } catch(const std::exception& e) {stopped=e.what();paused=true;std::cerr<<stopped<<'\n';retainStopReport();}
     return DefWindowProcW(window,message,wp,lp);
 }
 }
@@ -217,7 +232,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.56 - New Game opening preview",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.57 - New Game opening preview",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             ShowWindow(window,SW_SHOW);UpdateWindow(window);MSG msg;BOOL status;

@@ -1,6 +1,57 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.56: native battle tables and runnable opening preview
+## Current 0.1.57: loaded maps and characters in the live opening
+
+Started clean a2faea133bf5db99943cc7ffd29f0c8f60e6f0b9. The opening window now
+draws its actual live map, chip textures, far controllers, actor/shadow bindings,
+palette colors, title effects and type0 fade/flash. The fixed blue fill is removed;
+the opening narration can still be blue from its original palette. The logo appears
+over white, and later dialogue appears over the loaded maps. No synthetic scene,
+actor, story instruction or additional gameplay tick is created by drawing.
+Read [presentation scope](docs/FIELD_STORY_RENDER.md),
+[validation](reports/story-render-0.1.57.md) and [hash audit](reports/story-render-fixtures.json).
+
+Double-click [Opening Preview.cmd](Opening%20Preview.cmd). Enter/Space continues
+narration/dialogue; Enter accepts the name. P pauses, N steps, R restarts, Esc
+closes. The footer explains the retained battle stop. It also saves the version,
+frame/map/generation/game mode, diagnostic and last field source in
+`build/Release/opening-preview-last-stop.txt`. Interactive confirmation timing
+changes tick numbers; the user's closed Tick3869 session cannot be reconstructed
+from that number alone. Audio and playable battle/field return remain pending.
+
+**Live starting/ending boundary remains4274/Map300 before BattleSceneInit/InitBtl**
+under the same scheduled inputs: game4 applied, generation9, field
+current0x40004/next0x40100. Last field source4238/common257/block11/payload406/op50
+is serviced, not pending. Packet5001000001000101000201000301000401000501000600,
+operands150,0,0,2,31,18,2; encounter flags10/start flags26. Real formation150/
+script1000/enemy48 and party0/Sol, wallets300/0, four Map300 actors, resources,
+65 shadows, persistent banks and actual640/512/645 tables remain owned. No native
+battle actors, completed battle, reload or field return is claimed.
+
+All42 Release CTest targets and retail regressions pass;143 frozen source/asset
+hash checks and three transport manifests match. Battle2155/0/1882 and
+field920/0/3085 are unchanged, all150 action vectors pending. Three grouped
+presentation cases include4276 read-only live render calls; these are not a unique
+combined gameplay total or whole-DrawMainProcess/Android pixel conformance.
+Six native screenshots were visually reviewed. The renderer currently uses the
+flat 2D branch, completed palette colors and PC raster/text services. Intermediate
+palette interpolation, oblique projection, minimap HUD and other wipes remain
+explicit presentation limits; no unsupported VM instruction is acknowledged.
+
+Next gameplay task: actual persistent New Game MEMBER_STATUS initialization,
+then job/passive/equipment and actor derivation in frozen battle-core dependency
+order. Do not use initialSnapshot/boot sandbox stats as the live party. This is
+ordinary implementation, with no new Opus blocker. On battle return init_reload
+must rebuild events; no old event script survives.
+
+Authority stays FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+Read-only original drawing functions are pinned separately. Final audit observed
+newer sibling b049853362653cae80b00b0eed2cbad625d12f0a clean; it remains excluded
+from intake. No new vector family, expected-output
+change, FFOracle/FFSmith edit, battle reverse engineering or push.
+[GitHub Desktop commit text](reports/commit-0.1.57.txt).
+
+## Historical 0.1.56: native battle tables and runnable opening preview
 
 Started clean1e932ada64f0ce5f9c38fb0146012d0c373d7933. Read
 [table scope](docs/BATTLE_TABLES.md), [validation](reports/battle-tables-0.1.56.md),

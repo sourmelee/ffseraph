@@ -1,0 +1,127 @@
+{
+  "version": "0.1.57",
+  "source": "Decomp/Functions/libjniproxy_c.c",
+  "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "policy": "Existing read-only source verifies the PC live-owner presentation path. No Android execution, battle research, fixture import or expected-output change. Pixel parity with Android is not claimed.",
+  "functions": [
+    {
+      "name": "FieldClass::LoadMapInfo(char*, int)",
+      "first_line": 106315,
+      "last_line": 106518,
+      "bytes": 8086,
+      "sha256": "b5ad8a7a9008136ccd26f7a9c99626476b836b5a773ba0356c3a61d8a28520e4"
+    },
+    {
+      "name": "FieldClass::DrawMainProcess(MtxGraphics3D*)",
+      "first_line": 101177,
+      "last_line": 101220,
+      "bytes": 1652,
+      "sha256": "95480effbe96774144052dfec7a705b309ff2da492d3af1cffff3def22409fcf"
+    },
+    {
+      "name": "FieldClass::DrawMapField(MtxGraphics3D*, float)",
+      "first_line": 109396,
+      "last_line": 109531,
+      "bytes": 5085,
+      "sha256": "e6560756dc443acbbf85149f575c0aadc646645b5a748b84d03e27c27c03d169"
+    },
+    {
+      "name": "FieldClass::DrawMapAll(MtxGraphics3D*, matrix44*)",
+      "first_line": 109565,
+      "last_line": 109615,
+      "bytes": 1621,
+      "sha256": "a2d0480ee5b9e8c6173397ad1e5de424672071beb1773f259cf05b1f2251c2e0"
+    },
+    {
+      "name": "FieldClass::DrawMapChips(MtxGraphics3D*, int, int, int)",
+      "first_line": 109667,
+      "last_line": 109945,
+      "bytes": 10236,
+      "sha256": "5de5e7a4c4790d5de36db3d0a8f99608052af72b5b0ff82f2430795e728f05e3"
+    },
+    {
+      "name": "FieldClass::SortIndexOfChara(MtxGraphics3D*, intarray)",
+      "first_line": 109960,
+      "last_line": 110206,
+      "bytes": 9258,
+      "sha256": "e105c3b0cf2059b0fb404924c0eb706b22ef60f2ec43e08b3ba6b2ecb03d9170"
+    },
+    {
+      "name": "FieldClass::DrawChara(MtxGraphics3D*, int*, matrix44*)",
+      "first_line": 110217,
+      "last_line": 110390,
+      "bytes": 6349,
+      "sha256": "9a34f03abca6c28e3e5049dbd3213fb0e43d3abb4850f1a9a6d9d7542ba73620"
+    },
+    {
+      "name": "FieldClass::DrawChara(MtxGraphics3D*, int*, int, int, int, int, int, matrix44*)",
+      "first_line": 110391,
+      "last_line": 110566,
+      "bytes": 6189,
+      "sha256": "32856e862f1a979b068c81f8b1c0eae47e517123aaf1b7a27bf8f505a0d9d907"
+    },
+    {
+      "name": "MtxAnmData::Draw(MtxGraphics3D&, MtxTexture**, int, int, vector3&, int, int)",
+      "first_line": 36132,
+      "last_line": 36289,
+      "bytes": 5602,
+      "sha256": "1b2006e7973637b0130e76981bd2c58f041fdb5d844b632516ffa55c8316cf0c"
+    },
+    {
+      "name": "MtxAnmCtrl::Draw(MtxGraphics3D&)",
+      "first_line": 37075,
+      "last_line": 37139,
+      "bytes": 2396,
+      "sha256": "e8bfc9dfd76d12c5df3ac932f4d2096a760a7e90a5626f1374a88865f1bb6026"
+    },
+    {
+      "name": "FieldClass::DrawFar(MtxGraphics3D*)",
+      "first_line": 117888,
+      "last_line": 117945,
+      "bytes": 1585,
+      "sha256": "f333781307ea234f40d060fcab91d97729b1e24e5bb9bc160d7617942dc80d86"
+    },
+    {
+      "name": "FieldClass::DrawFarOfFore(MtxGraphics3D*, MtxAnmCtrl*, int, int, int)",
+      "first_line": 117961,
+      "last_line": 118091,
+      "bytes": 4348,
+      "sha256": "7d1e4156d126125e86672f47523f1b07b1d80d2449d819da2bc5deca145c266e"
+    },
+    {
+      "name": "FieldClass::DrawFade(MtxGraphics3D*, int*)",
+      "first_line": 114849,
+      "last_line": 114891,
+      "bytes": 1346,
+      "sha256": "4c5b301772c7d88fc1c208b18db1b1cecf6227baa9a13e00f10347cfd0570c03"
+    },
+    {
+      "name": "FieldClass::IsShakeTargetOfChara(int*)",
+      "first_line": 114598,
+      "last_line": 114612,
+      "bytes": 331,
+      "sha256": "85a0386cebf6eba680eae77cfac6493e02c3c5df2a7bc9f91426225dc6001cb6"
+    },
+    {
+      "name": "FieldClass::GetUpdateChipIDOfPosition(int, int, int)",
+      "first_line": 108791,
+      "last_line": 108879,
+      "bytes": 2851,
+      "sha256": "f764810d07f3ed61e8dfbe172c53fdd9fdae9a7cf7cde3f2e9b65ab1cbd125eb"
+    },
+    {
+      "name": "FieldClass::GetCurrentChipAnimeOfPosition(int, int, int)",
+      "first_line": 109034,
+      "last_line": 109101,
+      "bytes": 1820,
+      "sha256": "e08e875de343363e1d0492d3b9b04f84983ef1474b1d117d8d0020c5d14a4515"
+    },
+    {
+      "name": "GameClass::IndexSort(intarray, intarray, bool)",
+      "first_line": 143990,
+      "last_line": 144043,
+      "bytes": 1272,
+      "sha256": "63a4474e74a866d2e9b2100e949c7bfabee3d50f37e6e767592e9228d161536e"
+    }
+  ]
+}

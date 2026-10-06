@@ -1,6 +1,13 @@
 # Live Map0 to Map101 lifecycle — introduced0.1.36
 
-Current0.1.56: native data tables attach at real New Game startup, retaining the
+Current0.1.57: the opening draws its actual loaded maps/actors/resources through
+a read-only presentation seam. Every live tick through4274 is rendered without
+advancing ownership, RNG or animation clocks; Map300 generation9 and the native
+battle-initialization boundary remain exact. No ReleaseProcess/InitInit/MapSelect
+or reload phase changes. All42 Release CTest targets/retail checks pass.
+[Drawing scope](FIELD_STORY_RENDER.md), [validation](../reports/story-render-0.1.57.md).
+
+Historical0.1.56: native data tables attach at real New Game startup, retaining the
 same Map300 generation9/actors/resources/banks and frame4274 battle boundary.
 All41 Release CTest targets/retail checks pass. No ReleaseProcess/InitInit phase,
 map selection, reload or return behavior changed. [Validation](../reports/battle-tables-0.1.56.md).

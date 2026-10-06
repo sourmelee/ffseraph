@@ -1,6 +1,16 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.56: all18 frozen item/magic/monster loader records now pass complete
+Addendum0.1.57: actual loaded field maps/characters now draw in the live opening.
+The renderer reads existing owners without advancing gameplay. Three grouped
+presentation cases include4276 live render calls; no FFOracle family is promoted
+and no unique combined total or whole-DrawMainProcess/Android pixel conformance
+is inferred. Battle2155/0/1882/all150 actions pending and field920/0/3085 remain
+unchanged. All42 Release CTest targets/retail checks and143 pinned hash checks
+pass; three lossless transport manifests match. Retain4274/Map300 before native
+BattleSceneInit/InitBtl. [Scope](FIELD_STORY_RENDER.md),
+[validation](../reports/story-render-0.1.57.md).
+
+Historical addendum0.1.56: all18 frozen item/magic/monster loader records now pass complete
 native output comparison, preserving expected images. Battle2155/0/1882 includes
 unchanged BSC2137; all150 actions remain pending. Field920/0/3085 unchanged.
 Real New Game owns640/512/645 actual data definitions, but no initialized battle
