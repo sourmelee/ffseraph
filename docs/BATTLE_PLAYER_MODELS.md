@@ -1,6 +1,11 @@
 # Live player model ownership (0.1.63)
 
-Current0.1.66 preserves the same player/member/model owners through initiative
+Current0.1.67 preserves the same player/member/model owners through native
+background12, field-element reset and absent formation init hook. Retain4274/
+Map300 before AppearBtlCharacter; the live object remains hidden, clock0.
+[Current scope](BATTLE_BACKGROUND.md).
+
+Historical0.1.66 preserves the same player/member/model owners through initiative
 and caller debt. Retain4274/Map300 before background load; no appearance or model
 tick is executed early. [Scope](BATTLE_INITIATIVE.md). Earlier boundaries are historical.
 

@@ -1,6 +1,11 @@
 # Live enemy initialization (0.1.64)
 
-Current0.1.66 preserves the same enemy/monster/controller owners through
+Current0.1.67 preserves the same enemy/monster/controller owners through native
+background12, field-element reset and absent formation init hook. Retain4274/
+Map300 before AppearBtlCharacter; the live object remains hidden, clock0.
+[Current scope](BATTLE_BACKGROUND.md).
+
+Historical0.1.66 preserves the same enemy/monster/controller owners through
 initiative/caller debt. Retain4274/Map300 before background load, escape59/debt1,
 no RNG or early appearance. [Scope](BATTLE_INITIATIVE.md). Earlier boundaries are historical.
 

@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-06. Current version: 0.1.66.
+Assessment date: 2026-10-06. Current version: 0.1.67.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -31,26 +31,32 @@ center position and equipment. [Battle rendering preparation](BATTLE_RENDER.md)
 now shows their real assets and the requested background in a labelled read-only
 stationary preview. B switches to the captured field stage. The live objects
 remain hidden. [Native initiative](BATTLE_INITIATIVE.md) now sets59 escape frames
-and one enemy turn of ambush debt without RNG; native background load is next.
+and one enemy turn of ambush debt without RNG. [Background ownership](BATTLE_BACKGROUND.md)
+now installs native texture12, clears field-element work and checks the real
+formation's absent initialization hook. Character appearance is next.
 Double-click Opening Preview.cmd to run the real opening's narration, titles,
 dialogue and name entry over its actual loaded maps/characters. It retains4274/
-Map300 inside InitBtl, before battle background load;
+Map300 inside InitBtl, before AppearBtlCharacter;
 audio and playable battle/field return
 remain pending. A saved stop diagnostic preserves the boundary after closing.
 The stopped scene retains the actual field raster before releasing its shared
-texture payloads. Its optional battle art view does not install texture12 early,
-advance clocks or execute appearance. 32 complete source images and five grouped owner contracts
+texture payloads. Its optional battle art view reads installed native texture12,
+without advancing clocks or executing appearance. 32 complete source images and five grouped owner contracts
 are separate from gameplay conformance. Six new initializer-prefix source/timing
 images and two grouped edge/retail contracts also remain separate from ARM totals.
-[Current validation](../reports/battle-initiative-0.1.66.md).
+[Current validation](../reports/battle-background-0.1.67.md).
 The new256 source appearance projections and three grouped native contracts
 remain separate from ARM gameplay totals.288 enemy branch/center projections and
 two grouped retail/guard contracts are also separate evidence.48 source background
 projections and three grouped rendering contracts are separate from ARM totals.
 Nine existing ARM init-driver records are isolated leaf evidence, with two grouped
 branch/arithmetic checks. Whole-action inventory is not promoted by these checks.
-All51 Release CTest targets, retail regressions and234 frozen hash checks pass,
-with allthree unchanged transport manifests. Complete results are in the report.
+Three new grouped resource/reset/hook/retail checks stay separate from ARM totals.
+Release/all52 CTest targets pass (203.30 seconds);327 core/302 field/62 walking/
+792 collision/553 actor and68 live lifecycle checks pass, zero failures.
+242 frozen hash checks pass (237 implementation/5 separate review docs), with
+allthree unchanged transport manifests. [Opus review](../reports/fforacle-review-0.16.2.md)
+records a latent effect-variant parser correction and battle UI/effect/save follow-ups.
 Battle inventory is2,405 /0 /1,632: thirty ARM player-command and thirty selectable
 ability-list vectors now pass unchanged. All150 actions remain pending, and field
 inventory remains 920 / 0 / 3,085. Correct Dimensions
@@ -82,7 +88,7 @@ these observations are not a unique combined gameplay total.
   NPC0 executes two original stationary jumps, completing3449/3463; owner wait resumes3466.
   Inputs3600/3800 reach original name entry60/20/member0. Menu opens3826, confirms Sol4000, closes4005 and resumes4007.
   Actual member-name substitution displays Sol4056; native party/caller queries now reach the first real battle request4238/Map300/common257/block11/payload406/opcode50, formation150/operands150,0,0,2,31,18,2. [Reference ownership](FIELD_PARTY_REFERENCES.md). [Text ownership](FIELD_NAME_TEXT.md). [Name entry](FIELD_NAME_ENTRY.md). [Jump evidence](FIELD_ACTOR_JUMP.md). [Elevated actor evidence](FIELD_ACTOR_ELEVATED.md). Real player/actors/resources and
-  persistent300 gil survive. Native op50 loads formation150; actual encounter effect6/45 runs32 ticks and releases4273, requesting game mode4/return3/Map300. BattleSceneInit completes, then InitBtl finishes real Sol actor0/member0/object31 and enemy48/actor5/object30 with actual image/animation/equipment ownership and counts1/1. Initiative sets59 escape frames and one enemy turn of debt, no RNG. Retain4274 before battle background load. [Handover](FIELD_BATTLE_HANDOVER.md), [player setup](BATTLE_PLAYER_MODELS.md), [enemy setup](BATTLE_ENEMY_SETUP.md), [initiative](BATTLE_INITIATIVE.md). No completed battle or field return is claimed.
+  persistent300 gil survive. Native op50 loads formation150; actual encounter effect6/45 runs32 ticks and releases4273, requesting game mode4/return3/Map300. BattleSceneInit completes, then InitBtl finishes real Sol actor0/member0/object31 and enemy48/actor5/object30 with actual image/animation/equipment ownership and counts1/1. Initiative sets59 escape frames and one enemy turn of debt, no RNG. Native background12, field-element reset and absent formation init hook now execute. Retain4274 before AppearBtlCharacter. [Handover](FIELD_BATTLE_HANDOVER.md), [player setup](BATTLE_PLAYER_MODELS.md), [enemy setup](BATTLE_ENEMY_SETUP.md), [initiative](BATTLE_INITIATIVE.md), [background](BATTLE_BACKGROUND.md). No completed battle or field return is claimed.
   At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
@@ -213,8 +219,10 @@ Character-image cleanup and MapSelect reset are now integrated as described abov
 
 The real opening now establishes party/encounter provenance and creates Sol
 and enemy48 with their native image/equipment/controller owners. Initiative
-and caller debt execute. The next step is native background ownership, then
-script1000/appearance/SetStartATB/BGM and the initializer tail in original order.
+and caller debt execute. Native background ownership and the real absent
+initialization-hook gate now execute. The next step is character appearance,
+then SetStartATB/BGM and the initializer tail in original order; script1000's
+main monitor belongs later.
 After that come scheduler/ATB, command input/targeting, action/hit/status/RNG
 execution, enemy decisions, completion and a field return that rebuilds events.
 The headless simulation and desktop presentation remain separate seams.

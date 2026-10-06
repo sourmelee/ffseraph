@@ -1,6 +1,13 @@
 # Battle rendering preparation (0.1.65)
 
-Current0.1.66 executes initiative/caller debt and retains the same real encounter
+Current0.1.67 now reads installed native background12 and its palette. The UI
+snapshots that existing owner without another file load; stale UI pixels cannot
+replace it. Both live objects remain hidden and the labelled inspection stays
+stationary. Retain4274/Map300 before AppearBtlCharacter; B shows the retained field.
+The footer reports background/initiative ready and character appearance next.
+[Current scope](BATTLE_BACKGROUND.md). Earlier UI-only ownership is historical.
+
+Historical0.1.66 executes initiative/caller debt and retains the same real encounter
 at4274/Map300 before native background load. The read-only art seam below remains
 intact: texture12 is not installed early and both live objects stay hidden.
 The footer now reports initiative ready; appearance/combat remain pending.

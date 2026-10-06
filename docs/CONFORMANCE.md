@@ -1,6 +1,14 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current addendum0.1.66: InitBtlStatus and caller debt execute on the actual
+Current addendum0.1.67: native background12, twelve-byte field-element reset and
+actual absent script1000 initialization-hook gate execute in source order.
+Retain4274/Map300 before AppearBtlCharacter. Three grouped new resource/reset/
+hook/retail checks are separate from ARM totals; no expected output or vector
+promotion. Battle2,405/0/1,632; field920/0/3,085; all150 actions pending.
+FFOracle0.16.2 docs are reviewed separately; gameplay still pins35d1207.
+[Scope](BATTLE_BACKGROUND.md), [validation](../reports/battle-background-0.1.67.md).
+
+Historical addendum0.1.66: InitBtlStatus and caller debt execute on the actual
 encounter. Retain4274/Map300 before native background load;59 escape frames,
 one enemy turn of debt, zero RNG. Nine existing ARM init-driver records verify
 isolated scalar/RNG/full actor/member results; two grouped native checks remain

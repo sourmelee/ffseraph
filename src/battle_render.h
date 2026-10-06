@@ -21,6 +21,7 @@ struct BattleRenderAssets {
     FieldImage image;
 };
 BattleRenderAssets prepareBattleRenderAssets(const std::filesystem::path&,const BattleState&);
+BattleRenderAssets prepareBattleRenderAssets(const FieldStoryRuntime&); // Snapshot the installed native background; no file reload.
 enum class BattleRenderMode { sceneVisibility,setupInspection };
 struct BattleRenderImage {
     ImagePixels pixels;

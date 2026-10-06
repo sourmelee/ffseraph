@@ -3,6 +3,14 @@
 #include <algorithm>
 
 namespace seraph {
+bool FieldResources::loadBattleBackgroundImage(int image,int variant) {
+    if(image<0 || variant<0) throw Unsupported("Battle background key outside original owner");
+    // ReadResourceImageForICP disposes texture and palette work before loading.
+    palette.controllers.disposeImage(12);battleBackground_.reset();battleBackgroundKey_={-1,-1};
+    auto asset=loader_("btlbg",image,variant);const bool valid=asset.pixels.width>0 && asset.pixels.height>0;
+    if(valid) {battleBackground_=std::move(asset);battleBackgroundKey_={image,variant};}
+    palette.controllers.loadImage(12,valid,0);return valid;
+}
 bool FieldResources::loadBattleCharacterImage(unsigned actorSlot,int image,int variant) {
     if(actorSlot>=battleCharacters_.size() || image<0 || variant<0) throw Unsupported("Battle character texture/key outside original owner");
     const auto texture=14+int(actorSlot);palette.controllers.resetEvent(texture);palette.controllers.disposeImage(texture);
@@ -23,6 +31,7 @@ void FieldResources::initBattleTextureWork(int first,int last) {
     first=std::max(0,first);last=std::min(511,last);referenceRange_={first,last};
     for(int i=first;i<=last;++i) {
         palette.controllers.releaseTexture(i);
+        if(i==12) {battleBackground_.reset();battleBackgroundKey_={-1,-1};}
         if(i>=14 && i<27) battleCharacters_[std::size_t(i-14)].reset();
         if(i>=19 && i<35) battleEnemies_[std::size_t(i-19)].reset();
         if(i>=44 && i<108) characters_[std::size_t(i-44)].asset.reset();

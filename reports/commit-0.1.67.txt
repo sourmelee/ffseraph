@@ -1,0 +1,7 @@
+Summary:
+FFSeraph 0.1.67: load the live battle background and gate formation initialization
+
+Description:
+Continue the actual New Game encounter through native texture12 background loading, field-element reset and script1000's absent initialization hook. Retain frame4274/Map300 immediately before AppearBtlCharacter, preserving the real Sol/enemy owners and zero RNG. Rendering now uses the installed native background; the stationary preview remains labelled.
+
+Release/all52 CTest targets and retail regressions pass. Frozen gameplay expectations and inventories are unchanged; all150 whole actions remain pending. Record242 hash checks, reproducible evidence and a separate committed FFOracle0.16.2 review with effect-parser/UI/effect/save follow-ups. FFOracle and FFSmith remain untouched.

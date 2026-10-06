@@ -1,6 +1,48 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.66: live initiative and ambush debt
+## Current 0.1.67: native battle background and actual formation hook gate
+
+Started clean atdd659087a07e0052c0899504185f54f6f5ca30d2 (0.1.66).
+The user chose continued live startup, then a review of recent Opus developments.
+InitBtl now loads real background0/palette0 into native shared texture12, clears
+BC154..15f and checks script1000 hook0. Actual record108010 has hook0=-1, so
+the original starts zero initialization frames. Main108018/op09 is deferred.
+Retain **frame4274 / Map300 / generation9 / game4 before AppearBtlCharacter**,
+source62861. Last field source remains4238/common257/block11/payload406/op50,
+packet5001000001000101000201000301000401000501000600, operands150,0,0,2,31,18,2.
+
+Original disposal precedes exact background loading; unrelated image/palette
+owners survive. Native btlbg0_0.png is650x398. Rendering now reads that owner;
+preview preparation does not load a second image or execute appearance.
+Same Sol/enemy48, counts1/1, escape59/debt1/phase0/no RNG, invisible objects,
+clock0, pool order31/30, all21 persistent members and field event/bank/wallet
+owners survive. Retry preserves background/pixel addresses and lifecycle work.
+No appearance/ATB/BGM/initializer tail/formation-main/combat/field return yet.
+Positive initialization hooks remain explicit native frame-execution boundaries.
+
+Gameplay fixtures remain pinned to FFOracle0.13.0/35d1207, no expectation changes.
+Battle2,405/0/1,632; field920/0/3,085; all150 actions pending. Three grouped new
+source/resource/reset/hook/retail checks are separate from ARM totals.
+Release build/all52 CTest targets pass (203.30 seconds), as do327 core/302 field/
+62 walking/792 collision/553 actor checks and68 live lifecycle cases, zero failures.
+242 frozen hash checks pass:237 implementation and5 separate review documents.
+Allthree transport manifests are unchanged; both960x736 preview views inspected.
+[Scope](docs/BATTLE_BACKGROUND.md), [validation](reports/battle-background-0.1.67.md),
+[pins](reports/battle-background-fixtures.json), [commit comment](reports/commit-0.1.67.txt).
+
+Separate review pins FFOracle0.16.2/b962eb1's committed docs/version, not new
+gameplay fixtures. Concrete latent bug: section23 effect variants are36 bytes,
+while current parser reads4; drawing still refuses variants. Other useful work:
+original battle UI atlas/windows, actor/weapon effect binding and original saves.
+Existing player/model selection agrees with new notes; do not import FFSmith
+approximations. [Review](reports/fforacle-review-0.16.2.md). Siblings untouched.
+
+Next recommended: live character appearance, then original remaining initializer.
+Alternative: effect-variant parser correction or battle UI. All ordinary native
+implementation; no new Opus blocker. User wants choices before another milestone.
+No script may survive battle return.
+
+## Historical 0.1.66: live initiative and ambush debt
 
 Started clean at06940e23c67c6a6e817351294368590d7e01d6aa (0.1.65).
 The user selected live initiative. Original InitBtlStatus now executes after

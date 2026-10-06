@@ -2,6 +2,7 @@
 #include "battle_members.h"
 #include "battle_commands.h"
 #include "effect_runtime.h"
+#include "field_resources.h"
 
 namespace seraph {
 // Ordered slices of InitBtl, ending before the first player model service.
@@ -10,6 +11,10 @@ void initBattleWorkPrefix(BattleState&,const BattlePersistentState&);
 void initBattlePartyPrefix(BattleState&,unsigned partySlots);
 int setBattlePlayerBeforeModel(BattleState&,unsigned actorSlot,int memberId,int edition,
     unsigned partySlots,BattlePersistentState&,const BattleMemberTables&,FieldEffects&);
+void resetBattleFieldElement(BattleState&);
+// Hook0 gate used by InitBtl. Main-body script execution belongs to the later
+// formation monitor and must never substitute for an absent initialization hook.
+std::optional<std::size_t> battleFormationInitEntry(const BattleState&,const Bytes&);
 struct BattlePlayerObject {
     int index=-1,actorSlot=-1,memberId=-1;
     bool present=false,active=false,visible=false;
@@ -19,6 +24,7 @@ struct BattleInitWork {
     bool prefixApplied=false;
     bool partyCompleted=false;
     bool statusCompleted=false;
+    bool backgroundCompleted=false,fieldElementReset=false,formationInitChecked=false;
     unsigned nextPartySlot=0;
     std::optional<BattlePlayerObject> playerBeforeModel;
 };

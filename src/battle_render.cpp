@@ -71,17 +71,31 @@ BattleRenderAssets prepareBattleRenderAssets(const std::filesystem::path& root,c
     // This is UI-owned preparation, not InitBtl's later texture12 load.
     return {id,palette,loadFieldImage(root,"btlbg",id,palette)};
 }
+BattleRenderAssets prepareBattleRenderAssets(const FieldStoryRuntime& s) {
+    const std::array<int,2> key{s.battle.view().i32(0x7dc8),s.battle.view().i32(0x7dcc)};
+    if(!s.battleInit.backgroundCompleted || !s.resources.battleBackground()
+       || s.resources.battleBackgroundKey()!=key || !s.resources.palette.controllers.texture(12).valid)
+        throw Unsupported("Battle art needs the installed native background owner");
+    return {key[0],key[1],*s.resources.battleBackground()};
+}
 BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRenderAssets& assets,BattleRenderMode mode) {
     if(s.battleGame.current!=4 || !s.battleScene.initialized || !s.scene.effects
        || assets.background!=s.battle.view().i32(0x7dc8) || assets.palette!=s.battle.view().i32(0x7dcc))
         throw Unsupported("Battle drawing requires the real matching encounter owners");
+    const FieldImage* background=&assets.image;
+    if(s.battleInit.backgroundCompleted) {
+        if(!s.resources.battleBackground() || !s.resources.palette.controllers.texture(12).valid
+           || s.resources.battleBackgroundKey()!=std::array<int,2>{assets.background,assets.palette})
+            throw Unsupported("Battle drawing lost native background ownership");
+        background=&*s.resources.battleBackground();
+    }
     BattleRenderImage out;out.pixels={640,384,std::vector<std::uint8_t>(640*384*4)};
     for(std::size_t i=3;i<out.pixels.rgba.size();i+=4) out.pixels.rgba[i]=255;
-    const auto size=assets.image.logicalSize.value_or(std::array<int,2>{assets.image.pixels.width,assets.image.pixels.height});
+    const auto size=background->logicalSize.value_or(std::array<int,2>{background->pixels.width,background->pixels.height});
     // Converted PNGs supply desktop presentation extents, not recovered ICP metadata.
     auto bg=battleBackgroundDraw(size[0],size[1],s.battle.view().i32(0x6de8),s.battle.view().i32(0x6df0),
         s.battle.view().u32(0xe4)&1?std::array<int,2>{s.battle.view().i32(0xe8),s.battle.view().i32(0xec)}:std::array<int,2>{});
-    drawBattleRectangle(out.pixels,assets.image.pixels,bg);out.commands.push_back(bg);
+    drawBattleRectangle(out.pixels,background->pixels,bg,s.resources.palette.controllers.texture(12).color);out.commands.push_back(bg);
     // Other drawing producers stay explicit rather than silently disappearing.
     if(!s.scene.effects->active.empty() || !s.scene.effects->animationPool.used.empty()
        || !s.scene.effects->particlePool.used.empty() || s.battle.view().u64(0x28) || s.battle.view().u64(0x30))

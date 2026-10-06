@@ -1,0 +1,33 @@
+{
+  "version": "0.16.2",
+  "commit": "b962eb16829c730d346c5604513eac674957430d",
+  "source_snapshot": "build/fforacle-review-0.16.2",
+  "files": [
+    {
+      "source": "ffd/__init__.py",
+      "bytes": 2128,
+      "sha256": "924e8063861a429cabb6fd76763098204d668f95ce3fb118972cd41e4cb3146d"
+    },
+    {
+      "source": "CHANGELOG.md",
+      "bytes": 150005,
+      "sha256": "f581b3ad9a073be6acd01ec578fcd6c71c0680970ce25a7b9e09577b78a4a7d5"
+    },
+    {
+      "source": "docs/development/engine_notes_0_16.md",
+      "bytes": 9362,
+      "sha256": "10427009755d17dd16dcdd45f4f7d3e8ee343b21ffa5a12f408eb4bc3d6aac42"
+    },
+    {
+      "source": "docs/development/ports.md",
+      "bytes": 25998,
+      "sha256": "69021dfab9e431e36bc12745b8f9ca5069e25804a5a6df6a766ddbafc0d9b3a8"
+    },
+    {
+      "source": "docs/development/contract_ffseraph_saves.md",
+      "bytes": 3669,
+      "sha256": "125cb171db909b7e90c15e25800112b7d5da078bf448514bff953b69fd671dad"
+    }
+  ],
+  "policy": "Review only. No new gameplay models/vectors/expectations consumed; battle milestone remains pinned to FFOracle0.13.0/35d1207."
+}

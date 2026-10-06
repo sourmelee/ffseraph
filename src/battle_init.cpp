@@ -2,6 +2,15 @@
 #include "battle_actors.h"
 
 namespace seraph {
+void resetBattleFieldElement(BattleState& b) {
+    auto v=b.view();v.put64(0x154,0);v.put32(0x15c,0);
+}
+std::optional<std::size_t> battleFormationInitEntry(const BattleState& b,const Bytes& script) {
+    const auto id=b.view().i32(0x8bc0);if(id<=0) return {};
+    const auto record=mainEntry(script,0,unsigned(id)).record;const auto hook=script.sbe16(record);
+    if(hook<0) return {};
+    const auto entry=record+std::size_t(hook);script.require(entry,1);return entry;
+}
 void initBattleWorkPrefix(BattleState& b,const BattlePersistentState& game) {
     auto v=b.view();v.put64(0x7dbc,0);
     for(unsigned i=0;i<13;++i) initBattleActor(b.actor(i));

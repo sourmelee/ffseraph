@@ -1,6 +1,11 @@
 # Native battle scene ownership (0.1.61)
 
-Current0.1.66 preserves these owners and executes initiative/caller debt in
+Current0.1.67 preserves these owners and installs native background12 through
+the original disposal/load order. Field-element reset and actual absent
+formation init-hook gate execute before retaining4274/Map300 before
+AppearBtlCharacter. [Current scope](BATTLE_BACKGROUND.md).
+
+Historical0.1.66 preserves these owners and executes initiative/caller debt in
 original order. Retain4274/Map300 before native background load; escape59/debt1,
 no RNG. [Initiative scope](BATTLE_INITIATIVE.md). Earlier boundaries below are historical.
 

@@ -1,6 +1,12 @@
 # Battle reconstruction ledger
 
-Current0.1.19 update (2026-09-26): all2,137 FFOracle BSC fixture contracts now
+Current0.1.67 checks InitBtl's actual bank0/script1000 initialization hook0.
+Record108010 has signed hook-1: zero frames start; main108018/op09 is deferred
+to the later monitor. Positive init hooks remain explicit before native frame
+execution. Retain4274/Map300 before AppearBtlCharacter.
+[Current scope](BATTLE_BACKGROUND.md). Whole battle frame scheduling is pending.
+
+Historical0.1.19 update (2026-09-26): all2,137 FFOracle BSC fixture contracts now
 pass in the native VM; see [CONFORMANCE.md](CONFORMANCE.md). Corrected arithmetic,
 flags/status tests, random ranges/action choice, selection and explicit services
 supersede corresponding old limitations below. Hook entry, ATTACK, damage/apply,

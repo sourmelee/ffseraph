@@ -393,7 +393,20 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             initBattleAmbushDebt(battle);record("InitBtl.ambushDebt");
             battleInit.statusCompleted=true;
         }
-        throw Unsupported("BattleScene::InitBtl retained before battle background load: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+        if(!battleInit.backgroundCompleted) {
+            if(!resources.loadBattleBackgroundImage(battle.view().i32(0x7dc8),battle.view().i32(0x7dcc)))
+                throw Unsupported("InitBtl background load produced no native texture12 image");
+            battleInit.backgroundCompleted=true;record("InitBtl.backgroundTexture12");
+        }
+        if(!battleInit.fieldElementReset) {
+            resetBattleFieldElement(battle);battleInit.fieldElementReset=true;record("InitBtl.fieldElementReset");
+        }
+        if(!battleInit.formationInitChecked) {
+            const auto entry=battleFormationInitEntry(battle,battleScene.script.bytes);
+            if(entry) throw Unsupported("BattleScene::InitBtl retained before formation init hook: script "+std::to_string(battle.view().i32(0x8bc0))+" payload "+std::to_string(*entry));
+            battleInit.formationInitChecked=true;record("InitBtl.formationInitHookAbsent");
+        }
+        throw Unsupported("BattleScene::InitBtl retained before AppearBtlCharacter: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
     }
     scene.heldKeys=keys;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};

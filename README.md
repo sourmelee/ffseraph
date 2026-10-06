@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.66**.
+Started 2026-09-19. Native reconstruction version **0.1.67**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
@@ -18,13 +18,15 @@ Sol's level 3 equipment/Counter/stats. The real battle scene entry now completes
 its actor/queue prefix, shared texture/effect reset, actual script-buffer load
 and native menu ownership. InitBtl now prepares real Sol actor0/object31 with
 refreshed stats and enabled original commands, then completes his real image,
-animation, neutral palette and equipment setup. It retains before
-native battle background load after creating actual actor5/enemy48 with real
-image/animation, center position and equipment, then completing initiative:
-59 escape frames, one enemy turn of ambush debt, no RNG. The remaining initializer
-and playable combat are pending. See [initiative scope](docs/BATTLE_INITIATIVE.md).
+animation, neutral palette and equipment setup. Actual actor5/enemy48 owns its
+real image/animation, center position and equipment. Initiative produces59 escape
+frames and one enemy turn of ambush debt, no RNG. Native background0/palette0
+is now installed in shared texture12; field-element work is cleared and the
+actual formation's absent initialization hook is checked. It retains before
+AppearBtlCharacter. The remaining initializer and playable combat are pending.
+See [background and script gate](docs/BATTLE_BACKGROUND.md).
 At the stop, a labelled stationary battle art preview shows the requested
-background and the real Sol/enemy assets. Press B to switch to the captured
+native background and the real Sol/enemy assets. Press B to switch to the captured
 field stage. This read-only preview does not execute battle appearance or
 advance the retained initializer. See [battle rendering scope](docs/BATTLE_RENDER.md).
 Numeric actor services are verified; playable battle remains pending.
@@ -58,7 +60,7 @@ implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**.
 Another **18 complete data-loader, 204 member-derivation, 16 actor and30 player-command records pass**; the remaining **1,632** pinned
 battle/progression cases are explicitly unimplemented (the original intake had1,740).
 The exact eight-file snapshot is recorded in the
-[current validation](reports/battle-enemy-0.1.64.md). Native
+[current validation](reports/battle-background-0.1.67.md). Native
 [battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
 family without changing the classification of those state-intake checks.
 [Native tables](docs/BATTLE_TABLES.md) load actual boot definitions during New Game;

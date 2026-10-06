@@ -51,10 +51,10 @@ void live(const std::filesystem::path& root) {
     const std::set<unsigned> keys{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};std::string boundary;
     for(unsigned tick=0;tick<5000 && boundary.empty();++tick) try {const bool key=keys.count(tick)!=0;require(!s.tick(key?0x100000U:0U,key).service,"Unsupported real field service");}
         catch(const Unsupported& e) {boundary=e.what();}
-    require(boundary.find("before battle background load")!=std::string::npos && s.frame==4274 && s.mapId==300 && s.battleEnemies.completed && s.battleInit.statusCompleted,"Real battle setup boundary");
+    require(boundary.find("before AppearBtlCharacter")!=std::string::npos && s.frame==4274 && s.mapId==300 && s.battleEnemies.completed && s.battleInit.statusCompleted && s.battleInit.backgroundCompleted && s.battleInit.formationInitChecked,"Real battle setup boundary");
     const auto bc=s.battle.words;const auto members=s.battlePersistent.members;const auto models=s.battleModels;const auto used=s.scene.effects->objectPool.used,free=s.scene.effects->objectPool.free;
     const auto objects=s.scene.effects->objects;const auto field=s.actors->slots();const auto* loop=s.loop.get();const auto draws=s.battlePersistent.random.used();const auto lifecycle=s.lifecycle.size();
-    const auto retainedField=renderFieldStory(s,constants);const auto assets=prepareBattleRenderAssets(root,s.battle);
+    const auto retainedField=renderFieldStory(s,constants);const auto assets=prepareBattleRenderAssets(s);
     require(assets.background==0 && assets.palette==0 && assets.image.source.filename()=="btlbg0_0.png" && assets.image.pixels.width==650 && assets.image.pixels.height==398,"Real requested background key/asset");
     const auto hidden=renderBattleStory(s,assets);require(hidden.actors.empty() && hidden.commands.size()==1,"Drawing changed hidden live object visibility");
     const auto image=renderBattleStory(s,assets,BattleRenderMode::setupInspection);
@@ -67,11 +67,13 @@ void live(const std::filesystem::path& root) {
     for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==field[i].words,"Drawing mutated field actors");
     for(unsigned i=0;i<13;++i) require(s.battleModels[i].data==models[i].data && s.battleModels[i].textures==models[i].textures && s.battleModels[i].calls==models[i].calls && s.battleModels[i].clock.phase==models[i].clock.phase && s.battleModels[i].clock.sequence==models[i].clock.sequence,"Drawing advanced/rebound an animation");
     for(unsigned i=0;i<objects.size();++i) require(s.scene.effects->objects[i].x==objects[i].x && s.scene.effects->objects[i].y==objects[i].y,"Inspection installed anticipated actor positions");
-    require(!s.battleInit.playerBeforeModel->visible && !s.battleEnemies.objects[0]->visible && s.battle.actor(0).i32(0x63c)==0 && !s.resources.palette.controllers.texture(12).valid,"Inspection executed appearance/background lifecycle early");
+    auto cache=assets;cache.image.pixels.rgba.assign(cache.image.pixels.rgba.size(),0);
+    require(renderBattleStory(s,cache,BattleRenderMode::setupInspection).pixels.rgba==image.pixels.rgba,"Drawing used a stale UI snapshot instead of native background ownership");
+    require(!s.battleInit.playerBeforeModel->visible && !s.battleEnemies.objects[0]->visible && s.battle.actor(0).i32(0x63c)==0 && s.resources.palette.controllers.texture(12).valid && s.resources.battleBackground(),"Inspection executed appearance or lost original background lifecycle");
     try {s.tick();throw std::runtime_error("Retained boundary advanced");}catch(const Unsupported& e) {require(e.what()==boundary && s.battle.words==bc,"Draw/retry altered original boundary");}
     auto wrong=assets;wrong.palette=1;unsupported([&]{renderBattleStory(s,wrong);});
     bool missing=false;try {loadFieldImage(root,"btlbg",0,9999);}catch(const std::exception&) {missing=true;}require(missing,"Battle background must not fall back to palette0");
-    std::cout<<"LIVE_BATTLE_RENDER frame4274/Map300 before battle background load; background0_0 650x398; textures19/14; actors5,0; hidden live owners preserved; repeated draw/retry unchanged; 0 RNG\n";
+    std::cout<<"LIVE_BATTLE_RENDER frame4274/Map300 before AppearBtlCharacter; native background12 650x398; textures19/14; actors5,0; hidden live owners preserved; repeated draw/retry unchanged; 0 RNG\n";
     for(const auto& c:image.commands) std::cout<<"DRAW actor="<<c.actor<<" texture="<<c.texture<<" priority="<<c.priority<<" source="<<c.source[0]<<','<<c.source[1]<<','<<c.source[2]<<','<<c.source[3]<<" destination="<<c.destination[0]<<','<<c.destination[1]<<','<<c.destination[2]<<','<<c.destination[3]<<" flip="<<c.flip<<'\n';
 }
 }

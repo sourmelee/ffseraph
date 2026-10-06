@@ -1,6 +1,11 @@
 # Native InitBtl prefix and player commands (0.1.62)
 
-Current0.1.66 executes InitBtlStatus then caller ambush debt after the completed
+Current0.1.67 executes native background12, the twelve-byte field-element reset
+and actual script1000's absent init-hook gate after initiative/debt. Retain4274/
+Map300 before AppearBtlCharacter. No init frame/main body is started.
+[Current scope](BATTLE_BACKGROUND.md). Earlier boundaries below are historical.
+
+Historical0.1.66 executes InitBtlStatus then caller ambush debt after the completed
 enemy setup, retaining4274/Map300 before native background load. Escape59/debt1,
 no RNG; later phase/script/appearance/ATB remain pending. [Scope](BATTLE_INITIATIVE.md).
 

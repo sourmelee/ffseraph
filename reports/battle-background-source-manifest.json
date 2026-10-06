@@ -1,0 +1,26 @@
+{
+  "source": "Decomp/Functions/libjniproxy_c.c",
+  "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "functions": [
+    {
+      "name": "BattleClass::InitBtl()",
+      "first_line": 62755,
+      "last_line": 62880,
+      "sha256": "b2bd96890dd993e92ed2d4d1f0330fb6ff1b54a3e51d436aa9499269eada1cb2"
+    },
+    {
+      "name": "PaletteCtrlClass::DisposeImage(int)",
+      "first_line": 171089,
+      "last_line": 171127,
+      "sha256": "b983fd89da0a60a86d75c5d17f4a26128130384c56aebd9f1006e9a46de2ac21"
+    },
+    {
+      "name": "PaletteCtrlClass::ReadResourceImageForICP(char const*, int)",
+      "first_line": 171131,
+      "last_line": 171150,
+      "sha256": "acadd5eeb208f2b1c534613974bb647959d2f87b47fe3e366fb73432bdbc90a8"
+    }
+  ],
+  "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "evidence": "Original source plus existing pinned retail bsc/background bytes; grouped native tests, no new ARM vectors"
+}

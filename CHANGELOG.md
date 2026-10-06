@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.67 - 2026-10-06
+
+- Install the actual pending encounter's background into native texture12, clear the twelve field-element bytes and verify script1000's absent initialization hook. Retain4274/Map300 before AppearBtlCharacter; its main body and all later startup/combat remain pending.
+- Preserve original dispose/load order, unrelated palette/image owners and retry identity. The stationary preview now reads the installed background and prepares no second file load. Add focused resource/failure/reset/hook checks without gameplay-vector promotion.
+- Review FFOracle0.16.2 at committed b962eb1 separately from frozen gameplay35d1207. Record the latent36-byte effect-variant parser correction and useful battle UI/weapon-effect/save work. Preserve FFOracle/FFSmith and all fixture expectations. [Scope](docs/BATTLE_BACKGROUND.md), [validation](reports/battle-background-0.1.67.md), [Opus review](reports/fforacle-review-0.16.2.md).
+
 ## 0.1.66 - 2026-10-06
 
 - Execute original InitBtlStatus and caller ambush debt on the real opening. Sol level3/enemy48 level2 with forced start26 produce59 escape frames and one enemy turn of debt, with no RNG. Retain4274/Map300 before native battle background load.

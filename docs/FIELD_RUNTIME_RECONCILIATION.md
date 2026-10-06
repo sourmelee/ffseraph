@@ -1,6 +1,12 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Current0.1.66 advances the same retained real handover through initiative and
+Current0.1.67 advances the same real scene through background12, field-element
+reset and the absent script1000 initialization hook, retaining4274/Map300 before
+AppearBtlCharacter. Same event roots/actors/banks/wallets; no field return or
+script survival. Gameplay inventories unchanged; newer Opus docs reviewed only.
+[Scope](BATTLE_BACKGROUND.md), [validation](../reports/battle-background-0.1.67.md).
+
+Historical0.1.66 advances the same retained real handover through initiative and
 caller debt, retaining4274/Map300 before battle background load. Escape frames59,
 enemy debt1, no RNG. Field roots/actors/banks stay owned; no field return or
 event-script survival is claimed. [Scope](BATTLE_INITIATIVE.md),

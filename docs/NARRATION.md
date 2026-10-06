@@ -1,6 +1,13 @@
-# Native New Game opening preview (0.1.66)
+# Native New Game opening preview (0.1.67)
 
-Current0.1.66 completes initiative and ambush debt on the same real encounter,
+Current0.1.67 installs the native battle background and verifies the actual
+formation's absent initialization hook. Retain4274/Map300 before character
+appearance; the footer explains that next step. The read-only stationary art
+view now reads the native background. B switches to the captured field, R restarts,
+Esc closes. No appearance/combat is executed by painting.
+[Scope](BATTLE_BACKGROUND.md), [validation](../reports/battle-background-0.1.67.md).
+
+Historical0.1.66 completes initiative and ambush debt on the same real encounter,
 then retains4274/Map300 before native background load. The stationary battle art
 view remains available and its footer now says initiative is ready; appearance
 and combat are pending. B switches to the retained field, R restarts, Esc closes.

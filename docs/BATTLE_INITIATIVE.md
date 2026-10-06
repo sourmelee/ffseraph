@@ -1,5 +1,10 @@
 # Native battle initiative setup (0.1.66)
 
+Current0.1.67 continues through native background12, field-element reset and
+script1000's absent initialization hook. Retain4274/Map300 before
+AppearBtlCharacter; escape59/debt1/no RNG and all owners survive.
+[Current scope](BATTLE_BACKGROUND.md). The0.1.66 boundary below is historical.
+
 The real opening now runs `BattleClass::InitBtlStatus` after Sol and enemy48
 creation, then the caller's ambush debt store. It retains **frame4274 / Map300 /
 generation9 / game4 before battle background load**, original source62835–62838.
