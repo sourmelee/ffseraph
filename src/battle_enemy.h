@@ -9,7 +9,9 @@ struct BattleEnemyObject {
     int index=-1,actorSlot=-1,enemyId=-1;
     std::array<int,2> rawPosition{};
     int flags=0;
-    bool present=false,active=false,visible=false,complete=false;
+    bool present=false,active=false,autoRelease=false,complete=false;
+    bool updateEnabled=true;
+    std::uint32_t executions=0;
 };
 struct BattleEnemyWork {
     std::array<BattleEnemyModelWork,8> templates;

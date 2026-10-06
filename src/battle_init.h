@@ -17,8 +17,10 @@ void resetBattleFieldElement(BattleState&);
 std::optional<std::size_t> battleFormationInitEntry(const BattleState&,const Bytes&);
 struct BattlePlayerObject {
     int index=-1,actorSlot=-1,memberId=-1;
-    bool present=false,active=false,visible=false;
+    bool present=false,active=false,autoRelease=false; // Object+18 is release ownership, not drawing.
     bool complete=false;
+    bool updateEnabled=true;
+    std::uint32_t executions=0;
 };
 struct BattleInitWork {
     bool prefixApplied=false;

@@ -1,0 +1,118 @@
+{
+  "source": "Decomp/Functions/libjniproxy_c.c",
+  "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "functions": [
+    {
+      "name": "BattleClass::InitBtl()",
+      "first_line": 62755,
+      "last_line": 62880,
+      "sha256": "b2bd96890dd993e92ed2d4d1f0330fb6ff1b54a3e51d436aa9499269eada1cb2"
+    },
+    {
+      "name": "BattleClass::BattleScene()",
+      "first_line": 62632,
+      "last_line": 62751,
+      "sha256": "988131c0a54e01b6274f19d515982786b27842c11983ab1432509438b231317f"
+    },
+    {
+      "name": "GameClass::ReserveSoft(int, int)",
+      "first_line": 130543,
+      "last_line": 130551,
+      "sha256": "9036edbc875103d48b591ead554b651b60d4d9914e3b00c93143802e3567dd12"
+    },
+    {
+      "name": "BattleClass::BattleSceneDraw(MtxGraphics3D*)",
+      "first_line": 63664,
+      "last_line": 63716,
+      "sha256": "d226cf85409879db2f7d125a43d1d7b4750853baf1500919f7c1ada98ded72af"
+    },
+    {
+      "name": "SoundCtrlClass::ReserveBGM(int, bool)",
+      "first_line": 177260,
+      "last_line": 177270,
+      "sha256": "eecb692ddf31f1259cfedc4086747057139d2cc224b8b505c57a770b7a5cce70"
+    },
+    {
+      "name": "setMemoryListType(int)",
+      "first_line": 48975,
+      "last_line": 48987,
+      "sha256": "79a143cf54e9d875451a278df458d91e2f8c7b25d0ef5847cd40056a758cc19f"
+    },
+    {
+      "name": "resetMemoryListType()",
+      "first_line": 48992,
+      "last_line": 49006,
+      "sha256": "70c03e8c325f59e823e36f0fd66387f15dd1eb07f201800d8fcb4762ff5a5b40"
+    },
+    {
+      "name": "MtxAnmCtrl::Exec()",
+      "first_line": 37062,
+      "last_line": 37071,
+      "sha256": "4da26dfba5942356e2065569ba801e70f25fe0bd12a599304ebb1af6ba15f574"
+    },
+    {
+      "name": "MtxAnmCtrl::Draw(MtxGraphics3D&)",
+      "first_line": 37075,
+      "last_line": 37136,
+      "sha256": "7e9db09dad9435b494e2b4c5edef16b307a16136ae3160b874f3044c14f1ea2b"
+    },
+    {
+      "name": "MtxAnmManager::Exec()",
+      "first_line": 37140,
+      "last_line": 37153,
+      "sha256": "8c956710f8b1ad6bce3df1cb20cd3df96d235484d1c676e83163ed1fc330a9ef"
+    },
+    {
+      "name": "MtxObjCtrl::Exec()",
+      "first_line": 49230,
+      "last_line": 49276,
+      "sha256": "17f7caa4fd277fc9db3a0db9ca838a9728c333fe85d9441bae30515cf0e2fd23"
+    },
+    {
+      "name": "MtxObjManager::Exec()",
+      "first_line": 49449,
+      "last_line": 49465,
+      "sha256": "dc13b2a43f2ebf88eb45ff6a8763578511f2a787e0bbe4fe22be5a6f8a2f387f"
+    },
+    {
+      "name": "MtxSpriteManager::SetObjctManager(MtxObjManager&)",
+      "first_line": 54481,
+      "last_line": 54521,
+      "sha256": "912e8757fb4f39ddfe7a598ea4b38a1be5584063ae10cdb69f6e20765a8c0af4"
+    },
+    {
+      "name": "BattleClass::SetBtlPlayerParam(BTLACT&, int)",
+      "first_line": 79351,
+      "last_line": 79454,
+      "sha256": "bcd7a164933e92147dff31c198db5f75e9633b022bd6edf9f4d7ac62ba40c74d"
+    },
+    {
+      "name": "BattleClass::SetBtlEnemyParam(BTLACT&, int, int, int, int)",
+      "first_line": 79679,
+      "last_line": 79857,
+      "sha256": "31c8afc2e0f9b32ad54d4444fe0b4f9b5d6f457e77284269ece7b36803747157"
+    },
+    {
+      "name": "MtxObjCtrl::Release()",
+      "first_line": 49171,
+      "last_line": 49206,
+      "sha256": "b67874c042eb26b39ae24cf255f2baa1f34803359ce09211154722d652e20e84"
+    },
+    {
+      "name": "BattleClass::ReleaseBtlEnemyParam()",
+      "first_line": 79879,
+      "last_line": 79927,
+      "sha256": "b819c804db2119b03c46b9dac7b30a481c543b6b6cf99f75a7cfd7e70c4f2f3f"
+    }
+  ],
+  "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "source_snapshot": "build/battle-appearance-0.13.0",
+  "files": [
+    {
+      "source": "ffd/battle/start.py",
+      "bytes": 15555,
+      "sha256": "4e9348443bd6583dc781572abf911aedc341d453691a6f0cf3d3e0e58b26f1de"
+    }
+  ],
+  "evidence": "Original InitBtl tail/caller/manager source and previously frozen committed start spec; ownership byte18 is distinct from active byte19 and embedded model visibility; no new sibling intake or ARM/vector promotion"
+}

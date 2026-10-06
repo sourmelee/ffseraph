@@ -655,9 +655,7 @@ bool FieldSceneServices::apply(const FieldService& request) {
     if(request.opcode==0x35 || request.opcode==0x37) {
         const auto id=request.opcode==0x37 ? 0 : request.arguments.at(0);
         if(id<100) {
-            FieldSoundReservation reservation{id,0,false,std::nullopt};
-            if(playingBgm) reservation.restart=*playingBgm!=id;
-            soundReservation=reservation;currentMapBgm=id;
+            reserveBgm(id,false);currentMapBgm=id;
         }
         return true; // ReserveBGM is asynchronous and does not wait for playback.
     }
@@ -665,6 +663,12 @@ bool FieldSceneServices::apply(const FieldService& request) {
         controlVisible=request.arguments.at(1)!=0;return true;
     }
     return view.apply(request);
+}
+void FieldSceneServices::reserveBgm(int id,bool forceRestart) {
+    FieldSoundReservation reservation{id,0,false,std::nullopt};
+    if(forceRestart) reservation.restart=true;
+    else if(playingBgm) reservation.restart=*playingBgm!=id;
+    soundReservation=reservation;
 }
 FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events,FieldActors* actors,const FieldTileMap* map)
     :events_(std::move(events)),roots_(events_.size()),actors_(actors),map_(map) {

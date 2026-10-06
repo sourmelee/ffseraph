@@ -2,13 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.69**.
+Started 2026-09-19. Native reconstruction version **0.1.70**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
 N steps, R restarts, Esc closes. The real New Game story reaches the first battle
-handover on Map300 (frame4274 in the scheduled validation trace), then retains
-that unfinished battle-initialization boundary. It now shows the actual loaded
+handover on Map300, finishes initialization at4274, then retains frame4275
+before the original scene fade-in (scheduled validation trace). It now shows the actual loaded
 maps and characters behind text and titles; audio and playable battles are pending.
 The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
 The cemetery's tombstone/knight depth and the naming caption's drawing freeze
@@ -22,15 +22,17 @@ animation, neutral palette and equipment setup. Actual actor5/enemy48 owns its
 real image/animation, center position and equipment. Initiative produces59 escape
 frames and one enemy turn of ambush debt, no RNG. Native background0/palette0
 is now installed in shared texture12; field-element work is cleared and the
-actual formation's absent initialization hook is checked. It retains before
-ReserveBGM, after original appearance, enemy-row calculation and initial
-turn timing. Sol starts empty (0/1440); enemy48 starts full (1568/1568),
-front row, with no randomness. The remaining initializer and
-playable combat are pending. See [startup timing](docs/BATTLE_TIMING.md) and [actor placement](docs/BATTLE_APPEARANCE.md).
+actual formation's absent initialization hook is checked. Original appearance,
+enemy-row calculation and initial turn timing execute. Sol starts empty (0/1440);
+enemy48 starts full (1568/1568), front row, with no randomness. The tail now
+reserves BGM31 and updates the real objects once, then returns1. It retains4275
+before the next scene caller and fade-in. Playable combat remains pending.
+See [startup completion](docs/BATTLE_STARTUP.md), [startup timing](docs/BATTLE_TIMING.md)
+and [actor placement](docs/BATTLE_APPEARANCE.md).
 At the stop, a labelled stationary battle art preview shows the requested
 native background and the real Sol/enemy assets. Press B to switch to the captured
 field stage. This read-only preview reads their actual placement/facing and does not
-advance the retained initializer. See [battle rendering scope](docs/BATTLE_RENDER.md).
+advance the retained battle scene. See [battle rendering scope](docs/BATTLE_RENDER.md).
 Numeric actor services are verified; playable battle remains pending.
 See [opening preview](docs/NARRATION.md).
 
@@ -57,12 +59,18 @@ binary or use FF5's executable as its host.
 
 **Native opening execution and a headless battle implementation in progress.**
 
+The real opening now finishes battle initialization and retains **frame4275 /
+Map300 before the original scene fade-in**. Sol and enemy48 own their real models,
+images and positions; the first manager update executes once. BGM31 is reserved
+without claiming audio playback. The labelled battle inspection stays stationary.
+[Startup scope](docs/BATTLE_STARTUP.md). Playable combat and field return remain pending.
+
 The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**.
 Another **18 complete data-loader, 204 member-derivation, 16 actor,30 player-command and38 timing records pass**; the remaining **1,594** pinned
 battle/progression cases are explicitly unimplemented (the original intake had1,740).
 The exact eight-file snapshot is recorded in the
-[current validation](reports/battle-timing-0.1.69.md). Native
+[current validation](reports/battle-startup-0.1.70.md). Native
 [battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
 family without changing the classification of those state-intake checks.
 [Native tables](docs/BATTLE_TABLES.md) load actual boot definitions during New Game;
@@ -113,7 +121,8 @@ queue finishes2450. The real pending request2503 enters Map300 at2504.
 The first real battle instruction4238/Map300/common257/block11/payload406/opcode50
 executes with formation150 after native party/caller queries. Actual encounter
 effect6/45 runs32 ticks, releases4273 and requests game mode4/return3/Map300.
-Retain4274 inside InitBtl before InitBtlStatus; no completed battle/return cycle.
+InitBtl returns1 at4274; retain4275 before the scene caller and fade-in.
+No completed battle/return cycle.
 Earlier work includes two verified stationary jumps and
 native collision/walking/shake and real Map1/Map300 return requests. [Camera offsets](docs/FIELD_CAMERA_OFFSETS.md) preserve the original owners.
 [Elevated actor evidence](docs/FIELD_ACTOR_ELEVATED.md). All800 message/screen/scene vectors pass at their declared scopes;

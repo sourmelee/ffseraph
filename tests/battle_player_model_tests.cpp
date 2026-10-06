@@ -86,10 +86,10 @@ void actualPlayer(const std::filesystem::path& root) {
     const auto load=[&](unsigned sub){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root/"btlanm_sp.dat"),0,sub));};
     setBattlePlayerModel(model,b.actor(0),sol,tables,5,e,r,load);setBattleStatusPalette(model,b.actor(0),r.palette.controllers);
     BattlePlayerObject record{object,0,0,true,true,false};finishBattlePlayer(model,record,b,game);
-    const auto a=b.actor(0);require(record.complete && !record.visible && a.u8(0x834)==1 && a.u32(0x838)==UINT32_MAX && a.i32(0x164)==20 && a.i32(0x168)==0 && a.i32(0x16c)==2 && a.i32(0x170)==0 && a.i32(0x160)==1,"Real Sol player tail/equipment differs");
+    const auto a=b.actor(0);require(record.complete && !record.autoRelease && a.u8(0x834)==1 && a.u32(0x838)==UINT32_MAX && a.i32(0x164)==20 && a.i32(0x168)==0 && a.i32(0x16c)==2 && a.i32(0x170)==0 && a.i32(0x160)==1,"Real Sol player tail/equipment differs");
     require(game.members.at(0).words==before && &game.members.at(0)==owner && game.random.used()==0 && b.view().u32(0x7dfc)==0,"Presentation replaced member/used RNG/incremented caller count");
     require(r.battleCharacters()[0] && r.battleCharacters()[0]->source.filename()=="fldchr13_0.png" && b.actor(0).i32(0x20)==13 && model.data && model.data->imageReferences.size()==1 && !model.data->sequences.empty(),"Actual image/animation resource not owned");
-    std::cout<<"RETAIL player0/member0/object31 texture14 image13/palette0/sub0; image "<<r.battleCharacters()[0]->pixels.width<<'x'<<r.battleCharacters()[0]->pixels.height<<" frames="<<model.data->frames.size()<<" sequences="<<model.data->sequences.size()<<" controller box32x48/priority2; complete tail hand20/type2; invisible before appearance; no RNG\n";
+    std::cout<<"RETAIL player0/member0/object31 texture14 image13/palette0/sub0; image "<<r.battleCharacters()[0]->pixels.width<<'x'<<r.battleCharacters()[0]->pixels.height<<" frames="<<model.data->frames.size()<<" sequences="<<model.data->sequences.size()<<" controller box32x48/priority2; complete tail hand20/type2; active/non-auto-release model owner; no RNG\n";
 }
 }
 int main(int argc,char** argv) {

@@ -27,7 +27,7 @@ void sourceCases(const std::filesystem::path& path) {
         const auto load=[](unsigned sub) {require(sub==2,"Source enemy sub selection differs");auto data=std::make_shared<BattleAnimation>();data->imageReferences={{{0,0}}};return data;};
         setBattleEnemy(record,templates,object,b,5,48,row[2],row[3],row[4],game,e,r,load);
         const auto a=b.actor(5);
-        require(record.complete && record.index==31 && record.actorSlot==5 && record.enemyId==48 && !record.visible && a.u64(0x648)==32,"Original enemy object allocation/binding differs");
+        require(record.complete && record.index==31 && record.actorSlot==5 && record.enemyId==48 && !record.autoRelease && a.u64(0x648)==32,"Original enemy object allocation/binding differs");
         require(a.i32(0x63c)==row[8] && a.i32(0x640)==row[9] && object.box==std::array<float,2>{float(row[6]),float(row[7])},"Source float centre/box differs");
         require(a.i32(0x20)==row[10] && a.i32(0x24)==row[11] && b.view().i32(0x7e00)==row[12] && a.i32(0x30)==row[13] && a.u32(0xb4)==unsigned(row[14]) && a.u32(0xbc)==unsigned(row[15]) && a.u32(0xb8)==unsigned(row[16]),"Source enemy model/flags/count differs");
         require(a.i32(0x1c)==row[5]-1 && a.u8(0x628)==(row[5]>0) && a.u8(0x834)==0 && a.u32(0x838)==UINT32_MAX && a.i32(0x160)==1,"Original enemy model/completion/hand state differs");
@@ -47,12 +47,12 @@ void retail(const std::filesystem::path& root) {
     BattleEnemyObject record;BattleEnemyModelWork templates;BattlePlayerModel object;
     const auto load=[&](unsigned sub) {return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root/"btlanm_sp.dat"),0,sub));};
     setBattleEnemy(record,templates,object,b,5,48,140,116,0,game,e,r,load);const auto a=b.actor(5);
-    require(record.index==30 && record.complete && !record.visible && a.i32(0x10)==48 && a.i32(0x14)==1 && a.i32(0x18)==48 && a.u64(0x648)==31,"Retail enemy48 association differs");
+    require(record.index==30 && record.complete && !record.autoRelease && a.i32(0x10)==48 && a.i32(0x14)==1 && a.i32(0x18)==48 && a.u64(0x648)==31,"Retail enemy48 association differs");
     require(a.i32(0x28)==2 && a.i32(0x30)==43 && a.i32(0x38)==5 && a.i32(0x68)==11 && a.i32(0x20)==532 && a.i32(0x24)==0 && a.i32(0x1c)==2 && a.i32(0x63c)==156 && a.i32(0x640)==140,"Actual enemy stats/model/centre differs");
     require(r.battleEnemies()[0] && r.battleEnemies()[0]->source.filename()=="fldchr20_0.png" && r.palette.controllers.texture(19).valid && !r.battleEnemies()[1] && object.data && object.textures==std::vector<int>{19} && object.clock.phase==0 && object.clock.rate==1 && object.clock.enabled && object.visible,"Actual enemy image/template/object controller ownership differs");
     require(a.i32(0x164)==20 && a.i32(0x168)==0 && a.i32(0x16c)==2 && a.i32(0x160)==1 && b.view().u64(0x8198)==21 && b.view().u64(0x81a0)==0 && b.view().i32(0x7e00)==1 && b.view().i32(0x7dfc)==1,"Enemy count/equipment/cached item ownership differs");
     require(game.random.used()==0 && &game.monsters.at(48)==monster && monster->words==monsterWords && e.objectPool.used==std::vector<int>{31,30} && e.animationPool.free.size()==1024,"Real enemy setup changed immutable data/RNG/separate animation pool");
-    std::cout<<"RETAIL enemy48 actor5/object30 texture19 image532=>fldchr20_0/sub2; centre156,140; level2 HP43 MP5 SPD11; hand20/type2; enemy count1; invisible until appearance; no RNG; animation frames="<<object.data->frames.size()<<" sequences="<<object.data->sequences.size()<<'\n';
+    std::cout<<"RETAIL enemy48 actor5/object30 texture19 image532=>fldchr20_0/sub2; centre156,140; level2 HP43 MP5 SPD11; hand20/type2; enemy count1; active/non-auto-release model owner; no RNG; animation frames="<<object.data->frames.size()<<" sequences="<<object.data->sequences.size()<<'\n';
 }
 void guards(const std::filesystem::path& root) {
     // Monsters use the exact requested resource; character images fall back.

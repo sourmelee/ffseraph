@@ -71,10 +71,10 @@ int main(int argc,char** argv) {
         };
         const std::set<unsigned> inputs{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};
         unsigned sentenceDraws=0,mode0Draws=0;bool stopped=false;
-        for(unsigned tick=0;tick<4275;++tick) {
+        for(unsigned tick=0;tick<4276;++tick) {
             const bool key=inputs.count(tick)!=0;
             try {const auto result=s.tick(key?0x100000U:0U,key);require(!result.service,"Unexpected pending field service");}
-            catch(const Unsupported& e) {require(std::string(e.what()).find("BattleScene::InitBtl")!=std::string::npos,"Unexpected live boundary");stopped=true;}
+            catch(const Unsupported& e) {require(std::string(e.what()).find("BattleScene retained before state1 fade-in")!=std::string::npos,"Unexpected live boundary");stopped=true;}
             if(s.frame==1800) tombstone(s,constants);
             for(int i=0;i<16;++i) {
                 const auto& slot=s.scene.sentences.slots()[std::size_t(i)];if(!slot.state) continue;const auto elapsed=slot.elapsed,state=slot.state,next=slot.nextState;
@@ -87,8 +87,8 @@ int main(int argc,char** argv) {
             }
             if(stopped) break;
         }
-        require(stopped && s.frame==4274 && s.mapId==300 && s.mapGeneration==9 && s.battleGame.current==4,"Drawing changed actual first-battle boundary");require(mode0Draws>0,"Live caption regression was not exercised");
-        std::cout<<sentenceDraws<<" active sentence-slot draws, including "<<mode0Draws<<" mode0; retained4274/Map300/generation9/game4\n";
+        require(stopped && s.frame==4275 && s.mapId==300 && s.mapGeneration==9 && s.battleGame.current==4,"Drawing changed actual first-battle boundary");require(mode0Draws>0,"Live caption regression was not exercised");
+        std::cout<<sentenceDraws<<" active sentence-slot draws, including "<<mode0Draws<<" mode0; retained4275/Map300/generation9/game4\n";
         std::cout<<"3 grouped caption/order/live cases, 0 failures\n";
         return 0;
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}

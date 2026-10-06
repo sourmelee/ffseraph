@@ -90,6 +90,13 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         background=&*s.resources.battleBackground();
     }
     BattleRenderImage out;out.pixels={640,384,std::vector<std::uint8_t>(640*384*4)};
+    if(mode==BattleRenderMode::sceneVisibility && s.battle.view().i32(0x6de8)==0) {
+        // Original BattleSceneDraw state0 only fills white. Setup inspection is
+        // separately labelled and may inspect the already active model owners.
+        std::fill(out.pixels.rgba.begin(),out.pixels.rgba.end(),255);return out;
+    }
+    if(mode==BattleRenderMode::sceneVisibility && s.battle.view().i32(0x6de8)!=2)
+        throw Unsupported("BattleSceneDraw requires the original scene fade/result presentation");
     for(std::size_t i=3;i<out.pixels.rgba.size();i+=4) out.pixels.rgba[i]=255;
     const auto size=background->logicalSize.value_or(std::array<int,2>{background->pixels.width,background->pixels.height});
     // Converted PNGs supply desktop presentation extents, not recovered ICP metadata.
@@ -103,29 +110,34 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
     struct Actor {unsigned slot;int object,priority;};std::vector<Actor> order;
     for(int object:s.scene.effects->objectPool.used) for(unsigned slot=0;slot<13;++slot) {
         const auto a=s.battle.actor(slot);if(!a.u8(0) || a.u64(0x648)!=std::uint64_t(object)+1) continue;
-        bool complete=false,visible=false;
+        bool complete=false,active=false;
         if(slot<5) {
             const auto& p=s.battleInit.playerBeforeModel;
-            if(p && p->actorSlot==int(slot) && p->index==object) {complete=p->complete;visible=p->visible;}
+            if(p && p->actorSlot==int(slot) && p->index==object) {complete=p->complete;active=p->active;}
         } else {
             const auto& e=s.battleEnemies.objects[slot-5];
-            if(e && e->actorSlot==int(slot) && e->index==object) {complete=e->complete;visible=e->visible;}
+            if(e && e->actorSlot==int(slot) && e->index==object) {complete=e->complete;active=e->active;}
         }
         if(!complete) throw Unsupported("Battle drawing has an incomplete native object binding");
-        if(mode==BattleRenderMode::setupInspection || visible) order.push_back({slot,object,s.battleModels[slot].objectPriority});
+        if(active) order.push_back({slot,object,s.battleModels[slot].objectPriority});
     }
     // MtxSpriteManager uses strict less-than: preserve pool order on equal priorities.
     std::stable_sort(order.begin(),order.end(),[](const auto& a,const auto& b){return a.priority<b.priority;});
     for(const auto& entry:order) {
         const auto a=s.battle.actor(entry.slot);const auto& object=s.scene.effects->objects.at(std::size_t(entry.object));
         std::array<float,2> anchor{object.x,object.y};
+        if(s.battleModels[entry.slot].presentation.valid) {
+            const auto& position=s.battleModels[entry.slot].presentation.position;anchor={position[0],position[1]};
+        }
         if(mode==BattleRenderMode::setupInspection && !s.battleAppearance.completed) {
             anchor={float(a.i32(0x63c)),float(a.i32(0x640))};
             // Stationary preview of the FFL base layout. Does not execute
             // SetPlayerBasePos/AppearBtlCharacter or assume script1000 has run.
             if(a.i32(0x14)==0) anchor[0]=float((a.i32(0xa0)?412:400)+int(entry.slot)*12);
         }
-        const bool facing=s.battleAppearance.completed?(s.battleModels[entry.slot].placement.flip&1)!=0:(a.u32(0xbc)&0x8000)!=0;
+        const auto& model=s.battleModels[entry.slot];
+        const bool facing=model.presentation.valid?(model.presentation.flip&1)!=0:
+            s.battleAppearance.completed?(model.placement.flip&1)!=0:(a.u32(0xbc)&0x8000)!=0;
         auto commands=battleModelDraw(s.battleModels[entry.slot],anchor,facing);
         bool drawn=false;
         for(auto& cmd:commands) {

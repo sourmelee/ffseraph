@@ -1,6 +1,66 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.69: enemy rows and real initial turn timing
+## Current 0.1.70: real InitBtl completion and manager ownership
+
+Started clean at13c25c2e34f863daa64d0aa8a1fb42a6ada8c36f (0.1.69).
+The user authorized remaining live startup. ReserveBGM and the original
+InitBtl tail now execute on the same formation150; return1 at4274.
+Retain **frame4275 / Map300 / generation9 / game4 before the next BattleScene
+caller begins** (source62647); its state1 fade-in mutation begins62667.
+Current/requested0/1: no next-frame adoption/counter reset or fade step yet.
+Starting boundary was4274 before ReserveBGM/source62864. Last field source
+still4238/common257/block11/payload406/op50; packet
+5001000001000101000201000301000401000501000600, operands150,0,0,2,31,18,2.
+No synthetic encounter, unsupported instruction acknowledgement or early main.
+
+Tail order: BGM31,false reservation, exact6e08/6dec/6e00/6dfc stores,
+allocation-category restoration, standalone AnmManager then ObjManager, return1.
+Native tag1/depth0; shared sound playback/restart remains explicitly unknown,
+field map BGM/SE/fade preserved. Audio playback is not claimed. Actual standalone
+used list empty; object list31 then30. Embedded phases/counters0 to1, stationary
+cached400,80,0/flip1 and156,140,0/flip0; templates phase0, no RNG. Complete-list
+preflight and stage cursors retain unsupported owner/movement/standalone work
+without partial ticks or replaying earlier sound/scalar/tag mutations.
+Source review confirms reached stationary neutral transforms; general movement/
+color/rotation/scale changes are not whole-manager claims.
+
+Correction: object byte18 is automatic release ownership, NOT draw visibility.
+Setup pair0x100 means autoRelease=false/active=true; original byte19 controls
+manager collection, embedded byte1e controls model drawing. Both models draw;
+no later fabricated reveal store. Earlier hidden-object wording below and in
+historical reports is superseded. Original scene0 draws white; labelled stationary
+inspection reads installed actual owners independently. Painting/retry do not
+Exec or change ownership. B still shows the captured field stage.
+
+Sol SPD12/base12/gauge0 of1440; enemy48 SPD11/front row/gauge1568 of1568.
+Start26/sneak attack, phase0, wait5/flags6, time90, escape59/debt1 survive.
+All21 members, real tables/models/images/background/script/menu/effect pools and
+real Map300 root/33 events/actors/banks/wallet300/0 remain owned. Main script1000
+108018/op09 deferred; absent hook0 starts zero init frames. No combat/field return.
+
+Frozen gameplay stays FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+Reuse committed start.py and pin17 startup/caller/manager/draw/ownership slices.
+Five grouped new source/native contracts are separate from ARM totals; no new
+vectors, expectation changes or promotions. Whole-InitBtl ARM not claimed;
+complete initialization is proven for this actual formation150 path only.
+Battle2,443/0/1,594; field920/0/3,085/17 transports; all150 whole actions pending.
+Release/all55 CTest pass (203.55 seconds), retail327 core/302 field/62 walking/
+792 collision/553 actor and68 lifecycle checks, zero failures.275 frozen hash
+checks pass:270 implementation/5 prior review docs. Allthree import manifests
+unchanged; both960x736 final views inspected; working/staged diff checks green.
+Opening executable SHA-256: 345650afb2512dadfb70f96fb41fae608f068b36d393ae82a1c9e97e278718a8.
+[Scope](docs/BATTLE_STARTUP.md), [validation](reports/battle-startup-0.1.70.md),
+[pins](reports/battle-startup-fixtures.json), [commit comment](reports/commit-0.1.70.txt).
+
+FFOracle observedb962eb1/0.16.2 clean, excluded from gameplay intake;
+FFSmith7541262 clean. Neither sibling edited/staged/committed/pushed.
+Next recommended: original ten-frame state1 fade-in and caller/drawing order,
+then BattleMain phase0/formation monitoring. Ordinary implementation, no new
+Opus question. Original battle controls or known effect-variant parser correction
+are options; user chooses before the next milestone. Audio/combat/return pending.
+No event script survives future battle-return reload.
+
+## Historical 0.1.69: enemy rows and real initial turn timing
 
 Started clean at12c39690f59d3a2ca704b424d1e9b78a7d7feed6 (0.1.68).
 The user selected continued live startup. CheckEnemyPosition and SetStartATB now

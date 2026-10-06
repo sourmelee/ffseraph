@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.70 - 2026-10-07
+
+- Complete the real formation150 InitBtl tail: BGM31 reservation, exact scalar stores, allocation-category restoration and standalone/object manager order. Return1 at4274; retain4275/Map300 before the next scene caller and original fade-in, current/requested0/1.
+- Tick actual object31 then30 once; cache stationary positions/facing, preserve templates/persistent/field/resource ownership and zero RNG. Correct object byte18 to release ownership, separate from active/model draw flags. Original state0 scene draws white; labelled inspection remains separate.
+- Five grouped source/category/BGM/tail/manager/resume checks stay separate from ARM totals. No new vectors or changed expectations; battle2,443/0/1,594, field920/0/3,085, all150 actions pending. [Scope](docs/BATTLE_STARTUP.md), [validation](reports/battle-startup-0.1.70.md).
+
 ## 0.1.69 - 2026-10-06
 
 - Execute original CheckEnemyPosition and SetStartATB after appearance on the actual opening. Sol SPD12/base12 starts0/1440; enemy48 SPD11/front row starts1568/1568, no RNG. Retain4274/Map300 before ReserveBGM; no synthetic scene, extra tick, reveal or combat.

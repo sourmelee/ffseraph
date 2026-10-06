@@ -312,6 +312,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(pendingService) return {FieldOutcome::service,pendingService};
     if(battleGame.requestFlag) {battleGame.current=battleGame.requested;battleGame.requestFlag=0;}
     if(battleGame.current==4) {
+        if(battleInitTail.completed)
+            throw Unsupported("BattleScene retained before state1 fade-in: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
         if(!battleSceneActorPrefixApplied) {
             // Dimensions retains five battle party slots. This is scene entry,
             // before InitBtl creates present party/enemy actors from their records.
@@ -319,6 +321,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             battleSceneActorPrefixApplied=true;record("BattleSceneInit.actorPrefix");
         }
         if(!battleScene.initialized) {
+            battleAllocationTags.set(5);
             battleOpeningStage=renderFieldStory(*this,constants_);
             if(!banks.language) throw Unsupported("Battle scene needs the persistent language selector");
             const auto messages=battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language);
@@ -333,9 +336,14 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 return text;
             };
             initBattleSceneAfterActorPrefix(battleScene,battle,battlePersistent,resources,*scene.effects,services);
+            battleAllocationTags.restore();
             for(const auto& phase:battleScene.phases) record(phase.c_str());
         }
         if(!battleInit.prefixApplied) {
+            // The state0 caller's counter is cleared again by InitBtl itself.
+            battle.view().put32(0x7dbc,battle.view().u32(0x7dbc)+1);
+            battleGame.softReservation=std::array<int,2>{0,0};record("BattleScene.state0");
+            battleAllocationTags.set(5);
             initBattleWorkPrefix(battle,battlePersistent);record("InitBtl.workPrefix");
             // The save has eight cells; Dimensions g_ActivePartyCount is five.
             constexpr unsigned battlePartySlots=5;
@@ -424,7 +432,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             setBattleStartATB(battleStartATB,battle,5,battlePersistent.random,{});
             record("SetStartATB.complete");
         }
-        throw Unsupported("BattleScene::InitBtl retained before ReserveBGM: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+        finishBattleInitTail(battleInitTail,battle,scene,battleAllocationTags,*scene.effects,
+            battleModels,battleInit,battleEnemies,[this](const char* phase){record(phase);});
+        // BattleScene state0 returns after InitBtl. Requested state1 is applied
+        // by the next caller frame, never by the initializer itself.
+        ++frame;return {FieldOutcome::running,{}};
     }
     scene.heldKeys=keys;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};

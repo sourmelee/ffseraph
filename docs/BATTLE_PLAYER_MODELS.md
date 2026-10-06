@@ -1,6 +1,24 @@
 # Live player model ownership (0.1.63)
 
-Current0.1.69 executes original enemy rows and initial turn timing on the same
+Current0.1.70 completes InitBtl on the real formation150 request at4274.
+Retain **frame4275 / Map300 / generation9 / game4 before the next BattleScene
+caller adopts state1 and starts fade-in**; current/requested0/1. Caller entry is source62647;
+the next state1 mutation begins62667.
+ReserveBGM31,false, exact tail stores, balanced allocation tags and standalone
+then object managers execute in order. Actual object order31,30; embedded phases
+and execution counters1,1; template phase0; stationary positions/facing and all
+persistent/field/resource owners survive, no RNG. Object byte18 is release
+ownership, not visibility: autoRelease=false/active=true/model draw=true.
+This corrects earlier hidden-object/reveal wording. State0 scene drawing is
+white; labelled setup inspection remains separate. Five grouped source/native
+contracts do not promote vectors or claim whole-InitBtl ARM verification.
+Battle2,443/0/1,594; field920/0/3,085; all150 actions pending. Frozen35d1207,
+no new family/expectation. Next ordinary task is ten-frame scene fade-in then
+BattleMain/formation monitoring; no new Opus blocker. Audio/combat/return pending.
+[Current scope](BATTLE_STARTUP.md), [validation](../reports/battle-startup-0.1.70.md).
+Earlier boundaries and hidden-object interpretation below are historical.
+
+Historical0.1.69 executes original enemy rows and initial turn timing on the same
 real encounter, after appearance. Sol SPD12/base12/gauge0 of1440; enemy48
 SPD11/front row/gauge1568 of1568. Start26 is a sneak attack, no RNG.
 Retain4274/Map300/game4 before ReserveBGM, source62864. All actor/resource/

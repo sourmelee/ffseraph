@@ -30,7 +30,7 @@ int setBattlePlayerBeforeModel(BattleState& b,unsigned slot,int id,int edition,u
     if(id<0) return -1;
     auto a=b.actor(slot);const auto object=effects.objectPool.allocate();
     if(object<0) throw Unsupported("SetBtlPlayerParam original object-pool exhaustion");
-    // Object active/present, visibility cleared before any model binding. The
+    // Object active/present, automatic release cleared before any model binding. The
     // owning pool is shared with the original scene effect/object managers.
     a.put64(0x648,std::uint64_t(object)+1);a.put32(0x10,id);a.put32(0x14,0);a.put8(0,1);
     if(edition==1) a.put32(0x640,int(slot)*50+108);

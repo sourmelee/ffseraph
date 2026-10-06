@@ -1,0 +1,7 @@
+FFSeraph 0.1.70
+frame=4275 map=300 generation=9 game_mode=4
+BattleScene retained before state1 fade-in: formation 150 from Map 300
+Last field source event=257 block=11 payload=406
+Battle art prepared: background=0 palette=0 displayed=1; read-only setup inspection, original fade-in pending
+ATB startup: base=12 Sol=0/1440 enemy=1568/1568 enemy_row=0 RNG=0
+InitBtl completed: return=1 current/requested=0/1 BGM=31 playback unknown=1 allocation_tag=1 stack=0 object_order=31,30 embedded_phases=1,1 executions=1,1

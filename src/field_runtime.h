@@ -234,6 +234,7 @@ struct FieldSceneServices {
     // Logical BGM/visibility/effect configuration and removal of absent buttons.
     // Other services remain pending. The event loop owns palette/fade waits.
     bool apply(const FieldService&);
+    void reserveBgm(int id,bool forceRestart); // SoundCtrl leaf; does not update the field map track.
 };
 struct FieldDispatch {
     FieldOutcome outcome;

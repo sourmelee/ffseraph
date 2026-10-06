@@ -26,6 +26,7 @@ void fieldScriptEncounter(BattleEncounter&,const std::array<std::int32_t,7>&,
 struct FieldBattleGame {
     int current=3,requested=0,returnMode=0,returnMap=0;
     std::uint8_t requestFlag=0,encounterBusy=0;
+    std::optional<std::array<int,2>> softReservation; // GameClass+0xa4/+0xa8.
 };
 // Native effect manager supplies the controller lifetime, execution and release.
 // A null EffectPlay leaves the previously configured duration untouched.
