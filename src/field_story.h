@@ -60,6 +60,7 @@ public:
     FieldModeWork modeWork;
     FieldNames names;
     BattleEncounter battle;
+    BattlePersistentState battlePersistent;
     FieldBattleGame battleGame;
     std::vector<int> encounterMembers;
     std::optional<FieldLocation> encounterLocation;

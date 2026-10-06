@@ -1,10 +1,33 @@
-# FFOracle reconciliation — refreshed 2026-09-28
+# FFOracle reconciliation - refreshed 2026-10-06
 
 This is the current integration ledger. Earlier subsystem documents retain
 historical evidence; their old research tasks are superseded by this ledger.
 Decoded upstream does not mean implemented in FFSeraph.
 
-## Current intake and migration decision
+## Current0.1.56 implementation checkpoint
+
+Frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 remains authority.
+Consume contract_ffseraph_event_vm.md and contract_ffseraph_battle_core.md with
+their pinned canonical documents/models/vectors; do not duplicate Opus research.
+The actual New Game story has entered its real destination maps and requests
+formation150 with real Sol/member0 provenance. It retains4274/Map300 before
+BattleSceneInit/InitBtl, after native encounter/effect pause/game-mode handover.
+Opening Preview.cmd runs that text/title presentation; map rendering/audio pending.
+
+Native BSC2137 and all18 complete item/magic/monster loader records pass:
+battle2155/0/1882, all150 actions pending. Actual640 item/512 magic/645 monster
+definitions attach to the live persistent owner. Shared BattleClass/BTLACT images,
+MEMBER_STATUS layout and explicit RNG input semantics are implemented. Persistent
+New Game member initialization and job/passive/equipment/actor derivation remain
+next in dependency order; never fabricate the battle party from a probe snapshot.
+Field920/0/3085 across17 lossless transports remains partially integrated;
+scheduler/reference/reload completion consumes the field contract. No script
+survives eventual battle-return init_reload. No identified Opus semantic blocker.
+[Current validation](../reports/battle-tables-0.1.56.md) and
+[exact pins](../reports/battle-tables-fixtures.json) supersede old status below.
+Newer dirty sibling8397ea8 is preserved and excluded; no moving-tree intake.
+
+## Historical0.1.26 intake and migration decision
 
 FFSeraph0.1.26 HEAD8f9a6f2, FFOracle dd0ae2f and FFSmith189e0ce were clean at
 stabilization intake. The latest FFOracle action/reaction/Escape work is complete
@@ -36,7 +59,7 @@ The commit records the identity/documentation changes present at intake;
 reviewed model diffs are docstrings. All five fixture SHA-256 values remain
 unchanged. FFSeraph/FFSmith HEADs are unchanged. No upstream edits were made here.
 
-## Evidence and implementation status
+## Historical0.1.26 evidence and implementation status
 
 | Area | Historically unresolved in FFSeraph | Now recovered in FFOracle | Native status / next action |
 | --- | --- | --- | --- |

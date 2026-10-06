@@ -100,7 +100,7 @@ int main(int argc,char** argv) {
             require(hex(view.bytes())==v.at("struct").string() && hex(hex(v.at("body").string()))==v.at("body").string(),"Loader image/body transport differs");
             ++decoded;++counts["loader-image"];
         }
-        for(const auto& [family,n]:counts) std::cout<<"  "<<family<<": "<<n<<" decoded (gameplay remains pending)\n";
+        for(const auto& [family,n]:counts) std::cout<<"  "<<family<<": "<<n<<" decoded (state intake only)\n";
     } catch(const std::exception& e) {++failed;std::cerr<<"ERROR "<<e.what()<<'\n';}
     std::cout<<"Battle state intake: "<<decoded<<" decoded, "<<failed<<" failures; no gameplay pass-count change\n";
     return failed?1:0;

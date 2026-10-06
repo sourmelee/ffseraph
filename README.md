@@ -2,7 +2,15 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Research harness version **0.1.55**.
+Started 2026-09-19. Native reconstruction version **0.1.56**.
+
+**The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
+Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
+N steps, R restarts, Esc closes. The real New Game story reaches the first battle
+handover on Map300 (frame4274 in the scheduled validation trace), then retains
+that unfinished battle-initialization boundary. It currently shows text and
+titles over an inspection backdrop; map drawing and audio are pending.
+See [opening preview](docs/NARRATION.md).
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -25,15 +33,17 @@ binary or use FF5's executable as its host.
 
 ## Current result
 
-**An initial native battle-script harness, not a playable game.**
+**Native opening execution and a headless battle implementation in progress.**
 
 The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
-implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**;
-the other **1,900** pinned battle/progression cases are explicitly unimplemented
-(the original intake had1,740). The exact eight-file snapshot is recorded in the
-[current validation](reports/battle-state-0.1.55.md). Native
+implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**.
+Another **18 complete data-loader vectors pass**; the remaining **1,882** pinned
+battle/progression cases are explicitly unimplemented (the original intake had1,740).
+The exact eight-file snapshot is recorded in the
+[current validation](reports/battle-tables-0.1.56.md). Native
 [battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
-family without changing its pending gameplay classification. Another
+family without changing the classification of those state-intake checks.
+[Native tables](docs/BATTLE_TABLES.md) load actual boot definitions during New Game. Another
 **350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 
@@ -72,8 +82,12 @@ confirmation1360. The original request1395 loads Map101 again at1396 with
 player2,1/direction0. Actor6 increases speed and completes26 elevated steps at1562.
 The real requests enter Map200 at1616 and Map1 at2254. Map1 now executes its map flags, camera offset, teleport and actor19 action queue.
 Native item418 stock preserves the real New Game inventory/catalog; the actor19
-queue finishes2450. The real pending request2503 enters Map300 at2504. Retain
-4238/Map300/common257/block11/payload406/opcode50, the first real battle instruction (formation150), after native party/caller queries. Its typed request remains pending before battle ownership; no battle/return cycle is claimed. Earlier work includes two verified stationary jumps and
+queue finishes2450. The real pending request2503 enters Map300 at2504.
+The first real battle instruction4238/Map300/common257/block11/payload406/opcode50
+executes with formation150 after native party/caller queries. Actual encounter
+effect6/45 runs32 ticks, releases4273 and requests game mode4/return3/Map300.
+Retain4274 before BattleSceneInit/InitBtl; no completed battle/return cycle.
+Earlier work includes two verified stationary jumps and
 native collision/walking/shake and real Map1/Map300 return requests. [Camera offsets](docs/FIELD_CAMERA_OFFSETS.md) preserve the original owners.
 [Elevated actor evidence](docs/FIELD_ACTOR_ELEVATED.md). All800 message/screen/scene vectors pass at their declared scopes;
 full scheduler/frame families remain pending. See [story money](docs/FIELD_STORY_MONEY.md).
@@ -86,7 +100,9 @@ Native [effect playback](docs/EFFECT_PLAYBACK.md)
 uses the original layer evaluation and actor/controller ownership. The backdrop,
 Windows text and final rasterization remain inspection presentation; map/fade
 composition is not connected.
-The formation150 encounter and its live party remain unestablished.
+Formation150/script1000/enemy48 and the real Sol/member0 party are established.
+Native640 item/512 magic/645 monster definitions are owned; persistent member
+initialization and battle actor derivation remain pending.
 See the [0.1.23 checkpoint](docs/CHECKPOINT_0_1_23.md).
 
 A [native visual preview](docs/NATIVE_PREVIEW.md) is now available on Windows:

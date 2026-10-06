@@ -1,20 +1,21 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-06. Current version: 0.1.55.
+Assessment date: 2026-10-06. Current version: 0.1.56.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
 and asset research remain useful enough to justify continuing FFSeraph. Toolkit
 and FFSmith remain valuable references and are preserved.
 
-The [native battle state/RNG foundation](BATTLE_STATE.md) now closes the frozen
-contract's first dependency: actor views share the live handover's BattleClass
-image, persistent member/table images have the original widths, and injected
-random words preserve masking/modulo/draw behavior.936 records decode unchanged;
-these are input/image checks, not newly passing gameplay routines. The live
-opening remains4274/Map300 before BattleSceneInit/InitBtl while actual saved-member
-initialization and actor derivation are implemented next. All40 Release CTest
-targets/retail regressions pass; [current validation](../reports/battle-state-0.1.55.md).
+The [native battle state/RNG foundation](BATTLE_STATE.md) closes the frozen
+contract's first dependency. [Native table loaders](BATTLE_TABLES.md) now compute
+all18 complete ARM loader records and populate the live startup's actual640 item,
+512 magic and645 monster definitions. Enemy48 is level2 with43 HP. Persistent
+member initialization and actor derivation remain the next dependencies.
+Double-click Opening Preview.cmd to run the real opening's narration, titles,
+dialogue and name entry. It retains4274/Map300 before BattleSceneInit/InitBtl;
+map drawing and audio remain pending. All41 Release CTest targets/retail
+regressions pass; [current validation](../reports/battle-tables-0.1.56.md).
 
 ## What works
 
@@ -41,11 +42,11 @@ targets/retail regressions pass; [current validation](../reports/battle-state-0.
   At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
-  banks and actor/resource registries survive both transitions. Release/40 CTest
+  banks and actor/resource registries survive both transitions. Release/41 CTest
   targets pass;130 actor-command cases,196 view cases,260 position cases,67 visibility cases,68 lifecycle cases and302
   retail field checks pass. No combined unique total is inferred.
-  [Validation](../reports/battle-state-0.1.55.md) pins
-  eight battle/effect files; six-file inventory2,137/0/1,900, all150 actions pending.
+  [Validation](../reports/battle-tables-0.1.56.md) pins
+  eight battle/effect files; six-file inventory2,155/0/1,882, all150 actions pending.
   Seventeen field families pinned to FFOracle0.13.0 report920 native passes (message/screen/scene plus120 encounter/reference records),
   0 failures/3,085 pending; all60 full pause records remain pending, expected outputs unchanged. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records
   partial native scheduler/frame coverage and remaining implementation debt.

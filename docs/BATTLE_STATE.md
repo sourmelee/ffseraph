@@ -1,5 +1,12 @@
 # Native battle state and RNG (0.1.55)
 
+Current0.1.56: [native body loaders](BATTLE_TABLES.md) compute18 complete ARM
+outputs and connect actual item/magic/monster definitions to New Game's
+BattlePersistentState. Member images and battle actors remain uninitialized.
+The state intake936 below still measures transport only; the18 loader execution
+passes are counted once in the battle inventory2155/0/1882. The0.1.55 scope and
+checks below are historical foundation evidence. [Validation](../reports/battle-tables-0.1.56.md).
+
 This closes step1 of the frozen battle-core implementation handoff: native
 byte images and random-input transport. It does not execute InitBtl or resolve
 a battle routine. The actual opening still retains4274/Map300 before
@@ -66,7 +73,7 @@ routine input verify transport, not the routine's random draw sites/order.
 No gameplay vector moves from pending to passing. All150 action vectors remain
 pending. [Validation and reproduction](../reports/battle-state-0.1.55.md).
 
-Next implement persistent New Game MEMBER_STATUS initialization, table loaders
+Historical next step0.1.55: implement persistent New Game MEMBER_STATUS initialization, table loaders
 and actor derivation from the same frozen contracts. Reuse the existing
 SetJobStatus/passive/ability work where conformant. Then complete InitBtl's
 dependencies before resuming the retained live request. These are ordinary native

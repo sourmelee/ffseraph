@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.56 - 2026-10-06
+
+- Compute complete native item/magic/monster images from frozen FFOracle body contracts; all18 ARM loader records pass unchanged. Load actual640/512/645 tables into the live New Game persistent owner, preserving member/command/RNG lifetimes and absent monster slots.
+- Add Opening Preview.cmd with paths independent of the launch folder, updated window/status/help and verified first narration/first battle snapshots. Enter/Space advances the real story; map rendering/audio remain pending.
+- All41 Release CTest targets and retail regressions pass;126 source/asset hashes match. Battle2155/0/1882, all150 actions pending; field920/0/3085 unchanged. Actual opening retains4274/Map300 before BattleSceneInit/InitBtl. Next is persistent member initialization/derivation, with no Opus blocker. [Validation](reports/battle-tables-0.1.56.md).
+
 ## 0.1.55 - 2026-10-06
 
 - Add checked native BattleClass/BTLACT views, MEMBER_STATUS/table byte images, portable actor handles and shared GetRand/injected-stream semantics. Share the existing encounter owner and its actual Auto byte; preserve BSC and field behavior.

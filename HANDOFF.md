@@ -1,6 +1,48 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.55: native battle state/RNG foundation
+## Current 0.1.56: native battle tables and runnable opening preview
+
+Started clean1e932ada64f0ce5f9c38fb0146012d0c373d7933. Read
+[table scope](docs/BATTLE_TABLES.md), [validation](reports/battle-tables-0.1.56.md),
+[hash audit](reports/battle-tables-fixtures.json). Native item/magic/monster body
+loaders reproduce all18 complete frozen ARM output images. Real New Game startup
+owns640 items/512 magic/645 monsters from actual boot_data.dat; enemy48 is level2,
+HP43/EVA5/MDEF0. Persistent MEMBER_STATUS remains uninitialized/empty; these are
+definitions, not battle actors or a fabricated party. Native BSC2137 remains green.
+Battle2155/0/1882 includes18 newly passing loaders; all150 actions remain pending.
+Field920/0/3085 unchanged. All41 Release CTest targets and retail checks pass;
+126 frozen source/asset hashes and three transport manifests match. State intake936
+and two grouped container/retail cases remain separate; no unique combined total.
+
+Double-click [Opening Preview.cmd](Opening%20Preview.cmd) for the updated Windows
+build. Enter/Space continues narration/dialogue; Enter accepts the name. P pauses,
+N steps, R restarts, Esc closes. It executes the real opening with text/title
+presentation; map drawing and audio remain pending. Snapshot mode verifies both
+the visible first narration and the actual first battle boundary from another cwd.
+
+**Live starting/ending boundary remains4274/Map300 before BattleSceneInit/InitBtl**
+under the reproducible scheduled inputs: game4 applied, generation9, field
+current0x40004/next0x40100. Last field source4238/common257/block11/payload406/op50
+is serviced, not pending. Packet5001000001000101000201000301000401000501000600,
+operands150,0,0,2,31,18,2; encounter flags10/start flags26. Formation150/script1000/
+enemy48 at140,116/flags0/Auto off and real party0/Sol retain their provenance.
+Old Map300's four actors/resources/65 shadows, wallets300/0, banks and table
+identity survive boundary retries. No initialized BTLACT, completed battle,
+reload or field return. No ReleaseProcess/InitInit phase changed.
+
+Next: actual persistent New Game MEMBER_STATUS initialization, then conformant
+job/passive/equipment and actor derivation in frozen battle-core dependency order.
+Do not use initialSnapshot/boot-built sandbox stats as the live party. No new Opus
+semantic blocker. Do not reopen battle research. On return init_reload must rebuild
+events; no old event script survives.
+
+Authority stays FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 with
+the already pinned model/docs/vector bytes. Read-only original decompile ranges
+verify boot container layout. Newer sibling8397ea8's concurrent dirty work is
+excluded and preserved. No new vector families/expectations, FFOracle/FFSmith edits,
+AI/Fusion/win intake or push. [GitHub Desktop text](reports/commit-0.1.56.txt).
+
+## Historical 0.1.55: native battle state/RNG foundation
 
 Started clean4ef14fcab466faeda5c1f58dc0039c8c74697a9a. Read
 [native state](docs/BATTLE_STATE.md), [validation](reports/battle-state-0.1.55.md),

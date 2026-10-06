@@ -1,6 +1,17 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.55: native shared BattleClass/BTLACT/MEMBER_STATUS/table images and RNG
+Addendum0.1.56: all18 frozen item/magic/monster loader records now pass complete
+native output comparison, preserving expected images. Battle2155/0/1882 includes
+unchanged BSC2137; all150 actions remain pending. Field920/0/3085 unchanged.
+Real New Game owns640/512/645 actual data definitions, but no initialized battle
+members/actors. Opening Preview.cmd displays the opening and retains4274/Map300
+before BattleSceneInit/InitBtl. All41 Release CTest targets/retail checks pass;
+126 pinned hashes match. State intake936 and two grouped container/retail cases
+are separate, not added to a unique gameplay total. No new vector families or
+expected-output changes. [Tables](BATTLE_TABLES.md),
+[validation](../reports/battle-tables-0.1.56.md).
+
+Historical addendum0.1.55: native shared BattleClass/BTLACT/MEMBER_STATUS/table images and RNG
 input semantics close battle-core step1.936 records decode unchanged (894 routine
 states,24 equipment inputs,18 loader images); three grouped alias/bounds/handle/
 RNG tests pass. These are intake checks, not battle gameplay passes. All40 Release

@@ -1,12 +1,28 @@
-# Native opening narration and titles (0.1.33)
+# Native New Game opening preview (0.1.56)
 
-Current0.1.46: the real Map1 event pass executes map flags, actor19 offsetX16,
+Current0.1.56: double-click [Opening Preview.cmd](../Opening%20Preview.cmd) for the
+updated Release build. Its executable/asset paths work from any launch folder.
+Enter/Space continues narration/dialogue; Enter accepts the name. P pauses,
+N steps, R restarts, Esc closes. The real New Game opening executes its titles,
+map transitions, dialogue and name entry, then pauses at the first battle
+handover on Map300 before native BattleSceneInit/InitBtl. The reproducible
+scheduled-input trace retains frame4274; interactive frame numbers depend on
+when the player confirms. The status clearly identifies the first battle stop.
+
+Map tiles/actors and audio are not presented in this window. Text/titles run over
+the blue inspection backdrop. It does not provide a full title menu, playable
+battle or field return. The retained underlying map/party/encounter is real.
+The launcher was tested from the workspace parent through first narration and
+the battle boundary, with both native screenshots visually checked.
+[Current validation](../reports/battle-tables-0.1.56.md).
+
+Historical0.1.46: the real Map1 event pass executes map flags, actor19 offsetX16,
 camera selection, teleport66,80 and14 upward commands. Retain2255/common280/
 block6/payload18693/opcode0x3d before item418 stock lookup; the2255 tail has not
 run. [Camera offsets](FIELD_CAMERA_OFFSETS.md) and
 [validation](../reports/camera-offset-0.1.46.md) give exact evidence and hashes.
 
-Current0.1.45: native speed commands0x25..0x29 and elevated walking let the
+Historical0.1.45: native speed commands0x25..0x29 and elevated walking let the
 actual opening enter Map200 at1616 and Map1 at2254 through pending requests.
 Retain2255/Map1/event0/block3/payload44295/opcode0x64, packet6401401000.
 [Speed/elevation evidence](FIELD_ACTOR_ELEVATED.md) covers320 ARM cases;
@@ -14,13 +30,15 @@ Retain2255/Map1/event0/block3/payload44295/opcode0x64, packet6401401000.
 The0.1.44 phrase "frequency increment" for command0x25 below was a label error:
 original ARM writes the speed word. Historical trace outcomes remain unchanged.
 
-Current0.1.44: the actual opening enters Map101 at832, Map100 at1082 and
+Historical0.1.44: the actual opening enters Map101 at832, Map100 at1082 and
 Map101 again at1396 through real pending requests. The window now shows the
 native retail message box for story message50 at1349. Confirmation1360 resumes
 its original wait; retain1407/Map101/event7/block9/payload3108 before actor6's
 queue. [Message protocol](FIELD_MESSAGE.md) passes all300 frozen vectors.
 Windows box/font/backdrop remain inspection presentation; audio playback and
 map rendering are separate seams. The0.1.33 path below is historical.
+
+The following0.1.33 checkpoint is historical.
 
 `ffseraph_narration` runs the original opening field events with a Windows text
 provider. It shows the original English narration, progressively changes each

@@ -1,4 +1,5 @@
 #include "field_story.h"
+#include "battle_tables.h"
 #include <algorithm>
 #include <limits>
 
@@ -29,7 +30,9 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
      characterData_(Bytes::load(root/"field_anm.dat")),resourceData_(Bytes::load(root/"feanm.dat")),
      starting_(startingData(Bytes::load(root/"chara_set.dat"))),party_(scenarioInitialParty(start(root),starting_.characters.size())),
      index_(mapPackIndex(Bytes::load(root/"mpkh0.dat"))),random_(seed) {
-    const auto boot=Bytes::load(root/"boot_data.dat");const auto begin=boot.le32(0x38),end=boot.le32(0x3c);
+    const auto boot=Bytes::load(root/"boot_data.dat");
+    loadBattleTables(battlePersistent,boot);
+    const auto begin=boot.le32(0x38),end=boot.le32(0x3c);
     if(end<begin) throw std::runtime_error("Invalid animation-type section");boot.require(begin,end-begin);
     types_={{boot.data.begin()+begin,boot.data.begin()+end}};
     banks.language=1;banks.story=0;scene.effects=effectPlayer.runtime;scene.actorPalette=&resources.palette;

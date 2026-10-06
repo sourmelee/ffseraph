@@ -1,6 +1,11 @@
 # Live Map0 to Map101 lifecycle — introduced0.1.36
 
-Current0.1.55: [battle state/RNG foundation](BATTLE_STATE.md) shares the existing
+Current0.1.56: native data tables attach at real New Game startup, retaining the
+same Map300 generation9/actors/resources/banks and frame4274 battle boundary.
+All41 Release CTest targets/retail checks pass. No ReleaseProcess/InitInit phase,
+map selection, reload or return behavior changed. [Validation](../reports/battle-tables-0.1.56.md).
+
+Historical0.1.55: [battle state/RNG foundation](BATTLE_STATE.md) shares the existing
 handover memory owner and preserves the exact4274 boundary. All40 Release CTest
 targets/retail checks pass; no map/scene ownership or return semantics change.
 [Validation](../reports/battle-state-0.1.55.md).

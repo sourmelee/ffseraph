@@ -1,4 +1,5 @@
 #include "oracle_data.h"
+#include "battle_table_replay.h"
 #include <iostream>
 #include <algorithm>
 
@@ -80,13 +81,15 @@ int main(int argc,char** argv) {
                     for(const auto& key:{"family","case","fn"}) {
                         auto field=v.object.find(key); if(field!=v.object.end()) { family=field->second.string(); break; }
                     }
-                    if(std::string(name)!="bsc_vm_vectors") { ++pending; ++counts[family][2]; ++index; continue; }
+                    const bool loader=std::string(name)=="battle_oracle_vectors" && std::string(section)=="loaders";
+                    if(std::string(name)!="bsc_vm_vectors" && !loader) { ++pending; ++counts[family][2]; ++index; continue; }
                     try {
-                        bscVector(v,std::size_t(doc.at("program_offset").number()),hex(doc.at("padding").string()));
+                        if(loader) table_test::replay(v);
+                        else bscVector(v,std::size_t(doc.at("program_offset").number()),hex(doc.at("padding").string()));
                         ++passed; ++counts[family][0];
                     } catch(const std::exception& error) {
                         ++failed; ++counts[family][1];
-                        if(failed<=12) std::cout << "FAIL " << family << '[' << index << "] " << v.at("code").string() << ": " << error.what() << '\n';
+                        if(failed<=12) std::cout << "FAIL " << family << '[' << index << "]: " << error.what() << '\n';
                     }
                     ++index;
                 }

@@ -1,6 +1,12 @@
 # Live field-to-battle handover (0.1.54)
 
-Current0.1.55: [native BattleState](BATTLE_STATE.md) supplies checked views of this
+Current0.1.56: actual640 item/512 magic/645 monster definitions are owned by the
+live New Game runtime; enemy48 is level2/HP43. Table identity and existing field
+owners survive4274 boundary retries. Persistent member/actor initialization and
+BattleSceneInit/InitBtl remain pending; no completed battle or reload.
+[Tables](BATTLE_TABLES.md), [validation](../reports/battle-tables-0.1.56.md).
+
+Historical0.1.55: [native BattleState](BATTLE_STATE.md) supplies checked views of this
 same owner; Auto reads/writes BC+0x6e35. All handover contracts remain green.
 The live boundary is still4274 before BattleSceneInit/InitBtl. Persistent member
 initialization/derivation is the next implementation dependency; no replacement

@@ -1,0 +1,29 @@
+{
+  "version": "0.1.56",
+  "source": "Decomp/Functions/libjniproxy_c.c",
+  "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "policy": "Read-only existing decompile verifies boot section layout. Body mappings consume the already frozen FFOracle35d1207 actor.py and complete ARM loader vectors; no new Android binary research.",
+  "functions": [
+    {
+      "name": "GameClass::LoadItemData",
+      "first_line": 133421,
+      "last_line": 133647,
+      "bytes": 9158,
+      "sha256": "9e76995d45aecf29ad8d4301b63d9e89517e2a030e3fb7eb43175c165581f784"
+    },
+    {
+      "name": "GameClass::LoadMagicData",
+      "first_line": 133648,
+      "last_line": 133866,
+      "bytes": 8181,
+      "sha256": "954a14acbcb9c7d2369ad6c16feda9ec558a38a700bff5c5ae32c98116ea2004"
+    },
+    {
+      "name": "GameClass::LoadMonsterData",
+      "first_line": 134724,
+      "last_line": 134916,
+      "bytes": 7688,
+      "sha256": "5be655583e680d17b98b64a4a3ed7cac102ca3d4308cd5262c8fcda80846aabd"
+    }
+  ]
+}

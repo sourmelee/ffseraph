@@ -316,6 +316,9 @@ void opening(const std::filesystem::path& root) {
         for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==pauseActors[i].words,"Battle pause advanced old field actors");
     }
     require(startEffect==4239 && releasedEffect==4273,"Actual encounter transition frame timing");
+    require(s.battlePersistent.items.size()==640 && s.battlePersistent.magic.size()==512 && s.battlePersistent.monsters.size()==645 && s.battlePersistent.members.empty(),"Live New Game table provenance without fabricated members");
+    require(s.battlePersistent.monsters.at(48).view().u8(8)==2 && s.battlePersistent.monsters.at(48).view().i32(0xc)==43,"Live formation150 uses actual enemy48 definition");
+    const auto* enemyDefinition=&s.battlePersistent.monsters.at(48);
     const auto battleWords=s.battle.words;
     auto boundary=[&] {
         bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Live battle requires native BattleSceneInit/InitBtl ownership")!=std::string::npos;}
@@ -324,10 +327,12 @@ void opening(const std::filesystem::path& root) {
         require(s.frame==4274 && s.mapId==300 && loc.event==257 && loc.block==11 && loc.sourceOffset==406 && s.battleGame.current==4 && s.scene.eventMode->current==0x40004 && s.scene.eventMode->next==0x40100,"exact live battle scene entry boundary/source request");
         require(!s.pendingService,"Native battle packet must not remain pending");
         require(s.battle.words==battleWords && s.battle.view().u32(0x7de8)==26 && s.battle.view().u8(0x6e35)==0,"Retained battle entry mutated the shared native image");
+        require(&s.battlePersistent.monsters.at(48)==enemyDefinition && s.battlePersistent.members.empty(),"Retained battle entry rebuilt tables or fabricated members");
         require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0,"boundary retry changed persistent game owners");
     };
     boundary();
     std::cout<<"ENCOUNTER formation="<<s.battle.at(0x7dc4)<<" start_flags="<<s.battle.at(0x7de8)<<" flags="<<s.battle.at(0x7dd4)<<" script="<<s.battle.at(0x8bc0)<<" enemy="<<s.battle.at(0x6cf0)<<" effect_start="<<startEffect<<" effect_release="<<releasedEffect<<" game_mode="<<s.battleGame.current<<" player_saved="<<s.banks.variable(0,10)<<','<<s.banks.variable(0,11)<<" caller="<<s.banks.variable(0,60)<<'\n';
+    std::cout<<"BATTLE_TABLES items="<<s.battlePersistent.items.size()<<" magic="<<s.battlePersistent.magic.size()<<" monsters="<<s.battlePersistent.monsters.size()<<" enemy48_level="<<unsigned(enemyDefinition->view().u8(8))<<" hp="<<enemyDefinition->view().i32(0xc)<<" persistent_members="<<s.battlePersistent.members.size()<<'\n';
     require(s.banks.variable(0,10)==1 && s.banks.variable(0,11)==2 && s.banks.variable(0,60)==5,"Actual story player/caller provenance");
     require(fieldReference(s.banks,5,0,2,0)==0 && fieldReference(s.banks,5,0,2,6)==1 && fieldReference(s.banks,5,0,3,0)==300,"Actual battle request party/member/money provenance");
     require(!s.scene.controlVisible && !(s.actors->at(0)[A::flags]&0x400),"Map300 keeps the controlled player hidden through the walk");
