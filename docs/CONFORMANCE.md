@@ -1,6 +1,15 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.58: repair Dimensions actor depth and mode0/mode1 caption drawing
+Addendum0.1.59: persistent New Game members and native job/equipment derivation.
+60 SetJobStatus numeric records,30 innate records,60 passive/command/spell
+records and24 complete equipment images pass with unchanged expected outputs.
+Battle2329/0/1708, all150 actions pending; field920/0/3085 unchanged. Two grouped
+initialization/retail cases are separate. Actual21 member owners survive the real
+opening to4274/Map300 before InitBtl; no actor/whole-battle claim. Full true-path
+job learned-level regrant remains pending. [Scope](BATTLE_MEMBERS.md),
+[validation](../reports/battle-members-0.1.59.md). No unique combined total.
+
+Historical addendum0.1.58: repair Dimensions actor depth and mode0/mode1 caption drawing
 from original source. Three new grouped presentation cases cover755 sentence-slot
 draws and1122 opaque knight pixels; existing4276-call live rendering also checks
 active captions. All43 Release CTest targets/retail checks and147 pinned hash

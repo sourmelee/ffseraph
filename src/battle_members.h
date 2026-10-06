@@ -1,0 +1,37 @@
+#pragma once
+#include "battle_state.h"
+
+namespace seraph {
+struct BattleJobLearn {int threshold=0,kind=0,id=0;};
+struct BattleJobDefinition {
+    JobDefinition base{}; // Existing growth/innate/equipment-mask loader contract.
+    std::array<BattleJobLearn,20> learn{};
+    unsigned flags=0; // Job runtime+0x91, distinct from base.flags (equipment mask).
+};
+struct BattleMemberTables {
+    InitialTables initial;
+    std::vector<BattleJobDefinition> jobs;
+    std::vector<std::uint8_t> magicLevels;
+};
+BattleMemberTables battleMemberTables(const Bytes& boot);
+void initMemberStatus(MemberStatusImage&);
+void setBattleMemberName(MemberStatusImage&,const std::string&);
+// Numeric SetJobStatus plus its original downstream call seam. Tests supply the
+// same isolated callee as FFOracle; production connects real equipment ownership.
+void setMemberJobStatus(MemberStatusImage&,const BattleMemberTables&,
+    const std::function<void()>& equipStatus,const std::function<void()>& initializeSlots={});
+void initMemberAbilitySlots(MemberStatusImage&,const BattleMemberTables&,
+    const std::array<std::uint8_t,16>& shared,bool clearEquipped);
+void setMemberPassiveStatus(MemberStatusImage&,const BattleMemberTables&,
+    const std::vector<int>& itemAbilities,const std::vector<bool>& knownMagic,
+    const std::array<std::uint8_t,16>& shared);
+void setMemberMagicStatus(MemberStatusImage&,const BattleMemberTables&,const std::vector<bool>&);
+// Numeric equipment/command image, preserving the FFOracle isolated passive seam.
+void setMemberEquipmentStatus(MemberStatusImage&,const BattlePersistentState&,
+    const std::vector<PassiveRecord>&,std::uint32_t jobMask,
+    const std::array<int,5>& recollect,const std::function<void()>& passive);
+// InitGameData + ReadStartData's persistent-member slice, using real records.
+// This is independent of battle actors and cannot acknowledge InitBtl.
+void initializeNewGameMembers(BattlePersistentState&,const BattleMemberTables&,
+    const StartingData&,const ScenarioStart&,const std::vector<std::string>& names);
+}

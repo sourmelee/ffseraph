@@ -1,6 +1,14 @@
-# Native New Game opening preview (0.1.58)
+# Native New Game opening preview (0.1.59)
 
-Current0.1.58: the cemetery tombstone now sorts behind the nearer knight using
+Current0.1.59: New Game initializes its21 real persistent combat members and
+preserves them through the opening/name entry. Sol starts level3/HP71/MP21 with
+his actual equipment and Counter ability. The user's0.1.58 interactive3277/Map300
+stop confirms the first-battle boundary; scheduled regression4274 reaches the
+same request. Native battle actor setup remains pending, so the visible stop
+is unchanged. [Member scope](BATTLE_MEMBERS.md),
+[current validation](../reports/battle-members-0.1.59.md).
+
+Historical0.1.58: the cemetery tombstone now sorts behind the nearer knight using
 the original FFL edition0 actor-depth rule. Whole-caption mode0 and scrolling
 mode1 now draw alongside the existing mode2 reveal. This repairs the naming
 caption which actually stopped the user's0.1.57 window at3426/Map300; its last

@@ -1,6 +1,52 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.58: Dimensions actor depth and the live naming caption
+## Current 0.1.59: real persistent New Game members and native derivation
+
+Started clean86d7394eb334dc6e5759a4357b79a5af5954d71d. The user's saved0.1.58
+interactive stop confirms3277/Map300/generation9/game4, last source
+common257/block11/payload406/op50, before BattleSceneInit/InitBtl. It matches the
+scheduled4274 boundary; confirmation timing changes tick numbers.
+
+Actual New Game now initializes21 persistent MEMBER_STATUS records from original
+chara_set.dat, localized names, scenario0 and boot tables. Preserve source-owned
+Init ranges, character indices, caps3/levels0/AP0/JP0, last-command sentinels,
+identity/job/side, normalized EXP, equipment/ability/appearance words, learned
+knowledge and full HP/MP/status0. Follow original starting/learned/final-refresh
+passes. Name preparation/acceptance updates the same combat member name buffer.
+Sol/member0 is actual Jobless/level3/HP71/MP21/ATK12/hit100, equipment20,0,0,315,0,
+Counter5 in four cells; commands Attack/Item/Defend/Change. Heroes have system1,
+guests system2/fixed jobs; Jobless learned mask2 and reward rates100.
+
+Native SetJobStatus numeric/capacity, innate refresh, passive/command/castable
+lists and full numeric equipment derivation compute174 existing frozen ARM
+records:60+30+60 job-family records and24 complete equipment images. Expected
+outputs and all import manifests remain unchanged. Battle2329/0/1708, all150
+actions pending; field920/0/3085 unchanged. No combined unique total. Full
+nonzero-level SetJobStatus(true) learned-entry regrant is not claimed.
+[Scope](docs/BATTLE_MEMBERS.md), [validation](reports/battle-members-0.1.59.md),
+[exact frozen pins](reports/battle-members-fixtures.json),
+[GitHub Desktop description](reports/commit-0.1.59.txt).
+All44 Release CTest targets/retail regressions and159 frozen hash checks pass;
+allthree transport manifests match. Two grouped initialization/retail cases
+remain separate from174 once-counted native record passes.
+
+The real opening retains4274/Map300/game4/current0x40004/next0x40100 before
+BattleSceneInit/InitBtl. Last serviced op50 remains4238/common257/11/406 with
+packet5001000001000101000201000301000401000501000600, operands150,0,0,2,31,18,2.
+The same21 member identities/images survive all nine map generations/default
+name acceptance. Formation150/script1000/enemy48, party0/Sol,300 gil, four field
+actors/65 shadows, resources and banks remain owned. All13 BTLACT present words
+are still0; no completed battle/reload/return/audio or skipped instruction.
+Run the updated Opening Preview.cmd; its visible battle stop remains intentional.
+
+Authority stays FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96. Additive
+five-file model/helper intake comes from that commit, not the moving sibling.
+FFOracle/FFSmith are untouched; no new AI/Fusion/win family or duplicate research.
+Next: native BTLACT player/enemy/equipment derivation, then the remaining frozen
+InitBtl dependencies. Ordinary implementation, no new Opus question. Event
+scripts must be rebuilt during eventual field-return init_reload.
+
+## Historical 0.1.58: Dimensions actor depth and the live naming caption
 
 Started clean6b33de11449d69bb4d295927b5ddf59d4bf6430e. Correct the opening
 renderer to the original FFL/edition0 actor sort. The layer*3+1 rule used in0.1.57

@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-06. Current version: 0.1.58.
+Assessment date: 2026-10-06. Current version: 0.1.59.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -10,17 +10,20 @@ and FFSmith remain valuable references and are preserved.
 The [native battle state/RNG foundation](BATTLE_STATE.md) closes the frozen
 contract's first dependency. [Native table loaders](BATTLE_TABLES.md) now compute
 all18 complete ARM loader records and populate the live startup's actual640 item,
-512 magic and645 monster definitions. Enemy48 is level2 with43 HP. Persistent
-member initialization and actor derivation remain the next dependencies.
+512 magic and645 monster definitions. Enemy48 is level2 with43 HP. [Persistent
+member initialization and numeric derivation](BATTLE_MEMBERS.md) now populate
+all21 actual New Game records. Sol/member0 starts level3/HP71/MP21/ATK12 with
+his original equipment and Counter5; the same member owners survive the opening.
+Native BTLACT actor setup and remaining InitBtl dependencies are next.
 Double-click Opening Preview.cmd to run the real opening's narration, titles,
 dialogue and name entry over its actual loaded maps/characters. It retains4274/
 Map300 before BattleSceneInit/InitBtl; audio and playable battle/field return
 remain pending. A saved stop diagnostic preserves the boundary after closing.
-All43 Release CTest targets/retail regressions and147 frozen hash checks pass;
-[current validation](../reports/story-presentation-0.1.58.md). Correct Dimensions
+All44 Release CTest targets/retail regressions and159 frozen hash checks pass;
+[current validation](../reports/battle-members-0.1.59.md). Correct Dimensions
 actor depth keeps Map200's tombstone behind its knight. Mode0 naming captions
 and mode1 scrolling are now drawn; painting errors show their stop immediately.
-Three new grouped cases include755 sentence-slot draws and1122 knight pixel
+Three presentation cases include755 sentence-slot draws and1122 knight pixel
 comparisons. The full4276-call render corridor also checks active captions;
 these observations are not a unique combined gameplay total.
 [Drawing scope and remaining presentation seams](FIELD_STORY_RENDER.md).
@@ -50,11 +53,11 @@ these observations are not a unique combined gameplay total.
   At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
-  banks and actor/resource registries survive both transitions. Release/43 CTest
+  banks and actor/resource registries survive both transitions. Release/44 CTest
   targets pass;130 actor-command cases,196 view cases,260 position cases,67 visibility cases,68 lifecycle cases and302
   retail field checks pass. No combined unique total is inferred.
-  [Validation](../reports/story-presentation-0.1.58.md) pins
-  eight battle/effect files; six-file inventory2,155/0/1,882, all150 actions pending.
+  [Validation](../reports/battle-members-0.1.59.md) pins
+  eight battle/effect files; six-file inventory2,329/0/1,708, all150 actions pending.
   Seventeen field families pinned to FFOracle0.13.0 report920 native passes (message/screen/scene plus120 encounter/reference records),
   0 failures/3,085 pending; all60 full pause records remain pending, expected outputs unchanged. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records
   partial native scheduler/frame coverage and remaining implementation debt.

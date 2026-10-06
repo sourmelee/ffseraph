@@ -1,0 +1,2 @@
+MEMBERS actual21 caps3; Sol job=1 level=3 HP=71 MP=21 ATK=12 hit=100 equipment=20,0,0,315,0
+150 original ARM job/innate/passive records; 24 complete ARM equipment images; 2 grouped initialization/retail cases, 0 failures

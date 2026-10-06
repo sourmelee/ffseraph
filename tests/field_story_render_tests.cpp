@@ -61,7 +61,7 @@ void live(const std::filesystem::path& root) {
     require(stopped && s.frame==4274 && s.mapId==300 && s.battleGame.current==4 && s.mapGeneration==9,"Rendering changed the actual battle boundary");
     require(maps==std::set<int>{0,1,100,101,200,300},"Rendered a synthetic or missing map");
     const auto image=renderFieldStory(s,c);require(image.pixels.rgba==renderFieldStory(s,c).pixels.rgba,"Repeated retained-boundary drawing differs");
-    require(!image.layers.empty() && s.battlePersistent.members.empty(),"Retained Map300 scene or member provenance lost");
+    require(!image.layers.empty() && s.battlePersistent.members.size()==21,"Retained Map300 scene or member provenance lost");
     std::cout<<renders<<" read-only live frame render calls; exact boundary4274/Map300 retained\n";
 }
 }

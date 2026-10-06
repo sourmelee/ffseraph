@@ -63,6 +63,7 @@ void FieldNameInput::set(int title,int name,int target,int flags,FieldNames& nam
     auto updated=names;updated.members[std::size_t(target)]=updated.defaults[std::size_t(target)];next.backup=parse(name,updated);
     if(next.text.size()>=37 || next.backup.find('\0')!=std::string::npos || next.text.find('\0')!=std::string::npos) throw Unsupported("Name input string outside original buffer");
     next.member=target;next.option=flags;next.prepared=true;names=std::move(updated);*this=std::move(next);
+    if(names.memberChanged) names.memberChanged(target,names.members.at(std::size_t(target)));
 }
 void FieldNameInput::open() {
     if(!prepared || active) throw Unsupported("Name menu initialization requires prepared unowned input");
@@ -74,7 +75,8 @@ bool FieldNameInput::action(FieldNameAction button,FieldNames& names,const std::
     if(!sound || member<0 || std::size_t(member)>=names.members.size()) throw Unsupported("Name input requires member/sound owners");
     if(button==FieldNameAction::restore) {if(backup.size()>=37) throw Unsupported("Name backup outside original buffer");sound(1);text=backup;return false;}
     if(text.empty()) {sound(3);return false;}
-    if(text.size()>=48) throw Unsupported("Accepted name outside member buffer");sound(2);names.members[std::size_t(member)]=text;return true;
+    if(text.size()>=48) throw Unsupported("Accepted name outside member buffer");sound(2);names.members[std::size_t(member)]=text;
+    if(names.memberChanged) names.memberChanged(member,text);return true;
 }
 void FieldNameInput::edit(const std::string& value) {
     if(!active || stage!=1) throw Unsupported("Name text input outside active menu");

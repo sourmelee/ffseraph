@@ -4,6 +4,7 @@
 #include "field_actor_commands.h"
 #include "field_effect_player.h"
 #include "field_modes.h"
+#include "battle_members.h"
 #include <random>
 
 namespace seraph {
@@ -61,6 +62,7 @@ public:
     FieldNames names;
     BattleEncounter battle;
     BattlePersistentState battlePersistent;
+    BattleMemberTables memberTables;
     FieldBattleGame battleGame;
     std::vector<int> encounterMembers;
     std::optional<FieldLocation> encounterLocation;

@@ -1,5 +1,10 @@
 # Native battle data tables (0.1.56)
 
+Current0.1.59: the same live definition tables now feed [native member derivation](BATTLE_MEMBERS.md).
+21 actual New Game MEMBER_STATUS records are populated before the opening;174
+job/equipment records pass, yielding battle2329/0/1708. Native actor initialization
+remains pending. The0.1.56 empty-member status below is historical.
+
 Item/magic/monster body loaders now compute complete0x60/0x58/0x50 native images
 from their54/54/64-byte big-endian record bodies. All18 frozen ARM loader vectors
 pass byte-for-byte, including item element/weakness duplication, signed stat

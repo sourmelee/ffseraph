@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.59 - 2026-10-06
+
+- Initialize the real New Game's21 persistent combat members from original character, scenario, localized name and boot-table owners. Preserve the original initialization/learned/final-refresh order; synchronize accepted field names with the same member records.
+- Compute native job level/capacity/stats, innate/passive/command/spell lists and numeric equipment ownership. All174 existing ARM records pass unchanged:150 job-family records and24 complete equipment images. Battle2329/0/1708; all150 actions still pending, field920/0/3085 unchanged.
+- Prove actual Sol/member0 level3/HP71/MP21/ATK12/Counter5 and preserve all21 member owners through the real opening to4274/Map300 before InitBtl. No battle actor, completed battle or field return is claimed. [Scope](docs/BATTLE_MEMBERS.md), [validation](reports/battle-members-0.1.59.md).
+
 ## 0.1.58 - 2026-10-06
 
 - Correct the actor sort to the original Dimensions/FFL edition0 branch. Map200's tombstone actor now draws behind the nearer dark knight across their different layers; retain terrain overrides and all actor/map state.

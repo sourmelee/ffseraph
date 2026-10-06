@@ -3,7 +3,10 @@
 #include <functional>
 namespace seraph {
 std::vector<std::string> fieldMemberNames(const Bytes& systemMessages,int language);
-struct FieldNames {std::vector<std::string> defaults,members;};
+struct FieldNames {
+    std::vector<std::string> defaults,members;
+    std::function<void(int,const std::string&)> memberChanged;
+};
 // StrParseMessageOneLine / StrParseWords, for the owned member-name family.
 // Other original regular-name providers remain explicit unsupported boundaries.
 std::string fieldNameText(const std::string&,const FieldNames&);

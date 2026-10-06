@@ -4,7 +4,7 @@ This is the current integration ledger. Earlier subsystem documents retain
 historical evidence; their old research tasks are superseded by this ledger.
 Decoded upstream does not mean implemented in FFSeraph.
 
-## Current0.1.58 implementation checkpoint
+## Current0.1.59 implementation checkpoint
 
 Frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 remains authority.
 Consume contract_ffseraph_event_vm.md and contract_ffseraph_battle_core.md with
@@ -19,17 +19,23 @@ Original Dimensions depth now orders Map200's knight/grave correctly. Modes0/1
 caption drawing repairs the actual naming-caption presentation stop; no gameplay
 vector is promoted by these fixes.
 
-Native BSC2137 and all18 complete item/magic/monster loader records pass:
-battle2155/0/1882, all150 actions pending. Actual640 item/512 magic/645 monster
+Native BSC2137,18 complete item/magic/monster loader records and174 newly native
+member records pass:60 job numeric/capacity,30 innate,60 passive/command/spell,
+24 complete equipment output images. Battle2329/0/1708, all150 actions pending.
+Actual640 item/512 magic/645 monster
 definitions attach to the live persistent owner. Shared BattleClass/BTLACT images,
-MEMBER_STATUS layout and explicit RNG input semantics are implemented. Persistent
-New Game member initialization and job/passive/equipment/actor derivation remain
-next in dependency order; never fabricate the battle party from a probe snapshot.
+MEMBER_STATUS layout and explicit RNG input semantics are implemented. The real
+New Game now owns21 initialized persistent members; Sol/member0 is original
+Jobless/level3/HP71/MP21/ATK12/Counter5 with real equipment. Name acceptance updates
+the same member; all21 owners survive to the retained battle request. Full
+nonzero-level SetJobStatus(true) learned-entry regrant is not claimed. Native
+BTLACT actor derivation and remaining InitBtl dependencies are next; never
+fabricate the battle party from a probe snapshot. [Member scope](BATTLE_MEMBERS.md).
 Field920/0/3085 across17 lossless transports remains partially integrated;
 scheduler/reference/reload completion consumes the field contract. No script
 survives eventual battle-return init_reload. No identified Opus semantic blocker.
-[Current validation](../reports/story-presentation-0.1.58.md) and
-[exact pins](../reports/story-presentation-fixtures.json) supersede old status below.
+[Current validation](../reports/battle-members-0.1.59.md) and
+[exact pins](../reports/battle-members-fixtures.json) supersede old status below.
 Final audit observed newer sibling698d16473eed6fef30ff60bbac6de0c442046d16 clean;
 it remains excluded from this frozen intake. No FFOracle/FFSmith edit.
 

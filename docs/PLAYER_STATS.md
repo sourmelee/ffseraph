@@ -1,6 +1,12 @@
 # Player base statistics (0.1.5)
 
-Current0.1.19 reconciliation: this remains a deliberately partial native probe.
+Current0.1.59: [native persistent-member derivation](BATTLE_MEMBERS.md) consumes
+the frozen FFOracle full numeric/capacity contract (60 ARM records) and connects
+actual New Game equipment/passive/knowledge state. This old zero-mastery probe
+remains isolated. Nonzero-level true-path regrant and battle actor setup remain
+explicit next dependencies; do not extend the old probe into gameplay.
+
+Historical0.1.19 reconciliation: this remains a deliberately partial native probe.
 FFOracle's job_progression.md, `ffd/jobs/progression.py` and `ffd/battle/derive.py`
 now recover the fuller job/mastery/equipment/member-to-actor pipeline. Current-job
 level scaling and real learned/shared state must come from those models and

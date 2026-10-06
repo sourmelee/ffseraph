@@ -40,6 +40,10 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     banks.inventory=std::make_shared<FieldItemInventory>(newGameFieldItems(start(root),boot));
     names.defaults=fieldMemberNames(Bytes::load(root/"system_message.msd"),1);names.members=names.defaults;scene.names=&names;
     if(names.members.size()!=starting_.characters.size()) throw Unsupported("Localized member-name/start-data inventory mismatch");
+    memberTables=battleMemberTables(boot);
+    initializeNewGameMembers(battlePersistent,memberTables,starting_,start(root),names.members);
+    battlePersistent.experienceRate=battlePersistent.gilRate=battlePersistent.apRate=100;
+    names.memberChanged=[this](int id,const std::string& value){setBattleMemberName(battlePersistent.members.at(id),value);};
     const auto texts=std::make_shared<StoryMessages>(storyMessages(Bytes::load(root/"msg0.msd"),1));
     scene.nameText=[texts](int id,const FieldNames& owner) {
         if(id<0 || std::size_t(id)>=texts->records.size()) throw Unsupported("Name text outside original story messages");

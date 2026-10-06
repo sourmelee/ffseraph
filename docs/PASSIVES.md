@@ -1,6 +1,12 @@
 # Passive reconstruction (0.1.9)
 
-Current0.1.19 reconciliation: retain these bounded native contracts, but use
+Current0.1.59: reuse this native code in [real member derivation](BATTLE_MEMBERS.md).
+60 FFOracle passive/command/castable records and30 innate records now genuinely
+pass;24 numeric equipment images cover the eighth stat mask and final totals.
+Actual New Game owns its learned state and six cells. Battle actors remain
+uninitialized; no whole-InitBtl claim.
+
+Historical0.1.19 reconciliation: retain these bounded native contracts, but use
 FFOracle progression.py and battle/derive.py for the recovered complete passive,
 member and battle-actor pipeline. Old unrecovered-field/next-step notes below
 describe this historical probe, not the current upstream knowledge frontier.

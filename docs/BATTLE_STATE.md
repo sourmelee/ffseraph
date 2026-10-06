@@ -1,6 +1,12 @@
 # Native battle state and RNG (0.1.55)
 
-Current0.1.56: [native body loaders](BATTLE_TABLES.md) compute18 complete ARM
+Current0.1.59: [real persistent member initialization](BATTLE_MEMBERS.md) populates
+21 records from the actual New Game and closes174 native job/equipment records.
+Battle2329/0/1708; all150 actions pending. Table/member ownership is live;
+BTLACT views still do not imply initialized actors. The retained opening is
+4274/Map300 before InitBtl. The state intake936 remains separate transport evidence.
+
+Historical0.1.56: [native body loaders](BATTLE_TABLES.md) compute18 complete ARM
 outputs and connect actual item/magic/monster definitions to New Game's
 BattlePersistentState. Member images and battle actors remain uninitialized.
 The state intake936 below still measures transport only; the18 loader execution

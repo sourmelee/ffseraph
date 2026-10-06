@@ -1,5 +1,6 @@
 #include "oracle_data.h"
 #include "battle_table_replay.h"
+#include "battle_member_replay.h"
 #include <iostream>
 #include <algorithm>
 
@@ -82,9 +83,13 @@ int main(int argc,char** argv) {
                         auto field=v.object.find(key); if(field!=v.object.end()) { family=field->second.string(); break; }
                     }
                     const bool loader=std::string(name)=="battle_oracle_vectors" && std::string(section)=="loaders";
-                    if(std::string(name)!="bsc_vm_vectors" && !loader) { ++pending; ++counts[family][2]; ++index; continue; }
+                    const bool equip=std::string(name)=="battle_oracle_vectors" && std::string(section)=="equip";
+                    const bool job=std::string(name)=="job_oracle_vectors" && member_test::supports(family);
+                    if(std::string(name)!="bsc_vm_vectors" && !loader && !equip && !job) { ++pending; ++counts[family][2]; ++index; continue; }
                     try {
                         if(loader) table_test::replay(v);
+                        else if(equip) member_test::replayEquip(v);
+                        else if(job) member_test::replayJob(v);
                         else bscVector(v,std::size_t(doc.at("program_offset").number()),hex(doc.at("padding").string()));
                         ++passed; ++counts[family][0];
                     } catch(const std::exception& error) {
