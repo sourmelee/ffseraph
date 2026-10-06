@@ -1,5 +1,12 @@
 # Native battle background and formation initialization gate (0.1.67)
 
+Current0.1.68 executes original character placement and startup wait on the same
+real encounter. Sol home/current400,80/facing1 and enemy48 at156,140/facing0,
+stack depths-1, wait5/flags6, no RNG. Both scene objects remain hidden until later
+reveal. Retain4274/Map300 before CheckEnemyPosition.
+[Current scope](BATTLE_APPEARANCE.md), [validation](../reports/battle-appearance-0.1.68.md).
+Earlier boundaries below are historical.
+
 The actual opening now installs the requested background in shared texture12,
 clears the original field-element words and checks formation script1000's
 initialization hook. Retain **frame4274 / Map300 / generation9 / game4 before

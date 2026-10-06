@@ -119,13 +119,14 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
     for(const auto& entry:order) {
         const auto a=s.battle.actor(entry.slot);const auto& object=s.scene.effects->objects.at(std::size_t(entry.object));
         std::array<float,2> anchor{object.x,object.y};
-        if(mode==BattleRenderMode::setupInspection) {
+        if(mode==BattleRenderMode::setupInspection && !s.battleAppearance.completed) {
             anchor={float(a.i32(0x63c)),float(a.i32(0x640))};
             // Stationary preview of the FFL base layout. Does not execute
             // SetPlayerBasePos/AppearBtlCharacter or assume script1000 has run.
             if(a.i32(0x14)==0) anchor[0]=float((a.i32(0xa0)?412:400)+int(entry.slot)*12);
         }
-        auto commands=battleModelDraw(s.battleModels[entry.slot],anchor,(a.u32(0xbc)&0x8000)!=0);
+        const bool facing=s.battleAppearance.completed?(s.battleModels[entry.slot].placement.flip&1)!=0:(a.u32(0xbc)&0x8000)!=0;
+        auto commands=battleModelDraw(s.battleModels[entry.slot],anchor,facing);
         bool drawn=false;
         for(auto& cmd:commands) {
             cmd.actor=int(entry.slot);

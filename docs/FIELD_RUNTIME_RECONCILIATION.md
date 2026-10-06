@@ -1,6 +1,13 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Current0.1.67 advances the same real scene through background12, field-element
+Current0.1.68 executes original character placement and startup wait on the same
+real encounter. Sol home/current400,80/facing1 and enemy48 at156,140/facing0,
+stack depths-1, wait5/flags6, no RNG. Both scene objects remain hidden until later
+reveal. Retain4274/Map300 before CheckEnemyPosition.
+[Current scope](BATTLE_APPEARANCE.md), [validation](../reports/battle-appearance-0.1.68.md).
+Earlier boundaries below are historical.
+
+Historical0.1.67 advances the same real scene through background12, field-element
 reset and the absent script1000 initialization hook, retaining4274/Map300 before
 AppearBtlCharacter. Same event roots/actors/banks/wallets; no field return or
 script survival. Gameplay inventories unchanged; newer Opus docs reviewed only.

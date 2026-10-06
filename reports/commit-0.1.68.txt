@@ -1,0 +1,7 @@
+Summary:
+FFSeraph 0.1.68: execute live battle character placement and startup wait
+
+Description:
+Continue the actual opening encounter through AppearBtlCharacter: original stack pops, wait pose/display, home/current positions, facing and startup wait. Preserve the real Sol/enemy owners, hidden scene visibility and zero RNG. Retain frame4274/Map300 before CheckEnemyPosition; the stationary preview reads actual placement without ticking gameplay.
+
+Release/all53 CTest targets and retail regressions pass. Pin committed FFOracle0.13.0 start.py and six original source slices, with249 frozen hash checks. Expected outputs and inventories are unchanged; all150 whole actions remain pending. Record focused/live/render/retry evidence and the next original enemy-row/ATB task. FFOracle and FFSmith remain untouched.

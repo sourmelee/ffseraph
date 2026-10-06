@@ -1,6 +1,13 @@
 # Native battle scene ownership (0.1.61)
 
-Current0.1.67 preserves these owners and installs native background12 through
+Current0.1.68 executes original character placement and startup wait on the same
+real encounter. Sol home/current400,80/facing1 and enemy48 at156,140/facing0,
+stack depths-1, wait5/flags6, no RNG. Both scene objects remain hidden until later
+reveal. Retain4274/Map300 before CheckEnemyPosition.
+[Current scope](BATTLE_APPEARANCE.md), [validation](../reports/battle-appearance-0.1.68.md).
+Earlier boundaries below are historical.
+
+Historical0.1.67 preserves these owners and installs native background12 through
 the original disposal/load order. Field-element reset and actual absent
 formation init-hook gate execute before retaining4274/Map300 before
 AppearBtlCharacter. [Current scope](BATTLE_BACKGROUND.md).

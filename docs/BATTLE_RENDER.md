@@ -1,6 +1,13 @@
 # Battle rendering preparation (0.1.65)
 
-Current0.1.67 now reads installed native background12 and its palette. The UI
+Current0.1.68 executes original character placement and startup wait on the same
+real encounter. Sol home/current400,80/facing1 and enemy48 at156,140/facing0,
+stack depths-1, wait5/flags6, no RNG. Both scene objects remain hidden until later
+reveal. Retain4274/Map300 before CheckEnemyPosition.
+[Current scope](BATTLE_APPEARANCE.md), [validation](../reports/battle-appearance-0.1.68.md).
+Earlier boundaries below are historical.
+
+Historical0.1.67 now reads installed native background12 and its palette. The UI
 snapshots that existing owner without another file load; stale UI pixels cannot
 replace it. Both live objects remain hidden and the labelled inspection stays
 stationary. Retain4274/Map300 before AppearBtlCharacter; B shows the retained field.

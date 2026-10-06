@@ -1,6 +1,13 @@
 # Battle presentation reconstruction, 0.1.16
 
-Current0.1.65 connects a read-only rendering seam to the actual live encounter's
+Current0.1.68 executes original character placement and startup wait on the same
+real encounter. Sol home/current400,80/facing1 and enemy48 at156,140/facing0,
+stack depths-1, wait5/flags6, no RNG. Both scene objects remain hidden until later
+reveal. Retain4274/Map300 before CheckEnemyPosition.
+[Current scope](BATTLE_APPEARANCE.md), [validation](../reports/battle-appearance-0.1.68.md).
+Earlier boundaries below are historical.
+
+Historical0.1.65 connects a read-only rendering seam to the actual live encounter's
 background and Sol/enemy controllers. The story stop remains before InitBtlStatus;
 its labelled stationary composition does not execute appearance or scripts.
 [Current scope](BATTLE_RENDER.md), [validation](../reports/battle-render-0.1.65.md).

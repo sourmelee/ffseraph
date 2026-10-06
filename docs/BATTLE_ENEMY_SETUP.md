@@ -1,6 +1,13 @@
 # Live enemy initialization (0.1.64)
 
-Current0.1.67 preserves the same enemy/monster/controller owners through native
+Current0.1.68 executes original character placement and startup wait on the same
+real encounter. Sol home/current400,80/facing1 and enemy48 at156,140/facing0,
+stack depths-1, wait5/flags6, no RNG. Both scene objects remain hidden until later
+reveal. Retain4274/Map300 before CheckEnemyPosition.
+[Current scope](BATTLE_APPEARANCE.md), [validation](../reports/battle-appearance-0.1.68.md).
+Earlier boundaries below are historical.
+
+Historical0.1.67 preserves the same enemy/monster/controller owners through native
 background12, field-element reset and absent formation init hook. Retain4274/
 Map300 before AppearBtlCharacter; the live object remains hidden, clock0.
 [Current scope](BATTLE_BACKGROUND.md).

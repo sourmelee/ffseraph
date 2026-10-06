@@ -1,0 +1,52 @@
+{
+  "source": "Decomp/Functions/libjniproxy_c.c",
+  "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "functions": [
+    {
+      "name": "BattleClass::AppearBtlCharacter()",
+      "first_line": 78756,
+      "last_line": 78948,
+      "sha256": "e126f8205512af1196f5c68447a2b7b251c764e0b465f50e177e022325ccd1ac"
+    },
+    {
+      "name": "BattleClass::SetChrWaitAnim(BTLACT&)",
+      "first_line": 66786,
+      "last_line": 66970,
+      "sha256": "298fbd0c55e88f29e796a8fae4b9d0ff87518e00707badb025381f5e97d52e2b"
+    },
+    {
+      "name": "BattleClass::SetChrStatusNoDisp(BTLACT&)",
+      "first_line": 66257,
+      "last_line": 66299,
+      "sha256": "b13fb59d751b2644af6f16e976bfe44c4632cbfb01dfff03b47291948ff028cf"
+    },
+    {
+      "name": "BattleClass::SetChrStatusDisp(BTLACT&)",
+      "first_line": 80298,
+      "last_line": 80385,
+      "sha256": "e00df8cd83c4d7ba25a71065ca5b1ccfbf858337ace19e0d3a0b049c5cac1477"
+    },
+    {
+      "name": "MtxObjCtrl::SetMove(float, float, float, int, int)",
+      "first_line": 49426,
+      "last_line": 49445,
+      "sha256": "eaa092d8d0de7692499608f852110c33a2c220ddf7a65a6c3cd8c915726752d4"
+    },
+    {
+      "name": "MtxAnmCtrl::SetAnimeID(int)",
+      "first_line": 37050,
+      "last_line": 37058,
+      "sha256": "4c53485e8e1321ccce1f49d0a1091c9ca884fcc00c1e5585c23dbccb6ee97c60"
+    }
+  ],
+  "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "source_snapshot": "build/battle-appearance-0.13.0",
+  "files": [
+    {
+      "source": "ffd/battle/start.py",
+      "bytes": 15555,
+      "sha256": "4e9348443bd6583dc781572abf911aedc341d453691a6f0cf3d3e0e58b26f1de"
+    }
+  ],
+  "evidence": "Original source and committed executable start spec; grouped native contracts, no new ARM/vector promotion"
+}

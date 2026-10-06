@@ -1,6 +1,13 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current addendum0.1.67: native background12, twelve-byte field-element reset and
+Current addendum0.1.68: original actor placement/stack/pose/palette/wait work
+executes on the real opening. Retain4274/Map300 before CheckEnemyPosition; wait5/
+flags6/no RNG and all original owners survive. Five grouped native contracts
+are separate from ARM totals; no vector expectation or promotion changes.
+Battle2,405/0/1,632; field920/0/3,085; all150 actions pending.
+[Scope](BATTLE_APPEARANCE.md), [validation](../reports/battle-appearance-0.1.68.md).
+
+Historical addendum0.1.67: native background12, twelve-byte field-element reset and
 actual absent script1000 initialization-hook gate execute in source order.
 Retain4274/Map300 before AppearBtlCharacter. Three grouped new resource/reset/
 hook/retail checks are separate from ARM totals; no expected output or vector

@@ -1,6 +1,50 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.67: native battle background and actual formation hook gate
+## Current 0.1.68: real character placement and startup wait
+
+Started clean at6546cc1358ea81213e9b9ed8a9f25d1a1cc090cc (0.1.67).
+The user selected continued live character appearance. AppearBtlCharacter now
+executes after the actual background/reset/absent init-hook gate. Retain
+**frame4274 / Map300 / generation9 / game4 before CheckEnemyPosition**, source62862.
+Last field source4238/common257/block11/payload406/op50 and actual formation150
+operands150,0,0,2,31,18,2 survive; no new tick or synthetic scene.
+
+Original party/enemy stack pop, row flip rules, wait-pose/display work, home/
+current position/facing/movement setup, present-actor status scan/palettes and
+final minimum wait execute in order. Actual Sol home/current400,80/row0/flip1/
+pose0, enemy48 home/current156,140/flip0; both stack depths=-1, clocks0, no move,
+no RNG. Startup wait5/flags6, phase0, escape59/debt1/time90/start26 survive.
+This call does not reveal the scene objects: both remain hidden as original.
+The labelled stationary preview reads actual placement/facing. Rendering and
+retained retries do not Exec, move, repeat stack/palette work or replace owners.
+
+All21 persistent members, real tables/Sol/enemy objects/models/images, native
+background12, pool order31/30 and field roots/events/banks/wallets survive.
+Nonzero timed auto statuses, wait-effect ownership and unported palette effects
+remain explicit callee boundaries; the actual roster needs none. Native cursors
+preserve the retained stage instead of replaying earlier stack work.
+No enemy row/ATB/BGM/tail/reveal/manager Exec/main script/combat/field return yet.
+
+Consume only committed start.py from the existing FFOracle0.13.0/35d1207 pin;
+six original function slices are hashed. Five grouped new native appearance
+contracts are separate from ARM totals. No vectors/expectations/promotions change:
+battle2,405/0/1,632; field920/0/3,085; all150 whole actions pending.
+Release/all53 CTest targets pass (205.12 seconds), plus327 core/302 field/
+62 walking/792 collision/553 actor and68 lifecycle checks, zero failures.
+249 frozen hash checks pass:244 implementation and5 prior review documents.
+Allthree transport manifests are unchanged; both960x736 previews inspected.
+[Scope](docs/BATTLE_APPEARANCE.md), [validation](reports/battle-appearance-0.1.68.md),
+[pins](reports/battle-appearance-fixtures.json), [commit comment](reports/commit-0.1.68.txt).
+
+The separate FFOracle0.16.2 review remains historical review evidence; no moving
+sibling tree/FFSmith approximation is consumed. The effect variant parser bug
+and UI/effect/save follow-ups remain pending. Siblings are read-only.
+Next recommended: enemy rows and initial ATB in original order. Alternative:
+effect-variant parser correction or original battle UI. Ordinary native work,
+no new Opus question. User chooses before another milestone. No script survives
+battle-return reload.
+
+## Historical 0.1.67: native battle background and actual formation hook gate
 
 Started clean atdd659087a07e0052c0899504185f54f6f5ca30d2 (0.1.66).
 The user chose continued live startup, then a review of recent Opus developments.

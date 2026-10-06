@@ -4,14 +4,14 @@ This is the current integration ledger. Earlier subsystem documents retain
 historical evidence; their old research tasks are superseded by this ledger.
 Decoded upstream does not mean implemented in FFSeraph.
 
-## Current 0.1.67 implementation checkpoint
+## Current 0.1.68 implementation checkpoint
 
 Frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 remains authority.
 Consume contract_ffseraph_event_vm.md and contract_ffseraph_battle_core.md with
 their pinned canonical documents/models/vectors; do not duplicate Opus research.
 The actual New Game story has entered its real destination maps and requests
 formation 150 with real Sol/member 0 provenance. It finishes real BattleSceneInit
-and now retains4274 /Map300 inside InitBtl before AppearBtlCharacter, after
+and now retains4274 /Map300 inside InitBtl before CheckEnemyPosition, after
 native encounter/effect pause/game-mode handover, actor prefix, shared texture/
 allocator reset, command/script/scalar work, actual battle script-buffer load,
 persistent command-memory resets and native menu/widget allocation. InitBtl's
@@ -21,7 +21,7 @@ embedded controller and neutral palette now belong to that same player;
 equipment tail and caller completion count1 execute. Actual enemy48/actor5/object30
 now owns texture19/fldchr20_0/battle-animation2, center156,140, real equipment
 and count1. Only actors0/5 are present. Both original objects remain invisible
-until the later appearance call. InitBtlStatus now sets59 escape frames and the
+until later scene reveal. InitBtlStatus now sets59 escape frames and the
 caller installs one enemy turn of ambush debt. No RNG draws have occurred.
 Opening Preview.cmd now draws actual loaded maps/actors behind text and titles.
 At the battle stop, a labelled read-only art preview draws requested background0/
@@ -29,7 +29,8 @@ palette0 and the actual loaded Sol/enemy controllers. B switches to the captured
 field raster from before shared texture release. Both live objects stay hidden;
 native texture12 is installed in source order and read by the renderer. Field
 element words are cleared; actual script1000 hook0=-1 starts zero initialization
-frames. Its main body and appearance remain pending.
+frames. Its main body remains pending. Appearance now places Sol400,80/facing1 and
+enemy48 at156,140/facing0, pops both stacks and sets wait5/flags6, no RNG.
 [Rendering scope](BATTLE_RENDER.md). Map/event/actor records stay owned; released image
 payloads are absent. No synthetic story scene or extra gameplay tick is
 introduced. Audio and playable battle/field return remain pending.
@@ -63,7 +64,8 @@ projections and two grouped retail/guard checks are also separate. Nine existing
 ARM init-driver records now provide isolated scalar/RNG/full actor/member
 evidence, with two grouped native branch/arithmetic checks. Whole actions stay
 pending. Three grouped native background/reset/hook/retail checks are separate
-from ARM totals; character appearance is next. [Background scope](BATTLE_BACKGROUND.md);
+from ARM totals. Five grouped appearance/stack/placement/wait/resume checks
+verify the real call; enemy rows and initial ATB are next. [Appearance scope](BATTLE_APPEARANCE.md); [Background scope](BATTLE_BACKGROUND.md);
 never fabricate the party from a probe snapshot. [Member scope](BATTLE_MEMBERS.md),
 [actor scope](BATTLE_ACTORS.md), [scene scope](BATTLE_SCENE.md), [InitBtl](BATTLE_INIT.md),
 [player model](BATTLE_PLAYER_MODELS.md), [enemy ownership](BATTLE_ENEMY_SETUP.md).
@@ -76,8 +78,8 @@ or FFSmith approximation is consumed; native milestone still tests35d1207.
 Field920/0/3085 across17 lossless transports remains partially integrated;
 scheduler/reference/reload completion consumes the field contract. No script
 survives eventual battle-return init_reload. No identified Opus semantic blocker.
-[Current validation](../reports/battle-enemy-0.1.64.md) and
-[exact pins](../reports/battle-enemy-fixtures.json) supersede old status below.
+[Current validation](../reports/battle-appearance-0.1.68.md) and
+[exact pins](../reports/battle-appearance-fixtures.json) supersede old status below.
 Starting observation: newer sibling13bdfe22995306303c211ccb1668dfe1193cd4b9 clean;
 it remains excluded from this frozen intake. No FFOracle/FFSmith edit.
 

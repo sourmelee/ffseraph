@@ -406,7 +406,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             if(entry) throw Unsupported("BattleScene::InitBtl retained before formation init hook: script "+std::to_string(battle.view().i32(0x8bc0))+" payload "+std::to_string(*entry));
             battleInit.formationInitChecked=true;record("InitBtl.formationInitHookAbsent");
         }
-        throw Unsupported("BattleScene::InitBtl retained before AppearBtlCharacter: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+        if(!battleAppearance.completed) {
+            appearBattleCharacters(battleAppearance,battle,5,0,battleModels,*scene.effects,resources.palette.controllers);
+            record("AppearBtlCharacter.complete");
+        }
+        throw Unsupported("BattleScene::InitBtl retained before CheckEnemyPosition: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
     }
     scene.heldKeys=keys;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};

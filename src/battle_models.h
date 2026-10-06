@@ -13,6 +13,14 @@ BattlePlayerAppearance battlePlayerAppearance(const MemberStatusImage&,const Bat
 // Embedded native MtxAnm controller and object presentation ownership. It stays
 // invisible until the later original appearance service; setup does not tick.
 struct BattlePlayerModel {
+    // MtxObjCtrl home/current positions and movement work. The shared scene
+    // object's x/y mirror current; no manager Exec occurs during appearance.
+    struct Placement {
+        std::array<float,3> home{},current{},from{},to{};
+        std::uint32_t flip=0;
+        bool reverse=false,invisible=false,moving=false;
+        int elapsed=0,duration=0,interpolation=-1;
+    } placement;
     std::shared_ptr<const BattleAnimation> data;
     std::vector<int> textures;
     FieldActorAnimationState clock;

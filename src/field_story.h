@@ -9,6 +9,7 @@
 #include "battle_init.h"
 #include "battle_models.h"
 #include "battle_enemy.h"
+#include "battle_appearance.h"
 #include <random>
 
 namespace seraph {
@@ -84,6 +85,7 @@ public:
     BattleInitWork battleInit;
     std::array<BattlePlayerModel,13> battleModels;
     BattleEnemyWork battleEnemies;
+    BattleAppearanceWork battleAppearance;
     std::optional<FieldStoryImage> battleOpeningStage;
     std::array<std::uint32_t,14> encounterPresentationWork{}; // MtxEfcEventCtrl, drawing seam.
     std::vector<FieldLifecycleEvidence> lifecycle;

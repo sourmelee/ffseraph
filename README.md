@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.67**.
+Started 2026-09-19. Native reconstruction version **0.1.68**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
@@ -23,11 +23,12 @@ real image/animation, center position and equipment. Initiative produces59 escap
 frames and one enemy turn of ambush debt, no RNG. Native background0/palette0
 is now installed in shared texture12; field-element work is cleared and the
 actual formation's absent initialization hook is checked. It retains before
-AppearBtlCharacter. The remaining initializer and playable combat are pending.
-See [background and script gate](docs/BATTLE_BACKGROUND.md).
+CheckEnemyPosition, after placing Sol and the enemy through the original
+appearance call and setting its startup wait. The remaining initializer and
+playable combat are pending. See [actor placement](docs/BATTLE_APPEARANCE.md).
 At the stop, a labelled stationary battle art preview shows the requested
 native background and the real Sol/enemy assets. Press B to switch to the captured
-field stage. This read-only preview does not execute battle appearance or
+field stage. This read-only preview reads their actual placement/facing and does not
 advance the retained initializer. See [battle rendering scope](docs/BATTLE_RENDER.md).
 Numeric actor services are verified; playable battle remains pending.
 See [opening preview](docs/NARRATION.md).
@@ -60,7 +61,7 @@ implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**.
 Another **18 complete data-loader, 204 member-derivation, 16 actor and30 player-command records pass**; the remaining **1,632** pinned
 battle/progression cases are explicitly unimplemented (the original intake had1,740).
 The exact eight-file snapshot is recorded in the
-[current validation](reports/battle-background-0.1.67.md). Native
+[current validation](reports/battle-appearance-0.1.68.md). Native
 [battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
 family without changing the classification of those state-intake checks.
 [Native tables](docs/BATTLE_TABLES.md) load actual boot definitions during New Game;

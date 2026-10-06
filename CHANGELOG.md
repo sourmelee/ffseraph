@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.68 - 2026-10-06
+
+- Execute AppearBtlCharacter on the actual opening encounter in original party/enemy/status order. Pop stacks, select wait pose, retain home/current/facing/movement work and apply the minimum5-frame wait/flags6. Sol400,80/flip1 and enemy48 at156,140 now have their original placement; both live objects remain hidden until later scene reveal. Retain4274/Map300 before CheckEnemyPosition.
+- Preserve zero RNG, actual member/model/image/background/field ownership and once-only retries. The labelled stationary preview reads actual placement/facing without ticking gameplay. Keep nonzero timed-status/wait-effect/palette callees explicit where unsupported.
+- Consume committed start.py from frozen FFOracle0.13.0 and pin six source slices. Add grouped native appearance/resume checks, preserve every vector expectation and all150 pending whole actions. [Scope](docs/BATTLE_APPEARANCE.md), [validation](reports/battle-appearance-0.1.68.md).
+
 ## 0.1.67 - 2026-10-06
 
 - Install the actual pending encounter's background into native texture12, clear the twelve field-element bytes and verify script1000's absent initialization hook. Retain4274/Map300 before AppearBtlCharacter; its main body and all later startup/combat remain pending.
