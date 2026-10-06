@@ -1,6 +1,15 @@
-# Native New Game opening preview (0.1.59)
+# Native New Game opening preview (0.1.60)
 
-Current0.1.59: New Game initializes its21 real persistent combat members and
+Current 0.1.60: the same live opening now executes BattleSceneInit's numeric
+actor/queue prefix, installs return mode 3 and actor slot identities, then
+retains before InitEffectWork(0x23). The preview still shows the first-battle
+stop on Map 300 and explains that battle scene setup is next. Scheduled frame
+4274 and the user's earlier interactive frame 3277 reach the same field request;
+confirmation timing varies. It does not yet play a battle. The original member,
+formation, field scene and resource owners remain retained. [Actor scope](BATTLE_ACTORS.md),
+[current validation](../reports/battle-actors-0.1.60.md).
+
+Historical 0.1.59: New Game initializes its21 real persistent combat members and
 preserves them through the opening/name entry. Sol starts level3/HP71/MP21 with
 his actual equipment and Counter ability. The user's0.1.58 interactive3277/Map300
 stop confirms the first-battle boundary; scheduled regression4274 reaches the

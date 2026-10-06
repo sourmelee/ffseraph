@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.60 - 2026-10-06
+
+- Implement native partial BTLACT reset, member/player/enemy numeric transfer, hand setup, actor timer/stat queries and weapon selection from frozen FFOracle contracts.
+- Pass 16 existing ARM records without changing expectations. Battle conformance is 2,345 passing, zero failures and 1,692 pending; all 150 action vectors remain pending. Keep 396 model/source cases separate from ARM conformance.
+- Execute the real BattleSceneInit numeric actor/queue prefix once at Map 300 / frame 4274. Retain before InitEffectWork(0x23), with the original formation, members, field scene and return mode. Party/enemy actor creation, whole initialization and playable battle remain pending. [Scope](docs/BATTLE_ACTORS.md), [validation](reports/battle-actors-0.1.60.md).
+
 ## 0.1.59 - 2026-10-06
 
 - Initialize the real New Game's21 persistent combat members from original character, scenario, localized name and boot-table owners. Preserve the original initialization/learned/final-refresh order; synchronize accepted field names with the same member records.

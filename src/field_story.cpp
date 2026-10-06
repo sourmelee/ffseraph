@@ -1,5 +1,6 @@
 #include "field_story.h"
 #include "battle_tables.h"
+#include "battle_actors.h"
 #include <algorithm>
 #include <limits>
 
@@ -307,7 +308,15 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     try {
     if(pendingService) return {FieldOutcome::service,pendingService};
     if(battleGame.requestFlag) {battleGame.current=battleGame.requested;battleGame.requestFlag=0;}
-    if(battleGame.current==4) throw Unsupported("Live battle requires native BattleSceneInit/InitBtl ownership: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+    if(battleGame.current==4) {
+        if(!battleSceneActorPrefixApplied) {
+            // Dimensions retains five battle party slots. This is scene entry,
+            // before InitBtl creates present party/enemy actors from their records.
+            initBattleSceneActorPrefix(battle,battleGame.returnMode,5);
+            battleSceneActorPrefixApplied=true;record("BattleSceneInit.actorPrefix");
+        }
+        throw Unsupported("Live battle initialization requires BattleSceneInit::InitEffectWork(0x23) ownership: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+    }
     scene.heldKeys=keys;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};
     previousMessageKeys_=keys;

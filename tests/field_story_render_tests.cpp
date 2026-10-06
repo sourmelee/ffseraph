@@ -55,7 +55,7 @@ void live(const std::filesystem::path& root) {
     for(unsigned i=0;i<5000;++i) {
         const bool key=inputs.count(i)!=0;
         try {const auto result=s.tick(key?0x100000U:0U,key);require(!result.service,"Renderer path reached an unimplemented field service");}
-        catch(const Unsupported& e) {require(std::string(e.what()).find("Live battle requires native BattleSceneInit/InitBtl ownership")!=std::string::npos,"Unexpected live gameplay boundary");stopped=true;}
+        catch(const Unsupported& e) {require(std::string(e.what()).find("BattleSceneInit::InitEffectWork(0x23)")!=std::string::npos,"Unexpected live gameplay boundary");stopped=true;}
         render();if(stopped) break;
     }
     require(stopped && s.frame==4274 && s.mapId==300 && s.battleGame.current==4 && s.mapGeneration==9,"Rendering changed the actual battle boundary");

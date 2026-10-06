@@ -1,6 +1,52 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.59: real persistent New Game members and native derivation
+## Current 0.1.60: native actor services and real BattleSceneInit prefix
+
+Started clean at efbe0074c9e91cdf65f1c8f1ccc86ede7eaea68b (0.1.59).
+The actual opening still reaches Map 300 / frame 4274 / generation 9 / game mode 4.
+It now executes BattleSceneInit's numeric actor/queue prefix on the same image
+and stops exactly BEFORE InitEffectWork(0x23), source line 61441. InitBtl has not
+run. The frame is unchanged because this is progress inside the retained entry
+call. Last serviced field request: frame 4238 / common 257 / block 11 / payload
+406 / opcode 0x50; packet 5001000001000101000201000301000401000501000600.
+The user's interactive 3277 stop identified the same first-battle request.
+
+Native battle_actors implements partial BTLACT reset, member/player/enemy
+numeric derivation, exact hand modes, CalcMyTimer/GetCharacterParam and
+SetUseWeaponParam. Player transfer is split around ability/model/palette
+services; enemy model/position/timed-status calls are separate. Do not treat
+these seams as completed initialization. Reuse the original 21 persistent
+members and actual tables. Sol remains level 3 / HP 71 / MP 21 / ATK 12 /
+Counter 5; formation 150 requests enemy 48, level 2 / HP 43.
+
+Scene entry installs return mode 3, clears source-owned queues/targets/window
+words, resets 13 actor images partially and installs slot IDs 0–12. It preserves
+formation/script/flags/Auto, all member/table owners and retained Map 300 field
+actors/resources/events. All 13 actor present bytes remain zero. The prefix
+runs once; retries do not reset or tick again. The preview explains the scene
+setup stop and saves the exact diagnostic.
+
+Eight cparam and eight weapon original ARM records pass unchanged. Battle:
+2,345 passing / 0 failed / 1,692 pending; all 150 actions pending. Field:
+920 / 0 / 3,085 across 17 unchanged lossless transports. Separately verify 396
+frozen model/source image cases and one grouped retail/guard case; do not add
+them to a unique ARM gameplay total. Whole BattleSceneInit/InitBtl is not claimed.
+[Scope](docs/BATTLE_ACTORS.md), [validation](reports/battle-actors-0.1.60.md),
+[pins](reports/battle-actors-fixtures.json), [commit comment](reports/commit-0.1.60.txt).
+All 45 Release CTest targets and retail regressions pass; 169 frozen hash checks
+and all three unchanged import manifests pass. The updated preview was rendered
+through the real opening and visually checked at the retained boundary.
+
+Authority remains FFOracle 0.13.0 / 35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+The actor-model snapshot is extracted from that commit. Expected outputs/import
+manifests are unchanged; no action/AI/Fusion/win intake. FFOracle/FFSmith are
+untouched. Next: InitEffectWork(0x23), remaining BattleSceneInit scene resource /
+window ownership, then InitBtl party/enemy/model/status/script/ATB dependencies.
+Ordinary native implementation; no new Opus blocker. Follow the frozen core
+handoff, keep headless simulation separate from presentation, and rebuild all
+field events at eventual battle-return init_reload.
+
+## Historical 0.1.59: real persistent New Game members and native derivation
 
 Started clean86d7394eb334dc6e5759a4357b79a5af5954d71d. The user's saved0.1.58
 interactive stop confirms3277/Map300/generation9/game4, last source

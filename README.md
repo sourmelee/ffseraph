@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.59**.
+Started 2026-09-19. Native reconstruction version **0.1.60**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
@@ -14,7 +14,9 @@ The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
 The cemetery's tombstone/knight depth and the naming caption's drawing freeze
 are repaired. Drawing errors now show their stop reason in the current frame.
 New Game now also owns its21 original persistent combat members, including
-Sol's level3 equipment/Counter/stats; battle actor setup remains the next step.
+Sol's level 3 equipment/Counter/stats. The real battle scene entry now partially
+resets its actors and queues, then retains before effect/resource/window setup.
+Numeric actor services are verified; live party/enemy creation remains pending.
 See [opening preview](docs/NARRATION.md).
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
@@ -42,14 +44,16 @@ binary or use FF5's executable as its host.
 
 The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**.
-Another **18 complete data-loader and174 member-derivation records pass**; the remaining **1,708** pinned
+Another **18 complete data-loader, 174 member-derivation and 16 actor records pass**; the remaining **1,692** pinned
 battle/progression cases are explicitly unimplemented (the original intake had1,740).
 The exact eight-file snapshot is recorded in the
-[current validation](reports/battle-members-0.1.59.md). Native
+[current validation](reports/battle-actors-0.1.60.md). Native
 [battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
 family without changing the classification of those state-intake checks.
 [Native tables](docs/BATTLE_TABLES.md) load actual boot definitions during New Game;
-[member initialization](docs/BATTLE_MEMBERS.md) creates the21 real persistent records. Another
+[member initialization](docs/BATTLE_MEMBERS.md) creates the 21 real persistent records.
+[Actor services](docs/BATTLE_ACTORS.md) verify numeric transfer and execute the
+real scene-entry prefix before InitEffectWork(0x23). Another
 **350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 

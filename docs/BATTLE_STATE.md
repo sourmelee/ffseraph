@@ -1,6 +1,12 @@
 # Native battle state and RNG (0.1.55)
 
-Current0.1.59: [real persistent member initialization](BATTLE_MEMBERS.md) populates
+Current 0.1.60: [native actor services](BATTLE_ACTORS.md) close 16 original ARM
+query/weapon records: battle 2,345 / 0 / 1,692; all 150 actions pending. The real
+opening executes BattleSceneInit's numeric actor/queue prefix and retains before
+InitEffectWork(0x23) at 4274 / Map 300. All present bytes are zero; InitBtl has
+not run. Model/source projections are separate from ARM inventory.
+
+Historical 0.1.59: [real persistent member initialization](BATTLE_MEMBERS.md) populates
 21 records from the actual New Game and closes174 native job/equipment records.
 Battle2329/0/1708; all150 actions pending. Table/member ownership is live;
 BTLACT views still do not imply initialized actors. The retained opening is

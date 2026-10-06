@@ -68,6 +68,7 @@ public:
     std::optional<FieldLocation> encounterLocation;
     int encounterController=-1;
     bool encounterEffectOwned=false;
+    bool battleSceneActorPrefixApplied=false;
     std::array<std::uint32_t,14> encounterPresentationWork{}; // MtxEfcEventCtrl, drawing seam.
     std::vector<FieldLifecycleEvidence> lifecycle;
     std::optional<std::array<int,6>> lastLoad;

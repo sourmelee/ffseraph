@@ -1,6 +1,16 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.59: persistent New Game members and native job/equipment derivation.
+Current addendum 0.1.60: native actor services and real scene-entry prefix.
+Eight cparam and eight weapon ARM records pass unchanged: battle 2,345 / 0 /
+1,692, all 150 actions pending; field 920 / 0 / 3,085 unchanged. Separately,
+396 full-image frozen model/source cases and one grouped retail/guard case
+verify actor derivation and partial SceneInit. They are not new ARM vectors or
+a unique combined count. The actual opening executes the source-owned numeric
+prefix and retains before InitEffectWork(0x23) at 4274 / Map 300. No present
+battle actor or whole initialization is claimed. [Scope](BATTLE_ACTORS.md),
+[validation](../reports/battle-actors-0.1.60.md).
+
+Historical addendum 0.1.59: persistent New Game members and native job/equipment derivation.
 60 SetJobStatus numeric records,30 innate records,60 passive/command/spell
 records and24 complete equipment images pass with unchanged expected outputs.
 Battle2329/0/1708, all150 actions pending; field920/0/3085 unchanged. Two grouped

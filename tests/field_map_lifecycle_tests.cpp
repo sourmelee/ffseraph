@@ -325,21 +325,32 @@ void opening(const std::filesystem::path& root) {
     for(const auto& [id,m]:s.battlePersistent.members) require(&m==memberOwners.at(id) && m.words==initialMembers.at(id).words,"Real map transitions/name entry changed persistent member ownership");
     require(sol->view().i32(0x118)==71 && sol->view().i32(0x11c)==21 && sol->view().i32(0x20c)==12 && sol->view().u16(0x304)==5,"Actual encounter lost Sol's initialized level3/Counter record");
     for(unsigned i=0;i<13;++i) require(s.battle.actor(i).u32(0)==0,"Member initialization incorrectly acknowledged InitBtl actor setup");
-    const auto battleWords=s.battle.words;
+    auto battleWords=s.battle.words;bool enteredScene=false;
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("Live battle requires native BattleSceneInit/InitBtl ownership")!=std::string::npos;}
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("BattleSceneInit::InitEffectWork(0x23)")!=std::string::npos;}
         require(stopped,"expected retained real battle request");const auto& loc=s.loop->trace().back();
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
         require(s.frame==4274 && s.mapId==300 && loc.event==257 && loc.block==11 && loc.sourceOffset==406 && s.battleGame.current==4 && s.scene.eventMode->current==0x40004 && s.scene.eventMode->next==0x40100,"exact live battle scene entry boundary/source request");
         require(!s.pendingService,"Native battle packet must not remain pending");
-        require(s.battle.words==battleWords && s.battle.view().u32(0x7de8)==26 && s.battle.view().u8(0x6e35)==0,"Retained battle entry mutated the shared native image");
+        require(s.battleSceneActorPrefixApplied && s.battle.view().u32(0x8bb0)==3,"Real BattleSceneInit prefix/field return mode not installed");
+        if(!enteredScene) {
+            for(unsigned slot=0;slot<13;++slot) {
+                const auto a=s.battle.actor(slot);
+                require(a.u8(0)==0 && a.i32(4)==int(slot) && a.i32(0x18)==-1 && a.i32(0xa8)==100 && a.i32(0x13c)==100 && a.i32(0x140)==32 && a.i32(0x164)==-1,"Original scene actor partial reset/identity differs");
+            }
+            require(s.battle.at(0x7fe8)==0 && s.battle.at(0x8058)==0 && s.battle.at(0x6ce8)==0,"Original scene queues/wait reset differs");
+            require(s.lifecycle.back().phase=="BattleSceneInit.actorPrefix","Scene prefix ordering not recorded");
+            battleWords=s.battle.words;enteredScene=true;
+        } else require(s.battle.words==battleWords,"Retained SceneInit retry mutated initialized prefix");
+        require(s.battle.view().u32(0x7de8)==26 && s.battle.view().u8(0x6e35)==0 && s.battle.view().u32(0x8bc0)==1000,"Scene prefix changed encounter flags/script/Auto");
         require(&s.battlePersistent.monsters.at(48)==enemyDefinition && &s.battlePersistent.members.at(0)==sol && sol->words==solWords,"Retained battle entry rebuilt tables or persistent member");
         require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0,"boundary retry changed persistent game owners");
     };
     boundary();
     std::cout<<"ENCOUNTER formation="<<s.battle.at(0x7dc4)<<" start_flags="<<s.battle.at(0x7de8)<<" flags="<<s.battle.at(0x7dd4)<<" script="<<s.battle.at(0x8bc0)<<" enemy="<<s.battle.at(0x6cf0)<<" effect_start="<<startEffect<<" effect_release="<<releasedEffect<<" game_mode="<<s.battleGame.current<<" player_saved="<<s.banks.variable(0,10)<<','<<s.banks.variable(0,11)<<" caller="<<s.banks.variable(0,60)<<'\n';
     std::cout<<"BATTLE_TABLES items="<<s.battlePersistent.items.size()<<" magic="<<s.battlePersistent.magic.size()<<" monsters="<<s.battlePersistent.monsters.size()<<" enemy48_level="<<unsigned(enemyDefinition->view().u8(8))<<" hp="<<enemyDefinition->view().i32(0xc)<<" persistent_members="<<s.battlePersistent.members.size()<<'\n';
-    std::cout<<"BATTLE_MEMBERS same21 owners through real opening; Sol level3 HP="<<sol->view().i32(0x118)<<" MP="<<sol->view().i32(0x11c)<<" ATK="<<sol->view().i32(0x20c)<<" hit="<<sol->view().i32(0x210)<<" Counter="<<sol->view().u16(0x304)<<" no initialized BTLACT\n";
+    std::cout<<"BATTLE_MEMBERS same21 owners through real opening; Sol level3 HP="<<sol->view().i32(0x118)<<" MP="<<sol->view().i32(0x11c)<<" ATK="<<sol->view().i32(0x20c)<<" hit="<<sol->view().i32(0x210)<<" Counter="<<sol->view().u16(0x304)<<" SceneInit partial reset13; no present party/enemy BTLACT\n";
+    std::cout<<"BATTLE_SCENE live prefix applied once; slots0..12 and return3 installed; retained before InitEffectWork(0x23), before InitBtl\n";
     require(s.banks.variable(0,10)==1 && s.banks.variable(0,11)==2 && s.banks.variable(0,60)==5,"Actual story player/caller provenance");
     require(fieldReference(s.banks,5,0,2,0)==0 && fieldReference(s.banks,5,0,2,6)==1 && fieldReference(s.banks,5,0,3,0)==300,"Actual battle request party/member/money provenance");
     require(!s.scene.controlVisible && !(s.actors->at(0)[A::flags]&0x400),"Map300 keeps the controlled player hidden through the walk");

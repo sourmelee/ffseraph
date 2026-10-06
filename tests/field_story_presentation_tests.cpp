@@ -74,7 +74,7 @@ int main(int argc,char** argv) {
         for(unsigned tick=0;tick<4275;++tick) {
             const bool key=inputs.count(tick)!=0;
             try {const auto result=s.tick(key?0x100000U:0U,key);require(!result.service,"Unexpected pending field service");}
-            catch(const Unsupported& e) {require(std::string(e.what()).find("Live battle requires native BattleSceneInit/InitBtl ownership")!=std::string::npos,"Unexpected live boundary");stopped=true;}
+            catch(const Unsupported& e) {require(std::string(e.what()).find("BattleSceneInit::InitEffectWork(0x23)")!=std::string::npos,"Unexpected live boundary");stopped=true;}
             if(s.frame==1800) tombstone(s,constants);
             for(int i=0;i<16;++i) {
                 const auto& slot=s.scene.sentences.slots()[std::size_t(i)];if(!slot.state) continue;const auto elapsed=slot.elapsed,state=slot.state,next=slot.nextState;

@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-06. Current version: 0.1.59.
+Assessment date: 2026-10-06. Current version: 0.1.60.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -14,13 +14,21 @@ all18 complete ARM loader records and populate the live startup's actual640 item
 member initialization and numeric derivation](BATTLE_MEMBERS.md) now populate
 all21 actual New Game records. Sol/member0 starts level3/HP71/MP21/ATK12 with
 his original equipment and Counter5; the same member owners survive the opening.
-Native BTLACT actor setup and remaining InitBtl dependencies are next.
+Native [actor numeric services](BATTLE_ACTORS.md) now transfer member/player/enemy
+stats and hand state, preserve the partial reset and compute timer/parameter/
+weapon queries. Sixteen existing original ARM records pass unchanged; the 396
+frozen model/source cases are separate evidence. The live BattleSceneInit
+numeric prefix resets all 13 actors/queues and installs return mode 3. Effect,
+resource and window ownership, then remaining InitBtl dependencies are next.
 Double-click Opening Preview.cmd to run the real opening's narration, titles,
 dialogue and name entry over its actual loaded maps/characters. It retains4274/
-Map300 before BattleSceneInit/InitBtl; audio and playable battle/field return
+Map 300 inside BattleSceneInit, before InitEffectWork(0x23) and before InitBtl;
+audio and playable battle/field return
 remain pending. A saved stop diagnostic preserves the boundary after closing.
-All44 Release CTest targets/retail regressions and159 frozen hash checks pass;
-[current validation](../reports/battle-members-0.1.59.md). Correct Dimensions
+All 45 Release CTest targets, retail regressions and 169 frozen hash checks pass;
+[current validation](../reports/battle-actors-0.1.60.md).
+Battle inventory is 2,345 / 0 / 1,692; all 150 actions remain pending, and field
+inventory remains 920 / 0 / 3,085. Correct Dimensions
 actor depth keeps Map200's tombstone behind its knight. Mode0 naming captions
 and mode1 scrolling are now drawn; painting errors show their stop immediately.
 Three presentation cases include755 sentence-slot draws and1122 knight pixel

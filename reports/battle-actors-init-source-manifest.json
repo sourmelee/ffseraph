@@ -1,0 +1,19 @@
+{
+  "source": "Decomp/Functions/libjniproxy_c.c",
+  "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "functions": [
+    {
+      "name": "BattleSceneInit numeric prefix before InitEffectWork(0x23)",
+      "first_line": 61342,
+      "last_line": 61440,
+      "sha256": "30ec8b2d84f888aa9caf1adbb5bbc47477374c342231ecb1a3034deb7c60794d"
+    },
+    {
+      "name": "FFL edition selection / FF5-only party-count override",
+      "first_line": 132410,
+      "last_line": 132419,
+      "sha256": "4852cfc1f8a0379b17a9ba8e64506f2f08067cac4fa549f111a35032f814df47"
+    }
+  ],
+  "scope": "Numeric source composition only; whole BattleSceneInit/InitBtl is not claimed"
+}
