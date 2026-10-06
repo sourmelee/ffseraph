@@ -4,14 +4,14 @@ This is the current integration ledger. Earlier subsystem documents retain
 historical evidence; their old research tasks are superseded by this ledger.
 Decoded upstream does not mean implemented in FFSeraph.
 
-## Current 0.1.65 implementation checkpoint
+## Current 0.1.66 implementation checkpoint
 
 Frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 remains authority.
 Consume contract_ffseraph_event_vm.md and contract_ffseraph_battle_core.md with
 their pinned canonical documents/models/vectors; do not duplicate Opus research.
 The actual New Game story has entered its real destination maps and requests
 formation 150 with real Sol/member 0 provenance. It finishes real BattleSceneInit
-and now retains4274 /Map300 inside InitBtl before InitBtlStatus, after
+and now retains4274 /Map300 inside InitBtl before battle background load, after
 native encounter/effect pause/game-mode handover, actor prefix, shared texture/
 allocator reset, command/script/scalar work, actual battle script-buffer load,
 persistent command-memory resets and native menu/widget allocation. InitBtl's
@@ -21,12 +21,13 @@ embedded controller and neutral palette now belong to that same player;
 equipment tail and caller completion count1 execute. Actual enemy48/actor5/object30
 now owns texture19/fldchr20_0/battle-animation2, center156,140, real equipment
 and count1. Only actors0/5 are present. Both original objects remain invisible
-until the later appearance call. No RNG draws have occurred.
+until the later appearance call. InitBtlStatus now sets59 escape frames and the
+caller installs one enemy turn of ambush debt. No RNG draws have occurred.
 Opening Preview.cmd now draws actual loaded maps/actors behind text and titles.
 At the battle stop, a labelled read-only art preview draws requested background0/
 palette0 and the actual loaded Sol/enemy controllers. B switches to the captured
 field raster from before shared texture release. Both live objects stay hidden;
-texture12 is not installed early. No script1000, appearance or initiative runs.
+texture12 is not installed early. No script1000 or appearance runs.
 [Rendering scope](BATTLE_RENDER.md). Map/event/actor records stay owned; released image
 payloads are absent. No synthetic story scene or extra gameplay tick is
 introduced. Audio and playable battle/field return remain pending.
@@ -56,7 +57,10 @@ ARM totals; whole-scene ARM verification is not claimed. Six initializer-prefix
 source/timing images and two grouped edge/retail contracts remain separate from
 ARM totals.256 source appearance branches and three grouped native contracts
 verify real player model ownership separately.288 enemy source branch/center
-projections and two grouped retail/guard checks are also separate. InitBtlStatus is next;
+projections and two grouped retail/guard checks are also separate. Nine existing
+ARM init-driver records now provide isolated scalar/RNG/full actor/member
+evidence, with two grouped native branch/arithmetic checks. Whole actions stay
+pending. Native background ownership is next; [initiative scope](BATTLE_INITIATIVE.md);
 never fabricate the party from a probe snapshot. [Member scope](BATTLE_MEMBERS.md),
 [actor scope](BATTLE_ACTORS.md), [scene scope](BATTLE_SCENE.md), [InitBtl](BATTLE_INIT.md),
 [player model](BATTLE_PLAYER_MODELS.md), [enemy ownership](BATTLE_ENEMY_SETUP.md).

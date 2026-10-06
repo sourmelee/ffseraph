@@ -1,0 +1,20 @@
+{
+  "source": "Decomp/Functions/libjniproxy_c.c",
+  "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "functions": [
+    {
+      "name": "BattleClass::InitBtlStatus()",
+      "first_line": 78543,
+      "last_line": 78752,
+      "sha256": "3b12e5d86caebff892a2eb02b8256916fcbb8c446e73ed417be53471b263d144"
+    },
+    {
+      "name": "BattleClass::InitBtl()",
+      "first_line": 62755,
+      "last_line": 62880,
+      "sha256": "b2bd96890dd993e92ed2d4d1f0330fb6ff1b54a3e51d436aa9499269eada1cb2"
+    }
+  ],
+  "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "evidence": "Original-source authority and existing nine isolated ARM init-driver outputs; no new vector projection"
+}

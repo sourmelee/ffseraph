@@ -1,6 +1,46 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.65: read-only battle rendering from the real encounter
+## Current 0.1.66: live initiative and ambush debt
+
+Started clean at06940e23c67c6a6e817351294368590d7e01d6aa (0.1.65).
+The user selected live initiative. Original InitBtlStatus now executes after
+enemy creation, then the caller's ambush debt. Retain **frame4274 / Map300 /
+generation9 / game4 before battle background load**, source62835–62838.
+Last field source remains4238/common257/block11/payload406/opcode50, packet
+5001000001000101000201000301000401000501000600, operands150,0,0,2,31,18,2.
+
+Same real Sol/actor0/member0/object31 and enemy48/actor5/object30. Level3 versus2,
+time90 and forced start26 give escape_frames59, enemy_turns1, zero RNG.
+Phase0 and escape_count0 remain; actors/members/resources/controllers/pools and
+old field/event roots stay owned. Shared texture12 is still uninstalled; battle
+art remains a read-only stationary view, B toggles captured field stage.
+No script1000, appearance, SetStartATB, BGM, initializer tail, combat or return.
+Native cancellation resolves actor+8 into the same persistent member roster;
+missing ownership is explicit, not a zero modifier. Signed32 arithmetic and
+original indexed rolls/cancellation order preserve all unrelated BC bytes.
+
+Frozen FFOracle0.13.0/35d1207 remains authority. This intake adds only committed
+escape.py to an ignored snapshot; all existing fixture bytes/manifests unchanged.
+Nine existing ARM init-driver records provide isolated scalar/RNG/complete
+actor/member evidence; two grouped branch/arithmetic checks are separate.
+All150 whole actions remain pending; battle2,405/0/1,632 and field920/0/3,085
+unchanged. [Scope](docs/BATTLE_INITIATIVE.md),
+[validation](reports/battle-initiative-0.1.66.md),
+[pins](reports/battle-initiative-fixtures.json),
+[commit comment](reports/commit-0.1.66.txt).
+
+All51 Release CTest targets pass in220.82s, all retail regressions green;
+234 frozen hash checks and allthree unchanged transport manifests pass.
+Working/staged diff checks are clean. Both preview views are visually checked.
+Newer sibling HEADb962eb1 is observed only and excluded from this intake;
+FFOracle and FFSmith remain untouched.
+
+Next recommended: native background ownership then original script1000 and
+appearance order. Ordinary implementation; no new Opus blocker. User wants
+options and a choice before another milestone; wait for that choice.
+No event script may survive battle return.
+
+## Historical 0.1.65: read-only battle rendering from the real encounter
 
 Started clean at4f83d52bb8e8bf171114f6b323326269582f8b35 (0.1.64).
 The user chose rendering preparation before initiative. The Windows opening

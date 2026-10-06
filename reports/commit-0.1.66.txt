@@ -1,0 +1,7 @@
+FFSeraph 0.1.66: continue live battle initiative setup
+
+Run original InitBtlStatus and caller ambush debt after creating the actual opening's Sol and enemy48. Preserve signed32 level/timing arithmetic, indexed initiative rolls and cancellation through persistent member ownership.
+
+The real opening now retains frame4274/Map300 before native battle background loading, with59 escape frames, one enemy turn of ambush debt and no RNG draws. Keep the same actors, resources, event roots and read-only battle art; appearance and combat remain pending.
+
+Validate all51 Release CTest targets, retail regressions, nine isolated existing ARM initiative records, focused branch/ownership checks and234 frozen hashes. Existing gameplay inventories and all150 pending whole-action cases stay unchanged. Pin FFOracle35d1207 inputs; preserve newer FFOracle/FFSmith work. Update handoff, documentation and reproducible evidence.

@@ -1,6 +1,10 @@
 # Native InitBtl prefix and player commands (0.1.62)
 
-Current0.1.64 creates actual enemy48/actor5/object30 through the original enemy
+Current0.1.66 executes InitBtlStatus then caller ambush debt after the completed
+enemy setup, retaining4274/Map300 before native background load. Escape59/debt1,
+no RNG; later phase/script/appearance/ATB remain pending. [Scope](BATTLE_INITIATIVE.md).
+
+Historical0.1.64 creates actual enemy48/actor5/object30 through the original enemy
 call after the party, using real image/animation/position/equipment ownership.
 Retain4274/Map300 before InitBtlStatus. [Enemy ownership](BATTLE_ENEMY_SETUP.md),
 [validation](../reports/battle-enemy-0.1.64.md). Earlier boundaries below are historical.

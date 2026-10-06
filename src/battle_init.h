@@ -18,6 +18,7 @@ struct BattlePlayerObject {
 struct BattleInitWork {
     bool prefixApplied=false;
     bool partyCompleted=false;
+    bool statusCompleted=false;
     unsigned nextPartySlot=0;
     std::optional<BattlePlayerObject> playerBeforeModel;
 };

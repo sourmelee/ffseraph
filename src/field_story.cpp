@@ -1,6 +1,7 @@
 #include "field_story.h"
 #include "battle_tables.h"
 #include "battle_actors.h"
+#include "battle_initiative.h"
 #include "field_story_render.h"
 #include <algorithm>
 #include <limits>
@@ -381,7 +382,18 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             }
             battleEnemies.completed=true;record("InitBtl.enemiesComplete");
         }
-        throw Unsupported("BattleScene::InitBtl retained before InitBtlStatus: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+        if(!battleInit.statusCompleted) {
+            initBattleStatus(battle,5,battlePersistent.random,[this](unsigned slot)->const MemberStatusImage* {
+                const auto handle=battle.actor(slot).u64(8);
+                if(!handle || handle>std::uint64_t(INT32_MAX)+1) return nullptr;
+                const auto it=battlePersistent.members.find(int(handle-1));
+                return it==battlePersistent.members.end()?nullptr:&it->second;
+            });
+            record("InitBtlStatus.complete");
+            initBattleAmbushDebt(battle);record("InitBtl.ambushDebt");
+            battleInit.statusCompleted=true;
+        }
+        throw Unsupported("BattleScene::InitBtl retained before battle background load: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
     }
     scene.heldKeys=keys;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};

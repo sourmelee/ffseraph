@@ -51,7 +51,7 @@ void live(const std::filesystem::path& root) {
     const std::set<unsigned> keys{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};std::string boundary;
     for(unsigned tick=0;tick<5000 && boundary.empty();++tick) try {const bool key=keys.count(tick)!=0;require(!s.tick(key?0x100000U:0U,key).service,"Unsupported real field service");}
         catch(const Unsupported& e) {boundary=e.what();}
-    require(boundary.find("before InitBtlStatus")!=std::string::npos && s.frame==4274 && s.mapId==300 && s.battleEnemies.completed,"Real battle setup boundary");
+    require(boundary.find("before battle background load")!=std::string::npos && s.frame==4274 && s.mapId==300 && s.battleEnemies.completed && s.battleInit.statusCompleted,"Real battle setup boundary");
     const auto bc=s.battle.words;const auto members=s.battlePersistent.members;const auto models=s.battleModels;const auto used=s.scene.effects->objectPool.used,free=s.scene.effects->objectPool.free;
     const auto objects=s.scene.effects->objects;const auto field=s.actors->slots();const auto* loop=s.loop.get();const auto draws=s.battlePersistent.random.used();const auto lifecycle=s.lifecycle.size();
     const auto retainedField=renderFieldStory(s,constants);const auto assets=prepareBattleRenderAssets(root,s.battle);
@@ -71,7 +71,7 @@ void live(const std::filesystem::path& root) {
     try {s.tick();throw std::runtime_error("Retained boundary advanced");}catch(const Unsupported& e) {require(e.what()==boundary && s.battle.words==bc,"Draw/retry altered original boundary");}
     auto wrong=assets;wrong.palette=1;unsupported([&]{renderBattleStory(s,wrong);});
     bool missing=false;try {loadFieldImage(root,"btlbg",0,9999);}catch(const std::exception&) {missing=true;}require(missing,"Battle background must not fall back to palette0");
-    std::cout<<"LIVE_BATTLE_RENDER frame4274/Map300 before InitBtlStatus; background0_0 650x398; textures19/14; actors5,0; hidden live owners preserved; repeated draw/retry unchanged; 0 RNG\n";
+    std::cout<<"LIVE_BATTLE_RENDER frame4274/Map300 before battle background load; background0_0 650x398; textures19/14; actors5,0; hidden live owners preserved; repeated draw/retry unchanged; 0 RNG\n";
     for(const auto& c:image.commands) std::cout<<"DRAW actor="<<c.actor<<" texture="<<c.texture<<" priority="<<c.priority<<" source="<<c.source[0]<<','<<c.source[1]<<','<<c.source[2]<<','<<c.source[3]<<" destination="<<c.destination[0]<<','<<c.destination[1]<<','<<c.destination[2]<<','<<c.destination[3]<<" flip="<<c.flip<<'\n';
 }
 }

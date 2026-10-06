@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.66 - 2026-10-06
+
+- Execute original InitBtlStatus and caller ambush debt on the real opening. Sol level3/enemy48 level2 with forced start26 produce59 escape frames and one enemy turn of debt, with no RNG. Retain4274/Map300 before native battle background load.
+- Preserve original indexed scans/rolls/cancellation, signed32 arithmetic and persistent member ownership. Keep phase, objects, resources, field roots and read-only battle art intact; no appearance/combat is run early.
+- Verify nine existing ARM init-driver records as isolated leaf evidence and focused branch/ownership checks. All150 whole actions remain pending, inventories and expected outputs unchanged. [Scope](docs/BATTLE_INITIATIVE.md), [validation](reports/battle-initiative-0.1.66.md).
+
 ## 0.1.65 - 2026-10-06
 
 - Prepare battle rendering from the actual opening encounter: exact requested background0/palette0 and the existing Sol/enemy48 controllers. Show a labelled stationary art preview at the retained stop; B switches to the captured field scene.

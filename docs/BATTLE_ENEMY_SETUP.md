@@ -1,6 +1,10 @@
 # Live enemy initialization (0.1.64)
 
-Current0.1.65 reads these same actor/controller/image owners for a labelled
+Current0.1.66 preserves the same enemy/monster/controller owners through
+initiative/caller debt. Retain4274/Map300 before background load, escape59/debt1,
+no RNG or early appearance. [Scope](BATTLE_INITIATIVE.md). Earlier boundaries are historical.
+
+Historical0.1.65 reads these same actor/controller/image owners for a labelled
 stationary battle art view. It preserves the precise live stop and hidden
 object state; texture12/appearance/initiative are not executed early.
 [Rendering scope](BATTLE_RENDER.md), [validation](../reports/battle-render-0.1.65.md).

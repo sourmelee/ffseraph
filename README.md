@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.65**.
+Started 2026-09-19. Native reconstruction version **0.1.66**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
@@ -19,8 +19,10 @@ its actor/queue prefix, shared texture/effect reset, actual script-buffer load
 and native menu ownership. InitBtl now prepares real Sol actor0/object31 with
 refreshed stats and enabled original commands, then completes his real image,
 animation, neutral palette and equipment setup. It retains before
-InitBtlStatus after creating actual actor5/enemy48 with real image/animation,
-center position and equipment. Initiative and the remaining initializer are pending.
+native battle background load after creating actual actor5/enemy48 with real
+image/animation, center position and equipment, then completing initiative:
+59 escape frames, one enemy turn of ambush debt, no RNG. The remaining initializer
+and playable combat are pending. See [initiative scope](docs/BATTLE_INITIATIVE.md).
 At the stop, a labelled stationary battle art preview shows the requested
 background and the real Sol/enemy assets. Press B to switch to the captured
 field stage. This read-only preview does not execute battle appearance or

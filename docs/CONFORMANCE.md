@@ -1,6 +1,14 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current addendum0.1.65: read-only battle rendering uses the actual pending
+Current addendum0.1.66: InitBtlStatus and caller debt execute on the actual
+encounter. Retain4274/Map300 before native background load;59 escape frames,
+one enemy turn of debt, zero RNG. Nine existing ARM init-driver records verify
+isolated scalar/RNG/full actor/member results; two grouped native checks remain
+separate. Full action auxiliary execution is not claimed, all150 actions pending.
+Battle2,405/0/1,632 and field920/0/3,085 unchanged. No expected output changes.
+[Scope](BATTLE_INITIATIVE.md), [validation](../reports/battle-initiative-0.1.66.md).
+
+Historical addendum0.1.65: read-only battle rendering uses the actual pending
 encounter's requested background and existing Sol/enemy controllers. Retain
 4274/Map300 before InitBtlStatus; no live appearance/initiative is acknowledged.
 48 source background projections and three grouped raster/controller/live

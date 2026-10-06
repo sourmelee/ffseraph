@@ -1,12 +1,16 @@
 # Live player model ownership (0.1.63)
 
-Current0.1.65 reads these same owners in a stationary battle art preview. The
+Current0.1.66 preserves the same player/member/model owners through initiative
+and caller debt. Retain4274/Map300 before background load; no appearance or model
+tick is executed early. [Scope](BATTLE_INITIATIVE.md). Earlier boundaries are historical.
+
+Historical0.1.65 reads these same owners in a stationary battle art preview. The
 App::setScreenRatio source establishes neutral XYscale(1,1) on the640x384 logical
 viewport for the sharedSizes association. It is not a size-list pointer. No
 appearance, controller tick or arbitrary object-transform execution is claimed.
 [Rendering scope](BATTLE_RENDER.md).
 
-Current0.1.64 preserves all player ownership below and completes the actual
+Historical0.1.64 preserves all player ownership below and completes the actual
 formation enemy48 setup. Retain4274/Map300 before InitBtlStatus; counts are now
 player1/enemy1. [Enemy ownership](BATTLE_ENEMY_SETUP.md),
 [validation](../reports/battle-enemy-0.1.64.md). The0.1.63 live boundary below is

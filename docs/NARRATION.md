@@ -1,6 +1,12 @@
-# Native New Game opening preview (0.1.65)
+# Native New Game opening preview (0.1.66)
 
-Current0.1.65 shows a labelled stationary battle art preview at the retained
+Current0.1.66 completes initiative and ambush debt on the same real encounter,
+then retains4274/Map300 before native background load. The stationary battle art
+view remains available and its footer now says initiative is ready; appearance
+and combat are pending. B switches to the retained field, R restarts, Esc closes.
+[Scope](BATTLE_INITIATIVE.md), [validation](../reports/battle-initiative-0.1.66.md).
+
+Historical0.1.65 shows a labelled stationary battle art preview at the retained
 first-battle boundary. It uses the actual requested background and the loaded
 Sol/enemy48 controllers. Press B to switch back to the captured opening scene.
 The live stop remains4274/Map300 before InitBtlStatus; neither appearance nor

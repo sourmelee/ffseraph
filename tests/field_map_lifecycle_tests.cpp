@@ -327,7 +327,7 @@ void opening(const std::filesystem::path& root) {
     for(unsigned i=0;i<13;++i) require(s.battle.actor(i).u32(0)==0,"Member initialization incorrectly acknowledged InitBtl actor setup");
     auto battleWords=s.battle.words;bool enteredScene=false;
     auto boundary=[&] {
-        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("BattleScene::InitBtl")!=std::string::npos;}
+        bool stopped=false;try {s.tick();} catch(const Unsupported& e) {stopped=std::string(e.what()).find("before battle background load")!=std::string::npos;}
         require(stopped,"expected retained real battle request");const auto& loc=s.loop->trace().back();
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
         require(s.frame==4274 && s.mapId==300 && loc.event==257 && loc.block==11 && loc.sourceOffset==406 && s.battleGame.current==4 && s.scene.eventMode->current==0x40004 && s.scene.eventMode->next==0x40100,"exact live battle scene entry boundary/source request");
@@ -340,7 +340,9 @@ void opening(const std::filesystem::path& root) {
                 if(slot && slot!=5) require(a.i32(0x18)==-1,"Uncreated actor member state changed");
             }
             require(s.battle.at(0x7fe8)==0 && s.battle.at(0x8058)==0 && s.battle.at(0x6ce8)==0,"Original scene queues/wait reset differs");
-            require(s.lifecycle.back().phase=="InitBtl.enemiesComplete" && s.battleInit.prefixApplied && s.battleInit.partyCompleted && s.battleInit.nextPartySlot==5 && s.battleEnemies.completed && s.battleEnemies.next==1,"Live InitBtl player/enemy completion not recorded");
+            require(s.lifecycle.back().phase=="InitBtl.ambushDebt" && s.battleInit.statusCompleted && s.battleInit.prefixApplied && s.battleInit.partyCompleted && s.battleInit.nextPartySlot==5 && s.battleEnemies.completed && s.battleEnemies.next==1,"Live InitBtl player/enemy/initiative completion not recorded");
+            const auto phase=[&](const char* name) {return std::find_if(s.lifecycle.begin(),s.lifecycle.end(),[&](const auto& p){return p.phase==name;});};
+            require(phase("InitBtl.enemiesComplete")<phase("InitBtlStatus.complete") && phase("InitBtlStatus.complete")<phase("InitBtl.ambushDebt") && s.battle.view().i32(0x7e88)==59 && s.battle.view().i32(0x7e80)==1 && s.battle.view().i32(0x7e84)==0 && s.battle.view().i32(0x6dfc)==0 && !s.resources.palette.controllers.texture(12).valid,"Actual initiative ordering/timing/debt or later phase boundary differs");
             require(s.battleInit.playerBeforeModel && s.battleInit.playerBeforeModel->index==31 && s.battleInit.playerBeforeModel->actorSlot==0 && s.battleInit.playerBeforeModel->memberId==0 && s.battleInit.playerBeforeModel->present && s.battleInit.playerBeforeModel->active && !s.battleInit.playerBeforeModel->visible && s.battleInit.playerBeforeModel->complete,"Original Sol object owner/flags not retained");
             const auto player=s.battle.actor(0);
             require(player.u64(0x648)==32 && player.i32(0x10)==0 && player.i32(0x640)==80 && player.i32(0x30)==71 && player.i32(0x38)==21 && player.i32(0x4c)==12,"Real Sol object binding/vitals/position/stat prefix differs");
@@ -373,7 +375,8 @@ void opening(const std::filesystem::path& root) {
     std::cout<<"BATTLE_TABLES items="<<s.battlePersistent.items.size()<<" magic="<<s.battlePersistent.magic.size()<<" monsters="<<s.battlePersistent.monsters.size()<<" enemy48_level="<<unsigned(enemyDefinition->view().u8(8))<<" hp="<<enemyDefinition->view().i32(0xc)<<" persistent_members="<<s.battlePersistent.members.size()<<'\n';
     std::cout<<"BATTLE_MEMBERS same21 owners through real opening; Sol level3 HP="<<sol->view().i32(0x118)<<" MP="<<sol->view().i32(0x11c)<<" ATK="<<sol->view().i32(0x20c)<<" hit="<<sol->view().i32(0x210)<<" Counter="<<sol->view().u16(0x304)<<" Sol actor0 and enemy48 actor5 present; other11 slots absent\n";
     std::cout<<"BATTLE_PLAYER live setup applied once; time90/message32; Sol actor0/member0/object31/baseY80; texture14 image13/palette0/sub0; commands1,2,3,4 enabled; hand20/type2; player completion count1\n";
-    std::cout<<"BATTLE_ENEMY live enemy48 actor5/object30/handle31; raw140,116 centre156,140; texture19 image532=>fldchr20_0/sub2; HP43 MP5 SPD11 hand20/type2; enemy count1; no RNG; retained before InitBtlStatus\n";
+    std::cout<<"BATTLE_ENEMY live enemy48 actor5/object30/handle31; raw140,116 centre156,140; texture19 image532=>fldchr20_0/sub2; HP43 MP5 SPD11 hand20/type2; enemy count1; no RNG\n";
+    std::cout<<"BATTLE_INITIATIVE live Sol level3/enemy48 level2; forced start26; escape_frames59; enemy_turns1; phase0; no RNG; retained before battle background load\n";
     require(s.banks.variable(0,10)==1 && s.banks.variable(0,11)==2 && s.banks.variable(0,60)==5,"Actual story player/caller provenance");
     require(fieldReference(s.banks,5,0,2,0)==0 && fieldReference(s.banks,5,0,2,6)==1 && fieldReference(s.banks,5,0,3,0)==300,"Actual battle request party/member/money provenance");
     require(!s.scene.controlVisible && !(s.actors->at(0)[A::flags]&0x400),"Map300 keeps the controlled player hidden through the walk");

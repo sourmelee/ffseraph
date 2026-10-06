@@ -1,5 +1,11 @@
 # Battle rendering preparation (0.1.65)
 
+Current0.1.66 executes initiative/caller debt and retains the same real encounter
+at4274/Map300 before native background load. The read-only art seam below remains
+intact: texture12 is not installed early and both live objects stay hidden.
+The footer now reports initiative ready; appearance/combat remain pending.
+[Initiative scope](BATTLE_INITIATIVE.md). The0.1.65 boundary below is historical.
+
 The opening preview now offers a **read-only battle art view** at the real
 formation150 boundary. It uses requested background0/palette0 and the actual
 Sol/actor0/object31 and enemy48/actor5/object30 image/animation owners created

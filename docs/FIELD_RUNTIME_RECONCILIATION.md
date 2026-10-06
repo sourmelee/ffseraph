@@ -1,6 +1,12 @@
 # Field-runtime reconciliation against FFOracle 0.13.0
 
-Current0.1.65 additionally prepares a labelled read-only battle art view from
+Current0.1.66 advances the same retained real handover through initiative and
+caller debt, retaining4274/Map300 before battle background load. Escape frames59,
+enemy debt1, no RNG. Field roots/actors/banks stay owned; no field return or
+event-script survival is claimed. [Scope](BATTLE_INITIATIVE.md),
+[validation](../reports/battle-initiative-0.1.66.md). Inventories unchanged.
+
+Historical0.1.65 additionally prepares a labelled read-only battle art view from
 the actual requested background and existing controller owners. B switches
 back to the captured field scene. The precise live boundary and all field
 ownership remain unchanged. [Scope](BATTLE_RENDER.md),
