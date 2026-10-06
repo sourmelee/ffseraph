@@ -1,6 +1,15 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Addendum0.1.57: actual loaded field maps/characters now draw in the live opening.
+Addendum0.1.58: repair Dimensions actor depth and mode0/mode1 caption drawing
+from original source. Three new grouped presentation cases cover755 sentence-slot
+draws and1122 opaque knight pixels; existing4276-call live rendering also checks
+active captions. All43 Release CTest targets/retail checks and147 pinned hash
+checks pass. No FFOracle vector promotion or unique combined total is inferred;
+battle2155/0/1882/all150 actions pending and field920/0/3085 unchanged. Retain
+4274/Map300 before BattleSceneInit/InitBtl; the reported3426 failure was drawing,
+with no VM skip. [Validation](../reports/story-presentation-0.1.58.md).
+
+Historical addendum0.1.57: actual loaded field maps/characters now draw in the live opening.
 The renderer reads existing owners without advancing gameplay. Three grouped
 presentation cases include4276 live render calls; no FFOracle family is promoted
 and no unique combined total or whole-DrawMainProcess/Android pixel conformance

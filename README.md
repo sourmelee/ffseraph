@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.57**.
+Started 2026-09-19. Native reconstruction version **0.1.58**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
@@ -11,6 +11,8 @@ handover on Map300 (frame4274 in the scheduled validation trace), then retains
 that unfinished battle-initialization boundary. It now shows the actual loaded
 maps and characters behind text and titles; audio and playable battles are pending.
 The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
+The cemetery's tombstone/knight depth and the naming caption's drawing freeze
+are repaired. Drawing errors now show their stop reason in the current frame.
 See [opening preview](docs/NARRATION.md).
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
@@ -41,7 +43,7 @@ implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**.
 Another **18 complete data-loader vectors pass**; the remaining **1,882** pinned
 battle/progression cases are explicitly unimplemented (the original intake had1,740).
 The exact eight-file snapshot is recorded in the
-[current validation](reports/story-render-0.1.57.md). Native
+[current validation](reports/story-presentation-0.1.58.md). Native
 [battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
 family without changing the classification of those state-intake checks.
 [Native tables](docs/BATTLE_TABLES.md) load actual boot definitions during New Game. Another

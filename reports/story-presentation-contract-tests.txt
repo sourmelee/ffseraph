@@ -1,0 +1,13 @@
+29/43 Testing: field_story_presentation_contracts
+29/43 Test: field_story_presentation_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_story_presentation_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_story_presentation_contracts" start time: Oct 06 11:00 GTB Daylight Time
+Output:
+----------------------------------------------------------
+CEMETERY frame=1800 grave_actor4/layer1/y9 before knight_actor3/layer0/y10; 1122 opaque knight pixels preserved
+CAPTION frame=3623 map=300 message=60 mode=0 clip=0,16,640,100 enter=14 hold=0
+755 active sentence-slot draws, including 193 mode0; retained4274/Map300/generation9/game4
+3 grouped caption/order/live cases, 0 failures
+<end of output>
+Test time =   4.32 sec

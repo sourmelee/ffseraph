@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-06. Current version: 0.1.57.
+Assessment date: 2026-10-06. Current version: 0.1.58.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -16,9 +16,13 @@ Double-click Opening Preview.cmd to run the real opening's narration, titles,
 dialogue and name entry over its actual loaded maps/characters. It retains4274/
 Map300 before BattleSceneInit/InitBtl; audio and playable battle/field return
 remain pending. A saved stop diagnostic preserves the boundary after closing.
-All42 Release CTest targets/retail regressions and143 frozen hash checks pass;
-[current validation](../reports/story-render-0.1.57.md). Three grouped presentation
-cases include4276 read-only live render calls, not a unique gameplay test total.
+All43 Release CTest targets/retail regressions and147 frozen hash checks pass;
+[current validation](../reports/story-presentation-0.1.58.md). Correct Dimensions
+actor depth keeps Map200's tombstone behind its knight. Mode0 naming captions
+and mode1 scrolling are now drawn; painting errors show their stop immediately.
+Three new grouped cases include755 sentence-slot draws and1122 knight pixel
+comparisons. The full4276-call render corridor also checks active captions;
+these observations are not a unique combined gameplay total.
 [Drawing scope and remaining presentation seams](FIELD_STORY_RENDER.md).
 
 ## What works
@@ -46,10 +50,10 @@ cases include4276 read-only live render calls, not a unique gameplay test total.
   At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
-  banks and actor/resource registries survive both transitions. Release/42 CTest
+  banks and actor/resource registries survive both transitions. Release/43 CTest
   targets pass;130 actor-command cases,196 view cases,260 position cases,67 visibility cases,68 lifecycle cases and302
   retail field checks pass. No combined unique total is inferred.
-  [Validation](../reports/story-render-0.1.57.md) pins
+  [Validation](../reports/story-presentation-0.1.58.md) pins
   eight battle/effect files; six-file inventory2,155/0/1,882, all150 actions pending.
   Seventeen field families pinned to FFOracle0.13.0 report920 native passes (message/screen/scene plus120 encounter/reference records),
   0 failures/3,085 pending; all60 full pause records remain pending, expected outputs unchanged. [Reconciliation](FIELD_RUNTIME_RECONCILIATION.md) records

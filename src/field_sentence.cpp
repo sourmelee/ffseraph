@@ -96,22 +96,32 @@ std::vector<SentenceLine> FieldSentences::drawLines(int index) const {
     if(index<0 || index>=16) throw Unsupported("Sentence slot outside original array");
     const auto& s=slots_[std::size_t(index)];const auto& c=s.command;std::vector<SentenceLine> out;
     if(s.state==0) return out;
-    if(c.mode!=2 || c.alignment>2 || c.width<0 || c.height<0) throw Unsupported("Sentence drawing currently owns mode2 with valid clip rectangle");
+    if(c.mode<0 || c.mode>2 || c.alignment>2 || c.width<0 || c.height<0)
+        throw Unsupported("Sentence drawing needs modes0..2 with valid clip rectangle");
     const auto count=int(s.lines.size());
+    int top=c.y;
+    if(c.mode==1) {
+        const auto distance=std::max(c.height,(20+c.spacing)*count-c.spacing);
+        if(s.state==1) top=c.y+c.height-int(c.enterTicks ? std::int64_t(s.elapsed)*distance/c.enterTicks : 0);
+        else if(s.state==2) top=c.y+c.height-distance;
+        else if(s.state==3) top=c.y+c.height-distance-int(s.exitTicks ? std::int64_t(s.elapsed)*c.height/s.exitTicks : 0);
+    }
     for(int i=0;i<count;++i) {
         int numerator=1,denominator=1;auto from=c.foreground,to=c.foreground;
-        if(s.state==1) {
+        if(c.mode==0 && s.state==1) {numerator=s.elapsed;denominator=c.enterTicks;from=c.background;}
+        else if(c.mode==0 && s.state==3) {numerator=s.elapsed;denominator=s.exitTicks;to=c.background;}
+        else if(c.mode==2 && s.state==1) {
             const auto progress=std::min(s.elapsed-(c.enterTicks*i)/(count ? count : 1),count ? c.enterTicks/count : 0);
             if(progress<0) continue;
             numerator=count*progress;denominator=c.enterTicks;from=c.background;to=c.foreground;
-        } else if(s.state==3) {numerator=s.elapsed;denominator=s.exitTicks;from=c.foreground;to=c.background;}
+        } else if(c.mode==2 && s.state==3) {numerator=s.elapsed;denominator=s.exitTicks;from=c.foreground;to=c.background;}
         std::uint32_t color=0;
         for(auto shift:{16,8,0}) {
             const auto a=int((from>>shift)&255),b=int((to>>shift)&255);
             const auto value=a+(denominator ? (std::int64_t(numerator)*(b-a))/denominator : 0);
             color|=std::uint32_t(value&255)<<shift;
         }
-        const auto y=c.y+i*(20+c.spacing);if(y+20<c.y || y>=c.y+c.height) continue;
+        const auto y=top+i*(20+c.spacing);if(y+20<c.y) continue;if(y>=c.y+c.height) break;
         out.push_back({s.lines[std::size_t(i)],c.x+(c.alignment==0 ? c.width/2 : c.alignment==2 ? c.width : 0),y,c.alignment,color});
     }
     return out;

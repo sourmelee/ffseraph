@@ -1,6 +1,16 @@
-# Native New Game opening preview (0.1.57)
+# Native New Game opening preview (0.1.58)
 
-Current0.1.57: double-click [Opening Preview.cmd](../Opening%20Preview.cmd).
+Current0.1.58: the cemetery tombstone now sorts behind the nearer knight using
+the original FFL edition0 actor-depth rule. Whole-caption mode0 and scrolling
+mode1 now draw alongside the existing mode2 reveal. This repairs the naming
+caption which actually stopped the user's0.1.57 window at3426/Map300; its last
+visible3425 "running" footer was stale after the paint exception. Future drawing
+errors finish that paint with a visible diagnostic. Run the same updated launcher.
+The scheduled real opening still reaches4274/Map300 before BattleSceneInit/InitBtl;
+interactive timings differ. Audio/playable battle/field return remain pending.
+[Current validation and screenshots](../reports/story-presentation-0.1.58.md).
+
+Historical0.1.57: double-click [Opening Preview.cmd](../Opening%20Preview.cmd).
 The real opening now draws its loaded maps, chips, far backgrounds, actors/shadows
 and title effects behind narration/dialogue. The fixed blue preview fill is gone;
 original narration palette state can still produce blue. The logo appears over

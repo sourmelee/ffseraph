@@ -137,7 +137,9 @@ FieldStoryImage renderFieldStory(const FieldStoryRuntime& s,const Bytes& c) {
         if(a[A::layer]<0 || std::size_t(a[A::layer])>=s.map.layers.size()) throw Unsupported("Visible actor has no presentation layer");
         const auto bias=c.u8(0x52+std::size_t(a.words[10]));
         const int depth=a[A::pixelY]+16+(bias<128?int(bias):int(bias)-256)+(shaken(s,slot)?s.work.shake[7]:0);
-        int group=a[A::layer]*3+1;if(flags&4096U) group=7;else if(flags&128U) group=4;else if(flags&8192U) group=1;
+        // BootSceneInit selects edition0 for ver.txt "FFL". Only FF5/edition1
+        // assigns layer*3+1; Dimensions normally sorts every actor by ground Y.
+        int group=1;if(flags&4096U) group=7;else if(flags&128U) group=4;
         entries.push_back({group*65536+depth,slot,true});
     }
     // Original IndexSort compares every later entry and swaps on equality.

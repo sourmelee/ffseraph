@@ -42,6 +42,7 @@ void live(const std::filesystem::path& root) {
         const auto actors=s.actors->slots();const auto triggers=s.scene.nextFrameTriggers;const auto* loop=s.loop.get();
         std::array<float,64> phases{};for(unsigned i=0;i<64;++i) phases[i]=s.characterAnimations[i].clock.phase;
         const auto image=renderFieldStory(s,c);
+        for(unsigned i=0;i<16;++i) s.scene.sentences.drawLines(int(i));
         require(image.pixels.width==640 && image.pixels.height==384 && image.pixels.rgba.size()==640*384*4,"Live canvas dimensions");
         require(s.frame==frame && s.mapGeneration==generation && s.randomDraws==draws && s.battle.words==battle && s.loop.get()==loop && s.scene.nextFrameTriggers.size()==triggers.size(),"Drawing advanced live game ownership");
         for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==actors[i].words && s.characterAnimations[i].clock.phase==phases[i],"Drawing mutated actors/animation phase");

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.57 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.58 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -125,6 +125,9 @@ add_test(NAME field_map_lifecycle_contracts COMMAND seraph_map_lifecycle_tests "
 add_executable(seraph_story_render_tests tests/field_story_render_tests.cpp)
 target_link_libraries(seraph_story_render_tests PRIVATE seraph_core)
 add_test(NAME field_story_render_contracts COMMAND seraph_story_render_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb")
+add_executable(seraph_story_presentation_tests tests/field_story_presentation_tests.cpp)
+target_link_libraries(seraph_story_presentation_tests PRIVATE seraph_core)
+add_test(NAME field_story_presentation_contracts COMMAND seraph_story_presentation_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb")
 
 option(SERAPH_ORACLE_TESTS "Import and run FFOracle native conformance tests" ON)
 set(SERAPH_ORACLE_FIXTURES "${CMAKE_CURRENT_SOURCE_DIR}/../Python/tests/fixtures" CACHE PATH "FFOracle synthetic fixture directory")

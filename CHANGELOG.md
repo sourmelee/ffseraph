@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.58 - 2026-10-06
+
+- Correct the actor sort to the original Dimensions/FFL edition0 branch. Map200's tombstone actor now draws behind the nearer dark knight across their different layers; retain terrain overrides and all actor/map state.
+- Draw mode0 captions and mode1 scrolling using original integer color/position formulas. The actual naming caption no longer freezes the window before battle. Preserve mode2 reveal and sentence timing/waits.
+- Finish failed paints with a visible diagnostic instead of leaving a stale "running" footer. All43 Release CTest targets/retail checks and147 pinned hashes pass; the real opening still retains4274/Map300 before native battle initialization. Native inventories/expected outputs are unchanged. [Validation](reports/story-presentation-0.1.58.md).
+
 ## 0.1.57 - 2026-10-06
 
 - Draw the actual opening's loaded maps, chips, far backgrounds, actors/shadows and title effects from existing runtime owners; remove the fixed blue preview backdrop. Respect serialized map ARGB, source animation guards, original 2D ordering/camera and type0 fade/flash composition.

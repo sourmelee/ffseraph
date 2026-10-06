@@ -1,6 +1,56 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.57: loaded maps and characters in the live opening
+## Current 0.1.58: Dimensions actor depth and the live naming caption
+
+Started clean6b33de11449d69bb4d295927b5ddf59d4bf6430e. Correct the opening
+renderer to the original FFL/edition0 actor sort. The layer*3+1 rule used in0.1.57
+belongs only to the shared engine's FF5/edition1 branch. Actual ver.txt beginsFFL.
+Map200's grave is actor4/slot3/layer1/tile13,9; the knight is actor3/slot2/layer0/
+tile13,10. Both use normal group1 and ground-Y depth, so the grave draws first.
+Terrain priority overrides remain intact. The focused real-frame comparison
+preserves all1122 opaque knight pixels. No actor words or map layers are moved.
+
+The user's saved0.1.57 stop proves3426/Map300/generation9/game3, last source
+common280/block2/payload18619/opcode57 (already serviced return). Caption60's
+producer is Map300/event5/block15/payload4876/opcode01, packet
+01003c000e0000000002000000100280006401ffffff000000.
+It is a presentation failure from naming
+caption60/mode0, not a battle or unsupported VM stop. The displayed3425 "running"
+frame was stale because painting threw before its new footer. Mode0 whole-caption
+color fade and mode1 scrolling now draw from original DrawSentence formulas;
+mode2 per-line reveal and all timing/trigger/PC semantics are preserved. Drawing
+errors complete the current paint with a visible stop diagnostic. The old locked
+preview process was stopped after preserving its report; run the updated launcher.
+
+Double-click [Opening Preview.cmd](Opening%20Preview.cmd). Enter/Space continues,
+Enter accepts the name; P pauses, N steps, R restarts, Esc closes. Real scheduled
+starting/ending gameplay boundary remains4274/Map300/generation9/game4 before
+BattleSceneInit/InitBtl, current0x40004/next0x40100. Last serviced field source is
+4238/common257/block11/payload406/op50, packet
+5001000001000101000201000301000401000501000600, operands150,0,0,2,31,18,2.
+Formation150/script1000/enemy48, party0/Sol, wallets300/0, four actors/65 shadows,
+resource and bank owners survive. No initialized battlers, completed battle,
+reload or field return; audio remains pending. Release/Init/MapSelect unchanged.
+
+[Validation](reports/story-presentation-0.1.58.md),
+[exact pins](reports/story-presentation-fixtures.json),
+[presentation scope](docs/FIELD_STORY_RENDER.md).
+All43 Release CTest targets/retail regressions and147 frozen hash checks pass.
+Battle2155/0/1882/all150 actions pending and field920/0/3085 are unchanged;
+no FFOracle vector promotion or unique combined total. Three additional grouped
+presentation cases include755 active sentence-slot draws (193 mode0) and the
+real grave/knight pixel comparison. The existing full4276-call renderer corridor
+now also exercises active captions. Three native snapshots were visually checked.
+
+Next gameplay work remains persistent New Game MEMBER_STATUS initialization,
+then frozen job/passive/equipment/actor derivation. No new Opus semantic question;
+do not duplicate battle research. No old event script survives eventual init_reload.
+FFOracle authority remains0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
+final sibling698d16473eed6fef30ff60bbac6de0c442046d16 was clean and excluded.
+No FFOracle/FFSmith edit,
+new family, expectation change or push. [GitHub Desktop text](reports/commit-0.1.58.txt).
+
+## Historical 0.1.57: loaded maps and characters in the live opening
 
 Started clean a2faea133bf5db99943cc7ffd29f0c8f60e6f0b9. The opening window now
 draws its actual live map, chip textures, far controllers, actor/shadow bindings,

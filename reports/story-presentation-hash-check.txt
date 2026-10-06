@@ -1,0 +1,5 @@
+Verified 147 frozen source/asset hashes; all three transport manifests unchanged.
+Native inventory unchanged: {"battle": {"passing": 2155, "failed": 0, "pending": 1882}, "field": {"passing": 920, "failed": 0, "pending": 3085, "transports": 17}}
+Opening executable SHA-256: be526e600cae045bdf1d05c797d80e1d43f1c2f2aff8f38a6a0d50b23c0b1e4e
+Observed sibling HEAD: 698d16473eed6fef30ff60bbac6de0c442046d16 (excluded from intake)
+Sibling status: ''

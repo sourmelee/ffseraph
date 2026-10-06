@@ -1,4 +1,39 @@
-# Live opening field presentation — 0.1.57
+# Live opening field presentation — 0.1.58
+
+Current0.1.58 corrects two gaps exposed by interactive use. Dimensions uses
+GameClass edition0 from the actual FFL ver.txt; only the shared engine's FF5
+edition1 uses actor-layer*3+1 priority. Normal FFL actors sort in group1 by
+ground Y (with the existing terrain overrides). Map200's grave actor4/slot3/
+layer1/tile13,9 must precede the knight actor3/slot2/layer0/tile13,10. The previous
+layer-based grouping drew the grave over the nearer knight. The real-frame test
+checks order and all1122 opaque knight pixels without changing game ownership.
+
+Caption mode0 now fades every line together, while mode1 scrolls using
+`max(viewportHeight, (20+spacing)*lineCount-spacing)`. Entrance uses that full
+distance; hold aligns its bottom to the viewport; exit adds movement based on
+viewport height. Both preserve original integer division and clipping. Mode2's
+per-line reveal is preserved. All sentence timing, waits and trigger production
+remain unchanged. These are DrawSentence source contracts at the PC presentation
+seam, not new FFOracle gameplay vector passes.
+
+The saved user's3426/Map300 failure came from mode0 caption60, produced by
+event5/block15/payload4876/opcode01. Last traced instruction common280/block2/
+payload18619 is serviced return57; it is not the caption producer or a pending
+unsupported opcode. Painting threw before replacing the displayed3425 footer.
+The window now completes a failed paint with its stop diagnostic, avoiding that
+stale "running" display. The diagnostic report remains saved beside the executable.
+
+All43 Release CTest targets/retail regressions pass, with147 frozen hash checks.
+Three additional grouped cases check sentence modes, real grave/knight composition
+and every active caption along the scheduled story (755 slot draws,193 mode0).
+The original4276-call map renderer test now also draws active captions. These
+observations are separate, not a unique combined gameplay total. Native screenshots
+show the corrected cemetery, the naming caption and the unchanged4274 first-battle
+boundary. [Current validation](../reports/story-presentation-0.1.58.md),
+[additional source/edition pins](../reports/story-presentation-source-manifest.json).
+
+The following0.1.57 implementation scope is historical; its actor-layer grouping
+is superseded by the FFL rule above. Its remaining presentation limits still apply.
 
 The opening window now draws the actual `FieldStoryRuntime` map instead of its
 fixed blue inspection fill. Drawing reads existing scene owners; it does not load
@@ -61,4 +96,4 @@ Live battle requires native BattleSceneInit/InitBtl ownership: formation 150 fro
 The next gameplay task remains persistent New Game member initialization and
 battle actor derivation from the frozen battle-core contract. Rendering does not
 claim battle initialization, a completed battle or field return.
-[Reproduction and exact input hashes](../reports/story-render-0.1.57.md).
+[Historical reproduction and exact input hashes](../reports/story-render-0.1.57.md).

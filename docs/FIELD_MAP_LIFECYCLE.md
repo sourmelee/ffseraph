@@ -1,6 +1,12 @@
 # Live Map0 to Map101 lifecycle — introduced0.1.36
 
-Current0.1.57: the opening draws its actual loaded maps/actors/resources through
+Current0.1.58: repair only actor depth and caption presentation. Real scene/event/
+resource/party lifetime remains unchanged, with4274/Map300/generation9/game4
+retained before native battle initialization. All43 Release CTest targets/retail
+checks pass; no ReleaseProcess/InitInit/MapSelect or reload phase changes.
+[Validation](../reports/story-presentation-0.1.58.md).
+
+Historical0.1.57: the opening draws its actual loaded maps/actors/resources through
 a read-only presentation seam. Every live tick through4274 is rendered without
 advancing ownership, RNG or animation clocks; Map300 generation9 and the native
 battle-initialization boundary remain exact. No ReleaseProcess/InitInit/MapSelect
