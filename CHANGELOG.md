@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.69 - 2026-10-06
+
+- Execute original CheckEnemyPosition and SetStartATB after appearance on the actual opening. Sol SPD12/base12 starts0/1440; enemy48 SPD11/front row starts1568/1568, no RNG. Retain4274/Map300 before ReserveBGM; no synthetic scene, extra tick, reveal or combat.
+- Preserve asymmetric model-height overlap, indexed party averages/actor order, initiative flag precedence, signed arithmetic, counterattack skip and turn-status expiry. Resume exact unsupported effect/action stages without replaying counters or prior actors.
+- Satisfy38 existing isolated ARM timing vectors unchanged; four grouped source/ownership/resume checks stay separate. Battle2,443/0/1,594; field920/0/3,085; all150 whole actions pending. Freeze three committed specs at35d1207 and five source slices. [Scope](docs/BATTLE_TIMING.md), [validation](reports/battle-timing-0.1.69.md).
+
 ## 0.1.68 - 2026-10-06
 
 - Execute AppearBtlCharacter on the actual opening encounter in original party/enemy/status order. Pop stacks, select wait pose, retain home/current/facing/movement work and apply the minimum5-frame wait/flags6. Sol400,80/flip1 and enemy48 at156,140 now have their original placement; both live objects remain hidden until later scene reveal. Retain4274/Map300 before CheckEnemyPosition.

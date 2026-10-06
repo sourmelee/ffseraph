@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.68**.
+Started 2026-09-19. Native reconstruction version **0.1.69**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
@@ -23,9 +23,10 @@ real image/animation, center position and equipment. Initiative produces59 escap
 frames and one enemy turn of ambush debt, no RNG. Native background0/palette0
 is now installed in shared texture12; field-element work is cleared and the
 actual formation's absent initialization hook is checked. It retains before
-CheckEnemyPosition, after placing Sol and the enemy through the original
-appearance call and setting its startup wait. The remaining initializer and
-playable combat are pending. See [actor placement](docs/BATTLE_APPEARANCE.md).
+ReserveBGM, after original appearance, enemy-row calculation and initial
+turn timing. Sol starts empty (0/1440); enemy48 starts full (1568/1568),
+front row, with no randomness. The remaining initializer and
+playable combat are pending. See [startup timing](docs/BATTLE_TIMING.md) and [actor placement](docs/BATTLE_APPEARANCE.md).
 At the stop, a labelled stationary battle art preview shows the requested
 native background and the real Sol/enemy assets. Press B to switch to the captured
 field stage. This read-only preview reads their actual placement/facing and does not
@@ -58,10 +59,10 @@ binary or use FF5's executable as its host.
 
 The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**.
-Another **18 complete data-loader, 204 member-derivation, 16 actor and30 player-command records pass**; the remaining **1,632** pinned
+Another **18 complete data-loader, 204 member-derivation, 16 actor,30 player-command and38 timing records pass**; the remaining **1,594** pinned
 battle/progression cases are explicitly unimplemented (the original intake had1,740).
 The exact eight-file snapshot is recorded in the
-[current validation](reports/battle-appearance-0.1.68.md). Native
+[current validation](reports/battle-timing-0.1.69.md). Native
 [battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
 family without changing the classification of those state-intake checks.
 [Native tables](docs/BATTLE_TABLES.md) load actual boot definitions during New Game;

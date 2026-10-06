@@ -1,0 +1,9 @@
+Summary:
+FFSeraph 0.1.69: initialize real opening battle rows and turn timing
+
+Description:
+Continue the actual formation150 encounter after appearance with original CheckEnemyPosition and SetStartATB. Sol starts0/1440; enemy48 is front row and starts1568/1568, base12 and zero RNG. Retain frame4274/Map300 before ReserveBGM with all persistent actors, resources and field owners preserved.
+
+Preserve original overlap quirks, indexed SPD/actor order, initiative precedence, signed timing arithmetic and turn-status expiry. Retain exact unsupported effect/action stages without replaying mutations. Rendering stays a stationary inspection; combat and field return remain pending.
+
+38 unchanged frozen ARM timing records now pass natively. Battle inventory2443/0/1594, field920/0/3085; all150 whole actions stay pending. Release/all54 CTest targets and retail regressions pass;257 frozen hash checks and diff checks pass. FFOracle/FFSmith preserved. Details: reports/battle-timing-0.1.69.md.

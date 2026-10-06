@@ -1,6 +1,55 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.68: real character placement and startup wait
+## Current 0.1.69: enemy rows and real initial turn timing
+
+Started clean at12c39690f59d3a2ca704b424d1e9b78a7d7feed6 (0.1.68).
+The user selected continued live startup. CheckEnemyPosition and SetStartATB now
+execute in original order after appearance, on the same actual formation150.
+Retain **frame4274 / Map300 / generation9 / game4 before ReserveBGM**, source62864.
+Starting boundary was before CheckEnemyPosition/source62862. Last field source
+still4238/common257/block11/payload406/op50; packet
+5001000001000101000201000301000401000501000600, operands150,0,0,2,31,18,2.
+No synthetic encounter, extra tick, acknowledged opcode or early main script.
+
+Original model-box row scan preserves float32/truncation/strict one-pixel
+margin/asymmetric height and absent/Stone/KO/party rows. Raw party SPD average,
+indexed actor timing resets, boost/Confusion/Berserk turn expiry, counterattack
+skip, delay threshold and initiative flag precedence are native. Exact effect/
+action-stage cursors retain unsupported callees without replay. The live roster
+needs no unsupported expiry hook; production has no dummy callee handler.
+Sol SPD12/row0/base12/gauge0 of1440; enemy48 SPD11/front row/gauge1568 of1568.
+Forced start26 is a sneak attack; zero RNG. Wait5/flags6, phase0, escape59/debt1,
+hidden objects, clocks0, Sol400,80/flip1 and enemy156,140/flip0 survive.
+All21 members, actual tables/model/image/background/script/menu/allocator
+owners and real Map300 root/33 events/actors/banks/wallet300/0 survive. Retry/
+painting do not Exec, reveal, move, repeat initialization or replace owners.
+The stationary preview remains labelled; its saved diagnostic includes timing.
+
+Frozen gameplay stays FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+Consume three committed specs and pin five source slices.38 unchanged isolated
+ARM records now pass: startatb12/basetimer6/atbwait12/timer8. Fixture hooks are
+exactly FFOracle's isolated ClsWaitEffect/SetStartAction seam, not native full
+callee lifecycle. Four grouped row/expiry/resume tests are separate evidence.
+No new vector files/families or expected outputs. Battle2,443/0/1,594;
+field920/0/3,085/17 transports; all150 whole actions pending.
+Release/all54 CTest targets pass (211.70 seconds), retail327 core/302 field/
+62 walking/792 collision/553 actor and68 lifecycle checks, zero failures.
+257 frozen hash checks pass:252 implementation/5 prior review documents.
+Allthree transport manifests unchanged; both960x736 previews inspected;
+working/staged diff checks green. Opening executable SHA-256:
+fe6b6f5f9687f6da09af425ea5b3dbf1a1a22ec2d486a278b3a3a81648b5c13d.
+[Scope](docs/BATTLE_TIMING.md), [validation](reports/battle-timing-0.1.69.md),
+[pins](reports/battle-timing-fixtures.json), [commit comment](reports/commit-0.1.69.txt).
+
+FFOracle observedb962eb1/0.16.2 clean, newer state excluded from gameplay
+intake; FFSmith preserved read-only. The prior Opus review remains historical.
+Next recommended: ReserveBGM and remaining InitBtl tail/manager execution,
+then original phase0/reveal/formation monitor. Ordinary implementation, no new
+Opus question. Battle UI or effect-variant parser correction remain options;
+user chooses before another milestone. BGM/tail/Exec/reveal/scheduler/combat/
+field return not complete. No script survives future battle-return reload.
+
+## Historical 0.1.68: real character placement and startup wait
 
 Started clean at6546cc1358ea81213e9b9ed8a9f25d1a1cc090cc (0.1.67).
 The user selected continued live character appearance. AppearBtlCharacter now

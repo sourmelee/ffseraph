@@ -4,14 +4,14 @@ This is the current integration ledger. Earlier subsystem documents retain
 historical evidence; their old research tasks are superseded by this ledger.
 Decoded upstream does not mean implemented in FFSeraph.
 
-## Current 0.1.68 implementation checkpoint
+## Current 0.1.69 implementation checkpoint
 
 Frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 remains authority.
 Consume contract_ffseraph_event_vm.md and contract_ffseraph_battle_core.md with
 their pinned canonical documents/models/vectors; do not duplicate Opus research.
 The actual New Game story has entered its real destination maps and requests
 formation 150 with real Sol/member 0 provenance. It finishes real BattleSceneInit
-and now retains4274 /Map300 inside InitBtl before CheckEnemyPosition, after
+and now retains4274 /Map300 inside InitBtl before ReserveBGM, after
 native encounter/effect pause/game-mode handover, actor prefix, shared texture/
 allocator reset, command/script/scalar work, actual battle script-buffer load,
 persistent command-memory resets and native menu/widget allocation. InitBtl's
@@ -41,8 +41,8 @@ vector is promoted by these fixes.
 Native BSC2137,18 complete item/magic/monster loader records and204 native
 member records pass:60 job numeric/capacity,30 innate,60 passive/command/spell,
 30 selectable ability lists and24 complete equipment output images. Eight
-cparam, eight weapon and30 btlability original ARM records also pass:
-battle2,405 /0 /1,632, all150 actions pending.
+cparam, eight weapon,30 btlability and38 isolated timing ARM records also pass:
+battle2,443 /0 /1,594, all150 actions pending.
 Actual640 item/512 magic/645 monster
 definitions attach to the live persistent owner. Shared BattleClass/BTLACT images,
 MEMBER_STATUS layout and explicit RNG input semantics are implemented. The real
@@ -65,7 +65,12 @@ ARM init-driver records now provide isolated scalar/RNG/full actor/member
 evidence, with two grouped native branch/arithmetic checks. Whole actions stay
 pending. Three grouped native background/reset/hook/retail checks are separate
 from ARM totals. Five grouped appearance/stack/placement/wait/resume checks
-verify the real call; enemy rows and initial ATB are next. [Appearance scope](BATTLE_APPEARANCE.md); [Background scope](BATTLE_BACKGROUND.md);
+verify the real call. Enemy rows and initial ATB now execute after appearance: Sol
+gauge0/1440, enemy48 front row/gauge1568/1568, base12, no RNG.38 frozen isolated
+startatb/basetimer/atbwait/timer records pass unchanged; four grouped source/
+expiry/resume tests remain separate. Callee hooks use the original isolated
+fixture seam; gameplay retains unsupported ownership/action calls explicitly.
+BGM/tail/Exec/reveal remain next. [Timing scope](BATTLE_TIMING.md). [Appearance scope](BATTLE_APPEARANCE.md); [Background scope](BATTLE_BACKGROUND.md);
 never fabricate the party from a probe snapshot. [Member scope](BATTLE_MEMBERS.md),
 [actor scope](BATTLE_ACTORS.md), [scene scope](BATTLE_SCENE.md), [InitBtl](BATTLE_INIT.md),
 [player model](BATTLE_PLAYER_MODELS.md), [enemy ownership](BATTLE_ENEMY_SETUP.md).
@@ -78,9 +83,9 @@ or FFSmith approximation is consumed; native milestone still tests35d1207.
 Field920/0/3085 across17 lossless transports remains partially integrated;
 scheduler/reference/reload completion consumes the field contract. No script
 survives eventual battle-return init_reload. No identified Opus semantic blocker.
-[Current validation](../reports/battle-appearance-0.1.68.md) and
-[exact pins](../reports/battle-appearance-fixtures.json) supersede old status below.
-Starting observation: newer sibling13bdfe22995306303c211ccb1668dfe1193cd4b9 clean;
+[Current validation](../reports/battle-timing-0.1.69.md) and
+[exact pins](../reports/battle-timing-fixtures.json) supersede old status below.
+Historical observation: newer sibling13bdfe22995306303c211ccb1668dfe1193cd4b9 clean;
 it remains excluded from this frozen intake. No FFOracle/FFSmith edit.
 
 ## Historical0.1.26 intake and migration decision

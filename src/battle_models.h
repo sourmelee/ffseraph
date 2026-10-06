@@ -11,7 +11,7 @@ struct BattlePlayerAppearance {
 BattlePlayerAppearance battlePlayerAppearance(const MemberStatusImage&,const BattleMemberTables&,
     std::uint32_t status,bool forceStone=true,bool useJob=true);
 // Embedded native MtxAnm controller and object presentation ownership. It stays
-// invisible until the later original appearance service; setup does not tick.
+// invisible until the later original scene reveal; setup/placement do not tick.
 struct BattlePlayerModel {
     // MtxObjCtrl home/current positions and movement work. The shared scene
     // object's x/y mirror current; no manager Exec occurs during appearance.

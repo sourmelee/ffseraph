@@ -1,0 +1,6 @@
+Verified 257 frozen hashes (252 implementation, 5 review only); all three transport manifests unchanged.
+Native inventory: {"battle": {"passing": 2443, "failed": 0, "pending": 1594}, "field": {"passing": 920, "failed": 0, "pending": 3085, "transports": 17}}
+Timing execution: {"separate_grouped_contracts": 4, "isolated_ARM_records": 38, "real_pending_encounter": true, "whole_InitBtl_completed": false, "whole_ARM_InitBtl": false, "starting_boundary": "frame4274/Map300/game4 before CheckEnemyPosition", "boundary": "frame4274/Map300/game4 before ReserveBGM", "CheckEnemyPosition": true, "SetStartATB": true, "Sol_SPD": 12, "enemy_SPD": 11, "atb_base": 12, "Sol_gauge": 0, "Sol_threshold": 1440, "enemy_gauge": 1568, "enemy_threshold": 1568, "Sol_row": 0, "enemy_row": 0, "delay_percent": [100, 100], "start_flags": 26, "escape_frames": 59, "enemy_turns": 1, "time_unit": 90, "phase": 0, "escape_count": 0, "wait_time": 5, "wait_flags": 6, "live_actors_visible": false, "battle_rng_draws": 0, "object_movement_started": false, "animation_Exec": false, "ReserveBGM": false, "script1000_executed": false, "field_return": false}
+Opening executable SHA-256: fe6b6f5f9687f6da09af425ea5b3dbf1a1a22ec2d486a278b3a3a81648b5c13d
+Observed sibling HEAD: b962eb16829c730d346c5604513eac674957430d (excluded from intake)
+Sibling status: ''

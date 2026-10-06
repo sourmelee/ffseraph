@@ -68,14 +68,14 @@ void prepareBattleArt() {
         const auto image=renderBattleStory(*story,assets,BattleRenderMode::setupInspection);
         std::cout<<"BATTLE_ART background="<<assets.background<<" palette="<<assets.palette<<" actors=";
         for(auto slot:image.actors) std::cout<<slot<<',';
-        std::cout<<" commands="<<image.commands.size()<<"; read-only setup inspection; before CheckEnemyPosition\n";
+        std::cout<<" commands="<<image.commands.size()<<"; read-only setup inspection; before ReserveBGM\n";
         battleArtAssets=std::move(assets);
     } catch(const std::exception& e) {battleArtError=e.what();std::cerr<<"Battle art preparation: "<<battleArtError<<'\n';}
 }
 void retainStopReport() {
     wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);if(!length || length>=32768) return;
     std::ofstream out(std::filesystem::path(executable).parent_path()/"opening-preview-last-stop.txt");
-    out<<"FFSeraph 0.1.68\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.69\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     if(story->loop && !story->loop->trace().empty()) {
         const auto& at=story->loop->trace().back();out<<"Last field source event="<<at.event<<" block="<<at.block<<" payload="<<at.sourceOffset<<'\n';
@@ -83,6 +83,12 @@ void retainStopReport() {
     if(battleArtAssets) out<<"Battle art prepared: background="<<battleArtAssets->background<<" palette="<<battleArtAssets->palette
         <<" displayed="<<battleArt<<"; read-only setup inspection, not live appearance\n";
     if(!battleArtError.empty()) out<<"Battle art preparation error: "<<battleArtError<<'\n';
+    if(story->battleStartATB.completed) {
+        const auto player=story->battle.actor(0),enemy=story->battle.actor(5);
+        out<<"ATB startup: base="<<story->battle.view().i32(0x7e8c)<<" Sol="<<player.i32(0x408)<<'/'<<player.i32(0x40c)
+           <<" enemy="<<enemy.i32(0x408)<<'/'<<enemy.i32(0x40c)<<" enemy_row="<<enemy.i32(0xa0)
+           <<" RNG="<<story->battlePersistent.random.used()<<'\n';
+    }
 }
 void advance(bool confirm=false) {
     if(!stopped.empty()) return;
@@ -107,7 +113,7 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.68 / New Game opening preview",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.69 / New Game opening preview",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto saved=g.Save();g.TranslateTransform(0,48);g.ScaleTransform(1.5f,1.5f);
     g.SetClip(Gdiplus::Rect(0,0,640,384));
     const bool showingBattleArt=battleStop() && battleArt && battleArtAssets.has_value();
@@ -182,8 +188,8 @@ void draw(HDC dc,int w,int h) {
     g.DrawString(status.c_str(),-1,&body,Gdiplus::PointF(20,632),&white);
     if(!stopped.empty()) {
         const auto detail=!battleArtError.empty()?L"Battle art could not be prepared: "+wide(battleArtError)
-            :showingBattleArt?std::wstring(L"Original battle assets in a stationary preview. Original placement and facing are ready; enemy rows and turn timing are next. B shows the opening scene.")
-            :atBattleStop?std::wstring(L"Sol and the enemy are ready. Original actor placement is ready; battle startup continues next. B shows battle art."):wide(stopped);
+            :showingBattleArt?std::wstring(L"Original battle assets in a stationary preview. Original placement and turn timing are ready; battle startup continues next. B shows the opening scene.")
+            :atBattleStop?std::wstring(L"Sol and the enemy are ready. Original turn timing is ready; battle startup continues next. B shows battle art."):wide(stopped);
         g.DrawString(detail.c_str(),-1,&body,Gdiplus::RectF(20,654,920,42),nullptr,&muted);
     }
     const auto controls=atBattleStop?L"B battle/field view   R restart   Esc close  |  Battle art preview; audio and combat pending"
@@ -270,7 +276,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.68 - New Game opening preview",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.69 - New Game opening preview",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             ShowWindow(window,SW_SHOW);UpdateWindow(window);MSG msg;BOOL status;

@@ -1,5 +1,17 @@
 # Native character appearance on the real opening (0.1.68)
 
+Current0.1.69 executes original enemy rows and initial turn timing on the same
+real encounter, after appearance. Sol SPD12/base12/gauge0 of1440; enemy48
+SPD11/front row/gauge1568 of1568. Start26 is a sneak attack, no RNG.
+Retain4274/Map300/game4 before ReserveBGM, source62864. All actor/resource/
+field owners, hidden objects, phase0 and wait5/flags6 survive. Rendering/retry
+remain stationary.38 existing isolated ARM timing records pass unchanged;
+four grouped row/expiry/resume contracts are separate. Battle2,443/0/1,594,
+field920/0/3,085; all150 whole actions pending. BGM/tail/Exec/reveal/combat/
+field return follow; no new Opus question. Frozen gameplay remains35d1207.
+[Current scope](BATTLE_TIMING.md), [validation](../reports/battle-timing-0.1.69.md).
+Earlier boundaries below are historical.
+
 The actual formation150 initializer now executes AppearBtlCharacter in original
 order after background12, field-element reset and the absent script1000 init
 hook. Retain **frame4274 / Map300 / generation9 / game4 before CheckEnemyPosition**,

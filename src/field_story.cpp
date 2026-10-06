@@ -410,7 +410,21 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             appearBattleCharacters(battleAppearance,battle,5,0,battleModels,*scene.effects,resources.palette.controllers);
             record("AppearBtlCharacter.complete");
         }
-        throw Unsupported("BattleScene::InitBtl retained before CheckEnemyPosition: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+        if(!battleEnemyRowsChecked) {
+            checkBattleEnemyPosition(battle,[this](unsigned slot) {
+                const auto handle=battle.actor(slot).u64(0x648);
+                if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data ||
+                    std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                    throw Unsupported("CheckEnemyPosition requires the live enemy object/model owner");
+                return battleModels[slot].box;
+            });
+            battleEnemyRowsChecked=true;record("CheckEnemyPosition.complete");
+        }
+        if(!battleStartATB.completed) {
+            setBattleStartATB(battleStartATB,battle,5,battlePersistent.random,{});
+            record("SetStartATB.complete");
+        }
+        throw Unsupported("BattleScene::InitBtl retained before ReserveBGM: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
     }
     scene.heldKeys=keys;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};

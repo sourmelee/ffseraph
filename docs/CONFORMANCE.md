@@ -1,6 +1,24 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current addendum0.1.68: original actor placement/stack/pose/palette/wait work
+Current addendum0.1.69 executes original enemy rows and initial turn timing on the same
+real encounter, after appearance. Sol SPD12/base12/gauge0 of1440; enemy48
+SPD11/front row/gauge1568 of1568. Start26 is a sneak attack, no RNG.
+Retain4274/Map300/game4 before ReserveBGM, source62864. All actor/resource/
+field owners, hidden objects, phase0 and wait5/flags6 survive. Rendering/retry
+remain stationary.38 existing isolated ARM timing records pass unchanged;
+four grouped row/expiry/resume contracts are separate. Battle2,443/0/1,594,
+field920/0/3,085; all150 whole actions pending. BGM/tail/Exec/reveal/combat/
+field return follow; no new Opus question. Frozen gameplay remains35d1207.
+[Current scope](BATTLE_TIMING.md), [validation](../reports/battle-timing-0.1.69.md).
+Earlier boundaries below are historical.
+
+The38 existing battle_oracle records now measured passing are startatb12,
+basetimer6,atbwait12,timer8. Only the same two isolated ownership/action hooks
+as FFOracle are recorded by the test adapter; native live code has explicit
+callee boundaries. No full scheduler/whole-InitBtl/whole-action promotion.
+No new vector file/transport or altered expected output.
+
+Historical addendum0.1.68: original actor placement/stack/pose/palette/wait work
 executes on the real opening. Retain4274/Map300 before CheckEnemyPosition; wait5/
 flags6/no RNG and all original owners survive. Five grouped native contracts
 are separate from ARM totals; no vector expectation or promotion changes.
