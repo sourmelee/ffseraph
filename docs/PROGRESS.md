@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-06. Current version: 0.1.61.
+Assessment date: 2026-10-06. Current version: 0.1.62.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -21,18 +21,23 @@ frozen model/source cases are separate evidence. The live BattleSceneInit
 numeric prefix resets all 13 actors/queues and installs return mode 3. The
 [scene ownership continuation](BATTLE_SCENE.md) now finishes shared texture/
 effect reset, command/script/scalar work, actual bsc.dat load, persistent
-command-memory resets and native menu/widget ownership. InitBtl is next.
+command-memory resets and native menu/widget ownership. The [InitBtl prefix](BATTLE_INIT.md)
+now resets timing/work and prepares real Sol actor0/object31 with refreshed
+stats and original enabled commands. The next service is SetBtlPlayerModel.
 Double-click Opening Preview.cmd to run the real opening's narration, titles,
 dialogue and name entry over its actual loaded maps/characters. It retains4274/
-Map 300 after BattleSceneInit, before the first BattleScene frame / InitBtl;
+Map300 inside InitBtl, before SetBtlPlayerModel;
 audio and playable battle/field return
 remain pending. A saved stop diagnostic preserves the boundary after closing.
 The stopped scene captures the actual field raster before releasing its shared
 texture payloads. 32 complete source images and five grouped owner contracts
-are separate from gameplay conformance. [Current validation](../reports/battle-scene-0.1.61.md).
-All46 Release CTest targets and retail regressions pass, with187 frozen hash
+are separate from gameplay conformance. Six new initializer-prefix source/timing
+images and two grouped edge/retail contracts also remain separate from ARM totals.
+[Current validation](../reports/battle-init-0.1.62.md).
+All47 Release CTest targets and retail regressions pass, with194 frozen hash
 checks and allthree unchanged transport manifests.
-Battle inventory is 2,345 / 0 / 1,692; all 150 actions remain pending, and field
+Battle inventory is2,405 /0 /1,632: thirty ARM player-command and thirty selectable
+ability-list vectors now pass unchanged. All150 actions remain pending, and field
 inventory remains 920 / 0 / 3,085. Correct Dimensions
 actor depth keeps Map200's tombstone behind its knight. Mode0 naming captions
 and mode1 scrolling are now drawn; painting errors show their stop immediately.

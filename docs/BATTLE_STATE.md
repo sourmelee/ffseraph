@@ -1,6 +1,12 @@
 # Native battle state and RNG (0.1.55)
 
-Current 0.1.61 completes [native battle scene ownership](BATTLE_SCENE.md) and
+Current0.1.62 uses the same native state/RNG to execute the actual InitBtl
+work/timing and Sol numeric/command prefixes. Battle Random now borrows the
+live field runtime's seeded GetRand provider; no draws occur before the model
+boundary. Actor0 is present with object31, while completion count remains0.
+Battle2,405/0/1,632; field920/0/3,085 unchanged. [Scope](BATTLE_INIT.md).
+
+Historical 0.1.61 completes [native battle scene ownership](BATTLE_SCENE.md) and
 retains 4274 / Map 300 before the first BattleScene frame / InitBtl. All present
 actor bytes remain zero; battle/field vector counts are unchanged. Shared field
 textures are released and the actual stop image is captured before release.

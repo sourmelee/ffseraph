@@ -1,6 +1,7 @@
 #pragma once
 #include "battle_state_replay.h"
 #include "battle_members.h"
+#include "battle_commands.h"
 namespace member_test {
 using namespace seraph;
 using oracle::Node;
@@ -27,10 +28,18 @@ inline MemberStatusImage member(const Node& input) {
     for(const auto& group:{std::pair<const char*,unsigned>{"ab",0x9c},{"mg",0x5c}}) for(const auto& n:input.at(group.first).array) {const auto id=unsigned(n.number());v.put8(group.second+id/8,v.u8(group.second+id/8)|(1U<<(id&7)));}
     return m;
 }
-inline bool supports(const std::string& fn) {return fn=="SetJobStatus" || fn=="InitMemberAbilitySlot" || fn=="Passives";}
+inline bool supports(const std::string& fn) {return fn=="SetJobStatus" || fn=="InitMemberAbilitySlot" || fn=="Passives" || fn=="CreateMemberSelectAbilityList";}
 inline void replayJob(const Node& c) {
     auto t=tables(c);const auto& fn=c.at("fn").string();
-    if(fn=="SetJobStatus") {
+    if(fn=="CreateMemberSelectAbilityList") {
+        BattlePersistentState game;auto& m=game.members[0];
+        for(const auto& n:c.at("learned").array) {const auto id=unsigned(n.number());auto v=m.view();v.put8(0x9c+id/8,v.u8(0x9c+id/8)|(1U<<(id&7)));}
+        const auto before=m.words;game.selectAbilities.fill(-93);game.selectAbilityCount=113;
+        const auto n=createMemberSelectAbilityList(game,t.initial.passives,m,c.at("commands_only").type=='t');
+        check(n==int(c.at("list").array.size()) && game.selectAbilityCount==n,"ARM selectable ability count differs");
+        for(int i=0;i<128;++i) check(game.selectAbilities[std::size_t(i)]==(i<n?c.at("list").at(unsigned(i)).number():0),"Complete ARM selectable list differs");
+        check(m.words==before,"Selectable list mutated member");
+    } else if(fn=="SetJobStatus") {
         auto m=member(c.at("member"));auto v=m.view();v.put32(0x38,c.at("exp").number());for(const auto& [k,n]:c.at("bonus").object) v.put16(std::stoul(k,nullptr,16),n.number());
         std::vector<std::string> trace;setMemberJobStatus(m,t,[&]{trace.push_back("equip_status");});
         check(v.u8(0x114)==c.at("level_index").number() && v.u16(0x302)==c.at("capacity").number(),"ARM job level/capacity differ");

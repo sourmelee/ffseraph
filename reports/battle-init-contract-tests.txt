@@ -1,0 +1,2 @@
+6 complete-image InitBtl source/timing comparisons; 21 extracted stores; actor leaf reused; not whole ARM InitBtl
+30 complete ARM btlability actors/pools/RNG/member images; 2 grouped edge/retail contracts, 0 failures

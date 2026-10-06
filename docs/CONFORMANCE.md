@@ -1,6 +1,15 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current addendum 0.1.61: real BattleSceneInit finishes with native resource,
+Current addendum0.1.62: thirty existing ARM btlability cases and thirty
+CreateMemberSelectAbilityList cases now pass unchanged. Battle2,405/0/1,632,
+all150 actions pending; field920/0/3,085 unchanged. The real opening now executes
+InitBtl's work/timing and player prefixes, preparing Sol actor0/object31/stats/
+commands, then retaining4274/Map300 before SetBtlPlayerModel. Six complete
+source/timing images and two grouped edge/retail checks are separate evidence;
+whole InitBtl is not ARM-verified. [Scope](BATTLE_INIT.md),
+[validation](../reports/battle-init-0.1.62.md).
+
+Historical addendum 0.1.61: real BattleSceneInit finishes with native resource,
 script and menu ownership. 32 randomized complete images match331 source stores;
 five grouped ownership checks and the real opening regression verify selective
 texture release, original allocator order, persistent command-memory resets,

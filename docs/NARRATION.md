@@ -1,6 +1,13 @@
-# Native New Game opening preview (0.1.61)
+# Native New Game opening preview (0.1.62)
 
-Current 0.1.61 finishes the real battle scene setup, including effect allocators,
+Current0.1.62 prepares Sol's battle object, refreshed stats and enabled original
+commands inside the actual InitBtl corridor, then retains scheduled4274/Map300
+before SetBtlPlayerModel. The visible stop explains that battle sprites are next;
+the actual field stage remains captured. Retry/drawing do not tick or rerun
+setup. Audio/playable battle and field return remain pending.
+[Scope](BATTLE_INIT.md), [validation](../reports/battle-init-0.1.62.md).
+
+Historical 0.1.61 finishes the real battle scene setup, including effect allocators,
 shared texture release, actual battle script buffer and native menu owners.
 It stops before InitBtl creates the party/enemy actors: scheduled4274/Map300.
 The preview captures the actual field stage before texture release and explains

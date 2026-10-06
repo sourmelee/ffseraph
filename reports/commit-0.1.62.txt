@@ -1,0 +1,11 @@
+Summary:
+FFSeraph 0.1.62: initialize real Sol battle stats and commands
+
+Description:
+Advance the actual opening's InitBtl through its work/timing reset, five-slot party reset and first player's object allocation, persistent-member refresh, numeric stats and command-list setup. Preserve formation 150 and the same Sol/member 0 owner. Retain frame 4274 / Map 300 before SetBtlPlayerModel; model/palette/equipment tail, player-completion count, enemy creation and playable battle remain pending.
+
+Implement original selectable-ability and Memorandom semantics: category replacement before filtering, duplicate command seals, consumed-cell RNG retries, saved choices and the count excluding Defend/Change. Connect production battle RNG to the live shared PC source without consuming a draw at this boundary.
+
+Thirty unchanged ARM player-command cases and thirty selectable-list cases now pass: battle 2,405 passing, zero failures, 1,632 pending. All 150 whole-action vectors remain pending; field stays 920 / 0 / 3,085. Keep six initializer source/timing images and two grouped edge/retail checks separate from ARM totals.
+
+All 47 Release test targets and retail regressions pass, with 194 frozen hash checks and unchanged transport manifests. FFOracle and FFSmith remain untouched. Next: native player sprite/model and status palette setup from the frozen source contract.

@@ -94,7 +94,14 @@ struct BattlePersistentState {
     unsigned itemCount=0,magicCount=0,monsterCount=0; // Declared boot records, including skipped monster slots.
     std::uint32_t learnedJobs=0; // GameClass +0x21524, persistent learned-job mask.
     std::int32_t configActive=0; // GameClass +0x1a14c
+    std::int32_t configBattleSpeed=2,configMessageSpeed=2; // +0x1a150/+0x1a154, original New Game defaults.
     std::int32_t configCommandMemory=0; // +0x1a158; New Game default0, setting1 preserves last command.
+    std::array<std::array<std::uint8_t,16>,2> sharedAbilities{}; // +0x214f4, indexed by current bag side.
+    std::array<std::array<std::uint8_t,32>,2> sharedMagic{};
+    unsigned bagSide=0;
+    std::array<int,5> recollect{10,10,10,10,10};
+    int selectAbilityCount=0; // +0x21528; rebuilt scratch list, not persistent equipped abilities.
+    std::array<int,128> selectAbilities{}; // +0x2152c, includes Memorandom's -1 consumed cells.
     std::int32_t experienceRate=0,gilRate=0,apRate=0; // +0x169d4/+0x169d8/+0x169dc
     BattleRandom random;
 };

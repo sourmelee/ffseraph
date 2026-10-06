@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.62 - 2026-10-06
+
+- Execute the actual opening's InitBtl work/timing and party prefixes; allocate Sol's real battle object, refresh the same persistent member and install numeric stats/commands. Retain at4274/Map300 before SetBtlPlayerModel; no model, palette, equipment tail, completed player count, enemy creation or combat is acknowledged.
+- Implement original command selection and Memorandom caching/draw order, including duplicate seals, category replacement and the command-count quirk. Thirty existing ARM command cases and thirty selectable-list cases pass unchanged: battle2,405/0/1,632; all150 whole actions pending, field920/0/3,085 unchanged.
+- Verify six complete source/timing images, focused ownership/edge cases and the retained real opening. Preserve frozen FFOracle35d1207 authority and all existing expected outputs. [Scope](docs/BATTLE_INIT.md), [validation](reports/battle-init-0.1.62.md).
+
 ## 0.1.61 - 2026-10-06
 
 - Complete real BattleSceneInit ownership in original order: shared texture release, effect allocators, command/script/scalar work, persistent command-memory resets, actual battle script buffer and native menu/widget owners. Keep the existing actor prefix and all live encounter/member provenance.

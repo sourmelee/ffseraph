@@ -45,6 +45,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     memberTables=battleMemberTables(boot);
     initializeNewGameMembers(battlePersistent,memberTables,starting_,start(root),names.members);
     battlePersistent.experienceRate=battlePersistent.gilRate=battlePersistent.apRate=100;
+    battlePersistent.random.source([this]{++randomDraws;return random_();});
     names.memberChanged=[this](int id,const std::string& value){setBattleMemberName(battlePersistent.members.at(id),value);};
     const auto texts=std::make_shared<StoryMessages>(storyMessages(Bytes::load(root/"msg0.msd"),1));
     scene.nameText=[texts](int id,const FieldNames& owner) {
@@ -333,7 +334,22 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             initBattleSceneAfterActorPrefix(battleScene,battle,battlePersistent,resources,*scene.effects,services);
             for(const auto& phase:battleScene.phases) record(phase.c_str());
         }
-        throw Unsupported("Live battle initialization requires BattleScene::InitBtl: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+        if(!battleInit.prefixApplied) {
+            initBattleWorkPrefix(battle,battlePersistent);record("InitBtl.workPrefix");
+            const auto& group=party_.groups.at(party_.active);
+            // The save has eight cells; Dimensions g_ActivePartyCount is five.
+            constexpr unsigned battlePartySlots=5;
+            initBattlePartyPrefix(battle,battlePartySlots);record("InitBtlPlayerParam.reset");
+            battleInit.prefixApplied=true;
+            if(battle.view().u64(0x8bb8)) throw Unsupported("BattleScene::InitBtl requires formation party-override ownership");
+            for(unsigned slot=0;slot<battlePartySlots;++slot) if(group[slot]!=-1) {
+                const auto object=setBattlePlayerBeforeModel(battle,slot,group[slot],0,battlePartySlots,battlePersistent,memberTables,*scene.effects);
+                battleInit.playerBeforeModel=BattlePlayerObject{object,int(slot),group[slot],true,true,false};
+                record("SetBtlPlayerParam.beforeModel");
+                throw Unsupported("BattleScene::InitBtl retained before SetBtlPlayerModel: actor "+std::to_string(slot)+", member "+std::to_string(group[slot])+", formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+            }
+        }
+        throw Unsupported("BattleScene::InitBtl requires enemy initialization after the real party");
     }
     scene.heldKeys=keys;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};

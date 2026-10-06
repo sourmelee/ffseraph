@@ -100,6 +100,19 @@ void setMemberMagicStatus(MemberStatusImage& m,const BattleMemberTables& tables,
         v.put8(0x2b4+i/8,v.u8(0x2b4+i/8)|(1U<<(i&7)));v.put16(0x264+2*category,v.u16(0x264+2*category)+1);
     }
 }
+void refreshBattleMember(BattlePersistentState& game,MemberStatusImage& m,const BattleMemberTables& tables) {
+    const auto v=m.view();std::array<std::uint8_t,32> bits{};
+    for(unsigned i=0;i<bits.size();++i) bits[i]=v.u8(0x5c+i);
+    const auto known=resolvedMagicKnowledge(tables.initial.categories,tables.initial.links,game.sharedMagic.at(game.bagSide),bits);
+    std::vector<int> itemAbilities;
+    for(unsigned j=0;j<5;++j) {const auto item=v.u16(0x4e+2*j);if(item) itemAbilities.push_back(game.items.at(item).view().u8(0x19));}
+    setMemberJobStatus(m,tables,[&]{
+        setMemberEquipmentStatus(m,game,tables.initial.passives,tables.jobs.at(v.u8(0x34)).base.flags,game.recollect,[&]{
+            setMemberPassiveStatus(m,tables,itemAbilities,known,game.sharedAbilities.at(game.bagSide));
+        });
+        setMemberMagicStatus(m,tables,known);
+    });
+}
 void initializeNewGameMembers(BattlePersistentState& game,const BattleMemberTables& tables,const StartingData& start,
     const ScenarioStart& scenario,const std::vector<std::string>& names) {
     if(start.characters.size()!=names.size() || start.characters.size()>24) throw Unsupported("New Game member/name owner mismatch");

@@ -1,6 +1,44 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.61: complete live BattleSceneInit ownership
+## Current 0.1.62: live InitBtl prefix and real Sol command setup
+
+Started clean at5895fcdad20c6b5cc983c5622b09b485b243af7c (0.1.61).
+The real opening now executes InitBtl's work/timing reset, the five-slot
+party reset and SetBtlPlayerParam through its command-list call, then retains
+**frame4274 / Map300 / generation9 / game4 before SetBtlPlayerModel** for
+actor0/member0. Last field request remains4238/common257/block11/payload406/
+opcode50, bytes5001000001000101000201000301000401000501000600, operands
+150,0,0,2,31,18,2. This is the live formation150 corridor, not an isolated scene.
+
+Preserve all completed BattleSceneInit ownership. Sol uses real object31/handle32,
+baseY80, refreshed same-member stats, HP71/MP21/ATK12 and commands1/2/3/4
+enabled. Other12 actors remain absent; player-completion count7dfc is0.
+Model/palette/poison/equipment tail and enemy creation have not executed.
+Timing is90/32 from original New Game settings2/2. Battle RNG uses the existing
+live PC provider, with zero draws through this boundary. All21 members,
+formation/enemy48/script1000, field/map/event/root/bank/wallet/inventory owners
+and captured field-stage raster remain retained. Retry performs no mutation.
+
+Thirty unchanged ARM btlability vectors and thirty selectable-list vectors now
+pass natively. Battle2,405/0/1,632; all150 action vectors still pending.
+Field920/0/3,085 across17 unchanged transports. Six complete initializer-prefix
+source/timing images and two grouped edge/retail contracts are separate from
+ARM totals and whole InitBtl verification. No new vector-family intake.
+All47 Release CTest targets and retail regressions pass, plus194 frozen hash
+checks and unchanged import manifests. The native preview was rendered through
+the real opening and visually checked at the retained new service boundary.
+Authority remains frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
+newer sibling13bdfe22995306303c211ccb1668dfe1193cd4b9 is excluded. FFOracle and
+FFSmith remain untouched.
+
+Next: ordinary native SetBtlPlayerModel/ReadBtlPlayerModel and SetStatusPal,
+then the original player tail/count and remaining InitBtl dependencies.
+No new Opus question. Do not skip the presentation services to reach combat;
+keep headless simulation separate. Event scripts must be rebuilt on field return.
+[Scope](docs/BATTLE_INIT.md), [validation](reports/battle-init-0.1.62.md),
+[pins](reports/battle-init-fixtures.json), [commit comment](reports/commit-0.1.62.txt).
+
+## Historical 0.1.61: complete live BattleSceneInit ownership
 
 Started clean at f8df79d898640fbf652eb28d26ef831a3badc180 (0.1.60).
 The actual opening now finishes BattleSceneInit on the existing BattleClass,

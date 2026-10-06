@@ -1,5 +1,11 @@
 # Native battle scene ownership (0.1.61)
 
+Current0.1.62 preserves this completed scene ownership and advances the live
+initializer through Sol's numeric/command setup, retaining before
+SetBtlPlayerModel. [InitBtl scope](BATTLE_INIT.md),
+[current validation](../reports/battle-init-0.1.62.md). The0.1.61 boundary below
+is historical; its scene ownership contract remains valid.
+
 The real New Game opening now finishes `BattleSceneInit` on its retained
 BattleClass and persistent members. It stops before the first `BattleScene`
 frame / `InitBtl`: frame **4274**, Map **300**, generation **9**, game mode **4**.

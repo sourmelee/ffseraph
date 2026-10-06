@@ -6,6 +6,7 @@
 #include "field_modes.h"
 #include "battle_members.h"
 #include "battle_scene.h"
+#include "battle_init.h"
 #include <random>
 
 namespace seraph {
@@ -78,6 +79,7 @@ public:
     bool encounterEffectOwned=false;
     bool battleSceneActorPrefixApplied=false;
     BattleSceneWork battleScene;
+    BattleInitWork battleInit;
     std::optional<FieldStoryImage> battleOpeningStage;
     std::array<std::uint32_t,14> encounterPresentationWork{}; // MtxEfcEventCtrl, drawing seam.
     std::vector<FieldLifecycleEvidence> lifecycle;

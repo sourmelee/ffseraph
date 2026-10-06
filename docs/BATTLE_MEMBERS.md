@@ -1,6 +1,11 @@
 # Persistent New Game combat members (0.1.59)
 
-Current 0.1.61 finishes [native battle scene ownership](BATTLE_SCENE.md), applying
+Current0.1.62 executes SetJobStatus(false)'s real equipment/passive/magic chain
+on the same Sol member owner during [InitBtl](BATTLE_INIT.md), then installs
+actor stats/commands. Thirty selectable-list ARM cases join the existing
+member cases; battle2,405/0/1,632. No nonzero-level true-path regrant is claimed.
+
+Historical 0.1.61 finishes [native battle scene ownership](BATTLE_SCENE.md), applying
 the source command-memory and typed remembered-target resets to these same
 persistent member owners. Stats/equipment/knowledge/identity remain unchanged;
 live InitBtl party/enemy creation is next. Battle counts remain 2,345 / 0 / 1,692.

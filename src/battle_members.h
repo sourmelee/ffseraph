@@ -26,6 +26,8 @@ void setMemberPassiveStatus(MemberStatusImage&,const BattleMemberTables&,
     const std::vector<int>& itemAbilities,const std::vector<bool>& knownMagic,
     const std::array<std::uint8_t,16>& shared);
 void setMemberMagicStatus(MemberStatusImage&,const BattleMemberTables&,const std::vector<bool>&);
+// SetJobStatus(false)'s real equipment/passive/magic chain, preserving the member owner.
+void refreshBattleMember(BattlePersistentState&,MemberStatusImage&,const BattleMemberTables&);
 // Numeric equipment/command image, preserving the FFOracle isolated passive seam.
 void setMemberEquipmentStatus(MemberStatusImage&,const BattlePersistentState&,
     const std::vector<PassiveRecord>&,std::uint32_t jobMask,

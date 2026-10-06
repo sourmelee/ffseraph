@@ -1,0 +1,6 @@
+Verified 194 frozen source/asset hashes; all three transport manifests unchanged.
+Native inventory: {"battle": {"passing": 2405, "failed": 0, "pending": 1632}, "field": {"passing": 920, "failed": 0, "pending": 3085, "transports": 17}}
+InitBtl execution: {"source_images": 6, "source_stores": 21, "separate_grouped_contracts": 2, "live_InitBtl_prefix_executed": true, "whole_InitBtl_completed": false, "whole_ARM_InitBtl": false, "boundary": "frame4274/Map300/game4 before SetBtlPlayerModel; actor0/member0/object31", "player_completion_count": 0, "enemy_actors_present": 0, "battle_rng_draws": 0}
+Opening executable SHA-256: 00f1aa849fb8ed523a76427905eb847fb5bad14cb9e92f275c53d6a1e7124160
+Observed sibling HEAD: 13bdfe22995306303c211ccb1668dfe1193cd4b9 (excluded from intake)
+Sibling status: ''

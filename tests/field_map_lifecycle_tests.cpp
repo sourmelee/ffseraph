@@ -336,14 +336,22 @@ void opening(const std::filesystem::path& root) {
         if(!enteredScene) {
             for(unsigned slot=0;slot<13;++slot) {
                 const auto a=s.battle.actor(slot);
-                require(a.u8(0)==0 && a.i32(4)==int(slot) && a.i32(0x18)==-1 && a.i32(0xa8)==100 && a.i32(0x13c)==100 && a.i32(0x140)==32 && a.i32(0x164)==-1,"Original scene actor partial reset/identity differs");
+                require(a.u8(0)==(slot==0?1:0) && a.i32(4)==int(slot) && a.i32(0xa8)==100 && a.i32(0x13c)==100 && a.i32(0x140)==32 && a.i32(0x164)==-1,"Original scene actor reset/player numeric prefix differs");
+                if(slot) require(a.i32(0x18)==-1,"Uncreated actor member state changed");
             }
             require(s.battle.at(0x7fe8)==0 && s.battle.at(0x8058)==0 && s.battle.at(0x6ce8)==0,"Original scene queues/wait reset differs");
-            require(s.lifecycle.back().phase=="BattleSceneInit.complete","Scene initialization completion not recorded");
+            require(s.lifecycle.back().phase=="SetBtlPlayerParam.beforeModel" && s.battleInit.prefixApplied,"Live InitBtl player prefix not recorded");
+            require(s.battleInit.playerBeforeModel && s.battleInit.playerBeforeModel->index==31 && s.battleInit.playerBeforeModel->actorSlot==0 && s.battleInit.playerBeforeModel->memberId==0 && s.battleInit.playerBeforeModel->present && s.battleInit.playerBeforeModel->active && !s.battleInit.playerBeforeModel->visible,"Original Sol object owner/flags not retained");
+            const auto player=s.battle.actor(0);
+            require(player.u64(0x648)==32 && player.i32(0x10)==0 && player.i32(0x640)==80 && player.i32(0x30)==71 && player.i32(0x38)==21 && player.i32(0x4c)==12,"Real Sol object binding/vitals/position/stat prefix differs");
+            require(player.i32(0x2b0)==4 && player.i32(0x2b4)==1 && player.i32(0x2b8)==2 && player.i32(0x2bc)==3 && player.i32(0x2c0)==4 && player.i32(0x2c4)==-1,"Actual Sol battle command list differs");
+            for(unsigned command=1;command<=4;++command) require(player.u8(0x3b4+command)==1,"Actual Sol command enable flag differs");
+            require(!player.u8(0x628) && !player.u8(0x834) && player.i32(0x164)==-1 && s.battle.view().u32(0x7dfc)==0,"Player model/tail/count was prematurely acknowledged");
+            require(s.battle.view().i32(0x7de0)==90 && s.battle.view().i32(0x7de4)==32 && s.battlePersistent.random.used()==0,"Actual New Game timing/RNG provenance differs");
             require(s.battleScene.initialized && s.battleScene.script.references==1 && s.battleOpeningStage,"Real script/UI/stop raster ownership not installed");
             require(s.battleScene.script.bytes.data==Bytes::load(root/"bsc.dat").data,"Real BattleSceneInit used a synthetic battle script");
             require(s.resources.referenceRange()==std::array<int,2>{35,511} && !s.resources.palette.controllers.texture(108).valid && !s.resources.chips()[0],"Original shared battle texture release did not execute");
-            require(s.scene.effects->objectPool.free.size()==32 && s.scene.effects->controllerPool.free.size()==256 && s.scene.effects->animationPool.free.size()==1024 && s.scene.effects->particlePool.free.size()==512,"Original battle effect allocator reset differs");
+            require(s.scene.effects->objectPool.free.size()==31 && s.scene.effects->objectPool.used==std::vector<int>{31} && s.scene.effects->controllerPool.free.size()==256 && s.scene.effects->animationPool.free.size()==1024 && s.scene.effects->particlePool.free.size()==512,"Original battle allocator/player ownership differs");
             require(s.battleScene.list->buttons[1]->text=="AUTO" && !s.battleScene.list->buttons[1]->selected && s.battleScene.list->buttons[2]->text=="PAUSE" && s.battleScene.list->buttons[3]->text=="ESCAPE" && s.battleScene.autoMode->text=="Auto Mode","Actual localized battle menu ownership differs");
             battleWords=s.battle.words;enteredScene=true;
         } else require(s.battle.words==battleWords,"Retained SceneInit retry mutated initialized prefix");
@@ -354,8 +362,8 @@ void opening(const std::filesystem::path& root) {
     boundary();
     std::cout<<"ENCOUNTER formation="<<s.battle.at(0x7dc4)<<" start_flags="<<s.battle.at(0x7de8)<<" flags="<<s.battle.at(0x7dd4)<<" script="<<s.battle.at(0x8bc0)<<" enemy="<<s.battle.at(0x6cf0)<<" effect_start="<<startEffect<<" effect_release="<<releasedEffect<<" game_mode="<<s.battleGame.current<<" player_saved="<<s.banks.variable(0,10)<<','<<s.banks.variable(0,11)<<" caller="<<s.banks.variable(0,60)<<'\n';
     std::cout<<"BATTLE_TABLES items="<<s.battlePersistent.items.size()<<" magic="<<s.battlePersistent.magic.size()<<" monsters="<<s.battlePersistent.monsters.size()<<" enemy48_level="<<unsigned(enemyDefinition->view().u8(8))<<" hp="<<enemyDefinition->view().i32(0xc)<<" persistent_members="<<s.battlePersistent.members.size()<<'\n';
-    std::cout<<"BATTLE_MEMBERS same21 owners through real opening; Sol level3 HP="<<sol->view().i32(0x118)<<" MP="<<sol->view().i32(0x11c)<<" ATK="<<sol->view().i32(0x20c)<<" hit="<<sol->view().i32(0x210)<<" Counter="<<sol->view().u16(0x304)<<" SceneInit partial reset13; no present party/enemy BTLACT\n";
-    std::cout<<"BATTLE_SCENE live initialization applied once; return3/script1000; textures35..511 released; managers1024/32/256/512; widget/list/autoMode/6lists/6widgets owned; retained before BattleScene::InitBtl\n";
+    std::cout<<"BATTLE_MEMBERS same21 owners through real opening; Sol level3 HP="<<sol->view().i32(0x118)<<" MP="<<sol->view().i32(0x11c)<<" ATK="<<sol->view().i32(0x20c)<<" hit="<<sol->view().i32(0x210)<<" Counter="<<sol->view().u16(0x304)<<" InitBtl partial Sol actor0 present; enemy slots still absent\n";
+    std::cout<<"BATTLE_INIT live prefix applied once; time90/message32; Sol actor0/member0/object31/baseY80; commands1,2,3,4 enabled; no battle RNG; retained before SetBtlPlayerModel; player completion count0\n";
     require(s.banks.variable(0,10)==1 && s.banks.variable(0,11)==2 && s.banks.variable(0,60)==5,"Actual story player/caller provenance");
     require(fieldReference(s.banks,5,0,2,0)==0 && fieldReference(s.banks,5,0,2,6)==1 && fieldReference(s.banks,5,0,3,0)==300,"Actual battle request party/member/money provenance");
     require(!s.scene.controlVisible && !(s.actors->at(0)[A::flags]&0x400),"Map300 keeps the controlled player hidden through the walk");
