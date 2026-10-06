@@ -1,6 +1,14 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current addendum0.1.63: real Sol model/neutral palette/equipment setup now
+Current addendum0.1.64: actual formation150 enemy48 initialization executes on
+actor5/object30, with real image/animation, original center position, equipment
+and enemy count1. Retain4274/Map300 before InitBtlStatus.288 source branch/center
+projections and two grouped native retail/guard contracts remain separate
+from ARM gameplay totals. No vector family promotion or changed expectation.
+Battle2,405/0/1,632 and field920/0/3,085 unchanged; all150 actions pending.
+[Scope](BATTLE_ENEMY_SETUP.md), [validation](../reports/battle-enemy-0.1.64.md).
+
+Historical addendum0.1.63: real Sol model/neutral palette/equipment setup now
 completes in the live initializer, retaining4274/Map300 before SetBtlEnemyParam.
 Battle2,405/0/1,632 and field920/0/3,085 remain unchanged; all150 actions pending.
 256 original-source appearance projections and three grouped native ownership/

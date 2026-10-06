@@ -1,6 +1,48 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.63: complete live Sol player setup
+## Current 0.1.64: live enemy48 actor and model ownership
+
+Started clean at4233679898dc46957bfcebdd55922528250929f3 (0.1.63).
+The same real opening now creates actor5/enemy48 through SetBtlEnemyParam,
+then retains **frame4274 / Map300 / generation9 / game4 before InitBtlStatus**,
+source62831. Last field request remains4238/common257/block11/payload406/opcode50,
+bytes5001000001000101000201000301000401000501000600, operands150,0,0,2,31,18,2.
+No synthetic scene, battle appearance, combat or whole InitBtl is claimed.
+
+Enemy48 owns object30/handle31, texture19, actual fldchr20_0.png from model532,
+palette0, btlanm_sp.dat bank0/entry2 from model_sub3. Two original actor controllers
+initialize; controller0 is copied to the object with an independent binding list
+and shared immutable parent. Sequence0/phase0/rate1, exec/draw enabled, box32x48/
+priority1. Raw140,116 becomes center156,140. Level2/HP43/MP5/fixedSPD11, hands20/0,
+types2/0, hand mask1, count7e00=1. BC8198 caches item20/handle21;81a0=0. Actor834=0,
+838=-1. Automatic status mask0 means no original SetMagicStatus call; no RNG draw.
+
+Preserve complete Sol setup/count1 and all old field/persistent/scene owners.
+Only actors0/5 are present, both object visibilities still off until appearance.
+Pool order31/30,30 free objects; separate1024/256/512 pools remain full. Retry
+does not mutate/reload/reallocate/tick or rerun lifecycle work. ARM controller
+addresses are normalized; actual parents/binding lists have native owners.
+Alternate controller transfer, unknown static logical image dimensions and
+nonzero auto statuses remain explicit boundaries. The existing sharedSizes
+marker is a deferred global transform seam, not whole battle drawing verification.
+
+Battle2,405/0/1,632; field920/0/3,085 across17 unchanged transports. All150 actions
+remain pending.288 source enemy projections and two grouped native retail/guard
+contracts are separate from ARM totals. No new vector family or changed expectation.
+Frozen FFOracle0.13.0/35d1207 remains authority; sibling state is excluded.
+FFOracle/FFSmith untouched. [Scope](docs/BATTLE_ENEMY_SETUP.md),
+[validation](reports/battle-enemy-0.1.64.md), [pins](reports/battle-enemy-fixtures.json),
+[commit comment](reports/commit-0.1.64.txt).
+All49 Release CTest targets pass in213.48s; retail regressions and220 frozen
+hash checks pass. Working/staged diff checks and allthree unchanged transport
+manifests are green. Native preview is visually checked at the retained stop.
+
+Next: ordinary native InitBtlStatus initiative/escape timing using the existing
+frozen contract; then remaining original initializer order. No new Opus blocker.
+No script survives battle return. The user wants reasonable next-step options
+and a choice before another milestone begins; wait for that choice.
+
+## Historical 0.1.63: complete live Sol player setup
 
 Started clean at c9e43c40382ba7bc9744190be4dab980eae73bc9 (0.1.62).
 The actual opening now completes SetBtlPlayerModel, the live neutral SetStatusPal

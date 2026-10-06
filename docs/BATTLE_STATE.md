@@ -1,6 +1,11 @@
 # Native battle state and RNG (0.1.55)
 
-Current0.1.63 completes Sol's real model/palette/equipment tail on the same
+Current0.1.64 creates actual enemy48/actor5 with count7e00=1; player count7dfc=1
+stays intact. Same scene/BC/monster/persistent ownership,0 battle RNG draws,
+retained before InitBtlStatus. [Enemy ownership](BATTLE_ENEMY_SETUP.md).
+Battle2,405/0/1,632 and field920/0/3,085 remain unchanged.
+
+Historical0.1.63 completes Sol's real model/palette/equipment tail on the same
 state. Player count7dfc is1; enemy count7e00 is0 before SetBtlEnemyParam.
 No battle RNG draws occur. Field and persistent owners remain stable on retry.
 Battle2,405/0/1,632 and field920/0/3,085 are unchanged. [Scope](BATTLE_PLAYER_MODELS.md).

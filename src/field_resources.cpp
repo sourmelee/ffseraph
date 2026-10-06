@@ -11,11 +11,20 @@ bool FieldResources::loadBattleCharacterImage(unsigned actorSlot,int image,int v
     if(valid) battleCharacters_[actorSlot]=std::move(asset);
     palette.controllers.loadImage(texture,valid,0);return valid;
 }
+void FieldResources::loadBattleEnemyImage(unsigned slot,unsigned controller,int image,int variant) {
+    if(slot<5 || slot>=13 || controller>1 || image<0 || variant<0) throw Unsupported("Enemy image key/controller outside original owner");
+    const auto texture=int(slot*2+9+controller);auto& owner=battleEnemies_[(slot-5)*2+controller];
+    palette.controllers.disposeImage(texture);owner.reset();
+    auto asset=loader_(image<512?"mon":"fldchr",image<512?image:image-512,variant);
+    const bool valid=asset.pixels.width>0 && asset.pixels.height>0;if(valid) owner=std::move(asset);
+    palette.controllers.loadImage(texture,valid,0);
+}
 void FieldResources::initBattleTextureWork(int first,int last) {
     first=std::max(0,first);last=std::min(511,last);referenceRange_={first,last};
     for(int i=first;i<=last;++i) {
         palette.controllers.releaseTexture(i);
         if(i>=14 && i<27) battleCharacters_[std::size_t(i-14)].reset();
+        if(i>=19 && i<35) battleEnemies_[std::size_t(i-19)].reset();
         if(i>=44 && i<108) characters_[std::size_t(i-44)].asset.reset();
         else if(i>=108 && i<110) chips_[std::size_t(i-108)].reset();
         else if(i==110) miniMap_.reset();

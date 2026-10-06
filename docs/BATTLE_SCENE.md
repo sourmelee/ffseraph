@@ -1,6 +1,11 @@
 # Native battle scene ownership (0.1.61)
 
-Current0.1.63 preserves this completed scene ownership and finishes Sol's real
+Current0.1.64 preserves completed scene/player ownership and creates actual
+enemy48/object30 from the same pool. Native two-controller/image/equipment
+owners finish before InitBtlStatus at4274/Map300. [Enemy ownership](BATTLE_ENEMY_SETUP.md).
+The captured field stage remains visible until battle appearance/drawing is implemented.
+
+Historical0.1.63 preserves this completed scene ownership and finishes Sol's real
 model/palette/equipment setup, retaining4274/Map300 before SetBtlEnemyParam.
 [Player ownership](BATTLE_PLAYER_MODELS.md), [validation](../reports/battle-player-0.1.63.md).
 Earlier live boundaries below are historical; their scene contracts remain valid.

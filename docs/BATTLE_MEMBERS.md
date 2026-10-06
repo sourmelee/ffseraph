@@ -1,6 +1,10 @@
 # Persistent New Game combat members (0.1.59)
 
-Current0.1.63 reuses the same member in complete live Sol player setup,
+Current0.1.64 creates the real formation's enemy48 using the same immutable
+monster definition; all21 member owners/Sol setup remain intact. No RNG draw.
+Retain before InitBtlStatus at4274/Map300. [Enemy ownership](BATTLE_ENEMY_SETUP.md).
+
+Historical0.1.63 reuses the same member in complete live Sol player setup,
 including source job image/sub fields, real character/battle-animation ownership,
 neutral palette and equipment tail. Appearance reads an immutable member;
 all21 member owners survive and battle RNG draws remain0. The live stop is

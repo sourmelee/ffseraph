@@ -336,7 +336,6 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         }
         if(!battleInit.prefixApplied) {
             initBattleWorkPrefix(battle,battlePersistent);record("InitBtl.workPrefix");
-            const auto& group=party_.groups.at(party_.active);
             // The save has eight cells; Dimensions g_ActivePartyCount is five.
             constexpr unsigned battlePartySlots=5;
             initBattlePartyPrefix(battle,battlePartySlots);record("InitBtlPlayerParam.reset");
@@ -366,7 +365,23 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             battleInit.partyCompleted=true;record("InitBtlPlayerParam.complete");
             battle.view().put32(0x7e00,0);record("InitBtl.enemyCountReset");
         }
-        throw Unsupported("BattleScene::InitBtl retained before SetBtlEnemyParam: actor 5, enemy "+std::to_string(battle.view().i32(0x6cf0))+", formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+        if(!battleEnemies.completed) {
+            const auto count=battle.view().i32(0x6cec);if(count<0 || count>8) throw Unsupported("InitBtl enemy count outside original formation owner");
+            std::optional<Bytes> animationBytes;
+            const auto animation=[&](unsigned entry) {
+                if(!animationBytes) animationBytes=Bytes::load(root_/"btlanm_sp.dat");
+                return std::make_shared<const BattleAnimation>(battleAnimation(*animationBytes,0,entry));
+            };
+            for(unsigned i=battleEnemies.next;i<unsigned(count);++i) {
+                battleEnemies.objects[i].emplace();const auto at=0x6cf0+16*i;
+                setBattleEnemy(*battleEnemies.objects[i],battleEnemies.templates[i],battleModels[5+i],battle,5+i,
+                    battle.view().i32(at),battle.view().i32(at+4),battle.view().i32(at+8),battle.view().i32(at+12),
+                    battlePersistent,*scene.effects,resources,animation);
+                record("SetBtlEnemyParam.complete");battleEnemies.next=i+1;
+            }
+            battleEnemies.completed=true;record("InitBtl.enemiesComplete");
+        }
+        throw Unsupported("BattleScene::InitBtl retained before InitBtlStatus: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
     }
     scene.heldKeys=keys;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};

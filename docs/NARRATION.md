@@ -1,6 +1,13 @@
-# Native New Game opening preview (0.1.63)
+# Native New Game opening preview (0.1.64)
 
-Current0.1.63 completes Sol's battle actor with its real image/animation,
+Current0.1.64 completes the real encounter's enemy48 actor/image/animation/
+position/equipment setup after Sol. The visible stop explains that initiative
+is next, retaining4274/Map300 before InitBtlStatus. Both battle objects remain
+invisible until original appearance; the captured field stage remains visible.
+Audio, playable battle and field return remain pending. Retry/drawing do not tick.
+[Scope](BATTLE_ENEMY_SETUP.md), [validation](../reports/battle-enemy-0.1.64.md).
+
+Historical0.1.63 completes Sol's battle actor with its real image/animation,
 neutral palette and equipment setup through the actual opening. The visible
 stop explains that enemy setup is next; it retains4274/Map300 before
 SetBtlEnemyParam. Battle appearance, audio, playable combat and field return

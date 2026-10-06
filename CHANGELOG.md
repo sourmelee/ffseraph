@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.64 - 2026-10-06
+
+- Create the actual opening's formation150 enemy48 on actor5/object30 using the same scene pool and immutable monster definition. Load its real character image and battle animation, initialize/copy original controller ownership, apply float32 center positioning and equipment, and finish enemy count1. Retain4274/Map300 before InitBtlStatus; appearance and playable combat remain pending.
+- Preserve reserve/model-override flags, fixed-speed RNG behavior, independent copied binding lists, exact monster palette lookup and explicit automatic-status/alternate/static-metadata boundaries. Keep Sol and all field/persistent owners intact on retry.
+- Verify288 source enemy branch/position projections and focused retail/ownership contracts separately from unchanged native inventories. Frozen FFOracle35d1207 expectations and all150 pending actions stay unchanged. [Scope](docs/BATTLE_ENEMY_SETUP.md), [validation](reports/battle-enemy-0.1.64.md).
+
 ## 0.1.63 - 2026-10-06
 
 - Complete the actual opening's Sol player model, real character image/battle-animation ownership, neutral status palette, equipment tail and caller completion count. Preserve the same member/object/field scene. Retain frame4274/Map300 before SetBtlEnemyParam for actor5/enemy48; appearance and combat remain pending.

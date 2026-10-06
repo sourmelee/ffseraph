@@ -1,6 +1,11 @@
 # Native battle actor services (0.1.60)
 
-Current0.1.63 completes actual Sol actor0/member0/object31 with image13/palette0/
+Current0.1.64 also creates real enemy48 on actor5/object30, fixedSPD11, HP43/MP5,
+image532/character20/sub2, texture19 and center156,140 from raw140,116. Original
+equipment/count and native controller ownership execute; retain before
+InitBtlStatus. [Enemy ownership](BATTLE_ENEMY_SETUP.md). Numeric leaves remain valid.
+
+Historical0.1.63 completes actual Sol actor0/member0/object31 with image13/palette0/
 sub0/texture14, embedded animation, neutral palette and real equipment tail.
 Actor628/834=1,838=FFFFFFFF, hands20/0/types2/0, caller count1; the same object
 remains invisible until appearance. Retain before SetBtlEnemyParam for enemy48.

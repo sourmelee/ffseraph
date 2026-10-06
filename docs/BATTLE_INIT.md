@@ -1,6 +1,11 @@
 # Native InitBtl prefix and player commands (0.1.62)
 
-Current0.1.63 completes the real Sol model/status/equipment tail and caller
+Current0.1.64 creates actual enemy48/actor5/object30 through the original enemy
+call after the party, using real image/animation/position/equipment ownership.
+Retain4274/Map300 before InitBtlStatus. [Enemy ownership](BATTLE_ENEMY_SETUP.md),
+[validation](../reports/battle-enemy-0.1.64.md). Earlier boundaries below are historical.
+
+Historical0.1.63 completes the real Sol model/status/equipment tail and caller
 count through the same initializer. It retains4274/Map300 before SetBtlEnemyParam,
 actor5/enemy48. [Current player ownership](BATTLE_PLAYER_MODELS.md),
 [validation](../reports/battle-player-0.1.63.md). The0.1.62 live boundary below

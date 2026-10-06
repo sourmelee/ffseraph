@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.63**.
+Started 2026-09-19. Native reconstruction version **0.1.64**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
@@ -19,7 +19,8 @@ its actor/queue prefix, shared texture/effect reset, actual script-buffer load
 and native menu ownership. InitBtl now prepares real Sol actor0/object31 with
 refreshed stats and enabled original commands, then completes his real image,
 animation, neutral palette and equipment setup. It retains before
-SetBtlEnemyParam for actor5/enemy48. Enemy creation and the remaining initializer are pending.
+InitBtlStatus after creating actual actor5/enemy48 with real image/animation,
+center position and equipment. Initiative and the remaining initializer are pending.
 The stop screen captures the real field stage before texture release.
 Numeric actor services are verified; playable battle remains pending.
 See [opening preview](docs/NARRATION.md).
@@ -52,14 +53,15 @@ implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**.
 Another **18 complete data-loader, 204 member-derivation, 16 actor and30 player-command records pass**; the remaining **1,632** pinned
 battle/progression cases are explicitly unimplemented (the original intake had1,740).
 The exact eight-file snapshot is recorded in the
-[current validation](reports/battle-player-0.1.63.md). Native
+[current validation](reports/battle-enemy-0.1.64.md). Native
 [battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
 family without changing the classification of those state-intake checks.
 [Native tables](docs/BATTLE_TABLES.md) load actual boot definitions during New Game;
 [member initialization](docs/BATTLE_MEMBERS.md) creates the 21 real persistent records.
 [Actor services](docs/BATTLE_ACTORS.md) verify numeric transfer and execute the
 real scene-entry prefix. [Player model ownership](docs/BATTLE_PLAYER_MODELS.md)
-now completes Sol's setup through the actual encounter request. Another
+now completes Sol's setup through the actual encounter request. [Enemy setup](docs/BATTLE_ENEMY_SETUP.md)
+creates enemy48 from the same live formation. Another
 **350 effect cases** pass in a separate native suite. This verifies
 isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
 
@@ -102,7 +104,7 @@ queue finishes2450. The real pending request2503 enters Map300 at2504.
 The first real battle instruction4238/Map300/common257/block11/payload406/opcode50
 executes with formation150 after native party/caller queries. Actual encounter
 effect6/45 runs32 ticks, releases4273 and requests game mode4/return3/Map300.
-Retain4274 inside InitBtl before SetBtlEnemyParam; no completed battle/return cycle.
+Retain4274 inside InitBtl before InitBtlStatus; no completed battle/return cycle.
 Earlier work includes two verified stationary jumps and
 native collision/walking/shake and real Map1/Map300 return requests. [Camera offsets](docs/FIELD_CAMERA_OFFSETS.md) preserve the original owners.
 [Elevated actor evidence](docs/FIELD_ACTOR_ELEVATED.md). All800 message/screen/scene vectors pass at their declared scopes;

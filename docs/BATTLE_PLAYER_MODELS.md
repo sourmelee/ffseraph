@@ -1,5 +1,12 @@
 # Live player model ownership (0.1.63)
 
+Current0.1.64 preserves all player ownership below and completes the actual
+formation enemy48 setup. Retain4274/Map300 before InitBtlStatus; counts are now
+player1/enemy1. [Enemy ownership](BATTLE_ENEMY_SETUP.md),
+[validation](../reports/battle-enemy-0.1.64.md). The0.1.63 live boundary below is
+historical. The existing sharedSizes marker represents a deferred global
+transform association, not a verified size-list pointer or complete battle draw.
+
 The real opening completes Sol's SetBtlPlayerParam on the same member, actor
 and scene object. It now stops **before SetBtlEnemyParam**, actor5/enemy48,
 inside InitBtl at scheduled **frame4274 / Map300 / generation9 / game4**.
