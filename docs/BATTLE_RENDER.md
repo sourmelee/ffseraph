@@ -1,6 +1,22 @@
 # Battle rendering preparation (0.1.65)
 
-Current0.1.70 completes InitBtl on the real formation150 request at4274.
+Current 0.1.71 advances the same real formation150 through the original ten-frame
+BattleScene fade-in, frames4275..4284. Retain **frame4285 / Map300 / generation9 /
+game4 immediately before BattleMain**, source62697, after the caller adopts2.
+Current/requested2/2, scene counter11 and reset fade timer0. Startup wait5/flags6,
+Sol0/1440 and enemy1568/1568 gauges, embedded phases/counters1,1 and RNG0 survive.
+PaletteSync runs after completed MainFunc frames; original enemy grouping is
+prepared once per completed fade frame. Repainting does not mutate gameplay.
+The art preview shows actor tint, background zoom/alpha and white screen fade;
+original battle windows/menu drawing remain an explicit presentation seam.
+No new vector family or changed expectation; battle2443/0/1594 and field920/0/3085,
+all150 whole actions pending. Frozen gameplay stays FFOracle0.13.0/35d1207.
+Next ordinary implementation is BattleMain's input/menu and startup-wait execution,
+then formation monitoring; no new Opus semantic blocker. Audio/combat/return pending.
+[Current scope](BATTLE_FADE.md), [validation](../reports/battle-fade-0.1.71.md).
+Earlier boundaries below remain historical.
+
+Historical0.1.70 completes InitBtl on the real formation150 request at4274.
 Retain **frame4275 / Map300 / generation9 / game4 before the next BattleScene
 caller adopts state1 and starts fade-in**; current/requested0/1. Caller entry is source62647;
 the next state1 mutation begins62667.
@@ -15,7 +31,7 @@ contracts do not promote vectors or claim whole-InitBtl ARM verification.
 Battle2,443/0/1,594; field920/0/3,085; all150 actions pending. Frozen35d1207,
 no new family/expectation. Next ordinary task is ten-frame scene fade-in then
 BattleMain/formation monitoring; no new Opus blocker. Audio/combat/return pending.
-[Current scope](BATTLE_STARTUP.md), [validation](../reports/battle-startup-0.1.70.md).
+[Historical scope](BATTLE_STARTUP.md), [validation](../reports/battle-startup-0.1.70.md).
 Earlier boundaries and hidden-object interpretation below are historical.
 
 Historical0.1.69 executes original enemy rows and initial turn timing on the same

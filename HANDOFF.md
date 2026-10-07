@@ -1,6 +1,61 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.70: real InitBtl completion and manager ownership
+## Current 0.1.71: original battle fade-in on the real opening
+
+Started clean at 69d64cc9db5fa1e3f45bb17eaee739f3030385db (0.1.70).
+The user authorized continuing original battle fade-in/startup. The same real
+formation150 executes ten state1 frames4275..4284. Retain **frame4285 / Map300 /
+generation9 / game4 immediately before BattleMain/source62697**, after the caller
+adopts2. Current/requested2/2, scene counter11, fade work6df0..6dfb zero; phase0.
+Starting boundary was4275 before the next BattleScene caller/source62647.
+Last field source stays4238/common257/block11/payload406/op0x50, packet
+5001000001000101000201000301000401000501000600; operands150,0,0,2,31,18,2.
+
+Caller order is original counter/ReserveSoft0,0/adoption/reset/dispatch. Cached
+actor draw colors fade enemy gray/alpha, leave party white and preserve base
+color. Outer PaletteSync follows completed MainFunc frames (also InitBtl's
+returned frame). CalcEnemyGroup's draw-side row/group work is prepared once per
+completed fade frame after sync; it preserves original five-slot grouping and
+sixth-pair8194/8198 alias. Actual groups48/1, four-1/0; hand handle21 intact.
+Desktop repaint is read-only; this once-per-frame preparation is an explicit
+native presentation policy, not arbitrary Android draw-cadence parity.
+
+Actual art displays original background zoom/alpha, actor tint and white screen
+fade. Source state0 is white. Original HUD/menu/status drawing remains unported:
+full nonzero scene drawing rejects explicitly; the desktop shows labelled art
+inspection. B at the stop still displays the captured actual Map300 stage.
+BattleMain/menu input, formation script1000/main108018/op09, ATB scheduling,
+combat, audio playback and field return have not executed. No dummy callee.
+
+Sol actor0/member0/object31 at400,80,0/flip1, enemy48 actor5/object30 at156,140,0/
+flip0 retain installed texture14/19 and native background12. Clocks/counters1,1,
+template phase0, active/non-auto-release owners, no movement, no RNG. Sol gauge
+0/1440, enemy1568/1568/front row, wait5/flags6, escape59/debt1, BGM31 reservation
+with playback unknown survive. Same21 persistent members,640 items/512 magic/
+645 monsters, Map300 root/33 events, field actors/banks/wallet300/0 and raster
+remain owned. Retained retry cannot replay the final caller or fade/group work.
+No event script survives the future battle-return reload.
+
+Frozen gameplay is FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+Ten new original source slices, five grouped source/native contracts and all ten
+real fade rasters are verified separately from ARM totals. No new vector family,
+expected output or action promotion. Battle2443/0/1594; field920/0/3085/17 transports;
+all150 whole actions remain pending. Release/all56 CTest pass (212.06 seconds),
+retail327 core/302 field/62 walking/792 collision/553 actor, lifecycle68/0.
+285 verified hash references (280 implementation/5 review; not unique inputs or
+tests); allthree transport manifests unchanged. Mid-fade and both final960x736
+views inspected. Source/code review found no blocking defect. Diff checks pass.
+Opening executable SHA-256: 42d0b4b122326f13b5fd6fbca868670f627f78db3bc81e6230383e9f478fda8a.
+[Scope](docs/BATTLE_FADE.md), [validation](reports/battle-fade-0.1.71.md),
+[pins](reports/battle-fade-fixtures.json), [commit comment](reports/commit-0.1.71.txt).
+
+FFOracle observedb962eb16829c730d346c5604513eac674957430d/0.16.2 clean;
+FFSmith75412626fc4f715e4b668ff6e5d566b621e70df4 clean. Neither edited/staged/committed/pushed.
+Next recommended: BattleMain input/menu and startup wait, then formation monitoring.
+Alternative: original battle status windows/menu drawing first. Let the user
+choose before another milestone. This is ordinary implementation, no Opus blocker.
+
+## Historical 0.1.70: real InitBtl completion and manager ownership
 
 Started clean at13c25c2e34f863daa64d0aa8a1fb42a6ada8c36f (0.1.69).
 The user authorized remaining live startup. ReserveBGM and the original

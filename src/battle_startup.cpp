@@ -73,6 +73,7 @@ void finishBattleInitTail(BattleInitTailWork& work,BattleState& b,FieldSceneServ
                 for(unsigned axis=0;axis<3;++axis)
                     model.presentation.position[axis]=model.placement.current[axis]+model.placement.offset[axis];
                 model.presentation.flip=model.placement.flip;model.presentation.valid=true;
+                model.presentation.color=model.baseColor;
                 // Cache before movement, as MtxObjCtrl::Exec does. The reached
                 // stationary branch performs no movement; moving is retained above.
                 model.clock.advance();

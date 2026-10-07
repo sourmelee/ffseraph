@@ -24,11 +24,13 @@ struct BattlePlayerModel {
     struct Presentation {
         std::array<float,3> position{};
         std::uint32_t flip=0;
+        std::uint32_t color=0xffffffffU;
         bool valid=false;
     } presentation;
     std::shared_ptr<const BattleAnimation> data;
     std::vector<int> textures;
     FieldActorAnimationState clock;
+    std::uint32_t baseColor=0xffffffffU; // MtxObjCtrl+44; cached draw color is separate.
     bool mode18=false,visible=true,singleImage=true,sharedSizes=false;
     std::array<float,2> box{32,48};
     int objectPriority=0,animationPriority=0;

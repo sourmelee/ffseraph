@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.71 - 2026-10-07
+
+- Execute the original ten-frame BattleScene fade-in on the actual opening encounter, with cached actor tint, caller adoption/reset, outer palette synchronization and once-per-frame enemy grouping. Retain4285/Map300 immediately before BattleMain; wait5/flags6, turn gauges, clocks/counters1 and zero RNG remain intact.
+- Draw background zoom/alpha and white fade in the labelled battle art seam; repainting stays read-only. Preserve the original sixth-group raw-word alias. Original battle controls/windows, combat and field return remain pending.
+- Five new grouped source/native contracts remain separate from ARM totals. No new vectors, changed expectations or whole-action promotions. [Scope](docs/BATTLE_FADE.md), [validation](reports/battle-fade-0.1.71.md).
+
 ## 0.1.70 - 2026-10-07
 
 - Complete the real formation150 InitBtl tail: BGM31 reservation, exact scalar stores, allocation-category restoration and standalone/object manager order. Return1 at4274; retain4275/Map300 before the next scene caller and original fade-in, current/requested0/1.

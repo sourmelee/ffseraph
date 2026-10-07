@@ -1,0 +1,2378 @@
+{
+  "version": "0.1.71",
+  "field_commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "battle_effect": {
+    "source_snapshot": "build/map-transition-oracle-source",
+    "policy": "Pinned once before implementation; no subsequent live FFOracle fixture reads/imports. Expected outputs unchanged.",
+    "fixtures": [
+      {
+        "source": "action_oracle_vectors.json",
+        "sha256": "f779d8efcdcc5ad55bddc28841d3553f58b4b6d97349f38b190ec223dabd6228"
+      },
+      {
+        "source": "battle_oracle_vectors.json",
+        "sha256": "110ecec1b9354f9f135f8e462fff848668a112ce884fd52f5de4e87fecb166ae"
+      },
+      {
+        "source": "bsc_vm_vectors.json",
+        "sha256": "5fdd2f50a5589b358afbc63b059d37783fbbcc85443a39d8ed0dfc837a0107c4"
+      },
+      {
+        "source": "command_oracle_vectors.json",
+        "sha256": "33ad4dfcc65be8cea05f9aee88da4d87cb2e3b5717bbc4606bbe8d355af1bc61"
+      },
+      {
+        "source": "effect_keyframe_vectors.json",
+        "sha256": "45b29366767470f60b221485c37b79e3b9ab93fbd1d6de63072bd00c9c003387"
+      },
+      {
+        "source": "effect_lifecycle_vectors.json",
+        "sha256": "ada7d9a44f788020d1a4d8c2030f598a1d5087176950dc2274bb6dc305aa3284"
+      },
+      {
+        "source": "job_oracle_vectors.json",
+        "sha256": "bf00aade5446a3541f98d47bed3d13f9a581b8c153f91ed5a7e48de5f699b07f"
+      },
+      {
+        "source": "shop_oracle_vectors.json",
+        "sha256": "dc53412703fee542d62180b8ba3aaa8267fedf441d60b2b93a10af3489a571d7"
+      }
+    ],
+    "battle_conformance": {
+      "passed": 2137,
+      "failed": 0,
+      "pending": 1900
+    },
+    "action_pending": 150
+  },
+  "imports": [
+    {
+      "format": "FOV1",
+      "fixtures": [
+        {
+          "source": "bsc_vm_vectors.json",
+          "sha256": "5fdd2f50a5589b358afbc63b059d37783fbbcc85443a39d8ed0dfc837a0107c4",
+          "counts": {
+            "vectors": {
+              "if_cmp": 648,
+              "calc": 810,
+              "if_flag": 8,
+              "flag": 8,
+              "if_status": 384,
+              "random_action": 211,
+              "rand_value": 36,
+              "select": 25,
+              "flow": 7
+            }
+          }
+        },
+        {
+          "source": "job_oracle_vectors.json",
+          "sha256": "bf00aade5446a3541f98d47bed3d13f9a581b8c153f91ed5a7e48de5f699b07f",
+          "counts": {
+            "cases": {
+              "AddAp": 180,
+              "IsMemberAddApEnable": 60,
+              "SetJobStatus": 60,
+              "InitMemberAbilitySlot": 30,
+              "CreateMemberSelectAbilityList": 30,
+              "Passives": 60,
+              "LearnLv": 30,
+              "IsJobAllMaster": 30,
+              "AddExp": 30,
+              "LevelUp": 30
+            }
+          }
+        },
+        {
+          "source": "battle_oracle_vectors.json",
+          "sha256": "110ecec1b9354f9f135f8e462fff848668a112ce884fd52f5de4e87fecb166ae",
+          "counts": {
+            "cases": {
+              "elem": 8,
+              "race": 8,
+              "rev": 8,
+              "rangeback": 8,
+              "hit": 12,
+              "crit": 12,
+              "pdmg": 24,
+              "addst": 8,
+              "addhp": 8,
+              "addmp": 8,
+              "div": 8,
+              "swing": 24,
+              "cparam": 8,
+              "mhit": 12,
+              "weapon": 8,
+              "mdmg": 24,
+              "nmdmg": 8,
+              "nmswing": 8,
+              "atkstat": 12,
+              "tnphys": 12,
+              "tnmagic": 12,
+              "tacast": 12,
+              "bscatk": 36,
+              "msint": 24,
+              "csint": 16,
+              "atbwait": 12,
+              "clsdead": 8,
+              "sched": 24,
+              "basetimer": 6,
+              "startatb": 12,
+              "queue": 8,
+              "guard": 8,
+              "clrcmd": 8,
+              "resetact": 8,
+              "dropitem": 8,
+              "dropdata": 12,
+              "dead": 16,
+              "revive": 12,
+              "btlend": 8,
+              "endtype": 8,
+              "deadscript": 8,
+              "reflect": 16,
+              "dmgexec": 12,
+              "actwait": 8,
+              "scadule": 16,
+              "endaction": 8,
+              "autoplayer": 12,
+              "setcmd": 12,
+              "autoenemy": 12,
+              "tgtbuf": 16,
+              "schedauto": 16,
+              "startaction": 8,
+              "startscript": 8,
+              "tgtlist": 12,
+              "mhp": 16,
+              "mmp": 16,
+              "caddst": 8,
+              "cmstat": 8,
+              "setmdmg": 24,
+              "setstat": 16,
+              "addstatus": 16,
+              "clsstatus": 8,
+              "timer": 8,
+              "apply": 16,
+              "settime": 8,
+              "automode": 16,
+              "shake": 12,
+              "scrfx": 16,
+              "bgexec": 12,
+              "result": 16,
+              "endbattle": 12,
+              "scene": 16
+            },
+            "equip": {
+              "equip": 24
+            },
+            "loaders": {
+              "loaders": 18
+            }
+          }
+        },
+        {
+          "source": "command_oracle_vectors.json",
+          "sha256": "33ad4dfcc65be8cea05f9aee88da4d87cb2e3b5717bbc4606bbe8d355af1bc61",
+          "counts": {
+            "cases": {
+              "btlability": 30,
+              "abiluse": 16,
+              "menucmd": 16,
+              "selcmd": 12,
+              "mklist": 20,
+              "mlearn": 16,
+              "alearn": 8,
+              "memory": 16,
+              "memedit": 10,
+              "partymem": 10
+            }
+          }
+        },
+        {
+          "source": "shop_oracle_vectors.json",
+          "sha256": "dc53412703fee542d62180b8ba3aaa8267fedf441d60b2b93a10af3489a571d7",
+          "counts": {
+            "cases": {
+              "money": 8,
+              "additem": 8,
+              "sellprice": 8,
+              "makelist": 8,
+              "scriptshop": 8,
+              "itemnum": 8,
+              "buyselect": 16,
+              "buyitem": 14,
+              "buymagic": 8,
+              "sellselect": 14,
+              "sellitem": 8,
+              "sellcomplete": 12
+            }
+          }
+        },
+        {
+          "source": "action_oracle_vectors.json",
+          "sha256": "f779d8efcdcc5ad55bddc28841d3553f58b4b6d97349f38b190ec223dabd6228",
+          "counts": {
+            "vectors": {
+              "action": 150
+            }
+          }
+        }
+      ]
+    },
+    {
+      "format": "FOV1",
+      "fixtures": [
+        {
+          "source": "effect_keyframe_vectors.json",
+          "sha256": "45b29366767470f60b221485c37b79e3b9ab93fbd1d6de63072bd00c9c003387",
+          "counts": {
+            "vectors": {
+              "effect_keyframe": 150
+            }
+          }
+        },
+        {
+          "source": "effect_lifecycle_vectors.json",
+          "sha256": "ada7d9a44f788020d1a4d8c2030f598a1d5087176950dc2274bb6dc305aa3284",
+          "counts": {
+            "vectors": {
+              "effect_lifecycle": 200
+            }
+          }
+        }
+      ]
+    },
+    {
+      "format": "FOV1",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "fixtures": [
+        {
+          "source": "field_sched_vectors.json",
+          "sha256": "b836515913ecfd679cd26680d202aae64bb5ae656957714a039be82134b08c7d",
+          "family": "sched",
+          "records": 217
+        },
+        {
+          "source": "field_frame_vectors.json",
+          "sha256": "69d56ff0b2900832de596c6e9bd3c402b0469cf6631ce6fcb676bcf87255e0ae",
+          "family": "frame",
+          "records": 231
+        },
+        {
+          "source": "field_calls_vectors.json",
+          "sha256": "e287d2300afe1a9b4a0dee9612abb12949b23d68578bbce8b12e9fd26baf8012",
+          "family": "calls",
+          "records": 237
+        },
+        {
+          "source": "field_evref_vectors.json",
+          "sha256": "bb8dec3d15933f345779518281ca5ef1a663b48384a2b8730e6f7a1d22cff495",
+          "family": "evref",
+          "records": 300
+        },
+        {
+          "source": "field_reload_vectors.json",
+          "sha256": "f3787ce9e362cf165eeadf361791a424b27c634b9d80be5ca7b9c841717c31df",
+          "family": "reload",
+          "records": 140
+        },
+        {
+          "source": "field_mapinfo_vectors.json",
+          "sha256": "b56349475970aaa6dde6d76db76c3b7cd45ed5b7ce32afb82c9bbb77647d5886",
+          "family": "mapinfo",
+          "records": 200
+        },
+        {
+          "source": "field_select_vectors.json",
+          "sha256": "d4fdaf87d3a116437fe33f33cb50c9ff9472d9f159090782aa7e82ceaf910167",
+          "family": "select",
+          "records": 300
+        },
+        {
+          "source": "field_scene_vectors.json",
+          "sha256": "c7cae8309fb0684163556d26afafb35f6e62c6f8f6c1639e99bac33b25abc2a2",
+          "family": "scene",
+          "records": 200
+        },
+        {
+          "source": "field_screen_vectors.json",
+          "sha256": "6d146b25b19f0c67a900ecb2ec3436b4f25692c03d7f85d0bc94fbf32e125db4",
+          "family": "screen",
+          "records": 300
+        },
+        {
+          "source": "field_hits_vectors.json",
+          "sha256": "9726e69d11c17cfcf90910814a229f86cf1b597ed8cafbb569aa1f29db60c0ca",
+          "family": "hits",
+          "records": 300
+        },
+        {
+          "source": "field_vmop_vectors.json",
+          "sha256": "aa99b35a7db6dbf58bd8cf0077a6282c2fb7a79b60df53a5b133ce3a2a0e5227",
+          "family": "vmop",
+          "records": 200
+        },
+        {
+          "source": "field_op_vectors.json",
+          "sha256": "e400d35a5e2a6d925bc324f8f730a5d64ebdd57a13ad9faf0d4ca8f090be8206",
+          "family": "op",
+          "records": 200
+        },
+        {
+          "source": "field_flow_vectors.json",
+          "sha256": "d034731d73ee7563c7ec72c8c95378a412af8d8ecbdc3181a6eb73bc8aabe287",
+          "family": "flow",
+          "records": 250
+        },
+        {
+          "source": "field_dialog_vectors.json",
+          "sha256": "c09a85bd183b3788e21feb45189d3e38499d595c16cd9b5b6e69bddcfe54cad5",
+          "family": "dialog",
+          "records": 250
+        },
+        {
+          "source": "field_message_vectors.json",
+          "sha256": "3250458e292cb385c9f4e8bdaea7878fdd1272fa8b729d789476d3e55ed7b462",
+          "family": "message",
+          "records": 300
+        },
+        {
+          "source": "field_subref_vectors.json",
+          "sha256": "d3312c4b04d702d1c4bccb114ad3b1d95853b6a0d184b5612752ca90b587feb0",
+          "family": "subref",
+          "records": 200
+        },
+        {
+          "source": "field_handover_vectors.json",
+          "sha256": "4dd0385510249275cc59ebd026cc0843241304ee8ef6818c57f4c233ab2f0586",
+          "family": "handover",
+          "records": 180
+        }
+      ]
+    }
+  ],
+  "local_arm_fixtures": [
+    {
+      "source": "tests/fixtures/field_actor_arm.txt",
+      "sha256": "8a68b328bb46354fcf363a22f0fe93308e91beecbe2381bb1b90fa37bba7c1e0"
+    },
+    {
+      "source": "tests/fixtures/field_actor_commands_arm.txt",
+      "sha256": "e23671d3727a0c1c555457ac5e7c46aeff2a4d1d56a37f4942772bfec0176399"
+    },
+    {
+      "source": "tests/fixtures/field_actor_elevated_arm.txt",
+      "sha256": "b7f860edd88d897b0885ae8e726bd63e17272251e359a8523b36450d460028e2"
+    },
+    {
+      "source": "tests/fixtures/field_actor_offset_arm.txt",
+      "sha256": "0aff6f910f56e32aa112344e1a719d9c6b1b22318cdd4c28af014f3e7d8a0d75"
+    },
+    {
+      "source": "tests/fixtures/field_actor_pose_arm.txt",
+      "sha256": "9bdb331888fee387a4cd9466e146fb1d8c4da510b2f48c30282ab7ae0508dcd4"
+    },
+    {
+      "source": "tests/fixtures/field_actor_position_arm.txt",
+      "sha256": "1f38322be2c135662a39b171b7586685efa3665556a6a4552e16d12b0bc6bd62"
+    },
+    {
+      "source": "tests/fixtures/field_actor_speed_arm.txt",
+      "sha256": "455d53a0cd0bb9dddb110c8e78eb60348b41e45f3a3ec0b375e76a288e1620f1"
+    },
+    {
+      "source": "tests/fixtures/field_actor_visibility_arm.txt",
+      "sha256": "90bb7e842bac4f29bd932f9280745efa76a9888b13cbaa6817a01cdf60da4c81"
+    },
+    {
+      "source": "tests/fixtures/field_bgm_arm.txt",
+      "sha256": "f487119b19d05b5faec78576606ff6f30f02c20d5cc83162dba39b7a84d739f5"
+    },
+    {
+      "source": "tests/fixtures/field_camera_arm.txt",
+      "sha256": "ab990cbea3aed653cc5804395b6efccb1f6fcc7fefc5a768d8bbdb3b6d17498e"
+    },
+    {
+      "source": "tests/fixtures/field_collision_arm.txt",
+      "sha256": "37d5de3bc044add83c1f9ee9f99b2adf73610e7e1579b250e257aed126359e4b"
+    },
+    {
+      "source": "tests/fixtures/field_control_arm.txt",
+      "sha256": "0d23d6dd908b05a8d5484ffe1551c17009f2710e0ef00ec0795ee15937910871"
+    },
+    {
+      "source": "tests/fixtures/field_key_wait_arm.txt",
+      "sha256": "8ebca5742cf5b6e81ddc7a68fe9ad2e229d79924780d22d815641c9b84082ef0"
+    },
+    {
+      "source": "tests/fixtures/field_map_camera_flag_arm.txt",
+      "sha256": "eb3bda8e342128e64046df36333d47ce46152cf6de11d78eac31623253503b42"
+    },
+    {
+      "source": "tests/fixtures/field_map_change_arm.txt",
+      "sha256": "b5305e04b468f18839be748dc719764593320fc52907d99687f4f7099f925647"
+    },
+    {
+      "source": "tests/fixtures/field_map_images_arm.txt",
+      "sha256": "0065be23db7bb7349dc77043d0b5b46a4f3a3a78aac68f78b52639caf340b079"
+    },
+    {
+      "source": "tests/fixtures/field_map_lifecycle_arm.txt",
+      "sha256": "3a7dd0f97556ea0e022fac60976616793bd69fa37e331f1f58dfbda4e4c5ae36"
+    },
+    {
+      "source": "tests/fixtures/field_map_select_arm.txt",
+      "sha256": "09fa63c12e77cde47bdcc49b46740ce30a57c7e3b1a0cc5dc9056d9909a144d1"
+    },
+    {
+      "source": "tests/fixtures/field_message_setup_arm.txt",
+      "sha256": "553a461e3e26c3eea337d905b214ccbfcb0e764196c2d18b51b50a0f8bd9fec6"
+    },
+    {
+      "source": "tests/fixtures/field_money_arm.txt",
+      "sha256": "f942911283eb23fe598af0bd8b06b16c2fb78df0e1b3f1902b996bc1ba9e928e"
+    },
+    {
+      "source": "tests/fixtures/field_motor_arm.txt",
+      "sha256": "7359a4fe3af5b48369daacbdca55674c0e9455d14fac9b4a94d5ffb98ef7e863"
+    },
+    {
+      "source": "tests/fixtures/field_sound_effect_arm.txt",
+      "sha256": "b56bfb53c8de83afbb7842e934b2477bf130fedf0c0f04c68a31240857430b83"
+    },
+    {
+      "source": "tests/fixtures/field_view_arm.txt",
+      "sha256": "0b8128eb99db5a46b8b4ae0b4408d49a6cbc8431d77d8f9dd73f898ce34e01bb"
+    },
+    {
+      "source": "tests/fixtures/field_view_tail_arm.txt",
+      "sha256": "c0b69181beb6b508408fa6cf87f0e87b0966c86a05b52fda3bb447bea247fe08"
+    },
+    {
+      "source": "tests/fixtures/field_actor_collision_arm.txt",
+      "sha256": "01cc4526bca31176d2164c1a219270bb716a4269354d00febebcdbf8468fda98"
+    },
+    {
+      "source": "tests/fixtures/field_shake_setup_arm.txt",
+      "sha256": "c979393851bfebb1a155b45a80d0b4a056b7a7232236d472004e2aaaed236236"
+    },
+    {
+      "source": "tests/fixtures/field_actor_jump_arm.txt",
+      "sha256": "a82c3beb319064dce68ba2a581249d3f24fc0d3a5f2c781b3325863db67b84db"
+    },
+    {
+      "source": "tests/fixtures/field_name_arm.txt",
+      "sha256": "cbccbb35e632b1d6f9f002ccce56791b13dd5179f343b8de7a846d15e4ab52e8"
+    },
+    {
+      "source": "tests/fixtures/field_name_text_arm.txt",
+      "sha256": "e24e5758b8f1bcb732a907f122939ce1e2322ddaac3b7e18d65fa658519b360b"
+    }
+  ],
+  "retail_maps": [
+    {
+      "map": 0,
+      "pack": 0,
+      "offset": 0,
+      "bytes": 1364,
+      "sha256": "666cbb93ef148ab161bda084690a9dd35710b7bcff7c3d3c4c7bd7879848d94d"
+    },
+    {
+      "map": 1,
+      "pack": 0,
+      "offset": 1364,
+      "bytes": 47272,
+      "sha256": "b94a9569deebdc7edd7b8a0b5633895f90d51aa5d4a82fcb948ef14cef5e1ed2"
+    },
+    {
+      "map": 100,
+      "pack": 0,
+      "offset": 116585,
+      "bytes": 2745,
+      "sha256": "901fbc863f16b6da9193dc94d3b22a1ac61f4e5e0e551e235c0d083eb7bfe760"
+    },
+    {
+      "map": 101,
+      "pack": 0,
+      "offset": 119330,
+      "bytes": 3568,
+      "sha256": "9c2dad4c68c308e7a8fa9a45646c135e0d8fac2842634189eb07d598df0798cb"
+    },
+    {
+      "map": 200,
+      "pack": 0,
+      "offset": 122898,
+      "bytes": 3064,
+      "sha256": "c795fce662cd953e6fd4522c4f6c2a3e88db942d76093aaad47d657e7f96bb79"
+    },
+    {
+      "map": 10000,
+      "pack": 6,
+      "offset": 47818,
+      "bytes": 19238,
+      "sha256": "2907e3af9237f651d7876ebede9d227b6d1683ce462124140344eaaecc6c47c5"
+    },
+    {
+      "map": 300,
+      "pack": 0,
+      "offset": 125962,
+      "bytes": 6056,
+      "sha256": "81139821e29554dc8f5c3817cf2da148aa72edb2ac3b0a74f3312811dc59be29"
+    }
+  ],
+  "verified": true,
+  "economy_sources": {
+    "upstream": "FFOracle",
+    "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "source_snapshot": "build/field-money-source",
+    "policy": "Frozen committed economy authority; additive intake for native field money. Existing release fixture snapshot retained unchanged.",
+    "files": [
+      {
+        "source": "ffd/shops/model.py",
+        "sha256": "b40ae72504e402b457c13140cb5ca9b0ab8fc5ac0bd70440708d76eba6ef1720",
+        "bytes": 16919
+      },
+      {
+        "source": "docs/formats/shops.md",
+        "sha256": "790eb4e5ef45c6d0e2d1cee10b4145d8a0685705d96b96cb683799de41574ccf",
+        "bytes": 6677
+      }
+    ]
+  },
+  "field_native_inventory": {
+    "passed": 920,
+    "failed": 0,
+    "pending": 3085,
+    "transports": 17,
+    "passing_families": [
+      "message",
+      "screen",
+      "scene"
+    ],
+    "handover_complete_subset": {
+      "getref": 60,
+      "encount": 60
+    },
+    "handover_pause_pending": 60
+  },
+  "sibling_head_observed": "b962eb16829c730d346c5604513eac674957430d",
+  "newer_sibling_policy": "Not consumed. Frozen release inputs retained; concurrent mobile work untouched.",
+  "retail_catalog": {
+    "source": "Android/proper_obb/boot_data.dat",
+    "sha256": "000631b91f5461ce61eb3faad41881b07b995ee334b4fc523ca05582059a6b1d"
+  },
+  "screen_helper_source": {
+    "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "source_snapshot": "build/screen-source",
+    "policy": "Frozen committed helper answers for portable screen-vector presentation seams; no sibling edits.",
+    "files": [
+      {
+        "source": "tools/event_oracle.py",
+        "sha256": "78bfdd3c12b5db01ee713c0182a4d4e2a9aed121207463a3f0d6381cba255564",
+        "bytes": 141819
+      }
+    ]
+  },
+  "retail_names": {
+    "source": "Android/proper_obb/system_message.msd",
+    "sha256": "2e3af15011ab482bfdee7c62d83ba28d0e578447bbab2de641ae40a462b5de52",
+    "section": 5,
+    "language": 1,
+    "members": 21
+  },
+  "retail_story_messages": {
+    "source": "Android/proper_obb/msg0.msd",
+    "sha256": "4063dbd92f6f7fd8c546f08271dd1f0c91872c2939e3402d935fc0332d26d846",
+    "language": 1
+  },
+  "menu_table": {
+    "binary_offset": "0x318d04",
+    "values": [
+      0,
+      7,
+      13,
+      15,
+      11
+    ],
+    "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e"
+  },
+  "battle_contract_docs": {
+    "version": "0.13.0",
+    "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "source_snapshot": "build/battle-core-contract-0.13.0",
+    "policy": "Additive committed documentation-only intake after the first live battle request. No vectors or expectations changed. Concurrent sibling work excluded.",
+    "files": [
+      {
+        "source": "docs/development/contract_ffseraph_battle_core.md",
+        "sha256": "212e9d2043644a4080c5ea019b2fe2b1f7e7dd75d37ed3afc9484ff83c1e4d4e",
+        "bytes": 24883
+      },
+      {
+        "source": "docs/development/contract_battle_handover.md",
+        "sha256": "d0f109ec030294b1af1643b312dc3dda8c9f7045099ac43de4e03c5d5b087b54",
+        "bytes": 7443
+      },
+      {
+        "source": "docs/formats/battle_resolution.md",
+        "sha256": "d27d1374cf733b601a5dc3616b54698e46b15e7ffcf60155f6c892781f6b8246",
+        "bytes": 190416
+      },
+      {
+        "source": "docs/formats/battle_scripts.md",
+        "sha256": "8e9dcccbad519e99e0f1b80078c51afca1531aba21a7fcdeed8ffa23a6d3e517",
+        "bytes": 42367
+      },
+      {
+        "source": "docs/formats/job_progression.md",
+        "sha256": "b377b4983d0c21f1cc32e7a97267ac49665d5a1bf93d3307171fd8f79aba4aa3",
+        "bytes": 29064
+      },
+      {
+        "source": "docs/formats/shops.md",
+        "sha256": "790eb4e5ef45c6d0e2d1cee10b4145d8a0685705d96b96cb683799de41574ccf",
+        "bytes": 6677
+      },
+      {
+        "source": "docs/formats/battles.md",
+        "sha256": "d899c6bebef918af3f46256c85779539a68fe29eb92bafb7197ef8ab1aca5246",
+        "bytes": 17386
+      },
+      {
+        "source": "docs/development/conformance_vectors.md",
+        "sha256": "be95372ad72c0af0f2f138a6348b4cdc0efe55ad61ee2c884c63cee9136adba8",
+        "bytes": 39312
+      }
+    ]
+  },
+  "retail_formation": {
+    "source": "Android/proper_obb/form.bin",
+    "sha256": "1c435448ac9be9142a3f477e5b4a7e161134b723f56db491eb645fbf8a90f3b6",
+    "bank": 0,
+    "formation": 150,
+    "scope": "Native pending-request formation load; no initialized battle actors or completed battle.",
+    "native_result": {
+      "found": true,
+      "auto_off": true,
+      "script": 1000,
+      "enemies": [
+        [
+          48,
+          140,
+          116,
+          0
+        ]
+      ],
+      "party_override": null
+    }
+  },
+  "existing_hash_checks": 285,
+  "encounter_effect_spec": {
+    "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "source_snapshot": "build/battle-core-contract-0.13.0",
+    "policy": "Additional committed encounter presentation authority; existing eight-document manifest preserved.",
+    "files": [
+      {
+        "source": "docs/formats/effects.md",
+        "sha256": "3d240c48a72f3761d74c616a3ec7e3177473ff814b0bad7c03e23235398c2766",
+        "bytes": 21698
+      }
+    ]
+  },
+  "retail_encounter_resources": {
+    "files": [
+      {
+        "source": "Android/proper_obb/field_constant.dat",
+        "sha256": "c83fb334b8fa09bd81b331d1034c5802ed67c759712e9fe068f24e7341009595",
+        "bytes": 306
+      },
+      {
+        "source": "Android/proper_obb/btlefc_sp.dat",
+        "sha256": "334662ec415dd07dfc2d8e6010c680f25f38a868898cc4828d5512f468e73d6c",
+        "bytes": 2254472
+      },
+      {
+        "source": "Android/proper_obb/btlanm_sp.dat",
+        "sha256": "0b9dbcf49dc76934e35f9f3efcf2fc574c70f51473488ab79e2ec143298ce388",
+        "bytes": 49360
+      },
+      {
+        "source": "Android/proper_obb/efcimg1_4_0.png",
+        "sha256": "97a4ed5fdd17538e152e5c2a656a9ee94878340305750ecd94568dc35ae2d0df",
+        "bytes": 36854
+      }
+    ],
+    "effect": {
+      "bank": 6,
+      "entry": 45,
+      "offset": 2149008,
+      "bytes": 1376,
+      "sha256": "56bc00b09dabbf5660cb10a8c4854baf543e3be565a918f4f17bb2a0f98e21b5",
+      "duration": 32,
+      "layers": 7
+    },
+    "animation": {
+      "bank": 3,
+      "entry": 4,
+      "bindings": 2,
+      "texture": [
+        1,
+        4,
+        0
+      ]
+    },
+    "native_scope": "Native preparation/evaluation/pools; encounter drawing and event-layer composition remain presentation seams."
+  },
+  "live_handover": {
+    "request_frame": 4238,
+    "map": 300,
+    "generation": 9,
+    "event": 257,
+    "block": 11,
+    "payload": 406,
+    "opcode": 80,
+    "packet": "5001000001000101000201000301000401000501000600",
+    "operands": [
+      150,
+      0,
+      0,
+      2,
+      31,
+      18,
+      2
+    ],
+    "lost_return_variable": 1,
+    "encounter_flags": 10,
+    "start_flags": 26,
+    "members": [
+      0
+    ],
+    "effect_start": 4239,
+    "effect_release": 4273,
+    "end_frame": 4274,
+    "game_mode": 4,
+    "field_mode": 262148,
+    "next_field_mode": 262400,
+    "return_map": 300,
+    "return_mode": 3,
+    "boundary": "Before native BattleSceneInit/InitBtl; no completed battle or field return"
+  },
+  "sibling_status_observed": "",
+  "state_authority": {
+    "version": "0.13.0",
+    "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "source_snapshot": "build/battle-state-0.13.0",
+    "policy": "Additive state/RNG model intake from the frozen commit. No fixtures or expectations changed.",
+    "files": [
+      {
+        "source": "ffd/battle/actor.py",
+        "sha256": "253f0446a707789df73b0f52fccebe193023c67450ab14935e0c817deb10edc3",
+        "bytes": 53972
+      },
+      {
+        "source": "ffd/battle/vectors.py",
+        "sha256": "decf2ee734566d7d3031def49c3dc122029c0a797bc362889ea4edf72a2165ed",
+        "bytes": 49175
+      },
+      {
+        "source": "ffd/battle/commands.py",
+        "sha256": "c224884ec16f1d896edf90b04784e555a2fd4ce4bb6f209aba8773e7d9549471",
+        "bytes": 19924
+      }
+    ]
+  },
+  "state_intake": {
+    "routine_inputs": 894,
+    "equipment_inputs": 24,
+    "loader_images": 18,
+    "gameplay_pass_count_changed": false,
+    "new_vector_families_imported": []
+  },
+  "loader_source_authority": {
+    "version": "0.1.56",
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "policy": "Read-only existing decompile verifies boot section layout. Body mappings consume the already frozen FFOracle35d1207 actor.py and complete ARM loader vectors; no new Android binary research.",
+    "functions": [
+      {
+        "name": "GameClass::LoadItemData",
+        "first_line": 133421,
+        "last_line": 133647,
+        "bytes": 9158,
+        "sha256": "9e76995d45aecf29ad8d4301b63d9e89517e2a030e3fb7eb43175c165581f784"
+      },
+      {
+        "name": "GameClass::LoadMagicData",
+        "first_line": 133648,
+        "last_line": 133866,
+        "bytes": 8181,
+        "sha256": "954a14acbcb9c7d2369ad6c16feda9ec558a38a700bff5c5ae32c98116ea2004"
+      },
+      {
+        "name": "GameClass::LoadMonsterData",
+        "first_line": 134724,
+        "last_line": 134916,
+        "bytes": 7688,
+        "sha256": "5be655583e680d17b98b64a4a3ed7cac102ca3d4308cd5262c8fcda80846aabd"
+      }
+    ]
+  },
+  "loader_execution": {
+    "records": 18,
+    "separate_grouped_cases": 2,
+    "native_full_output": true,
+    "new_vector_families_imported": []
+  },
+  "native_inventory": {
+    "battle": {
+      "passing": 2443,
+      "failed": 0,
+      "pending": 1594
+    },
+    "field": {
+      "passing": 920,
+      "failed": 0,
+      "pending": 3085,
+      "transports": 17
+    }
+  },
+  "render_source_authority": {
+    "version": "0.1.57",
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "policy": "Existing read-only source verifies the PC live-owner presentation path. No Android execution, battle research, fixture import or expected-output change. Pixel parity with Android is not claimed.",
+    "functions": [
+      {
+        "name": "FieldClass::LoadMapInfo(char*, int)",
+        "first_line": 106315,
+        "last_line": 106518,
+        "bytes": 8086,
+        "sha256": "b5ad8a7a9008136ccd26f7a9c99626476b836b5a773ba0356c3a61d8a28520e4"
+      },
+      {
+        "name": "FieldClass::DrawMainProcess(MtxGraphics3D*)",
+        "first_line": 101177,
+        "last_line": 101220,
+        "bytes": 1652,
+        "sha256": "95480effbe96774144052dfec7a705b309ff2da492d3af1cffff3def22409fcf"
+      },
+      {
+        "name": "FieldClass::DrawMapField(MtxGraphics3D*, float)",
+        "first_line": 109396,
+        "last_line": 109531,
+        "bytes": 5085,
+        "sha256": "e6560756dc443acbbf85149f575c0aadc646645b5a748b84d03e27c27c03d169"
+      },
+      {
+        "name": "FieldClass::DrawMapAll(MtxGraphics3D*, matrix44*)",
+        "first_line": 109565,
+        "last_line": 109615,
+        "bytes": 1621,
+        "sha256": "a2d0480ee5b9e8c6173397ad1e5de424672071beb1773f259cf05b1f2251c2e0"
+      },
+      {
+        "name": "FieldClass::DrawMapChips(MtxGraphics3D*, int, int, int)",
+        "first_line": 109667,
+        "last_line": 109945,
+        "bytes": 10236,
+        "sha256": "5de5e7a4c4790d5de36db3d0a8f99608052af72b5b0ff82f2430795e728f05e3"
+      },
+      {
+        "name": "FieldClass::SortIndexOfChara(MtxGraphics3D*, intarray)",
+        "first_line": 109960,
+        "last_line": 110206,
+        "bytes": 9258,
+        "sha256": "e105c3b0cf2059b0fb404924c0eb706b22ef60f2ec43e08b3ba6b2ecb03d9170"
+      },
+      {
+        "name": "FieldClass::DrawChara(MtxGraphics3D*, int*, matrix44*)",
+        "first_line": 110217,
+        "last_line": 110390,
+        "bytes": 6349,
+        "sha256": "9a34f03abca6c28e3e5049dbd3213fb0e43d3abb4850f1a9a6d9d7542ba73620"
+      },
+      {
+        "name": "FieldClass::DrawChara(MtxGraphics3D*, int*, int, int, int, int, int, matrix44*)",
+        "first_line": 110391,
+        "last_line": 110566,
+        "bytes": 6189,
+        "sha256": "32856e862f1a979b068c81f8b1c0eae47e517123aaf1b7a27bf8f505a0d9d907"
+      },
+      {
+        "name": "MtxAnmData::Draw(MtxGraphics3D&, MtxTexture**, int, int, vector3&, int, int)",
+        "first_line": 36132,
+        "last_line": 36289,
+        "bytes": 5602,
+        "sha256": "1b2006e7973637b0130e76981bd2c58f041fdb5d844b632516ffa55c8316cf0c"
+      },
+      {
+        "name": "MtxAnmCtrl::Draw(MtxGraphics3D&)",
+        "first_line": 37075,
+        "last_line": 37139,
+        "bytes": 2396,
+        "sha256": "e8bfc9dfd76d12c5df3ac932f4d2096a760a7e90a5626f1374a88865f1bb6026"
+      },
+      {
+        "name": "FieldClass::DrawFar(MtxGraphics3D*)",
+        "first_line": 117888,
+        "last_line": 117945,
+        "bytes": 1585,
+        "sha256": "f333781307ea234f40d060fcab91d97729b1e24e5bb9bc160d7617942dc80d86"
+      },
+      {
+        "name": "FieldClass::DrawFarOfFore(MtxGraphics3D*, MtxAnmCtrl*, int, int, int)",
+        "first_line": 117961,
+        "last_line": 118091,
+        "bytes": 4348,
+        "sha256": "7d1e4156d126125e86672f47523f1b07b1d80d2449d819da2bc5deca145c266e"
+      },
+      {
+        "name": "FieldClass::DrawFade(MtxGraphics3D*, int*)",
+        "first_line": 114849,
+        "last_line": 114891,
+        "bytes": 1346,
+        "sha256": "4c5b301772c7d88fc1c208b18db1b1cecf6227baa9a13e00f10347cfd0570c03"
+      },
+      {
+        "name": "FieldClass::IsShakeTargetOfChara(int*)",
+        "first_line": 114598,
+        "last_line": 114612,
+        "bytes": 331,
+        "sha256": "85a0386cebf6eba680eae77cfac6493e02c3c5df2a7bc9f91426225dc6001cb6"
+      },
+      {
+        "name": "FieldClass::GetUpdateChipIDOfPosition(int, int, int)",
+        "first_line": 108791,
+        "last_line": 108879,
+        "bytes": 2851,
+        "sha256": "f764810d07f3ed61e8dfbe172c53fdd9fdae9a7cf7cde3f2e9b65ab1cbd125eb"
+      },
+      {
+        "name": "FieldClass::GetCurrentChipAnimeOfPosition(int, int, int)",
+        "first_line": 109034,
+        "last_line": 109101,
+        "bytes": 1820,
+        "sha256": "e08e875de343363e1d0492d3b9b04f84983ef1474b1d117d8d0020c5d14a4515"
+      },
+      {
+        "name": "GameClass::IndexSort(intarray, intarray, bool)",
+        "first_line": 143990,
+        "last_line": 144043,
+        "bytes": 1272,
+        "sha256": "63a4474e74a866d2e9b2100e949c7bfabee3d50f37e6e767592e9228d161536e"
+      }
+    ]
+  },
+  "new_vector_families_imported": [],
+  "opening_executable_sha256": "42d0b4b122326f13b5fd6fbca868670f627f78db3bc81e6230383e9f478fda8a",
+  "presentation_source_authority": {
+    "version": "0.1.58",
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "policy": "Read-only original source verifies FFL edition0 actor ordering and caption formats0/1; native source contracts, not new ARM gameplay vectors. No FFOracle/FFSmith edits.",
+    "functions": [
+      {
+        "name": "GameClass::BootSceneInit()",
+        "first_line": 132380,
+        "last_line": 132503,
+        "bytes": 4614,
+        "sha256": "c796ced9114198e1aa5331ea005a07acacf9ef5f05197658aaf62305b0bca6f9"
+      },
+      {
+        "name": "FieldClass::ScriptSentence(char*)",
+        "first_line": 115333,
+        "last_line": 115493,
+        "bytes": 5162,
+        "sha256": "52987e962e1ed7487d38f8b0bde231d971a903d8a9d30972e8a8c7fd1bad73b8"
+      },
+      {
+        "name": "FieldClass::DrawSentence(MtxGraphics3D*)",
+        "first_line": 115767,
+        "last_line": 116023,
+        "bytes": 9457,
+        "sha256": "d0c96ac9116ff9e2cb0f493e33a86ddde6d1d2714bc58495771c610f57c82684"
+      }
+    ],
+    "retail_version": {
+      "source": "Android/proper_obb/ver.txt",
+      "sha256": "262917d7e79b3ca4030612c4487763b43f6d15333d5d5ebb241dcf08dfb20a86",
+      "bytes": 5,
+      "prefix": "FFL"
+    }
+  },
+  "member_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "MEMBER_STATUS::Init()",
+        "first_line": 94456,
+        "last_line": 94524,
+        "sha256": "f863840624a332db4deacd54913481cde2617b031f78337b6d28c805b2bc8e8b",
+        "bytes": 2340
+      },
+      {
+        "name": "GameClass::LoadScenarioData(char*)",
+        "first_line": 134430,
+        "last_line": 134723,
+        "sha256": "5d5027ad2431ce3709ad39a02bf2210855df57aa7f6c10cbfea00cd54cff2f9e",
+        "bytes": 12550
+      },
+      {
+        "name": "GameClass::InitGameData()",
+        "first_line": 135008,
+        "last_line": 135139,
+        "sha256": "7b5a54bb4df0e9941dcfc7e32fe5f229830921332625c188f5dac2a25c113a22",
+        "bytes": 5254
+      },
+      {
+        "name": "GameClass::ReadStartData()",
+        "first_line": 135140,
+        "last_line": 135455,
+        "sha256": "44586aa95c6df2740987577a65751deca9d5e16b3cef1a3c5f198f7b1c8353fa",
+        "bytes": 12741
+      },
+      {
+        "name": "GameClass::SetJobStatus(MEMBER_STATUS&, bool)",
+        "first_line": 135843,
+        "last_line": 136045,
+        "sha256": "afeb2ad789326d61e86e700f1cd8e10867271172f5b7b2dbc8b53c77dafd52ee",
+        "bytes": 7770
+      },
+      {
+        "name": "GameClass::init member identity seed (subrange)",
+        "first_line": 128137,
+        "last_line": 128162,
+        "sha256": "54476e1e340dd4e78e57d6af63fa3c6b5469b5c7334351b920f4095aa592cf1f",
+        "bytes": 927
+      }
+    ],
+    "retail_starting_data": {
+      "source": "Android/proper_obb/chara_set.dat",
+      "sha256": "17a4e01b0fa32683952b504035574616ccc901014ca2c3aefc98e77db11dbba5",
+      "bytes": 1603
+    },
+    "policy": "Read-only existing source verifies persistent New Game composition. No whole ReadStartData or InitBtl ARM claim."
+  },
+  "member_execution": {
+    "job_records": 150,
+    "equipment_records": 24,
+    "separate_grouped_cases": 2,
+    "whole_InitBtl": false
+  },
+  "actor_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleSceneInit numeric prefix before InitEffectWork(0x23)",
+        "first_line": 61342,
+        "last_line": 61440,
+        "sha256": "30ec8b2d84f888aa9caf1adbb5bbc47477374c342231ecb1a3034deb7c60794d"
+      },
+      {
+        "name": "FFL edition selection / FF5-only party-count override",
+        "first_line": 132410,
+        "last_line": 132419,
+        "sha256": "4852cfc1f8a0379b17a9ba8e64506f2f08067cac4fa549f111a35032f814df47"
+      }
+    ],
+    "scope": "Numeric source composition only; whole BattleSceneInit/InitBtl is not claimed"
+  },
+  "actor_projection": {
+    "source": "tests/fixtures/battle_actor_model.fov",
+    "sha256": "61c89eafbf07ba58501c944229cde729b72f81cb6887341c992716070f63c9a3",
+    "cases": 396,
+    "evidence": "FFOracle executable-model projections, not new original ARM execution or whole InitBtl verification"
+  },
+  "actor_execution": {
+    "original_arm_records": 16,
+    "separate_model_projections": 396,
+    "separate_grouped_cases": 1,
+    "whole_BattleSceneInit": false,
+    "whole_InitBtl": false
+  },
+  "scene_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::BattleSceneInit()",
+        "first_line": 61342,
+        "last_line": 61754,
+        "sha256": "0f0604cc83f27ff6a6594e04cd241600badae880ea63b6632fa8d61fda57d268"
+      },
+      {
+        "name": "BattleClass::InitEffectWork(int)",
+        "first_line": 61830,
+        "last_line": 61926,
+        "sha256": "221b6e851d3770b8394d2d7ab8715d96b82bb8452ece4207c809cc311c5ee746"
+      },
+      {
+        "name": "MtxTextureManager::InitReferenceWork(int, int)",
+        "first_line": 58179,
+        "last_line": 58209,
+        "sha256": "ac1ff9b26aba8c6734edfc61e827338e68050188382a8bd9f9b62018a610d37e"
+      },
+      {
+        "name": "MtxTexture::Release()",
+        "first_line": 57286,
+        "last_line": 57338,
+        "sha256": "d80d7b7c460cdb53ebea3414c07b9949ddc773b6dd12cc459d256066470e1b9c"
+      },
+      {
+        "name": "MtxTexture::InitReferenceWork()",
+        "first_line": 57274,
+        "last_line": 57282,
+        "sha256": "564518aedf13f4172b2df4cc0085abfe6bda2a6011c844f4b8a94e4228ce3455"
+      },
+      {
+        "name": "BufferControl::Load()",
+        "first_line": 94627,
+        "last_line": 94652,
+        "sha256": "1a833299d0fa819c60f1730866f961f03fc176f0799d33d477b5e3e20871cc8f"
+      },
+      {
+        "name": "BufferControl::Get()",
+        "first_line": 94666,
+        "last_line": 94672,
+        "sha256": "14a1497b58934ba5b34877db41a3866b9f91f6bb10e5a694b55edb1070eff80c"
+      },
+      {
+        "name": "BufferControl::Release()",
+        "first_line": 94676,
+        "last_line": 94692,
+        "sha256": "50424a4fb6cae5e86d6d292502c912aa17393dc5f18a3a2a3c9120fd43416927"
+      },
+      {
+        "name": "GameClass::LoadMessageData()",
+        "first_line": 132719,
+        "last_line": 132852,
+        "sha256": "2ac262e7affaf61ddba5df185e4a3f940de97ee93ff586a17257510f1f2591b8"
+      },
+      {
+        "name": "GameClass::GetSystemMessage(int)",
+        "first_line": 135789,
+        "last_line": 135796,
+        "sha256": "3e12d941c598ed47c85f70a883834caa79aebd2f8bfd0a43e86d0b5ca350b802"
+      },
+      {
+        "name": "MenuWidget::MenuWidget()",
+        "first_line": 170538,
+        "last_line": 170554,
+        "sha256": "ab3335f5eb38e08486ce42e73746e567314f34e381df029dd517aeb3fb02d103"
+      },
+      {
+        "name": "MenuWidget::Initialize()",
+        "first_line": 170558,
+        "last_line": 170570,
+        "sha256": "1a8e50fe180b8e335fa3da90a87e9ae54a99d2c01a1e552441df6545cfd72755"
+      },
+      {
+        "name": "JobsMenuItemListControl::Initialize()",
+        "first_line": 151876,
+        "last_line": 151902,
+        "sha256": "427875b5c6391583ac6bcadcc8eca550dbecac197bd4a0f9dc070febb492c552"
+      },
+      {
+        "name": "JobsMenuButton::JobsMenuButton(int, int, int, char const*, int, int, int, int)",
+        "first_line": 93371,
+        "last_line": 93399,
+        "sha256": "2b4e485c15a7062e5874c25a09a3cc162a6353065d7fe176407cb04e57874f06"
+      },
+      {
+        "name": "GameClass::init shared manager capacities (subrange)",
+        "first_line": 128176,
+        "last_line": 128219,
+        "sha256": "41424db315af84700278b060dd09de5037baf4abec7083f6235d6732d68e75c2"
+      },
+      {
+        "name": "InitGameData settings / command-memory default (subrange)",
+        "first_line": 135080,
+        "last_line": 135090,
+        "sha256": "18c28d7bda86a772d5d128a3d7b6a61f1ed566824bdeb0c6af551651f382a59c"
+      }
+    ],
+    "projection": {
+      "source": "tests/fixtures/battle_scene_source.txt",
+      "sha256": "50dfa87b8d1cb751fdd182817d46d41ab5c071f8ca9710a504de3fb0e8fb2fbe",
+      "source_store_records": 331,
+      "randomized_images": 32,
+      "evidence": "Source projection, not ARM execution or whole SceneInit verification"
+    },
+    "new_retail_resources": [
+      {
+        "source": "Android/proper_obb/bsc.dat",
+        "sha256": "2c6265f4b71421f0d5ee0a8df45253ea88e4991a76ec73e02c9af8c545c2e8b1"
+      }
+    ]
+  },
+  "historical_scene_execution": {
+    "source_images": 32,
+    "source_stores": 331,
+    "separate_grouped_contracts": 5,
+    "live_BattleSceneInit_completed": true,
+    "whole_ARM_BattleSceneInit": false,
+    "InitBtl_executed": false,
+    "boundary": "frame4274/Map300/game4 before BattleScene::InitBtl"
+  },
+  "init_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::InitBtl()",
+        "first_line": 62755,
+        "last_line": 62880,
+        "sha256": "b2bd96890dd993e92ed2d4d1f0330fb6ff1b54a3e51d436aa9499269eada1cb2"
+      },
+      {
+        "name": "BattleClass::InitBtlPlayerParam()",
+        "first_line": 78389,
+        "last_line": 78512,
+        "sha256": "f23337a47ca04a410bc5451da1e9d6f82ff81818b6c5445c6fbfe37fc377d5fe"
+      },
+      {
+        "name": "BattleClass::SetBtlPlayerParam(BTLACT&, int)",
+        "first_line": 79351,
+        "last_line": 79454,
+        "sha256": "bcd7a164933e92147dff31c198db5f75e9633b022bd6edf9f4d7ac62ba40c74d"
+      },
+      {
+        "name": "BattleClass::SetBtlPlayerAbility(BTLACT&)",
+        "first_line": 68276,
+        "last_line": 68414,
+        "sha256": "06087c5b5768842349dcff22ac23a032dcd5d8b59e48498b005adf8285a7e3d9"
+      },
+      {
+        "name": "GameClass::CreateMemberSelectAbilityList(MEMBER_STATUS&, bool)",
+        "first_line": 139277,
+        "last_line": 139338,
+        "sha256": "fe0c6635f346a375e00e385206f7a559ea144561c42bd0c02005d207a43789ea"
+      },
+      {
+        "name": "GameClass::SetJobStatus(MEMBER_STATUS&, bool)",
+        "first_line": 135843,
+        "last_line": 136042,
+        "sha256": "42b66c3fa0cec15a7ce3b97ade0501217acc1e9da4716db53c758e7b0891705e"
+      }
+    ],
+    "projection": {
+      "source": "tests/fixtures/battle_init_source.txt",
+      "sha256": "e6533f5a1b0731e20c75034a58f522b3b24acdc32298c221be84ca0e206d5f39",
+      "source_store_records": 21,
+      "evidence": "Direct source stores before InitBtlPlayerParam; actor reset separately verified; not ARM whole InitBtl"
+    },
+    "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96"
+  },
+  "newly_native_vector_families": {},
+  "historical_init_execution": {
+    "source_images": 6,
+    "source_stores": 21,
+    "separate_grouped_contracts": 2,
+    "live_InitBtl_prefix_executed": true,
+    "whole_InitBtl_completed": false,
+    "whole_ARM_InitBtl": false,
+    "boundary": "frame4274/Map300/game4 before SetBtlPlayerModel; actor0/member0/object31",
+    "player_completion_count": 0,
+    "enemy_actors_present": 0,
+    "battle_rng_draws": 0
+  },
+  "player_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::SetBtlPlayerModel(BTLACT&)",
+        "first_line": 79102,
+        "last_line": 79161,
+        "sha256": "7a9855b7c938b5ea756d92d84a4b49700a56825c8a4db1241b4968d6c7789da6"
+      },
+      {
+        "name": "BattleClass::ReadBtlPlayerModel(MEMBER_STATUS, MtxAnmCtrl&, int, int, bool, bool, int)",
+        "first_line": 79165,
+        "last_line": 79240,
+        "sha256": "352da16486b706cf8ee2e509b6d7b6a3b06417738a6fc8a0c1a33f83c2af7a14"
+      },
+      {
+        "name": "BattleClass::SetStatusPal(BTLACT&)",
+        "first_line": 79458,
+        "last_line": 79618,
+        "sha256": "5dcd5e0ef007fdb2fe3b81f76c822f5bfa94e7b56eff19e0d647bf8efcf9c893"
+      },
+      {
+        "name": "GameClass::LoadCharaImage(int, int, int, bool)",
+        "first_line": 150468,
+        "last_line": 150503,
+        "sha256": "479837107489890923c7d594bd8d78d66e0d86f2b66a05ab105e4357a60a2786"
+      },
+      {
+        "name": "GameClass::LoadJobData(char*)",
+        "first_line": 133867,
+        "last_line": 134108,
+        "sha256": "dbc35f16388352182e6d94417596d8c6960196dda8c53ac855a72020cfa43320"
+      },
+      {
+        "name": "MtxAnmCtrl::SetAnimeData(char*, int)",
+        "first_line": 36706,
+        "last_line": 36783,
+        "sha256": "49546011621a18e78cb6d9d24293aea549abdc96b8929963e60697daeed020bd"
+      },
+      {
+        "name": "MtxAnmCtrl::SetImageList(int, MtxTexture*)",
+        "first_line": 37018,
+        "last_line": 37046,
+        "sha256": "8f1dc8f50f8e937a24df44b52c28ff05bd061184317ddc4c30287f4effb3f424"
+      },
+      {
+        "name": "PaletteCtrlClass::ResetPaletteEvent(int)",
+        "first_line": 171760,
+        "last_line": 171769,
+        "sha256": "92af8a2e30d2a15b4d4b2767cbaed92ed354e92e376ef6128bb2304652114846"
+      },
+      {
+        "name": "PaletteCtrlClass::SetOriginalPalette(int)",
+        "first_line": 171431,
+        "last_line": 171474,
+        "sha256": "2115291c640248fb02878ad85a7b3db8c49768b4d6b863f91f97b966b90a6c2e"
+      },
+      {
+        "name": "PaletteCtrlClass::FlushPalette(int)",
+        "first_line": 171421,
+        "last_line": 171427,
+        "sha256": "944bbecd419c33352bbfe3b0bdb634118b5ef1a135602a50ee57fa2a76e93a54"
+      }
+    ],
+    "projection": {
+      "source": "tests/fixtures/battle_player_appearance_source.txt",
+      "cases": 256,
+      "sha256": "ad5c5401f9deab881fb23db4ccc1390701d6d071d763a457ea7170e86e74172b",
+      "evidence": "Original-source branch projection; not ARM execution"
+    },
+    "new_retail_resources": [
+      {
+        "source": "Android/proper_obb/btlanm_sp.dat",
+        "bytes": 49360,
+        "sha256": "0b9dbcf49dc76934e35f9f3efcf2fc574c70f51473488ab79e2ec143298ce388"
+      },
+      {
+        "source": "Android/proper_obb/fldchr1_0.png",
+        "bytes": 9102,
+        "sha256": "029a2ab3d9b531278b072d7c5dd989510b5cbe75ebcfb412ccc6d75b6ee56783"
+      },
+      {
+        "source": "Android/proper_obb/fldchr2_0.png",
+        "bytes": 5021,
+        "sha256": "e5e3e02220e2599cabeb4025c109157825ba7f64b4ead7356c55064b0d05b5e4"
+      },
+      {
+        "source": "Android/proper_obb/fldchr4_0.png",
+        "bytes": 4869,
+        "sha256": "2f1b3d0d4b027530f7a039db584fe80299b12218e3b8b856e93a3bf33b24f3ce"
+      },
+      {
+        "source": "Android/proper_obb/fldchr13_0.png",
+        "bytes": 8830,
+        "sha256": "ccf8b8867291015d85ee5e8ad29e2debaf1dcc1a520fbd404ee0033cc9a9f7fc"
+      }
+    ],
+    "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96"
+  },
+  "historical_player_execution": {
+    "source_appearance_cases": 256,
+    "separate_grouped_contracts": 3,
+    "live_player_setup_completed": true,
+    "whole_InitBtl_completed": false,
+    "whole_ARM_InitBtl": false,
+    "boundary": "frame4274/Map300/game4 before SetBtlEnemyParam; actor5/enemy48",
+    "player_completion_count": 1,
+    "player_object": 31,
+    "player_texture": 14,
+    "player_image": 13,
+    "player_palette": 0,
+    "player_animation": 0,
+    "player_visible": false,
+    "enemy_actors_present": 0,
+    "battle_rng_draws": 0
+  },
+  "enemy_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::SetBtlEnemyParam(BTLACT&, int, int, int, int)",
+        "first_line": 79679,
+        "last_line": 79857,
+        "sha256": "31c8afc2e0f9b32ad54d4444fe0b4f9b5d6f457e77284269ece7b36803747157"
+      },
+      {
+        "name": "BattleClass::SetBtlEnemyModel(BTLACT&, int, int, bool)",
+        "first_line": 79244,
+        "last_line": 79347,
+        "sha256": "419a27ee5f6b39d6f6d53a1c62f695a706f7bca6750eb905a124cc9e868b6641"
+      },
+      {
+        "name": "MtxAnmCtrl::Initialize()",
+        "first_line": 36580,
+        "last_line": 36616,
+        "sha256": "a64b0a771a3305937a050cbdee703a3f096a3955203fd1ad8669732c5e46ffc3"
+      },
+      {
+        "name": "MtxAnmCtrl::CopyAnimeData(MtxAnmCtrl*)",
+        "first_line": 36860,
+        "last_line": 36967,
+        "sha256": "4026d4e13f32ec77d133fe3814a6a309f4ad8d983aed5d5fc946b905cb5977b9"
+      },
+      {
+        "name": "MtxAnmCtrl::SetAnimeID(int)",
+        "first_line": 37050,
+        "last_line": 37058,
+        "sha256": "4c53485e8e1321ccce1f49d0a1091c9ca884fcc00c1e5585c23dbccb6ee97c60"
+      },
+      {
+        "name": "BattleClass::SetBtlEquipParam(BTLACT&)",
+        "first_line": 75605,
+        "last_line": 75685,
+        "sha256": "80a2373c77ee41911472c7a3158cd1aac1c70e38872f6407110043cce8acf670"
+      },
+      {
+        "name": "PaletteCtrlClass::ReadResourceImageForICP(char const*, int)",
+        "first_line": 171131,
+        "last_line": 171150,
+        "sha256": "acadd5eeb208f2b1c534613974bb647959d2f87b47fe3e366fb73432bdbc90a8"
+      }
+    ],
+    "projection": {
+      "source": "tests/fixtures/battle_enemy_position_source.txt",
+      "cases": 288,
+      "sha256": "f400dbfdf0bc7406f26e338443ec2f9041c8e3e8f46de15b48f96c8945e9f797",
+      "evidence": "Original-source branch/centre projection; not ARM execution"
+    },
+    "new_retail_resources": [
+      {
+        "source": "Android/proper_obb/fldchr20_0.png",
+        "bytes": 8911,
+        "sha256": "590a35f03e9ca3858af1dbb45a9ace3cbcefc58804f0533615cc9352becf6231"
+      },
+      {
+        "source": "Android/proper_obb/mon66_0.png",
+        "bytes": 2456,
+        "sha256": "921482bfa4cdb4678ecb0d618c84669cc851d84f104dced86325e5e984488565"
+      }
+    ],
+    "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96"
+  },
+  "historical_enemy_execution": {
+    "source_enemy_cases": 288,
+    "separate_grouped_contracts": 2,
+    "live_enemy48_setup_completed": true,
+    "whole_InitBtl_completed": false,
+    "whole_ARM_InitBtl": false,
+    "boundary": "frame4274/Map300/game4 before InitBtlStatus",
+    "player_completion_count": 1,
+    "enemy_completion_count": 1,
+    "enemy_actor": 5,
+    "enemy_id": 48,
+    "enemy_object": 30,
+    "enemy_texture": 19,
+    "enemy_image": 532,
+    "character_image": 20,
+    "enemy_palette": 0,
+    "enemy_animation": 2,
+    "raw_position": [
+      140,
+      116
+    ],
+    "centre_position": [
+      156,
+      140
+    ],
+    "enemy_visible": false,
+    "actors_present": [
+      0,
+      5
+    ],
+    "battle_rng_draws": 0
+  },
+  "battle_render_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::BattleDraw(MtxGraphics3D*)",
+        "first_line": 63720,
+        "last_line": 63833,
+        "sha256": "affe9b2ca2cde5b908e8067ae8045040ce9a6da3d316a9bdddb58cd8a89383f5"
+      },
+      {
+        "name": "BattleClass::DrawBtlBg(MtxGraphics3D*)",
+        "first_line": 64942,
+        "last_line": 64992,
+        "sha256": "31f0b7cd385519902b2bee9945be79fc8c0de5e952783be787fcc6cfc93d445d"
+      },
+      {
+        "name": "MtxAnmCtrl::Draw(MtxGraphics3D&)",
+        "first_line": 37075,
+        "last_line": 37136,
+        "sha256": "7e9db09dad9435b494e2b4c5edef16b307a16136ae3160b874f3044c14f1ea2b"
+      },
+      {
+        "name": "MtxAnmData::Draw(MtxGraphics3D&, MtxTexture**, int, int, vector3&, int, int)",
+        "first_line": 36132,
+        "last_line": 36286,
+        "sha256": "9758ab068c341d15a5842af7554ee36897fe50469e2373b59e8ece7f290d3058"
+      },
+      {
+        "name": "MtxSpriteManager::Sort()",
+        "first_line": 54215,
+        "last_line": 54270,
+        "sha256": "c974f8fd5b67b370e0ee95a9f847f73981b3fb1e64997bd8e841547efec4f2dd"
+      },
+      {
+        "name": "MtxSpriteManager::SetObjctManager(MtxObjManager&)",
+        "first_line": 54481,
+        "last_line": 54521,
+        "sha256": "912e8757fb4f39ddfe7a598ea4b38a1be5584063ae10cdb69f6e20765a8c0af4"
+      },
+      {
+        "name": "App::setScreenRatio(MtxGraphics3D&)",
+        "first_line": 95374,
+        "last_line": 95391,
+        "sha256": "4275acd4d46170d083d5d068768dbde91609514c6856d9336b238eb1562f03c2"
+      },
+      {
+        "name": "BattleClass::AppearBtlCharacter()",
+        "first_line": 78756,
+        "last_line": 78948,
+        "sha256": "e126f8205512af1196f5c68447a2b7b251c764e0b465f50e177e022325ccd1ac"
+      },
+      {
+        "name": "BattleClass::SetPlayerBasePos(BTLACT&)",
+        "first_line": 79931,
+        "last_line": 79959,
+        "sha256": "f53663a5ebdd054daeeea337c6d543359a339313884de1f95cef02dd7c3ec7da"
+      }
+    ],
+    "projection": {
+      "source": "tests/fixtures/battle_background_source.txt",
+      "cases": 48,
+      "sha256": "b95696886c51a9e52129bd4133d36c86e25861979998639b67239e62b00faab5",
+      "evidence": "Original-source geometry/color projection; not ARM execution"
+    },
+    "new_retail_resources": [
+      {
+        "source": "Android/proper_obb/btlbg0_0.png",
+        "bytes": 545706,
+        "sha256": "11ecafaab3da0703bb223e4a3323885e34f43d1e20a7353474b7dafd16dac745"
+      }
+    ],
+    "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96"
+  },
+  "preview_sha256": {
+    "preview": "c127339b5de74bc6946217f2ac7061cb988b831a60348c4d0d6b9a6678feb6ad",
+    "field-preview": "022dff1a4cfe99acc8ef925ab1f771a3e26a166a8366fcfcf9a734357e39cfba"
+  },
+  "historical_render_execution": {
+    "source_background_cases": 48,
+    "separate_grouped_contracts": 3,
+    "real_pending_encounter_assets": true,
+    "read_only_setup_inspection": true,
+    "whole_InitBtl_completed": false,
+    "whole_ARM_InitBtl": false,
+    "boundary": "frame4274/Map300/game4 before InitBtlStatus",
+    "background_id": 0,
+    "background_palette": 0,
+    "converted_png_extent": [
+      650,
+      398
+    ],
+    "background_texture12_installed": false,
+    "live_actors_visible": false,
+    "inspection_draw_order": [
+      5,
+      0
+    ],
+    "textures": [
+      19,
+      14
+    ],
+    "inspection_player_anchor": [
+      400,
+      80
+    ],
+    "inspection_enemy_anchor": [
+      156,
+      140
+    ],
+    "live_player_anchor": [
+      0,
+      80
+    ],
+    "script1000_executed": false,
+    "appearance_executed": false,
+    "battle_rng_draws": 0
+  },
+  "initiative_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::InitBtlStatus()",
+        "first_line": 78543,
+        "last_line": 78752,
+        "sha256": "3b12e5d86caebff892a2eb02b8256916fcbb8c446e73ed417be53471b263d144"
+      },
+      {
+        "name": "BattleClass::InitBtl()",
+        "first_line": 62755,
+        "last_line": 62880,
+        "sha256": "b2bd96890dd993e92ed2d4d1f0330fb6ff1b54a3e51d436aa9499269eada1cb2"
+      }
+    ],
+    "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "evidence": "Original-source authority and existing nine isolated ARM init-driver outputs; no new vector projection"
+  },
+  "initiative_spec_intake": {
+    "version": "0.13.0",
+    "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "source_snapshot": "build/battle-initiative-0.13.0",
+    "policy": "Committed executable spec only; existing fixture bytes unchanged, moving sibling excluded.",
+    "files": [
+      {
+        "source": "ffd/battle/escape.py",
+        "bytes": 15756,
+        "sha256": "eed03c2703a934ed61c776132ceae231d1ec2f4aa24029d00232d2f6c160b6d1"
+      }
+    ]
+  },
+  "historical_initiative_execution": {
+    "isolated_existing_arm_init_cases": 9,
+    "separate_grouped_contracts": 2,
+    "real_pending_encounter": true,
+    "whole_InitBtl_completed": false,
+    "whole_ARM_InitBtl": false,
+    "boundary": "frame4274/Map300/game4 before battle background load",
+    "starting_boundary": "frame4274/Map300/game4 before InitBtlStatus",
+    "party_average": 3,
+    "enemy_average": 2,
+    "start_flags": 26,
+    "escape_frames": 59,
+    "enemy_turns": 1,
+    "time_unit": 90,
+    "phase": 0,
+    "escape_count": 0,
+    "background_texture12_installed": false,
+    "live_actors_visible": false,
+    "script1000_executed": false,
+    "appearance_executed": false,
+    "battle_rng_draws": 0
+  },
+  "background_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::InitBtl()",
+        "first_line": 62755,
+        "last_line": 62880,
+        "sha256": "b2bd96890dd993e92ed2d4d1f0330fb6ff1b54a3e51d436aa9499269eada1cb2"
+      },
+      {
+        "name": "PaletteCtrlClass::DisposeImage(int)",
+        "first_line": 171089,
+        "last_line": 171127,
+        "sha256": "b983fd89da0a60a86d75c5d17f4a26128130384c56aebd9f1006e9a46de2ac21"
+      },
+      {
+        "name": "PaletteCtrlClass::ReadResourceImageForICP(char const*, int)",
+        "first_line": 171131,
+        "last_line": 171150,
+        "sha256": "acadd5eeb208f2b1c534613974bb647959d2f87b47fe3e366fb73432bdbc90a8"
+      }
+    ],
+    "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "evidence": "Original source plus existing pinned retail bsc/background bytes; grouped native tests, no new ARM vectors"
+  },
+  "implementation_hash_checks": 280,
+  "upstream_review_hash_checks": 5,
+  "upstream_review": {
+    "version": "0.16.2",
+    "commit": "b962eb16829c730d346c5604513eac674957430d",
+    "source_snapshot": "build/fforacle-review-0.16.2",
+    "files": [
+      {
+        "source": "ffd/__init__.py",
+        "bytes": 2128,
+        "sha256": "924e8063861a429cabb6fd76763098204d668f95ce3fb118972cd41e4cb3146d"
+      },
+      {
+        "source": "CHANGELOG.md",
+        "bytes": 150005,
+        "sha256": "f581b3ad9a073be6acd01ec578fcd6c71c0680970ce25a7b9e09577b78a4a7d5"
+      },
+      {
+        "source": "docs/development/engine_notes_0_16.md",
+        "bytes": 9362,
+        "sha256": "10427009755d17dd16dcdd45f4f7d3e8ee343b21ffa5a12f408eb4bc3d6aac42"
+      },
+      {
+        "source": "docs/development/ports.md",
+        "bytes": 25998,
+        "sha256": "69021dfab9e431e36bc12745b8f9ca5069e25804a5a6df6a766ddbafc0d9b3a8"
+      },
+      {
+        "source": "docs/development/contract_ffseraph_saves.md",
+        "bytes": 3669,
+        "sha256": "125cb171db909b7e90c15e25800112b7d5da078bf448514bff953b69fd671dad"
+      }
+    ],
+    "policy": "Review only. No new gameplay models/vectors/expectations consumed; battle milestone remains pinned to FFOracle0.13.0/35d1207."
+  },
+  "historical_background_execution": {
+    "separate_grouped_contracts": 3,
+    "real_pending_encounter": true,
+    "whole_InitBtl_completed": false,
+    "whole_ARM_InitBtl": false,
+    "boundary": "frame4274/Map300/game4 before AppearBtlCharacter",
+    "starting_boundary": "frame4274/Map300/game4 before battle background load",
+    "party_average": 3,
+    "enemy_average": 2,
+    "start_flags": 26,
+    "escape_frames": 59,
+    "enemy_turns": 1,
+    "time_unit": 90,
+    "phase": 0,
+    "escape_count": 0,
+    "background_texture12_installed": true,
+    "background_id": 0,
+    "background_palette": 0,
+    "background_pixels": [
+      650,
+      398
+    ],
+    "native_background_used_by_renderer": true,
+    "field_element": [
+      0,
+      0,
+      0
+    ],
+    "formation_script": 1000,
+    "formation_record": 108010,
+    "formation_init_hook": -1,
+    "formation_main": 108018,
+    "init_script_frames_started": 0,
+    "live_actors_visible": false,
+    "script1000_executed": false,
+    "appearance_executed": false,
+    "battle_rng_draws": 0
+  },
+  "appearance_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::AppearBtlCharacter()",
+        "first_line": 78756,
+        "last_line": 78948,
+        "sha256": "e126f8205512af1196f5c68447a2b7b251c764e0b465f50e177e022325ccd1ac"
+      },
+      {
+        "name": "BattleClass::SetChrWaitAnim(BTLACT&)",
+        "first_line": 66786,
+        "last_line": 66970,
+        "sha256": "298fbd0c55e88f29e796a8fae4b9d0ff87518e00707badb025381f5e97d52e2b"
+      },
+      {
+        "name": "BattleClass::SetChrStatusNoDisp(BTLACT&)",
+        "first_line": 66257,
+        "last_line": 66299,
+        "sha256": "b13fb59d751b2644af6f16e976bfe44c4632cbfb01dfff03b47291948ff028cf"
+      },
+      {
+        "name": "BattleClass::SetChrStatusDisp(BTLACT&)",
+        "first_line": 80298,
+        "last_line": 80385,
+        "sha256": "e00df8cd83c4d7ba25a71065ca5b1ccfbf858337ace19e0d3a0b049c5cac1477"
+      },
+      {
+        "name": "MtxObjCtrl::SetMove(float, float, float, int, int)",
+        "first_line": 49426,
+        "last_line": 49445,
+        "sha256": "eaa092d8d0de7692499608f852110c33a2c220ddf7a65a6c3cd8c915726752d4"
+      },
+      {
+        "name": "MtxAnmCtrl::SetAnimeID(int)",
+        "first_line": 37050,
+        "last_line": 37058,
+        "sha256": "4c53485e8e1321ccce1f49d0a1091c9ca884fcc00c1e5585c23dbccb6ee97c60"
+      }
+    ],
+    "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "source_snapshot": "build/battle-appearance-0.13.0",
+    "files": [
+      {
+        "source": "ffd/battle/start.py",
+        "bytes": 15555,
+        "sha256": "4e9348443bd6583dc781572abf911aedc341d453691a6f0cf3d3e0e58b26f1de"
+      }
+    ],
+    "evidence": "Original source and committed executable start spec; grouped native contracts, no new ARM/vector promotion"
+  },
+  "historical_appearance_execution": {
+    "separate_grouped_contracts": 5,
+    "real_pending_encounter": true,
+    "whole_InitBtl_completed": false,
+    "whole_ARM_InitBtl": false,
+    "boundary": "frame4274/Map300/game4 before CheckEnemyPosition",
+    "starting_boundary": "frame4274/Map300/game4 before AppearBtlCharacter",
+    "party_average": 3,
+    "enemy_average": 2,
+    "start_flags": 26,
+    "escape_frames": 59,
+    "enemy_turns": 1,
+    "time_unit": 90,
+    "phase": 0,
+    "escape_count": 0,
+    "background_texture12_installed": true,
+    "background_id": 0,
+    "background_palette": 0,
+    "background_pixels": [
+      650,
+      398
+    ],
+    "native_background_used_by_renderer": true,
+    "field_element": [
+      0,
+      0,
+      0
+    ],
+    "formation_script": 1000,
+    "formation_record": 108010,
+    "formation_init_hook": -1,
+    "formation_main": 108018,
+    "init_script_frames_started": 0,
+    "live_actors_visible": false,
+    "script1000_executed": false,
+    "appearance_executed": true,
+    "battle_rng_draws": 0,
+    "Sol_home": [
+      400,
+      80,
+      0
+    ],
+    "Sol_current": [
+      400,
+      80,
+      0
+    ],
+    "Sol_flip": 1,
+    "Sol_wait_pose": 0,
+    "Sol_row": 0,
+    "enemy_home": [
+      156,
+      140,
+      0
+    ],
+    "enemy_current": [
+      156,
+      140,
+      0
+    ],
+    "enemy_flip": 0,
+    "present_stack_depths": [
+      -1,
+      -1
+    ],
+    "wait_time": 5,
+    "wait_flags": 6,
+    "object_movement_started": false,
+    "animation_Exec": false,
+    "CheckEnemyPosition": false,
+    "SetStartATB": false
+  },
+  "timing_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::CheckEnemyPosition()",
+        "first_line": 72464,
+        "last_line": 72511,
+        "sha256": "e261532abb9011dabe25c78e2f9731e658c129f480d4e912e213af502eeacb85"
+      },
+      {
+        "name": "BattleClass::SetStartATB()",
+        "first_line": 78952,
+        "last_line": 79068,
+        "sha256": "5668d652594810bc29a2b354094ce7fb9c37e8f2d65ead412de795d9d5537082"
+      },
+      {
+        "name": "BattleClass::InitBaseTimer()",
+        "first_line": 79987,
+        "last_line": 80073,
+        "sha256": "c5d5f4788c8e62be774ab39ba0c6f36cb0ef87946f3129b156ac9accfea281fb"
+      },
+      {
+        "name": "BattleClass::InitATBWait(BTLACT&)",
+        "first_line": 80077,
+        "last_line": 80139,
+        "sha256": "077f8ab36b3a619d905bf78a15d29b4b1d7116cb8751d4e152099a98bd0cdabe"
+      },
+      {
+        "name": "BattleClass::CalcMyTimer(BTLACT&)",
+        "first_line": 67279,
+        "last_line": 67322,
+        "sha256": "3ef7302429d32f076fe69db6b45c5adb744951f315ba1c468fef17a134b92bb8"
+      }
+    ],
+    "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "source_snapshot": "build/battle-timing-0.13.0",
+    "files": [
+      {
+        "source": "ffd/battle/scheduler.py",
+        "bytes": 19356,
+        "sha256": "9ed627e9827a481553586d8f0d31c1cb8c0ee86aa018f302e93c23832f652762"
+      },
+      {
+        "source": "ffd/battle/status.py",
+        "bytes": 35442,
+        "sha256": "0ef7de40efb9efb9be9ba787581c7f3c5b79c0e0c76d08c0dd1af085a46e384b"
+      },
+      {
+        "source": "ffd/battle/action.py",
+        "bytes": 89797,
+        "sha256": "764a5b1e406ef9c1e069b145ae3e8e8711b47c30db665b1553f16c5c595ca61e"
+      }
+    ],
+    "evidence": "Original source/committed specs plus 38 existing isolated ARM timing vectors; row cases separately source-derived; all 150 whole actions pending"
+  },
+  "historical_timing_execution": {
+    "separate_grouped_contracts": 4,
+    "isolated_ARM_records": 38,
+    "real_pending_encounter": true,
+    "whole_InitBtl_completed": false,
+    "whole_ARM_InitBtl": false,
+    "starting_boundary": "frame4274/Map300/game4 before CheckEnemyPosition",
+    "boundary": "frame4274/Map300/game4 before ReserveBGM",
+    "CheckEnemyPosition": true,
+    "SetStartATB": true,
+    "Sol_SPD": 12,
+    "enemy_SPD": 11,
+    "atb_base": 12,
+    "Sol_gauge": 0,
+    "Sol_threshold": 1440,
+    "enemy_gauge": 1568,
+    "enemy_threshold": 1568,
+    "Sol_row": 0,
+    "enemy_row": 0,
+    "delay_percent": [
+      100,
+      100
+    ],
+    "start_flags": 26,
+    "escape_frames": 59,
+    "enemy_turns": 1,
+    "time_unit": 90,
+    "phase": 0,
+    "escape_count": 0,
+    "wait_time": 5,
+    "wait_flags": 6,
+    "live_actors_visible": false,
+    "battle_rng_draws": 0,
+    "object_movement_started": false,
+    "animation_Exec": false,
+    "ReserveBGM": false,
+    "script1000_executed": false,
+    "field_return": false
+  },
+  "historical_timing_newly_native_vector_families": {
+    "startatb": 12,
+    "basetimer": 6,
+    "atbwait": 12,
+    "timer": 8
+  },
+  "startup_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::InitBtl()",
+        "first_line": 62755,
+        "last_line": 62880,
+        "sha256": "b2bd96890dd993e92ed2d4d1f0330fb6ff1b54a3e51d436aa9499269eada1cb2"
+      },
+      {
+        "name": "BattleClass::BattleScene()",
+        "first_line": 62632,
+        "last_line": 62751,
+        "sha256": "988131c0a54e01b6274f19d515982786b27842c11983ab1432509438b231317f"
+      },
+      {
+        "name": "GameClass::ReserveSoft(int, int)",
+        "first_line": 130543,
+        "last_line": 130551,
+        "sha256": "9036edbc875103d48b591ead554b651b60d4d9914e3b00c93143802e3567dd12"
+      },
+      {
+        "name": "BattleClass::BattleSceneDraw(MtxGraphics3D*)",
+        "first_line": 63664,
+        "last_line": 63716,
+        "sha256": "d226cf85409879db2f7d125a43d1d7b4750853baf1500919f7c1ada98ded72af"
+      },
+      {
+        "name": "SoundCtrlClass::ReserveBGM(int, bool)",
+        "first_line": 177260,
+        "last_line": 177270,
+        "sha256": "eecb692ddf31f1259cfedc4086747057139d2cc224b8b505c57a770b7a5cce70"
+      },
+      {
+        "name": "setMemoryListType(int)",
+        "first_line": 48975,
+        "last_line": 48987,
+        "sha256": "79a143cf54e9d875451a278df458d91e2f8c7b25d0ef5847cd40056a758cc19f"
+      },
+      {
+        "name": "resetMemoryListType()",
+        "first_line": 48992,
+        "last_line": 49006,
+        "sha256": "70c03e8c325f59e823e36f0fd66387f15dd1eb07f201800d8fcb4762ff5a5b40"
+      },
+      {
+        "name": "MtxAnmCtrl::Exec()",
+        "first_line": 37062,
+        "last_line": 37071,
+        "sha256": "4da26dfba5942356e2065569ba801e70f25fe0bd12a599304ebb1af6ba15f574"
+      },
+      {
+        "name": "MtxAnmCtrl::Draw(MtxGraphics3D&)",
+        "first_line": 37075,
+        "last_line": 37136,
+        "sha256": "7e9db09dad9435b494e2b4c5edef16b307a16136ae3160b874f3044c14f1ea2b"
+      },
+      {
+        "name": "MtxAnmManager::Exec()",
+        "first_line": 37140,
+        "last_line": 37153,
+        "sha256": "8c956710f8b1ad6bce3df1cb20cd3df96d235484d1c676e83163ed1fc330a9ef"
+      },
+      {
+        "name": "MtxObjCtrl::Exec()",
+        "first_line": 49230,
+        "last_line": 49276,
+        "sha256": "17f7caa4fd277fc9db3a0db9ca838a9728c333fe85d9441bae30515cf0e2fd23"
+      },
+      {
+        "name": "MtxObjManager::Exec()",
+        "first_line": 49449,
+        "last_line": 49465,
+        "sha256": "dc13b2a43f2ebf88eb45ff6a8763578511f2a787e0bbe4fe22be5a6f8a2f387f"
+      },
+      {
+        "name": "MtxSpriteManager::SetObjctManager(MtxObjManager&)",
+        "first_line": 54481,
+        "last_line": 54521,
+        "sha256": "912e8757fb4f39ddfe7a598ea4b38a1be5584063ae10cdb69f6e20765a8c0af4"
+      },
+      {
+        "name": "BattleClass::SetBtlPlayerParam(BTLACT&, int)",
+        "first_line": 79351,
+        "last_line": 79454,
+        "sha256": "bcd7a164933e92147dff31c198db5f75e9633b022bd6edf9f4d7ac62ba40c74d"
+      },
+      {
+        "name": "BattleClass::SetBtlEnemyParam(BTLACT&, int, int, int, int)",
+        "first_line": 79679,
+        "last_line": 79857,
+        "sha256": "31c8afc2e0f9b32ad54d4444fe0b4f9b5d6f457e77284269ece7b36803747157"
+      },
+      {
+        "name": "MtxObjCtrl::Release()",
+        "first_line": 49171,
+        "last_line": 49206,
+        "sha256": "b67874c042eb26b39ae24cf255f2baa1f34803359ce09211154722d652e20e84"
+      },
+      {
+        "name": "BattleClass::ReleaseBtlEnemyParam()",
+        "first_line": 79879,
+        "last_line": 79927,
+        "sha256": "b819c804db2119b03c46b9dac7b30a481c543b6b6cf99f75a7cfd7e70c4f2f3f"
+      }
+    ],
+    "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "source_snapshot": "build/battle-appearance-0.13.0",
+    "files": [
+      {
+        "source": "ffd/battle/start.py",
+        "bytes": 15555,
+        "sha256": "4e9348443bd6583dc781572abf911aedc341d453691a6f0cf3d3e0e58b26f1de"
+      }
+    ],
+    "evidence": "Original InitBtl tail/caller/manager source and previously frozen committed start spec; ownership byte18 is distinct from active byte19 and embedded model visibility; no new sibling intake or ARM/vector promotion"
+  },
+  "ffsmith_head_observed": "75412626fc4f715e4b668ff6e5d566b621e70df4",
+  "ffsmith_status_observed": "",
+  "historical_startup_execution": {
+    "separate_grouped_contracts": 5,
+    "new_ARM_records": 0,
+    "real_pending_encounter": true,
+    "whole_InitBtl_completed": true,
+    "whole_ARM_InitBtl": false,
+    "starting_boundary": "frame4274/Map300/game4 before ReserveBGM",
+    "initializer_return_frame": 4274,
+    "initializer_return": 1,
+    "boundary": "frame4275/Map300/game4 before state1 fade-in",
+    "retained_field_source": {
+      "frame": 4238,
+      "event": 257,
+      "block": 11,
+      "payload": 406,
+      "opcode": "0x50"
+    },
+    "current_scene_state": 0,
+    "requested_scene_state": 1,
+    "phase": 0,
+    "BGM_id": 31,
+    "BGM_restart": null,
+    "BGM_playback_known": false,
+    "allocation_tag": 1,
+    "allocation_stack_count": 0,
+    "caller_soft_reservation": [
+      0,
+      0
+    ],
+    "standalone_animation_allocations": 0,
+    "object_Exec_order": [
+      31,
+      30
+    ],
+    "embedded_animation_phases": [
+      1,
+      1
+    ],
+    "object_execution_counts": [
+      1,
+      1
+    ],
+    "enemy_template_animation_phase": 0,
+    "active_object_owners": true,
+    "actor_auto_release": [
+      false,
+      false
+    ],
+    "embedded_models_drawable": true,
+    "source_scene_state0_white": true,
+    "setup_preview_separate_from_source_scene_draw": true,
+    "Sol_home": [
+      400,
+      80,
+      0
+    ],
+    "enemy_home": [
+      156,
+      140,
+      0
+    ],
+    "Sol_flip": 1,
+    "enemy_flip": 0,
+    "Sol_gauge": 0,
+    "Sol_threshold": 1440,
+    "enemy_gauge": 1568,
+    "enemy_threshold": 1568,
+    "wait_time": 5,
+    "wait_flags": 6,
+    "battle_rng_draws": 0,
+    "object_movement_started": false,
+    "animation_Exec": true,
+    "ReserveBGM": true,
+    "fade_in_executed": false,
+    "BattleMain_executed": false,
+    "script1000_executed": false,
+    "combat_executed": false,
+    "field_return": false
+  },
+  "starting_HEAD": "69d64cc9db5fa1e3f45bb17eaee739f3030385db",
+  "fade_source_authority": {
+    "source": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::BattleScene()",
+        "first_line": 62632,
+        "last_line": 62751,
+        "sha256": "988131c0a54e01b6274f19d515982786b27842c11983ab1432509438b231317f"
+      },
+      {
+        "name": "BattleClass::BattleSceneDraw(MtxGraphics3D*)",
+        "first_line": 63664,
+        "last_line": 63716,
+        "sha256": "d226cf85409879db2f7d125a43d1d7b4750853baf1500919f7c1ada98ded72af"
+      },
+      {
+        "name": "BattleClass::BattleDraw(MtxGraphics3D*)",
+        "first_line": 63720,
+        "last_line": 63833,
+        "sha256": "affe9b2ca2cde5b908e8067ae8045040ce9a6da3d316a9bdddb58cd8a89383f5"
+      },
+      {
+        "name": "BattleClass::DrawEnemyParamWindow(MtxGraphics3D*)",
+        "first_line": 65740,
+        "last_line": 65770,
+        "sha256": "a957b545dcbe0a07a332141bc92935fc5b5c26daafa23d2690251e8f709e405f"
+      },
+      {
+        "name": "BattleClass::CalcEnemyGroup()",
+        "first_line": 82348,
+        "last_line": 82453,
+        "sha256": "34226183460dbab195d96c6adcd3b6e13d0cdcefbdaec47e10ce0a4140ae767c"
+      },
+      {
+        "name": "GameClass::GetColor(int, int, int, int)",
+        "first_line": 132321,
+        "last_line": 132327,
+        "sha256": "43333e9d3fc43723d2b7c13af2211702b7bf42726b7fe02420e65d94fad199f6"
+      },
+      {
+        "name": "GameClass::run(MtxGraphics3D*)",
+        "first_line": 129187,
+        "last_line": 129389,
+        "sha256": "ad75289b5c633f56a591f8156505b5b9a2665a8de70da2e1c5871af7e92882f9"
+      },
+      {
+        "name": "GameClass::MainFunc()",
+        "first_line": 129703,
+        "last_line": 129794,
+        "sha256": "34ed48d65e3ec37099894699a071854b3751596af2955636644185113fcd534c"
+      },
+      {
+        "name": "MtxAnmData::Draw(MtxGraphics3D&, MtxTexture**, int, int, vector3&, int, int)",
+        "first_line": 36132,
+        "last_line": 36286,
+        "sha256": "9758ab068c341d15a5842af7554ee36897fe50469e2373b59e8ece7f290d3058"
+      },
+      {
+        "name": "color4b::Mul(color4b const&)",
+        "first_line": 34608,
+        "last_line": 34629,
+        "sha256": "52fb859442c3b5651abe0e04b6deb1963ba18d913bb8bde0dd9ab82981237ac6"
+      }
+    ],
+    "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "reused_model_authority": "reports/battle-timing-source-manifest.json",
+    "files": [],
+    "evidence": "Original scene caller/state1 color fade, drawing order and draw-side enemy-group source; reuse frozen0.13.0 gameplay authority without sibling intake; source-derived native contracts only, no new ARM vectors or full BattleDraw/HUD parity claim"
+  },
+  "hash_check_count_is_unique_inputs": false,
+  "hash_check_count_note": "Counts verified manifest references including reused source slices, not unique assets or unique tests.",
+  "fade_execution": {
+    "separate_grouped_contracts": 5,
+    "new_ARM_records": 0,
+    "real_pending_encounter": true,
+    "whole_InitBtl_completed": true,
+    "whole_ARM_InitBtl": false,
+    "starting_boundary": "frame4275/Map300/game4 before next BattleScene caller/state1 fade-in",
+    "boundary": "frame4285/Map300/game4 after caller adopted state2, before BattleMain",
+    "retained_field_source": {
+      "frame": 4238,
+      "event": 257,
+      "block": 11,
+      "payload": 406,
+      "opcode": "0x50"
+    },
+    "fade_frames": 10,
+    "first_fade_frame": 4275,
+    "last_fade_frame": 4284,
+    "current_scene_state": 2,
+    "requested_scene_state": 2,
+    "fade_timer": 0,
+    "scene_counter": 11,
+    "phase": 0,
+    "palette_sync_after_each_completed_fade_frame": true,
+    "draw_side_group_preparations": 10,
+    "enemy_groups": [
+      [
+        48,
+        1
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        -1,
+        0
+      ]
+    ],
+    "enemy_row": 0,
+    "cached_actor_colors": [
+      4294967295,
+      4294967295
+    ],
+    "source_scene_state1_white_overlay": true,
+    "setup_preview_separate_from_source_scene_draw": true,
+    "full_BattleDraw_or_HUD_parity": false,
+    "desktop_windows_menu_rendering": "Unported; startup inspection draws background/models/tint/white overlay only; gameplay group preparation retained.",
+    "BGM_id": 31,
+    "BGM_restart": null,
+    "BGM_playback_known": false,
+    "allocation_tag": 1,
+    "allocation_stack_count": 0,
+    "caller_soft_reservation": [
+      0,
+      0
+    ],
+    "standalone_animation_allocations": 0,
+    "object_Exec_order": [
+      31,
+      30
+    ],
+    "embedded_animation_phases": [
+      1,
+      1
+    ],
+    "object_execution_counts": [
+      1,
+      1
+    ],
+    "enemy_template_animation_phase": 0,
+    "active_object_owners": true,
+    "actor_auto_release": [
+      false,
+      false
+    ],
+    "embedded_models_drawable": true,
+    "Sol_home": [
+      400,
+      80,
+      0
+    ],
+    "enemy_home": [
+      156,
+      140,
+      0
+    ],
+    "Sol_flip": 1,
+    "enemy_flip": 0,
+    "Sol_gauge": 0,
+    "Sol_threshold": 1440,
+    "enemy_gauge": 1568,
+    "enemy_threshold": 1568,
+    "wait_time": 5,
+    "wait_flags": 6,
+    "battle_rng_draws": 0,
+    "object_movement_started": false,
+    "manager_Exec_during_fade": false,
+    "fade_in_executed": true,
+    "BattleMain_executed": false,
+    "script1000_executed": false,
+    "combat_executed": false,
+    "field_return": false
+  },
+  "ctest_targets": 56
+}

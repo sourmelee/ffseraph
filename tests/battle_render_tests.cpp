@@ -48,17 +48,41 @@ void live(const std::filesystem::path& root) {
     FieldStoryRuntime s(root);const auto constants=Bytes::load(root/"field_constant.dat"),messages=Bytes::load(root/"msg0.msd");const auto text=storyMessages(messages,1);
     s.scene.sentenceLayout=[&](int id,int width){return sentenceLines(fieldNameText(text.records.at(std::size_t(id)).text,s.names),width,[](const auto& t){return int(t.size())*10;});};
     s.scene.messageLayout=[&](int bank,int id,int width){require(bank==0,"Real opening message bank");const auto& t=text.records.at(std::size_t(id));return FieldMessageContent{sentenceLines(fieldNameText(t.text,s.names),width,[](const auto& p){return int(p.size())*10;}),fieldNameText(t.speaker,s.names)};};
-    const std::set<unsigned> keys{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};std::string boundary;
-    for(unsigned tick=0;tick<5000 && boundary.empty();++tick) try {const bool key=keys.count(tick)!=0;require(!s.tick(key?0x100000U:0U,key).service,"Unsupported real field service");}
+    const std::set<unsigned> keys{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};std::string boundary;unsigned fadeDraws=0;
+    for(unsigned tick=0;tick<5000 && boundary.empty();++tick) {
+        const auto previousFade=s.battleFade.frames;
+        try {const bool key=keys.count(tick)!=0;require(!s.tick(key?0x100000U:0U,key).service,"Unsupported real field service");}
         catch(const Unsupported& e) {boundary=e.what();}
-    require(boundary.find("before state1 fade-in")!=std::string::npos && s.frame==4275 && s.mapId==300 && s.battleEnemyRowsChecked && s.battleStartATB.completed && s.battleAppearance.completed && s.battleEnemies.completed && s.battleInit.statusCompleted && s.battleInit.backgroundCompleted && s.battleInit.formationInitChecked,"Real battle setup boundary");
-    const auto bc=s.battle.words;const auto members=s.battlePersistent.members;const auto models=s.battleModels;const auto used=s.scene.effects->objectPool.used,free=s.scene.effects->objectPool.free;
-    const auto objects=s.scene.effects->objects;const auto field=s.actors->slots();const auto* loop=s.loop.get();const auto draws=s.battlePersistent.random.used();const auto lifecycle=s.lifecycle.size();
+        if(s.battleFade.frames!=previousFade) {
+            require(s.battleFade.frames==previousFade+1 && s.battleFade.groupPreparations==s.battleFade.frames && s.frame==4275+s.battleFade.frames && s.battle.view().i32(0x6de8)==1,"Rendering must observe ten completed original fade frames");
+            const auto words=s.battle.words;const auto phases=s.lifecycle.size();const auto groups=s.battleFade.groupPreparations;
+            const auto assets=prepareBattleRenderAssets(s);
+            const auto plain=renderBattleStory(s,assets,BattleRenderMode::setupInspection);
+            const auto startup=renderBattleStory(s,assets,BattleRenderMode::startupInspection);
+            const unsigned alpha=battleFadeWhiteAlpha(s.battle);
+            require(startup.actors==std::vector<unsigned>{5,0} && startup.commands.size()==(alpha?4U:3U),"Startup inspection must preserve real actors and append only the original white overlay");
+            if(alpha) {
+                require(startup.commands.back().texture==-1 && startup.commands.back().color==(0xffffff00U|alpha),"Original state1 overlay source color differs");
+                auto expected=plain.pixels;const ImagePixels white{1,1,{255,255,255,255}};
+                drawBattleRectangle(expected,white,startup.commands.back());
+                require(startup.pixels.rgba==expected.rgba && startup.pixels.rgba!=plain.pixels.rgba,"Startup overlay raster must blend after the actual battlefield");
+            } else require(startup.pixels.rgba==plain.pixels.rgba,"Final fade frame must have no white overlay");
+            require(s.battle.words==words && s.lifecycle.size()==phases && s.battleFade.groupPreparations==groups && s.battleModels[0].clock.phase==1 && s.battleModels[5].clock.phase==1 && s.battleInit.playerBeforeModel->executions==1 && s.battleEnemies.objects[0]->executions==1 && s.battlePersistent.random.used()==0,"Startup painting must not repeat draw-side group work, managers or RNG");
+            ++fadeDraws;
+        }
+    }
+    require(boundary.find("before BattleMain")!=std::string::npos && s.frame==4285 && s.mapId==300 && fadeDraws==10 && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && s.battleFade.mainPending && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==11 && !s.battle.view().u64(0x6df0) && s.battleEnemyRowsChecked && s.battleStartATB.completed && s.battleAppearance.completed && s.battleEnemies.completed && s.battleInit.statusCompleted && s.battleInit.backgroundCompleted && s.battleInit.formationInitChecked,"Real completed battle fade/caller boundary");
     const auto retainedField=renderFieldStory(s,constants);const auto assets=prepareBattleRenderAssets(s);
     require(assets.background==0 && assets.palette==0 && assets.image.source.filename()=="btlbg0_0.png" && assets.image.pixels.width==650 && assets.image.pixels.height==398,"Real requested background key/asset");
+    const auto sceneState=s.battle.view().u32(0x6de8);s.battle.view().put32(0x6de8,0);
     const auto hidden=renderBattleStory(s,assets);require(hidden.actors.empty() && hidden.commands.empty() && std::all_of(hidden.pixels.rgba.begin(),hidden.pixels.rgba.end(),[](auto x){return x==255;}),"Original state0 scene must draw only white");
+    s.battle.view().put32(0x6de8,sceneState); // Restore the real boundary before read-only snapshots.
+    const auto bc=s.battle.words;const auto members=s.battlePersistent.members;const auto models=s.battleModels;const auto used=s.scene.effects->objectPool.used,free=s.scene.effects->objectPool.free;
+    const auto objects=s.scene.effects->objects;const auto field=s.actors->slots();const auto* loop=s.loop.get();const auto draws=s.battlePersistent.random.used();const auto lifecycle=s.lifecycle.size();
     const auto image=renderBattleStory(s,assets,BattleRenderMode::setupInspection);
     require(image.actors==std::vector<unsigned>{5,0} && image.commands.size()==3,"Original enemy/player object priority order");
+    unsupported([&]{renderBattleStory(s,assets);});
+    require(renderBattleStory(s,assets,BattleRenderMode::startupInspection).pixels.rgba==image.pixels.rgba,"Finished startup inspection must preserve the current scoped battle raster");
     s.battleInit.playerBeforeModel->autoRelease=true;s.battleEnemies.objects[0]->autoRelease=true;
     require(renderBattleStory(s,assets,BattleRenderMode::setupInspection).pixels.rgba==image.pixels.rgba,"Release byte18 must not control drawing");
     s.battleInit.playerBeforeModel->autoRelease=false;s.battleEnemies.objects[0]->autoRelease=false;
@@ -68,7 +92,7 @@ void live(const std::filesystem::path& root) {
     require(image.commands[1].texture==19 && image.commands[1].actor==5 && image.commands[2].texture==14 && image.commands[2].actor==0,"Actual shared texture/controller owners");
     require(image.pixels.rgba!=hidden.pixels.rgba && image.pixels.rgba!=retainedField.pixels.rgba,"Battle assets failed to draw");
     for(int repeat=0;repeat<3;++repeat) require(renderBattleStory(s,assets,BattleRenderMode::setupInspection).pixels.rgba==image.pixels.rgba && renderFieldStory(s,constants).pixels.rgba==retainedField.pixels.rgba,"Read-only battle/field views changed pixels");
-    require(s.battle.words==bc && s.battlePersistent.random.used()==draws && s.loop.get()==loop && s.lifecycle.size()==lifecycle && s.scene.effects->objectPool.used==used && s.scene.effects->objectPool.free==free,"Drawing changed battle/field lifecycle, RNG or allocator");
+    require(s.battle.words==bc && s.battlePersistent.random.used()==draws && s.loop.get()==loop && s.lifecycle.size()==lifecycle && s.scene.effects->objectPool.used==used && s.scene.effects->objectPool.free==free && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && s.battle.view().i32(0x816c)==48 && s.battle.view().i32(0x8170)==1 && s.battle.view().u64(0x8198)==21 && s.battle.view().u32(0x7df8)==5 && s.battle.view().u32(0x7df4)==6,"Drawing changed battle/field lifecycle, group/hand ownership, waits, RNG or allocator");
     for(const auto& [id,m]:members) require(s.battlePersistent.members.at(id).words==m.words,"Drawing mutated persistent member");
     for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==field[i].words,"Drawing mutated field actors");
     for(unsigned i=0;i<13;++i) require(s.battleModels[i].data==models[i].data && s.battleModels[i].textures==models[i].textures && s.battleModels[i].calls==models[i].calls && s.battleModels[i].clock.phase==models[i].clock.phase && s.battleModels[i].clock.sequence==models[i].clock.sequence,"Drawing advanced/rebound an animation");
@@ -79,7 +103,7 @@ void live(const std::filesystem::path& root) {
     try {s.tick();throw std::runtime_error("Retained boundary advanced");}catch(const Unsupported& e) {require(e.what()==boundary && s.battle.words==bc,"Draw/retry altered original boundary");}
     auto wrong=assets;wrong.palette=1;unsupported([&]{renderBattleStory(s,wrong);});
     bool missing=false;try {loadFieldImage(root,"btlbg",0,9999);}catch(const std::exception&) {missing=true;}require(missing,"Battle background must not fall back to palette0");
-    std::cout<<"LIVE_BATTLE_RENDER frame4275/Map300 before state1 fade-in; actual placement/facing, native background12 650x398; textures19/14; actors5,0; active model owners preserved; repeated draw/retry unchanged; 0 RNG\n";
+    std::cout<<"LIVE_BATTLE_RENDER frame4285/Map300 before BattleMain; ten real startup fade rasters; actual placement/facing, native background12 650x398; textures19/14; actors5,0; active model owners preserved; repeated draw/retry unchanged; 0 RNG\n";
     for(const auto& c:image.commands) std::cout<<"DRAW actor="<<c.actor<<" texture="<<c.texture<<" priority="<<c.priority<<" source="<<c.source[0]<<','<<c.source[1]<<','<<c.source[2]<<','<<c.source[3]<<" destination="<<c.destination[0]<<','<<c.destination[1]<<','<<c.destination[2]<<','<<c.destination[3]<<" flip="<<c.flip<<'\n';
 }
 }

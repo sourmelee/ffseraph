@@ -41,13 +41,18 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
 }
 std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,std::array<float,2> anchor,bool facing) {
     std::vector<BattleDrawCommand> out;if(!model.visible) return out;
+    const auto multiply=[&](std::uint32_t color) {
+        std::uint32_t result=0;
+        for(unsigned shift:{24U,16U,8U,0U}) result|=((color>>shift&255U)*(model.presentation.color>>shift&255U)/255U)<<shift;
+        return result;
+    };
     if(model.singleImage) {
         if(model.textures.empty() || model.textures[0]<0) return out;
         for(float n:model.box) if(!std::isfinite(n) || n<=0 || n>32767)
             throw Unsupported("Battle static model has an unsupported box");
         const int w=int(model.box[0]),h=int(model.box[1]);
         out.push_back({model.textures[0],-1,model.objectPriority,int(facing),{0,0,w,h},
-            {anchor[0]-model.box[0]*0.5f,anchor[1]-model.box[1]*0.5f,model.box[0],model.box[1]}});
+            {anchor[0]-model.box[0]*0.5f,anchor[1]-model.box[1]*0.5f,model.box[0],model.box[1]},model.presentation.color});
         return out;
     }
     if(!model.data || model.clock.sequence<0 || std::size_t(model.clock.sequence)>=model.data->sequences.size()) return out;
@@ -62,7 +67,7 @@ std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,st
         float x=float(part.x);if(facing) x=-x-float(r.width);
         out.push_back({model.textures[r.texture],-1,model.objectPriority,part.flip^int(facing),
             {int(r.x),int(r.y),int(r.width),int(r.height)},
-            {anchor[0]+x,anchor[1]+float(part.y),float(r.width),float(r.height)},part.color});
+            {anchor[0]+x,anchor[1]+float(part.y),float(r.width),float(r.height)},multiply(part.color)});
     }
     return out;
 }
@@ -95,8 +100,8 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         // separately labelled and may inspect the already active model owners.
         std::fill(out.pixels.rgba.begin(),out.pixels.rgba.end(),255);return out;
     }
-    if(mode==BattleRenderMode::sceneVisibility && s.battle.view().i32(0x6de8)!=2)
-        throw Unsupported("BattleSceneDraw requires the original scene fade/result presentation");
+    if(mode==BattleRenderMode::sceneVisibility)
+        throw Unsupported("BattleSceneDraw requires original battle HUD/menu/status presentation");
     for(std::size_t i=3;i<out.pixels.rgba.size();i+=4) out.pixels.rgba[i]=255;
     const auto size=background->logicalSize.value_or(std::array<int,2>{background->pixels.width,background->pixels.height});
     // Converted PNGs supply desktop presentation extents, not recovered ICP metadata.
@@ -153,6 +158,14 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
             out.commands.push_back(cmd);
         }
         if(drawn) out.actors.push_back(entry.slot);
+    }
+    if(mode==BattleRenderMode::startupInspection) {
+        const unsigned alpha=battleFadeWhiteAlpha(s.battle);
+        if(alpha) {
+            const ImagePixels white{1,1,{255,255,255,255}};
+            const BattleDrawCommand fade{-1,-1,0,0,{0,0,1,1},{0,0,640,384},0xffffff00U|alpha};
+            drawBattleRectangle(out.pixels,white,fade);out.commands.push_back(fade);
+        }
     }
     return out;
 }

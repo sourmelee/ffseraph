@@ -312,8 +312,27 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(pendingService) return {FieldOutcome::service,pendingService};
     if(battleGame.requestFlag) {battleGame.current=battleGame.requested;battleGame.requestFlag=0;}
     if(battleGame.current==4) {
-        if(battleInitTail.completed)
-            throw Unsupported("BattleScene retained before state1 fade-in: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+        if(battleInitTail.completed) {
+            beginBattleSceneFrame(battle,battleGame);
+            record("BattleScene.caller");
+            if(battle.view().i32(0x6de8)!=1) {
+                battleFade.mainPending=battle.view().i32(0x6de8)==2;
+                throw Unsupported("BattleScene retained before BattleMain: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+            }
+            stepBattleSceneFade(battleFade,battle,battleModels);record("BattleScene.fadeIn");
+            // GameClass::run synchronizes palette after MainFunc, without the
+            // field tail, animation managers or PaletteExec during state1.
+            resources.palette.controllers.sync();record("BattleScene.PaletteSync");
+            prepareBattleEnemyGroups(battle,[this](unsigned slot) {
+                const auto handle=battle.actor(slot).u64(0x648);
+                if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data ||
+                    std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                    throw Unsupported("CalcEnemyGroup requires the live enemy object/model owner");
+                return battleModels[slot].box;
+            });
+            ++battleFade.groupPreparations;record("BattleScene.prepareEnemyGroups");
+            ++frame;return {FieldOutcome::running,{}};
+        }
         if(!battleSceneActorPrefixApplied) {
             // Dimensions retains five battle party slots. This is scene entry,
             // before InitBtl creates present party/enemy actors from their records.
@@ -434,6 +453,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         }
         finishBattleInitTail(battleInitTail,battle,scene,battleAllocationTags,*scene.effects,
             battleModels,battleInit,battleEnemies,[this](const char* phase){record(phase);});
+        resources.palette.controllers.sync();record("BattleScene.PaletteSync");
         // BattleScene state0 returns after InitBtl. Requested state1 is applied
         // by the next caller frame, never by the initializer itself.
         ++frame;return {FieldOutcome::running,{}};

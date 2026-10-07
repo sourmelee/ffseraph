@@ -1,4 +1,11 @@
-# Real InitBtl completion and manager ownership (0.1.70)
+# Real InitBtl completion and manager ownership
+
+Current 0.1.71 executes the original ten-frame scene fade-in after this initializer.
+It retains4285/Map300 before BattleMain, after state2 adoption. The original
+initializer below is preserved; its final outer frame also performs PaletteSync.
+[Current fade scope](BATTLE_FADE.md), [validation](../reports/battle-fade-0.1.71.md).
+
+## Historical 0.1.70 initializer checkpoint
 
 The actual New Game encounter continues from frame4274 / Map300 / generation9 /
 game4 before ReserveBGM, source62864. Its original InitBtl now returns1 on that
