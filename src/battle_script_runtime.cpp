@@ -1,0 +1,169 @@
+#include "battle_script_runtime.h"
+#include <algorithm>
+
+namespace seraph {
+namespace {
+constexpr unsigned frameBase=0x81cc,frameSize=0x2c;
+constexpr std::array<unsigned,10> statusOffsets={0xb4,0xb8,0x70,0x74,0x78,0x7c,0x84,0x1a4,0x1a8,0x94};
+void loaded(const BattleScriptBuffer& script) {
+    if(!script.references || script.bytes.data.empty())
+        throw Unsupported("Battle script requires the actual loaded BufferControl owner");
+}
+std::pair<std::size_t,std::size_t> section(const Bytes& bytes,unsigned bank) {
+    const auto count=bytes.le32(0);
+    if(bank>=count) throw Unsupported("Battle script bank outside loaded archive");
+    const auto begin=bytes.le32(4+std::size_t(bank)*4),end=bytes.le32(8+std::size_t(bank)*4);
+    if(begin>=end || end>bytes.data.size()) throw Unsupported("Battle script section bounds");
+    return {begin,end};
+}
+// Source91120/91231: bit15 selects byte flags; the reached no-death key has
+// low12=0. Invalid selected slots return0 / ignore writes in the original.
+bool actorFlag(const BattleState& b,int selected,int key) {
+    if(selected<0 || selected>=13) return false;
+    if((std::uint32_t(key)&0x8000U) && !(key&0xfff)) return b.actor(unsigned(selected)).u8(0x62f)!=0;
+    throw Unsupported("Native BSC actor flag key "+std::to_string(key)+" is not implemented");
+}
+void setActorFlag(BattleState& b,int selected,int key,bool value) {
+    if(selected<0 || selected>=13) return;
+    (void)actorFlag(b,selected,key);b.actor(unsigned(selected)).put8(0x62f,value);
+}
+State snapshot(BattleState& b,unsigned partySlots,int top) {
+    if(partySlots>5) throw Unsupported("Native BSC party partition exceeds original five slots");
+    const auto v=b.view();const unsigned at=frameBase+frameSize*unsigned(top);State s;
+    s.rosterKnown=true;s.partySize=partySlots;
+    s.ownerSlot=v.i32(at+0xc);s.selectedSlot=v.i32(at+0x10);s.scriptMode=v.i32(at+4);
+    for(unsigned i=0;i<128;++i) {s.flags[i]=v.u8(0x874c+i);s.variables[i]=v.i32(0x87cc+4*i);}
+    s.pending=v.u32(0x7df4);s.waitAmount=v.i32(0x7df8);s.controlFlags=v.u32(0x7dec);
+    for(unsigned slot=0;slot<13;++slot) {
+        const auto a=b.actor(slot);if(!a.u8(0)) continue;
+        if(a.i32(4)!=int(slot)) throw Unsupported("Native BSC actor slot identity differs from its owner");
+        Actor actor{int(slot),a.i32(0x14),a.i32(0x10),true,{},{}};
+        actor.vitals=Vitals{a.i32(0x28),a.i32(0x2c),a.i32(0x30),a.i32(0x34),a.i32(0x38)};
+        actor.scriptStatus=std::array<std::uint32_t,10>{};
+        for(unsigned k=0;k<10;++k) actor.scriptStatus->at(k)=a.u32(statusOffsets[k]);
+        s.actors.push_back(actor);
+    }
+    const int targets=v.i32(0x7e9c);
+    if(targets<0 || targets>13) throw Unsupported("Native BSC target list exceeds its original owner");
+    s.targetSlots=std::vector<int>{};
+    for(int i=0;i<targets;++i) {
+        const auto handle=v.u64(0x7ea0+8*unsigned(i));
+        s.targetSlots->push_back(handle?battleActorSlot(handle).value():-1);
+    }
+    s.actorFlagRead=[&b](int selected,int key) {return actorFlag(b,selected,key);};
+    s.actorFlagWrite=[&b](int selected,int key,bool value) {setActorFlag(b,selected,key,value);};
+    s.actorParameterRead=[&b](int selected,std::uint32_t key)->std::optional<std::int32_t> {
+        // Original BSC_GetParamValue source92882..92884 and frozen key table:
+        // key0 is the selected actor's turn count, not a life-stat value.
+        if(key==0) return b.actor(unsigned(selected)).i32(0x19c);
+        return {};
+    };
+    return s;
+}
+void sync(const State& s,const State& before,BattleState& b,unsigned at) {
+    auto v=b.view();v.put32(at+0x10,std::uint32_t(s.selectedSlot));
+    for(unsigned i=0;i<128;++i) {
+        if(s.flags[i]!=before.flags[i]) v.put8(0x874c+i,s.flags[i]);
+        if(s.variables[i]!=before.variables[i]) v.put32(0x87cc+4*i,std::uint32_t(s.variables[i]));
+    }
+    if(s.pending!=before.pending) v.put32(0x7df4,s.pending);
+    if(s.waitAmount!=before.waitAmount) v.put32(0x7df8,std::uint32_t(s.waitAmount));
+    if(s.controlFlags!=before.controlFlags) v.put32(0x7dec,*s.controlFlags);
+    if(s.schedulerTransition)
+        for(unsigned i=0;i<4;++i) v.put32(0x6dfc+4*i,std::uint32_t(s.schedulerTransition->at(i)));
+    for(unsigned i=0;i<s.actors.size();++i) if(s.actors[i].scriptStatus)
+        for(unsigned k=0;k<10;++k) if(s.actors[i].scriptStatus->at(k)!=before.actors[i].scriptStatus->at(k))
+            b.actor(unsigned(s.actors[i].slot)).put32(statusOffsets[k],s.actors[i].scriptStatus->at(k));
+}
+// Original inline FF/FE lifecycle, source70544..70567. The shared pop follows
+// this branch. Mode0 reaches neither ATB nor death; other reached callees stop
+// explicitly until their native lifecycle is integrated.
+void endAction(BattleState& b,unsigned at,unsigned opcode) {
+    auto v=b.view();const auto mode=v.u32(at+4),bank=v.u32(at);const int owner=v.i32(at+0xc);
+    if(opcode==0xfe || (mode!=100 && mode>1)) {
+        if(owner<0 || owner>=13) throw Unsupported("END_ACTION requires its original owner actor");
+    }
+    if(opcode==0xfe) b.actor(unsigned(owner)).put32(0x19c,0);
+    if(mode==100) return;
+    if(bank==0 && mode>1 && !(b.actor(unsigned(owner)).u32(0xb8)&0x400U) && !(v.u32(0x7df0)&0x200U))
+        throw Unsupported("Native END_ACTION retained before InitATBWait");
+    if(mode==3) throw Unsupported("Native END_ACTION retained before DeadBtlCharacter(owner,false)");
+}
+}
+bool startNativeBattleScript(BattleState& b,const BattleScriptBuffer& script,unsigned bank,
+    unsigned actor,int mode,int id,const std::function<void(const char*)>& record) {
+    auto v=b.view();const int top=v.i32(0x81c0);
+    if(top>=31) return false;
+    if(top<-1) throw Unsupported("Native BSC stack top below original empty value");
+    loaded(script);if(record) record("BufferControl::Get");
+    v.put64(0x81b8,nativeBattleScriptBufferHandle); // Get caches, never acquires.
+    if(id==-1) return false;
+    if(id<0 || actor>=13) throw Unsupported("Native StartBattleScript record/actor outside its owner");
+    const auto a=b.actor(actor);const auto entry=mainEntry(script.bytes,bank,unsigned(id));
+    const int effective=mode==4 && (a.u32(0xb4)&0x400U)?2:mode;
+    std::size_t pc=entry.record+8;
+    if(effective!=4 && effective!=100) {
+        if(effective<0 || effective>3) throw Unsupported("Native StartBattleScript unknown hook mode");
+        const auto word=entry.record+2*unsigned(effective);const int delta=script.bytes.sbe16(word);
+        if(delta<0) return false;
+        pc=word+unsigned(delta);
+    }
+    if(pc<entry.section || pc>=entry.sectionEnd) throw Unsupported("Native StartBattleScript entry outside its section");
+    const unsigned at=frameBase+frameSize*unsigned(top+1);
+    if(bank==0 && effective==4) b.actor(actor).put32(0x19c,a.u32(0x19c)+1U);
+    v.put32(0x81c0,std::uint32_t(top+1));v.put32(at+0x14,pc);
+    v.put32(at,bank);v.put32(at+4,std::uint32_t(mode));v.put32(at+0xc,a.u32(4));
+    v.put32(at+0x10,a.u32(4));v.put32(at+0x18,255);v.put32(at+0x1c,a.u32(4));v.put32(at+0x20,a.u32(4));
+    v.put32(0x8130,v.u32(0x8130)+1U);v.put64(at+0x24,UINT64_MAX);
+    v.put32(at+8,v.u32(0x8130));v.put32(0x81c8,0);b.actor(actor).put32(0x174,UINT32_MAX);
+    return true;
+}
+bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const BattleScriptBuffer& script,
+    BattlePersistentState& persistent,unsigned partySlots,const std::function<void(const char*)>& record) {
+    if(work.retainedBoundary) throw Unsupported(*work.retainedBoundary);
+    auto v=b.view();const int top=v.i32(0x81c0);
+    if(top<0) return false;
+    if(top>=32) throw Unsupported("Native BattleScriptExec stack outside original32 frames");
+    const unsigned at=frameBase+frameSize*unsigned(top);
+    if(v.i32(0x8130)>v.i32(at+8)) return false;
+    loaded(script);
+    if(!work.active) {
+        work.top=top;work.sequence=v.i32(at+8);work.cursor=v.u32(at+0x14);
+        if(!work.cursor) return false;
+        const auto bounds=section(script.bytes,v.u32(at));
+        work.state=snapshot(b,partySlots,top);
+        work.state.endAction=[&b,at](unsigned opcode) {endAction(b,at,opcode);};
+        work.machine=std::make_unique<ScriptMachine>(script.bytes,work.cursor,bounds.first,bounds.second);
+        work.active=true;
+    } else if(top!=work.top || v.i32(at+8)!=work.sequence)
+        throw Unsupported("Native BattleScriptExec local cursor lost its original frame owner");
+    // Never install the isolated fixture's queue/end-action/RNG stubs in play.
+    // Live RNG and queue services remain explicit unsupported boundaries.
+    (void)persistent;
+    while(true) {
+        const auto pc=work.machine->pc();const auto opcode=script.bytes.u8(pc);
+        v.put32(at+0x18,opcode);work.cursor=pc;
+        work.trace.push_back({pc,pc,opcode,work.state.ownerSlot,work.state.selectedSlot,work.state.selectedSlot,Outcome::running,false});
+        auto& trace=work.trace.back();
+        if(record) {const auto text="BattleScript pc="+std::to_string(pc)+" opcode="+std::to_string(opcode)+
+            " owner="+std::to_string(trace.owner)+" selected="+std::to_string(trace.selected);record(text.c_str());}
+        try {
+            if(opcode==0xfe && work.state.scriptMode==100)
+                throw Unsupported("Native mode100 END_TURN owner-turn reset is not integrated");
+            const auto before=work.state;const auto step=work.machine->step(work.state);
+            sync(work.state,before,b,at);trace.next=step.next;trace.outcome=step.outcome;
+            trace.selectedAfter=work.state.selectedSlot;trace.completed=true;++work.instructions;work.cursor=step.next;
+            if(step.outcome==Outcome::finished) {
+                v.put32(0x81c0,std::uint32_t(top-1));++work.completedFrames;work.active=false;work.machine.reset();return false;
+            }
+            if(step.outcome!=Outcome::running) {
+                v.put32(at+0x14,step.next);work.active=false;work.machine.reset();return step.outcome==Outcome::yielded;
+            }
+        } catch(const Unsupported& e) {
+            work.retainedBoundary="Native BattleScriptExec retained pc="+std::to_string(pc)+" opcode="+std::to_string(opcode)+
+                " owner="+std::to_string(work.state.ownerSlot)+" selected="+std::to_string(work.state.selectedSlot)+": "+e.what();
+            throw Unsupported(*work.retainedBoundary);
+        }
+    }
+}
+}

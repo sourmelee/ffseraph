@@ -343,6 +343,21 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             throw Unsupported("SetChrWaitAnim requires the actual live actor object/model owner");
                         setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers);
                     };
+                    services.executeScript=[this] {
+                        return execNativeBattleScript(battleScriptRuntime,battle,battleScene.script,
+                            battlePersistent,5,[this](const char* phase) {record(phase);});
+                    };
+                    services.main=[this,&services] {
+                        BattleSchedulerMainServices main;
+                        main.activePartyCount=5;
+                        main.record=[this](const char* phase) {record(phase);};
+                        main.startScript=[this](unsigned bank,unsigned actor,int mode,int id) {
+                            return startNativeBattleScript(battle,battleScene.script,bank,actor,mode,id,
+                                [this](const char* phase) {record(phase);});
+                        };
+                        main.executeScript=services.executeScript;
+                        stepBattleSchedulerMain(battleSchedulerMain,battle,battlePersistent,main);
+                    };
                     try {stepBattleSchedulerStart(battleSchedulerStart,battle,services);}
                     catch(const Unsupported& e) {
                         throw Unsupported("BattleScene retained "+std::string(e.what())+": formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));

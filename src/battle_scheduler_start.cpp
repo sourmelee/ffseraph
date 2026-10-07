@@ -15,6 +15,9 @@ void finishPass(BattleSchedulerStartWork& work,BattleImageView v,unsigned next) 
     v.put64(0x6dfc,next);
     ++work.passes;work.stage=0;work.nextActor=0;work.mainPending=false;
 }
+void finishCall(BattleSchedulerStartWork& work) {
+    ++work.passes;work.stage=0;work.nextActor=0;work.mainPending=false;
+}
 }
 bool checkBattleActionWait(BattleState& b) {
     auto v=b.view();std::int32_t top=-1;
@@ -36,6 +39,9 @@ bool checkBattleActionWait(BattleState& b) {
     if(top<v.i32(0x8130)) v.put32(0x8130,std::uint32_t(top));
     return top>=0;
 }
+void checkBattleCharacterActionIdle(const BattleState& b) {
+    if(b.view().i32(0x8134)>=1) throw Unsupported("before ChrActionExec active action dispatch");
+}
 void stepBattleSchedulerStart(BattleSchedulerStartWork& work,BattleState& b,
     const BattleSchedulerStartServices& services) {
     auto v=b.view();
@@ -51,7 +57,22 @@ void stepBattleSchedulerStart(BattleSchedulerStartWork& work,BattleState& b,
         const bool busy=checkBattleActionWait(b);
         note(services,"BattleScadule.CheckActionWait");work.stage=busy?6U:3U;
     }
-    if(work.stage==6) throw Unsupported("BattleScadule requires ChrActionExec / BattleScriptExec");
+    if(work.stage==6) {
+        checkBattleCharacterActionIdle(b);note(services,"BattleScadule.ChrActionExec.idle");work.stage=7;
+    }
+    if(work.stage==7) {
+        if(!services.executeScript) throw Unsupported("BattleScadule requires BattleScriptExec");
+        const bool yielded=services.executeScript();note(services,"BattleScadule.BattleScriptExec");
+        if(yielded) {finishCall(work);return;}
+        work.stage=8;
+    }
+    if(work.stage==8) {
+        const auto flags=v.u32(0x7df0);
+        v.put32(0x7df0,flags&~0x10000U);
+        if(flags&0x20000U) {v.put32(0x7df0,flags&~0x30000U);work.stage=9;}
+        else {finishCall(work);return;}
+    }
+    if(work.stage==9) throw Unsupported("before CheckBattleEnd after busy script execution");
     if(work.stage==3) {
         if(v.u32(0x7dec)&0x4000U) v.put32(0x7dec,v.u32(0x7dec)&~0x4000U);
         work.stage=4;
@@ -63,6 +84,9 @@ void stepBattleSchedulerStart(BattleSchedulerStartWork& work,BattleState& b,
     }
     if(phase>=2) {
         work.mainPending=phase==2;
+        if(phase==2 && services.main) {
+            services.main();note(services,"BattleScadule.BattleScaduleMain");finishCall(work);return;
+        }
         static constexpr const char* callees[]={"BattleScaduleMain","BattleScaduleWin",
             "BattleScaduleLose","BattleScaduleEscape","BattleScaduleEnd","BattleScaduelTelepo"};
         throw Unsupported(std::string("before ")+callees[phase-2]);

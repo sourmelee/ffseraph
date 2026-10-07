@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.74 - 2026-10-08
+
+- Run the actual enemy48 initialization hook on4352 after its deferred4351 start, setting enemy5/Sol0 no-death flags and performing the real mode0 frame pop. Execute formation1000's ten native checks on4353, then retain before CalcBattleFieldParam.
+- Preserve original hold/init ordering, packed frame/sequence/selected ownership, saved entry PCs and the busy action/script driver. Read selected turn count from the native actor; preserve real gauges, field/party/resource owners and zero RNG.
+- Pass8 existing ARM script-start records unchanged. Keep whole actions/endaction/scheduler families pending; source/native checks remain separate. [Scope](docs/BATTLE_SCRIPT_RUNTIME.md), [validation](reports/battle-script-runtime-0.1.74.md).
+
 ## 0.1.73 - 2026-10-07
 
 - Continue the actual formation150 startup through retail “Sneak attack!” message0x10a and its original60-frame timer, then real actor0/5 wait poses. Retain4351/Map300/phase2 before BattleScaduleMain. No synthetic scene, skipped script or combat.

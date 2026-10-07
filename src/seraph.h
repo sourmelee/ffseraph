@@ -240,6 +240,12 @@ struct State {
     std::function<std::uint32_t()> randomWord; // original GetRand input; no fallback RNG
     std::function<bool(int,int)> queueAction; // BSC_SetAction service; true only if queued
     std::function<void(unsigned)> endAction; // non-mode100 FF/FE lifecycle service
+    // Optional live bank1 binding; receives the current selected actor slot.
+    std::function<bool(int,int)> actorFlagRead;
+    std::function<void(int,int,bool)> actorFlagWrite;
+    // Native parameters outside the isolated life-stat snapshot can bind to
+    // their actual actor word. An empty result keeps the existing fallback.
+    std::function<std::optional<std::int32_t>(int,std::uint32_t)> actorParameterRead;
     int scriptMode=100;
     bool actionQueued=false;
 };

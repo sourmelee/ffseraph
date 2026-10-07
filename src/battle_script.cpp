@@ -57,6 +57,7 @@ std::int32_t ScriptMachine::value(State& s, unsigned type, std::uint32_t key) co
     if (type==2) {
         if(!s.rosterKnown) throw Unsupported("Actor parameter read requires an explicit roster");
         if(s.selectedSlot<0 || s.selectedSlot>=13) return 0; // BSC_GetValue invalid-selection guard
+        if(s.actorParameterRead) if(const auto value=s.actorParameterRead(s.selectedSlot,key)) return *value;
         for(const auto& actor:s.actors) if(actor.slot==s.selectedSlot) return actorParameter(actor,key);
         throw Unsupported("Selected actor slot has not been reconstructed");
     }
@@ -88,6 +89,7 @@ int ScriptMachine::findActor(const State& s, unsigned kind, int id) const {
     return -1;
 }
 bool ScriptMachine::flag(const State& s,unsigned kind,int key) const {
+    if(kind==1 && s.actorFlagRead) return s.actorFlagRead(s.selectedSlot,key);
     if(kind==2) {
         if(key<0 || std::size_t(key)>=s.flags.size()) throw std::runtime_error("Flag index out of bounds");
         return s.flags[key]!=0;
@@ -99,8 +101,11 @@ bool ScriptMachine::flag(const State& s,unsigned kind,int key) const {
     throw Unsupported("BSC flag bank " + std::to_string(kind) + " key " + std::to_string(key));
 }
 void ScriptMachine::setFlag(State& s,unsigned kind,int key,bool value) const {
+    if(kind==1 && !s.actorFlagWrite)
+        throw Unsupported("BSC actor flag write requires the native actor owner");
     flag(s,kind,key); // validate before any write
-    if(kind==2) s.flags[key]=value;
+    if(kind==1) s.actorFlagWrite(s.selectedSlot,key,value);
+    else if(kind==2) s.flags[key]=value;
     else { auto mask=1U<<(key&31); *s.controlFlags=value ? *s.controlFlags|mask : *s.controlFlags&~mask; }
 }
 Step ScriptMachine::step(State& s) {

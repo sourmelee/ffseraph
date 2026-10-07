@@ -1,6 +1,25 @@
-# Native New Game opening preview (0.1.71)
+# Native New Game opening preview (0.1.74)
 
-Current 0.1.71 advances the same real formation150 through the original ten-frame
+Current0.1.74 executes the real enemy48 initialization hook and formation1000
+monitor, retaining4353/Map300/game4/phase2 before CalcBattleFieldParam.
+Actual actors5/0 gain no-death1; two frame pops preserve original saved PCs.
+Sol's turn0 and both actors' HP percentages100 select the original monitor path.
+Gauges, persistent/field/resource owners and RNG0 survive; no combat/field return.
+Eight existing startscript records now pass unchanged alongside actwait8.
+All8 endaction/16 scadule/24 sched/16 schedauto and150 actions remain pending.
+No new family, fixture expectation or dirty sibling intake. Source/native groups
+are separate from ARM totals; source9/13checks, Main5/script5/driver6 groups.
+Frozen gameplay stays FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+
+Release/all63 CTest targets pass (218.93 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory2499/0/1538; field920/0/3085/17 transports. All150 whole actions and all8 endaction/16 scadule/24 sched/16 schedauto records remain pending. 345 frozen hash references verify (340 implementation/5 prior review; not unique inputs or tests); allthree transport manifests are unchanged. Opening executable SHA-256: 35d7a88d62caf19963b907b24e96fb7b8e6b5e88e442c388e392eb53673448ad.
+
+[Current scope](BATTLE_SCRIPT_RUNTIME.md),
+[validation](../reports/battle-script-runtime-0.1.74.md).
+Next is ordinary CalcBattleFieldParam/pre-turn implementation, with status-panel
+drawing as an alternative for the user to choose. No new Opus blocker.
+Earlier checkpoints below remain historical.
+
+Historical 0.1.71 advances the same real formation150 through the original ten-frame
 BattleScene fade-in, frames4275..4284. Retain **frame4285 / Map300 / generation9 /
 game4 immediately before BattleMain**, source62697, after the caller adopts2.
 Current/requested2/2, scene counter11 and reset fade timer0. Startup wait5/flags6,

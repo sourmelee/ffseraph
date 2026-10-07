@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-07. Current version: 0.1.73.
+Assessment date: 2026-10-08. Current version: 0.1.74.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -48,11 +48,13 @@ including cached actor tint, outer palette synchronization and original enemy
 row/group preparation. No animation, startup wait, turn gauge or RNG advances.
 [BattleMain startup](BATTLE_MAIN.md) executes neutral controls and the original
 status/manager/screen/palette tail. [Scheduler startup](BATTLE_SCHEDULER_START.md)
-now shows the actual “Sneak attack!” message for60 frames, then applies real
-actor0/5 waiting poses. Double-click Opening Preview.cmd for the live story,
-name entry, loaded maps and battle startup. Retain4351/Map300/phase2 before
-BattleScaduleMain/source64235, with66 completed Main frames,67 gates, scene counter77,
-clocks1/executions67 and no RNG. Gauges and field owners remain unchanged.
+shows the actual “Sneak attack!” message and real actor0/5 waiting poses.
+[Native script execution](BATTLE_SCRIPT_RUNTIME.md) now runs enemy48's
+initialization hook and formation1000 monitor on the same live encounter.
+Double-click Opening Preview.cmd for the real opening, loaded maps and battle
+startup. Retain4353/Map300/phase2 before CalcBattleFieldParam, after15 original
+instructions and two real frame pops. Both actors now have no-death1; actual
+gauges/owners remain intact, clocks3/executions69, Main frames68/gates69 and RNG0.
 Touch/key widget dispatch, full HUD, audio, playable combat and field return
 remain pending. Saved stop diagnostics preserve the boundary after closing.
 The stopped scene retains the actual field raster before releasing its shared
@@ -60,7 +62,7 @@ texture payloads. Its optional battle art view reads installed native texture12,
 without advancing clocks; inspection now reads the original placed positions/facing. 32 complete source images and five grouped owner contracts
 are separate from gameplay conformance. Six new initializer-prefix source/timing
 images and two grouped edge/retail contracts also remain separate from ARM totals.
-[Current validation](../reports/battle-scheduler-start-0.1.73.md).
+[Current validation](../reports/battle-script-runtime-0.1.74.md).
 The new256 source appearance projections and three grouped native contracts
 remain separate from ARM gameplay totals.288 enemy branch/center projections and
 two grouped retail/guard contracts are also separate evidence.48 source background
@@ -69,10 +71,10 @@ Nine existing ARM init-driver records are isolated leaf evidence, with two group
 branch/arithmetic checks. Whole-action inventory is not promoted by these checks.
 Three grouped resource/reset/hook/retail checks and five new grouped appearance/
 stack/placement/wait/resume checks stay separate from ARM totals.
-Release/all61 CTest targets pass (263.55 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory2491/0/1546; field920/0/3085/17 transports. All16 scadule drivers and150 whole actions remain pending.330 frozen hash references verify (325 implementation/5 prior review; not unique inputs or tests), and allthree transport manifests are unchanged. The active message and both960x736 final battle/field previews were inspected; diff checks pass. Opening executable SHA-256: ffeb8738509cf48ce7abd968d9dfe31b27d3f2d743340ebd7587ccf38f7967d4.
+Release/all63 CTest targets pass (218.93 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory2499/0/1538; field920/0/3085/17 transports. All150 whole actions and all8 endaction/16 scadule/24 sched/16 schedauto records remain pending. 345 frozen hash references verify (340 implementation/5 prior review; not unique inputs or tests); allthree transport manifests are unchanged. Opening executable SHA-256: 35d7a88d62caf19963b907b24e96fb7b8e6b5e88e442c388e392eb53673448ad.
 40 existing ARM shake/screen/background records now join the native inventory;
-all150 whole actions remain pending. Eight original actwait queries now pass.
-Message4/scheduler5/controls7, tail5 and screen3 source groups remain separate
+all150 whole actions remain pending. Eight original actwait queries and eight script-start records now pass.
+Message4/driver6/Main5/script5/controls7, tail5 and screen3 source groups remain separate
 from ARM evidence. Allthree frozen transport
 manifests are unchanged. [Opus review](../reports/fforacle-review-0.16.2.md) records
 a latent effect-variant parser correction and UI/effect/save follow-ups.

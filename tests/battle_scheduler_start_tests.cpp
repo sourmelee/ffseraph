@@ -145,7 +145,7 @@ void explicitExecutionBoundaries() {
         require(b.words==before && !work.passes && !callbacks && work.stage==(request?1U:0U),
             "Nonidle damage/apply request was silently acknowledged or mutated the battle");
     }
-    auto busy=image();busy.view().put32(0x8138,5);busy.actor(5).put32(0x608,0);busy.actor(5).put32(0x50c,3);
+    auto busy=image();busy.view().put32(0x8134,1);busy.view().put32(0x8138,5);busy.actor(5).put32(0x608,0);busy.actor(5).put32(0x50c,3);
     auto expected=busy;expected.view().put32(0x8130,3);BattleSchedulerStartWork busyWork;
     unsupported([&] {stepBattleSchedulerStart(busyWork,busy,{});});
     require(busy.words==expected.words && busyWork.stage==6 && !busyWork.passes,
@@ -175,10 +175,44 @@ void explicitExecutionBoundaries() {
     require(invalid.words==expectedInvalid.words && guard.passes==1 && !guard.stage,
         "Original unsigned phase>7 guard must return without a phase handler");
 }
+void originalBusyAndMainDispatch() {
+    auto b=image();auto v=b.view();v.put32(0x8134,0);v.put32(0x81c0,0);
+    v.put32(0x81d4,0);v.put32(0x8130,0);v.put32(0x7df0,0x10001);
+    BattleSchedulerStartWork work;std::vector<std::string> order;BattleSchedulerStartServices services;
+    services.record=[&](const char* phase) {order.emplace_back(phase);};
+    unsupported([&] {stepBattleSchedulerStart(work,b,services);});
+    require(work.stage==7 && !work.passes && b.view().u32(0x7df0)==0x10001,
+        "Missing script executor must retain after real idle action guard without busy flag stores");
+    const auto idleOrder=order;unsigned scripts=0;
+    services.executeScript=[&] {++scripts;b.view().put32(0x81c0,UINT32_MAX);return false;};
+    stepBattleSchedulerStart(work,b,services);
+    require(scripts==1 && work.passes==1 && !work.stage && b.view().u32(0x7df0)==1
+        && order.size()==idleOrder.size()+1 && order.back()=="BattleScadule.BattleScriptExec",
+        "Resumed busy driver repeated action query, omitted script or changed unrelated flags");
+    b=image();b.view().put32(0x8134,1);b.view().put32(0x81c0,0);b.view().put32(0x81d4,0);
+    work={};scripts=0;
+    unsupported([&] {stepBattleSchedulerStart(work,b,services);});
+    require(!scripts && work.stage==6 && !work.passes,"Active action was acknowledged before script execution");
+    b.view().put32(0x8134,0);b.view().put32(0x7df0,0x30005);
+    unsupported([&] {stepBattleSchedulerStart(work,b,services);});
+    require(work.stage==9 && scripts==1 && !work.passes && b.view().u32(0x7df0)==5,
+        "Busy end check must retain after original bits16/17 clear, not acknowledge CheckBattleEnd");
+    const auto stopped=b.words;unsupported([&] {stepBattleSchedulerStart(work,b,services);});
+    require(b.words==stopped && scripts==1,"Retained CheckBattleEnd replayed its completed script");
+    b=image();b.view().put32(0x8134,0);b.view().put32(0x81c0,0);b.view().put32(0x81d4,0);
+    b.view().put32(0x7df0,0x30001);work={};services.executeScript=[] {return true;};
+    stepBattleSchedulerStart(work,b,services);
+    require(work.passes==1 && !work.stage && b.view().u32(0x7df0)==0x30001,
+        "Yielded script must finish its driver call before any bit16/17 stores or end check");
+    b=image();b.view().put32(0x6dfc,2);work={};unsigned mains=0;
+    services.main=[&] {++mains;};stepBattleSchedulerStart(work,b,services);
+    require(mains==1 && work.passes==1 && !work.mainPending && !work.stage
+        && b.view().u32(0x6dfc)==2,"Main early return must finish one call without changing phase");
+}
 }
 int main() {
     try {
-        actionSequences();phaseZeroMessages();fallbackTimerAndAliases();phaseOneNativeOwnersAndResume();explicitExecutionBoundaries();
-        std::cout<<"5 grouped source/action-sequence/start-message/wait-pose/resume contracts, 0 failures; no new ARM vectors\n";return 0;
+        actionSequences();phaseZeroMessages();fallbackTimerAndAliases();phaseOneNativeOwnersAndResume();explicitExecutionBoundaries();originalBusyAndMainDispatch();
+        std::cout<<"6 grouped source/action-sequence/start-message/wait-pose/busy/resume contracts, 0 failures; no new ARM vectors\n";return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

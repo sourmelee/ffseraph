@@ -1,6 +1,61 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.73: initiative message and waiting poses on the real opening
+## Current 0.1.74: real enemy initialization and formation monitoring
+
+Started clean at6978348dfc1d1371cbd5e27e400cc087bcf9dfde (0.1.73),
+frame4351/Map300/generation9/game4/phase2 before BattleScaduleMain.
+The same actual formation150 now starts enemy48 hook0 on4351 and executes
+its five packets on4352. It sets actual enemy5 and Sol0 no-death bytes62f=1,
+reselects owner5 and performs the real mode0 FF pop. No ATB reset/death call.
+The stale popped frame keeps savedPC6854/opFF/owner5/selected5; sequence0
+survives until the next CheckActionWait. No synthetic scene or skipped callee.
+
+Retain **frame4353 / Map300 / generation9 / game4 / phase2 immediately before
+CalcBattleFieldParam**, original Main caller source71445. All13 initialization
+flags are1. Formation1000 mode100 uses the first present owner0 and executes
+its actual ten IF/SELECT/FF packets at108018..108120. Sol's native turn count0
+is below4; both actors' HP percentages100 are not below30. No F0 exit runs.
+The frame pops with savedPC108018/opFF/owner0/selected0. Main clears monitor
+flag4, preserving7df0=1, then retains before its next real callee. Last field
+source remains4238/common257/block11/payload406/op50, packet
+5001000001000101000201000301000401000501000600, operands150,0,0,2,31,18,2.
+
+68 completed Main frames/groups,69 gates, BC counter68/scene counter79;
+scheduler completed calls4/stage4/Main continuation7. Two real script frames,
+15 instructions, stack−1/sequence0, wait0/flags0, zero RNG. Embedded clocks3,
+lifetime object executions69; templates0. The same Sol0/member0/object31 at
+400,80,0 and enemy48/actor5/object30 at156,140,0 remain active, non-auto-release
+and drawable, with textures14/19, animation/image owners, background12 and
+palettes/pools intact. Gauges0/1440 and1568/1568/front row survive. Same21
+persistent members,640 items/512 magic/645 monsters, field root33 events,
+actors/banks/wallet300/0 and captured Map300 raster survive. BGM31 reserved;
+playback remains unknown. No combat or field return.
+
+Gameplay stays frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+Eight existing startscript records now pass the native parser unchanged; no
+new family or expectation intake. Source-derived packed words and cached
+handle omitted by the ARM exporter are checked separately. Nine original
+source slices/13 checks and Main5/script5/driver6 native groups are distinct
+from whole-scheduler ARM verification. Selected parameter0 binds directly to
+actor19c; the existing life-parameter VM remains intact. Active actions,
+unported RNG/ATB/death/script handlers and other phases stop explicitly.
+
+Release/all63 CTest targets pass (218.93 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory2499/0/1538; field920/0/3085/17 transports. All150 whole actions and all8 endaction/16 scadule/24 sched/16 schedauto records remain pending. 345 frozen hash references verify (340 implementation/5 prior review; not unique inputs or tests); allthree transport manifests are unchanged. Opening executable SHA-256: 35d7a88d62caf19963b907b24e96fb7b8e6b5e88e442c388e392eb53673448ad.
+Mid-startup and both final battle/field previews were inspected; diff checks pass.
+
+[Scope](docs/BATTLE_SCRIPT_RUNTIME.md),
+[validation](reports/battle-script-runtime-0.1.74.md),
+[pins](reports/battle-script-runtime-fixtures.json),
+[GitHub Desktop comment](reports/commit-0.1.74.txt).
+
+Next recommended ordinary implementation: CalcBattleFieldParam and remaining
+BattleScaduleMain pre-turn services, following the frozen handoff toward the
+first actual turn. Alternative: draw original status panels first. Let the
+user choose before another coherent milestone. No new Opus semantic question.
+Keep all150 whole actions pending until genuinely implemented. Event scripts
+must be rebuilt on eventual post-battle reload. Do not push or edit FFOracle/FFSmith.
+
+## Historical 0.1.73: initiative message and waiting poses on the real opening
 
 Started clean at bb0229fa168569f2cc54393cef6c49a7c9db45bc (0.1.72), at
 frame4290/Map300/generation9/game4/phase0 before BattleScadule/source63022.
