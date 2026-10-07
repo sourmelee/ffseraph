@@ -1,0 +1,8 @@
+RENDER frame=0 map=0 layers=1 actors=1 far=0
+RENDER frame=833 map=101 layers=1 actors=1 far=3
+RENDER frame=1083 map=100 layers=2 actors=1 far=0
+RENDER frame=1617 map=200 layers=2 actors=1 far=0
+RENDER frame=2255 map=1 layers=1 actors=1 far=3
+RENDER frame=2505 map=300 layers=2 actors=1 far=0
+4292 read-only live frame render calls; exact boundary4290/Map300 retained
+3 grouped presentation/live corridor cases, 0 failures

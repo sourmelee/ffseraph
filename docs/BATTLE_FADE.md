@@ -1,5 +1,8 @@
 # Original battle fade-in on the live opening (0.1.71)
 
+This records the historical fade checkpoint. [0.1.72 BattleMain startup](BATTLE_MAIN.md)
+now continues the same opening through five wait frames to the scheduler call at4290.
+
 The actual New Game opening continues from frame4275/Map300 before the next
 BattleScene caller. Its pending formation150 request and all scene, actor,
 resource, party and field owners are reused. No synthetic encounter is created.

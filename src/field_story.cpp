@@ -315,11 +315,32 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(battleInitTail.completed) {
             beginBattleSceneFrame(battle,battleGame);
             record("BattleScene.caller");
-            if(battle.view().i32(0x6de8)!=1) {
-                battleFade.mainPending=battle.view().i32(0x6de8)==2;
-                throw Unsupported("BattleScene retained before BattleMain: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
-            }
-            stepBattleSceneFade(battleFade,battle,battleModels);record("BattleScene.fadeIn");
+            const auto sceneState=battle.view().i32(0x6de8);
+            if(sceneState==1) {stepBattleSceneFade(battleFade,battle,battleModels);record("BattleScene.fadeIn");}
+            else if(sceneState==2) {
+                battleFade.mainPending=false;
+                BattleMainGateServices gates;
+                gates.objectsMoving=[this] {return battleMainObjectsMoving(battle,*scene.effects,battleModels,battleInit,battleEnemies);};
+                gates.effectsPlaying=[this] {return battleMainEffectsPlaying(*scene.effects);};
+                gates.reserveSE=[this](int id) {scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
+                gates.record=[this](const char* phase) {record(phase);};
+                // Neutral widget execution is the implemented path. Retain any
+                // actual desktop key input until its original dispatch is ported.
+                BattleMainInput input;input.confirm=confirm || keys!=0;
+                const bool held=stepBattleMainGate(battle,battleScene,battleGame,input,gates);
+                ++battleMain.gateCalls;
+                if(!held) {
+                    battleMain.schedulerPending=true;
+                    throw Unsupported("BattleScene retained before BattleScadule: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+                }
+                if(battle.view().u8(0x7db6)) throw Unsupported("BattleMain requires pending actor wait-pose reset");
+                if(battle.view().u8(0x7d78) || battle.view().u8(0x7c6c))
+                    throw Unsupported("BattleMain requires active battle message execution");
+                if(battle.view().u8(0x6e0c) && battle.view().i32(0x6dfc)==2)
+                    throw Unsupported("BattleMain requires live command menu execution");
+                finishBattleMainTail(battleMain,battle,*scene.effects,battleModels,battleInit,battleEnemies,
+                    resources.palette.controllers,battlePersistent.random,[this](const char* phase) {record(phase);});
+            } else throw Unsupported("BattleScene state "+std::to_string(sceneState)+" requires its original lifecycle");
             // GameClass::run synchronizes palette after MainFunc, without the
             // field tail, animation managers or PaletteExec during state1.
             resources.palette.controllers.sync();record("BattleScene.PaletteSync");
@@ -330,7 +351,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     throw Unsupported("CalcEnemyGroup requires the live enemy object/model owner");
                 return battleModels[slot].box;
             });
-            ++battleFade.groupPreparations;record("BattleScene.prepareEnemyGroups");
+            if(sceneState==1) ++battleFade.groupPreparations;
+            else ++battleMain.groupPreparations;
+            record("BattleScene.prepareEnemyGroups");
             ++frame;return {FieldOutcome::running,{}};
         }
         if(!battleSceneActorPrefixApplied) {

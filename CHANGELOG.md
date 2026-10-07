@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.72 - 2026-10-07
+
+- Execute original BattleMain neutral controls and five startup wait frames4285..4289 on the actual opening. Retain4290/Map300 before BattleScadule, wait0/flags0, phase0; no skipped scheduler or synthetic encounter.
+- Preserve full reached tail order, status display, native object31→30 clocks/counters6, empty manager branches, screen effects, separate PaletteExec/Sync and once-per-frame enemy groups. Retained late-tail retries resume without repeating object updates; all field/persistent owners and zero RNG survive.
+- Pass40 existing ARM shake/screen/background records unchanged; native source groups5 controls/5 tail/3 screen are separate evidence. No new vector family or whole-action promotion. [Scope](docs/BATTLE_MAIN.md), [validation](reports/battle-main-0.1.72.md).
+
 ## 0.1.71 - 2026-10-07
 
 - Execute the original ten-frame BattleScene fade-in on the actual opening encounter, with cached actor tint, caller adoption/reset, outer palette synchronization and once-per-frame enemy grouping. Retain4285/Map300 immediately before BattleMain; wait5/flags6, turn gauges, clocks/counters1 and zero RNG remain intact.

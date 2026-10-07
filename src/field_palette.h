@@ -19,8 +19,8 @@ struct PaletteTexture {
     int references=0; // Texture-manager references, not field character owners.
     PaletteColor color;
 };
-// Owns the SetPaletteChange / PaletteSync path. PaletteExec's separate effect
-// state machine and intermediate rendering are not implemented by this class.
+// Owns SetPaletteChange / PaletteSync, and the verified inactive PaletteExec
+// branch. Active PaletteExec events remain an explicit implementation boundary.
 class PaletteControllers {
 public:
     const PaletteController& controller(int id) const;
@@ -41,6 +41,7 @@ public:
     void restart(int id);
     void resetChange(int id);
     void sync(); // Original GameClass frame tail, after MainFunc / field pass.
+    void exec(); // Original PaletteExec: inactive event-mode scan only.
 private:
     std::array<PaletteController,512> controllers_{};
     std::array<PaletteTexture,512> textures_{};

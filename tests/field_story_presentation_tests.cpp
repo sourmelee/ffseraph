@@ -71,10 +71,10 @@ int main(int argc,char** argv) {
         };
         const std::set<unsigned> inputs{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};
         unsigned sentenceDraws=0,mode0Draws=0;bool stopped=false;
-        for(unsigned tick=0;tick<4286;++tick) {
+        for(unsigned tick=0;tick<5000;++tick) {
             const bool key=inputs.count(tick)!=0;
             try {const auto result=s.tick(key?0x100000U:0U,key);require(!result.service,"Unexpected pending field service");}
-            catch(const Unsupported& e) {require(std::string(e.what()).find("BattleScene retained before BattleMain")!=std::string::npos,"Unexpected live boundary");stopped=true;}
+            catch(const Unsupported& e) {require(std::string(e.what()).find("BattleScene retained before BattleScadule")!=std::string::npos,"Unexpected live boundary");stopped=true;}
             if(s.frame==1800) tombstone(s,constants);
             for(int i=0;i<16;++i) {
                 const auto& slot=s.scene.sentences.slots()[std::size_t(i)];if(!slot.state) continue;const auto elapsed=slot.elapsed,state=slot.state,next=slot.nextState;
@@ -87,9 +87,9 @@ int main(int argc,char** argv) {
             }
             if(stopped) break;
         }
-        require(stopped && s.frame==4285 && s.mapId==300 && s.mapGeneration==9 && s.battleGame.current==4 && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && s.battleFade.mainPending && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==11 && !s.battle.view().u64(0x6df0) && !s.battle.view().u32(0x6df8),"Drawing changed actual completed fade/caller boundary");require(mode0Draws>0,"Live caption regression was not exercised");
-        require(s.battleModels[0].clock.phase==1 && s.battleModels[5].clock.phase==1 && s.battle.view().u32(0x7df8)==5 && s.battle.view().u32(0x7df4)==6 && s.battle.view().i32(0x816c)==48 && s.battle.view().i32(0x8170)==1 && s.battle.view().u64(0x8198)==21 && s.battlePersistent.random.used()==0,"Caption drawing advanced battle timing or changed enemy/cached item ownership");
-        std::cout<<sentenceDraws<<" active sentence-slot draws, including "<<mode0Draws<<" mode0; retained4285/Map300/generation9/game4\n";
+        require(stopped && s.frame==4290 && s.mapId==300 && s.mapGeneration==9 && s.battleGame.current==4 && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && !s.battleFade.mainPending && s.battleMain.completedFrames==5 && s.battleMain.schedulerPending && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==16 && !s.battle.view().u64(0x6df0) && !s.battle.view().u32(0x6df8),"Drawing changed actual completed fade/caller boundary");require(mode0Draws>0,"Live caption regression was not exercised");
+        require(s.battleModels[0].clock.phase==6 && s.battleModels[5].clock.phase==6 && !s.battle.view().u32(0x7df8) && !s.battle.view().u32(0x7df4) && s.battle.view().i32(0x816c)==48 && s.battle.view().i32(0x8170)==1 && s.battle.view().u64(0x8198)==21 && s.battlePersistent.random.used()==0,"Caption drawing advanced battle timing or changed enemy/cached item ownership");
+        std::cout<<sentenceDraws<<" active sentence-slot draws, including "<<mode0Draws<<" mode0; retained4290/Map300/generation9/game4\n";
         std::cout<<"3 grouped caption/order/live cases, 0 failures\n";
         return 0;
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}

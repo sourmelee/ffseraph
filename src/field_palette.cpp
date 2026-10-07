@@ -74,6 +74,12 @@ void PaletteControllers::sync() {
         }
     }
 }
+void PaletteControllers::exec() {
+    // PaletteExec tests +4, independently of the change flag tested by Sync.
+    // All slots are visited, including slots with no current texture owner.
+    for(const auto& c:controllers_)
+        if(c.eventMode!=0) throw Unsupported("PaletteExec active event mode requires original palette effect execution");
+}
 std::bitset<512> FieldPaletteTargets::select(int kind,int maskOrEvent,const PaletteControllers& palettes) const {
     std::bitset<512> out;
     auto actor=[&](const FieldPaletteActor& a) {

@@ -13,6 +13,8 @@
 #include "battle_timing.h"
 #include "battle_startup.h"
 #include "battle_fade.h"
+#include "battle_main.h"
+#include "battle_main_tail.h"
 #include <random>
 
 namespace seraph {
@@ -94,6 +96,7 @@ public:
     BattleAllocationTags battleAllocationTags;
     BattleInitTailWork battleInitTail;
     BattleFadeWork battleFade;
+    BattleMainWork battleMain;
     std::optional<FieldStoryImage> battleOpeningStage;
     std::array<std::uint32_t,14> encounterPresentationWork{}; // MtxEfcEventCtrl, drawing seam.
     std::vector<FieldLifecycleEvidence> lifecycle;

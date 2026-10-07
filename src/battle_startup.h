@@ -18,6 +18,10 @@ struct BattleInitTailWork {
     int result=0;
     std::vector<int> objectOrder;
 };
+// Shared original ObjManager traversal. The reached stationary objects cache
+// placement/color before advancing their embedded clocks, in used-list order.
+void execBattleObjects(BattleState&,FieldEffects&,std::array<BattlePlayerModel,13>&,
+    BattleInitWork&,BattleEnemyWork&,std::vector<int>& order);
 // Exact InitBtl tail, using the real shared sound/pools and embedded owners.
 // A retained callee resumes after completed preceding stages without replay.
 void finishBattleInitTail(BattleInitTailWork&,BattleState&,FieldSceneServices&,

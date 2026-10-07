@@ -1,6 +1,22 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current 0.1.71 advances the same real formation150 through the original ten-frame
+Current 0.1.72 executes five real BattleMain startup wait frames4285..4289.
+Retain **4290/Map300/game4 before BattleScadule/source63022**, phase0, wait0/flags0,
+BC counter5/scene counter16, clocks/executions6,6, no RNG. Neutral controls,
+original wait gates and the complete reached status/manager/screen/palette tail
+run without advancing the scheduler, actor gauges or field owners.
+40 existing ARM screen cases now pass unchanged: shake12/scrfx16/bgexec12.
+Controls5/tail5/screen3 grouped source contracts are separate from ARM totals;
+no whole-BattleMain claim. Frozen35d1207 screen.py SHAa07ee3e8 supplements the
+existing gameplay authority. No new fixture family, transport or expected output.
+Release/all59 CTest targets pass (232.33 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory2483/0/1554; field920/0/3085/17 transports. All150 whole actions remain pending.314 frozen hash references verify (309 implementation/5 prior review; not unique inputs or tests), and allthree transport manifests are unchanged. Mid-startup and both960x736 final battle/field previews were inspected; diff checks pass. Opening executable SHA-256: 0e4233f9a5c9b02bc6ad75ec8bc3911aa069758ea7c4f096a142c4dd2ac76f3f.
+All150 whole actions remain pending. Next is source-defined startup message and
+phase1 wait poses; no Opus question. Actual touch/key widget dispatch, full HUD,
+combat/audio/field return remain explicit pending seams.
+[Current scope](BATTLE_MAIN.md), [validation](../reports/battle-main-0.1.72.md).
+Earlier boundaries remain historical.
+
+Historical0.1.71 advances the same real formation150 through the original ten-frame
 BattleScene fade-in, frames4275..4284. Retain **frame4285 / Map300 / generation9 /
 game4 immediately before BattleMain**, source62697, after the caller adopts2.
 Current/requested2/2, scene counter11 and reset fade timer0. Startup wait5/flags6,

@@ -31,6 +31,8 @@ struct BattlePlayerModel {
     std::vector<int> textures;
     FieldActorAnimationState clock;
     std::uint32_t baseColor=0xffffffffU; // MtxObjCtrl+44; cached draw color is separate.
+    float statusOffsetY=0; // Embedded AnmCtrl+58 (object+c8), separate from object shake.
+    std::uint32_t displayFlags=0; // MtxObjCtrl+174 status-display flags.
     bool mode18=false,visible=true,singleImage=true,sharedSizes=false;
     std::array<float,2> box{32,48};
     int objectPriority=0,animationPriority=0;

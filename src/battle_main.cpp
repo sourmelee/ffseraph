@@ -1,0 +1,165 @@
+#include "battle_main.h"
+#include <algorithm>
+#include <cmath>
+#include <set>
+
+namespace seraph {
+namespace {
+void note(const std::function<void(const char*)>& record,const char* phase) {
+    if(record) record(phase);
+}
+int menuInt(float value) {
+    if(!std::isfinite(value) || double(value)<-2147483648.0 || double(value)>=2147483648.0)
+        throw Unsupported("Battle menu scroll requires a finite original integer conversion");
+    return int(value);
+}
+struct ListStep {std::array<float,2> scroll,velocity;};
+ListStep neutralListStep(const BattleMenuList& list) {
+    ListStep next{list.scroll,list.velocity};
+    if(list.focused) next.velocity={}; // Original Leave clears velocity before Update.
+    if((list.dragging || list.hovered) && !list.focused) return next;
+    for(unsigned axis=0;axis<2;++axis) {
+        const float minimum=std::min(0.0f,-std::max(list.contentSize[axis]-float(list.rect[axis+2]),0.0f));
+        next.scroll[axis]=float(std::min(0,std::max(menuInt(minimum),menuInt(next.scroll[axis]+next.velocity[axis]))));
+        const float velocity=next.velocity[axis];
+        if(velocity>0) next.velocity[axis]=float(std::max(0,menuInt(velocity-0.8f)));
+        else if(velocity<0) next.velocity[axis]=float(std::min(0,menuInt(velocity+0.8f)));
+    }
+    return next;
+}
+bool hasInput(const BattleMainInput& input) {
+    return input.down || input.move || input.up || input.tap || input.confirm;
+}
+}
+bool battleMainObjectsMoving(const BattleState& b,const FieldEffects& effects,
+    const std::array<BattlePlayerModel,13>& models,const BattleInitWork& player,const BattleEnemyWork& enemies) {
+    std::set<int> seen;
+    for(int object:effects.objectPool.used) {
+        if(object<0 || std::size_t(object)>=effects.objects.size() || !seen.insert(object).second)
+            throw Unsupported("IsObjMoving has invalid/duplicate manager ownership");
+        std::optional<unsigned> actor;bool active=false;
+        for(unsigned slot=0;slot<13;++slot) {
+            const auto a=b.actor(slot);if(!a.u8(0) || a.u64(0x648)!=std::uint64_t(object)+1) continue;
+            if(actor) throw Unsupported("IsObjMoving object has multiple actor bindings");
+            actor=slot;
+            if(slot<5) {
+                const auto& owner=player.playerBeforeModel;
+                if(!owner || owner->index!=object || owner->actorSlot!=int(slot) || !owner->present || !owner->complete)
+                    throw Unsupported("IsObjMoving requires the completed native player owner");
+                active=owner->active;
+            } else {
+                const auto& owner=enemies.objects[slot-5];
+                if(!owner || owner->index!=object || owner->actorSlot!=int(slot) || !owner->present || !owner->complete)
+                    throw Unsupported("IsObjMoving requires the completed native enemy owner");
+                active=owner->active;
+            }
+        }
+        if(!actor) throw Unsupported("IsObjMoving requires a connected native scene object");
+        // Source49495 visits the used list. Byte19, not autoRelease18 or update
+        // enable1a, gates the object's moving byte178.
+        if(active && models[*actor].placement.moving) return true;
+    }
+    return false;
+}
+bool battleMainEffectsPlaying(const FieldEffects& effects) {
+    // Source40798's empty manager head returns zero. Nonempty controllers need
+    // their original byte1c/check-playing flags, not a guessed active count.
+    if(!effects.controllerPool.used.empty() || !effects.active.empty())
+        throw Unsupported("IsPlaying requires native battle effect-controller check flags");
+    return false;
+}
+void updateBattleMainNeutralControls(BattleState& b,BattleSceneWork& scene,FieldBattleGame& game,
+    const BattleMainInput& input,const std::function<void(const char*)>& record,
+    const std::function<void(std::uint32_t)>& writeGameWord1c) {
+    if(hasInput(input)) throw Unsupported("BattleMain widget touch/key dispatch is not implemented");
+    if(!scene.initialized || !scene.widget || !scene.list || !scene.autoMode ||
+        !scene.widget->initialized || !scene.list->initialized || scene.list->buttons.size()!=4 ||
+        !scene.list->buttons[1] || scene.widget->items!=std::vector<std::uint64_t>{BattleSceneWork::listHandle,BattleSceneWork::autoModeHandle})
+        throw Unsupported("BattleMain requires the original initialized control owners");
+    auto v=b.view();
+    if(v.i32(0x6de8)<=1) throw Unsupported("BattleMain controls require the original main-scene dispatch");
+    if(v.u64(0x6e38)!=BattleSceneWork::widgetHandle || v.u64(0x6e40)!=BattleSceneWork::listHandle ||
+        v.u64(0x6e48)!=BattleSceneWork::autoModeHandle)
+        throw Unsupported("BattleMain control handles differ from their native owners");
+    const bool automatic=scene.list->buttons[1]->selected;
+    if(automatic && !writeGameWord1c)
+        throw Unsupported("BattleMain Auto requires the original GameClass word1c store");
+    const auto listStep=scene.list->enabled?neutralListStep(*scene.list):ListStep{scene.list->scroll,scene.list->velocity};
+    v.put64(0xd4,0);v.put64(0xdc,0);note(record,"BattleMain.overlayReset");
+    v.put16(0x6e78,0);v.put8(0x6e7a,0);note(record,"BattleMain.touchReset");
+    auto& widget=*scene.widget;widget.resultType=widget.resultItem=widget.resultParam=0;widget.active=false;
+    // Reverse neutral input scan performs no result-producing touch callback.
+    // A focused list does receive its original Leave cleanup, then forward
+    // Update clamps scroll and decays velocity. JobsMenuButton::Update is empty.
+    if(scene.list->enabled) {
+        if(scene.list->focused) scene.list->dragging=scene.list->hovered=scene.list->focused=false;
+        scene.list->scroll=listStep.scroll;scene.list->velocity=listStep.velocity;
+    }
+    note(record,"BattleMain.MenuWidget.Update");
+    b.setAutoOn(automatic);
+    if(automatic) writeGameWord1c(2);
+    scene.autoMode->active=scene.autoMode->visible=automatic;
+    note(record,"BattleMain.autoMode");
+    // ReserveSoft uses a4/a8; Auto writes1c. The preceding BattleScene caller's
+    // soft reservation and all field handover state survive this controls pass.
+    (void)game;
+}
+bool checkBattleMainEscape(const BattleState& b) {
+    if(b.view().i32(0x6dfc)==2)
+        throw Unsupported("BattleMain phase2 CheckEscape is not integrated");
+    return false;
+}
+bool pollBattleMainWait(BattleState& b,const BattleMainInput& input,const BattleMainGateServices& services) {
+    auto v=b.view();bool held=false;
+    if((v.u32(0x7df4)&4U) && !services.objectsMoving)
+        throw Unsupported("IsBtlWait requires the native object-manager movement query");
+    if((v.u32(0x7df4)&8U) && !services.effectsPlaying)
+        throw Unsupported("IsBtlWait requires the native effect-manager playing query");
+    if((v.u32(0x7df4)&1U) && v.u8(0x38)) {
+        const bool touched=input.up || ((v.u8(0x3f)&1U) && (input.move || input.confirm));
+        const int counter=v.i32(0x40);
+        if(touched && counter<1) {
+            if(!services.reserveSE) throw Unsupported("IsBtlWait result dismissal requires original sound reservation");
+            services.reserveSE(1);v.put8(0x38,0);v.put32(0x7df4,v.u32(0x7df4)&~1U);
+        } else {held=true;v.put32(0x40,v.u32(0x40)-1U);}
+    }
+    if(v.u32(0x7df4)&2U) {
+        if(v.i32(0x7df8)<1) v.put32(0x7df4,v.u32(0x7df4)&~2U);
+        else {held=true;v.put32(0x7df8,v.u32(0x7df8)-1U);}
+    }
+    if(v.u32(0x7df4)&4U) {
+        if(services.objectsMoving()) held=true;
+        else v.put32(0x7df4,v.u32(0x7df4)&~4U);
+    }
+    if(v.u32(0x7df4)&8U) {
+        if(services.effectsPlaying()) held=true;
+        else v.put32(0x7df4,v.u32(0x7df4)&~8U);
+    }
+    for(const auto& flag:std::array<std::array<unsigned,2>,2>{{{0x10,0x50},{0x20,0xa8}}})
+        if(v.u32(0x7df4)&flag[0]) {
+            if(v.u8(flag[1])&0x11U) held=true;
+            else v.put32(0x7df4,v.u32(0x7df4)&~flag[0]);
+        }
+    if(v.u32(0x7df4)&0x100U) {
+        if(!v.u8(0x7c6c) || v.i32(0x7d70)==-1) v.put32(0x7df4,v.u32(0x7df4)&~0x100U);
+        else held=true;
+    }
+    if(v.u32(0x7df4)&0x200U) {
+        if(!v.u8(0x7d78) || v.u8(0x7d79)) v.put32(0x7df4,v.u32(0x7df4)&~0x200U);
+        else held=true;
+    }
+    if(v.u32(0x7df4)&0x400U) {
+        if(!v.u8(0x20)) v.put32(0x7df4,v.u32(0x7df4)&~0x400U);
+        else held=true;
+    }
+    return held;
+}
+bool stepBattleMainGate(BattleState& b,BattleSceneWork& scene,FieldBattleGame& game,
+    const BattleMainInput& input,const BattleMainGateServices& services) {
+    updateBattleMainNeutralControls(b,scene,game,input,services.record,services.writeGameWord1c);
+    note(services.record,"BattleMain.CheckEscape");
+    if(checkBattleMainEscape(b)) return true;
+    note(services.record,"BattleMain.IsBtlWait");
+    return pollBattleMainWait(b,input,services);
+}
+}

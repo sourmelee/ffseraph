@@ -1,6 +1,62 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.71: original battle fade-in on the real opening
+## Current 0.1.72: original BattleMain startup wait on the real opening
+
+Started clean at aa389d18571fbc5ee1b4c576b034e5051b9acd14 (0.1.71).
+User selected continuing toward the first turn. The same live formation150 now
+executes BattleMain's neutral controls, escape phase gate, wait suspension and
+complete reached per-frame tail on frames4285..4289. Retain **frame4290 / Map300 /
+generation9 / game4 / phase0 immediately before BattleScadule**, source63022.
+The sixth caller and controls/wait gate have run; the sixth scheduler/tail/outer
+PaletteSync/group preparation have not. Current/requested2/2, scene counter16,
+BC frame counter5, wait0/flags0. Starting boundary4285 was before BattleMain.
+Last field PC remains4238/common257/block11/payload406/op0x50, bytes
+5001000001000101000201000301000401000501000600; operands150,0,0,2,31,18,2.
+
+Native neutral MenuWidget resets consumed/result state and updates the actual
+list scroll/velocity; configured drag motion does not slide the list. Auto off
+preserves GameClass word1c and caller ReserveSoft0,0. Actual touch/key dispatch
+remains explicitly unported. CheckEscape returns0 at phase0. Five positive
+wait polls decrement5 to0 and still suspend; the sixth clears the timer bit.
+Stationary native object ownership clears the moving wait bit in the first poll.
+A wait suspends the scheduler, not status/object/effect/screen/palette updates.
+
+Complete tail order: status display, optional direct effects, standalone
+animations, object31 then30, two local effect-result initializations, effects,
+particles, actor shake and object offsets, background shake/layerA, layersC/B,
+PaletteExec, BC frame increment. Empty lists/null pointers/inactive modes prove
+the reached branches. Unknown nonempty work stops at its callee. Staged tail
+retries preserve completed phases. PaletteExec checks all512 event modes;
+outer PaletteSync remains a separate call before once-per-frame enemy groups.
+
+Sol0/member0/object31 at400,80,0/flip1 and enemy48/actor5/object30 at156,140,0/
+flip0 retain texture14/19 and background12. Clocks/executions6,6; templates0;
+status offsets/display flags0; active, non-auto-release owners; no movement/RNG.
+Sol gauge0/1440, enemy1568/1568/front row, escape59/debt1, BGM31 with unknown
+playback survive. Same21 members,640 items/512 magic/645 monsters, Map300 root/
+33 events, actors/banks/wallet300/0 and captured raster survive. No combat or
+field return. Formation1000 and enemy init hook have not executed. Retained
+retry cannot repeat caller, menu/gate, clocks or other lifecycle work.
+
+Gameplay authority remains FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+Frozen committed screen.py supplements previously pinned timing/initiative;
+28 source slices and unchanged 40 existing ARM screen records (shake12,
+scrfx16,bgexec12) support this milestone. No new vector file or altered output;
+all150 whole actions remain pending. Controls5/tail5/screen3 grouped native
+source contracts are distinct from ARM totals and whole-BattleMain verification.
+Release/all59 CTest targets pass (232.33 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory2483/0/1554; field920/0/3085/17 transports. All150 whole actions remain pending.314 frozen hash references verify (309 implementation/5 prior review; not unique inputs or tests), and allthree transport manifests are unchanged. Mid-startup and both960x736 final battle/field previews were inspected; diff checks pass. Opening executable SHA-256: 0e4233f9a5c9b02bc6ad75ec8bc3911aa069758ea7c4f096a142c4dd2ac76f3f.
+[Scope](docs/BATTLE_MAIN.md), [validation](reports/battle-main-0.1.72.md),
+[pins](reports/battle-main-fixtures.json), [commit comment](reports/commit-0.1.72.txt).
+
+FFOracle observedb962eb16829c730d346c5604513eac674957430d/0.16.2 clean;
+FFSmith75412626fc4f715e4b668ff6e5d566b621e70df4 clean. Neither edited/staged/committed/pushed.
+Next recommended: phase0 Sneak attack message and phase1 wait poses. The first
+phase2 script is enemy48 hook0 at PC6854, before formation1000 main108018; its
+bank1/key8000 actor no-death stores and real mode0 EndAction are already covered
+by the frozen contract. Ordinary Astra implementation; no Opus semantic blocker.
+User chooses the next milestone before another subsystem is added.
+
+## Historical 0.1.71: original battle fade-in on the real opening
 
 Started clean at 69d64cc9db5fa1e3f45bb17eaee739f3030385db (0.1.70).
 The user authorized continuing original battle fade-in/startup. The same real

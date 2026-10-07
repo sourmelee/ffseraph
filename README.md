@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.71**.
+Started 2026-09-19. Native reconstruction version **0.1.72**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
@@ -59,18 +59,20 @@ binary or use FF5's executable as its host.
 
 **Native opening execution and a headless battle implementation in progress.**
 
-The real opening now finishes battle initialization and its ten-frame fade-in,
-retaining **frame4285 / Map300 immediately before BattleMain**. Sol and enemy48 own their real models,
-images and positions; the first manager update executes once. BGM31 is reserved
-without claiming audio playback. The labelled battle art view shows the original fade; battle controls remain pending.
-[Startup scope](docs/BATTLE_STARTUP.md). Playable combat and field return remain pending.
+The real opening now finishes battle initialization, its ten-frame fade-in and
+five original BattleMain startup wait frames. It retains **frame4290 / Map300
+immediately before the battle scheduler**. Sol and enemy48 retain their real
+models/images/positions; actual object clocks/counters are6. BGM31 is reserved
+with playback unknown. The labelled art preview and captured field view remain
+available; original battle HUD and touch input are pending.
+[Current scope](docs/BATTLE_MAIN.md). Playable combat and field return remain pending.
 
 The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**.
-Another **18 complete data-loader, 204 member-derivation, 16 actor,30 player-command and38 timing records pass**; the remaining **1,594** pinned
+Another **18 complete data-loader, 204 member-derivation, 16 actor,30 player-command 38 timing and40 screen records pass**; the remaining **1,554** pinned
 battle/progression cases are explicitly unimplemented (the original intake had1,740).
 The exact eight-file snapshot is recorded in the
-[current validation](reports/battle-fade-0.1.71.md). Native
+[current validation](reports/battle-main-0.1.72.md). Native
 [battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
 family without changing the classification of those state-intake checks.
 [Native tables](docs/BATTLE_TABLES.md) load actual boot definitions during New Game;

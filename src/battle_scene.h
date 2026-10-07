@@ -28,10 +28,16 @@ struct BattleMenuList {
     bool initialized=false,visible=true,enabled=true,motion=false;
     float motionStep=0;
     int motionTarget=-1;
+    // MenuItem scroll50/54 and velocity40/44. The configured drag threshold
+    // above is not an automatic position animation.
+    std::array<float,2> scroll{},velocity{},contentSize{};
+    bool dragging=false,hovered=false,focused=false;
     std::vector<std::unique_ptr<BattleMenuButton>> buttons;
 };
 struct BattleMenuWidget {
+    // active mirrors original consumed-input byte18; it never gates Update.
     bool initialized=true,active=false,visible=true;
+    int resultType=0,resultItem=0,resultParam=0;
     std::vector<std::uint64_t> items;
 };
 struct BattleSceneWork {
