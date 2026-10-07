@@ -1,5 +1,10 @@
 # BattleMain controls and the live startup wait (0.1.72)
 
+Current0.1.73 continues these established controls/tails through the initiative
+message and wait poses, retaining4351 before BattleScaduleMain. See
+[BATTLE_SCHEDULER_START.md](BATTLE_SCHEDULER_START.md). The0.1.72 timing and
+results below remain historical evidence.
+
 The real New Game opening continues from **frame 4285 / Map 300 / generation 9 /
 game 4**, immediately before BattleMain after the scene caller adopted state 2.
 It completes Main frames 4285..4289 and retains **frame 4290 immediately before

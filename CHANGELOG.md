@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.73 - 2026-10-07
+
+- Continue the actual formation150 startup through retail “Sneak attack!” message0x10a and its original60-frame timer, then real actor0/5 wait poses. Retain4351/Map300/phase2 before BattleScaduleMain. No synthetic scene, skipped script or combat.
+- Implement full CheckActionWait, idle scheduler prefix/phases0/1, inactive phase2 ESCAPE and empty command-queue gates, with original wide stores/order and once-only continuation. Preserve actual field/member/resource owners, gauges, zero RNG and67 object executions; wait poses reset clocks to1 after the tail and facing0/0.
+- Draw the plain original top-message geometry in the desktop presentation seam. Pass8 existing ARM actwait records unchanged, preserve all16 scadule and150 whole actions pending; source/native grouped checks remain separate. [Scope](docs/BATTLE_SCHEDULER_START.md), [validation](reports/battle-scheduler-start-0.1.73.md).
+
 ## 0.1.72 - 2026-10-07
 
 - Execute original BattleMain neutral controls and five startup wait frames4285..4289 on the actual opening. Retain4290/Map300 before BattleScadule, wait0/flags0, phase0; no skipped scheduler or synthetic encounter.

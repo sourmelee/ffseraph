@@ -104,10 +104,20 @@ void updateBattleMainNeutralControls(BattleState& b,BattleSceneWork& scene,Field
     // soft reservation and all field handover state survive this controls pass.
     (void)game;
 }
-bool checkBattleMainEscape(const BattleState& b) {
-    if(b.view().i32(0x6dfc)==2)
-        throw Unsupported("BattleMain phase2 CheckEscape is not integrated");
-    return false;
+bool checkBattleMainEscape(const BattleState& b,const BattleSceneWork* scene) {
+    const auto v=b.view();if(v.i32(0x6dfc)!=2) return false;
+    if(!scene || !scene->initialized || !scene->list || !scene->list->initialized ||
+        scene->list->buttons.size()!=4 || !scene->list->buttons[3] ||
+        v.u64(0x6e40)!=BattleSceneWork::listHandle)
+        throw Unsupported("BattleMain phase2 CheckEscape requires the original ESCAPE control owner");
+    if((!scene->list->buttons[3]->selected || v.u8(0x7d78)) && !(v.u32(0x7dec)&1U)) return false;
+    throw Unsupported("BattleMain active escape/cancel lifecycle is not implemented");
+}
+void checkBattleMainCommandMenuIdle(const BattleState& b) {
+    const auto v=b.view();if(!v.u8(0x6e0c) || v.i32(0x6dfc)!=2) return;
+    if(v.u8(0x6e0d)) throw Unsupported("BattleMain requires BattleMenuExec for the active command menu");
+    if(v.i32(0x7fe8)!=v.i32(0x7fec))
+        throw Unsupported("BattleMain requires native command queue/StartBattleMenu execution");
 }
 bool pollBattleMainWait(BattleState& b,const BattleMainInput& input,const BattleMainGateServices& services) {
     auto v=b.view();bool held=false;
@@ -158,7 +168,7 @@ bool stepBattleMainGate(BattleState& b,BattleSceneWork& scene,FieldBattleGame& g
     const BattleMainInput& input,const BattleMainGateServices& services) {
     updateBattleMainNeutralControls(b,scene,game,input,services.record,services.writeGameWord1c);
     note(services.record,"BattleMain.CheckEscape");
-    if(checkBattleMainEscape(b)) return true;
+    if(checkBattleMainEscape(b,&scene)) return true;
     note(services.record,"BattleMain.IsBtlWait");
     return pollBattleMainWait(b,input,services);
 }

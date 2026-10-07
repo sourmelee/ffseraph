@@ -1,0 +1,10 @@
+FFSeraph 0.1.73
+frame=4351 map=300 generation=9 game_mode=4
+BattleScene retained before BattleScaduleMain: formation 150 from Map 300
+Last field source event=257 block=11 payload=406
+Battle art prepared: background=0 palette=0 displayed=1; read-only battle art inspection, original controls pending
+ATB startup: base=12 Sol=0/1440 enemy=1568/1568 enemy_row=0 RNG=0
+InitBtl completed: return=1 current/requested=2/2 BGM=31 playback unknown=1 allocation_tag=1 stack=0 object_order=31,30 embedded_phases=1,1 executions=67,67
+Battle fade-in: frames=10 group_preparations=10 scene_counter=77 timer=0 group=48/1 wait=0/0 before_BattleMain=0
+BattleMain startup: frames=66 gates=67 group_preparations=66 BCframe=66 phase=2 tail_stage=0 before_BattleScadule=1
+Battle scheduler startup: passes=2 stage=4 next_actor=0 before_BattleScaduleMain=1 top_message=0/0 wait_poses=1,1

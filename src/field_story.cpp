@@ -331,13 +331,28 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 ++battleMain.gateCalls;
                 if(!held) {
                     battleMain.schedulerPending=true;
-                    throw Unsupported("BattleScene retained before BattleScadule: formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+                    BattleSchedulerStartServices services;
+                    services.record=[this](const char* phase) {record(phase);};
+                    services.startMessage=[this](int id) {
+                        startBattleTopMessage(battle,fieldNameText(battleMessages_.at(std::size_t(id)),names),30);
+                    };
+                    services.waitAnimation=[this](unsigned slot) {
+                        const auto handle=battle.actor(slot).u64(0x648);
+                        if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data ||
+                            std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                            throw Unsupported("SetChrWaitAnim requires the actual live actor object/model owner");
+                        setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers);
+                    };
+                    try {stepBattleSchedulerStart(battleSchedulerStart,battle,services);}
+                    catch(const Unsupported& e) {
+                        throw Unsupported("BattleScene retained "+std::string(e.what())+": formation "+std::to_string(battle.at(0x7dc4))+" from Map "+std::to_string(battleGame.returnMap));
+                    }
+                    battleMain.schedulerPending=false;
                 }
                 if(battle.view().u8(0x7db6)) throw Unsupported("BattleMain requires pending actor wait-pose reset");
-                if(battle.view().u8(0x7d78) || battle.view().u8(0x7c6c))
-                    throw Unsupported("BattleMain requires active battle message execution");
-                if(battle.view().u8(0x6e0c) && battle.view().i32(0x6dfc)==2)
-                    throw Unsupported("BattleMain requires live command menu execution");
+                if(battle.view().u8(0x7d78)) throw Unsupported("BattleMain requires active bottom battle message execution");
+                checkBattleMainCommandMenuIdle(battle);
+                execBattleTopMessageTimer(battle,input.up,gates.reserveSE);record("BattleMain.TopMessageExec");
                 finishBattleMainTail(battleMain,battle,*scene.effects,battleModels,battleInit,battleEnemies,
                     resources.palette.controllers,battlePersistent.random,[this](const char* phase) {record(phase);});
             } else throw Unsupported("BattleScene state "+std::to_string(sceneState)+" requires its original lifecycle");
@@ -366,12 +381,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             battleAllocationTags.set(5);
             battleOpeningStage=renderFieldStory(*this,constants_);
             if(!banks.language) throw Unsupported("Battle scene needs the persistent language selector");
-            const auto messages=battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language);
+            battleMessages_=battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language);
             BattleSceneServices services;
             services.loadScript=[this]{return Bytes::load(root_/"bsc.dat");};
-            services.rawSystemMessage=[&](int id){return messages.at(std::size_t(id));};
+            services.rawSystemMessage=[this](int id){return battleMessages_.at(std::size_t(id));};
             services.parsedSystemMessage=[&](int id){
-                const auto& text=messages.at(std::size_t(id));
+                const auto& text=battleMessages_.at(std::size_t(id));
                 // These live system labels have no formatting tags. Stop before
                 // constructing an incorrect button if another locale needs them.
                 if(text.find('<')!=std::string::npos) throw Unsupported("Battle menu label requires parsed system-message tags");

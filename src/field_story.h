@@ -15,6 +15,8 @@
 #include "battle_fade.h"
 #include "battle_main.h"
 #include "battle_main_tail.h"
+#include "battle_message.h"
+#include "battle_scheduler_start.h"
 #include <random>
 
 namespace seraph {
@@ -97,6 +99,7 @@ public:
     BattleInitTailWork battleInitTail;
     BattleFadeWork battleFade;
     BattleMainWork battleMain;
+    BattleSchedulerStartWork battleSchedulerStart;
     std::optional<FieldStoryImage> battleOpeningStage;
     std::array<std::uint32_t,14> encounterPresentationWork{}; // MtxEfcEventCtrl, drawing seam.
     std::vector<FieldLifecycleEvidence> lifecycle;
@@ -114,6 +117,7 @@ private:
     InitialParty party_;
     std::vector<MapPackEntry> index_;
     std::vector<FieldEvent> common_;
+    std::vector<std::string> battleMessages_;
     std::vector<std::shared_ptr<const BattleAnimation>> resourceParents_;
     std::mt19937 random_;
     std::uint32_t previousMessageKeys_=0;

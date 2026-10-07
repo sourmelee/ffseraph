@@ -1,6 +1,61 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.72: original BattleMain startup wait on the real opening
+## Current 0.1.73: initiative message and waiting poses on the real opening
+
+Started clean at bb0229fa168569f2cc54393cef6c49a7c9db45bc (0.1.72), at
+frame4290/Map300/generation9/game4/phase0 before BattleScadule/source63022.
+The same formation150 now starts actual system message0x10a, “Sneak attack!”,
+with duration30/message unit32 →60. Main decrements it to59 on4290, closes it
+on4349, and releases wait flag100 on4350. Phase1 then applies existing native
+SetChrWaitAnim to real actors0,5 in order, resets their clocks/facing and advances
+phase2 before the complete Main tail. No synthetic encounter or skipped callee.
+
+Retain **frame4351 / Map300 / generation9 / game4 / phase2 immediately before
+BattleScaduleMain**, original source64235. Its caller, neutral controls, inactive
+ESCAPE query, wait poll, idle damage/reflection guards and complete CheckActionWait
+have run; the phase2 handler, this frame's tail/PaletteSync/groups have not.
+66 completed Main frames,67 gates,66 Main group preparations, BC counter66,
+scene counter77, completed scheduler passes2/stage4/mainPending=true.
+Top message inactive/timer0/marker−1; wait0/flags0; script stack−1/sequence−1.
+The enabled command menu's empty inactive queue is source-proven idle. Active
+menus, nonempty queues, damage/actions/scripts/other scheduler phases stop explicitly.
+
+Sol0/member0/object31 at400,80,0 and enemy48/actor5/object30 at156,140,0 retain
+actual textures14/19 and native background12. Clocks1,1 after the pose reset and
+tail; lifetime object executions67,67; template clocks0. Sol flip0/enemy flip0,
+actor status-visible bytes505=1 but status masks834=0; no movement/RNG.
+Gauges remain0/1440 and1568/1568/front row; time90/message32, escape59/debt1,
+BGM31 reserved with playback unknown. Same21 persistent members,640 items,
+512 magic,645 monsters, field root/33 events, actors/banks/wallet300/0 and captured
+Map300 raster survive. Last field source remains4238/common257/block11/payload406/
+op50, packet5001000001000101000201000301000401000501000600.
+
+Gameplay authority remains frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+No new family/input or altered expected output. Eight existing ARM actwait records
+now compare native return, full BC/actor/member/ownership/RNG/hooks and stolen loot
+(at7e10/7e14, separate from reward totals7e04/7e08). All16 scadule driver records
+and150 whole actions remain pending.16 source slices/10 checks plus native message4,
+scheduler5 and controls7 grouped contracts are distinct from whole-scheduler ARM
+verification. The desktop draws the plain original top-message geometry with a
+Windows font; icon rendering and original full HUD remain separate explicit seams.
+
+Release/all61 CTest targets pass (263.55 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory2491/0/1546; field920/0/3085/17 transports. All16 scadule drivers and150 whole actions remain pending.330 frozen hash references verify (325 implementation/5 prior review; not unique inputs or tests), and allthree transport manifests are unchanged. The active message and both960x736 final battle/field previews were inspected; diff checks pass. Opening executable SHA-256: ffeb8738509cf48ce7abd968d9dfe31b27d3f2d743340ebd7587ccf38f7967d4.
+
+[Scope](docs/BATTLE_SCHEDULER_START.md),
+[validation](reports/battle-scheduler-start-0.1.73.md),
+[pins](reports/battle-scheduler-start-fixtures.json),
+[GitHub Desktop comment](reports/commit-0.1.73.txt).
+
+Next recommended ordinary implementation: BattleScaduleMain's actual enemy48
+init hook0 at record6787+67/PC6854, before formation1000/main108018/op09.
+The bank1/key8000 no-death stores and real mode0 EndAction are covered by the
+frozen handoff; no new Opus question. Keep all150 whole actions pending until
+native implementations genuinely satisfy them. No battle or field return yet.
+No old event script may survive the eventual post-battle reload. User chooses
+between continued live scheduling and original status/HUD drawing before the
+next coherent milestone. Do not push or edit FFOracle/FFSmith.
+
+## Historical 0.1.72: original BattleMain startup wait on the real opening
 
 Started clean at aa389d18571fbc5ee1b4c576b034e5051b9acd14 (0.1.71).
 User selected continuing toward the first turn. The same live formation150 now

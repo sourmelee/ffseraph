@@ -1,6 +1,22 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current 0.1.72 executes five real BattleMain startup wait frames4285..4289.
+Current0.1.73 completes the real initiative message and phase1 wait poses,
+retaining4351/Map300/game4/phase2 before BattleScaduleMain/source64235. No script,
+combat, synthetic encounter or field return. Eight existing isolated ARM actwait
+records now genuinely pass unchanged; all16 scadule drivers and150 whole actions
+remain pending. No new fixture family, transport, expected output or sibling intake.
+Message4/scheduler5/controls7 source groups and16 source slices remain separate
+from whole-scheduler ARM verification. Frozen gameplay remains FFOracle0.13.0/
+35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+
+Release/all61 CTest targets pass (263.55 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory2491/0/1546; field920/0/3085/17 transports. All16 scadule drivers and150 whole actions remain pending.330 frozen hash references verify (325 implementation/5 prior review; not unique inputs or tests), and allthree transport manifests are unchanged. The active message and both960x736 final battle/field previews were inspected; diff checks pass. Opening executable SHA-256: ffeb8738509cf48ce7abd968d9dfe31b27d3f2d743340ebd7587ccf38f7967d4.
+
+[Current scope](BATTLE_SCHEDULER_START.md),
+[validation](../reports/battle-scheduler-start-0.1.73.md).
+Next is ordinary native BattleScaduleMain/real enemy init-hook execution; no new
+Opus semantic question. Earlier checkpoints below remain historical.
+
+Historical 0.1.72 executes five real BattleMain startup wait frames4285..4289.
 Retain **4290/Map300/game4 before BattleScadule/source63022**, phase0, wait0/flags0,
 BC counter5/scene counter16, clocks/executions6,6, no RNG. Neutral controls,
 original wait gates and the complete reached status/manager/screen/palette tail

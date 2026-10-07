@@ -145,6 +145,29 @@ void waitFlags() {
     v.put32(0x7df4,4);const auto retained=b.words;
     unsupported([&] {pollBattleMainWait(b,{},{});});require(b.words==retained,"Missing manager query partly changed wait work");
 }
+void inactiveEscape() {
+    auto b=image();auto scene=controls(b);auto v=b.view();v.put32(0x6dfc,2);
+    for(bool selected:{false,true}) for(bool bottom:{false,true}) for(bool cancelling:{false,true}) {
+        scene.list->buttons[3]->selected=selected;v.put8(0x7d78,bottom);
+        v.put32(0x7dec,0x80000000U|unsigned(cancelling));v.put32(0x6e18,99);
+        const auto before=b.words;
+        if((!selected || bottom) && !cancelling) require(!checkBattleMainEscape(b,&scene),"Inactive original escape branch must return0");
+        else unsupported([&] {checkBattleMainEscape(b,&scene);});
+        require(b.words==before,"Escape query changed unrelated state or guessed active escape work");
+    }
+    v.put32(0x6dfc,0);scene.list.reset();require(!checkBattleMainEscape(b,&scene),"Nonphase2 must return before owner access");
+    v.put32(0x6dfc,2);unsupported([&] {checkBattleMainEscape(b,&scene);});
+}
+void emptyCommandQueue() {
+    auto b=image();auto v=b.view();
+    for(int phase:{0,1,2,3}) for(bool enabled:{false,true}) for(bool active:{false,true}) for(bool queued:{false,true}) {
+        v.put32(0x6dfc,phase);v.put8(0x6e0c,enabled);v.put8(0x6e0d,active);
+        v.put32(0x7fe8,7);v.put32(0x7fec,queued?8:7);const auto before=b.words;
+        if(enabled && phase==2 && (active || queued)) unsupported([&] {checkBattleMainCommandMenuIdle(b);});
+        else checkBattleMainCommandMenuIdle(b);
+        require(b.words==before,"Inactive/empty original menu branch must preserve the entire image");
+    }
+}
 void managerOwnerQueries() {
     FieldEffects effects({},{});BattleState b;std::array<BattlePlayerModel,13> models;
     BattleInitWork player;BattleEnemyWork enemies;
@@ -174,8 +197,8 @@ void managerOwnerQueries() {
 }
 int main() {
     try {
-        neutralControls();listClampDecay();startupGate();waitFlags();managerOwnerQueries();
-        std::cout<<"5 grouped neutral controls/list/wait/order/owner contracts, 0 failures; no new ARM vectors\n";
+        neutralControls();listClampDecay();startupGate();waitFlags();managerOwnerQueries();inactiveEscape();emptyCommandQueue();
+        std::cout<<"7 grouped neutral controls/list/wait/order/owner/escape/menu contracts, 0 failures; no new ARM vectors\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

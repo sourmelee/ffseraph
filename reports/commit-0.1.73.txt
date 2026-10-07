@@ -1,0 +1,11 @@
+Summary:
+FFSeraph 0.1.73: run the live battle startup message and waiting poses
+
+Description:
+Continue the actual New Game formation150 encounter through the original “Sneak attack!” message and60-frame timer, then actor0/5 waiting poses. Retain frame4351/Map300/phase2 immediately before BattleScaduleMain. Preserve field/party/resource ownership, gauges, zero RNG and67 lifetime object executions; pose selection resets clocks to1 and facing0/0.
+
+Implement the original idle scheduler prefix, complete CheckActionWait, source-defined phase0/1 wide stores, inactive phase2 ESCAPE and empty command-menu queue gates. Draw the plain top-message banner in the desktop presentation seam. Unsupported action/script/menu/result paths retain their original boundaries.
+
+Release/all61 CTest targets pass (263.55 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory2491/0/1546; field920/0/3085/17 transports. All16 scadule drivers and150 whole actions remain pending.330 frozen hash references verify (325 implementation/5 prior review; not unique inputs or tests), and allthree transport manifests are unchanged. The active message and both960x736 final battle/field previews were inspected; diff checks pass. Opening executable SHA-256: ffeb8738509cf48ce7abd968d9dfe31b27d3f2d743340ebd7587ccf38f7967d4.
+
+No new fixture family or altered expected output. All16 scadule driver records and150 whole actions remain pending. Frozen gameplay remains FFOracle0.13.0/35d1207; FFOracle/FFSmith were preserved. See reports/battle-scheduler-start-0.1.73.md for exact boundaries, hashes, reproduction and next ordinary implementation.

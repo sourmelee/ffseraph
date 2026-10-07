@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-07. Current version: 0.1.72.
+Assessment date: 2026-10-07. Current version: 0.1.73.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -37,7 +37,8 @@ formation's absent initialization hook. [Character placement](BATTLE_APPEARANCE.
 now pops original stacks, selects poses/positions/facing and sets wait5/flags6.
 [Startup timing](BATTLE_TIMING.md) now computes enemy rows and original ATB: Sol
 SPD12/base12/gauge0 of1440, enemy48 front row/gauge1568 of1568, no RNG.
-Sol400,80/facing1 and enemy48 at156,140/facing0 are active drawable models.
+Before the later waiting-pose reset, Sol400,80/facing1 and enemy48 at156,140/facing0
+are active drawable models.
 [Startup completion](BATTLE_STARTUP.md) now reserves BGM31, applies exact tail stores,
 restores allocation category1 and updates actual objects31 then30 once. Both
 embedded phases/counters become1; templates and all field/persistent owners stay
@@ -45,20 +46,21 @@ unchanged. Object byte18 is release ownership; older reveal wording is corrected
 [Battle fade-in](BATTLE_FADE.md) now executes ten original state1 frames4275..4284,
 including cached actor tint, outer palette synchronization and original enemy
 row/group preparation. No animation, startup wait, turn gauge or RNG advances.
-[BattleMain startup](BATTLE_MAIN.md) now executes neutral native controls and five
-held frames4285..4289, including the original status/manager/screen/palette tail.
-Double-click Opening Preview.cmd for the actual opening narration, dialogue,
-name entry and loaded maps. Retain4290/Map300 before BattleScadule/source63022,
-phase0, wait0/flags0, BC counter5/scene counter16. Actual object clocks/counters6;
-actor gauges, templates and RNG unchanged. UI painting remains read-only.
-Touch/key widget dispatch, original HUD, audio, playable combat and field return
-are pending. Saved stop diagnostics preserve the boundary after closing.
+[BattleMain startup](BATTLE_MAIN.md) executes neutral controls and the original
+status/manager/screen/palette tail. [Scheduler startup](BATTLE_SCHEDULER_START.md)
+now shows the actual “Sneak attack!” message for60 frames, then applies real
+actor0/5 waiting poses. Double-click Opening Preview.cmd for the live story,
+name entry, loaded maps and battle startup. Retain4351/Map300/phase2 before
+BattleScaduleMain/source64235, with66 completed Main frames,67 gates, scene counter77,
+clocks1/executions67 and no RNG. Gauges and field owners remain unchanged.
+Touch/key widget dispatch, full HUD, audio, playable combat and field return
+remain pending. Saved stop diagnostics preserve the boundary after closing.
 The stopped scene retains the actual field raster before releasing its shared
 texture payloads. Its optional battle art view reads installed native texture12,
 without advancing clocks; inspection now reads the original placed positions/facing. 32 complete source images and five grouped owner contracts
 are separate from gameplay conformance. Six new initializer-prefix source/timing
 images and two grouped edge/retail contracts also remain separate from ARM totals.
-[Current validation](../reports/battle-main-0.1.72.md).
+[Current validation](../reports/battle-scheduler-start-0.1.73.md).
 The new256 source appearance projections and three grouped native contracts
 remain separate from ARM gameplay totals.288 enemy branch/center projections and
 two grouped retail/guard contracts are also separate evidence.48 source background
@@ -67,17 +69,18 @@ Nine existing ARM init-driver records are isolated leaf evidence, with two group
 branch/arithmetic checks. Whole-action inventory is not promoted by these checks.
 Three grouped resource/reset/hook/retail checks and five new grouped appearance/
 stack/placement/wait/resume checks stay separate from ARM totals.
-Release/all59 CTest targets pass (232.33 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory2483/0/1554; field920/0/3085/17 transports. All150 whole actions remain pending.314 frozen hash references verify (309 implementation/5 prior review; not unique inputs or tests), and allthree transport manifests are unchanged. Mid-startup and both960x736 final battle/field previews were inspected; diff checks pass. Opening executable SHA-256: 0e4233f9a5c9b02bc6ad75ec8bc3911aa069758ea7c4f096a142c4dd2ac76f3f.
+Release/all61 CTest targets pass (263.55 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory2491/0/1546; field920/0/3085/17 transports. All16 scadule drivers and150 whole actions remain pending.330 frozen hash references verify (325 implementation/5 prior review; not unique inputs or tests), and allthree transport manifests are unchanged. The active message and both960x736 final battle/field previews were inspected; diff checks pass. Opening executable SHA-256: ffeb8738509cf48ce7abd968d9dfe31b27d3f2d743340ebd7587ccf38f7967d4.
 40 existing ARM shake/screen/background records now join the native inventory;
-all150 whole actions remain pending. Five controls, five tail and three screen
-source groups remain separate from ARM evidence. Allthree frozen transport
+all150 whole actions remain pending. Eight original actwait queries now pass.
+Message4/scheduler5/controls7, tail5 and screen3 source groups remain separate
+from ARM evidence. Allthree frozen transport
 manifests are unchanged. [Opus review](../reports/fforacle-review-0.16.2.md) records
 a latent effect-variant parser correction and UI/effect/save follow-ups.
 Correct Dimensions
 actor depth keeps Map200's tombstone behind its knight. Mode0 naming captions
 and mode1 scrolling are now drawn; painting errors show their stop immediately.
 Three presentation cases include755 sentence-slot draws and1122 knight pixel
-comparisons. The full4292-call render corridor also checks active captions;
+comparisons. The full live render corridor also checks active captions;
 these observations are not a unique combined gameplay total.
 [Drawing scope and remaining presentation seams](FIELD_STORY_RENDER.md).
 
@@ -102,7 +105,7 @@ these observations are not a unique combined gameplay total.
   NPC0 executes two original stationary jumps, completing3449/3463; owner wait resumes3466.
   Inputs3600/3800 reach original name entry60/20/member0. Menu opens3826, confirms Sol4000, closes4005 and resumes4007.
   Actual member-name substitution displays Sol4056; native party/caller queries now reach the first real battle request4238/Map300/common257/block11/payload406/opcode50, formation150/operands150,0,0,2,31,18,2. [Reference ownership](FIELD_PARTY_REFERENCES.md). [Text ownership](FIELD_NAME_TEXT.md). [Name entry](FIELD_NAME_ENTRY.md). [Jump evidence](FIELD_ACTOR_JUMP.md). [Elevated actor evidence](FIELD_ACTOR_ELEVATED.md). Real player/actors/resources and
-  persistent300 gil survive. Native op50 loads formation150; actual encounter effect6/45 runs32 ticks and releases4273, requesting game mode4/return3/Map300. BattleSceneInit completes, then InitBtl finishes real Sol actor0/member0/object31 and enemy48/actor5/object30 with actual image/animation/equipment ownership and counts1/1. Initiative sets59 escape frames and one enemy turn of debt, no RNG. Native background12, field-element reset and absent formation init hook now execute. Original actor placement/stack/pose/palette/wait work, enemy rows and initial ATB now execute. InitBtl reserves BGM31, restores allocation tags and updates original objects31,30 once, then returns1 at4274. The ten-frame fade-in and five BattleMain startup wait frames now execute; retain4290 before BattleScadule, phase0/wait0, clocks6. [Main scope](BATTLE_MAIN.md). [Fade scope](BATTLE_FADE.md). [Startup completion](BATTLE_STARTUP.md). [Handover](FIELD_BATTLE_HANDOVER.md), [player setup](BATTLE_PLAYER_MODELS.md), [enemy setup](BATTLE_ENEMY_SETUP.md), [initiative](BATTLE_INITIATIVE.md), [background](BATTLE_BACKGROUND.md), [appearance](BATTLE_APPEARANCE.md), [timing](BATTLE_TIMING.md). No completed battle or field return is claimed.
+  persistent300 gil survive. Native op50 loads formation150; actual encounter effect6/45 runs32 ticks and releases4273, requesting game mode4/return3/Map300. BattleSceneInit completes, then InitBtl finishes real Sol actor0/member0/object31 and enemy48/actor5/object30 with actual image/animation/equipment ownership and counts1/1. Initiative sets59 escape frames and one enemy turn of debt, no RNG. Native background12, field-element reset and absent formation init hook now execute. Original actor placement/stack/pose/palette/wait work, enemy rows and initial ATB now execute. InitBtl reserves BGM31, restores allocation tags and updates original objects31,30 once, then returns1 at4274. The fade-in, initial waits, initiative message and phase1 poses now execute; retain4351 before BattleScaduleMain, phase2/wait0, clocks1/executions67. [Scheduler startup](BATTLE_SCHEDULER_START.md). [Main scope](BATTLE_MAIN.md). [Fade scope](BATTLE_FADE.md). [Startup completion](BATTLE_STARTUP.md). [Handover](FIELD_BATTLE_HANDOVER.md), [player setup](BATTLE_PLAYER_MODELS.md), [enemy setup](BATTLE_ENEMY_SETUP.md), [initiative](BATTLE_INITIATIVE.md), [background](BATTLE_BACKGROUND.md), [appearance](BATTLE_APPEARANCE.md), [timing](BATTLE_TIMING.md). No completed battle or field return is claimed.
   At Map101 entry, nine actors,
   image/animation ownership,65 shadows,
   far parent2, geometry/scroll and37 event entries are installed. The same scene,
@@ -234,10 +237,10 @@ Character-image cleanup and MapSelect reset are now integrated as described abov
 The real opening now establishes party/encounter provenance and creates Sol
 and enemy48 with their native image/equipment/controller owners. Initiative
 and caller debt execute. Native background ownership and the real absent
-initialization-hook gate now execute. Character appearance now executes; the next
-steps are enemy rows and initial ATB, then BGM and the initializer tail in
-original order; script1000's
-main monitor belongs later.
+initialization-hook gate, appearance, enemy rows/ATB, BGM/initializer tail, fade,
+startup waits, initiative message and wait poses execute. Next is the real
+BattleScaduleMain enemy48 initialization hook and subsequent formation1000
+monitoring under the frozen handoff.
 After that come scheduler/ATB, command input/targeting, action/hit/status/RNG
 execution, enemy decisions, completion and a field return that rebuilds events.
 The headless simulation and desktop presentation remain separate seams.

@@ -22,8 +22,12 @@ bool battleMainEffectsPlaying(const FieldEffects&);
 void updateBattleMainNeutralControls(BattleState&,BattleSceneWork&,FieldBattleGame&,
     const BattleMainInput&,const std::function<void(const char*)>& record={},
     const std::function<void(std::uint32_t)>& writeGameWord1c={});
-// CheckEscape's source phase gate. Phase2 requires the later native escape port.
-bool checkBattleMainEscape(const BattleState&);
+// Phase2 reads the real ESCAPE control. Its inactive path is a pure query;
+// active escape/cancel remains an explicit boundary.
+bool checkBattleMainEscape(const BattleState&,const BattleSceneWork* scene=nullptr);
+// Original Main menu branch: disabled/nonphase2 or an empty inactive queue
+// needs no callee. Nonempty command selection and active menus remain pending.
+void checkBattleMainCommandMenuIdle(const BattleState&);
 bool pollBattleMainWait(BattleState&,const BattleMainInput&,const BattleMainGateServices&);
 // Returns true while the gameplay scheduler is held. It never dispatches the
 // scheduler or acknowledges the per-frame status/manager/presentation tail.
