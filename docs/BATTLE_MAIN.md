@@ -1,5 +1,9 @@
 # BattleMain controls and the live startup wait (0.1.72)
 
+Current0.1.75 continues the actual opening through its first enemy turn, retaining
+4356/Map300 atPC6821 TARGET02. See [current turn scope](BATTLE_TURN.md).
+The checkpoint described below remains historical.
+
 Current0.1.73 continues these established controls/tails through the initiative
 message and wait poses, retaining4351 before BattleScaduleMain. See
 [BATTLE_SCHEDULER_START.md](BATTLE_SCHEDULER_START.md). The0.1.72 timing and

@@ -1,6 +1,69 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.74: real enemy initialization and formation monitoring
+## Current 0.1.75: first real enemy turn
+
+Started clean at **587b529938dd22a686f56492dc82ccdf2635c6e2** (0.1.74),
+frame4353/Map300/generation9/game4/phase2 before CalcBattleFieldParam.
+The actual opening now completes the original calculation and pre-turn services:
+charge enemy48 on4353, queue actor5 on4354, pop that queue to start its actual
+bank0/mode4/script48 atPC6795 on4355, then execute its HP-percent condition4356.
+HP%100<30 is false. No synthetic encounter, skipped instruction or combat proxy.
+
+Retain **frame4356 / Map300 / generation9 / game4 / phase2 / bank0 / script48 /
+mode4 / owner5 / selected5 / PC6821 / opcode0x0a / packet0a02**, before
+BSC_SetTarget(2). SavedPC6795/currentop10/top0/sequence1 remain in the original
+physical frame; local cursor6821 is retained. No target list or attack is fabricated.
+NextPC6823 contains action packet64000001, still pending. Last field source remains
+4238/common257/block11/payload406/op50, packet5001000001000101000201000301000401000501000600,
+operands150,0,0,2,31,18,2.
+
+CalcBattleFieldParam rebuilds both song tables from actual persistent magic,
+preserves strongest indexed/tied song semantics and resets independent HP/MP
+timers only when both sides' respective sums arezero. Main then scans original
+death hooks, performs inactive counter cleanup including all13 hit words and
+flags0/9, proves both sides living, executes inactive status timers, increments
+its scheduler counter and advances original ATB rings. Native death-hook script
+services preserve ordering. Active counter/status/victory/defeat/Confuse/Berserk,
+player-action and unsupported ownership services remain explicit callee boundaries.
+These scoped native leaves do not verify whole BattleScaduleMain.
+
+71 completed Main frames/groups,72 gates, BC frame71/scene counter82;
+7 completed scheduler calls, busy driverstage7, Main continuation0/passes4.
+Scheduler tick3, command queue1/1/all13 cellsnull; ambush debt0.
+Sol gauge32/1440; enemy1584/1568/front row, charge16/11/result0x02200000;
+turns0/1, regen timers344/344 and both song tableszero.36 completed native script
+instructions,4 popped frames, current enemy frame still active. Both no-death1,
+wait0/flags0 and zero RNG. This frame's tail/palette/groups have not run.
+
+Same Sol0/member0/object31 at400,80,0 and enemy48/actor5/object30 at156,140,0,
+active/non-auto-release/drawable. Embedded clocks6/lifetime executions72 advance
+through completed frames only; templates0. Original image/animation owners,
+textures14/image13 and19/image532, background12, palettes and pools survive.
+Same21 persistent members,640 items/512 magic/645 monsters, original33-event
+field root, captured Map300 raster, field actors/banks/wallet300/0 and party
+provenance survive. BGM31 reserved; playback unknown. No combat or field return.
+No old event script may survive the eventual post-battle reload.
+
+Gameplay stays frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+No new vector/model intake, altered expectations or whole-family promotion.
+Twelve source slices/five order checks and two six-group native targets remain
+separate from ARM conformance. Battle fixture SHA-256:
+110ecec1b9354f9f135f8e462fff848668a112ce884fd52f5de4e87fecb166ae;
+action SHA-256:f779d8efcdcc5ad55bddc28841d3553f58b4b6d97349f38b190ec223dabd6228.
+
+Release/all65 CTest targets pass (210.21 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory remains2499/0/1538; field920/0/3085/17 transports. Two new native targets each execute6 grouped source-derived contracts, separate from ARM totals. All150 whole actions and all8 endaction/16 scadule/24 sched/16 schedauto records remain pending. 358 frozen hash references verify (353 implementation/5 historical review; not unique inputs or tests); allthree transport manifests remain unchanged. Opening executable SHA-256: e756880c12e62783e325209fe0785750360b90e0480643ba94c7ea7767c23546.
+Mid-startup and final battle/field previews inspected; diff checks pass.
+
+[Scope](docs/BATTLE_TURN.md), [validation](reports/battle-turn-0.1.75.md),
+[pins](reports/battle-turn-fixtures.json), [GitHub Desktop comment](reports/commit-0.1.75.txt).
+
+Next recommended ordinary implementation: BSC_SetTarget(2), then the actual
+native action request on this enemy turn using the existing frozen contract.
+Alternative: original status/HUD drawing. Ask the user to choose before the next
+milestone. No new Opus question. Keep all150 whole actions pending until genuinely
+native. Do not push or edit FFOracle/FFSmith.
+
+## Historical 0.1.74: real enemy initialization and formation monitoring
 
 Started clean at6978348dfc1d1371cbd5e27e400cc087bcf9dfde (0.1.73),
 frame4351/Map300/generation9/game4/phase2 before BattleScaduleMain.

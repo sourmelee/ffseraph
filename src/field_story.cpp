@@ -2,6 +2,7 @@
 #include "battle_tables.h"
 #include "battle_actors.h"
 #include "battle_initiative.h"
+#include "battle_field_param.h"
 #include "field_story_render.h"
 #include <algorithm>
 #include <limits>
@@ -356,6 +357,16 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 [this](const char* phase) {record(phase);});
                         };
                         main.executeScript=services.executeScript;
+                        main.calcFieldParam=[this] {calcBattleFieldParam(battle,battlePersistent);};
+                        main.checkEnemyPosition=[this] {
+                            checkBattleEnemyPosition(battle,[this](unsigned slot) {
+                                const auto handle=battle.actor(slot).u64(0x648);
+                                if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data ||
+                                    std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                                    throw Unsupported("CheckEnemyPosition requires the live enemy object/model owner");
+                                return battleModels[slot].box;
+                            });
+                        };
                         stepBattleSchedulerMain(battleSchedulerMain,battle,battlePersistent,main);
                     };
                     try {stepBattleSchedulerStart(battleSchedulerStart,battle,services);}

@@ -1,5 +1,9 @@
 # Native enemy rows and initial battle timing (0.1.69)
 
+Current0.1.75 continues the actual opening through its first enemy turn, retaining
+4356/Map300 atPC6821 TARGET02. See [current turn scope](BATTLE_TURN.md).
+The checkpoint described below remains historical.
+
 Current0.1.70 completes InitBtl on the real formation150 request at4274.
 Retain **frame4275 / Map300 / generation9 / game4 before the next BattleScene
 caller adopts state1 and starts fade-in**; current/requested0/1. Caller entry is source62647;

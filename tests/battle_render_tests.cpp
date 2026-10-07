@@ -71,7 +71,7 @@ void live(const std::filesystem::path& root) {
             ++fadeDraws;
         }
     }
-    require(boundary.find("before CalcBattleFieldParam")!=std::string::npos && s.frame==4353 && s.mapId==300 && fadeDraws==10 && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && !s.battleFade.mainPending && s.battleMain.completedFrames==68 && s.battleMain.schedulerPending && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==79 && !s.battle.view().u64(0x6df0) && s.battleEnemyRowsChecked && s.battleStartATB.completed && s.battleAppearance.completed && s.battleEnemies.completed && s.battleInit.statusCompleted && s.battleInit.backgroundCompleted && s.battleInit.formationInitChecked,"Real completed battle fade/caller boundary");
+    require(boundary.find("retained pc=6821 opcode=10 owner=5 selected=5")!=std::string::npos && s.frame==4356 && s.mapId==300 && fadeDraws==10 && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && !s.battleFade.mainPending && s.battleMain.completedFrames==71 && s.battleMain.schedulerPending && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==82 && !s.battle.view().u64(0x6df0) && s.battleEnemyRowsChecked && s.battleStartATB.completed && s.battleAppearance.completed && s.battleEnemies.completed && s.battleInit.statusCompleted && s.battleInit.backgroundCompleted && s.battleInit.formationInitChecked,"Real completed battle fade/caller boundary");
     const auto retainedField=renderFieldStory(s,constants);const auto assets=prepareBattleRenderAssets(s);
     require(assets.background==0 && assets.palette==0 && assets.image.source.filename()=="btlbg0_0.png" && assets.image.pixels.width==650 && assets.image.pixels.height==398,"Real requested background key/asset");
     const auto sceneState=s.battle.view().u32(0x6de8);s.battle.view().put32(0x6de8,0);
@@ -103,7 +103,7 @@ void live(const std::filesystem::path& root) {
     try {s.tick();throw std::runtime_error("Retained boundary advanced");}catch(const Unsupported& e) {require(e.what()==boundary && s.battle.words==bc,"Draw/retry altered original boundary");}
     auto wrong=assets;wrong.palette=1;unsupported([&]{renderBattleStory(s,wrong);});
     bool missing=false;try {loadFieldImage(root,"btlbg",0,9999);}catch(const std::exception&) {missing=true;}require(missing,"Battle background must not fall back to palette0");
-    std::cout<<"LIVE_BATTLE_RENDER frame4353/Map300 before CalcBattleFieldParam; ten real startup fade rasters; actual placement/facing, native background12 650x398; textures19/14; actors5,0; active model owners preserved; repeated draw/retry unchanged; 0 RNG\n";
+    std::cout<<"LIVE_BATTLE_RENDER frame4356/Map300 retained pc=6821 opcode=10 owner=5 selected=5; ten real startup fade rasters; actual placement/facing, native background12 650x398; textures19/14; actors5,0; active model owners preserved; repeated draw/retry unchanged; 0 RNG\n";
     for(const auto& c:image.commands) std::cout<<"DRAW actor="<<c.actor<<" texture="<<c.texture<<" priority="<<c.priority<<" source="<<c.source[0]<<','<<c.source[1]<<','<<c.source[2]<<','<<c.source[3]<<" destination="<<c.destination[0]<<','<<c.destination[1]<<','<<c.destination[2]<<','<<c.destination[3]<<" flip="<<c.flip<<'\n';
 }
 }

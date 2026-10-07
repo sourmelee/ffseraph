@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.75 - 2026-10-08
+
+- Complete original song-table calculation and inactive counter/status/end checks on the actual opening encounter. Advance original gauges and physical ready queues, then start enemy48's real mode4 turn on4355.
+- Execute its HP-percent condition on4356 and retain precisely atPC6821/TARGET02 before target selection. Preserve original field/party/resource owners, saved script frame, zero RNG and unsupported active callees.
+- Pass Release/all65 CTest targets, including two new six-group native contracts. Keep oracle inventory/expectations and all150 whole actions unchanged. [Scope](docs/BATTLE_TURN.md), [validation](reports/battle-turn-0.1.75.md).
+
 ## 0.1.74 - 2026-10-08
 
 - Run the actual enemy48 initialization hook on4352 after its deferred4351 start, setting enemy5/Sol0 no-death flags and performing the real mode0 frame pop. Execute formation1000's ten native checks on4353, then retain before CalcBattleFieldParam.

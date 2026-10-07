@@ -2,13 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.74**.
+Started 2026-09-19. Native reconstruction version **0.1.75**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
 N steps, R restarts, Esc closes. The real New Game story reaches the first battle
-handover on Map300, finishes initialization at4274, then fades in, shows “Sneak attack!” and applies waiting poses. It executes the real enemy initialization and formation checks, retaining frame4353
-immediately before the next battle calculation (scheduled validation trace). It now shows the actual loaded
+handover on Map300, finishes initialization at4274, then fades in, shows “Sneak attack!” and applies waiting poses. It executes the real enemy initialization and formation checks, then starts the first enemy turn, retaining frame4356
+at its original target-selection instruction (scheduled validation trace). It now shows the actual loaded
 maps and characters behind text and titles; audio and playable battles are pending.
 The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
 The cemetery's tombstone/knight depth and the naming caption's drawing freeze
@@ -26,7 +26,7 @@ actual formation's absent initialization hook is checked. Original appearance,
 enemy-row calculation and initial turn timing execute. Sol starts empty (0/1440);
 enemy48 starts full (1568/1568), front row, with no randomness. The tail now
 reserves BGM31 and updates the real objects once, then returns1. The fade-in, original startup wait and60-frame initiative message execute, followed by actor0/5 waiting poses.
-The actual turn gauges survive; both actors gain the original no-death flag; clocks reach3 and lifetime object executions69. Playable combat remains pending.
+The actual gauges advance to Sol32/1440 and enemy1584/1568; no-death flags survive. Clocks reach6 and lifetime object executions72. Playable combat remains pending.
 See [startup completion](docs/BATTLE_STARTUP.md), [startup timing](docs/BATTLE_TIMING.md)
 and [actor placement](docs/BATTLE_APPEARANCE.md).
 At the stop, a labelled stationary battle art preview shows the requested
@@ -59,21 +59,20 @@ binary or use FF5's executable as its host.
 
 **Native opening execution and a headless battle implementation in progress.**
 
-The real opening finishes battle initialization, fade-in, startup waits and the
-original “Sneak attack!” message, then runs enemy48's actual initialization
-script and formation1000 monitor. It retains **frame4353 / Map300 / phase2
-before CalcBattleFieldParam**. Sol and enemy48 keep real models/images/positions,
-unchanged gauges and no-death flags1. Clocks3/object executions69, RNG0;
-field/party ownership survives. BGM31 remains reserved with playback unknown.
-Original HUD, battle input, combat and field return remain pending.
-[Current scope](docs/BATTLE_SCRIPT_RUNTIME.md).
+The real opening completes initialization, fade-in, waits and “Sneak attack!”,
+then runs enemy initialization/formation monitoring and starts the first actual
+enemy turn. Retain **frame4356 / Map300 / phase2 / script48 / PC6821 / TARGET02**
+before native target selection. Sol32/1440, enemy1584/1568/charge16/11/turn1;
+clocks6/executions72/RNG0. Real field/party/image/animation owners survive.
+Original HUD, battle input, combat damage and field return remain pending.
+[Current scope](docs/BATTLE_TURN.md).
 
 The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
 implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**.
 Another **18 complete data-loader, 204 member-derivation, 16 actor,30 player-command 38 timing,40 screen and8 action-wait/8 script-start records pass**; the remaining **1,538** pinned
 battle/progression cases are explicitly unimplemented (the original intake had1,740).
 The exact eight-file snapshot is recorded in the
-[current validation](reports/battle-script-runtime-0.1.74.md). Native
+[current validation](reports/battle-turn-0.1.75.md). Native
 [battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
 family without changing the classification of those state-intake checks.
 [Native tables](docs/BATTLE_TABLES.md) load actual boot definitions during New Game;

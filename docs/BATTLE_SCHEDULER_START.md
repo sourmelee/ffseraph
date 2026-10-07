@@ -1,5 +1,9 @@
 # Battle scheduler startup on the real opening (0.1.73)
 
+Current0.1.75 continues the actual opening through its first enemy turn, retaining
+4356/Map300 atPC6821 TARGET02. See [current turn scope](BATTLE_TURN.md).
+The checkpoint described below remains historical.
+
 The same real New Game encounter continues from **4290/Map300/generation9/game4,
 phase0 before BattleScadule**. It stops at **4351, phase2 immediately before
 BattleScaduleMain**, source64235. The original field PC remains4238/common257/

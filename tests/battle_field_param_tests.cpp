@@ -1,0 +1,156 @@
+#include "battle_field_param.h"
+#include <iostream>
+#include <random>
+
+using namespace seraph;
+namespace {
+void require(bool ok,const char* why) {if(!ok) throw std::runtime_error(why);}
+template<class F> void unsupported(F call) {
+    try {call();}catch(const Unsupported&) {return;}
+    throw std::runtime_error("Expected explicit CalcBattleFieldParam ownership boundary");
+}
+BattleState image() {
+    BattleState b;std::mt19937 random(75);
+    for(auto& word:b.words) word=random();
+    for(unsigned slot=0;slot<13;++slot) b.actor(slot).put8(0,0);
+    b.view().put32(0x7de0,90);return b;
+}
+BattleMagicImage song(int amount,int regen,int mask,int negate=0,int opposite=0,unsigned flags=0) {
+    BattleMagicImage m;std::mt19937 random(750);
+    for(auto& word:m.words) word=random();
+    auto v=m.view();v.put16(0x2a,std::uint16_t(amount));v.put16(0x2c,std::uint16_t(regen));
+    v.put16(0x2e,std::uint16_t(mask));v.put16(0x24,std::uint16_t(negate));
+    v.put16(0x26,std::uint16_t(opposite));v.put16(0x42,flags);return m;
+}
+void sing(BattleState& b,unsigned slot,std::uint32_t side,int id) {
+    auto a=b.actor(slot);a.put8(0,1);a.put32(0xb8,0x81200081);
+    a.put32(0x14,side);a.put32(0x500,std::uint32_t(id));
+}
+using Table=std::array<std::int32_t,12>;
+void tables(BattleState& b,const Table& combined={},const Table& second={}) {
+    for(unsigned k=0;k<12;++k) {
+        b.view().put32(0x11c+4*k,std::uint32_t(combined[k]));
+        b.view().put32(0x160+4*k,std::uint32_t(second[k]));
+    }
+}
+void resetTimers(BattleState& b) {
+    const auto period=b.view().u32(0x7de0)<<2;
+    b.view().put32(0x14c,period);b.view().put32(0x150,period);
+}
+void same(const BattleState& actual,const BattleState& expected,const char* why) {
+    require(actual.words==expected.words,why);
+}
+void persistentSame(const BattlePersistentState& actual,const BattlePersistentState& expected) {
+    require(actual.magic.size()==expected.magic.size() && actual.members.size()==expected.members.size()
+        && actual.items.size()==expected.items.size() && actual.monsters.size()==expected.monsters.size()
+        && actual.commands.size()==expected.commands.size(),"Persistent battle record ownership changed");
+    for(const auto& entry:expected.magic) require(actual.magic.at(entry.first).words==entry.second.words,"Song magic record changed");
+    for(const auto& entry:expected.members) require(actual.members.at(entry.first).words==entry.second.words,"Persistent member changed");
+    for(const auto& entry:expected.items) require(actual.items.at(entry.first).words==entry.second.words,"Persistent item changed");
+    for(const auto& entry:expected.monsters) require(actual.monsters.at(entry.first).words==entry.second.words,"Persistent monster changed");
+    for(const auto& entry:expected.commands) require(actual.commands.at(entry.first).words==entry.second.words,"Persistent command changed");
+    require(actual.random.used()==expected.random.used() && actual.random.injected()==expected.random.injected()
+        && actual.magicCount==expected.magicCount && actual.monsterCount==expected.monsterCount
+        && actual.itemCount==expected.itemCount,"CalcBattleFieldParam consumed RNG or changed declared tables");
+}
+void noSongAndWrappingTimers() {
+    BattlePersistentState persistent; persistent.random.inject({71,93});persistent.random.rand(10);
+    persistent.members[2].words.fill(0x13572468);persistent.items[3].words.fill(0xfefdfcfb);
+    persistent.monsters[5].words.fill(0x01020304);persistent.commands[7].words.fill(0x98765432);
+    persistent.magic[9]=song(4,8,63);const auto original=persistent;
+    struct Case {std::uint32_t unit,period;};
+    const Case cases[]={{90,360},{0,0},{UINT32_MAX,0xfffffffc},{0x80000000,0},
+        {0x7fffffff,0xfffffffc},{0x40000001,4}};
+    for(const auto& test:cases) {
+        auto b=image();b.view().put32(0x7de0,test.unit);
+        // Absent singing slots and a present nonsinger must not fetch magic.
+        for(unsigned slot=0;slot<13;++slot) b.actor(slot).put32(0xb8,0x200000);
+        b.actor(6).put8(0,1);b.actor(6).put32(0xb8,0xffdfffff);
+        auto expected=b;tables(expected);
+        expected.view().put32(0x14c,test.period);expected.view().put32(0x150,test.period);
+        calcBattleFieldParam(b,persistent);
+        same(b,expected,"No-song table clears, timer wrapping or unrelated BC/actor bytes differ");
+        persistentSame(persistent,original);
+    }
+}
+void masksAndOverride() {
+    auto b=image();BattlePersistentState p;p.magic[17]=song(17,29,63,7,9,0x77ff);
+    sing(b,0,0,17);Table combined{17,29,29,17,17,17};auto expected=b;tables(expected,combined);
+    const auto original=p;calcBattleFieldParam(b,p);
+    same(b,expected,"All six modifier slots, HP/MP override, own side or nonmatching flags differ");persistentSame(p,original);
+    b=image();p.magic[18]=song(23,-9,0x28,0,2,0x800);sing(b,12,0,18);
+    Table opposite{};opposite[9]=23;opposite[11]=23;expected=b;tables(expected,opposite,opposite);resetTimers(expected);
+    calcBattleFieldParam(b,p);
+    same(b,expected,"Last actor, opposite side, second table or selected mask was skipped");
+}
+void strictStrengthAndIndexedTies() {
+    for(unsigned negativeFirst:{0U,1U}) {
+        auto b=image();BattlePersistentState p;p.magic[0]=song(17,0,1,int(negativeFirst));
+        p.magic[1]=song(17,0,1,int(!negativeFirst));sing(b,0,0,0);sing(b,1,0,1);
+        Table combined{};combined[0]=negativeFirst?-17:17;auto expected=b;tables(expected,combined);resetTimers(expected);
+        calcBattleFieldParam(b,p);same(b,expected,"Equal absolute strength must keep first indexed actor, including sign");
+        // A strictly stronger last slot replaces earlier entries; songs do not add within a table.
+        sing(b,12,0,2);p.magic[2]=song(23,0,1,1);combined[0]=-23;
+        expected=b;tables(expected,combined);resetTimers(expected);calcBattleFieldParam(b,p);
+        same(b,expected,"Stronger last-slot song did not replace, or same-table songs were accumulated");
+    }
+}
+void independentTablesAndTimerCancellation() {
+    auto b=image();BattlePersistentState p;
+    p.magic[0]=song(7,19,7);p.magic[1]=song(7,19,3,1,2,0x800);
+    sing(b,0,0,0);sing(b,5,1,1);
+    Table combined{};combined[2]=19;Table second{};second[0]=-7;second[1]=-19;
+    auto expected=b;tables(expected,combined,second);expected.view().put32(0x14c,360);
+    calcBattleFieldParam(b,p);
+    same(b,expected,"Two-table cancellation must reset only HP timer and preserve the independent second table");
+    b=image();p.magic[2]=song(32767,0,63);p.magic[3]=song(32767,0,63,0,0,0x800);
+    sing(b,0,1,2);sing(b,12,1,3);combined={};second={};
+    for(unsigned k=6;k<12;++k) {combined[k]=65534;second[k]=32767;}
+    expected=b;tables(expected,combined,second);calcBattleFieldParam(b,p);
+    same(b,expected,"Independent full-strength tables did not combine into signed32 words for side1");
+}
+void signedAmountsAndMasks() {
+    for(int amount:{-32768,-1,0}) {
+        auto b=image();BattlePersistentState p;p.magic[0]=song(amount,0,-1,1);
+        sing(b,0,0,0);auto expected=b;tables(expected);resetTimers(expected);calcBattleFieldParam(b,p);
+        same(b,expected,"Signed incoming amount must be compared directly; negative/zero strengths cannot populate a cleared table");
+    }
+    auto b=image();BattlePersistentState p;p.magic[0]=song(-32768,31,-1,1);sing(b,0,0,0);
+    Table combined{};combined[1]=-31;combined[2]=-31;auto expected=b;tables(expected,combined);calcBattleFieldParam(b,p);
+    same(b,expected,"Signed all-bits mask or positive HP/MP override with negative base differs");
+    b=image();p.magic[1]=song(13,-1,0x40);sing(b,0,0,1);
+    expected=b;tables(expected);resetTimers(expected);calcBattleFieldParam(b,p);
+    same(b,expected,"Bits above the six physical field parameters must not index another word");
+    b=image();p.magic[2]=song(9,-1,6);sing(b,0,1,2);combined={};combined[7]=9;combined[8]=9;
+    expected=b;tables(expected,combined);calcBattleFieldParam(b,p);
+    same(b,expected,"Nonpositive regen override must fall back to the base amount for HP and MP");
+}
+void nativeOwnerBoundaries() {
+    auto b=image();BattlePersistentState p;sing(b,0,0,-1);
+    auto expected=b;tables(expected);unsupported([&] {calcBattleFieldParam(b,p);});
+    same(b,expected,"Missing actual magic owner must retain initial table clears without inventing a zero magic or resetting timers");
+    b=image();p.magic[0]=song(17,0,1);sing(b,0,0,0);sing(b,12,1,99);
+    Table early{};early[0]=17;expected=b;tables(expected,early);
+    unsupported([&] {calcBattleFieldParam(b,p);});
+    same(b,expected,"A later missing magic owner must retain preceding actor contribution and defer table merge/timer reset");
+    for(auto side:{2U,UINT32_MAX}) {
+        b=image();sing(b,0,side,0);expected=b;tables(expected);
+        unsupported([&] {calcBattleFieldParam(b,p);});
+        same(b,expected,"Selected own-side outside the physical tables must retain at the index boundary");
+    }
+    b=image();p.magic[1]=song(9,0,0);sing(b,0,UINT32_MAX,1);
+    expected=b;tables(expected);resetTimers(expected);calcBattleFieldParam(b,p);
+    same(b,expected,"No selected mask bit must not fabricate an unused original table index");
+    b=image();p.magic[2]=song(9,0,1,0,2);sing(b,0,3,2);
+    Table opposite{};opposite[0]=9;expected=b;tables(expected,opposite);resetTimers(expected);calcBattleFieldParam(b,p);
+    same(b,expected,"Opposite side is the original low-bit complement, not an own-side validation");
+}
+}
+int main() {
+    try {
+        noSongAndWrappingTimers();masksAndOverride();strictStrengthAndIndexedTies();
+        independentTablesAndTimerCancellation();signedAmountsAndMasks();nativeOwnerBoundaries();
+        std::cout<<"6 grouped song/table/timer/ownership contracts, 0 failures; no new ARM vectors\n";
+        return 0;
+    }catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
+}

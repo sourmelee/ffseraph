@@ -1,0 +1,123 @@
+{
+  "source": "Decomp/Functions/libjniproxy_c.c",
+  "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "starting_head": "587b529938dd22a686f56492dc82ccdf2635c6e2",
+  "frozen_oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "functions": [
+    {
+      "name": "BattleClass::CalcBattleFieldParam()",
+      "first_line": 72300,
+      "last_line": 72418,
+      "sha256": "7fe3d153072a6ed138815def53fd8d8c801d57a1fc22398bcb7f7bc8ace5c90a"
+    },
+    {
+      "name": "BattleClass::CheckCounter()",
+      "first_line": 70590,
+      "last_line": 70720,
+      "sha256": "97cdbf34072e55aaac34f6526ebeb74a35632282e4700eab4ec4d6cec9185dff"
+    },
+    {
+      "name": "BattleClass::CheckBattleEnd()",
+      "first_line": 66115,
+      "last_line": 66173,
+      "sha256": "2c864f0b3d477d8ac712136cd71abb9498fcd567cbd11f55a997465930ff78c6"
+    },
+    {
+      "name": "BattleClass::CheckChrStatusInterval()",
+      "first_line": 66303,
+      "last_line": 66665,
+      "sha256": "807108685085f5b53eb65b06381008967d2ea709ec348f9d59e5b09179041020"
+    },
+    {
+      "name": "BattleClass::CheckEnemyAutoAction(BTLACT&)",
+      "first_line": 68705,
+      "last_line": 68752,
+      "sha256": "5e6f31e61b3f182bba152095e5325206577789d2e7726a58829ad19b73f57034"
+    },
+    {
+      "name": "BattleClass::CheckPlayerAutoCommand(BTLACT&)",
+      "first_line": 67767,
+      "last_line": 67823,
+      "sha256": "e45276b08759f4da122329d562137129fe33437db6c1e8dfe235d79f0ab279e5"
+    },
+    {
+      "name": "BattleClass::GetCommandQueue()",
+      "first_line": 72422,
+      "last_line": 72438,
+      "sha256": "9b493d62e428afeead3bb83b17b43a5b4c9f39c203c411c5298d925c44eb9d27"
+    },
+    {
+      "name": "BattleClass::AddCommandQueue(BTLACT&)",
+      "first_line": 72515,
+      "last_line": 72545,
+      "sha256": "cef4d7b449a55d544904cff02c7955a0355a28b9159aee503443a5b34111b6ec"
+    },
+    {
+      "name": "BattleClass::AddMenuQueue(BTLACT&)",
+      "first_line": 72566,
+      "last_line": 72601,
+      "sha256": "58eac945bbf629d4296bd2d40ee0aeb1a416479e27358b5a65d130032b89cc6d"
+    },
+    {
+      "name": "BattleClass::CheckEnemyPosition()",
+      "first_line": 72464,
+      "last_line": 72511,
+      "sha256": "e261532abb9011dabe25c78e2f9731e658c129f480d4e912e213af502eeacb85"
+    },
+    {
+      "name": "BattleClass::CheckMagicStatusInterval(BTLACT&, int)",
+      "first_line": 67017,
+      "last_line": 67234,
+      "sha256": "691e31620971107ddd8378a5c09780a952f0d0a688d77ebff5814b3a54929ed7"
+    },
+    {
+      "name": "GameClass::GetMgcData(int)",
+      "first_line": 137146,
+      "last_line": 137152,
+      "sha256": "710dbad3c27e36991596c0edab810026dd6a9c00d3609927426941ad21aeb827"
+    }
+  ],
+  "files": [],
+  "reused_models": [
+    {
+      "authority": "reports/battle-timing-source-manifest.json",
+      "snapshot": "build/battle-timing-0.13.0",
+      "source": "ffd/battle/scheduler.py",
+      "bytes": 19356,
+      "sha256": "9ed627e9827a481553586d8f0d31c1cb8c0ee86aa018f302e93c23832f652762"
+    },
+    {
+      "authority": "reports/battle-timing-source-manifest.json",
+      "snapshot": "build/battle-timing-0.13.0",
+      "source": "ffd/battle/status.py",
+      "bytes": 35442,
+      "sha256": "0ef7de40efb9efb9be9ba787581c7f3c5b79c0e0c76d08c0dd1af085a46e384b"
+    }
+  ],
+  "reused_main_function": {
+    "name": "BattleClass::BattleScaduleMain()",
+    "first_line": 71283,
+    "last_line": 71579,
+    "sha256": "8ecd0ac731ab51263811802f9d3adb16c8eee7dd3222ad979882f413833b9b30"
+  },
+  "source_checks": [
+    "Strongest song per table, wrapping table sum, conditional regen timer reset",
+    "Counter clear/reset writes precede guarded active counter work",
+    "Battle end uses present/status/side, not HP as a substitute for death",
+    "Physical command queue pop clears its cell and advances modulo13",
+    "Main orders field calculation/death/counter/end/hold/status/tick/pop/gauge"
+  ],
+  "retail_turn": {
+    "source": "Android/proper_obb/bsc.dat",
+    "sha256": "2c6265f4b71421f0d5ee0a8df45253ea88e4991a76ec73e02c9af8c545c2e8b1",
+    "actor": 5,
+    "script_id": 48,
+    "bank": 0,
+    "mode": 4,
+    "pc": 6795,
+    "end_offset": 6854,
+    "code": "0901020000000902000000001e000d07051008000705800101f00a02640000010b010000000901020000000902000000001e00080705100900f0ff",
+    "slice_sha256": "e54ffdd7c8b14265fbe03d924ba08cb67fdf11ca6cb6b20ec8b48ed179ce3885"
+  },
+  "scope": "Native first-turn corridor. Active counters, end transitions, active status and auto actions retain explicit callee boundaries. No whole scheduler/action promotion, new ARM vectors, altered expectations or moving sibling intake."
+}

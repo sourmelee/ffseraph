@@ -1,6 +1,22 @@
-# Native New Game opening preview (0.1.74)
+# Native New Game opening preview (0.1.75)
 
-Current0.1.74 executes the real enemy48 initialization hook and formation1000
+Current0.1.75 advances the actual opening from4353 before CalcBattleFieldParam
+through first enemy turn: charge4353, queue4354, mode4/script48 start4355,
+execution4356. Retain4356/Map300/game4/phase2/owner5/selected5/PC6821/op0a,
+packet0a02 before BSC_SetTarget(2). SavedPC6795/top0/sequence1 remain intact.
+Sol32/1440; enemy1584/1568/charge16/11; turns0/1/debt0/scheduler tick3.
+Main frames71/gates72/groups71, clocks6/executions72/RNG0. Actual field/party/
+resource owners survive; no combat or field return. No new fixture intake or
+family promotion; source-derived tests remain separate from ARM totals.
+
+Release/all65 CTest targets pass (210.21 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory remains2499/0/1538; field920/0/3085/17 transports. Two new native targets each execute6 grouped source-derived contracts, separate from ARM totals. All150 whole actions and all8 endaction/16 scadule/24 sched/16 schedauto records remain pending. 358 frozen hash references verify (353 implementation/5 historical review; not unique inputs or tests); allthree transport manifests remain unchanged. Opening executable SHA-256: e756880c12e62783e325209fe0785750360b90e0480643ba94c7ea7767c23546.
+
+[Current scope](BATTLE_TURN.md), [validation](../reports/battle-turn-0.1.75.md).
+Next is ordinary native target/action-request implementation; status-panel drawing
+is an alternative for the user to choose. No new Opus semantic blocker.
+Earlier checkpoints below remain historical.
+
+Historical0.1.74 executes the real enemy48 initialization hook and formation1000
 monitor, retaining4353/Map300/game4/phase2 before CalcBattleFieldParam.
 Actual actors5/0 gain no-death1; two frame pops preserve original saved PCs.
 Sol's turn0 and both actors' HP percentages100 select the original monitor path.

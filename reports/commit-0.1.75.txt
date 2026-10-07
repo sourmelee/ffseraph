@@ -1,0 +1,10 @@
+Summary:
+FFSeraph 0.1.75: start the first real enemy turn
+
+Description:
+Continue the actual New Game encounter through original field calculation, counter/status checks and ATB scheduling. Charge enemy48 on4353, queue actor5 on4354 and start its original turn script on4355. Retain4356/Map300/PC6821 at TARGET02 before selecting targets or executing combat.
+
+Preserve original field/party/resource owners, physical queue and script-frame ordering, signed arithmetic, no-death flags and zero RNG. Add focused calculation/turn contracts and extend the actual opening regressions through all three intermediate frames.
+
+Release/all65 CTest targets pass (210.21 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory remains2499/0/1538; field920/0/3085/17 transports. Two new native targets each execute6 grouped source-derived contracts, separate from ARM totals. All150 whole actions and all8 endaction/16 scadule/24 sched/16 schedauto records remain pending. 358 frozen hash references verify (353 implementation/5 historical review; not unique inputs or tests); allthree transport manifests remain unchanged. Opening executable SHA-256: e756880c12e62783e325209fe0785750360b90e0480643ba94c7ea7767c23546.
+FFOracle/FFSmith preserved; no push. See reports/battle-turn-0.1.75.md.

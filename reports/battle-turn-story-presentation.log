@@ -1,0 +1,4 @@
+CEMETERY frame=1800 grave_actor4/layer1/y9 before knight_actor3/layer0/y10; 1122 opaque knight pixels preserved
+CAPTION frame=3623 map=300 message=60 mode=0 clip=0,16,640,100 enter=14 hold=0
+755 active sentence-slot draws, including 193 mode0; retained4356/Map300/generation9/game4
+3 grouped caption/order/live cases, 0 failures
