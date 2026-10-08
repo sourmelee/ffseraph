@@ -1,5 +1,24 @@
 # FFSeraph next-session handoff
 
+## Planning assessment (2026-10-08; no gameplay change)
+
+At clean0.1.76/79fc95d172239b4df83c86bf964d8e7be3f562a4 the user requested a
+progress evaluation before further implementation. They selected supporting
+research coverage, dependency order with broad effort estimates, and the full
+known playable-game backlog. [Detailed timeline/assessment](reports/progress-assessment-2026-10-08.md),
+[updated roadmap](docs/ROADMAP.md), [current progress](docs/PROGRESS.md).
+
+The live boundary below remains unchanged. No build/fixture/gameplay intake was
+performed for this documentation checkpoint. Latest recorded validation remains
+the0.1.76 Release/all66 targets. Current upstream FFOracle0.16.2 and FFSmith0.5.0
+were observed clean/read-only. No sibling edits or push.
+
+Recommended next choice is actual pending-action execution; original HUD drawing
+is the alternative. Ask the user to choose before beginning it. First priorities
+are a full action, playable player turn, original outcome/EndBattle, then genuine
+reload/field return. Broader menus/saves/audio and ending coverage remain ahead.
+
+
 ## Current 0.1.76: first real attack request
 
 Started clean at **7c4ff3d57057b40aba77291057ec3ca7844f9770** (0.1.75),

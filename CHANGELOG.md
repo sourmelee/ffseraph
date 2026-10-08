@@ -1,5 +1,15 @@
 # Changelog
 
+## Documentation assessment - 2026-10-08 (no version bump)
+
+- Evaluate actual0.1.76/79fc95d progress, dated reconstruction milestones and
+  complete known backlog; add dependency gates with broad low-confidence effort bands.
+- Separate live story proof, scoped native conformance and available FFOracle/
+  FFSmith research; retain exact4357 action boundary and frozen gameplay pins.
+- Refresh current roadmap/progress/README/reconciliation pointers; preserve
+  historical reports/estimates. No gameplay edits, new fixture intake or test rerun.
+
+
 ## 0.1.76 - 2026-10-08
 
 - Execute actual enemy48 TARGET2 with original eligibility/taunt/equipment/weighted RNG, choosing Sol even while preserving the single-target draw.

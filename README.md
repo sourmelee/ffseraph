@@ -57,147 +57,45 @@ binary or use FF5's executable as its host.
 
 ## Current result
 
-**Native opening execution and a headless battle implementation in progress.**
+**A verified native opening preview, with battle implementation in progress.**
 
-The real opening completes initialization, fade-in, waits and “Sneak attack!”,
-then runs enemy48's actual turn. TARGET02 selects Sol0 and ACTION0,1 queues the
-original Attack command. Retain **frame4357 / Map300 / phase2 before ChrActionExec**,
-with pending enemy5/action18/sequence2 and saved scriptPC6827. One original RNG
-draw; real field/party/image/animation owners survive. Original HUD/input/audio,
-attack execution, combat damage and field return remain pending.
+Actual New Game enters Map101 through its pending request, continues through
+Map100/200/1/300 and reaches an encounter with real Sol/member0 provenance.
+Native battle startup creates Sol/enemy48 with original state/assets, then runs
+fade/waits/message, initialization/monitor scripts and the first enemy turn.
+TARGET2 selects Sol with one RNG draw; ACTION0,1 queues Attack1.
+
+Retain **frame4357 / Map300 / phase2 before ChrActionExec active dispatch**,
+pending enemy5/action18/sequence2, saved scriptPC6827. Real party/field/resource
+owners survive. No applied damage, completed battle or field return yet.
 [Current scope](docs/BATTLE_ACTION_REQUEST.md).
 
-The [FFOracle reconciliation](docs/FFORACLE_RECONCILIATION.md) is the current
-implementation ledger. All **2,137 upstream BSC fixture cases pass in C++**.
-Another **18 complete data-loader, 204 member-derivation, 16 actor,30 player-command 38 timing,40 screen and8 action-wait/8 script-start records pass**; the remaining **1,538** pinned
-battle/progression cases are explicitly unimplemented (the original intake had1,740).
-The exact eight-file snapshot is recorded in the
-[current validation](reports/battle-request-0.1.76.md). Native
-[battle state and RNG](docs/BATTLE_STATE.md) now decode every frozen routine
-family without changing the classification of those state-intake checks.
-[Native tables](docs/BATTLE_TABLES.md) load actual boot definitions during New Game;
-[member initialization](docs/BATTLE_MEMBERS.md) creates the 21 real persistent records.
-[Actor services](docs/BATTLE_ACTORS.md) verify numeric transfer and execute the
-real scene-entry prefix. [Player model ownership](docs/BATTLE_PLAYER_MODELS.md)
-now completes Sol's setup through the actual encounter request. [Enemy setup](docs/BATTLE_ENEMY_SETUP.md)
-creates enemy48 from the same live formation. Another
-**350 effect cases** pass in a separate native suite. This verifies
-isolated VM contracts, not a complete battle. See [conformance](docs/CONFORMANCE.md).
+The preview draws actual maps/actors, narration/dialogue/name entry and battle art.
+Free story-field control, usable battle command/target input, full HUD/effects/audio,
+menus/progression/shops and save/continue remain incomplete. Room501 walking/NPC
+inspection and the older enemy-only battle probe are separate fixtures.
 
-The [native field runtime](docs/FIELD_RUNTIME.md) now loads map0's original field
-images, executes the opening palette/fades and timer, and keeps common events
-0x105/110/118 running. It reaches **event1/block3, narration53, at frame52**.
-Native [resource ownership](docs/FIELD_RESOURCES.md) supplies the
-[palette controllers](docs/FIELD_PALETTE.md); both original ICP images decode to
-the same pixels as the independent Toolkit PNGs. The headless CLI retains this
-boundary until a text/font provider is attached.
+All21 persistent members, actual640 item/512 magic/645 monster definitions and
+50 command gameplay bodies exist. Initial numeric/job/equipment/ability kernels,
+field banks, collision/control/motor and image/map ownership have focused evidence.
+General records/scheduler/references/reload and active combat remain explicit
+boundaries. No old event script may survive eventual post-battle reload.
 
-A new [native narration window](docs/NARRATION.md) attaches that provider and
-shows the original English opening text with progressive color reveal and
-input-driven dismissal. Run `./build/Release/ffseraph_narration.exe ../Android/proper_obb`.
-Enter/Space continues, P pauses, N steps, R restarts. It uses a Windows font and
-the actual live [field composition](docs/FIELD_STORY_RENDER.md). Following confirmation,
-the original event creates and draws the title logo at frame659, releases its
-effect wait on660, then waits for input at697. With explicit confirmations at533
-and700, [native keyboard waiting](docs/FIELD_KEY_WAIT.md) reaches scripted logo
-removal at737 and the original Prologue title at748. It waits for another key;
-third explicit input800 schedules the original music/visual fades. At831 the
-script executes **common event0x104/block35/payload2362/opcode0x41**, requesting
-map101 with operands101,0,1,1,0. The [map-request handoff](docs/FIELD_MAP_CHANGE.md)
-finishes old-frame cleanup. The [live map lifecycle](docs/FIELD_MAP_LIFECYCLE.md)
-now releases Map0 and enters Map101 at832 through the pending request. Frame833
-runs destination boot logic and hides actor6 through its
-[persistent visibility state](docs/FIELD_ACTOR_VISIBILITY.md). It then executes
-[actor6 elevation2 tiles](docs/FIELD_ACTOR_POSITION.md) and the
-[camera/map-view commands](docs/FIELD_VIEW_COMMANDS.md), then starts actor8's
-command sequence and waits for its owner. Parallel common0x105 sets player speed,
-resets dungeon state and schedules minimap view. [Native far/minimap work](docs/FIELD_VIEW_TAIL.md)
-allows the real frame tail and all fourteen actor8 steps to complete. The story
-then requests Map100 at1081 and enters it at1082. The live event awards300 gil, moves NPC2 down, poses and locks its animation.
-[Native dialogue](docs/FIELD_MESSAGE.md) displays story message50 and accepts
-confirmation1360. The original request1395 loads Map101 again at1396 with
-player2,1/direction0. Actor6 increases speed and completes26 elevated steps at1562.
-The real requests enter Map200 at1616 and Map1 at2254. Map1 now executes its map flags, camera offset, teleport and actor19 action queue.
-Native item418 stock preserves the real New Game inventory/catalog; the actor19
-queue finishes2450. The real pending request2503 enters Map300 at2504.
-The first real battle instruction4238/Map300/common257/block11/payload406/opcode50
-executes with formation150 after native party/caller queries. Actual encounter
-effect6/45 runs32 ticks, releases4273 and requests game mode4/return3/Map300.
-InitBtl returns1 at4274; ten fade frames then retain4285 before BattleMain,
-after the caller adopts state2. Startup wait5 and both turn gauges remain intact.
-No completed battle/return cycle.
-Earlier work includes two verified stationary jumps and
-native collision/walking/shake and real Map1/Map300 return requests. [Camera offsets](docs/FIELD_CAMERA_OFFSETS.md) preserve the original owners.
-[Elevated actor evidence](docs/FIELD_ACTOR_ELEVATED.md). All800 message/screen/scene vectors pass at their declared scopes;
-full scheduler/frame families remain pending. See [story money](docs/FIELD_STORY_MONEY.md).
-Map101 has its real player, eight character events, image/animation bindings,
-shadows, far background and event roots. Requested direction0 is retained.
-[Logical sound scheduling](docs/FIELD_BGM.md) is connected; audio playback remains
-unimplemented. The existing [bank reset](docs/FIELD_MAP_SELECT.md) and
-[character-image cleanup](docs/FIELD_MAP_IMAGES.md) run at their original lifecycle points.
-Native [effect playback](docs/EFFECT_PLAYBACK.md)
-uses the original layer evaluation and actor/controller ownership. Map chips,
-far backgrounds, actors/shadows, completed palette colors and type0 fades/flash
-are connected to the opening window. Windows text, flat 2D rasterization and
-the documented remaining presentation seams do not claim Android pixel parity.
-Formation150/script1000/enemy48 and the real Sol/member0 party are established.
-Native640 item/512 magic/645 monster definitions are owned; persistent member
-initialization and battle actor derivation remain pending.
-See the [0.1.23 checkpoint](docs/CHECKPOINT_0_1_23.md).
+Latest recorded validation: Release/all66 CTest targets pass,0 failures. Native
+battle/progression **2499 passing/0 failing/1538 pending**; field **920/0/3085**
+across17 transports; effects separately350 passing. All150 whole actions remain
+pending. These are scoped contracts, not a full-game percentage or unique combined
+assertion count. [Validation and pins](reports/battle-request-0.1.76.md).
 
-A [native visual preview](docs/NATIVE_PREVIEW.md) is now available on Windows:
-`./build/Release/ffseraph_preview.exe ../Android/proper_obb`. It displays an
-original battle background and enemy 48's original sprite in a resizable window.
-Original keyframes and loops are supported, with corrected source-sheet axes.
-The default is the original neutral enemy resting pose at formation 150's base
-position. Left/Right browse sequences; Space pauses, N steps, R returns to rest.
-The 640x384 logical battle canvas and steady background placement are recovered;
-background choice and playback cadence remain provisional. Combat is pending.
-See [progress and prototype estimates](docs/PROGRESS.md).
+Gameplay stays frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+Newer0.16.2 research was reviewed separately. FFOracle supplies authoritative
+specifications/vectors; FFSmith supplies useful asset/presentation reference,
+with approximate gameplay kept distinct from original semantics.
 
-- Compiles to Windows x64 using C++17 and the installed Visual Studio compiler.
-- Reads original `form.bin`, `bsc.dat`, and enemy life stats from `boot_data.dat`.
-- Recovers mode-100 script entry lookup and a limited instruction subset.
-- Implements variables/flags, signed branches, actor identity and life-parameter
-  reads, and the isolated phase-6 end sequence with original fade/wait ordering.
-- Stops on unreconstructed behavior instead of inventing values or skipping it.
-- Reconstructs party HP/MP recovery and status writeback in an isolated cleanup module.
-- Reads original starting character records from `chara_set.dat` for inspection.
-- Decodes separate learned ability/magic lists and their original bit masks.
-- Reads level/job-growth tables and calculates initial stats before equipment,
-  under explicit zero-mastery/no-permanent-boost assumptions.
-- Reads item records and reconstructs their direct five-attribute bonus pass.
-- Reads passive definitions and tests original selection and numeric bonus stages.
-- Applies passive flags, modifiers and command-level masks from explicit context.
-- Collects passive candidates in original order from explicit source snapshots.
-- Resolves linked spell knowledge and refreshes a job's built-in ability list.
-- Reconstructs equipped ability-slot insertion, continuations and replacement.
-- Connects initial slots, knowledge, passives and partial stats in a single probe.
-- Reads all 16 scenario records and reconstructs the original party seeds before
-  field events; inspect with `--inspect-scenario-start`. See [scenario startup](docs/SCENARIO_START.md).
-- Reads original map archives, default spawn and field-event records; inspect
-  with `--inspect-field-map 0`. See [field assets and opening route](docs/FIELD_EVENTS.md).
-- 536 synthetic checks plus 125 retail-data/packet checks pass (661 total), with
-  another 788 camera checks, including 768 cases executed against original ARM code.
-  Another 3,226 controller checks cover 3,216 original ARM reference cases with
-  explicit service boundaries. These are separate from the 2,137 FFOracle BSC cases.
-  Seven Windows CTest targets pass,
-  including 11 additional presentation checks for the [preview flicker fix](docs/PREVIEW_FLICKER.md).
-
-Retail evidence: bank 0 formation 150 selects script 1000 and enemy 48. Under an
-**explicit enemy-only test fixture**, the enemy starts at the original level 2,
-43 HP and 5 MP. Its full-health mode-100 script frame now completes. Parameter 9
-is remaining HP percentage, verified against the Android binary jump table.
-
-A separate, explicit 12-HP test scenario follows the original below-30% branch,
-sets control bit 8, requests phase 6, drains the outstanding script, and advances
-the isolated end phase to scene 4 (cleanup). At 13 HP the truncated percentage is
-30 and that branch is not taken. Damage itself is not being simulated here.
-
-The actual prologue party, action-priority scheduler, battle-actor rendering, full cleanup, and
-field return remain absent. These traces do not mean the prologue battle works.
-The [party writeback module](docs/BATTLE_CLEANUP.md) is verified with explicit
-snapshots; the CLI still stops at the cleanup boundary until real party state exists.
+[Current progress](docs/PROGRESS.md), [roadmap](docs/ROADMAP.md),
+[detailed dated timeline and complete known backlog](reports/progress-assessment-2026-10-08.md),
+[conformance](docs/CONFORMANCE.md),
+[field reconciliation](docs/FIELD_RUNTIME_RECONCILIATION.md).
 
 ## Build and verify
 

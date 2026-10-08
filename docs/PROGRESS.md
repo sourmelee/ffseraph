@@ -1,94 +1,91 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-08. Current version: 0.1.76.
+Assessment date: **2026-10-08**. Implementation version: **0.1.76**.
+Baseline HEAD: **79fc95d172239b4df83c86bf964d8e7be3f562a4**.
 
-We have a working native Windows foundation and an increasingly accurate visual
-preview. We do not yet have an integrated, playable battle. The original engine
-and asset research remain useful enough to justify continuing FFSeraph. Toolkit
-and FFSmith remain valuable references and are preserved.
+FFSeraph now executes a verified native New Game opening into its first genuine
+encounter and queues the first enemy Attack. It remains an opening preview with
+a partial battle runtime: no damage, completed encounter, field return or free
+story-field play yet. Supporting FFOracle research is substantially ahead of native
+implementation; no present event-system/battle-core research blocker prevents
+the next action-dispatch work.
 
-The [native battle state/RNG foundation](BATTLE_STATE.md) closes the frozen
-contract's first dependency. [Native table loaders](BATTLE_TABLES.md) now compute
-all18 complete ARM loader records and populate the live startup's actual640 item,
-512 magic and645 monster definitions. Enemy48 is level2 with43 HP. [Persistent
-member initialization and numeric derivation](BATTLE_MEMBERS.md) now populate
-all21 actual New Game records. Sol/member0 starts level3/HP71/MP21/ATK12 with
-his original equipment and Counter5; the same member owners survive the opening.
-Native [actor numeric services](BATTLE_ACTORS.md) now transfer member/player/enemy
-stats and hand state, preserve the partial reset and compute timer/parameter/
-weapon queries. Sixteen existing original ARM records pass unchanged; the 396
-frozen model/source cases are separate evidence. The live BattleSceneInit
-numeric prefix resets all 13 actors/queues and installs return mode 3. The
-[scene ownership continuation](BATTLE_SCENE.md) now finishes shared texture/
-effect reset, command/script/scalar work, actual bsc.dat load, persistent
-command-memory resets and native menu/widget ownership. The [InitBtl prefix](BATTLE_INIT.md)
-now resets timing/work and prepares real Sol actor0/object31 with refreshed
-stats and original enabled commands. [Player model ownership](BATTLE_PLAYER_MODELS.md)
-now installs Sol's real character image/battle animation, restores the neutral
-palette and finishes equipment/caller count. [Enemy setup](BATTLE_ENEMY_SETUP.md)
-now creates actual enemy48/actor5/object30 with real image/animation, original
-center position and equipment. [Battle rendering preparation](BATTLE_RENDER.md)
-now shows their real assets and the requested background in a labelled read-only
-stationary preview. B switches to the captured field stage. Object release ownership and embedded
-model draw visibility are separate. [Native initiative](BATTLE_INITIATIVE.md) now sets59 escape frames
-and one enemy turn of ambush debt without RNG. [Background ownership](BATTLE_BACKGROUND.md)
-now installs native texture12, clears field-element work and checks the real
-formation's absent initialization hook. [Character placement](BATTLE_APPEARANCE.md)
-now pops original stacks, selects poses/positions/facing and sets wait5/flags6.
-[Startup timing](BATTLE_TIMING.md) now computes enemy rows and original ATB: Sol
-SPD12/base12/gauge0 of1440, enemy48 front row/gauge1568 of1568, no RNG.
-Before the later waiting-pose reset, Sol400,80/facing1 and enemy48 at156,140/facing0
-are active drawable models.
-[Startup completion](BATTLE_STARTUP.md) now reserves BGM31, applies exact tail stores,
-restores allocation category1 and updates actual objects31 then30 once. Both
-embedded phases/counters become1; templates and all field/persistent owners stay
-unchanged. Object byte18 is release ownership; older reveal wording is corrected.
-[Battle fade-in](BATTLE_FADE.md) now executes ten original state1 frames4275..4284,
-including cached actor tint, outer palette synchronization and original enemy
-row/group preparation. No animation, startup wait, turn gauge or RNG advances.
-[BattleMain startup](BATTLE_MAIN.md) executes neutral controls and the original
-status/manager/screen/palette tail. [Scheduler startup](BATTLE_SCHEDULER_START.md)
-shows the actual “Sneak attack!” message and real actor0/5 waiting poses.
-[Native script execution](BATTLE_SCRIPT_RUNTIME.md) runs enemy48 initialization
-and formation1000 monitoring. [First-turn scheduling](BATTLE_TURN.md) now completes
-the real calculation/counter/status/ATB path and starts the actual enemy48 turn.
-[Native target/action requests](BATTLE_ACTION_REQUEST.md) now execute the actual
-TARGET02 and ACTION0,1. Double-click Opening Preview.cmd for the updated build.
-Retain4357/Map300/phase2 before ChrActionExec, pending actor5/action18/sequence2.
-SavedPC6827/instructions38; Sol0 selected with one original RNG draw. Same party/
-field/resource owners; clocks7/executions73/Main frames72/gates73. No damage yet.
-Touch/key widget dispatch, full HUD, audio, playable combat and field return
-remain pending. Saved stop diagnostics preserve the boundary after closing.
-The stopped scene retains the actual field raster before releasing its shared
-texture payloads. Its optional battle art view reads installed native texture12,
-without advancing clocks; inspection now reads the original placed positions/facing. 32 complete source images and five grouped owner contracts
-are separate from gameplay conformance. Six new initializer-prefix source/timing
-images and two grouped edge/retail contracts also remain separate from ARM totals.
-[Current validation](../reports/battle-turn-0.1.75.md).
-The new256 source appearance projections and three grouped native contracts
-remain separate from ARM gameplay totals.288 enemy branch/center projections and
-two grouped retail/guard contracts are also separate evidence.48 source background
-projections and three grouped rendering contracts are separate from ARM totals.
-Nine existing ARM init-driver records are isolated leaf evidence, with two grouped
-branch/arithmetic checks. Whole-action inventory is not promoted by these checks.
-Three grouped resource/reset/hook/retail checks and five new grouped appearance/
-stack/placement/wait/resume checks stay separate from ARM totals.
-Release/all65 CTest targets pass (210.21 seconds), with327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases, zero failures. Native inventory remains2499/0/1538; field920/0/3085/17 transports. Two new native targets each execute6 grouped source-derived contracts, separate from ARM totals. All150 whole actions and all8 endaction/16 scadule/24 sched/16 schedauto records remain pending. 358 frozen hash references verify (353 implementation/5 historical review; not unique inputs or tests); allthree transport manifests remain unchanged. Opening executable SHA-256: e756880c12e62783e325209fe0785750360b90e0480643ba94c7ea7767c23546.
-40 existing ARM shake/screen/background records now join the native inventory;
-all150 whole actions remain pending. Eight original actwait queries and eight script-start records now pass.
-Message4/driver6/Main5/script5/controls7, tail5 and screen3 source groups remain separate
-from ARM evidence. Allthree frozen transport
-manifests are unchanged. [Opus review](../reports/fforacle-review-0.16.2.md) records
-a latent effect-variant parser correction and UI/effect/save follow-ups.
-Correct Dimensions
-actor depth keeps Map200's tombstone behind its knight. Mode0 naming captions
-and mode1 scrolling are now drawn; painting errors show their stop immediately.
-Three presentation cases include755 sentence-slot draws and1122 knight pixel
-comparisons. The full live render corridor also checks active captions;
-these observations are not a unique combined gameplay total.
-[Drawing scope and remaining presentation seams](FIELD_STORY_RENDER.md).
+[Detailed dated timeline and known full-game backlog](../reports/progress-assessment-2026-10-08.md).
+[Dependency roadmap and broad effort bands](ROADMAP.md).
+[Current handoff](../HANDOFF.md).
 
-## What works
+## Current proven corridor
+
+The opening releases Map0 and enters Map101 through the original pending request
+at832, then continues through real Map100/101/200/1/300 transitions. Scripted
+actors, dialogue,300 gil, inventory query, jumps and actual Sol name entry execute.
+The genuine encounter request occurs4238/Map300/common257/block11/payload406/
+opcode0x50; effect6/45 releases4273 and hands over to battle mode4.
+This is live party/map/resource provenance, not an independently created scene.
+
+All21 persistent New Game members and actual640 item/512 magic/645 monster
+definitions exist. Actual formation150 creates Sol0/member0/object31 and enemy48/
+actor5/object30 with original numeric/equipment/image/animation owners. Scene
+initialization, initiative, background12, appearance, rows/ATB, InitBtl tail,
+fade/startup wait and “Sneak attack!” execute. Enemy initialization and formation
+monitoring run, followed by the actual first enemy turn.
+
+TARGET2 atPC6821 selects Sol0 with one shared RNG draw; ACTION0,1 at6823 queues
+Attack1 as pending enemy5/action18/sequence2. Retain **frame4357 / Map300 /
+generation9 / game4 / phase2 before ChrActionExec active dispatch**, driverstage6,
+saved/localPC6827,38 completed instructions. No action movement/animation, damage,
+result or return has executed. Persistent/field/resource owners survive.
+
+The Windows preview draws actual maps/actors and battle art. Tombstone/knight
+depth and stale stop captions are repaired. Narration/dialogue/name entry and
+some effects work; full HUD/input/audio and broader effects remain pending.
+Room501 walking/NPC inspection is separate kernel evidence, not free story play.
+
+## Latest recorded validation
+
+[0.1.76 report](../reports/battle-request-0.1.76.md): Release/all66 CTest targets
+pass,0 failures,208.94 seconds. Existing327 core/302 retail field/62 walking/
+792 collision/553 actor checks and68 lifecycle cases remain green. Six new grouped
+source-derived request checks are separate from ARM totals; three actual previews
+were inspected. This assessment claims no new build/full test rerun or combined
+unique assertion total.
+
+- Battle/progression inventory: **2499 passing/0 failures/1538 pending**, six
+  transports/4037 records. All150 whole actions remain pending.
+- Field inventory: **920/0/3085**,17 transports/4005 records. Message/screen/scene
+  and120 handover cases pass at their declared callee scopes; general scheduler/
+  frame/reload families remain pending.
+- Effects separately350 passing;373 frozen hash references verified
+  (368 implementation/5 historical review), not373 unique inputs or tests.
+- Gameplay pin: FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+  Newer0.16.2 research was reviewed separately, not silently imported.
+- [Exact inherited hashes](../reports/battle-request-fixtures.json).
+  Opening executable SHA-256:
+  7e87c61fc264b8668c6a13c9791ebb4f9e8c589b0a9436c0be8ecf63fa28564b.
+
+## What still prevents play
+
+Immediate work is pending-action dispatch, original physical resolution/application
+and action completion. Next come player command/target controls, the original
+encounter outcome, rewards/writeback/EndBattle and verified reload. No old event
+script may survive battle return. Free player/talk input is not connected to
+the story host, and general field VM/records/scheduler/frame parity remains partial.
+
+Complete menus, party/inventory/job progression, shops, save/continue/suspend,
+audio/effects and later chapter/world-map/ending coverage remain ahead. Reuse
+the tested numeric/actor/resource kernels. Recommended next implementation is the
+actual pending attack; original HUD rendering is a reasonable alternative.
+Ask the user to choose at the checkpoint.
+
+The [roadmap](ROADMAP.md) separates playable battle, integrated field return,
+saveable prototype and whole-game acceptance. Effort bands are planning judgments;
+no full-game percentage or delivery date is established.
+
+The assembled ledger and older assessments below are historical. Former words
+such as “now”, “next” and “current validation” refer to their original checkpoint,
+not current0.1.76. Their scopes/counts must not be added into a modern unique total.
+
+## Historical assembled milestone ledger
 
 - [Live map transition](FIELD_MAP_LIFECYCLE.md): the opening enters Map101 at832
   through its pending request, with original release/init/reset/load ordering.
@@ -235,21 +232,6 @@ Character-image cleanup and MapSelect reset are now integrated as described abov
   6 retail). All eight CTest targets and the Release build pass at stabilization.
   Initial walking scene matches245,760 reference pixels; both binary audits pass.
   See `../reports/stabilization-0.1.26.md` for the complete validation record.
-
-## What still prevents play
-
-The real opening now establishes party/encounter provenance and creates Sol
-and enemy48 with their native image/equipment/controller owners. Initiative
-and caller debt execute. Native background ownership and the real absent
-initialization-hook gate, appearance, enemy rows/ATB, BGM/initializer tail, fade,
-startup waits, initiative message and wait poses execute. Next is the real
-BattleScaduleMain enemy48 initialization hook and subsequent formation1000
-monitoring under the frozen handoff.
-After that come scheduler/ATB, command input/targeting, action/hit/status/RNG
-execution, enemy decisions, completion and a field return that rebuilds events.
-The headless simulation and desktop presentation remain separate seams.
-Audio, saves and full menus also remain integration work. Field story execution
-through the actual first encounter is proven; playable combat is not.
 
 ## Historical limitations assessment before the later opening milestones
 

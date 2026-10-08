@@ -138,7 +138,8 @@ Map1 at2254, retaining2255/event0/block3/payload44295/0x64. Full scheduler/frame
 families stay partially conformant/pending; no new portable family is promoted.
 The frozen0.13.0 inputs are unchanged despite newer sibling HEAD/mobile work.
 
-Assessment: 2026-10-05, FFSeraph 0.1.53 implementation checkpoint. Authority is
+Assessment refreshed: 2026-10-08, FFSeraph0.1.76. Core classifications below
+remain partial; the actual opening now stops4357/Map300 before ChrActionExec. Authority is
 FFOracle commit `35d1207868f7ef3b072d0d529b5b08a56b4bdb96` (`v0.13.0`),
 `docs/development/contract_ffseraph_event_vm.md`, its canonical `events.md` and
 the referenced models/vectors. [Frozen manifest](../reports/field-runtime-0.13.0-manifest.json)
@@ -161,12 +162,14 @@ Good actor/resource/bank ownership stays in place as the original protocol is ad
 
 ## Phase 2: progressive lossless intake
 
-Sixteen field families are imported into the separately counted native inventory:
+Seventeen field families are imported into the separately counted native inventory:
 `sched`217, `evref`300, `reload`140, `mapinfo`200, `select`300, `scene`200,
 `frame`231, `screen`300, `hits`300, `calls`237, `vmop`200, `op`200, `flow`250,
-`dialog`250, `message`300, `subref`200. Total **800 passing/0 failing/3,025 pending**.
-The complete300 MoveMessage,300 screen and200 scene-mode vectors pass native replay, executed by the inventory;
-these verify their declared outputs and prescribed-callee scope, not whole scheduler/frame parity. All inputs and expected outputs survive typed transport
+`dialog`250, `message`300, `subref`200, `handover`180.
+Total **920 passing/0 failing/3,085 pending**.
+The complete300 MoveMessage,300 screen and200 scene-mode vectors pass native replay.
+Another120 handover encounter/reference cases pass;60 pause cases remain pending.
+These verify declared outputs and prescribed-callee scope, not whole scheduler/frame parity. All inputs and expected outputs survive typed transport
 and native decode/re-encode. The previous eight families are byte-identical to
 the earlier5df8266 pin; screen/hits entered0.1.41, vmop entered0.1.42. Twelve
 DungeonReset projections verify owned outputs separately; other VM-op native
@@ -184,13 +187,14 @@ The table records their remaining coverage; flow/dialog are now imported as note
 | field_party / field_side / field_prog / field_pdata | Scenario party provenance exists; event-driven party/progression/inventory mutations missing. field_op is now imported; only AddMoney is implemented from it. |
 | field_flow (now imported) | Calls, return, frame waits, fade/key/BGM/SE subset; full mode/frame protocol missing.42 SE operand projections pass separately. |
 | field_hazard | Field disease/hazard progression missing. |
-| field_handover | Real formation150 packet reached/decoded at4238; encounter/battle owners and return integration missing. |
+| field_handover (now imported) | Actual formation150 packet at4238 and native encounter effect/mode handover execute;120 encounter/reference cases pass. Real scene/player/enemy startup and first request now execute. Full pause60 and outcome/return integration remain missing. |
 | field_dialog (now imported) | Opening narration and fresh SetMessage/wait8 are connected.30 message argument projections pass. Member-name substitution and name-entry menu are native; append, system-message and other regular-name/choice providers remain missing. |
 
 New release `producers` and `sentence` fixtures remain frozen references.
 `message` entered0.1.44 and now passes completely. Existing native sentence/effect tests are separate evidence and do
 not count those portable families as passing. Battle/effect inventory retains
-the earlier frozen eight-file source; no action, AI, Fusion or win intake.
+the earlier frozen eight-file source. The150 whole-action vectors are imported
+and pending; no AI, Fusion or win intake.
 
 ## Implementation order
 

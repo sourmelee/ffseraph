@@ -1,0 +1,354 @@
+{
+  "assessment_date": "2026-10-08",
+  "implementation_version": "0.1.76",
+  "starting_head": "79fc95d172239b4df83c86bf964d8e7be3f562a4",
+  "ending_head_policy": "Documentation commit containing this report; recover with git log -1 --format=%H -- reports/progress-assessment-2026-10-08.md",
+  "scope": "Documentation only; no gameplay changes or fixture intake",
+  "runtime_boundary": "frame4357/Map300/generation9/game4/phase2 before ChrActionExec active action dispatch",
+  "documentation_files": [
+    "CHANGELOG.md",
+    "HANDOFF.md",
+    "README.md",
+    "docs/FFORACLE_RECONCILIATION.md",
+    "docs/FIELD_RUNTIME_RECONCILIATION.md",
+    "docs/PROGRESS.md",
+    "docs/ROADMAP.md",
+    "reports/progress-assessment-2026-10-08.md",
+    "reports/commit-progress-assessment-2026-10-08.txt",
+    "reports/progress-assessment-2026-10-08-validation.json"
+  ],
+  "markdown_file_links_checked": 370,
+  "broken_links": [],
+  "historical_progress_tail_preserved": true,
+  "historical_progress_ledger_preserved": true,
+  "git_diff_check": "passed",
+  "runtime_tests_rerun": false,
+  "recorded_release_validation": {
+    "source": "reports/battle-request-0.1.76.md",
+    "ctest_targets": 66,
+    "failures": 0,
+    "seconds": 208.94
+  },
+  "native_battle_inventory_recomputed": {
+    "bsc_vm_vectors.json": [
+      2137,
+      0,
+      0
+    ],
+    "job_oracle_vectors.json": [
+      180,
+      0,
+      360
+    ],
+    "battle_oracle_vectors.json": [
+      152,
+      0,
+      784
+    ],
+    "command_oracle_vectors.json": [
+      30,
+      0,
+      124
+    ],
+    "shop_oracle_vectors.json": [
+      0,
+      0,
+      120
+    ],
+    "action_oracle_vectors.json": [
+      0,
+      0,
+      150
+    ]
+  },
+  "field_inventory_recorded": {
+    "passing": 920,
+    "failures": 0,
+    "pending": 3085,
+    "transports": 17
+  },
+  "assessment_frozen_hash_references_checked": 64,
+  "hash_scope": "Eight pinned battle/effect inputs, complete frozen field-runtime manifest and added request model; separate from prior373-reference audit",
+  "verified_frozen_inputs": [
+    {
+      "path": "build\\map-transition-oracle-source\\action_oracle_vectors.json",
+      "sha256": "f779d8efcdcc5ad55bddc28841d3553f58b4b6d97349f38b190ec223dabd6228"
+    },
+    {
+      "path": "build\\map-transition-oracle-source\\battle_oracle_vectors.json",
+      "sha256": "110ecec1b9354f9f135f8e462fff848668a112ce884fd52f5de4e87fecb166ae"
+    },
+    {
+      "path": "build\\map-transition-oracle-source\\bsc_vm_vectors.json",
+      "sha256": "5fdd2f50a5589b358afbc63b059d37783fbbcc85443a39d8ed0dfc837a0107c4"
+    },
+    {
+      "path": "build\\map-transition-oracle-source\\command_oracle_vectors.json",
+      "sha256": "33ad4dfcc65be8cea05f9aee88da4d87cb2e3b5717bbc4606bbe8d355af1bc61"
+    },
+    {
+      "path": "build\\map-transition-oracle-source\\effect_keyframe_vectors.json",
+      "sha256": "45b29366767470f60b221485c37b79e3b9ab93fbd1d6de63072bd00c9c003387"
+    },
+    {
+      "path": "build\\map-transition-oracle-source\\effect_lifecycle_vectors.json",
+      "sha256": "ada7d9a44f788020d1a4d8c2030f598a1d5087176950dc2274bb6dc305aa3284"
+    },
+    {
+      "path": "build\\map-transition-oracle-source\\job_oracle_vectors.json",
+      "sha256": "bf00aade5446a3541f98d47bed3d13f9a581b8c153f91ed5a7e48de5f699b07f"
+    },
+    {
+      "path": "build\\map-transition-oracle-source\\shop_oracle_vectors.json",
+      "sha256": "dc53412703fee542d62180b8ba3aaa8267fedf441d60b2b93a10af3489a571d7"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\__init__.py",
+      "sha256": "c2da0a9e0a6cd6011ed4df2b7473f554a6f2e910e3464cecf136a606314cce98"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\census.py",
+      "sha256": "c9c7fd894af0edf36644588b9b268d781990d46446a2d6d3dbc46afcf2edf047"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\dialog_ops.py",
+      "sha256": "833cfeb4c8885e337c8baeecc29491977474518e0e2a1b65c12378007d849da6"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\event_refs.py",
+      "sha256": "17bc87a0970cd3ac777f4b4d346373f9c81ed3d36f898ecd2fcb84e35532d21c"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\flow_ops.py",
+      "sha256": "3889b5af3cf001c1f53c8ed8e99e5b38e0561b904e19396f6758df878058109a"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\frame.py",
+      "sha256": "06dfb0ac9acb2531ac7bcd83a9908ff5da9fb2ffee8c66cd60b23d5ceca96667"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\handover.py",
+      "sha256": "7e3ff3d6b3a2daa9a482516e9584688ddccf2812dd232a4d9d894dc3d684a253"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\hazards.py",
+      "sha256": "6ad4f80e946982a343f6e5d2a51025edbb87c4aaf741b3d5c64c24c22ffa82ef"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\hits.py",
+      "sha256": "b1d77c5102061818ea33b4d7d265bd822f96479a57cabd12f5f8ccb9112145b6"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\map_header.py",
+      "sha256": "8391ee0eaf07a6bd3767b7f7c22f964930ebe9cfdd93b8442e6397f579d15894"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\map_load.py",
+      "sha256": "ee363dbb9beea0103ec33a07fabf0a10056237bdacddac169407d82e1e9ebae0"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\message.py",
+      "sha256": "560721abef59af7eb637612deefaf3c97e3157de40182e24903b0f90ca21e80d"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\modes.py",
+      "sha256": "919558b2f1ddc3ed4fcbfacf3fd9351f7e93ad1b5ed5bf14d703f3ff56552538"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\party_data_ops.py",
+      "sha256": "97fdad10d352d938fc3897af615042153dfb0bc56b85f3200520affcf6c4b0d0"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\party_ops.py",
+      "sha256": "afb9ff084123f05e59c175e5317511a02ec77ecd8f073c666c13d9c6324e9512"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\progression_ops.py",
+      "sha256": "52e8db728ea53ec55475e27876a628ddc304e76b204c6683853604fce5d1278b"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\references.py",
+      "sha256": "184fc49f6e863c4aa7ed4df1f11941b76efcacb3147b9f1801ccaf90b7e6aac0"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\scheduler.py",
+      "sha256": "764348fb6b04ea19b3f65537bad7ba24a6749a2f2c407b608c52ef1f01bf00c8"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\scheduler_ops.py",
+      "sha256": "c31901efee12d34432d3f27a409cdee31d7711001af3fd02df8bfb3fe64a2ed4"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\screen.py",
+      "sha256": "8ab75f5b1d8243f627e12a76fa674eefa7af634cf40059db5c34bf5e2b43b2c7"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\select.py",
+      "sha256": "142c50a2d2d525b05d7dd02ddbc5e46626aaac08ffc8bd41e6e016e824387026"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\sentence.py",
+      "sha256": "c804f955a38148689d938ae47861c24fa41900f4f8aaa478084562dc0a1e03bb"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\vm_ops.py",
+      "sha256": "c103e99948c26dac971d2c3f63cf4973b8b5b5a5e45ba7751fb1c74c772cca42"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\ffd\\field\\vm_vars.py",
+      "sha256": "2ffc03bd30b4e2bea0ea550c8d9b9bf68be57831d6db97419c1dc051ebc0aa63"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_calls_vectors.json",
+      "sha256": "e287d2300afe1a9b4a0dee9612abb12949b23d68578bbce8b12e9fd26baf8012"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_dialog_vectors.json",
+      "sha256": "c09a85bd183b3788e21feb45189d3e38499d595c16cd9b5b6e69bddcfe54cad5"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_evref_vectors.json",
+      "sha256": "bb8dec3d15933f345779518281ca5ef1a663b48384a2b8730e6f7a1d22cff495"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_flow_vectors.json",
+      "sha256": "d034731d73ee7563c7ec72c8c95378a412af8d8ecbdc3181a6eb73bc8aabe287"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_frame_vectors.json",
+      "sha256": "69d56ff0b2900832de596c6e9bd3c402b0469cf6631ce6fcb676bcf87255e0ae"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_handover_vectors.json",
+      "sha256": "4dd0385510249275cc59ebd026cc0843241304ee8ef6818c57f4c233ab2f0586"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_hazard_vectors.json",
+      "sha256": "b9671600916409051aa35c8045d73995a7ec9656da8bbba5fc8a971fcf19f641"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_hits_vectors.json",
+      "sha256": "9726e69d11c17cfcf90910814a229f86cf1b597ed8cafbb569aa1f29db60c0ca"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_mapinfo_vectors.json",
+      "sha256": "b56349475970aaa6dde6d76db76c3b7cd45ed5b7ce32afb82c9bbb77647d5886"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_message_vectors.json",
+      "sha256": "3250458e292cb385c9f4e8bdaea7878fdd1272fa8b729d789476d3e55ed7b462"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_op_vectors.json",
+      "sha256": "e400d35a5e2a6d925bc324f8f730a5d64ebdd57a13ad9faf0d4ca8f090be8206"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_party_vectors.json",
+      "sha256": "654099e329a986cc07e43075f668a57c1833d3decc36934df5928e258c48c812"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_pdata_vectors.json",
+      "sha256": "d390eb54cb4432957fcf50cb4665aa6f0c03f87dfe1d9134850260aa4c6116b5"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_producers_vectors.json",
+      "sha256": "4e92f9ff57f088aef831dc74f7cba4a363af669037fd96bf1fc4e144ddbe8671"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_prog_vectors.json",
+      "sha256": "a9b722c540d5a7ea0268bb36ccea074708b72dbe9c2c946bb68efd87fb1b5880"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_reload_vectors.json",
+      "sha256": "f3787ce9e362cf165eeadf361791a424b27c634b9d80be5ca7b9c841717c31df"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_scene_vectors.json",
+      "sha256": "c7cae8309fb0684163556d26afafb35f6e62c6f8f6c1639e99bac33b25abc2a2"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_sched_vectors.json",
+      "sha256": "b836515913ecfd679cd26680d202aae64bb5ae656957714a039be82134b08c7d"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_screen_vectors.json",
+      "sha256": "6d146b25b19f0c67a900ecb2ec3436b4f25692c03d7f85d0bc94fbf32e125db4"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_select_vectors.json",
+      "sha256": "d4fdaf87d3a116437fe33f33cb50c9ff9472d9f159090782aa7e82ceaf910167"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_sentence_vectors.json",
+      "sha256": "e452fd5c4b62deaec48945b9c146349143a456e011c158b4c79c1afb24f0c0a1"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_side_vectors.json",
+      "sha256": "e7cc3d28b62f582ae55f8e0aaf7d1caa505d2e000b67f12095825bf02a5c91a6"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_subref_vectors.json",
+      "sha256": "d3312c4b04d702d1c4bccb114ad3b1d95853b6a0d184b5612752ca90b587feb0"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_vm_vectors.json",
+      "sha256": "533acfe0b61b3c2370088f05704e6921256966932da34e319d29f413c4d7d227"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\fixtures\\field_vmop_vectors.json",
+      "sha256": "aa99b35a7db6dbf58bd8cf0077a6282c2fb7a79b60df53a5b133ce3a2a0e5227"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\docs\\development\\contract_ffseraph_event_vm.md",
+      "sha256": "a2ccad6334722142dd99200382bb9a1fe77566a5d28cb51b6bc8c788c858a9b8"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\docs\\formats\\events.md",
+      "sha256": "86c960a6aabdc81e101acd8300b34bac4bc57288a9b23710ac482918f33be6ea"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\docs\\formats\\field_constant.md",
+      "sha256": "bb675812ee3b5aa175f0096a4df828c1ae5ad8ecac085028b9dc92d56a163c75"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\docs\\development\\conformance_vectors.md",
+      "sha256": "be95372ad72c0af0f2f138a6348b4cdc0efe55ad61ee2c884c63cee9136adba8"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tests\\test_event_vm.py",
+      "sha256": "87702f62d2cf15479257bf88a201b855632500726c3fcdd771e89f7bf7d8e26f"
+    },
+    {
+      "path": "build\\field-runtime-0.13.0\\tools\\event_oracle.py",
+      "sha256": "78bfdd3c12b5db01ee713c0182a4d4e2a9aed121207463a3f0d6381cba255564"
+    },
+    {
+      "path": "build\\battle-targets-0.13.0\\ffd\\battle\\auto.py",
+      "sha256": "fbeedd4c9e0578e06fca4b907301d2ca0057610ab77c5a9dc236aec5aad436df"
+    }
+  ],
+  "opening_executable_sha256": "7e87c61fc264b8668c6a13c9791ebb4f9e8c589b0a9436c0be8ecf63fa28564b",
+  "siblings_observed_read_only": {
+    "Python": {
+      "head": "b962eb16829c730d346c5604513eac674957430d",
+      "status": ""
+    },
+    "Engine": {
+      "head": "75412626fc4f715e4b668ff6e5d566b621e70df4",
+      "status": ""
+    }
+  },
+  "current_upstream_review_git_blob_sha256": {
+    "docs/development/contract_ffseraph_event_vm.md": "a2ccad6334722142dd99200382bb9a1fe77566a5d28cb51b6bc8c788c858a9b8",
+    "docs/development/contract_ffseraph_battle_core.md": "212e9d2043644a4080c5ea019b2fe2b1f7e7dd75d37ed3afc9484ff83c1e4d4e",
+    "docs/development/contract_ffseraph_saves.md": "125cb171db909b7e90c15e25800112b7d5da078bf448514bff953b69fd671dad",
+    "docs/development/engine_notes_0_16.md": "10427009755d17dd16dcdd45f4f7d3e8ee343b21ffa5a12f408eb4bc3d6aac42",
+    "docs/reverse_engineering/unresolved_questions.md": "d1914970f5473888aeb832a4c8a993e903c193dd71adc5d2a7dd0916fd93f361"
+  },
+  "review_only_not_gameplay_intake": true,
+  "peer_reviews": [
+    "Timeline/source audit corrected image-bootstrap date, provisional early input and projected0.1.65 anchors.",
+    "Remaining-scope audit found no concrete count/boundary/backlog corrections.",
+    "Authority audit distinguished current contracts from historical open-question tables."
+  ]
+}

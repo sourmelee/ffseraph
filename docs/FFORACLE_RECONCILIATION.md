@@ -271,17 +271,20 @@ audit: `4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e`.
 Passing a fixture verifies only its recorded inputs, outputs and stubbed-call
 contract. It does not establish complete action orchestration or a retail run.
 
-## Current order
+## Current order (2026-10-08)
 
-1. Conformance transport and all BSC fixture contracts are established. Other
-   1,590 fixture records remain explicitly unimplemented.
-2. Continue genuine scenario / field state from map0/event1/block0: native field
-   texture ownership supplying the implemented palette service, fade lifecycle, narration and
-   common-event scheduling. No real party/encounter proof yet.
-3. Derive complete battle actors from proven party state, integrate BSC and the
-   decoded battle kernel, then reconnect presentation and field continuation.
+1. Preserve real0.1.76 at4357/Map300 before ChrActionExec, pending enemy5/action18/
+   sequence2, savedPC6827. Resume action dispatch, then physical resolution/
+   application/completion and actual script continuation.
+2. Add player command/target control and the original encounter outcome, then
+   EndBattle/rewards/writeback/release and verified0x10003/init_reload. No old
+   event script survives return. Connect free live field control next.
+3. Reconcile general field records/scheduler/waits/boot/commons/refs/frame behavior
+   against existing authority, preserving good ownership. Broader combat/progression,
+   menus/shops/saves/presentation and chapter routes follow [ROADMAP](ROADMAP.md).
 
-Battle command/target UI belongs with the first supported action path. Field
-rendering, movement, collision and camera belong with the opening field loop;
-reuse verified FFSmith techniques. Dialogue/fades must be implemented when the
-route requires them. Broader menus, shops and saves follow that integration.
+Current frozen battle/progression inventory2499/0/1538; field920/0/3085 across17
+transports. All150 whole actions remain pending. Newer upstream0.16.2 review is
+separate. Missing native coverage is implementation work unless an exact semantic
+contradiction appears. [Assessment](../reports/progress-assessment-2026-10-08.md)
+supersedes earlier planning; intake tables/counts above remain historical.
