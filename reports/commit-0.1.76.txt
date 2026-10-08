@@ -1,0 +1,7 @@
+Summary:
+FFSeraph 0.1.76: queue the first real enemy attack
+
+Description:
+Continue the actual New Game encounter through enemy 48's target selection and Attack request. Select Sol with the original single-target random draw, load all 50 retail command records, and preserve the original pending-action ownership. Save script position 6827 and retain Tick 4357 on Map 300 before action execution. Damage and field return remain pending.
+
+Release build and all 66 test targets pass, including six focused source-derived checks and the existing field regressions. Preserve frozen FFOracle expectations and all 150 pending whole-action vectors. Update the preview, evidence, handoff and reproducible report. FFOracle and FFSmith remain untouched; no push.

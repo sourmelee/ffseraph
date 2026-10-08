@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.76 - 2026-10-08
+
+- Execute actual enemy48 TARGET2 with original eligibility/taunt/equipment/weighted RNG, choosing Sol even while preserving the single-target draw.
+- Load50 retail command gameplay bodies and queue actual Attack1 through original target/modifier/pending-stack/sequence/status stores; yield savedPC6827. Retain frame4357 before active action dispatch; no damage or fabricated action completion.
+- Pass Release/all66 CTest targets and6 focused source-derived groups; preserve all fixtures/expectations and pending whole-action classification. [Scope](docs/BATTLE_ACTION_REQUEST.md), [validation](reports/battle-request-0.1.76.md).
+
 ## 0.1.75 - 2026-10-08
 
 - Complete original song-table calculation and inactive counter/status/end checks on the actual opening encounter. Advance original gauges and physical ready queues, then start enemy48's real mode4 turn on4355.

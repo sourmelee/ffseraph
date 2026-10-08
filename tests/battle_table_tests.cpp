@@ -10,6 +10,7 @@ void appendSection(Bytes& boot,unsigned header,const Bytes& section) {
 }
 Bytes fixture(bool hole) {
     Bytes boot;boot.data.resize(0x40,0);
+    Bytes commands;commands.data={0,0};appendSection(boot,0x10,commands);
     Bytes item;item.data={0,1,0,0};item.data.resize(4+54,0);item.data[4]=7;
     appendSection(boot,0x14,item);
     Bytes magic;magic.data={0,1,0,0};magic.data.resize(4+54,0);magic.data[4]=9;
@@ -24,7 +25,7 @@ void ownershipAndFailure() {
     loadBattleTables(s,fixture(true));
     require(s.itemCount==1 && s.magicCount==1 && s.monsterCount==2 && s.monsters.size()==1 && !s.monsters.count(1),"Skipped monster must remain uninitialized/absent");
     require(s.items.at(0).view().u8(0x10)==7 && s.magic.at(0).view().u8(0x10)==9 && s.monsters.at(0).view().i32(0xc)==43,"Container names/sections/body addressing");
-    require(s.members.at(7).at(0x118)==123 && s.commands.at(3).at(0x18)==456 && s.experienceRate==17 && s.random.used()==1,"Table load mutated member/command/RNG lifetime");
+    require(s.members.at(7).at(0x118)==123 && s.commands.empty() && s.experienceRate==17 && s.random.used()==1,"Table load did not replace commands or mutated member/RNG lifetime");
     const auto items=s.items;const auto magic=s.magic;const auto monsters=s.monsters;auto bad=fixture(false);bad.data.pop_back();
     bool refused=false;try {loadBattleTables(s,bad);} catch(const std::runtime_error&) {refused=true;}
     require(refused && s.items.at(0).words==items.at(0).words && s.magic.at(0).words==magic.at(0).words && s.monsters.at(0).words==monsters.at(0).words && s.monsterCount==2,"Invalid destination table partially committed ownership");

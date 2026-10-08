@@ -1,0 +1,4 @@
+BATTLE_ART background=0 palette=0 actors=5,0, commands=3; read-only battle art inspection; original controls pending
+BattleScene retained before ChrActionExec active action dispatch: formation 150 from Map 300
+frame=4357 map=300 generation=9 awaiting_input=0 awaiting_key=0 sentence_enabled=0 message_mode=0 name_menu=0
+STOP: BattleScene retained before ChrActionExec active action dispatch: formation 150 from Map 300

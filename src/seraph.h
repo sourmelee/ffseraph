@@ -239,6 +239,7 @@ struct State {
     std::optional<std::vector<int>> targetSlots;
     std::function<std::uint32_t()> randomWord; // original GetRand input; no fallback RNG
     std::function<bool(int,int)> queueAction; // BSC_SetAction service; true only if queued
+    std::function<void(unsigned)> selectTargets; // native BSC_SetTarget; owns physical lists/frame
     std::function<void(unsigned)> endAction; // non-mode100 FF/FE lifecycle service
     // Optional live bank1 binding; receives the current selected actor slot.
     std::function<bool(int,int)> actorFlagRead;

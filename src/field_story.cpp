@@ -346,7 +346,15 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     };
                     services.executeScript=[this] {
                         return execNativeBattleScript(battleScriptRuntime,battle,battleScene.script,
-                            battlePersistent,5,[this](const char* phase) {record(phase);});
+                            battlePersistent,5,[this](const char* phase) {record(phase);},[this] {
+                                checkBattleEnemyPosition(battle,[this](unsigned slot) {
+                                    const auto handle=battle.actor(slot).u64(0x648);
+                                    if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data ||
+                                        std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                                        throw Unsupported("CheckEnemyPosition requires the live enemy object/model owner");
+                                    return battleModels[slot].box;
+                                });
+                            });
                     };
                     services.main=[this,&services] {
                         BattleSchedulerMainServices main;

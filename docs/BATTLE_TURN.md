@@ -1,5 +1,9 @@
 # First real enemy turn (0.1.75)
 
+Current0.1.76 executes actual TARGET2 and enemy Attack1 request, retaining4357
+before ChrActionExec. See [current request scope](BATTLE_ACTION_REQUEST.md).
+Earlier checkpoints below remain historical.
+
 The actual New Game opening advances from4353 before CalcBattleFieldParam through
 native enemy48 scheduling. TARGET02 is retained at4356/Map300/PC6821. No combat yet.
 

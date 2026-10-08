@@ -75,7 +75,7 @@ void prepareBattleArt() {
 void retainStopReport() {
     wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);if(!length || length>=32768) return;
     std::ofstream out(std::filesystem::path(executable).parent_path()/"opening-preview-last-stop.txt");
-    out<<"FFSeraph 0.1.75\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.76\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     if(story->loop && !story->loop->trace().empty()) {
         const auto& at=story->loop->trace().back();out<<"Last field source event="<<at.event<<" block="<<at.block<<" payload="<<at.sourceOffset<<'\n';
@@ -124,6 +124,15 @@ void retainStopReport() {
            <<" charge="<<story->battle.actor(5).i32(0x410)<<'/'<<story->battle.actor(5).i32(0x414)
            <<" result="<<story->battle.actor(5).u32(0xbc)
            <<" regen="<<story->battle.view().i32(0x14c)<<','<<story->battle.view().i32(0x150)<<'\n';
+        out<<"Live attack request: target_count="<<story->battle.view().u32(0x7e9c)
+           <<" target_handle="<<story->battle.view().u64(0x7ea0)<<" attack_count="<<story->battle.view().u32(0x7f08)
+           <<" target_mode="<<story->battle.view().i32(0x81f0)<<" target_slot="<<story->battle.view().i32(0x81f4)
+           <<" chosen_handle="<<story->battle.actor(5).u64(0x618)<<" command="<<story->battle.actor(5).i32(0x418)
+           <<" commands="<<story->battlePersistent.commands.size()<<" play_action="<<story->battle.view().i32(0x81c4)
+           <<" pending="<<story->battle.view().i32(0x8134)<<'/'<<story->battle.view().i32(0x8138)
+           <<" action="<<story->battle.actor(5).i32(0x508)<<" action_sequence="<<story->battle.actor(5).i32(0x50c)
+           <<" action_depth="<<story->battle.actor(5).i32(0x608)<<" acting="<<unsigned(story->battle.actor(5).u8(0x504))
+           <<" RNG="<<story->battlePersistent.random.used()<<'\n';
         for(const auto& step:story->battleScriptRuntime.trace)
             out<<"BSC pc="<<step.pc<<" op="<<step.opcode<<" owner="<<step.owner
                <<" selected="<<step.selected<<" after="<<step.selectedAfter<<" next="<<step.next
@@ -153,7 +162,7 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.75 / New Game opening preview",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.76 / New Game opening preview",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto saved=g.Save();g.TranslateTransform(0,48);g.ScaleTransform(1.5f,1.5f);
     g.SetClip(Gdiplus::Rect(0,0,640,384));
     const bool showingBattleArt=story->battleGame.current==4 && battleArt && battleArtAssets.has_value();
@@ -239,8 +248,8 @@ void draw(HDC dc,int w,int h) {
     g.DrawString(status.c_str(),-1,&body,Gdiplus::PointF(20,632),&white);
     if(!stopped.empty()) {
         const auto detail=!battleArtError.empty()?L"Battle art could not be prepared: "+wide(battleArtError)
-            :showingBattleArt?std::wstring(L"The first enemy turn has started. Target selection is next. B shows the opening scene.")
-            :atBattleStop?std::wstring(L"The first enemy turn has started. Target selection is next. B shows battle art."):wide(stopped);
+            :showingBattleArt?std::wstring(L"The enemy has chosen Sol and queued Attack. Action execution is next. B shows the opening scene.")
+            :atBattleStop?std::wstring(L"The enemy has chosen Sol and queued Attack. Action execution is next. B shows battle art."):wide(stopped);
         g.DrawString(detail.c_str(),-1,&body,Gdiplus::RectF(20,654,920,42),nullptr,&muted);
     }
     const auto controls=atBattleStop?L"B battle/field view   R restart   Esc close  |  Battle art preview; audio and combat pending"
@@ -327,7 +336,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.75 - New Game opening preview",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.76 - New Game opening preview",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             ShowWindow(window,SW_SHOW);UpdateWindow(window);MSG msg;BOOL status;

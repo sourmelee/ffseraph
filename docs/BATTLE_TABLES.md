@@ -1,5 +1,9 @@
 # Native battle data tables (0.1.56)
 
+Current0.1.76 executes actual TARGET2 and enemy Attack1 request, retaining4357
+before ChrActionExec. See [current request scope](BATTLE_ACTION_REQUEST.md).
+Earlier checkpoints below remain historical.
+
 Current0.1.59: the same live definition tables now feed [native member derivation](BATTLE_MEMBERS.md).
 21 actual New Game MEMBER_STATUS records are populated before the opening;174
 job/equipment records pass, yielding battle2329/0/1708. Native actor initialization

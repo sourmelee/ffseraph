@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: 2026-10-08. Current version: 0.1.75.
+Assessment date: 2026-10-08. Current version: 0.1.76.
 
 We have a working native Windows foundation and an increasingly accurate visual
 preview. We do not yet have an integrated, playable battle. The original engine
@@ -52,10 +52,11 @@ shows the actual “Sneak attack!” message and real actor0/5 waiting poses.
 [Native script execution](BATTLE_SCRIPT_RUNTIME.md) runs enemy48 initialization
 and formation1000 monitoring. [First-turn scheduling](BATTLE_TURN.md) now completes
 the real calculation/counter/status/ATB path and starts the actual enemy48 turn.
-Double-click Opening Preview.cmd for the updated build. Retain4356/Map300/phase2
-atPC6821 TARGET02, after36 completed native instructions. Sol32/1440, enemy1584/1568,
-charge16/11, turns0/1/debt0, clocks6/executions72/Main frames71/gates72/RNG0.
-Field/party/resource owners survive.
+[Native target/action requests](BATTLE_ACTION_REQUEST.md) now execute the actual
+TARGET02 and ACTION0,1. Double-click Opening Preview.cmd for the updated build.
+Retain4357/Map300/phase2 before ChrActionExec, pending actor5/action18/sequence2.
+SavedPC6827/instructions38; Sol0 selected with one original RNG draw. Same party/
+field/resource owners; clocks7/executions73/Main frames72/gates73. No damage yet.
 Touch/key widget dispatch, full HUD, audio, playable combat and field return
 remain pending. Saved stop diagnostics preserve the boundary after closing.
 The stopped scene retains the actual field raster before releasing its shared

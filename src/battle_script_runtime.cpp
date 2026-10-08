@@ -1,4 +1,5 @@
 #include "battle_script_runtime.h"
+#include "battle_action_request.h"
 #include <algorithm>
 
 namespace seraph {
@@ -119,7 +120,8 @@ bool startNativeBattleScript(BattleState& b,const BattleScriptBuffer& script,uns
     return true;
 }
 bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const BattleScriptBuffer& script,
-    BattlePersistentState& persistent,unsigned partySlots,const std::function<void(const char*)>& record) {
+    BattlePersistentState& persistent,unsigned partySlots,const std::function<void(const char*)>& record,
+    const std::function<void()>& checkEnemyPosition) {
     if(work.retainedBoundary) throw Unsupported(*work.retainedBoundary);
     auto v=b.view();const int top=v.i32(0x81c0);
     if(top<0) return false;
@@ -133,13 +135,21 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         const auto bounds=section(script.bytes,v.u32(at));
         work.state=snapshot(b,partySlots,top);
         work.state.endAction=[&b,at](unsigned opcode) {endAction(b,at,opcode);};
+        work.state.selectTargets=[&b,&persistent,partySlots,&work](unsigned mode) {
+            setBattleScriptRandomPartyTarget(b,persistent,partySlots,mode);
+            work.state.targetSlots=std::vector<int>{};const auto image=b.view();
+            for(unsigned k=0;k<image.u32(0x7e9c);++k)
+                work.state.targetSlots->push_back(*battleActorSlot(image.u64(0x7ea0+8*k)));
+        };
+        work.state.queueAction=[&b,&persistent,checkEnemyPosition](int type,int id) {
+            return requestBattleScriptEnemyCommand(b,persistent,type,id,checkEnemyPosition);
+        };
         work.machine=std::make_unique<ScriptMachine>(script.bytes,work.cursor,bounds.first,bounds.second);
         work.active=true;
     } else if(top!=work.top || v.i32(at+8)!=work.sequence)
         throw Unsupported("Native BattleScriptExec local cursor lost its original frame owner");
-    // Never install the isolated fixture's queue/end-action/RNG stubs in play.
-    // Live RNG and queue services remain explicit unsupported boundaries.
-    (void)persistent;
+    // The reached target/action leaves bind actual persistent owners. Unsupported
+    // branches retain their callee; no isolated fixture callbacks run in play.
     while(true) {
         const auto pc=work.machine->pc();const auto opcode=script.bytes.u8(pc);
         v.put32(at+0x18,opcode);work.cursor=pc;

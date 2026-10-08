@@ -63,12 +63,21 @@ BattleMonsterImage decodeBattleMonster(const Bytes& b) {
     v.put16(0x44,b.be16(54));v.put16(0x46,b.be16(56));v.put8(0x48,b.u8(58));v.put8(0x49,b.u8(59));
     v.put16(0x4a,b.be16(60));v.put16(0x4c,b.be16(62));return monster;
 }
+BattleCommandImage decodeBattleCommand(const Bytes& b) {
+    width(b,25);BattleCommandImage command;auto v=command.view();
+    v.put16(0x10,b.be16(0));v.put8(0x12,b.u8(2));v.put16(0x14,b.be16(3));v.put8(0x16,b.u8(5));
+    v.put16(0x18,b.be16(6));v.put16(0x1a,b.be16(8));v.put8(0x1c,b.u8(10));v.put16(0x1e,b.be16(11));
+    v.put32(0x20,b.be32(13));v.put16(0x24,b.be16(17));v.put8(0x26,b.u8(19));v.put16(0x28,b.be16(20));
+    v.put8(0x2a,b.u8(22));v.put8(0x2b,b.u8(23));v.put8(0x2c,b.u8(24));return command;
+}
 void loadBattleTables(BattlePersistentState& state,const Bytes& boot) {
     auto items=table<BattleItemImage>(boot,0x14,54,2,false,decodeBattleItem);
     auto magic=table<BattleMagicImage>(boot,8,54,2,false,decodeBattleMagic);
     auto monsters=table<BattleMonsterImage>(boot,0x24,64,1,true,decodeBattleMonster);
+    auto commands=table<BattleCommandImage>(boot,0x10,25,2,false,decodeBattleCommand);
     state.items=std::move(items.second);state.itemCount=items.first;
     state.magic=std::move(magic.second);state.magicCount=magic.first;
     state.monsters=std::move(monsters.second);state.monsterCount=monsters.first;
+    state.commands=std::move(commands.second);
 }
 }

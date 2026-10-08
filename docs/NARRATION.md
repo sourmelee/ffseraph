@@ -1,6 +1,21 @@
-# Native New Game opening preview (0.1.75)
+# Native New Game opening preview (0.1.76)
 
-Current0.1.75 advances the actual opening from4353 before CalcBattleFieldParam
+Current0.1.76 advances the actual opening from4356/Map300/PC6821 TARGET02
+through actual enemy48 ACTION0,1. TARGET2 chooses Sol0 with one original RNG draw;
+retail command1 queues pending actor5/action18/sequence2. The script yields at
+saved/localPC6827 with38 completed instructions and its original frame intact.
+Retain4357/Map300/game4/phase2 before ChrActionExec active dispatch, stage6.
+No damage or field return. Actual party/field/resources survive; no new vectors
+or full-family promotion. One model is frozen from the same0.13.0 commit.
+
+Release/all66 CTest targets pass (208.94 seconds), zero failures. Existing retail327 core/302 field/62 walking/792 collision/553 actor checks and68 lifecycle cases remain green. Native inventory2499/0/1538; field920/0/3085/17 transports. One new target runs6 grouped source-derived contracts, separate from ARM totals. All150 whole actions and full target/scheduler families remain pending. 373 frozen hash references verify (368 implementation/5 historical review; not unique inputs/tests). Allthree transport manifests are unchanged. Opening executable SHA-256: 7e87c61fc264b8668c6a13c9791ebb4f9e8c589b0a9436c0be8ecf63fa28564b.
+
+[Current scope](BATTLE_ACTION_REQUEST.md), [validation](../reports/battle-request-0.1.76.md).
+Next is ordinary action execution using the existing contract. HUD rendering is
+an alternative for the user to choose. No new Opus semantic blocker.
+Earlier checkpoints below remain historical.
+
+Historical0.1.75 advances the actual opening from4353 before CalcBattleFieldParam
 through first enemy turn: charge4353, queue4354, mode4/script48 start4355,
 execution4356. Retain4356/Map300/game4/phase2/owner5/selected5/PC6821/op0a,
 packet0a02 before BSC_SetTarget(2). SavedPC6795/top0/sequence1 remain intact.

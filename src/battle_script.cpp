@@ -182,6 +182,11 @@ Step ScriptMachine::step(State& s) {
     case 0x0e:
         s.pending|=0x100; out.outcome=Outcome::yielded;
         out.detail="message wait requested; message service required"; break;
+    case 0xa: {
+        require(p,2);
+        if(!s.selectTargets) throw Unsupported("BSC target selection requires its native owner service");
+        s.selectTargets(bytes_.u8(p+1));out.next=p+2;out.detail="original target lists/frame updated";break;
+    }
     case 0xb: {
         require(p,5); int id=bytes_.sbe16(p+3);
         if(bytes_.u8(p+2)) id=value(s,3,std::uint32_t(id));

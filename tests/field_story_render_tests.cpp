@@ -55,17 +55,17 @@ void live(const std::filesystem::path& root) {
     for(unsigned i=0;i<5000;++i) {
         const bool key=inputs.count(i)!=0;
         try {const auto result=s.tick(key?0x100000U:0U,key);require(!result.service,"Renderer path reached an unimplemented field service");}
-        catch(const Unsupported& e) {require(std::string(e.what()).find("retained pc=6821 opcode=10 owner=5 selected=5")!=std::string::npos,"Unexpected live gameplay boundary");stopped=true;}
+        catch(const Unsupported& e) {require(std::string(e.what()).find("before ChrActionExec active action dispatch")!=std::string::npos,"Unexpected live gameplay boundary");stopped=true;}
         render();if(stopped) break;
     }
-    require(stopped && s.frame==4356 && s.mapId==300 && s.battleGame.current==4 && s.mapGeneration==9 && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && !s.battleFade.mainPending && s.battleMain.completedFrames==71 && s.battleMain.schedulerPending && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==82 && !s.battle.view().u64(0x6df0) && !s.battle.view().u32(0x6df8),"Rendering changed the actual completed fade/caller boundary");
+    require(stopped && s.frame==4357 && s.mapId==300 && s.battleGame.current==4 && s.mapGeneration==9 && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && !s.battleFade.mainPending && s.battleMain.completedFrames==72 && s.battleMain.schedulerPending && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==83 && !s.battle.view().u64(0x6df0) && !s.battle.view().u32(0x6df8),"Rendering changed the actual completed fade/caller boundary");
     require(maps==std::set<int>{0,1,100,101,200,300},"Rendered a synthetic or missing map");
     const auto image=renderFieldStory(s,c);require(image.pixels.rgba==renderFieldStory(s,c).pixels.rgba,"Repeated retained-boundary drawing differs");
     require(!image.layers.empty() && s.battlePersistent.members.size()==21,"Retained Map300 scene or member provenance lost");
     require(s.battleOpeningStage && s.battleScene.initialized && !s.resources.chips()[0] && !s.resources.palette.controllers.texture(108).valid,"Stop raster must survive original shared texture release");
     require(image.pixels.rgba==s.battleOpeningStage->pixels.rgba,"Stop raster differs from actual captured field stage");
-    require(s.battleModels[0].clock.phase==6 && s.battleModels[5].clock.phase==6 && s.battleInit.playerBeforeModel->executions==72 && s.battleEnemies.objects[0]->executions==72 && s.battle.view().i32(0x816c)==48 && s.battle.view().i32(0x8170)==1 && s.battle.view().u64(0x8198)==21 && !s.battle.view().u32(0x7df8) && !s.battle.view().u32(0x7df4) && s.battlePersistent.random.used()==0,"Field painting changed live fade ownership, grouping, waits or RNG");
-    std::cout<<renders<<" read-only live frame render calls; exact boundary4356/Map300 retained\n";
+    require(s.battleModels[0].clock.phase==7 && s.battleModels[5].clock.phase==7 && s.battleInit.playerBeforeModel->executions==73 && s.battleEnemies.objects[0]->executions==73 && s.battle.view().i32(0x816c)==48 && s.battle.view().i32(0x8170)==1 && s.battle.view().u64(0x8198)==21 && !s.battle.view().u32(0x7df8) && !s.battle.view().u32(0x7df4) && s.battlePersistent.random.used()==1,"Field painting changed live fade ownership, grouping, waits or RNG");
+    std::cout<<renders<<" read-only live frame render calls; exact boundary4357/Map300 retained\n";
 }
 }
 int main(int argc,char** argv) {

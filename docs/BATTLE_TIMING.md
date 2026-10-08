@@ -1,6 +1,10 @@
 # Native enemy rows and initial battle timing (0.1.69)
 
-Current0.1.75 continues the actual opening through its first enemy turn, retaining
+Current0.1.76 executes actual TARGET2 and enemy Attack1 request, retaining4357
+before ChrActionExec. See [current request scope](BATTLE_ACTION_REQUEST.md).
+Earlier checkpoints below remain historical.
+
+Historical0.1.75 continues the actual opening through its first enemy turn, retaining
 4356/Map300 atPC6821 TARGET02. See [current turn scope](BATTLE_TURN.md).
 The checkpoint described below remains historical.
 

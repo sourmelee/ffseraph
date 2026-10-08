@@ -25,5 +25,6 @@ struct BattleScriptRuntimeWork {
 bool startNativeBattleScript(BattleState&,const BattleScriptBuffer&,unsigned bank,
     unsigned actor,int mode,int id,const std::function<void(const char*)>& record={});
 bool execNativeBattleScript(BattleScriptRuntimeWork&,BattleState&,const BattleScriptBuffer&,
-    BattlePersistentState&,unsigned partySlots,const std::function<void(const char*)>& record={});
+    BattlePersistentState&,unsigned partySlots,const std::function<void(const char*)>& record={},
+    const std::function<void()>& checkEnemyPosition={});
 }
