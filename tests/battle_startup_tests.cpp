@@ -175,6 +175,20 @@ void retainedResume() {
             "Unsupported movement/nonfinite clock caused partial manager mutation");
     }
 }
+void movementTiming() {
+    Fixture f;auto& m=f.models[0];auto& p=m.placement;
+    p.current={400,80,0};p.offset={3,-2,4};p.from=p.current;p.to={376,84,4};p.duration=2;p.elapsed=0;p.moving=true;p.interpolation=3;
+    std::vector<int> order;
+    const auto tick=[&]{execBattleObjects(f.battle,f.manager,f.models,f.party,f.enemies,order);};
+    tick();require(p.current==std::array<float,3>{388,82,2} && p.moving && p.elapsed==1 &&
+        m.presentation.position==std::array<float,3>{403,78,4},"Movement must cache first, then linearly step all axes");
+    tick();require(p.current==p.to && p.moving && p.elapsed==2 && m.clock.sequence==0,
+        "Reaching destination must retain movement and defer completion animation");
+    tick();require(!p.moving && p.interpolation==-1 && m.clock.sequence==3 && m.clock.phase==1,
+        "Following tick must complete movement, reset selected animation, then advance its clock");
+    require(f.manager.objects[31].x==376 && f.manager.objects[31].y==84,
+        "Borrowed effect object must track current actor position, not cached draw position");
+}
 void managerGates() {
     Fixture f;f.models[0].clock.enabled=false;f.models[0].clock.phase=7;
     f.enemies.objects[0]->updateEnabled=false;f.models[5].clock.phase=9;
@@ -200,8 +214,8 @@ void managerGates() {
 }
 int main() {
     try {
-        allocationTags();soundReservation();completeTail();retainedResume();managerGates();
-        std::cout<<"5 grouped source/category/BGM/tail/manager/resume contracts, 0 failures; no new ARM vectors\n";
+        allocationTags();soundReservation();completeTail();retainedResume();managerGates();movementTiming();
+        std::cout<<"6 grouped source/category/BGM/tail/manager/resume contracts, 0 failures; no new ARM vectors\n";
         return 0;
     } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

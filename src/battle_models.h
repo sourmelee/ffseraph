@@ -25,11 +25,13 @@ struct BattlePlayerModel {
         std::array<float,3> position{};
         std::uint32_t flip=0;
         std::uint32_t color=0xffffffffU;
+        float rotation=0;std::array<float,3> scale{1,1,1};
         bool valid=false;
     } presentation;
     std::shared_ptr<const BattleAnimation> data;
     std::vector<int> textures;
     FieldActorAnimationState clock;
+    float rotation=0;std::array<float,3> scale{1,1,1};
     std::uint32_t baseColor=0xffffffffU; // MtxObjCtrl+44; cached draw color is separate.
     float statusOffsetY=0; // Embedded AnmCtrl+58 (object+c8), separate from object shake.
     std::uint32_t displayFlags=0; // MtxObjCtrl+174 status-display flags.

@@ -1,0 +1,233 @@
+{
+  "version": "0.1.77",
+  "starting_head": "535d31dcda635a30ebfc7c16986cd7876de85b19",
+  "oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "new_imports": [],
+  "expected_outputs_changed": false,
+  "frozen_fixtures": [
+    {
+      "path": "build/map-transition-oracle-source/action_oracle_vectors.json",
+      "sha256": "f779d8efcdcc5ad55bddc28841d3553f58b4b6d97349f38b190ec223dabd6228"
+    },
+    {
+      "path": "build/map-transition-oracle-source/battle_oracle_vectors.json",
+      "sha256": "110ecec1b9354f9f135f8e462fff848668a112ce884fd52f5de4e87fecb166ae"
+    },
+    {
+      "path": "build/map-transition-oracle-source/bsc_vm_vectors.json",
+      "sha256": "5fdd2f50a5589b358afbc63b059d37783fbbcc85443a39d8ed0dfc837a0107c4"
+    },
+    {
+      "path": "build/map-transition-oracle-source/command_oracle_vectors.json",
+      "sha256": "33ad4dfcc65be8cea05f9aee88da4d87cb2e3b5717bbc4606bbe8d355af1bc61"
+    },
+    {
+      "path": "build/map-transition-oracle-source/effect_keyframe_vectors.json",
+      "sha256": "45b29366767470f60b221485c37b79e3b9ab93fbd1d6de63072bd00c9c003387"
+    },
+    {
+      "path": "build/map-transition-oracle-source/effect_lifecycle_vectors.json",
+      "sha256": "ada7d9a44f788020d1a4d8c2030f598a1d5087176950dc2274bb6dc305aa3284"
+    },
+    {
+      "path": "build/map-transition-oracle-source/job_oracle_vectors.json",
+      "sha256": "bf00aade5446a3541f98d47bed3d13f9a581b8c153f91ed5a7e48de5f699b07f"
+    },
+    {
+      "path": "build/map-transition-oracle-source/shop_oracle_vectors.json",
+      "sha256": "dc53412703fee542d62180b8ba3aaa8267fedf441d60b2b93a10af3489a571d7"
+    }
+  ],
+  "frozen_models": [
+    {
+      "path": "build/battle-actors-0.13.0/ffd/battle/physical.py",
+      "sha256": "0f620f92d0769d917a2528aa5bb6545f51bb8a4b73a8aa25aa2ab98a970730d9"
+    },
+    {
+      "path": "build/battle-targets-0.13.0/ffd/battle/auto.py",
+      "sha256": "fbeedd4c9e0578e06fca4b907301d2ca0057610ab77c5a9dc236aec5aad436df"
+    },
+    {
+      "path": "build/battle-timing-0.13.0/ffd/battle/action.py",
+      "sha256": "764a5b1e406ef9c1e069b145ae3e8e8711b47c30db665b1553f16c5c595ca61e"
+    },
+    {
+      "path": "build/battle-timing-0.13.0/ffd/battle/scheduler.py",
+      "sha256": "9ed627e9827a481553586d8f0d31c1cb8c0ee86aa018f302e93c23832f652762"
+    },
+    {
+      "path": "build/battle-timing-0.13.0/ffd/battle/status.py",
+      "sha256": "0ef7de40efb9efb9be9ba787581c7f3c5b79c0e0c76d08c0dd1af085a46e384b"
+    }
+  ],
+  "original_source": {
+    "path": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::ChrActionExec()",
+        "first_line": 71069,
+        "last_line": 71279,
+        "sha256": "9ef7f8e81ea7f0320ebfe2e756b81115a2757e0ab8f7b265a01abd096ab15ba7"
+      },
+      {
+        "name": "BattleClass::ChrActionAttack(BTLACT&)",
+        "first_line": 88273,
+        "last_line": 88632,
+        "sha256": "97b52c734a21403be2b276f957d243974c6ffe116a166eee0aeb4ea0f1dda6c1"
+      },
+      {
+        "name": "BattleClass::ChrActionEnd(BTLACT&)",
+        "first_line": 89715,
+        "last_line": 89848,
+        "sha256": "4f0cf40e8e6045e5f109c7a9924257e867fcffa85106ca567f8b043edf54b041"
+      },
+      {
+        "name": "BattleClass::EneActionStart(BTLACT&)",
+        "first_line": 89852,
+        "last_line": 89883,
+        "sha256": "858c73c7a620ba0b648b3b8fd72586e9930706edc229e61929d61fe95599944c"
+      },
+      {
+        "name": "BattleClass::SetPlayAction(BTLACT&, int)",
+        "first_line": 80191,
+        "last_line": 80222,
+        "sha256": "612c56581e525dbd737cbf08fee8ae56915655c05f70a556a3b31230f795e65d"
+      },
+      {
+        "name": "BattleClass::ResetAction(BTLACT&)",
+        "first_line": 80910,
+        "last_line": 80993,
+        "sha256": "22046478fc4f3f2a43ad79c6436c1e17561d6f81b2542a45a618c442853dcca3"
+      },
+      {
+        "name": "BattleClass::CheckProtect(BTLACT&, BTLACT&)",
+        "first_line": 85323,
+        "last_line": 85397,
+        "sha256": "27b5a252c613c476953de74fcd74711eeafb6351a50ea6f8982f185e6dcc1007"
+      },
+      {
+        "name": "BattleClass::SetUseWeaponParam(BTLACT&, int)",
+        "first_line": 84253,
+        "last_line": 84322,
+        "sha256": "01a439feb0df176b681badec4ca3a6223bc0e85a8450a0dab58d80cef5930dc2"
+      },
+      {
+        "name": "BattleClass::PlayAttackMotion(BTLACT&)",
+        "first_line": 86908,
+        "last_line": 86979,
+        "sha256": "ac58ce57e286829a582867a16f8229fa15de61a69aaa1ec07fdd49b5c3b5f10d"
+      },
+      {
+        "name": "BattleClass::PlayAttackEffect(BTLACT&, bool)",
+        "first_line": 86983,
+        "last_line": 87058,
+        "sha256": "9f33e86a2235c121b212944a955420094764676ae5a202f22ac033d6a2101df0"
+      },
+      {
+        "name": "BattleClass::EffectPlay(int, int, MtxObjCtrl*, MtxObjCtrl*, int, int, int)",
+        "first_line": 77002,
+        "last_line": 77386,
+        "sha256": "026cc7f8193d3bd81e35cb419822f9bdd0d95b53dbf50590efdee542d5a0b7a3"
+      },
+      {
+        "name": "BattleClass::IsWeaponAnimeSetOK(int, int)",
+        "first_line": 78017,
+        "last_line": 78131,
+        "sha256": "345c4bfe346fc14fb47ae034a5f47a77faaabe4a1f70b66270b19de997b4cb60"
+      },
+      {
+        "name": "BattleClass::ReadWeaponImage(int, int)",
+        "first_line": 78157,
+        "last_line": 78197,
+        "sha256": "7aeb9efa31459d09c7f1b1a10b4d8496867a214368287ca7dd4df31e6bb3a570"
+      },
+      {
+        "name": "MtxEfcManager::Exec(MtxEfcEventCtrl*)",
+        "first_line": 40685,
+        "last_line": 40772,
+        "sha256": "6047dd8dd70f8fbba845bc7de337d047104e1e14bcb24470d9760c1ad4af41ea"
+      },
+      {
+        "name": "MtxEfcManager::IsPlaying()",
+        "first_line": 40796,
+        "last_line": 40813,
+        "sha256": "41dc20b0c0530c058d49e7aef3481a486ba6c76727b325606a054c469fec52fa"
+      },
+      {
+        "name": "MtxEfcCtrl::Finalize()",
+        "first_line": 39992,
+        "last_line": 40185,
+        "sha256": "56a5c68a2525b4922f359e0cd0158c349684e49278d26d51d1949233ee05c284"
+      },
+      {
+        "name": "MtxObjCtrl::Exec()",
+        "first_line": 49230,
+        "last_line": 49276,
+        "sha256": "17f7caa4fd277fc9db3a0db9ca838a9728c333fe85d9441bae30515cf0e2fd23"
+      },
+      {
+        "name": "MtxTextureManager::AllocReferenceWork(int)",
+        "first_line": 58213,
+        "last_line": 58238,
+        "sha256": "d99e7466b39d0677001bf6b075d4e2e2ed9a15d3f6e53470deb56622272e852d"
+      },
+      {
+        "name": "MtxTextureManager::GetReferenceWork(int)",
+        "first_line": 58263,
+        "last_line": 58286,
+        "sha256": "8eeacefeb3169807b364146552a32d06a1a060aeab2d27ea8d391ec6c51e5dba"
+      },
+      {
+        "name": "MtxTextureManager::FreeReferenceWork(MtxTexture*)",
+        "first_line": 58242,
+        "last_line": 58259,
+        "sha256": "ae63ce4ff36d6a79d2bd7841a30c6290f44eaa2c6bff3876ba7d655c8e8e930a"
+      },
+      {
+        "name": "SoundCtrlClass::ReserveSE2(int)",
+        "first_line": 177246,
+        "last_line": 177256,
+        "sha256": "04841341834ab7b8df77409232fb94c4cda711ce06de8b56fe3be925317cf60e"
+      }
+    ]
+  },
+  "retail": [
+    {
+      "path": "Android/proper_obb/boot_data.dat",
+      "sha256": "000631b91f5461ce61eb3faad41881b07b995ee334b4fc523ca05582059a6b1d"
+    },
+    {
+      "path": "Android/proper_obb/btlefc_sp.dat",
+      "sha256": "334662ec415dd07dfc2d8e6010c680f25f38a868898cc4828d5512f468e73d6c"
+    },
+    {
+      "path": "Android/proper_obb/btlanm_sp.dat",
+      "sha256": "0b9dbcf49dc76934e35f9f3efcf2fc574c70f51473488ab79e2ec143298ce388"
+    },
+    {
+      "path": "Android/proper_obb/efcimg0_2_0.png",
+      "sha256": "e8d505386066e7086b8603519861249d4c8dab95c39b0d2daef1daf450de0581"
+    },
+    {
+      "path": "Android/proper_obb/bsc.dat",
+      "sha256": "2c6265f4b71421f0d5ee0a8df45253ea88e4991a76ec73e02c9af8c545c2e8b1"
+    }
+  ],
+  "import_manifests": {
+    "oracle": "1e6ba2412adb4367a91a5bbbe81753f714c1bef6ea59b4b68a30826cd47ed86d",
+    "effect-oracle": "79da563f928c31828c97b75272ca45626ed6bbaad3c4fe2d2a4b3f6fc2c28ad8",
+    "event-oracle": "a0b9360491a03932b94211cd6b844ab531af372c3dbd2a8b1ca6ef088ac347a6"
+  },
+  "inherited_evidence": "reports/battle-request-fixtures.json",
+  "siblings_observed_read_only": {
+    "Python": {
+      "head": "b962eb16829c730d346c5604513eac674957430d",
+      "status": ""
+    },
+    "Engine": {
+      "head": "75412626fc4f715e4b668ff6e5d566b621e70df4",
+      "status": ""
+    }
+  }
+}

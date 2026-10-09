@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.77 - 2026-10-09
+
+- Execute the real enemy48 nested Attack1 and original physical pending hit against Sol; advance4357→4369 without skipping the suspended script.
+- Play retail sword/impact effects using shared scene pools, borrowed actors, original clocks and temporary image reference lifetimes; connect read-only desktop drawing.
+- Promote136 unchanged physical ARM vectors. Preserve all150 whole-action records as pending. Retain before damage application with Sol HP71 and pendingHP-8; action completion/player controls remain ahead.
+- Add native action/effect/ownership/live-story tests and update current documentation. [Scope](docs/BATTLE_ATTACK.md), [validation](reports/battle-attack-0.1.77.md).
+
 ## Documentation assessment - 2026-10-08 (no version bump)
 
 - Evaluate actual0.1.76/79fc95d progress, dated reconstruction milestones and

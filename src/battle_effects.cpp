@@ -1,0 +1,226 @@
+#include "battle_effects.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <set>
+namespace seraph {
+namespace {
+int actorSlot(std::uint64_t h) {const auto s=battleActorSlot(h);if(!s || *s<0 || *s>=13) throw Unsupported("Effect requires a real actor");return *s;}
+int object(const BattleState& b,int slot,const FieldEffects& f) {
+    if(slot<0) return -1;const auto h=b.actor(unsigned(slot)).u64(0x648);
+    if(!h || h>f.objects.size() || std::find(f.objectPool.used.begin(),f.objectPool.used.end(),int(h-1))==f.objectPool.used.end())
+        throw Unsupported("Battle effect lacks its live actor object");
+    return int(h-1);
+}
+bool weaponAllowed(const Bytes& boot,int animation,int image) {
+    const auto start=boot.le32(0x30);const auto end=boot.le32(0x34);boot.require(start,end-start);
+    if(animation<0 || animation>=boot.be16(start)) return false;
+    for(unsigned i=0;i<16;++i) {const int n=boot.u8(start+std::size_t(animation)*16+2+i);if(!n) break;if(n-1==image) return true;}
+    return false;
+}
+std::uint32_t color(const EffectKeyState& k) {
+    std::uint32_t c=0;for(unsigned i=0;i<4;++i) c|=std::uint32_t(int(k.real(0x6c+4*i)*255))<<(24-8*i);return c;
+}
+void putFloat(BattleImageView v,unsigned p,float f) {std::uint32_t n;std::memcpy(&n,&f,4);v.put32(p,n);}
+const FieldImage* texture(const FieldResources& r,int id) {
+    if(id<0) return nullptr;
+    if(id>=14 && id<19) {const auto& a=r.battleCharacters()[id-14];return a?&*a:nullptr;}
+    if(id>=19 && id<35) {const auto& a=r.battleEnemies()[id-19];return a?&*a:nullptr;}
+    return r.effectImage(id);
+}
+}
+int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
+    const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,
+    int bank,int entry,int baseSlot,int targetSlot,int variant,int priority,int weapon) {
+    auto data=std::make_shared<EffectData>(effectData(Bytes::load(root/"btlefc_sp.dat"),unsigned(bank),unsigned(entry)));
+    const int base=object(b,baseSlot,f),target=object(b,targetSlot,f);
+    BattleEffectBinding binding;binding.bank=bank;binding.entry=entry;
+    binding.animations.resize(data->layers.size());binding.textures.resize(data->layers.size());
+    const auto archive=Bytes::load(root/"btlanm_sp.dat");
+    // Resolve data/unsupported ownership before mutating the shared pools.
+    for(std::size_t i=0;i<data->layers.size();++i) {
+        const auto& l=data->layers[i];if(l.category || l.bank<0 || l.entry<0) continue;
+        if(l.type!=3 || l.bank==5 || (l.bank==6 && l.entry==0)) throw Unsupported("Battle effect requires additional layer ownership: "+std::to_string(bank)+"/"+std::to_string(entry)+" layer "+std::to_string(i));
+        if(l.bank<2) {
+            const auto slot=l.bank?targetSlot:baseSlot;
+            if(slot>=0) {binding.animations[i]=models.at(slot).data;binding.textures[i]=models.at(slot).textures;}
+        } else binding.animations[i]=std::make_shared<BattleAnimation>(battleAnimation(archive,unsigned(l.bank),unsigned(l.entry)));
+        if(l.bank==2 && binding.animations[i]->imageReferences.size()>1)
+            throw Unsupported("Weapon multi-image reference lifetime needs a dedicated contract");
+    }
+    const int id=f.playPrepared(data,base,target,variant,priority,[](int,int){return std::vector<std::array<int,2>>{};});
+    if(id<0) return id;
+    const auto& controller=f.controllers[id];
+    for(std::size_t i=0;i<data->layers.size();++i) {
+        if(controller.animations[i]<0) continue;const auto& l=data->layers[i];const auto& animation=binding.animations[i];
+        if(!animation) continue;
+        if(l.bank<2) continue; // SetParentData borrows image pointers; no reference increment.
+        if(l.bank==2) {
+            binding.textures[i].assign(animation->imageReferences.size(),-1);
+            auto item=game.items.find(weapon);
+            if(weapon>0 && item!=game.items.end()) {
+                const auto it=item->second.view();const int image=it.i16(0x4e);
+                if(image>=0 && weaponAllowed(Bytes::load(root/"boot_data.dat"),l.entry,image)) {
+                    const int t=resources.acquireEffectImage(root,0,image,it.i16(0x50));
+                    // The original reads once, then binds every image-list cell.
+                    if(t>=0) {binding.ownedReferences.push_back(t);std::fill(binding.textures[i].begin(),binding.textures[i].end(),t);}
+                }
+            }
+        } else for(const auto& ref:animation->imageReferences) {
+            const int t=resources.acquireEffectImage(root,ref[0],ref[1],0);binding.textures[i].push_back(t);
+            if(t>=0) binding.ownedReferences.push_back(t);
+        }
+    }
+    bindings.emplace(id,std::move(binding));++played;history.push_back({bank,entry,id});return id;
+}
+void BattleEffects::attackMotion(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
+    const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,unsigned slot) {
+    auto a=b.actor(slot);int entry=0,variant=0;
+    if(!(a.u32(0xb4)&0x20)) {
+        if(a.u32(0xb4)&0x10) entry=1;
+        else {const auto hand=a.u32(0x178);if(hand>1) throw Unsupported("Attack motion hand outside two cells");entry=int(hand)+2;
+            const auto item=game.items.find(a.i32(0x164+4*hand));
+            if(a.i32(0x16c+4*hand) && item!=game.items.end()) {const auto it=item->second.view();entry=int(hand)+it.i16(0x56)*2+2;variant=it.i16(0x5a);}}
+    }
+    const auto v=b.view();if(v.u32(0x7e9c)>13) throw Unsupported("Motion target count outside actor list");
+    for(unsigned i=0;i<v.u32(0x7e9c);++i) {
+        const int target=actorSlot(v.u64(0x7ea0+8*i));
+        const int id=play(root,f,resources,b,game,models,2,entry,int(slot),target,variant,a.i32(0x14)==0 && slot<5?int(slot)+2:1,a.i32(0x17c));
+        a.put64(0x180,id<0?0:std::uint64_t(id)+1);
+        if(id>=0 && (a.u8(0x83c) || (a.i32(0x14)==1 && !(models[slot].placement.flip&1)) || (a.i32(0x14)==0 && (models[slot].placement.flip&1)))) bindings.at(id).flip=1;
+    }
+}
+void BattleEffects::attackEffect(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
+    const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,unsigned slot,bool force) {
+    const auto a=b.actor(slot);int entry=0,variant=-1;
+    if(!(a.u32(0xb4)&0x30) && a.i32(0x17c)) {
+        const auto item=game.items.find(a.i32(0x17c));if(item==game.items.end()) throw Unsupported("Impact effect has a missing item");
+        const auto it=item->second.view();if(it.i16(0x58)<1) return;entry=it.i16(0x58)-1;variant=it.i16(0x5a);
+    }
+    const auto v=b.view();if(v.u32(0x7e9c)>13) throw Unsupported("Impact target count outside actor list");
+    for(unsigned i=0;i<v.u32(0x7e9c);++i) {
+        const int target=actorSlot(v.u64(0x7ea0+8*i));const auto t=b.actor(target);if(!force && !(t.u32(0xbc)&0x3f0)) continue;
+        const int id=play(root,f,resources,b,game,models,v.u8(0x81a8)?v.i32(0x81ac):4,v.u8(0x81a8)?v.i32(0x81b0):entry,
+            int(slot),target,v.u8(0x81a8)?v.i32(0x81b4):variant,7,a.i32(0x17c));
+        if(id>=0 && (a.u8(0x83c) || t.i32(0x14)==0)) bindings.at(id).flip=1;
+    }
+}
+void BattleEffects::checkAnimations(const FieldEffects& f) const {
+    std::set<int> owned;
+    for(const auto& [id,binding]:bindings) for(int animation:f.controllers.at(id).animations) if(animation>=0) owned.insert(animation);
+    for(int id:f.animationPool.used) if(!owned.count(id)) throw Unsupported("Battle AnmManager has an unconnected standalone owner");
+    // All these allocations have active byte19=0: EFD evaluation drives them.
+}
+void BattleEffects::exec(FieldEffects& f,FieldResources& resources,BattleState& b,std::array<BattlePlayerModel,13>& models,
+    const std::function<void(int)>& reserveSound) {
+    std::optional<int> sound;std::optional<std::array<float,4>> flash;
+    const auto active=f.active;
+    for(int id:active) {
+        auto& c=f.controllers.at(id);if(!c.active) continue;
+        if(!bindings.count(id)) throw Unsupported("Battle EfcManager has an unconnected effect owner");
+        const int frame=int(c.elapsed);
+        const EffectKeyState* parent=nullptr;
+        f.executeControlled(id,[&](std::size_t i,const EffectKeyState& k,EffectView& evaluation) {
+            const auto& layer=c.data->layers[i];const int obj=c.boundObjects[i];
+            if(obj>=0 && !layer.tracks.empty() && effectTrackKey(layer.tracks[0],frame)) {
+                auto it=std::find_if(models.begin(),models.end(),[&](const auto& m){return b.actor(unsigned(&m-models.data())).u64(0x648)==std::uint64_t(obj)+1;});
+                if(it==models.end()) throw Unsupported("Effect borrowed object has no battle model");
+                auto& m=*it;
+                for(unsigned axis=0;axis<3;++axis) m.placement.current[axis]=k.real(0xa4+4*axis)+k.real(0x98+4*axis)+(layer.parent && parent?parent->real(0x98+4*axis)+parent->real(0xa4+4*axis):0);
+                m.placement.current[0]+=320;m.placement.current[1]+=192;m.placement.current[2]=0;
+                f.objects[obj].x=m.placement.current[0];f.objects[obj].y=m.placement.current[1];
+                m.baseColor=color(k);m.rotation=k.real(0x5c);for(unsigned axis=0;axis<3;++axis) m.scale[axis]=k.real(0x60+4*axis);
+                m.visible=k.integer(0)==1;m.clock.sequence=k.half(6);m.clock.phase=float(k.half(8));
+                if(k.half(4)==0) m.clock.phase+=k.real(0xc)*(k.real(0x90)-k.real(0x94));
+                m.placement.flip=std::uint32_t(k.half(10))^(m.placement.reverse?1U:0U);m.presentation.flip=m.placement.flip;
+                if(m.visible) {
+                    for(unsigned axis=0;axis<3;++axis) m.presentation.position[axis]=m.placement.current[axis]+m.placement.offset[axis];
+                    m.presentation.color=m.baseColor;m.presentation.rotation=m.rotation;m.presentation.scale=m.scale;m.presentation.valid=true;
+                }
+            }
+            if(!layer.parent) parent=&k;
+            // Original anchors borrow object pointers: later layers observe
+            // earlier bound-object writes in the same evaluation pass.
+            if(c.base>=0) evaluation.base=f.objects.at(c.base);
+            if(c.target>=0) evaluation.target=f.objects.at(c.target);
+        });++executed;
+        if(!c.data->layers.empty() && c.data->layers[0].category==1) {
+            const auto& tracks=c.data->layers[0].tracks;
+            for(std::size_t ch=0;ch<tracks.size();++ch) {
+                const auto& tr=tracks[ch];const auto ix=effectTrackKey(tr,frame);if(!ix) continue;const auto& key=tr.keys[*ix];
+                if(ch==1 && key.frame==frame) {const auto n=(c.data->sections[22].u8(std::size_t(key.value)*2)|(unsigned(c.data->sections[22].u8(std::size_t(key.value)*2+1))<<8));sound=n>32767?int(n)-65536:int(n);}
+                if(ch==3 && key.frame<=frame) {
+                    const auto& values=c.data->sections[20];const auto p=std::size_t(key.value)*8;
+                    if(values.le32(p)==0) {
+                        std::array<float,4> next{};const auto rgba=values.le32(p+4);
+                        for(unsigned j=0;j<4;++j) next[j]=float(rgba>>(24-8*j)&255)/255;
+                        if(key.interpolate && key.frame<frame && *ix+1<tr.keys.size()) {
+                            const auto& k2=tr.keys[*ix+1];const auto rgba2=values.le32(std::size_t(k2.value)*8+4);const float weight=float(frame-key.frame)/float(k2.frame-key.frame);
+                            for(unsigned j=0;j<4;++j) next[j]+=weight*(float(rgba2>>(24-8*j)&255)/255-next[j]);
+                        }
+                        flash=next;
+                    }
+                }
+            }
+        }
+        if(c.autoRelease && !c.releaseProtected && c.elapsed>=float(c.duration)) {
+            for(int t:bindings.at(id).ownedReferences) resources.releaseEffectImage(t);
+            f.releaseControlled(id);bindings.erase(id);++released;
+        }
+    }
+    if(sound) {if(!reserveSound) throw Unsupported("Battle effect sound has no reservation owner");reserveSound(std::max(0,*sound));}
+    if(flash) for(unsigned i=0;i<4;++i) putFloat(b.view(),0xd4+4*i,(*flash)[i]);
+}
+namespace {
+struct Matrix {double a=1,b=0,c=0,d=1,x=0,y=0;};
+Matrix product(const Matrix& a,const Matrix& b) {return {a.a*b.a+a.c*b.b,a.b*b.a+a.d*b.b,a.a*b.c+a.c*b.d,a.b*b.c+a.d*b.d,a.a*b.x+a.c*b.y+a.x,a.b*b.x+a.d*b.y+a.y};}
+std::uint32_t multiplyColor(std::uint32_t a,std::uint32_t b) {std::uint32_t c=0;for(unsigned sh:{0U,8U,16U,24U}) c|=((a>>sh&255)*(b>>sh&255)/255)<<sh;return c;}
+void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int width,int height,int flip,std::uint32_t rgba,const PaletteColor& palette) {
+    if(x<0 || y<0 || width<0 || height<0 || x>src.width-width || y>src.height-height || flip<0 || flip>3) throw Unsupported("Effect sprite outside original image");
+    if(palette.blend!=0x2100) throw Unsupported("Effect palette requires original blend mode");
+    const double det=m.a*m.d-m.b*m.c;if(det==0) return;
+    std::array<double,4> px{m.x,m.x+m.a*width,m.x+m.c*height,m.x+m.a*width+m.c*height},py{m.y,m.y+m.b*width,m.y+m.d*height,m.y+m.b*width+m.d*height};
+    for(double n:px) if(!std::isfinite(n) || std::abs(n)>1000000) throw Unsupported("Effect transform is not finite/bounded");
+    for(double n:py) if(!std::isfinite(n) || std::abs(n)>1000000) throw Unsupported("Effect transform is not finite/bounded");
+    const int left=std::max(0,int(std::floor(*std::min_element(px.begin(),px.end())))),right=std::min(dst.width,int(std::ceil(*std::max_element(px.begin(),px.end()))));
+    const int top=std::max(0,int(std::floor(*std::min_element(py.begin(),py.end())))),bottom=std::min(dst.height,int(std::ceil(*std::max_element(py.begin(),py.end()))));
+    for(int row=top;row<bottom;++row) for(int col=left;col<right;++col) {
+        const double dx=col+.5-m.x,dy=row+.5-m.y,u=(m.d*dx-m.c*dy)/det,v=(-m.b*dx+m.a*dy)/det;
+        if(u<0 || v<0 || u>=width || v>=height) continue;
+        const auto si=(std::size_t(y+((flip&2)?height-1-int(v):int(v)))*src.width+x+((flip&1)?width-1-int(u):int(u)))*4,di=(std::size_t(row)*dst.width+col)*4;
+        const unsigned alpha=unsigned(std::clamp(float(src.rgba[si+3])*palette.multiply[3],0.f,255.f))*(rgba&255)/255;
+        for(unsigned k=0;k<3;++k) {const auto ink=unsigned(std::clamp(float(src.rgba[si+k])*palette.multiply[k]+255*palette.add[k],0.f,255.f))*(rgba>>(24-8*k)&255)/255;dst.rgba[di+k]=std::uint8_t((ink*alpha+dst.rgba[di+k]*(255-alpha)+127)/255);}
+        dst.rgba[di+3]=std::uint8_t(alpha+(dst.rgba[di+3]*(255-alpha)+127)/255);
+    }
+}
+}
+void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const FieldResources& resources) const {
+    const auto& c=f.controllers.at(id);const auto& binding=bindings.at(id);
+    EffectDrawControl control;control.variant=c.variant;control.flip=binding.flip;control.bound.resize(c.keys.size());
+    for(std::size_t i=0;i<c.keys.size();++i) control.bound[i]=c.animations[i]>=0;
+    Matrix m;std::vector<Matrix> stack;
+    for(const auto& op:effectDrawOps(*c.data,c.keys,control)) {
+        const auto& a=op.args;
+        if(op.name=="push") stack.push_back(m);
+        else if(op.name=="pop") {m=stack.back();stack.pop_back();}
+        else if(op.name=="translate" || op.name=="transpose") m=product(m,{1,0,0,1,a[0],a[1]});
+        else if(op.name=="flip") {const int n=int(a[0]);if(n<0 || n>3) throw Unsupported("Effect quarter-turn flip");m=product(m,{n&1?-1.:1.,0,0,n&2?-1.:1.,0,0});}
+        else if(op.name=="rotate") m=product(m,{std::cos(a[0]),std::sin(a[0]),-std::sin(a[0]),std::cos(a[0]),0,0});
+        else if(op.name=="scale") m=product(m,{a[0],0,0,a[1],0,0});
+        else if(op.name=="blend") {if(a[0]!=1) throw Unsupported("Battle effect raster blend "+std::to_string(int(a[0])));}
+        else if(op.name=="anm") {
+            const auto li=std::size_t(a[0]);const auto& animation=binding.animations.at(li);if(!animation) continue;
+            const int seq=int(a[1]);if(seq<0 || std::size_t(seq)>=animation->sequences.size()) continue;
+            const auto& sequence=animation->sequences[seq];const auto& key=sequence.keys.at(animationKeyAt(sequence,int(a[2])));
+            const int flip=int(a[3]);if(flip<0 || flip>3) throw Unsupported("Effect animation flip");const auto am=product(m,{flip&1?-1.:1.,0,0,flip&2?-1.:1.,0,0});
+            for(const auto& part:key.parts) {
+                if(part.sprite<0 || std::size_t(part.sprite)>=animation->frames.size()) continue;
+                const auto& frame=animation->frames[part.sprite];const int t=binding.textures.at(li).at(frame.texture);const auto* image=texture(resources,t);if(!image) continue;
+                auto pm=product(am,{1,0,0,1,double(part.x),double(part.y)});const double angle=double(part.rotation)*0.017453292;
+                pm=product(pm,{std::cos(angle),std::sin(angle),-std::sin(angle),std::cos(angle),0,0});
+                sprite(out,image->pixels,pm,int(frame.x),int(frame.y),int(frame.width),int(frame.height),part.flip,multiplyColor(part.color,std::uint32_t(a[4])),resources.palette.controllers.texture(t).color);
+            }
+        } else throw Unsupported("Battle effect draw primitive "+op.name);
+    }
+}
+}

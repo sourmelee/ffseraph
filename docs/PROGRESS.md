@@ -1,89 +1,56 @@
 # FFSeraph progress and prototype outlook
 
-Assessment date: **2026-10-08**. Implementation version: **0.1.76**.
-Baseline HEAD: **79fc95d172239b4df83c86bf964d8e7be3f562a4**.
-
-FFSeraph now executes a verified native New Game opening into its first genuine
-encounter and queues the first enemy Attack. It remains an opening preview with
-a partial battle runtime: no damage, completed encounter, field return or free
-story-field play yet. Supporting FFOracle research is substantially ahead of native
-implementation; no present event-system/battle-core research blocker prevents
-the next action-dispatch work.
-
-[Detailed dated timeline and known full-game backlog](../reports/progress-assessment-2026-10-08.md).
-[Dependency roadmap and broad effort bands](ROADMAP.md).
-[Current handoff](../HANDOFF.md).
+Updated **2026-10-09**. Implementation **0.1.77**, beginning at
+535d31dcda635a30ebfc7c16986cd7876de85b19. [Dated assessment](../reports/progress-assessment-2026-10-08.md)
+remains historical; [roadmap](ROADMAP.md) tracks the full known backlog.
 
 ## Current proven corridor
 
-The opening releases Map0 and enters Map101 through the original pending request
-at832, then continues through real Map100/101/200/1/300 transitions. Scripted
-actors, dialogue,300 gil, inventory query, jumps and actual Sol name entry execute.
-The genuine encounter request occurs4238/Map300/common257/block11/payload406/
-opcode0x50; effect6/45 releases4273 and hands over to battle mode4.
-This is live party/map/resource provenance, not an independently created scene.
+The actual New Game opening releases Map0, enters Map101 through its pending
+request, continues through100/101/200/1/300, executes dialogue/name entry and
+requests real formation150 at4238/common257/block11/payload406/op0x50.
+All21 persistent members,640 items/512 magic/645 monsters and the actual party
+and field ownership lead into battle. The engine creates real Sol0 and enemy48/5,
+loads their images/animations, runs initiative/appearance/fade/startup message,
+initialization/monitor scripts and the first enemy turn.
 
-All21 persistent New Game members and actual640 item/512 magic/645 monster
-definitions exist. Actual formation150 creates Sol0/member0/object31 and enemy48/
-actor5/object30 with original numeric/equipment/image/animation owners. Scene
-initialization, initiative, background12, appearance, rows/ATB, InitBtl tail,
-fade/startup wait and “Sneak attack!” execute. Enemy initialization and formation
-monitoring run, followed by the actual first enemy turn.
+TARGET2 selects Sol; ACTION0,1 queues Attack1. Native execution now pushes and
+pops that nested swing, calculates pendingHP=-8 and plays the original sword
+motion2/4 and impact4/2. Retain **4369/Map300/generation9/game4/phase2 before
+DamageActionExec**, parent18/step1, sharedsequence3, RNG5. Sol HP71/MP21 and enemy
+HP43/MP5 remain unchanged until damage application. The script remains at6827/
+next opcode0x0b (SELECT party0), last executed0x64,38 completed instructions.
+Temporary effects release; actors persist.
 
-TARGET2 atPC6821 selects Sol0 with one shared RNG draw; ACTION0,1 at6823 queues
-Attack1 as pending enemy5/action18/sequence2. Retain **frame4357 / Map300 /
-generation9 / game4 / phase2 before ChrActionExec active dispatch**, driverstage6,
-saved/localPC6827,38 completed instructions. No action movement/animation, damage,
-result or return has executed. Persistent/field/resource owners survive.
+The Windows opening preview draws actual maps/actors, dialogue/name entry and
+battle art with the real swing. It remains a preview: action completion, player
+command controls, encounter outcome and field return are not yet available.
 
-The Windows preview draws actual maps/actors and battle art. Tombstone/knight
-depth and stale stop captions are repaired. Narration/dialogue/name entry and
-some effects work; full HUD/input/audio and broader effects remain pending.
-Room501 walking/NPC inspection is separate kernel evidence, not free story play.
+## Latest validation
 
-## Latest recorded validation
+Native inventory **2635 passing/0 failures/1402 pending**, including136 newly
+passing existing physical ARM records. All150 whole-action records remain
+pending. Field **920/0/3085**,17 transports; effects350 separately. Expected
+outputs and frozen manifests are unchanged. No combined unique assertion total.
 
-[0.1.76 report](../reports/battle-request-0.1.76.md): Release/all66 CTest targets
-pass,0 failures,208.94 seconds. Existing327 core/302 retail field/62 walking/
-792 collision/553 actor checks and68 lifecycle cases remain green. Six new grouped
-source-derived request checks are separate from ARM totals; three actual previews
-were inspected. This assessment claims no new build/full test rerun or combined
-unique assertion total.
-
-- Battle/progression inventory: **2499 passing/0 failures/1538 pending**, six
-  transports/4037 records. All150 whole actions remain pending.
-- Field inventory: **920/0/3085**,17 transports/4005 records. Message/screen/scene
-  and120 handover cases pass at their declared callee scopes; general scheduler/
-  frame/reload families remain pending.
-- Effects separately350 passing;373 frozen hash references verified
-  (368 implementation/5 historical review), not373 unique inputs or tests.
-- Gameplay pin: FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
-  Newer0.16.2 research was reviewed separately, not silently imported.
-- [Exact inherited hashes](../reports/battle-request-fixtures.json).
-  Opening executable SHA-256:
-  7e87c61fc264b8668c6a13c9791ebb4f9e8c589b0a9436c0be8ecf63fa28564b.
+The final Release/all-target/retail validation and current limitations are
+recorded in [the0.1.77 report](../reports/battle-attack-0.1.77.md).
+Gameplay remains FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
+[exact fixture/model/resource hashes](../reports/battle-attack-fixtures.json).
+Newer sibling work is excluded from intake.
 
 ## What still prevents play
 
-Immediate work is pending-action dispatch, original physical resolution/application
-and action completion. Next come player command/target controls, the original
-encounter outcome, rewards/writeback/EndBattle and verified reload. No old event
-script may survive battle return. Free player/talk input is not connected to
-the story host, and general field VM/records/scheduler/frame parity remains partial.
+Immediate work is original DamageActionExec/ReflectionDamage, damage-number
+presentation and action cleanup. Then continue PC6827, ready-player command/
+target controls and the scripted encounter outcome, followed by writeback,
+EndBattle and verified reload. No old event script may survive battle return.
+These implementation goals are already authorized; no new Opus question exists.
 
-Complete menus, party/inventory/job progression, shops, save/continue/suspend,
-audio/effects and later chapter/world-map/ending coverage remain ahead. Reuse
-the tested numeric/actor/resource kernels. Recommended next implementation is the
-actual pending attack; original HUD rendering is a reasonable alternative.
-Ask the user to choose at the checkpoint.
-
-The [roadmap](ROADMAP.md) separates playable battle, integrated field return,
-saveable prototype and whole-game acceptance. Effort bands are planning judgments;
-no full-game percentage or delivery date is established.
-
-The assembled ledger and older assessments below are historical. Former words
-such as “now”, “next” and “current validation” refer to their original checkpoint,
-not current0.1.76. Their scopes/counts must not be added into a modern unique total.
+Free story-field input, general scheduler/frame parity, broad combat/status/AI,
+menus/jobs/shops, saves/continue, audio and later chapters/ending remain ahead.
+The full dependency backlog is in the roadmap. No whole-game percentage or
+calendar completion claim is established.
 
 ## Historical assembled milestone ledger
 

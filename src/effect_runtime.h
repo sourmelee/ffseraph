@@ -18,7 +18,7 @@ struct EffectRecord {
 struct EffectController {
     int index=0,autoRelease=1,active=1,playing=1,duration=0,base=-1,target=-1,variant=-1,drawOrder=0;
     float elapsed=0,speed=1;
-    bool externallyDriven=false;
+    bool externallyDriven=false,notCheckPlaying=false,releaseProtected=false;
     std::vector<int> boundObjects,animations,nested;
     std::array<float,2> baseStart{},targetStart{};
     std::shared_ptr<const EffectData> data;
@@ -48,8 +48,9 @@ public:
     std::vector<int> active;
     std::vector<EffectImageKey> textureReferences;
     std::optional<int> start(const FieldEffectCommand&);
+    int playPrepared(std::shared_ptr<const EffectData>,int base,int target,int variant,int draw,const Images&);
     int playControlled(int bank,int entry); // EffectPlay without synthetic field actors.
-    void executeControlled(int controller);
+    void executeControlled(int controller,const std::function<void(std::size_t,const EffectKeyState&,EffectView&)>& apply={});
     void releaseControlled(int controller);
     void remove(int record);
     void resetForFieldInit(); // ReleaseEffectWork / InitBtlAct / InitEffectWork(127).
@@ -60,7 +61,7 @@ public:
     int state(int record) const;
 private:
     Definition definition_;Images images_;
-    int play(int bank,int entry,int base,int target,int variant,int draw,unsigned depth=0);
+    int play(int bank,int entry,int base,int target,int variant,int draw,unsigned depth=0,std::shared_ptr<const EffectData> prepared={},Images preparedImages={});
     void finalize(int controller);
     int toScreen(int value,unsigned axis) const;
 };

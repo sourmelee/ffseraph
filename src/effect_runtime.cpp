@@ -77,9 +77,9 @@ std::optional<int> FieldEffects::start(const FieldEffectCommand& command) {
     if(r.controller>=0) controllers[r.controller].autoRelease=(r.flags>>1)&1;
     return k;
 }
-int FieldEffects::play(int bank,int entry,int base,int target,int variant,int draw,unsigned depth) {
+int FieldEffects::play(int bank,int entry,int base,int target,int variant,int draw,unsigned depth,std::shared_ptr<const EffectData> prepared,Images preparedImages) {
     if(depth>64) throw Unsupported("Nested effect depth exceeds safety bound");
-    const auto data=definition_(bank,entry);if(!data) return -1;
+    const auto data=prepared ? prepared : definition_(bank,entry);if(!data) return -1;
     const int i=controllerPool.allocate();if(i<0) return -1;
     auto& c=controllers[i];c=EffectController{};c.index=i;c.duration=data->duration;c.base=base;c.target=target;c.data=data;c.drawOrder=draw;
     c.baseStart=base<0 ? std::array<float,2>{} : std::array<float,2>{objects[base].x,objects[base].y};
@@ -99,7 +99,7 @@ int FieldEffects::play(int bank,int entry,int base,int target,int variant,int dr
             else {
                 c.animations[li]=animationPool.allocate();
                 if(c.animations[li]>=0 && l.bank!=2 && !(l.bank==6 && l.entry==0))
-                    for(const auto& ref:images_(l.bank,l.entry)) textureReferences.push_back({ref[0],ref[1],0});
+                    for(const auto& ref:(preparedImages ? preparedImages : images_)(l.bank,l.entry)) textureReferences.push_back({ref[0],ref[1],0});
             }
         } else if(l.type==4) {
             const int sub=play(l.bank,l.entry,base,target,0,draw,depth+1);c.nested[li]=sub;
@@ -108,15 +108,20 @@ int FieldEffects::play(int bank,int entry,int base,int target,int variant,int dr
     }
     return i;
 }
+int FieldEffects::playPrepared(std::shared_ptr<const EffectData> data,int base,int target,int variant,int draw,const Images& images) {
+    const int i=play(0,0,base,target,variant,draw,0,std::move(data),images);
+    if(i>=0) controllers[i].externallyDriven=true;
+    return i;
+}
 int FieldEffects::playControlled(int bank,int entry) {
     const int i=play(bank,entry,-1,-1,0,0);
     if(i>=0) {controllers[i].autoRelease=0;controllers[i].externallyDriven=true;}
     return i;
 }
-void FieldEffects::executeControlled(int i) {
+void FieldEffects::executeControlled(int i,const std::function<void(std::size_t,const EffectKeyState&,EffectView&)>& apply) {
     auto& c=controllers.at(std::size_t(i));if(!c.data) throw Unsupported("Encounter effect controller has no definition");
-    EffectView evaluation;evaluation.baseStart=c.baseStart;evaluation.targetStart=c.targetStart;evaluation.sine=sine;
-    evaluateEffect(*c.data,c.keys,trunc32(c.elapsed),evaluation);
+    EffectView evaluation;evaluation.base=c.base<0?std::nullopt:std::optional<EffectObjectView>(objects.at(c.base));evaluation.target=c.target<0?std::nullopt:std::optional<EffectObjectView>(objects.at(c.target));evaluation.baseStart=c.baseStart;evaluation.targetStart=c.targetStart;evaluation.sine=sine;
+    evaluateEffect(*c.data,c.keys,trunc32(c.elapsed),evaluation,[&](std::size_t layer,const EffectKeyState& key){if(apply) apply(layer,key,evaluation);});
     if(c.playing) c.elapsed+=c.speed;
 }
 void FieldEffects::releaseControlled(int i) {

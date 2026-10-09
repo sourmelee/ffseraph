@@ -40,8 +40,13 @@ void execBattleObjects(BattleState& b,FieldEffects& effects,std::array<BattlePla
         if(!binding) throw Unsupported("InitBtl ObjManager::Exec has an unconnected scene object");
         const auto& model=models[binding->actor];
         if(binding->active && binding->enabled) {
-            if(model.placement.moving)
-                throw Unsupported("InitBtl ObjManager::Exec requires original object movement");
+            if(model.placement.moving) {
+                if(model.placement.duration<1 || model.placement.elapsed<0)
+                    throw Unsupported("ObjManager::Exec has invalid original movement work");
+                for(unsigned axis=0;axis<3;++axis)
+                    if(!std::isfinite(model.placement.from[axis]) || !std::isfinite(model.placement.to[axis]))
+                        throw Unsupported("ObjManager::Exec has a nonfinite movement endpoint");
+            }
             for(unsigned axis=0;axis<3;++axis)
                 if(!std::isfinite(model.placement.current[axis]+model.placement.offset[axis]))
                     throw Unsupported("InitBtl ObjManager::Exec has a nonfinite cached position");
@@ -57,9 +62,25 @@ void execBattleObjects(BattleState& b,FieldEffects& effects,std::array<BattlePla
             for(unsigned axis=0;axis<3;++axis)
                 model.presentation.position[axis]=model.placement.current[axis]+model.placement.offset[axis];
             model.presentation.flip=model.placement.flip;model.presentation.valid=true;
-            model.presentation.color=model.baseColor;
-            // Cache before movement, as MtxObjCtrl::Exec does. The reached
-            // stationary branch performs no movement; moving is retained above.
+            model.presentation.color=model.baseColor;model.presentation.rotation=model.rotation;model.presentation.scale=model.scale;
+            // MtxObjCtrl::Exec caches the draw transform BEFORE movement.
+            // Reaching the endpoint does not clear moving until the next Exec.
+            auto& p=model.placement;
+            if(p.moving) {
+                if(p.elapsed<p.duration) {
+                    const float fraction=float(++p.elapsed)/float(p.duration);
+                    for(unsigned axis=0;axis<3;++axis)
+                        p.current[axis]=p.from[axis]+(p.to[axis]-p.from[axis])*fraction;
+                } else {
+                    p.moving=false;
+                    if(p.interpolation>=0) {
+                        model.clock.sequence=p.interpolation;model.clock.phase=0;
+                        p.interpolation=-1;
+                    }
+                }
+                effects.objects[binding.object].x=p.current[0];
+                effects.objects[binding.object].y=p.current[1];
+            }
             model.clock.advance();
         }
         ++*binding.count;order.push_back(binding.object);

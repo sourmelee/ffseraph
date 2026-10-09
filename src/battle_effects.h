@@ -1,0 +1,31 @@
+#pragma once
+#include "battle_models.h"
+#include <map>
+namespace seraph {
+struct BattleEffectBinding {
+    int bank=0,entry=0,flip=0;
+    std::vector<std::shared_ptr<const BattleAnimation>> animations;
+    std::vector<std::vector<int>> textures;
+    std::vector<int> ownedReferences;
+};
+// Effect-owned controllers share the real scene pools. Actor objects are borrowed.
+// This adapter supplies original animation/image bindings and bound-object writes
+// around the already verified EFD evaluator, without running a field event pass.
+class BattleEffects {
+public:
+    std::map<int,BattleEffectBinding> bindings;
+    unsigned played=0,executed=0,released=0;
+    std::vector<std::array<int,3>> history; // bank, entry, actual controller index
+    int play(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
+        const BattlePersistentState&,std::array<BattlePlayerModel,13>&,
+        int bank,int entry,int baseSlot,int targetSlot,int variant,int priority,int weapon);
+    void attackMotion(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
+        const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned);
+    void attackEffect(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
+        const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,bool);
+    void checkAnimations(const FieldEffects&) const;
+    void exec(FieldEffects&,FieldResources&,BattleState&,std::array<BattlePlayerModel,13>&,
+        const std::function<void(int)>& reserveSound);
+    void draw(int controller,ImagePixels&,const FieldEffects&,const FieldResources&) const;
+};
+}

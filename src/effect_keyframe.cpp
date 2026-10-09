@@ -44,7 +44,7 @@ int EffectKeyState::half(std::size_t p) const {int n=bytes.at(p)|(int(bytes.at(p
 void EffectKeyState::integer(std::size_t p,int n) {for(unsigned i=0;i<4;++i) bytes.at(p+i)=std::uint8_t(std::uint32_t(n)>>(8*i));}
 void EffectKeyState::real(std::size_t p,float f) {std::int32_t n;std::memcpy(&n,&f,4);integer(p,n);}
 std::array<float,721> effectSineTable(const Bytes& b) {std::array<float,721> out{};for(std::size_t i=0;i<out.size();++i) out[i]=readFloat(b,0x317480+4*i);return out;}
-void evaluateEffect(const EffectData& d,std::vector<EffectKeyState>& states,int frame,const EffectView& v) {
+void evaluateEffect(const EffectData& d,std::vector<EffectKeyState>& states,int frame,const EffectView& v,const std::function<void(std::size_t,const EffectKeyState&)>& afterLayer) {
     if(states.size()!=d.layers.size()) throw std::runtime_error("Effect layer state count mismatch");
     for(std::size_t li=0;li<d.layers.size();++li) {
         const auto& layer=d.layers[li];if(layer.category!=0) continue;auto& kp=states[li];
@@ -98,6 +98,7 @@ void evaluateEffect(const EffectData& d,std::vector<EffectKeyState>& states,int 
         std::copy_n(kp.bytes.begin()+0x44,12,kp.bytes.begin()+0xa4);
         if(kp.real(0x54)!=0) kp.real(0xa4,std::fma(kp.real(0x54),sine(v,kp.real(0x50),true),kp.real(0xa4)));
         if(kp.real(0x58)!=0) kp.real(0xa8,std::fma(-kp.real(0x58),sine(v,kp.real(0x50),false),kp.real(0xa8)));
+        if(afterLayer) afterLayer(li,kp);
     }
 }
 std::vector<EffectDrawOp> effectDrawOps(const EffectData& d,const std::vector<EffectKeyState>& states,const EffectDrawControl& c) {

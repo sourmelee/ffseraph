@@ -41,6 +41,8 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
 }
 std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,std::array<float,2> anchor,bool facing) {
     std::vector<BattleDrawCommand> out;if(!model.visible) return out;
+    if(model.presentation.rotation!=0 || model.presentation.scale!=std::array<float,3>{1,1,1})
+        throw Unsupported("Battle actor raster needs the evaluated rotation/scale transform");
     const auto multiply=[&](std::uint32_t color) {
         std::uint32_t result=0;
         for(unsigned shift:{24U,16U,8U,0U}) result|=((color>>shift&255U)*(model.presentation.color>>shift&255U)/255U)<<shift;
@@ -109,10 +111,9 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         s.battle.view().u32(0xe4)&1?std::array<int,2>{s.battle.view().i32(0xe8),s.battle.view().i32(0xec)}:std::array<int,2>{});
     drawBattleRectangle(out.pixels,background->pixels,bg,s.resources.palette.controllers.texture(12).color);out.commands.push_back(bg);
     // Other drawing producers stay explicit rather than silently disappearing.
-    if(!s.scene.effects->active.empty() || !s.scene.effects->animationPool.used.empty()
-       || !s.scene.effects->particlePool.used.empty() || s.battle.view().u64(0x28) || s.battle.view().u64(0x30))
+    if(!s.scene.effects->particlePool.used.empty() || s.battle.view().u64(0x28) || s.battle.view().u64(0x30))
         throw Unsupported("Battle scene has unconnected effect/particle/animation drawing");
-    struct Actor {unsigned slot;int object,priority;};std::vector<Actor> order;
+    struct Actor {unsigned slot;int object,priority,effect=-1;};std::vector<Actor> order;
     for(int object:s.scene.effects->objectPool.used) for(unsigned slot=0;slot<13;++slot) {
         const auto a=s.battle.actor(slot);if(!a.u8(0) || a.u64(0x648)!=std::uint64_t(object)+1) continue;
         bool complete=false,active=false;
@@ -126,9 +127,19 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         if(!complete) throw Unsupported("Battle drawing has an incomplete native object binding");
         if(active) order.push_back({slot,object,s.battleModels[slot].objectPriority});
     }
+    s.battleEffects.checkAnimations(*s.scene.effects);
+    for(int id:s.scene.effects->active) {
+        const auto& c=s.scene.effects->controllers.at(id);
+        if(!s.battleEffects.bindings.count(id)) throw Unsupported("Battle drawing has an unconnected effect owner");
+        if(c.active) order.push_back({0,-1,c.drawOrder,id});
+    }
     // MtxSpriteManager uses strict less-than: preserve pool order on equal priorities.
     std::stable_sort(order.begin(),order.end(),[](const auto& a,const auto& b){return a.priority<b.priority;});
     for(const auto& entry:order) {
+        if(entry.effect>=0) {
+            if(s.battle.view().u32(0x7de8)&4) throw Unsupported("Mirrored battle effect canvas is not connected");
+            s.battleEffects.draw(entry.effect,out.pixels,*s.scene.effects,s.resources);continue;
+        }
         const auto a=s.battle.actor(entry.slot);const auto& object=s.scene.effects->objects.at(std::size_t(entry.object));
         std::array<float,2> anchor{object.x,object.y};
         if(s.battleModels[entry.slot].presentation.valid) {

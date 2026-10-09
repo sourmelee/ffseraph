@@ -1,0 +1,58 @@
+#include "battle_action_exec.h"
+#include "battle_scheduler_start.h"
+#include "battle_tables.h"
+#include <iostream>
+using namespace seraph;
+namespace {
+void check(bool ok,const char* text) {if(!ok) throw std::runtime_error(text);}
+BattleState state() {
+    BattleState b;for(unsigned i=0;i<13;++i) {b.actor(i).put32(4,i);b.view().put32(0x8138+4*i,UINT32_MAX);}
+    b.view().put32(0x81c0,UINT32_MAX);b.view().put32(0x8130,1);b.actor(5).put8(0,1);b.actor(5).put32(0x14,1);return b;
+}
+void stackAndParent() {
+    auto b=state();BattlePersistentState g;BattleActionServices s;unsigned hidden=0;s.hideStatus=[&](unsigned){++hidden;};
+    setBattleStartAction(b,g,5,18,s);b.view().put32(0x81c4,1);
+    check(hidden==1 && b.view().i32(0x8134)==1 && b.actor(5).i32(0x50c)==2,"Fresh action ownership");
+    check(execBattleCharacterActions(b,g,5,s),"Enemy parent was not dispatched");
+    check(b.actor(5).i32(0x608)==1 && b.actor(5).i32(0x510)==1 && b.actor(5).i32(0x528)==1 &&
+        b.actor(5).i32(0x52c)==3 && b.actor(5).i32(0x530)==0 && hidden==1,
+        "Nested push must increment OLD parent record and preserve child step0");
+    resetBattleAction(b,5);check(b.actor(5).i32(0x608)==0 && b.actor(5).u8(0x504) && b.view().i32(0x8134)==1,"Nested pop lost parent");
+    checkBattleActionWait(b);execBattleCharacterActions(b,g,5,s);
+    check(b.actor(5).i32(0x508)==17 && b.actor(5).i32(0x50c)==0 && b.actor(5).i32(0x510)==0,
+        "Enemy action-end replacement must clear parent sequence as original");
+    b.actor(5).put8(0x506,1);b.view().put32(0x6ce8,1);b.view().put32(0x7df0,0x10001);
+    resetBattleAction(b,5);check(!b.actor(5).u8(0x504) && !b.actor(5).u8(0x506) && !b.view().u32(0x6ce8) &&
+        !b.view().u32(0x8134) && b.view().i32(0x8138)==-1 && b.view().u32(0x7df0)==1,"Final pop ownership/flags");
+}
+void dependencyAndSequence() {
+    auto b=state();BattlePersistentState g;BattleActionServices s;s.hideStatus=[](unsigned){};
+    setBattleStartAction(b,g,5,18,s);b.view().put32(0x81c4,1);
+    b.actor(5).put64(0x610,1);b.actor(0).put8(0x504,1);
+    check(!execBattleCharacterActions(b,g,5,s) && b.actor(5).i32(0x608)==0 && !b.view().u64(0x6d70),
+        "Original dependency must suspend and clear current actor at the normal epilogue");
+    b.actor(0).put8(0x504,0);check(execBattleCharacterActions(b,g,5,s) && !b.actor(5).u64(0x610),"Finished dependency not cleared");
+    b.view().put32(0x8130,99);check(!execBattleCharacterActions(b,g,5,s),"Lower sequence action ran early");
+    b.view().put32(0x8130,3);b.actor(5).put32(0x528,2);
+    bool retained=false;try {execBattleCharacterActions(b,g,5,s);}catch(const Unsupported&) {retained=true;}
+    check(retained && b.view().u64(0x6d70)==6,"Explicit dispatch boundary must retain its current actor");
+}
+void realPhysicalSwing() {
+    auto b=state();BattlePersistentState g;g.random.inject({2,9999,0,0});
+    auto a=b.actor(5),t=b.actor(0);t.put8(0,1);t.put64(8,1);g.members.emplace(0,MemberStatusImage{});
+    for(auto x:{a,t}) {x.put32(0x2c,100);x.put32(0x30,100);x.put32(0x54,100);x.put32(0xa8,100);x.put32(0x140,32);x.put32(0x144,32);x.put32(0x148,100);x.put32(0x150,100);}
+    a.put32(0x4c,12);a.put32(0x50,2);a.put8(0x628,1);a.put32(0xc0,0x800);a.put32(0x434,2);a.put64(0x448,1);a.put32(0x418,1);a.put32(0x46c,UINT32_MAX);
+    BattleActionServices s;s.hideStatus=[](unsigned){};std::vector<std::string> order;
+    s.setAnimation=[&](unsigned slot,int id){check(slot==5 && id==0 && b.view().u64(0x6d70)==6,"Attack pose must observe its current actor during dispatch");order.push_back("pose");};
+    s.attackMotion=[&](unsigned){order.push_back("motion");};s.attackEffect=[&](unsigned,bool){order.push_back("effect");};
+    setBattleStartAction(b,g,5,1,s);execBattleCharacterActions(b,g,5,s);
+    check(!b.view().u64(0x6d70),"Completed attack dispatch must clear its current actor");
+    check(t.i32(0x30)==100 && t.i32(0xc8)<0 && t.i32(0xcc)==0,"Swing must only write pending HP, never apply it");
+    check(g.random.used()==4 && t.u64(0x4f0)==6 && t.i32(0x4f8)==1 && t.i32(0x4fc)==-1,"Swing random order or hit provenance");
+    check(order==std::vector<std::string>{"pose","motion","effect"} && a.i32(0x510)==2 && a.i32(0x514)==1 && (b.view().u32(0x7df4)&8),"Swing effect ordering / continuation");
+    execBattleCharacterActions(b,g,5,s);
+    check(!a.u8(0x504) && b.view().u16(0x7db0)==0x101 && t.i32(0x30)==100,"Attack completion must request deferred damage phase");
+}
+}
+int main() {try {stackAndParent();dependencyAndSequence();realPhysicalSwing();std::cout<<"3 grouped native action stack/dependency/physical pipeline contracts passed; isolated presentation hooks\n";return 0;}
+catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

@@ -175,6 +175,19 @@ void explicitExecutionBoundaries() {
     require(invalid.words==expectedInvalid.words && guard.passes==1 && !guard.stage,
         "Original unsigned phase>7 guard must return without a phase handler");
 }
+void actionReturnGates() {
+    for(unsigned gate=0;gate<3;++gate) {
+        auto b=image();auto v=b.view();v.put32(0x8134,1);v.put32(0x81c0,0);v.put32(0x81d4,0);
+        v.put32(0x7df0,0x30001);v.put8(0x7db0,gate==0);v.put8(0x7db4,gate==1);
+        BattleSchedulerStartWork work;BattleSchedulerStartServices s;unsigned actions=0,scripts=0;
+        s.damageAction=[&]{++actions;v.put8(0x7db0,0);return true;};
+        s.reflectionDamage=[&]{++actions;v.put8(0x7db4,0);return true;};
+        s.executeAction=[&]{++actions;return true;};s.executeScript=[&]{++scripts;return false;};
+        stepBattleSchedulerStart(work,b,s);
+        require(actions==1 && !scripts && work.passes==1 && !work.stage && v.u32(0x7df0)==0x30001,
+            "Original damage/apply/action early return must suspend scripts and flag cleanup");
+    }
+}
 void originalBusyAndMainDispatch() {
     auto b=image();auto v=b.view();v.put32(0x8134,0);v.put32(0x81c0,0);
     v.put32(0x81d4,0);v.put32(0x8130,0);v.put32(0x7df0,0x10001);
@@ -212,7 +225,7 @@ void originalBusyAndMainDispatch() {
 }
 int main() {
     try {
-        actionSequences();phaseZeroMessages();fallbackTimerAndAliases();phaseOneNativeOwnersAndResume();explicitExecutionBoundaries();originalBusyAndMainDispatch();
-        std::cout<<"6 grouped source/action-sequence/start-message/wait-pose/busy/resume contracts, 0 failures; no new ARM vectors\n";return 0;
+        actionSequences();phaseZeroMessages();fallbackTimerAndAliases();phaseOneNativeOwnersAndResume();explicitExecutionBoundaries();originalBusyAndMainDispatch();actionReturnGates();
+        std::cout<<"7 grouped source/action-sequence/start-message/wait-pose/busy/resume contracts, 0 failures; no new ARM vectors\n";return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

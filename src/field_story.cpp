@@ -344,6 +344,21 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             throw Unsupported("SetChrWaitAnim requires the actual live actor object/model owner");
                         setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers);
                     };
+                    services.executeAction=[this,&services] {
+                        BattleActionServices action;
+                        action.waitAnimation=services.waitAnimation;
+                        action.hideStatus=[this](unsigned slot){hideBattleStatusDisplay(battle.actor(slot));};
+                        action.setAnimation=[this](unsigned slot,int sequence) {
+                            const auto h=battle.actor(slot).u64(0x648);
+                            if(!h || h>scene.effects->objects.size() || !battleModels[slot].data)
+                                throw Unsupported("Attack animation requires the actual object/model owner");
+                            battleModels[slot].clock.sequence=sequence;battleModels[slot].clock.phase=0;
+                        };
+                        action.attackMotion=[this](unsigned slot) {battleEffects.attackMotion(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot);};
+                        action.attackEffect=[this](unsigned slot,bool force) {battleEffects.attackEffect(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot,force);};
+                        action.restoreStatusPalette=[this](unsigned slot) {setBattleStatusPalette(battleModels[slot],battle.actor(slot),resources.palette.controllers);};
+                        return execBattleCharacterActions(battle,battlePersistent,5,action);
+                    };
                     services.executeScript=[this] {
                         return execNativeBattleScript(battleScriptRuntime,battle,battleScene.script,
                             battlePersistent,5,[this](const char* phase) {record(phase);},[this] {
@@ -388,7 +403,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 checkBattleMainCommandMenuIdle(battle);
                 execBattleTopMessageTimer(battle,input.up,gates.reserveSE);record("BattleMain.TopMessageExec");
                 finishBattleMainTail(battleMain,battle,*scene.effects,battleModels,battleInit,battleEnemies,
-                    resources.palette.controllers,battlePersistent.random,[this](const char* phase) {record(phase);});
+                    resources.palette.controllers,battlePersistent.random,[this](const char* phase) {record(phase);},
+                    [this] {battleEffects.checkAnimations(*scene.effects);},
+                    [this] {battleEffects.exec(*scene.effects,resources,battle,battleModels,[this](int id) {scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};});});
             } else throw Unsupported("BattleScene state "+std::to_string(sceneState)+" requires its original lifecycle");
             // GameClass::run synchronizes palette after MainFunc, without the
             // field tail, animation managers or PaletteExec during state1.

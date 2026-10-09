@@ -23,10 +23,24 @@ bool equipped(const BattlePersistentState& game,ConstBattleImageView a) {
     return false;
 }
 }
-void setBattleScriptRandomPartyTarget(BattleState& b,BattlePersistentState& game,unsigned partySlots,unsigned mode) {
-    auto v=b.view();const auto at=frame(b);const auto selected=v.i32(at+0x10);
-    if(selected<0 || selected>12) return; // original invalid-selected guard
-    if(mode!=2) throw Unsupported("Native BSC_SetTarget mode "+std::to_string(mode)+" is not integrated");
+void setBattleActionTargetBuffer(BattleState& b,BattlePersistentState& game,unsigned partySlots,unsigned mode,std::uint64_t chosen) {
+    auto v=b.view();
+    if(mode!=2 && mode!=4 && mode!=9) throw Unsupported("Native SetAtkTargetBuf mode "+std::to_string(mode)+" is not integrated");
+    if(mode!=2) {
+        const auto slot=battleActorSlot(chosen);
+        if(!slot || *slot<0 || *slot>=13) throw Unsupported("SetAtkTargetBuf requires a chosen actor or its original fallback");
+        const auto a=b.actor(unsigned(*slot));
+        if(mode==4 && a.i32(0x14)!=1) throw Unsupported("SetAtkTargetBuf requires original enemy fallback selection");
+        for(unsigned p=0x7f80;p<=0x7fe0;p+=8) v.put64(p,0);
+        clearResolved(v);v.put32(0x7f04,0);v.put32(0x7f08,0);
+        for(unsigned p=0x7f10;p<=0x7f68;p+=8) v.put64(p,0);
+        v.put64(0x7f6c,0);v.put64(0x7f74,0);v.put32(0x7e98,0);
+        const bool eligible=a.u8(0) && !(a.u32(0xb8)&0x20400U) && !(a.u32(0xb4)&0xc0U) &&
+            (a.i32(0x14)!=0 || !(a.u32(0xb8)&0x800U));
+        if(!eligible && mode==4) throw Unsupported("SetAtkTargetBuf requires original enemy fallback selection");
+        if(eligible) {v.put32(0x7f08,1);v.put64(0x7f10,chosen);}
+        return;
+    }
     if(partySlots>5) throw Unsupported("SetRandomTarget party partition exceeds five slots");
     // SetAtkTargetBuf prologue includes Cover count through the wide 7f74 store.
     for(unsigned p=0x7f80;p<=0x7fe0;p+=8) v.put64(p,0);
@@ -64,6 +78,16 @@ void setBattleScriptRandomPartyTarget(BattleState& b,BattlePersistentState& game
     // SetAtkTargetBuf copy then clear, BSC_SetTarget copies back to resolved list.
     v.put32(0x7e98,0);v.put32(0x7f08,winner?1:0);
     if(winner) v.put64(0x7f10,v.u64(0x7ea0));
+    clearResolved(v);
+}
+void setBattleScriptRandomPartyTarget(BattleState& b,BattlePersistentState& game,unsigned partySlots,unsigned mode) {
+    const auto at=frame(b);auto v=b.view();const auto selected=v.i32(at+0x10);
+    if(selected<0 || selected>12) return;
+    if(mode!=2) throw Unsupported("Native BSC_SetTarget mode "+std::to_string(mode)+" is not integrated");
+    setBattleActionTargetBuffer(b,game,partySlots,mode);
+    const auto count=v.u32(0x7f08);v.put32(0x7e9c,count);
+    for(unsigned i=0;i<count;++i) v.put64(0x7ea0+8*i,v.u64(0x7f10+8*i));
+    const auto winner=count?battleActorSlot(v.u64(0x7f10)):std::nullopt;
     v.put32(at+0x24,mode);v.put32(at+0x28,winner?*winner:UINT32_MAX);
 }
 bool requestBattleScriptEnemyCommand(BattleState& b,const BattlePersistentState& game,int type,int id,

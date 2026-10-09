@@ -22,6 +22,10 @@ public:
     const std::optional<FieldImage>& battleBackground() const {return battleBackground_;}
     std::array<int,2> battleBackgroundKey() const {return battleBackgroundKey_;}
     bool loadBattleBackgroundImage(int image,int palette); // InitBtl's original shared texture12 load.
+    int acquireEffectImage(const std::filesystem::path&,int bank,int entry,int variant);
+    void releaseEffectImage(int texture);
+    const FieldImage* effectImage(int texture) const;
+    unsigned effectReferenceCount(int texture) const;
     int loadResourceImage(int image,int variant);
     void disposeResourceImages();
     // Shared MtxTextureManager range, inclusive/clamped like InitReferenceWork.
@@ -38,6 +42,8 @@ public:
     const std::optional<FieldMiniMapImage>& miniMap() const {return miniMap_;}
 private:
     Loader loader_;
+    struct EffectTexture {std::uint32_t key=0;unsigned references=0;std::optional<FieldImage> image;};
+    std::array<EffectTexture,512> effectTextures_{};
     std::array<int,2> referenceRange_{127,511};
     std::array<FieldCharacterImage,64> characters_{};
     std::array<std::optional<FieldImage>,2> chips_{};

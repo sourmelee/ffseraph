@@ -62,10 +62,11 @@ bool battleMainObjectsMoving(const BattleState& b,const FieldEffects& effects,
     return false;
 }
 bool battleMainEffectsPlaying(const FieldEffects& effects) {
-    // Source40798's empty manager head returns zero. Nonempty controllers need
-    // their original byte1c/check-playing flags, not a guessed active count.
-    if(!effects.controllerPool.used.empty() || !effects.active.empty())
-        throw Unsupported("IsPlaying requires native battle effect-controller check flags");
+    // IsPlaying scans active manager nodes, not duration. Exec owns completion.
+    for(int i:effects.active) {
+        const auto& c=effects.controllers.at(i);
+        if(c.active && !c.releaseProtected && !c.notCheckPlaying) return true;
+    }
     return false;
 }
 void updateBattleMainNeutralControls(BattleState& b,BattleSceneWork& scene,FieldBattleGame& game,

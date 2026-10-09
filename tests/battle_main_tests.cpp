@@ -192,7 +192,7 @@ void managerOwnerQueries() {
     effects.objectPool.used={31,31};unsupported([&] {battleMainObjectsMoving(b,effects,models,player,enemies);});
     effects.objectPool.used.clear();require(!battleMainObjectsMoving(b,effects,models,player,enemies),"Empty used list must ignore uncollected models");
     require(!battleMainEffectsPlaying(effects),"Empty effect manager must report idle");
-    effects.controllerPool.used.push_back(0);unsupported([&] {battleMainEffectsPlaying(effects);});
+    effects.controllerPool.used.push_back(0);effects.active.push_back(0);require(battleMainEffectsPlaying(effects),"Active original effect must block without advancing its clock");
 }
 }
 int main() {

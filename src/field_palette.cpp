@@ -1,6 +1,7 @@
 #include "field_palette.h"
 
 namespace seraph {
+void PaletteControllers::setReferences(int id,int n) {textures_.at(std::size_t(id)).references=n;}
 namespace {
 std::size_t paletteId(int id) {
     if(id<0 || id>=512) throw Unsupported("Palette controller outside original 512 slots");

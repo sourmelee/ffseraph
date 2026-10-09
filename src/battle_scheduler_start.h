@@ -14,6 +14,11 @@ struct BattleSchedulerStartServices {
     std::function<void(unsigned)> waitAnimation;
     std::function<void()> main;
     std::function<bool()> executeScript;
+    // ChrActionExec returns true when an eligible action was dispatched. The
+    // original scheduler then returns before running a script in that call.
+    std::function<bool()> executeAction;
+    std::function<bool()> damageAction;
+    std::function<bool()> reflectionDamage;
     std::function<void(const char*)> record;
 };
 // Original CheckActionWait, including pending actors whose presence byte is0

@@ -1,6 +1,16 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current0.1.76 advances the actual opening from4356/Map300/PC6821 TARGET02
+Current0.1.77 executes the real pending enemy attack through sword/impact playback,
+retaining4369 before DamageActionExec. Native inventory2635/0/1402:136 previously
+pending physical ARM records pass unchanged. No new imports or expected changes.
+All150 whole-action vectors and full scheduler/damage-application families remain
+pending. Field920/0/3085/17 transports and separate350 effect vectors are unchanged.
+Native action/effect groups are separate from ARM counts; no combined assertion
+total is claimed. [Scope](BATTLE_ATTACK.md), [validation](../reports/battle-attack-0.1.77.md),
+[pins](../reports/battle-attack-fixtures.json). The next native damage/cleanup and
+player-turn work is already authorized and uses existing FFOracle contracts.
+
+Historical0.1.76 advances the actual opening from4356/Map300/PC6821 TARGET02
 through actual enemy48 ACTION0,1. TARGET2 chooses Sol0 with one original RNG draw;
 retail command1 queues pending actor5/action18/sequence2. The script yields at
 saved/localPC6827 with38 completed instructions and its original frame intact.

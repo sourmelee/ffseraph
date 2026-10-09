@@ -1,6 +1,44 @@
 # FFSeraph next-session handoff
 
-## Planning assessment (2026-10-08; no gameplay change)
+## Current 0.1.77: real enemy swing and pending damage
+
+User authorized all three goals: execute the pending attack, complete an action,
+and make the real encounter playable. Continue them without a renewed choice.
+Starting HEAD535d31dcda635a30ebfc7c16986cd7876de85b19 (clean0.1.76 plus planning).
+
+The actual New Game opening advances4357→4369 on Map300/generation9/game4/phase2.
+Enemy48/actor5 pushes its original nested Attack1, rebuilds the target to Sol0,
+computes pendingHP=-8 and plays retail sword motion2/4 plus impact4/2. Both
+10-tick controllers and their temporary animations/images release by4368.
+Borrowed actor objects31/30, images14/19, field roots and21 members survive.
+
+Retain **frame4369 before DamageActionExec**, scheduler stage0; parent18/step1,
+pending1/slot5/depth0/sharedsequence3; damage bytes7db0/1=1/1. Sol HP71/MP21,
+pendingHP-8/committedHP0/result0x19/hitflags0x101; attacker5/command1. Enemy HP43/MP5.
+Actual BSC stays atPC6827, next packet0b01000000 (SELECT party0), last executed
+opcode64,38 completed instructions/4 prior frame pops. Earlier0.1.76 prose naming
+next opcode52 was incorrect; the actual retail bytes are pinned in this report.
+Battle RNG5, Main84 frames/groups,85 gates,11 scheduler passes, scene counter95,
+object executions85/85, clocks19/1; enemy flip8 (original identity transform).
+Last field source remains4238/common257/block11/payload406/op0x50, formation150.
+Both original no-death flags remain1; do not force ordinary KO victory.
+
+Native physical replay now passes136 unchanged ARM records; inventory2635/0/1402.
+All150 whole-action vectors remain pending. Field inventory920/0/3085 and17
+transports remain unchanged. Final Release/all70 CTest and retail regressions
+passed; diff check passed. Exact counts and artifact hashes are in the report.
+Gameplay pin stays FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+No moving sibling intake or expected-output changes. FFOracle/FFSmith untouched.
+
+Next: DamageActionExec and original damage presentation, ReflectionDamage and
+required action cleanup; resume0x0b and advance real player command/target input.
+This is ordinary native implementation under existing contracts, not an Opus
+research blocker. Action completion, usable encounter and field return remain ahead.
+
+[Scope](docs/BATTLE_ATTACK.md), [report](reports/battle-attack-0.1.77.md),
+[pins](reports/battle-attack-fixtures.json), [Desktop comment](reports/commit-0.1.77.txt).
+
+## Historical planning assessment (2026-10-08; no gameplay change)
 
 At clean0.1.76/79fc95d172239b4df83c86bf964d8e7be3f562a4 the user requested a
 progress evaluation before further implementation. They selected supporting
@@ -19,7 +57,7 @@ are a full action, playable player turn, original outcome/EndBattle, then genuin
 reload/field return. Broader menus/saves/audio and ending coverage remain ahead.
 
 
-## Current 0.1.76: first real attack request
+## Historical 0.1.76: first real attack request
 
 Started clean at **7c4ff3d57057b40aba77291057ec3ca7844f9770** (0.1.75),
 frame4356/Map300/generation9/game4/phase2/bank0/script48/mode4/owner5/selected5/

@@ -21,7 +21,7 @@ struct EffectView {
     const std::array<float,721>* sine=nullptr;
 };
 std::array<float,721> effectSineTable(const Bytes& originalLibrary);
-void evaluateEffect(const EffectData&,std::vector<EffectKeyState>&,int frame,const EffectView&);
+void evaluateEffect(const EffectData&,std::vector<EffectKeyState>&,int frame,const EffectView&,const std::function<void(std::size_t,const EffectKeyState&)>& afterLayer={});
 struct EffectDrawControl {
     int width=640,height=384,flip=0,variant=-1;
     std::uint32_t color=0xffffffff;

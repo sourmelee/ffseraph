@@ -1,0 +1,18 @@
+#pragma once
+#include "battle_state.h"
+namespace seraph {
+struct BattleActionServices {
+    std::function<void(unsigned)> hideStatus,flashPalette,restoreStatusPalette,attackMotion,waitAnimation,initATBWait;
+    std::function<void(unsigned,int)> setAnimation;
+    std::function<void(unsigned,bool)> attackEffect;
+    std::function<void(int)> statusMessage;
+    std::function<bool(unsigned)> moveHome;
+    std::function<bool(unsigned,int)> isBothHand;
+};
+void setBattleStartAction(BattleState&,const BattlePersistentState&,unsigned,int,const BattleActionServices&,bool keepStatus=false);
+void setBattlePlayAction(BattleState&,const BattlePersistentState&,unsigned,int,const BattleActionServices&);
+void resetBattleAction(BattleState&,unsigned);
+void resolveBattleAttackTargets(BattleState&);
+bool checkBattleProtect(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned attacker,unsigned target);
+bool execBattleCharacterActions(BattleState&,BattlePersistentState&,unsigned partySlots,const BattleActionServices&);
+}

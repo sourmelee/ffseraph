@@ -1,8 +1,31 @@
 #include "field_resources.h"
 #include "field_walk.h"
+#include "field_effect.h"
 #include <algorithm>
 
 namespace seraph {
+int FieldResources::acquireEffectImage(const std::filesystem::path& root,int bank,int entry,int variant) {
+    if(bank<0 || bank>254 || entry<0 || entry>65535 || variant<0 || variant>255)
+        throw Unsupported("Effect texture key outside original packed range");
+    const auto key=(unsigned(bank+1)<<24)|unsigned(entry)|(unsigned(variant)<<16);
+    int slot=-1;
+    for(int i=referenceRange_[0];i<=referenceRange_[1];++i) {
+        auto& t=effectTextures_[i];if(t.references && t.key==key) {++t.references;palette.controllers.setReferences(i,int(t.references));return i;}
+        if(slot<0 && !t.references) slot=i;
+    }
+    if(slot<0) return -1;
+    auto image=loadEffectImage(root,{bank,entry,variant});
+    auto& t=effectTextures_[slot];t.key=key;t.references=1;t.image=std::move(image);
+    palette.controllers.disposeImage(slot);palette.controllers.loadImage(slot,true,1);return slot;
+}
+void FieldResources::releaseEffectImage(int slot) {
+    auto& t=effectTextures_.at(slot);if(!t.references) throw std::runtime_error("Effect texture release without reference");
+    if(--t.references) palette.controllers.setReferences(slot,int(t.references));
+    else {palette.controllers.releaseTexture(slot);t={};}
+}
+const FieldImage* FieldResources::effectImage(int slot) const {const auto& t=effectTextures_.at(slot);return t.image?&*t.image:nullptr;}
+unsigned FieldResources::effectReferenceCount(int slot) const {return effectTextures_.at(slot).references;}
+
 bool FieldResources::loadBattleBackgroundImage(int image,int variant) {
     if(image<0 || variant<0) throw Unsupported("Battle background key outside original owner");
     // ReadResourceImageForICP disposes texture and palette work before loading.
@@ -30,7 +53,7 @@ void FieldResources::loadBattleEnemyImage(unsigned slot,unsigned controller,int 
 void FieldResources::initBattleTextureWork(int first,int last) {
     first=std::max(0,first);last=std::min(511,last);referenceRange_={first,last};
     for(int i=first;i<=last;++i) {
-        palette.controllers.releaseTexture(i);
+        palette.controllers.releaseTexture(i);effectTextures_[i]={};
         if(i==12) {battleBackground_.reset();battleBackgroundKey_={-1,-1};}
         if(i>=14 && i<27) battleCharacters_[std::size_t(i-14)].reset();
         if(i>=19 && i<35) battleEnemies_[std::size_t(i-19)].reset();

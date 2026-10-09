@@ -27,6 +27,18 @@ void target() {
     setBattleScriptRandomPartyTarget(b,p,5,2);require(p.random.used()==1,"Equipment preference must consume its separate draw and skip weighted draw on success");
     b=state();p=persistent();const auto before=b.words;boundary([&]{setBattleScriptRandomPartyTarget(b,p,5,4);});require(before==b.words,"Unsupported target mode mutated owners");
 }
+void actionRebuild() {
+    auto b=state();auto p=persistent();setBattleScriptRandomPartyTarget(b,p,5,2);
+    const auto savedMode=b.view().u32(0x81f0),savedTarget=b.view().u32(0x81f4);
+    setBattleActionTargetBuffer(b,p,5,2);
+    require(p.random.used()==2 && b.view().u32(0x7f08)==1 && b.view().u64(0x7f10)==1 && !b.view().u32(0x7e9c),
+        "Actual swing must rebuild random target and clear resolved list with its own draw");
+    require(b.view().u32(0x81f0)==savedMode && b.view().u32(0x81f4)==savedTarget,
+        "Action target rebuild mutated suspended script operands");
+    setBattleActionTargetBuffer(b,p,5,4,6);
+    require(p.random.used()==2 && b.view().u64(0x7f10)==6 && !b.view().u32(0x7e9c),
+        "Explicit selected monster must preserve RNG and remain in attack list only");
+}
 void weights() {
     auto b=state();auto p=persistent();p.members.emplace(1,MemberStatusImage{});b.actor(1).put8(0,1);b.actor(1).put32(0x10,1);b.actor(1).put32(0xa0,1);
     for(unsigned roll:{2U,3U,4U}) {auto x=b;p.random.inject({roll});setBattleScriptRandomPartyTarget(x,p,5,2);
@@ -74,6 +86,6 @@ void retailScript(const std::filesystem::path& root) {
     std::cout<<"RETAIL_REQUEST bank0/script48 PC6795 IF false; TARGET02 at6821 ->Sol0 draw1; ACTION64000001 at6823 ->pending5/action18; yield savedPC6827; no damage\n";
 }
 }
-int main(int argc,char** argv) {try {require(argc==2,"Retail root required");target();weights();command(argv[1]);request();unsupportedOwners();retailScript(argv[1]);
-    std::cout<<"Battle target/action request:6 grouped source-derived contracts passed; separate from ARM vector totals\n";return 0;
+int main(int argc,char** argv) {try {require(argc==2,"Retail root required");target();weights();actionRebuild();command(argv[1]);request();unsupportedOwners();retailScript(argv[1]);
+    std::cout<<"Battle target/action request:7 grouped source-derived contracts passed; separate from ARM vector totals\n";return 0;
 }catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}}

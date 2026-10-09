@@ -19,6 +19,8 @@
 #include "battle_scheduler_start.h"
 #include "battle_scheduler_main.h"
 #include "battle_script_runtime.h"
+#include "battle_action_exec.h"
+#include "battle_effects.h"
 #include <random>
 
 namespace seraph {
@@ -101,6 +103,7 @@ public:
     BattleInitTailWork battleInitTail;
     BattleFadeWork battleFade;
     BattleMainWork battleMain;
+    BattleEffects battleEffects;
     BattleSchedulerStartWork battleSchedulerStart;
     BattleSchedulerMainWork battleSchedulerMain;
     BattleScriptRuntimeWork battleScriptRuntime;

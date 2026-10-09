@@ -1,7 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-08**. Implementation baseline: **0.1.76 /
-79fc95d172239b4df83c86bf964d8e7be3f562a4**.
+Updated **2026-10-09**. Implementation baseline: **0.1.77**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -10,21 +9,19 @@ from New Game through the ending with supported input, presentation and persiste
 
 ## Current position
 
-The actual opening has entered Map101 through its pending request, continued
-through Map100/200/1/300 and established the first real encounter with Sol/member0.
-Battle startup, fade/message, initialization/monitor scripts and the first enemy
-turn execute. TARGET2 selects Sol with one RNG draw; ACTION0,1 queues Attack1.
-
-Retain **frame4357 / Map300 / generation9 / game4 / phase2 before ChrActionExec**,
-pending enemy5/action18/sequence2, savedPC6827. No damage, completed encounter
-or field return yet. Free story-field control, playable combat, complete menus,
-saves and audio remain ahead. No whole-game completion percentage is established.
+The actual opening entered Map101 through its pending request, continued through
+the real story into formation150, and now executes enemy48's first nested Attack1.
+Its sword/impact animation completes; pendingHP=-8 is retained against Sol before
+DamageActionExec at **4369/Map300/generation9/game4/phase2**. ScriptPC6827 remains
+suspended, parent18/step1 pending. Action completion, player controls, encounter
+outcome and field return remain ahead. The user authorized A1–A3 as one sustained
+implementation objective, with coherent verified commits between subsystems.
 
 ## Dependency timeline
 
 | Gate | Deliverable | Acceptance criterion | Broad effort |
 |---|---|---|---|
-| A1 | Execute pending action | Resume4357 through original ChrActionExec and reached start/play services; correct poses/motion/owners and retained retry behavior. | Small–medium |
+| A1 | Execute pending action | Implemented through original swing/effect release at4369; deferred HP application belongs to A2. See0.1.77 validation. | Checkpoint validation |
 | A2 | Complete first action | Original hit/damage/status/RNG/commit/apply/wait/end order; actual HP changes and scriptPC6827 continuation. | Medium–large |
 | A3 | Playable player turn | Ready-player start, usable commands/targets/cancel, required Attack/Item/defense paths, HUD and feedback. | Medium–large |
 | A4 | First encounter outcome | Original formation monitor/no-death/scripted ending and result state, without forcing ordinary KO victory. | Medium–large |

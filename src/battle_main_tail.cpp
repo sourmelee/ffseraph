@@ -23,7 +23,7 @@ void battleStatusDisplay(BattleState& b,std::array<BattlePlayerModel,13>& models
 }
 void finishBattleMainTail(BattleMainWork& work,BattleState& b,FieldEffects& effects,
     std::array<BattlePlayerModel,13>& models,BattleInitWork& player,BattleEnemyWork& enemies,
-    PaletteControllers& palettes,BattleRandom& random,const std::function<void(const char*)>& record) {
+    PaletteControllers& palettes,BattleRandom& random,const std::function<void(const char*)>& record,const std::function<void()>& animations,const std::function<void()>& runEffects) {
     const auto done=[&](const char* name){++work.tailStage;if(record) record(name);};
     if(work.tailStage==0) {battleStatusDisplay(b,models,effects);done("BattleMain.StatusDispExec");}
     if(work.tailStage==1) {
@@ -32,7 +32,8 @@ void finishBattleMainTail(BattleMainWork& work,BattleState& b,FieldEffects& effe
         done("BattleMain.directEffects");
     }
     if(work.tailStage==2) {
-        if(!effects.animationPool.used.empty()) throw Unsupported("BattleMain AnmManager::Exec requires standalone animation ownership");
+        if(animations) animations();
+        else if(!effects.animationPool.used.empty()) throw Unsupported("BattleMain AnmManager::Exec requires standalone animation ownership");
         done("BattleMain.AnmManager.Exec");
     }
     if(work.tailStage==3) {
@@ -43,7 +44,8 @@ void finishBattleMainTail(BattleMainWork& work,BattleState& b,FieldEffects& effe
     if(work.tailStage==4) done("BattleMain.EfcEvent.Initialize");
     if(work.tailStage==5) done("BattleMain.EfcEvent.Initialize");
     if(work.tailStage==6) {
-        if(!effects.controllerPool.used.empty()) throw Unsupported("BattleMain EfcManager::Exec requires live effect controller execution");
+        if(runEffects) runEffects();
+        else if(!effects.controllerPool.used.empty()) throw Unsupported("BattleMain EfcManager::Exec requires live effect controller execution");
         done("BattleMain.EfcManager.Exec");
     }
     if(work.tailStage==7) {

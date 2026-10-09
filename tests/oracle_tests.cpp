@@ -1,3 +1,4 @@
+#include "battle_physical_replay.h"
 #include "oracle_data.h"
 #include "battle_table_replay.h"
 #include "battle_member_replay.h"
@@ -96,8 +97,9 @@ int main(int argc,char** argv) {
                     const bool timing=std::string(name)=="battle_oracle_vectors" && timing_test::supports(family);
                     const bool screen=std::string(name)=="battle_oracle_vectors" && screen_test::supports(family);
                     const bool scheduler=std::string(name)=="battle_oracle_vectors" && scheduler_start_test::supports(family);
+                    const bool physical=std::string(name)=="battle_oracle_vectors" && physical_test::supports(family);
                     const bool script=std::string(name)=="battle_oracle_vectors" && script_runtime_test::supports(family);
-                    if(std::string(name)!="bsc_vm_vectors" && !loader && !equip && !job && !actor && !command && !timing && !screen && !scheduler && !script) { ++pending; ++counts[family][2]; ++index; continue; }
+                    if(std::string(name)!="bsc_vm_vectors" && !loader && !equip && !job && !actor && !command && !timing && !screen && !scheduler && !script && !physical) { ++pending; ++counts[family][2]; ++index; continue; }
                     try {
                         if(loader) table_test::replay(v);
                         else if(equip) member_test::replayEquip(v);
@@ -108,6 +110,7 @@ int main(int argc,char** argv) {
                         else if(screen) screen_test::replay(v);
                         else if(scheduler) scheduler_start_test::replay(v);
                         else if(script) script_runtime_test::replay(v);
+                        else if(physical) physical_test::replay(v);
                         else bscVector(v,std::size_t(doc.at("program_offset").number()),hex(doc.at("padding").string()));
                         ++passed; ++counts[family][0];
                     } catch(const std::exception& error) {

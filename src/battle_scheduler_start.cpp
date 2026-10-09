@@ -46,11 +46,21 @@ void stepBattleSchedulerStart(BattleSchedulerStartWork& work,BattleState& b,
     const BattleSchedulerStartServices& services) {
     auto v=b.view();
     if(work.stage==0) {
-        if(v.u8(0x7db0)) throw Unsupported("BattleScadule requires DamageActionExec");
-        note(services,"BattleScadule.DamageActionExec");work.stage=1;
+        if(v.u8(0x7db0)) {
+            if(!services.damageAction) throw Unsupported("BattleScadule requires DamageActionExec");
+            const bool yielded=services.damageAction();
+            note(services,"BattleScadule.DamageActionExec");
+            if(yielded) {finishCall(work);return;}
+        } else note(services,"BattleScadule.DamageActionExec");
+        work.stage=1;
     }
     if(work.stage==1) {
-        if(v.u8(0x7db4)) throw Unsupported("BattleScadule requires ReflectionDamage");
+        if(v.u8(0x7db4)) {
+            if(!services.reflectionDamage) throw Unsupported("BattleScadule requires ReflectionDamage");
+            const bool yielded=services.reflectionDamage();
+            note(services,"BattleScadule.ReflectionDamage");
+            if(yielded) {finishCall(work);return;}
+        }
         work.stage=2;
     }
     if(work.stage==2) {
@@ -58,7 +68,14 @@ void stepBattleSchedulerStart(BattleSchedulerStartWork& work,BattleState& b,
         note(services,"BattleScadule.CheckActionWait");work.stage=busy?6U:3U;
     }
     if(work.stage==6) {
-        checkBattleCharacterActionIdle(b);note(services,"BattleScadule.ChrActionExec.idle");work.stage=7;
+        if(services.executeAction) {
+            const bool dispatched=services.executeAction();
+            note(services,"BattleScadule.ChrActionExec");
+            if(dispatched) {finishCall(work);return;}
+        } else {
+            checkBattleCharacterActionIdle(b);note(services,"BattleScadule.ChrActionExec.idle");
+        }
+        work.stage=7;
     }
     if(work.stage==7) {
         if(!services.executeScript) throw Unsupported("BattleScadule requires BattleScriptExec");

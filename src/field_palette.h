@@ -29,6 +29,7 @@ public:
     void disposeImage(int id);
     void loadImage(int id,bool valid,int references);
     void replaceTexture(int id,bool valid,int references); // Direct MtxTexture path: preserves controller work.
+    void setReferences(int id,int references);
     void releaseTexture(int id); // MtxTexture::Release + reference work; preserves PaletteCtrl.
     void resetWork(int id);
     void resetEvent(int id); // ResetPaletteEvent: preserves flag/change loop/color words.
