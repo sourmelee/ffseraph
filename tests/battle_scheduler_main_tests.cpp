@@ -181,9 +181,19 @@ void monitorOrderHoldAndResume() {
     require(!emptyStarts && empty.stage==7 && !empty.passes,"An empty scene must not fabricate a monitor owner or completed pass");
 }
 }
+void counterServicePassReturn() {
+    BattleState b;BattlePersistentState game;BattleSchedulerMainWork w;w.stage=11;
+    BattleSchedulerMainServices s;unsigned calls=0;
+    s.checkCounter=[&]{++calls;return true;};
+    stepBattleSchedulerMain(w,b,game,s);
+    require(calls==1 && w.stage==0 && w.passes==1,"Yielded counter must complete pass before battle-end/status/gauge work");
+    w.stage=11;w.held=true;b.actor(0).put8(0,1);b.actor(5).put8(0,1);b.actor(5).put32(0x14,1);
+    s.checkCounter=[&]{++calls;return false;};stepBattleSchedulerMain(w,b,game,s);
+    require(calls==2 && w.stage==0 && w.passes==2,"Completed counter must continue through ongoing battle/hold return");
+}
 int main() {
     try {
-        holdContract();oneSuccessfulInitPerPass();allFlagsAndExplicitNextCallee();pendingInitResume();monitorOrderHoldAndResume();
-        std::cout<<"5 grouped source/hold/actor-init/monitor/order/resume contracts, 0 failures; no new ARM vectors\n";return 0;
+        holdContract();oneSuccessfulInitPerPass();allFlagsAndExplicitNextCallee();pendingInitResume();monitorOrderHoldAndResume();counterServicePassReturn();
+        std::cout<<"6 grouped source/hold/actor-init/monitor/order/resume/counter contracts, 0 failures; no new ARM vectors\n";return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

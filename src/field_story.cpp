@@ -5,6 +5,8 @@
 #include "battle_field_param.h"
 #include "battle_damage.h"
 #include "battle_damage_apply.h"
+#include "battle_counter.h"
+#include "battle_menu.h"
 #include "field_story_render.h"
 #include <algorithm>
 #include <limits>
@@ -421,6 +423,19 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 [this](const char* phase) {record(phase);});
                         };
                         main.executeScript=services.executeScript;
+                        main.startAction=[this](unsigned slot,int id,bool keep) {
+                            BattleActionServices action;action.hideStatus=[this](unsigned k) {hideBattleStatusDisplay(battle.actor(k));};
+                            setBattleStartAction(battle,battlePersistent,slot,id,action,keep);
+                        };
+                        main.checkCounter=[this,&main] {
+                            BattleCounterServices counter;
+                            counter.startScript=main.startScript;counter.executeScript=main.executeScript;
+                            counter.startAction=main.startAction;
+                            counter.counterMessage=[this](int id) {
+                                startBattleTopMessage(battle,fieldNameText(battleMessages_.at(std::size_t(id)),names),-1);
+                            };
+                            return checkBattleCounter(battle,battlePersistent,counter);
+                        };
                         main.calcFieldParam=[this] {calcBattleFieldParam(battle,battlePersistent);};
                         main.checkEnemyPosition=[this] {
                             checkBattleEnemyPosition(battle,[this](unsigned slot) {
@@ -449,7 +464,26 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     }
                 }
                 if(battle.view().u8(0x7d78)) throw Unsupported("BattleMain requires active bottom battle message execution");
-                checkBattleMainCommandMenuIdle(battle);
+                BattleMenuServices menu;
+                menu.reserveSE=gates.reserveSE;
+                menu.reserveSoft=[this](int a,int b) {battleGame.softReservation=std::array<int,2>{a,b};};
+                menu.record=[this](const char* phase) {record(phase);};
+                menu.waitAnimation=[this](unsigned slot) {
+                    setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers);
+                };
+                menu.initializeLists=[this] {
+                    if(battle.view().u64(0x6e50)!=BattleSceneWork::subListsHandle)
+                        throw Unsupported("StartBattleMenu requires actual six command-list owners");
+                    for(auto& p:battleScene.subLists) {
+                        if(!p || !p->initialized || !p->buttons.empty())
+                            throw Unsupported("StartBattleMenu requires command-list item ownership");
+                        // JobsMenuListControl::Initialize's existing empty-owner
+                        // fields. Base item id/visibility/enable survive.
+                        p->rect={};p->scroll={};p->velocity={};p->contentSize={};
+                        p->dragging=p->hovered=p->focused=false;
+                    }
+                };
+                stepBattleCommandMenu(battle,battlePersistent,memberTables.initial.passives,menu);
                 execBattleTopMessageTimer(battle,input.up,gates.reserveSE);record("BattleMain.TopMessageExec");
                 finishBattleMainTail(battleMain,battle,*scene.effects,battleModels,battleInit,battleEnemies,
                     resources.palette.controllers,battlePersistent.random,[this](const char* phase) {record(phase);},

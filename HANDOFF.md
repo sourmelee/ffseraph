@@ -1,6 +1,39 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.78: first enemy action completes on the real opening
+## Current0.1.79: Sol reaches his original command-menu setup
+
+Starting clean0.1.78/d394c92620db6b51df55268669a41862ed19af5f. User's authorized
+objective still includes usable player controls and encounter completion; continue
+without a renewed choice. Save each verified milestone locally; never push.
+
+Live4393→4484/Map300/generation9/game4/phase2/formation150. CheckCounter runs:
+Sol's actual script id-1 has no hook; persistent Counter50 consumes one failed
+probability roll, RNG5→6. No response action. Hit flags clear, HP remains63/43.
+All four first-hit effects now release; persistent number/actor textures survive.
+
+Original scheduler fills Sol's gauge1440/1440, queues actor0 and BattleMain pops
+it at4480. StartBattleMenu binds the real actor, resets command work/stance,
+reserves SE9 and initializes existing empty lists. Four subsequent menu calls
+run original delay and command checks. Actual commands1/2/3/4 are all enabled.
+
+Retain **frame4484 before SetBtlPlayerCommand**. Menu active1/state1/actor0,
+timer2/counter4; queue head/tail1/1. Main199/gates200/scene210; scheduler111passes,
+stage0; BSC cursor108121/instructions961/pops97/no live frame.21 members,
+7 local/33 total field events, one event root and actor objects31/30 survive.
+Last field source4238/common257/block11/payload406/op50 remains unchanged.
+
+Next: implement actual command-widget ownership and presentation, then original
+BattleMenuMain/target/SetCommand/charge/action flow. Existing source/contracts
+cover this; no Opus research question. No new model/vector intake or promotion.
+Gameplay pin remains FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+Eight fixture hashes unchanged; native2635/0/1402, field920/0/3085. FFOracle and
+FFSmith untouched. Release/all75 CTest targets and retail regressions pass;
+fixture hashes/diff check pass. Full validation is in the report below.
+
+[Scope](docs/BATTLE_MENU_START.md), [report](reports/battle-menu-0.1.79.md),
+[hashes](reports/battle-menu-fixtures.json), [Desktop comment](reports/commit-0.1.79.txt).
+
+## Historical 0.1.78: first enemy action completes on the real opening
 
 The user authorized execution, action completion and a playable encounter as a
 sustained task. First two reached; continue toward player controls without a

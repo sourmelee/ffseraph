@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.79 — 2026-10-10: counter and first player-menu startup
+
+Execute original CheckCounter, preserve passive/hook/RNG/cleanup ordering, and
+continue the live opening to Sol's real readiness queue. Start his command menu,
+honor its startup delay and prepare original enabled commands1/2/3/4. Retain4484
+before command-widget construction. All first-hit effects release; HP63/43.
+Add focused counter/menu/scheduler and real-story tests. Frozen expectations
+unchanged; no new ARM-family promotion. See reports/battle-menu-0.1.79.md.
+
 ## 0.1.78 — first real enemy action completes
 
 Original damage commit, hurt/number presentation, HP application and action return

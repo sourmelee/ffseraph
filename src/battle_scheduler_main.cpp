@@ -211,7 +211,13 @@ void stepBattleSchedulerMain(BattleSchedulerMainWork& work,BattleState& b,
             ++work.nextActor;work.stage=8;
         }
     }
-    if(work.stage==11) {idleCounter(b);work.stage=12;note(services,"BattleScaduleMain.CheckCounter.idle");}
+    if(work.stage==11) {
+        if(services.checkCounter) {
+            const bool busy=services.checkCounter();note(services,"BattleScaduleMain.CheckCounter");
+            if(busy) {finishPass(work);note(services,"BattleScaduleMain.counterReturn");return;}
+        } else {idleCounter(b);note(services,"BattleScaduleMain.CheckCounter.idle");}
+        work.stage=12;
+    }
     if(work.stage==12) {ongoingBattle(b);work.stage=13;note(services,"BattleScaduleMain.CheckBattleEnd.ongoing");}
     if(work.stage==13) {
         if(work.held) {finishPass(work);note(services,"BattleScaduleMain.heldReturn");return;}

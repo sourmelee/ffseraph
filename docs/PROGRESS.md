@@ -1,26 +1,29 @@
 # FFSeraph progress and prototype outlook
 
-Updated2026-10-09. Implementation0.1.78, starting from clean0.1.77/28e50b3274857d269054451789169ca7a8974bd4.
+Updated2026-10-10. Implementation0.1.79, starting from clean0.1.78/d394c92620db6b51df55268669a41862ed19af5f.
 
 ## Current proven corridor
 
 The actual New Game story reaches Map101,100,200,1 and300, requests formation150
 and creates real Sol0/enemy48. The first enemy attack now finishes through the
 original sword, impact, hurt, number, deferred HP application and action cleanup.
-Sol HP71→63, enemy43, RNG5. Both action stacks are empty and the actual enemy
-script plus formation monitor continue. Retain4393/Map300 before CheckCounter
-active selection; no instruction or required callee was acknowledged as a no-op.
+Sol HP71→63, enemy43. Both action stacks are empty and the actual enemy script
+plus formation monitor continue. Original counter processing consumes one failed
+50% passive roll (combat RNG5→6), then Sol's gauge fills to1440. BattleMain pops
+his actual readiness request and initializes the original command menu.
+Retain4484/Map300 before SetBtlPlayerCommand, after its four-call delay and
+enabled command list1/2/3/4. No required callee was acknowledged as a no-op.
 
 The Windows preview draws actual field and battle assets and the first complete
 enemy action. Player controls, encounter outcome and field return remain ahead.
-The immediate next work is counter-response processing, then real player readiness,
-commands and targets. Those implementation goals remain authorized.
+The immediate next work is command-widget ownership/rendering, selection and
+targets, then original SetCommand/charge/action flow. Those goals remain authorized.
 
 ## Evidence and remaining scope
 
-[Detailed state and native scope](BATTLE_DAMAGE.md), [validation report](../reports/battle-damage-0.1.78.md).
+[Detailed state and native scope](BATTLE_MENU_START.md), [validation report](../reports/battle-menu-0.1.79.md).
 FFOracle gameplay remains pinned to0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
-[current hashes](../reports/battle-damage-fixtures.json). Eight fixtures unchanged;
+[current hashes](../reports/battle-menu-fixtures.json). Eight fixtures unchanged;
 native inventory2635 passed/0 failed/1402 pending; field920/0/3085,17 transports;
 effects350 separately. No new family promotion or combined unique assertion total.
 

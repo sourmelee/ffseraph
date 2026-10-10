@@ -1,0 +1,9 @@
+Summary
+Advance the real opening to Sol's command-menu setup
+
+Description
+Execute original counter checks after the first enemy action, including Sol's actual50% passive chance and its one failed RNG roll. Continue the original scheduler to his full gauge, pop the real actor from the menu queue, run menu initialization and its startup delay, and prepare Attack, Item, Defend and Change from the persistent command data.
+
+Retain frame4484 on Map300 before selectable command-widget construction. Sol remains at63 HP, the enemy at43, and temporary first-hit effects fully release. Preserve all FFOracle fixture expectations and sibling work; player input and encounter completion remain next.
+
+Validation: Release build, all75 CTest targets, retail regressions, unchanged frozen fixture hashes and git diff check pass. Full evidence is recorded in reports/battle-menu-0.1.79.md.

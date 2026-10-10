@@ -1,6 +1,16 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-## Current0.1.78 — native damage integration, no family promotion
+## Current0.1.79 — counter/readiness/menu startup, no family promotion
+
+Original counter and menu startup integrate through the real4484/Map300 boundary
+before command-widget construction. Existing action.py/commands.py and original
+source remain frozen at0.13.0. No vector imports or expected-output changes.
+Native2635/0/1402, field920/0/3085 and separate350 effect cases remain unchanged;
+all150 whole-action vectors remain pending. Focused source contracts and the live
+route are separate evidence. [Scope](BATTLE_MENU_START.md),
+[validation](../reports/battle-menu-0.1.79.md), [pins](../reports/battle-menu-fixtures.json).
+
+## Historical0.1.78 — native damage integration, no family promotion
 
 The real first action completes at4393/Map300 after HP71→63 and original script
 continuation. DamageActionExec/ReflectionDamage and presentation use pinned

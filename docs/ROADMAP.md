@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-09**. Implementation baseline: **0.1.78**.
+Updated **2026-10-10**. Implementation baseline: **0.1.79**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -11,7 +11,9 @@ from New Game through the ending with supported input, presentation and persiste
 
 The actual opening reaches formation150 and completes the first enemy action:
 sword/impact, hurt/number, commit/apply, return/action cleanup and original script
-continuation. Sol HP71→63. Retain4393/Map300 before counter-response selection.
+continuation. Sol HP71→63. Counter processing now completes, the original gauge
+fills and Sol's real menu request starts. Retain4484/Map300 before command-widget
+construction; original command data1/2/3/4 is prepared and enabled.
 Player controls, encounter outcome and field return remain ahead. A1–A3 remain
 one authorized implementation objective, with coherent commits between milestones.
 
@@ -21,7 +23,7 @@ one authorized implementation objective, with coherent commits between milestone
 |---|---|---|---|
 | A1 | Execute pending action | Implemented through original swing/effect release at4369; deferred HP application belongs to A2. See0.1.77 validation. | Checkpoint validation |
 | A2 | Complete first action | Implemented for the actual first enemy hit through4393, HP71→63 and both stacks cleared. See0.1.78 validation. | Checkpoint validation |
-| A3 | Playable player turn | Ready-player start, usable commands/targets/cancel, required Attack/Item/defense paths, HUD and feedback. | Medium–large |
+| A3 | Playable player turn | Counter/readiness/menu startup implemented in0.1.79; usable commands/targets/cancel, required Attack/Item/defense paths, HUD and feedback remain. | Medium–large |
 | A4 | First encounter outcome | Original formation monitor/no-death/scripted ending and result state, without forcing ordinary KO victory. | Medium–large |
 | A5 | EndBattle and persistence | Required rewards/writeback/result controls and resource/palette/sound/mode release in original order. | Medium–large |
 | A6 | Real field→battle→field | Verified0x10003/init_reload rebuilds roots/actors/resources; post-battle boot uses persistent state and battle-end trigger. No old script survives. | Medium–large |
@@ -55,9 +57,9 @@ saveable prototype is B2. The full game requires D1 and production validation D2
 | Saves/menus | Workflows and original serialization; reuse initial member/ability/equipment kernels. | Separate frozen save intake after reliable persistent ownership. |
 | Route coverage | Chapter/map/event/formation/action/asset ledger and real regression routes. | Makes whole-game breadth measurable. |
 
-Recommended next choice: **A1, continue the actual queued enemy attack**.
-Original HUD rendering is a reasonable presentation alternative. No current Opus
-research blocker prevents the action-dispatch implementation.
+Current authorized next work: **A3, command-widget ownership, selection and targets**.
+Connect original command/charge/action flow and presentation without replacing
+the real encounter. No current Opus research blocker prevents this implementation.
 
 ## Remaining system inventory
 
