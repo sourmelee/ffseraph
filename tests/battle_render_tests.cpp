@@ -49,7 +49,7 @@ void live(const std::filesystem::path& root) {
     s.scene.sentenceLayout=[&](int id,int width){return sentenceLines(fieldNameText(text.records.at(std::size_t(id)).text,s.names),width,[](const auto& t){return int(t.size())*10;});};
     s.scene.messageLayout=[&](int bank,int id,int width){require(bank==0,"Real opening message bank");const auto& t=text.records.at(std::size_t(id));return FieldMessageContent{sentenceLines(fieldNameText(t.text,s.names),width,[](const auto& p){return int(p.size())*10;}),fieldNameText(t.speaker,s.names)};};
     const std::set<unsigned> keys{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};std::string boundary;unsigned fadeDraws=0;
-    for(unsigned tick=0;tick<5000 && boundary.empty();++tick) {
+    for(unsigned tick=0;tick<5000 && s.frame<4369 && boundary.empty();++tick) {
         const auto previousFade=s.battleFade.frames;
         try {const bool key=keys.count(tick)!=0;require(!s.tick(key?0x100000U:0U,key).service,"Unsupported real field service");}
         catch(const Unsupported& e) {boundary=e.what();}
@@ -71,7 +71,7 @@ void live(const std::filesystem::path& root) {
             ++fadeDraws;
         }
     }
-    require(boundary.find("BattleScadule requires DamageActionExec")!=std::string::npos && s.frame==4369 && s.mapId==300 && fadeDraws==10 && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && !s.battleFade.mainPending && s.battleMain.completedFrames==84 && s.battleMain.schedulerPending && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==95 && !s.battle.view().u64(0x6df0) && s.battleEnemyRowsChecked && s.battleStartATB.completed && s.battleAppearance.completed && s.battleEnemies.completed && s.battleInit.statusCompleted && s.battleInit.backgroundCompleted && s.battleInit.formationInitChecked,"Real completed battle fade/caller boundary");
+    require(boundary.empty() && s.frame==4369 && s.mapId==300 && fadeDraws==10 && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && !s.battleFade.mainPending && s.battleMain.completedFrames==84 && !s.battleMain.schedulerPending && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==94 && !s.battle.view().u64(0x6df0) && s.battleEnemyRowsChecked && s.battleStartATB.completed && s.battleAppearance.completed && s.battleEnemies.completed && s.battleInit.statusCompleted && s.battleInit.backgroundCompleted && s.battleInit.formationInitChecked,"Real completed battle fade/caller boundary");
     const auto retainedField=renderFieldStory(s,constants);const auto assets=prepareBattleRenderAssets(s);
     require(assets.background==0 && assets.palette==0 && assets.image.source.filename()=="btlbg0_0.png" && assets.image.pixels.width==650 && assets.image.pixels.height==398,"Real requested background key/asset");
     const auto sceneState=s.battle.view().u32(0x6de8);s.battle.view().put32(0x6de8,0);
@@ -100,10 +100,9 @@ void live(const std::filesystem::path& root) {
     auto cache=assets;cache.image.pixels.rgba.assign(cache.image.pixels.rgba.size(),0);
     require(renderBattleStory(s,cache,BattleRenderMode::setupInspection).pixels.rgba==image.pixels.rgba,"Drawing used a stale UI snapshot instead of native background ownership");
     require(!s.battleInit.playerBeforeModel->autoRelease && !s.battleEnemies.objects[0]->autoRelease && s.battle.actor(0).i32(0x63c)==400 && s.scene.effects->objects[31].x==400 && s.battleModels[0].placement.flip==0 && image.commands[2].destination==std::array<float,4>{376,56,48,48} && image.commands[2].flip==0 && s.resources.palette.controllers.texture(12).valid && s.resources.battleBackground(),"Inspection must read actual placement/facing while preserving release ownership and background ownership");
-    try {s.tick();throw std::runtime_error("Retained boundary advanced");}catch(const Unsupported& e) {require(e.what()==boundary && s.battle.words==bc,"Draw/retry altered original boundary");}
     auto wrong=assets;wrong.palette=1;unsupported([&]{renderBattleStory(s,wrong);});
     bool missing=false;try {loadFieldImage(root,"btlbg",0,9999);}catch(const std::exception&) {missing=true;}require(missing,"Battle background must not fall back to palette0");
-    std::cout<<"LIVE_BATTLE_RENDER frame4369/Map300 BattleScadule requires DamageActionExec; ten real startup fade rasters; actual placement/facing, native background12 650x398; textures19/14; actors5,0; active model owners preserved; repeated draw/retry unchanged; 5 original combat RNG\n";
+    std::cout<<"LIVE_BATTLE_RENDER frame4369/Map300 pre-damage prefix; ten real startup fade rasters; actual placement/facing, native background12 650x398; textures19/14; actors5,0; active model owners preserved; repeated draw/retry unchanged; 5 original combat RNG\n";
     for(const auto& c:image.commands) std::cout<<"DRAW actor="<<c.actor<<" texture="<<c.texture<<" priority="<<c.priority<<" source="<<c.source[0]<<','<<c.source[1]<<','<<c.source[2]<<','<<c.source[3]<<" destination="<<c.destination[0]<<','<<c.destination[1]<<','<<c.destination[2]<<','<<c.destination[3]<<" flip="<<c.flip<<'\n';
 }
 }

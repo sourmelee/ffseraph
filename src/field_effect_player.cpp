@@ -1,4 +1,5 @@
 #include "field_effect_player.h"
+#include "effect_sine_table.h"
 #include <algorithm>
 #include <cmath>
 
@@ -23,6 +24,7 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
         throw Unsupported("Effect animation has no owned resource binding");
     });
     runtime->language=language;
+    runtime->sine=&originalEffectSineTable;
     runtime->validateCommand=[prepare](const FieldEffectCommand& command) {
         if(command.bank!=7 || (command.entry!=72 && command.entry!=8) || command.variant!=0 || command.sourceMode!=2 || command.targetMode!=2)
             throw Unsupported("Opening effect binding unavailable for "+std::to_string(command.bank)+"/"+std::to_string(command.entry)+" variant "+std::to_string(command.variant));

@@ -79,15 +79,17 @@ void sync(const State& s,const State& before,BattleState& b,unsigned at) {
 // Original inline FF/FE lifecycle, source70544..70567. The shared pop follows
 // this branch. Mode0 reaches neither ATB nor death; other reached callees stop
 // explicitly until their native lifecycle is integrated.
-void endAction(BattleState& b,unsigned at,unsigned opcode) {
+void endAction(BattleState& b,unsigned at,unsigned opcode,const std::function<void(unsigned)>& initATBWait) {
     auto v=b.view();const auto mode=v.u32(at+4),bank=v.u32(at);const int owner=v.i32(at+0xc);
     if(opcode==0xfe || (mode!=100 && mode>1)) {
         if(owner<0 || owner>=13) throw Unsupported("END_ACTION requires its original owner actor");
     }
     if(opcode==0xfe) b.actor(unsigned(owner)).put32(0x19c,0);
     if(mode==100) return;
-    if(bank==0 && mode>1 && !(b.actor(unsigned(owner)).u32(0xb8)&0x400U) && !(v.u32(0x7df0)&0x200U))
-        throw Unsupported("Native END_ACTION retained before InitATBWait");
+    if(bank==0 && mode>1 && !(b.actor(unsigned(owner)).u32(0xb8)&0x400U) && !(v.u32(0x7df0)&0x200U)) {
+        if(!initATBWait) throw Unsupported("Native END_ACTION retained before InitATBWait");
+        initATBWait(unsigned(owner));
+    }
     if(mode==3) throw Unsupported("Native END_ACTION retained before DeadBtlCharacter(owner,false)");
 }
 }
@@ -121,7 +123,7 @@ bool startNativeBattleScript(BattleState& b,const BattleScriptBuffer& script,uns
 }
 bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const BattleScriptBuffer& script,
     BattlePersistentState& persistent,unsigned partySlots,const std::function<void(const char*)>& record,
-    const std::function<void()>& checkEnemyPosition) {
+    const std::function<void()>& checkEnemyPosition,const std::function<void(unsigned)>& initATBWait) {
     if(work.retainedBoundary) throw Unsupported(*work.retainedBoundary);
     auto v=b.view();const int top=v.i32(0x81c0);
     if(top<0) return false;
@@ -134,7 +136,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         if(!work.cursor) return false;
         const auto bounds=section(script.bytes,v.u32(at));
         work.state=snapshot(b,partySlots,top);
-        work.state.endAction=[&b,at](unsigned opcode) {endAction(b,at,opcode);};
+        work.state.endAction=[&b,at,initATBWait](unsigned opcode) {endAction(b,at,opcode,initATBWait);};
         work.state.selectTargets=[&b,&persistent,partySlots,&work](unsigned mode) {
             setBattleScriptRandomPartyTarget(b,persistent,partySlots,mode);
             work.state.targetSlots=std::vector<int>{};const auto image=b.view();

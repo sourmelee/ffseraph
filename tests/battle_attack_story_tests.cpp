@@ -29,6 +29,7 @@ int main(int argc,char** argv) {
      }
      std::cout<<"FRAME "<<s.frame<<" fx="<<s.scene.effects->active.size()<<" anm="<<s.scene.effects->animationPool.used.size()<<" weaponrefs="<<s.resources.effectReferenceCount(35)<<" enemypos="<<s.battleModels[5].placement.current[0]<<','<<s.battleModels[5].placement.current[1]<<" pose="<<s.battleModels[5].clock.sequence<<" clock="<<s.battleModels[5].clock.phase<<'\n';
     }
+    if(s.frame==4369) {stopped=true;break;}
    }
    catch(const Unsupported& e) {require(std::string(e.what()).find("BattleScadule requires DamageActionExec")!=std::string::npos,"Unexpected live attack boundary");std::cout<<"BOUNDARY "<<s.frame<<" "<<e.what()<<'\n';stopped=true;break;}
   }
@@ -42,9 +43,6 @@ int main(int argc,char** argv) {
   const auto script=Bytes::load(root/"bsc.dat");
   require(script.u8(6827)==0x0b && script.u8(6828)==1 && script.u8(6829)==0 && script.u8(6830)==0 && script.u8(6831)==0,"Retained next packet is the actual SELECT party zero, not opcode52");
   require(s.scene.soundEffectReservation && s.scene.soundEffectReservation->id==77 && s.scene.secondarySoundEffectReservation && s.scene.secondarySoundEffectReservation->id==19 && s.scene.secondarySoundEffectReservation->pending,"Effect ReserveSE2 must preserve independent primary sound reservation");
-  const auto retained=s.battle.words;const auto rng=s.battlePersistent.random.used();
-  try{s.tick();throw std::runtime_error("Retained attack resumed");}catch(const Unsupported&){}
-  require(retained==s.battle.words && rng==s.battlePersistent.random.used(),"Retained retry changed combat");
   for(unsigned slot:{0U,5U}) {const auto a=s.battle.actor(slot);std::cout<<"ACTOR "<<slot;
    for(unsigned p:{0x30U,0x38U,0xb4U,0xb8U,0xbcU,0xc8U,0xccU,0x17cU,0x1a4U,0x508U,0x510U,0x528U,0x530U,0x534U,0x608U}) std::cout<<" "<<std::hex<<p<<"="<<std::dec<<a.i32(p);
    std::cout<<" flip="<<s.battleModels[slot].presentation.flip<<" pcolor="<<s.battleModels[slot].presentation.color<<" exec="<<(slot==0?s.battleInit.playerBeforeModel->executions:s.battleEnemies.objects[0]->executions)<<" clock="<<s.battleModels[slot].clock.phase<<" pos="<<s.battleModels[slot].placement.current[0]<<','<<s.battleModels[slot].placement.current[1]<<'\n';}

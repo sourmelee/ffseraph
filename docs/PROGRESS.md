@@ -1,56 +1,33 @@
 # FFSeraph progress and prototype outlook
 
-Updated **2026-10-09**. Implementation **0.1.77**, beginning at
-535d31dcda635a30ebfc7c16986cd7876de85b19. [Dated assessment](../reports/progress-assessment-2026-10-08.md)
-remains historical; [roadmap](ROADMAP.md) tracks the full known backlog.
+Updated2026-10-09. Implementation0.1.78, starting from clean0.1.77/28e50b3274857d269054451789169ca7a8974bd4.
 
 ## Current proven corridor
 
-The actual New Game opening releases Map0, enters Map101 through its pending
-request, continues through100/101/200/1/300, executes dialogue/name entry and
-requests real formation150 at4238/common257/block11/payload406/op0x50.
-All21 persistent members,640 items/512 magic/645 monsters and the actual party
-and field ownership lead into battle. The engine creates real Sol0 and enemy48/5,
-loads their images/animations, runs initiative/appearance/fade/startup message,
-initialization/monitor scripts and the first enemy turn.
+The actual New Game story reaches Map101,100,200,1 and300, requests formation150
+and creates real Sol0/enemy48. The first enemy attack now finishes through the
+original sword, impact, hurt, number, deferred HP application and action cleanup.
+Sol HP71→63, enemy43, RNG5. Both action stacks are empty and the actual enemy
+script plus formation monitor continue. Retain4393/Map300 before CheckCounter
+active selection; no instruction or required callee was acknowledged as a no-op.
 
-TARGET2 selects Sol; ACTION0,1 queues Attack1. Native execution now pushes and
-pops that nested swing, calculates pendingHP=-8 and plays the original sword
-motion2/4 and impact4/2. Retain **4369/Map300/generation9/game4/phase2 before
-DamageActionExec**, parent18/step1, sharedsequence3, RNG5. Sol HP71/MP21 and enemy
-HP43/MP5 remain unchanged until damage application. The script remains at6827/
-next opcode0x0b (SELECT party0), last executed0x64,38 completed instructions.
-Temporary effects release; actors persist.
+The Windows preview draws actual field and battle assets and the first complete
+enemy action. Player controls, encounter outcome and field return remain ahead.
+The immediate next work is counter-response processing, then real player readiness,
+commands and targets. Those implementation goals remain authorized.
 
-The Windows opening preview draws actual maps/actors, dialogue/name entry and
-battle art with the real swing. It remains a preview: action completion, player
-command controls, encounter outcome and field return are not yet available.
+## Evidence and remaining scope
 
-## Latest validation
+[Detailed state and native scope](BATTLE_DAMAGE.md), [validation report](../reports/battle-damage-0.1.78.md).
+FFOracle gameplay remains pinned to0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
+[current hashes](../reports/battle-damage-fixtures.json). Eight fixtures unchanged;
+native inventory2635 passed/0 failed/1402 pending; field920/0/3085,17 transports;
+effects350 separately. No new family promotion or combined unique assertion total.
 
-Native inventory **2635 passing/0 failures/1402 pending**, including136 newly
-passing existing physical ARM records. All150 whole-action records remain
-pending. Field **920/0/3085**,17 transports; effects350 separately. Expected
-outputs and frozen manifests are unchanged. No combined unique assertion total.
-
-The final Release/all-target/retail validation and current limitations are
-recorded in [the0.1.77 report](../reports/battle-attack-0.1.77.md).
-Gameplay remains FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
-[exact fixture/model/resource hashes](../reports/battle-attack-fixtures.json).
-Newer sibling work is excluded from intake.
-
-## What still prevents play
-
-Immediate work is original DamageActionExec/ReflectionDamage, damage-number
-presentation and action cleanup. Then continue PC6827, ready-player command/
-target controls and the scripted encounter outcome, followed by writeback,
-EndBattle and verified reload. No old event script may survive battle return.
-These implementation goals are already authorized; no new Opus question exists.
-
-Free story-field input, general scheduler/frame parity, broad combat/status/AI,
-menus/jobs/shops, saves/continue, audio and later chapters/ending remain ahead.
-The full dependency backlog is in the roadmap. No whole-game percentage or
-calendar completion claim is established.
+No known research question blocks this path. Broader combat/status/AI, outcome,
+EndBattle, verified reload, free field control, menus/jobs/shops, saves, audio and
+later chapters/ending remain in the [roadmap](ROADMAP.md). The dated assessment
+remains historical, with no whole-game percentage or calendar completion claim.
 
 ## Historical assembled milestone ledger
 

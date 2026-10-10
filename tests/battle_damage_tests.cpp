@@ -1,0 +1,56 @@
+#include "battle_damage.h"
+#include "battle_damage_apply.h"
+#include "battle_action_exec.h"
+#include "battle_startup.h"
+#include <iostream>
+using namespace seraph;
+void check(bool v,const char* text) {if(!v) throw std::runtime_error(text);}
+BattleState initial() {
+    BattleState b;auto a=b.actor(0);a.put8(0,1);a.put32(4,0);a.put32(0x2c,71);a.put32(0x30,71);a.put32(0x34,21);a.put32(0x38,21);
+    a.put32(0xbc,0x19);a.put32(0xc8,std::uint32_t(-8));a.put32(0x1a4,0x101);b.view().put16(0x7db0,0x101);
+    for(unsigned i=0;i<13;++i) b.view().put32(0x8138+4*i,UINT32_MAX);return b;
+}
+void commit() {
+    auto b=initial();std::vector<std::string> calls;BattleDamageServices s;
+    s.hideStatus=[&](unsigned n){check(n==0,"hit actor");calls.push_back("hide");};
+    s.reaction=[&](unsigned){calls.push_back("hurt");return BattleDamageEffect{7,10};};
+    s.number=[&](unsigned,bool hp){check(hp,"HP branch");calls.push_back("number");return BattleDamageEffect{8,30};};
+    s.configure=[&](int n,std::optional<float> delay){check(n==8 && !delay,"HP number flags and no delay");calls.push_back("flags");};
+    check(execBattleDamageAction(b,s),"party damage must hold");auto a=b.actor(0);auto v=b.view();
+    check(calls==std::vector<std::string>{"hide","hurt","number","flags"},"original display order");
+    check(a.i32(0x30)==71 && a.i32(0xc8)==0 && a.i32(0xcc)==-8 && a.u32(0xbc)==0x800400 && a.u8(0x629)==1,"commit must defer HP application");
+    check(v.u32(0x7df4)==10 && v.i32(0x7df8)==15 && v.u8(0x7db6) && !v.u8(0x7db0) && v.u8(0x7db1),"original number half-duration and damage flags");
+    check(!execBattleDamageAction(b,s) && calls.size()==4,"cleared phase repeated presentation");
+}
+void flagsAndSkippedDisplay() {
+    auto b=initial();auto a=b.actor(0);a.put32(0xbc,0x20000803);a.put32(0xcc,INT32_MAX);a.put32(0xc8,1);
+    a.put32(0xd8,1);a.put32(0xdc,2);a.put32(0xe0,4);a.put32(0xe4,8);a.put32(0xc0,0x80100002);a.put32(0xb8,0x10080001);a.put32(0x1fc,9);
+    b.view().put32(0x7df0,3);b.view().put16(0x7db2,0x1234);
+    check(!execBattleDamageAction(b,{}),"bit11 excluded hold/display");
+    check(a.i32(0xcc)==INT32_MIN && a.u32(0xdc)==3 && a.u32(0xe4)==12 && a.u32(0xbc)==0x400,"commit wrap/status masks/counter suppression");
+    check(a.u32(0xc0)==2 && a.u32(0xb8)==1 && !a.u32(0x1fc) && b.view().u32(0x7df0)==1 && !b.view().u16(0x7db2),"charge/runic/phase cleanup");
+}
+void apply() {
+    auto b=initial();auto a=b.actor(0);a.put32(0xc8,0);a.put32(0xcc,std::uint32_t(-8));a.put32(0xbc,0x800400);
+    b.view().put32(0x8130,3);b.view().put16(0x7db4,0x101);
+    // Deliberately seed absent slots: outer cleanup has no presence guard.
+    b.actor(2).put32(0xec+8,55);b.actor(2).put32(0xec+4,66);b.actor(2).put32(0xe4,123);
+    BattlePersistentState g;BattleDamageApplyServices s;std::vector<int> calls;
+    s.waitAnimation=[&](unsigned n){check(n==0,"apply wait actor");calls.push_back(1);};
+    s.startAction=[&](unsigned n,int action,bool keep){check(n==0 && action==16 && keep,"apply return-action arguments");calls.push_back(2);setBattleStartAction(b,g,n,action,{},keep);};
+    s.calcFieldParam=[&]{calls.push_back(3);};s.calcActivateParam=[&](bool wait){check(wait,"activate wait argument");calls.push_back(4);};
+    check(reflectBattleDamage(b,g,s),"nonacting actor must request return action");
+    check(a.i32(0x30)==63 && a.i32(0x38)==21 && a.u32(0x1a4)==0x301 && a.u32(0x1ac)==1 && !a.u32(0xcc),"actual HP and hit provenance application");
+    check(calls==std::vector<int>{1,2,3,4} && a.u8(0x504) && a.i32(0x508)==16 && a.u32(0x50c)==4 && b.view().u32(0x8130)==3,"original calls and saved shared sequence quirk");
+    check(!b.actor(2).u32(0xec+8) && b.actor(2).u32(0xec+4)==66 && !b.actor(2).u32(0xe4) && !b.view().u8(0x7db4),"all-slot diagonal timed-word cleanup");
+}
+void returnMovement() {
+    auto b=initial();auto a=b.actor(0);a.put32(0x63c,400);a.put32(0x640,80);FieldEffects f({},{});const int object=f.objectPool.allocate();a.put64(0x648,object+1);BattlePlayerModel m;
+    m.placement.current={420,80,0};m.placement.flip=8;
+    check(moveBattleActorHome(b,0,m,f,false) && m.placement.home==std::array<float,3>{400,80,0} && m.placement.duration==1 && m.placement.moving && m.clock.sequence==13 && m.placement.flip==0,"Original home motion duration and direction");
+    m.placement.moving=false;m.placement.current={400.75f,80,0};
+    check(!moveBattleActorHome(b,0,m,f,false) && m.placement.current[0]==400.75f,"MovePos integer-difference equality quirk");
+    m.placement.current={405,80,0};check(moveBattleActorHome(b,0,m,f,false) && m.placement.current==m.placement.home && m.clock.sequence==0,"Short move snaps and selects completion animation");
+    a.put32(0xb8,0x400);m.placement.current={430,80,0};check(!moveBattleActorHome(b,0,m,f,false) && m.placement.current[0]==430,"MovePos lock must preserve current location");
+}
+int main() {try {commit();flagsAndSkippedDisplay();apply();returnMovement();std::cout<<"4 grouped damage commit/application/movement contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

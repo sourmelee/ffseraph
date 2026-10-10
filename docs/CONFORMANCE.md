@@ -1,6 +1,17 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-Current0.1.77 executes the real pending enemy attack through sword/impact playback,
+## Current0.1.78 — native damage integration, no family promotion
+
+The real first action completes at4393/Map300 after HP71→63 and original script
+continuation. DamageActionExec/ReflectionDamage and presentation use pinned
+FFOracle0.13.0 plus original source; focused tests do not promote whole ARM families.
+Native2635/0/1402, field920/0/3085 and effects350 remain unchanged. The12 dmgexec,
+16 reflect and150 whole-action records remain pending. The exact721 sine words
+are compared against the pinned original library. See BATTLE_DAMAGE.md and
+../reports/battle-damage-0.1.78.md for scope and full validation.
+
+
+Historical0.1.77 executes the real pending enemy attack through sword/impact playback,
 retaining4369 before DamageActionExec. Native inventory2635/0/1402:136 previously
 pending physical ARM records pass unchanged. No new imports or expected changes.
 All150 whole-action vectors and full scheduler/damage-application families remain

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.78 — first real enemy action completes
+
+Original damage commit, hurt/number presentation, HP application and action return
+advance the live opening4369→4393/Map300. Sol71→63, both action stacks finish,
+and original scripts continue to counter-response selection. Native sine words,
+persistent number-image ownership and focused live/scalar/lifetime tests added.
+Frozen fixtures unchanged; no whole-action promotion. See reports/battle-damage-0.1.78.md.
+
+
 ## 0.1.77 - 2026-10-09
 
 - Execute the real enemy48 nested Attack1 and original physical pending hit against Sol; advance4357→4369 without skipping the suspended script.

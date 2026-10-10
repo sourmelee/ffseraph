@@ -1,6 +1,43 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.77: real enemy swing and pending damage
+## Current 0.1.78: first enemy action completes on the real opening
+
+The user authorized execution, action completion and a playable encounter as a
+sustained task. First two reached; continue toward player controls without a
+renewed choice. Starting HEAD28e50b3274857d269054451789169ca7a8974bd4 is the clean
+0.1.77 checkpoint. Each verified milestone is committed locally, without pushing.
+
+Actual live progression4369→4393/Map300/generation9/game4/phase2. Hurt1/0 and
+number0/0 run, pending8 HP commits and then applies: Sol71→63, enemy43 unchanged.
+Action16 returns Sol home; parent17 and both pending stacks finish. Enemy script
+and formation monitor execute, ending with51 instructions/6 popped frames.
+RNG5; no forced death or battle outcome. Four effects played/three released;
+number remains at elapsed24 with five temporary animations and borrowed global
+texture2. Actor objects31/30, images14/19,21 members and field roots survive.
+
+Exact stop: **frame4393 before CheckCounter active counter selection**.
+Sol result0x800000/hitflags0x301; pendingcount0, both acting0/depth-1. Last BSC
+cursor108121 after the monitor's normal completion; no live BSC frame. Main108,
+gates109, scene119, scheduler19 passes. Last field source still4238/common257/
+block11/payload406/op50, formation150. Stop retry preserves all gameplay/effects.
+
+Next: consume existing CheckCounter contract, then ready-player command/target
+controls. This is ordinary Astra implementation, no Opus research blocker.
+No counter selection was skipped. Playable encounter/field return remain ahead.
+
+Gameplay pin remains FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+Only additional model: death.py from that same git commit, never sibling working
+files. Eight fixture hashes unchanged; native inventory2635/0/1402 and field
+920/0/3085 unchanged. Whole-action150 and damage/reflect families remain pending.
+Release/all72 CTest targets and retail checks pass; fixture pins and diff check
+pass. Independent source reviews found no reached-path defect. Full counts,
+artifact hashes and visually inspected captures are recorded in the report.
+FFOracle and FFSmith untouched. No new AI/Fusion/win intake.
+
+[Scope](docs/BATTLE_DAMAGE.md), [report](reports/battle-damage-0.1.78.md),
+[pins](reports/battle-damage-fixtures.json), [Desktop comment](reports/commit-0.1.78.txt).
+
+## Historical 0.1.77: real enemy swing and pending damage
 
 User authorized all three goals: execute the pending attack, complete an action,
 and make the real encounter playable. Continue them without a renewed choice.

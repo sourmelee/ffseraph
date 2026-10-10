@@ -22,6 +22,7 @@ struct BattleInitTailWork {
 // placement/color before advancing their embedded clocks, in used-list order.
 void execBattleObjects(BattleState&,FieldEffects&,std::array<BattlePlayerModel,13>&,
     BattleInitWork&,BattleEnemyWork&,std::vector<int>& order);
+bool moveBattleActorHome(BattleState&,unsigned,BattlePlayerModel&,FieldEffects&,bool restoreFacing);
 // Exact InitBtl tail, using the real shared sound/pools and embedded owners.
 // A retained callee resumes after completed preceding stages without replay.
 void finishBattleInitTail(BattleInitTailWork&,BattleState&,FieldSceneServices&,

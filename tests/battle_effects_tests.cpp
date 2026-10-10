@@ -1,5 +1,6 @@
 #include "battle_effects.h"
 #include "battle_main.h"
+#include "effect_sine_table.h"
 #include <iostream>
 #include <cstring>
 using namespace seraph;
@@ -37,5 +38,21 @@ void imageReferences(const std::filesystem::path& root) {
     r.releaseEffectImage(b);require(!r.effectImage(35) && !r.effectReferenceCount(35) && !r.palette.controllers.texture(35).valid,"Last reference must release image and texture");
     require(r.acquireEffectImage(root,0,2,0)==35,"Freed original texture slot not reused");
 }
+void damageNumbers(const std::filesystem::path& root) {
+    FieldResources r([&](const std::string& name,int id,int p){return loadFieldImage(root,name,id,p);});r.loadSystemNumberImage();
+    FieldEffects f({},{});f.sine=&originalEffectSineTable;BattleState b;BattlePersistentState game;std::array<BattlePlayerModel,13> models;BattleEffects effects;
+    const int object=f.objectPool.allocate();f.objects[object]={400,80,32,48};auto a=b.actor(0);a.put64(0x648,object+1);a.put32(0xbc,0x19);a.put32(0xc8,std::uint32_t(-8));
+    const int id=effects.damageNumber(root,f,r,b,game,models,0,true);auto& c=f.controllers[id];c.notCheckPlaying=true;
+    const auto& binding=effects.bindings.at(id);
+    require(c.duration==30 && c.baseStart==std::array<float,2>{400,80} && f.animationPool.used.size()==5 && binding.ownedReferences.empty(),"Retail number duration, anchor and five borrowed-image animations");
+    require(binding.numberRects[1].visible && binding.numberRects[1].x==128 && binding.numberRects[1].y==0 && binding.numberRects[1].offset==32 && !binding.numberRects[2].visible,"Original single digit crop/offset and remaining hidden cells");
+    ImagePixels out{640,384,std::vector<std::uint8_t>(640*384*4)};
+    for(unsigned tick=0;tick<30;++tick) {
+        effects.exec(f,r,b,models,[](int){});
+        if(tick<29) {const auto before=b.words;effects.draw(id,out,f,r);require(before==b.words,"Number drawing changed gameplay");}
+    }
+    require(effects.released==1 && effects.executed==30 && effects.bindings.empty() && f.active.empty() && f.animationPool.used.empty() && f.objectPool.used==std::vector<int>{object},"Number completion must release all five controllers and preserve borrowed object");
+    require(r.systemNumberImage() && r.palette.controllers.texture(2).valid && r.effectReferenceCount(35)==0,"Number release must preserve the startup image and avoid temporary texture references");
 }
-int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");boundLifetime();imageReferences(argv[1]);std::cout<<"2 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+}
+int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");boundLifetime();imageReferences(argv[1]);damageNumbers(argv[1]);std::cout<<"3 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

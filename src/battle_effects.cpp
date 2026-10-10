@@ -24,6 +24,7 @@ std::uint32_t color(const EffectKeyState& k) {
 void putFloat(BattleImageView v,unsigned p,float f) {std::uint32_t n;std::memcpy(&n,&f,4);v.put32(p,n);}
 const FieldImage* texture(const FieldResources& r,int id) {
     if(id<0) return nullptr;
+    if(id==2) return r.systemNumberImage()?&*r.systemNumberImage():nullptr;
     if(id>=14 && id<19) {const auto& a=r.battleCharacters()[id-14];return a?&*a:nullptr;}
     if(id>=19 && id<35) {const auto& a=r.battleEnemies()[id-19];return a?&*a:nullptr;}
     return r.effectImage(id);
@@ -40,7 +41,7 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
     // Resolve data/unsupported ownership before mutating the shared pools.
     for(std::size_t i=0;i<data->layers.size();++i) {
         const auto& l=data->layers[i];if(l.category || l.bank<0 || l.entry<0) continue;
-        if(l.type!=3 || l.bank==5 || (l.bank==6 && l.entry==0)) throw Unsupported("Battle effect requires additional layer ownership: "+std::to_string(bank)+"/"+std::to_string(entry)+" layer "+std::to_string(i));
+        if(l.type!=3 || l.bank==5) throw Unsupported("Battle effect requires additional layer ownership: "+std::to_string(bank)+"/"+std::to_string(entry)+" layer "+std::to_string(i));
         if(l.bank<2) {
             const auto slot=l.bank?targetSlot:baseSlot;
             if(slot>=0) {binding.animations[i]=models.at(slot).data;binding.textures[i]=models.at(slot).textures;}
@@ -55,6 +56,7 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
         if(controller.animations[i]<0) continue;const auto& l=data->layers[i];const auto& animation=binding.animations[i];
         if(!animation) continue;
         if(l.bank<2) continue; // SetParentData borrows image pointers; no reference increment.
+        if(l.bank==6 && l.entry==0) {binding.textures[i].assign(animation->imageReferences.size(),-1);continue;}
         if(l.bank==2) {
             binding.textures[i].assign(animation->imageReferences.size(),-1);
             auto item=game.items.find(weapon);
@@ -72,6 +74,30 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
         }
     }
     bindings.emplace(id,std::move(binding));++played;history.push_back({bank,entry,id});return id;
+}
+int BattleEffects::damageNumber(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
+    const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,unsigned slot,bool hp) {
+    const auto a=b.actor(slot);if(!(a.u32(0xbc)&(hp?0x10:0x20))) return -1;
+    const int delta=a.i32(hp?0xc8:0xd0);
+    if(delta==INT32_MIN) throw Unsupported("Damage number INT_MIN original signed absolute overflow");
+    if(!resources.systemNumberImage()) throw Unsupported("Damage number lacks original texture2 startup owner");
+    const int id=play(root,f,resources,b,game,models,0,b.view().u8(0x7db3)?3:0,int(slot),-1,-1,7,a.i32(0x17c));
+    if(id<0) return id;
+    auto& binding=bindings.at(id);auto& c=f.controllers[id];
+    binding.flip=a.u8(0x83c)?1:0;if(models[slot].placement.reverse) binding.flip&=~1;
+    if(b.view().u8(0x7de8)&4) binding.flip|=1;
+    c.baseStart[1]=std::min(267.f-f.objects.at(c.base).height*.5f,std::max(16.f,c.baseStart[1]));
+    int value=std::abs(delta),digits=1,divisor=1;while(value/divisor>=10) {++digits;divisor*=10;}
+    binding.numberRects.resize(c.data->layers.size());
+    for(std::size_t i=0;i<c.data->layers.size();++i) {
+        if(c.data->layers[i].category) continue;
+        auto& rect=binding.numberRects[i];rect.offset=float((int(c.data->layers.size())-digits)*8-8);
+        if(i>std::size_t(digits) || c.animations[i]<0) continue;
+        rect.visible=true;rect.x=(divisor?value/divisor%10:0)*16;rect.y=(hp?0:32)|(delta>0?16:0);divisor/=10;
+        if(binding.textures[i].empty()) throw Unsupported("Damage animation lacks original image-list cell");
+        binding.textures[i][0]=2; // Borrowed global texture; never effect-owned.
+    }
+    return id;
 }
 void BattleEffects::attackMotion(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
     const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,unsigned slot) {
@@ -209,7 +235,16 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
         else if(op.name=="scale") m=product(m,{a[0],0,0,a[1],0,0});
         else if(op.name=="blend") {if(a[0]!=1) throw Unsupported("Battle effect raster blend "+std::to_string(int(a[0])));}
         else if(op.name=="anm") {
-            const auto li=std::size_t(a[0]);const auto& animation=binding.animations.at(li);if(!animation) continue;
+            const auto li=std::size_t(a[0]);
+            if(!binding.numberRects.empty()) {
+                const auto& r=binding.numberRects.at(li);if(!r.visible) continue;
+                const auto* img=texture(resources,2);if(!img) throw Unsupported("Number draw lost borrowed texture2");
+                const int flip=int(a[3]);if(flip<0 || flip>3) throw Unsupported("Number animation flip");
+                auto nm=product(m,{flip&1?-1.:1.,0,0,flip&2?-1.:1.,r.offset,0});
+                nm=product(nm,{1,0,0,1,-7.5,-7.5});
+                sprite(out,img->pixels,nm,r.x,r.y,15,15,0,std::uint32_t(a[4]),resources.palette.controllers.texture(2).color);continue;
+            }
+            const auto& animation=binding.animations.at(li);if(!animation) continue;
             const int seq=int(a[1]);if(seq<0 || std::size_t(seq)>=animation->sequences.size()) continue;
             const auto& sequence=animation->sequences[seq];const auto& key=sequence.keys.at(animationKeyAt(sequence,int(a[2])));
             const int flip=int(a[3]);if(flip<0 || flip>3) throw Unsupported("Effect animation flip");const auto am=product(m,{flip&1?-1.:1.,0,0,flip&2?-1.:1.,0,0});

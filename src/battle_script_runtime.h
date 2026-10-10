@@ -26,5 +26,5 @@ bool startNativeBattleScript(BattleState&,const BattleScriptBuffer&,unsigned ban
     unsigned actor,int mode,int id,const std::function<void(const char*)>& record={});
 bool execNativeBattleScript(BattleScriptRuntimeWork&,BattleState&,const BattleScriptBuffer&,
     BattlePersistentState&,unsigned partySlots,const std::function<void(const char*)>& record={},
-    const std::function<void()>& checkEnemyPosition={});
+    const std::function<void()>& checkEnemyPosition={},const std::function<void(unsigned)>& initATBWait={});
 }

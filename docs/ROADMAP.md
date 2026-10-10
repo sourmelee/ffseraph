@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-09**. Implementation baseline: **0.1.77**.
+Updated **2026-10-09**. Implementation baseline: **0.1.78**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -9,20 +9,18 @@ from New Game through the ending with supported input, presentation and persiste
 
 ## Current position
 
-The actual opening entered Map101 through its pending request, continued through
-the real story into formation150, and now executes enemy48's first nested Attack1.
-Its sword/impact animation completes; pendingHP=-8 is retained against Sol before
-DamageActionExec at **4369/Map300/generation9/game4/phase2**. ScriptPC6827 remains
-suspended, parent18/step1 pending. Action completion, player controls, encounter
-outcome and field return remain ahead. The user authorized A1–A3 as one sustained
-implementation objective, with coherent verified commits between subsystems.
+The actual opening reaches formation150 and completes the first enemy action:
+sword/impact, hurt/number, commit/apply, return/action cleanup and original script
+continuation. Sol HP71→63. Retain4393/Map300 before counter-response selection.
+Player controls, encounter outcome and field return remain ahead. A1–A3 remain
+one authorized implementation objective, with coherent commits between milestones.
 
 ## Dependency timeline
 
 | Gate | Deliverable | Acceptance criterion | Broad effort |
 |---|---|---|---|
 | A1 | Execute pending action | Implemented through original swing/effect release at4369; deferred HP application belongs to A2. See0.1.77 validation. | Checkpoint validation |
-| A2 | Complete first action | Original hit/damage/status/RNG/commit/apply/wait/end order; actual HP changes and scriptPC6827 continuation. | Medium–large |
+| A2 | Complete first action | Implemented for the actual first enemy hit through4393, HP71→63 and both stacks cleared. See0.1.78 validation. | Checkpoint validation |
 | A3 | Playable player turn | Ready-player start, usable commands/targets/cancel, required Attack/Item/defense paths, HUD and feedback. | Medium–large |
 | A4 | First encounter outcome | Original formation monitor/no-death/scripted ending and result state, without forcing ordinary KO victory. | Medium–large |
 | A5 | EndBattle and persistence | Required rewards/writeback/result controls and resource/palette/sound/mode release in original order. | Medium–large |

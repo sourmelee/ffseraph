@@ -12,6 +12,8 @@ public:
     using Loader=std::function<FieldImage(const std::string&,int,int)>;
     explicit FieldResources(Loader loader):loader_(std::move(loader)) {}
     FieldPaletteScene palette;
+    void loadSystemNumberImage(); // Startup sysimg1_0 -> persistent texture2.
+    const std::optional<FieldImage>& systemNumberImage() const {return systemNumberImage_;}
     const std::array<FieldCharacterImage,64>& characters() const {return characters_;}
     const std::array<std::optional<FieldImage>,2>& chips() const {return chips_;}
     const std::array<FieldCharacterImage,16>& resourceImages() const {return resourceImages_;}
@@ -42,6 +44,7 @@ public:
     const std::optional<FieldMiniMapImage>& miniMap() const {return miniMap_;}
 private:
     Loader loader_;
+    std::optional<FieldImage> systemNumberImage_;
     struct EffectTexture {std::uint32_t key=0;unsigned references=0;std::optional<FieldImage> image;};
     std::array<EffectTexture,512> effectTextures_{};
     std::array<int,2> referenceRange_{127,511};

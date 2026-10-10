@@ -6,7 +6,7 @@ struct BattleActionServices {
     std::function<void(unsigned,int)> setAnimation;
     std::function<void(unsigned,bool)> attackEffect;
     std::function<void(int)> statusMessage;
-    std::function<bool(unsigned)> moveHome;
+    std::function<bool(unsigned)> moveHome,returnHome;
     std::function<bool(unsigned,int)> isBothHand;
 };
 void setBattleStartAction(BattleState&,const BattlePersistentState&,unsigned,int,const BattleActionServices&,bool keepStatus=false);

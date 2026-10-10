@@ -1,0 +1,188 @@
+{
+  "version": "0.1.78",
+  "starting_head": "28e50b3274857d269054451789169ca7a8974bd4",
+  "oracle_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "inherited_evidence": "reports/battle-attack-fixtures.json",
+  "frozen_fixtures": [
+    {
+      "path": "build/map-transition-oracle-source/action_oracle_vectors.json",
+      "sha256": "f779d8efcdcc5ad55bddc28841d3553f58b4b6d97349f38b190ec223dabd6228"
+    },
+    {
+      "path": "build/map-transition-oracle-source/battle_oracle_vectors.json",
+      "sha256": "110ecec1b9354f9f135f8e462fff848668a112ce884fd52f5de4e87fecb166ae"
+    },
+    {
+      "path": "build/map-transition-oracle-source/bsc_vm_vectors.json",
+      "sha256": "5fdd2f50a5589b358afbc63b059d37783fbbcc85443a39d8ed0dfc837a0107c4"
+    },
+    {
+      "path": "build/map-transition-oracle-source/command_oracle_vectors.json",
+      "sha256": "33ad4dfcc65be8cea05f9aee88da4d87cb2e3b5717bbc4606bbe8d355af1bc61"
+    },
+    {
+      "path": "build/map-transition-oracle-source/effect_keyframe_vectors.json",
+      "sha256": "45b29366767470f60b221485c37b79e3b9ab93fbd1d6de63072bd00c9c003387"
+    },
+    {
+      "path": "build/map-transition-oracle-source/effect_lifecycle_vectors.json",
+      "sha256": "ada7d9a44f788020d1a4d8c2030f598a1d5087176950dc2274bb6dc305aa3284"
+    },
+    {
+      "path": "build/map-transition-oracle-source/job_oracle_vectors.json",
+      "sha256": "bf00aade5446a3541f98d47bed3d13f9a581b8c153f91ed5a7e48de5f699b07f"
+    },
+    {
+      "path": "build/map-transition-oracle-source/shop_oracle_vectors.json",
+      "sha256": "dc53412703fee542d62180b8ba3aaa8267fedf441d60b2b93a10af3489a571d7"
+    }
+  ],
+  "import_manifests": {
+    "oracle": "1e6ba2412adb4367a91a5bbbe81753f714c1bef6ea59b4b68a30826cd47ed86d",
+    "effect-oracle": "79da563f928c31828c97b75272ca45626ed6bbaad3c4fe2d2a4b3f6fc2c28ad8",
+    "event-oracle": "a0b9360491a03932b94211cd6b844ab531af372c3dbd2a8b1ca6ef088ac347a6"
+  },
+  "models": [
+    {
+      "path": "build/battle-actors-0.13.0/ffd/battle/physical.py",
+      "sha256": "0f620f92d0769d917a2528aa5bb6545f51bb8a4b73a8aa25aa2ab98a970730d9"
+    },
+    {
+      "path": "build/battle-targets-0.13.0/ffd/battle/auto.py",
+      "sha256": "fbeedd4c9e0578e06fca4b907301d2ca0057610ab77c5a9dc236aec5aad436df"
+    },
+    {
+      "path": "build/battle-timing-0.13.0/ffd/battle/action.py",
+      "sha256": "764a5b1e406ef9c1e069b145ae3e8e8711b47c30db665b1553f16c5c595ca61e"
+    },
+    {
+      "path": "build/battle-timing-0.13.0/ffd/battle/scheduler.py",
+      "sha256": "9ed627e9827a481553586d8f0d31c1cb8c0ee86aa018f302e93c23832f652762"
+    },
+    {
+      "path": "build/battle-timing-0.13.0/ffd/battle/status.py",
+      "sha256": "0ef7de40efb9efb9be9ba787581c7f3c5b79c0e0c76d08c0dd1af085a46e384b"
+    },
+    {
+      "path": "build/battle-damage-0.13.0/ffd/battle/death.py",
+      "sha256": "3f8ee0ecdffd24ceb416d6481bd4c45df5d775f1b31113c0f20ed5cc5068c5ae",
+      "origin": "git show 35d1207868f7ef3b072d0d529b5b08a56b4bdb96:ffd/battle/death.py"
+    }
+  ],
+  "original_source": {
+    "path": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::DamageActionExec()",
+        "first_line": 70736,
+        "last_line": 70963,
+        "sha256": "c0fbaa358f17f016ab3a0abe35127bb1ee0f35658e779c9012ff20602f52ea9e"
+      },
+      {
+        "name": "BattleClass::ReflectionDamage()",
+        "first_line": 70967,
+        "last_line": 71011,
+        "sha256": "bef5a4d013f04192762de9b88f64628da8544c8178ce992c3ed987d168e826d9"
+      },
+      {
+        "name": "BattleClass::ReflectionDamageOne(BTLACT&)",
+        "first_line": 85934,
+        "last_line": 86132,
+        "sha256": "7461d6f7edcb8199405c9bd2809e1427d49e896925d7489affc76a042f7e3cbd"
+      },
+      {
+        "name": "BattleClass::PlayDamageEfc(BTLACT&, bool)",
+        "first_line": 85649,
+        "last_line": 85786,
+        "sha256": "8a7b882677e968a2b1c31f6752b1b02a170fba12a65156cdd97109d394226e9b"
+      },
+      {
+        "name": "BattleClass::ChrActionMoveBasePos(BTLACT&)",
+        "first_line": 89669,
+        "last_line": 89711,
+        "sha256": "d4fae81da26373b2cdd60d54c69f5a0607c869cef98d66485228a2da23a9388a"
+      },
+      {
+        "name": "BattleClass::MoveBasePos(BTLACT&, int, bool)",
+        "first_line": 72605,
+        "last_line": 72646,
+        "sha256": "805695abf1e7d15f64f4f0a486fd708ee8db440bb68df0ac6cffa6630003bfa8"
+      },
+      {
+        "name": "BattleClass::MovePos(BTLACT&, int, int, int, int)",
+        "first_line": 72751,
+        "last_line": 72794,
+        "sha256": "e7604814599aec3a708b5c81d96366013bb73aa190324a3d8c2d946ed6521959"
+      },
+      {
+        "name": "BattleClass::CalcActivateParam(bool)",
+        "first_line": 86136,
+        "last_line": 86184,
+        "sha256": "31ef995216e2e859bd304ebb5118cef91ff8a08fecd0c583e163b6e462d04318"
+      },
+      {
+        "name": "MtxEfcManager::IsNotCheckPlaying()",
+        "first_line": 40817,
+        "last_line": 40834,
+        "sha256": "0b3e643661c4b502d145379c1f29fcff9e429eb9301912ce26c7773e6171736a"
+      },
+      {
+        "name": "MtxAnmCtrl::Draw(MtxGraphics3D&)",
+        "first_line": 37075,
+        "last_line": 37136,
+        "sha256": "7e9db09dad9435b494e2b4c5edef16b307a16136ae3160b874f3044c14f1ea2b"
+      },
+      {
+        "name": "MtxEfcCtrl::SetBaseObj(MtxObjCtrl*)",
+        "first_line": 40657,
+        "last_line": 40667,
+        "sha256": "d4691760e91f8dac134b40aedf0b7dca942b552e13978a7acd0d341cd2d5bc6e"
+      },
+      {
+        "name": "MtxObjCtrl::SetMove(float, float, float, int, int)",
+        "first_line": 49426,
+        "last_line": 49445,
+        "sha256": "eaa092d8d0de7692499608f852110c33a2c220ddf7a65a6c3cd8c915726752d4"
+      }
+    ]
+  },
+  "sine": {
+    "library": "Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so",
+    "sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+    "offset": "0x317480",
+    "float32_words": 721,
+    "native_table_sha256": "55bcd8ca25489a167d874c263ef0900d7781fa2862666bc26f051fcf1a809d04"
+  },
+  "retail": [
+    {
+      "path": "Android/proper_obb/sysimg1_0.png",
+      "sha256": "4e82c8b1cee2faf09f8169fe5d16f41851edbd657a042f6e4f1570a9b898100e"
+    },
+    {
+      "path": "Android/proper_obb/btlefc_sp.dat",
+      "sha256": "334662ec415dd07dfc2d8e6010c680f25f38a868898cc4828d5512f468e73d6c"
+    },
+    {
+      "path": "Android/proper_obb/btlanm_sp.dat",
+      "sha256": "0b9dbcf49dc76934e35f9f3efcf2fc574c70f51473488ab79e2ec143298ce388"
+    },
+    {
+      "path": "Android/proper_obb/bsc.dat",
+      "sha256": "2c6265f4b71421f0d5ee0a8df45253ea88e4991a76ec73e02c9af8c545c2e8b1"
+    }
+  ],
+  "expected_outputs_changed": false,
+  "new_vector_imports": [],
+  "new_promoted_vector_families": [],
+  "siblings_observed_read_only": {
+    "Python": {
+      "head": "b962eb16829c730d346c5604513eac674957430d",
+      "status": ""
+    },
+    "Engine": {
+      "head": "75412626fc4f715e4b668ff6e5d566b621e70df4",
+      "status": ""
+    }
+  }
+}

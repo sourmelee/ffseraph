@@ -1,3 +1,4 @@
+#include "effect_sine_table.h"
 #include "effect_keyframe.h"
 #include "oracle_data.h"
 #include "field_runtime.h"
@@ -141,6 +142,7 @@ int main(int argc,char** argv) {
     int passed=0,failed=0;
     try {
         const auto sine=effectSineTable(Bytes::load(argv[2]));
+        if(sine!=originalEffectSineTable) throw std::runtime_error("Native sine table differs from original library");
         const auto fixture=oracle::load(std::filesystem::path(argv[1])/"effect_keyframe_vectors.fov");
         if(fixture.at("document").at("vectors").array.size()!=150) throw std::runtime_error("Keyframe fixture inventory changed");
         std::cout<<"SOURCE "<<fixture.at("source").string()<<" sha256="<<fixture.at("sha256").string()<<'\n';

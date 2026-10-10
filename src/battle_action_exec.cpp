@@ -190,6 +190,12 @@ bool execBattleCharacterActions(BattleState& b,BattlePersistentState& game,unsig
         if(action==18) {
             if(step==0) {setBattlePlayAction(b,game,slot,v.i32(0x81c4),services);a.put32(r+8,a.u32(r+8)+1);}
             else if(step==1 && pending(b,a.i32(4))>=0) {clearRecord(a,r);a.put32(r,17);}
+        } else if(action==16) {
+            if(step==0) {
+                a.put32(r+8,1);
+                if(call(services.returnHome,"ChrActionMoveBasePos movement",slot)) {flag(v,0x7df4,4);continue;}
+            } else if(step!=1) continue;
+            resetBattleAction(b,slot);call(services.waitAnimation,"SetChrWaitAnim",slot);
         } else if(action==1) attack(b,game,partySlots,slot,services);
         else if(action==17) actionEnd(b,slot,services);
         else if(action==0) {resetBattleAction(b,slot);call(services.initATBWait,"InitATBWait",slot);a.put32(0x638,0);call(services.waitAnimation,"SetChrWaitAnim",slot);}

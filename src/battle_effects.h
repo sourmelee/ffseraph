@@ -3,10 +3,12 @@
 #include <map>
 namespace seraph {
 struct BattleEffectBinding {
+    struct NumberRect {int x=0,y=0;float offset=0;bool visible=false;};
     int bank=0,entry=0,flip=0;
     std::vector<std::shared_ptr<const BattleAnimation>> animations;
     std::vector<std::vector<int>> textures;
     std::vector<int> ownedReferences;
+    std::vector<NumberRect> numberRects;
 };
 // Effect-owned controllers share the real scene pools. Actor objects are borrowed.
 // This adapter supplies original animation/image bindings and bound-object writes
@@ -22,6 +24,8 @@ public:
     void attackMotion(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned);
     void attackEffect(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
+        const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,bool);
+    int damageNumber(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,bool);
     void checkAnimations(const FieldEffects&) const;
     void exec(FieldEffects&,FieldResources&,BattleState&,std::array<BattlePlayerModel,13>&,

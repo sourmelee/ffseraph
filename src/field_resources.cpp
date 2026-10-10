@@ -4,6 +4,11 @@
 #include <algorithm>
 
 namespace seraph {
+void FieldResources::loadSystemNumberImage() {
+    auto image=loader_("sysimg",1,0);
+    palette.controllers.disposeImage(2);systemNumberImage_=std::move(image);
+    palette.controllers.loadImage(2,systemNumberImage_->pixels.width>0,0);
+}
 int FieldResources::acquireEffectImage(const std::filesystem::path& root,int bank,int entry,int variant) {
     if(bank<0 || bank>254 || entry<0 || entry>65535 || variant<0 || variant>255)
         throw Unsupported("Effect texture key outside original packed range");

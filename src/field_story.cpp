@@ -3,6 +3,8 @@
 #include "battle_actors.h"
 #include "battle_initiative.h"
 #include "battle_field_param.h"
+#include "battle_damage.h"
+#include "battle_damage_apply.h"
 #include "field_story_render.h"
 #include <algorithm>
 #include <limits>
@@ -35,6 +37,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
      starting_(startingData(Bytes::load(root/"chara_set.dat"))),party_(scenarioInitialParty(start(root),starting_.characters.size())),
      index_(mapPackIndex(Bytes::load(root/"mpkh0.dat"))),random_(seed) {
     const auto boot=Bytes::load(root/"boot_data.dat");
+    resources.loadSystemNumberImage();
     loadBattleTables(battlePersistent,boot);
     const auto begin=boot.le32(0x38),end=boot.le32(0x3c);
     if(end<begin) throw std::runtime_error("Invalid animation-type section");boot.require(begin,end-begin);
@@ -347,6 +350,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     services.executeAction=[this,&services] {
                         BattleActionServices action;
                         action.waitAnimation=services.waitAnimation;
+                        action.moveHome=[this](unsigned slot) {return moveBattleActorHome(battle,slot,battleModels[slot],*scene.effects,true);};
+                        action.returnHome=[this](unsigned slot) {return moveBattleActorHome(battle,slot,battleModels[slot],*scene.effects,false);};
+                        action.initATBWait=[this](unsigned slot) {
+                            BattleATBWaitWork work;initBattleATBWait(work,battle,slot,{});
+                        };
                         action.hideStatus=[this](unsigned slot){hideBattleStatusDisplay(battle.actor(slot));};
                         action.setAnimation=[this](unsigned slot,int sequence) {
                             const auto h=battle.actor(slot).u64(0x648);
@@ -359,6 +367,37 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         action.restoreStatusPalette=[this](unsigned slot) {setBattleStatusPalette(battleModels[slot],battle.actor(slot),resources.palette.controllers);};
                         return execBattleCharacterActions(battle,battlePersistent,5,action);
                     };
+                    services.damageAction=[this] {
+                        BattleDamageServices damage;
+                        damage.hideStatus=[this](unsigned slot) {hideBattleStatusDisplay(battle.actor(slot));};
+                        damage.reaction=[this](unsigned slot) {
+                            const auto a=battle.actor(slot);const auto target=battleActorSlot(a.u64(0x448));
+                            const int id=battleEffects.play(root_,*scene.effects,resources,battle,battlePersistent,battleModels,
+                                1,a.i32(0x14)!=0,int(slot),target?*target:-1,-1,7,a.i32(0x17c));
+                            if(id>=0 && a.u8(0x83c)) battleEffects.bindings.at(id).flip=1;
+                            return BattleDamageEffect{id,id<0?0:scene.effects->controllers[id].duration};
+                        };
+                        damage.number=[this](unsigned slot,bool hp) {
+                            const int id=battleEffects.damageNumber(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot,hp);
+                            return BattleDamageEffect{id,id<0?0:scene.effects->controllers[id].duration};
+                        };
+                        damage.configure=[this](int id,std::optional<float> elapsed) {
+                            auto& c=scene.effects->controllers.at(id);c.notCheckPlaying=true;if(elapsed) c.elapsed=*elapsed;
+                        };
+                        return execBattleDamageAction(battle,damage);
+                    };
+                    services.reflectionDamage=[this,&services] {
+                        BattleDamageApplyServices apply;apply.waitAnimation=services.waitAnimation;
+                        apply.startAction=[this](unsigned slot,int id,bool keep) {
+                            BattleActionServices action;action.hideStatus=[this](unsigned k) {hideBattleStatusDisplay(battle.actor(k));};
+                            setBattleStartAction(battle,battlePersistent,slot,id,action,keep);
+                        };
+                        apply.calcFieldParam=[this] {calcBattleFieldParam(battle,battlePersistent);};
+                        apply.calcActivateParam=[this](bool) {
+                            if(battle.view().i32(0x7db8)>0) throw Unsupported("CalcActivateParam requires active field-magic palette ownership");
+                        };
+                        return reflectBattleDamage(battle,battlePersistent,apply);
+                    };
                     services.executeScript=[this] {
                         return execNativeBattleScript(battleScriptRuntime,battle,battleScene.script,
                             battlePersistent,5,[this](const char* phase) {record(phase);},[this] {
@@ -369,6 +408,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                         throw Unsupported("CheckEnemyPosition requires the live enemy object/model owner");
                                     return battleModels[slot].box;
                                 });
+                            },[this](unsigned slot) {
+                                BattleATBWaitWork work;initBattleATBWait(work,battle,slot,{});
                             });
                     };
                     services.main=[this,&services] {
@@ -398,7 +439,15 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     }
                     battleMain.schedulerPending=false;
                 }
-                if(battle.view().u8(0x7db6)) throw Unsupported("BattleMain requires pending actor wait-pose reset");
+                if(battle.view().u8(0x7db6)) {
+                    bool numbers=false;
+                    for(int id:scene.effects->active) {const auto& c=scene.effects->controllers.at(id);if(c.active && !c.releaseProtected && c.notCheckPlaying) numbers=true;}
+                    if(!numbers) {
+                        for(unsigned slot=0;slot<13;++slot) if(battle.actor(slot).u8(0) && !battle.actor(slot).u8(0x504))
+                            setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers);
+                        battle.view().put8(0x7db6,0);
+                    }
+                }
                 if(battle.view().u8(0x7d78)) throw Unsupported("BattleMain requires active bottom battle message execution");
                 checkBattleMainCommandMenuIdle(battle);
                 execBattleTopMessageTimer(battle,input.up,gates.reserveSE);record("BattleMain.TopMessageExec");
