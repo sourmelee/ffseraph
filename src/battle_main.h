@@ -4,8 +4,8 @@
 #include "field_battle.h"
 
 namespace seraph {
-// Original touch bytes4/6/10/14 and confirm key. Widget touch dispatch remains
-// an explicit boundary; the live opening supplies neutral input.
+// Original touch bytes4/6/10/14 and confirm key. Physical touch dispatch remains
+// an explicit boundary. Desktop keys feed the wait gate and command adapter.
 struct BattleMainInput {
     bool down=false,move=false,up=false,tap=false,confirm=false;
 };

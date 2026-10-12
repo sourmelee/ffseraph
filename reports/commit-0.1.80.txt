@@ -1,0 +1,8 @@
+Summary: Connect Sol's live battle command and target controls
+
+Description:
+Build the original command-list owners with retail localized labels and connect keyboard selection, target cancellation and confirmation to BattleMenuMain, SetCommand and EndBattleMenu.
+
+The real New Game encounter now queues Sol's confirmed Attack against enemy48 and reaches the original player-action handler at frame4531 on Map300. Preserve the existing scene, party, field roots and actor/image owners; keep unsupported downstream handlers explicit.
+
+Add focused ownership/target/charge and live-story tests. Frozen FFOracle0.13.0 inputs and expected outputs remain unchanged. See reports/battle-controls-0.1.80.md for validation and exact scope. No sibling changes or push.

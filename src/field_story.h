@@ -21,6 +21,7 @@
 #include "battle_script_runtime.h"
 #include "battle_action_exec.h"
 #include "battle_effects.h"
+#include "battle_controls.h"
 #include <random>
 
 namespace seraph {
@@ -93,6 +94,7 @@ public:
     bool encounterEffectOwned=false;
     bool battleSceneActorPrefixApplied=false;
     BattleSceneWork battleScene;
+    BattleControls battleControls;
     BattleInitWork battleInit;
     std::array<BattlePlayerModel,13> battleModels;
     BattleEnemyWork battleEnemies;
@@ -128,6 +130,7 @@ private:
     std::vector<std::shared_ptr<const BattleAnimation>> resourceParents_;
     std::mt19937 random_;
     std::uint32_t previousMessageKeys_=0;
+    std::uint32_t previousBattleKeys_=0;
     std::unique_ptr<FieldActorCommands> actorCommands_;
     Bytes readMap(int id) const;
     void record(const char* phase);

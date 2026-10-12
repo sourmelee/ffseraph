@@ -1,36 +1,40 @@
 # FFSeraph progress and prototype outlook
 
-Updated2026-10-10. Implementation0.1.79, starting from clean0.1.78/d394c92620db6b51df55268669a41862ed19af5f.
+Updated2026-10-12. Implementation0.1.80, starting from clean0.1.79/d56331a06d23982c1f1fad2afdf4c7cf84c1957a.
 
 ## Current proven corridor
 
-The actual New Game story reaches Map101,100,200,1 and300, requests formation150
-and creates real Sol0/enemy48. The first enemy attack now finishes through the
-original sword, impact, hurt, number, deferred HP application and action cleanup.
-Sol HP71→63, enemy43. Both action stacks are empty and the actual enemy script
-plus formation monitor continue. Original counter processing consumes one failed
-50% passive roll (combat RNG5→6), then Sol's gauge fills to1440. BattleMain pops
-his actual readiness request and initializes the original command menu.
-Retain4484/Map300 before SetBtlPlayerCommand, after its four-call delay and
-enabled command list1/2/3/4. No required callee was acknowledged as a no-op.
+The actual New Game story crosses its real map transitions and requests
+formation150 on Map300. Native actors, scripts and battle scheduling execute
+enemy attacks with original effects, damage application and cleanup. Sol's
+readiness now opens a visible menu with retail Attack/Item/Defend/Change labels.
+Desktop arrows select, Enter/Space confirms and Backspace cancels a target.
+Native target ordering, command charging/queueing and menu release are connected.
 
-The Windows preview draws actual field and battle assets and the first complete
-enemy action. Player controls, encounter outcome and field return remain ahead.
-The immediate next work is command-widget ownership/rendering, selection and
-targets, then original SetCommand/charge/action flow. Those goals remain authorized.
+The live regression selects Attack, cancels, selects again and confirms actual
+enemy48. Sol's queued turn reaches **4531/Map300 before ChrActionStart**, action10/
+step0. A second enemy hit occurs naturally during selection: Sol HP55, enemy43,
+RNG12. No artificial turn, direct UI damage or synthetic encounter was inserted.
+The field roots,21 persistent members and actor/resource owners survive.
+
+This is usable command/target selection, not a complete playable encounter.
+Next: implement the original player-action dispatcher and its reached callees,
+then continue through the real scripted outcome, EndBattle and field reload.
+Those goals remain authorized, with a clean commit between coherent milestones.
 
 ## Evidence and remaining scope
 
-[Detailed state and native scope](BATTLE_MENU_START.md), [validation report](../reports/battle-menu-0.1.79.md).
+[Native scope and exact state](BATTLE_CONTROLS.md), [validation report](../reports/battle-controls-0.1.80.md).
 FFOracle gameplay remains pinned to0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
-[current hashes](../reports/battle-menu-fixtures.json). Eight fixtures unchanged;
-native inventory2635 passed/0 failed/1402 pending; field920/0/3085,17 transports;
-effects350 separately. No new family promotion or combined unique assertion total.
+[current hashes](../reports/battle-controls-fixtures.json). Eight fixtures unchanged;
+native2635 passed/0 failed/1402 pending; field920/0/3085,17 transports;
+effects350 separate. No new family promotion or combined unique assertion total.
 
-No known research question blocks this path. Broader combat/status/AI, outcome,
-EndBattle, verified reload, free field control, menus/jobs/shops, saves, audio and
-later chapters/ending remain in the [roadmap](ROADMAP.md). The dated assessment
-remains historical, with no whole-game percentage or calendar completion claim.
+No research question blocks the current route. A narrowly isolated Memorandom
+command-memory discrepancy is documented and guarded for a future branch.
+Broader combat/status/AI, outcome/EndBattle, verified reload, free field control,
+menus/jobs/shops, saves, audio and later chapters remain in the [roadmap](ROADMAP.md).
+The dated assessment stays historical; no whole-game percentage is claimed.
 
 ## Historical assembled milestone ledger
 

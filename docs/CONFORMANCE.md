@@ -1,6 +1,18 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-## Current0.1.79 — counter/readiness/menu startup, no family promotion
+## Current0.1.80 — command/target controls, no family promotion
+
+The live opening advances4484→4531/Map300 through localized command owners,
+selection/cancellation, target confirmation, SetCommand charge/queue and
+EndBattleMenu release. Original scheduler reaches actor0 action10/step0.
+Existing frozen0.13.0 commands.py/auto.py and pinned source are authority;
+no new imports or expected-output edits. Native2635/0/1402, field920/0/3085,
+separate350 effects and all150 whole-action pending records are unchanged.
+Focused source/model tests are separate from complete ARM-family conformance.
+[Scope](BATTLE_CONTROLS.md), [validation](../reports/battle-controls-0.1.80.md),
+[pins](../reports/battle-controls-fixtures.json).
+
+## Historical0.1.79 — counter/readiness/menu startup, no family promotion
 
 Original counter and menu startup integrate through the real4484/Map300 boundary
 before command-widget construction. Existing action.py/commands.py and original

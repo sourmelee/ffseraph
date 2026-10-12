@@ -7,6 +7,7 @@
 #include "battle_damage_apply.h"
 #include "battle_counter.h"
 #include "battle_menu.h"
+#include "battle_command_commit.h"
 #include "field_story_render.h"
 #include <algorithm>
 #include <limits>
@@ -332,7 +333,10 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 gates.record=[this](const char* phase) {record(phase);};
                 // Neutral widget execution is the implemented path. Retain any
                 // actual desktop key input until its original dispatch is ported.
-                BattleMainInput input;input.confirm=confirm || keys!=0;
+                const auto pressed=keys&~previousBattleKeys_;previousBattleKeys_=keys;
+                BattleMainInput input;input.confirm=confirm || (pressed&0x100000U)!=0;
+                BattleMenuInput menuInput{bool(pressed&0x20000U),bool(pressed&0x80000U),
+                    bool(pressed&0x10000U),bool(pressed&0x40000U),input.confirm,bool(pressed&0x400000U)};
                 const bool held=stepBattleMainGate(battle,battleScene,battleGame,input,gates);
                 ++battleMain.gateCalls;
                 if(!held) {
@@ -474,15 +478,38 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 menu.initializeLists=[this] {
                     if(battle.view().u64(0x6e50)!=BattleSceneWork::subListsHandle)
                         throw Unsupported("StartBattleMenu requires actual six command-list owners");
-                    for(auto& p:battleScene.subLists) {
-                        if(!p || !p->initialized || !p->buttons.empty())
-                            throw Unsupported("StartBattleMenu requires command-list item ownership");
-                        // JobsMenuListControl::Initialize's existing empty-owner
-                        // fields. Base item id/visibility/enable survive.
-                        p->rect={};p->scroll={};p->velocity={};p->contentSize={};
-                        p->dragging=p->hovered=p->focused=false;
-                    }
+                    initializeBattleControlLists(battleControls,battleScene);
                 };
+                menu.prepareCommandList=[this] {
+                    const auto owner=battleActorSlot(battle.view().u64(0x6e20));
+                    if(!owner) throw Unsupported("Command widget member owner");
+                    prepareBattleCommandList(battleControls,battleScene,battle,names.members.at(battle.actor(unsigned(*owner)).i32(0x10)));
+                    record("BattleMenuExec.SetBtlPlayerCommand");
+                };
+                menu.updateRows=[this]{updateBattleCommandRows(battleControls,battleScene,battle);};
+                menu.firstCommandRow=[this](int row){battleControls.rows[0].cursor=row;};
+                menu.commandSelection=[&]{return selectBattleCommandRow(battleControls,battleScene,battle,menuInput);};
+                const BattleTargetName targetName=[this](int id) {
+                    if(id==-6) return battleMessages_.at(0x70);
+                    if(id==-4 || id==-2) return battleMessages_.at(0x1c6);
+                    const auto a=battle.actor(unsigned(id));
+                    return a.i32(0x14)==0?names.members.at(a.i32(0x10)):battleControls.enemies.at(a.i32(0x10));
+                };
+                menu.startTarget=[&](unsigned flags) {
+                    startBattleTargetSelection(battleControls,battleScene,battle,flags,5,battleModels,targetName,battleMessages_.at(0x1b8));
+                    record("BattleMenuMain.StartSelectTarget");
+                };
+                menu.selectTarget=[&] {
+                    return stepBattleTargetSelection(battleControls,battleScene,battle,5,battleModels,targetName,battleMessages_.at(0x1b8),menuInput,gates.reserveSE);
+                };
+                BattleCommandCommitServices commit;
+                commit.waitAnimation=menu.waitAnimation;
+                commit.clearWaitEffect=[this](unsigned slot) {
+                    if(battle.actor(slot).u64(0x188)) throw Unsupported("ClsWaitEffect requires owned persistent wait-effect release");
+                };
+                menu.clearWaitEffect=commit.clearWaitEffect;
+                commit.releaseMenuList=[this](unsigned i){releaseBattleControlList(battleControls,battleScene,i);};
+                menu.endMenu=[&](bool accepted){endBattleMenu(battle,battlePersistent,accepted,commit);record("BattleMenuExec.EndBattleMenu");};
                 stepBattleCommandMenu(battle,battlePersistent,memberTables.initial.passives,menu);
                 execBattleTopMessageTimer(battle,input.up,gates.reserveSE);record("BattleMain.TopMessageExec");
                 finishBattleMainTail(battleMain,battle,*scene.effects,battleModels,battleInit,battleEnemies,
@@ -516,6 +543,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             battleOpeningStage=renderFieldStory(*this,constants_);
             if(!banks.language) throw Unsupported("Battle scene needs the persistent language selector");
             battleMessages_=battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language);
+            loadBattleControlMessages(battleControls,Bytes::load(root_/"system_message.msd"),*banks.language);
             BattleSceneServices services;
             services.loadScript=[this]{return Bytes::load(root_/"bsc.dat");};
             services.rawSystemMessage=[this](int id){return battleMessages_.at(std::size_t(id));};

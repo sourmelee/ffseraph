@@ -58,13 +58,16 @@ void neutralControls() {
     const auto retained=b.words;
     unsupported([&] {updateBattleMainNeutralControls(b,scene,game,{});});
     require(b.words==retained,"Unwired Auto store partly changed the controls image");
-    for(unsigned flag=0;flag<5;++flag) {
+    for(unsigned flag=0;flag<4;++flag) {
         BattleMainInput input;
         if(flag==0) input.down=true;if(flag==1) input.move=true;if(flag==2) input.up=true;
-        if(flag==3) input.tap=true;if(flag==4) input.confirm=true;
+        if(flag==3) input.tap=true;
         unsupported([&] {updateBattleMainNeutralControls(b,scene,game,input);});
         require(b.words==retained && scene.list->buttons[1]->selected,"Unsupported input acknowledged a click or changed the scene");
     }
+    scene.list->buttons[1]->selected=false;BattleMainInput key;key.confirm=true;
+    updateBattleMainNeutralControls(b,scene,game,key);
+    require(!b.autoOn() && !scene.widget->resultType && !scene.widget->active,"Confirm key must not fabricate a touch on system controls");
 }
 void listClampDecay() {
     auto b=image();auto scene=controls(b);FieldBattleGame game;auto& list=*scene.list;

@@ -1,0 +1,38 @@
+#pragma once
+#include "battle_scene.h"
+#include "battle_models.h"
+
+namespace seraph {
+// Desktop keys produce the same list result consumed by BattleMenuMain and
+// SelectTargetExec. They are a platform adapter, not emulated Android touches.
+struct BattleMenuInput {bool up=false,down=false,left=false,right=false,confirm=false,cancel=false;};
+struct BattleMenuRows {
+    int cursor=0,fontSize=18,itemHeight=43;
+    std::vector<int> values;
+    std::string heading;
+};
+struct BattleControls {
+    std::array<BattleMenuRows,6> rows;
+    std::array<std::unique_ptr<BattleMenuButton>,6> headings;
+    std::array<std::vector<std::unique_ptr<BattleMenuButton>>,6> targetButtons;
+    std::array<std::unique_ptr<BattleMenuButton>,2> actorSwitch;
+    std::vector<std::array<std::string,2>> commands;
+    std::vector<std::string> enemies;
+    int language=1;
+};
+std::vector<std::vector<std::string>> battleLocalizedSection(const Bytes&,unsigned header,int fields,int language);
+void loadBattleControlMessages(BattleControls&,const Bytes&,int language);
+void initializeBattleControlLists(BattleControls&,BattleSceneWork&);
+void releaseBattleControlList(BattleControls&,BattleSceneWork&,unsigned);
+void prepareBattleCommandList(BattleControls&,BattleSceneWork&,BattleState&,const std::string& name);
+void updateBattleCommandRows(BattleControls&,BattleSceneWork&,const BattleState&);
+std::optional<int> selectBattleCommandRow(BattleControls&,BattleSceneWork&,const BattleState&,const BattleMenuInput&);
+std::vector<int> battleTargetIDs(const BattleState&,unsigned partySlots,int mode,unsigned flags,
+    const std::array<BattlePlayerModel,13>&);
+using BattleTargetName=std::function<std::string(int)>;
+void startBattleTargetSelection(BattleControls&,BattleSceneWork&,BattleState&,unsigned flags,
+    unsigned partySlots,const std::array<BattlePlayerModel,13>&,const BattleTargetName&,const std::string& cancel);
+bool stepBattleTargetSelection(BattleControls&,BattleSceneWork&,BattleState&,unsigned partySlots,
+    const std::array<BattlePlayerModel,13>&,const BattleTargetName&,const std::string& cancel,
+    const BattleMenuInput&,const std::function<void(int)>& sound);
+}

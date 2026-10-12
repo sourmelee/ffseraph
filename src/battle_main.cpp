@@ -28,7 +28,7 @@ ListStep neutralListStep(const BattleMenuList& list) {
     return next;
 }
 bool hasInput(const BattleMainInput& input) {
-    return input.down || input.move || input.up || input.tap || input.confirm;
+    return input.down || input.move || input.up || input.tap;
 }
 }
 bool battleMainObjectsMoving(const BattleState& b,const FieldEffects& effects,
@@ -73,6 +73,8 @@ void updateBattleMainNeutralControls(BattleState& b,BattleSceneWork& scene,Field
     const BattleMainInput& input,const std::function<void(const char*)>& record,
     const std::function<void(std::uint32_t)>& writeGameWord1c) {
     if(hasInput(input)) throw Unsupported("BattleMain widget touch/key dispatch is not implemented");
+    // MenuWidget::Update dispatches touch state only. The desktop confirm key
+    // belongs to IsBtlWait and the active command widget, not this system list.
     if(!scene.initialized || !scene.widget || !scene.list || !scene.autoMode ||
         !scene.widget->initialized || !scene.list->initialized || scene.list->buttons.size()!=4 ||
         !scene.list->buttons[1] || scene.widget->items!=std::vector<std::uint64_t>{BattleSceneWork::listHandle,BattleSceneWork::autoModeHandle})

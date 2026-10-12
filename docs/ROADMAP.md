@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-10**. Implementation baseline: **0.1.79**.
+Updated **2026-10-12**. Implementation baseline: **0.1.80**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -9,13 +9,13 @@ from New Game through the ending with supported input, presentation and persiste
 
 ## Current position
 
-The actual opening reaches formation150 and completes the first enemy action:
-sword/impact, hurt/number, commit/apply, return/action cleanup and original script
-continuation. Sol HP71→63. Counter processing now completes, the original gauge
-fills and Sol's real menu request starts. Retain4484/Map300 before command-widget
-construction; original command data1/2/3/4 is prepared and enabled.
-Player controls, encounter outcome and field return remain ahead. A1–A3 remain
-one authorized implementation objective, with coherent commits between milestones.
+The actual opening reaches formation150, executes complete enemy actions and
+opens Sol's localized command menu. Command/target selection and cancellation
+now submit through original charge/queue/release. Retain4531/Map300 at actor0
+ChrActionStart/action10 step0, with confirmed Attack targeting actual enemy48.
+Sol HP55/enemy43 reflect the second enemy hit during selection. Player-action
+execution, broader controls/HUD, encounter outcome and field return remain.
+A1–A3 are one authorized objective, with coherent commits between milestones.
 
 ## Dependency timeline
 
@@ -23,7 +23,7 @@ one authorized implementation objective, with coherent commits between milestone
 |---|---|---|---|
 | A1 | Execute pending action | Implemented through original swing/effect release at4369; deferred HP application belongs to A2. See0.1.77 validation. | Checkpoint validation |
 | A2 | Complete first action | Implemented for the actual first enemy hit through4393, HP71→63 and both stacks cleared. See0.1.78 validation. | Checkpoint validation |
-| A3 | Playable player turn | Counter/readiness/menu startup implemented in0.1.79; usable commands/targets/cancel, required Attack/Item/defense paths, HUD and feedback remain. | Medium–large |
+| A3 | Playable player turn | Command/target/cancel/charge integration implemented in0.1.80; player action10, required Attack/Item/defense execution, HUD and feedback remain. | Medium–large |
 | A4 | First encounter outcome | Original formation monitor/no-death/scripted ending and result state, without forcing ordinary KO victory. | Medium–large |
 | A5 | EndBattle and persistence | Required rewards/writeback/result controls and resource/palette/sound/mode release in original order. | Medium–large |
 | A6 | Real field→battle→field | Verified0x10003/init_reload rebuilds roots/actors/resources; post-battle boot uses persistent state and battle-end trigger. No old script survives. | Medium–large |

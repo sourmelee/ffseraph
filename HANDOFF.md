@@ -1,6 +1,49 @@
 # FFSeraph next-session handoff
 
-## Current0.1.79: Sol reaches his original command-menu setup
+## Current0.1.80: native battle command and target controls
+
+Started clean at d56331a06d23982c1f1fad2afdf4c7cf84c1957a (0.1.79).
+Continue the authorized live opening toward a playable encounter without a new
+choice. Save coherent milestones locally; never push or edit sibling projects.
+
+The real4484 menu boundary is crossed. Native list/widget owners use localized
+retail Attack/Item/Defend/Change and the current member name. Arrows select,
+Enter/Space confirm, Backspace cancels a target. Desktop drawing/input is an
+explicit adapter around original BattleMenuMain/target/SetCommand/EndBattleMenu.
+No UI directly starts an action or applies damage. Original target ordering,
+charge/queue and six-list release preserve the existing scene/party/field owners.
+
+Regression inputs: prior opening confirmations through4200; Attack4500,
+Backspace4504, Attack4508, confirm enemy4512. Menu creation completes4485;
+submit4513, zero charge. Second real enemy hit completes while the player chooses:
+Sol63→55, enemy43 unchanged, combat RNG6→12. No forced victory/no-death changes.
+
+Retain **4531 / Map300 / generation9 / game4 / phase2 / formation150** before
+ChrActionExec action10 step0 (ChrActionStart). Sol owns pending slot0/count1,
+action10/step0/depth0/acting1; current command1/passcount1/mode4/targethandle6.
+Main246 complete/gates247/scene257; scheduler132 passes; BSC cursor108121,
+1057 instructions/107 popped frames.21 members,7 local/33 total field events,
+1 root, actor objects31/30 and images14/19 survive. Last field source remains
+4238/common257/block11/payload406/op50. Retry retains the exact boundary.
+
+Next: original player-action dispatcher, its reached Fusion eligibility check
+and required motion/action/effect callees. Use existing frozen battle authority;
+no current Opus blocker. Item/skill/equipment/Auto, remembered targets, queued
+actor switching, nonnull persistent wait-effect release, full HUD/audio and
+encounter/field return remain explicit. Do not claim a fully playable encounter.
+One future Memorandom command-memory source/model discrepancy is narrowed in
+BATTLE_CONTROLS.md; it does not affect this New Game memory0 route.
+
+Gameplay pin remains FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+Eight fixture hashes unchanged; no imports or family promotions. Native2635/0/1402,
+field920/0/3085 and separate350 effects unchanged. All150 whole actions pending.
+Full final validation and executable/capture hashes are in the report below.
+FFOracle/FFSmith remain untouched; no moving-tree intake.
+
+[Scope](docs/BATTLE_CONTROLS.md), [report](reports/battle-controls-0.1.80.md),
+[pins](reports/battle-controls-fixtures.json), [Desktop comment](reports/commit-0.1.80.txt).
+
+## Historical0.1.79: Sol reaches his original command-menu setup
 
 Starting clean0.1.78/d394c92620db6b51df55268669a41862ed19af5f. User's authorized
 objective still includes usable player controls and encounter completion; continue

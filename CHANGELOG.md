@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.80 — 2026-10-12: live command and target controls
+
+Build localized command widgets on the real opening, accept desktop keyboard
+selection and target cancellation, and submit confirmed targets through original
+SetCommand/charge/queue and EndBattleMenu release. Preserve scene/party/resource
+owners. Advance4484→4531/Map300 to Sol's actual action10/step0; second enemy hit
+leaves HP55/43. Add focused scalar/ownership and live-story regressions, visible
+command/target panels and accurate stop diagnostics. Frozen fixtures unchanged;
+no new family promotion. See reports/battle-controls-0.1.80.md.
+
 ## 0.1.79 — 2026-10-10: counter and first player-menu startup
 
 Execute original CheckCounter, preserve passive/hook/RNG/cleanup ordering, and

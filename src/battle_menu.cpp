@@ -18,6 +18,15 @@ bool able(ConstBattleImageView a,unsigned mask) {
 void fill(BattleImageView v,unsigned first,unsigned last,unsigned value) {
     for(unsigned i=first;i<last;++i) v.put8(i,value);
 }
+void selectCommand(BattleState& b,const BattlePersistentState& game,const BattleMenuServices& s) {
+    auto v=b.view();auto a=b.actor(actorSlot(v.u64(0x6e20)));const auto c=game.commands.at(v.i32(0x6e28)).view();
+    const int pass=a.i32(0x478);if(pass<0 || pass>=4) throw Unsupported("StartSelectCommand pass range");
+    a.put8(0x48c+pass,0);
+    if(c.u16(0x24)&0x400U) {a.put32(0xc0,(a.u32(0xc0)&0x9fffffffU)|0x40000000U);startBattleMenu(b,actorSlot(v.u64(0x6e20)),s);}
+    else if(c.u16(0x1e)&1U) throw Unsupported("StartSelectCommand requires StartBattleMenuSkill");
+    else if(c.u8(0x1c)) call(s.startTarget,"StartSelectTarget",unsigned(c.u8(0x1c)));
+    else call(s.endMenu,"EndBattleMenu",true);
+}
 }
 bool battleAbilityUsable(const BattlePersistentState& game,ConstBattleImageView a,int id) {
     const auto found=game.commands.find(id);
@@ -84,26 +93,59 @@ void stepBattleCommandMenu(BattleState& b,BattlePersistentState& game,
     if(v.i32(0x7c68)>0) v.put32(0x7c68,v.u32(0x7c68)-1U);
     const int old=v.i32(0x6e30);v.put32(0x6e30,v.u32(0x6e30)-1U);
     if(old>1) {note(s,"BattleMenuExec.delay");return;}
-    if(!v.u64(0x6e20) || !able(b.actor(actorSlot(v.u64(0x6e20))),0x1ec0))
-        throw Unsupported("BattleMenuExec requires EndBattleMenu cancellation");
+    if(!v.u64(0x6e20) || !able(b.actor(actorSlot(v.u64(0x6e20))),0x1ec0)) {
+        call(s.reserveSE,"ReserveSE",1);call(s.endMenu,"EndBattleMenu",false);return;
+    }
     const unsigned slot=actorSlot(v.u64(0x6e20));
     if(v.u8(0x6e35)) throw Unsupported("BattleMenuExec requires SetAutoModeCommand");
-    if(v.u8(0x7c4c) || v.i32(0x6e18)>1)
-        throw Unsupported("BattleMenuExec requires command sub-menu/target execution");
-    checkBattleMenuCommands(b,game,slot);note(s,"BattleMenuExec.CheckBattleMenuCommand");
+    if(v.u8(0x7c4c) || (v.i32(0x6e18)>1 && v.i32(0x6e18)<6)) {
+        const int cmd=v.i32(0x6e28);if(cmd<0 || cmd>=64) throw Unsupported("BattleMenuExec selected command range");
+        if(!v.u8(0x6f84+cmd)) {call(s.reserveSE,"ReserveSE",1);v.put8(0x7c4c,0);v.put32(0x6e18,1);v.put32(0x7dec,v.u32(0x7dec)&0xfff0ffffU);}
+    }
+    if(v.u8(0x7c4c)) {
+        if(!s.selectTarget) throw Unsupported("BattleMenuExec requires SelectTargetExec");
+        if(!s.selectTarget()) {
+            if(!v.u8(0x7c4c) && (v.u32(0x6e18)&~1U)==2) throw Unsupported("Cancelled target requires StartBattleMenuSkill");
+            return;
+        }
+        if(!v.u8(0x6e0d)) return;
+        const auto flags=game.commands.at(v.i32(0x6e28)).view().u16(0x24);auto a=b.actor(slot);int previous=0;
+        for(int i=0;i<((flags&32U)?2:1);++i) {
+            previous=a.i32(0x478);if(previous<0 || previous>=4) throw Unsupported("Confirmed target exceeds actor pass work");
+            const auto mode=v.u32(0x7c58);a.put32(0x490+4*previous,(mode|2U)==11?mode:v.u32(0x7c54));
+            a.put64(0x4a0+8*previous,v.u64(0x7c60));a.put32(0x4c0+4*previous,v.u32(0x7c5c));a.put32(0x478,previous+1);
+        }
+        v.put8(0x7c4c,0);note(s,"BattleMenuExec.confirmTarget");
+        if((flags&16U) && previous<1) selectCommand(b,game,s);else call(s.endMenu,"EndBattleMenu",true);
+        return;
+    }
+    checkBattleMenuCommands(b,game,slot,s.updateRows);note(s,"BattleMenuExec.CheckBattleMenuCommand");
     if(v.i32(0x6e18)==0) {
         v.put32(0x6e30,2);v.put32(0x6e18,1);
         setBattlePlayerAbility(game,defs,b.actor(slot));note(s,"BattleMenuExec.SetBtlPlayerAbility");
-        checkBattleMenuCommands(b,game,slot);note(s,"BattleMenuExec.CheckBattleMenuCommand");
+        checkBattleMenuCommands(b,game,slot,s.updateRows);note(s,"BattleMenuExec.CheckBattleMenuCommand");
         call(s.prepareCommandList,"SetBtlPlayerCommand");
         v.put16(0x6e2c,0);
         if(game.configCommandMemory==1) {
             const int id=b.actor(slot).i32(0x10);
-            if(game.members.at(id).view().i16(0x494)>0)
-                throw Unsupported("BattleMenuExec requires remembered command cursor selection");
+            const int last=game.members.at(id).view().i16(0x494);
+            if(last>0) {
+                int row=0;for(int i=0;i<v.i32(0x6e80);++i) if(v.i32(0x6e84+4*i)==last) {row=i;v.put8(0x6e2c,1);break;}
+                call(s.firstCommandRow,"SetFirstSelectID",row);
+            }
         }
         return;
     }
-    throw Unsupported("BattleMenuExec requires BattleMenuMain command selection");
+    if(v.i32(0x6e18)!=1) throw Unsupported("BattleMenuExec requires command sub-menu execution");
+    if(!s.commandSelection) throw Unsupported("BattleMenuExec requires BattleMenuMain command selection");
+    if(const auto row=s.commandSelection()) {
+        if(*row<0 || *row>=v.i32(0x6e80)) throw Unsupported("BattleMenuMain selected row outside owned list");
+        v.put32(0x6e30,2);const int id=v.i32(0x6e84+4*unsigned(*row));
+        if(v.u8(0x6f84+unsigned(id))) {
+            auto a=b.actor(slot);fill(a,0x474,0x4d4,0);v.put8(0x6e2d,0);v.put32(0x6e28,id);
+            if(v.u8(0x6e2c) && id==game.members.at(a.i32(0x10)).view().i16(0x494)) v.put8(0x6e2d,1);
+            note(s,"BattleMenuMain.selectCommand");selectCommand(b,game,s);
+        }
+    }
 }
 }
