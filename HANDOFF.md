@@ -1,6 +1,46 @@
 # FFSeraph next-session handoff
 
-## Current0.1.80: native battle command and target controls
+## Current0.1.81: Sol's selected attack completes; scripted battle end reached
+
+Started from locally committed0.1.80/ed83887d731a77aeba145664d1692dd8c7b90313.
+The authorized objective remains a playable real encounter and field return.
+Continue without a new choice; preserve coherent local commits and never push
+or edit FFOracle/FFSmith.0.1.80 is a separate verified controls checkpoint.
+
+Cross the actual4531/Map300/action10 step0 boundary with native ChrActionStart:
+retail Fusion table/eligibility, forward movement, nested action dispatch, pass
+and Backup protocol, apply-before-epilogue, return-home and ATB restart. Original
+IsBothHand uses the source's direct member-index query. Existing attack/effect/
+damage owners execute Sol's selected Attack; no UI bypass or synthetic battle.
+
+The same opening inputs and4500 Attack/4504 cancel/4508 Attack/4512 target remain.
+At4531 Sol HP55/enemy43, RNG12. Sol's member+bc=1 permits Fusion; the actual50-row
+boot table has49 unlearned results, consuming49 rolls before component matching.
+RNG61 at4532, x400→388→376. Child Attack writes pending-14 at4537/RNG64; original
+reaction/number/apply and home lifecycle finish4564 at HP55/29, x400, depth-1.
+The formation monitor later executes retail F0 at BSC108119 and returns108121.
+
+Retain **5285 / Map300 / generation9 / game4 / phase6 / formation150**, before
+BattleScaduleEnd. HP10/23, RNG144, control flags0x200, no pending actors, both
+acting0. Main1000 complete/gates1001/scene1011; scheduler713 passes; BSC6111
+instructions/615 popped frames.21 members,7 local/33 total events,1 field root,
+actor objects31/30 and images14/19 survive. Last field origin remains4238/
+common257/block11/payload406/op50. No KO victory or result was forced. Retry and
+drawing preserve retained state. Battle end/writeback/return have NOT run.
+
+Next: consume the existing battle-core contract for BattleScaduleEnd, then
+BattleScene/EndBattle and verified0x10003 field reload. Ordinary native integration,
+no current Opus blocker. Positive Fusion learning/presentation, item/skill/Change/
+Auto and broader combat/status/presentation remain explicit unsupported branches.
+Do not confuse focused action coverage with150 whole-action vector conformance.
+
+Frozen gameplay authority remains FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+No new vectors or expected-output edits. Native2635/0/1402, field920/0/3085,
+separate350 effects, all150 whole actions pending. Full validation and hashes:
+[report](reports/battle-player-action-0.1.81.md), [pins](reports/battle-player-action-fixtures.json),
+[scope](docs/BATTLE_PLAYER_ACTION.md), [Desktop comment](reports/commit-0.1.81.txt).
+
+## Historical0.1.80: native battle command and target controls
 
 Started clean at d56331a06d23982c1f1fad2afdf4c7cf84c1957a (0.1.79).
 Continue the authorized live opening toward a playable encounter without a new

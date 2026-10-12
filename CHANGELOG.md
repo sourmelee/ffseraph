@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.81 — 2026-10-12: selected player attack and scripted ending boundary
+
+Execute native ChrActionStart through Fusion eligibility, forward movement,
+nested action/pass/Backup protocol, damage application, home and ATB restart.
+Connect original two-hand equipment query. Real selected Attack completes4564,
+enemy HP43→29. Continue to5285/Map300, where formation150's actual F0 requests
+phase6; retain before BattleScaduleEnd with HP10/23. No forced victory or reload.
+Focused contracts/live regression and unchanged frozen authority are recorded in
+reports/battle-player-action-0.1.81.md. Whole-action vectors remain pending.
+
 ## 0.1.80 — 2026-10-12: live command and target controls
 
 Build localized command widgets on the real opening, accept desktop keyboard

@@ -55,6 +55,118 @@ bool counter(const BattleState& b,ConstBattleImageView a,ConstBattleImageView t)
     return (t.u32(0xc0)&0x100U) && !(t.u32(0xb4)&0x20U) && a.i32(0x14)!=t.i32(0x14) &&
         !(b.view().u32(0x7df0)&0x200U) && !(t.u32(0xbc)&0x1000000U);
 }
+ConstBattleImageView command(const BattlePersistentState& game,int id) {
+    const auto it=game.commands.find(id);
+    if(it==game.commands.end()) throw Unsupported("ChrActionStart requires the original command record");
+    return it->second.view();
+}
+unsigned passCell(ConstBattleImageView a) {
+    const auto p=a.i32(0x41c);
+    if(p<0 || p>=4) throw Unsupported("ChrActionStart pass outside original actor work");
+    return unsigned(p);
+}
+bool backup(BattleState& b,const BattlePersistentState& game,unsigned slot,std::uint64_t target,const BattleActionServices& s) {
+    auto v=b.view();const auto a=b.actor(slot);bool found=false;auto sequence=v.u32(0x8130);
+    for(int i=12;i>=0;--i) {
+        auto x=b.actor(unsigned(i));
+        if(i==a.i32(4) || !x.u8(0) || x.i32(0x14)!=a.i32(0x14) || (x.u16(0xb4)&0x18c0U) ||
+            (x.u32(0xb8)&2U) || x.i32(0x1b0)>0 || !(x.u32(0xb8)&0x800000U)) continue;
+        const auto p=passCell(x);x.put32(0x434+4*p,a.u32(0x434));x.put64(0x448+8*p,target);x.put32(0x420,x.u32(0x420)+1);
+        for(unsigned j=0;;++j) {
+            if(j>=64) throw Unsupported("Backup command list lacks its original sentinel");
+            const int id=x.i32(0x2b4+4*j);if(id<0) break;const auto c=command(game,id);
+            if(c.u8(0x26)==1) {x.put32(0x434+4*p,(c.u8(0x1c)&8U)?5:4);break;}
+        }
+        x.put32(0x418,1);x.put32(0x468,0);x.put32(0xa8,50);
+        setBattlePlayAction(b,game,unsigned(i),command(game,1).u8(0x26),s);
+        if(!found) sequence=v.u32(0x8130);found=true;flag(x,0xbc,0x8000000U);
+    }
+    if(found) {call(s.statusMessage,"Backup system message",0x13b);v.put32(0x8130,sequence);}
+    return found;
+}
+void actionStart(BattleState& b,BattlePersistentState& game,unsigned slot,const BattleActionServices& s) {
+    auto a=b.actor(slot);auto v=b.view();const auto r=rec(a);const auto c=command(game,a.i32(0x418));
+    int step=a.i32(r+8);
+    const auto eligible=[&] {
+        if(v.i32(0x6dfc)!=2 || (v.u32(0x7dec)&0x400U)) return false;
+        if(a.u32(0xb4)&std::uint32_t(std::int32_t(command(game,a.i32(0x418)).i16(0x18)))) {a.put32(0x638,0);return false;}
+        return true;
+    };
+    const auto spell=[&] {const auto id=a.u32(0x424+4*passCell(a));a.put32(0x46c,id);a.put32(0x470,id);};
+    if(step==0) {
+        a.put32(0x178,0);a.put32(0x174,0);
+        if(checkBattleEquipFlag(game,a,0x8000)) flag(v,0x7df0,0x10000);
+        call(s.checkEnemyPosition,"CheckEnemyPosition");a.put32(r+8,1);
+        if(!eligible()) return;
+        if(a.i32(0x14)==0 && !(a.u32(0xb4)&0x1ef0U)) {
+            if(a.i32(0x420)>0) spell();
+            int id=call(s.checkFusion,"CheckInvokeFusion",slot,1,a.i32(0x418));
+            if(id<=0 && a.i32(0x46c)>0 && !(c.u8(0x20)&1U)) id=call(s.checkFusion,"CheckInvokeFusion",slot,2,a.i32(0x46c));
+            if(id>0) throw Unsupported("ChrActionStart Fusion "+std::to_string(id)+" requires original learning and presentation ownership");
+        }
+        step=1;
+    }
+    if(step==1) {
+        a.put32(r+8,a.u32(r+8)+1);
+        if(a.u8(0x62c) && (c.u16(0x24)&1U)) {call(s.moveForward,"ChrActionStart MovePos",slot);flag(v,0x7df4,4);return;}
+        step=2;
+    }
+    if(step==2) {
+        if(a.i32(0x14)==0 && a.i32(0x420)>0) spell();
+        const auto flags=c.u16(0x24);
+        if((a.i32(0x46c)>0 && (flags&4U)) || !(flags&2U)) {a.put32(r+8,a.u32(r+8)+1);return;}
+        call(s.commandMessage,"command-name top message",a.i32(0x418));
+        if(eligible()) a.put32(r+8,a.u32(r+8)+1);else {wait(b,10);a.put32(r+8,202);}return;
+    }
+    if(step==3) {
+        const auto flags=c.u16(0x24);
+        for(const auto [bit,mask]:{std::pair<unsigned,unsigned>{12,0x800},{13,0x1000},{14,0x8000},{15,0x40000},{6,0x4000000}})
+            if(flags&(1U<<bit)) flag(a,0xc0,mask);
+        if(c.i16(0x28)<1) setBattlePlayAction(b,game,slot,c.u8(0x26),s);
+        else call(s.startScript,"StartBattleScript",1U,slot,4,int(c.u16(0x28))-1);
+        // r is the parent record, captured BEFORE the child push changes depth.
+        a.put32(r+8,eligible()?100:202);return;
+    }
+    if(step==100) {
+        a.put32(0x41c,a.u32(0x41c)+1);
+        if(a.i32(0x41c)<a.i32(0x420)) {a.put32(0x418,a.u32(0x474));a.put32(0x468,a.u32(0x4d0));a.put32(r+8,300);return;}
+        step=200;
+    }
+    if(step==200) {
+        a.put32(r+8,201);
+        if(!(a.u32(0xbc)&0x1000000U) && (a.u32(0xc0)&0x14000000U)==0x4000000U && (c.u16(0x24)&64U)) {
+            const auto target=v.u64(0x7ea0)?v.u64(0x7ea0):a.u64(0x448);
+            if(target && a.i32(0x14)!=b.actor(actor(target)).i32(0x14) && backup(b,game,slot,target,s)) return;
+        }
+        step=201;
+    }
+    if(step==201) {a.put32(r+8,202);flag(v,0x7df4,8);if(!v.u8(0x6e7c)) v.put16(0x7db4,0x101);return;}
+    if(step==202) {
+        a.put32(r+8,203);
+        if(!(c.u16(0x24)&128U)) {a.put32(0x1fc,0);a.put32(0xb8,a.u32(0xb8)&0xfff7ffffU);}
+        for(unsigned i=0;i<13;++i) {auto x=b.actor(i);
+            if(i==a.u32(4) || !x.u8(0) || x.i32(0x14)!=a.i32(0x14) || !(x.u32(0xbc)&0x8000000U)) continue;
+            call(s.waitAnimation,"SetChrWaitAnim",i);call(s.moveHome,"Backup MovePos",i);x.put32(0xa8,100);x.put32(0xbc,x.u32(0xbc)&0xf7ffffffU);
+        }
+        if((a.u32(0xb4)&0x400U) && a.i32(0x238)<2) {a.put32(0xb4,a.u32(0xb4)&0xfffffbffU);a.put32(0x238,0);}
+        if(a.u8(0x62c) && a.u8(0x62d) && call(s.moveHome,"ChrActionStart MoveBasePos",slot)) {flag(v,0x7df4,4);return;}
+        step=203;
+    }
+    if(step==203) {
+        v.put8(0x7c6c,0);
+        for(unsigned i=0;i<13;++i) if(b.actor(i).u8(0) && !b.actor(i).u8(0x504)) call(s.waitAnimation,"SetChrWaitAnim",i);
+        endCommand(b,slot,s);if(!(a.u32(0xbc)&0x1000000U)) a.put32(0x638,0);call(s.waitAnimation,"SetChrWaitAnim",slot);return;
+    }
+    if(step==300) {if(!v.u8(0x6e7c)) v.put16(0x7db4,0x101);a.put32(r+8,301);return;}
+    if(step==301) {
+        bool party=false,enemy=false;
+        if(!(a.u32(0xb4)&0x18c0U) && !(a.u8(0xb8)&2U) && a.i32(0x1b0)<1 && !(a.u32(0xb4)&0x600U)) {
+            for(unsigned i=0;i<13;++i) {const auto x=b.actor(i);if(x.u8(0) && !(x.u8(0xb4)&0xc0U)) {if(x.i32(0x14)==0) party=true;else enemy=true;}}
+        }
+        a.put32(r+8,party && enemy && !(v.u32(0x7dec)&0x400U)?0:200);return;
+    }
+    throw Unsupported("ChrActionStart step "+std::to_string(step)+" requires its native continuation");
+}
 void attack(BattleState& b,BattlePersistentState& game,unsigned partySlots,unsigned slot,const BattleActionServices& services) {
     auto a=b.actor(slot);auto v=b.view();const auto r=rec(a);int step=a.i32(r+8),next5=5;
     if(step==0) {
@@ -197,6 +309,7 @@ bool execBattleCharacterActions(BattleState& b,BattlePersistentState& game,unsig
             } else if(step!=1) continue;
             resetBattleAction(b,slot);call(services.waitAnimation,"SetChrWaitAnim",slot);
         } else if(action==1) attack(b,game,partySlots,slot,services);
+        else if(action==10) actionStart(b,game,slot,services);
         else if(action==17) actionEnd(b,slot,services);
         else if(action==0) {resetBattleAction(b,slot);call(services.initATBWait,"InitATBWait",slot);a.put32(0x638,0);call(services.waitAnimation,"SetChrWaitAnim",slot);}
         else if(action==3) {call(services.setAnimation,"Defend pose",slot,1);wait(b,2);flag(a,0xb8,0x100000);resetBattleAction(b,slot);}

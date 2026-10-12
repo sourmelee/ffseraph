@@ -8,6 +8,11 @@ struct BattleActionServices {
     std::function<void(int)> statusMessage;
     std::function<bool(unsigned)> moveHome,returnHome;
     std::function<bool(unsigned,int)> isBothHand;
+    std::function<void()> checkEnemyPosition;
+    std::function<int(unsigned,int,int)> checkFusion;
+    std::function<void(unsigned)> moveForward;
+    std::function<void(int)> commandMessage;
+    std::function<void(unsigned,unsigned,int,int)> startScript;
 };
 void setBattleStartAction(BattleState&,const BattlePersistentState&,unsigned,int,const BattleActionServices&,bool keepStatus=false);
 void setBattlePlayAction(BattleState&,const BattlePersistentState&,unsigned,int,const BattleActionServices&);

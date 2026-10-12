@@ -130,6 +130,15 @@ bool battlePhysicalAttackHit(BattleState& b,BattlePersistentState& g,unsigned at
     const auto chance=divide(s32((std::int64_t(a.i32(0x54))-evade)*10000+1480000),255);
     return roll<=asr(chance,bit(a.u32(0xb4),2));
 }
+bool battleIsBothHand(const BattlePersistentState& g,unsigned hand,int memberIndex) {
+    if(hand>=2) return false;
+    const auto found=g.members.find(memberIndex);
+    if(found==g.members.end()) throw Unsupported("IsBothHand requires its original indexed member");
+    const auto m=found->second.view();const int id=m.i16(0x4e+2*hand);if(!id) return false;
+    const auto item=g.items.find(id);if(item==g.items.end()) throw Unsupported("IsBothHand requires the original equipped item");
+    const auto flags=item->second.view().u16(0x26);
+    return (flags&1U) || ((m.u8(0x12c)&2U) && (flags&2U));
+}
 bool checkBattleCritical(BattleState& b,BattlePersistentState& g,unsigned attacker,const BattlePhysicalServices& services) {
     const auto a=b.actor(attacker);
     if((a.u32(0xb4)&0x30U) || !(a.u32(0xc0)&0x800U) || (a.u8(0xbf)&9U)) return false;

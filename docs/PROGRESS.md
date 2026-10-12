@@ -1,40 +1,38 @@
 # FFSeraph progress and prototype outlook
 
-Updated2026-10-12. Implementation0.1.80, starting from clean0.1.79/d56331a06d23982c1f1fad2afdf4c7cf84c1957a.
+Updated2026-10-12. Implementation0.1.81, starting from committed0.1.80/ed83887d731a77aeba145664d1692dd8c7b90313.
 
 ## Current proven corridor
 
-The actual New Game story crosses its real map transitions and requests
-formation150 on Map300. Native actors, scripts and battle scheduling execute
-enemy attacks with original effects, damage application and cleanup. Sol's
-readiness now opens a visible menu with retail Attack/Item/Defend/Change labels.
-Desktop arrows select, Enter/Space confirms and Backspace cancels a target.
-Native target ordering, command charging/queueing and menu release are connected.
+The actual New Game opening reaches formation150 on Map300. Sol's visible
+command/target controls now lead through the original queue and player-action
+lifecycle. A selected Attack walks forward, displays original effects, applies
+14 damage to enemy48, returns home and completes at4564. The same actor/member/
+resource owners persist. Fusion eligibility uses the real table and shared RNG.
 
-The live regression selects Attack, cancels, selects again and confirms actual
-enemy48. Sol's queued turn reaches **4531/Map300 before ChrActionStart**, action10/
-step0. A second enemy hit occurs naturally during selection: Sol HP55, enemy43,
-RNG12. No artificial turn, direct UI damage or synthetic encounter was inserted.
-The field roots,21 persistent members and actor/resource owners survive.
+With no further player commands in this regression, combat continues and the
+original formation monitor requests scripted battle end through F0 at108119.
+Retain **5285/Map300 before BattleScaduleEnd**, phase6, HP10/23, RNG144. This is
+neither a forced KO victory nor completed battle return. The earlier4531 player
+action boundary is crossed; Attack is usable. Other menu branches, complete
+battle termination, field reload and broader presentation remain unfinished.
 
-This is usable command/target selection, not a complete playable encounter.
-Next: implement the original player-action dispatcher and its reached callees,
-then continue through the real scripted outcome, EndBattle and field reload.
-Those goals remain authorized, with a clean commit between coherent milestones.
+Next: implement BattleScaduleEnd, BattleScene/EndBattle writeback/release and
+verified reload. These are ordinary implementation against existing authority,
+not new Opus research. Coherent local checkpoints remain separate.
 
 ## Evidence and remaining scope
 
-[Native scope and exact state](BATTLE_CONTROLS.md), [validation report](../reports/battle-controls-0.1.80.md).
-FFOracle gameplay remains pinned to0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
-[current hashes](../reports/battle-controls-fixtures.json). Eight fixtures unchanged;
-native2635 passed/0 failed/1402 pending; field920/0/3085,17 transports;
-effects350 separate. No new family promotion or combined unique assertion total.
+[Native scope and exact state](BATTLE_PLAYER_ACTION.md), [validation report](../reports/battle-player-action-0.1.81.md).
+Gameplay stays pinned to FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
+[current hashes](../reports/battle-player-action-fixtures.json). No new imports or
+expected-output changes: native2635/0/1402, field920/0/3085,17 transports,
+350 separate effects. All150 whole-action records stay pending.
 
-No research question blocks the current route. A narrowly isolated Memorandom
-command-memory discrepancy is documented and guarded for a future branch.
-Broader combat/status/AI, outcome/EndBattle, verified reload, free field control,
-menus/jobs/shops, saves, audio and later chapters remain in the [roadmap](ROADMAP.md).
-The dated assessment stays historical; no whole-game percentage is claimed.
+Full-game backlog remains in the [roadmap](ROADMAP.md). Item/skill/Change/Auto,
+positive Fusion execution, broader combat/status/AI, original HUD/audio,
+termination/reload, free field control, saves and later chapters remain. No
+whole-game completion percentage or aggregate unique assertion count is claimed.
 
 ## Historical assembled milestone ledger
 

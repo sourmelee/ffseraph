@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-12**. Implementation baseline: **0.1.80**.
+Updated **2026-10-12**. Implementation baseline: **0.1.81**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -9,13 +9,13 @@ from New Game through the ending with supported input, presentation and persiste
 
 ## Current position
 
-The actual opening reaches formation150, executes complete enemy actions and
-opens Sol's localized command menu. Command/target selection and cancellation
-now submit through original charge/queue/release. Retain4531/Map300 at actor0
-ChrActionStart/action10 step0, with confirmed Attack targeting actual enemy48.
-Sol HP55/enemy43 reflect the second enemy hit during selection. Player-action
-execution, broader controls/HUD, encounter outcome and field return remain.
-A1–A3 are one authorized objective, with coherent commits between milestones.
+The actual opening now executes Sol's selected Attack through original movement,
+Fusion eligibility, damage/effects, parent completion and ATB restart. The original
+formation monitor then requests scripted end: retain5285/Map300 before
+BattleScaduleEnd, phase6, HP10/23. The end phase, persistent writeback, resource
+release and field reload remain. Attack is usable; other command branches and
+full HUD/audio still need implementation. See [player action](BATTLE_PLAYER_ACTION.md).
+A1–A6 remain the authorized corridor, with coherent commits between milestones.
 
 ## Dependency timeline
 
@@ -23,8 +23,8 @@ A1–A3 are one authorized objective, with coherent commits between milestones.
 |---|---|---|---|
 | A1 | Execute pending action | Implemented through original swing/effect release at4369; deferred HP application belongs to A2. See0.1.77 validation. | Checkpoint validation |
 | A2 | Complete first action | Implemented for the actual first enemy hit through4393, HP71→63 and both stacks cleared. See0.1.78 validation. | Checkpoint validation |
-| A3 | Playable player turn | Command/target/cancel/charge integration implemented in0.1.80; player action10, required Attack/Item/defense execution, HUD and feedback remain. | Medium–large |
-| A4 | First encounter outcome | Original formation monitor/no-death/scripted ending and result state, without forcing ordinary KO victory. | Medium–large |
+| A3 | Playable player turn | Command/target/cancel/charge and real selected Attack complete in0.1.81. Defend child is covered in focused tests; broader commands/HUD/feedback remain. | Medium–large |
+| A4 | First encounter outcome | Original formation monitor reaches F0/phase6 at5285. BattleScaduleEnd and original resulting state remain; no forced KO victory. | Medium–large |
 | A5 | EndBattle and persistence | Required rewards/writeback/result controls and resource/palette/sound/mode release in original order. | Medium–large |
 | A6 | Real field→battle→field | Verified0x10003/init_reload rebuilds roots/actors/resources; post-battle boot uses persistent state and battle-end trigger. No old script survives. | Medium–large |
 | B1 | Free story-field play | Real movement/talk/select input, NPCs/hits/triggers, exits/encounters and reached frame order; reuse tested kernels. | Medium–large |
@@ -57,7 +57,7 @@ saveable prototype is B2. The full game requires D1 and production validation D2
 | Saves/menus | Workflows and original serialization; reuse initial member/ability/equipment kernels. | Separate frozen save intake after reliable persistent ownership. |
 | Route coverage | Chapter/map/event/formation/action/asset ledger and real regression routes. | Makes whole-game breadth measurable. |
 
-Current authorized next work: **A3, command-widget ownership, selection and targets**.
+Current authorized next work: **A4–A6, scripted battle end, EndBattle and verified field reload**.
 Connect original command/charge/action flow and presentation without replacing
 the real encounter. No current Opus research blocker prevents this implementation.
 

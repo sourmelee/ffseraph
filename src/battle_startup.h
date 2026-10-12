@@ -23,6 +23,7 @@ struct BattleInitTailWork {
 void execBattleObjects(BattleState&,FieldEffects&,std::array<BattlePlayerModel,13>&,
     BattleInitWork&,BattleEnemyWork&,std::vector<int>& order);
 bool moveBattleActorHome(BattleState&,unsigned,BattlePlayerModel&,FieldEffects&,bool restoreFacing);
+void moveBattleActorForward(BattleState&,unsigned,BattlePlayerModel&,FieldEffects&);
 // Exact InitBtl tail, using the real shared sound/pools and embedded owners.
 // A retained callee resumes after completed preceding stages without replay.
 void finishBattleInitTail(BattleInitTailWork&,BattleState&,FieldSceneServices&,

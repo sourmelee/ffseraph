@@ -7,6 +7,7 @@ namespace seraph {
 struct BattlePhysicalServices {
     std::function<bool(unsigned hand,int partySlot)> isBothHand;
 };
+bool battleIsBothHand(const BattlePersistentState&,unsigned hand,int memberIndex);
 std::int32_t calcBattleElementPoint(BattleState&,unsigned target,std::uint32_t element,bool physical);
 std::int32_t calcBattleRacePoint(ConstBattleImageView,std::uint32_t mask);
 std::int32_t calcBattleRevisionDamage(BattleState&,const BattlePersistentState&,unsigned attacker,std::int32_t damage,bool physical);

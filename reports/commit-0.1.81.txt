@@ -1,0 +1,5 @@
+Summary:
+Execute Sol's selected attack through the real battle ending request
+
+Description:
+Implement original player action10, retail Fusion eligibility/RNG, two-hand equipment query, forward/home movement and nested action/pass/Backup completion. The real selected Attack deals14 damage and completes; formation150 later executes its own F0 and reaches BattleScaduleEnd at5285/Map300. Preserve actual party/event/resource owners and explicit unsupported end/return boundary. Add focused and live regressions; retain frozen FFOracle inputs and unchanged expected outputs.

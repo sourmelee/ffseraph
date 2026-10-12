@@ -1,6 +1,17 @@
 # FFOracle native conformance (updated for 0.1.26, 2026-09-28)
 
-## Current0.1.80 — command/target controls, no family promotion
+## Current0.1.81 — player action and scripted end, no family promotion
+
+Actual New Game crosses4531 action10, completes the selected Attack at4564 and
+reaches5285 before BattleScaduleEnd after retail BSC F0. Native Fusion eligibility,
+weapon query, movement, parent/pass/Backup/epilogue consume frozen action.py and
+original source. No new imported vectors or modified expected outputs.
+Native2635/0/1402, field920/0/3085, separate350 effects and150 whole-action pending
+records are unchanged. Focused native/source tests and real-corridor proof do
+not imply complete ARM-family conformance. [Scope](BATTLE_PLAYER_ACTION.md),
+[validation](../reports/battle-player-action-0.1.81.md), [pins](../reports/battle-player-action-fixtures.json).
+
+## Historical0.1.80 — command/target controls, no family promotion
 
 The live opening advances4484→4531/Map300 through localized command owners,
 selection/cancellation, target confirmation, SetCommand charge/queue and

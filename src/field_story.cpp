@@ -8,6 +8,7 @@
 #include "battle_counter.h"
 #include "battle_menu.h"
 #include "battle_command_commit.h"
+#include "battle_physical.h"
 #include "field_story_render.h"
 #include <algorithm>
 #include <limits>
@@ -42,6 +43,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     const auto boot=Bytes::load(root/"boot_data.dat");
     resources.loadSystemNumberImage();
     loadBattleTables(battlePersistent,boot);
+    battleFusions=decodeBattleFusions(boot);
     const auto begin=boot.le32(0x38),end=boot.le32(0x3c);
     if(end<begin) throw std::runtime_error("Invalid animation-type section");boot.require(begin,end-begin);
     types_={{boot.data.begin()+begin,boot.data.begin()+end}};
@@ -356,6 +358,23 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     services.executeAction=[this,&services] {
                         BattleActionServices action;
                         action.waitAnimation=services.waitAnimation;
+                        action.moveForward=[this](unsigned slot) {moveBattleActorForward(battle,slot,battleModels[slot],*scene.effects);};
+                        action.checkEnemyPosition=[this] {checkBattleEnemyPosition(battle,[this](unsigned slot) {
+                            const auto handle=battle.actor(slot).u64(0x648);
+                            if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data)
+                                throw Unsupported("ChrActionStart CheckEnemyPosition lost its original model/object");
+                            return battleModels[slot].box;
+                        });};
+                        action.checkFusion=[this](unsigned slot,int kind,int id) {
+                            const auto match=checkBattleInvokeFusion(battlePersistent,battle.actor(slot),battleFusions,memberTables.initial.links,kind,id);
+                            return match?int(match->recipe.spell):-1;
+                        };
+                        action.isBothHand=[this](unsigned hand,int id) {return battleIsBothHand(battlePersistent,hand,id);};
+                        action.commandMessage=[this](int id) {startBattleTopMessage(battle,battleControls.commands.at(id)[0],-1);};
+                        action.statusMessage=[this](int id) {startBattleTopMessage(battle,fieldNameText(battleMessages_.at(std::size_t(id)),names),-1);};
+                        action.startScript=[this](unsigned bank,unsigned actor,int mode,int id) {
+                            startNativeBattleScript(battle,battleScene.script,bank,actor,mode,id,[this](const char* phase){record(phase);});
+                        };
                         action.moveHome=[this](unsigned slot) {return moveBattleActorHome(battle,slot,battleModels[slot],*scene.effects,true);};
                         action.returnHome=[this](unsigned slot) {return moveBattleActorHome(battle,slot,battleModels[slot],*scene.effects,false);};
                         action.initATBWait=[this](unsigned slot) {

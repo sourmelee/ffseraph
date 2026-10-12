@@ -211,11 +211,25 @@ void managerGates() {
     require(standalone.tail.completed && standalone.models[0].clock.phase==1 && standalone.models[5].clock.phase==1,
         "Empty standalone manager must resume into one embedded-controller tick");
 }
+void forwardMovement() {
+    Fixture f;auto a=f.battle.actor(0);auto& m=f.models[0];auto& p=m.placement;
+    a.put32(0xb8,0);a.put32(0xbc,0);a.put32(0x640,80);m.clock.sequence=7;
+    moveBattleActorForward(f.battle,0,m,f.manager);
+    require(p.home==std::array<float,3>{376,80,0} && p.duration==2 && p.moving && p.interpolation==-1 && m.clock.sequence==13 && !p.flip,"Forward movement must use original two-tick delta and no completion pose");
+    std::vector<int> order;for(int i=0;i<3;++i) execBattleObjects(f.battle,f.manager,f.models,f.party,f.enemies,order);
+    require(!p.moving && p.current[0]==376 && m.clock.sequence==13,"Forward movement completion must preserve walking pose until action selects another");
+    p.current={380,80,0};m.clock.sequence=7;moveBattleActorForward(f.battle,0,m,f.manager);
+    require(p.current[0]==376 && m.clock.sequence==7 && !p.moving,"Sub-twelve forward delta snaps without setting a negative animation id");
+    p.current={400,80,0};a.put32(0xb8,0x400);moveBattleActorForward(f.battle,0,m,f.manager);
+    require(p.current[0]==400 && !p.moving,"Off-field movement guard");
+    a.put32(0xb8,0);a.put32(0xbc,0x8000);moveBattleActorForward(f.battle,0,m,f.manager);
+    require(p.home[0]==400 && !p.moving,"Reverse-facing party destination uses400");
+}
 }
 int main() {
     try {
-        allocationTags();soundReservation();completeTail();retainedResume();managerGates();movementTiming();
-        std::cout<<"6 grouped source/category/BGM/tail/manager/resume contracts, 0 failures; no new ARM vectors\n";
+        allocationTags();soundReservation();completeTail();retainedResume();managerGates();movementTiming();forwardMovement();
+        std::cout<<"7 grouped source/category/BGM/tail/manager/movement contracts, 0 failures; no new ARM vectors\n";
         return 0;
     } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

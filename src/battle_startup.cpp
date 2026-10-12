@@ -3,6 +3,21 @@
 #include <set>
 
 namespace seraph {
+void moveBattleActorForward(BattleState& b,unsigned slot,BattlePlayerModel& m,FieldEffects& f) {
+    const auto a=b.actor(slot);const auto h=a.u64(0x648);
+    if(!h || h>f.objects.size()) throw Unsupported("Forward MovePos lacks its original actor object");
+    const int x=a.i32(0x14)==0?int(a.u32(4)*12+((a.u32(0xbc)&0x8000U)?400:376)):a.i32(0x63c),y=a.i32(0x640);
+    auto& p=m.placement;p.home={float(x),float(y),0};const float delta=p.current[0]-float(x);
+    if(!std::isfinite(delta) || std::abs(double(delta))>=2147483648. || !std::isfinite(p.current[1]) || std::abs(double(p.current[1]))>=2147483648.)
+        throw Unsupported("Forward MovePos coordinates exceed original signed conversion");
+    const int dx=int(delta);
+    if((dx || int(p.current[1])!=y) && !(a.u32(0xb8)&0x400U)) {
+        const int duration=std::abs(dx)/12;
+        if(duration<1) {p.current=p.home;f.objects[h-1].x=p.current[0];f.objects[h-1].y=p.current[1];}
+        else {p.from=p.current;p.to=p.home;p.elapsed=0;p.duration=duration;p.interpolation=-1;p.moving=true;
+            if(a.i32(0x14)==0 || a.u8(0x628)) p.flip=dx<0;m.clock.sequence=13;m.clock.phase=0;}
+    }
+}
 bool moveBattleActorHome(BattleState& b,unsigned slot,BattlePlayerModel& m,FieldEffects& f,bool restoreFacing) {
     auto a=b.actor(slot);const auto h=a.u64(0x648);if(!h || h>f.objects.size()) throw Unsupported("MoveBasePos lacks its original actor object");
     int x=a.i32(0x63c),y=a.i32(0x640);

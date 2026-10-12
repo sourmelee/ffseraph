@@ -22,6 +22,7 @@
 #include "battle_action_exec.h"
 #include "battle_effects.h"
 #include "battle_controls.h"
+#include "battle_fusion.h"
 #include <random>
 
 namespace seraph {
@@ -87,6 +88,7 @@ public:
     BattleEncounter battle;
     BattlePersistentState battlePersistent;
     BattleMemberTables memberTables;
+    BattleFusionTable battleFusions;
     FieldBattleGame battleGame;
     std::vector<int> encounterMembers;
     std::optional<FieldLocation> encounterLocation;
