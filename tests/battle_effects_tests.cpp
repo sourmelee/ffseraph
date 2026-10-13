@@ -38,6 +38,19 @@ void imageReferences(const std::filesystem::path& root) {
     r.releaseEffectImage(b);require(!r.effectImage(35) && !r.effectReferenceCount(35) && !r.palette.controllers.texture(35).valid,"Last reference must release image and texture");
     require(r.acquireEffectImage(root,0,2,0)==35,"Freed original texture slot not reused");
 }
+void fusedActorClock() {
+    FieldEffects f({},{});FieldResources r({});BattleState b;std::array<BattlePlayerModel,13> m;BattleEffects e;
+    const int object=f.objectPool.allocate();b.actor(0).put8(0,1);b.actor(0).put64(0x648,object+1);
+    auto d=std::make_shared<EffectData>();d->duration=10;
+    EffectLayer layer;layer.type=3;layer.bank=0;layer.entry=0;layer.tracks.resize(3);
+    for(auto& t:layer.tracks) t.keys={{0,0,0}};
+    put(d->sections[8],0,1);put(d->sections[8],4,3U<<16);put(d->sections[8],8,0xffff);real(d->sections[8],12,1.f/3.f);
+    d->sections[13].data={0,0,0,0};d->sections[14].data.resize(12);d->layers={layer};
+    const int id=f.playPrepared(d,object,-1,0,1,{});e.bindings[id]={};f.controllers[id].elapsed=3;
+    e.exec(f,r,b,m,{});
+    std::uint32_t bits;std::memcpy(&bits,&m[0].clock.phase,4);
+    require(bits==0x33000000U,"Bound actor clock must fuse float(1/3)*3-1; separately rounded arithmetic returns zero");
+}
 void damageNumbers(const std::filesystem::path& root) {
     FieldResources r([&](const std::string& name,int id,int p){return loadFieldImage(root,name,id,p);});r.loadSystemNumberImage();
     FieldEffects f({},{});f.sine=&originalEffectSineTable;BattleState b;BattlePersistentState game;std::array<BattlePlayerModel,13> models;BattleEffects effects;
@@ -55,4 +68,4 @@ void damageNumbers(const std::filesystem::path& root) {
     require(r.systemNumberImage() && r.palette.controllers.texture(2).valid && r.effectReferenceCount(35)==0,"Number release must preserve the startup image and avoid temporary texture references");
 }
 }
-int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");boundLifetime();imageReferences(argv[1]);damageNumbers(argv[1]);std::cout<<"3 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");boundLifetime();fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);std::cout<<"4 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

@@ -3,20 +3,63 @@
 #include <set>
 
 namespace seraph {
+namespace {
+// AArch64 FCVTZS: NaN becomes zero; finite overflow and infinity saturate.
+int originalFloatInt(float v) {
+    if(std::isnan(v)) return 0;
+    if(double(v)>=INT32_MAX) return INT32_MAX;
+    if(double(v)<=INT32_MIN) return INT32_MIN;
+    return int(v);
+}
+}
+bool moveBattleActorTo(BattlePlayerModel& m,ConstBattleImageView a,int x,int y,int frames,int endAnimation) {
+    auto& p=m.placement;const float fx=float(x);
+    const int dx=originalFloatInt(p.current[0]-fx);
+    if((!dx && originalFloatInt(p.current[1])==y) || (a.u8(0xb9)&4)) return false;
+    if(frames==-1) frames=dx==INT32_MIN?-178956970:std::abs(dx)/12;
+    if(frames<1) {
+        p.current={fx,float(y),0};
+        // A jump does not cancel any pre-existing movement work.
+        if(endAnimation<0) return true;
+    } else {
+        p.from=p.current;p.to={fx,float(y),0};p.elapsed=0;p.duration=frames;
+        p.interpolation=endAnimation;p.moving=true;
+        if(a.i32(0x14)==0 || a.u8(0x628)) p.flip=dx<0;
+        endAnimation=13;
+    }
+    m.clock.sequence=endAnimation;m.clock.phase=0;return true;
+}
+void execBattleModel(BattlePlayerModel& model,bool enabled,std::uint32_t& executions) {
+    if(enabled) {
+        for(unsigned axis=0;axis<3;++axis)
+            model.presentation.position[axis]=model.placement.current[axis]+model.placement.offset[axis];
+        model.presentation.flip=model.placement.flip;model.presentation.valid=true;
+        model.presentation.color=model.baseColor;model.presentation.rotation=model.rotation;model.presentation.scale=model.scale;
+        auto& p=model.placement;
+        if(p.moving) {
+            if(p.elapsed<p.duration) {
+                const float fraction=float(++p.elapsed)/float(p.duration);
+                // Original ARM uses one fused operation, not two rounded steps.
+                for(unsigned axis=0;axis<3;++axis)
+                    p.current[axis]=std::fma(p.to[axis]-p.from[axis],fraction,p.from[axis]);
+            } else {
+                p.moving=false;
+                if(p.interpolation>=0) {
+                    model.clock.sequence=p.interpolation;model.clock.phase=0;p.interpolation=-1;
+                }
+            }
+        }
+        model.clock.advance();
+    }
+    ++executions;
+}
 void moveBattleActorForward(BattleState& b,unsigned slot,BattlePlayerModel& m,FieldEffects& f) {
     const auto a=b.actor(slot);const auto h=a.u64(0x648);
     if(!h || h>f.objects.size()) throw Unsupported("Forward MovePos lacks its original actor object");
     const int x=a.i32(0x14)==0?int(a.u32(4)*12+((a.u32(0xbc)&0x8000U)?400:376)):a.i32(0x63c),y=a.i32(0x640);
-    auto& p=m.placement;p.home={float(x),float(y),0};const float delta=p.current[0]-float(x);
-    if(!std::isfinite(delta) || std::abs(double(delta))>=2147483648. || !std::isfinite(p.current[1]) || std::abs(double(p.current[1]))>=2147483648.)
-        throw Unsupported("Forward MovePos coordinates exceed original signed conversion");
-    const int dx=int(delta);
-    if((dx || int(p.current[1])!=y) && !(a.u32(0xb8)&0x400U)) {
-        const int duration=std::abs(dx)/12;
-        if(duration<1) {p.current=p.home;f.objects[h-1].x=p.current[0];f.objects[h-1].y=p.current[1];}
-        else {p.from=p.current;p.to=p.home;p.elapsed=0;p.duration=duration;p.interpolation=-1;p.moving=true;
-            if(a.i32(0x14)==0 || a.u8(0x628)) p.flip=dx<0;m.clock.sequence=13;m.clock.phase=0;}
-    }
+    auto& p=m.placement;p.home={float(x),float(y),0};
+    moveBattleActorTo(m,a,x,y,-1,-1);
+    f.objects[h-1].x=p.current[0];f.objects[h-1].y=p.current[1];
 }
 bool moveBattleActorHome(BattleState& b,unsigned slot,BattlePlayerModel& m,FieldEffects& f,bool restoreFacing) {
     auto a=b.actor(slot);const auto h=a.u64(0x648);if(!h || h>f.objects.size()) throw Unsupported("MoveBasePos lacks its original actor object");
@@ -26,16 +69,8 @@ bool moveBattleActorHome(BattleState& b,unsigned slot,BattlePlayerModel& m,Field
         else a.put32(0xbc,a.u32(0xbc)&~0x8000U);
     }
     auto& p=m.placement;p.home={float(x),float(y),0};
-    const float delta=p.current[0]-float(x);
-    if(!std::isfinite(delta) || std::abs(double(delta))>=2147483648. || !std::isfinite(p.current[1]) || std::abs(double(p.current[1]))>=2147483648.)
-        throw Unsupported("MovePos coordinates exceed original signed conversion");
-    const int dx=int(delta);bool moved=false;
-    if((dx || int(p.current[1])!=y) && !(a.u32(0xb8)&0x400)) {
-        moved=true;const int duration=std::abs(dx)/12;
-        if(duration<1) {p.current=p.home;f.objects[h-1].x=p.current[0];f.objects[h-1].y=p.current[1];m.clock.sequence=0;m.clock.phase=0;}
-        else {p.from=p.current;p.to=p.home;p.elapsed=0;p.duration=duration;p.interpolation=0;p.moving=true;
-            if(a.i32(0x14)==0 || a.u8(0x628)) p.flip=dx<0; m.clock.sequence=13;m.clock.phase=0;}
-    }
+    const bool moved=moveBattleActorTo(m,a,x,y,-1,0);
+    f.objects[h-1].x=p.current[0];f.objects[h-1].y=p.current[1];
     if(restoreFacing) p.flip=(a.u32(0xbc)&0x8000) || (a.i32(0x14)==1 && (a.u32(0xb4)&0x400))?1:0;
     return moved;
 }
@@ -94,32 +129,12 @@ void execBattleObjects(BattleState& b,FieldEffects& effects,std::array<BattlePla
     for(const auto& binding:bindings) {
         if(!binding.active) continue;
         auto& model=models[binding.actor];
+        execBattleModel(model,binding.enabled,*binding.count);
         if(binding.enabled) {
-            for(unsigned axis=0;axis<3;++axis)
-                model.presentation.position[axis]=model.placement.current[axis]+model.placement.offset[axis];
-            model.presentation.flip=model.placement.flip;model.presentation.valid=true;
-            model.presentation.color=model.baseColor;model.presentation.rotation=model.rotation;model.presentation.scale=model.scale;
-            // MtxObjCtrl::Exec caches the draw transform BEFORE movement.
-            // Reaching the endpoint does not clear moving until the next Exec.
-            auto& p=model.placement;
-            if(p.moving) {
-                if(p.elapsed<p.duration) {
-                    const float fraction=float(++p.elapsed)/float(p.duration);
-                    for(unsigned axis=0;axis<3;++axis)
-                        p.current[axis]=p.from[axis]+(p.to[axis]-p.from[axis])*fraction;
-                } else {
-                    p.moving=false;
-                    if(p.interpolation>=0) {
-                        model.clock.sequence=p.interpolation;model.clock.phase=0;
-                        p.interpolation=-1;
-                    }
-                }
-                effects.objects[binding.object].x=p.current[0];
-                effects.objects[binding.object].y=p.current[1];
-            }
-            model.clock.advance();
+            effects.objects[binding.object].x=model.placement.current[0];
+            effects.objects[binding.object].y=model.placement.current[1];
         }
-        ++*binding.count;order.push_back(binding.object);
+        order.push_back(binding.object);
     }
 }
 void finishBattleInitTail(BattleInitTailWork& work,BattleState& b,FieldSceneServices& sound,

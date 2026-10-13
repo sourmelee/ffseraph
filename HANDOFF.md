@@ -1,6 +1,42 @@
 # FFSeraph next-session handoff
 
-## Current0.1.82: battle ending and persistent writeback
+## Current0.1.83: scoped newer FFOracle presentation intake
+
+Started clean at0.1.82/6ccec36c06ba6501f2bdd3e6ada357cf9f9d67a3.
+The user requested reviewing newer FFOracle and chose first-encounter/field-return
+relevance. Freeze FFOracle0.19.0/c0cc6681b255aace4c8695688b418df374d21897 for
+the new600-vector presentation contract; do not chase subsequent sibling work.
+Event-VM/battle-core contracts, field runtime and field fixtures are unchanged
+from0.13.0. Equipment's248 vectors and Mobile/workbench changes are deferred.
+
+Native forward/home movement and object execution now share the ARM-verified
+MovePos/Exec kernel, including fused interpolation, signed conversion and exact
+jump/completion behavior. All200 movement records pass complete per-frame object
+byte comparison. The other400 presentation records remain pending. Bound actor
+clock arithmetic is fused; the renderer preserves raw facing so8/9 are identity.
+Quarter-turn actor drawing remains explicitly unsupported. No expected output
+was edited and no whole-action family was promoted.
+Release/all83 CTest targets pass (314.05s); retail327/302/62/792/553 pass.
+Frozen hashes and diff checks pass. The actual attack capture was inspected.
+
+The real boundary remains **5302/Map300/generation9**, after EndBattle/PaletteSync
+and before SAME-FRAME ChangeMainFunc/BattleSceneEnd/FieldSceneInit. Sol's persistent
+HP10/MP21, enemyHP23, result0x200 and RNG144 remain. Field re-entry has NOT occurred.
+Last field origin remains4238/common257/block11/payload406/op50. No new opcode
+was skipped or acknowledged. Next: finish this ownership lifecycle, then0x10003
+reload and rebuild event roots from persistent state. No old script survives.
+This is ordinary implementation against unchanged contracts; no Opus blocker.
+
+Prior native2635/0/1402, field920/0/3085 and350 separate effects stay unchanged;
+presentation is a separate **200 passing /0 failures /400 pending** inventory.
+All150 whole actions remain pending. [Scope](docs/BATTLE_PRESENTATION_INTAKE.md),
+[pinned inputs](reports/battle-presentation-intake.json),
+[validation](reports/battle-presentation-0.1.83.md),
+[GitHub Desktop comment](reports/commit-0.1.83.txt).
+Continue the already-authorized field-return objective. Save coherent local
+checkpoints; never push or modify FFOracle/FFSmith.
+
+## Historical0.1.82: battle ending and persistent writeback
 
 Started at committed0.1.81/70897478c5ffbb45d190b0ee766553ffaf9cb77f.
 Continue the authorized real encounter/field-return objective without a renewed

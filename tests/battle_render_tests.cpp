@@ -39,6 +39,13 @@ void model() {
     data->frames={{0,1,2,2,3}};data->sequences={{{{2,{{0,2,-3,1,0xff00ff80U,0},{-1,0,0,0,0,0},{4,0,0,0,0,0}}},{2,{{0,-4,5,2,0xffffffffU,0}}}}, {}}};
     auto c=battleModelDraw(m,{10,20},true);require(c.size()==1 && c[0].source==std::array<int,4>{1,2,2,3} && c[0].destination==std::array<float,4>{6,17,2,3} && c[0].flip==0 && c[0].color==0xff00ff80U,"Local offset/facing/tint or invalid sprite guard");
     m.clock.phase=2;m.clock.enabled=false;c=battleModelDraw(m,{10,20});require(c[0].destination==std::array<float,4>{6,25,2,3} && c[0].flip==2,"Drawing sampled global time or required Exec enabled");
+    for(unsigned flip:{0U,1U,2U,3U,8U,9U,255U}) {
+        const unsigned effective=flip<=3?flip:0;
+        c=battleModelDraw(m,{10,20},flip);
+        require(c[0].flip==int(2^effective) && c[0].destination==std::array<float,4>{
+            10+((effective&1)?2.f:-4.f),20+((effective&2)?-8.f:5.f),2,3},"Raw actor Flip must preserve axes and make8/9 identity");
+    }
+    for(unsigned flip:{4U,5U,6U,7U}) unsupported([&]{battleModelDraw(m,{0,0},flip);});
     m.clock.sequence=100;require(battleModelDraw(m,{0,0}).empty(),"Original invalid sequence guard");m.clock.sequence=0;m.clock.phase=0;
     data->sequences[0].keys[0].parts[0].rotation=90;unsupported([&]{battleModelDraw(m,{0,0});});data->sequences[0].keys[0].parts[0].rotation=0;
     m.textures.clear();unsupported([&]{battleModelDraw(m,{0,0});});m.visible=false;require(battleModelDraw(m,{0,0}).empty(),"Hidden controller draw guard");

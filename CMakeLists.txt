@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.82 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.83 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -251,6 +251,15 @@ option(SERAPH_ORACLE_TESTS "Import and run FFOracle native conformance tests" ON
 set(SERAPH_ORACLE_FIXTURES "${CMAKE_CURRENT_SOURCE_DIR}/../Python/tests/fixtures" CACHE PATH "FFOracle synthetic fixture directory")
 if(SERAPH_ORACLE_TESTS)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(PRESENTATION_OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/build/battle-presentation-oracle")
+  add_custom_command(OUTPUT "${PRESENTATION_OUTPUT}/battle_presentation_vectors.fov" "${PRESENTATION_OUTPUT}/manifest.json"
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/freeze_battle_presentation.py"
+    DEPENDS tools/freeze_battle_presentation.py tools/import_oracle_vectors.py reports/battle-presentation-intake.json VERBATIM)
+  add_custom_target(battle_presentation_import DEPENDS "${PRESENTATION_OUTPUT}/battle_presentation_vectors.fov" "${PRESENTATION_OUTPUT}/manifest.json")
+  add_executable(seraph_battle_presentation_move_tests tests/battle_presentation_move_tests.cpp)
+  target_link_libraries(seraph_battle_presentation_move_tests PRIVATE seraph_core)
+  add_dependencies(seraph_battle_presentation_move_tests battle_presentation_import)
+  add_test(NAME battle_presentation_movement COMMAND seraph_battle_presentation_move_tests "${PRESENTATION_OUTPUT}/battle_presentation_vectors.fov")
   set(ORACLE_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/oracle")
   set(ORACLE_JSON)
   set(ORACLE_FOV)

@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Updated2026-10-13. Implementation0.1.82, starting from committed0.1.81/70897478c5ffbb45d190b0ee766553ffaf9cb77f.
+Updated2026-10-13. Implementation0.1.83, starting from committed0.1.82/6ccec36c06ba6501f2bdd3e6ada357cf9f9d67a3.
 
 ## Current proven corridor
 
@@ -19,17 +19,25 @@ scene objects, menus and BSC remain for their later teardown. Game mode4 request
 result0x200/HP10/23/RNG144 are preserved. This is a natural scripted ending, with
 no forced victory, rewards or recovery. Field re-entry remains unfinished.
 
+The requested newer-FFOracle review found substantive0.17.0 presentation
+evidence in committed0.19.0. A scoped intake now verifies200 original movement
+vectors and corrects fused movement/effect clocks and raw actor facing8/9.
+The other400 presentation records remain pending. Field-return contracts and
+fixtures are unchanged; equipment and Mobile/tooling additions are deferred.
+
 Next: finish same-frame BattleSceneEnd/FieldSceneInit, then verified field
 reload. These are ordinary implementation against existing authority,
 not new Opus research. Coherent local checkpoints remain separate.
 
 ## Evidence and remaining scope
 
-[Native scope and exact state](BATTLE_END.md), [validation report](../reports/battle-end-0.1.82.md).
-Gameplay stays pinned to FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
-[current hashes](../reports/battle-end-fixtures.json). No new imports or
-expected-output changes: native2635/0/1402, field920/0/3085,17 transports,
-350 separate effects. All150 whole-action records stay pending.
+[Native intake scope](BATTLE_PRESENTATION_INTAKE.md), [validation report](../reports/battle-presentation-0.1.83.md).
+The unchanged gameplay fixtures stay pinned to FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
+[prior hashes](../reports/battle-end-fixtures.json). The separate presentation
+intake pins0.19.0/c0cc6681b255aace4c8695688b418df374d21897
+([new hashes](../reports/battle-presentation-intake.json)). Native2635/0/1402,
+field920/0/3085 across17 transports and350 effects remain unchanged. Presentation
+adds200/0/400; expected outputs are preserved and all150 whole actions stay pending.
 
 Full-game backlog remains in the [roadmap](ROADMAP.md). Item/skill/Change/Auto,
 positive Fusion execution, broader combat/status/AI, original HUD/audio,

@@ -39,8 +39,11 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
         dst.rgba[to+3]=std::uint8_t(alpha+(unsigned(dst.rgba[to+3])*(255-alpha)+127)/255);
     }
 }
-std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,std::array<float,2> anchor,bool facing) {
+std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,std::array<float,2> anchor,std::uint32_t facing) {
     std::vector<BattleDrawCommand> out;if(!model.visible) return out;
+    // Original Flip transforms only1..7. Effect-facing8/9 are identity.
+    if(facing>7) facing=0;
+    if(facing>=4) throw Unsupported("Battle actor raster requires quarter-turn facing");
     if(model.presentation.rotation!=0 || model.presentation.scale!=std::array<float,3>{1,1,1})
         throw Unsupported("Battle actor raster needs the evaluated rotation/scale transform");
     const auto multiply=[&](std::uint32_t color) {
@@ -66,10 +69,12 @@ std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,st
         const auto& r=model.data->frames[std::size_t(part.sprite)];
         if(r.texture>=model.textures.size()) throw Unsupported("Battle sprite texture has no controller binding");
         if(part.flip<0 || part.flip>3) throw Unsupported("Battle sprite has an unsupported flip");
-        float x=float(part.x);if(facing) x=-x-float(r.width);
+        float x=float(part.x),y=float(part.y);
+        if(facing&1) x=-x-float(r.width);
+        if(facing&2) y=-y-float(r.height);
         out.push_back({model.textures[r.texture],-1,model.objectPriority,part.flip^int(facing),
             {int(r.x),int(r.y),int(r.width),int(r.height)},
-            {anchor[0]+x,anchor[1]+float(part.y),float(r.width),float(r.height)},multiply(part.color)});
+            {anchor[0]+x,anchor[1]+y,float(r.width),float(r.height)},multiply(part.color)});
     }
     return out;
 }
@@ -165,8 +170,8 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
             if(a.i32(0x14)==0) anchor[0]=float((a.i32(0xa0)?412:400)+int(entry.slot)*12);
         }
         const auto& model=s.battleModels[entry.slot];
-        const bool facing=model.presentation.valid?(model.presentation.flip&1)!=0:
-            s.battleAppearance.completed?(model.placement.flip&1)!=0:(a.u32(0xbc)&0x8000)!=0;
+        const auto facing=model.presentation.valid?model.presentation.flip:
+            s.battleAppearance.completed?model.placement.flip:std::uint32_t((a.u32(0xbc)&0x8000)!=0);
         auto commands=battleModelDraw(s.battleModels[entry.slot],anchor,facing);
         bool drawn=false;
         for(auto& cmd:commands) {

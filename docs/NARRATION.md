@@ -1,11 +1,15 @@
-# Native New Game opening preview (0.1.82)
+# Native New Game opening preview (0.1.83)
 
-Current0.1.82 runs the real opening into the first encounter, accepts an Attack
+Current0.1.83 runs the real opening into the first encounter, accepts an Attack
 through the command/target controls, applies original attacks and reaches the
 formation's scripted ending. The ending fade completes and Sol's HP10/MP21 are
 saved. With the scheduled regression inputs, retain5302/Map300 after EndBattle
 and palette sync, before same-frame scene teardown/field initialization. The
 opaque ending screen is preserved; field return has not executed yet.
+
+This build also corrects actor movement rounding and effect-facing8/9 using
+newer ARM-verified FFOracle presentation evidence. The stopping point is unchanged.
+[Presentation scope](BATTLE_PRESENTATION_INTAKE.md).
 
 In battle use arrows to select, Enter/Space to confirm and Backspace to cancel a
 target. The UI submits commands through native gameplay. Other command branches,

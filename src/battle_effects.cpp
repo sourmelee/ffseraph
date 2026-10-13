@@ -157,7 +157,7 @@ void BattleEffects::exec(FieldEffects& f,FieldResources& resources,BattleState& 
                 f.objects[obj].x=m.placement.current[0];f.objects[obj].y=m.placement.current[1];
                 m.baseColor=color(k);m.rotation=k.real(0x5c);for(unsigned axis=0;axis<3;++axis) m.scale[axis]=k.real(0x60+4*axis);
                 m.visible=k.integer(0)==1;m.clock.sequence=k.half(6);m.clock.phase=float(k.half(8));
-                if(k.half(4)==0) m.clock.phase+=k.real(0xc)*(k.real(0x90)-k.real(0x94));
+                if(k.half(4)==0) m.clock.phase=std::fma(k.real(0xc),k.real(0x90)-k.real(0x94),m.clock.phase);
                 m.placement.flip=std::uint32_t(k.half(10))^(m.placement.reverse?1U:0U);m.presentation.flip=m.placement.flip;
                 if(m.visible) {
                     for(unsigned axis=0;axis<3;++axis) m.presentation.position[axis]=m.placement.current[axis]+m.placement.offset[axis];

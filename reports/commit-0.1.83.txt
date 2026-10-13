@@ -1,0 +1,11 @@
+Adopt verified FFOracle battle movement and presentation corrections
+
+Pin FFOracle0.19.0 presentation evidence and import600 vectors unchanged.
+Replay200 movement vectors against the same native code used by the opening;
+retain400 waiting-pose/bound-object vectors as pending. Correct fused actor
+movement/effect clocks and preserve raw facing8/9 as unmirrored.
+
+Keep the real5302/Map300 battle-ending boundary and existing field-return plan.
+Older gameplay expectations are unchanged; FFOracle and FFSmith stay untouched.
+Release/all83 CTest targets and existing retail regressions pass; frozen hashes
+and diff checks pass. Exact state/hashes: reports/battle-presentation-0.1.83.md.

@@ -1,6 +1,23 @@
 # FFOracle native conformance
 
-## Current0.1.82 — scripted ending, no family promotion
+## Current0.1.83 — pinned presentation intake
+
+Consume committed FFOracle0.19.0/c0cc6681b255aace4c8695688b418df374d21897's
+600 presentation vectors losslessly. Shared native live MovePos/object Exec
+satisfies all200 movement records, comparing return values and complete object
+bytes at every recorded frame. Resting-pose200 and bound-object200 remain
+pending. Separate presentation inventory: **200 passing /0 failures /400 pending**.
+Focused facing/effect-clock corrections do not promote either pending family.
+
+Prior0.13.0 gameplay/effect/field fixtures remain byte-identical: native2635/0/1402,
+field920/0/3085, separate350 effects and150 whole-action pending. Do not merge
+these independently reported suites into an unproven aggregate unique count.
+The event/battle-core handoffs and field-return fixtures did not change in the
+new checkpoint. No FFOracle expected output or sibling work was modified.
+[Scope](BATTLE_PRESENTATION_INTAKE.md), [pins](../reports/battle-presentation-intake.json),
+[validation](../reports/battle-presentation-0.1.83.md).
+
+## Historical0.1.82 — scripted ending, no family promotion
 
 Connect the existing ARM-verified party writeback kernel to actual member handles,
 native scheduler phase6, full wait/fade timing and original EndBattle ownership.

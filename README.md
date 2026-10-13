@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.82**.
+Started 2026-09-19. Native reconstruction version **0.1.83**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space advances narration and dialogue. In battle, use arrows to select,
@@ -56,11 +56,13 @@ Frozen vector inventory: native **2635 passing / 0 failures / 1402 pending**;
 field **920 / 0 / 3085** across17 transports;350 separate effect cases. All150
 whole-action vectors remain pending. Focused native tests are separate evidence,
 not a full-game percentage or a combined unique assertion count.
-[Release validation and exact pins](reports/battle-end-0.1.82.md).
+[Release validation and exact pins](reports/battle-presentation-0.1.83.md).
 
-Gameplay remains pinned to FFOracle0.13.0 /
-35d1207868f7ef3b072d0d529b5b08a56b4bdb96. Newer sibling-tree work is not silently
-consumed. FFOracle supplies original specifications/vectors; FFSmith is a
+Prior gameplay fixtures remain pinned to FFOracle0.13.0 /
+35d1207868f7ef3b072d0d529b5b08a56b4bdb96. A scoped committed0.19.0 presentation
+intake corrects actor motion/facing and adds a separate200 passing/0 failures/
+400 pending vector inventory. [Intake scope](docs/BATTLE_PRESENTATION_INTAKE.md).
+FFOracle supplies original specifications/vectors; FFSmith is a
 supporting asset/presentation reference.
 
 [Current progress](docs/PROGRESS.md), [roadmap](docs/ROADMAP.md),

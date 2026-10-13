@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.83 — 2026-10-13: newer FFOracle presentation evidence
+
+Pin FFOracle0.19.0's600 ARM presentation vectors unchanged;200 movement records
+now pass against shared native MovePos/object execution,400 remain pending.
+Correct fused movement interpolation and bound actor animation time; preserve
+raw facing so8/9 draw unmirrored. Keep unsupported actor quarter-turns explicit.
+The live opening retains its5302/Map300 battle-ending boundary; field return
+remains next. Field/battle-core contracts and prior fixtures are unchanged.
+Equipment/Mobile/tooling intake remains outside this first-cycle milestone.
+See reports/battle-presentation-0.1.83.md and docs/BATTLE_PRESENTATION_INTAKE.md.
+
 ## 0.1.82 — 2026-10-13: scripted battle ending and party writeback
 
 Execute the live phase6 fade through original screen/wait timing, then EndBattle:

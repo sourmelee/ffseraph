@@ -22,6 +22,10 @@ struct BattleInitTailWork {
 // placement/color before advancing their embedded clocks, in used-list order.
 void execBattleObjects(BattleState&,FieldEffects&,std::array<BattlePlayerModel,13>&,
     BattleInitWork&,BattleEnemyWork&,std::vector<int>& order);
+// FFOracle presentation contract: original MovePos and one MtxObjCtrl::Exec.
+// Home/reference coordinates belong to the caller, not MovePos itself.
+bool moveBattleActorTo(BattlePlayerModel&,ConstBattleImageView,int x,int y,int frames,int endAnimation);
+void execBattleModel(BattlePlayerModel&,bool enabled,std::uint32_t& executions);
 bool moveBattleActorHome(BattleState&,unsigned,BattlePlayerModel&,FieldEffects&,bool restoreFacing);
 void moveBattleActorForward(BattleState&,unsigned,BattlePlayerModel&,FieldEffects&);
 // Exact InitBtl tail, using the real shared sound/pools and embedded owners.

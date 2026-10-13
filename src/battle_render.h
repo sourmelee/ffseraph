@@ -15,7 +15,7 @@ BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,
 // Android filtering/GL pixel parity is deliberately not asserted.
 void drawBattleRectangle(ImagePixels&,const ImagePixels&,const BattleDrawCommand&,const PaletteColor& = {});
 std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel&,
-    std::array<float,2> anchor,bool facing=false);
+    std::array<float,2> anchor,std::uint32_t facing=0);
 struct BattleRenderAssets {
     int background=-1,palette=-1;
     FieldImage image;

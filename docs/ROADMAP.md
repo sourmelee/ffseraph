@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-13**. Implementation baseline: **0.1.82**.
+Updated **2026-10-13**. Implementation baseline: **0.1.83**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -16,6 +16,9 @@ HP10/MP21 and dispose battle images. Retain5302/Map300 after palette sync,
 before same-frame scene teardown/field initialization. Reload still remains.
 Attack is usable; other commands and full HUD/audio still need implementation.
 See [player action](BATTLE_PLAYER_ACTION.md) and [ending](BATTLE_END.md).
+The0.1.83 presentation intake corrects movement rounding, effect clocks and raw
+facing using committed FFOracle0.19.0 evidence;200 movement vectors pass and400
+remain pending. Equipment intake remains deferred until relevant.
 A1–A6 remain the authorized corridor, with coherent commits between milestones.
 
 ## Dependency timeline
