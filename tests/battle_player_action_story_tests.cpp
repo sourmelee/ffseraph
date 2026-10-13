@@ -12,6 +12,7 @@ int main(int argc,char** argv){try {
     const std::set<unsigned> inputs{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200,4500,4504,4508,4512};
     std::string boundary;bool menu=false,target=false,cancelled=false,submitted=false;
     for(unsigned t=0;t<15000;++t) {
+        if(s.frame==5285) break; // Completed0.1.81 prefix; ending has its own live test.
         const bool confirm=inputs.count(t)!=0;
         // Select Attack, cancel target, then select and confirm the real enemy.
         const unsigned key=t==4504?0x400000U:confirm?0x100000U:0U;
@@ -50,14 +51,12 @@ int main(int argc,char** argv){try {
     const auto v=s.battle.view();const auto a=s.battle.actor(0);
     std::cout<<"BOUNDARY frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" why="<<boundary<<"\nSTATE hp="<<a.i32(0x30)<<'/'<<s.battle.actor(5).i32(0x30)<<" RNG="<<s.battlePersistent.random.used()<<" action="<<a.i32(0x508)<<" step="<<a.i32(0x510)<<" depth="<<a.i32(0x608)<<" pending="<<v.i32(0x8134)<<" main="<<s.battleMain.completedFrames<<" gates="<<s.battleMain.gateCalls<<" scene="<<v.u32(0x7dbc)<<" passes="<<s.battleSchedulerStart.passes<<" pc="<<s.battleScriptRuntime.cursor<<" instructions="<<s.battleScriptRuntime.instructions<<" pops="<<s.battleScriptRuntime.completedFrames<<'\n';
     require(menu && target && cancelled && submitted,"Live player input corridor");
-    require(s.frame==5285 && s.mapId==300 && s.mapGeneration==9 && boundary=="BattleScene retained before BattleScaduleEnd: formation 150 from Map 300","Exact original battle-end scheduler boundary");
+    require(s.frame==5285 && s.mapId==300 && s.mapGeneration==9 && boundary.empty(),"Exact completed player-action prefix before the battle-end scheduler frame");
     require(v.i32(0x6dfc)==6 && v.u32(0x7dec)==512 && a.i32(0x30)==10 && s.battle.actor(5).i32(0x30)==23 && s.battlePersistent.random.used()==144,"Script-driven ending must preserve natural HP/control/RNG");
     require(!v.i32(0x8134) && a.i32(0x608)==-1 && !a.u8(0x504) && !s.battle.actor(5).u8(0x504),"Actions complete before phase6");
-    require(s.battleMain.completedFrames==1000 && s.battleMain.gateCalls==1001 && v.u32(0x7dbc)==1011 && s.battleSchedulerStart.passes==713 && s.battleScriptRuntime.cursor==108121 && s.battleScriptRuntime.instructions==6111 && s.battleScriptRuntime.completedFrames==615,"Exact ending scheduler/script evidence");
+    require(s.battleMain.completedFrames==1000 && s.battleMain.gateCalls==1000 && v.u32(0x7dbc)==1010 && s.battleSchedulerStart.passes==713 && s.battleScriptRuntime.cursor==108121 && s.battleScriptRuntime.instructions==6111 && s.battleScriptRuntime.completedFrames==615,"Exact completed scheduler/script prefix evidence");
     require(s.battlePersistent.members.size()==21 && s.local.size()==7 && s.loop->eventCount()==33 && s.loop->rootCount()==1 && a.u64(0x648)==32 && s.battle.actor(5).u64(0x648)==31 && s.resources.palette.controllers.texture(14).valid && s.resources.palette.controllers.texture(19).valid,"Real party/field/event/image owners survive selected attack");
-    const auto words=s.battle.words;const auto rng=s.battlePersistent.random.used();const auto lifecycle=s.lifecycle.size();
-    try{s.tick();throw std::runtime_error("Retained battle-end boundary advanced");}catch(const Unsupported&){}
-    require(words==s.battle.words && rng==s.battlePersistent.random.used() && lifecycle==s.lifecycle.size(),"Retained retry replayed action or completion");
+    const auto words=s.battle.words;const auto rng=s.battlePersistent.random.used();
     renderBattleStory(s,prepareBattleRenderAssets(s),BattleRenderMode::startupInspection);
     require(words==s.battle.words && rng==s.battlePersistent.random.used(),"Rendering changed gameplay");
     bool ended=false;

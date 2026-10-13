@@ -535,10 +535,50 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     resources.palette.controllers,battlePersistent.random,[this](const char* phase) {record(phase);},
                     [this] {battleEffects.checkAnimations(*scene.effects);},
                     [this] {battleEffects.exec(*scene.effects,resources,battle,battleModels,[this](int id) {scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};});});
+            } else if(sceneState==4) {
+                BattleEndServices ending;
+                ending.record=[this](const char* phase){record(phase);};
+                ending.endBottomMessage=[this] {
+                    auto v=battle.view();
+                    if(v.u64(0x7d80) || v.i32(0x7d88)>0)
+                        throw Unsupported("EndBottomMessage requires its allocated string-array owner");
+                    v.put16(0x7d78,0x100);v.put64(0x7d80,0);v.put64(0x7d88,0);
+                };
+                ending.releaseAnimation=[this](unsigned slot,unsigned controller) {
+                    // Actor templates650/740 are distinct from the scene
+                    // object's embedded animation; that owner survives here.
+                    if(slot>=5) releaseBattleModelAnimation(battleEnemies.templates[slot-5].controllers[controller]);
+                };
+                ending.disposeImages=[this] {resources.disposeBattleImages();};
+                ending.reserveBgm=[this](int id,bool restart) {scene.reserveBgm(id,restart);};
+                ending.releaseMemoryList5=[this] {
+                    // No residual category5 allocation on this route: bottom
+                    // strings were freed above and the formation override is
+                    // null. BSC/parents use1, effects9, binding lists10, image
+                    // loads11; widgets use untracked operator_new/new[].
+                    if(battle.party || battle.view().u64(0x8bb8))
+                        throw Unsupported("releaseMemoryList5 requires formation-override allocation ownership");
+                    if(battleAllocationTags.count || battleAllocationTags.current!=1)
+                        throw Unsupported("releaseMemoryList5 reached with an unfinished allocation-category scope");
+                    if(battle.view().u64(0x7d80) || battle.view().i32(0x7d88))
+                        throw Unsupported("releaseMemoryList5 reached before bottom-message release");
+                    for(int i=12;i<512;++i) if(resources.palette.controllers.texture(i).valid)
+                        throw Unsupported("releaseMemoryList5 reached before battle texture disposal");
+                };
+                ending.modeChange=[this](int mode) {
+                    battleGame.requested=mode;battleGame.requestFlag=0; // Original ModeChange stores.
+                };
+                endBattle(battleEnd,battle,battlePersistent,5,ending);
             } else throw Unsupported("BattleScene state "+std::to_string(sceneState)+" requires its original lifecycle");
             // GameClass::run synchronizes palette after MainFunc, without the
             // field tail, animation managers or PaletteExec during state1.
             resources.palette.controllers.sync();record("BattleScene.PaletteSync");
+            if(battleEnd.completed) {
+                // GameClass::run calls ChangeMainFunc after PaletteSync in the
+                // SAME frame. Retain before EndScene(4), never tick the cleared
+                // BattleScene again or draw released images as live resources.
+                throw Unsupported("Battle ended; retained before ChangeMainFunc / BattleSceneEnd / FieldSceneInit");
+            }
             prepareBattleEnemyGroups(battle,[this](unsigned slot) {
                 const auto handle=battle.actor(slot).u64(0x648);
                 if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data ||

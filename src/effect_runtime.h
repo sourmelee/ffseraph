@@ -55,6 +55,9 @@ public:
     void remove(int record);
     void resetForFieldInit(); // ReleaseEffectWork / InitBtlAct / InitEffectWork(127).
     void initBattleManagers(); // InitEffectWork: same pools, not field record/actor reset.
+    // ReleaseEffectWork: particle/effect/object physical slot order. Object
+    // payloads held outside this pool are finalized by their actual owner.
+    void releaseBattleManagers(const std::function<void(int)>& finalizeObject={});
     std::optional<int> observe(int id) const;
     // Caller appends returned scan triggers to the shared bounded field queue.
     void advance(const std::function<void(int,int)>& trigger);

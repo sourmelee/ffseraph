@@ -3,6 +3,12 @@
 #include <algorithm>
 
 namespace seraph {
+void releaseBattleModelAnimation(BattlePlayerModel& model) {
+    model.data.reset();model.textures.clear();model.clock={};
+    model.rotation=0;model.scale={1,1,1};model.statusOffsetY=0;
+    model.visible=true;model.singleImage=true;model.sharedSizes=false;model.animationPriority=0;
+    model.calls.push_back("MtxAnmCtrl.Release");
+}
 std::uint32_t BattlePlayerAppearance::packed() const {
     return std::uint32_t(image)|(std::uint32_t(palette)<<16)|(std::uint32_t(animation)<<24);
 }

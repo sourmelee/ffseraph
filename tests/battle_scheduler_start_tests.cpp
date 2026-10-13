@@ -161,7 +161,7 @@ void explicitExecutionBoundaries() {
     stepBattleSchedulerStart(waiting,missing,resume);
     require(messages==1 && waiting.passes==1 && missing.view().u32(0x6dfc)==1,
         "Repairing message service did not resume the preserved phase0");
-    for(unsigned phase:{2U,3U,4U,5U,6U,7U}) {
+    for(unsigned phase:{2U,3U,4U,5U,7U}) {
         auto b=image();b.view().put32(0x6dfc,phase);auto e=b;e.view().put32(0x8130,UINT32_MAX);
         e.view().put32(0x7dec,e.view().u32(0x7dec)&~0x4000U);BattleSchedulerStartWork work;
         unsupported([&] {stepBattleSchedulerStart(work,b,{});});

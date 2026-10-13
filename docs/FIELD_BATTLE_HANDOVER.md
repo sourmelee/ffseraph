@@ -1,6 +1,14 @@
-# Live field-to-battle handover (0.1.54)
+# Live field-to-battle handover
 
-Current0.1.56: actual640 item/512 magic/645 monster definitions are owned by the
+Current0.1.82: the original opening encounter150 reaches EndBattle at5302/Map300.
+Party HP/MP/status are saved, battle images disposed and game mode3 requested.
+Retain after PaletteSync before same-frame ChangeMainFunc/BattleSceneEnd/
+FieldSceneInit. The field has not been re-entered. Next consume existing
+ModeBattlePause and0x10003 reload; the old field event root must be rebuilt,
+never resumed. [Ending ownership](BATTLE_END.md),
+[validation](../reports/battle-end-0.1.82.md).
+
+Historical0.1.56: actual640 item/512 magic/645 monster definitions are owned by the
 live New Game runtime; enemy48 is level2/HP43. Table identity and existing field
 owners survive4274 boundary retries. Persistent member/actor initialization and
 BattleSceneInit/InitBtl remain pending; no completed battle or reload.

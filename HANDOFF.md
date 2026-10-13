@@ -1,6 +1,49 @@
 # FFSeraph next-session handoff
 
-## Current0.1.81: Sol's selected attack completes; scripted battle end reached
+## Current0.1.82: battle ending and persistent writeback
+
+Started at committed0.1.81/70897478c5ffbb45d190b0ee766553ffaf9cb77f.
+Continue the authorized real encounter/field-return objective without a renewed
+choice. Save coherent local checkpoints; do not push or modify FFOracle/FFSmith.
+
+The actual opening now executes BattleScaduleEnd's original15-tick fade and
+BattleScene4/EndBattle. Sol's real HP10/MP21 is saved to member0, without victory
+recovery/rewards; enemy48 remains HP23 and result0x200 remains readable. Actual
+embedded actor controllers and textures12..511 release. Global texture2, scene
+objects31/30, BSC buffer, menus, field actors/events and persistent owners survive
+until their later lifecycle calls. No destination scene or script is fabricated.
+
+Retain **frame5302 / Map300 / generation9**, within EndBattle's frame,
+**after PaletteSync and before ChangeMainFunc /
+BattleSceneEnd / FieldSceneInit**. Game mode is still4, requested3, requestFlag0;
+BattleScene current/requested are0. The original engine applies this mode change
+later in the SAME simulation frame: do not increment the frame and tick state0.
+Exact measured frame, counters, full validation and artifact hashes are in
+[report](reports/battle-end-0.1.82.md). Last field origin remains4238/Map300/
+common257/block11/payload406/op50. The field has NOT yet been re-entered.
+Main1017/gates1017/scene1028, scheduler715passes, RNG144. BSC remains108121/
+6111instructions/615pops. Zero live effects/bindings and two scene objects remain.
+Release and all82 CTest targets pass, zero failures (final full run152.69s).
+Retail327 core/302 field/62 walking/792 collision/553 actor checks pass. Frozen
+hashes and diff check pass; preview fade/ending captures were visually inspected.
+
+Next: connect ChangeMainFunc's ReserveSE0/SE2(0), BattleSceneEnd and FieldSceneInit.
+Then existing ModeBattlePause reaches0x10003/init_reload: use the frozen field
+contract, rebuild event roots from persistent state and never resume the old
+field script. This is ordinary native implementation; no Opus research blocker.
+The separate tested releaseBattleManagers kernel is prepared but not yet called
+live. It preserves unrelated animation nodes and field metadata; its external
+object-finalizer callback must release actual object-model bindings. After image
+disposal, effect finalizers skip reference decrements for detached textures.
+
+Gameplay remains FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
+No vector intake, expectation changes or family promotions. Native2635/0/1402,
+field920/0/3085, separate350 effects, all150 whole-action records pending.
+[Scope](docs/BATTLE_END.md), [pins](reports/battle-end-fixtures.json),
+[GitHub Desktop comment](reports/commit-0.1.82.txt). Positive Fusion, broader
+commands/combat, reward windows, audio/HUD and whole-game play remain unfinished.
+
+## Historical0.1.81: Sol's selected attack completes; scripted battle end reached
 
 Started from locally committed0.1.80/ed83887d731a77aeba145664d1692dd8c7b90313.
 The authorized objective remains a playable real encounter and field return.

@@ -33,6 +33,9 @@ public:
     // Shared MtxTextureManager range, inclusive/clamped like InitReferenceWork.
     // Field registry keys/bindings remain old-scene metadata until field reload.
     void initBattleTextureWork(int first,int last);
+    // EndBattle: ResetPaletteEvent then DisposeImage for12..511. Registry keys,
+    // raw reference counts and field actor bindings are not cleared here.
+    void disposeBattleImages();
     std::array<int,2> referenceRange() const {return referenceRange_;}
     void setCharacterImage(int actor,int image,int variant);
     void releaseCharacterImage(int actor);

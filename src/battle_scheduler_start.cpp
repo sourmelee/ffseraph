@@ -1,4 +1,5 @@
 #include "battle_scheduler_start.h"
+#include "battle_end.h"
 #include <algorithm>
 #include <limits>
 
@@ -101,6 +102,9 @@ void stepBattleSchedulerStart(BattleSchedulerStartWork& work,BattleState& b,
     }
     if(phase>=2) {
         work.mainPending=phase==2;
+        if(phase==6) {
+            stepBattleScheduleEnd(b);note(services,"BattleScadule.BattleScaduleEnd");finishCall(work);return;
+        }
         if(phase==2 && services.main) {
             services.main();note(services,"BattleScadule.BattleScaduleMain");finishCall(work);return;
         }

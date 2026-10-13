@@ -89,6 +89,19 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
     if(s.battleGame.current!=4 || !s.battleScene.initialized || !s.scene.effects
        || assets.background!=s.battle.view().i32(0x7dc8) || assets.palette!=s.battle.view().i32(0x7dcc))
         throw Unsupported("Battle drawing requires the real matching encounter owners");
+    if(s.battleEnd.completed) {
+        // The frame is retained after disposal, before ChangeMainFunc/MainDraw.
+        // Preserve the completed opaque ending layer without borrowing freed
+        // images or claiming that a destination field has already been drawn.
+        const auto color=battleScreenColor(s.battle,0xa8);
+        if(!color || (*color&255U)!=255U) throw Unsupported("Retained battle ending requires its previous presentation frame");
+        BattleRenderImage out;out.pixels={640,384,std::vector<std::uint8_t>(640*384*4)};
+        for(std::size_t i=0;i<out.pixels.rgba.size();i+=4) {
+            out.pixels.rgba[i]=std::uint8_t(*color>>24);out.pixels.rgba[i+1]=std::uint8_t(*color>>16);
+            out.pixels.rgba[i+2]=std::uint8_t(*color>>8);out.pixels.rgba[i+3]=255;
+        }
+        return out;
+    }
     const FieldImage* background=&assets.image;
     if(s.battleInit.backgroundCompleted) {
         if(!s.resources.battleBackground() || !s.resources.palette.controllers.texture(12).valid

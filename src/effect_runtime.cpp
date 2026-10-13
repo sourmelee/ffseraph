@@ -46,6 +46,64 @@ void FieldEffects::initBattleManagers() {
     active.clear();textureReferences.clear();
     particlePool=EffectPool(int(particlePool.free.size()+particlePool.used.size()));
 }
+void FieldEffects::releaseBattleManagers(const std::function<void(int)>& finalizeObject) {
+    // Original ReleaseEffectWork finalizes occupied physical slots before each
+    // manager's Initialize pass. It does not initialize the animation manager
+    // or the field event/actor records that borrow these pools.
+    const auto validatePool=[](const EffectPool& pool,std::size_t count) {
+        if(pool.free.size()+pool.used.size()!=count) throw Unsupported("Battle manager pool capacity/ownership mismatch");
+        std::vector<bool> seen(count,false);
+        for(const auto* list:{&pool.free,&pool.used}) for(int id:*list) {
+            if(id<0 || std::size_t(id)>=count || seen[id]) throw Unsupported("Battle manager pool has an invalid/duplicate slot");
+            seen[id]=true;
+        }
+    };
+    validatePool(objectPool,objects.size());validatePool(controllerPool,controllers.size());
+    validatePool(animationPool,animationPool.free.size()+animationPool.used.size());
+    validatePool(particlePool,particlePool.free.size()+particlePool.used.size());
+    if(!particlePool.used.empty()) throw Unsupported("ReleaseEffectWork requires native particle payload finalization");
+    if(!textureReferences.empty()) throw Unsupported("ReleaseEffectWork requires tracked field effect texture ownership");
+    if(!objectPool.used.empty() && !finalizeObject) throw Unsupported("ReleaseEffectWork requires the object animation owner finalizer");
+    const auto occupied=[](const EffectPool& p,int i) {return std::find(p.used.begin(),p.used.end(),i)!=p.used.end();};
+    const auto animationCount=animationPool.free.size()+animationPool.used.size();
+    for(int id:active) if(id<0 || std::size_t(id)>=controllers.size() || !occupied(controllerPool,id))
+        throw Unsupported("Battle manager active controller has no pool owner");
+    for(int id:controllerPool.used) {
+        const auto& c=controllers[id];
+        if(c.animations.size()!=c.nested.size()) throw Unsupported("Battle manager effect layer ownership is incomplete");
+        for(std::size_t layer=0;layer<c.animations.size();++layer) {
+            const int a=c.animations[layer],n=c.nested[layer];
+            if(a < -1 || (a>=0 && std::size_t(a)>=animationCount) || n < -1 || (n>=0 && std::size_t(n)>=controllers.size()) || (a>=0 && n>=0))
+                throw Unsupported("Battle manager effect layer has invalid ownership");
+        }
+    }
+    // The original checks a child's in-use byte before unlinking. A shared or
+    // previously finalized child is not released twice. Cycles lack a native
+    // faithful finite execution and remain an explicit boundary.
+    std::vector<unsigned char> visited(controllers.size());
+    std::function<void(int)> checkChildren=[&](int id) {
+        if(!occupied(controllerPool,id) || visited[id]==2) return;
+        if(visited[id]==1) throw Unsupported("Battle manager effect ownership cycle");
+        visited[id]=1;
+        for(int child:controllers[id].nested) if(child>=0) checkChildren(child);
+        visited[id]=2;
+    };
+    for(int id:controllerPool.used) checkChildren(id);
+    particlePool=EffectPool(int(particlePool.free.size()));
+    std::function<void(int)> releaseEffect=[&](int id) {
+        auto& c=controllers[id];
+        for(std::size_t layer=0;layer<c.animations.size();++layer) {
+            const int a=c.animations[layer],n=c.nested[layer];
+            if(a>=0) {if(occupied(animationPool,a)) animationPool.release(a);}
+            else if(n>=0 && occupied(controllerPool,n)) {releaseEffect(n);controllers[n]={};controllerPool.release(n);}
+        }
+        c.base=c.target=-1;c.duration=0;c.boundObjects.clear();c.animations.clear();c.nested.clear();c.keys.clear();c.data.reset();c.elapsed=0;c.speed=1;c.playing=1;
+    };
+    for(std::size_t id=0;id<controllers.size();++id) if(occupied(controllerPool,int(id))) releaseEffect(int(id));
+    controllerPool=EffectPool(int(controllers.size()));for(auto& c:controllers) c={};active.clear();
+    for(std::size_t id=0;id<objects.size();++id) if(occupied(objectPool,int(id)) && finalizeObject) finalizeObject(int(id));
+    objectPool=EffectPool(int(objects.size()));for(auto& o:objects) o={};
+}
 std::optional<int> FieldEffects::start(const FieldEffectCommand& command) {
     if(command.sourceMode==0 || command.targetMode==0) throw Unsupported("Character-attached effects require field actor binding");
     int k=-1,s=-1,t=-1;

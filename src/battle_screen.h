@@ -9,4 +9,7 @@ void battleShakeExec(BattleState&,unsigned base,BattleRandom&);
 void battleScreenEffectExec(BattleState&,unsigned base);
 void battleBackgroundExec(BattleState&,BattleRandom&);
 void battleMainScreen(BattleState&,BattleRandom&);
+// Read-only ScreenEffectDraw color, RGBA. The final B layer is drawn after
+// menus; callers must not bake it into a raster and apply it a second time.
+std::optional<std::uint32_t> battleScreenColor(const BattleState&,unsigned base);
 }

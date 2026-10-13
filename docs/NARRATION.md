@@ -1,6 +1,18 @@
-# Native New Game opening preview (0.1.76)
+# Native New Game opening preview (0.1.82)
 
-Current0.1.76 advances the actual opening from4356/Map300/PC6821 TARGET02
+Current0.1.82 runs the real opening into the first encounter, accepts an Attack
+through the command/target controls, applies original attacks and reaches the
+formation's scripted ending. The ending fade completes and Sol's HP10/MP21 are
+saved. With the scheduled regression inputs, retain5302/Map300 after EndBattle
+and palette sync, before same-frame scene teardown/field initialization. The
+opaque ending screen is preserved; field return has not executed yet.
+
+In battle use arrows to select, Enter/Space to confirm and Backspace to cancel a
+target. The UI submits commands through native gameplay. Other command branches,
+full HUD/audio and reload remain unfinished. See [ending scope](BATTLE_END.md),
+[validation](../reports/battle-end-0.1.82.md) and [frozen inputs](../reports/battle-end-fixtures.json).
+
+Historical0.1.76 advances the actual opening from4356/Map300/PC6821 TARGET02
 through actual enemy48 ACTION0,1. TARGET2 chooses Sol0 with one original RNG draw;
 retail command1 queues pending actor5/action18/sequence2. The script yields at
 saved/localPC6827 with38 completed instructions and its original frame intact.

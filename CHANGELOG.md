@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.82 — 2026-10-13: scripted battle ending and party writeback
+
+Execute the live phase6 fade through original screen/wait timing, then EndBattle:
+save actual party HP/MP/status, release actor templates and images12..511,
+preserve global assets/results and request field mode3. Retain after palette
+sync before same-frame scene teardown/field initialization; field return remains
+unfinished. Add source-derived manager teardown contracts without substituting
+a new scene. Draw the original ending fade and preserve its opaque stop screen.
+Frozen vectors and expected outputs are unchanged; no family promotion.
+See reports/battle-end-0.1.82.md and docs/BATTLE_END.md.
+
 ## 0.1.81 — 2026-10-12: selected player attack and scripted ending boundary
 
 Execute native ChrActionStart through Fusion eligibility, forward movement,

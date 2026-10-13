@@ -23,6 +23,7 @@
 #include "battle_effects.h"
 #include "battle_controls.h"
 #include "battle_fusion.h"
+#include "battle_end.h"
 #include <random>
 
 namespace seraph {
@@ -105,6 +106,7 @@ public:
     BattleStartATBWork battleStartATB;
     BattleAllocationTags battleAllocationTags;
     BattleInitTailWork battleInitTail;
+    BattleEndWork battleEnd;
     BattleFadeWork battleFade;
     BattleMainWork battleMain;
     BattleEffects battleEffects;

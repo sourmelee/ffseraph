@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-12**. Implementation baseline: **0.1.81**.
+Updated **2026-10-13**. Implementation baseline: **0.1.82**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -11,10 +11,11 @@ from New Game through the ending with supported input, presentation and persiste
 
 The actual opening now executes Sol's selected Attack through original movement,
 Fusion eligibility, damage/effects, parent completion and ATB restart. The original
-formation monitor then requests scripted end: retain5285/Map300 before
-BattleScaduleEnd, phase6, HP10/23. The end phase, persistent writeback, resource
-release and field reload remain. Attack is usable; other command branches and
-full HUD/audio still need implementation. See [player action](BATTLE_PLAYER_ACTION.md).
+formation monitor requests scripted end. The fade and EndBattle now save Sol's
+HP10/MP21 and dispose battle images. Retain5302/Map300 after palette sync,
+before same-frame scene teardown/field initialization. Reload still remains.
+Attack is usable; other commands and full HUD/audio still need implementation.
+See [player action](BATTLE_PLAYER_ACTION.md) and [ending](BATTLE_END.md).
 A1–A6 remain the authorized corridor, with coherent commits between milestones.
 
 ## Dependency timeline
@@ -24,9 +25,9 @@ A1–A6 remain the authorized corridor, with coherent commits between milestones
 | A1 | Execute pending action | Implemented through original swing/effect release at4369; deferred HP application belongs to A2. See0.1.77 validation. | Checkpoint validation |
 | A2 | Complete first action | Implemented for the actual first enemy hit through4393, HP71→63 and both stacks cleared. See0.1.78 validation. | Checkpoint validation |
 | A3 | Playable player turn | Command/target/cancel/charge and real selected Attack complete in0.1.81. Defend child is covered in focused tests; broader commands/HUD/feedback remain. | Medium–large |
-| A4 | First encounter outcome | Original formation monitor reaches F0/phase6 at5285. BattleScaduleEnd and original resulting state remain; no forced KO victory. | Medium–large |
-| A5 | EndBattle and persistence | Required rewards/writeback/result controls and resource/palette/sound/mode release in original order. | Medium–large |
-| A6 | Real field→battle→field | Verified0x10003/init_reload rebuilds roots/actors/resources; post-battle boot uses persistent state and battle-end trigger. No old script survives. | Medium–large |
+| A4 | First encounter outcome | Scripted F0/phase6 and its original fade complete in0.1.82, without forced KO victory. Broader outcomes remain. | Scripted route implemented |
+| A5 | EndBattle and persistence | Actual party writeback, actor-template/image release, BGM stop and mode request complete in0.1.82. Scene teardown/field controls and general reward/result paths remain. | Medium–large |
+| A6 | Real field→battle→field | Same-frame scene teardown/field initialization, then0x10003/init_reload rebuilds roots/resources while retaining required actors. Persistent boot conditions restart story; reload clears the trigger queue, including battle_end. No old script survives. | Medium–large |
 | B1 | Free story-field play | Real movement/talk/select input, NPCs/hits/triggers, exits/encounters and reached frame order; reuse tested kernels. | Medium–large |
 | B2 | Saveable prototype | Title/New Game/continue, original save/suspend/load, essential menus/options and repeatable battle/return. | Large |
 | C1 | Broad combat/progression | Remaining actions/status/reactions/AI, general outcomes, EXP/AP/jobs/equipment/abilities and native vector coverage. | Large–very large |

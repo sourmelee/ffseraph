@@ -41,6 +41,9 @@ struct BattlePlayerModel {
     std::vector<std::string> calls;
 };
 using BattleAnimationLoader=std::function<std::shared_ptr<const BattleAnimation>(unsigned)>;
+// Release only the embedded animation payload. Its scene object, placement,
+// box, mode18 and unrelated actor words have separate lifetimes.
+void releaseBattleModelAnimation(BattlePlayerModel&);
 void setBattlePlayerModel(BattlePlayerModel&,BattleImageView,const MemberStatusImage&,
     const BattleMemberTables&,unsigned partySlots,FieldEffects&,FieldResources&,const BattleAnimationLoader&);
 // The neutral/Stone path reached by the live player. Other original palette

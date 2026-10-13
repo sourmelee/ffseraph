@@ -1,4 +1,5 @@
 #include "battle_screen.h"
+#include <algorithm>
 
 namespace seraph {
 namespace {
@@ -54,5 +55,22 @@ void battleBackgroundExec(BattleState& b,BattleRandom& random) {
 void battleMainScreen(BattleState& b,BattleRandom& random) {
     battleShakeExec(b,0x100,random);battleBackgroundExec(b,random);
     battleScreenEffectExec(b,0x7c);battleScreenEffectExec(b,0xa8);
+}
+std::optional<std::uint32_t> battleScreenColor(const BattleState& b,unsigned base) {
+    block(base,44);const auto v=b.view();const auto flags=v.u32(base);
+    if((flags&32U) && v.i32(base+32)==0) return (v.u32(base+28)&0xffffff00U)|0xc0U;
+    if(!(flags&2U)) return {};
+    const auto from=v.u32(base+4),to=v.u32(base+8);
+    std::array<std::uint32_t,4> start{from>>24,(from>>16)&255U,(from>>8)&255U,v.u32(base+12)};
+    const std::array<std::uint32_t,4> end{to>>24,(to>>16)&255U,(to>>8)&255U,v.u32(base+16)};
+    const int total=v.i32(base+24);const auto remaining=std::uint32_t(std::max(0,v.i32(base+20)));
+    const auto elapsed=flags&8U?remaining:std::uint32_t(total)-remaining;
+    if(total>0) for(unsigned i=0;i<4;++i) {
+        const auto product=elapsed*(end[i]-start[i]);
+        const auto signedProduct=product<=0x7fffffffU?std::int64_t(product):std::int64_t(product)-0x100000000LL;
+        start[i]+=std::uint32_t(signedProduct/total);
+    }
+    // Original GetColor is raw shifts/OR, without channel clamping or masks.
+    return (start[0]<<24)|(start[1]<<16)|(start[2]<<8)|start[3];
 }
 }

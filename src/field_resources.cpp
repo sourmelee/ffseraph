@@ -68,6 +68,23 @@ void FieldResources::initBattleTextureWork(int first,int last) {
         else if(i>=111 && i<127) resourceImages_[std::size_t(i-111)].asset.reset();
     }
 }
+void FieldResources::disposeBattleImages() {
+    for(int i=12;i<512;++i) {
+        const auto references=palette.controllers.texture(i).references;
+        palette.controllers.resetEvent(i);palette.controllers.disposeImage(i);
+        // MtxTexture::Release drops its manager attachment/pixels, retaining
+        // reference key/count. Later effect finalizers skip FreeReferenceWork
+        // for this detached texture. InitReferenceWork owns the eventual reset.
+        palette.controllers.setReferences(i,references);effectTextures_[i].image.reset();
+        if(i==12) battleBackground_.reset();
+        if(i>=14 && i<27) battleCharacters_[std::size_t(i-14)].reset();
+        if(i>=19 && i<35) battleEnemies_[std::size_t(i-19)].reset();
+        if(i>=44 && i<108) characters_[std::size_t(i-44)].asset.reset();
+        else if(i>=108 && i<110) chips_[std::size_t(i-108)].reset();
+        else if(i==110) miniMap_.reset();
+        else if(i>=111 && i<127) resourceImages_[std::size_t(i-111)].asset.reset();
+    }
+}
 void FieldResources::loadMiniMap(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,const Bytes& c) {
     const int width=map.start.width,height=map.start.height;
     if(width<=0 || height<=0 || width>32767 || height>32767) throw Unsupported("Invalid minimap dimensions");

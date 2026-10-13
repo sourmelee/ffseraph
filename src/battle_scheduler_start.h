@@ -28,7 +28,7 @@ bool checkBattleActionWait(BattleState&);
 // executor boundary; the native script driver must never acknowledge them.
 void checkBattleCharacterActionIdle(const BattleState&);
 // BattleScadule's idle prefix, phases0/1 and native phase2/script services.
-// Damage/apply/active actions and phases3..7 retain their original call boundary. A resumed phase1 never
+// Phase6 uses the native ending; phases3/4/5/7 retain their original call boundary. A resumed phase1 never
 // repeats a successful earlier actor pose or the completed idle prefix.
 void stepBattleSchedulerStart(BattleSchedulerStartWork&,BattleState&,
     const BattleSchedulerStartServices&);

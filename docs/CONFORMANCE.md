@@ -1,6 +1,18 @@
-# FFOracle native conformance (updated for 0.1.26, 2026-09-28)
+# FFOracle native conformance
 
-## Current0.1.81 — player action and scripted end, no family promotion
+## Current0.1.82 — scripted ending, no family promotion
+
+Connect the existing ARM-verified party writeback kernel to actual member handles,
+native scheduler phase6, full wait/fade timing and original EndBattle ownership.
+Retain after PaletteSync before same-frame ChangeMainFunc. Separate manager
+teardown tests do not claim live BattleSceneEnd or field reload completion.
+Frozen FFOracle0.13.0 inputs remain byte-identical: native2635/0/1402,
+field920/0/3085, separate350 effects and150 whole-action pending. No new imports,
+expected-output edits, ARM execution or promoted families.
+[Scope](BATTLE_END.md), [validation](../reports/battle-end-0.1.82.md),
+[pins](../reports/battle-end-fixtures.json).
+
+## Historical0.1.81 — player action and scripted end, no family promotion
 
 Actual New Game crosses4531 action10, completes the selected Attack at4564 and
 reaches5285 before BattleScaduleEnd after retail BSC F0. Native Fusion eligibility,

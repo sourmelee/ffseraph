@@ -2,39 +2,21 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.76**.
+Started 2026-09-19. Native reconstruction version **0.1.82**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
-Enter/Space continues narration and dialogue; Enter accepts the name. P pauses,
-N steps, R restarts, Esc closes. The real New Game story reaches the first battle
-handover on Map300, finishes initialization at4274, then fades in, shows “Sneak attack!” and applies waiting poses. It executes the real enemy initialization and formation checks, then starts the first enemy turn, retaining frame4357
-with the first real Attack queued before native action execution (scheduled validation trace). It now shows the actual loaded
-maps and characters behind text and titles; audio and playable battles are pending.
+Enter/Space advances narration and dialogue. In battle, use arrows to select,
+Enter/Space to confirm, and Backspace to cancel a target. R restarts; Esc closes.
+The real opening now reaches the first encounter, accepts a selected Attack,
+executes original combat and completes the scripted ending fade. Sol's actual
+HP/MP/status are saved before battle images are released.
+
+The scheduled regression stops at **Tick5302 / Map300**, after EndBattle and
+palette processing, before scene teardown and field initialization. The ending
+screen is intentionally retained. Field return, broader battle commands,
+full HUD and audio are still in progress. Timing can vary with player input.
 The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
-The cemetery's tombstone/knight depth and the naming caption's drawing freeze
-are repaired. Drawing errors now show their stop reason in the current frame.
-New Game now also owns its21 original persistent combat members, including
-Sol's level 3 equipment/Counter/stats. The real battle scene entry now completes
-its actor/queue prefix, shared texture/effect reset, actual script-buffer load
-and native menu ownership. InitBtl now prepares real Sol actor0/object31 with
-refreshed stats and enabled original commands, then completes his real image,
-animation, neutral palette and equipment setup. Actual actor5/enemy48 owns its
-real image/animation, center position and equipment. Initiative produces59 escape
-frames and one enemy turn of ambush debt, no RNG. Native background0/palette0
-is now installed in shared texture12; field-element work is cleared and the
-actual formation's absent initialization hook is checked. Original appearance,
-enemy-row calculation and initial turn timing execute. Sol starts empty (0/1440);
-enemy48 starts full (1568/1568), front row, with no randomness. The tail now
-reserves BGM31 and updates the real objects once, then returns1. The fade-in, original startup wait and60-frame initiative message execute, followed by actor0/5 waiting poses.
-The actual gauges advance to Sol32/1440 and enemy1584/1568; no-death flags survive. Enemy48 selects Sol and queues actual Attack1 with one RNG draw. Clocks reach7 and lifetime object executions73. Playable combat remains pending.
-See [startup completion](docs/BATTLE_STARTUP.md), [startup timing](docs/BATTLE_TIMING.md)
-and [actor placement](docs/BATTLE_APPEARANCE.md).
-At the stop, a labelled stationary battle art preview shows the requested
-native background and the real Sol/enemy assets. Press B to switch to the captured
-field stage. This read-only preview reads their actual placement/facing and does not
-advance the retained battle scene. See [battle rendering scope](docs/BATTLE_RENDER.md).
-Numeric actor services are verified; playable battle remains pending.
-See [opening preview](docs/NARRATION.md).
+See [opening preview](docs/NARRATION.md) and [ending ownership](docs/BATTLE_END.md).
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -57,40 +39,29 @@ binary or use FF5's executable as its host.
 
 ## Current result
 
-**A verified native opening preview, with battle implementation in progress.**
+The real New Game corridor enters Map101 through its pending request, continues
+through Map100/200/1/300 and reaches formation150 with actual Sol/member0 and
+enemy48 ownership. Native command/target controls submit a real Attack, which
+moves forward, applies14 damage and returns home. Subsequent combat reaches the
+formation's F0 scripted ending. The original fade and EndBattle save Sol's10 HP /
+21 MP, preserve result0x200 and request field mode3. No victory was forced.
 
-Actual New Game enters Map101 through its pending request, continues through
-Map100/200/1/300 and reaches an encounter with real Sol/member0 provenance.
-Native battle startup creates Sol/enemy48 with original state/assets, then runs
-fade/waits/message, initialization/monitor scripts and the first enemy turn.
-TARGET2 selects Sol with one RNG draw; ACTION0,1 queues Attack1.
+The next milestone is same-frame BattleSceneEnd/FieldSceneInit followed by the
+verified0x10003 reload. No old event script may survive that reload. Free story
+movement, other command branches, general rewards/progression, full menus/audio,
+save/continue and later chapters remain unfinished. Room501 inspection and the
+older enemy-only probe remain separate fixtures.
 
-Retain **frame4357 / Map300 / phase2 before ChrActionExec active dispatch**,
-pending enemy5/action18/sequence2, saved scriptPC6827. Real party/field/resource
-owners survive. No applied damage, completed battle or field return yet.
-[Current scope](docs/BATTLE_ACTION_REQUEST.md).
+Frozen vector inventory: native **2635 passing / 0 failures / 1402 pending**;
+field **920 / 0 / 3085** across17 transports;350 separate effect cases. All150
+whole-action vectors remain pending. Focused native tests are separate evidence,
+not a full-game percentage or a combined unique assertion count.
+[Release validation and exact pins](reports/battle-end-0.1.82.md).
 
-The preview draws actual maps/actors, narration/dialogue/name entry and battle art.
-Free story-field control, usable battle command/target input, full HUD/effects/audio,
-menus/progression/shops and save/continue remain incomplete. Room501 walking/NPC
-inspection and the older enemy-only battle probe are separate fixtures.
-
-All21 persistent members, actual640 item/512 magic/645 monster definitions and
-50 command gameplay bodies exist. Initial numeric/job/equipment/ability kernels,
-field banks, collision/control/motor and image/map ownership have focused evidence.
-General records/scheduler/references/reload and active combat remain explicit
-boundaries. No old event script may survive eventual post-battle reload.
-
-Latest recorded validation: Release/all66 CTest targets pass,0 failures. Native
-battle/progression **2499 passing/0 failing/1538 pending**; field **920/0/3085**
-across17 transports; effects separately350 passing. All150 whole actions remain
-pending. These are scoped contracts, not a full-game percentage or unique combined
-assertion count. [Validation and pins](reports/battle-request-0.1.76.md).
-
-Gameplay stays frozen FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96.
-Newer0.16.2 research was reviewed separately. FFOracle supplies authoritative
-specifications/vectors; FFSmith supplies useful asset/presentation reference,
-with approximate gameplay kept distinct from original semantics.
+Gameplay remains pinned to FFOracle0.13.0 /
+35d1207868f7ef3b072d0d529b5b08a56b4bdb96. Newer sibling-tree work is not silently
+consumed. FFOracle supplies original specifications/vectors; FFSmith is a
+supporting asset/presentation reference.
 
 [Current progress](docs/PROGRESS.md), [roadmap](docs/ROADMAP.md),
 [detailed dated timeline and complete known backlog](reports/progress-assessment-2026-10-08.md),

@@ -1,6 +1,6 @@
 # FFSeraph progress and prototype outlook
 
-Updated2026-10-12. Implementation0.1.81, starting from committed0.1.80/ed83887d731a77aeba145664d1692dd8c7b90313.
+Updated2026-10-13. Implementation0.1.82, starting from committed0.1.81/70897478c5ffbb45d190b0ee766553ffaf9cb77f.
 
 ## Current proven corridor
 
@@ -12,26 +12,28 @@ resource owners persist. Fusion eligibility uses the real table and shared RNG.
 
 With no further player commands in this regression, combat continues and the
 original formation monitor requests scripted battle end through F0 at108119.
-Retain **5285/Map300 before BattleScaduleEnd**, phase6, HP10/23, RNG144. This is
-neither a forced KO victory nor completed battle return. The earlier4531 player
-action boundary is crossed; Attack is usable. Other menu branches, complete
-battle termination, field reload and broader presentation remain unfinished.
+BattleScaduleEnd now executes its fade and EndBattle saves Sol's10 HP/21 MP.
+Retain **5302/Map300 after EndBattle/PaletteSync, before ChangeMainFunc**.
+Battle images12..511 and embedded actor templates are released; global assets,
+scene objects, menus and BSC remain for their later teardown. Game mode4 requests3;
+result0x200/HP10/23/RNG144 are preserved. This is a natural scripted ending, with
+no forced victory, rewards or recovery. Field re-entry remains unfinished.
 
-Next: implement BattleScaduleEnd, BattleScene/EndBattle writeback/release and
-verified reload. These are ordinary implementation against existing authority,
+Next: finish same-frame BattleSceneEnd/FieldSceneInit, then verified field
+reload. These are ordinary implementation against existing authority,
 not new Opus research. Coherent local checkpoints remain separate.
 
 ## Evidence and remaining scope
 
-[Native scope and exact state](BATTLE_PLAYER_ACTION.md), [validation report](../reports/battle-player-action-0.1.81.md).
+[Native scope and exact state](BATTLE_END.md), [validation report](../reports/battle-end-0.1.82.md).
 Gameplay stays pinned to FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
-[current hashes](../reports/battle-player-action-fixtures.json). No new imports or
+[current hashes](../reports/battle-end-fixtures.json). No new imports or
 expected-output changes: native2635/0/1402, field920/0/3085,17 transports,
 350 separate effects. All150 whole-action records stay pending.
 
 Full-game backlog remains in the [roadmap](ROADMAP.md). Item/skill/Change/Auto,
 positive Fusion execution, broader combat/status/AI, original HUD/audio,
-termination/reload, free field control, saves and later chapters remain. No
+general outcomes/reload, free field control, saves and later chapters remain. No
 whole-game completion percentage or aggregate unique assertion count is claimed.
 
 ## Historical assembled milestone ledger
