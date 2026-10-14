@@ -1,5 +1,10 @@
 # First live battle return — 0.1.84
 
+Update in 0.1.85: FullHeal now executes and the same post-battle root reaches
+party addition at frame 7870/event 6/block 112/payload 5900. See
+[current implementation](FIELD_PARTY_HEAL.md). The first-return evidence below
+records the historical 0.1.84 checkpoint and its then-retained boundary.
+
 The actual New Game opening now completes its first field/battle/field cycle.
 This consumes frozen FFOracle0.13.0 field-runtime and battle-core contracts;
 the separate0.19.0 presentation authority remains unchanged. No new vectors,

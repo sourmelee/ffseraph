@@ -281,6 +281,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
             (b6>>3&4)|(b6&3),int(b3==0),(b6>>2)&1,(b6>>6)&1});
     }
     case 0x07:b.require(0,6);return request({indirect(signedWord(b.be32(2)),b.u8(1)!=0)});
+    case 0x13:b.require(0,2);return request({b.u8(1)<128?int(b.u8(1)):int(b.u8(1))-256});
     case 0x42:return request({});
     case 0x5e: {
         b.require(0,10);std::vector<std::int32_t> values;
@@ -473,6 +474,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0) throw Unsupported("Message completion requires text, layout and message ownership");
     if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
+    if(service_->opcode==0x13) throw Unsupported("FullHeal completion requires persistent party ownership");
     if(service_->opcode==0x5e) throw Unsupported("Dungeon reset completion requires persistent game-state ownership");
     if(service_->opcode==0x24) throw Unsupported("Collision flag completion requires persistent actor ownership");
     if(service_->opcode==0x20) throw Unsupported("Position completion requires persistent actors and map geometry");
@@ -540,6 +542,10 @@ void FieldMachine::applyDungeonService(std::optional<std::array<std::int32_t,4>>
 void FieldMachine::applyMoneyService(FieldMoney& money) {
     if(!service_ || service_->opcode!=0x07) throw std::runtime_error("No money request to service");
     money.add(service_->arguments.at(0));++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyFullHealService(const FieldPartyMembers& party) {
+    if(!service_ || service_->opcode!=0x13) throw std::runtime_error("No FullHeal request to service");
+    fieldFullHeal(party,service_->arguments.at(0));++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyNameService(FieldNameInput& input,FieldNames& names,const std::function<std::string(int,const FieldNames&)>& parse,FieldEventMode& mode) {
     if(!service_ || service_->opcode!=0x6c) throw std::runtime_error("No name-input request to service");
@@ -756,6 +762,7 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
                     continue;
                 }
                 if(vm.service()->opcode==0x07 && services.money) {vm.applyMoneyService(*services.money);continue;}
+                if(vm.service()->opcode==0x13 && services.partyMembers) {vm.applyFullHealService(*services.partyMembers);continue;}
                 if(vm.service()->opcode==0x5e) {vm.applyDungeonService(services.dungeon);continue;}
                 if(vm.service()->opcode==0x1f && actors_ && services.view.constants) {
                     vm.applySpeedService(*actors_,*services.view.constants,services.playerAnimationDuration);continue;

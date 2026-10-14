@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-14**. Implementation baseline: **0.1.84**.
+Updated **2026-10-14**. Implementation baseline: **0.1.85**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -14,8 +14,9 @@ Fusion eligibility, damage/effects, parent completion and ATB restart. The origi
 formation monitor requests scripted end. The fade and EndBattle now save Sol's
 HP10/MP21 and dispose battle images. Same-frame scene teardown/field initialization
 now complete at5302. The actual request reloads Map300 at5305; new boot events
-reach5306/event6/block5/payload5146 at FullHeal (13ff). No old script survives.
-Next: implement that existing contract and continue the live post-battle story.
+execute FullHeal at 5306 and continue to 7870/event 6/block 112/payload 5900,
+before party addition 0x18. No old script survives. Next: connect the reached
+party-table operation to persistent party/member/control ownership and continue.
 See [first return](BATTLE_RETURN.md).
 Attack is usable; other commands and full HUD/audio still need implementation.
 See [player action](BATTLE_PLAYER_ACTION.md) and [ending](BATTLE_END.md).

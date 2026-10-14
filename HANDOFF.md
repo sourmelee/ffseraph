@@ -1,6 +1,40 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.84: first actual field/battle/field cycle
+## Current 0.1.85: FullHeal and the post-battle story
+
+Started clean at fdc315840edb3c625103b6edca43b97d3fab6cd0. The user selected
+continuing the actual post-battle story. FullHeal 0x13 now resolves the current
+side's eight slots to the existing persistent member records. At frame 5306,
+event 6/block 5/payload 5146 (13ff), Sol recovers from HP 10 to 71, MP stays 21,
+and status stays 0. Unrelated member bytes and nonparty records survive.
+
+The same rebuilt root continues through original fades, name entry, dialogue,
+actor commands and waits. Retain **frame 7870 / Map 300 / generation 10 /
+event 6 / block 112 / payload 5900 / opcode 0x18 / bytes 18030006010101**.
+The packet requests character 6, on=1, party value=1, explicit slot=1. It is
+unexecuted: the lineup remains [0,-1,-1,-1,-1,-1,-1,-1]. Battle result 0x200
+and battle RNG use 144 remain. The following packet also requests a party addition.
+
+Next: implement the reached party-table operation against frozen party_ops.py,
+preserving actual party/member/control-appearance ownership, then continue this
+same root. Ordinary Astra implementation; no new Opus question. Repeat battle
+entry remains guarded until continuation owners are rearmed.
+
+Gameplay stays FFOracle 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
+presentation stays 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. No intake or
+expectation edits. Eight grouped native tests and 50 frozen FullHeal member/selector
+projections are separate from whole-vector conformance: all 200 field_op records
+remain pending. Inventories remain native 2635/0/1402, field 920/0/3085,
+350 separate effects, presentation 200/0/400, all 150 whole actions pending.
+
+[Implementation](docs/FIELD_PARTY_HEAL.md), [validation](reports/full-heal-0.1.85.md),
+[unchanged input hashes](reports/field-return-fixtures.json),
+[Desktop comment](reports/commit-0.1.85.txt). Release and all 86 CTest targets pass
+(141.52 seconds); retail 327/302/62/792/553, frozen hashes and diff checks pass.
+Desktop capture reaches the same 7870 boundary. Save coherent local checkpoints;
+never push or edit FFOracle/FFSmith.
+
+## Historical 0.1.84: first actual field/battle/field cycle
 
 Started clean at 9070e0664d400d7a1aea34662c85d3dc1e01c8a5 (user .gitignore
 checkpoint atop 0.1.83). The live New Game now survives the first encounter.

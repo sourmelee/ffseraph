@@ -1,6 +1,7 @@
 # FFSeraph progress and prototype outlook
 
-Updated2026-10-14. Implementation0.1.84, starting from9070e0664d400d7a1aea34662c85d3dc1e01c8a5.
+Updated 2026-10-14. Implementation 0.1.85, starting from
+fdc315840edb3c625103b6edca43b97d3fab6cd0.
 
 ## Current proven corridor
 
@@ -16,17 +17,22 @@ The actual pending300,-1,0,0,0,1 request reloads Map300 at5305. Actor records,
 party, map overrides and persistent banks survive. All event records/waits are
 rebuilt, with no old root or battle-end trigger surviving.
 
-At5306 fresh boot conditions execute events3,5,6 and retain **Map300/event6/
-block5/payload5146/opcode0x13, bytes13ff**. FullHeal(all party slots) is the next
-ordinary native implementation task under the existing field/party_ops contract.
-No Opus research blocker. The returned map and actors are visible in the desktop capture.
-Save this coherent lifecycle milestone before extending the same rebuilt root.
+At 5306 the rebuilt event 6 executes FullHeal (13ff), restoring Sol from HP 10
+to 71 while preserving MP 21, status 0 and unrelated persistent records. The
+same root continues through fades, name entry, dialogue, actor commands and
+waits. It now retains **frame 7870 / Map 300 / generation 10 / event 6 /
+block 112 / payload 5900 / opcode 0x18 / bytes 18030006010101**.
+This requests character 6's addition to slot 1 with party value 1. It remains
+unexecuted and Sol is still the only party member. The next task is the existing
+party-table contract, not an Opus research blocker.
 
 ## Evidence and remaining scope
 
-[Ownership scope](BATTLE_RETURN.md), [validation](../reports/field-return-0.1.84.md),
+[FullHeal scope](FIELD_PARTY_HEAL.md), [validation](../reports/full-heal-0.1.85.md),
 [82 verified frozen input hashes](../reports/field-return-fixtures.json).
 No new intake, expected-output edits, new ARM execution or family promotion.
+Eight grouped native tests and 50 frozen FullHeal member/selector projections
+are separate evidence; the full field_op family remains pending.
 Gameplay stays FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
 presentation stays0.19.0/c0cc6681b255aace4c8695688b418df374d21897.
 Native2635/0/1402; field920/0/3085;350 separate effect cases; presentation200/0/400;

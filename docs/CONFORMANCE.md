@@ -1,6 +1,22 @@
 # FFOracle native conformance
 
-## Current0.1.84 — live field return, unchanged vector inventories
+## Current 0.1.85 — FullHeal projections and live continuation
+
+Native opcode 0x13 now uses the real current-party/persistent-member owners.
+Eight grouped tests cover selection, status/caps, unrelated bytes, null/duplicate
+slots, signed operands, ownership and synchronous dispatch. Fifty unchanged
+field_op records supply complete member-image/selector projections. Their raw
+16-word frame and pre-seeded scratch are not fully replayed by this adapter:
+**all 200 field_op records remain pending** in the whole-vector inventory.
+
+The actual story recovers Sol to HP 71/MP 21 and reaches frame 7870, Map 300,
+event 6/block 112/payload 5900, retaining party addition 0x18. No new vector
+intake, expected-output change, ARM execution or family promotion. Existing
+82 frozen inputs and source authority remain pinned. Native 2635/0/1402;
+field 920/0/3085; 350 separate effects; presentation 200/0/400; all 150 actions
+pending. [Scope](FIELD_PARTY_HEAL.md), [validation](../reports/full-heal-0.1.85.md).
+
+## Historical 0.1.84 — live field return, unchanged vector inventories
 
 The actual opening now releases the battle scene, restores field owners and
 executes the pending0x10003 reload. Rebuilt events reach5306/Map300/event6/block5/

@@ -54,6 +54,14 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     if(names.members.size()!=starting_.characters.size()) throw Unsupported("Localized member-name/start-data inventory mismatch");
     memberTables=battleMemberTables(boot);
     initializeNewGameMembers(battlePersistent,memberTables,starting_,start(root),names.members);
+    scene.partyMembers=FieldPartyMembers{
+        [this]{return party_.groups.at(party_.active);},
+        [this](unsigned slot)->MemberStatusImage* {
+            const auto id=party_.groups.at(party_.active).at(slot);if(id==-1) return nullptr;
+            const auto member=battlePersistent.members.find(id);
+            if(member==battlePersistent.members.end()) throw Unsupported("Active party member lacks persistent status ownership");
+            return &member->second;
+        }};
     battlePersistent.experienceRate=battlePersistent.gilRate=battlePersistent.apRate=100;
     battlePersistent.random.source([this]{++randomDraws;return random_();});
     names.memberChanged=[this](int id,const std::string& value){setBattleMemberName(battlePersistent.members.at(id),value);};

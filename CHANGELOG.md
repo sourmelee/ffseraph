@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.85 — 2026-10-14: FullHeal and post-battle story continuation
+
+Implement original opcode 0x13 against persistent current-party members, including
+signed character selection, first-match/null behavior, status preservation and
+original HP/MP caps. The actual opening heals Sol from 10 to 71 HP at frame 5306
+and continues through the post-battle scene. Retain frame 7870 / Map 300 /
+event 6 / block 112 / payload 5900, before party addition 0x18 (18030006010101).
+Add eight grouped native tests and 50 frozen member/selector projections without
+promoting the full field_op family. See reports/full-heal-0.1.85.md.
+
 ## 0.1.84 — 2026-10-14: first live field/battle/field cycle
 
 Release the old field scene at battle departure, including event roots and chip

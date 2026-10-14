@@ -14,10 +14,15 @@ int main(int argc,char** argv){try {
     s.scene.sentenceLayout=[&](int id,int w){return sentenceLines(fieldNameText(messages.records.at(id).text,s.names),w,measure);};
     s.scene.messageLayout=[&](int bank,int id,int w){require(bank==0,"message bank");const auto& m=messages.records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,s.names),w,measure),fieldNameText(m.speaker,s.names)};};
     const std::set<unsigned> inputs{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200,4500,4504,4508,4512};
-    std::string boundary;bool began=false,returned=false,reloaded=false;unsigned sceneRequested=0;
+    std::string boundary;bool began=false,returned=false,reloaded=false,healed=false;unsigned sceneRequested=0;
+    std::map<int,MemberStatusImage> beforeHeal;
     std::optional<MemberStatusImage> member;std::array<FieldActor,64> fieldActors{};
     int look=-1;std::optional<FieldMapReferences> references;
     for(unsigned t=0;t<8000;++t) {
+        if(s.frame==5306) {
+            beforeHeal=s.battlePersistent.members;
+            require(beforeHeal.at(0).view().i32(0x118)==10 && beforeHeal.at(0).view().i32(0x11c)==21,"FullHeal must start from actual battle writeback");
+        }
         if(s.frame==5285) {
             began=true;member=s.battlePersistent.members.at(0);
             for(unsigned i=0;i<64;++i) fieldActors[i]=s.actors->at(i);
@@ -28,6 +33,15 @@ int main(int argc,char** argv){try {
         const bool confirm=inputs.count(t)!=0 || (t>5306 && t%120==0);
         const unsigned key=t==4504?0x400000U:confirm?0x100000U:0U;
         try{s.tick(key,confirm && t!=4504);}catch(const Unsupported& e){boundary=e.what();break;}
+        if(s.frame==5307) {
+            auto expected=beforeHeal;auto player=expected.at(0).view();
+            player.put32(0x118,71);player.put32(0x11c,21);player.put32(0x120,0);
+            for(const auto& [id,image]:expected) require(s.battlePersistent.members.at(id).words==image.words,"Live FullHeal must change only current-party HP/MP/status");
+            require(s.scene.partyMembers->ids()==std::array<int,8>{0,-1,-1,-1,-1,-1,-1,-1},"FullHeal preserves actual current lineup");
+            const auto at=s.loop->trace();const auto fullHeal=std::find_if(at.begin(),at.end(),[](const auto& l){return l.event==6 && l.block==5 && l.sourceOffset==5146;});
+            require(fullHeal!=at.end() && std::next(fullHeal)!=at.end() && std::next(fullHeal)->event==6 && std::next(fullHeal)->block==6 && s.loop->rootCount()>0,"Same rebuilt root continues from FullHeal to original fade");
+            healed=true;std::cout<<"FULLHEAL frame=5306 event=6 block=5 payload=5146 HP=10->71 MP=21 status=0 members="<<expected.size()<<'\n';
+        }
         const auto v=s.battle.view();if(v.i32(0x6dec)==4) sceneRequested=s.frame;
         if(s.frame==4274) {
             require(s.battleGame.current==4 && s.fieldSceneReleased && s.battleScene.initialized && !s.battleInit.prefixApplied,"Scene change occurs after request-frame field tail, before next BattleMain");
@@ -69,18 +83,23 @@ int main(int argc,char** argv){try {
     }
     std::cout<<"BOUNDARY frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" why="<<boundary<<"\nSTATE game="<<s.battleGame.current<<" HP="<<s.battlePersistent.members.at(0).view().i32(0x118)<<" result="<<s.battle.view().u32(0x7dec)<<" RNG="<<s.battlePersistent.random.used()<<" roots="<<s.loop->rootCount()<<'\n';
     for(const auto& location:s.loop->trace()) std::cout<<"TRACE event="<<location.event<<" block="<<location.block<<" payload="<<location.sourceOffset<<'\n';
-    require(s.frame==5306 && s.mapId==300 && s.mapGeneration==10 && boundary=="Unimplemented field opcode 19 at event 6 block 5 at event 6 block 5 offset 5146","Exact next unsupported post-battle instruction");
-    const auto& location=s.loop->trace().back();require(location.event==6 && location.block==5 && location.sourceOffset==5146,"Rebuilt post-battle event root provenance");
+    require(s.frame==7870 && s.mapId==300 && s.mapGeneration==10 && boundary=="Unimplemented field opcode 24 at event 6 block 112 at event 6 block 112 offset 5900","Exact next unsupported post-battle instruction");
+    const auto& location=s.loop->trace().back();require(location.event==6 && location.block==112 && location.sourceOffset==5900,"Rebuilt post-battle event root provenance");
     const auto event=std::find_if(s.local.begin(),s.local.end(),[](const auto& e){return e.id()==6;});
-    require(event!=s.local.end() && event->commands.at(5).bytes==std::vector<std::uint8_t>({0x13,0xff}),"Retain original FullHeal packet without acknowledging it");
-    std::cout<<"PACKET 13ff (FullHeal every party slot)\n";
+    require(event!=s.local.end() && event->commands.at(112).bytes==std::vector<std::uint8_t>({0x18,0x03,0x00,0x06,0x01,0x01,0x01}),"Retain original party-add packet without acknowledging it");
+    require(s.scene.partyMembers->ids()==std::array<int,8>{0,-1,-1,-1,-1,-1,-1,-1},"Pending party addition must not fabricate party membership");
+    require(s.battlePersistent.members.at(0).view().i32(0x118)==71 && s.battlePersistent.members.at(0).view().i32(0x11c)==21 && s.battlePersistent.members.at(0).view().u32(0x120)==0 && s.battlePersistent.random.used()==144 && s.battle.view().u32(0x7dec)==0x200,"Post-battle story preserves healed party and original result/RNG");
+    std::cout<<"PACKET 18030006010101 (add character6, party value1, explicit slot1)\n";
+    std::cout<<"NAMES member6="<<s.names.members.at(6)<<" member7="<<s.names.members.at(7)<<"\nPARTY 0,-1,-1,-1,-1,-1,-1,-1\n";
     const auto& player=s.actors->at(0);std::cout<<"PLAYER id="<<player[FieldActor::id]<<" cell="<<player[FieldActor::layer]<<','<<player[FieldActor::x]<<','<<player[FieldActor::y]<<" direction="<<player[FieldActor::moveDirection]<<" image="<<player[FieldActor::image]<<" look="<<s.lookActorSlot<<" members="<<s.battlePersistent.members.size()<<'\n';
     for(const auto& row:s.lifecycle) if(row.frame>=5302) std::cout<<"LIFECYCLE "<<row.frame<<' '<<row.phase<<'\n';
-    require(began && returned && reloaded,"Actual opening must survive field/battle/field");
+    require(began && returned && reloaded && healed,"Actual opening must survive field/battle/field and execute FullHeal");
     if(!boundary.empty()) {
-        const auto words=s.battle.words;const auto count=s.lifecycle.size();const auto frame=s.frame;
+        const auto words=s.battle.words;const auto members=s.battlePersistent.members;const auto lineup=s.scene.partyMembers->ids();const auto count=s.lifecycle.size();const auto frame=s.frame;
         try{s.tick();throw std::runtime_error("Retained boundary advanced");}catch(const Unsupported&){}
         require(words==s.battle.words && count==s.lifecycle.size() && frame==s.frame,"Retry must not replay ownership work");
+        for(const auto& [id,image]:members) require(image.words==s.battlePersistent.members.at(id).words,"Retry changed persistent members");
+        require(lineup==s.scene.partyMembers->ids(),"Retry applied unsupported party addition");
     }
     std::cout<<"1 actual New Game through field/battle/field corridor, 0 failures\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

@@ -1,22 +1,28 @@
-# Native New Game opening preview (0.1.84)
+# Native New Game opening preview (0.1.85)
 
 The actual opening now completes its first field/battle/field cycle. Sol's
 selected Attack and the formation's scripted end run through native gameplay;
 HP10/MP21 and result0x200 persist. Battle owners release and field controls are
 created at5302. Map300 reloads from its real pending request at5305, retaining
-actors and rebuilding all event roots. Fresh story execution retains5306/event6/
-block5/payload5146 at FullHeal (13ff), which is the next implementation step.
+actors and rebuilding all event roots. Fresh story execution now runs FullHeal
+at 5306, restoring Sol to HP 71/MP 21, then continues the post-battle scene.
+The scripted regression retains frame 7870 / Map 300 / event 6 / block 112 /
+payload 5900 at party addition 0x18 (18030006010101). That addition is the next
+implementation step; the current party still contains only Sol.
 
-The verified capture shows the actual map and actors after return. The footer
-reports that the field was restored and the next story step is unfinished.
-FullHeal is retained before execution; free control is not yet proven.
+The verified capture shows the actual forest map at the party-addition boundary.
+The preceding cutscene queues hide its NPCs; no characters are drawn at this
+specific stop. The footer reports that field return succeeded and the next story
+step is unfinished.
+The party addition is retained before execution; free control is not yet proven.
 Snapshot/interactive frame numbers
 can differ with dialogue inputs; the report specifies the regression inputs.
 
 Use arrows to select a battle command, Enter/Space to confirm and Backspace to
 cancel a target. Other commands, repeat encounter rearming, full HUD/audio and
 free field movement remain unfinished. See [ownership](BATTLE_RETURN.md),
-[validation](../reports/field-return-0.1.84.md) and [pins](../reports/field-return-fixtures.json).
+[FullHeal scope](FIELD_PARTY_HEAL.md), [validation](../reports/full-heal-0.1.85.md)
+and [pins](../reports/field-return-fixtures.json).
 
 Historical0.1.76 advances the actual opening from4356/Map300/PC6821 TARGET02
 through actual enemy48 ACTION0,1. TARGET2 chooses Sol0 with one original RNG draw;
