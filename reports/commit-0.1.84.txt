@@ -1,0 +1,15 @@
+Complete the first live field-to-battle-to-field cycle
+
+Release the old field scene at the original request-frame boundary, finish
+BattleSceneEnd ownership teardown, and construct the real returning field controls.
+Execute the pending Map 300 reload while preserving actors and persistent party
+state, rebuilding event roots instead of resuming pre-battle scripts.
+
+The actual New Game now survives its first scripted encounter and reaches fresh
+post-battle story execution at frame 5306, event 6/block 5/payload 5146. Retain
+FullHeal (13ff) as the next unsupported instruction; no forced victory or recovery.
+
+Release build, all 85 CTest targets, retail regressions and 82 frozen input hashes
+pass. The returned map/actors are visible in the verified preview. FFOracle and
+FFSmith remain untouched; portable vector inventories and expectations are unchanged.
+See reports/field-return-0.1.84.md for exact state, evidence and remaining scope.

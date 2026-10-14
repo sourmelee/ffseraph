@@ -13,7 +13,7 @@ struct FieldModeServices {
     int controlPosition=0;
     // Return values: MenuFunc, MoveConnect (busy), IsMessageActive, IsPlayBGM.
     std::function<int(const std::string&,const std::vector<int>&)> call;
-    std::function<void()> main,init,battle,end;
+    std::function<void()> main,init,battle,end,updateInit;
 };
 void fieldUpdateMode(FieldEventMode&,FieldModeWork&,FieldBanks&,const Bytes&);
 void fieldModeFrame(FieldEventMode&,FieldModeWork&,FieldBanks&,const Bytes&,

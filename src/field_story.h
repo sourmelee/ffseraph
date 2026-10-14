@@ -24,6 +24,8 @@
 #include "battle_controls.h"
 #include "battle_fusion.h"
 #include "battle_end.h"
+#include "battle_return.h"
+#include "field_scene_ownership.h"
 #include <random>
 
 namespace seraph {
@@ -48,6 +50,8 @@ struct FieldInitWork {
     std::array<int,12> farWork{}; // db18..db47
     std::array<int,8> background{}; // db68..db87
     bool screenFilter=false,messageEnabled=false;
+    bool mapNameEnabled=false,headerMapNameEnabled=false,noEventStart=false,autoSavePending=false;
+    int mapNameId=0;
     int miniMapMode=0,nextMiniMapMode=0,previousMap=-1;
 };
 struct FieldLifecycleEvidence {
@@ -107,6 +111,11 @@ public:
     BattleAllocationTags battleAllocationTags;
     BattleInitTailWork battleInitTail;
     BattleEndWork battleEnd;
+    BattleSceneEndWork battleSceneEnd;
+    FieldSceneOwnership fieldScene;
+    std::function<int(const std::string&)> fieldStringWidth;
+    bool fieldSceneReleased=false;
+    unsigned appearanceObservers=0;
     BattleFadeWork battleFade;
     BattleMainWork battleMain;
     BattleEffects battleEffects;
@@ -139,6 +148,9 @@ private:
     Bytes readMap(int id) const;
     void record(const char* phase);
     void releaseProcess();
+    void endFieldScene();
+    void returnFromBattle();
+    void enterBattleScene();
     void initInit();
     void loadMap(const std::array<int,6>&);
     void bindCharacter(unsigned);

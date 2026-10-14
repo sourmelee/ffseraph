@@ -1,20 +1,22 @@
-# Native New Game opening preview (0.1.83)
+# Native New Game opening preview (0.1.84)
 
-Current0.1.83 runs the real opening into the first encounter, accepts an Attack
-through the command/target controls, applies original attacks and reaches the
-formation's scripted ending. The ending fade completes and Sol's HP10/MP21 are
-saved. With the scheduled regression inputs, retain5302/Map300 after EndBattle
-and palette sync, before same-frame scene teardown/field initialization. The
-opaque ending screen is preserved; field return has not executed yet.
+The actual opening now completes its first field/battle/field cycle. Sol's
+selected Attack and the formation's scripted end run through native gameplay;
+HP10/MP21 and result0x200 persist. Battle owners release and field controls are
+created at5302. Map300 reloads from its real pending request at5305, retaining
+actors and rebuilding all event roots. Fresh story execution retains5306/event6/
+block5/payload5146 at FullHeal (13ff), which is the next implementation step.
 
-This build also corrects actor movement rounding and effect-facing8/9 using
-newer ARM-verified FFOracle presentation evidence. The stopping point is unchanged.
-[Presentation scope](BATTLE_PRESENTATION_INTAKE.md).
+The verified capture shows the actual map and actors after return. The footer
+reports that the field was restored and the next story step is unfinished.
+FullHeal is retained before execution; free control is not yet proven.
+Snapshot/interactive frame numbers
+can differ with dialogue inputs; the report specifies the regression inputs.
 
-In battle use arrows to select, Enter/Space to confirm and Backspace to cancel a
-target. The UI submits commands through native gameplay. Other command branches,
-full HUD/audio and reload remain unfinished. See [ending scope](BATTLE_END.md),
-[validation](../reports/battle-end-0.1.82.md) and [frozen inputs](../reports/battle-end-fixtures.json).
+Use arrows to select a battle command, Enter/Space to confirm and Backspace to
+cancel a target. Other commands, repeat encounter rearming, full HUD/audio and
+free field movement remain unfinished. See [ownership](BATTLE_RETURN.md),
+[validation](../reports/field-return-0.1.84.md) and [pins](../reports/field-return-fixtures.json).
 
 Historical0.1.76 advances the actual opening from4356/Map300/PC6821 TARGET02
 through actual enemy48 ACTION0,1. TARGET2 chooses Sol0 with one original RNG draw;

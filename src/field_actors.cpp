@@ -178,6 +178,14 @@ void FieldActors::setControlImage(int image,int palette,int animation) {
     resources_.setCharacterImage(0,image,palette);
     a[A::image]=resources_.palette.targets.actors[0].imageInfo;a[A::header40]=animation;
 }
+void FieldActors::reloadImage(const FieldEvent& e) {
+    const auto slot=find(e.id());
+    if(e.header[7]!=0 || !slot) throw Unsupported("Reload character event has no retained actor");
+    const int image=int(e.header[43])*256+e.header[44];
+    if(image>=32768) throw Unsupported("Negative reload actor image ID");
+    resources_.setCharacterImage(int(*slot),image,e.header[45]);
+    slots_[*slot][A::image]=resources_.palette.targets.actors[*slot].imageInfo;
+}
 std::optional<std::size_t> FieldActors::initialize(const FieldEvent& e,int index) {
     if(e.header[7]!=0) throw Unsupported("Actor initialization requires character event");
     if(e.id()==-1) throw Unsupported("Character event uses free-slot sentinel");

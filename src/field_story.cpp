@@ -131,7 +131,7 @@ void FieldStoryRuntime::releaseProcess() {
     scene.scriptButtons->fill({});record("ReleaseScriptButton");
     map.layers.clear();for(auto& c:chipAttributes) c.clear();mapBytes_.data.clear();
     work.miniMapMode=work.nextMiniMapMode=0;record("ReleaseMap");
-    if(loop) loop->release();local.clear();record("ReleaseEvent");
+    if(loop) {appearanceObservers|=loop->appearanceObservers();loop->release();}local.clear();record("ReleaseEvent");
     for(auto& a:characterAnimations) a.release();record("ReleaseCharacterAnimations");
     for(auto& f:farAnimations) f.reset();record("ReleaseFar");
     background.reset();record("ReleaseBGLayerAnime");
@@ -143,6 +143,99 @@ void FieldStoryRuntime::releaseProcess() {
     // List4 also owns the scroll array; immutable common definitions,
     // chip textures, actors and global resource parents survive this release.
     record("ReleaseMemoryList4");
+}
+void FieldStoryRuntime::endFieldScene() {
+    if(fieldSceneReleased) throw Unsupported("FieldSceneEnd repeated without field reinitialization");
+    record("FieldSceneEnd.begin");
+    if(!scene.scriptButtons || std::any_of(scene.scriptButtons->begin(),scene.scriptButtons->end(),[](const auto& b){return bool(b);}))
+        throw Unsupported("FieldSceneEnd requires script button ownership");
+    scene.scriptButtons->fill({});record("FieldSceneEnd.ReleaseScriptButton");
+    if(fieldScene.secondaryWidget && !fieldScene.secondaryWidget->items.empty())
+        throw Unsupported("FieldSceneEnd requires attached script menu owners");
+    fieldScene.secondaryWidget.reset();fieldScene.fc00=0;
+    if(fieldScene.mainWidget) {
+        const std::vector<std::uint64_t> expected{FieldSceneOwnership::slidePadHandle,FieldSceneOwnership::system20Handle,FieldSceneOwnership::system443Handle};
+        if(fieldScene.mainWidget->items!=expected) throw Unsupported("FieldSceneEnd has unknown main widget attachments");
+        fieldScene.slidePad.reset();fieldScene.system20.reset();fieldScene.system443.reset();fieldScene.mainWidget.reset();
+    }
+    fieldScene.fbd8=0;record("FieldSceneEnd.FinalizeWidgets");
+    // ReleaseOfEnd: buffers, ReleaseProcess, ReleaseEffect, FieldImageDispose.
+    if(fieldScene.primitives) for(auto& primitive:*fieldScene.primitives) {
+        primitive.vertices.reset();primitive.normals.reset();primitive.uv.reset();primitive.colors.reset();
+    }
+    fieldScene.primitives.reset();fieldScene.dbb0=0;fieldScene.initialized=false;record("FieldSceneEnd.ReleasePrimitives");
+    releaseProcess();
+    // The reached field effects have all completed before SetWipe. Unsupported
+    // live payloads stay explicit instead of using an allocator reset as release.
+    effectPlayer.releaseSceneResources();
+    scene.effects->releaseBattleManagers();scene.effects->records={};
+    for(int i=0;i<13;++i) scene.effects->records[i].index=i;
+    record("FieldSceneEnd.ReleaseEffect");
+    resources.disposeFieldSceneImages();
+    for(unsigned i=0;i<64;++i) {auto& a=actors->at(i);a[A::image]=-1;a[A::flags]&=~0x8000;}
+    record("FieldSceneEnd.FieldImageDispose");fieldSceneReleased=true;
+}
+void FieldStoryRuntime::enterBattleScene() {
+        if(!battleSceneActorPrefixApplied) {
+            // Dimensions retains five battle party slots. This is scene entry,
+            // before InitBtl creates present party/enemy actors from their records.
+            initBattleSceneActorPrefix(battle,battleGame.returnMode,5);
+            battleSceneActorPrefixApplied=true;record("BattleSceneInit.actorPrefix");
+        }
+        if(!battleScene.initialized) {
+            battleAllocationTags.set(5);
+            if(!battleOpeningStage) throw Unsupported("Battle entry requires the actual retained field raster");
+            if(!banks.language) throw Unsupported("Battle scene needs the persistent language selector");
+            battleMessages_=battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language);
+            loadBattleControlMessages(battleControls,Bytes::load(root_/"system_message.msd"),*banks.language);
+            BattleSceneServices services;
+            services.loadScript=[this]{return Bytes::load(root_/"bsc.dat");};
+            services.rawSystemMessage=[this](int id){return battleMessages_.at(std::size_t(id));};
+            services.parsedSystemMessage=[&](int id){
+                const auto& text=battleMessages_.at(std::size_t(id));
+                // These live system labels have no formatting tags. Stop before
+                // constructing an incorrect button if another locale needs them.
+                if(text.find('<')!=std::string::npos) throw Unsupported("Battle menu label requires parsed system-message tags");
+                return text;
+            };
+            initBattleSceneAfterActorPrefix(battleScene,battle,battlePersistent,resources,*scene.effects,services);
+            battleAllocationTags.restore();
+            for(const auto& phase:battleScene.phases) record(phase.c_str());
+        }
+}
+void FieldStoryRuntime::returnFromBattle() {
+    if(battleGame.current!=4 || battleGame.requested!=3 || battleGame.requestFlag)
+        throw Unsupported("ChangeMainFunc requires the reached original battle-to-field mode request");
+    scene.soundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE0");
+    scene.secondarySoundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE2_0");
+    BattleSceneEndServices services;
+    services.record=[this](const char* phase){record(phase);};
+    services.endBottomMessage=[this] {
+        auto v=battle.view();
+        if(v.u64(0x7d80) || v.i32(0x7d88)) throw Unsupported("BattleSceneEnd requires bottom-message allocation ownership");
+        v.put16(0x7d78,0x100);v.put64(0x7d80,0);v.put64(0x7d88,0);
+    };
+    services.releaseEffects=[this] {
+        if(!battleEffects.bindings.empty()) throw Unsupported("BattleSceneEnd requires remaining effect texture-binding finalization");
+        scene.effects->releaseBattleManagers([this](int object) {
+            for(unsigned i=0;i<13;++i) if(battle.actor(i).u64(0x648)==std::uint64_t(object+1)) {
+                releaseBattleModelAnimation(battleModels[i]);return;
+            }
+            throw Unsupported("BattleSceneEnd object has no native model owner");
+        });
+        // These adapters retain execution counters for diagnostics; their model
+        // payloads above and pool membership are the released original owners.
+    };
+    endBattleScene(battleSceneEnd,battle,battleScene,battleControls,services);
+    battle.party.reset();
+    FieldSceneInitServices init;
+    init.systemMessage=[this](int id){return battleMessages_.at(std::size_t(id));};
+    init.stringWidth=fieldStringWidth;
+    initFieldSceneOwnership(fieldScene,battleAllocationTags,init);
+    for(const auto& phase:fieldScene.phases) record(("FieldSceneInit."+phase).c_str());
+    record("FieldSceneInit.complete");
+    battleGame.previous=battleGame.current;battleGame.current=battleGame.requested;battleGame.requestFlag=0;
+    record("ChangeMainFunc.complete");
 }
 void FieldStoryRuntime::initInit() {
     releaseProcess();
@@ -199,56 +292,78 @@ void FieldStoryRuntime::bindCharacter(unsigned i) {
     bindAnimation(characterAnimations[i],std::move(parent),{44+a[A::image]},a[A::anime],constants_.u8(0x4a+std::size_t(a.words[11])));
 }
 void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
-    if(request[5]!=0) throw Unsupported("Live field reload ownership is not implemented");
+    const bool reload=request[5]==1;
+    if(request[5]!=0 && !reload) throw Unsupported("Invalid original map reload flag");
     if(!banks.story || *banks.story!=0) throw Unsupported("Story-change game-data loading is not implemented");
     if(request[0]<constants_.sbe16(0x89) || request[0]>constants_.sbe16(0x8b)) throw Unsupported("Map outside original field range");
+    const auto previousReferences=banks.map;
+    if(reload && !previousReferences) throw Unsupported("Reload requires retained map reference owners");
     record("LoadMap.begin");mapBytes_=readMap(request[0]);map=fieldTileMap(mapBytes_);banks.map=fieldMapReferences(mapBytes_);
+    work.headerMapNameEnabled=mapBytes_.u8(5)!=0;work.mapNameId=mapBytes_.sbe16(6);
+    if(!reload) work.mapNameEnabled=work.headerMapNameEnabled;
+    if(reload) for(unsigned i:{0U,4U,5U}) banks.map->values[i]=previousReferences->values[i];
     for(int i=0;i<2;++i) resources.setChipImage(i,map.images.ids[std::size_t(i)],map.images.palettes[std::size_t(i)]);
     const auto at=map.start.afterSpawn;
     if(map.images.farEnabled) loadFar(mapBytes_.u8(at+5),mapBytes_.u8(at+6));
     if(map.images.backgroundAnimationEnabled) throw Unsupported("Destination background animation binding is not implemented");
     scene.currentMapBgm=banks.map->values[4];
+    if(!reload) {
     actors->resetForLoadMap(constants_);record("InitChara");
     const bool defaults=request[1]==-1;
     actors->initializePlayer(constants_,defaults?int(map.start.layer):request[1],defaults?map.start.x:request[2],defaults?map.start.y:request[3],defaults?int(map.start.direction):request[4]);
     const auto& player=actors->at(0);banks.controlMotion=FieldControlMotion{player[A::id],player[A::elapsed],player[A::duration],false};
     scene.controlEventId=player[A::id];scene.controlVisible=(player[A::flags]&0x400)!=0;record("InitPlayer");
     lookActorSlot=player[A::slot];record("InitLookActor");
+    }
+    if(lookActorSlot<0 || lookActorSlot>=64) throw Unsupported("InitScroll requires retained look actor");
+    const auto& look=actors->at(unsigned(lookActorSlot));
     scroll.assign(map.layers.size(),{});
     for(std::size_t i=0;i<scroll.size();++i) {
         const auto& l=map.layers[i];
-        std::array<int,2> base{fieldCameraPosition(map.start.width,640,player[A::pixelX],0,l.scrollX,map.clampCamera,true),
-            fieldCameraPosition(map.start.height,384,player[A::pixelY],0,l.scrollY,map.clampCamera,true)};
+        std::array<int,2> base{fieldCameraPosition(map.start.width,640,look[A::pixelX],look[A::offsetX],l.scrollX,map.clampCamera,map.optionDc34),
+            fieldCameraPosition(map.start.height,384,look[A::pixelY],look[A::offsetY],l.scrollY,map.clampCamera,map.optionDc34)};
         fieldScrollStep(scroll[i],base,{map.start.width,map.start.height},false,{});scroll[i].previousPresented=scroll[i].presented;
     }
     record("InitScroll");const auto attributes=Bytes::load(root_/"capk.dat");
     for(unsigned i=0;i<2;++i) if(map.images.ids[i]>=0) chipAttributes[i]=fieldChipAttributes(attributes,unsigned(map.images.ids[i]));
     local=fieldEvents(mapBytes_);
-    for(std::size_t i=0;i<local.size();++i) if(local[i].header[7]==0 && !actors->initialize(local[i],int(i)))
-        throw Unsupported("Destination actor registry exhausted");
+    for(std::size_t i=0;i<local.size();++i) if(local[i].header[7]==0) {
+        if(reload) actors->reloadImage(local[i]);
+        else if(!actors->initialize(local[i],int(i))) throw Unsupported("Destination actor registry exhausted");
+    }
     record("InitEventData");
     const auto& group=party_.groups.at(party_.active);const auto member=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});
-    if(member!=group.end()) {controlMember=*member;const auto& appearance=starting_.characters.at(std::size_t(*member)).rawAppearance;
-        actors->setControlImage(appearance[0],appearance[1],appearance[2]);bindCharacter(0);}
+    if(member!=group.end()) {controlMember=*member;const auto appearance=battlePersistent.members.at(*member).view();
+        actors->setControlImage(appearance.u16(0xb6),appearance.u8(0xb8),appearance.u8(0xb9));bindCharacter(0);}
     record("SetControlMember");
     for(unsigned i=0;i<64;++i) if(actors->at(i)[A::id]!=-1) bindCharacter(i);
     record("BindCharacterAnimations");
     fieldPaletteChange(resources.palette.controllers,resources.palette.targets,0,{0,0,0,255},0,1,0,7);
     scene.nextFrameTriggers.clear();auto all=local;all.insert(all.end(),common_.begin(),common_.end());
-    loop=std::make_unique<FieldEventLoop>(std::move(all),actors.get(),&map);record("InitEventInfoAndObservers");
+    loop=std::make_unique<FieldEventLoop>(std::move(all),actors.get(),&map,appearanceObservers);record("InitEventInfoAndObservers");
+    appearanceObservers=loop->appearanceObservers();fieldScene.fbd0=0;work.autoSavePending=false;
+    if(reload) {battleOpeningStage.reset();fieldSceneReleased=false;}
     banks.system5=0;banks.system7=0;mapId=request[0];lastLoad=request;++mapGeneration;record("LoadMap.complete");
 }
 void FieldStoryRuntime::transition() {
-    if(!scene.eventMode || scene.eventMode->next!=0x10000 || !scene.mapChange || !scene.mapChange->load)
+    if(!scene.eventMode || (scene.eventMode->next!=0x10000 && scene.eventMode->next!=0x10003) || !scene.mapChange || !scene.mapChange->load)
         throw Unsupported("Unowned field scene transition");
     const auto request=*scene.mapChange->load;
-    auto& mode=*scene.eventMode;mode.current=mode.next;mode.currentParameter=mode.nextParameter;record("UpdateMode.InitInit");
-    initInit();scene.scriptButtons->fill({});record("ModeInit.ReleaseScriptButton");
-    banks.resetForMapSelect();record("MapSelectReset");loadMap(request);
-    scene.mapChange->continuePending=false;banks.setVariable(0,constants_.u8(0x27),mode.current&65535);
+    auto& mode=*scene.eventMode;
+    scene.scriptButtons->fill({});record("ModeInit.ReleaseScriptButton");
+    if(mode.current==0x10003) {banks.resetForReload();record("MapReloadReset");}
+    else {banks.resetForMapSelect();record("MapSelectReset");}
+    battleAllocationTags.set(4);loadMap(request);battleAllocationTags.restore();
+    scene.mapChange->continuePending=false;work.noEventStart=false;banks.setVariable(0,constants_.u8(0x27),mode.current&65535);
     scene.fade={};scene.bgmFade=FieldBgmFade{};work.previousMap=-1;
-    // This keyboard inspection host has no system MenuWidget. The original
-    // ModeInit touch reset and ResetSystemMenuButtonState both guard that pointer.
+    if(fieldScene.mainWidget) {
+        fieldScene.mainWidget->active=false;
+        fieldScene.mainWidget->resultType=fieldScene.mainWidget->resultItem=fieldScene.mainWidget->resultParam=0;
+        fieldScene.slidePad->workA2[0]=fieldScene.slidePad->workA2[2]=0;
+        fieldScene.system20->active=fieldScene.system20->visible=false;fieldScene.system20->alpha=0;
+        fieldScene.system443->active=fieldScene.system443->visible=false;fieldScene.system443->alpha=0;
+        fieldScene.fc10=10;record("ResetSystemMenuButtonState5");
+    }
     mode.next=0x20000;mode.nextParameter=0;scene.mapChange->load.reset();record("ModeInit.complete");
 }
 void FieldStoryRuntime::moveActors() {
@@ -319,7 +434,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(retainedBoundary) throw Unsupported(*retainedBoundary);
     try {
     if(pendingService) return {FieldOutcome::service,pendingService};
-    if(battleGame.requestFlag) {battleGame.current=battleGame.requested;battleGame.requestFlag=0;}
+    if(battleGame.requestFlag) throw Unsupported("Unapplied game scene request at frame entry");
     if(battleGame.current==4) {
         if(battleInitTail.completed) {
             beginBattleSceneFrame(battle,battleGame);
@@ -575,9 +690,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             resources.palette.controllers.sync();record("BattleScene.PaletteSync");
             if(battleEnd.completed) {
                 // GameClass::run calls ChangeMainFunc after PaletteSync in the
-                // SAME frame. Retain before EndScene(4), never tick the cleared
-                // BattleScene again or draw released images as live resources.
-                throw Unsupported("Battle ended; retained before ChangeMainFunc / BattleSceneEnd / FieldSceneInit");
+                // SAME frame. Finish EndScene(4) and field construction before
+                // another tick; released images must not be drawn as live owners.
+                returnFromBattle();++frame;return {FieldOutcome::transition,{}};
             }
             prepareBattleEnemyGroups(battle,[this](unsigned slot) {
                 const auto handle=battle.actor(slot).u64(0x648);
@@ -591,32 +706,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             record("BattleScene.prepareEnemyGroups");
             ++frame;return {FieldOutcome::running,{}};
         }
-        if(!battleSceneActorPrefixApplied) {
-            // Dimensions retains five battle party slots. This is scene entry,
-            // before InitBtl creates present party/enemy actors from their records.
-            initBattleSceneActorPrefix(battle,battleGame.returnMode,5);
-            battleSceneActorPrefixApplied=true;record("BattleSceneInit.actorPrefix");
-        }
-        if(!battleScene.initialized) {
-            battleAllocationTags.set(5);
-            battleOpeningStage=renderFieldStory(*this,constants_);
-            if(!banks.language) throw Unsupported("Battle scene needs the persistent language selector");
-            battleMessages_=battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language);
-            loadBattleControlMessages(battleControls,Bytes::load(root_/"system_message.msd"),*banks.language);
-            BattleSceneServices services;
-            services.loadScript=[this]{return Bytes::load(root_/"bsc.dat");};
-            services.rawSystemMessage=[this](int id){return battleMessages_.at(std::size_t(id));};
-            services.parsedSystemMessage=[&](int id){
-                const auto& text=battleMessages_.at(std::size_t(id));
-                // These live system labels have no formatting tags. Stop before
-                // constructing an incorrect button if another locale needs them.
-                if(text.find('<')!=std::string::npos) throw Unsupported("Battle menu label requires parsed system-message tags");
-                return text;
-            };
-            initBattleSceneAfterActorPrefix(battleScene,battle,battlePersistent,resources,*scene.effects,services);
-            battleAllocationTags.restore();
-            for(const auto& phase:battleScene.phases) record(phase.c_str());
-        }
+        if(!battleScene.initialized) throw Unsupported("BattleMain requires completed same-frame scene entry");
         if(!battleInit.prefixApplied) {
             // The state0 caller's counter is cleared again by InitBtl itself.
             battle.view().put32(0x7dbc,battle.view().u32(0x7dbc)+1);
@@ -739,13 +829,14 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         }
         if(name=="FieldClass::SetControlMember") {
             const auto position=args.at(0);if(position<0 || std::size_t(position)>=group.size() || group[std::size_t(position)]<0) return 0;
-            controlMember=group[std::size_t(position)];const auto& appearance=starting_.characters.at(std::size_t(controlMember)).rawAppearance;
-            actors->setControlImage(appearance[0],appearance[1],appearance[2]);bindCharacter(0);return 0;
+            controlMember=group[std::size_t(position)];const auto appearance=battlePersistent.members.at(controlMember).view();
+            actors->setControlImage(appearance.u16(0xb6),appearance.u8(0xb8),appearance.u8(0xb9));bindCharacter(0);return 0;
         }
         if(name=="FieldClass::ReleaseMiniMap") return 0; // Verified original returns without freeing texture110.
         if(name=="FieldClass::LoadMiniMap") {resources.loadMiniMap(map,chipAttributes,constants_);work.miniMap[29]=110;return 0;}
         throw Unsupported("Live pause mode requires "+name+" provider");
     };
+    modes.updateInit=[this]{record("UpdateMode.InitInit");initInit();};
     modes.init=[this,&result]{transition();resources.palette.controllers.sync();result={FieldOutcome::transition,{}};};
     modes.battle=[this,&result] {
         if(!scene.encounterEffect || !scene.mapChange) throw Unsupported("Battle pause requires actual field encounter/map owners");
@@ -790,6 +881,16 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         modeWork.mainFrames=fieldCalculate(modeWork.mainFrames,1,1);
     };
     fieldModeFrame(*scene.eventMode,modeWork,banks,constants_,work.miniMapMode,work.nextMiniMapMode,scene.nextFrameTriggers,modes);
+    if(battleGame.requestFlag) {
+        if(battleGame.current!=3 || battleGame.requested!=4 || battleSceneEnd.completed)
+            throw Unsupported("Game scene change requires a fresh native battle lifecycle");
+        resources.palette.controllers.sync();record("FieldScene.PaletteSync");
+        scene.soundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE0");
+        scene.secondarySoundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE2_0");
+        battleOpeningStage=renderFieldStory(*this,constants_);endFieldScene();enterBattleScene();
+        battleGame.previous=battleGame.current;battleGame.current=battleGame.requested;battleGame.requestFlag=0;
+        record("ChangeMainFunc.complete");
+    }
     ++frame;return result;
     } catch(const Unsupported& e) {retainedBoundary=e.what();throw;}
 }

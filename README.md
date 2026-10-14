@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.83**.
+Started 2026-09-19. Native reconstruction version **0.1.84**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space advances narration and dialogue. In battle, use arrows to select,
@@ -46,17 +46,20 @@ moves forward, applies14 damage and returns home. Subsequent combat reaches the
 formation's F0 scripted ending. The original fade and EndBattle save Sol's10 HP /
 21 MP, preserve result0x200 and request field mode3. No victory was forced.
 
-The next milestone is same-frame BattleSceneEnd/FieldSceneInit followed by the
-verified0x10003 reload. No old event script may survive that reload. Free story
-movement, other command branches, general rewards/progression, full menus/audio,
-save/continue and later chapters remain unfinished. Room501 inspection and the
-older enemy-only probe remain separate fixtures.
+The real opening now completes field → battle → field. BattleSceneEnd and
+FieldSceneInit run at5302; the actual Map300 request reloads at5305, preserving
+actors/party while rebuilding event roots. New boot conditions retain5306,
+event6/block5/payload5146 at FullHeal (13ff). That next instruction remains pending.
+The verified desktop capture shows the returned map and real actors.
+[Return ownership and limits](docs/BATTLE_RETURN.md). Free movement, repeat battle
+entry, broader commands/results/progression, full UI/audio, saves and later
+chapters remain unfinished.
 
 Frozen vector inventory: native **2635 passing / 0 failures / 1402 pending**;
 field **920 / 0 / 3085** across17 transports;350 separate effect cases. All150
 whole-action vectors remain pending. Focused native tests are separate evidence,
 not a full-game percentage or a combined unique assertion count.
-[Release validation and exact pins](reports/battle-presentation-0.1.83.md).
+[Release validation and exact pins](reports/field-return-0.1.84.md).
 
 Prior gameplay fixtures remain pinned to FFOracle0.13.0 /
 35d1207868f7ef3b072d0d529b5b08a56b4bdb96. A scoped committed0.19.0 presentation

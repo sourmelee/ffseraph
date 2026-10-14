@@ -45,6 +45,7 @@ void FieldBanks::resetForMapSelect() {
     flags2_.fill(0);vars3_.fill(0);
     std::fill_n(workAndPages_.begin(),32,0);
 }
+void FieldBanks::resetForReload() {std::fill_n(workAndPages_.begin(),32,0);}
 std::uint32_t fieldKeyPush(std::uint32_t& held) {
     static constexpr std::uint32_t observed[]{0x20004,0x80100,0x10010,0x40040,0x100020,0,0x200000,0x400000};
     std::uint32_t result=0;
@@ -670,8 +671,8 @@ void FieldSceneServices::reserveBgm(int id,bool forceRestart) {
     else if(playingBgm) reservation.restart=*playingBgm!=id;
     soundReservation=reservation;
 }
-FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events,FieldActors* actors,const FieldTileMap* map)
-    :events_(std::move(events)),roots_(events_.size()),actors_(actors),map_(map) {
+FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events,FieldActors* actors,const FieldTileMap* map,unsigned observers)
+    :events_(std::move(events)),roots_(events_.size()),actors_(actors),map_(map),appearanceObservers_(observers) {
     for(const auto& e:events_) {
         if(e.header[7]==0 && (!actors_ || !actors_->find(e.id())))
             throw Unsupported("Field loop needs native NPC appearance state for type-zero event");

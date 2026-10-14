@@ -85,6 +85,15 @@ void FieldResources::disposeBattleImages() {
         else if(i>=111 && i<127) resourceImages_[std::size_t(i-111)].asset.reset();
     }
 }
+void FieldResources::disposeFieldSceneImages() {
+    palette.controllers.disposeImage(43);
+    for(unsigned i=0;i<2;++i) {
+        palette.controllers.disposeImage(108+int(i));chips_[i].reset();
+        palette.targets.mapChips[i]=-1;chipPalettes_[i]=0;
+    }
+    disposeCharacterImages();disposeResourceImages();
+    palette.controllers.disposeImage(110);miniMap_.reset();
+}
 void FieldResources::loadMiniMap(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,const Bytes& c) {
     const int width=map.start.width,height=map.start.height;
     if(width<=0 || height<=0 || width>32767 || height>32767) throw Unsupported("Invalid minimap dimensions");

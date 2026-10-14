@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-13**. Implementation baseline: **0.1.83**.
+Updated **2026-10-14**. Implementation baseline: **0.1.84**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -12,8 +12,11 @@ from New Game through the ending with supported input, presentation and persiste
 The actual opening now executes Sol's selected Attack through original movement,
 Fusion eligibility, damage/effects, parent completion and ATB restart. The original
 formation monitor requests scripted end. The fade and EndBattle now save Sol's
-HP10/MP21 and dispose battle images. Retain5302/Map300 after palette sync,
-before same-frame scene teardown/field initialization. Reload still remains.
+HP10/MP21 and dispose battle images. Same-frame scene teardown/field initialization
+now complete at5302. The actual request reloads Map300 at5305; new boot events
+reach5306/event6/block5/payload5146 at FullHeal (13ff). No old script survives.
+Next: implement that existing contract and continue the live post-battle story.
+See [first return](BATTLE_RETURN.md).
 Attack is usable; other commands and full HUD/audio still need implementation.
 See [player action](BATTLE_PLAYER_ACTION.md) and [ending](BATTLE_END.md).
 The0.1.83 presentation intake corrects movement rounding, effect clocks and raw
@@ -29,8 +32,8 @@ A1–A6 remain the authorized corridor, with coherent commits between milestones
 | A2 | Complete first action | Implemented for the actual first enemy hit through4393, HP71→63 and both stacks cleared. See0.1.78 validation. | Checkpoint validation |
 | A3 | Playable player turn | Command/target/cancel/charge and real selected Attack complete in0.1.81. Defend child is covered in focused tests; broader commands/HUD/feedback remain. | Medium–large |
 | A4 | First encounter outcome | Scripted F0/phase6 and its original fade complete in0.1.82, without forced KO victory. Broader outcomes remain. | Scripted route implemented |
-| A5 | EndBattle and persistence | Actual party writeback, actor-template/image release, BGM stop and mode request complete in0.1.82. Scene teardown/field controls and general reward/result paths remain. | Medium–large |
-| A6 | Real field→battle→field | Same-frame scene teardown/field initialization, then0x10003/init_reload rebuilds roots/resources while retaining required actors. Persistent boot conditions restart story; reload clears the trigger queue, including battle_end. No old script survives. | Medium–large |
+| A5 | EndBattle and persistence | Actual party writeback, actor-template/image release, BGM stop and mode request complete in0.1.82. Scene teardown/field controls complete in0.1.84; general rewards/results remain. | Medium–large |
+| A6 | Real field→battle→field | First scripted cycle proven in0.1.84. Actual request reloads Map300; fresh roots reach FullHeal. Repeat encounters and general outcomes remain. | First cycle implemented |
 | B1 | Free story-field play | Real movement/talk/select input, NPCs/hits/triggers, exits/encounters and reached frame order; reuse tested kernels. | Medium–large |
 | B2 | Saveable prototype | Title/New Game/continue, original save/suspend/load, essential menus/options and repeatable battle/return. | Large |
 | C1 | Broad combat/progression | Remaining actions/status/reactions/AI, general outcomes, EXP/AP/jobs/equipment/abilities and native vector coverage. | Large–very large |

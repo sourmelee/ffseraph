@@ -306,16 +306,19 @@ void opening(const std::filesystem::path& root) {
     std::cout<<"ENCOUNTER initial flags="<<s.battle.at(0x7dd4)<<" start="<<s.battle.at(0x7de8)<<" lost_return="<<s.banks.variable(0,13)<<'\n';
     require(s.battle.at(0x7dc4)==150 && s.battle.at(0x7dc8)==0 && s.battle.at(0x7dcc)==0 && s.battle.at(0x7dd0)==31 && s.battle.at(0x7dd4)==10 && s.battle.at(0x7de8)==26 && s.banks.variable(0,13)==1,"Actual encounter flags/background/BGM/initiative/lost-return variable");
     require(s.battle.autoOn()==0 && s.battle.at(0x8bc0)==1000 && s.battle.at(0x6cec)==1 && s.battle.at(0x6cf0)==48 && s.battle.at(0x6cf4)==140 && s.battle.at(0x6cf8)==116 && s.battle.at(0x6cfc)==0 && !s.battle.party,"Actual formation150 native ownership");
-    require(!s.loop->eventActive(257) && s.loop->eventActive(5),"Scene change discards launcher record but preserves caller until reload");
+    require(!s.loop->eventActive(257) && s.loop->eventActive(5),"Scene change discards launcher record but preserves caller until FieldSceneEnd");
     const auto pauseActors=s.actors->slots();const auto pauseFar=s.work.farWork;const auto mainFrames=s.modeWork.mainFrames;
     unsigned startEffect=0,releasedEffect=0;
     while(s.frame<4274) {
         const auto tick=s.frame;require(!s.tick().service,"Real encounter pause returned an unsupported field service");
         if(tick==4239) {startEffect=tick;require(s.encounterEffectOwned && s.encounterController>=0 && s.scene.encounterEffect->kind==3 && s.scene.encounterEffect->duration==32 && s.scene.effects->controllers[std::size_t(s.encounterController)].autoRelease==0,"Actual effect6/45 native controller replaces configured22 ticks");}
         if(tick>=4241 && tick<=4272) require(s.scene.encounterEffect->elapsed==int(tick-4240) && s.scene.effects->controllers[std::size_t(s.encounterController)].elapsed==float(tick-4240),"Real pause/effect advance exactly once per frame");
-        if(tick==4273) {releasedEffect=tick;require(!s.encounterEffectOwned && s.encounterController==-1 && s.scene.effects->active.empty() && s.battleGame.requested==4 && s.battleGame.requestFlag==1 && s.battleGame.returnMode==3 && s.battleGame.returnMap==300 && s.scene.eventMode->next==0x40100,"Actual SetWipe request and encounter ownership release");}
+        if(tick==4273) {releasedEffect=tick;require(!s.encounterEffectOwned && s.encounterController==-1 && s.scene.effects->active.empty() && s.battleGame.requested==4 && !s.battleGame.requestFlag && s.battleGame.current==4 && s.fieldSceneReleased && s.battleScene.initialized && s.loop->rootCount()==0 && s.loop->eventCount()==0 && s.battleGame.returnMode==3 && s.battleGame.returnMap==300 && s.scene.eventMode->next==0x40100,"Actual SetWipe request and encounter ownership release");}
         require(s.work.farWork==pauseFar && s.modeWork.mainFrames==mainFrames,"Battle pause advanced field tail/main counter");
-        for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==pauseActors[i].words,"Battle pause advanced old field actors");
+        for(unsigned i=0;i<64;++i) {
+            auto expected=pauseActors[i];if(tick==4273) {expected[A::image]=-1;expected[A::flags]&=~0x8000;}
+            require(s.actors->at(i).words==expected.words,"Battle pause preserves actors except original scene-exit image invalidation");
+        }
     }
     require(startEffect==4239 && releasedEffect==4273,"Actual encounter transition frame timing");
     require(s.battlePersistent.items.size()==640 && s.battlePersistent.magic.size()==512 && s.battlePersistent.monsters.size()==645 && s.battlePersistent.members.size()==21,"Live New Game member/table provenance");
@@ -404,7 +407,7 @@ void opening(const std::filesystem::path& root) {
             require(!s.tick().service && s.frame==4357 && s.battleScriptRuntime.instructions==38 && s.battle.view().u32(0x81e0)==6827 && s.battle.view().u32(0x8134)==1 && s.battle.view().i32(0x8138)==5 && s.battle.actor(5).i32(0x508)==18 && s.battlePersistent.random.used()==1,"Actual TARGET/ACTION did not yield with real pending actor ownership");
             while(s.frame<4369) require(!s.tick().service,"Attack/effect continuation unexpectedly yielded a field service");
         }
-        require(s.frame==4369,"expected real pre-damage prefix");const auto& loc=s.loop->trace().back();
+        require(s.frame==4369,"expected real pre-damage prefix");const auto& loc=*s.encounterLocation;
         std::cout<<"BOUNDARY frame="<<s.frame<<" event="<<loc.event<<" block="<<loc.block<<" offset="<<loc.sourceOffset<<'\n';
         require(s.frame==4369 && s.mapId==300 && loc.event==257 && loc.block==11 && loc.sourceOffset==406 && s.battleGame.current==4 && s.scene.eventMode->current==0x40004 && s.scene.eventMode->next==0x40100,"exact live battle fade boundary/source request");
         require(s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && !s.battleFade.mainPending && !s.battleMain.schedulerPending && s.battleMain.completedFrames==84 && s.battleMain.groupPreparations==84 && s.battleMain.gateCalls==84 && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==94 && !s.battle.view().u64(0x6df0) && !s.battle.view().u32(0x6df8) && s.battle.view().i32(0x816c)==48 && s.battle.view().i32(0x8170)==1 && s.battle.view().u64(0x8198)==21,"Exact state2 caller adoption/group ownership pre-damage prefix differs");
@@ -500,7 +503,7 @@ void opening(const std::filesystem::path& root) {
     require(s.battleInit.playerBeforeModel->executions==85 && s.battleEnemies.objects[0]->executions==85 && s.battleInitTail.objectOrder==std::vector<int>{31,30} && s.battleAllocationTags.current==1 && !s.battleAllocationTags.count,"Retained retry repeated manager execution or allocation-tag restore");
     require(&*s.resources.battleBackground()==backgroundOwner && s.resources.battleBackground()->pixels.rgba.data()==backgroundPixels && s.battleInit.formationInitChecked,"Retained retry reloaded background or repeated script gate");
     std::cout<<"SCENE_RETRY same menu/script/stage/event owners; script_refs=1 field_roots="<<roots<<" field_events="<<events<<" command_memory="<<s.battlePersistent.configCommandMemory<<'\n';
-    const auto& location=s.loop->trace().back();
+    const auto& location=*s.encounterLocation;
     std::cout<<"LIVE frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" event="<<location.event<<" block="<<location.block<<" offset="<<location.sourceOffset<<" control_member="<<s.controlMember<<" completion_frame="<<completionFrame<<" request_frame="<<requestFrame<<" wallets="<<s.scene.money->wallets[0]<<','<<s.scene.money->wallets[1]<<'\n';
     const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
     const auto entry=std::find_if(index.begin(),index.end(),[](const auto& e){return e.mapId==10000;});

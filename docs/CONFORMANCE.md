@@ -1,6 +1,19 @@
 # FFOracle native conformance
 
-## Current0.1.83 — pinned presentation intake
+## Current0.1.84 — live field return, unchanged vector inventories
+
+The actual opening now releases the battle scene, restores field owners and
+executes the pending0x10003 reload. Rebuilt events reach5306/Map300/event6/block5/
+payload5146/0x13 (13ff), with FullHeal still pending. Source-derived ownership
+contracts and real-story proof do not promote a complete field_reload family.
+No vector intake, expected-output changes or new ARM execution.82 frozen inputs
+verify against the existing0.13.0 gameplay/0.19.0 presentation pins.
+Native2635/0/1402; field920/0/3085;350 separate effects; presentation200/0/400;
+all150 whole actions pending. These are separate inventories, not unique totals.
+[Scope](BATTLE_RETURN.md), [validation](../reports/field-return-0.1.84.md),
+[hashes](../reports/field-return-fixtures.json).
+
+## Historical0.1.83 — pinned presentation intake
 
 Consume committed FFOracle0.19.0/c0cc6681b255aace4c8695688b418df374d21897's
 600 presentation vectors losslessly. Shared native live MovePos/object Exec

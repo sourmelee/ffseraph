@@ -1,6 +1,38 @@
 # FFSeraph next-session handoff
 
-## Current0.1.83: scoped newer FFOracle presentation intake
+## Current 0.1.84: first actual field/battle/field cycle
+
+Started clean at 9070e0664d400d7a1aea34662c85d3dc1e01c8a5 (user .gitignore
+checkpoint atop 0.1.83). The live New Game now survives the first encounter.
+FieldSceneEnd/BattleSceneInit run after the 4273 request-frame tail. Old map/event
+owners and field images release; persistent actors/party/banks survive.
+At 5302 EndBattle/PaletteSync now continue through both sound stops,
+BattleSceneEnd, actual FieldSceneInit controls/primitives and mode 4→3 commit.
+At 5305 the real pending 300,-1,0,0,0,1 request executes 0x10003 reload. Generation 10
+has 7 local/33 total events, zero roots/waits and an empty trigger queue before
+new boot conditions run. No pre-battle script survives or resumes.
+
+Retain **5306 / Map 300 / generation 10 / event 6 / block 5 / payload 5146 /
+opcode 0x13 / bytes 13ff**. The rebuilt story requests FullHeal (all party slots).
+It remains unexecuted: persistent Sol HP 10/MP 21, result 0x200, enemy HP 23/RNG 144.
+Next: implement FullHeal from frozen field/party_ops.py and field_op authority;
+ordinary Astra implementation, no Opus question. Then advance this same live root.
+The returned map and actors are visible in the verified desktop capture.
+Repeat battle entry has an explicit guard until continuation owners are rearmed.
+
+Gameplay remains FFOracle 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
+presentation remains 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. 82 distinct
+frozen input files verified. No imports, output edits or family promotions.
+Native 2635/0/1402; field 920/0/3085; 350 separate effects; presentation 200/0/400;
+all 150 whole-action vectors remain pending. Do not sum these into a unique count.
+Release build and all 85 CTest targets pass (157.06 seconds, zero failures).
+Retail checks 327/302/62/792/553, frozen hashes and diff checks pass.
+[Ownership scope](docs/BATTLE_RETURN.md), [validation](reports/field-return-0.1.84.md),
+[hashes](reports/field-return-fixtures.json), [Desktop comment](reports/commit-0.1.84.txt).
+Continue authorized live-story work, with coherent local commits; never push or
+edit FFOracle/FFSmith. Broader implementation scope is explicit in the ownership doc.
+
+## Historical0.1.83: scoped newer FFOracle presentation intake
 
 Started clean at0.1.82/6ccec36c06ba6501f2bdd3e6ada357cf9f9d67a3.
 The user requested reviewing newer FFOracle and chose first-encounter/field-return

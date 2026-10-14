@@ -39,7 +39,7 @@ int main(int argc,char** argv) {try {
     unsigned counters=0,queues=0,starts=0;for(const auto& r:s.lifecycle) {if(r.phase=="BattleScaduleMain.CheckCounter") ++counters;if(r.phase=="BattleMain.GetMenuQueue") ++queues;if(r.phase=="BattleMain.StartBattleMenu") ++starts;}
     require(counters>1 && queues==1 && starts==1 && s.battleMain.completedFrames==200 && s.battleMain.gateCalls==200 && s.battleSchedulerStart.passes==111 && !s.battleMain.schedulerPending,"Original Main/scheduler/menu ordering");
     std::cout<<"OWNERS members="<<s.battlePersistent.members.size()<<" local="<<s.local.size()<<" events="<<s.loop->eventCount()<<" roots="<<s.loop->rootCount()<<" handles="<<s.battle.actor(0).u64(0x648)<<'/'<<s.battle.actor(5).u64(0x648)<<'\n';
-    require(s.battleGame.current==4 && s.battle.view().i32(0x7dc4)==150 && s.battlePersistent.members.size()==21 && s.loop->eventCount()==33 && s.battle.actor(0).u64(0x648)==32 && s.battle.actor(5).u64(0x648)==31,"Actual field party and actor provenance survived");
+    require(s.battleGame.current==4 && s.battle.view().i32(0x7dc4)==150 && s.battlePersistent.members.size()==21 && s.loop->eventCount()==0 && s.battle.actor(0).u64(0x648)==32 && s.battle.actor(5).u64(0x648)==31,"Actual field party and actor provenance survived");
     const auto retained=s.battle.words;const auto count=s.battleEffects.executed;const auto lifecycle=s.lifecycle.size();
     renderBattleStory(s,prepareBattleRenderAssets(s),BattleRenderMode::startupInspection);
     require(s.battle.words==retained && s.battleEffects.executed==count && s.lifecycle.size()==lifecycle,"Menu prefix drawing changed gameplay");

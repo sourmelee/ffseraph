@@ -31,6 +31,15 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
         prepare(command); // Resolve assets before mutating live pools or acknowledging the script.
     };
 }
+void FieldEffectPlayer::releaseSceneResources() {
+    if(!runtime->active.empty() || !runtime->controllerPool.used.empty() || !runtime->objectPool.used.empty())
+        throw Unsupported("Field effect resource release requires completed controller/object owners");
+    // textureReferences records image keys for prepared field effects; it is
+    // not the shared battle texture manager's reference-counted slot table.
+    // The prepared assets own these actual pixels/animations. No live binding
+    // may borrow them when the scene releases this cache.
+    prepared_->clear();runtime->textureReferences.clear();
+}
 int FieldEffectPlayer::playEncounter(int bank,int entry) {
     if(bank!=6 || (entry!=44 && entry!=45)) throw Unsupported("Encounter effect outside original effect table");
     FieldEffectCommand c;c.bank=bank;c.entry=entry;prepare_(c);

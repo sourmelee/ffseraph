@@ -42,6 +42,7 @@ public:
     // ModeInit(0x10000), after InitInit/ReleaseProcess and before LoadMap.
     // Clears map-local state only; preserves the current/base pages and globals.
     void resetForMapSelect();
+    void resetForReload(); // Only work0..31; flags and page aliases survive.
     std::optional<std::int32_t> messageBank,story,language,system5,system6,system7;
     std::optional<FieldMapReferences> map;
     std::optional<FieldControlMotion> controlMotion;
@@ -244,7 +245,7 @@ struct FieldDispatch {
 class FieldEventLoop {
 public:
     explicit FieldEventLoop(std::vector<FieldEvent> localAndCommon,FieldActors* actors=nullptr,
-        const FieldTileMap* map=nullptr);
+        const FieldTileMap* map=nullptr,unsigned appearanceObservers=0);
     // One MoveEvent pass. Character events require an initialized actor registry.
     // Scene changes and
     // wait producers beyond timer/palette/fade remain integration boundaries.
@@ -257,6 +258,7 @@ public:
     void release(); // ReleaseEvent: roots/call stacks, then local dispatch data.
     std::size_t rootCount() const;
     std::size_t eventCount() const {return events_.size();}
+    unsigned appearanceObservers() const {return appearanceObservers_;}
 private:
     std::vector<FieldEvent> events_;
     std::vector<std::optional<FieldMachine>> roots_;

@@ -1,48 +1,41 @@
 # FFSeraph progress and prototype outlook
 
-Updated2026-10-13. Implementation0.1.83, starting from committed0.1.82/6ccec36c06ba6501f2bdd3e6ada357cf9f9d67a3.
+Updated2026-10-14. Implementation0.1.84, starting from9070e0664d400d7a1aea34662c85d3dc1e01c8a5.
 
 ## Current proven corridor
 
-The actual New Game opening reaches formation150 on Map300. Sol's visible
-command/target controls now lead through the original queue and player-action
-lifecycle. A selected Attack walks forward, displays original effects, applies
-14 damage to enemy48, returns home and completes at4564. The same actor/member/
-resource owners persist. Fusion eligibility uses the real table and shared RNG.
+The real New Game opening now completes its first field/battle/field cycle.
+Sol's selected Attack executes through the native command, target and action
+owners. Subsequent combat reaches the formation's original scripted ending,
+saving HP10/MP21 and result0x200 without forced victory, rewards or recovery.
 
-With no further player commands in this regression, combat continues and the
-original formation monitor requests scripted battle end through F0 at108119.
-BattleScaduleEnd now executes its fade and EndBattle saves Sol's10 HP/21 MP.
-Retain **5302/Map300 after EndBattle/PaletteSync, before ChangeMainFunc**.
-Battle images12..511 and embedded actor templates are released; global assets,
-scene objects, menus and BSC remain for their later teardown. Game mode4 requests3;
-result0x200/HP10/23/RNG144 are preserved. This is a natural scripted ending, with
-no forced victory, rewards or recovery. Field re-entry remains unfinished.
+The4273 field departure releases old map/event/image owners. At5302, after
+EndBattle and PaletteSync, actual battle menus, BSC and model payloads release;
+field controls and eight primitive buffers are constructed, and mode4 commits3.
+The actual pending300,-1,0,0,0,1 request reloads Map300 at5305. Actor records,
+party, map overrides and persistent banks survive. All event records/waits are
+rebuilt, with no old root or battle-end trigger surviving.
 
-The requested newer-FFOracle review found substantive0.17.0 presentation
-evidence in committed0.19.0. A scoped intake now verifies200 original movement
-vectors and corrects fused movement/effect clocks and raw actor facing8/9.
-The other400 presentation records remain pending. Field-return contracts and
-fixtures are unchanged; equipment and Mobile/tooling additions are deferred.
-
-Next: finish same-frame BattleSceneEnd/FieldSceneInit, then verified field
-reload. These are ordinary implementation against existing authority,
-not new Opus research. Coherent local checkpoints remain separate.
+At5306 fresh boot conditions execute events3,5,6 and retain **Map300/event6/
+block5/payload5146/opcode0x13, bytes13ff**. FullHeal(all party slots) is the next
+ordinary native implementation task under the existing field/party_ops contract.
+No Opus research blocker. The returned map and actors are visible in the desktop capture.
+Save this coherent lifecycle milestone before extending the same rebuilt root.
 
 ## Evidence and remaining scope
 
-[Native intake scope](BATTLE_PRESENTATION_INTAKE.md), [validation report](../reports/battle-presentation-0.1.83.md).
-The unchanged gameplay fixtures stay pinned to FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
-[prior hashes](../reports/battle-end-fixtures.json). The separate presentation
-intake pins0.19.0/c0cc6681b255aace4c8695688b418df374d21897
-([new hashes](../reports/battle-presentation-intake.json)). Native2635/0/1402,
-field920/0/3085 across17 transports and350 effects remain unchanged. Presentation
-adds200/0/400; expected outputs are preserved and all150 whole actions stay pending.
+[Ownership scope](BATTLE_RETURN.md), [validation](../reports/field-return-0.1.84.md),
+[82 verified frozen input hashes](../reports/field-return-fixtures.json).
+No new intake, expected-output edits, new ARM execution or family promotion.
+Gameplay stays FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
+presentation stays0.19.0/c0cc6681b255aace4c8695688b418df374d21897.
+Native2635/0/1402; field920/0/3085;350 separate effect cases; presentation200/0/400;
+all150 whole-action vectors remain pending. No aggregate unique count is claimed.
 
-Full-game backlog remains in the [roadmap](ROADMAP.md). Item/skill/Change/Auto,
-positive Fusion execution, broader combat/status/AI, original HUD/audio,
-general outcomes/reload, free field control, saves and later chapters remain. No
-whole-game completion percentage or aggregate unique assertion count is claimed.
+The [roadmap](ROADMAP.md) retains full-game work: free movement/interactions,
+repeat encounter owner rearming, broader commands/combat/results/progression,
+full UI/audio, save/continue and later chapters. This proves the first scripted
+round trip; general event gating/autosave and map-name presentation remain open.
 
 ## Historical assembled milestone ledger
 

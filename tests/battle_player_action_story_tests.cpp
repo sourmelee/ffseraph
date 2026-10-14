@@ -55,7 +55,7 @@ int main(int argc,char** argv){try {
     require(v.i32(0x6dfc)==6 && v.u32(0x7dec)==512 && a.i32(0x30)==10 && s.battle.actor(5).i32(0x30)==23 && s.battlePersistent.random.used()==144,"Script-driven ending must preserve natural HP/control/RNG");
     require(!v.i32(0x8134) && a.i32(0x608)==-1 && !a.u8(0x504) && !s.battle.actor(5).u8(0x504),"Actions complete before phase6");
     require(s.battleMain.completedFrames==1000 && s.battleMain.gateCalls==1000 && v.u32(0x7dbc)==1010 && s.battleSchedulerStart.passes==713 && s.battleScriptRuntime.cursor==108121 && s.battleScriptRuntime.instructions==6111 && s.battleScriptRuntime.completedFrames==615,"Exact completed scheduler/script prefix evidence");
-    require(s.battlePersistent.members.size()==21 && s.local.size()==7 && s.loop->eventCount()==33 && s.loop->rootCount()==1 && a.u64(0x648)==32 && s.battle.actor(5).u64(0x648)==31 && s.resources.palette.controllers.texture(14).valid && s.resources.palette.controllers.texture(19).valid,"Real party/field/event/image owners survive selected attack");
+    require(s.battlePersistent.members.size()==21 && s.local.empty() && s.loop->eventCount()==0 && s.loop->rootCount()==0 && a.u64(0x648)==32 && s.battle.actor(5).u64(0x648)==31 && s.resources.palette.controllers.texture(14).valid && s.resources.palette.controllers.texture(19).valid,"Persistent party/actors and battle images survive; field roots were released");
     const auto words=s.battle.words;const auto rng=s.battlePersistent.random.used();
     renderBattleStory(s,prepareBattleRenderAssets(s),BattleRenderMode::startupInspection);
     require(words==s.battle.words && rng==s.battlePersistent.random.used(),"Rendering changed gameplay");

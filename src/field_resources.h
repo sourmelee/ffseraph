@@ -36,6 +36,7 @@ public:
     // EndBattle: ResetPaletteEvent then DisposeImage for12..511. Registry keys,
     // raw reference counts and field actor bindings are not cleared here.
     void disposeBattleImages();
+    void disposeFieldSceneImages(); // FieldImageDispose: includes chip cache invalidation.
     std::array<int,2> referenceRange() const {return referenceRange_;}
     void setCharacterImage(int actor,int image,int variant);
     void releaseCharacterImage(int actor);

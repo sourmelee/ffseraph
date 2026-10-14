@@ -42,7 +42,7 @@ int main(int argc,char** argv){try {
     require(a.i32(0x418)==1 && a.i32(0x420)==1 && a.i32(0x434)==4 && a.u64(0x448)==battleActorHandle(5),"Scheduler copied the confirmed pass into actual action work");
     require(a.i32(0x30)==55 && s.battle.actor(5).i32(0x30)==43 && s.battlePersistent.random.used()==12,"Enemy continued naturally during player's menu interval");
     require(s.battleMain.completedFrames==246 && s.battleMain.gateCalls==246 && v.u32(0x7dbc)==256 && s.battleSchedulerStart.passes==132 && s.battleScriptRuntime.cursor==108121 && s.battleScriptRuntime.instructions==1057 && s.battleScriptRuntime.completedFrames==107,"Exact live frame/scheduler/script evidence");
-    require(s.battlePersistent.members.size()==21 && s.local.size()==7 && s.loop->eventCount()==33 && s.loop->rootCount()==1 && s.battle.actor(0).u64(0x648)==32 && s.battle.actor(5).u64(0x648)==31 && s.resources.palette.controllers.texture(14).valid && s.resources.palette.controllers.texture(19).valid,"Actual party, field roots, actor objects and images must survive menu lifecycle");
+    require(s.battlePersistent.members.size()==21 && s.local.empty() && s.loop->eventCount()==0 && s.loop->rootCount()==0 && s.battle.actor(0).u64(0x648)==32 && s.battle.actor(5).u64(0x648)==31 && s.resources.palette.controllers.texture(14).valid && s.resources.palette.controllers.texture(19).valid,"Party and battle owners survive; old field event roots were released at scene exit");
     const auto words=s.battle.words;const auto rng=s.battlePersistent.random.used();
     renderBattleStory(s,prepareBattleRenderAssets(s),BattleRenderMode::startupInspection);
     require(words==s.battle.words && rng==s.battlePersistent.random.used(),"Drawing changed selected action");

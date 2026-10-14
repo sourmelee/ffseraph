@@ -62,6 +62,7 @@ public:
     void resetForLoadMap(const Bytes& constants);
     void initializePlayer(const Bytes& constants,int layer,int x,int y,int direction);
     void setControlImage(int image,int palette,int animation);
+    void reloadImage(const FieldEvent&);
     void update(const std::vector<FieldEvent>&,const FieldBanks&);
     void update(const FieldEvent&,bool appears);
     // Snapshot keeps original slot indices; stationary destinations come from

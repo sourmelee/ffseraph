@@ -18,7 +18,10 @@ void fieldModeFrame(FieldEventMode& m,FieldModeWork& w,FieldBanks& banks,const B
     };
     const auto next=[&](int mode){m.next=mode;m.nextParameter=0;diagnostic(3);};
     const auto trigger=[&](int t){if(queue.size()<32) queue.push_back({t,0});else diagnostic(1);};
-    if(m.current!=m.next) {fieldUpdateMode(m,w,banks,c);diagnostic(2);}
+    if(m.current!=m.next) {
+        const auto old=m.current;fieldUpdateMode(m,w,banks,c);diagnostic(2);
+        if((std::uint32_t(old)^std::uint32_t(m.current))>65535 && (std::uint32_t(m.current)>>16)==1 && s.updateInit) s.updateInit();
+    }
     call("FieldClass::UpdateSoftkey");
     switch((std::uint32_t(m.current)-0x10000U)>>16) {
     case 0:if(!s.init) throw Unsupported("Field init mode requires its lifecycle");s.init();break;

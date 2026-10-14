@@ -1,5 +1,10 @@
 # Scripted battle ending —0.1.82
 
+Current0.1.84 continues the former5302 boundary through same-frame BattleSceneEnd,
+FieldSceneInit and mode4→3, then actual Map300 reload5305. Rebuilt events retain
+5306/event6/block5/payload5146/0x13. See [return lifecycle](BATTLE_RETURN.md).
+The following0.1.82 ending checkpoint and its isolated evidence remain historical.
+
 ## Authority
 
 Use the frozen FFOracle0.13.0 battle-core contract, commit

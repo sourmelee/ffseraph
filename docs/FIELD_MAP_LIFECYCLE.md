@@ -1,5 +1,11 @@
 # Live Map0 to Map101 lifecycle — introduced0.1.36
 
+Current0.1.84 extends this lifecycle to the actual battle-return request
+300,-1,0,0,0,1 at5305. InitInit precedes UpdateSoftkey; ModeInit10003 clears only
+work0..31; LoadMap preserves actors/look/map overrides and rebuilds event roots.
+See [precise ownership and limits](BATTLE_RETURN.md). Earlier checkpoints below
+remain historical; map-select reset semantics are unchanged.
+
 Current0.1.58: repair only actor depth and caption presentation. Real scene/event/
 resource/party lifetime remains unchanged, with4274/Map300/generation9/game4
 retained before native battle initialization. All43 Release CTest targets/retail

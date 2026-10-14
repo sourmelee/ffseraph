@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.84 — 2026-10-14: first live field/battle/field cycle
+
+Release the old field scene at battle departure, including event roots and chip
+cache ownership. Complete same-frame BattleSceneEnd/FieldSceneInit at5302 with
+real menus, model finalizers and primitive buffers. Execute the actual pending
+Map300 reload at5305, preserving actors/party/map overrides and rebuilding all
+event records. Fresh story execution retains5306/event6/block5/payload5146 at
+FullHeal (13ff). Preserve HP10/MP21/result0x200; do not heal or force victory.
+Add focused teardown/reload tests; keep all frozen vector expectations/inventories
+unchanged. See docs/BATTLE_RETURN.md and reports/field-return-0.1.84.md.
+
 ## 0.1.83 — 2026-10-13: newer FFOracle presentation evidence
 
 Pin FFOracle0.19.0's600 ARM presentation vectors unchanged;200 movement records
