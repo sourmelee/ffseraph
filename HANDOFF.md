@@ -1,6 +1,47 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.85: FullHeal and the post-battle story
+## Current 0.1.86: Diana/Glaive joins and real Map 301 entry
+
+Started clean at 93d7f7ebe42d9be6a414bb8208391e8104ec95a1. The actual post-battle
+root now executes opcode 0x18 at frame 7870, Map 300, event 6 blocks 112/113,
+payloads 5900/5908 (18030006010101 / 18030007010003). Diana/member 6 enters
+slot 1 with value 1; Glaive/member 7 enters slot 3 with value 0. Party becomes
+[0,6,-1,7,-1,-1,-1,-1]. Sol stays in control; his image/animation owners survive
+both additions. All unrelated bytes of all 21 persistent members are preserved.
+
+The same story requests and genuinely enters Map 301, generation 11. Retain
+**frame 7937 / Map 301**, in the actor motor after the event pass. Last completed
+instruction: **common 280 / block 2 / payload 18619 / opcode 0x57 / bytes 57**
+(Return). This is not an unexecuted opcode boundary. The exact error is
+`Walking requires an enabled flat nonwrapping layer`. Map 301 is a 2x2 blank
+transition map with four disabled tile layers. The original disabled-plane
+chip-0 fallback is the next ordinary implementation task, not an Opus blocker.
+Do not skip the motor or substitute a synthetic map.
+
+The first actual field/battle/field cycle remains proven. Sol HP 71/MP 21,
+result 0x200 and battle RNG use 144 survive. Repeat battle initialization remains
+guarded until continuation owners are rearmed.
+
+Gameplay stays FFOracle 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
+presentation stays 0.19.0/c0cc6681b255aace4c8695688b418df374d21897.
+New separate intake: frozen field_party, 200 unchanged records, SHA-256
+654099e329a986cc07e43075f668a57c1833d3decc36934df5928e258c48c812.
+113 opcode-0x18 records pass every expected field; 87 remain pending.
+Field inventory is 1033/0/3172 across 18 lossless transports. Native 2635/0/1402,
+350 separate effects, presentation 200/0/400 and all 150 whole actions stay as
+before. Do not sum overlapping test categories into a unique total.
+
+[Implementation](docs/FIELD_PARTY_JOIN.md), [validation](reports/party-join-0.1.86.md),
+[new intake hashes](reports/party-join-intake.json),
+[unchanged prior inputs](reports/field-return-fixtures.json),
+[GitHub Desktop comment](reports/commit-0.1.86.txt).
+Release and all 87 CTest targets pass (137.06 seconds), zero failures. Ten
+grouped native tests and all 113 complete party-op records pass; final live
+request/owner assertions and retail 327/302/62/792/553 checks pass. The desktop
+capture reaches the same blank-map boundary. Frozen hashes and diff checks pass.
+Save coherent local checkpoints; never push or edit FFOracle/FFSmith.
+
+## Historical 0.1.85: FullHeal and the post-battle story
 
 Started clean at fdc315840edb3c625103b6edca43b97d3fab6cd0. The user selected
 continuing the actual post-battle story. FullHeal 0x13 now resolves the current

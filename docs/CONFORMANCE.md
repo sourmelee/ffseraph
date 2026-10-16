@@ -1,6 +1,25 @@
 # FFOracle native conformance
 
-## Current 0.1.85 — FullHeal projections and live continuation
+## Current 0.1.86 — complete party-mutation replay
+
+Import the frozen 200-record field_party family into its own transport/manifest,
+leaving the prior seventeen-family manifest unchanged. All 113 opcode-0x18
+records pass every expected output: tables, member values/status/HP, entry list,
+ten scratch words, ordered control hooks, diagnostics and null count. The other
+87 records (56 opcode-0x17, 31 opcode-0x14) remain pending. Expectations are exact;
+there is no whole-family promotion and no new ARM execution.
+
+Field inventory is **1033 passing / 0 failed / 3172 pending**, 18 verified
+lossless transports. Native 2635/0/1402, 350 separate effects, presentation
+200/0/400, the full field_op family and all 150 actions are unchanged. Standalone
+party replay and inventory replay run the same 113 cases; they are counted once.
+Ten grouped native tests and actual story proof are separate evidence.
+The same live opening joins Diana/Glaive and enters Map 301, retaining frame 7937
+in the actor motor. [Scope](FIELD_PARTY_JOIN.md),
+[validation](../reports/party-join-0.1.86.md),
+[exact intake hashes](../reports/party-join-intake.json).
+
+## Historical 0.1.85 — FullHeal projections and live continuation
 
 Native opcode 0x13 now uses the real current-party/persistent-member owners.
 Eight grouped tests cover selection, status/caps, unrelated bytes, null/duplicate

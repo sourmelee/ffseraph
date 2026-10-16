@@ -13,10 +13,12 @@ def main():
     parser.add_argument('--source',type=Path,required=True)
     parser.add_argument('--source-manifest',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--family',choices=FAMILIES+('party',),action='append',
+                        help='Import selected families separately without changing earlier frozen transports')
     args=parser.parse_args();pin=json.loads(args.source_manifest.read_text())
     sources={r['source']:r for r in pin['files']};rows=[]
     args.output.mkdir(parents=True,exist_ok=True)
-    for family in FAMILIES:
+    for family in args.family or FAMILIES:
         name='field_'+family+'_vectors.json';source='tests/fixtures/'+name
         local=args.source/name
         if not local.exists():
@@ -27,7 +29,7 @@ def main():
         digest=hashlib.sha256(data).hexdigest()
         if digest!=sources[source]['sha256']: raise ValueError('Pinned fixture hash mismatch: '+name)
         doc=json.loads(data,object_pairs_hook=unique_object)
-        schema='fforacle.field.vm/1' if family in ('vmop','op','flow','dialog','subref') else 'fforacle.field.sched/1'
+        schema='fforacle.field.vm/1' if family in ('vmop','op','flow','dialog','subref','party') else 'fforacle.field.sched/1'
         if family=='handover': schema='fforacle.field.handover/1'
         expected={'getref','encount','pause'} if family=='handover' else {family}
         if doc['schema']!=schema or any(r['family'] not in expected for r in doc['vectors']):

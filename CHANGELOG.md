@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.86 — 2026-10-16: party joins and the real Map 301 transition
+
+Implement opcode 0x18 against current party/member/control owners, preserving
+slot fallback, force/duplicate rules, retained values, condition repair and
+post-mutation appearance refresh before PC advance. The actual story adds Diana
+and Glaive at frame 7870, then enters Map 301. Retain frame 7937 in the actor
+motor at the original disabled-layer fallback, after common 280 returns.
+Import 200 unchanged frozen field_party records separately; 113 complete records
+pass and 87 remain pending. Add ten grouped native tests and extend the same
+New Game/battle/return regression. See reports/party-join-0.1.86.md.
+
 ## 0.1.85 — 2026-10-14: FullHeal and post-battle story continuation
 
 Implement original opcode 0x13 against persistent current-party members, including

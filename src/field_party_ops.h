@@ -9,4 +9,11 @@ struct FieldPartyMembers {
     std::function<MemberStatusImage*(unsigned)> member;
 };
 void fieldFullHeal(const FieldPartyMembers&,int character);
+struct FieldPartyTable {
+    std::function<std::array<int,8>&()> slots;
+    std::function<MemberStatusImage*(int)> member;
+    std::function<void(int)> setControlMember;
+    unsigned diagnostics=0;
+};
+void fieldPartyMember(FieldPartyTable&,unsigned flags,const std::array<std::int32_t,4>& operands);
 }

@@ -282,6 +282,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
     }
     case 0x07:b.require(0,6);return request({indirect(signedWord(b.be32(2)),b.u8(1)!=0)});
     case 0x13:b.require(0,2);return request({b.u8(1)<128?int(b.u8(1)):int(b.u8(1))-256});
+    case 0x18: {
+        b.require(0,7);std::vector<std::int32_t> args{b.u8(1)};
+        for(unsigned i=0;i<4;++i) args.push_back(indirect(b.u8(3+i),(b.u8(2)&(1U<<i))!=0));
+        scriptWork_={};std::copy(args.begin()+1,args.end(),scriptWork_.begin());return request(std::move(args));
+    }
     case 0x42:return request({});
     case 0x5e: {
         b.require(0,10);std::vector<std::int32_t> values;
@@ -475,6 +480,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
     if(service_->opcode==0x13) throw Unsupported("FullHeal completion requires persistent party ownership");
+    if(service_->opcode==0x18) throw Unsupported("Party completion requires table/member/control ownership");
     if(service_->opcode==0x5e) throw Unsupported("Dungeon reset completion requires persistent game-state ownership");
     if(service_->opcode==0x24) throw Unsupported("Collision flag completion requires persistent actor ownership");
     if(service_->opcode==0x20) throw Unsupported("Position completion requires persistent actors and map geometry");
@@ -546,6 +552,15 @@ void FieldMachine::applyMoneyService(FieldMoney& money) {
 void FieldMachine::applyFullHealService(const FieldPartyMembers& party) {
     if(!service_ || service_->opcode!=0x13) throw std::runtime_error("No FullHeal request to service");
     fieldFullHeal(party,service_->arguments.at(0));++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyPartyMemberService(FieldPartyTable& party,const std::function<void()>& afterMutation) {
+    if(!service_ || service_->opcode!=0x18) throw std::runtime_error("No party-member request to service");
+    const auto& a=service_->arguments;fieldPartyMember(party,unsigned(a.at(0)),{a.at(1),a.at(2),a.at(3),a.at(4)});
+    // MoveEventScript refreshes observed appearance after MoveScript mutates the
+    // party, before it advances the current record. Unsupported refresh retains
+    // the instruction and its already-applied mutation, not an invented rollback.
+    if(afterMutation) afterMutation();
+    ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyNameService(FieldNameInput& input,FieldNames& names,const std::function<std::string(int,const FieldNames&)>& parse,FieldEventMode& mode) {
     if(!service_ || service_->opcode!=0x6c) throw std::runtime_error("No name-input request to service");
@@ -763,6 +778,11 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
                 }
                 if(vm.service()->opcode==0x07 && services.money) {vm.applyMoneyService(*services.money);continue;}
                 if(vm.service()->opcode==0x13 && services.partyMembers) {vm.applyFullHealService(*services.partyMembers);continue;}
+                if(vm.service()->opcode==0x18 && services.partyTable) {
+                    vm.applyPartyMemberService(*services.partyTable,[&] {
+                        if(actors_ && (appearanceObservers_&16)) actors_->update(events_,banks);
+                    });continue;
+                }
                 if(vm.service()->opcode==0x5e) {vm.applyDungeonService(services.dungeon);continue;}
                 if(vm.service()->opcode==0x1f && actors_ && services.view.constants) {
                     vm.applySpeedService(*actors_,*services.view.constants,services.playerAnimationDuration);continue;

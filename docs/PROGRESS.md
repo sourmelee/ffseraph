@@ -1,7 +1,7 @@
 # FFSeraph progress and prototype outlook
 
-Updated 2026-10-14. Implementation 0.1.85, starting from
-fdc315840edb3c625103b6edca43b97d3fab6cd0.
+Updated 2026-10-16. Implementation 0.1.86, starting from
+93d7f7ebe42d9be6a414bb8208391e8104ec95a1.
 
 ## Current proven corridor
 
@@ -20,23 +20,27 @@ rebuilt, with no old root or battle-end trigger surviving.
 At 5306 the rebuilt event 6 executes FullHeal (13ff), restoring Sol from HP 10
 to 71 while preserving MP 21, status 0 and unrelated persistent records. The
 same root continues through fades, name entry, dialogue, actor commands and
-waits. It now retains **frame 7870 / Map 300 / generation 10 / event 6 /
-block 112 / payload 5900 / opcode 0x18 / bytes 18030006010101**.
-This requests character 6's addition to slot 1 with party value 1. It remains
-unexecuted and Sol is still the only party member. The next task is the existing
-party-table contract, not an Opus research blocker.
+waits. At 7870, event 6 blocks 112/113 execute the original Diana/Glaive joins.
+The party is now [0,6,-1,7,-1,-1,-1,-1], with Sol still controlling the field actor.
+The actual story then requests and enters Map 301, generation 11. It retains
+**frame 7937**, in actor movement after the event pass. Common 280/block 2/
+payload 18619/opcode 0x57 has already returned. This blank map has disabled tile
+layers; the next task is the original chip-0 fallback, ordinary implementation.
 
 ## Evidence and remaining scope
 
-[FullHeal scope](FIELD_PARTY_HEAL.md), [validation](../reports/full-heal-0.1.85.md),
-[82 verified frozen input hashes](../reports/field-return-fixtures.json).
-No new intake, expected-output edits, new ARM execution or family promotion.
-Eight grouped native tests and 50 frozen FullHeal member/selector projections
-are separate evidence; the full field_op family remains pending.
+[Party ownership](FIELD_PARTY_JOIN.md), [validation](../reports/party-join-0.1.86.md),
+[new intake pins](../reports/party-join-intake.json) and
+[82 unchanged prior input hashes](../reports/field-return-fixtures.json).
+The separate frozen field_party intake adds 200 unchanged records. All 113
+opcode-0x18 cases pass complete expected outputs; 87 remain pending. Ten grouped
+native tests cover additional edge/ownership/appearance ordering. FullHeal's 50
+member projections remain separate; the full field_op family is still pending.
 Gameplay stays FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
 presentation stays0.19.0/c0cc6681b255aace4c8695688b418df374d21897.
-Native2635/0/1402; field920/0/3085;350 separate effect cases; presentation200/0/400;
-all150 whole-action vectors remain pending. No aggregate unique count is claimed.
+Native2635/0/1402; field1033/0/3172 across18 transports;350 separate effect cases;
+presentation200/0/400; all150 whole-action vectors pending. No unique aggregate
+count or full-game completion percentage is claimed.
 
 The [roadmap](ROADMAP.md) retains full-game work: free movement/interactions,
 repeat encounter owner rearming, broader commands/combat/results/progression,

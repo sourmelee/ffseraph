@@ -62,6 +62,13 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
             if(member==battlePersistent.members.end()) throw Unsupported("Active party member lacks persistent status ownership");
             return &member->second;
         }};
+    scene.partyTable=FieldPartyTable{
+        [this]()->std::array<int,8>& {return party_.groups.at(party_.active);},
+        [this](int id)->MemberStatusImage* {
+            const auto member=battlePersistent.members.find(id);
+            if(member==battlePersistent.members.end()) throw Unsupported("Party mutation lacks persistent member ownership");
+            return &member->second;
+        },[this](int position){setControlMember(position);}};
     battlePersistent.experienceRate=battlePersistent.gilRate=battlePersistent.apRate=100;
     battlePersistent.random.source([this]{++randomDraws;return random_();});
     names.memberChanged=[this](int id,const std::string& value){setBattleMemberName(battlePersistent.members.at(id),value);};
@@ -299,6 +306,18 @@ void FieldStoryRuntime::bindCharacter(unsigned i) {
     auto parent=std::make_shared<BattleAnimation>(fieldAnimation(characterData_,unsigned(entry)));
     bindAnimation(characterAnimations[i],std::move(parent),{44+a[A::image]},a[A::anime],constants_.u8(0x4a+std::size_t(a.words[11])));
 }
+void FieldStoryRuntime::setControlMember(int position) {
+    const auto& group=party_.groups.at(party_.active);
+    if(position<0 || position>=8 || group[unsigned(position)]==-1) return;
+    controlMember=group[unsigned(position)];
+    const auto found=battlePersistent.members.find(controlMember);
+    if(found==battlePersistent.members.end()) throw Unsupported("Control member lacks persistent status ownership");
+    // Original guards both the image and animation refresh, not just texture load.
+    if(!actors || actors->at(0)[A::id]==-1 || characterData_.data.empty() || (actors->at(0)[A::flags]&0x8000)) return;
+    const auto appearance=found->second.view();
+    actors->setControlImage(appearance.i16(0xb6),appearance.u8(0xb8),appearance.u8(0xb9));
+    battleAllocationTags.set(1);bindCharacter(0);battleAllocationTags.restore();
+}
 void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     const bool reload=request[5]==1;
     if(request[5]!=0 && !reload) throw Unsupported("Invalid original map reload flag");
@@ -341,8 +360,7 @@ void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     }
     record("InitEventData");
     const auto& group=party_.groups.at(party_.active);const auto member=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});
-    if(member!=group.end()) {controlMember=*member;const auto appearance=battlePersistent.members.at(*member).view();
-        actors->setControlImage(appearance.u16(0xb6),appearance.u8(0xb8),appearance.u8(0xb9));bindCharacter(0);}
+    if(member!=group.end()) setControlMember(int(member-group.begin()));
     record("SetControlMember");
     for(unsigned i=0;i<64;++i) if(actors->at(i)[A::id]!=-1) bindCharacter(i);
     record("BindCharacterAnimations");
@@ -829,16 +847,14 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     modes.menuTable={0,7,13,15,11};
     const auto& group=party_.groups.at(party_.active);const auto member=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});
     modes.controlPosition=member==group.end()?0:int(member-group.begin()); // GetControlMemberPos returns0 for an empty group too.
-    modes.call=[this,&group](const std::string& name,const std::vector<int>& args) {
+    modes.call=[this](const std::string& name,const std::vector<int>& args) {
         if(name=="FieldClass::UpdateSoftkey") return 0; // PC presentation has no Android soft-key widgets.
         if(name=="MenuClass::MenuInit") {
             if(args.at(0)!=15) throw Unsupported("Live menu kind requires its native owner");
             scene.nameInput.open();return 0;
         }
         if(name=="FieldClass::SetControlMember") {
-            const auto position=args.at(0);if(position<0 || std::size_t(position)>=group.size() || group[std::size_t(position)]<0) return 0;
-            controlMember=group[std::size_t(position)];const auto appearance=battlePersistent.members.at(controlMember).view();
-            actors->setControlImage(appearance.u16(0xb6),appearance.u8(0xb8),appearance.u8(0xb9));bindCharacter(0);return 0;
+            setControlMember(args.at(0));return 0;
         }
         if(name=="FieldClass::ReleaseMiniMap") return 0; // Verified original returns without freeing texture110.
         if(name=="FieldClass::LoadMiniMap") {resources.loadMiniMap(map,chipAttributes,constants_);work.miniMap[29]=110;return 0;}

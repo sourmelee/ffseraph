@@ -132,6 +132,7 @@ public:
     void applyDungeonService(std::optional<std::array<std::int32_t,4>>&);
     void applyMoneyService(FieldMoney&);
     void applyFullHealService(const FieldPartyMembers&);
+    void applyPartyMemberService(FieldPartyTable&,const std::function<void()>& afterMutation={});
     void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
     void applyBattleService(BattleEncounter&,const FieldBanks&,const Bytes&,int bank,int partyCount,const FormationSource&,FieldEventMode&,int root);
     const std::array<std::int32_t,10>& scriptWork() const {return scriptWork_;}
@@ -202,6 +203,7 @@ struct FieldSceneServices {
     std::optional<std::array<std::int32_t,4>> dungeon; // GameClass+25348; persists across field loads.
     std::optional<FieldMoney> money;
     std::optional<FieldPartyMembers> partyMembers;
+    std::optional<FieldPartyTable> partyTable;
     // Empty until native field resource ownership supplies a proven snapshot.
     std::optional<FieldPaletteScene> palette;
     // A persistent actor registry keeps palette/image ownership in FieldResources.

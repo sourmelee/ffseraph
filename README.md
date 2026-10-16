@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.85**.
+Started 2026-09-19. Native reconstruction version **0.1.86**.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space advances narration and dialogue. In battle, use arrows to select,
@@ -11,10 +11,10 @@ The real opening now reaches the first encounter, accepts a selected Attack,
 executes original combat and completes the scripted ending fade. Sol's actual
 HP/MP/status are saved before battle images are released.
 
-The opening now returns to Map 300, heals Sol through the original story
-instruction, and continues the post-battle dialogue and actor actions. The
-scheduled regression stops at **Tick 7870 / Map 300**, before an unfinished
-party-member addition. Broader battle commands, free field control, full HUD
+The opening now returns to Map 300, heals Sol through the original story,
+joins Diana and Glaive, then enters Map 301. The scheduled regression stops at
+**Tick 7937 / Map 301**, where the blank transition map needs its original
+movement-layer fallback. Broader battle commands, free field control, full HUD
 and audio remain in progress. Timing can vary with player input.
 The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
 See [opening preview](docs/NARRATION.md) and [ending ownership](docs/BATTLE_END.md).
@@ -50,18 +50,19 @@ formation's F0 scripted ending. The original fade and EndBattle save Sol's10 HP 
 The real opening now completes field → battle → field. BattleSceneEnd and
 FieldSceneInit run at5302; the actual Map300 request reloads at5305, preserving
 actors/party while rebuilding event roots. FullHeal executes at 5306, restoring
-Sol to HP 71/MP 21. Fresh story execution reaches 7870, event 6/block 112/
-payload 5900, before party addition 0x18 (18030006010101).
-The verified desktop capture reaches the same boundary on the actual forest map.
+Sol to HP 71/MP 21. The actual post-battle root joins Diana/member 6 in slot 1
+and Glaive/member 7 in slot 3 at frame 7870, preserving Sol's control ownership.
+The real pending request enters Map 301; frame 7937 retains the actor motor's
+unsupported disabled-layer fallback after the event pass completes.
 [Return ownership and limits](docs/BATTLE_RETURN.md). Free movement, repeat battle
 entry, broader commands/results/progression, full UI/audio, saves and later
 chapters remain unfinished.
 
 Frozen vector inventory: native **2635 passing / 0 failures / 1402 pending**;
-field **920 / 0 / 3085** across17 transports;350 separate effect cases. All150
+field **1033 / 0 / 3172** across18 transports;350 separate effect cases. All150
 whole-action vectors remain pending. Focused native tests are separate evidence,
 not a full-game percentage or a combined unique assertion count.
-[Release validation and exact pins](reports/full-heal-0.1.85.md).
+[Release validation and exact pins](reports/party-join-0.1.86.md).
 
 Prior gameplay fixtures remain pinned to FFOracle0.13.0 /
 35d1207868f7ef3b072d0d529b5b08a56b4bdb96. A scoped committed0.19.0 presentation

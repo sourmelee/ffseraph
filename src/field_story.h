@@ -154,6 +154,7 @@ private:
     void initInit();
     void loadMap(const std::array<int,6>&);
     void bindCharacter(unsigned);
+    void setControlMember(int position);
     void loadShadow();
     std::shared_ptr<const BattleAnimation> resourceParent(unsigned entry);
     void loadFar(int entry,int palette);

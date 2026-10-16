@@ -2,6 +2,45 @@
 #include <algorithm>
 
 namespace seraph {
+void fieldPartyMember(FieldPartyTable& party,unsigned flags,const std::array<std::int32_t,4>& operands) {
+    if(!party.slots || !party.member || !party.setControlMember)
+        throw Unsupported("Party mutation requires persistent table/member/control ownership");
+    auto& slots=party.slots();
+    const auto position=[&](int id) {
+        if(id==-1) return -1;
+        const auto it=std::find(slots.begin(),slots.end(),id);return it==slots.end()?-1:int(it-slots.begin());
+    };
+    const auto empty=[&] {const auto it=std::find(slots.begin(),slots.end(),-1);return it==slots.end()?-1:int(it-slots.begin());};
+    const auto set=[&](int slot,int id,int value) {
+        if(slot<0 || slot>=8 || position(id)!=-1) return;
+        // Resolve the incoming owner before committing the table entry. A
+        // missing production owner must not turn a retry into a duplicate no-op.
+        auto* member=id==-1?nullptr:party.member(id);
+        slots[unsigned(slot)]=id;
+        if(member) member->view().put32(0x134,value);
+        const auto first=std::find_if(slots.begin(),slots.end(),[](int c){return c!=-1;});
+        const int control=first==slots.end()?0:int(first-slots.begin());
+        if(slot<=control) party.setControlMember(control);
+    };
+    const int character=operands[0],on=operands[1];int value=operands[2],slot=operands[3];
+    if(!(flags&1)) {
+        if(std::uint32_t(character)<24) {const auto* member=party.member(character);value=member?member->view().i32(0x134):0;}
+        else {++party.diagnostics;value=0;}
+    }
+    if(flags&2) {
+        if(slot<0 || slot>=8) throw Unsupported("Party operation explicit slot outside original eight slots");
+        if(!(flags&4) && slots[unsigned(slot)]!=-1) slot=empty();
+    } else {slot=position(character);if(slot==-1) slot=empty();}
+    if(on==0) set(position(character),-1,0);else set(slot,character,value);
+    // PartyMemberAway runs even after a no-op. The control callback above sees
+    // the new lineup before this repair; only the current side participates.
+    bool repair=false;
+    for(const int id:slots) if(id!=-1) if(const auto* member=party.member(id)) repair|=(member->view().u32(0x120)&0xc0)!=0;
+    if(repair) for(const int id:slots) if(id!=-1) if(auto* member=party.member(id)) {
+        auto v=member->view();v.put32(0x120,v.u32(0x120)&~0xc0U);
+        if(v.i32(0x118)==0) v.put32(0x118,1);
+    }
+}
 void fieldFullHeal(const FieldPartyMembers& party,int character) {
     if(!party.ids || !party.member) throw Unsupported("FullHeal requires current party and persistent member ownership");
     const auto heal=[&](unsigned slot) {

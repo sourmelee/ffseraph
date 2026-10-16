@@ -1,0 +1,32 @@
+{
+  "version": "0.1.86",
+  "date": "2026-10-16",
+  "starting_head": "93d7f7ebe42d9be6a414bb8208391e8104ec95a1",
+  "gameplay_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_checkpoint": "c0cc6681b255aace4c8695688b418df374d21897",
+  "expected_outputs_changed": false,
+  "imported_family": "field_party",
+  "imported_records": 200,
+  "inputs": [
+    {
+      "path": "build/field-runtime-0.13.0/tests/fixtures/field_party_vectors.json",
+      "sha256": "654099e329a986cc07e43075f668a57c1833d3decc36934df5928e258c48c812"
+    },
+    {
+      "path": "build/field-runtime-0.13.0/ffd/field/party_ops.py",
+      "sha256": "afb9ff084123f05e59c175e5317511a02ec77ecd8f073c666c13d9c6324e9512"
+    },
+    {
+      "path": "build/party-oracle/field_party_vectors.fov",
+      "sha256": "319455e6fc9d46fa98f08e9c6d4bb903fb679af5cf17679bafd0a4a660ede8f3"
+    },
+    {
+      "path": "build/party-oracle/manifest.json",
+      "sha256": "fd103078a02d4f3d2ac35502f448e9642ef5624f176f7f8b4aaf1ceb66a69328"
+    },
+    {
+      "path": "reports/field-return-fixtures.json",
+      "sha256": "4bf18b0cc0b371dbc1dc585457e3d1f5f2cc932416875bb03d6bb4191cc41b75"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.85 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.86 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -341,10 +341,23 @@ if(SERAPH_ORACLE_TESTS)
       --output "${EVENT_OUTPUT}"
     DEPENDS tools/import_event_oracle.py tools/import_oracle_vectors.py reports/field-runtime-0.13.0-manifest.json VERBATIM)
   add_custom_target(event_oracle_import DEPENDS "${EVENT_OUTPUT}/manifest.json" ${EVENT_FOV})
+  # Keep the previously frozen seventeen-family transport manifest unchanged.
+  set(PARTY_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/party-oracle")
+  add_custom_command(OUTPUT "${PARTY_OUTPUT}/manifest.json" "${PARTY_OUTPUT}/field_party_vectors.fov"
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/import_event_oracle.py"
+      --source "${CMAKE_CURRENT_BINARY_DIR}/field-runtime-0.13.0/tests/fixtures"
+      --source-manifest "${CMAKE_CURRENT_SOURCE_DIR}/reports/field-runtime-0.13.0-manifest.json"
+      --output "${PARTY_OUTPUT}" --family party
+    DEPENDS tools/import_event_oracle.py tools/import_oracle_vectors.py reports/field-runtime-0.13.0-manifest.json VERBATIM)
+  add_custom_target(party_oracle_import DEPENDS "${PARTY_OUTPUT}/manifest.json" "${PARTY_OUTPUT}/field_party_vectors.fov")
+  add_executable(seraph_party_join_tests tests/field_party_join_tests.cpp)
+  target_link_libraries(seraph_party_join_tests PRIVATE seraph_core)
+  add_dependencies(seraph_party_join_tests party_oracle_import)
+  add_test(NAME field_party_join_contracts COMMAND seraph_party_join_tests "${PARTY_OUTPUT}/field_party_vectors.fov")
   add_executable(seraph_event_oracle_tests tests/event_oracle_tests.cpp)
   target_link_libraries(seraph_event_oracle_tests PRIVATE seraph_core)
-  add_dependencies(seraph_event_oracle_tests event_oracle_import)
-  add_test(NAME event_oracle_inventory COMMAND seraph_event_oracle_tests "${EVENT_OUTPUT}")
+  add_dependencies(seraph_event_oracle_tests event_oracle_import party_oracle_import)
+  add_test(NAME event_oracle_inventory COMMAND seraph_event_oracle_tests "${EVENT_OUTPUT}" "${PARTY_OUTPUT}")
   add_executable(seraph_view_tail_tests tests/field_view_tail_tests.cpp)
   target_link_libraries(seraph_view_tail_tests PRIVATE seraph_core)
   add_dependencies(seraph_view_tail_tests event_oracle_import)
