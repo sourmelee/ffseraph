@@ -1,85 +1,57 @@
 # FFSeraph progress and prototype outlook
 
-Updated 2026-10-19. Implementation 0.1.88, starting from
-017251fd12aa0de9103857f7269b62e01ad44ab2.
+Updated 2026-10-20. Implementation 0.1.89.
 
 ## Current proven corridor
 
-The real New Game opening now completes its first field/battle/field cycle.
-Sol's selected Attack executes through the native command, target and action
-owners. Subsequent combat reaches the formation's original scripted ending,
-saving HP10/MP21 and result0x200 without forced victory, rewards or recovery.
+Two actual New Game routes complete the first field/battle/field cycle, original
+writeback and teardown, Map 300 reload, story FullHeal, Diana/Glaive joins and
+Map 301 entry. Both now complete Help and continue through the real Map 1 request.
 
-The4273 field departure releases old map/event/image owners. At5302, after
-EndBattle and PaletteSync, actual battle menus, BSC and model payloads release;
-field controls and eight primitive buffers are constructed, and mode4 commits3.
-The actual pending300,-1,0,0,0,1 request reloads Map300 at5305. Actor records,
-party, map overrides and persistent banks survive. All event records/waits are
-rebuilt, with no old root or battle-end trigger surviving.
+The user selected real Help ownership/presentation/completion after the committed
+FFOracle review. Starting HEAD: 247ca77dce04ac861f31cc62fedcef8bcb4cbdf4 (clean 0.1.88).
+Gameplay remains 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96; presentation
+remains 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. No newer FFOracle
+model/fixture is adopted. FFOracle and FFSmith are untouched.
 
-At 5306 the rebuilt event 6 executes FullHeal (13ff), restoring Sol from HP 10
-to 71 while preserving MP 21, status 0 and unrelated persistent records. The
-same root continues through fades, name entry, dialogue, actor commands and
-waits. At 7870, event 6 blocks 112/113 execute the original Diana/Glaive joins.
-The party is now [0,6,-1,7,-1,-1,-1,-1], with Sol still controlling the field actor.
-The actual story then requests and enters Map 301, generation 11. Its disabled
-tile planes now use original chip 0 for the actor motor, passing the former
-frame 7937 boundary. The same live route retains **frame 7977 / Map 301 /
-event 1 / block 2 / payload 232 / opcode 0x76**, packet `76000000`, before
-ShowHelpDialog. Sol retains HP 71/MP 21, result 512 and battle RNG 144.
-Help-dialog ownership, presentation and completion are ordinary implementation
-under the existing contract; no instruction has been acknowledged to skip it.
+The real 76000000 packet opens original localized How to Play content.
+SetHelpDialog owns column/page/return state; mode 0x30004 / wait 0x14, the
+seven-frame pause lead-in, MenuFunc timing and existing 0x20 menu-end trigger
+govern completion. Field actors, events, clocks, party, members and RNG freeze
+while Help is active. The PC preview draws original lines with keyboard/wheel
+scrolling. Android widgets/font parity, privacy-link launch and config-parent
+return retain explicit presentation seams or unsupported boundaries.
 
-The user's automatic Counter stop also exposed the missing `PlayMissEfc`
-provider. Native playback now uses original effect 0/1, a localized 56×16
-rectangle borrowed from texture 2, and its 30-evaluation lifetime. A separate
-real New Game route confirms at 4488, 4510, 4686, 4708, 4862 and 4884; its
-automatic Counter miss starts at 4912 with RNG 178, turns 2/4 and actor HP 40/19.
-It releases at 4941. Native bank-5 byte flags now execute packet `0705800101`
-at 4951 / Map 300 / BSC PC 6895 / owner 5, then the original F0 requests phase 6.
-The four byte owners at BC+0x6e0c, 0x6e7b, 0x6e7c and 0x6e7d support raw reads,
-canonical writes and the original high-nibble aliases.
+Counter route: Help request operation 7617, open completed 7627, close completed
+7806, retained root resumes completed 7808. Established route: 7977, 7987, 8166,
+8168 respectively. Both resume actual Map 301 event 1/block 3/payload 237 and
+enter Map 1 through request 1,0,66,84,1,0, with fresh map/event/image owners.
 
-This Counter route now also completes its first field/battle/field cycle.
-The scene handover is complete at 4972 (operation 4971), preserving Sol's
-HP 40/MP 21, result 0x100 and RNG 230. The actual pending request reloads
-Map 300 by 4975 (operation 4974) with fresh event roots. Story FullHeal completes
-at 4976 (operation 4975), restoring HP 71. Dialogue confirmations every 120
-ticks from 5040 let the same root join Diana/Glaive and enter Map 301,
-generation 11. It retains **7617 / event 1 / block 2 / payload 232 / opcode
-0x76**, packet `76000000`, before ShowHelpDialog. Both actual input routes now
-reach that shared field boundary; the earlier route retains 7977 with result
-0x200/RNG 144. The Counter route retains result 0x100/RNG 230.
+Retain **7852 / Map 1 / generation 12 / common 261 / block 18 / payload 2646 /
+opcode 0x72 / packet 7240000000**, SetMapZoom(3072,0), no wait requested.
+The established route reaches the same unexecuted packet at **8212**.
+Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21, control member 0, player event
+125/layer 0/cell (66,84), direction 1 survive. Counter result/RNG remain
+0x100/230; established result/RNG remain 0x200/144. Retry preserves all owners.
+
+512 separate original ARM records verify Help setup/navigation/MenuFunc timing,
+sound, soft reservations and widget-reset counts, zero NULL accesses. Prescribed
+widget/printf seams are recorded; this is not full Android menu parity.
+Thirteen unchanged field_dialog operand projections pass separately; the whole
+family remains pending. Native 2635/0/1402, field 1033/0/3172 across 18 transports,
+350 separate effects, presentation 200/0/400 and all 150 whole actions pending
+remain unchanged. No expected output changes or vector promotion.
 
 ## Evidence and remaining scope
 
-[Battle byte flags](BATTLE_BYTE_FLAGS.md), [miss effect](BATTLE_MISS.md),
-[disabled-layer ownership](FIELD_DISABLED_LAYER.md),
-[current validation](../reports/battle-byte-flags-0.1.88.md),
-[party ownership](FIELD_PARTY_JOIN.md), [party intake pins](../reports/party-join-intake.json) and
-[82 unchanged prior input hashes](../reports/field-return-fixtures.json).
-The disabled-layer evidence compares 120 original ARM cells and 96 complete
-motor chains, using 704 original calls, plus seven native groups. Miss effect
-and damage dispatch tests are source-derived evidence, separate from portable
-vector inventories. Nine native script groups pass in 0.1.88, including four
-added byte-flag groups.
-No new FFOracle intake or vector promotion occurs. Final checkpoint validation
-is recorded in the linked report.
-
-The earlier separate frozen field_party intake contains 200 unchanged records. All 113
-opcode-0x18 cases pass complete expected outputs; 87 remain pending. Ten grouped
-native tests cover additional edge/ownership/appearance ordering. FullHeal's 50
-member projections remain separate; the full field_op family is still pending.
-Gameplay stays FFOracle0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
-presentation stays0.19.0/c0cc6681b255aace4c8695688b418df374d21897.
-Native2635/0/1402; field1033/0/3172 across18 transports;350 separate effect cases;
-presentation200/0/400; all150 whole-action vectors pending. No unique aggregate
-count or full-game completion percentage is claimed.
-
-The [roadmap](ROADMAP.md) retains full-game work: free movement/interactions,
-repeat encounter owner rearming, broader commands/combat/results/progression,
-full UI/audio, save/continue and later chapters. This proves the first scripted
-round trip; general event gating/autosave and map-name presentation remain open.
+Release and all 90 CTest targets pass, zero failures (144.18 seconds).
+[Help ownership](FIELD_HELP.md), [validation](../reports/help-dialog-0.1.89.md),
+[exact input pins](../reports/help-dialog-fixtures.json).
+The [roadmap](ROADMAP.md) retains free movement/interactions, repeat encounter
+rearming, broader combat/results/progression, UI/audio, saves and later story.
+The next live-story candidate is map zoom on Map 1. Present milestone choices
+before implementation. Inventories above are separate, not a unique aggregate
+or full-game completion percentage.
 
 ## Historical assembled milestone ledger
 

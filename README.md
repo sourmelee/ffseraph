@@ -2,27 +2,23 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.88**.
-Current checkpoint notes updated 2026-10-19.
+Started 2026-09-19. Native reconstruction version **0.1.89**.
+Current checkpoint notes updated 2026-10-20.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
-Enter/Space advances narration and dialogue. In battle, use arrows to select,
-Enter/Space to confirm, and Backspace to cancel a target. R restarts; Esc closes.
-The real opening now reaches the first encounter, accepts a selected Attack,
-executes original combat and completes the scripted ending fade. Sol's actual
-HP/MP/status are saved before battle images are released.
+Enter/Space advances dialogue. Battle uses arrows to select, Enter/Space to
+confirm and Backspace to cancel a target. R restarts; Esc closes.
 
-The opening now returns to Map 300, heals Sol through the original story,
-joins Diana and Glaive, then enters Map 301. Its blank tile layers now use the
-original chip-0 movement fallback. Both tested input routes now complete the
-first battle and reach the same unfinished help dialog on Map 301:
-**Tick 7617** on the automatic Counter route and **Tick 7977** on the earlier
-Attack/cancel route. Counter's localized “Miss” effect releases correctly, and
-its subsequent battle-script flag now executes through the scripted ending.
-Broader battle commands, free field control, full HUD and audio remain in
-progress. Timing can vary with player input.
-The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
-See [opening preview](docs/NARRATION.md) and [ending ownership](docs/BATTLE_END.md).
+Both tested New Game routes complete the first battle, return to Map 300,
+heal Sol through the story, join Diana/Glaive and enter Map 301. Its Help dialog
+now displays the original How to Play text. Up/Down or the wheel scrolls Help;
+Enter/Space continues and Backspace returns. The same event resumes and genuinely
+enters Map 1. The next unfinished step is map zoom at **Tick 7852** on the
+Counter route or **Tick 8212** on the established Attack/cancel route.
+Broader commands, free field control, full HUD, audio and saves remain in progress.
+Timing varies with input. The stop diagnostic is saved in
+`build/Release/opening-preview-last-stop.txt`.
+See [Help ownership](docs/FIELD_HELP.md) and [opening preview](docs/NARRATION.md).
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -45,62 +41,28 @@ binary or use FF5's executable as its host.
 
 ## Current result
 
-The real New Game corridor enters Map101 through its pending request, continues
-through Map100/200/1/300 and reaches formation150 with actual Sol/member0 and
-enemy48 ownership. Native command/target controls submit a real Attack, which
-moves forward, applies14 damage and returns home. Subsequent combat reaches the
-formation's F0 scripted ending. The original fade and EndBattle save Sol's10 HP /
-21 MP, preserve result0x200 and request field mode3. No victory was forced.
+The real opening completes its first field/battle/field cycle on two input
+schedules, retaining original combat, scripted ending, party writeback, fresh
+Map 300 roots, story FullHeal, Diana/Glaive joins and Map 301 entry. Help now
+owns its original localized text, pauses field owners, completes the native
+menu protocol and resumes the actual event. The story then requests Map 1,
+layer 0/cell (66,84), direction 1, with fresh map/event/image owners.
 
-The real opening now completes field → battle → field. BattleSceneEnd and
-FieldSceneInit run at5302; the actual Map300 request reloads at5305, preserving
-actors/party while rebuilding event roots. FullHeal executes at 5306, restoring
-Sol to HP 71/MP 21. The actual post-battle root joins Diana/member 6 in slot 1
-and Glaive/member 7 in slot 3 at frame 7870, preserving Sol's control ownership.
-The real pending request enters Map 301. Its actor motor now handles disabled
-tile planes through original chip 0, advancing to frame 7977 / generation 11 /
-event 1 / block 2 / payload 232 / opcode 0x76 (`76000000`, ShowHelpDialog).
-Sol retains HP 71/MP 21, result 0x200 and battle RNG 144. The party remains
-`[0,6,-1,7,-1,-1,-1,-1]`.
-[Return ownership and limits](docs/BATTLE_RETURN.md). Free movement, repeat battle
-entry, broader commands/results/progression, full UI/audio, saves and later
-chapters remain unfinished.
+Retained boundary: **7852 / Map 1 / generation 12 / common 261 / block 18 /
+payload 2646 / opcode 0x72 / bytes 7240000000**, map zoom. The established route
+reaches the same packet at **8212**. Party `[0,6,-1,7,-1,-1,-1,-1]`, Sol HP
+71/MP 21 and battle result/RNG 0x100/230 or 0x200/144 survive. No instruction is
+skipped or acknowledged as a no-op. [Validation](reports/help-dialog-0.1.89.md).
 
-The reported automatic Counter stop was a missing `PlayMissEfc` provider.
-The live provider now uses the original bank 0/entry 1 effect, borrowed number
-texture, localized 56×16 rectangle and 30 evaluations. A separate New Game input
-schedule reaches that miss at 4912 and releases it at 4941. Native bank-5 byte
-flags now execute packet `0705800101` at 4951, allowing the original F0 scripted
-ending. This route completes scene handover at 4972, reloads Map 300 with fresh
-event roots by 4975 and heals Sol by 4976. The actual party joins and pending
-map request then reach Map 301 / generation 11 / event 1 / block 2 / payload
-232 / opcode 0x76 at 7617. Its battle saves HP 40/MP 21, result 0x100 and RNG
-230; story healing restores HP 71. These are distinct actual inputs and results
-from the earlier route above. [Miss effect scope](docs/BATTLE_MISS.md),
-[battle flag implementation](docs/BATTLE_BYTE_FLAGS.md).
-
-Frozen vector inventory: native **2635 passing / 0 failures / 1402 pending**;
-field **1033 / 0 / 3172** across18 transports;350 separate effect cases. All150
-whole-action vectors remain pending. Focused native tests are separate evidence,
-not a full-game percentage or a combined unique assertion count.
-[Checkpoint validation and exact pins](reports/battle-byte-flags-0.1.88.md).
-The [disabled-layer evidence](docs/FIELD_DISABLED_LAYER.md) adds 120 original
-ARM cell comparisons and 96 complete motor comparisons (704 original calls),
-plus seven native groups. Version 0.1.88 extends the native script suite to nine
-groups, including four added byte-flag groups. No new FFOracle vector intake or
-promotion is claimed.
-
-Prior gameplay fixtures remain pinned to FFOracle0.13.0 /
-35d1207868f7ef3b072d0d529b5b08a56b4bdb96. A scoped committed0.19.0 presentation
-intake corrects actor motion/facing and adds a separate200 passing/0 failures/
-400 pending vector inventory. [Intake scope](docs/BATTLE_PRESENTATION_INTAKE.md).
-FFOracle supplies original specifications/vectors; FFSmith is a
-supporting asset/presentation reference.
-
-[Current progress](docs/PROGRESS.md), [roadmap](docs/ROADMAP.md),
-[detailed dated timeline and complete known backlog](reports/progress-assessment-2026-10-08.md),
-[conformance](docs/CONFORMANCE.md),
-[field reconciliation](docs/FIELD_RUNTIME_RECONCILIATION.md).
+Release and all 90 CTest targets pass (144.18 seconds), zero failures. The Help
+addition compares 512 separate original ARM records and 13 frozen operand
+projections, with no FFOracle intake, expected-output edit or family promotion.
+Native inventory 2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate
+effects, presentation 200/0/400; all 150 whole actions remain pending. These are
+separate inventories, not a unique aggregate or full-game completion percentage.
+Gameplay remains FFOracle 0.13.0, presentation 0.19.0. Native menu state is
+verified within its documented widget seams; PC fonts/panels/scroll input do not
+claim Android presentation parity. [Scope](docs/FIELD_HELP.md).
 
 ## Build and verify
 

@@ -274,6 +274,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         return request(std::move(values)); // Decode only; battle ownership must service this before PC advance.
     }
     case 0x6c:b.require(0,7);return request({b.sbe16(1),b.sbe16(3),b.u8(5),b.u8(6)});
+    case 0x76:b.require(0,4);return request({b.u8(2),b.u8(3),int(b.u8(1)!=0)});
     case 0x00: {
         b.require(0,8);const auto b3=b.u8(3),b6=b.u8(6),b7=b.u8(7);
         const auto alignment=(1U<<((b7/3)&31))|(0x10U<<((b7%3)&31));
@@ -478,6 +479,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x50) throw Unsupported("Battle completion requires encounter, formation and mode ownership");
     if(service_->opcode==0) throw Unsupported("Message completion requires text, layout and message ownership");
     if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
+    if(service_->opcode==0x76) throw Unsupported("Help dialog requires catalog, menu and mode ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
     if(service_->opcode==0x13) throw Unsupported("FullHeal completion requires persistent party ownership");
     if(service_->opcode==0x18) throw Unsupported("Party completion requires table/member/control ownership");
@@ -561,6 +563,11 @@ void FieldMachine::applyPartyMemberService(FieldPartyTable& party,const std::fun
     // the instruction and its already-applied mutation, not an invented rollback.
     if(afterMutation) afterMutation();
     ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyHelpService(FieldHelpInput& input,const FieldHelpCatalog& catalog,FieldEventMode& mode) {
+    if(!service_ || service_->opcode!=0x76) throw std::runtime_error("No help-dialog request to service");
+    const auto& args=service_->arguments;input.set(args.at(0),args.at(1),args.at(2)!=0,catalog);
+    menuWait_=true;mode.next=0x30004;mode.nextParameter=0;++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyNameService(FieldNameInput& input,FieldNames& names,const std::function<std::string(int,const FieldNames&)>& parse,FieldEventMode& mode) {
     if(!service_ || service_->opcode!=0x6c) throw std::runtime_error("No name-input request to service");
@@ -766,6 +773,10 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
                     // popped record. Its callers remain until reload rebuilds.
                     vm.dropTopRecord();if(vm.finished()) roots_[i].reset();
                     return {FieldOutcome::transition,{}};
+                }
+                if(vm.service()->opcode==0x76 && !services.helpCatalog.columns.empty() && services.eventMode) {
+                    vm.applyHelpService(services.helpInput,services.helpCatalog,*services.eventMode);
+                    return {FieldOutcome::waiting,{}};
                 }
                 if(vm.service()->opcode==0x6c && services.names && services.nameText && services.eventMode) {
                     vm.applyNameService(services.nameInput,*services.names,services.nameText,*services.eventMode);

@@ -51,6 +51,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     scene.money=FieldMoney{{0,0},start(root).beforeStory};
     banks.inventory=std::make_shared<FieldItemInventory>(newGameFieldItems(start(root),boot));
     names.defaults=fieldMemberNames(Bytes::load(root/"system_message.msd"),1);names.members=names.defaults;scene.names=&names;
+    scene.helpCatalog=fieldHelpCatalog(Bytes::load(root/"system_message.msd"),1);
     if(names.members.size()!=starting_.characters.size()) throw Unsupported("Localized member-name/start-data inventory mismatch");
     memberTables=battleMemberTables(boot);
     initializeNewGameMembers(battlePersistent,memberTables,starting_,start(root),names.members);
@@ -839,12 +840,22 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         ++frame;return {FieldOutcome::running,{}};
     }
     scene.heldKeys=keys;
+    const auto menuPressed=keys&~previousMessageKeys_;
     scene.messageInput={confirm || (keys&~previousMessageKeys_&0x1f03feU)!=0,0,0,0,keys};
     previousMessageKeys_=keys;
     if(scene.nameInput.active) {
         scene.nameInput.tick(scene.nameAction!=FieldNameAction::none?scene.nameAction:scene.messageInput.key?FieldNameAction::accept:FieldNameAction::none,names,
             [this](int id){scene.apply(FieldService{{0,0,0},0x36,{id}});});
         scene.nameAction=FieldNameAction::none;
+        ++frame;return {FieldOutcome::waiting,{}};
+    }
+    if(scene.helpInput.active) {
+        const auto pressed=menuPressed|(confirm?0x100000U:0U);
+        scene.helpInput.tick({pressed,pressed},scene.helpCatalog,[this](int id){scene.apply(FieldService{{0,0,0},0x36,{id}});});
+        if(scene.helpInput.stage==1) {
+            if(pressed&0x20000U) scene.helpInput.scrollBy(-24,scene.helpCatalog);
+            if(pressed&0x80000U) scene.helpInput.scrollBy(24,scene.helpCatalog);
+        }
         ++frame;return {FieldOutcome::waiting,{}};
     }
     FieldDispatch result{FieldOutcome::running,{}};FieldModeServices modes;
@@ -855,6 +866,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     modes.call=[this](const std::string& name,const std::vector<int>& args) {
         if(name=="FieldClass::UpdateSoftkey") return 0; // PC presentation has no Android soft-key widgets.
         if(name=="MenuClass::MenuInit") {
+            if(args.at(0)==11) {scene.helpInput.open();record("HelpMenu.open");return 0;}
             if(args.at(0)!=15) throw Unsupported("Live menu kind requires its native owner");
             scene.nameInput.open();return 0;
         }

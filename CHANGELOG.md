@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.89 — 2026-10-20: Help completion and real Map 1 continuation
+
+- Execute actual opcode 0x76 with original localized Help catalog and native
+  dialog/page/column ownership, seven-frame pause lead-in, MenuFunc timing and
+  existing non-consuming menu-end trigger. Generic acknowledgment remains refused.
+- Draw real Help text in the PC preview with keyboard/wheel scroll and original
+  body spacing. Preserve Android widget/font, privacy-link and config-return seams.
+- Both live routes complete Help, resume the retained Map 301 root and enter
+  real Map 1, stopping at 7852/8212 before common 261/block 18/map zoom 0x72.
+- Compare 512 original ARM records and 13 unchanged Help operand projections;
+  extend both story regressions with frozen-field/member/RNG/menu checks and
+  exact retained packet provenance. Release/all 90 CTest targets pass.
+- No newer FFOracle intake, expected-output edits or conformance promotion.
+  [Validation](reports/help-dialog-0.1.89.md), [scope](docs/FIELD_HELP.md).
+
 ## 0.1.88 — 2026-10-19: Counter battle flags and actual field return
 
 Connect the four original bank-5 byte flags to native battle-script snapshots

@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-19**. Implementation baseline: **0.1.88**.
+Updated **2026-10-20**. Implementation baseline: **0.1.89**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -9,37 +9,22 @@ from New Game through the ending with supported input, presentation and persiste
 
 ## Current position
 
-The actual opening now executes Sol's selected Attack through original movement,
-Fusion eligibility, damage/effects, parent completion and ATB restart. The original
-formation monitor requests scripted end. The fade and EndBattle now save Sol's
-HP10/MP21 and dispose battle images. Same-frame scene teardown/field initialization
-now complete at5302. The actual request reloads Map300 at5305; new boot events
-execute FullHeal at 5306, join Diana/Glaive at 7870 and enter Map 301. The
-original chip-0 fallback for disabled tile layers now passes the former motor
-boundary at 7937. The same route retains 7977 / Map 301 / generation 11 /
-event 1 / block 2 / payload 232 / opcode 0x76 (`76000000`, ShowHelpDialog).
-The party remains `[0,6,-1,7,-1,-1,-1,-1]`; Sol retains HP 71/MP 21,
-result 512 and battle RNG 144.
-No old battle-start script survives. See [party ownership](FIELD_PARTY_JOIN.md)
-and [first return](BATTLE_RETURN.md). The [disabled-layer evidence](FIELD_DISABLED_LAYER.md)
-covers 120 original ARM cell comparisons, 96 complete motor comparisons
-(704 original calls) and seven native groups.
+Both actual New Game routes complete the first field/battle/field cycle,
+story FullHeal, Diana/Glaive joins and Map 301 entry. Help now owns/displays
+original localized content, completes through the existing menu pause/end
+protocol and resumes the retained event. Its PC presentation/scroll adapter
+remains separate from Android widgets and font parity.
 
-The automatic Counter route now also completes the first battle and returns to
-the field. Its miss releases at 4941; native bank-5 byte flags execute packet
-`0705800101` at 4951, and the original F0 requests phase 6. Scene handover
-completes at 4972, the actual Map 300 reload with fresh roots by 4975, and story
-FullHeal by 4976. Battle saves HP 40/MP 21, result 0x100 and RNG 230; FullHeal
-restores HP 71. Actual Diana/Glaive joins and the pending map request reach the
-same Map 301 help-dialog boundary at 7617 / generation 11 / event 1 / block 2 /
-payload 232 / opcode 0x76. Both input routes are real story execution.
-[Miss effect scope](BATTLE_MISS.md), [byte flags](BATTLE_BYTE_FLAGS.md).
-Attack is usable; other commands and full HUD/audio still need implementation.
-See [player action](BATTLE_PLAYER_ACTION.md) and [ending](BATTLE_END.md).
-The0.1.83 presentation intake corrects movement rounding, effect clocks and raw
-facing using committed FFOracle0.19.0 evidence;200 movement vectors pass and400
-remain pending. Equipment intake remains deferred until relevant.
-A1–A6 remain the authorized corridor, with coherent commits between milestones.
+Both routes then enter Map 1 through request 1,0,66,84,1,0. Current boundary:
+frame 7852 (Counter) / 8212 (established), Map 1, generation 12, common 261 /
+block 18 / payload 2646, opcode 0x72, packet 7240000000, map zoom.
+Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21 and result/RNG 0x100/230 or
+0x200/144 survive. No instruction is skipped or acknowledged as a no-op.
+[Help scope](FIELD_HELP.md), [validation](../reports/help-dialog-0.1.89.md).
+
+The next ordinary story task is map zoom/tween/drawing under current contracts.
+Newer committed FFOracle menu/chip/texture evidence remains available for a
+separately scoped intake. Present next targets for user choice.
 
 ## Dependency timeline
 
@@ -50,7 +35,7 @@ A1–A6 remain the authorized corridor, with coherent commits between milestones
 | A3 | Playable player turn | Command/target/cancel/charge and real selected Attack complete in0.1.81. Defend child is covered in focused tests; broader commands/HUD/feedback remain. | Medium–large |
 | A4 | First encounter outcome | Scripted F0/phase6 and its original fade complete in0.1.82, without forced KO victory. Broader outcomes remain. | Scripted route implemented |
 | A5 | EndBattle and persistence | Actual party writeback, actor-template/image release, BGM stop and mode request complete in0.1.82. Scene teardown/field controls complete in0.1.84; general rewards/results remain. | Medium–large |
-| A6 | Real field→battle→field | First scripted cycle proven in0.1.84; automatic Counter input route also returns in0.1.88. Both reach the Map301 help dialog through real reload, FullHeal and party joins. Repeat encounters and general outcomes remain. | Two input routes proven |
+| A6 | Real field→battle→field | First scripted cycle proven in0.1.84; automatic Counter input route also returns in0.1.88. Both complete Help and enter Map1 through actual story requests. Repeat encounters and general outcomes remain. | Two input routes proven |
 | B1 | Free story-field play | Real movement/talk/select input, NPCs/hits/triggers, exits/encounters and reached frame order; reuse tested kernels. | Medium–large |
 | B2 | Saveable prototype | Title/New Game/continue, original save/suspend/load, essential menus/options and repeatable battle/return. | Large |
 | C1 | Broad combat/progression | Remaining actions/status/reactions/AI, general outcomes, EXP/AP/jobs/equipment/abilities and native vector coverage. | Large–very large |
@@ -81,11 +66,11 @@ saveable prototype is B2. The full game requires D1 and production validation D2
 | Saves/menus | Workflows and original serialization; reuse initial member/ability/equipment kernels. | Separate frozen save intake after reliable persistent ownership. |
 | Route coverage | Chapter/map/event/formation/action/asset ledger and real regression routes. | Makes whole-game breadth measurable. |
 
-The next live-story candidate is **ShowHelpDialog on Map 301**, shared by both
-tested input routes. Implement its original ownership, presentation, waiting
-and completion, then continue the retained root. This is ordinary native
-implementation under the current contract, with no new Opus research question.
-Battle HUD/audio and broader command coverage remain useful separate milestones.
+The next live-story candidate is **map zoom on Map 1**, shared by both routes.
+Implement original ownership, tween state, completion/wait semantics and drawing,
+then continue the same root. This uses the existing frozen contracts. Battle
+HUD/audio, scoped Memorandom correction and broader commands are separate options.
+The user chooses the next milestone before implementation.
 
 ## Remaining system inventory
 

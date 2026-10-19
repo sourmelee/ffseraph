@@ -1,5 +1,11 @@
 # First live battle return — 0.1.84
 
+Update in 0.1.89 (2026-10-20): both routes now complete the original Help dialog,
+resume the retained event and enter Map 1. They stop at 7852/8212, generation 12,
+common 261/block 18/payload 2646/opcode 0x72 (`7240000000`, map zoom), with
+party/healed members/result/RNG preserved. [Help scope](FIELD_HELP.md),
+[validation](../reports/help-dialog-0.1.89.md). Prior checkpoints below are historical.
+
 Update in 0.1.88 (2026-10-19): both tested New Game input routes now complete
 their first battle, return through the actual pending Map 300 request and fresh
 event roots, heal Sol, join Diana/Glaive and enter Map 301. Both retain event 1 /

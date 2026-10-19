@@ -8,6 +8,7 @@
 #include "field_message.h"
 #include "field_screen.h"
 #include "field_name.h"
+#include "field_help.h"
 #include "field_party_reference.h"
 #include "field_party_ops.h"
 #include "field_battle.h"
@@ -134,6 +135,7 @@ public:
     void applyFullHealService(const FieldPartyMembers&);
     void applyPartyMemberService(FieldPartyTable&,const std::function<void()>& afterMutation={});
     void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
+    void applyHelpService(FieldHelpInput&,const FieldHelpCatalog&,FieldEventMode&);
     void applyBattleService(BattleEncounter&,const FieldBanks&,const Bytes&,int bank,int partyCount,const FormationSource&,FieldEventMode&,int root);
     const std::array<std::int32_t,10>& scriptWork() const {return scriptWork_;}
     std::optional<int> actorWaitOwner() const {return actorWait_;}
@@ -220,6 +222,8 @@ struct FieldSceneServices {
     FieldMessageInput messageInput;
     FieldNames* names=nullptr;
     FieldNameInput nameInput;
+    FieldHelpCatalog helpCatalog;
+    FieldHelpInput helpInput;
     FieldNameAction nameAction=FieldNameAction::none;
     std::function<std::string(int,const FieldNames&)> nameText;
     std::shared_ptr<FieldEffects> effects;

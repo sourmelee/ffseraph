@@ -75,7 +75,7 @@ void prepareBattleArt() {
 void retainStopReport() {
     wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);if(!length || length>=32768) return;
     std::ofstream out(std::filesystem::path(executable).parent_path()/"opening-preview-last-stop.txt");
-    out<<"FFSeraph 0.1.88\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.89\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     if(story->loop && !story->loop->trace().empty()) {
         const auto& at=story->loop->trace().back();out<<"Last field source event="<<at.event<<" block="<<at.block<<" payload="<<at.sourceOffset<<'\n';
@@ -163,7 +163,7 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.88 / New Game opening preview",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.89 / New Game opening preview",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto saved=g.Save();g.TranslateTransform(0,48);g.ScaleTransform(1.5f,1.5f);
     g.SetClip(Gdiplus::Rect(0,0,640,384));
     const bool showingBattleArt=story->battleGame.current==4 && battleArt && battleArtAssets.has_value();
@@ -248,6 +248,32 @@ void draw(HDC dc,int w,int h) {
             g.DrawString(wide(m.lines[std::size_t(index)]).c_str(),-1,font.get(),Gdiplus::PointF(120,float(298+i*22)),format.get(),&ink);
         }
     }
+    if(scene->helpInput.active) {
+        const auto& help=scene->helpInput;const auto& catalog=scene->helpCatalog;
+        Gdiplus::SolidBrush background(Gdiplus::Color(255,15,24,40)),panel(Gdiplus::Color(255,23,38,59)),ink(Gdiplus::Color(255,240,245,255));
+        g.FillRectangle(&background,0,0,640,384);g.FillRectangle(&panel,0,24,640,312);
+        Gdiplus::StringFormat center;center.SetAlignment(Gdiplus::StringAlignmentCenter);
+        const auto title=help.current==2?catalog.columns.at(help.column).title:std::string("Help");
+        g.DrawString(wide(title).c_str(),-1,font.get(),Gdiplus::RectF(0,0,640,24),&center,&ink);
+        const auto clip=g.Save();g.SetClip(Gdiplus::Rect(0,26,640,308));
+        if(help.current==2) {
+            const auto& lines=catalog.columns.at(help.column).lines;
+            for(unsigned i=0;i<lines.size();++i) {
+                const float y=float(34+int(i)*24-help.scroll);if(y<8 || y>334) continue;
+                g.DrawString(wide(lines[i]).c_str(),-1,font.get(),Gdiplus::PointF(38,y),format.get(),&ink);
+            }
+        } else {
+            for(unsigned i=0;i<catalog.columns.size();++i) {
+                const float y=float(32+int(i)*44-help.scroll);if(y<-12 || y>334) continue;
+                const auto text=(int(i)==help.column?"> ":"  ")+catalog.columns[i].title;
+                g.DrawString(wide(text).c_str(),-1,font.get(),Gdiplus::PointF(22,y),format.get(),&ink);
+            }
+        }
+        g.Restore(clip);
+        const auto hint=help.current==2?L"Up/Down or wheel: scroll   Enter: next ("+std::to_wstring(help.page+1)+L"/"+std::to_wstring(catalog.pageCount(help.column))+L")   Backspace: return"
+            :std::wstring(L"Up/Down: select   Enter: read   Backspace: return");
+        g.DrawString(hint.c_str(),-1,font.get(),Gdiplus::RectF(12,344,620,34),format.get(),&ink);
+    }
     if(scene->nameInput.active) {
         const auto& input=scene->nameInput;Gdiplus::SolidBrush box(Gdiplus::Color(245,15,24,40)),ink(Gdiplus::Color(255,240,245,255));
         g.FillRectangle(&box,100,90,440,210);
@@ -269,6 +295,7 @@ void draw(HDC dc,int w,int h) {
     if(story->loop->awaitingKey()) status=L"Press Enter or Space to continue";
     if(scene->message.active()) status=L"Press Enter or Space to continue";
     if(scene->nameInput.active) status=L"Choose a character name";
+    if(scene->helpInput.active) status=L"Help";
     if(paused) status=L"Paused";
     const bool atBattleStop=battleStop();
     if(!stopped.empty()) status=atBattleStop?L"Opening preview reached the first battle":L"Opening paused at the next unfinished gameplay step";
@@ -310,6 +337,10 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_ERASEBKGND) return 1;
         if(message==WM_KEYUP) {if(wp<heldKeys.size()) heldKeys[wp]=false;return 0;}
         if(message==WM_KILLFOCUS) {heldKeys.fill(false);return 0;}
+        if(message==WM_MOUSEWHEEL && scene->helpInput.active) {
+            if(scene->helpInput.stage==1) scene->helpInput.scrollBy(-GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA*72,scene->helpCatalog);
+            InvalidateRect(window,nullptr,FALSE);return 0;
+        }
         if(message==WM_CHAR && scene->nameInput.active && scene->nameInput.stage==1) {
             auto text=scene->nameInput.text;
             if(wp==8) {if(!text.empty()) text.pop_back();scene->nameInput.edit(text);}
@@ -370,7 +401,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.88 - New Game opening preview",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.89 - New Game opening preview",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             ShowWindow(window,SW_SHOW);UpdateWindow(window);MSG msg;BOOL status;

@@ -1,6 +1,28 @@
 # FFOracle native conformance
 
-## Current 0.1.88 — native battle byte flags and Counter return
+## Current 0.1.89 — Help menu and story continuation
+
+No new FFOracle intake, changed expected output or portable-vector promotion.
+Native 2635/0/1402; field 1033/0/3172 across 18 transports; 350 separate effects;
+presentation 200/0/400; all 150 whole-action records remain pending.
+
+512 separate source-derived ARM records compare Help setup, navigation and
+MenuFunc timing, exact scalar state, return, sound, soft reservations and
+widget-reset counts. Original routines run with the pinned 0.13.0 harness and
+zero NULL accesses. Widget movement/reset and printf are prescribed services;
+Android widgets, allocation and rendering are not verified by these records.
+One native ownership/catalog/scroll/wait/guard group and 13 unchanged Help
+operand projections remain separate evidence. The field_dialog family is still
+pending; no complete frame/scratch/hook replay is claimed.
+
+Both real New Game regressions complete Help and enter Map 1, retaining 7852 /
+8212 at common 261/block 18/payload 2646/opcode 0x72. Earlier combat, return,
+reload, healing and party checkpoints remain asserted. Active Help freezes
+checked field/member/RNG owners; retry preserves the new boundary.
+[Scope](FIELD_HELP.md), [validation](../reports/help-dialog-0.1.89.md),
+[ARM pins and seams](../reports/field-help-arm.json).
+
+## Historical 0.1.88 — native battle byte flags and Counter return
 
 The four documented bank-5 byte flags now bind actual battle bytes, with precise
 read/write alias behavior and fresh snapshots after waits. Four added native

@@ -1,53 +1,33 @@
-# Native New Game opening preview (0.1.88)
+# Native New Game opening preview (0.1.89)
 
-Updated 2026-10-19.
+Updated 2026-10-20.
 
-The actual opening now completes its first field/battle/field cycle. Sol's
-selected Attack and the formation's scripted end run through native gameplay;
-HP10/MP21 and result0x200 persist. Battle owners release and field controls are
-created at5302. Map300 reloads from its real pending request at5305, retaining
-actors and rebuilding all event roots. Fresh story execution now runs FullHeal
-at 5306, restoring Sol to HP 71/MP 21, then continues the post-battle scene.
-The same story joins Diana/member 6 and Glaive/member 7 at frame 7870, then
-enters Map 301. This real blank 2×2 transition map now uses its original chip-0
-fallback for disabled tile layers, passing the former movement boundary at
-7937. The scripted regression retains **frame 7977 / Map 301 / generation 11 /
-event 1 / block 2 / payload 232 / opcode 0x76**, packet `76000000`, before
-ShowHelpDialog. Sol retains HP 71/MP 21, result 512 and battle RNG 144; the party
-remains `[0,6,-1,7,-1,-1,-1,-1]`. The map itself is blank, so a black field area
-here is expected. The help dialog and free field control remain unfinished.
-Snapshot/interactive frame numbers can differ with dialogue inputs; the report
-specifies the regression inputs.
+Both actual New Game input schedules complete the first field/battle/field
+cycle, story FullHeal, Diana/Glaive joins and Map 301 entry. Its original Help
+request now opens How to Play with the actual localized system-message content.
+Up/Down and the mouse wheel scroll; Enter/Space advances the native menu action;
+Backspace returns. The logical page counter is shown. R restarts; Esc closes.
+Original Android instructions in the help text are preserved.
 
-The reported automatic Counter stop at `PlayMissEfc` is also addressed. The
-original localized “Miss” graphic uses effect bank 0/entry 1, borrows texture 2
-and releases after 30 evaluations. In the separate real New Game regression,
-battle confirmations at 4488, 4510, 4686, 4708, 4862 and 4884 produce the Counter
-miss at 4912, with RNG 178, turns 2/4 and actor HP 40/19. The effect releases at
-4941. Native battle byte flags now execute the next packet `0705800101` at
-4951, then the original scripted F0 requests the ending. This actual input
-route completes scene handover at 4972, Map 300 reload with fresh event roots
-by 4975, and story FullHeal by 4976. The battle saves Sol's HP 40/MP 21, result
-0x100 and RNG 230; FullHeal restores HP 71.
+Help request/open/close/resume completed frames on the Counter route are
+7617 (operation), 7627, 7806 and 7808. On the established route they are 7977
+(operation), 7987, 8166 and 8168. Original field actors/events/clocks, members,
+party and RNG freeze while Help is active. Menu-end trigger 0x20 resumes the
+same root; it then enters real Map 1 through request 1,0,66,84,1,0.
 
-With dialogue confirmations every 120 ticks from 5040, the same story joins
-Diana/Glaive and enters Map 301. It retains **7617 / Map 301 / generation 11 /
-event 1 / block 2 / payload 232 / opcode 0x76**, packet `76000000`, before the
-same help dialog as the earlier route. Both tested routes complete the first
-field/battle/field cycle. Their input timing and battle results differ; this
-does not establish support for every command or player input schedule.
+The new retained boundary is **7852 / Map 1 / generation 12 / common 261 /
+block 18 / payload 2646 / opcode 0x72 / bytes 7240000000**, map zoom. The other
+route reaches **8212**. Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21 survive;
+Counter result/RNG remain 0x100/230, established result/RNG 0x200/144.
+Input timing can change frames; the validation report records exact schedules.
 
-Use arrows to select a battle command, Enter/Space to confirm and Backspace to
-cancel a target. Other commands, repeat encounter rearming, full HUD/audio and
-free field movement remain unfinished. See [ownership](BATTLE_RETURN.md),
-[party joins](FIELD_PARTY_JOIN.md), [disabled-layer evidence](FIELD_DISABLED_LAYER.md),
-[miss effect scope](BATTLE_MISS.md), [battle byte flags](BATTLE_BYTE_FLAGS.md),
-[validation](../reports/battle-byte-flags-0.1.88.md),
-[party intake](../reports/party-join-intake.json) and
-[unchanged prior pins](../reports/field-return-fixtures.json).
-Version 0.1.88 adds no FFOracle vector intake or promotion. Final checkpoint
-validation is recorded in the linked report; the historical results below
-remain results of their respective versions.
+Use battle arrows, Enter/Space to confirm and Backspace to cancel a target.
+Repeat encounter rearming, broader commands, free field input, full HUD/audio,
+saves, later story and Android menu rendering parity remain unfinished.
+[Help scope](FIELD_HELP.md), [validation](../reports/help-dialog-0.1.89.md),
+[input pins](../reports/help-dialog-fixtures.json). Release and all 90 CTest
+checks pass, zero failures. No FFOracle intake or vector promotion occurs.
+The following results belong to their historical versions.
 
 Historical0.1.76 advances the actual opening from4356/Map300/PC6821 TARGET02
 through actual enemy48 ACTION0,1. TARGET2 chooses Sol0 with one original RNG draw;

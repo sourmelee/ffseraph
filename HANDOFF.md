@@ -1,6 +1,51 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.88: Counter route completes battle return and rejoins the story
+## Current 0.1.89: Help completion and real Map 1 continuation
+
+The user selected real Help ownership/presentation/completion after the committed
+FFOracle review. Starting HEAD: 247ca77dce04ac861f31cc62fedcef8bcb4cbdf4 (clean 0.1.88).
+Gameplay remains 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96; presentation
+remains 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. No newer FFOracle
+model/fixture is adopted. FFOracle and FFSmith are untouched.
+
+The real 76000000 packet opens original localized How to Play content.
+SetHelpDialog owns column/page/return state; mode 0x30004 / wait 0x14, the
+seven-frame pause lead-in, MenuFunc timing and existing 0x20 menu-end trigger
+govern completion. Field actors, events, clocks, party, members and RNG freeze
+while Help is active. The PC preview draws original lines with keyboard/wheel
+scrolling. Android widgets/font parity, privacy-link launch and config-parent
+return retain explicit presentation seams or unsupported boundaries.
+
+Counter route: Help request operation 7617, open completed 7627, close completed
+7806, retained root resumes completed 7808. Established route: 7977, 7987, 8166,
+8168 respectively. Both resume actual Map 301 event 1/block 3/payload 237 and
+enter Map 1 through request 1,0,66,84,1,0, with fresh map/event/image owners.
+
+Retain **7852 / Map 1 / generation 12 / common 261 / block 18 / payload 2646 /
+opcode 0x72 / packet 7240000000**, SetMapZoom(3072,0), no wait requested.
+The established route reaches the same unexecuted packet at **8212**.
+Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21, control member 0, player event
+125/layer 0/cell (66,84), direction 1 survive. Counter result/RNG remain
+0x100/230; established result/RNG remain 0x200/144. Retry preserves all owners.
+
+512 separate original ARM records verify Help setup/navigation/MenuFunc timing,
+sound, soft reservations and widget-reset counts, zero NULL accesses. Prescribed
+widget/printf seams are recorded; this is not full Android menu parity.
+Thirteen unchanged field_dialog operand projections pass separately; the whole
+family remains pending. Native 2635/0/1402, field 1033/0/3172 across 18 transports,
+350 separate effects, presentation 200/0/400 and all 150 whole actions pending
+remain unchanged. No expected output changes or vector promotion.
+
+Release and all 90 CTest targets pass (144.18 seconds), zero failures. Both live
+routes, frozen inputs and the desktop Help capture pass their checks.
+[Scope](docs/FIELD_HELP.md), [validation](reports/help-dialog-0.1.89.md),
+[inputs](reports/help-dialog-fixtures.json), [ARM](reports/field-help-arm.json),
+[Desktop description](reports/commit-0.1.89.txt).
+Next ordinary story candidate: map zoom ownership/tween/drawing using the current
+field screen contract. Present targets and let the user choose before further
+implementation. Save coherent local checkpoints; never push.
+
+## Historical 0.1.88: Counter route completes battle return and rejoins the story
 
 Started clean at 017251fd12aa0de9103857f7269b62e01ad44ab2 (0.1.87).
 The user chose the Counter battle route next. The real retained packet

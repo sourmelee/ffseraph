@@ -1,0 +1,53 @@
+#pragma once
+#include "field_story.h"
+#include <algorithm>
+#include <iostream>
+inline void verifyHelpZoomPacket(const std::filesystem::path& root) {
+    using namespace seraph;
+    const auto constants=Bytes::load(root/"field_constant.dat");
+    const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
+    const auto chunk=std::find_if(index.begin(),index.end(),[&](const auto& c){return c.mapId==constants.sbe16(0x8d);});
+    if(chunk==index.end()) throw std::runtime_error("Actual common map missing from index");
+    const auto events=fieldEvents(mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(chunk->pack)+".dat")),*chunk));
+    const auto event=std::find_if(events.begin(),events.end(),[](const auto& e){return e.id()==261;});
+    if(event==events.end() || event->commands.at(18).sourceOffset!=2646 || event->commands.at(18).bytes!=std::vector<std::uint8_t>{0x72,0x40,0,0,0})
+        throw std::runtime_error("Retained map zoom lost exact retail packet");
+    std::cout<<"PACKET common=261 block=18 payload=2646 bytes=7240000000\n";
+}
+struct HelpStoryEvidence {
+    bool requested=false,opened=false,closed=false,resumed=false;
+    unsigned openFrame=0,closeFrame=0,traceSize=0,random=0,generation=0;
+    int fieldFrames=0,mainFrames=0,pauseFrames=0;
+    std::map<int,seraph::MemberStatusImage> members;
+    std::array<seraph::FieldActor,64> actors;
+    std::array<int,8> party{};
+    void observe(const seraph::FieldStoryRuntime& s,unsigned requestFrame) {
+        const auto& h=s.scene.helpInput;
+        if(h.prepared && !requested) {
+            if(s.frame!=requestFrame+1 || s.mapId!=301 || s.mapGeneration!=11 || s.scene.eventMode->next!=0x30004 || h.active || h.column!=0 || h.page!=0 || h.topStart || h.returnMode!=-1)
+                throw std::runtime_error("Real retained Help request ownership/mode changed");
+            const auto e=std::find_if(s.local.begin(),s.local.end(),[](const auto& e){return e.id()==1;});
+            if(e==s.local.end() || e->commands.at(2).sourceOffset!=232 || e->commands.at(2).bytes!=std::vector<std::uint8_t>{0x76,0,0,0}) throw std::runtime_error("Help request lost actual retail packet provenance");
+            requested=true;std::cout<<"HELP_REQUEST operation="<<requestFrame<<" completed="<<s.frame<<" map=301 event=1 block=2 payload=232 packet=76000000\n";
+        }
+        if(h.active && !opened) {
+            opened=true;openFrame=s.frame;traceSize=unsigned(s.loop->trace().size());generation=s.mapGeneration;
+            members=s.battlePersistent.members;actors=s.actors->slots();party=s.scene.partyMembers->ids();random=unsigned(s.battlePersistent.random.used());
+            fieldFrames=s.modeWork.fieldFrames;mainFrames=s.modeWork.mainFrames;pauseFrames=s.modeWork.pauseFrames;
+            if(s.scene.helpCatalog.columns.at(0).title!="How to Play" || h.stage!=0 || h.frames!=0) throw std::runtime_error("Help menu must open its real content before input");
+            std::cout<<"HELP_OPEN completed="<<openFrame<<" column=0 title=How_to_Play lines="<<s.scene.helpCatalog.columns[0].lines.size()<<'\n';
+        } else if(h.active) {
+            if(traceSize!=s.loop->trace().size() || generation!=s.mapGeneration || s.mapId!=301 || random!=s.battlePersistent.random.used() || party!=s.scene.partyMembers->ids() ||
+                fieldFrames!=s.modeWork.fieldFrames || mainFrames!=s.modeWork.mainFrames || pauseFrames!=s.modeWork.pauseFrames) throw std::runtime_error("Active Help advanced field/event/RNG/party owners");
+            for(const auto& [id,m]:members) if(m.words!=s.battlePersistent.members.at(id).words) throw std::runtime_error("Active Help changed a persistent member");
+            for(unsigned i=0;i<64;++i) if(actors[i].words!=s.actors->at(i).words) throw std::runtime_error("Active Help advanced field actors");
+        }
+        if(opened && !h.active && !closed) {
+            closed=true;closeFrame=s.frame;if(h.stage!=2 || h.next!=0) throw std::runtime_error("Help must complete its original close stage");
+            std::cout<<"HELP_CLOSED completed="<<closeFrame<<" menu_frames="<<h.frames<<" next="<<h.next<<'\n';
+        }
+        if(closed && !resumed && std::any_of(s.loop->trace().begin(),s.loop->trace().end(),[](const auto& p){return p.event==1 && p.block==3 && p.sourceOffset==237;})) {
+            resumed=true;std::cout<<"HELP_RESUMED completed="<<s.frame<<" event=1 block=3 payload=237\n";
+        }
+    }
+};

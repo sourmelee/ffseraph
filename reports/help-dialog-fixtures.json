@@ -1,0 +1,76 @@
+{
+  "version": "0.1.89",
+  "starting_head": "247ca77dce04ac861f31cc62fedcef8bcb4cbdf4",
+  "gameplay_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_checkpoint": "c0cc6681b255aace4c8695688b418df374d21897",
+  "expected_outputs_changed": false,
+  "new_fforacle_intake": [],
+  "new_promoted_vector_families": [],
+  "prior_input_files_verified": 82,
+  "party_entries_verified": 5,
+  "policy": "Existing frozen gameplay/presentation evidence plus original source-derived Help evidence. No current sibling working-file consumption or sibling writes.",
+  "review_only_oracle_checkpoint": "0c754f46d98befe8b51175f5d74db1a4ecf6f86c",
+  "later_metadata_only_oracle_head": "bc4641b3cc2db672f8fc17e2819f32a6bd45e6dd",
+  "inputs": [
+    {
+      "path": "reports/field-return-fixtures.json",
+      "sha256": "4bf18b0cc0b371dbc1dc585457e3d1f5f2cc932416875bb03d6bb4191cc41b75"
+    },
+    {
+      "path": "reports/party-join-intake.json",
+      "sha256": "13d49ec9dfc27ae43a9b734003ab7c3bc25e1e706e9fe9d571bbe9dc7876095a"
+    },
+    {
+      "path": "reports/field-disabled-layer-arm.json",
+      "sha256": "c278c1b15db937981f77c655a0d069a4ddd4e22cdb76f73aa8a2412fd5ef4737"
+    },
+    {
+      "path": "build/disabled-layer-arm-source/arm_harness.py",
+      "sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104"
+    },
+    {
+      "path": "../Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so",
+      "sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e"
+    },
+    {
+      "path": "../Decomp/Functions/libjniproxy_c.c",
+      "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12"
+    },
+    {
+      "path": "tests/fixtures/field_help_arm.txt",
+      "sha256": "f479065c7f448b4bd0d6d7d83fef536f1f55599677b0733653a54c6d3072edc6"
+    },
+    {
+      "path": "tools/export_field_help_arm.py",
+      "sha256": "4e94a0255ac038dae646b13db50f6dca1952097fe9e7ed6786242821551b3d8c"
+    },
+    {
+      "path": "build/event-oracle/field_dialog_vectors.fov",
+      "sha256": "4a709f2356a389e64abae5ddcbc73c5ee0d45032dc84622679eafc872b5173e1"
+    },
+    {
+      "path": "../Android/proper_obb/system_message.msd",
+      "sha256": "2e3af15011ab482bfdee7c62d83ba28d0e578447bbab2de641ae40a462b5de52"
+    },
+    {
+      "path": "../Android/proper_obb/layout.dat",
+      "sha256": "3164765b9f35208a134142cdafb0da81083bd36ff97846d68479205202789cd8"
+    },
+    {
+      "path": "../Android/proper_obb/field_constant.dat",
+      "sha256": "c83fb334b8fa09bd81b331d1034c5802ed67c759712e9fe068f24e7341009595"
+    },
+    {
+      "path": "../Android/proper_obb/mpkh0.dat",
+      "sha256": "63e1af5ebe1dd50575d0dc596ad5fd3e23ba89309339ecea4e79f6e69fcb0f4d"
+    },
+    {
+      "path": "../Android/proper_obb/mpk0_0.dat",
+      "sha256": "aafaa1a6cb797a31561b2fd12507139a5ecbd922394ac450421c8a7b6abb59ff"
+    },
+    {
+      "path": "../Android/proper_obb/mpk0_6.dat",
+      "sha256": "683d9558fad5891cf162c31188d0aa5d612367dca67ca648c7644e2f652328b3"
+    }
+  ]
+}

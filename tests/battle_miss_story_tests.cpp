@@ -1,4 +1,5 @@
 #include "field_story.h"
+#include "help_story_evidence.h"
 #include "battle_render.h"
 #include "battle_message.h"
 #include <algorithm>
@@ -16,6 +17,7 @@ Run run(const std::filesystem::path& root) {
     const std::set<unsigned> opening{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};
     const std::set<unsigned> menu{4488,4510,4686,4708,4862,4884};
     Run result;int missController=-1;std::vector<unsigned> commands;bool counterSeen=false,flagCompleted=false,reloaded=false,healed=false;unsigned firstBattle=0;std::size_t history=0;
+    HelpStoryEvidence help;
     for(unsigned t=0;t<12000;++t) {
         bool confirm=opening.count(s.frame)!=0 || (result.returned && s.frame>=5040 && s.frame%120==0);
         if(menu.count(s.frame)) {
@@ -25,6 +27,7 @@ Run run(const std::filesystem::path& root) {
         const auto enemyHp=s.battle.actor(5).i32(0x30);const auto message=battleTopMessageText(s.battle);
         if(message && message->find("Counter")!=std::string::npos) counterSeen=true;
         try{s.tick(confirm?0x100000U:0U,confirm);}catch(const Unsupported& e){result.boundary=e.what();break;}
+        help.observe(s,7617);
         if(s.frame==4952) {
             const auto& trace=s.battleScriptRuntime.trace;
             const auto flag=std::find_if(trace.begin(),trace.end(),[](const auto& op){return op.pc==6895 && op.opcode==7;});
@@ -79,12 +82,14 @@ Run run(const std::filesystem::path& root) {
     require(result.counterMiss && result.released && result.releaseFrame==4941,"Miss must finish all 30 evaluations including its creation frame");
     require(commands==std::vector<unsigned>(menu.begin(),menu.end()) && firstBattle==4274,"Only the original opening and six real menu confirms may drive this corridor");
     require(flagCompleted && result.returned && reloaded && healed,"Live Counter route must execute the flag, return, reload and resume actual story");
-    require(s.frame==7617 && s.mapId==301 && s.mapGeneration==11 && result.boundary=="Unimplemented field opcode 118 at event 1 block 2 at event 1 block 2 offset 232","Retain the exact next instruction after the complete Counter battle/field cycle");
-    const auto& location=s.loop->trace().back();const auto event=std::find_if(s.local.begin(),s.local.end(),[](const auto& e){return e.id()==1;});
-    require(location.event==1 && location.block==2 && location.sourceOffset==232 && event!=s.local.end() && event->commands.at(2).bytes==std::vector<std::uint8_t>{0x76,0,0,0},"Retain the real destination help packet without acknowledgement");
-    require(s.lastLoad && *s.lastLoad==std::array<int,6>{301,0,0,0,1,0} && s.scene.partyMembers->ids()==std::array<int,8>{0,6,-1,7,-1,-1,-1,-1},"Counter route must reach Map301 through its request with the actual story party");
+    require(help.requested && help.opened && help.closed && help.resumed && help.openFrame==7627 && help.closeFrame==7806,"Counter route must complete real Help ownership and resume its retained root");
+    require(s.frame==7852 && s.mapId==1 && s.mapGeneration==12 && result.boundary=="Unimplemented field opcode 114 at event 261 block 18 at event 261 block 18 offset 2646","Retain the exact next instruction after Help and actual Map1 entry");
+    const auto& location=s.loop->trace().back();
+    require(location.event==261 && location.block==18 && location.sourceOffset==2646,"Retain actual common-event map-zoom provenance");
+    verifyHelpZoomPacket(root);
+    require(s.lastLoad && *s.lastLoad==std::array<int,6>{1,0,66,84,1,0} && s.scene.partyMembers->ids()==std::array<int,8>{0,6,-1,7,-1,-1,-1,-1},"Counter route must enter Map1 through its actual request with the story party");
     const auto& player=s.actors->at(0);
-    require(s.controlMember==0 && player[FieldActor::id]==125 && player[FieldActor::layer]==0 && player[FieldActor::x]==0 && player[FieldActor::y]==0 && player[FieldActor::moveDirection]==1 && s.resources.chips()[0] && s.resources.characters()[0].asset && s.characterAnimations[0].data,"Counter destination must own real player, chip, image and animation data");
+    require(s.controlMember==0 && player[FieldActor::id]==125 && player[FieldActor::layer]==0 && player[FieldActor::x]==66 && player[FieldActor::y]==84 && player[FieldActor::moveDirection]==1 && s.resources.chips()[0] && s.resources.characters()[5].asset && s.characterAnimations[0].data,"Map1 destination must own real player, chip, image and animation data");
     require(s.battle.view().u32(0x7dec)==0x100 && s.battlePersistent.random.used()==230 && s.battlePersistent.members.at(0).view().i32(0x118)==71 && s.battlePersistent.members.at(0).view().i32(0x11c)==21,"Story must preserve the real Counter result/RNG and story-restored party");
     std::cout<<"STATE phase="<<s.battle.view().i32(0x6dfc)<<" step="<<s.battle.view().i32(0x6e00)<<" HP="<<s.battle.actor(0).i32(0x30)<<','<<s.battle.actor(5).i32(0x30)<<" persistentHP="<<s.battlePersistent.members.at(0).view().i32(0x118)<<" result="<<s.battle.view().u32(0x7dec)<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<'\n';
     for(const auto& op:s.loop->trace()) std::cout<<"FIELD_TRACE event="<<op.event<<" block="<<op.block<<" payload="<<op.sourceOffset<<'\n';
