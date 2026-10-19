@@ -14,12 +14,12 @@ int main(int argc,char** argv){try {
     s.scene.sentenceLayout=[&](int id,int w){return sentenceLines(fieldNameText(messages.records.at(id).text,s.names),w,measure);};
     s.scene.messageLayout=[&](int bank,int id,int w){require(bank==0,"message bank");const auto& m=messages.records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,s.names),w,measure),fieldNameText(m.speaker,s.names)};};
     const std::set<unsigned> inputs{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200,4500,4504,4508,4512};
-    std::string boundary;bool began=false,returned=false,reloaded=false,healed=false,joined=false,entered=false;unsigned sceneRequested=0;
+    std::string boundary;bool began=false,returned=false,reloaded=false,healed=false,joined=false,entered=false,blankMotor=false;unsigned sceneRequested=0;
     std::map<int,MemberStatusImage> beforeHeal,beforeJoin;
     FieldAnimationBinding joinAnimation;int joinImage=-1;
     std::optional<MemberStatusImage> member;std::array<FieldActor,64> fieldActors{};
     int look=-1;std::optional<FieldMapReferences> references;
-    for(unsigned t=0;t<8000;++t) {
+    for(unsigned t=0;t<16000;++t) {
         if(s.frame==7936) {
             require(s.mapId==300 && s.scene.mapChange && s.scene.mapChange->load && *s.scene.mapChange->load==std::array<int,6>{301,0,0,0,1,0},"Map301 must originate from the live pending story request");
         }
@@ -41,6 +41,11 @@ int main(int argc,char** argv){try {
         const bool confirm=inputs.count(t)!=0 || (t>5306 && t%120==0);
         const unsigned key=t==4504?0x400000U:confirm?0x100000U:0U;
         try{s.tick(key,confirm && t!=4504);}catch(const Unsupported& e){boundary=e.what();break;}
+        if(s.frame==7938) {
+            const auto& player=s.actors->at(0);
+            require(s.mapId==301 && player[FieldActor::layer]==0 && player[FieldActor::x]==0 && player[FieldActor::y]==0 && player[FieldActor::elapsed]==1 && !s.retainedBoundary,"Actual blank-map actor motor must complete without skipping the layer query");
+            blankMotor=true;std::cout<<"BLANK_MOTOR frame=7937 layer=0 cell=0,0 elapsed=1 chip0_effect=0\n";
+        }
         if(s.mapGeneration==11 && !entered) {
             require(s.frame==7937 && s.mapId==301 && s.lastLoad && *s.lastLoad==std::array<int,6>{301,0,0,0,1,0},"Actual Map301 entry frame/request");
             require(!s.loop->rootCount() && s.loop->eventCount()==28 && s.local.size()==2,"Map301 installs real local/common events before boot execution");
@@ -114,15 +119,19 @@ int main(int argc,char** argv){try {
     if(s.lastLoad) {std::cout<<"LASTLOAD";for(int n:*s.lastLoad) std::cout<<' '<<n;std::cout<<'\n';}
     for(unsigned i=0;i<s.map.layers.size();++i) {const auto& l=s.map.layers[i];std::cout<<"LAYER "<<i<<" enabled="<<l.enabled<<" wrap="<<l.wrapX<<','<<l.wrapY<<" attributes="<<l.attributes.size()<<" tiles="<<l.tiles.size()<<'\n';}
     for(const auto& a:s.actors->slots()) if(a[FieldActor::id]!=-1) std::cout<<"ACTOR id="<<a[FieldActor::id]<<" slot="<<a[FieldActor::slot]<<" layer="<<a[FieldActor::layer]<<" cell="<<a[FieldActor::x]<<','<<a[FieldActor::y]<<" state="<<a[FieldActor::state]<<" action="<<a[FieldActor::action]<<" elapsed="<<a[FieldActor::elapsed]<<'/'<<a[FieldActor::duration]<<" command="<<a[FieldActor::commandIndex]<<'/'<<a[FieldActor::commandCount]<<" image="<<a[FieldActor::image]<<'\n';
-    require(s.frame==7937 && s.mapId==301 && s.mapGeneration==11 && boundary=="Walking requires an enabled flat nonwrapping layer","Exact next unsupported post-battle motor boundary");
-    const auto& location=s.loop->trace().back();require(location.event==280 && location.block==2 && location.sourceOffset==18619,"Last completed event dispatch before motor boundary");
+    require(s.frame==7977 && s.mapId==301 && s.mapGeneration==11 && boundary=="Unimplemented field opcode 118 at event 1 block 2 at event 1 block 2 offset 232","Exact next unsupported live story instruction");
+    const auto& location=s.loop->trace().back();require(location.event==1 && location.block==2 && location.sourceOffset==232,"Original destination event provenance");
+    const auto event=std::find_if(s.local.begin(),s.local.end(),[](const auto& e){return e.id()==1;});
+    require(event!=s.local.end(),"Real Map301 event1 missing");
+    require(event->commands.at(2).bytes==std::vector<std::uint8_t>{0x76,0,0,0},"Retain original help dialog request without acknowledgement");
+    std::cout<<"PACKET ";for(auto b:event->commands.at(2).bytes) std::cout<<std::hex<<std::setw(2)<<std::setfill('0')<<unsigned(b);std::cout<<std::dec<<'\n';
     require(s.scene.partyMembers->ids()==std::array<int,8>{0,6,-1,7,-1,-1,-1,-1},"Actual joined party survives destination map lifecycle");
     require(s.battlePersistent.members.at(0).view().i32(0x118)==71 && s.battlePersistent.members.at(0).view().i32(0x11c)==21 && s.battlePersistent.members.at(0).view().u32(0x120)==0 && s.battlePersistent.random.used()==144 && s.battle.view().u32(0x7dec)==0x200,"Post-battle story preserves healed party and original result/RNG");
 
     std::cout<<"NAMES member6="<<s.names.members.at(6)<<" member7="<<s.names.members.at(7)<<"\nPARTY 0,6,-1,7,-1,-1,-1,-1\n";
     const auto& player=s.actors->at(0);std::cout<<"PLAYER id="<<player[FieldActor::id]<<" cell="<<player[FieldActor::layer]<<','<<player[FieldActor::x]<<','<<player[FieldActor::y]<<" direction="<<player[FieldActor::moveDirection]<<" image="<<player[FieldActor::image]<<" look="<<s.lookActorSlot<<" members="<<s.battlePersistent.members.size()<<'\n';
     for(const auto& row:s.lifecycle) if(row.frame>=5302) std::cout<<"LIFECYCLE "<<row.frame<<' '<<row.phase<<'\n';
-    require(began && returned && reloaded && healed && joined && entered,"Actual opening must survive field/battle/field, both joins and Map301 entry");
+    require(began && returned && reloaded && healed && joined && entered && blankMotor,"Actual opening must survive field/battle/field, both joins, Map301 entry and disabled-layer motor");
     if(!boundary.empty()) {
         const auto words=s.battle.words;const auto members=s.battlePersistent.members;const auto lineup=s.scene.partyMembers->ids();const auto count=s.lifecycle.size();const auto frame=s.frame;
         try{s.tick();throw std::runtime_error("Retained boundary advanced");}catch(const Unsupported&){}

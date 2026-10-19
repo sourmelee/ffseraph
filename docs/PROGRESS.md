@@ -1,7 +1,7 @@
 # FFSeraph progress and prototype outlook
 
-Updated 2026-10-16. Implementation 0.1.86, starting from
-93d7f7ebe42d9be6a414bb8208391e8104ec95a1.
+Updated 2026-10-19. Implementation 0.1.87, starting from
+c2890fbb78de3e9b44b2c8f83ebcc5a148f3dabf.
 
 ## Current proven corridor
 
@@ -22,17 +22,36 @@ to 71 while preserving MP 21, status 0 and unrelated persistent records. The
 same root continues through fades, name entry, dialogue, actor commands and
 waits. At 7870, event 6 blocks 112/113 execute the original Diana/Glaive joins.
 The party is now [0,6,-1,7,-1,-1,-1,-1], with Sol still controlling the field actor.
-The actual story then requests and enters Map 301, generation 11. It retains
-**frame 7937**, in actor movement after the event pass. Common 280/block 2/
-payload 18619/opcode 0x57 has already returned. This blank map has disabled tile
-layers; the next task is the original chip-0 fallback, ordinary implementation.
+The actual story then requests and enters Map 301, generation 11. Its disabled
+tile planes now use original chip 0 for the actor motor, passing the former
+frame 7937 boundary. The same live route retains **frame 7977 / Map 301 /
+event 1 / block 2 / payload 232 / opcode 0x76**, packet `76000000`, before
+ShowHelpDialog. Sol retains HP 71/MP 21, result 512 and battle RNG 144.
+Help-dialog ownership, presentation and completion are ordinary implementation
+under the existing contract; no instruction has been acknowledged to skip it.
+
+The user's automatic Counter stop also exposed the missing `PlayMissEfc`
+provider. Native playback now uses original effect 0/1, a localized 56×16
+rectangle borrowed from texture 2, and its 30-evaluation lifetime. A separate
+real New Game route confirms at 4488, 4510, 4686, 4708, 4862 and 4884; its
+automatic Counter miss starts at 4912 with RNG 178, turns 2/4 and actor HP 40/19.
+It releases at 4941, then continues to **4951 / Map 300 / BSC PC 6895 /
+opcode 0x07 / owner 5 / bank 5 key -32767**. That unsupported battle-script
+boundary is retained. This alternate input route has not completed field return.
 
 ## Evidence and remaining scope
 
-[Party ownership](FIELD_PARTY_JOIN.md), [validation](../reports/party-join-0.1.86.md),
-[new intake pins](../reports/party-join-intake.json) and
+[Disabled-layer ownership](FIELD_DISABLED_LAYER.md), [miss effect](BATTLE_MISS.md),
+[current validation](../reports/runtime-continuation-0.1.87.md),
+[party ownership](FIELD_PARTY_JOIN.md), [party intake pins](../reports/party-join-intake.json) and
 [82 unchanged prior input hashes](../reports/field-return-fixtures.json).
-The separate frozen field_party intake adds 200 unchanged records. All 113
+The disabled-layer evidence compares 120 original ARM cells and 96 complete
+motor chains, using 704 original calls, plus seven native groups. Miss effect
+and damage dispatch tests are source-derived evidence, separate from portable
+vector inventories. No new FFOracle intake or vector promotion occurs in 0.1.87.
+Final checkpoint validation is recorded in the linked report.
+
+The earlier separate frozen field_party intake contains 200 unchanged records. All 113
 opcode-0x18 cases pass complete expected outputs; 87 remain pending. Ten grouped
 native tests cover additional edge/ownership/appearance ordering. FullHeal's 50
 member projections remain separate; the full field_op family is still pending.

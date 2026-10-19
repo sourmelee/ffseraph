@@ -547,6 +547,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             const int id=battleEffects.damageNumber(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot,hp);
                             return BattleDamageEffect{id,id<0?0:scene.effects->controllers[id].duration};
                         };
+                        damage.miss=[this](unsigned slot) {
+                            if(!banks.language) throw Unsupported("Miss effect requires the actual game language");
+                            const int id=battleEffects.miss(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot,*banks.language);
+                            return BattleDamageEffect{id,id<0?0:scene.effects->controllers[id].duration};
+                        };
                         damage.configure=[this](int id,std::optional<float> elapsed) {
                             auto& c=scene.effects->controllers.at(id);c.notCheckPlaying=true;if(elapsed) c.elapsed=*elapsed;
                         };

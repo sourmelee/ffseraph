@@ -1,6 +1,52 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.86: Diana/Glaive joins and real Map 301 entry
+## Current 0.1.87: automatic Counter miss and Map 301 continuation
+
+Started at c2890fbb78de3e9b44b2c8f83ebcc5a148f3dabf. The automatic Counter
+stop reported by the user was the missing PlayMissEfc presentation provider.
+It now plays original bank 0/entry 1 with the localized 56x16 atlas rectangle,
+borrows global texture 2 and the missed actor, and releases after 30 evaluations.
+No damage, hit probabilities, random draws or script instructions are skipped.
+Missing inputs or exhausted effect pools retain an explicit boundary.
+
+The new actual New Game regression reproduces an automatic Counter miss at
+completed frame 4912 / Map 300 / battle clock 627 / RNG 178, HP 40/19 and turns
+2/4. Its effect releases at 4941; combat continues to **4951 / Map 300 /
+BSC PC 6895 / opcode 0x07 / owner 5 / selected 5**, packet **0705800101**.
+The next operand is bank 5, key 0x8001 (signed -32767), mode 1: clear the
+original BC+0x6e7b flag. It is already covered by frozen source/contract;
+ordinary implementation, no Opus question. This input path has not yet returned
+to field. Prefer closing this reached battle flag next before broader UI work.
+
+The separate established first field/battle/field regression remains intact.
+Map 301's disabled tile-plane lookup now selects chip 0 from its real chip
+owner, preserves effect-plane precedence and runs the existing actor motor.
+120 ARM cell comparisons and 96 complete motor chains cover this change;
+704 original calls use zero helper stubs and zero NULL accesses.
+The real story advances past 7937 and retains **7977 / Map 301 / generation 11 /
+event 1 / block 2 / payload 232 / opcode 0x76 / packet 76000000**, ShowHelpDialog.
+Party remains [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21, result 0x200, RNG 144.
+Help-dialog ownership/presentation/completion is another ordinary implementation
+candidate; do not acknowledge it as a no-op. No synthetic destination scene.
+
+Gameplay remains FFOracle 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96;
+presentation remains 0.19.0/c0cc6681b255aace4c8695688b418df374d21897.
+No new FFOracle intake or promotion. Native 2635/0/1402, field 1033/0/3172 across
+18 transports, 350 separate effects, presentation 200/0/400; all 150 whole actions
+remain pending. Source-derived miss tests are not portable-vector coverage.
+
+[Miss ownership](docs/BATTLE_MISS.md), [disabled planes](docs/FIELD_DISABLED_LAYER.md),
+[validation and reproduction](reports/runtime-continuation-0.1.87.md),
+[new ARM hashes](reports/field-disabled-layer-arm.json),
+[prior inputs](reports/field-return-fixtures.json), [party inputs](reports/party-join-intake.json),
+[GitHub Desktop comment](reports/commit-0.1.87.txt).
+Release and all 89 CTest targets pass (157.80 seconds), zero failures. Both live
+regressions, retail 327/302/62/792/553 checks, pinned hashes and diff checks pass.
+The updated desktop capture visibly draws MISS!! and continues. User selected
+the Counter battle route as the next milestone before Map 301's help dialog.
+Save coherent local checkpoints; never push or edit FFOracle/FFSmith.
+
+## Historical 0.1.86: Diana/Glaive joins and real Map 301 entry
 
 Started clean at 93d7f7ebe42d9be6a414bb8208391e8104ec95a1. The actual post-battle
 root now executes opcode 0x18 at frame 7870, Map 300, event 6 blocks 112/113,

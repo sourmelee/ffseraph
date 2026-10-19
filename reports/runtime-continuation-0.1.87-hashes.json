@@ -1,0 +1,58 @@
+{
+  "version": "0.1.87",
+  "date": "2026-10-19",
+  "starting_head": "c2890fbb78de3e9b44b2c8f83ebcc5a148f3dabf",
+  "gameplay_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_checkpoint": "c0cc6681b255aace4c8695688b418df374d21897",
+  "expected_outputs_changed": false,
+  "artifacts": [
+    {
+      "path": "reports/field-return-fixtures.json",
+      "sha256": "4bf18b0cc0b371dbc1dc585457e3d1f5f2cc932416875bb03d6bb4191cc41b75"
+    },
+    {
+      "path": "reports/party-join-intake.json",
+      "sha256": "13d49ec9dfc27ae43a9b734003ab7c3bc25e1e706e9fe9d571bbe9dc7876095a"
+    },
+    {
+      "path": "reports/field-disabled-layer-arm.json",
+      "sha256": "c278c1b15db937981f77c655a0d069a4ddd4e22cdb76f73aa8a2412fd5ef4737"
+    },
+    {
+      "path": "tests/fixtures/field_disabled_layer_arm.txt",
+      "sha256": "d04e6da9c7570e8ccdd6095f8c26e374d348621eb56897626e41e3afc653b05b"
+    },
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "cdb209b955fce7ab2f4c48f9018c3a7e6aebfdb7fd04efd47104b5587c1f3a85"
+    },
+    {
+      "path": "build/runtime-compile-final-0.1.87.log",
+      "sha256": "4b9e08fa9358fe1baee1b785fb4981bc85aaf7ef06010a1d3e8627171dc89474"
+    },
+    {
+      "path": "build/runtime-ctest-0.1.87.log",
+      "sha256": "ab9697370740570d3d257b7da94ea8e801cee4e28a8be3d9d41d73740c1081bc"
+    },
+    {
+      "path": "build/runtime-ctest-detail-0.1.87.log",
+      "sha256": "a1e6d5496a6ceda9a777e92de1618f8bc6180dc8b0c4e31b13a4266e8e2debe0"
+    },
+    {
+      "path": "build/runtime-counter-miss-0.1.87.png",
+      "sha256": "bbb3ade9631c0d7e622829cddfe97cb9f21d7865d450be003bf54b6467d4ea17"
+    },
+    {
+      "path": "build/runtime-map301-0.1.87.png",
+      "sha256": "c741bd2f0cc396410328cb93b8cc90038cf2c7b799b30aab9cd576189e5b6fc8"
+    },
+    {
+      "path": "build/runtime-counter-capture-0.1.87.log",
+      "sha256": "63bdfe262c5a7aba95c29b552bf029607eb169c2708765cc4473c7a12a51af83"
+    },
+    {
+      "path": "build/runtime-field-capture-0.1.87.log",
+      "sha256": "bad693c1ae96c1c30491d8c602e5c1bd6e2d690ae7ebb5e35d678f457192f775"
+    }
+  ]
+}

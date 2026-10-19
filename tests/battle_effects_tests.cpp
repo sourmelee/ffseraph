@@ -67,5 +67,67 @@ void damageNumbers(const std::filesystem::path& root) {
     require(effects.released==1 && effects.executed==30 && effects.bindings.empty() && f.active.empty() && f.animationPool.used.empty() && f.objectPool.used==std::vector<int>{object},"Number completion must release all five controllers and preserve borrowed object");
     require(r.systemNumberImage() && r.palette.controllers.texture(2).valid && r.effectReferenceCount(35)==0,"Number release must preserve the startup image and avoid temporary texture references");
 }
+void missEffects(const std::filesystem::path& root) {
+    FieldResources resources([&](const std::string& name,int id,int p){return loadFieldImage(root,name,id,p);});resources.loadSystemNumberImage();
+    const auto textureRefs=resources.palette.controllers.texture(2).references;
+    const auto texturePixels=resources.systemNumberImage()->pixels.rgba;
+    {
+        FieldEffects f({},{});BattleState b;BattlePersistentState game;std::array<BattlePlayerModel,13> models;BattleEffects effects;
+        const int object=f.objectPool.allocate();b.actor(0).put64(0x648,object+1);const auto words=b.words;
+        auto rejected=[&](FieldResources& r,int language) {
+            bool stopped=false;
+            try {effects.miss(root,f,r,b,game,models,0,language);}catch(const Unsupported&) {stopped=true;}
+            require(stopped && effects.bindings.empty() && !effects.played && effects.history.empty() && f.active.empty() && f.controllerPool.used.empty() && f.animationPool.used.empty() && f.objectPool.used==std::vector<int>{object},"Missing miss inputs must stop before effect ownership changes");
+        };
+        rejected(resources,-1);rejected(resources,6);
+        FieldResources missingTexture({});rejected(missingTexture,1);
+        require(words==b.words,"Invalid miss language/texture changed battle state");
+        b.actor(0).put64(0x648,0);rejected(resources,1);
+    }
+    for(bool noController:{false,true}) {
+        FieldEffects f({},{},1,noController?0:1,noController?1:0);
+        BattleState b;BattlePersistentState game;std::array<BattlePlayerModel,13> models;BattleEffects effects;
+        const int actor=f.objectPool.allocate();b.actor(0).put64(0x648,actor+1);const auto words=b.words;
+        const auto controllers=f.controllerPool.free,animations=f.animationPool.free;
+        bool stopped=false;try {effects.miss(root,f,resources,b,game,models,0,1);}catch(const Unsupported&) {stopped=true;}
+        require(stopped && b.words==words && effects.bindings.empty() && effects.history.empty() && !effects.played && f.active.empty() && f.controllerPool.used.empty() && f.animationPool.used.empty() && f.controllerPool.free==controllers && f.animationPool.free==animations,"Exhausted miss pools must retain a boundary before allocation or gameplay mutation");
+    }
+    // DAT_004187b0 in the pinned ARM library: the sixth language uses row -1.
+    const std::array<int,6> languageRows{0,1,2,3,4,-1};
+    for(int language=0;language<6;++language) for(unsigned flags=0;flags<8;++flags) {
+        FieldEffects f({},{});f.sine=&originalEffectSineTable;BattleState b;BattlePersistentState game;
+        std::array<BattlePlayerModel,13> models;BattleEffects effects;
+        const int object=f.objectPool.allocate();const float y=flags%3==0?-20.f:flags%3==1?300.f:80.f;
+        f.objects[object]={400,y,32,48};auto a=b.actor(0);a.put8(0,1);a.put64(0x648,object+1);
+        a.put8(0x83c,flags&1);models[0].placement.reverse=(flags&2)!=0;b.view().put8(0x7de8,flags&4);
+        const auto before=b.words;
+        const int id=effects.miss(root,f,resources,b,game,models,0,language);
+        require(id>=0 && before==b.words,"Miss allocation changed battle state or failed to allocate its original controller");
+        auto& c=f.controllers[id];const auto& binding=effects.bindings.at(id);
+        const auto& rect=binding.numberRects.at(1);
+        require(binding.bank==0 && binding.entry==1 && c.duration==30 && c.drawOrder==7 && c.base==object && c.target==-1,"Original miss effect identity, priority and borrowed base");
+        require(c.baseStart==std::array<float,2>{400,flags%3==0?16.f:flags%3==1?243.f:80.f},"Miss anchor must preserve X and clamp Y using original object half-height");
+        require(binding.flip==int(((flags&1) && !(flags&2)) || (flags&4)),"Miss flip precedence must apply actor, object reverse, then battle direction");
+        require(binding.numberRects.size()==2 && !binding.numberRects[0].visible && rect.visible && rect.x==8 && rect.y==176+16*languageRows[language] && rect.width==56 && rect.height==16 && rect.offset==0,"Miss must use the localized 56x16 image rectangle, not a digit cell");
+        require(binding.textures.at(1).at(0)==2 && binding.ownedReferences.empty() && f.animationPool.used.size()==1 && f.objectPool.used==std::vector<int>{object},"Miss must borrow global texture2 and its actor while owning only one animation");
+        require(battleMainEffectsPlaying(f),"Miss helper must leave notCheckPlaying configuration to DamageActionExec");
+        c.notCheckPlaying=true;require(!battleMainEffectsPlaying(f),"Configured miss must not block the ordinary effect wait query");
+        ImagePixels out{640,384,std::vector<std::uint8_t>(640*384*4)};bool drawn=false;
+        for(unsigned tick=0;tick<30;++tick) {
+            effects.exec(f,resources,b,models,[](int){});
+            if(tick<29) {
+                require(f.active.size()==1 && effects.bindings.count(id)==1,"Miss released before its original duration");
+                const auto words=b.words;const float elapsed=c.elapsed;
+                effects.draw(id,out,f,resources);
+                require(words==b.words && c.elapsed==elapsed,"Miss drawing changed gameplay or advanced its effect clock");
+                for(std::size_t pixel=3;pixel<out.rgba.size() && !drawn;pixel+=4) drawn=out.rgba[pixel]!=0;
+            }
+        }
+        require(drawn,"Localized miss custom rectangle never produced visible pixels");
+        require(effects.released==1 && effects.executed==30 && effects.bindings.empty() && f.active.empty() && f.animationPool.used.empty() && f.controllerPool.used.empty(),"Miss must auto-release its effect and animation on the thirtieth evaluation");
+        require(f.objectPool.used==std::vector<int>{object} && a.u64(0x648)==std::uint64_t(object)+1 && f.objects[object].x==400 && f.objects[object].y==y,"Miss completion changed or released its borrowed actor");
+        require(resources.systemNumberImage() && resources.palette.controllers.texture(2).valid && resources.palette.controllers.texture(2).references==textureRefs && resources.systemNumberImage()->pixels.rgba==texturePixels && resources.effectReferenceCount(35)==0,"Miss completion changed or released borrowed startup texture2");
+    }
 }
-int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");boundLifetime();fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);std::cout<<"4 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+}
+int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");boundLifetime();fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);std::cout<<"5 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

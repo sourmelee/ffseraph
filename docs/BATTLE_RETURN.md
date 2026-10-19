@@ -1,9 +1,19 @@
 # First live battle return — 0.1.84
 
-Update in 0.1.86: the actual post-battle root heals Sol, joins Diana/Glaive and
-enters Map 301. It retains frame 7937 in the actor motor at disabled tile layers.
-See [current implementation](FIELD_PARTY_JOIN.md). The first-return evidence below
-records the historical 0.1.84 checkpoint and its then-retained boundary.
+Update in 0.1.87 (2026-10-19): the actual post-battle root heals Sol, joins
+Diana/Glaive and enters Map 301. Original chip-0 handling for disabled tile
+planes now passes frame 7937. The same route retains frame 7977 / Map 301 /
+generation 11 / event 1 / block 2 / payload 232 / opcode 0x76 (`76000000`),
+before ShowHelpDialog. Party `[0,6,-1,7,-1,-1,-1,-1]`, Sol HP 71/MP 21,
+result 512 and battle RNG 144 survive. See [disabled-layer implementation](FIELD_DISABLED_LAYER.md)
+and [current validation](../reports/runtime-continuation-0.1.87.md).
+
+The separately reproduced automatic Counter route now releases its original
+Miss effect at 4941, then retains another battle-script instruction at 4951 /
+Map 300 / PC 6895 / opcode 0x07 / owner 5 / bank 5 key -32767. That input route
+has not completed field return. See [miss effect scope](BATTLE_MISS.md).
+The first-return evidence below records the historical 0.1.84 checkpoint and
+its then-retained boundary.
 
 The actual New Game opening now completes its first field/battle/field cycle.
 This consumes frozen FFOracle0.13.0 field-runtime and battle-core contracts;

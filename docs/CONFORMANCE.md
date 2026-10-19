@@ -1,6 +1,30 @@
 # FFOracle native conformance
 
-## Current 0.1.86 — complete party-mutation replay
+## Current 0.1.87 — native miss display and disabled-plane ARM evidence
+
+No new FFOracle intake, expected-output change or vector promotion. Native
+2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate effects and
+presentation 200/0/400 remain unchanged. All 150 whole-action records and the
+full field_op family remain pending. Existing party records retain their scope.
+
+The new separate disabled-plane fixture contains 120 cell records and 96 complete
+motor records from 704 original ARM calls, with zero stubs and NULL accesses.
+The frozen helper and original binary are pinned in
+[the ARM manifest](../reports/field-disabled-layer-arm.json). These native ARM
+comparisons do not alter FFOracle transport inventories. Seven grouped native
+tests cover the related terrain guards and ownership.
+
+Miss display uses the pinned original PlayMissEfc source and retail effect data.
+The twelve frozen dmgexec records do not contain a PlayMissEfc hook. Localized
+rendering, allocation, completion, damage-commit ordering and real automatic
+Counter continuation therefore have source-derived native tests, not a claimed
+portable-vector promotion. The two real New Game regressions retain different
+input-dependent boundaries: BSC PC 6895 at 4951, and ShowHelpDialog at 7977.
+See [validation](../reports/runtime-continuation-0.1.87.md),
+[miss scope](BATTLE_MISS.md), [disabled-plane scope](FIELD_DISABLED_LAYER.md).
+Overlapping suites, grouped contracts and ARM calls are not a unique total.
+
+## Historical 0.1.86 — complete party-mutation replay
 
 Import the frozen 200-record field_party family into its own transport/manifest,
 leaving the prior seventeen-family manifest unchanged. All 113 opcode-0x18

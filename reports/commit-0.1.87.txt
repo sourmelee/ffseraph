@@ -1,0 +1,16 @@
+Render automatic Counter misses and advance the Map 301 motor
+
+Connect original PlayMissEfc to live damage execution, with localized rendering,
+borrowed texture/actor ownership, 30-tick completion and explicit pool guards.
+Reproduce automatic Counter from New Game using real menu inputs; prove the miss
+releases and combat continues to the next retained battle-script flag.
+
+Implement the original chip-zero fallback for disabled map tile planes. The
+established battle/return/story route now reaches ShowHelpDialog at frame 7977
+in Map 301, preserving the actual party, resources and battle result.
+
+Add 120 original ARM cell comparisons, 96 complete motor chains and focused
+native tests. Release and all 89 CTest targets pass, along with retail checks,
+frozen hashes and diff checks. No FFOracle expected outputs or inventories
+changed. Exact scope, remaining boundaries and reproduction are recorded in
+reports/runtime-continuation-0.1.87.md.

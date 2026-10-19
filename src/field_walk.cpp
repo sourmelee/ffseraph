@@ -92,11 +92,13 @@ FieldCellCollision fieldCellCollision(const FieldTileMap& map,const std::array<s
                                       unsigned index,int x,int y) {
     if(index>=map.layers.size()) throw Unsupported("Walking layer outside map");
     const auto& layer=map.layers[index];
-    if(!layer.enabled || layer.wrapX || layer.wrapY || !layer.attributes.empty())
-        throw Unsupported("Walking requires an enabled flat nonwrapping layer");
+    if(layer.wrapX || layer.wrapY || !layer.attributes.empty())
+        throw Unsupported("Walking requires a flat nonwrapping layer");
     if(x<0 || y<0 || x>=map.start.width || y>=map.start.height) return {};
     const auto at=std::size_t(y)*map.start.width+x;
-    const auto& c=chip(chips,layer.tiles.at(at));
+    // GetChipIDOfPosition/GetLayerOfPosition use chip 0 when the tile plane
+    // is disabled. A separate effect plane can still override its effects.
+    const auto& c=chip(chips,layer.enabled?layer.tiles.at(at):0);
     return {c.a,effects(layer,c,at)};
 }
 bool fieldMapPass(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,

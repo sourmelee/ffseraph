@@ -2,7 +2,8 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.86**.
+Started 2026-09-19. Native reconstruction version **0.1.87**.
+Current checkpoint notes updated 2026-10-19.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Enter/Space advances narration and dialogue. In battle, use arrows to select,
@@ -12,10 +13,14 @@ executes original combat and completes the scripted ending fade. Sol's actual
 HP/MP/status are saved before battle images are released.
 
 The opening now returns to Map 300, heals Sol through the original story,
-joins Diana and Glaive, then enters Map 301. The scheduled regression stops at
-**Tick 7937 / Map 301**, where the blank transition map needs its original
-movement-layer fallback. Broader battle commands, free field control, full HUD
-and audio remain in progress. Timing can vary with player input.
+joins Diana and Glaive, then enters Map 301. Its blank tile layers now use the
+original chip-0 movement fallback. The scheduled regression stops at
+**Tick 7977 / Map 301**, before the story opens its help dialog.
+The automatic Counter miss now plays and releases its original localized
+“Miss” effect. A separate real-input regression continues past that effect,
+then retains another unsupported battle-script instruction; this input route
+does not yet return to the field. Broader battle commands, free field control,
+full HUD and audio remain in progress. Timing can vary with player input.
 The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
 See [opening preview](docs/NARRATION.md) and [ending ownership](docs/BATTLE_END.md).
 
@@ -52,17 +57,30 @@ FieldSceneInit run at5302; the actual Map300 request reloads at5305, preserving
 actors/party while rebuilding event roots. FullHeal executes at 5306, restoring
 Sol to HP 71/MP 21. The actual post-battle root joins Diana/member 6 in slot 1
 and Glaive/member 7 in slot 3 at frame 7870, preserving Sol's control ownership.
-The real pending request enters Map 301; frame 7937 retains the actor motor's
-unsupported disabled-layer fallback after the event pass completes.
+The real pending request enters Map 301. Its actor motor now handles disabled
+tile planes through original chip 0, advancing to frame 7977 / generation 11 /
+event 1 / block 2 / payload 232 / opcode 0x76 (`76000000`, ShowHelpDialog).
+Sol retains HP 71/MP 21, result 0x200 and battle RNG 144. The party remains
+`[0,6,-1,7,-1,-1,-1,-1]`.
 [Return ownership and limits](docs/BATTLE_RETURN.md). Free movement, repeat battle
 entry, broader commands/results/progression, full UI/audio, saves and later
 chapters remain unfinished.
+
+The reported automatic Counter stop was a missing `PlayMissEfc` provider.
+The live provider now uses the original bank 0/entry 1 effect, borrowed number
+texture, localized 56×16 rectangle and 30 evaluations. A separate New Game input
+schedule reaches that miss at 4912, releases it at 4941 and retains BSC PC 6895 /
+opcode 0x07 / owner 5 / bank 5 key -32767 at 4951. That route is distinct from the
+completed first return above. [Miss effect scope](docs/BATTLE_MISS.md).
 
 Frozen vector inventory: native **2635 passing / 0 failures / 1402 pending**;
 field **1033 / 0 / 3172** across18 transports;350 separate effect cases. All150
 whole-action vectors remain pending. Focused native tests are separate evidence,
 not a full-game percentage or a combined unique assertion count.
-[Release validation and exact pins](reports/party-join-0.1.86.md).
+[Checkpoint validation and exact pins](reports/runtime-continuation-0.1.87.md).
+The [disabled-layer evidence](docs/FIELD_DISABLED_LAYER.md) adds 120 original
+ARM cell comparisons and 96 complete motor comparisons (704 original calls),
+plus seven native groups. No new FFOracle vector intake or promotion is claimed.
 
 Prior gameplay fixtures remain pinned to FFOracle0.13.0 /
 35d1207868f7ef3b072d0d529b5b08a56b4bdb96. A scoped committed0.19.0 presentation

@@ -1,6 +1,20 @@
-# Flat actor motor and NPC inspection — 0.1.28
+# Field actor motor and NPC inspection
 
-Current0.1.50 adds original stationary jump setup/motor, including the native
+Current 0.1.87 executes the original chip-zero fallback when a tile plane is
+disabled. The actual New Game corridor now progresses beyond the frame 7937
+Map 301 actor-motor boundary to **frame 7977 / Map 301 / generation 11 / event 1 /
+block 2 / payload 232**, retaining `ShowHelpDialog` opcode `0x76`, packet
+`76000000`. No tile plane is fabricated and the help instruction is not
+acknowledged. Read [disabled-layer evidence](FIELD_DISABLED_LAYER.md) and the
+[0.1.87 validation report](../reports/runtime-continuation-0.1.87.md).
+
+The new evidence comprises **120 ARM cell comparisons, 96 complete ARM motor
+chains and seven focused test groups**. All 704 original ARM calls require zero
+helper stubs and zero NULL accesses. The earlier 576 motor vectors remain
+unchanged; wrapping, attribute planes and motor layer changes retain their
+explicit unsupported boundaries.
+
+Historical 0.1.50 adds original stationary jump setup/motor, including the native
 signed32 parabola helper, end markers and queue completion. Moving/turning jumps
 and their collision check remain explicit boundaries. The actual opening reaches
 3817/Map300/event5/block16/payload4902/0x6c. Read [jump evidence](FIELD_ACTOR_JUMP.md).

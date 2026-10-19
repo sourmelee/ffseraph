@@ -99,6 +99,32 @@ int BattleEffects::damageNumber(const std::filesystem::path& root,FieldEffects& 
     }
     return id;
 }
+int BattleEffects::miss(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
+    const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,unsigned slot,int language) {
+    // PlayMissEfc / DAT_004187b0 (pinned ELF 0x3187b0).
+    constexpr int languageRows[]{0,1,2,3,4,-1};
+    if(language<0 || unsigned(language)>=std::size(languageRows)) throw Unsupported("Miss effect language outside original table");
+    if(!resources.systemNumberImage()) throw Unsupported("Miss effect lacks original texture2 startup owner");
+    // Retail effect 0/1 requires one controller and one animation. The original
+    // helper dereferences both; exhaustion must not become an invisible success.
+    if(f.controllerPool.free.empty() || f.animationPool.free.empty())
+        throw Unsupported("Miss effect requires an available controller and animation");
+    const auto a=b.actor(slot);
+    const int id=play(root,f,resources,b,game,models,0,1,int(slot),-1,-1,7,a.i32(0x17c));
+    if(id<0) return id;
+    auto& binding=bindings.at(id);auto& c=f.controllers[id];
+    binding.flip=a.u8(0x83c)?1:0;if(models[slot].placement.reverse) binding.flip&=~1;
+    if(b.view().u8(0x7de8)&4) binding.flip|=1;
+    c.baseStart[1]=std::min(267.f-f.objects.at(c.base).height*.5f,std::max(16.f,c.baseStart[1]));
+    binding.numberRects.resize(c.data->layers.size());
+    for(std::size_t i=0;i<c.data->layers.size();++i) {
+        if(c.data->layers[i].category || c.animations[i]<0) continue;
+        if(binding.textures[i].empty()) throw Unsupported("Miss animation lacks original image-list cell");
+        binding.textures[i][0]=2; // Borrowed global texture, same owner as digits.
+        auto& rect=binding.numberRects[i];rect.visible=true;rect.x=8;rect.y=176+16*languageRows[language];rect.width=56;rect.height=16;
+    }
+    return id;
+}
 void BattleEffects::attackMotion(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
     const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,unsigned slot) {
     auto a=b.actor(slot);int entry=0,variant=0;
@@ -238,11 +264,11 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
             const auto li=std::size_t(a[0]);
             if(!binding.numberRects.empty()) {
                 const auto& r=binding.numberRects.at(li);if(!r.visible) continue;
-                const auto* img=texture(resources,2);if(!img) throw Unsupported("Number draw lost borrowed texture2");
-                const int flip=int(a[3]);if(flip<0 || flip>3) throw Unsupported("Number animation flip");
+                const auto* img=texture(resources,2);if(!img) throw Unsupported("Custom image draw lost borrowed texture2");
+                const int flip=int(a[3]);if(flip<0 || flip>3) throw Unsupported("Custom image animation flip");
                 auto nm=product(m,{flip&1?-1.:1.,0,0,flip&2?-1.:1.,r.offset,0});
-                nm=product(nm,{1,0,0,1,-7.5,-7.5});
-                sprite(out,img->pixels,nm,r.x,r.y,15,15,0,std::uint32_t(a[4]),resources.palette.controllers.texture(2).color);continue;
+                nm=product(nm,{1,0,0,1,-r.width*.5,-r.height*.5});
+                sprite(out,img->pixels,nm,r.x,r.y,r.width,r.height,0,std::uint32_t(a[4]),resources.palette.controllers.texture(2).color);continue;
             }
             const auto& animation=binding.animations.at(li);if(!animation) continue;
             const int seq=int(a[1]);if(seq<0 || std::size_t(seq)>=animation->sequences.size()) continue;

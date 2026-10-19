@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.87 — 2026-10-19: Counter miss display and Map 301 motor
+
+Connect original PlayMissEfc to the live damage owner, including localized
+56x16 rendering, borrowed actor/global-texture ownership, 30-tick completion
+and explicit missing-input/pool boundaries. A real New Game regression now
+reproduces automatic Counter's miss and continues to the next BSC flag operand.
+Implement the disabled tile-plane chip-zero fallback without bypassing actor
+movement. The established story reaches frame 7977 / Map 301 / event 1 / block 2 /
+payload 232 at ShowHelpDialog, preserving the first battle return and party joins.
+Add 120 ARM cell comparisons, 96 full motor chains and focused native contracts;
+keep all frozen FFOracle expectations and conformance inventories unchanged.
+See reports/runtime-continuation-0.1.87.md.
+
 ## 0.1.86 — 2026-10-16: party joins and the real Map 301 transition
 
 Implement opcode 0x18 against current party/member/control owners, preserving

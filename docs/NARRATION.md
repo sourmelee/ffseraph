@@ -1,4 +1,6 @@
-# Native New Game opening preview (0.1.86)
+# Native New Game opening preview (0.1.87)
+
+Updated 2026-10-19.
 
 The actual opening now completes its first field/battle/field cycle. Sol's
 selected Attack and the formation's scripted end run through native gameplay;
@@ -7,21 +9,36 @@ created at5302. Map300 reloads from its real pending request at5305, retaining
 actors and rebuilding all event roots. Fresh story execution now runs FullHeal
 at 5306, restoring Sol to HP 71/MP 21, then continues the post-battle scene.
 The same story joins Diana/member 6 and Glaive/member 7 at frame 7870, then
-enters Map 301. The scripted regression retains **frame 7937 / Map 301 /
-generation 11**, in actor movement after common 280 returns. Map 301 is a real
-blank 2x2 transition map with disabled tile layers. Its original chip-0 layer
-fallback is the next implementation step; free field control is not yet proven.
-The inspected capture is black at this blank transition map and shows the exact
-retained movement-layer error; it does not show a returned forest scene.
+enters Map 301. This real blank 2×2 transition map now uses its original chip-0
+fallback for disabled tile layers, passing the former movement boundary at
+7937. The scripted regression retains **frame 7977 / Map 301 / generation 11 /
+event 1 / block 2 / payload 232 / opcode 0x76**, packet `76000000`, before
+ShowHelpDialog. Sol retains HP 71/MP 21, result 512 and battle RNG 144; the party
+remains `[0,6,-1,7,-1,-1,-1,-1]`. The map itself is blank, so a black field area
+here is expected. The help dialog and free field control remain unfinished.
 Snapshot/interactive frame numbers can differ with dialogue inputs; the report
 specifies the regression inputs.
+
+The reported automatic Counter stop at `PlayMissEfc` is also addressed. The
+original localized “Miss” graphic uses effect bank 0/entry 1, borrows texture 2
+and releases after 30 evaluations. In the separate real New Game regression,
+battle confirmations at 4488, 4510, 4686, 4708, 4862 and 4884 produce the Counter
+miss at 4912, with RNG 178, turns 2/4 and actor HP 40/19. The effect releases at
+4941. This route then retains **4951 / Map 300 / BSC PC 6895 / opcode 0x07 /
+owner 5 / bank 5 key -32767**, an unsupported battle-script instruction. The
+effect fix does not establish field return for every player input schedule.
 
 Use arrows to select a battle command, Enter/Space to confirm and Backspace to
 cancel a target. Other commands, repeat encounter rearming, full HUD/audio and
 free field movement remain unfinished. See [ownership](BATTLE_RETURN.md),
-[party joins](FIELD_PARTY_JOIN.md), [validation](../reports/party-join-0.1.86.md),
-[new intake](../reports/party-join-intake.json) and
+[party joins](FIELD_PARTY_JOIN.md), [disabled-layer evidence](FIELD_DISABLED_LAYER.md),
+[miss effect scope](BATTLE_MISS.md),
+[validation](../reports/runtime-continuation-0.1.87.md),
+[party intake](../reports/party-join-intake.json) and
 [unchanged prior pins](../reports/field-return-fixtures.json).
+Version 0.1.87 adds no FFOracle vector intake or promotion. Final checkpoint
+validation is recorded in the linked report; the historical results below
+remain results of their respective versions.
 
 Historical0.1.76 advances the actual opening from4356/Map300/PC6821 TARGET02
 through actual enemy48 ACTION0,1. TARGET2 chooses Sol0 with one original RNG draw;

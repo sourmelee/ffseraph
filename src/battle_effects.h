@@ -3,7 +3,8 @@
 #include <map>
 namespace seraph {
 struct BattleEffectBinding {
-    struct NumberRect {int x=0,y=0;float offset=0;bool visible=false;};
+    // Original custom-image rectangles: digits and the localized Miss label.
+    struct NumberRect {int x=0,y=0;float offset=0;bool visible=false;int width=15,height=15;};
     int bank=0,entry=0,flip=0;
     std::vector<std::shared_ptr<const BattleAnimation>> animations;
     std::vector<std::vector<int>> textures;
@@ -27,6 +28,8 @@ public:
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,bool);
     int damageNumber(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,bool);
+    int miss(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
+        const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,int language);
     void checkAnimations(const FieldEffects&) const;
     void exec(FieldEffects&,FieldResources&,BattleState&,std::array<BattlePlayerModel,13>&,
         const std::function<void(int)>& reserveSound);

@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-16**. Implementation baseline: **0.1.86**.
+Updated **2026-10-19**. Implementation baseline: **0.1.87**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -14,11 +14,22 @@ Fusion eligibility, damage/effects, parent completion and ATB restart. The origi
 formation monitor requests scripted end. The fade and EndBattle now save Sol's
 HP10/MP21 and dispose battle images. Same-frame scene teardown/field initialization
 now complete at5302. The actual request reloads Map300 at5305; new boot events
-execute FullHeal at 5306, join Diana/Glaive at 7870 and enter Map 301. Retain
-7937 in the actor motor after common 280 returns: implement the original
-chip-0 fallback for disabled tile layers, then continue this same story.
+execute FullHeal at 5306, join Diana/Glaive at 7870 and enter Map 301. The
+original chip-0 fallback for disabled tile layers now passes the former motor
+boundary at 7937. The same route retains 7977 / Map 301 / generation 11 /
+event 1 / block 2 / payload 232 / opcode 0x76 (`76000000`, ShowHelpDialog).
+The party remains `[0,6,-1,7,-1,-1,-1,-1]`; Sol retains HP 71/MP 21,
+result 512 and battle RNG 144.
 No old battle-start script survives. See [party ownership](FIELD_PARTY_JOIN.md)
-and [first return](BATTLE_RETURN.md).
+and [first return](BATTLE_RETURN.md). The [disabled-layer evidence](FIELD_DISABLED_LAYER.md)
+covers 120 original ARM cell comparisons, 96 complete motor comparisons
+(704 original calls) and seven native groups.
+
+The automatic Counter miss now plays its original 30-evaluation localized
+effect. A separate real-input route releases the miss at 4941 and continues to
+4951 / Map 300 / BSC PC 6895 / opcode 0x07 / owner 5 / bank 5 key -32767.
+That route retains its next unsupported instruction and has not completed
+field return. [Miss effect scope](BATTLE_MISS.md).
 Attack is usable; other commands and full HUD/audio still need implementation.
 See [player action](BATTLE_PLAYER_ACTION.md) and [ending](BATTLE_END.md).
 The0.1.83 presentation intake corrects movement rounding, effect clocks and raw
@@ -66,9 +77,14 @@ saveable prototype is B2. The full game requires D1 and production validation D2
 | Saves/menus | Workflows and original serialization; reuse initial member/ability/equipment kernels. | Separate frozen save intake after reliable persistent ownership. |
 | Route coverage | Chapter/map/event/formation/action/asset ledger and real regression routes. | Makes whole-game breadth measurable. |
 
-Current authorized next work: **A4–A6, scripted battle end, EndBattle and verified field reload**.
-Connect original command/charge/action flow and presentation without replacing
-the real encounter. No current Opus research blocker prevents this implementation.
+Next candidates are **the retained battle-script boundary on the automatic
+Counter route**, then **ShowHelpDialog on the post-battle Map 301 story route**.
+Continue each actual input route through its existing state and owners. The
+help dialog is ordinary native implementation under the current contract.
+The battle packet `0705800101` clears BC+0x6e7b, controlling victory fanfare
+and party victory motion. Frozen `bsc_exec.py`, the battle-script format and
+original BSC_GetFlag/SetFlag already agree; this is implementation, not a new
+Opus research question.
 
 ## Remaining system inventory
 
@@ -78,8 +94,9 @@ includes partial systems as well as wholly missing ones:
 1. Action records/stacks/priority, target/request modes, physical/magic/special
    resolution, result application, status/reactions/death/escape, active scheduler,
    automatic AI/commands, completion and remaining battle phases.
-2. Battle control/HUD/results, rewards/writeback, ownership release and original
-   reload/boot. Isolated cleanup snapshots are not integrated EndBattle.
+2. Battle control/HUD/results, general rewards/writeback, remaining ownership
+   release paths and repeated reload/boot. The first scripted EndBattle and
+   field return are integrated; broader outcomes remain unfinished.
 3. Field data/records/script-frame/scheduler protocol, triggers/waits/boot/commons/
    references, frame/pause providers and pending native replay families.
 4. Free field input/talk/hits, NPC/actor action/appearance, terrain/layer/wrap/
@@ -105,16 +122,18 @@ semantics/specifications/vectors. FFSmith is useful asset/presentation reference
 with approximate gameplay kept distinct from original authority.
 
 Gameplay remains pinned **FFOracle0.13.0 /
-35d1207868f7ef3b072d0d529b5b08a56b4bdb96**. Current upstream0.16.2/
-b962eb16829c730d346c5604513eac674957430d was reviewed read-only. Event/battle/save
-contracts and graphics guidance are available. Consume deliberately frozen inputs;
+35d1207868f7ef3b072d0d529b5b08a56b4bdb96**. Presentation authority remains
+**FFOracle0.19.0 / c0cc6681b255aace4c8695688b418df374d21897**.
+Event/battle/save contracts and graphics guidance are available. Consume deliberately frozen inputs;
 do not chase moving siblings, alter expectations, mix assets or opportunistically
 import AI/Fusion/win families.
 
-Latest native inventory: **2499 passing/0 failures/1538 pending** across six
-battle/progression transports; field **920/0/3085** across17 transports; effects
-separately350 passing. All150 whole actions remain pending.
-[Current validation and pins](../reports/battle-request-0.1.76.md).
+Latest native inventory: **2635 passing / 0 failures / 1402 pending**;
+field **1033 / 0 / 3172** across 18 transports; effects separately 350 passing;
+presentation **200 / 0 / 400**. All 150 whole actions remain pending. Version
+0.1.87 adds no FFOracle intake or vector promotion. Focused source/ARM evidence
+is reported separately, without an invented unique aggregate count.
+[Current validation and pins](../reports/runtime-continuation-0.1.87.md).
 
 Each implementation milestone needs the appropriate Release/current CTest,
 field regressions, source/ARM fixtures, exact frozen hashes, diff checks and

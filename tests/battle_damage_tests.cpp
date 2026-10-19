@@ -30,6 +30,35 @@ void flagsAndSkippedDisplay() {
     check(a.i32(0xcc)==INT32_MIN && a.u32(0xdc)==3 && a.u32(0xe4)==12 && a.u32(0xbc)==0x400,"commit wrap/status masks/counter suppression");
     check(a.u32(0xc0)==2 && a.u32(0xb8)==1 && !a.u32(0x1fc) && b.view().u32(0x7df0)==1 && !b.view().u16(0x7db2),"charge/runic/phase cleanup");
 }
+void missCommit() {
+    for(bool force:{false,true}) {
+        auto b=initial();auto a=b.actor(0);auto v=b.view();
+        a.put32(0xbc,2);a.put32(0xc8,0);a.put8(0x504,1);v.put8(0x6e7d,force);
+        std::vector<std::string> calls;BattleDamageServices s;
+        s.miss=[&](unsigned slot) {
+            check(slot==0 && a.u32(0xbc)==2 && a.i32(0x30)==71 && !a.i32(0xcc),"Miss presentation must precede scalar commit without HP damage");
+            check(!v.u8(0x6e7d),"One-shot force wait must be consumed before miss display");
+            calls.push_back("miss");return BattleDamageEffect{9,30};
+        };
+        s.configure=[&](int id,std::optional<float> delay) {
+            check(id==9 && !delay && a.u32(0xbc)==2,"Miss controller flags precede scalar commit and have no start delay");
+            calls.push_back("flags");
+        };
+        check(execBattleDamageAction(b,s),"A miss shown on an acting actor must report busy when damage-phase hold is set");
+        check(calls==std::vector<std::string>{"miss","flags"},"Pure miss must not hide status, play a hurt reaction, or draw a damage number");
+        check(a.i32(0x30)==71 && a.i32(0x38)==21 && !a.i32(0xc8) && !a.i32(0xcc) && !a.i32(0xd0) && !a.i32(0xd4),"Miss commit changed HP/MP or their pending/committed deltas");
+        check(a.u32(0xbc)==0x800400 && a.u32(0x1a4)==0x101 && !a.u8(0x629) && !v.u8(0x7db6),"Miss commit must preserve hit provenance, set apply/counter eligibility, and omit hurt state");
+        check(v.u32(0x7df4)==(force?10U:8U) && v.i32(0x7df8)==(force?15:0),"A pure miss only gets the half-duration timer when the actual force-wait input requests it");
+        check(!v.u8(0x7db0) && !execBattleDamageAction(b,s) && calls.size()==2,"Completed miss phase replayed its effect");
+    }
+    // Indexed actors display before either actor's scalar result is committed.
+    auto b=initial();auto a=b.actor(0);auto v=b.view();a.put32(0xbc,2);a.put32(0xc8,0);
+    auto enemy=b.actor(5);enemy.put8(0,1);enemy.put32(0x14,1);enemy.put32(0xbc,2);enemy.put32(0x30,43);
+    v.put8(0x7db1,0);std::vector<int> order;BattleDamageServices s;
+    s.miss=[&](unsigned slot) {check(a.u32(0xbc)==2 && enemy.u32(0xbc)==2,"Display loop must finish before indexed commit");order.push_back(int(slot));return BattleDamageEffect{-1,30};};
+    check(!execBattleDamageAction(b,s) && order==std::vector<int>{0,5},"Miss effects must follow actor index order without treating an absent controller as configured");
+    check(a.u32(0xbc)==0x800400 && enemy.u32(0xbc)==0x800400 && enemy.i32(0x30)==43 && !v.u32(0x7df4),"Nonacting zero-delta misses must commit without a fabricated wait");
+}
 void apply() {
     auto b=initial();auto a=b.actor(0);a.put32(0xc8,0);a.put32(0xcc,std::uint32_t(-8));a.put32(0xbc,0x800400);
     b.view().put32(0x8130,3);b.view().put16(0x7db4,0x101);
@@ -53,4 +82,4 @@ void returnMovement() {
     m.placement.current={405,80,0};check(moveBattleActorHome(b,0,m,f,false) && m.placement.current==m.placement.home && m.clock.sequence==0,"Short move snaps and selects completion animation");
     a.put32(0xb8,0x400);m.placement.current={430,80,0};check(!moveBattleActorHome(b,0,m,f,false) && m.placement.current[0]==430,"MovePos lock must preserve current location");
 }
-int main() {try {commit();flagsAndSkippedDisplay();apply();returnMovement();std::cout<<"4 grouped damage commit/application/movement contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+int main() {try {commit();flagsAndSkippedDisplay();missCommit();apply();returnMovement();std::cout<<"5 grouped damage commit/application/movement contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
