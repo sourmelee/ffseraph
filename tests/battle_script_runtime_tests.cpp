@@ -197,12 +197,154 @@ void nativeGuardsAndUnboundedRun() {
     require(!execNativeBattleScript(work,b,many,persistent,5) && work.instructions==261 && work.completedFrames==1 &&
         b.view().u8(0x874c)==unsigned(flag!=0),"Native frame invented a commands-per-frame yield or altered original toggle semantics");
 }
+constexpr std::array<unsigned,4> byteFlagOffsets={0x6e0c,0x6e7b,0x6e7c,0x6e7d};
+void globalByteFlags() {
+    unsigned cases=0;
+    // Get uses high nibble 8; Set uses bit15. Aliases therefore read false
+    // before applying the action, even when the corresponding raw byte is set.
+    for(unsigned high=8;high<=15;++high) for(unsigned index=0;index<4;++index)
+    for(unsigned raw:{0U,1U,0x80U}) for(unsigned mode:{0U,1U,2U,3U,255U}) for(int selected:{-1,5}) {
+        const auto bytes=script({7,5,std::uint8_t(high<<4),std::uint8_t(index),std::uint8_t(mode),0xff});
+        auto b=image();b.view().put8(byteFlagOffsets[index],raw);
+        require(startNativeBattleScript(b,bytes,0,5,0,0),"Global byte FLAG frame did not start");
+        b.view().put32(0x81dc,std::uint32_t(selected));auto expected=b;
+        const bool old=high==8 && raw!=0;
+        const bool next=mode==0?true:mode==1?false:mode==2?!old:old;
+        expected.view().put8(byteFlagOffsets[index],next);
+        expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,255);
+        BattlePersistentState persistent;BattleScriptRuntimeWork work;
+        require(!execNativeBattleScript(work,b,bytes,persistent,5) && b.words==expected.words,
+            "Global byte FLAG changed an adjacent byte, actor/control word or failed raw-byte canonicalization");
+        require(work.instructions==2 && work.completedFrames==1 && work.trace[0].selected==selected &&
+            work.trace[0].selectedAfter==selected && work.trace[0].owner==5 && !persistent.random.used(),
+            "Global byte FLAG depended on selected actor, changed owner or consumed RNG");
+        ++cases;
+    }
+    require(cases==960,"Global byte FLAG matrix count differs");
+    std::cout<<"BYTE_FLAG 960 full-image cases; four physical bytes; 0/1/80; set/clear/toggle/rewrite; canonical and bit15 aliases; selected5/-1;0 RNG\n";
+}
+void byteFlagBranchesAndRefresh() {
+    unsigned cases=0;
+    for(unsigned high=8;high<=15;++high) for(unsigned index=0;index<4;++index)
+    for(unsigned raw:{0U,1U,0x80U}) for(unsigned invert:{0U,1U}) for(unsigned clear:{0U,1U}) {
+        // The false branch skips a marker store. The condition must use the
+        // old byte, including when the same instruction clears that byte.
+        const auto bytes=script({9,0,5,std::uint8_t(high<<4),std::uint8_t(index),
+            std::uint8_t(invert),std::uint8_t(clear),0,7,7,2,0,127,0,0xff});
+        auto b=image();b.view().put8(byteFlagOffsets[index],raw);b.view().put8(0x87cb,0);
+        require(startNativeBattleScript(b,bytes,0,5,0,0),"Global IF_FLAG frame did not start");
+        b.view().put32(0x81dc,UINT32_MAX);auto expected=b;
+        const bool passed=(high==8 && raw!=0)!=(invert!=0);
+        if(clear) expected.view().put8(byteFlagOffsets[index],0);
+        expected.view().put8(0x87cb,passed);
+        expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,255);
+        BattlePersistentState persistent;BattleScriptRuntimeWork work;
+        require(!execNativeBattleScript(work,b,bytes,persistent,5) && b.words==expected.words &&
+            work.instructions==unsigned(passed?3:2) && work.trace[0].next==unsigned(passed?37:42) &&
+            work.trace[0].selected==-1 && !persistent.random.used(),
+            "IF_FLAG used the cleared byte, inverted the wrong value, changed unrelated state or failed its real branch");
+        ++cases;
+    }
+    require(cases==384,"Global IF_FLAG matrix count differs");
+    for(unsigned index=0;index<4;++index) {
+        const auto bytes=script({2,3,9,0,5,0x80,std::uint8_t(index),0,1,0,7,7,2,0,127,0,0xff});
+        auto b=image();b.view().put8(byteFlagOffsets[index],0);b.view().put8(0x87cb,0);
+        require(startNativeBattleScript(b,bytes,0,5,0,0),"Byte refresh WAIT frame did not start");
+        b.view().put32(0x81dc,UINT32_MAX);auto expected=b;
+        expected.view().put32(0x7df4,2);expected.view().put32(0x7df8,3);
+        expected.view().put32(0x81e0,30);expected.view().put32(0x81e4,2);
+        BattlePersistentState persistent;BattleScriptRuntimeWork work;
+        require(execNativeBattleScript(work,b,bytes,persistent,5) && b.words==expected.words &&
+            !work.active && work.instructions==1 && work.state.battleByteFlags->at(index)==0,
+            "WAIT did not save the exact frame and initial byte snapshot");
+        // The scheduler and another live subsystem change the native owner
+        // while the script is suspended. Resume must build a fresh snapshot.
+        b.view().put32(0x7df4,0);b.view().put32(0x7df8,0);b.view().put8(byteFlagOffsets[index],0x80);
+        expected=b;expected.view().put8(byteFlagOffsets[index],0);expected.view().put8(0x87cb,1);
+        expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,255);
+        require(!execNativeBattleScript(work,b,bytes,persistent,5) && b.words==expected.words &&
+            work.instructions==4 && work.completedFrames==1 && work.trace[1].pc==30 && work.trace[1].next==39 &&
+            b.view().u32(0x81e0)==30 && !persistent.random.used(),
+            "WAIT resume read a stale global byte or cleared it before evaluating the condition");
+    }
+    std::cout<<"BYTE_IF 384 full-image old-value/invert/optional-clear branches plus four WAIT/external-change/resume snapshots;0 RNG\n";
+}
+void byteFlagBoundaryRetention() {
+    unsigned cases=0;
+    for(bool owner:{false,true}) for(unsigned key:{0x8000U,0x9000U,0xf003U,0x8004U,0x9004U,0xffffU})
+    for(bool condition:{false,true}) {
+        if(owner && (key&0xfff)<4) continue;
+        Bytes bytes;bytes.data=condition?
+            std::vector<std::uint8_t>{9,0,5,std::uint8_t(key>>8),std::uint8_t(key),0,1,0,2,0xff}:
+            std::vector<std::uint8_t>{7,5,std::uint8_t(key>>8),std::uint8_t(key),0,0xff};
+        State s;s.flags.fill(0x80);s.variables.fill(-37);s.selectedSlot=-1;s.ownerSlot=5;s.controlFlags=0xdeadbeefU;
+        if(owner) s.battleByteFlags=std::array<std::uint8_t,4>{0x80,1,0,0xff};
+        const auto before=s;ScriptMachine machine(bytes,0,0,bytes.data.size());
+        const auto error=unsupported([&] {machine.step(s);});
+        require(machine.pc()==0 && s.battleByteFlags==before.battleByteFlags && s.flags==before.flags &&
+            s.variables==before.variables && s.controlFlags==before.controlFlags && !s.pending && !s.schedulerTransition &&
+            s.selectedSlot==-1 && s.ownerSlot==5,"Unsupported byte owner/key mutated isolated state or advanced PC");
+        require(unsupported([&] {machine.step(s);})==error && machine.pc()==0 &&
+            s.battleByteFlags==before.battleByteFlags,"Unsupported isolated byte instruction changed on retry");
+        ++cases;
+    }
+    require(cases==18,"Isolated byte-owner/key boundary matrix differs");
+    for(unsigned key:{0x8004U,0x9004U,0xffffU}) for(bool condition:{false,true}) {
+        const auto bytes=script(condition?
+            std::vector<std::uint8_t>{9,0,5,std::uint8_t(key>>8),std::uint8_t(key),0,1,0,2,0xff}:
+            std::vector<std::uint8_t>{7,5,std::uint8_t(key>>8),std::uint8_t(key),0,0xff});
+        auto b=image();require(startNativeBattleScript(b,bytes,0,5,0,0),"Unknown byte-key frame did not start");
+        auto expected=b;expected.view().put32(0x81e4,condition?9:7);
+        BattlePersistentState persistent;BattleScriptRuntimeWork work;
+        const auto error=unsupported([&] {execNativeBattleScript(work,b,bytes,persistent,5);});
+        require(b.words==expected.words && work.cursor==28 && work.active && work.retainedBoundary &&
+            work.instructions==0 && work.trace.size()==1 && !work.trace[0].completed && !persistent.random.used(),
+            "Unknown native byte key was skipped, partially stored or lost its exact boundary");
+        require(unsupported([&] {execNativeBattleScript(work,b,bytes,persistent,5);})==error && b.words==expected.words &&
+            work.trace.size()==1,"Unknown native byte key replayed on retry");
+    }
+    std::cout<<"BYTE_BOUNDARY 18 isolated missing-owner/unknown-key cases and six full-image native retained-key cases\n";
+}
+void retailVictoryByteSequence(const char* root) {
+    if(!root) return;
+    BattleScriptBuffer retail;retail.references=1;retail.bytes=Bytes::load(std::filesystem::path(root)/"bsc.dat");
+    const std::vector<std::uint8_t> tail={7,5,0x10,8,0,7,5,0x80,1,1,0xf0,0xff};
+    require(std::equal(tail.begin(),tail.end(),retail.bytes.data.begin()+6890),"Retail enemy48 victory tail bytes differ");
+    State s;s.controlFlags=0x80000008U;s.battleByteFlags=std::array<std::uint8_t,4>{0x80,0x80,0xfe,0xff};
+    s.ownerSlot=5;s.selectedSlot=-1;
+    ScriptMachine machine(retail.bytes,6890,mainEntry(retail.bytes,0,48).section,mainEntry(retail.bytes,0,48).sectionEnd);
+    require(machine.step(s).next==6895 && *s.controlFlags==0x80000108U && s.battleByteFlags->at(1)==0x80,
+        "Retail6890 did not set the victory control bit before touching the byte gate");
+    require(machine.step(s).next==6900 && *s.controlFlags==0x80000108U &&
+        *s.battleByteFlags==std::array<std::uint8_t,4>{0x80,0,0xfe,0xff},
+        "Retail6895 did not clear only byte gate6e7b");
+    const auto transition=machine.step(s);
+    require(transition.next==6901 && transition.outcome==Outcome::transition &&
+        s.schedulerTransition==std::array<std::int32_t,4>{6,0,0,0},"Retail6900 did not request the original phase6 transition");
+    // This is an isolated, actual-byte tail entry. The live story regression
+    // separately proves that normal execution reaches this PC after Counter.
+    auto b=image();b.view().put32(0x7dec,0x80000008U);b.view().put8(0x6e7b,0x80);
+    require(startNativeBattleScript(b,retail,0,5,0,48),"Retail victory tail frame did not start");
+    b.view().put32(0x81e0,6890);b.view().put32(0x81dc,UINT32_MAX);auto expected=b;
+    expected.view().put32(0x7dec,0x80000108U);expected.view().put8(0x6e7b,0);
+    for(unsigned i=0;i<4;++i) expected.view().put32(0x6dfc+4*i,i?0:6);
+    expected.view().put32(0x81e0,6901);expected.view().put32(0x81e4,0xf0);
+    BattlePersistentState persistent;BattleScriptRuntimeWork work;
+    require(!execNativeBattleScript(work,b,retail,persistent,5) && b.words==expected.words && work.instructions==3 &&
+        work.completedFrames==0 && !work.active && b.view().i32(0x81c0)==0 && !persistent.random.used(),
+        "Native retail tail changed unrelated image state, popped early or skipped the phase6 handover");
+    const unsigned pcs[]={6890,6895,6900};
+    for(unsigned i=0;i<3;++i) require(work.trace[i].pc==pcs[i] && work.trace[i].completed &&
+        work.trace[i].owner==5 && work.trace[i].selected==-1,"Retail tail trace lost source order or native ownership");
+    std::cout<<"RETAIL_BSC_TAIL isolated actual PCs6890/6895/6900: victory bit100 set, byte6e7b clear, F0 phase6 request; frame retained;0 RNG\n";
+}
 }
 int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();
-        std::cout<<"5 grouped source/frame/actor/banks/end/retention contracts, 0 failures; no new ARM vectors\n";
+        globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
+        std::cout<<"9 grouped source/frame/actor/banks/end/retention contracts, 0 failures; no new ARM vectors\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

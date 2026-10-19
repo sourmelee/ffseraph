@@ -234,6 +234,9 @@ struct State {
     std::uint32_t pending = 0; // +0x7df4, NOT a frame countdown
     int waitAmount = 0;        // +0x7df8; scheduler decoded upstream, not integrated here
     std::optional<std::uint32_t> controlFlags; // +0x7dec, InitBtl clears this word
+    // Bank5 byte flags 0x8000..0x8003: +0x6e0c/+0x6e7b/+0x6e7c/+0x6e7d.
+    // Keep raw bytes: reads normalize truth, while even a rewrite stores0/1.
+    std::optional<std::array<std::uint8_t,4>> battleByteFlags;
     std::optional<std::array<std::int32_t,4>> schedulerTransition; // +0x6dfc..+0x6e08
     std::optional<unsigned> partySize;
     std::optional<std::vector<int>> targetSlots;

@@ -6,6 +6,7 @@ namespace seraph {
 namespace {
 constexpr unsigned frameBase=0x81cc,frameSize=0x2c;
 constexpr std::array<unsigned,10> statusOffsets={0xb4,0xb8,0x70,0x74,0x78,0x7c,0x84,0x1a4,0x1a8,0x94};
+constexpr std::array<unsigned,4> byteFlagOffsets={0x6e0c,0x6e7b,0x6e7c,0x6e7d};
 void loaded(const BattleScriptBuffer& script) {
     if(!script.references || script.bytes.data.empty())
         throw Unsupported("Battle script requires the actual loaded BufferControl owner");
@@ -35,6 +36,8 @@ State snapshot(BattleState& b,unsigned partySlots,int top) {
     s.ownerSlot=v.i32(at+0xc);s.selectedSlot=v.i32(at+0x10);s.scriptMode=v.i32(at+4);
     for(unsigned i=0;i<128;++i) {s.flags[i]=v.u8(0x874c+i);s.variables[i]=v.i32(0x87cc+4*i);}
     s.pending=v.u32(0x7df4);s.waitAmount=v.i32(0x7df8);s.controlFlags=v.u32(0x7dec);
+    s.battleByteFlags=std::array<std::uint8_t,4>{};
+    for(unsigned i=0;i<byteFlagOffsets.size();++i) s.battleByteFlags->at(i)=v.u8(byteFlagOffsets[i]);
     for(unsigned slot=0;slot<13;++slot) {
         const auto a=b.actor(slot);if(!a.u8(0)) continue;
         if(a.i32(4)!=int(slot)) throw Unsupported("Native BSC actor slot identity differs from its owner");
@@ -70,6 +73,9 @@ void sync(const State& s,const State& before,BattleState& b,unsigned at) {
     if(s.pending!=before.pending) v.put32(0x7df4,s.pending);
     if(s.waitAmount!=before.waitAmount) v.put32(0x7df8,std::uint32_t(s.waitAmount));
     if(s.controlFlags!=before.controlFlags) v.put32(0x7dec,*s.controlFlags);
+    for(unsigned i=0;i<byteFlagOffsets.size();++i)
+        if(s.battleByteFlags->at(i)!=before.battleByteFlags->at(i))
+            v.put8(byteFlagOffsets[i],s.battleByteFlags->at(i));
     if(s.schedulerTransition)
         for(unsigned i=0;i<4;++i) v.put32(0x6dfc+4*i,std::uint32_t(s.schedulerTransition->at(i)));
     for(unsigned i=0;i<s.actors.size();++i) if(s.actors[i].scriptStatus)

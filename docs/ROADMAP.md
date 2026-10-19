@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-19**. Implementation baseline: **0.1.87**.
+Updated **2026-10-19**. Implementation baseline: **0.1.88**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -25,11 +25,15 @@ and [first return](BATTLE_RETURN.md). The [disabled-layer evidence](FIELD_DISABL
 covers 120 original ARM cell comparisons, 96 complete motor comparisons
 (704 original calls) and seven native groups.
 
-The automatic Counter miss now plays its original 30-evaluation localized
-effect. A separate real-input route releases the miss at 4941 and continues to
-4951 / Map 300 / BSC PC 6895 / opcode 0x07 / owner 5 / bank 5 key -32767.
-That route retains its next unsupported instruction and has not completed
-field return. [Miss effect scope](BATTLE_MISS.md).
+The automatic Counter route now also completes the first battle and returns to
+the field. Its miss releases at 4941; native bank-5 byte flags execute packet
+`0705800101` at 4951, and the original F0 requests phase 6. Scene handover
+completes at 4972, the actual Map 300 reload with fresh roots by 4975, and story
+FullHeal by 4976. Battle saves HP 40/MP 21, result 0x100 and RNG 230; FullHeal
+restores HP 71. Actual Diana/Glaive joins and the pending map request reach the
+same Map 301 help-dialog boundary at 7617 / generation 11 / event 1 / block 2 /
+payload 232 / opcode 0x76. Both input routes are real story execution.
+[Miss effect scope](BATTLE_MISS.md), [byte flags](BATTLE_BYTE_FLAGS.md).
 Attack is usable; other commands and full HUD/audio still need implementation.
 See [player action](BATTLE_PLAYER_ACTION.md) and [ending](BATTLE_END.md).
 The0.1.83 presentation intake corrects movement rounding, effect clocks and raw
@@ -46,7 +50,7 @@ A1–A6 remain the authorized corridor, with coherent commits between milestones
 | A3 | Playable player turn | Command/target/cancel/charge and real selected Attack complete in0.1.81. Defend child is covered in focused tests; broader commands/HUD/feedback remain. | Medium–large |
 | A4 | First encounter outcome | Scripted F0/phase6 and its original fade complete in0.1.82, without forced KO victory. Broader outcomes remain. | Scripted route implemented |
 | A5 | EndBattle and persistence | Actual party writeback, actor-template/image release, BGM stop and mode request complete in0.1.82. Scene teardown/field controls complete in0.1.84; general rewards/results remain. | Medium–large |
-| A6 | Real field→battle→field | First scripted cycle proven in0.1.84. Actual request reloads Map300; fresh roots reach FullHeal. Repeat encounters and general outcomes remain. | First cycle implemented |
+| A6 | Real field→battle→field | First scripted cycle proven in0.1.84; automatic Counter input route also returns in0.1.88. Both reach the Map301 help dialog through real reload, FullHeal and party joins. Repeat encounters and general outcomes remain. | Two input routes proven |
 | B1 | Free story-field play | Real movement/talk/select input, NPCs/hits/triggers, exits/encounters and reached frame order; reuse tested kernels. | Medium–large |
 | B2 | Saveable prototype | Title/New Game/continue, original save/suspend/load, essential menus/options and repeatable battle/return. | Large |
 | C1 | Broad combat/progression | Remaining actions/status/reactions/AI, general outcomes, EXP/AP/jobs/equipment/abilities and native vector coverage. | Large–very large |
@@ -77,14 +81,11 @@ saveable prototype is B2. The full game requires D1 and production validation D2
 | Saves/menus | Workflows and original serialization; reuse initial member/ability/equipment kernels. | Separate frozen save intake after reliable persistent ownership. |
 | Route coverage | Chapter/map/event/formation/action/asset ledger and real regression routes. | Makes whole-game breadth measurable. |
 
-Next candidates are **the retained battle-script boundary on the automatic
-Counter route**, then **ShowHelpDialog on the post-battle Map 301 story route**.
-Continue each actual input route through its existing state and owners. The
-help dialog is ordinary native implementation under the current contract.
-The battle packet `0705800101` clears BC+0x6e7b, controlling victory fanfare
-and party victory motion. Frozen `bsc_exec.py`, the battle-script format and
-original BSC_GetFlag/SetFlag already agree; this is implementation, not a new
-Opus research question.
+The next live-story candidate is **ShowHelpDialog on Map 301**, shared by both
+tested input routes. Implement its original ownership, presentation, waiting
+and completion, then continue the retained root. This is ordinary native
+implementation under the current contract, with no new Opus research question.
+Battle HUD/audio and broader command coverage remain useful separate milestones.
 
 ## Remaining system inventory
 
@@ -131,9 +132,9 @@ import AI/Fusion/win families.
 Latest native inventory: **2635 passing / 0 failures / 1402 pending**;
 field **1033 / 0 / 3172** across 18 transports; effects separately 350 passing;
 presentation **200 / 0 / 400**. All 150 whole actions remain pending. Version
-0.1.87 adds no FFOracle intake or vector promotion. Focused source/ARM evidence
+0.1.88 adds no FFOracle intake or vector promotion. Focused source/ARM evidence
 is reported separately, without an invented unique aggregate count.
-[Current validation and pins](../reports/runtime-continuation-0.1.87.md).
+[Current validation and pins](../reports/battle-byte-flags-0.1.88.md).
 
 Each implementation milestone needs the appropriate Release/current CTest,
 field regressions, source/ARM fixtures, exact frozen hashes, diff checks and

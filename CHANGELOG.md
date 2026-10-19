@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.88 — 2026-10-19: Counter battle flags and actual field return
+
+Connect the four original bank-5 byte flags to native battle-script snapshots
+and exact byte stores. Preserve nonzero reads, canonical rewrites, getter/setter
+alias differences, actor-independent access and resumed-script refresh.
+The real Counter route clears its pending victory-presentation flag at 4951,
+then completes battle ending and field return with HP 40/MP 21, result 0x100
+and RNG 230. The actual reload rebuilds events; story FullHeal, party joins
+and Map 301 transition continue to ShowHelpDialog at frame 7617.
+Add four focused groups to the existing native script suite and extend the real
+Counter regression through destination ownership. Frozen vectors remain unchanged.
+See reports/battle-byte-flags-0.1.88.md.
+
 ## 0.1.87 — 2026-10-19: Counter miss display and Map 301 motor
 
 Connect original PlayMissEfc to the live damage owner, including localized

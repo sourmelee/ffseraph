@@ -1,17 +1,23 @@
 # First live battle return — 0.1.84
 
-Update in 0.1.87 (2026-10-19): the actual post-battle root heals Sol, joins
-Diana/Glaive and enters Map 301. Original chip-0 handling for disabled tile
-planes now passes frame 7937. The same route retains frame 7977 / Map 301 /
-generation 11 / event 1 / block 2 / payload 232 / opcode 0x76 (`76000000`),
-before ShowHelpDialog. Party `[0,6,-1,7,-1,-1,-1,-1]`, Sol HP 71/MP 21,
-result 512 and battle RNG 144 survive. See [disabled-layer implementation](FIELD_DISABLED_LAYER.md)
-and [current validation](../reports/runtime-continuation-0.1.87.md).
+Update in 0.1.88 (2026-10-19): both tested New Game input routes now complete
+their first battle, return through the actual pending Map 300 request and fresh
+event roots, heal Sol, join Diana/Glaive and enter Map 301. Both retain event 1 /
+block 2 / payload 232 / opcode 0x76 (`76000000`), before ShowHelpDialog.
+The earlier Attack/cancel route reaches this boundary at 7977 / generation 11,
+preserving party `[0,6,-1,7,-1,-1,-1,-1]`, Sol HP 71/MP 21, result 0x200 and
+battle RNG 144.
 
-The separately reproduced automatic Counter route now releases its original
-Miss effect at 4941, then retains another battle-script instruction at 4951 /
-Map 300 / PC 6895 / opcode 0x07 / owner 5 / bank 5 key -32767. That input route
-has not completed field return. See [miss effect scope](BATTLE_MISS.md).
+The automatic Counter route releases its Miss effect at 4941, then executes
+bank-5 packet `0705800101` at 4951 through native byte flags. Original F0
+requests phase 6. Scene handover completes at 4972 (operation 4971), with
+Sol HP 40/MP 21, result 0x100 and RNG 230. The pending request reloads Map 300
+by 4975 (operation 4974), with all event roots rebuilt. Story FullHeal completes
+at 4976 (operation 4975), restoring HP 71. Actual party joins and the next
+pending map request reach Map 301 / generation 11 at the shared help-dialog
+boundary, frame 7617. See [byte flags](BATTLE_BYTE_FLAGS.md),
+[miss effect](BATTLE_MISS.md), [disabled-layer implementation](FIELD_DISABLED_LAYER.md)
+and [current validation](../reports/battle-byte-flags-0.1.88.md).
 The first-return evidence below records the historical 0.1.84 checkpoint and
 its then-retained boundary.
 

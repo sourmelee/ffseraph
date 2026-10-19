@@ -1,6 +1,27 @@
 # Native enemy initialization and formation monitoring (0.1.74)
 
-Current0.1.76 executes actual TARGET2 and enemy Attack1 request, retaining4357
+Current 0.1.88 (2026-10-19) implements the four bank-5 byte flags at
+BC+0x6e0c, 0x6e7b, 0x6e7c and 0x6e7d, including raw reads, canonical writes
+and high-nibble aliases. The actual automatic Counter route now passes the
+former 4951 / Map 300 / PC 6895 / opcode 0x07 / owner 5 boundary. Packet
+`0705800101` clears BC+0x6e7b; the original F0 then requests phase 6. No forced
+ending or battle result replaces the script.
+
+This route completes scene handover at 4972 (operation 4971), preserving
+Sol HP 40/MP 21, result 0x100 and RNG 230. Actual Map 300 reload completes by
+4975 (operation 4974) with fresh roots; story FullHeal completes at 4976
+(operation 4975). Real Diana/Glaive joins and the pending Map 301 request
+continue to 7617 / generation 11 / event 1 / block 2 / payload 232 / opcode
+0x76 (`76000000`, ShowHelpDialog). The earlier Attack/cancel route still reaches
+the same boundary at 7977 with result 0x200/RNG 144.
+
+Nine native script groups pass, including four added byte-flag groups. Frozen inputs and
+vector inventories are unchanged; this is no whole-BattleScriptExec verification
+claim. See [byte-flag semantics](BATTLE_BYTE_FLAGS.md) and
+[checkpoint validation](../reports/battle-byte-flags-0.1.88.md).
+Earlier checkpoints below remain historical.
+
+Historical0.1.76 executes actual TARGET2 and enemy Attack1 request, retaining4357
 before ChrActionExec. See [current request scope](BATTLE_ACTION_REQUEST.md).
 Earlier checkpoints below remain historical.
 

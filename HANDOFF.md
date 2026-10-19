@@ -1,6 +1,49 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.87: automatic Counter miss and Map 301 continuation
+## Current 0.1.88: Counter route completes battle return and rejoins the story
+
+Started clean at 017251fd12aa0de9103857f7269b62e01ad44ab2 (0.1.87).
+The user chose the Counter battle route next. The real retained packet
+**4951 / Map 300 / BSC PC 6895 / opcode 0x07 / bytes 0705800101** now executes
+the original BC+0x6e7b clear, then F0 requests phase 6. All four bank-5 byte
+owners are connected, preserving raw reads, canonical writes, alias quirks,
+actor independence and fresh snapshots after waits. Unrelated bytes survive.
+
+The same automatic Counter input route now completes the actual battle/field
+handover in frame 4971 (completed frame 4972), saves Sol HP 40/MP 21 and result
+0x100, and preserves RNG 230. The real pending 300,-1,0,0,0,1 request reloads
+Map 300 in frame 4974 (completed 4975), with fresh event roots and actual field
+images. Only the rebuilt FullHeal event at 4975 restores Sol to HP 71.
+The story joins Diana/Glaive and enters Map 301 through its pending request.
+
+Retain **frame 7617 / Map 301 / generation 11 / event 1 / block 2 / payload 232 /
+opcode 0x76 / packet 76000000**, ShowHelpDialog(0,0,false). Party remains
+[0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21, result 0x100, RNG 230, requested
+direction 1, player event 125/layer 0/cell (0,0), real chip/image/animation owners.
+The separate established input route still reaches the same packet at 7977,
+with result 0x200/RNG 144. Both routes now prove a first field/battle/field cycle;
+this does not establish every battle outcome or repeat encounter rearming.
+
+Next ordinary implementation: actual help-menu ownership, presentation and
+completion (mode 0x30004 / wait 0x14), using the existing FFOracle field contract.
+Do not acknowledge the packet as a no-op or replace the destination scene.
+No new Opus semantic blocker has been identified.
+
+Authority and inventories are unchanged: gameplay 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96,
+presentation 0.19.0/c0cc6681b255aace4c8695688b418df374d21897; native 2635/0/1402,
+field 1033/0/3172 across 18 transports, 350 separate effects, presentation
+200/0/400, all 150 whole actions pending. No vector intake or promotion.
+The new byte-flag coverage is source-derived native evidence.
+
+[Byte-flag semantics](docs/BATTLE_BYTE_FLAGS.md),
+[validation and reproduction](reports/battle-byte-flags-0.1.88.md),
+[GitHub Desktop comment](reports/commit-0.1.88.txt).
+Release and all 89 CTest targets pass (137.07 seconds), zero failures. Both live
+routes, retail 327/302/62/792/553 checks, frozen hashes and diff checks pass.
+The inspected 0.1.88 desktop capture reaches the same 7617 help-dialog boundary.
+Save coherent local checkpoints; never push or edit FFOracle/FFSmith.
+
+## Historical 0.1.87: automatic Counter miss and Map 301 continuation
 
 Started at c2890fbb78de3e9b44b2c8f83ebcc5a148f3dabf. The automatic Counter
 stop reported by the user was the missing PlayMissEfc presentation provider.

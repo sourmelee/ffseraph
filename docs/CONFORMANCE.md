@@ -1,6 +1,22 @@
 # FFOracle native conformance
 
-## Current 0.1.87 — native miss display and disabled-plane ARM evidence
+## Current 0.1.88 — native battle byte flags and Counter return
+
+The four documented bank-5 byte flags now bind actual battle bytes, with precise
+read/write alias behavior and fresh snapshots after waits. Four added native
+groups cover full-image FLAG/IF branches, suspension, guards and the actual retail
+ending packets. The real Counter input route now returns through the pending
+reload and reaches Map 301's help packet at 7617. The established route still
+reaches it at 7977. These are source-derived native and live-story checks;
+no new ARM execution, FFOracle intake, expected-output change or vector promotion.
+
+Inventories remain native 2635/0/1402, field 1033/0/3172 across 18 transports,
+350 separate effects, presentation 200/0/400; all 150 whole-action records and
+the full field_op family stay pending. Do not add overlapping matrix/suite counts
+to the portable-vector totals. [Scope](BATTLE_BYTE_FLAGS.md),
+[validation](../reports/battle-byte-flags-0.1.88.md).
+
+## Historical 0.1.87 — native miss display and disabled-plane ARM evidence
 
 No new FFOracle intake, expected-output change or vector promotion. Native
 2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate effects and

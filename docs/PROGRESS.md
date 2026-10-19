@@ -1,7 +1,7 @@
 # FFSeraph progress and prototype outlook
 
-Updated 2026-10-19. Implementation 0.1.87, starting from
-c2890fbb78de3e9b44b2c8f83ebcc5a148f3dabf.
+Updated 2026-10-19. Implementation 0.1.88, starting from
+017251fd12aa0de9103857f7269b62e01ad44ab2.
 
 ## Current proven corridor
 
@@ -35,21 +35,36 @@ provider. Native playback now uses original effect 0/1, a localized 56×16
 rectangle borrowed from texture 2, and its 30-evaluation lifetime. A separate
 real New Game route confirms at 4488, 4510, 4686, 4708, 4862 and 4884; its
 automatic Counter miss starts at 4912 with RNG 178, turns 2/4 and actor HP 40/19.
-It releases at 4941, then continues to **4951 / Map 300 / BSC PC 6895 /
-opcode 0x07 / owner 5 / bank 5 key -32767**. That unsupported battle-script
-boundary is retained. This alternate input route has not completed field return.
+It releases at 4941. Native bank-5 byte flags now execute packet `0705800101`
+at 4951 / Map 300 / BSC PC 6895 / owner 5, then the original F0 requests phase 6.
+The four byte owners at BC+0x6e0c, 0x6e7b, 0x6e7c and 0x6e7d support raw reads,
+canonical writes and the original high-nibble aliases.
+
+This Counter route now also completes its first field/battle/field cycle.
+The scene handover is complete at 4972 (operation 4971), preserving Sol's
+HP 40/MP 21, result 0x100 and RNG 230. The actual pending request reloads
+Map 300 by 4975 (operation 4974) with fresh event roots. Story FullHeal completes
+at 4976 (operation 4975), restoring HP 71. Dialogue confirmations every 120
+ticks from 5040 let the same root join Diana/Glaive and enter Map 301,
+generation 11. It retains **7617 / event 1 / block 2 / payload 232 / opcode
+0x76**, packet `76000000`, before ShowHelpDialog. Both actual input routes now
+reach that shared field boundary; the earlier route retains 7977 with result
+0x200/RNG 144. The Counter route retains result 0x100/RNG 230.
 
 ## Evidence and remaining scope
 
-[Disabled-layer ownership](FIELD_DISABLED_LAYER.md), [miss effect](BATTLE_MISS.md),
-[current validation](../reports/runtime-continuation-0.1.87.md),
+[Battle byte flags](BATTLE_BYTE_FLAGS.md), [miss effect](BATTLE_MISS.md),
+[disabled-layer ownership](FIELD_DISABLED_LAYER.md),
+[current validation](../reports/battle-byte-flags-0.1.88.md),
 [party ownership](FIELD_PARTY_JOIN.md), [party intake pins](../reports/party-join-intake.json) and
 [82 unchanged prior input hashes](../reports/field-return-fixtures.json).
 The disabled-layer evidence compares 120 original ARM cells and 96 complete
 motor chains, using 704 original calls, plus seven native groups. Miss effect
 and damage dispatch tests are source-derived evidence, separate from portable
-vector inventories. No new FFOracle intake or vector promotion occurs in 0.1.87.
-Final checkpoint validation is recorded in the linked report.
+vector inventories. Nine native script groups pass in 0.1.88, including four
+added byte-flag groups.
+No new FFOracle intake or vector promotion occurs. Final checkpoint validation
+is recorded in the linked report.
 
 The earlier separate frozen field_party intake contains 200 unchanged records. All 113
 opcode-0x18 cases pass complete expected outputs; 87 remain pending. Ten grouped

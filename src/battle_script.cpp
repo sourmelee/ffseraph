@@ -98,6 +98,12 @@ bool ScriptMachine::flag(const State& s,unsigned kind,int key) const {
         if(!s.controlFlags) throw Unsupported("Battle control flags are not initialized");
         return (*s.controlFlags&(1U<<(key&31)))!=0;
     }
+    if(kind==5 && (key&0x8000) && (key&0xfff)<4) {
+        if(!s.battleByteFlags) throw Unsupported("Battle byte flags are not initialized");
+        // Source91118: Get tests the whole high nibble; Set below tests bit15.
+        // Thus 0x9000..0xf003 aliases read false but still write their byte.
+        return (key&0xf000)==0x8000 && s.battleByteFlags->at(key&0xfff)!=0;
+    }
     throw Unsupported("BSC flag bank " + std::to_string(kind) + " key " + std::to_string(key));
 }
 void ScriptMachine::setFlag(State& s,unsigned kind,int key,bool value) const {
@@ -106,6 +112,7 @@ void ScriptMachine::setFlag(State& s,unsigned kind,int key,bool value) const {
     flag(s,kind,key); // validate before any write
     if(kind==1) s.actorFlagWrite(s.selectedSlot,key,value);
     else if(kind==2) s.flags[key]=value;
+    else if(kind==5 && (key&0x8000)) s.battleByteFlags->at(key&0xfff)=std::uint8_t(value);
     else { auto mask=1U<<(key&31); *s.controlFlags=value ? *s.controlFlags|mask : *s.controlFlags&~mask; }
 }
 Step ScriptMachine::step(State& s) {

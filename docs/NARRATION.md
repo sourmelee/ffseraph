@@ -1,4 +1,4 @@
-# Native New Game opening preview (0.1.87)
+# Native New Game opening preview (0.1.88)
 
 Updated 2026-10-19.
 
@@ -24,19 +24,28 @@ original localized “Miss” graphic uses effect bank 0/entry 1, borrows textur
 and releases after 30 evaluations. In the separate real New Game regression,
 battle confirmations at 4488, 4510, 4686, 4708, 4862 and 4884 produce the Counter
 miss at 4912, with RNG 178, turns 2/4 and actor HP 40/19. The effect releases at
-4941. This route then retains **4951 / Map 300 / BSC PC 6895 / opcode 0x07 /
-owner 5 / bank 5 key -32767**, an unsupported battle-script instruction. The
-effect fix does not establish field return for every player input schedule.
+4941. Native battle byte flags now execute the next packet `0705800101` at
+4951, then the original scripted F0 requests the ending. This actual input
+route completes scene handover at 4972, Map 300 reload with fresh event roots
+by 4975, and story FullHeal by 4976. The battle saves Sol's HP 40/MP 21, result
+0x100 and RNG 230; FullHeal restores HP 71.
+
+With dialogue confirmations every 120 ticks from 5040, the same story joins
+Diana/Glaive and enters Map 301. It retains **7617 / Map 301 / generation 11 /
+event 1 / block 2 / payload 232 / opcode 0x76**, packet `76000000`, before the
+same help dialog as the earlier route. Both tested routes complete the first
+field/battle/field cycle. Their input timing and battle results differ; this
+does not establish support for every command or player input schedule.
 
 Use arrows to select a battle command, Enter/Space to confirm and Backspace to
 cancel a target. Other commands, repeat encounter rearming, full HUD/audio and
 free field movement remain unfinished. See [ownership](BATTLE_RETURN.md),
 [party joins](FIELD_PARTY_JOIN.md), [disabled-layer evidence](FIELD_DISABLED_LAYER.md),
-[miss effect scope](BATTLE_MISS.md),
-[validation](../reports/runtime-continuation-0.1.87.md),
+[miss effect scope](BATTLE_MISS.md), [battle byte flags](BATTLE_BYTE_FLAGS.md),
+[validation](../reports/battle-byte-flags-0.1.88.md),
 [party intake](../reports/party-join-intake.json) and
 [unchanged prior pins](../reports/field-return-fixtures.json).
-Version 0.1.87 adds no FFOracle vector intake or promotion. Final checkpoint
+Version 0.1.88 adds no FFOracle vector intake or promotion. Final checkpoint
 validation is recorded in the linked report; the historical results below
 remain results of their respective versions.
 

@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.87**.
+Started 2026-09-19. Native reconstruction version **0.1.88**.
 Current checkpoint notes updated 2026-10-19.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
@@ -14,13 +14,13 @@ HP/MP/status are saved before battle images are released.
 
 The opening now returns to Map 300, heals Sol through the original story,
 joins Diana and Glaive, then enters Map 301. Its blank tile layers now use the
-original chip-0 movement fallback. The scheduled regression stops at
-**Tick 7977 / Map 301**, before the story opens its help dialog.
-The automatic Counter miss now plays and releases its original localized
-“Miss” effect. A separate real-input regression continues past that effect,
-then retains another unsupported battle-script instruction; this input route
-does not yet return to the field. Broader battle commands, free field control,
-full HUD and audio remain in progress. Timing can vary with player input.
+original chip-0 movement fallback. Both tested input routes now complete the
+first battle and reach the same unfinished help dialog on Map 301:
+**Tick 7617** on the automatic Counter route and **Tick 7977** on the earlier
+Attack/cancel route. Counter's localized “Miss” effect releases correctly, and
+its subsequent battle-script flag now executes through the scripted ending.
+Broader battle commands, free field control, full HUD and audio remain in
+progress. Timing can vary with player input.
 The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
 See [opening preview](docs/NARRATION.md) and [ending ownership](docs/BATTLE_END.md).
 
@@ -69,18 +69,26 @@ chapters remain unfinished.
 The reported automatic Counter stop was a missing `PlayMissEfc` provider.
 The live provider now uses the original bank 0/entry 1 effect, borrowed number
 texture, localized 56×16 rectangle and 30 evaluations. A separate New Game input
-schedule reaches that miss at 4912, releases it at 4941 and retains BSC PC 6895 /
-opcode 0x07 / owner 5 / bank 5 key -32767 at 4951. That route is distinct from the
-completed first return above. [Miss effect scope](docs/BATTLE_MISS.md).
+schedule reaches that miss at 4912 and releases it at 4941. Native bank-5 byte
+flags now execute packet `0705800101` at 4951, allowing the original F0 scripted
+ending. This route completes scene handover at 4972, reloads Map 300 with fresh
+event roots by 4975 and heals Sol by 4976. The actual party joins and pending
+map request then reach Map 301 / generation 11 / event 1 / block 2 / payload
+232 / opcode 0x76 at 7617. Its battle saves HP 40/MP 21, result 0x100 and RNG
+230; story healing restores HP 71. These are distinct actual inputs and results
+from the earlier route above. [Miss effect scope](docs/BATTLE_MISS.md),
+[battle flag implementation](docs/BATTLE_BYTE_FLAGS.md).
 
 Frozen vector inventory: native **2635 passing / 0 failures / 1402 pending**;
 field **1033 / 0 / 3172** across18 transports;350 separate effect cases. All150
 whole-action vectors remain pending. Focused native tests are separate evidence,
 not a full-game percentage or a combined unique assertion count.
-[Checkpoint validation and exact pins](reports/runtime-continuation-0.1.87.md).
+[Checkpoint validation and exact pins](reports/battle-byte-flags-0.1.88.md).
 The [disabled-layer evidence](docs/FIELD_DISABLED_LAYER.md) adds 120 original
 ARM cell comparisons and 96 complete motor comparisons (704 original calls),
-plus seven native groups. No new FFOracle vector intake or promotion is claimed.
+plus seven native groups. Version 0.1.88 extends the native script suite to nine
+groups, including four added byte-flag groups. No new FFOracle vector intake or
+promotion is claimed.
 
 Prior gameplay fixtures remain pinned to FFOracle0.13.0 /
 35d1207868f7ef3b072d0d529b5b08a56b4bdb96. A scoped committed0.19.0 presentation
