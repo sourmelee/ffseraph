@@ -15,7 +15,7 @@ void configure(FieldStoryRuntime& s,const std::filesystem::path& root) {
 }
 }
 int main(int argc,char** argv){try{
-    check(argc==4,"Expected original assets and archived0.1.99/100 encounter checkpoints");const std::filesystem::path root=argv[1];
+    check(argc==5,"Expected original assets and archived0.1.99/100/101 encounter checkpoints");const std::filesystem::path root=argv[1];
     const auto assets=storyAssetFingerprint(root);
     const auto old=readStoryCheckpoint(argv[2]);check(old.runtime=="0.1.99" && old.frame==8028 && old.boundary=="Field reference target 18 requires an unimplemented service at event 262 block 68 offset 4469","Archived original query boundary");
     StoryReplay upgrade(old,assets,10,root,[&](auto& s){configure(s,root);});while(!upgrade.step()){}
@@ -32,12 +32,19 @@ int main(int argc,char** argv){try{
     bool resumedFlash=false;for(int id=19;id<35;++id)resumedFlash|=attackResumed->resources.palette.controllers.controller(id).eventMode==2;
     check(resumedFlash,"Archived attack did not start the native static flash");
     std::cout<<"Legacy0.1.100 exact failed tick verified; rebuilt prefix resumes real static attack flash\n";
+    const auto deathStop=readStoryCheckpoint(argv[4]);check(deathStop.runtime=="0.1.101"&&deathStop.frame==8258&&deathStop.boundary=="BattleScene retained ReflectionDamage requires DeadBtlCharacter: formation 4 from Map 1","Archived original death boundary");
+    StoryReplay deathUpgrade(deathStop,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!deathUpgrade.step()){}
+    check(deathUpgrade.checkpoint().boundary.empty()&&deathUpgrade.checkpoint().journal.ticks+1==deathStop.journal.ticks,"Old death failed tick must be verified before prefix rebuild");
+    auto deathResumed=deathUpgrade.take();check(deathResumed->frame==8258&&!deathResumed->retainedBoundary,"Archived death prefix must resume cleanly");
+    const auto& deathInput=deathStop.journal.inputs.back();check(!deathResumed->tick(deathInput.keys,deathInput.confirm).service&&deathResumed->frame==8259&&deathResumed->battle.view().i32(0x7e00)==3,"Archived death must execute original cleanup exactly once");
+    std::cout<<"Legacy0.1.101 exact failed tick verified; rebuilt prefix resumes original death/drop owners\n";
     FieldStoryRuntime s(root);configure(s,root);StoryJournal journal;
     check(s.battlePersistent.learnedJobs==2 && fieldReference(s.banks,5,0,5,1)==1 && fieldReference(s.banks,5,0,5,0)==0 && fieldReference(s.banks,5,0,5,20)==0,"Learned-job query must read the initialized persistent owner");
     auto tick=[&](unsigned keys=0,bool confirm=false){StoryInput a;a.keys=keys;a.confirm=confirm;journal.append(a);return applyStoryInput(s,a);};
     const std::set<unsigned> opening{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200},menu{4488,4510,4686,4708,4862,4884};
     while(s.frame<7866){const auto f=s.frame;const bool confirm=opening.count(f)||menu.count(f)||(s.battleSceneEnd.completed&&f>=5040&&f%120==0);check(!tick(confirm?0x100000U:0U,confirm).service,"Unhandled opening service");}
     check(worldMapInputReady(s),"Actual world-map handoff");
+    const auto membersBefore=s.battlePersistent.members;const auto bagBefore=s.banks.inventory->counts;const auto moneyBefore=s.scene.money->wallets;
     std::string boundary;unsigned steps=0,flashRasters=0;bool menuVisited=false,rendered=false;
     try{for(unsigned i=0;i<2400 && s.battleGame.current!=4;++i){
         const unsigned dirs[]{0x40000,0x20000,0x10000,0x80000};
@@ -61,7 +68,13 @@ int main(int argc,char** argv){try{
     const auto& a=s.actors->at(0);
     std::cout<<"RANDOM_WALK frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" cell="<<a[FieldActor::x]<<','<<a[FieldActor::y]<<" steps="<<steps<<" RNG="<<s.randomDraws<<" game="<<s.battleGame.current<<" formation="<<s.battle.at(0x7dc4)<<" boundary="<<boundary<<'\n';
     std::cout<<"RANDOM_COVERAGE rendered="<<rendered<<" command_menu="<<menuVisited<<" flash_rasters="<<flashRasters<<'\n';
-    check(rendered&&menuVisited&&flashRasters>=6&&s.frame==8258&&s.randomDraws==472&&boundary=="BattleScene retained ReflectionDamage requires DeadBtlCharacter: formation 4 from Map 1","Random attacks must reach and retain the original death owner");
+    check(rendered&&menuVisited&&flashRasters>=6&&s.frame==8259&&s.randomDraws==473&&boundary=="BattleScene retained ChrActionExec action 24 step 0 requires its native handler: formation 4 from Map 1","Random death must reach its actual disappearance owner");
+    unsigned ko=0;for(unsigned slot=5;slot<13;++slot){const auto enemy=s.battle.actor(slot);if(enemy.u8(0)&&(enemy.u8(0xb4)&128U)){++ko;check(!enemy.i32(0x30)&&enemy.i32(0x508)==24&&enemy.u8(0x504),"Original KO and queued disappearance action");}}
+    const auto v=s.battle.view(),monster=s.battlePersistent.monsters.at(2).view();
+    std::cout<<"RANDOM_DEATH ko="<<ko<<" enemies="<<v.i32(0x7e00)<<" exp="<<v.i32(0x7e04)<<" gil="<<v.i32(0x7e08)<<" ap="<<v.i32(0x7e0c)<<" drops="<<v.i32(0x7e2c)<<'\n';
+    check(ko==1&&v.i32(0x7e00)==3&&v.i32(0x7e04)==monster.i32(0x10)&&v.i32(0x7e08)==monster.i32(0x14)&&v.i32(0x7e0c)==monster.u8(0x18),"First death must collect the actual original monster reward totals");
+    for(const auto& [id,m]:membersBefore)check(m.words==s.battlePersistent.members.at(id).words,"Death collection must not grant member rewards before victory");
+    check(bagBefore==s.banks.inventory->counts&&moneyBefore==s.scene.money->wallets,"Death collection must not grant inventory or gil before victory");
     StoryCheckpoint current;current.assets=assets;current.layout=10;current.state=storyStateFingerprint(s);current.frame=s.frame;current.map=s.mapId;current.generation=s.mapGeneration;current.boundary=boundary;current.journal=journal;
     StoryReplay replay(current,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}
     auto restored=replay.take();check(storyStateFingerprint(*restored)==current.state&&restored->battle.words==s.battle.words,"New attack/death-boundary checkpoint must replay exactly");

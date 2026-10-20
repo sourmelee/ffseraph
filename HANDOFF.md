@@ -1,6 +1,53 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.101: random-enemy attack continuation
+## Current 0.1.102: original enemy death/drop cleanup
+
+Baseline10b1faa81162208286a86f2d2f55ada92cf8c5f0 (0.1.101) was committed
+and clean. The user order remains1→4→3→2, and field-menu scope is main menu,
+real party/status and navigation first. Continue random encounters before the
+menu, battle equipment and Change; never push or ask to select a target again.
+
+Original DeadBtlCharacter, ClsChrGuard, ClsDeadChrStatus, ClearCommand,
+AddEnemyDropData and AddDropItem are implemented. Live reflection owns the loaded
+BSC hook3 lookup, scene object/model, real monster/member records, shared RNG,
+original action stack and ATB. Float reapplication uses its existing native leaf.
+Non-Float auto statuses, persistent wait effects, party model changes and scripted
+END_ACTION death retain their explicit missing-owner boundaries. Nothing grants
+rewards before victory. The first enemy count falls4→3 with one real KO/action24.
+
+Actual Counter formation4 route reaches8259/Map1/gen12/cell71,77/RNG473:
+`BattleScene retained ChrActionExec action 24 step 0 requires its native handler: formation 4 from Map 1`.
+Next is original EneActionDead90026: static palette color/event1 duration20,
+actual particle-manager strips,20-tick wait, secondary-SE reservation/stop and
+visibility/reset at step100. Do not simply hide the enemy or skip particles.
+CheckBattleEnd and ordinary victory/rewards/field return still follow; milestone1
+is not complete. Original death may choose23/25/27 for other conditions; preserve
+those boundaries. Do not claim a whole death or battle family is complete.
+
+58 unchanged original ARM fixture projections pass;2 dead vectors448/452 reach
+non-Float automatic statuses and explicitly retain their boundary. These are
+scoped test projections, not registered native conformance promotions. Frozen
+5 files from35d120 include death.py/status.py, resolution docs, the original
+fixture dispatcher and full unchanged battle_oracle_vectors.json. The dedicated
+FOV import is exact committed evidence and never reads a moving sibling tree.
+Gameplay/presentation/Item pins remain unchanged. FFOracle/FFSmith untouched.
+
+An archived0.1.101 death-stop checkpoint was captured using unchanged production
+core before this work. Complete failed-tick validation and independent prefix
+rebuild resume original death once.0.1.99/100 upgrades and current disappearance
+stop replay remain checked. No user saves/preferences changed.
+
+Validation: Release/all106 CTest targets pass, zero failures,237.83s.
+A final dedicated frozen-import contract check also passes. The actual preview
+reproduces8259/action24 and was inspected. First-death totals are9EXP/2gil/1AP,
+zero item drops, collected only in battle work.
+FFOracle HEAD stays34bdd251; new untracked tileset_genealogy work appeared during
+this run. Only its status names were inspected; no contents consumed. FFSmith
+remains clean at859a2b0d7e998a31f59af43c4f84b8cd122a1be4. Both are untouched.
+See reports/random-death-0.1.102.md, battle-death-source-manifest.json,
+checkpoint-0.1.101-intake.json and commit-0.1.102.txt.
+
+## Historical 0.1.101: random-enemy attack continuation
 
 Baseline1661cf8de34add61942b7dba6e564fbe44c6f9cf was clean except for
 this checkpoint's preserved WIP. User order stays1→4→3→2. Field-menu scope is

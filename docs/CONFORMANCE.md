@@ -1,6 +1,27 @@
 # FFOracle native conformance
 
-## Current 0.1.101: random-enemy attack continuation
+## Current 0.1.102: original enemy death/drop cleanup
+
+The first random enemy now passes through its original death-script gate, drop
+collection, death-action selection, KO/status cleanup, command queues and ATB
+reset. The real enemy count falls4→3. Battle-local EXP/gil/AP/drop totals use
+actual records and the shared RNG; persistent money, inventory and member
+rewards wait for victory. At8259/Map1/gen12/RNG473 the next boundary is
+`ChrActionExec action 24 step 0 requires its native handler` (formation4).
+This is the original disappearance palette/particle action, still required.
+
+58 unchanged original death/guard/queue/drop fixture projections pass. Two
+other vectors reach unimplemented automatic status types and retain explicit
+boundaries; neither expected output is edited. Exact committed35d120 source and
+full unchanged fixture transport are frozen independently. The archived0.1.101
+failed death tick verifies before its successful prefix resumes. Release/all106
+CTest targets pass, zero failures,237.83s. The first milestone remains active; field main menu/status, battle
+equipment and Change follow in the user's order1→4→3→2.
+
+[Scope](RANDOM_ENCOUNTERS.md), [validation](../reports/random-death-0.1.102.md),
+[commit description](../reports/commit-0.1.102.txt).
+
+## Historical 0.1.101: random-enemy attack continuation
 
 Static enemies now run the exact original six-tick attack flash and restore
 status colours through their live texture owners. A narrow PC raster path draws

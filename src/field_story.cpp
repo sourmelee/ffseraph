@@ -5,6 +5,7 @@
 #include "battle_field_param.h"
 #include "battle_damage.h"
 #include "battle_damage_apply.h"
+#include "battle_death.h"
 #include "battle_counter.h"
 #include "battle_menu.h"
 #include "battle_command_commit.h"
@@ -689,6 +690,27 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         apply.startAction=[this](unsigned slot,int id,bool keep) {
                             BattleActionServices action;action.hideStatus=[this](unsigned k) {hideBattleStatusDisplay(battle.actor(k));};
                             setBattleStartAction(battle,battlePersistent,slot,id,action,keep);
+                        };
+                        apply.deadCharacter=[this,&apply](unsigned slot,bool checkHook) {
+                            if(legacyBoundaryValidation_=="BattleScene retained ReflectionDamage requires DeadBtlCharacter: formation 4 from Map 1")
+                                throw Unsupported("ReflectionDamage requires DeadBtlCharacter");
+                            BattleDeathServices death;death.setMagicStatus=apply.setMagicStatus;death.startAction=apply.startAction;
+                            death.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Death requires the owned persistent wait-effect release");};
+                            death.clearGuard=[&](unsigned k){clearBattleGuard(battle,k,death);};
+                            death.initATBWait=[&](unsigned k){BattleATBServices services;services.clearWaitEffect=death.clearWaitEffect;services.startAction=death.startAction;BattleATBWaitWork work;initBattleATBWait(work,battle,k,services);};
+                            death.hasDeathScript=[this](int id){
+                                const auto& script=battleScene.script;if(id<0||!script.references||script.bytes.data.empty())throw Unsupported("Death requires the loaded original BSC archive");
+                                record("BufferControl::Get");return script.bytes.sbe16(mainEntry(script.bytes,0,unsigned(id)).record+6)>=0;
+                            };
+                            const auto object=[this](unsigned k){const auto handle=battle.actor(k).u64(0x648);
+                                if(!handle||handle>scene.effects->objects.size()||!modelPayload(battleModels[k])||
+                                    std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                                    throw Unsupported("Death requires its attached original object/model");
+                            };
+                            death.objectVisible=[&,this](unsigned k){object(k);return battleModels[k].visible;};
+                            death.setObjectVisible=[&,this](unsigned k,bool visible){object(k);battleModels[k].visible=visible;};
+                            death.setAnimation=[&,this](unsigned k,int sequence){object(k);battleModels[k].clock.sequence=sequence;battleModels[k].clock.phase=0;};
+                            deadBattleCharacter(battle,battlePersistent,5,slot,checkHook,death);
                         };
                         apply.calcFieldParam=[this] {calcBattleFieldParam(battle,battlePersistent);};
                         apply.calcActivateParam=[this](bool) {

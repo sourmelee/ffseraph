@@ -1,0 +1,23 @@
+{
+  "runtime_commit": "10b1faa81162208286a86f2d2f55ada92cf8c5f0",
+  "runtime": "0.1.101",
+  "scope": "Original unchanged production core; real Counter opening and walking inputs; retained death owner at8258. No user files changed.",
+  "artifacts": [
+    {
+      "path": "build/checkpoint-source-0.1.101/seraph_core.lib",
+      "sha256": "6ef36c946714d498f11f6ffbab6ec5254a25ad04696f41a0df4b1ba4dab69a12"
+    },
+    {
+      "path": "build/checkpoint-source-0.1.101/capture.cpp",
+      "sha256": "8fe547202c89d6dc9c877629268d04b2524a22e3ce32e1b802510564c9d59125"
+    },
+    {
+      "path": "build/checkpoint-source-0.1.101/build/Release/capture.exe",
+      "sha256": "b1efe4c32f3ffd35530f1e32635bdbbcf2382d8c16667f4e0172d74843b08665"
+    },
+    {
+      "path": "tests/fixtures/pc_checkpoint_0_1_101_death.ffs",
+      "sha256": "9f97dcda292d86ae32d6e8041d357e4c3d2fa4aa8b1231012309dbf573232d59"
+    }
+  ]
+}

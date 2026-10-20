@@ -1,4 +1,4 @@
-# Title screen and local PC checkpoints (0.1.101)
+# Title screen and local PC checkpoints (0.1.102)
 
 Interactive Opening Preview launches to New Game, Load Game, Options and Quit.
 Keyboard arrows wrap through choices, Enter/Space selects, Esc returns, and the
@@ -28,13 +28,15 @@ original asset directory, glyph-width fingerprint, frame/map/generation, state
 fingerprint, retained unsupported boundary, timestamp, and a compact input
 journal. It does not dump C++ objects, pointers, callbacks or resource owners.
 Android save import and general cross-version migration are not implemented.
-0.1.101 loads its own checkpoints and verified 0.1.97–0.1.100 records with identical game
+0.1.102 loads its own checkpoints and verified 0.1.97–0.1.101 records with identical game
 data and text widths. Legacy records use the exact old fingerprint. The known
 failed walking input at the7866/8226 Map1 handoff alone is removed, resuming the
 verified prefix at that frame. Known0.1.98 Item/random-query stops also verify the complete old failed tick
 before rebuilding the successful prefix. The archived0.1.99 common262 target18 stop
 uses the same complete failed-tick verification and prefix reconstruction. The archived0.1.100
-static-attack stop also verifies its original failed tick before resuming the new flash owner. Other boundaries still reproduce
+static-attack stop also verifies its original failed tick before resuming the new flash owner.
+The archived0.1.101 death-stop record uses the same verified-prefix upgrade for
+original death/drop cleanup. Other boundaries still reproduce
 exactly. Loading never rewrites the old file.
 
 Each journal record is a tick (held key word and confirm), a name edit, default

@@ -1,4 +1,4 @@
-# Random encounters (0.1.101)
+# Random encounters (0.1.102)
 
 The reported common262/block68/payload4469 stop is GetReference target18,
 reading the loaded map encounter table. LoadEncountData now owns each original
@@ -31,19 +31,31 @@ other palette profiles remain explicit. Its visible PC raster preserves alpha,
 command tint and integer-only nearest-neighbor scaling. Float's original
 routine is reused at damage completion.
 
-The real command menu opens and combat reaches8258/Map1/gen12/field RNG472,
-retaining `ReflectionDamage requires DeadBtlCharacter`. Enemy death/drop/action
-ownership, ordinary victory/defeat/rewards and field return are still pending.
-This is progress within the user's first milestone, not completed random combat.
+The real command menu opens. The first defeated enemy now passes through the
+original death-script gate, battle-local drop/EXP/gil/AP collection, death-action
+choice, status/KO cleanup, command-ring removal and ATB reset. Its real enemy count
+falls4→3; current persistent members, gil and inventory receive no victory rewards
+at this stage. Source integer wrapping, caps and shared random draws are preserved.
+The bounded ten-entry drop search keeps the original handling of unusual counts.
+
+Combat reaches8259/Map1/gen12/field RNG473, retaining
+`ChrActionExec action 24 step 0 requires its native handler` (formation4).
+This is the original disappearance palette/particle action. Other automatic status
+types, player-model death, scripted death END_ACTION, ordinary victory/defeat,
+reward application and field return remain explicit unfinished owners. This is
+progress within the user's first milestone, not completed random combat.
 
 An archived0.1.99 checkpoint of the actual failed query verifies its complete
 old failed-tick fingerprint, then rebuilds the successful prefix before resuming.
 An archived0.1.100 static-attack stop likewise verifies its exact failed tick,
-rebuilds its successful prefix and resumes the real flash. New death-stop
+rebuilds its successful prefix and resumes the real flash. An archived0.1.101
+death-stop record verifies and resumes original cleanup once. New disappearance-stop
 checkpoints replay exactly. No user save or audio preference is read or rewritten
 by regression tests.
 
-[Current validation](../reports/random-attacks-0.1.101.md),
+[Current validation](../reports/random-death-0.1.102.md),
+[death source pins](../reports/battle-death-source-manifest.json),
+[attack validation](../reports/random-attacks-0.1.101.md),
 [attack flash evidence](../reports/static-attack-flash-arm.json),
 [handoff validation](../reports/random-encounter-handoff-0.1.100.md),
 [ARM query evidence](../reports/field-encounter-arm.json),
