@@ -190,6 +190,7 @@ struct FieldSoundReservation {
     int id,mode;
     bool sourceFlag1c=false; // Original reservation byte is cleared; meaning not inferred here.
     std::optional<bool> restart;
+    bool pending=true; // Consumed only by an attached sound service; equal requests remain observable.
 };
 struct FieldSoundEffectReservation {int id=0,kind=2;bool pending=true,reused=false;};
 struct FieldEncounterEffect {int kind=0,elapsed=0,duration=0,fadeStart=0,flags=0,fieldFba0=0;};

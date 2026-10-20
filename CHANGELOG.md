@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.92 — 2026-10-20: original music and sound effects
+
+- Play original Ogg music and two independent effect channels through pinned
+  stb_vorbis and Windows XAudio2. Honor existing reservations, loop tables,
+  signed fade clocks and deferred stops; retain PCM until voices are released.
+- Add 50% default volume, M mute, +/- volume, pause/restart cleanup and visible
+  output status. Keep headless/snapshot audio off by default and errors separate.
+- Verify 261 original Ogg files, 512 ARM fade records, real Windows output and
+  audio/silent agreement for both original story routes at their existing stop.
+- Release/all 94 CTest targets pass, zero failures, 141.05 seconds. Authority
+  pins, original expectations and registered conformance inventories unchanged.
+- [Validation](reports/audio-0.1.92.md), [controls and scope](docs/AUDIO.md).
+
 ## 0.1.91 — 2026-10-20: persistent member/item references
 
 - Connect field target 4 to real persistent member status, equipment, job,

@@ -1,6 +1,58 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.91: persistent references and the next scene-effect query
+## Current 0.1.92: original music and sound effects
+
+Started clean at 4f06252878f6735e94c353033fde0b43aad4f332 (0.1.91).
+The user selected music plus existing effects, looping, fades and mute before
+further story implementation.
+
+Original audio now plays in Opening Preview.cmd: music plus independent primary
+and secondary field/battle/menu effect channels. Existing reservations drive the
+sound; original loop tables, fades, repeated effects and same-track behavior are
+connected. Default volume is 50%; M mutes, +/- changes volume, P pauses audio
+with simulation, R restarts while preserving volume/mute. Closing releases the
+voices and PCM. Snapshot/headless runs remain silent by default; --audio 0|1
+selects output explicitly. Device/decode errors have a separate visible status.
+
+All 261 original Ogg files decode (297,729,136 PCM frames). 512 new original ARM
+fade records match exact mode/clock/return/volume bits and deferred stop state.
+A real Windows output check verifies all three voices, one-shot completion,
+loop wrap, pause/resume, mute and cleanup. Release and all **94 CTest targets
+pass**, zero failures, **141.05 seconds**.
+
+Both actual audio-enabled story routes match silent gameplay on every tick:
+battle words, members, party, field actors, clocks, lifecycle count and RNG.
+Music IDs 1/18/21/31 and effect IDs 1/2/8/9/19/66 reach real decoded PCM outputs.
+The story checkpoint remains **7852 (Counter) / 8212 (established), Map 1 /
+generation 12 / common 267 / block 32 / payload 7882 / opcode 0x3d**:
+`3d00020b00000004000000040609000000070000000800060022`.
+Exact boundary: `Field reference target 11 requires an unimplemented service at event 267 block 32 offset 7882`.
+It queries GetSceneEffectActive and remains unsupported. The pending original
+black visual fade and current-0/requested-1 view change are preserved.
+Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21 and battle result/RNG
+0x100/230 or 0x200/144 survive. Audio pauses at this boundary.
+
+Gameplay remains 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96; presentation
+remains 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. FFOracle/FFSmith
+and all existing fixture expectations are unchanged. The official stb_vorbis
+1.22 decoder is pinned to commit 1ee679ca2ef753a528db5ba6801e1067b40481b8;
+its original license and SHA are recorded. XAudio2 is the PC output adapter.
+Registered native 2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate
+effects, presentation 200/0/400 and all 150 whole actions pending remain unchanged.
+Audio groups do not promote whole-vector families or imply full-game completion.
+
+Remaining audio work includes streaming/preloading, volume persistence and
+alternate soundtrack/configuration ownership; music currently decodes on request.
+Broader combat/menus, field input, 3D perspective/fog, saves and later story remain
+open. Recommend returning to the reached scene-effect query; audio-loading
+performance or soundtrack options are alternatives. Present choices before the
+next implementation; one verified local commit per milestone, never push.
+
+[Audio scope and controls](docs/AUDIO.md), [validation](reports/audio-0.1.92.md),
+[asset/fixture pins](reports/audio-fixtures.json),
+[GitHub Desktop description](reports/commit-0.1.92.txt).
+
+## Historical 0.1.91: persistent references and the next scene-effect query
 
 Started clean at `802305670b61f712cd6dead46c22bc8abc535bb3` (0.1.90).
 The user asked to continue with the recommended member/equipment milestone.

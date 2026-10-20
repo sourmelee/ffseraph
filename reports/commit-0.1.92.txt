@@ -1,0 +1,16 @@
+Add original music and sound effects to the opening preview
+
+Play original Ogg music and independent primary/secondary effects through a
+pinned Vorbis decoder and Windows XAudio2. Consume existing reservations once,
+preserve repeated effects and same-track music, and honor original loop tables,
+fade clocks and deferred stops. Own PCM/voice lifetimes across scene changes.
+
+Add 50% default volume, M mute, +/- volume, pause/resume and restart cleanup.
+Keep snapshot/headless runs silent by default and report output errors separately.
+Both real audio-enabled story routes retain the same gameplay state and boundary.
+
+Validate original asset decoding, 512 original ARM fade records, independent
+channels/controls, real Windows output and all 94 Release CTest targets (zero failures).
+Keep FFOracle/FFSmith, existing expected outputs and authority pins unchanged.
+
+See reports/audio-0.1.92.md for validation, hashes and remaining scope.

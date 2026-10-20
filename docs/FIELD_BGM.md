@@ -1,4 +1,8 @@
-# Field music scheduling — 0.1.32
+# Field music scheduling — historical 0.1.32
+
+Current 0.1.92 connects original music/effects, fades and loop tables to the
+[PC audio service](AUDIO.md). The scheduling evidence below retains its original
+historical scope; its former no-playback statements describe 0.1.32.
 
 Continuation0.1.33: [map-request ownership](FIELD_MAP_CHANGE.md) now executes
 the former opcode0x41 boundary. Old-frame cleanup finishes at831;832 stops before

@@ -1,6 +1,26 @@
 # FFOracle native conformance
 
-## Current 0.1.91 — persistent member/item references
+## Current 0.1.92 — original audio through the PC output adapter
+
+512 separate original ARM sound-fade records compare exact mode/clock/return,
+float volume bits and deferred stop fields. Only platform sound-manager/source
+owners are prescribed, with zero NULL accesses. All 261 original Ogg files
+decode; original loop tables and source/asset hashes are pinned. Native channel,
+reservation, mute/pause/cleanup and real Windows output checks pass.
+
+Both original story routes compare audio-enabled and silent gameplay every tick,
+retaining the exact scene-effect query at 7852/8212, Map 1/common 267/block 32 /
+payload 7882. Release/all 94 CTest targets pass, zero failures (141.05 seconds).
+No original expected output, FFOracle/FFSmith source, authority pin or whole-vector
+promotion changes: native 2635/0/1402, field 1033/0/3172 across 18 transports,
+350 separate effects, presentation 200/0/400, all 150 whole actions pending.
+PC output/resampling/streaming scope remains separate from native logic parity.
+
+[Audio scope and controls](AUDIO.md), [validation](../reports/audio-0.1.92.md),
+[asset/fixture pins](../reports/audio-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.92.txt).
+
+## Historical 0.1.91 — persistent member/item references
 
 No newer FFOracle authority or changed original expected output. Registered
 native 2635/0/1402; field 1033/0/3172 across 18 transports; 350 separate effects;

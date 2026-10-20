@@ -8,6 +8,7 @@
 #include "field_story_render.h"
 #include "battle_render.h"
 #include "preview_buffer.h"
+#include "audio_runtime.h"
 #include <algorithm>
 #include <iostream>
 #include <memory>
@@ -18,6 +19,9 @@ using namespace seraph;
 constexpr int canvasWidth=960,canvasHeight=736;
 std::filesystem::path root;
 std::unique_ptr<FieldStoryRuntime> story;
+std::unique_ptr<AudioRuntime> audio;
+bool audioEnabled=true,audioMuted=false;int audioVolume=50;
+std::string audioError;
 FieldSceneServices* scene=nullptr;
 StoryMessages messages;
 std::unique_ptr<Gdiplus::Font> font;
@@ -46,6 +50,7 @@ int measure(const std::string& text) {
     return width;
 }
 void reset() {
+    audio.reset();audioError.clear();
     story=std::make_unique<FieldStoryRuntime>(root);story->fieldStringWidth=measure;scene=&story->scene;heldKeys.fill(false);
     fieldConstants=Bytes::load(root/"field_constant.dat");
     messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
@@ -59,6 +64,10 @@ void reset() {
         return FieldMessageContent{sentenceLines(fieldNameText(text.text,story->names),width,measure),fieldNameText(text.speaker,story->names)};
     };
     frame=0;paused=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
+    if(audioEnabled)try {
+        audio=std::make_unique<AudioRuntime>(root,createWindowsAudioOutput());
+        audio->setVolume(audioVolume);audio->setMuted(audioMuted);
+    }catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';}
 }
 bool battleStop() {return story->battleGame.current==4 && !stopped.empty();}
 void prepareBattleArt() {
@@ -75,8 +84,10 @@ void prepareBattleArt() {
 void retainStopReport() {
     wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);if(!length || length>=32768) return;
     std::ofstream out(std::filesystem::path(executable).parent_path()/"opening-preview-last-stop.txt");
-    out<<"FFSeraph 0.1.91\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.92\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
+    out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
+    if(audio)for(unsigned i=0;i<3;++i){const auto& c=audio->channels()[i];out<<"Audio channel="<<i<<" bank="<<c.kind<<" id="<<c.id<<" loop="<<c.loop<<" starts="<<c.starts<<" stops="<<c.stops<<" gain="<<c.gain<<'\n';}
     if(story->loop && !story->loop->trace().empty()) {
         const auto& at=story->loop->trace().back();out<<"Last field source event="<<at.event<<" block="<<at.block<<" payload="<<at.sourceOffset<<'\n';
     }
@@ -153,9 +164,11 @@ void advance(bool confirm=false) {
             for(const auto argument:result.service->arguments) stopped+=" "+std::to_string(argument);
             std::cout<<stopped<<'\n';
             retainStopReport();
+            if(audio)audio->pause(true);
             return;
         }
-    } catch(const Unsupported& e) {stopped=e.what();std::cerr<<stopped<<'\n';prepareBattleArt();retainStopReport();}
+        if(audio)try {audio->synchronize(*scene);}catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';audio.reset();scene->playingBgm.reset();}
+    } catch(const Unsupported& e) {stopped=e.what();std::cerr<<stopped<<'\n';if(audio)audio->pause(true);prepareBattleArt();retainStopReport();}
 }
 void draw(HDC dc,int w,int h) {
     Gdiplus::Graphics g(dc);g.Clear(Gdiplus::Color(255,12,18,27));if(w<=0 || h<=0) return;
@@ -163,7 +176,9 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.91 / New Game opening preview",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.92 / New Game opening preview",-1,&heading,Gdiplus::PointF(20,12),&white);
+    const auto audioStatus=!audioError.empty()?L"Audio unavailable":audio?audioMuted?L"Audio muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
+    g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(790,16),&muted);
     const auto saved=g.Save();g.TranslateTransform(0,48);g.ScaleTransform(1.5f,1.5f);
     g.SetClip(Gdiplus::Rect(0,0,640,384));
     const bool showingBattleArt=story->battleGame.current==4 && battleArt && battleArtAssets.has_value();
@@ -313,8 +328,8 @@ void draw(HDC dc,int w,int h) {
             :wide(stopped);
         g.DrawString(detail.c_str(),-1,&body,Gdiplus::RectF(20,654,920,42),nullptr,&muted);
     }
-    const auto controls=story->battleGame.current==4?L"Arrows select   Enter/Space confirm   Backspace cancel target   R restart   Esc close  |  Audio pending"
-        :L"Enter/Space continue   P pause   N step   R restart   Esc close  |  Audio and further gameplay pending";
+    const auto controls=story->battleGame.current==4?L"Arrows select   Enter/Space confirm   Backspace cancel   R restart   Esc close  |  M mute   +/- volume"
+        :L"Enter/Space continue   P pause   N step   R restart   Esc close  |  M mute   +/- volume";
     g.DrawString(controls,-1,&body,Gdiplus::PointF(20,710),&muted);
 }
 void snapshot(const std::filesystem::path& path) {
@@ -357,23 +372,27 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             if(wp==VK_ESCAPE) DestroyWindow(window);
             else if(wp=='B' && battleArtAssets && battleStop()) {battleArt=!battleArt;retainStopReport();}
             else if(wp=='R') reset();
-            else if(wp=='P') paused=!paused;
-            else if(wp=='N') {paused=true;advance();}
+            else if(wp=='P') {paused=!paused;if(audio)audio->pause(paused || !stopped.empty());}
+            else if(wp=='N') {paused=true;advance();if(audio)audio->pause(true);}
+            else if(wp=='M' && !scene->nameInput.active) {audioMuted=!audioMuted;if(audio)audio->setMuted(audioMuted);}
+            else if(!scene->nameInput.active && (wp==VK_OEM_PLUS || wp==VK_ADD || wp==VK_OEM_MINUS || wp==VK_SUBTRACT)) {
+                audioVolume=std::clamp(audioVolume+((wp==VK_OEM_PLUS || wp==VK_ADD)?10:-10),0,100);if(audio)audio->setVolume(audioVolume);
+            }
             else if(wp==VK_RETURN || wp==VK_SPACE) advance(true);
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
-        if(message==WM_DESTROY) {windowBuffer.reset();PostQuitMessage(0);return 0;}
+        if(message==WM_DESTROY) {audio.reset();windowBuffer.reset();PostQuitMessage(0);return 0;}
     } catch(const std::exception& e) {stopped=e.what();paused=true;std::cerr<<stopped<<'\n';retainStopReport();}
     return DefWindowProcW(window,message,wp,lp);
 }
 }
 int wmain(int argc,wchar_t** argv) {
-    if(argc<2) {std::cout<<"ffseraph_narration <asset-directory> [--snapshot output.png --tick N] [--confirm-tick N] [--key-tick N] [--battle-view 0|1]\n";return 0;}
+    if(argc<2) {std::cout<<"ffseraph_narration <asset-directory> [--snapshot output.png --tick N] [--confirm-tick N] [--key-tick N] [--battle-view 0|1] [--audio 0|1]\n";return 0;}
     Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) return 1;
     int result=0;
     try {
-        root=argv[1];std::optional<std::filesystem::path> output;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks;
+        root=argv[1];std::optional<std::filesystem::path> output;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks;std::optional<bool> requestedAudio;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
             const std::wstring option=argv[i];
@@ -382,6 +401,7 @@ int wmain(int argc,wchar_t** argv) {
             if(used!=number.size() || n<0 || n>100000) throw std::runtime_error("Invalid preview tick");
             if(option==L"--tick") ticks=unsigned(n);else if(option==L"--confirm-tick") confirmTick=unsigned(n);else if(option==L"--key-tick") keyTicks.push_back(unsigned(n));
             else if(option==L"--battle-view") {if(n>1) throw std::runtime_error("Battle view must be 0 or 1");startBattleArt=n!=0;}
+            else if(option==L"--audio") {if(n>1)throw std::runtime_error("Audio option must be 0 or 1");requestedAudio=n!=0;}
             else throw std::runtime_error("Unknown preview option");
         }
         font=std::make_unique<Gdiplus::Font>(L"Segoe UI",16.0f,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
@@ -389,7 +409,7 @@ int wmain(int argc,wchar_t** argv) {
         measuringImage=std::make_unique<Gdiplus::Bitmap>(1,1,PixelFormat32bppARGB);measuring=std::make_unique<Gdiplus::Graphics>(measuringImage.get());
         format=std::make_unique<Gdiplus::StringFormat>(Gdiplus::StringFormat::GenericTypographic());
         format->SetFormatFlags(format->GetFormatFlags()|Gdiplus::StringFormatFlagsMeasureTrailingSpaces);
-        reset();
+        audioEnabled=requestedAudio.value_or(!output.has_value());reset();
         if(output) {
             for(unsigned i=0;i<ticks && stopped.empty();++i) advance((confirmTick && i==*confirmTick) || std::find(keyTicks.begin(),keyTicks.end(),i)!=keyTicks.end());
             snapshot(*output);
@@ -401,7 +421,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.91 - New Game opening preview",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.92 - New Game opening preview",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             ShowWindow(window,SW_SHOW);UpdateWindow(window);MSG msg;BOOL status;
@@ -409,5 +429,5 @@ int wmain(int argc,wchar_t** argv) {
             if(status<0) throw std::runtime_error("Window loop failed");
         }
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';result=1;}
-    format.reset();measuring.reset();measuringImage.reset();font.reset();Gdiplus::GdiplusShutdown(token);return result;
+    audio.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();Gdiplus::GdiplusShutdown(token);return result;
 }

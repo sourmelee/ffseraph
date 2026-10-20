@@ -1,3 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 tests/fixtures/*.txt text eol=lf
+third_party/stb/* text eol=lf
+tools/export_audio_fade_arm.py text eol=lf

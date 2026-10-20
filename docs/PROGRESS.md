@@ -1,50 +1,55 @@
 # FFSeraph progress and prototype outlook
 
-Updated 2026-10-20. Implementation 0.1.91, starting from
-`802305670b61f712cd6dead46c22bc8abc535bb3`.
+Updated 2026-10-20. Implementation 0.1.92, starting from
+`4f06252878f6735e94c353033fde0b43aad4f332`.
 
-## Current proven corridor
+## Current proven corridor and audio
 
-Both real New Game routes complete battle/field return, FullHeal, Diana/Glaive
-joins, Help, Map 1 entry and native zoom. Persistent member/equipment and item
-record references now execute against existing loaded owners. Original signed
-reads, job/status/ability/party behavior and diagnostics are retained. Missing
-owners and unsafe memory aliases remain unsupported; no records are invented.
+Original audio now plays in Opening Preview.cmd: music plus independent primary
+and secondary field/battle/menu effect channels. Existing reservations drive the
+sound; original loop tables, fades, repeated effects and same-track behavior are
+connected. Default volume is 50%; M mutes, +/- changes volume, P pauses audio
+with simulation, R restarts while preserving volume/mute. Closing releases the
+voices and PCM. Snapshot/headless runs remain silent by default; --audio 0|1
+selects output explicitly. Device/decode errors have a separate visible status.
 
-The common-281 equipment loop now completes and the story reaches **common 267 /
-block 32 / payload 7882 / opcode 0x3d**, querying target 11/type 4/index 4:
-GetSceneEffectActive. Packet:
+All 261 original Ogg files decode (297,729,136 PCM frames). 512 new original ARM
+fade records match exact mode/clock/return/volume bits and deferred stop state.
+A real Windows output check verifies all three voices, one-shot completion,
+loop wrap, pause/resume, mute and cleanup. Release and all **94 CTest targets
+pass**, zero failures, **141.05 seconds**.
+
+Both actual audio-enabled story routes match silent gameplay on every tick:
+battle words, members, party, field actors, clocks, lifecycle count and RNG.
+Music IDs 1/18/21/31 and effect IDs 1/2/8/9/19/66 reach real decoded PCM outputs.
+The story checkpoint remains **7852 (Counter) / 8212 (established), Map 1 /
+generation 12 / common 267 / block 32 / payload 7882 / opcode 0x3d**:
 `3d00020b00000004000000040609000000070000000800060022`.
-Exact reason: `Field reference target 11 requires an unimplemented service at event 267 block 32 offset 7882`.
-Both routes retain **7852 (Counter) / 8212 (established), Map 1 / generation 12**;
-the new boundary is later in the SAME event pass. The pending current-0/requested-1
-view change and original black fade (state/next 1/1, progress/duration 12/12) must
-remain deferred. The real map raster and all image owners remain underneath.
+Exact boundary: `Field reference target 11 requires an unimplemented service at event 267 block 32 offset 7882`.
+It queries GetSceneEffectActive and remains unsupported. The pending original
+black visual fade and current-0/requested-1 view change are preserved.
+Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21 and battle result/RNG
+0x100/230 or 0x200/144 survive. Audio pauses at this boundary.
 
-Party `[0,6,-1,7,-1,-1,-1,-1]`, Sol HP 71/MP 21, player event 125/layer 0/cell
-(66,84)/direction 1, load `[1,0,66,84,1,0]`, battle result/RNG 0x100/230 or
-0x200/144 survive. Input schedules and all earlier checkpoints remain asserted.
-Retry preserves members, party, battle words, RNG, lifecycle and frame.
-
-Release and all **92 CTest targets pass**, zero failures (145.52 seconds).
-768 separate original ARM records and 51 frozen member / 51 frozen item records
-pass unchanged expectations. Full mixed reference families remain pending.
+Gameplay remains 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96; presentation
+remains 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. FFOracle/FFSmith
+and all existing fixture expectations are unchanged. The official stb_vorbis
+1.22 decoder is pinned to commit 1ee679ca2ef753a528db5ba6801e1067b40481b8;
+its original license and SHA are recorded. XAudio2 is the PC output adapter.
 Registered native 2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate
-effects and presentation 200/0/400 remain unchanged; all 150 whole actions remain
-pending. These overlapping groups are not a unique total or completion percentage.
-All 82 prior input entries, five party, 15 Help, 17 zoom entries and 55 frozen
-gameplay source files verify. No sibling source is adopted or modified.
+effects, presentation 200/0/400 and all 150 whole actions pending remain unchanged.
+Audio groups do not promote whole-vector families or imply full-game completion.
 
-Gameplay remains 0.13.0/`35d1207868f7ef3b072d0d529b5b08a56b4bdb96`;
-presentation remains 0.19.0/`c0cc6681b255aace4c8695688b418df374d21897`.
-Full perspective/fog/GL, field input, broader combat/menus, audio, saves and later
-story remain open. Next recommended story target: the reached scene-effect query.
-Present alternatives before implementing another milestone; one verified local
-commit per milestone, never push.
+Remaining audio work includes streaming/preloading, volume persistence and
+alternate soundtrack/configuration ownership; music currently decodes on request.
+Broader combat/menus, field input, 3D perspective/fog, saves and later story remain
+open. Recommend returning to the reached scene-effect query; audio-loading
+performance or soundtrack options are alternatives. Present choices before the
+next implementation; one verified local commit per milestone, never push.
 
-[Scope](FIELD_MEMBER_REFERENCES.md), [validation](../reports/member-references-0.1.91.md),
-[input hashes](../reports/member-reference-fixtures.json),
-[GitHub Desktop description](../reports/commit-0.1.91.txt).
+[Audio scope and controls](AUDIO.md), [validation](../reports/audio-0.1.92.md),
+[asset/fixture pins](../reports/audio-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.92.txt).
 
 ## Historical assembled milestone ledger
 
