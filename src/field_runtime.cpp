@@ -171,6 +171,7 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
         if(!state.partyReferences) throw Unsupported("Field party reference requires persistent game/field owners");
         return fieldPartyReference(*state.partyReferences,parameter,type,index);
     case 6:
+        if(type==0 && index==4 && state.eventActiveReference) return state.eventActiveReference(state,parameter);
         if(type==0 && index==4 && state.controlMotion && parameter==state.controlMotion->eventId) {
             const auto& motion=*state.controlMotion;
             return motion.elapsed<motion.duration ? 2 : motion.endedThisPass ? 3 : 1;
@@ -225,6 +226,29 @@ bool fieldEventAppears(const FieldEvent& event,const FieldBanks& state) {
     for(auto at:{28U,31U,34U}) if(b.u8(at))
         throw Unsupported("Field item/member/timer appearance service is not implemented");
     return true;
+}
+std::int32_t fieldEventActiveState(const FieldBanks& banks,int id,int controlId,
+    const std::vector<FieldEvent>& events,const FieldActors* actors,const std::vector<FieldTrigger>& triggers,
+    const std::function<bool(int)>& active) {
+    const FieldEvent* event=nullptr;
+    if(id!=controlId) {
+        const auto found=std::find_if(events.begin(),events.end(),[&](const FieldEvent& e){return e.id()==id;});
+        if(found==events.end()) throw Unsupported("Event-state query references an absent event ID");
+        event=&*found;
+        if(!fieldEventAppears(*event,banks)) return 0;
+        if(!active) throw Unsupported("Event-state query requires live call stacks");
+        if(active(id)) return 4;
+        if(event->header[7]!=0) return 1;
+    }
+    if(!actors) throw Unsupported("Event-state query requires live actors");
+    // The original NPC path scans literal IDs, including -1. Bound the scan
+    // to the actual 64 slots rather than reading past the native table.
+    const auto found=id==controlId ? actors->slots().begin() :
+        std::find_if(actors->slots().begin(),actors->slots().end(),[&](const FieldActor& a){return a[FieldActor::id]==id;});
+    if(found==actors->slots().end()) throw Unsupported("Event-state query has no matching actor (original unbounded scan)");
+    if((*found)[FieldActor::elapsed]<(*found)[FieldActor::duration]) return 2;
+    const int type=id==controlId?0x13:0x14,parameter=id==controlId?0:(*found)[FieldActor::slot];
+    return std::any_of(triggers.begin(),triggers.end(),[&](const FieldTrigger& t){return t.type==type && t.parameter==parameter;})?3:1;
 }
 std::vector<FieldTrigger> fieldRangeTriggers(const std::vector<FieldEvent>& events,const FieldBanks& state,
     int layer,int x,int y,bool moveEnded,bool selectPressed) {
@@ -593,8 +617,9 @@ void FieldMachine::applyNameService(FieldNameInput& input,FieldNames& names,cons
     const auto& a=service_->arguments;input.set(a.at(0),a.at(1),a.at(2),a.at(3),names,parse);
     menuWait_=true;mode.next=0x30003;mode.nextParameter=0;++stack_.back().block;service_.reset();
 }
-bool FieldMachine::activeEvent(int id) const {
-    return std::any_of(stack_.begin(),stack_.end(),[&](const Frame& f){return events_[f.event].id()==id;});
+bool FieldMachine::activeEvent(int id,bool includeTop) const {
+    const auto end=stack_.end()-(includeTop || stack_.empty()?0:1);
+    return std::any_of(stack_.begin(),end,[&](const Frame& f){return events_[f.event].id()==id;});
 }
 void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
@@ -764,7 +789,7 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
     auto* palette=services.paletteState();
     bool permitSync=true,anyWait=false;trace_.clear();
     // Tail-generated triggers survive to the next pass; range triggers append.
-    auto frameTriggers=std::move(services.nextFrameTriggers);services.nextFrameTriggers.clear();
+    frameTriggers_=std::move(services.nextFrameTriggers);services.nextFrameTriggers.clear();auto& frameTriggers=frameTriggers_;
     for(const auto& t:triggers) if(frameTriggers.size()<32) frameTriggers.push_back(t);
     if(banks.controlMotion) banks.controlMotion->endedThisPass=std::any_of(frameTriggers.begin(),frameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
     // MoveEvent starts roots in file order; a synchronous wait gates later
@@ -789,9 +814,13 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
                     opcode=e->commands[p.block].bytes[0];
             }
             trace_.push_back(vm.location());FieldOutcome outcome;
+            executingRoot_=i;
             try {outcome=vm.step(banks);} catch(const Unsupported& e) {
+                executingRoot_.reset();
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }
+            catch(...) {executingRoot_.reset();throw;}
+            executingRoot_.reset();
             // IsUpdateEventAppear / MoveEventScript: refresh immediately after
             // an observed bank mutation, before the next instruction/root.
             unsigned mask=0;
@@ -925,6 +954,12 @@ bool FieldEventLoop::synchronousActive() const {
 bool FieldEventLoop::eventActive(int id) const {
     return std::any_of(roots_.begin(),roots_.end(),[&](const auto& r){return r && r->activeEvent(id);});
 }
+std::int32_t FieldEventLoop::eventActiveState(const FieldBanks& banks,int id,int controlId) const {
+    return fieldEventActiveState(banks,id,controlId,events_,actors_,frameTriggers_,[this](int event) {
+        for(std::size_t i=0;i<roots_.size();++i) if(roots_[i] && roots_[i]->activeEvent(event,!executingRoot_ || *executingRoot_!=i)) return true;
+        return false;
+    });
+}
 bool FieldEventLoop::rootWaiting(int index) const {
     if(index<0 || std::size_t(index)>=roots_.size()) throw Unsupported("Wait mode references an absent root");
     const auto& r=roots_[std::size_t(index)];return r && (r->waiting() || r->depth()>1);
@@ -933,6 +968,6 @@ std::size_t FieldEventLoop::rootCount() const {
     return std::size_t(std::count_if(roots_.begin(),roots_.end(),[](const auto& r){return bool(r);}));
 }
 void FieldEventLoop::release() {
-    roots_.clear();events_.clear();trace_.clear();appearanceObservers_=0;
+    roots_.clear();events_.clear();trace_.clear();frameTriggers_.clear();executingRoot_.reset();appearanceObservers_=0;
 }
 }

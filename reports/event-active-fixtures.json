@@ -1,0 +1,201 @@
+{
+  "version": "0.1.95",
+  "starting_head": "346eb8381a4e3fdc9eb547e4a115884bee3174d3",
+  "gameplay_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_checkpoint": "c0cc6681b255aace4c8695688b418df374d21897",
+  "expected_outputs_changed": false,
+  "newer_fforacle_intake": [],
+  "promoted_whole_vector_families": [],
+  "registered_field_transports_unchanged": 18,
+  "validation": {
+    "ctest_passed": 98,
+    "ctest_failed": 0,
+    "ctest_seconds": 167.38,
+    "original_arm_records": 512,
+    "original_arm_executions": 1024,
+    "prescribed_services": [],
+    "null_hits": 0,
+    "heap_images_mutated": 0,
+    "result_distribution": {
+      "1": 123,
+      "0": 195,
+      "4": 82,
+      "2": 74,
+      "3": 38
+    },
+    "actual_story_routes": 2,
+    "soundtracks": 2,
+    "audio_gameplay_differences": 0,
+    "retail_audio_hashes_unchanged": 261
+  },
+  "prior_entries_verified_after_build": {
+    "field-return-fixtures": 82,
+    "party-join-intake": 5,
+    "help-dialog-fixtures": 15,
+    "map-zoom-fixtures": 17,
+    "member-reference-fixtures": 19,
+    "audio-fixtures": 272,
+    "audio-options-fixtures": 7,
+    "scene-effect-fixtures": 20,
+    "frozen_gameplay_source_files": 55
+  },
+  "prior_scene_effect_artifacts_verified_before_build": 10,
+  "completed_packet": {
+    "counter_frame": 7865,
+    "established_frame": 8225,
+    "event": 267,
+    "block": 49,
+    "payload": 8117,
+    "packet": "3d01020600010000000000040609000000020000000000010034",
+    "actual_actor_ids": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "actual_actor_results": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "retained_boundary": {
+    "counter_frame": 7866,
+    "established_frame": 8226,
+    "map": 1,
+    "generation": 12,
+    "reason": "Live player input movement is not integrated",
+    "input": "Right",
+    "held_keys": 262144,
+    "unsupported_script_packet": null,
+    "ready_mode": 131072,
+    "ready_event_roots": 0
+  },
+  "inputs": [
+    {
+      "path": "reports/field-return-fixtures.json",
+      "sha256": "4bf18b0cc0b371dbc1dc585457e3d1f5f2cc932416875bb03d6bb4191cc41b75"
+    },
+    {
+      "path": "reports/party-join-intake.json",
+      "sha256": "13d49ec9dfc27ae43a9b734003ab7c3bc25e1e706e9fe9d571bbe9dc7876095a"
+    },
+    {
+      "path": "reports/help-dialog-fixtures.json",
+      "sha256": "f4c4eb6c5237d0ff6e95ddedb0b50164efcae0792e6f125e0b768560791ff81b"
+    },
+    {
+      "path": "reports/map-zoom-fixtures.json",
+      "sha256": "8fa568198e66db1b6711bbb0c2d0944daeb730c05375a1c4582b6a08f0440a78"
+    },
+    {
+      "path": "reports/member-reference-fixtures.json",
+      "sha256": "d6be3ec84c9cc1ca0498e1c80b9e4c4b7bc8d931cfa20ec0de572d560ec9486d"
+    },
+    {
+      "path": "reports/audio-fixtures.json",
+      "sha256": "2ee9e2ded30b0cf710d91f0f057fc52ca3eea22a6760d7f1f662c27016135e46"
+    },
+    {
+      "path": "reports/audio-options-fixtures.json",
+      "sha256": "d08c0e66f6c1ab74d33644b89917f99bc5a5fe555d68dbeb31e2dd7b0975e5cc"
+    },
+    {
+      "path": "reports/scene-effect-fixtures.json",
+      "sha256": "7282ea3772bf70307cc7ed0a2966b81698753deb14cdc6b24a129edefd316e08"
+    },
+    {
+      "path": "reports/field-runtime-0.13.0-manifest.json",
+      "sha256": "a0b3e93b254b0b596761d0d22e1a3ecfdfed2188176b1bb431621caaa45b8c1e"
+    },
+    {
+      "path": "build/disabled-layer-arm-source/arm_harness.py",
+      "sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104"
+    },
+    {
+      "path": "../Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so",
+      "sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e"
+    },
+    {
+      "path": "../Decomp/Functions/libjniproxy_c.c",
+      "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12"
+    },
+    {
+      "path": "build/field-runtime-0.13.0/ffd/field/event_refs.py",
+      "sha256": "17bc87a0970cd3ac777f4b4d346373f9c81ed3d36f898ecd2fcb84e35532d21c"
+    },
+    {
+      "path": "build/field-runtime-0.13.0/ffd/field/scheduler.py",
+      "sha256": "764348fb6b04ea19b3f65537bad7ba24a6749a2f2c407b608c52ef1f01bf00c8"
+    },
+    {
+      "path": "build/field-runtime-0.13.0/tests/fixtures/field_evref_vectors.json",
+      "sha256": "bb8dec3d15933f345779518281ca5ef1a663b48384a2b8730e6f7a1d22cff495"
+    },
+    {
+      "path": "build/event-oracle/field_evref_vectors.fov",
+      "sha256": "9c85016353a9016156def5bb4c090eddd9727b9aa1fc95fcb76a0a7c8751f3b4"
+    },
+    {
+      "path": "../Android/proper_obb/field_constant.dat",
+      "sha256": "c83fb334b8fa09bd81b331d1034c5802ed67c759712e9fe068f24e7341009595"
+    },
+    {
+      "path": "../Android/proper_obb/mpkh0.dat",
+      "sha256": "63e1af5ebe1dd50575d0dc596ad5fd3e23ba89309339ecea4e79f6e69fcb0f4d"
+    },
+    {
+      "path": "../Android/proper_obb/mpk0_6.dat",
+      "sha256": "683d9558fad5891cf162c31188d0aa5d612367dca67ca648c7644e2f652328b3"
+    },
+    {
+      "path": "tools/export_event_active_arm.py",
+      "sha256": "0854200ba2872c626383ec7a357674e5dcac50d84c84980f8034e7ef3e94fdda"
+    },
+    {
+      "path": "tests/fixtures/field_event_active_arm.txt",
+      "sha256": "f319ba501452c021dd1aaae9e06cbc5ee28d08e363d1a79060f27ec060cfd5b3"
+    },
+    {
+      "path": "reports/event-active-arm.json",
+      "sha256": "ac5159ea9dfbb945a543052714eb9345bbb4e99226e0d7144a186868b253260f"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "5dfcc60a9e74514a85a0059312bb8be3638b75b92a40c70d0ea1b2c33ee506fe"
+    },
+    {
+      "path": "build/event-active-map1-0.1.95.png",
+      "sha256": "fc92ced8dee610e08616df4d97138ddd9c344b722dfb108451d528a93258cbc3"
+    },
+    {
+      "path": "build/event-active-preview-0.1.95.log",
+      "sha256": "3ddffdb628c3fc617c50f98004e17eea67cd9b270889068f4c85d5c1771f879a"
+    },
+    {
+      "path": "build/event-active-stop-0.1.95.txt",
+      "sha256": "c6f94b09ccfc9a58f6e5a4a5486b1fbf4fa1efac09b561167e8d47e4113b73e4"
+    },
+    {
+      "path": "build/event-active-final-compile-0.1.95.log",
+      "sha256": "92c05e43cbf74920fb23047c58a986fada14cad2cd59ad6e2bf0e306b3531bab"
+    },
+    {
+      "path": "build/event-active-final-ctest-0.1.95.log",
+      "sha256": "2ca54544f88941b98894f3c0002e1d0bd9e67582c3fc9ad237deaeb636959c9d"
+    },
+    {
+      "path": "build/event-active-final-detail-0.1.95.log",
+      "sha256": "751836e430cecd692eaffb93ec962cdf5957e31ed5176da9c043d4a271579432"
+    },
+    {
+      "path": "build/event-active-input-audit-0.1.95.log",
+      "sha256": "87f6083f94402f090d5253bdcdef875932e766fd9fabb819566e4656381bcb83"
+    }
+  ]
+}

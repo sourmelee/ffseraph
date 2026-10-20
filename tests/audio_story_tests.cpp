@@ -1,5 +1,6 @@
 #include "audio_test_output.h"
 #include "field_story.h"
+#include "help_story_evidence.h"
 #include <iostream>
 #include <set>
 using namespace seraph;
@@ -18,8 +19,9 @@ void run(const std::filesystem::path& root,bool counter,Soundtrack soundtrack) {
     std::string stop;std::set<int> music,effects;std::set<std::string> files;unsigned fadeTicks=0;
     for(unsigned i=0;i<12000;++i) {
         const unsigned frame=silent.frame;const bool cancel=!counter && frame==4504;
-        const bool confirm=!cancel && (opening.count(frame) || menu.count(frame) || (silent.battleSceneEnd.completed && frame>=(counter?5040U:5306U) && frame%120==0));
-        const auto keys=cancel?0x400000U:confirm?0x100000U:0U;
+        const bool walk=frame==(counter?7866U:8226U);if(walk)require(worldMapInputReady(silent) && !silent.loop->rootCount(),"Audio route must complete Map1 roots before the ordinary direction press");
+        const bool confirm=!walk && !cancel && (opening.count(frame) || menu.count(frame) || (silent.battleSceneEnd.completed && frame>=(counter?5040U:5306U) && frame%120==0));
+        const auto keys=walk?0x40000U:cancel?0x400000U:confirm?0x100000U:0U;
         std::string a,b;try{silent.tick(keys,confirm);}catch(const Unsupported& e){a=e.what();}
         try{audible.tick(keys,confirm);}catch(const Unsupported& e){b=e.what();}
         require(a==b,"Audio changed the actual unsupported boundary");
@@ -35,7 +37,7 @@ void run(const std::filesystem::path& root,bool counter,Soundtrack soundtrack) {
         if(audio.channels()[0].id>0)files.insert(audio.channels()[0].file.filename().string());
         require(audio.warning().empty(),"Background music decode failed in actual story");
     }
-    require(stop=="Field event reference requires owned actor/root state: target=1 type=0 index=4 at event 267 block 49 offset 8117" && audible.frame==(counter?7865U:8225U) && audible.mapId==1 && audible.mapGeneration==12,"Audio corridor must retain the established actor-state query");
+    require(stop=="Live player input movement is not integrated" && audible.frame==(counter?7866U:8226U) && audible.mapId==1 && audible.mapGeneration==12,"Audio corridor must retain the existing player-input boundary");
     require(music.count(1) && music.count(31) && effects.count(1) && effects.count(66) && effects.count(19) && fadeTicks>0,"Live audio requests did not include original opening, encounter, battle/menu/effect and fade");
     require(audio.channels()[0].starts>=3 && audio.channels()[1].starts>0 && audio.channels()[2].starts>0 && !sink->submissions.empty(),"Actual PCM did not reach all three output channels");
     require(!files.empty(),"No decoded music reached the output");for(const auto& file:files)require(file.rfind(soundtrack==Soundtrack::chiptune?"sndc0_":"snd0_",0)==0,"Story selected the wrong soundtrack variant");

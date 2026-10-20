@@ -1,0 +1,7 @@
+Resolve live event-state queries and reach Map1 player control
+
+Connect target6/type0/index4 to actual appearance banks, event stacks, actors and current-pass triggers. Preserve original evaluation order, signed motion timers, literal IDs, slot-based completion triggers and the popped executing record. Bank copies read their own flags while retaining live owners.
+
+Verify 512 original ARM leaf/wrapper cases and native self/caller/other-root, missing-owner, trigger-lifetime and bank-transaction checks. Both real routes finish Map1's five-event scan and return control; an ordinary Right press reaches the existing walking-input boundary at7866/8226.
+
+Release and all98 CTest targets pass. Both soundtracks preserve silent gameplay every tick. Keep previous checkpoints, persistent party/member/battle/RNG owners, original fixture outputs and authority pins. FFOracle/FFSmith untouched; no whole-vector promotion. Local commit only; never push.

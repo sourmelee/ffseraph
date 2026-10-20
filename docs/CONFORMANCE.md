@@ -1,6 +1,30 @@
 # FFOracle native conformance
 
-## Current 0.1.94 — live scene-effect reference
+## Current 0.1.95 — actual event-state query
+
+512 separate original ARM cases compare GetEventActiveState and its reference
+wrapper (1,024 executions). Native lookup/appearance/stack helpers use zero
+stubs, NULL accesses or heap mutations. All five results, signed/local/common/
+player IDs and trigger/timer cases are covered. Native scheduler tests preserve
+the popped executing record, callers/other roots, bank-copy appearance state,
+missing-owner boundaries, current-pass triggers and release.
+
+Both actual routes preserve the former actor packet at7865/8225, complete the
+five-event scan and reach Map1 control at7866/8226. A normal Right press retains
+the existing walking-input boundary. Both soundtracks match silent gameplay
+every tick. Release/all **98 CTest targets pass**, zero failures, **167.38 seconds**.
+
+No newer FFOracle intake, original expected-output changes or mixed evref/other
+whole-family promotion. Gameplay0.13.0/presentation0.19.0 and registered totals
+stay fixed: native2635/0/1402, field1033/0/3172 across18 transports, 350 separate
+effects, presentation200/0/400 and all150 whole actions pending. FFOracle/FFSmith
+are untouched; all earlier source/fixture/audio input hashes remain pinned.
+
+[Exact query scope](FIELD_EVENT_STATE.md), [validation](../reports/event-active-0.1.95.md),
+[input/artifact pins](../reports/event-active-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.95.txt).
+
+## Historical 0.1.94 — live scene-effect reference
 
 512 separate original ARM cases verify exact GetSceneEffectActive and Etc
 wrapper returns (1,024 executions), with native IsSentenceActive, zero stubs,

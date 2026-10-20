@@ -1,6 +1,58 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.94: scene-effect query and visible Map1 continuation
+## Current 0.1.95: event-state queries and Map1 player-control handoff
+
+Started clean at 346eb8381a4e3fdc9eb547e4a115884bee3174d3 (0.1.94).
+The user selected continuing the reached actor-state query.
+
+Target6/type0/index4 now uses actual appearance banks, live call stacks, actor
+motion and current-pass triggers. Preserve original results0..4 and ordering:
+player motion/trigger; NPC appearance first, then active records, header type,
+motion and slot-word completion trigger. A loaded signed -1 is literal; absent
+IDs, exhausted original actor scans and missing owners remain explicit stops.
+The executing record is originally popped: exclude its top frame during script
+queries, retaining callers/other roots. Existing external eventActive behavior
+is unchanged. Copied banks use their own flags with the same live scene owners.
+
+512 separate original ARM leaf/wrapper cases (1,024 executions), native lookup/
+appearance/stack helpers, zero stubs/NULL accesses/heap mutations. All five
+results and signed/local/common/player IDs are covered. Native self/caller/
+other-root, copy/reset, missing-owner and trigger/release checks pass.
+
+Both real routes retain the exact common267/block49/payload8117 packet at
+7865/8225, then complete the actual events1..5 appearance scan (all return0).
+The script returns. **7866 Counter / 8226 established**, Map1/generation12,
+mode0x20000, zero event roots, fade0, view1/minimap110: the field is ready for
+input with no pending script/service. A normal Right press reaches the existing
+boundary: **`Live player input movement is not integrated`**. There is no new
+unsupported script packet at this stop. Snapshot --right-tick reproduces it.
+
+Last load [1,0,66,84,1,0], player125/layer0/cell66,84/direction1, party
+[0,6,-1,7,-1,-1,-1,-1], Sol HP71/MP21 and battle result/RNG 0x100/230 or
+0x200/144 remain. Retry preserves the stop/frame, persistent images, party,
+battle words, lifecycle and RNG. All prior scene-effect/fade/Help/member/item/
+battle-return assertions remain as observed checkpoints before continuation.
+
+Release/all **98 CTest targets pass**, zero failures, **167.38 seconds**. Both soundtracks with
+both routes match silent gameplay every tick through the Right-key boundary.
+Audio loading/options/decoder/fades and all261 audio hashes remain unchanged.
+Gameplay0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 and presentation0.19.0/
+c0cc6681b255aace4c8695688b418df374d21897 stay pinned. No newer FFOracle intake,
+original expected-output changes or whole-family promotion. Registered native
+2635/0/1402, field1033/0/3172 across18 transports, 350 separate effects,
+presentation200/0/400 and all150 whole actions pending stay unchanged.
+FFOracle/FFSmith untouched.
+
+Recommend actual player walking next, using existing control/collision/motor/
+camera contracts, then follow the story's destination. World-map presentation/
+minimap or menu/configuration are alternatives. Let the user choose before
+implementation. One verified milestone per local commit; never push.
+
+[Query scope](docs/FIELD_EVENT_STATE.md), [validation](reports/event-active-0.1.95.md),
+[input/artifact pins](reports/event-active-fixtures.json),
+[GitHub Desktop description](reports/commit-0.1.95.txt).
+
+## Historical 0.1.94: scene-effect query and visible Map1 continuation
 
 Started clean at 1877b50aa3330da11b9328fe77a680f7a6c7833d (0.1.93).
 The user selected resuming the reached scene-effect query after audio work.

@@ -92,6 +92,31 @@ inline void verifySceneEffectContinuation(const seraph::FieldStoryRuntime& s,con
     if(e==events.end() || e->commands.at(49).sourceOffset!=8117 || e->commands.at(49).bytes!=bytes)throw std::runtime_error("Retained actor-state query lost exact retail packet");
     std::cout<<"NEXT_PACKET common=267 block=49 payload=8117 bytes="<<hex<<" actor_event=1 type=0 index=4 view=1 fade=0\n";
 }
+inline bool worldMapInputReady(const seraph::FieldStoryRuntime& s) {
+    const auto& mode=*s.scene.eventMode;const auto& a=s.actors->at(0);
+    return s.battleSceneEnd.completed && s.mapId==1 && s.mapGeneration==12 && !s.retainedBoundary &&
+        mode.current==0x20000 && mode.next==0x20000 && !s.loop->synchronousActive() &&
+        s.banks.system5.value_or(0)<=0 && !s.scene.fade.state && !s.scene.message.active() &&
+        !s.scene.helpInput.active && !s.scene.nameInput.active && a[seraph::FieldActor::state]==3 &&
+        a[seraph::FieldActor::elapsed]>=a[seraph::FieldActor::duration];
+}
+struct ActorStateStoryEvidence {
+    bool reached=false;std::vector<int> ids;
+    void attach(seraph::FieldStoryRuntime& s,const std::filesystem::path& root,unsigned formerStop,const SceneEffectStoryEvidence& sceneEffect) {
+        const auto provider=s.banks.eventActiveReference;
+        s.banks.eventActiveReference=[this,&s,root,formerStop,&sceneEffect,provider](const seraph::FieldBanks& banks,int id) {
+            const auto& at=s.loop->trace().back();
+            if(s.frame==formerStop && at.event==267 && at.block==49 && at.sourceOffset==8117) {
+                if(!reached) {verifySceneEffectContinuation(s,root,sceneEffect);reached=true;}
+                const int value=provider(banks,id);ids.push_back(id);
+                if(value!=0 || id!=int(ids.size())) throw std::runtime_error("Actual Map1 actor-appearance iteration changed");
+                std::cout<<"EVENT_STATE frame="<<s.frame<<" event="<<id<<" value="<<value<<'\n';return value;
+            }
+            return provider(banks,id);
+        };
+    }
+    void verify() const {if(!reached || ids!=std::vector<int>{1,2,3,4,5})throw std::runtime_error("Actual five-event actor-state scan did not complete");}
+};
 struct HelpStoryEvidence {
     bool requested=false,opened=false,closed=false,resumed=false;
     unsigned openFrame=0,closeFrame=0,traceSize=0,random=0,generation=0;

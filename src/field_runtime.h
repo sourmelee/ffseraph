@@ -58,6 +58,7 @@ public:
     // GetReferenceEtc(?,4,4), borrowed from the live scene. Bank transactions
     // retain the provider; they must not capture a stale scene-effect mask.
     std::function<std::int32_t()> sceneEffectReference;
+    std::function<std::int32_t(const FieldBanks&,int)> eventActiveReference; // Borrow live event/actor/trigger owners; read this transaction's banks.
 private:
     int basePage_,page_;
     std::array<std::uint32_t,4> flags0_{};
@@ -79,6 +80,9 @@ bool fieldCompare(std::int32_t left,int operation,std::int32_t right);
 std::int32_t fieldReference(const FieldBanks&,int target,int parameter,int type,std::int32_t index);
 bool fieldEventAppears(const FieldEvent&,const FieldBanks&);
 struct FieldTrigger { int type,parameter; };
+std::int32_t fieldEventActiveState(const FieldBanks&,int eventId,int controlEventId,
+    const std::vector<FieldEvent>&,const FieldActors*,const std::vector<FieldTrigger>&,
+    const std::function<bool(int)>& active);
 // Keyboard-only SetTriggerKeyPush. Input/output is GameClass's held-state word;
 // original script aliases are ORed back into that same word while polling.
 std::uint32_t fieldKeyPush(std::uint32_t& held);
@@ -145,7 +149,7 @@ public:
     void applyBattleService(BattleEncounter&,const FieldBanks&,const Bytes&,int bank,int partyCount,const FormationSource&,FieldEventMode&,int root);
     const std::array<std::int32_t,10>& scriptWork() const {return scriptWork_;}
     std::optional<int> actorWaitOwner() const {return actorWait_;}
-    bool activeEvent(int id) const;
+    bool activeEvent(int id,bool includeTop=true) const;
     void dropTopRecord(); // Pinned MoveEvent(i,false) pops/discards a synchronous record.
     void applyPaletteService(FieldPaletteScene&);
     void applyFadeService(FieldFade&);
@@ -273,6 +277,7 @@ public:
     bool awaitingKey() const;
     bool synchronousActive() const;
     bool eventActive(int id) const;
+    std::int32_t eventActiveState(const FieldBanks&,int eventId,int controlEventId) const;
     bool rootWaiting(int index) const;
     void release(); // ReleaseEvent: roots/call stacks, then local dispatch data.
     std::size_t rootCount() const;
@@ -282,6 +287,8 @@ private:
     std::vector<FieldEvent> events_;
     std::vector<std::optional<FieldMachine>> roots_;
     std::vector<FieldLocation> trace_;
+    std::vector<FieldTrigger> frameTriggers_; // Current MoveEvent pass, including queued tail triggers.
+    std::optional<std::size_t> executingRoot_; // Original current record is popped during MoveEventScript.
     FieldActors* actors_; // Borrowed; caller owns actors, resource and RNG services.
     const FieldTileMap* map_; // Borrowed live geometry for scripted position clamping.
     unsigned appearanceObservers_=0;

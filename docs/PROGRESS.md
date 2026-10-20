@@ -1,9 +1,40 @@
 # FFSeraph progress and prototype outlook
 
-Updated 2026-10-20. Implementation 0.1.94, starting from
-`1877b50aa3330da11b9328fe77a680f7a6c7833d`.
+Updated 2026-10-20. Implementation 0.1.95, starting from
+`346eb8381a4e3fdc9eb547e4a115884bee3174d3`.
 
 ## Current proven corridor
+
+Actual event-state queries now preserve the original appearance/stack/motion/
+trigger ordering and results0..4. Queries exclude the executing popped record
+while retaining callers/other roots. Bank transactions read their own flags.
+512 new original ARM leaf/wrapper pairs and native ownership/scheduler tests
+pass; no mixed evref family is promoted.
+
+Both routes execute the exact old actor-query packet at7865/8225 and finish the
+five-event scan. At **7866 Counter / 8226 established**, Map1/generation12 is
+ready for player input, with zero event roots, mode0x20000, fade0 and view1.
+A normal Right press reaches **`Live player input movement is not integrated`**.
+This is the existing field-input gap; no unsupported script packet remains at
+that handoff. Player125/cell66,84, party [0,6,-1,7,-1,-1,-1,-1], Sol HP71/MP21,
+battle result/RNG 0x100/230 or 0x200/144 and previous checkpoints remain intact.
+
+Release/all **98 CTest targets pass**, zero failures, **167.38 seconds**. Both routes with both
+soundtracks match silent gameplay every tick. Audio contracts and all261 audio
+hashes remain unchanged. Gameplay0.13.0/presentation0.19.0 pins, original fixture
+outputs and registered totals stay fixed: native2635/0/1402, field1033/0/3172
+across18 transports, 350 separate effects, presentation200/0/400 and all150
+whole actions pending. No newer FFOracle intake; FFOracle/FFSmith untouched.
+
+Recommend player walking next through existing control/collision/motor/camera
+contracts. World-map presentation/minimap or menus/configuration are alternatives.
+Let the user choose first; one verified local commit per milestone, never push.
+
+[Query scope](FIELD_EVENT_STATE.md), [validation](../reports/event-active-0.1.95.md),
+[pins](../reports/event-active-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.95.txt).
+
+## Historical 0.1.94: scene-effect continuation
 
 The live scene-effect query now reads actual message, sentence, fade, shake and
 camera owners. Original GetSceneEffectActive/IsSentenceActive/Etc wrapper behavior

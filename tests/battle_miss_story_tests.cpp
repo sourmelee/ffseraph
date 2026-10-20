@@ -19,6 +19,7 @@ Run run(const std::filesystem::path& root) {
     Run result;int missController=-1;std::vector<unsigned> commands;bool counterSeen=false,flagCompleted=false,reloaded=false,healed=false;unsigned firstBattle=0;std::size_t history=0;
     HelpStoryEvidence help;bool zoomReached=false;
     SceneEffectStoryEvidence sceneEffect;sceneEffect.attach(s,root,7852);
+    ActorStateStoryEvidence actorState;actorState.attach(s,root,7865,sceneEffect);unsigned inputFrame=0;
     for(unsigned t=0;t<12000;++t) {
         if(s.frame==7852) {
             verifyHelpZoomPacket(root);
@@ -31,7 +32,8 @@ Run run(const std::filesystem::path& root) {
         }
         const auto enemyHp=s.battle.actor(5).i32(0x30);const auto message=battleTopMessageText(s.battle);
         if(message && message->find("Counter")!=std::string::npos) counterSeen=true;
-        try{s.tick(confirm?0x100000U:0U,confirm);}catch(const Unsupported& e){result.boundary=e.what();break;}
+        const bool walk=actorState.reached && worldMapInputReady(s);if(walk){require(!s.loop->rootCount(),"Map1 must finish its actual event roots before the direction press");inputFrame=s.frame;confirm=false;std::cout<<"FIELD_INPUT_READY frame="<<inputFrame<<" key=Right\n";}
+        try{s.tick(walk?0x40000U:confirm?0x100000U:0U,confirm);}catch(const Unsupported& e){result.boundary=e.what();break;}
         help.observe(s,7617);
         if(s.frame==4952) {
             const auto& trace=s.battleScriptRuntime.trace;
@@ -90,10 +92,8 @@ Run run(const std::filesystem::path& root) {
     std::cout<<"MEMBER_CONTINUED frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" mode="<<s.work.miniMapMode<<" zoom="<<s.work.selection[17]<<","<<s.work.selection[18]<<","<<s.work.selection[19]<<","<<s.work.selection[20]<<","<<s.work.selection[21]<<" why="<<result.boundary<<std::endl;
     require(zoomReached && s.work.selection[17]==3072 && s.work.selection[18]==3072 && s.work.selection[19]==3072 && !s.work.selection[20] && !s.work.selection[21],"Actual map zoom must execute original state stores");
     require(help.requested && help.opened && help.closed && help.resumed && help.openFrame==7627 && help.closeFrame==7806,"Counter route must complete real Help ownership and resume its retained root");
-    require(s.frame==7865 && s.mapId==1 && s.mapGeneration==12 && result.boundary=="Field event reference requires owned actor/root state: target=1 type=0 index=4 at event 267 block 49 offset 8117","Retain the exact next actor-state reference after actual scene-effect checks");
-    const auto& location=s.loop->trace().back();
-    require(location.event==267 && location.block==49 && location.sourceOffset==8117,"Retain actual common-event actor-state provenance");
-    verifySceneEffectContinuation(s,root,sceneEffect);
+    require(inputFrame==s.frame && s.frame==7866 && s.mapId==1 && s.mapGeneration==12 && result.boundary=="Live player input movement is not integrated","Retain the existing player-input boundary after actual script continuation");
+    actorState.verify();
     require(s.lastLoad && *s.lastLoad==std::array<int,6>{1,0,66,84,1,0} && s.scene.partyMembers->ids()==std::array<int,8>{0,6,-1,7,-1,-1,-1,-1},"Counter route must enter Map1 through its actual request with the story party");
     const auto& player=s.actors->at(0);
     require(s.controlMember==0 && player[FieldActor::id]==125 && player[FieldActor::layer]==0 && player[FieldActor::x]==66 && player[FieldActor::y]==84 && player[FieldActor::moveDirection]==1 && s.resources.chips()[0] && s.resources.characters()[5].asset && s.characterAnimations[0].data,"Map1 destination must own real player, chip, image and animation data");

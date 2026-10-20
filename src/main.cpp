@@ -9,7 +9,7 @@
 int main(int argc, char** argv) {
     using namespace seraph;
     if (argc<3) {
-        std::cout << "FFSeraph 0.1.94 - native reconstruction research harness\n"
+        std::cout << "FFSeraph 0.1.95 - native reconstruction research harness\n"
             "Inspect field records: ffseraph <asset-directory> --inspect-field-map <map-id>\n"
             "Inspect effect resources: ffseraph <asset-directory> --inspect-effect <bank> <entry> <language> [image-directory]\n"
             "Trace opening field events: ffseraph <asset-directory> --trace-field-start [image-directory]\n"
