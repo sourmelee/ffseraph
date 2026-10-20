@@ -54,7 +54,43 @@ inline void verifyMemberContinuation(const seraph::FieldStoryRuntime& s,const st
     static constexpr char digits[]="0123456789abcdef";std::string hex;
     for(auto byte:e->commands.at(32).bytes){hex+=digits[byte>>4];hex+=digits[byte&15];}
     if(hex!="3d00020b00000004000000040609000000070000000800060022" || s.banks.variable(2,31)!=7)throw std::runtime_error("Exact next Etc reference packet/equipment iteration changed");
-    std::cout<<"NEXT_PACKET common=267 block=32 payload=7882 bytes="<<hex<<" work31="<<s.banks.variable(2,31)<<'\n';
+    std::cout<<"PRESERVED_PACKET common=267 block=32 payload=7882 bytes="<<hex<<" work31="<<s.banks.variable(2,31)<<'\n';
+}
+struct SceneEffectStoryEvidence {
+    bool reached=false,cleared=false;unsigned queries=0;
+    void attach(seraph::FieldStoryRuntime& s,const std::filesystem::path& root,unsigned formerStop) {
+        const auto provider=s.banks.sceneEffectReference;
+        s.banks.sceneEffectReference=[this,&s,root,formerStop,provider] {
+            const int mask=provider();const auto& at=s.loop->trace().back();
+            if(at.event==267 && at.block==32 && at.sourceOffset==7882) {
+                if(!reached) {
+                    if(s.frame!=formerStop || s.mapId!=1 || s.mapGeneration!=12 || s.work.miniMapMode!=0 || s.work.nextMiniMapMode!=1 ||
+                        s.work.selection[17]!=3072 || s.work.selection[18]!=3072 || s.work.selection[19]!=3072 || s.work.selection[20] || s.work.selection[21] ||
+                        std::any_of(s.scene.nextFrameTriggers.begin(),s.scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x21;})) throw std::runtime_error("Former scene-query boundary lost original zoom/deferred view ownership");
+                    verifyZoomMemberPacket(root);verifyMemberContinuation(s,root);reached=true;
+                }
+                if(s.frame!=formerStop+queries || mask!=(queries<13?8:0)) throw std::runtime_error("Original scene-effect fade poll cadence changed");
+                ++queries;
+                if(mask==0) {cleared=true;std::cout<<"SCENE_EFFECT_CLEAR frame="<<s.frame<<" mask=0 queries="<<queries<<'\n';}
+                else std::cout<<"SCENE_EFFECT_POLL frame="<<s.frame<<" mask="<<mask<<" fade="<<s.scene.fade.state<<" progress="<<s.scene.fade.progress<<'\n';
+            }
+            return mask;
+        };
+    }
+};
+inline void verifySceneEffectContinuation(const seraph::FieldStoryRuntime& s,const std::filesystem::path& root,const SceneEffectStoryEvidence& evidence) {
+    using namespace seraph;
+    if(!evidence.reached || !evidence.cleared || evidence.queries!=14 || s.scene.sceneEffectActive()!=0 || s.scene.fade.state || s.scene.fade.nextState ||
+        s.work.miniMapMode!=1 || s.work.nextMiniMapMode!=1 || s.work.miniMap[29]!=110 || !s.resources.miniMap() || !s.resources.palette.controllers.texture(110).valid) throw std::runtime_error("Scene-effect continuation must finish the real fade and commit its view/minimap owners");
+    const auto constants=Bytes::load(root/"field_constant.dat");const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
+    const auto chunk=std::find_if(index.begin(),index.end(),[&](const auto& c){return c.mapId==constants.sbe16(0x8d);});
+    if(chunk==index.end())throw std::runtime_error("Actual common map missing");
+    const auto events=fieldEvents(mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(chunk->pack)+".dat")),*chunk));
+    const auto e=std::find_if(events.begin(),events.end(),[](const auto& e){return e.id()==267;});
+    const std::string hex="3d01020600010000000000040609000000020000000000010034";std::vector<std::uint8_t> bytes;
+    for(unsigned i=0;i<hex.size();i+=2)bytes.push_back(std::uint8_t(std::stoi(hex.substr(i,2),nullptr,16)));
+    if(e==events.end() || e->commands.at(49).sourceOffset!=8117 || e->commands.at(49).bytes!=bytes)throw std::runtime_error("Retained actor-state query lost exact retail packet");
+    std::cout<<"NEXT_PACKET common=267 block=49 payload=8117 bytes="<<hex<<" actor_event=1 type=0 index=4 view=1 fade=0\n";
 }
 struct HelpStoryEvidence {
     bool requested=false,opened=false,closed=false,resumed=false;

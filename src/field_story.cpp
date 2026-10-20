@@ -135,6 +135,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         throw Unsupported("Live party reference requires "+name+" owner");
     };
     scene.view={actors.get(),&map,&lookActorSlot,&work.selection,&constants_,&work.miniMapMode,&work.nextMiniMapMode};
+    banks.sceneEffectReference=[this]{return scene.sceneEffectActive();};
     actorCommands_=std::make_unique<FieldActorCommands>(FieldActorCommands{*actors,constants_,types_,map,chipAttributes,
         [this](std::size_t i)->FieldActorAnimationState& {return characterAnimations.at(i).clock;},
         [this](FieldCell cell) {return fieldAppearingEventAt(local,actors->collision(map,chipAttributes),cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});},

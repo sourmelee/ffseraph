@@ -187,6 +187,12 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
         if(!state.battleReferences || !state.battleConstants) throw Unsupported("Battle reference requires retained battle and field-constant owners");
         return fieldBattleReference(state,*state.battleConstants,*state.battleReferences,type,index);
     case 9:case 10:return index;
+    case 11:
+        if(type==4 && index==4) {
+            if(!state.sceneEffectReference) throw Unsupported("Scene-effect reference requires live scene owners");
+            return state.sceneEffectReference(); // Original ignores parameter for this leaf.
+        }
+        throw Unsupported("Field reference target 11 requires an unimplemented service");
     case 17:
         if(type==0 && index>=0 && index<12) {
             if(!state.map) throw Unsupported("Field map reference requires loaded metadata");
@@ -624,6 +630,18 @@ void FieldMachine::applyFadeService(FieldFade& fade) {
     ++stack_.back().block;service_.reset();
 }
 FieldSceneServices::FieldSceneServices(const Bytes& constants):controlEventId(constants.u8(11)) {}
+std::int32_t FieldSceneServices::sceneEffectActive() const {
+    if(!shake || !view.selectionWork) throw Unsupported("Scene-effect query requires shake and camera owners");
+    const auto& w=*view.selectionWork;
+    const auto signedWord=[](std::uint32_t n) {return n<=0x7fffffffU ? std::int32_t(n) : std::int32_t(std::int64_t(n)-0x100000000LL);};
+    // Original IsSentenceActive is an AND of all sixteen current slot states.
+    // It neither tests the enabled flag nor the deferred next-state words.
+    const bool sentencesActive=std::all_of(sentences.slots().begin(),sentences.slots().end(),[](const SentenceSlot& s){return s.state!=0;});
+    const bool messageActive=message.words[FieldMessage::mode]!=0;
+    return int(messageActive) | (int(messageActive && (message.words[FieldMessage::flags]&8)!=0)<<1) |
+        (int(sentencesActive)<<2) | (int(fade.state!=0)<<3) | (int((*shake)[0]!=-1)<<4) |
+        (int(signedWord(w[15])<signedWord(w[16]))<<5) | (int(signedWord(w[20])<signedWord(w[21]))<<6);
+}
 void FieldMachine::applyMessageService(FieldMessage& message,const Bytes& constants,const std::function<FieldMessageContent(int,int,int)>& layout) {
     if(!service_ || service_->opcode!=0 || !layout) throw std::runtime_error("No message request/provider to service");
     const auto& a=service_->arguments;auto content=layout(a.at(0),a.at(1),396);

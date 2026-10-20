@@ -35,7 +35,7 @@ void run(const std::filesystem::path& root,bool counter,Soundtrack soundtrack) {
         if(audio.channels()[0].id>0)files.insert(audio.channels()[0].file.filename().string());
         require(audio.warning().empty(),"Background music decode failed in actual story");
     }
-    require(stop=="Field reference target 11 requires an unimplemented service at event 267 block 32 offset 7882" && audible.frame==(counter?7852U:8212U) && audible.mapId==1 && audible.mapGeneration==12,"Audio corridor must retain the established scene-effect query");
+    require(stop=="Field event reference requires owned actor/root state: target=1 type=0 index=4 at event 267 block 49 offset 8117" && audible.frame==(counter?7865U:8225U) && audible.mapId==1 && audible.mapGeneration==12,"Audio corridor must retain the established actor-state query");
     require(music.count(1) && music.count(31) && effects.count(1) && effects.count(66) && effects.count(19) && fadeTicks>0,"Live audio requests did not include original opening, encounter, battle/menu/effect and fade");
     require(audio.channels()[0].starts>=3 && audio.channels()[1].starts>0 && audio.channels()[2].starts>0 && !sink->submissions.empty(),"Actual PCM did not reach all three output channels");
     require(!files.empty(),"No decoded music reached the output");for(const auto& file:files)require(file.rfind(soundtrack==Soundtrack::chiptune?"sndc0_":"snd0_",0)==0,"Story selected the wrong soundtrack variant");

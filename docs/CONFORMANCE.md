@@ -1,6 +1,28 @@
 # FFOracle native conformance
 
-## Current 0.1.93 — background music and soundtrack preferences
+## Current 0.1.94 — live scene-effect reference
+
+512 separate original ARM cases verify exact GetSceneEffectActive and Etc
+wrapper returns (1,024 executions), with native IsSentenceActive, zero stubs,
+NULL accesses or complete scene-image mutations. One unchanged prescribed
+subref record verifies the call boundary; the full mixed family stays pending.
+All earlier original expected outputs remain unchanged.
+
+Both real story routes preserve the old query checkpoint, complete the original
+fade and reach the exact actor-state boundary at7865/8225, Map1/common267/
+block49/payload8117. Retry preserves ownership/RNG. Both soundtracks with both
+routes match silent gameplay every tick. Release/all **97 CTest targets pass**.
+
+No new FFOracle intake or whole-vector promotion. Gameplay0.13.0 and
+presentation0.19.0 remain pinned; registered native2635/0/1402, field1033/0/3172
+across18 transports, 350 separate effects, presentation200/0/400 and all150
+whole actions pending remain unchanged. FFOracle/FFSmith were not edited.
+
+[Exact query scope](FIELD_SCENE_EFFECT.md), [validation](../reports/scene-effect-0.1.94.md),
+[input/artifact pins](../reports/scene-effect-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.94.txt).
+
+## Historical 0.1.93 — background music and soundtrack preferences
 
 All 96 Release CTest targets pass, zero failures, 142.97 seconds. New worker,
 cache/race/lifetime/settings checks pass. Four complete PCM comparisons match

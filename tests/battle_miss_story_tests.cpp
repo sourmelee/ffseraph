@@ -18,6 +18,7 @@ Run run(const std::filesystem::path& root) {
     const std::set<unsigned> menu{4488,4510,4686,4708,4862,4884};
     Run result;int missController=-1;std::vector<unsigned> commands;bool counterSeen=false,flagCompleted=false,reloaded=false,healed=false;unsigned firstBattle=0;std::size_t history=0;
     HelpStoryEvidence help;bool zoomReached=false;
+    SceneEffectStoryEvidence sceneEffect;sceneEffect.attach(s,root,7852);
     for(unsigned t=0;t<12000;++t) {
         if(s.frame==7852) {
             verifyHelpZoomPacket(root);
@@ -88,13 +89,11 @@ Run run(const std::filesystem::path& root) {
     require(flagCompleted && result.returned && reloaded && healed,"Live Counter route must execute the flag, return, reload and resume actual story");
     std::cout<<"MEMBER_CONTINUED frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" mode="<<s.work.miniMapMode<<" zoom="<<s.work.selection[17]<<","<<s.work.selection[18]<<","<<s.work.selection[19]<<","<<s.work.selection[20]<<","<<s.work.selection[21]<<" why="<<result.boundary<<std::endl;
     require(zoomReached && s.work.selection[17]==3072 && s.work.selection[18]==3072 && s.work.selection[19]==3072 && !s.work.selection[20] && !s.work.selection[21],"Actual map zoom must execute original state stores");
-    require(s.work.miniMapMode==0 && s.work.nextMiniMapMode==1 && std::none_of(s.scene.nextFrameTriggers.begin(),s.scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x21;}),"Zero-duration zoom must not invent a completion trigger or commit the deferred view mode early");
     require(help.requested && help.opened && help.closed && help.resumed && help.openFrame==7627 && help.closeFrame==7806,"Counter route must complete real Help ownership and resume its retained root");
-    require(s.frame==7852 && s.mapId==1 && s.mapGeneration==12 && result.boundary=="Field reference target 11 requires an unimplemented service at event 267 block 32 offset 7882","Retain the exact next game reference after actual equipment checks");
+    require(s.frame==7865 && s.mapId==1 && s.mapGeneration==12 && result.boundary=="Field event reference requires owned actor/root state: target=1 type=0 index=4 at event 267 block 49 offset 8117","Retain the exact next actor-state reference after actual scene-effect checks");
     const auto& location=s.loop->trace().back();
-    require(location.event==267 && location.block==32 && location.sourceOffset==7882,"Retain actual common-event game-reference provenance");
-    verifyZoomMemberPacket(root);
-    verifyMemberContinuation(s,root);
+    require(location.event==267 && location.block==49 && location.sourceOffset==8117,"Retain actual common-event actor-state provenance");
+    verifySceneEffectContinuation(s,root,sceneEffect);
     require(s.lastLoad && *s.lastLoad==std::array<int,6>{1,0,66,84,1,0} && s.scene.partyMembers->ids()==std::array<int,8>{0,6,-1,7,-1,-1,-1,-1},"Counter route must enter Map1 through its actual request with the story party");
     const auto& player=s.actors->at(0);
     require(s.controlMember==0 && player[FieldActor::id]==125 && player[FieldActor::layer]==0 && player[FieldActor::x]==66 && player[FieldActor::y]==84 && player[FieldActor::moveDirection]==1 && s.resources.chips()[0] && s.resources.characters()[5].asset && s.characterAnimations[0].data,"Map1 destination must own real player, chip, image and animation data");

@@ -1,6 +1,51 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.93: smooth music loading and soundtrack options
+## Current 0.1.94: scene-effect query and visible Map1 continuation
+
+Started clean at 1877b50aa3330da11b9328fe77a680f7a6c7833d (0.1.93).
+The user selected resuming the reached scene-effect query after audio work.
+
+GetReferenceEtc(_,4,4) now reads the real scene owners: current message mode/
+flags, all sixteen current sentence states (original AND), current fade, shake
+and signed oblique/zoom timer comparisons. It never ticks a clock. Bank copies
+retain the live provider; missing owners and unrelated Etc leaves stay pending.
+
+512 new separate original ARM cases verify both leaf and wrapper (1,024 calls),
+with native IsSentenceActive, zero stubs/NULL accesses/scene-image mutations.
+One unchanged frozen prescribed subref record matches. No whole-family promotion.
+Both real routes retain the former query checkpoint at 7852/8212 with mask8,
+zoom3072, current0/requested1 view and the original black 12-frame fade. Thirteen
+real frames later mask0 permits continuation. The existing tail commits view1,
+loads minimap110 and clears the fade. The preview shows the existing Map1 raster.
+
+New stop: **7865 Counter / 8225 established**, Map1/generation12/common267 /
+block49/payload8117/opcode0x3d, packet
+`3d01020600010000000000040609000000020000000000010034`.
+Exact reason: `Field event reference requires owned actor/root state: target=1 type=0 index=4 at event 267 block 49 offset 8117`.
+This event1 actor-state query remains unsupported. Retry preserves stop/frame,
+party, members, battle words, lifecycle and RNG. Last load [1,0,66,84,1,0], player
+125/layer0/cell66,84/direction1, party [0,6,-1,7,-1,-1,-1,-1], Sol HP71/MP21,
+battle result/RNG 0x100/230 or 0x200/144 remain. No forced visual fade removal.
+
+Release/all **97 CTest targets pass**, zero failures, **150.37 seconds**. Both soundtracks on both
+routes match silent gameplay every tick. Background loading, saved audio options,
+512 ARM audio-fade expectations and all261 retail audio hashes are preserved.
+Gameplay0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 and presentation0.19.0/
+c0cc6681b255aace4c8695688b418df374d21897 stay pinned. No new FFOracle intake.
+Registered native2635/0/1402, field1033/0/3172 across18 transports, 350 separate
+effects, presentation200/0/400 and all150 whole actions pending remain unchanged.
+FFOracle/FFSmith untouched; original expected outputs unchanged.
+
+Recommend connecting the reached event1/type0/index4 to its actual actor/root
+owner and continuing both routes. World-map presentation/input or streaming/
+broader configuration are alternatives. Present choices before implementation.
+One verified milestone per local commit; never push.
+
+[Query scope](docs/FIELD_SCENE_EFFECT.md), [validation](reports/scene-effect-0.1.94.md),
+[input/artifact pins](reports/scene-effect-fixtures.json),
+[GitHub Desktop description](reports/commit-0.1.94.txt).
+
+## Historical 0.1.93: smooth music loading and soundtrack options
 
 Started clean at b7b286440f7ca342dc9fc6f40087efe96dffed8d (0.1.92).
 The user selected both background loading and soundtrack options.

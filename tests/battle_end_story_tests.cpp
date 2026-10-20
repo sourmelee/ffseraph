@@ -21,6 +21,7 @@ int main(int argc,char** argv){try {
     std::optional<MemberStatusImage> member;std::array<FieldActor,64> fieldActors{};
     int look=-1;std::optional<FieldMapReferences> references;
     HelpStoryEvidence help;bool zoomReached=false;
+    SceneEffectStoryEvidence sceneEffect;sceneEffect.attach(s,argv[1],8212);
     for(unsigned t=0;t<16000;++t) {
         if(s.frame==8212) {
             verifyHelpZoomPacket(argv[1]);
@@ -128,12 +129,10 @@ int main(int argc,char** argv){try {
     for(const auto& a:s.actors->slots()) if(a[FieldActor::id]!=-1) std::cout<<"ACTOR id="<<a[FieldActor::id]<<" slot="<<a[FieldActor::slot]<<" layer="<<a[FieldActor::layer]<<" cell="<<a[FieldActor::x]<<','<<a[FieldActor::y]<<" state="<<a[FieldActor::state]<<" action="<<a[FieldActor::action]<<" elapsed="<<a[FieldActor::elapsed]<<'/'<<a[FieldActor::duration]<<" command="<<a[FieldActor::commandIndex]<<'/'<<a[FieldActor::commandCount]<<" image="<<a[FieldActor::image]<<'\n';
     std::cout<<"MEMBER_CONTINUED frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" mode="<<s.work.miniMapMode<<" zoom="<<s.work.selection[17]<<","<<s.work.selection[18]<<","<<s.work.selection[19]<<","<<s.work.selection[20]<<","<<s.work.selection[21]<<" why="<<boundary<<std::endl;
     require(zoomReached && s.work.selection[17]==3072 && s.work.selection[18]==3072 && s.work.selection[19]==3072 && !s.work.selection[20] && !s.work.selection[21],"Actual map zoom must execute original state stores");
-    require(s.work.miniMapMode==0 && s.work.nextMiniMapMode==1 && std::none_of(s.scene.nextFrameTriggers.begin(),s.scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x21;}),"Zero-duration zoom must not invent a completion trigger or commit the deferred view mode early");
     require(help.requested && help.opened && help.closed && help.resumed && help.openFrame==7987 && help.closeFrame==8166,"Established route must complete Help and resume its retained root");
-    require(s.frame==8212 && s.mapId==1 && s.mapGeneration==12 && boundary=="Field reference target 11 requires an unimplemented service at event 267 block 32 offset 7882","Exact next unsupported game reference after member/item checks");
-    const auto& location=s.loop->trace().back();require(location.event==267 && location.block==32 && location.sourceOffset==7882,"Original common-event game-reference provenance");
-    verifyZoomMemberPacket(argv[1]);
-    verifyMemberContinuation(s,argv[1]);
+    require(s.frame==8225 && s.mapId==1 && s.mapGeneration==12 && boundary=="Field event reference requires owned actor/root state: target=1 type=0 index=4 at event 267 block 49 offset 8117","Exact next unsupported actor-state reference after scene-effect checks");
+    const auto& location=s.loop->trace().back();require(location.event==267 && location.block==49 && location.sourceOffset==8117,"Original common-event actor-state provenance");
+    verifySceneEffectContinuation(s,argv[1],sceneEffect);
     require(s.lastLoad && *s.lastLoad==std::array<int,6>{1,0,66,84,1,0},"Original Map1 story destination request");
     require(s.scene.partyMembers->ids()==std::array<int,8>{0,6,-1,7,-1,-1,-1,-1},"Actual joined party survives destination map lifecycle");
     require(s.battlePersistent.members.at(0).view().i32(0x118)==71 && s.battlePersistent.members.at(0).view().i32(0x11c)==21 && s.battlePersistent.members.at(0).view().u32(0x120)==0 && s.battlePersistent.random.used()==144 && s.battle.view().u32(0x7dec)==0x200,"Post-battle story preserves healed party and original result/RNG");
@@ -143,9 +142,9 @@ int main(int argc,char** argv){try {
     for(const auto& row:s.lifecycle) if(row.frame>=5302) std::cout<<"LIFECYCLE "<<row.frame<<' '<<row.phase<<'\n';
     require(began && returned && reloaded && healed && joined && entered && blankMotor,"Actual opening must survive field/battle/field, both joins, Map301 entry and disabled-layer motor");
     if(!boundary.empty()) {
-        const auto words=s.battle.words;const auto members=s.battlePersistent.members;const auto lineup=s.scene.partyMembers->ids();const auto count=s.lifecycle.size();const auto frame=s.frame;
-        try{s.tick();throw std::runtime_error("Retained boundary advanced");}catch(const Unsupported&){}
-        require(words==s.battle.words && count==s.lifecycle.size() && frame==s.frame,"Retry must not replay ownership work");
+        const auto words=s.battle.words;const auto members=s.battlePersistent.members;const auto lineup=s.scene.partyMembers->ids();const auto count=s.lifecycle.size();const auto frame=s.frame;const auto random=s.battlePersistent.random.used();
+        bool stopped=false;try{s.tick();}catch(const Unsupported& e){stopped=e.what()==boundary;}
+        require(stopped && words==s.battle.words && count==s.lifecycle.size() && frame==s.frame && random==s.battlePersistent.random.used(),"Retry must preserve the boundary and never replay ownership/RNG work");
         for(const auto& [id,image]:members) require(image.words==s.battlePersistent.members.at(id).words,"Retry changed persistent members");
         require(lineup==s.scene.partyMembers->ids(),"Retry changed joined party");
     }

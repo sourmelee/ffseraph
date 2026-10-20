@@ -1,9 +1,43 @@
 # FFSeraph progress and prototype outlook
 
-Updated 2026-10-20. Implementation 0.1.93, starting from
-`b7b286440f7ca342dc9fc6f40087efe96dffed8d`.
+Updated 2026-10-20. Implementation 0.1.94, starting from
+`1877b50aa3330da11b9328fe77a680f7a6c7833d`.
 
-## Current proven corridor and audio
+## Current proven corridor
+
+The live scene-effect query now reads actual message, sentence, fade, shake and
+camera owners. Original GetSceneEffectActive/IsSentenceActive/Etc wrapper behavior
+matches 512 separate original ARM cases and one unchanged prescribed subref
+record; the mixed family remains pending. Other Etc queries retain boundaries.
+
+Both routes preserve the previous scene-query checkpoint at7852/8212, including
+the equipment loop and black fade. Thirteen real frames later the fade clears,
+the existing view tail commits view1 and minimap110 loads. The Map1 raster is now
+visible. The next retained event1 actor-state query is **7865 Counter / 8225
+established**, Map1/generation12/common267/block49/payload8117/opcode0x3d:
+`3d01020600010000000000040609000000020000000000010034`.
+Exact reason: `Field event reference requires owned actor/root state: target=1 type=0 index=4 at event 267 block 49 offset 8117`.
+Party [0,6,-1,7,-1,-1,-1,-1], Sol HP71/MP21, battle result/RNG 0x100/230 or
+0x200/144, player125/cell66,84 and all earlier lifecycle evidence remain.
+Retry preserves the exact stop and all persistent owners.
+
+Release/all **97 CTest targets pass**, zero failures, **150.37 seconds**. Four audio comparisons
+(two routes × two soundtracks) match silent gameplay every tick. Background
+loading, saved preferences, decoder/fade expectations and all261 audio hashes
+are unchanged. Authority pins, original expected outputs and registered totals
+remain unchanged: native2635/0/1402, field1033/0/3172 across18 transports,
+350 separate effects, presentation200/0/400 and all150 whole actions pending.
+No newer FFOracle intake; FFOracle/FFSmith untouched.
+
+Recommend the reached event1/type0/index4 actor-state owner next. Presentation/
+input or streaming/configuration are alternatives. Let the user choose before
+implementation; one verified local milestone commit, never push.
+
+[Query scope](FIELD_SCENE_EFFECT.md), [validation](../reports/scene-effect-0.1.94.md),
+[pins](../reports/scene-effect-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.94.txt).
+
+## Historical 0.1.93: corridor and audio
 
 Music now loads on a cancellable background worker. Current playback continues
 until replacement PCM is ready; newer requests/stops cancel old work. A 96-MiB

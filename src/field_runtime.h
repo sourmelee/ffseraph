@@ -55,6 +55,9 @@ public:
     std::shared_ptr<FieldItemReferences> itemReferences;
     const BattleEncounter* battleReferences=nullptr;
     const Bytes* battleConstants=nullptr;
+    // GetReferenceEtc(?,4,4), borrowed from the live scene. Bank transactions
+    // retain the provider; they must not capture a stale scene-effect mask.
+    std::function<std::int32_t()> sceneEffectReference;
 private:
     int basePage_,page_;
     std::array<std::uint32_t,4> flags0_{};
@@ -252,6 +255,7 @@ struct FieldSceneServices {
     // Other services remain pending. The event loop owns palette/fade waits.
     bool apply(const FieldService&);
     void reserveBgm(int id,bool forceRestart); // SoundCtrl leaf; does not update the field map track.
+    std::int32_t sceneEffectActive() const;
 };
 struct FieldDispatch {
     FieldOutcome outcome;
