@@ -1,0 +1,15 @@
+Read persistent member and item references in the field
+
+Connect target-4 member and target-7 item record queries to existing persistent
+owners. Preserve signed reads, job/status/equipment/ability/party semantics,
+invalid-parameter diagnostics, stock behavior and missing/unsafe owner boundaries.
+
+Both actual New Game routes now pass common 281's equipment checks and continue
+into common 267. Retain the next scene-effect active query at block 32/payload
+7882, frames 7852/8212, with party, result, RNG and the pending fade/view intact.
+
+Verify 768 original ARM records, 51 unchanged member records, 51 unchanged item
+records and all 92 Release CTest targets (zero failures). No original expected outputs,
+registered conformance counts, FFOracle or FFSmith files are changed.
+
+See reports/member-references-0.1.91.md for exact state, hashes and limits.

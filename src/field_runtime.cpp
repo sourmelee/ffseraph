@@ -164,6 +164,9 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
     case 1:return int(state.flag(type,index));
     case 2:return int(index!=0);
     case 3:return state.variable(type,index);
+    case 4:
+        if(!state.memberReferences) throw Unsupported("Member reference requires persistent member owner");
+        return fieldMemberReference(*state.memberReferences,parameter,type,index);
     case 5:
         if(!state.partyReferences) throw Unsupported("Field party reference requires persistent game/field owners");
         return fieldPartyReference(*state.partyReferences,parameter,type,index);
@@ -174,7 +177,10 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
         }
         throw Unsupported("Field event reference requires owned actor/root state: target="+std::to_string(parameter)+" type="+std::to_string(type)+" index="+std::to_string(index));
     case 7:
-        if(type!=3) throw Unsupported("Item reference type requires unimplemented item record semantics");
+        if(type!=3) {
+            if(!state.itemReferences) throw Unsupported("Item reference requires actual item record owner");
+            return fieldItemReference(*state.itemReferences,parameter,type,index);
+        }
         if(!state.inventory) throw Unsupported("Item stock reference requires persistent game inventory");
         return state.inventory->stock(parameter); // Original type3 ignores index.
     case 8:

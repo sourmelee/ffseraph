@@ -1,66 +1,50 @@
 # FFSeraph progress and prototype outlook
 
-Updated 2026-10-20. Implementation 0.1.90, starting from
-9c6c2c68705c3134ea5b983d5317f4e51092a0a8.
+Updated 2026-10-20. Implementation 0.1.91, starting from
+`802305670b61f712cd6dead46c22bc8abc535bb3`.
 
 ## Current proven corridor
 
-Both actual New Game routes complete their first field/battle/field cycle,
-story FullHeal, Diana/Glaive joins, Map 301 Help and actual Map 1 entry.
-They now execute the real map-zoom packet and continue through common 261.
+Both real New Game routes complete battle/field return, FullHeal, Diana/Glaive
+joins, Help, Map 1 entry and native zoom. Persistent member/equipment and item
+record references now execute against existing loaded owners. Original signed
+reads, job/status/ability/party behavior and diagnostics are retained. Missing
+owners and unsafe memory aliases remain unsupported; no records are invented.
 
-The retained 7240000000 packet now executes SetMapZoom(3072,0) against the
-existing five-word field owner. It records from/to/count/duration, preserves
-signed clamp and arithmetic behavior, and emits no completion trigger for this
-instant request. Timed zooms advance once per field tail only in current view
-mode 1, after palette execution; Help pauses them. Optional script waits observe
-non-consuming trigger 0x21. Generic completion and missing owners remain refused.
+The common-281 equipment loop now completes and the story reaches **common 267 /
+block 32 / payload 7882 / opcode 0x3d**, querying target 11/type 4/index 4:
+GetSceneEffectActive. Packet:
+`3d00020b00000004000000040609000000070000000800060022`.
+Exact reason: `Field reference target 11 requires an unimplemented service at event 267 block 32 offset 7882`.
+Both routes retain **7852 (Counter) / 8212 (established), Map 1 / generation 12**;
+the new boundary is later in the SAME event pass. The pending current-0/requested-1
+view change and original black fade (state/next 1/1, progress/duration 12/12) must
+remain deferred. The real map raster and all image owners remain underneath.
 
-Both original New Game routes continue through common 261's bank/flag/setup
-logic and retained calls. Their next boundary occurs later in the SAME frame:
-**7852 (Counter) / 8212 (established), Map 1 / generation 12 / common 281 /
-block 2 / payload 18943 / opcode 0x3d**, packet
-`3d010204001f0004000000040207018900000000000000000004`.
-Exact reason: `Field reference target 4 requires an unimplemented service at event 281 block 2 offset 18943`.
-The left reference is member 0 / type 4 / index 4 (equipment slot 4), resolved
-through work variable 31. It has not been read or acknowledged. This uses the
-existing frozen event_refs contract; no new research blocker is identified.
+Party `[0,6,-1,7,-1,-1,-1,-1]`, Sol HP 71/MP 21, player event 125/layer 0/cell
+(66,84)/direction 1, load `[1,0,66,84,1,0]`, battle result/RNG 0x100/230 or
+0x200/144 survive. Input schedules and all earlier checkpoints remain asserted.
+Retry preserves members, party, battle words, RNG, lifecycle and frame.
 
-The view toggle is still deferred (current 0, requested 1), and the main frame
-tail has not run past the new reference boundary. Do not commit it early.
-Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21, player event 125/layer 0/cell
-(66,84), direction 1, result/RNG 0x100/230 or 0x200/144 survive.
+Release and all **92 CTest targets pass**, zero failures (145.52 seconds).
+768 separate original ARM records and 51 frozen member / 51 frozen item records
+pass unchanged expectations. Full mixed reference families remain pending.
+Registered native 2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate
+effects and presentation 200/0/400 remain unchanged; all 150 whole actions remain
+pending. These overlapping groups are not a unique total or completion percentage.
+All 82 prior input entries, five party, 15 Help, 17 zoom entries and 55 frozen
+gameplay source files verify. No sibling source is adopted or modified.
 
-The desktop flat-view adapter uses Set3DMode's inverse zoom scalar around the
-viewport centre. Existing unscaled inspection pixels remain unchanged. Full
-perspective/oblique/fog/Android GL parity, including separate far-plane behavior,
-remain presentation seams; this is not a full 3D renderer. At the actual retained
-frame the view is still 0, so it is correctly not forced to render a zoom effect.
+Gameplay remains 0.13.0/`35d1207868f7ef3b072d0d529b5b08a56b4bdb96`;
+presentation remains 0.19.0/`c0cc6681b255aace4c8695688b418df374d21897`.
+Full perspective/fog/GL, field input, broader combat/menus, audio, saves and later
+story remain open. Next recommended story target: the reached scene-effect query.
+Present alternatives before implementing another milestone; one verified local
+commit per milestone, never push.
 
-512 new original ARM records compare the complete 22-word selection image,
-trigger queue/capacity, diagnostics and active query. Only printf is prescribed;
-zero NULL accesses. All 300 frozen producer records compare their five zoom words
-over 4,129 frames, as separate projections, with expected outputs unchanged.
-The complete producer family remains pending; its other state/hooks/return are
-not replayed. No newer FFOracle checkpoint or model is adopted. Registered native
-2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate effects,
-presentation 200/0/400 and all 150 whole actions pending remain unchanged.
-Gameplay is still 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96; presentation
-is still 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. FFOracle/FFSmith untouched.
-
-## Evidence and remaining scope
-
-Release and all 91 CTest targets pass, zero failures (134.96 seconds). The final
-three focused targets also pass. The pending original 12-frame fade covers the
-retained desktop capture; tests verify the real map still exists underneath.
-
-[Zoom scope](FIELD_MAP_ZOOM.md), [validation](../reports/map-zoom-0.1.90.md),
-[inputs](../reports/map-zoom-fixtures.json). Separate local ARM/projection groups
-are not portable-family promotion, a unique aggregate or a game-completion percentage.
-The [roadmap](ROADMAP.md) retains free field control, repeat encounters, broader
-combat/progression/results, UI/audio, saves, projection and later story.
-The next ordinary story task is persistent member/equipment references, followed
-by whatever original packet is genuinely reached. Present choices before implementation.
+[Scope](FIELD_MEMBER_REFERENCES.md), [validation](../reports/member-references-0.1.91.md),
+[input hashes](../reports/member-reference-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.91.txt).
 
 ## Historical assembled milestone ledger
 

@@ -55,6 +55,23 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     if(names.members.size()!=starting_.characters.size()) throw Unsupported("Localized member-name/start-data inventory mismatch");
     memberTables=battleMemberTables(boot);
     initializeNewGameMembers(battlePersistent,memberTables,starting_,start(root),names.members);
+    banks.memberReferences=std::make_shared<FieldMemberReferences>();
+    banks.memberReferences->member=[this](int id)->const MemberStatusImage& {
+        const auto m=battlePersistent.members.find(id);
+        if(m==battlePersistent.members.end()) throw Unsupported("Member reference lacks initialized persistent status");
+        return m->second;
+    };
+    banks.memberReferences->party=[this]{return party_.groups.at(party_.active);};
+    banks.memberReferences->sharedAbilities=[this]()->const std::array<std::uint8_t,16>& {
+        if(battlePersistent.bagSide>=battlePersistent.sharedAbilities.size()) throw Unsupported("Member reference lacks active ability bag");
+        return battlePersistent.sharedAbilities[battlePersistent.bagSide];
+    };
+    banks.itemReferences=std::make_shared<FieldItemReferences>();
+    banks.itemReferences->item=[this](int id)->const BattleItemImage& {
+        const auto item=battlePersistent.items.find(id);
+        if(item==battlePersistent.items.end()) throw Unsupported("Item reference lacks loaded persistent record");
+        return item->second;
+    };
     scene.partyMembers=FieldPartyMembers{
         [this]{return party_.groups.at(party_.active);},
         [this](unsigned slot)->MemberStatusImage* {

@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.90**.
+Started 2026-09-19. Native reconstruction version **0.1.91**.
 Current checkpoint notes updated 2026-10-20.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
@@ -13,9 +13,10 @@ Both tested New Game routes complete the first battle, return to Map 300,
 heal Sol through the story, join Diana/Glaive and enter Map 301. Its Help dialog
 now displays the original How to Play text. Up/Down or the wheel scrolls Help;
 Enter/Space continues and Backspace returns. The same event resumes and genuinely
-enters Map 1. The map-zoom packet now executes. The next unfinished step reads a party member
-equipment slot, at **Tick 7852** on the Counter route or **Tick 8212** on the
-established Attack/cancel route; both advance within that same frame.
+enters Map 1. Native zoom and persistent member/item references now execute.
+The next unfinished step queries an active scene effect, at **Tick 7852** on the
+Counter route or **Tick 8212** on the established Attack/cancel route. Both
+continue to common 267 within that same frame.
 Broader commands, free field control, full HUD, audio and saves remain in progress.
 Timing varies with input. The stop diagnostic is saved in
 `build/Release/opening-preview-last-stop.txt`.
@@ -42,28 +43,46 @@ binary or use FF5's executable as its host.
 
 ## Current result
 
-Both actual New Game routes complete the first field/battle/field cycle,
-FullHeal, Diana/Glaive joins, Help and real Map 1 entry. Native zoom now handles
-state, timed interpolation, completion triggers and waits. The desktop flat-view
-adapter uses the inverse zoom scale; full perspective/fog/GL parity is pending.
+Both real New Game routes complete battle/field return, FullHeal, Diana/Glaive
+joins, Help, Map 1 entry and native zoom. Persistent member/equipment and item
+record references now execute against existing loaded owners. Original signed
+reads, job/status/ability/party behavior and diagnostics are retained. Missing
+owners and unsafe memory aliases remain unsupported; no records are invented.
 
-Current retained boundary: **7852 / 8212, Map 1 / generation 12 / common 281 /
-block 2 / payload 18943 / opcode 0x3d**, before a persistent member equipment
-reference. The view transition remains deferred. Party `[0,6,-1,7,-1,-1,-1,-1]`,
-Sol HP 71/MP 21 and result/RNG 0x100/230 or 0x200/144 survive. No instruction is
-skipped or acknowledged as a no-op. [Validation](reports/map-zoom-0.1.90.md).
+The common-281 equipment loop now completes and the story reaches **common 267 /
+block 32 / payload 7882 / opcode 0x3d**, querying target 11/type 4/index 4:
+GetSceneEffectActive. Packet:
+`3d00020b00000004000000040609000000070000000800060022`.
+Exact reason: `Field reference target 11 requires an unimplemented service at event 267 block 32 offset 7882`.
+Both routes retain **7852 (Counter) / 8212 (established), Map 1 / generation 12**;
+the new boundary is later in the SAME event pass. The pending current-0/requested-1
+view change and original black fade (state/next 1/1, progress/duration 12/12) must
+remain deferred. The real map raster and all image owners remain underneath.
 
-512 new original ARM zoom records and 300 five-word producer projections over
-4,129 frames pass. No expected outputs or registered conformance counts change:
-native 2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate effects,
-presentation 200/0/400; all 150 whole actions and the full producer family remain
-pending. Gameplay remains FFOracle 0.13.0, presentation 0.19.0. These are separate
-inventories, not a unique aggregate or full-game completion percentage.
-[Ownership and PC presentation scope](docs/FIELD_MAP_ZOOM.md).
+Party `[0,6,-1,7,-1,-1,-1,-1]`, Sol HP 71/MP 21, player event 125/layer 0/cell
+(66,84)/direction 1, load `[1,0,66,84,1,0]`, battle result/RNG 0x100/230 or
+0x200/144 survive. Input schedules and all earlier checkpoints remain asserted.
+Retry preserves members, party, battle words, RNG, lifecycle and frame.
 
-Release and all **91 CTest targets pass**, zero failures. At the new boundary,
-the original pending 12-frame fade covers the field. The real map and player
-owners remain intact; its frame tail resumes after the missing reference is implemented.
+Release and all **92 CTest targets pass**, zero failures (145.52 seconds).
+768 separate original ARM records and 51 frozen member / 51 frozen item records
+pass unchanged expectations. Full mixed reference families remain pending.
+Registered native 2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate
+effects and presentation 200/0/400 remain unchanged; all 150 whole actions remain
+pending. These overlapping groups are not a unique total or completion percentage.
+All 82 prior input entries, five party, 15 Help, 17 zoom entries and 55 frozen
+gameplay source files verify. No sibling source is adopted or modified.
+
+Gameplay remains 0.13.0/`35d1207868f7ef3b072d0d529b5b08a56b4bdb96`;
+presentation remains 0.19.0/`c0cc6681b255aace4c8695688b418df374d21897`.
+Full perspective/fog/GL, field input, broader combat/menus, audio, saves and later
+story remain open. Next recommended story target: the reached scene-effect query.
+Present alternatives before implementing another milestone; one verified local
+commit per milestone, never push.
+
+[Scope](docs/FIELD_MEMBER_REFERENCES.md), [validation](reports/member-references-0.1.91.md),
+[input hashes](reports/member-reference-fixtures.json),
+[GitHub Desktop description](reports/commit-0.1.91.txt).
 
 ## Build and verify
 

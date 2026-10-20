@@ -1,6 +1,28 @@
 # FFOracle native conformance
 
-## Current 0.1.90 — map zoom and native story continuation
+## Current 0.1.91 — persistent member/item references
+
+No newer FFOracle authority or changed original expected output. Registered
+native 2635/0/1402; field 1033/0/3172 across 18 transports; 350 separate effects;
+presentation 200/0/400; all 150 whole actions remain pending.
+
+768 new separate original ARM records compare member (512) and item (256)
+reference returns/diagnostics against byte-patterned persistent images. Ability,
+party-position and item-lookup callees execute natively; only printf is prescribed,
+with zero NULL accesses. Native ownership checks preserve supplied state/RNG.
+
+51 unchanged evref member records and 51 unchanged subref item records compare
+returns, diagnostics and applicable lookup/pass/NULL behavior. The full mixed
+families remain pending; no whole-vector promotion or transport inventory change.
+Both real routes now complete common 281's equipment loop and reach common 267 /
+block 32/payload 7882, retaining the scene-effect query and deferred view/fade.
+Release and all 92 CTest targets pass, zero failures, 145.52 seconds.
+
+[Scope](FIELD_MEMBER_REFERENCES.md), [validation](../reports/member-references-0.1.91.md),
+[input hashes](../reports/member-reference-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.91.txt).
+
+## Historical 0.1.90 — map zoom and native story continuation
 
 No newer FFOracle authority or changed expected outputs. Registered native
 2635/0/1402; field 1033/0/3172 across 18 transports; 350 separate effects;

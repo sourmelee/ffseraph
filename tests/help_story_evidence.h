@@ -40,6 +40,22 @@ inline void verifyZoomDeferredFrame(const seraph::FieldStoryRuntime& s,const std
     if(frame!=s.frame || random!=s.randomDraws || selection!=s.work.selection)throw std::runtime_error("Retained zoom drawing advanced simulation");
     std::cout<<"DEFERRED_VIEW current=0 next=1 fade=1 progress=12 duration=12 map_pixels_retained=1\n";
 }
+inline void verifyMemberContinuation(const seraph::FieldStoryRuntime& s,const std::filesystem::path& root) {
+    using namespace seraph;verifyZoomDeferredFrame(s,root);
+    const auto& trace=s.loop->trace();
+    for(int block:{2,4,17}) if(std::none_of(trace.begin(),trace.end(),[&](const auto& op){return op.event==281 && op.block==std::size_t(block);})) throw std::runtime_error("Actual equipment iteration did not continue and return");
+    if(!s.banks.memberReferences || !s.banks.itemReferences || s.banks.memberReferences->diagnostics || s.banks.itemReferences->diagnostics) throw std::runtime_error("Live member/item checks require actual owners and no diagnostics");
+    const auto constants=Bytes::load(root/"field_constant.dat");const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
+    const auto chunk=std::find_if(index.begin(),index.end(),[&](const auto& c){return c.mapId==constants.sbe16(0x8d);});
+    if(chunk==index.end())throw std::runtime_error("Actual common map missing");
+    const auto events=fieldEvents(mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(chunk->pack)+".dat")),*chunk));
+    const auto e=std::find_if(events.begin(),events.end(),[](const auto& e){return e.id()==267;});
+    if(e==events.end() || e->commands.at(32).sourceOffset!=7882)throw std::runtime_error("New game reference lost retail provenance");
+    static constexpr char digits[]="0123456789abcdef";std::string hex;
+    for(auto byte:e->commands.at(32).bytes){hex+=digits[byte>>4];hex+=digits[byte&15];}
+    if(hex!="3d00020b00000004000000040609000000070000000800060022" || s.banks.variable(2,31)!=7)throw std::runtime_error("Exact next Etc reference packet/equipment iteration changed");
+    std::cout<<"NEXT_PACKET common=267 block=32 payload=7882 bytes="<<hex<<" work31="<<s.banks.variable(2,31)<<'\n';
+}
 struct HelpStoryEvidence {
     bool requested=false,opened=false,closed=false,resumed=false;
     unsigned openFrame=0,closeFrame=0,traceSize=0,random=0,generation=0;

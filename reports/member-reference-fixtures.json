@@ -1,0 +1,112 @@
+{
+  "version": "0.1.91",
+  "starting_head": "802305670b61f712cd6dead46c22bc8abc535bb3",
+  "gameplay_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_checkpoint": "c0cc6681b255aace4c8695688b418df374d21897",
+  "expected_outputs_changed": false,
+  "newer_fforacle_intake": [],
+  "promoted_whole_vector_families": [],
+  "registered_field_transports_unchanged": 18,
+  "original_arm_records": 768,
+  "frozen_member_subset": 51,
+  "frozen_item_subset": 51,
+  "prior_entries_verified": {
+    "field_return": 82,
+    "party": 5,
+    "help": 15,
+    "zoom": 17,
+    "frozen_gameplay_source_files": 55
+  },
+  "inputs": [
+    {
+      "path": "reports/field-return-fixtures.json",
+      "sha256": "4bf18b0cc0b371dbc1dc585457e3d1f5f2cc932416875bb03d6bb4191cc41b75"
+    },
+    {
+      "path": "reports/party-join-intake.json",
+      "sha256": "13d49ec9dfc27ae43a9b734003ab7c3bc25e1e706e9fe9d571bbe9dc7876095a"
+    },
+    {
+      "path": "reports/help-dialog-fixtures.json",
+      "sha256": "f4c4eb6c5237d0ff6e95ddedb0b50164efcae0792e6f125e0b768560791ff81b"
+    },
+    {
+      "path": "reports/map-zoom-fixtures.json",
+      "sha256": "8fa568198e66db1b6711bbb0c2d0944daeb730c05375a1c4582b6a08f0440a78"
+    },
+    {
+      "path": "build/disabled-layer-arm-source/arm_harness.py",
+      "sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104"
+    },
+    {
+      "path": "../Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so",
+      "sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e"
+    },
+    {
+      "path": "../Decomp/Functions/libjniproxy_c.c",
+      "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12"
+    },
+    {
+      "path": "build/field-runtime-0.13.0/ffd/field/event_refs.py",
+      "sha256": "17bc87a0970cd3ac777f4b4d346373f9c81ed3d36f898ecd2fcb84e35532d21c"
+    },
+    {
+      "path": "build/field-runtime-0.13.0/ffd/field/references.py",
+      "sha256": "184fc49f6e863c4aa7ed4df1f11941b76efcacb3147b9f1801ccaf90b7e6aac0"
+    },
+    {
+      "path": "build/field-runtime-0.13.0/tests/fixtures/field_evref_vectors.json",
+      "sha256": "bb8dec3d15933f345779518281ca5ef1a663b48384a2b8730e6f7a1d22cff495"
+    },
+    {
+      "path": "build/field-runtime-0.13.0/tests/fixtures/field_subref_vectors.json",
+      "sha256": "d3312c4b04d702d1c4bccb114ad3b1d95853b6a0d184b5612752ca90b587feb0"
+    },
+    {
+      "path": "build/event-oracle/field_evref_vectors.fov",
+      "sha256": "9c85016353a9016156def5bb4c090eddd9727b9aa1fc95fcb76a0a7c8751f3b4"
+    },
+    {
+      "path": "build/event-oracle/field_subref_vectors.fov",
+      "sha256": "4d3f6147d93e6ad18824df695c18bd1d23ff40f7bb21e0675df6e9ecad258679"
+    },
+    {
+      "path": "tests/fixtures/field_member_arm.txt",
+      "sha256": "5635c453864811e2c9ac314745aa02ca83c3f2b4a894f84912013331e726e4cb"
+    },
+    {
+      "path": "tools/export_field_member_arm.py",
+      "sha256": "113a579bd728499a8479d7b0a9a162fa08fede8f5d03d4136e19425e5a5de8c5"
+    },
+    {
+      "path": "../Android/proper_obb/boot_data.dat",
+      "sha256": "000631b91f5461ce61eb3faad41881b07b995ee334b4fc523ca05582059a6b1d"
+    },
+    {
+      "path": "../Android/proper_obb/field_constant.dat",
+      "sha256": "c83fb334b8fa09bd81b331d1034c5802ed67c759712e9fe068f24e7341009595"
+    },
+    {
+      "path": "../Android/proper_obb/mpkh0.dat",
+      "sha256": "63e1af5ebe1dd50575d0dc596ad5fd3e23ba89309339ecea4e79f6e69fcb0f4d"
+    },
+    {
+      "path": "../Android/proper_obb/mpk0_6.dat",
+      "sha256": "683d9558fad5891cf162c31188d0aa5d612367dca67ca648c7644e2f652328b3"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "aa98b498b9a697fe4a12471ebff876df3a7ea9df713a4bf303faec7585b01432"
+    },
+    {
+      "path": "build/member-map1-0.1.91.png",
+      "sha256": "d1e2cf1b56770ef3ec6403f76c94db9160c23ade140bb72b54d9ac602ba8e011"
+    },
+    {
+      "path": "build/member-preview-0.1.91.log",
+      "sha256": "604e1997c68ba51d260b6dd1fb24c808997099169daf82ee00e821abe4dcf32e"
+    }
+  ]
+}

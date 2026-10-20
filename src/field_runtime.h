@@ -10,6 +10,7 @@
 #include "field_name.h"
 #include "field_help.h"
 #include "field_party_reference.h"
+#include "field_member_reference.h"
 #include "field_party_ops.h"
 #include "field_battle.h"
 #include <memory>
@@ -50,6 +51,8 @@ public:
     std::optional<FieldControlMotion> controlMotion;
     std::shared_ptr<FieldItemInventory> inventory;
     std::shared_ptr<FieldPartyReferences> partyReferences;
+    std::shared_ptr<FieldMemberReferences> memberReferences;
+    std::shared_ptr<FieldItemReferences> itemReferences;
     const BattleEncounter* battleReferences=nullptr;
     const Bytes* battleConstants=nullptr;
 private:

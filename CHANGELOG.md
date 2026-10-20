@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.91 — 2026-10-20: persistent member/item references
+
+- Connect field target 4 to real persistent member status, equipment, job,
+  ability and active party owners; target 7 to loaded item records. Preserve
+  signed reads/diagnostics, existing stock semantics and unsupported unsafe aliases.
+- Both live New Game routes complete common 281's equipment loop and stop at
+  common 267/block 32/payload 7882, GetSceneEffectActive, in frames 7852/8212.
+  Party, healed members, battle result/RNG and the pending view/fade survive.
+- Verify 768 original ARM records, 51 frozen member records, 51 frozen item
+  records and all 92 Release CTest targets (zero failures, 145.52 seconds).
+  Original expected outputs, authority pins and registered inventories unchanged.
+- [Validation](reports/member-references-0.1.91.md), [scope](docs/FIELD_MEMBER_REFERENCES.md).
+
 ## 0.1.90 — 2026-10-20: native map zoom and the next member reference
 
 - Execute real opcode 0x72 against existing field zoom state, preserving signed

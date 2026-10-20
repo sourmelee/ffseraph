@@ -1,28 +1,52 @@
-# Native New Game opening preview (0.1.90)
+# Native New Game opening preview (0.1.91)
 
 Updated 2026-10-20.
 
-Both actual New Game routes complete battle/field return, story FullHeal,
-Diana/Glaive joins, Help and Map 1 entry. Map zoom now has native state, timing,
-wait and trigger ownership. The PC flat-view adapter reads the original inverse
-zoom scalar in view mode 1; perspective/oblique/fog/Android GL parity remain open.
-Original unscaled inspection output remains available for its existing tests.
-The retained capture is covered by the original newly requested 12-frame fade;
-the underlying map/image owners remain intact. Release/all 91 CTest targets pass.
+Both real New Game routes complete battle/field return, FullHeal, Diana/Glaive
+joins, Help, Map 1 entry and native zoom. Persistent member/equipment and item
+record references now execute against existing loaded owners. Original signed
+reads, job/status/ability/party behavior and diagnostics are retained. Missing
+owners and unsafe memory aliases remain unsupported; no records are invented.
 
-Both schedules now pass the zoom packet and retain a later instruction in the
-same frame: **7852 (Counter) / 8212 (established), Map 1, generation 12, common
-281/block 2/payload 18943/opcode 0x3d**. This comparison needs a persistent member
-equipment reference. It remains unsupported, and the pending 0-to-1 view change
-is not forced early. Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21 and battle
-result/RNG 0x100/230 or 0x200/144 survive. Input schedules are unchanged.
+The common-281 equipment loop now completes and the story reaches **common 267 /
+block 32 / payload 7882 / opcode 0x3d**, querying target 11/type 4/index 4:
+GetSceneEffectActive. Packet:
+`3d00020b00000004000000040609000000070000000800060022`.
+Exact reason: `Field reference target 11 requires an unimplemented service at event 267 block 32 offset 7882`.
+Both routes retain **7852 (Counter) / 8212 (established), Map 1 / generation 12**;
+the new boundary is later in the SAME event pass. The pending current-0/requested-1
+view change and original black fade (state/next 1/1, progress/duration 12/12) must
+remain deferred. The real map raster and all image owners remain underneath.
+
+Party `[0,6,-1,7,-1,-1,-1,-1]`, Sol HP 71/MP 21, player event 125/layer 0/cell
+(66,84)/direction 1, load `[1,0,66,84,1,0]`, battle result/RNG 0x100/230 or
+0x200/144 survive. Input schedules and all earlier checkpoints remain asserted.
+Retry preserves members, party, battle words, RNG, lifecycle and frame.
+
+Release and all **92 CTest targets pass**, zero failures (145.52 seconds).
+768 separate original ARM records and 51 frozen member / 51 frozen item records
+pass unchanged expectations. Full mixed reference families remain pending.
+Registered native 2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate
+effects and presentation 200/0/400 remain unchanged; all 150 whole actions remain
+pending. These overlapping groups are not a unique total or completion percentage.
+All 82 prior input entries, five party, 15 Help, 17 zoom entries and 55 frozen
+gameplay source files verify. No sibling source is adopted or modified.
+
+Gameplay remains 0.13.0/`35d1207868f7ef3b072d0d529b5b08a56b4bdb96`;
+presentation remains 0.19.0/`c0cc6681b255aace4c8695688b418df374d21897`.
+Full perspective/fog/GL, field input, broader combat/menus, audio, saves and later
+story remain open. Next recommended story target: the reached scene-effect query.
+Present alternatives before implementing another milestone; one verified local
+commit per milestone, never push.
 
 Enter/Space advances dialogue. In battle arrows select, Enter/Space confirms,
 Backspace cancels a target. In Help Up/Down/wheel scroll, Enter/Space continues
-and Backspace returns. R restarts; Esc closes. Full field input, repeat encounters,
-broader menus/combat, audio, saves and later story remain unfinished.
-[Zoom scope](FIELD_MAP_ZOOM.md), [validation](../reports/map-zoom-0.1.90.md),
-[Help scope](FIELD_HELP.md). Historical results below retain their original scope.
+and Backspace returns. R restarts; Esc closes. The retained preview is black
+under the original pending fade; its diagnostic identifies the real new packet.
+
+[Scope](FIELD_MEMBER_REFERENCES.md), [validation](../reports/member-references-0.1.91.md),
+[input hashes](../reports/member-reference-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.91.txt).
 
 Historical0.1.76 advances the actual opening from4356/Map300/PC6821 TARGET02
 through actual enemy48 ACTION0,1. TARGET2 chooses Sol0 with one original RNG draw;
