@@ -1,4 +1,7 @@
 #include "preview_buffer.h"
+#include "preview_scale.h"
+#include <cstdint>
+#include <vector>
 #include <iostream>
 
 namespace {
@@ -10,19 +13,52 @@ void fill(HDC dc,int w,int h,COLORREF color) {
 }
 struct Surface {
     HDC dc=nullptr;HBITMAP bitmap=nullptr;HGDIOBJ previous=nullptr;
-    Surface() {
+    std::uint32_t* pixels=nullptr;
+    Surface(int width=64,int height=64) {
         dc=CreateCompatibleDC(nullptr);BITMAPINFO info{};
-        info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);info.bmiHeader.biWidth=64;info.bmiHeader.biHeight=-64;
-        info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;info.bmiHeader.biCompression=BI_RGB;void* pixels=nullptr;
-        bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&pixels,nullptr,0);
+        info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);info.bmiHeader.biWidth=width;info.bmiHeader.biHeight=-height;
+        info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;info.bmiHeader.biCompression=BI_RGB;void* bits=nullptr;
+        bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&bits,nullptr,0);pixels=static_cast<std::uint32_t*>(bits);
         if(!dc || !bitmap) {if(bitmap) DeleteObject(bitmap);if(dc) DeleteDC(dc);throw std::runtime_error("Test surface unavailable");}
         previous=SelectObject(dc,bitmap);
     }
     ~Surface() {SelectObject(dc,previous);DeleteObject(bitmap);DeleteDC(dc);}
 };
+void integerPixels() {
+    Gdiplus::GdiplusStartupInput startup;ULONG_PTR token=0;
+    if(Gdiplus::GdiplusStartup(&token,&startup,nullptr)!=Gdiplus::Ok)throw std::runtime_error("Test GDI+ unavailable");
+    struct Shutdown {ULONG_PTR token;~Shutdown(){Gdiplus::GdiplusShutdown(token);}} shutdown{token};
+    constexpr std::uint32_t colors[]{0xffff0000U,0xff00ff00U,0xff0000ffU,0xffffffffU};
+    std::vector<std::uint32_t> pixels(640*384);
+    for(int y=0;y<384;++y)for(int x=0;x<640;++x)pixels[y*640+x]=colors[(x&1)+2*(y&1)];
+    Gdiplus::Bitmap image(640,384,640*4,PixelFormat32bppARGB,reinterpret_cast<BYTE*>(pixels.data()));
+    const int sizes[][4]={{960,736,736,1},{1280,1000,736,2},{2000,1500,736,3},{1919,1080,736,2},{640,491,736,1},{960,704,704,1},{1280,940,704,2},{639,490,736,1}};
+    for(const auto& size:sizes) {
+        const int width=size[0],height=size[1];const auto v=seraph::integerPreviewViewport(width,height,size[2]);
+        check(v.scale==size[3],"whole-number scale selected at default, resized, odd and native-size windows");
+        Surface target(width,height);
+        {
+            Gdiplus::Graphics g(target.dc);g.Clear(Gdiplus::Color(255,12,18,27));
+            // Simulate the preexisting chrome transform. The game must reset it.
+            g.TranslateTransform(3.25f,7.5f);g.ScaleTransform(1.5f,1.5f);
+            seraph::integerPreviewTransform(g,v);g.DrawImage(&image,Gdiplus::Rect(0,0,640,384),0,0,640,384,Gdiplus::UnitPixel);
+            g.Flush(Gdiplus::FlushIntentionSync);
+        }
+        bool exact=true;
+        for(int y=0;y<height && exact;++y)for(int x=0;x<width;++x) {
+            std::uint32_t wanted=0x0c121bU;
+            if(x>=v.left && x<v.left+v.width && y>=v.top && y<v.top+v.height && x>=v.x && x<v.x+640*v.scale && y>=v.y && y<v.y+384*v.scale)
+                wanted=colors[(((x-v.x)/v.scale)&1)+2*(((y-v.y)/v.scale)&1)]&0xffffffU;
+            if((target.pixels[y*width+x]&0xffffffU)!=wanted){exact=false;break;}
+        }
+        check(exact,"every game pixel forms an exact 1x/2x/3x block; borders stay clear without interpolation");
+        if(width>=640)check(v.x>=v.left && v.y>=v.top && v.x+640*v.scale<=v.left+v.width && v.y+384*v.scale<=v.top+v.height,"full native raster fits inside the reserved game area");
+    }
+}
 }
 int main() {
     try {
+        check(AreDpiAwarenessContextsEqual(GetThreadDpiAwarenessContext(),DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2),"embedded per-monitor V2 awareness prevents Windows bitmap stretching");
         Surface target;const auto oldColor=RGB(180,30,60),background=RGB(0,0,255),sprite=RGB(255,255,255);
         fill(target.dc,64,64,oldColor);
         const auto resources=GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS);
@@ -60,6 +96,7 @@ int main() {
             buffer.present(target.dc,32,24,solid);
         }
         check(GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS)==resources,"buffer destruction releases the rebuilt surface");
+        integerPixels();
     } catch(const std::exception& e) {++failures;std::cout<<"ERROR "<<e.what()<<'\n';}
     std::cout<<checks<<" Windows presentation checks, "<<failures<<" failures\n";return failures ? 1 : 0;
 }

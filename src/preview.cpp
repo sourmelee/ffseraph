@@ -3,6 +3,7 @@
 #include <gdiplus.h>
 #include "seraph.h"
 #include "preview_buffer.h"
+#include "preview_scale.h"
 #include <iostream>
 #include <memory>
 #include <algorithm>
@@ -32,12 +33,8 @@ void draw(HDC dc,int w,int h) {
     float scale=std::min(float(w)/width,float(h)/height);
     g.TranslateTransform((w-width*scale)/2,(h-height*scale)/2);
     g.ScaleTransform(scale,scale);
-    g.SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);
-    g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
     auto sceneState=g.Save();
-    g.SetClip(Gdiplus::Rect(0,48,width,576));
-    // Original logical battle canvas, enlarged uniformly for the desktop window.
-    g.TranslateTransform(0,48); g.ScaleTransform(1.5f,1.5f);
+    seraph::integerPreviewTransform(g,seraph::integerPreviewViewport(w,h,height));
     const auto bg=seraph::battleBackgroundRect(int(background->GetWidth()),int(background->GetHeight()));
     g.DrawImage(background.get(),Gdiplus::Rect(bg[0],bg[1],bg[2],bg[3]),0,0,
         int(background->GetWidth()),int(background->GetHeight()),Gdiplus::UnitPixel);
@@ -79,6 +76,8 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         return 0;
     }
     if(message==WM_SIZE) { InvalidateRect(window,nullptr,FALSE); return 0; }
+    if(message==WM_GETMINMAXINFO) {seraph::minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),height);return 0;}
+    if(message==WM_DPICHANGED) {seraph::resizePreviewForDpi(window,*reinterpret_cast<RECT*>(lp));return 0;}
     if(message==WM_ERASEBKGND) return 1;
     if(message==WM_TIMER && wp==1) { if(!paused) { advance(); InvalidateRect(window,nullptr,FALSE); } return 0; }
     if(message==WM_KEYDOWN && wp==VK_ESCAPE) { DestroyWindow(window); return 0; }

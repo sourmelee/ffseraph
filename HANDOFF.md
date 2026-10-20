@@ -1,6 +1,53 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.95: event-state queries and Map1 player-control handoff
+## Current 0.1.96: integer-only nearest-neighbor preview scaling
+
+Started clean at32950be7b56a3b950a9e9950a070f77d94df8069 (0.1.95).
+The user explicitly selected integer-only scaling before further story work.
+
+All three preview game areas now center the native640×384 raster at the largest
+fitting whole-number scale (1×/2×/3×/...). Both fixed1.5× enlargement and the
+fractional chrome transform are removed from game drawing. Native-coordinate
+messages/Help/fades/battle overlays follow the integer game transform. Desktop
+labels and audio settings retain their own layout. Borders fill unused space.
+Minimum interactive size fits the native raster; forced undersizing clips at1×.
+
+Per-Monitor V2 manifests in all three previews prevent Windows bitmap stretching.
+WM_DPICHANGED resizes and recomputes the viewport; minimum outer dimensions use
+the current DPI. The Windows test embeds/verifies the same PMv2 manifest.
+Opening snapshots accept --snapshot-width/--snapshot-height (1..4096).
+
+Release/all98 CTest targets pass (**159.64 seconds**).35 Windows presentation checks cover actual
+GDI+ pixel blocks at eight sizes, buffers and runtime DPI awareness. Real Map1
+1×/2× captures have zero differences across2,949,120 channel comparisons and
+identical gameplay stop reports. Opening, walking and battle captures inspected.
+
+Story remains7866 Counter /8226 established, Map1/generation12. The actual
+five-event query scan completes, mode0x20000 has zero event roots, and a normal
+Right press retains `Live player input movement is not integrated`. No new
+unsupported script packet is pending. Last load[1,0,66,84,1,0], player125/
+layer0/cell66,84/direction1, party[0,6,-1,7,-1,-1,-1,-1], SolHP71/MP21,
+battle result/RNG0x100/230 or0x200/144 and earlier checkpoints are unchanged.
+Both soundtracks on both routes still match silent gameplay every tick.
+
+No new FFOracle intake, original expected-output edits or whole-family promotion.
+Gameplay0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96 and presentation0.19.0/
+c0cc6681b255aace4c8695688b418df374d21897 remain pinned. Registered native
+2635/0/1402, field1033/0/3172 across18 transports, 350 separate effects,
+presentation200/0/400 and all150 whole actions pending remain unchanged.
+All original fixtures,55 frozen source files and261 retail audio hashes match.
+FFOracle/FFSmith untouched. Original field zoom/raster generation is unchanged;
+integer-only is the desktop policy for the completed game image.
+
+Recommend actual player walking next through existing control/collision/motor/
+camera contracts. World-map presentation/minimap or menus/configuration are
+alternatives. Let the user choose first; one verified local commit, never push.
+
+[Scaling policy](docs/INTEGER_SCALING.md), [validation](reports/integer-scaling-0.1.96.md),
+[input/artifact pins](reports/integer-scaling-fixtures.json),
+[GitHub Desktop description](reports/commit-0.1.96.txt).
+
+## Historical 0.1.95: event-state queries and Map1 player-control handoff
 
 Started clean at 346eb8381a4e3fdc9eb547e4a115884bee3174d3 (0.1.94).
 The user selected continuing the reached actor-state query.

@@ -1,0 +1,266 @@
+{
+  "version": "0.1.96",
+  "starting_head": "32950be7b56a3b950a9e9950a070f77d94df8069",
+  "gameplay_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_checkpoint": "c0cc6681b255aace4c8695688b418df374d21897",
+  "expected_outputs_changed": false,
+  "desktop_capture_layout_changed": true,
+  "newer_fforacle_intake": [],
+  "promoted_whole_vector_families": [],
+  "registered_field_transports_unchanged": 18,
+  "validation": {
+    "ctest_passed": 98,
+    "ctest_failed": 0,
+    "ctest_seconds": 159.64,
+    "windows_presentation_checks": 35,
+    "gameplay_routes": 2,
+    "soundtracks": 2,
+    "retail_audio_hashes_unchanged": 261,
+    "window_pixel_sizes": [
+      [
+        960,
+        736
+      ],
+      [
+        1280,
+        1000
+      ],
+      [
+        2000,
+        1500
+      ],
+      [
+        1919,
+        1080
+      ],
+      [
+        640,
+        491
+      ],
+      [
+        960,
+        704
+      ],
+      [
+        1280,
+        940
+      ],
+      [
+        639,
+        490
+      ]
+    ],
+    "capture_comparison": {
+      "native_raster": [
+        640,
+        384
+      ],
+      "captures": [
+        {
+          "size": [
+            960,
+            736
+          ],
+          "scale": 1,
+          "origin": [
+            160,
+            144
+          ]
+        },
+        {
+          "size": [
+            1280,
+            1000
+          ],
+          "scale": 2,
+          "origin": [
+            0,
+            73
+          ]
+        }
+      ],
+      "channel_comparisons": 2949120,
+      "differences": 0,
+      "identical_gameplay_stop_reports": true,
+      "frame": 7866,
+      "map": 1,
+      "generation": 12,
+      "reason": "Live player input movement is not integrated",
+      "per_monitor_v2_embedded": [
+        "ffseraph_narration.exe",
+        "ffseraph_walk.exe",
+        "ffseraph_preview.exe",
+        "seraph_preview_tests.exe"
+      ]
+    }
+  },
+  "prior_entries_verified_after_build": {
+    "field-return-fixtures": 82,
+    "party-join-intake": 5,
+    "help-dialog-fixtures": 15,
+    "map-zoom-fixtures": 17,
+    "member-reference-fixtures": 19,
+    "audio-fixtures": 272,
+    "audio-options-fixtures": 7,
+    "scene-effect-fixtures": 20,
+    "event-active-fixtures": 22,
+    "frozen_gameplay_source_files": 55
+  },
+  "previous_milestone_input_artifact_pins_verified_before_build": 30,
+  "retained_boundary": {
+    "counter_frame": 7866,
+    "established_frame": 8226,
+    "map": 1,
+    "generation": 12,
+    "reason": "Live player input movement is not integrated",
+    "unsupported_script_packet": null
+  },
+  "inputs": [
+    {
+      "path": "reports/field-return-fixtures.json",
+      "sha256": "4bf18b0cc0b371dbc1dc585457e3d1f5f2cc932416875bb03d6bb4191cc41b75"
+    },
+    {
+      "path": "reports/party-join-intake.json",
+      "sha256": "13d49ec9dfc27ae43a9b734003ab7c3bc25e1e706e9fe9d571bbe9dc7876095a"
+    },
+    {
+      "path": "reports/help-dialog-fixtures.json",
+      "sha256": "f4c4eb6c5237d0ff6e95ddedb0b50164efcae0792e6f125e0b768560791ff81b"
+    },
+    {
+      "path": "reports/map-zoom-fixtures.json",
+      "sha256": "8fa568198e66db1b6711bbb0c2d0944daeb730c05375a1c4582b6a08f0440a78"
+    },
+    {
+      "path": "reports/member-reference-fixtures.json",
+      "sha256": "d6be3ec84c9cc1ca0498e1c80b9e4c4b7bc8d931cfa20ec0de572d560ec9486d"
+    },
+    {
+      "path": "reports/audio-fixtures.json",
+      "sha256": "2ee9e2ded30b0cf710d91f0f057fc52ca3eea22a6760d7f1f662c27016135e46"
+    },
+    {
+      "path": "reports/audio-options-fixtures.json",
+      "sha256": "d08c0e66f6c1ab74d33644b89917f99bc5a5fe555d68dbeb31e2dd7b0975e5cc"
+    },
+    {
+      "path": "reports/scene-effect-fixtures.json",
+      "sha256": "7282ea3772bf70307cc7ed0a2966b81698753deb14cdc6b24a129edefd316e08"
+    },
+    {
+      "path": "reports/event-active-fixtures.json",
+      "sha256": "457e6f7deff22492b399c43090266773df608630c15794ee1e7129be651d619d"
+    },
+    {
+      "path": "reports/field-runtime-0.13.0-manifest.json",
+      "sha256": "a0b3e93b254b0b596761d0d22e1a3ecfdfed2188176b1bb431621caaa45b8c1e"
+    },
+    {
+      "path": "tests/fixtures/field_event_active_arm.txt",
+      "sha256": "f319ba501452c021dd1aaae9e06cbc5ee28d08e363d1a79060f27ec060cfd5b3"
+    },
+    {
+      "path": "tests/fixtures/field_scene_effect_arm.txt",
+      "sha256": "67649586cb1da3f34be254bfb278abf909fdf13d7a7bb448fc64d512b7bdd631"
+    },
+    {
+      "path": "tests/fixtures/audio_fade_arm.txt",
+      "sha256": "1ae7584003af9a7807c39811042c876a93594156c0903e1645b1b5cba03e1b08"
+    },
+    {
+      "path": "third_party/stb/SOURCE.json",
+      "sha256": "3630fa7a11ad7a5d81010b700696f96faeeb5baac075140ca2eb9a2a8992e2b2"
+    },
+    {
+      "path": "third_party/stb/stb_vorbis.c",
+      "sha256": "4c7cb2ff1f7011e9d67950446b7eb9ca044f2e464d76bfbb0b84dd2e23e65636"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "319271c24c6805bcaa3ce0fb9c2291d4d4ed6e3875cb4a5717226429dafe9ba8"
+    },
+    {
+      "path": "build/Release/ffseraph_walk.exe",
+      "sha256": "978943ce728fc29064a22a8c82b44815cda992e57e68bce2966ed81d4f64f81e"
+    },
+    {
+      "path": "build/Release/ffseraph_preview.exe",
+      "sha256": "fc2471277953193edb99be44b31f13b56951c8c6689873fc9587333ec4d9cab2"
+    },
+    {
+      "path": "build/Release/seraph_preview_tests.exe",
+      "sha256": "a1eac8136d8e6e28f5a2b0416430adb912ca504ae6d513a40c55840c018bec70"
+    },
+    {
+      "path": "build/integer-scale-map1-1x-0.1.96.png",
+      "sha256": "635b1f8a0a49666465066932f0b9ae5f7b0c45f23ae03809b5167deaa1d73579"
+    },
+    {
+      "path": "build/integer-scale-map1-2x-0.1.96.png",
+      "sha256": "7de233439380fa5d657a7aeb13e13a23f5f738acf8f8af275788b9a3457bb177"
+    },
+    {
+      "path": "build/integer-scale-walk-0.1.96.png",
+      "sha256": "edd1c6e74d1c785fc330eab54de031517f033cac8bd95b6efdff88f955a4d472"
+    },
+    {
+      "path": "build/integer-scale-battle-0.1.96.png",
+      "sha256": "fe9aa37f06f32a915a24562ca89b73c9725188a23c54e3321afd2fe635504f26"
+    },
+    {
+      "path": "build/integer-scale-stop-1x-0.1.96.txt",
+      "sha256": "dbe7fe326a48b7b2408def06a6a87bfdf490627c02c70ce6178a3b8ba73cf9ce"
+    },
+    {
+      "path": "build/integer-scale-stop-2x-0.1.96.txt",
+      "sha256": "dbe7fe326a48b7b2408def06a6a87bfdf490627c02c70ce6178a3b8ba73cf9ce"
+    },
+    {
+      "path": "build/integer-scale-preview-1x-0.1.96.log",
+      "sha256": "3ddffdb628c3fc617c50f98004e17eea67cd9b270889068f4c85d5c1771f879a"
+    },
+    {
+      "path": "build/integer-scale-preview-2x-0.1.96.log",
+      "sha256": "3ddffdb628c3fc617c50f98004e17eea67cd9b270889068f4c85d5c1771f879a"
+    },
+    {
+      "path": "build/integer-scale-walk-0.1.96.log",
+      "sha256": "4e5bc8856c10d6e76ac54813c88d7f4a2534810d8edf210bca24f18062cbd8e1"
+    },
+    {
+      "path": "build/integer-scale-battle-0.1.96.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "build/integer-scale-capture-check-0.1.96.json",
+      "sha256": "a4a8506c5a806ed150e8a4ff29aa60973401f0fc2b86a22320a7fe0b38a01921"
+    },
+    {
+      "path": "build/integer-scale-final-compile-0.1.96.log",
+      "sha256": "315472bb50d4d74748159ad93725c0f4b4f14dff149b302e968d5b210b41323a"
+    },
+    {
+      "path": "build/integer-scale-final-ctest-0.1.96.log",
+      "sha256": "4745b6af1534f1ff69bcc026c685f8b85e8b0cacd5a1b035bf76a577b3167ab0"
+    },
+    {
+      "path": "build/integer-scale-final-detail-0.1.96.log",
+      "sha256": "71fc13a472733cfec417547a49850b3210e266fdb83cb2c383fd37b6837a870a"
+    },
+    {
+      "path": "build/integer-scale-final-pixels-0.1.96.log",
+      "sha256": "35b6538315804262ab01f8bc60307c3bfa7be8a2b4b8ae480d9a290f668ce4f0"
+    },
+    {
+      "path": "build/integer-scale-final-pixels-detail-0.1.96.log",
+      "sha256": "c19c0d19d3225c75624ceb3ed3435d242574259275aad7625279e1a1755dac78"
+    },
+    {
+      "path": "build/integer-scale-input-audit-0.1.96.log",
+      "sha256": "a99f8ea0f138139abd49e689352caca5526e82d29edf0d708bd0d67bb35a7854"
+    }
+  ]
+}

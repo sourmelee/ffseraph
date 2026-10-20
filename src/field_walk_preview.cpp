@@ -3,6 +3,7 @@
 #include <gdiplus.h>
 #include "field_walk.h"
 #include "preview_buffer.h"
+#include "preview_scale.h"
 #include <algorithm>
 #include <iostream>
 #include <memory>
@@ -33,8 +34,8 @@ void draw(HDC dc,int w,int h) {
     if(w<=0 || h<=0) return;
     const float scale=std::min(float(w)/width,float(h)/height);
     g.TranslateTransform((w-width*scale)/2,(h-height*scale)/2);g.ScaleTransform(scale,scale);
-    g.SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
-    g.DrawImage(scene.get(),Gdiplus::Rect(0,48,960,576),0,0,640,384,Gdiplus::UnitPixel);
+    const auto saved=g.Save();seraph::integerPreviewTransform(g,seraph::integerPreviewViewport(w,h,height));
+    g.DrawImage(scene.get(),Gdiplus::Rect(0,0,640,384),0,0,640,384,Gdiplus::UnitPixel);g.Restore(saved);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,234,240,248)),muted(Gdiplus::Color(255,157,181,201));
     Gdiplus::Font title(L"Segoe UI",18,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",15,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     g.DrawString(world->hasNpc()?L"FFSERAPH  /  NPC inspection":L"FFSERAPH  /  Field walking preview",-1,&title,Gdiplus::PointF(20,13),&white);
@@ -52,6 +53,8 @@ LRESULT CALLBACK proc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_PAINT) {seraph::paintPreview(window,buffer,draw);return 0;}
         if(message==WM_ERASEBKGND) return 1;
         if(message==WM_SIZE) {InvalidateRect(window,nullptr,FALSE);return 0;}
+        if(message==WM_GETMINMAXINFO) {seraph::minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),height);return 0;}
+        if(message==WM_DPICHANGED) {seraph::resizePreviewForDpi(window,*reinterpret_cast<RECT*>(lp));return 0;}
         if(message==WM_KILLFOCUS) {keys.fill(false);return 0;}
         if(message==WM_KEYUP) {if(wp<keys.size()) keys[wp]=false;return 0;}
         if(message==WM_KEYDOWN) {

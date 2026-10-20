@@ -1,5 +1,9 @@
 # Native rendering preview (0.1.16)
 
+Current0.1.96: all preview game images use centered integer-only 1×/2×/3×
+nearest-neighbor scaling with borders. Per-Monitor V2 awareness prevents Windows
+from applying a fractional bitmap stretch. [Policy and resize verification](INTEGER_SCALING.md).
+
 FFSeraph has a native Win32/GDI+ preview using the original background and enemy
 48 assets. It is separate from the console battle-script harness. No Android
 binary is executed, and neither Toolkit nor FFSmith is modified.

@@ -1,9 +1,28 @@
 # FFSeraph progress and prototype outlook
 
-Updated 2026-10-20. Implementation 0.1.95, starting from
-`346eb8381a4e3fdc9eb547e4a115884bee3174d3`.
+Updated 2026-10-20. Implementation 0.1.96, starting from
+`32950be7b56a3b950a9e9950a070f77d94df8069`.
 
-## Current proven corridor
+## Current desktop presentation
+
+Opening, walking/NPC and battle previews center the native640×384 game image
+at whole-number 1×/2×/3× scales with nearest-neighbor filtering and borders.
+Game overlays share that integer transform; desktop controls retain their layout.
+Minimum sizing fits1×. Per-Monitor V2 awareness prevents Windows bitmap scaling,
+and DPI changes recompute the viewport. Explicit snapshot dimensions allow the
+same resize path to be verified without changing gameplay.
+
+All98 CTest targets pass (**159.64 seconds**).35 Windows checks verify buffering, DPI awareness and
+every GDI+ output pixel at eight sizes. Real1×/2× Map1 captures match every exact
+pixel block (2,949,120 channel comparisons, zero differences) and stop reports.
+Both soundtrack regressions and all previous fixture/audio/source pins survive.
+No original zoom/raster changes, authority changes or conformance promotions.
+
+[Scaling policy](INTEGER_SCALING.md), [validation](../reports/integer-scaling-0.1.96.md),
+[pins](../reports/integer-scaling-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.96.txt).
+
+## Retained story checkpoint (0.1.95)
 
 Actual event-state queries now preserve the original appearance/stack/motion/
 trigger ordering and results0..4. Queries exclude the executing popped record

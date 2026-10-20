@@ -1,6 +1,25 @@
 # FFOracle native conformance
 
-## Current 0.1.95 — actual event-state query
+## Current 0.1.96 — integer-only desktop scaling
+
+All98 CTest targets pass (**159.64 seconds**).35 Windows presentation checks compare every actual
+GDI+ output pixel at eight window sizes, including1×/2×/3×, odd sizes and the
+native-size limit. The test verifies embedded/runtime Per-Monitor V2 awareness.
+Real Map1 captures at1×/2× agree across2,949,120 RGB channel comparisons and
+retain identical stop reports. Walking/battle captures are inspected too.
+
+This is desktop scaling of the completed raster. Original field zoom, native
+raster generation, expected fixture outputs and authority pins are unchanged.
+Both routes with both soundtracks retain the7866/8226 walking-input boundary.
+No new FFOracle intake or whole-family promotion. Registered native2635/0/1402,
+field1033/0/3172 across18 transports,350 separate effects,presentation200/0/400
+and all150 whole actions pending remain unchanged. FFOracle/FFSmith untouched.
+
+[Exact desktop scope](INTEGER_SCALING.md), [validation](../reports/integer-scaling-0.1.96.md),
+[input/artifact pins](../reports/integer-scaling-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.96.txt).
+
+## Historical 0.1.95 — actual event-state query
 
 512 separate original ARM cases compare GetEventActiveState and its reference
 wrapper (1,024 executions). Native lookup/appearance/stack helpers use zero
