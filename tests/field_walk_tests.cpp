@@ -52,7 +52,7 @@ void synthetic() {
     map.layers[0].effects[1]=2;chips[0][1]={0,1};
     check(fieldMapPass(map,chips,0,1,1,0),"effect table index2 is force-pass");
     map.layers[0].effects[1]=19;rejects([&]{fieldMapPass(map,chips,0,1,1,0);},"unknown effect index stops");
-    map.layers[0].effects.clear();chips[0][1]={15,4};rejects([&]{fieldMapPass(map,chips,0,1,1,0);},"layer-change terrain stops rather than flattening it");
+    map.layers[0].effects.clear();chips[0][1]={15,4};check(fieldMapPass(map,chips,0,1,1,0),"map-only collision ignores layer metadata; motor retains the layer-transition boundary");
     map.layers[0].wrapX=true;rejects([&]{fieldMapPass(map,chips,0,1,1,3);},"unsupported wrap cannot silently clamp");
     rejects([&]{fieldWalkPosition(0,0,4,1,6);},"diagonal command rejected");
     check(fieldWalkPosition(6,10,0,1,6)==std::array<int,2>{208,331} && fieldWalkPosition(6,10,0,5,6)==std::array<int,2>{208,310} && fieldWalkPosition(6,10,0,6,6)==std::array<int,2>{208,304},"upward walk uses signed truncation and exact sixth-tick center");

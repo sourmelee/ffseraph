@@ -773,29 +773,50 @@ FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events,FieldActors* actor
         if(events_[i].id()==events_[j].id()) throw Unsupported("Field root dispatch with duplicate IDs is not integrated");
 }
 FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrigger>& triggers,FieldSceneServices& services) {
-    if(services.mapChange && services.mapChange->load)
-        throw Unsupported("Map "+std::to_string(services.mapChange->load->at(0))+" initialization pending: scene teardown and actor/control ownership are not implemented");
-    if(services.eventMode) {
-        auto& m=*services.eventMode;
-        if((std::uint32_t(m.current)^std::uint32_t(m.next))>65535) throw Unsupported("Cross-scene event mode transition is not implemented");
-        m.current=m.next;m.currentParameter=m.nextParameter;
-    }
-    if(actors_) {
-        if(services.palette || (services.actorPalette && services.actorPalette!=&actors_->palette()))
-            throw Unsupported("Actor event loop requires its live resource palette, not a separate snapshot");
-        services.actorPalette=&actors_->palette();
-        actors_->update(events_,banks); // MoveEvent entry, before root dispatch.
+    return dispatch(banks,triggers,services,{});
+}
+std::int32_t FieldEventLoop::commonResult(int id,FieldBanks& banks,FieldSceneServices& services) {
+    const auto found=std::find_if(events_.begin(),events_.end(),[&](const FieldEvent& e){return e.id()==id;});
+    if(found==events_.end())throw Unsupported("Engine common event is missing: "+std::to_string(id));
+    const auto i=std::size_t(found-events_.begin());
+    if(roots_[i] || found->header[8]==4 || found->header[8]==5)
+        throw Unsupported("Engine common event requires active/automatic root stacking: "+std::to_string(id));
+    roots_[i].emplace(events_,id);
+    const auto result=dispatch(banks,{},services,i);
+    if(result.service){const auto& request=*result.service;throw Unsupported("Engine common service requires native owner at event "+std::to_string(request.location.event)+" block "+std::to_string(request.location.block)+" offset "+std::to_string(request.location.sourceOffset)+" opcode "+std::to_string(request.opcode));}
+    return banks.variable(2,0);
+}
+FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<FieldTrigger>& triggers,FieldSceneServices& services,std::optional<std::size_t> singleRoot) {
+    if(!singleRoot) {
+        if(services.mapChange && services.mapChange->load)
+            throw Unsupported("Map "+std::to_string(services.mapChange->load->at(0))+" initialization pending: scene teardown and actor/control ownership are not implemented");
+        if(services.eventMode) {
+            auto& m=*services.eventMode;
+            if((std::uint32_t(m.current)^std::uint32_t(m.next))>65535) throw Unsupported("Cross-scene event mode transition is not implemented");
+            m.current=m.next;m.currentParameter=m.nextParameter;
+        }
+        if(actors_) {
+            if(services.palette || (services.actorPalette && services.actorPalette!=&actors_->palette()))
+                throw Unsupported("Actor event loop requires its live resource palette, not a separate snapshot");
+            services.actorPalette=&actors_->palette();
+            actors_->update(events_,banks); // MoveEvent entry, before root dispatch.
+        }
     }
     auto* palette=services.paletteState();
-    bool permitSync=true,anyWait=false;trace_.clear();
-    // Tail-generated triggers survive to the next pass; range triggers append.
-    frameTriggers_=std::move(services.nextFrameTriggers);services.nextFrameTriggers.clear();auto& frameTriggers=frameTriggers_;
-    for(const auto& t:triggers) if(frameTriggers.size()<32) frameTriggers.push_back(t);
-    if(banks.controlMotion) banks.controlMotion->endedThisPass=std::any_of(frameTriggers.begin(),frameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
+    bool permitSync=true,anyWait=false;
+    if(!singleRoot) {
+        trace_.clear();
+        // Tail-generated triggers survive to the next pass; range triggers append.
+        frameTriggers_=std::move(services.nextFrameTriggers);services.nextFrameTriggers.clear();
+        for(const auto& t:triggers) if(frameTriggers_.size()<32) frameTriggers_.push_back(t);
+        if(banks.controlMotion) banks.controlMotion->endedThisPass=std::any_of(frameTriggers_.begin(),frameTriggers_.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
+    }
+    auto& frameTriggers=frameTriggers_;
     // MoveEvent starts roots in file order; a synchronous wait gates later
     // synchronous roots, but boot5 parallel roots keep running.
     for(std::size_t i=0;i<events_.size();++i) {
-        if(!roots_[i] && fieldEventStarts(events_,i,banks,frameTriggers,false)) roots_[i].emplace(events_,events_[i].id());
+        if(singleRoot && i!=*singleRoot)continue;
+        if(!singleRoot && !roots_[i] && fieldEventStarts(events_,i,banks,frameTriggers,false)) roots_[i].emplace(events_,events_[i].id());
         if(!roots_[i]) continue;
         const bool parallel=events_[i].header[8]==5;
         const auto requestWaitMode=[&] {

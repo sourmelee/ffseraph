@@ -34,36 +34,44 @@ void route(const std::filesystem::path& root,const std::filesystem::path& dir,st
             if(!counter){StoryInput reset;reset.kind=StoryInput::Kind::restore;journal.append(reset);applyStoryInput(*s,reset);}named=true;
         }
         if(s->scene.helpInput.active && s->scene.helpInput.stage==1 && !scrolled){StoryInput scroll;scroll.kind=StoryInput::Kind::scroll;scroll.amount=72;journal.append(scroll);applyStoryInput(*s,scroll);scrolled=true;}
-        const bool walk=frame==(counter?7866U:8226U),cancel=!counter && frame==4504;
-        if(walk)require(worldMapInputReady(*s),"Load changed Map1 player-control handoff");
+        const unsigned ready=counter?7866U:8226U;const bool walk=frame>=ready && frame<ready+24,cancel=!counter && frame==4504;
+        if(frame==ready)require(worldMapInputReady(*s),"Load changed Map1 player-control handoff");
         const bool confirm=!walk && !cancel && (opening.count(frame) || menu.count(frame) || (s->battleSceneEnd.completed && frame>=(counter?5040U:5306U) && frame%120==0));
         StoryInput a;a.keys=walk?0x40000U:cancel?0x400000U:confirm?0x100000U:0U;a.confirm=confirm;journal.append(a);
         try{require(!applyStoryInput(*s,a).service,"Checkpoint route reached a new service");}catch(const Unsupported& e){boundary=e.what();}
-        if(s->frame==534 || s->frame==3900 || s->frame==4700 || s->frame==(counter?7866U:8226U) || !boundary.empty()) {
+        if(s->frame==534 || s->frame==3900 || s->frame==4700 || s->frame==ready || s->frame==ready+3 || s->frame==ready+26 || !boundary.empty()) {
             const auto path=dir/(counter?"counter.ffs":"established.ffs");const auto c=checkpoint(*s,journal,assets,boundary);
             writeStoryCheckpoint(path,c);const auto read=readStoryCheckpoint(path);auto loaded=restore(read,root,messages);
             require(storyStateFingerprint(*loaded)==storyStateFingerprint(*s),"Disk round trip changed gameplay");
             require(loaded->battle.words==s->battle.words && loaded->randomDraws==s->randomDraws && loaded->battlePersistent.random.used()==s->battlePersistent.random.used(),"Disk round trip changed battle/RNG");
             require(loaded->names.members==s->names.members && loaded->scene.nameInput.text==s->scene.nameInput.text,"Disk round trip lost names");
             s=std::move(loaded);++saves;
-            if(!boundary.empty()) {
-                require(boundary=="Live player input movement is not integrated","Load bypassed exact unsupported boundary");
-                const auto before=storyStateFingerprint(*s);rejects([&]{s->tick(0x40000U);},"Loaded unsupported boundary was acknowledged");
-                require(before==storyStateFingerprint(*s),"Retry changed retained state");break;
-            }
+            require(boundary.empty(),"Checkpoint route reached an unexpected walking boundary");
+            if(s->frame==ready+26){require(s->actors->at(0)[FieldActor::x]==70 && s->actors->at(0)[FieldActor::y]==84,"Loaded mid-step save must complete four real steps");break;}
+
         }
     }
-    require(!boundary.empty() && named && scrolled && saves>=5,"Both routes must exercise disk/name/Help/battle/world checkpoints");
+    require(boundary.empty() && named && scrolled && saves==6,"Both routes must exercise disk/name/Help/battle/world/mid-step checkpoints");
     if(counter)require(s->names.members.at(0)=="SERAPH","Custom character name was not preserved through battle and load");
-    std::cout<<(counter?"Counter":"Established")<<" checkpoints="<<saves<<" frame="<<s->frame<<" Map1/generation="<<s->mapGeneration<<" RNG="<<s->battlePersistent.random.used()<<"; exact boundary retained\n";
+    std::cout<<(counter?"Counter":"Established")<<" checkpoints="<<saves<<" frame="<<s->frame<<" Map1/generation="<<s->mapGeneration<<" RNG="<<s->battlePersistent.random.used()<<"; mid-step and continued walking restored\n";
 }
 }
 int main(int argc,char** argv) {
     try {
-        require(argc==3,"Expected assets and scratch directory");const std::filesystem::path root=argv[1];
+        require(argc==4,"Expected assets, scratch directory and legacy fixtures");const std::filesystem::path root=argv[1];
         const auto dir=std::filesystem::path(argv[2])/("checkpoint-tests-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));std::filesystem::create_directories(dir);
         TitleMenu menu;require(menu.page==FrontPage::title && menu.rows()==4,"Default startup must be title");menu.move(-1);require(menu.row==3,"Title navigation wraps");menu.move(1);require(menu.row==0,"Title navigation wraps back");menu.hasGame=true;require(menu.rows()==5,"Current game has Resume");menu.open(FrontPage::pause);require(menu.rows()==6 && !menu.playing(),"Pause holds gameplay");
         const auto assets=storyAssetFingerprint(root);route(root,dir,assets,true);route(root,dir,assets,false);
+        for(const auto name:{"counter","established"}) {
+            const auto legacy=readStoryCheckpoint(std::filesystem::path(argv[3])/(std::string("pc_checkpoint_0_1_97_")+name+".ffs"));
+            const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
+            StoryReplay upgrade(legacy,assets,10,root,[&](auto& s){configure(s,messages);});while(!upgrade.step()){}
+            require(upgrade.checkpoint().runtime==checkpointRuntime && upgrade.checkpoint().boundary.empty() && upgrade.checkpoint().journal.ticks==legacy.frame,"Legacy stopped input must upgrade to the exact verified prefix");
+            auto resumed=upgrade.take();require(worldMapInputReady(*resumed) && resumed->frame==legacy.frame && !resumed->retainedBoundary,"Legacy checkpoint lost its real input-ready state");
+            for(unsigned i=0;i<8;++i)resumed->tick(0x40000U);
+            require(resumed->actors->at(0)[FieldActor::x]==67 && resumed->actors->at(0)[FieldActor::y]==84,"Legacy save must continue with one complete original step");
+            std::cout<<"Legacy0.1.97 "<<name<<" exact failed-tick state verified; prefix resumed at"<<legacy.frame<<'\n';
+        }
         const auto file=dir/"counter.ffs";const auto good=readStoryCheckpoint(file);
         rejects([&]{StoryReplay r(good,assets^1,10,root,[](auto&){});},"Changed assets must reject before runtime construction");
         rejects([&]{StoryReplay r(good,assets,11,root,[](auto&){});},"Changed text metrics must reject");

@@ -50,6 +50,7 @@ PreviewBuffer windowBuffer;
 TitleMenu front;
 StoryJournal journal;
 std::filesystem::path saveDirectory;
+std::filesystem::path legacyTestCheckpoint;
 std::optional<std::uint64_t> assetFingerprint;
 std::unique_ptr<StoryReplay> replay;
 std::string frontNotice;
@@ -140,7 +141,7 @@ void retainStopReport() {
     if(!story)return;
     wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);if(!length || length>=32768) return;
     std::ofstream out(std::filesystem::path(executable).parent_path()/"opening-preview-last-stop.txt");
-    out<<"FFSeraph 0.1.97\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.98\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -347,7 +348,7 @@ void drawFront(Gdiplus::Graphics& g) {
         g.DrawString(L"Original music fills any missing Chiptune tracks.",-1,&captionFont,PointF(540,490),&muted);
         g.DrawString(settingsError.empty()?L"Preferences save automatically.":L"Preferences could not be saved.",-1,&captionFont,PointF(540,515),&muted);
     }
-    if(slots)g.DrawString(L"Local saves work with this version of FFSeraph.",-1,&captionFont,PointF(540,485),&muted);
+    if(slots)g.DrawString(L"Local saves, including verified saves from 0.1.97.",-1,&captionFont,PointF(540,485),&muted);
     if(front.page==FrontPage::loading && replay){const auto total=replay->total();const int progress=total?int(std::uint64_t(replay->completed())*100/total):100;
         g.FillRectangle(&panel,540,205,320,8);g.FillRectangle(&accent,540,205,progress*320/100,8);
         const auto text=std::to_wstring(progress)+L"%   /   Esc to cancel";g.DrawString(text.c_str(),-1,&subtitle,PointF(540,237),&muted);
@@ -380,7 +381,7 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.97",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.98",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -517,6 +518,8 @@ void draw(HDC dc,int w,int h) {
     if(scene->message.active()) status=L"Press Enter or Space to continue";
     if(scene->nameInput.active) status=L"Choose a character name";
     if(scene->helpInput.active) status=L"Help";
+    const bool fieldInput=story->scene.eventMode->current==0x20000 && !story->loop->synchronousActive() && !scene->message.active() && !scene->nameInput.active && !scene->helpInput.active;
+    if(fieldInput && story->battleGame.current==3)status=L"Explore with the arrow keys. Enter or Space interacts";
     if(paused) status=L"Paused";
     const bool atBattleStop=battleStop();
     if(!stopped.empty()) status=atBattleStop?L"Opening preview reached the first battle":L"Opening paused at the next unfinished gameplay step";
@@ -535,6 +538,7 @@ void draw(HDC dc,int w,int h) {
         g.DrawString(detail.c_str(),-1,&body,Gdiplus::RectF(20,654,920,42),nullptr,&muted);
     }
     const auto controls=story->battleGame.current==4?L"Arrows select   Enter/Space confirm   Backspace cancel   F5 save   Esc menu  |  F3 audio   M mute   +/-"
+        :fieldInput?L"Arrows move   Enter/Space interact   P pause   F5 save   Esc menu  |  F3 audio   M mute   +/- volume"
         :L"Enter/Space continue   P pause   N step   F5 save   Esc menu  |  F3 audio   M mute   +/- volume";
     g.DrawString(controls,-1,&body,Gdiplus::PointF(20,710),&muted);
     if(audioOptionsOpen) {
@@ -682,6 +686,11 @@ void frontendTest(HWND window,const std::filesystem::path& directory) {
     front.row=0;{auto c=readStoryCheckpoint(slotPath(0));c.state^=1;writeStoryCheckpoint(slotPath(0),c);}key(VK_RETURN);
     polls=0;while(front.page==FrontPage::loading && polls++<10000)tick();
     check(front.page==FrontPage::load && !frontNotice.empty() && storyStateFingerprint(*story)==savedState,"Failed verification replaced current session");
+    if(!legacyTestCheckpoint.empty()) {
+        std::filesystem::copy_file(legacyTestCheckpoint,slotPath(0),std::filesystem::copy_options::overwrite_existing);refreshSlots();front.row=0;key(VK_RETURN);
+        polls=0;while(front.page==FrontPage::loading && polls++<10000)tick();
+        check(front.playing() && story->frame==533 && !story->retainedBoundary,"Real 0.1.97 desktop save did not load through the verified upgrade");
+    }
     std::cout<<"FRONTEND: title idle, keyboard/mouse, New Game, three slots, overwrite/cancel, disk load, failed/cancelled candidate, saved options and pause/resume pass\n";
 }
 }
@@ -698,6 +707,7 @@ int wmain(int argc,wchar_t** argv) {
             const std::wstring option=argv[i];
             if(option==L"--snapshot") {output=argv[i+1];continue;}
             if(option==L"--frontend-test") {frontendDirectory=argv[i+1];continue;}
+            if(option==L"--legacy-checkpoint") {legacyTestCheckpoint=argv[i+1];continue;}
             if(option==L"--screen"){frontSnapshot=std::filesystem::path(argv[i+1]).string();continue;}
             if(option==L"--soundtrack") {const std::wstring value=argv[i+1];if(value!=L"original" && value!=L"chiptune")throw std::runtime_error("Unknown soundtrack");requestedSoundtrack=value==L"chiptune"?Soundtrack::chiptune:Soundtrack::original;continue;}
             std::size_t used=0;const std::wstring number=argv[i+1];const auto n=std::stoll(number,&used);
@@ -754,7 +764,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.97",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.98",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}

@@ -1,0 +1,97 @@
+{
+  "version": "0.1.98",
+  "starting_head": "adbd3b794bb902df9853e18743116c847c19c02e",
+  "gameplay_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_checkpoint": "c0cc6681b255aace4c8695688b418df374d21897",
+  "newer_fforacle_intake": [],
+  "expected_outputs_changed": false,
+  "promoted_whole_vector_families": [],
+  "validation": {
+    "ctest_passed": 101,
+    "ctest_failed": 0,
+    "ctest_seconds": 201.02,
+    "retail_routes": 2,
+    "disk_round_trips": 12,
+    "legacy_checkpoints": 3,
+    "world_collision_ARM_executions": 512,
+    "prior_immutable_reference_checks": 552
+  },
+  "next_retained_counter_stop": {
+    "frame": 7926,
+    "map": 1,
+    "generation": 12,
+    "cell": [
+      68,
+      84
+    ],
+    "random_draws": 294,
+    "event": 262,
+    "block": 34,
+    "payload": 3920,
+    "reference_target": 15
+  },
+  "inputs": [
+    {
+      "path": "reports/title-screen-fixtures.json",
+      "sha256": "c94dc0bba7b30c02ef45af9ee62d1ca455b4e5947892d972647a0adbcd064b2f"
+    },
+    {
+      "path": "reports/checkpoint-0.1.97-intake.json",
+      "sha256": "e7d3c04bddda7ea9c5a8e8e1ac2114b8c9c83815f20dd669e5f888d065c515ae"
+    },
+    {
+      "path": "reports/world-pass-arm.json",
+      "sha256": "8194ecf08fa4eaab17c3d62549d6b779dc9d3e6370b6727e4254353f49a0030b"
+    },
+    {
+      "path": "tools/export_world_pass_arm.py",
+      "sha256": "ccdc116aadfbb375190865482f35b99d0bdf1dc9151ea8e9fac2e1d66ff08ea5"
+    },
+    {
+      "path": "tests/fixtures/field_world_pass_arm.txt",
+      "sha256": "95068e34aac3120ff5c5fcb9f8bd961ebcdd457472c8de5cda49b53add302e6b"
+    },
+    {
+      "path": "tests/fixtures/pc_checkpoint_0_1_97_counter.ffs",
+      "sha256": "4424f8abecffc8b9b67e23da717d1cb6c713b391216503becd2e12aaed008940"
+    },
+    {
+      "path": "tests/fixtures/pc_checkpoint_0_1_97_established.ffs",
+      "sha256": "4d1eba927cf5638b4703c7a15f75b0789dca670030668ea131290cbf6b614ad0"
+    },
+    {
+      "path": "tests/fixtures/pc_checkpoint_0_1_97_opening.ffs",
+      "sha256": "ed4d512610c7b5be21575e06da9b5e88704faf42762085bfe2e0dec5645e613a"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "build/player-walking-final-compile-0.1.98.log",
+      "sha256": "e2041fdf6ab5fcef57bfcbdbd038b4edc4ae492fa6fe18fc6077741c33d248eb"
+    },
+    {
+      "path": "build/player-walking-final-ctest-0.1.98.log",
+      "sha256": "1cc4f17217ac978ef73fe80a7dc126f6d9b4ade9758a67f74699b9e0e8a72664"
+    },
+    {
+      "path": "build/player-walking-final-detail-0.1.98.log",
+      "sha256": "bd0e339a5bd88f56554702df9454340ea69af9084555864a65528b94d2142daf"
+    },
+    {
+      "path": "build/player-walking-0.1.98.png",
+      "sha256": "62e8e300a0c15c1085098bcc06e28c9f8df0c62a18d353bfa91ec4ebac374888"
+    },
+    {
+      "path": "build/player-walking-snapshot-0.1.98.log",
+      "sha256": "5006f001a9906c6becced883290ea5b40cd4a739629012fd2eef9f67edda5d95"
+    },
+    {
+      "path": "build/player-walking-input-audit-0.1.98.log",
+      "sha256": "68138892a007b916e8f9f36001699022b977c40e87dcbd01a20703a6546261e6"
+    },
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "2643fe04a220185c2882e46cc2b77ffa7cf1fb807cb50b520d69522f7a20cd18"
+    }
+  ]
+}

@@ -415,7 +415,61 @@ void FieldStoryRuntime::transition() {
     }
     mode.next=0x20000;mode.nextParameter=0;scene.mapChange->load.reset();record("ModeInit.complete");
 }
+void FieldStoryRuntime::movePlayer(unsigned slot) {
+    auto& a=actors->at(slot);auto& animation=characterAnimations[slot].clock;
+    const auto read=[&]{return FieldControlActor{a[A::elapsed],a[A::duration],a[A::action],a[A::speed],a[A::normalSpeed],unsigned(a[A::facing])};};
+    auto control=read();FieldControlContext context;
+    context.foregroundEvents=banks.system5.value_or(0);context.mapAge=std::int32_t(fieldScene.fbd0);
+    context.syncEvent=loop->synchronousActive();context.eventFlags=std::uint32_t(scene.eventMode->current);
+    context.previousEventFlags=std::uint32_t(scene.eventMode->next);context.keys=scene.heldKeys.value_or(0);
+    if(fieldScene.slidePad && (banks.system5.value_or(0)>0 || banks.system7.value_or(0)>0))fieldScene.slidePad->workA2[0]=fieldScene.slidePad->workA2[2]=0;
+    const auto events=[this](FieldCell cell){return fieldAppearingEventAt(local,actors->collision(map,chipAttributes),cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});};
+    const auto trigger=[this](const FieldTrigger& t){if(scene.nextFrameTriggers.size()<32)scene.nextFrameTriggers.push_back(t);};
+    FieldControlServices services;
+    services.passFlags=[&](unsigned directions) {
+        unsigned raw=directions;const auto collision=actors->collision(map,chipAttributes);
+        for(unsigned direction=0;direction<4;++direction)if(directions&(1U<<direction))
+            if(fieldMovePass(map,chipAttributes,collision,slot,0,direction,events)!=FieldPass::open)raw|=16U<<direction;
+        const auto allowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1c),banks,scene);
+        return fieldControlPassFlags(raw,unsigned(allowed));
+    };
+    services.random=[this](unsigned count){if(!count)throw Unsupported("Player direction selection requires a nonzero RNG bound");++randomDraws;return int((random_()&0x7fffffffU)%count);};
+    services.command=[&](int command) {
+        a[A::speed]=control.speed;a[A::normalSpeed]=control.normalSpeed;
+        fieldActorKeyboardCommand(a,animation,command,constants_,types_);control=read();
+        if(command>=0 && command<4 && fieldScene.slidePad)fieldScene.slidePad->workA2[2]=1;
+    };
+    services.activeHit=[&]{if(const auto hit=fieldActiveHit(map,chipAttributes,actors->collision(map,chipAttributes),slot,0,events))trigger(*hit);};
+    services.moveAction=[&]{a[A::speed]=control.speed;a[A::normalSpeed]=control.normalSpeed;fieldActorMotor(a,animation,map,chipAttributes,types_);control=read();};
+    services.moveEnd=[&]{trigger({0x13,0});if(scene.mapChange)scene.mapChange->continueSource=true;};
+    fieldKeyboardStep(control,playerControl,context,services);
+}
+void FieldStoryRuntime::finishPlayerInput(bool selectPressed) {
+    auto& player=actors->at(0);
+    const auto moving=player[A::action]>=0 && player[A::action]<9 && ((1U<<player[A::action])&0x196)!=0;
+    if(scene.eventMode->current!=0x20000 || scene.eventMode->current!=scene.eventMode->next ||
+        player[A::state]==4 || (moving && player[A::elapsed]<player[A::duration]) || loop->synchronousActive())return;
+    if(playerControl.moveEnded) {
+        const auto anyMember=[&](unsigned mask,unsigned value) {
+            for(int id:scene.partyMembers->ids())if(id!=-1 && (battlePersistent.members.at(id).view().u32(0x120)&mask)==value)return true;
+            return false;
+        };
+        if((player[A::flags]&0x40) && (fieldCellCollision(map,chipAttributes,unsigned(player[A::layer]),player[A::x],player[A::y]).effects&0x10) && anyMember(0x20c0,0))
+            throw Unsupported("Live damage-floor effects are not integrated");
+        const bool disease=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x21),banks,scene)==1;
+        const int steps=banks.variable(0,constants_.u8(0x2f)),period=constants_.u8(0x85);
+        if(disease && steps>=period && steps==(period?steps/period:0)*period && anyMember(0xc1,1))
+            throw Unsupported("Live walking poison damage is not integrated");
+    }
+    if(player[A::action]==1 && selectPressed) {
+        const auto hit=fieldSelectEvent(map,chipAttributes,actors->collision(map,chipAttributes),0,unsigned(player[A::moveDirection]),
+            [this](FieldCell cell){return fieldAppearingEventAt(local,actors->collision(map,chipAttributes),cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});});
+        if(hit.trigger && scene.nextFrameTriggers.size()<32)scene.nextFrameTriggers.push_back(*hit.trigger);
+        if(hit.look){auto& actor=actors->at(hit.look->actor);actor[A::previousLook]=int(hit.look->previous);actor[A::look]=int(hit.look->direction);}
+    }
+}
 void FieldStoryRuntime::moveActors() {
+    playerControl.moveEnded=false;if(scene.mapChange)scene.mapChange->continueSource=false;
     const auto command=[&](A& a,FieldActorAnimationState& clock,int cmd) {
         if(cmd==0x90) fieldActorKeyboardCommand(a,clock,cmd,constants_,types_);
         else fieldAppearanceCommand(a,cmd,constants_,types_,[&](unsigned,int seq,unsigned rate,bool preserve){clock.select(seq,rate,preserve);});
@@ -426,6 +480,12 @@ void FieldStoryRuntime::moveActors() {
             const auto trigger=actorCommands_->tick(i);
             if(trigger && scene.nextFrameTriggers.size()<32) scene.nextFrameTriggers.push_back(*trigger);
             continue;
+        }
+        if(owner[A::state]==3){
+            if(legacyWalkingValidation_ && owner[A::elapsed]>=owner[A::duration] && banks.system5.value_or(0)<=0 &&
+                !loop->synchronousActive() && scene.eventMode->current==scene.eventMode->next && (scene.heldKeys.value_or(0)&0xf0000))
+                throw Unsupported("Live player input movement is not integrated");
+            movePlayer(i);continue;
         }
         auto a=owner;auto clock=characterAnimations[i].clock;
         switch(a[A::state]) {
@@ -443,14 +503,6 @@ void FieldStoryRuntime::moveActors() {
             }
             break;
         }
-        case 3:
-            if(a[A::elapsed]>=a[A::duration] && banks.system5.value_or(0)<=0) {
-                if(!loop->synchronousActive() && scene.eventMode->current==scene.eventMode->next && (scene.heldKeys.value_or(0)&0xf0000))
-                    throw Unsupported("Live player input movement is not integrated");
-                if(std::uint32_t(a[A::speed])>=0xfffffffeU) a[A::speed]=a[A::normalSpeed];
-                command(a,clock,0x90);
-            } else if(std::uint32_t(a[A::speed])>=0xfffffffeU) a[A::speed]=a[A::normalSpeed];
-            break;
         case 5:break;
         default:continue; // Original switch has no action for other state values.
         }
@@ -925,10 +977,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(mode==0x40004) record("SetWipe.Battle");
         result={FieldOutcome::transition,{}};
     };
-    modes.main=[this,confirm,&result] {
+    modes.main=[this,confirm,menuPressed,&result] {
         const auto& player=actors->at(0);
         const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
-        result=loop->tick(banks,fieldRangeTriggers(local,banks,player[A::layer],player[A::x],player[A::y],moveEnded,false),scene);
+        const bool selectPressed=confirm || (menuPressed&0x100020U)!=0;
+        result=loop->tick(banks,fieldRangeTriggers(local,banks,player[A::layer],player[A::x],player[A::y],moveEnded,selectPressed),scene);
         if(scene.eventMode->next==0x40000) {
             encounterLocation=loop->trace().back();encounterMembers.clear();
             const auto& group=party_.groups.at(party_.active);for(int id:group) if(id!=-1) encounterMembers.push_back(id);
@@ -937,6 +990,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(result.service) {pendingService=result.service;throw Unsupported("Live service requires native owner at event "+std::to_string(result.service->location.event)+" block "+std::to_string(result.service->location.block)+" offset "+std::to_string(result.service->location.sourceOffset)+" opcode "+std::to_string(result.service->opcode));}
         moveActors();
         if(banks.system5) banks.system5=fieldCalculate(*banks.system5,2,1);
+        if(banks.system7 && *banks.system7>1)fieldScene.fbd0=0;
         if(banks.system7) banks.system7=fieldCalculate(*banks.system7,2,1);
         scene.finishFrame(confirm,[this]{moveView();});scene.heldKeys=scene.messageInput.keys;
         // MoveMapProcess follows palette execution, using this frame's current
@@ -945,6 +999,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         auto& mode=*scene.eventMode;
         if(mode.current==0x20100 && (std::uint32_t(mode.next)^std::uint32_t(mode.current))<65536 && !loop->rootWaiting(mode.currentParameter)) {mode.next=0x20000;mode.nextParameter=0;}
         modeWork.mainFrames=fieldCalculate(modeWork.mainFrames,1,1);
+        fieldScene.fbd0+=1;
+        finishPlayerInput(selectPressed);
     };
     fieldModeFrame(*scene.eventMode,modeWork,banks,constants_,work.miniMapMode,work.nextMiniMapMode,scene.nextFrameTriggers,modes);
     if(battleGame.requestFlag) {

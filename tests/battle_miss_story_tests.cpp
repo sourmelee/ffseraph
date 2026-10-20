@@ -32,7 +32,7 @@ Run run(const std::filesystem::path& root) {
         }
         const auto enemyHp=s.battle.actor(5).i32(0x30);const auto message=battleTopMessageText(s.battle);
         if(message && message->find("Counter")!=std::string::npos) counterSeen=true;
-        const bool walk=actorState.reached && worldMapInputReady(s);if(walk){require(!s.loop->rootCount(),"Map1 must finish its actual event roots before the direction press");inputFrame=s.frame;confirm=false;std::cout<<"FIELD_INPUT_READY frame="<<inputFrame<<" key=Right\n";}
+        const bool walk=actorState.reached && worldMapInputReady(s);if(walk){require(!s.loop->rootCount(),"Map1 must finish its actual event roots before the direction press");inputFrame=s.frame;confirm=false;std::cout<<"FIELD_INPUT_READY frame="<<inputFrame<<" key=Right\n";break;}
         try{s.tick(walk?0x40000U:confirm?0x100000U:0U,confirm);}catch(const Unsupported& e){result.boundary=e.what();break;}
         help.observe(s,7617);
         if(s.frame==4952) {
@@ -92,7 +92,7 @@ Run run(const std::filesystem::path& root) {
     std::cout<<"MEMBER_CONTINUED frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" mode="<<s.work.miniMapMode<<" zoom="<<s.work.selection[17]<<","<<s.work.selection[18]<<","<<s.work.selection[19]<<","<<s.work.selection[20]<<","<<s.work.selection[21]<<" why="<<result.boundary<<std::endl;
     require(zoomReached && s.work.selection[17]==3072 && s.work.selection[18]==3072 && s.work.selection[19]==3072 && !s.work.selection[20] && !s.work.selection[21],"Actual map zoom must execute original state stores");
     require(help.requested && help.opened && help.closed && help.resumed && help.openFrame==7627 && help.closeFrame==7806,"Counter route must complete real Help ownership and resume its retained root");
-    require(inputFrame==s.frame && s.frame==7866 && s.mapId==1 && s.mapGeneration==12 && result.boundary=="Live player input movement is not integrated","Retain the existing player-input boundary after actual script continuation");
+    require(inputFrame==s.frame && s.frame==7866 && s.mapId==1 && s.mapGeneration==12 && result.boundary.empty(),"Retain the existing input-ready checkpoint before separately verified walking");
     actorState.verify();
     require(s.lastLoad && *s.lastLoad==std::array<int,6>{1,0,66,84,1,0} && s.scene.partyMembers->ids()==std::array<int,8>{0,6,-1,7,-1,-1,-1,-1},"Counter route must enter Map1 through its actual request with the story party");
     const auto& player=s.actors->at(0);

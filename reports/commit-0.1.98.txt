@@ -1,0 +1,14 @@
+Connect live player walking and preserve verified 0.1.97 saves
+
+Use the existing original keyboard, collision, six-tick motor and camera contracts
+in the real story. Execute engine common270/275 under owned event roots, retain
+step triggers/interaction and keep unsupported hazard services explicit. Correct
+world terrain metadata handling against512 original ARM executions.
+
+Preserve both Map1 handoffs, verify four steps and exact RNG/member ownership,
+and keep common262/block34/reference15 as the next retained stop. Add mid-step
+PC checkpoint round trips and verified 0.1.97 loading without rewriting old files.
+
+Validation: Release build and101/101 CTest targets pass (201.02s); twelve
+checkpoint round trips, three legacy saves, both soundtracks and512 ARM cases.
+Original expected outputs and authority pins unchanged; no push.

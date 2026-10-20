@@ -110,7 +110,8 @@ bool fieldMapPass(const FieldTileMap& map,const std::array<std::vector<FieldChip
     if(nx<0 || ny<0 || nx>=map.start.width || ny>=map.start.height) return false;
     const auto b=fieldCellCollision(map,chips,index,nx,ny);
     // Counter32 and NPC restriction512 do not change the map-only directional test.
-    if((a.effects|b.effects)&~547U) throw Unsupported("Walking fixture reached unsupported terrain behavior");
+    // CheckMovePass tests only force-pass/blocked here; terrain metadata in
+    // the remaining bits belongs to other services (or the motor layer check).
     if(b.effects&2) return true;
     if(b.effects&1) return false;
     const auto pass=(a.effects&2)?15U:a.directions;

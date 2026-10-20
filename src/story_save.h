@@ -5,7 +5,7 @@
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.1.97";
+inline constexpr const char* checkpointRuntime="0.1.98";
 struct StoryInput {
     enum class Kind {tick,name,restore,scroll};
     Kind kind=Kind::tick;
@@ -45,6 +45,9 @@ class StoryReplay {
     unsigned repetition_=0,completed_=0;
     std::string boundary_;
     bool ready_=false;
+    bool legacy_=false,legacyInputBoundary_=false,rebuildingPrefix_=false;
+    std::filesystem::path root_;
+    std::function<void(FieldStoryRuntime&)> configure_;
 public:
     StoryReplay(StoryCheckpoint,std::uint64_t assets,std::uint64_t layout,
         const std::filesystem::path&,const std::function<void(FieldStoryRuntime&)>&);

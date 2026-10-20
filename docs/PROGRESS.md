@@ -1,9 +1,31 @@
 # FFSeraph progress and prototype outlook
 
-Updated 2026-10-20. Implementation0.1.97, starting from
-`34c15e571fbeb9dacaca326b13706e5e8d14ec32`.
+## Current 0.1.98: player walking
 
-## Current title and local saves
+The actual Map1 player now walks through the original keyboard, common-event,
+collision, motor and camera contracts. Both7866/8226 handoffs are preserved;
+four Right steps complete at7892/8252, cell70,84, consuming four real field RNG
+draws. Existing battle/members/party ownership stays fixed. Counter reverse
+walking reaches common262/block34/payload3920, reference target15, retained
+exactly. Real hazard damage and other unsupported services remain explicit.
+
+512 separate original ARM world-collision executions have zero stubs, NULL
+accesses or heap mutations. Native ownership and both live routes pass. Twelve
+checkpoint round trips include mid-step saves; exact 0.1.97 legacy fixtures cover
+both full routes and the real Windows opening load. Original fixture outputs,
+authority pins and registered conformance inventories remain unchanged. This
+is live integration evidence, not a whole-family promotion.
+
+[Scope](PLAYER_WALKING.md), [validation](../reports/player-walking-0.1.98.md),
+[pins](../reports/player-walking-fixtures.json).
+
+Updated 2026-10-20. Implementation0.1.98, starting from
+`adbd3b794bb902df9853e18743116c847c19c02e`.
+Release/all101 CTest targets pass, zero failures,201.02 seconds.552 immutable
+input/frozen-source references verify; the walking capture was inspected.
+
+
+## Historical title and local saves (0.1.97)
 
 Interactive launch now presents New Game, Load Game, Options and Quit, with
 keyboard/mouse controls. Esc opens pause/Resume/Save/Load/Options/Title/Quit;

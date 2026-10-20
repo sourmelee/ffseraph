@@ -1,4 +1,4 @@
-# Native New Game opening preview (0.1.97)
+# Native New Game opening preview (0.1.98)
 
 Updated 2026-10-20.
 
@@ -14,10 +14,12 @@ compatibility limits, reconstruction and validation. Original Android saves are
 not imported. The game raster still scales only at integer multiples with
 nearest-neighbor filtering. Desktop menus use the separate desktop layout.
 
-The unchanged story reaches player input at7866 Counter /8226 established,
-Map1/generation12, then preserves `Live player input movement is not integrated`
-on an ordinary direction press. Earlier scene-effect and actor-state queries
-complete. The current report is [title-screen-0.1.97.md](../reports/title-screen-0.1.97.md).
+The story retains player input at7866 Counter /8226 established,
+Map1/generation12. Arrow keys now walk with the original six-tick control,
+collision, camera and common-event rules. Enter/Space interacts. Counter reverse
+walking reaches the next original event query: common262/block34/payload3920,
+reference target15. Other unfinished services still stop explicitly. See
+[walking scope](PLAYER_WALKING.md) and [validation](../reports/player-walking-0.1.98.md).
 All earlier contract pins and expected outputs remain authoritative.
 
 Existing --snapshot runs still launch the opening directly for repeatable story

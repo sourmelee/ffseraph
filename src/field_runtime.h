@@ -273,6 +273,10 @@ public:
     // Scene changes and
     // wait producers beyond timer/palette/fade remain integration boundaries.
     FieldDispatch tick(FieldBanks&,const std::vector<FieldTrigger>&,FieldSceneServices&);
+    // Engine GetResultCommonEvent: run this common on its own root immediately,
+    // retaining any wait for the normal pass. Active/automatic root stacking is
+    // still an explicit boundary; the retail movement common is manual boot0.
+    std::int32_t commonResult(int eventId,FieldBanks&,FieldSceneServices&);
     const std::vector<FieldLocation>& trace() const { return trace_; }
     bool awaitingKey() const;
     bool synchronousActive() const;
@@ -284,6 +288,7 @@ public:
     std::size_t eventCount() const {return events_.size();}
     unsigned appearanceObservers() const {return appearanceObservers_;}
 private:
+    FieldDispatch dispatch(FieldBanks&,const std::vector<FieldTrigger>&,FieldSceneServices&,std::optional<std::size_t> singleRoot);
     std::vector<FieldEvent> events_;
     std::vector<std::optional<FieldMachine>> roots_;
     std::vector<FieldLocation> trace_;

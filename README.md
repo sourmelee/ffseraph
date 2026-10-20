@@ -2,10 +2,10 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.97**.
+Started 2026-09-19. Native reconstruction version **0.1.98**.
 Current checkpoint notes updated 2026-10-20.
 
-**The title-screen build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
+**The title-screen and walking build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Choose **New Game**, **Load Game**, or **Options** with the keyboard or mouse.
 **Esc** opens the pause menu; **F5** opens three local save slots. From the pause
 menu you can save, load, resume, return to the title, or quit. The title keeps
@@ -16,19 +16,20 @@ confirm and Backspace to cancel a target. **F3** opens saved Original/Chiptune
 audio settings; **M** mutes and **+ / -** adjusts volume. The initial volume is
 50%. **P** pauses gameplay/audio. See [audio controls](docs/AUDIO.md).
 
-Local PC checkpoints require this FFSeraph version, the same original game data,
+Local PC checkpoints accept 0.1.98 and verified 0.1.97 saves, with the same original game data,
 and compatible text layout. Load Game shows progress and supports cancellation;
 a damaged or incompatible save leaves your current game intact. Music resumes
 from the beginning of the current track. Original Android save import and
-cross-version migration remain future work. See [title and save scope](docs/TITLE_SCREEN.md).
+general cross-version migration remain future work. See [title and save scope](docs/TITLE_SCREEN.md).
 
 Both tested New Game routes complete the first battle, return to Map 300,
 heal Sol, join Diana/Glaive, and enter Map 301. Help displays the original How to
 Play text. Up/Down or the wheel scrolls Help; Enter/Space continues and Backspace
 returns. The story then reaches Map 1, ready for player control at **Tick 7866**
 on the Counter route or **Tick 8226** on the established Attack/cancel route.
-Ordinary direction input still retains `Live player input movement is not integrated`.
-Broader combat, field movement, HUD and later story remain in progress.
+Arrow keys now walk; Enter/Space interacts. The next tested world-event stop
+is common262/block34, an unimplemented random reference. Broader combat, field
+services, HUD and later story remain in progress. See [walking scope](docs/PLAYER_WALKING.md).
 The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
 The native game image keeps integer-only nearest-neighbor scaling.
 See [opening preview](docs/NARRATION.md).

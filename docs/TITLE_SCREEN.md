@@ -1,4 +1,4 @@
-# Title screen and local PC checkpoints (0.1.97)
+# Title screen and local PC checkpoints (0.1.98)
 
 Interactive Opening Preview launches to New Game, Load Game, Options and Quit.
 Keyboard arrows wrap through choices, Enter/Space selects, Esc returns, and the
@@ -27,8 +27,11 @@ It records the runtime version, initial PC RNG seed, content fingerprint of the
 original asset directory, glyph-width fingerprint, frame/map/generation, state
 fingerprint, retained unsupported boundary, timestamp, and a compact input
 journal. It does not dump C++ objects, pointers, callbacks or resource owners.
-Android save import and cross-version migration are not implemented. Version
-0.1.97 checkpoints require version0.1.97, identical game data and text widths.
+Android save import and general cross-version migration are not implemented.
+0.1.98 loads its own checkpoints and verified 0.1.97 records with identical game
+data and text widths. Legacy records use the exact old fingerprint. The known
+failed walking input at the7866/8226 Map1 handoff alone is removed, resuming the
+verified prefix at that frame. Loading never rewrites the old file.
 
 Each journal record is a tick (held key word and confirm), a name edit, default
 name restoration, or Help wheel scroll. Identical ticks are run-length encoded.
@@ -62,10 +65,10 @@ not restored. Game state and visual fades remain in the runtime.
 ## Verification
 
 `title_checkpoint_contracts` writes/reads/restores both real story routes at
-opening dialogue, naming, battle, Map1 input-ready and retained walking stops.
+opening dialogue, naming, battle, Map1 input-ready, mid-step and completed walking.
 It continues the loaded candidate, checks exact battle/RNG/member/actor state,
 checks a custom name and default restoration, records Help scrolling and
-retains the exact7866/8226 Map1 boundary. It also rejects changed assets, text
+retains the exact7866/8226 Map1 handoff, then mid-step and completed walking saves. It also rejects changed assets, text
 metrics, runtime versions, corruption, truncation and mismatched final state.
 A partial candidate cannot be published.
 

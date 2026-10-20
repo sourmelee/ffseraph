@@ -69,6 +69,8 @@ struct FieldStoryImage {
 // Live scenario0 host. Owns the scene continuously across ModeInit, with a
 // keyboard provider and an explicit PC RNG seed (not an Android RNG-parity claim).
 class FieldStoryRuntime {
+    friend class StoryReplay;
+    bool legacyWalkingValidation_=false; // Exact 0.1.97 failed-input verification only.
 public:
     explicit FieldStoryRuntime(const std::filesystem::path&,std::uint32_t randomSeed=0x53455241);
     FieldStoryRuntime(const FieldStoryRuntime&)=delete;
@@ -89,6 +91,7 @@ public:
     std::vector<FieldScrollLayer> scroll;
     FieldInitWork work;
     FieldModeWork modeWork;
+    FieldControlState playerControl; // Original fc20/fc21/fc24 keyboard state.
     FieldNames names;
     BattleEncounter battle;
     BattlePersistentState battlePersistent;
@@ -160,6 +163,8 @@ private:
     void loadFar(int entry,int palette);
     void transition();
     void moveActors();
+    void movePlayer(unsigned slot);
+    void finishPlayerInput(bool selectPressed);
     void moveView();
 };
 }

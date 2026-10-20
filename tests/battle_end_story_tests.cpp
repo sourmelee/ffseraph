@@ -46,7 +46,7 @@ int main(int argc,char** argv){try {
             require(s.battle.view().i32(0x6dfc)==6 && s.battle.actor(0).i32(0x30)==10 && s.battle.actor(5).i32(0x30)==23 && s.battlePersistent.random.used()==144,"Exact live ending prefix");
             require(s.fieldSceneReleased && s.local.empty() && !s.loop->eventCount() && !s.loop->rootCount() && s.map.layers.empty(),"Old map/events released before battle");
         }
-        const bool walk=actorState.reached && worldMapInputReady(s);if(walk){require(!s.loop->rootCount(),"Map1 must finish its actual event roots before the direction press");inputFrame=s.frame;std::cout<<"FIELD_INPUT_READY frame="<<inputFrame<<" key=Right\n";}
+        const bool walk=actorState.reached && worldMapInputReady(s);if(walk){require(!s.loop->rootCount(),"Map1 must finish its actual event roots before the direction press");inputFrame=s.frame;std::cout<<"FIELD_INPUT_READY frame="<<inputFrame<<" key=Right\n";break;}
         const bool confirm=!walk && (inputs.count(t)!=0 || (t>5306 && t%120==0));
         const unsigned key=walk?0x40000U:t==4504?0x400000U:confirm?0x100000U:0U;
         try{s.tick(key,confirm && t!=4504);}catch(const Unsupported& e){boundary=e.what();break;}
@@ -132,7 +132,7 @@ int main(int argc,char** argv){try {
     std::cout<<"MEMBER_CONTINUED frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" mode="<<s.work.miniMapMode<<" zoom="<<s.work.selection[17]<<","<<s.work.selection[18]<<","<<s.work.selection[19]<<","<<s.work.selection[20]<<","<<s.work.selection[21]<<" why="<<boundary<<std::endl;
     require(zoomReached && s.work.selection[17]==3072 && s.work.selection[18]==3072 && s.work.selection[19]==3072 && !s.work.selection[20] && !s.work.selection[21],"Actual map zoom must execute original state stores");
     require(help.requested && help.opened && help.closed && help.resumed && help.openFrame==7987 && help.closeFrame==8166,"Established route must complete Help and resume its retained root");
-    require(inputFrame==s.frame && s.frame==8226 && s.mapId==1 && s.mapGeneration==12 && boundary=="Live player input movement is not integrated","Exact existing player-input boundary after original script continuation");
+    require(inputFrame==s.frame && s.frame==8226 && s.mapId==1 && s.mapGeneration==12 && boundary.empty(),"Exact existing input-ready checkpoint before the separately verified walking input");
     actorState.verify();
     require(s.lastLoad && *s.lastLoad==std::array<int,6>{1,0,66,84,1,0},"Original Map1 story destination request");
     require(s.scene.partyMembers->ids()==std::array<int,8>{0,6,-1,7,-1,-1,-1,-1},"Actual joined party survives destination map lifecycle");

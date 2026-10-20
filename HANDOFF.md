@@ -1,6 +1,52 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.97: title screen, local saves and options
+## Current 0.1.98: live player walking and verified 0.1.97 loads
+
+Started at adbd3b794bb902df9853e18743116c847c19c02e with only this walking
+milestone in progress. The user selected player walking, then confirmed it works.
+Actual keyboard control now uses the existing original control/collision/motor/
+camera contracts. Engine common270 runs synchronously through the real event
+loop; completed steps queue trigger0x13 and run common275. Selection uses the
+original event hit/look path. World terrain metadata no longer falsely rejects
+ordinary map collision: 512 separate original ARM cases verify that correction.
+Damage-floor/poison services, wrapping/layer transitions and active/automatic
+common-root stacking remain explicit boundaries where unimplemented.
+
+Both retail routes retain Map1 input-ready at7866/8226, then walk four Right
+steps in26 frames to cell70,84. Exactly four real Rand(1) draws occur; battle RNG
+and persistent members remain unchanged. Reversing the Counter route reaches
+`Field reference target 15 requires an unimplemented service at event 262 block 34 offset 3920`.
+Retries preserve the state and packet. This is the same stop as the user's
+Map1 screenshot at tick5378; frame timing depends on the actual input journal.
+
+Save replay now includes live control state and mid-step checkpoints. Unmodified
+0.1.97 opening and both final-route fixtures are pinned to adbd3b7 and verified
+under the exact legacy fingerprint. Only the known failed final walking input
+is removed to resume its verified prefix at the same frame. Disk files are not
+rewritten during load. Same assets/glyph widths and all other checks still apply.
+
+No FFOracle intake or original expected-output changes in this milestone.
+Gameplay35d1207868f7ef3b072d0d529b5b08a56b4bdb96/presentation
+c0cc6681b255aace4c8695688b418df374d21897 remain pinned; registered native
+2635/0/1402, field1033/0/3172 across18 transports,350 effects,presentation
+200/0/400 and150 whole actions pending are unchanged. FFOracle/FFSmith untouched.
+
+The user has now requested the Item submenu fix, proper framed menu/message UI,
+and a Change check, and provided the field query stop. Continue those authorized
+requests after this checkpoint. Attack/Defend/Counter work in their testing.
+Read newer menu evidence only by exact committed blobs and pin any adopted files.
+The committed menu evidence checkpoint b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b
+has skillstart/skillcheck/selitem and cancel coverage. Target15 is original
+GetReferenceRandom: Rand((max-min)*10)/10+min; never substitute a constant.
+
+[Walking scope](docs/PLAYER_WALKING.md), [validation](reports/player-walking-0.1.98.md),
+[pins](reports/player-walking-fixtures.json),
+[GitHub Desktop description](reports/commit-0.1.98.txt).
+Release/all101 CTest targets pass, zero failures,201.02 seconds.552 immutable
+input/frozen-source references verify; the walking capture was inspected.
+
+
+## Historical 0.1.97: title screen, local saves and options
 
 Started clean at34c15e571fbeb9dacaca326b13706e5e8d14ec32 (0.1.96).
 The user explicitly requested New Game, Load Game and Options.

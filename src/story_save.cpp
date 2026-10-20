@@ -54,8 +54,10 @@ FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
     }
     return {};
 }
-std::uint64_t storyStateFingerprint(const FieldStoryRuntime& s) {
-    Fingerprint h;h.number(s.frame);h.number(s.mapId);h.number(s.mapGeneration);h.number(s.randomDraws);
+static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=false) {
+    Fingerprint h;h.number(s.frame);
+    if(!legacy){h.number(s.fieldScene.fbd0);h.number(s.playerControl.keyActive);h.number(s.playerControl.moveEnded);h.number(s.playerControl.idleTicks);}
+    h.number(s.mapId);h.number(s.mapGeneration);h.number(s.randomDraws);
     h.number(s.battleGame.current);h.number(s.battleGame.requested);h.number(s.battlePersistent.random.used());h.words(s.battle.words);
     for(const auto& [id,m]:s.battlePersistent.members){h.number(id);h.words(m.words);}
     for(unsigned bank=0;bank<5;++bank) {
@@ -74,6 +76,7 @@ std::uint64_t storyStateFingerprint(const FieldStoryRuntime& s) {
     if(s.loop)for(const auto& t:s.loop->trace()){h.number(t.event);h.number(t.block);h.number(t.sourceOffset);}
     return h.value;
 }
+std::uint64_t storyStateFingerprint(const FieldStoryRuntime& s){return stateFingerprint(s);}
 std::uint64_t storyAssetFingerprint(const std::filesystem::path& root) {
     std::vector<std::filesystem::path> files;
     for(const auto& e:std::filesystem::recursive_directory_iterator(root))if(e.is_regular_file())files.push_back(e.path());
@@ -93,7 +96,7 @@ StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
     require(bool(checksum>>expected) && !(checksum>>extra) && hash.value==expected,"Save file is damaged");
     std::istringstream data(payload);std::string magic;unsigned format=0,count=0;StoryCheckpoint c;
     require(bool(data>>magic>>format>>std::quoted(c.runtime)) && magic=="FFSERAPH_CHECKPOINT" && format==1,"Save format is not supported");
-    require(c.runtime==checkpointRuntime,"Save belongs to a different FFSeraph version");
+    require(c.runtime==checkpointRuntime || c.runtime=="0.1.97","Save belongs to a different FFSeraph version");
     require(bool(data>>c.assets>>c.layout>>c.state>>c.savedAt>>c.seed>>c.frame>>c.map>>c.generation>>std::quoted(c.boundary)>>count),"Save file is incomplete");
     require(c.boundary.size()<=2048 && count<=maxRecords,"Save file has invalid metadata");
     for(unsigned i=0;i<count;++i){StoryInput a;int kind=0,confirm=0;
@@ -120,14 +123,25 @@ void writeStoryCheckpoint(const std::filesystem::path& path,const StoryCheckpoin
     }catch(...){std::error_code ignored;std::filesystem::remove(temporary,ignored);throw;}
 }
 StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t layout,const std::filesystem::path& root,
-    const std::function<void(FieldStoryRuntime&)>& configure):checkpoint_(std::move(c)) {
-    require(checkpoint_.runtime==checkpointRuntime && checkpoint_.assets==assets && checkpoint_.layout==layout,"Save needs the same game data and text layout");
+    const std::function<void(FieldStoryRuntime&)>& configure):checkpoint_(std::move(c)),root_(root),configure_(configure) {
+    legacy_=checkpoint_.runtime=="0.1.97";
+    require((checkpoint_.runtime==checkpointRuntime || legacy_) && checkpoint_.assets==assets && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
+    if(legacy_ && checkpoint_.boundary=="Live player input movement is not integrated") {
+        require(!checkpoint_.journal.inputs.empty(),"Legacy input boundary has no input");
+        const auto& last=checkpoint_.journal.inputs.back();
+        require(last.kind==StoryInput::Kind::tick && last.repeat==1 && !last.confirm && (last.keys&0xf0000U) &&
+            checkpoint_.map==1 && checkpoint_.generation==12 && (checkpoint_.frame==7866 || checkpoint_.frame==8226),"Legacy walking boundary cannot be upgraded");
+        // Verify the exact old failed tick, including its event-loop mutations,
+        // before rebuilding the prefix without that failed input.
+        legacyInputBoundary_=true;
+    }
     candidate_=std::make_unique<FieldStoryRuntime>(root,checkpoint_.seed);configure(*candidate_);
 }
 bool StoryReplay::step(unsigned budget) {
     if(ready_)return true;const auto until=std::chrono::steady_clock::now()+std::chrono::milliseconds(8);
     while(index_<checkpoint_.journal.inputs.size() && budget--) {
         const auto& a=checkpoint_.journal.inputs[index_];require(boundary_.empty(),"Save continues past an unfinished gameplay step");
+        candidate_->legacyWalkingValidation_=legacyInputBoundary_ && index_+1==checkpoint_.journal.inputs.size();
         try{const auto result=applyStoryInput(*candidate_,a);if(result.service)throw std::runtime_error("Save reached an unhandled field service");}
         catch(const Unsupported& e){boundary_=e.what();}
         if(a.kind==StoryInput::Kind::tick)++completed_;
@@ -135,7 +149,18 @@ bool StoryReplay::step(unsigned budget) {
         if(std::chrono::steady_clock::now()>=until)break;
     }
     if(index_!=checkpoint_.journal.inputs.size())return false;
-    require(boundary_==checkpoint_.boundary && candidate_->frame==checkpoint_.frame && candidate_->mapId==checkpoint_.map && candidate_->mapGeneration==checkpoint_.generation && storyStateFingerprint(*candidate_)==checkpoint_.state,"Save could not reproduce its checkpoint");
+    require(candidate_->frame==checkpoint_.frame && candidate_->mapId==checkpoint_.map && candidate_->mapGeneration==checkpoint_.generation,"Save could not reproduce its location");
+    if(!rebuildingPrefix_)
+        require(boundary_==checkpoint_.boundary && stateFingerprint(*candidate_,legacy_)==checkpoint_.state,"Save could not reproduce its checkpoint");
+    else require(boundary_.empty(),"Verified legacy prefix reached an unfinished step");
+    if(legacyInputBoundary_) {
+        // The complete 0.1.97 fingerprint matched. Resume from its independently
+        // replayed successful prefix, never from a partially executed old tick.
+        checkpoint_.journal.inputs.pop_back();--checkpoint_.journal.ticks;
+        legacyInputBoundary_=false;rebuildingPrefix_=true;boundary_.clear();index_=0;repetition_=completed_=0;
+        candidate_=std::make_unique<FieldStoryRuntime>(root_,checkpoint_.seed);configure_(*candidate_);return false;
+    }
+    if(legacy_){checkpoint_.runtime=checkpointRuntime;checkpoint_.boundary=boundary_;checkpoint_.state=storyStateFingerprint(*candidate_);}
     ready_=true;return true;
 }
 std::unique_ptr<FieldStoryRuntime> StoryReplay::take(){require(ready_,"Save is still loading");return std::move(candidate_);}
