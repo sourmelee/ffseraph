@@ -1,0 +1,79 @@
+#include "story_save.h"
+#include "title_menu.h"
+#include "help_story_evidence.h"
+#include <chrono>
+#include <fstream>
+#include <iostream>
+#include <set>
+using namespace seraph;
+namespace {
+void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
+template<class F>void rejects(F f,const char* why){bool rejected=false;try{f();}catch(const std::exception&){rejected=true;}require(rejected,why);}
+void configure(FieldStoryRuntime& s,const StoryMessages& messages) {
+    const auto width=[](const std::string& t){return int(t.size())*10;};auto* owner=&s;s.fieldStringWidth=width;
+    s.scene.sentenceLayout=[owner,&messages,width](int id,int w){return sentenceLines(fieldNameText(messages.records.at(id).text,owner->names),w,width);};
+    s.scene.messageLayout=[owner,&messages,width](int bank,int id,int w){require(bank==0,"Actual message bank");const auto& m=messages.records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,owner->names),w,width),fieldNameText(m.speaker,owner->names)};};
+}
+StoryCheckpoint checkpoint(const FieldStoryRuntime& s,const StoryJournal& j,std::uint64_t assets,const std::string& boundary={}) {
+    StoryCheckpoint c;c.assets=assets;c.layout=10;c.state=storyStateFingerprint(s);c.frame=s.frame;c.map=s.mapId;c.generation=s.mapGeneration;c.journal=j;c.boundary=boundary;return c;
+}
+std::unique_ptr<FieldStoryRuntime> restore(const StoryCheckpoint& c,const std::filesystem::path& root,const StoryMessages& messages) {
+    StoryReplay load(c,c.assets,c.layout,root,[&](auto& s){configure(s,messages);});
+    while(!load.step()){}return load.take();
+}
+void route(const std::filesystem::path& root,const std::filesystem::path& dir,std::uint64_t assets,bool counter) {
+    const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
+    auto s=std::make_unique<FieldStoryRuntime>(root);configure(*s,messages);StoryJournal journal;
+    const std::set<unsigned> opening{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};
+    const std::set<unsigned> menu=counter?std::set<unsigned>{4488,4510,4686,4708,4862,4884}:std::set<unsigned>{4500,4504,4508,4512};
+    bool named=false,scrolled=false;unsigned saves=0;std::string boundary;
+    for(unsigned i=0;i<12000;++i) {
+        const auto frame=s->frame;
+        if(s->scene.nameInput.active && s->scene.nameInput.stage==1 && !named){
+            StoryInput edit;edit.kind=StoryInput::Kind::name;edit.text="SERAPH";journal.append(edit);applyStoryInput(*s,edit);
+            if(!counter){StoryInput reset;reset.kind=StoryInput::Kind::restore;journal.append(reset);applyStoryInput(*s,reset);}named=true;
+        }
+        if(s->scene.helpInput.active && s->scene.helpInput.stage==1 && !scrolled){StoryInput scroll;scroll.kind=StoryInput::Kind::scroll;scroll.amount=72;journal.append(scroll);applyStoryInput(*s,scroll);scrolled=true;}
+        const bool walk=frame==(counter?7866U:8226U),cancel=!counter && frame==4504;
+        if(walk)require(worldMapInputReady(*s),"Load changed Map1 player-control handoff");
+        const bool confirm=!walk && !cancel && (opening.count(frame) || menu.count(frame) || (s->battleSceneEnd.completed && frame>=(counter?5040U:5306U) && frame%120==0));
+        StoryInput a;a.keys=walk?0x40000U:cancel?0x400000U:confirm?0x100000U:0U;a.confirm=confirm;journal.append(a);
+        try{require(!applyStoryInput(*s,a).service,"Checkpoint route reached a new service");}catch(const Unsupported& e){boundary=e.what();}
+        if(s->frame==534 || s->frame==3900 || s->frame==4700 || s->frame==(counter?7866U:8226U) || !boundary.empty()) {
+            const auto path=dir/(counter?"counter.ffs":"established.ffs");const auto c=checkpoint(*s,journal,assets,boundary);
+            writeStoryCheckpoint(path,c);const auto read=readStoryCheckpoint(path);auto loaded=restore(read,root,messages);
+            require(storyStateFingerprint(*loaded)==storyStateFingerprint(*s),"Disk round trip changed gameplay");
+            require(loaded->battle.words==s->battle.words && loaded->randomDraws==s->randomDraws && loaded->battlePersistent.random.used()==s->battlePersistent.random.used(),"Disk round trip changed battle/RNG");
+            require(loaded->names.members==s->names.members && loaded->scene.nameInput.text==s->scene.nameInput.text,"Disk round trip lost names");
+            s=std::move(loaded);++saves;
+            if(!boundary.empty()) {
+                require(boundary=="Live player input movement is not integrated","Load bypassed exact unsupported boundary");
+                const auto before=storyStateFingerprint(*s);rejects([&]{s->tick(0x40000U);},"Loaded unsupported boundary was acknowledged");
+                require(before==storyStateFingerprint(*s),"Retry changed retained state");break;
+            }
+        }
+    }
+    require(!boundary.empty() && named && scrolled && saves>=5,"Both routes must exercise disk/name/Help/battle/world checkpoints");
+    if(counter)require(s->names.members.at(0)=="SERAPH","Custom character name was not preserved through battle and load");
+    std::cout<<(counter?"Counter":"Established")<<" checkpoints="<<saves<<" frame="<<s->frame<<" Map1/generation="<<s->mapGeneration<<" RNG="<<s->battlePersistent.random.used()<<"; exact boundary retained\n";
+}
+}
+int main(int argc,char** argv) {
+    try {
+        require(argc==3,"Expected assets and scratch directory");const std::filesystem::path root=argv[1];
+        const auto dir=std::filesystem::path(argv[2])/("checkpoint-tests-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));std::filesystem::create_directories(dir);
+        TitleMenu menu;require(menu.page==FrontPage::title && menu.rows()==4,"Default startup must be title");menu.move(-1);require(menu.row==3,"Title navigation wraps");menu.move(1);require(menu.row==0,"Title navigation wraps back");menu.hasGame=true;require(menu.rows()==5,"Current game has Resume");menu.open(FrontPage::pause);require(menu.rows()==6 && !menu.playing(),"Pause holds gameplay");
+        const auto assets=storyAssetFingerprint(root);route(root,dir,assets,true);route(root,dir,assets,false);
+        const auto file=dir/"counter.ffs";const auto good=readStoryCheckpoint(file);
+        rejects([&]{StoryReplay r(good,assets^1,10,root,[](auto&){});},"Changed assets must reject before runtime construction");
+        rejects([&]{StoryReplay r(good,assets,11,root,[](auto&){});},"Changed text metrics must reject");
+        auto wrong=good;wrong.state^=1;const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
+        rejects([&]{restore(wrong,root,messages);},"Mismatched final state must reject");
+        wrong=good;wrong.runtime="future";writeStoryCheckpoint(dir/"future.ffs",wrong);rejects([&]{readStoryCheckpoint(dir/"future.ffs");},"Future runtime must reject");
+        {std::ofstream out(file,std::ios::app);out<<"garbage";}rejects([&]{readStoryCheckpoint(file);},"Corruption must reject");
+        {std::ofstream out(file,std::ios::trunc);out<<"FFSERAPH_CHECKPOINT 1";}rejects([&]{readStoryCheckpoint(file);},"Truncation must reject");
+        writeStoryCheckpoint(file,good);require(readStoryCheckpoint(file).state==good.state,"Atomic overwrite must replace damaged save");
+        StoryReplay cancelled(good,assets,10,root,[&](auto& s){configure(s,messages);});cancelled.step(1);rejects([&]{cancelled.take();},"Partial load cannot publish a candidate");
+        std::cout<<"Title navigation, independent slots, atomic overwrite, corruption/version/data/layout/state rejection and cancelled candidate ownership pass\n";return 0;
+    }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+}

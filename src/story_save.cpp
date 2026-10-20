@@ -1,0 +1,142 @@
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#endif
+#include "story_save.h"
+#include <algorithm>
+#include <chrono>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
+
+namespace seraph {
+namespace {
+constexpr unsigned maxTicks=1000000,maxRecords=100000;
+constexpr std::uintmax_t maxFile=8*1024*1024;
+// A portable corruption/compatibility checksum, not an authentication primitive.
+struct Fingerprint {
+    std::uint64_t value=14695981039346656037ULL;
+    void byte(unsigned char c){value=(value^c)*1099511628211ULL;}
+    void number(std::uint64_t n){for(unsigned i=0;i<8;++i){byte(n&255U);n>>=8;}}
+    void text(const std::string& s){number(s.size());for(unsigned char c:s)byte(c);}
+    template<class T>void words(const T& a){for(const auto n:a)number(std::uint64_t(n));}
+};
+void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
+void validate(const StoryInput& a) {
+    require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
+    const int kind=int(a.kind);require(kind>=0 && kind<=3,"Unknown checkpoint input");
+    require((a.keys&~0x5f0000U)==0,"Unknown checkpoint key");
+    require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
+    if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
+    else require(a.repeat==1 && !a.keys && !a.confirm,"Invalid checkpoint edit");
+    if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
+    else require(a.amount>=-10000 && a.amount<=10000 && a.text.empty(),"Invalid checkpoint scroll");
+    if(a.kind==StoryInput::Kind::restore)require(a.text.empty(),"Invalid checkpoint restore");
+}
+}
+void StoryJournal::append(const StoryInput& a) {
+    validate(a);require(a.repeat==1,"Append one live input at a time");
+    require(ticks<maxTicks && inputs.size()<maxRecords,"This checkpoint has reached its session length limit");
+    if(a.kind==StoryInput::Kind::tick){++ticks;
+        if(!inputs.empty()){auto& last=inputs.back();if(last.kind==a.kind && last.keys==a.keys && last.confirm==a.confirm){++last.repeat;return;}}
+    }
+    inputs.push_back(a);
+}
+FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
+    switch(a.kind) {
+    case StoryInput::Kind::tick:return s.tick(a.keys,a.confirm);
+    case StoryInput::Kind::name:
+        require(s.scene.nameInput.active && s.scene.nameInput.stage==1,"Checkpoint name entry is out of sequence");s.scene.nameInput.edit(a.text);break;
+    case StoryInput::Kind::restore:
+        require(s.scene.nameInput.active,"Checkpoint name restore is out of sequence");s.scene.nameAction=FieldNameAction::restore;break;
+    case StoryInput::Kind::scroll:
+        require(s.scene.helpInput.active && s.scene.helpInput.stage==1,"Checkpoint Help scroll is out of sequence");s.scene.helpInput.scrollBy(a.amount,s.scene.helpCatalog);break;
+    }
+    return {};
+}
+std::uint64_t storyStateFingerprint(const FieldStoryRuntime& s) {
+    Fingerprint h;h.number(s.frame);h.number(s.mapId);h.number(s.mapGeneration);h.number(s.randomDraws);
+    h.number(s.battleGame.current);h.number(s.battleGame.requested);h.number(s.battlePersistent.random.used());h.words(s.battle.words);
+    for(const auto& [id,m]:s.battlePersistent.members){h.number(id);h.words(m.words);}
+    for(unsigned bank=0;bank<5;++bank) {
+        constexpr int flags[]{128,512,96,512,32},vars[]{128,80,512,24,8};
+        for(int i=0;i<flags[bank];++i)h.number(s.banks.flag(bank,i));
+        for(int i=0;i<vars[bank];++i)h.number(s.banks.variable(bank,i));
+    }
+    if(s.actors)for(unsigned i=0;i<64;++i)h.words(s.actors->at(i).words);
+    if(s.scene.partyMembers)h.words(s.scene.partyMembers->ids());
+    if(s.banks.inventory){h.number(s.banks.inventory->activeBag);for(const auto& a:s.banks.inventory->counts)h.words(a);for(const auto& a:s.banks.inventory->slots)h.words(a);}
+    if(s.scene.money){h.words(s.scene.money->wallets);h.number(s.scene.money->side);}
+    for(const auto& name:s.names.members)h.text(name);
+    h.text(s.scene.nameInput.text);h.number(s.scene.nameInput.stage);h.number(s.scene.nameInput.active);
+    h.number(s.scene.helpInput.active);h.number(s.scene.helpInput.stage);h.number(s.scene.helpInput.scroll);
+    h.number(s.lifecycle.size());h.number(s.loop?s.loop->rootCount():0);
+    if(s.loop)for(const auto& t:s.loop->trace()){h.number(t.event);h.number(t.block);h.number(t.sourceOffset);}
+    return h.value;
+}
+std::uint64_t storyAssetFingerprint(const std::filesystem::path& root) {
+    std::vector<std::filesystem::path> files;
+    for(const auto& e:std::filesystem::recursive_directory_iterator(root))if(e.is_regular_file())files.push_back(e.path());
+    std::sort(files.begin(),files.end());Fingerprint h;
+    for(const auto& p:files){h.text(p.lexically_relative(root).generic_string());h.number(std::filesystem::file_size(p));
+        std::ifstream in(p,std::ios::binary);require(bool(in),"Cannot check game data for saves");char buf[65536];
+        while(in){in.read(buf,sizeof(buf));for(std::streamsize i=0;i<in.gcount();++i)h.byte(static_cast<unsigned char>(buf[i]));}
+        require(in.eof(),"Game data could not be read");
+    }
+    require(!files.empty(),"No game data found");return h.value;
+}
+StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
+    require(std::filesystem::file_size(path)<=maxFile,"Save file is too large");std::ifstream in(path,std::ios::binary);
+    std::string bytes((std::istreambuf_iterator<char>(in)),{});require(bool(in),"Save could not be read");
+    const auto end=bytes.rfind("\nchecksum ");require(end!=std::string::npos,"Save file is incomplete");
+    Fingerprint hash;const auto payload=bytes.substr(0,end+1);hash.text(payload);std::istringstream checksum(bytes.substr(end+10));std::uint64_t expected=0;std::string extra;
+    require(bool(checksum>>expected) && !(checksum>>extra) && hash.value==expected,"Save file is damaged");
+    std::istringstream data(payload);std::string magic;unsigned format=0,count=0;StoryCheckpoint c;
+    require(bool(data>>magic>>format>>std::quoted(c.runtime)) && magic=="FFSERAPH_CHECKPOINT" && format==1,"Save format is not supported");
+    require(c.runtime==checkpointRuntime,"Save belongs to a different FFSeraph version");
+    require(bool(data>>c.assets>>c.layout>>c.state>>c.savedAt>>c.seed>>c.frame>>c.map>>c.generation>>std::quoted(c.boundary)>>count),"Save file is incomplete");
+    require(c.boundary.size()<=2048 && count<=maxRecords,"Save file has invalid metadata");
+    for(unsigned i=0;i<count;++i){StoryInput a;int kind=0,confirm=0;
+        require(bool(data>>kind>>a.repeat>>a.keys>>confirm>>a.amount>>std::quoted(a.text)) && (confirm==0 || confirm==1),"Save input is incomplete");
+        a.kind=StoryInput::Kind(kind);a.confirm=confirm!=0;validate(a);
+        if(a.kind==StoryInput::Kind::tick){require(c.journal.ticks<=maxTicks-a.repeat,"Save session is too long");c.journal.ticks+=a.repeat;}
+        c.journal.inputs.push_back(std::move(a));
+    }
+    require(!(data>>extra),"Unexpected data in save");return c;
+}
+void writeStoryCheckpoint(const std::filesystem::path& path,const StoryCheckpoint& c) {
+    std::ostringstream data;data<<"FFSERAPH_CHECKPOINT 1 "<<std::quoted(c.runtime)<<'\n'<<c.assets<<' '<<c.layout<<' '<<c.state<<' '<<c.savedAt<<' '<<c.seed<<' '<<c.frame<<' '<<c.map<<' '<<c.generation<<' '<<std::quoted(c.boundary)<<' '<<c.journal.inputs.size()<<'\n';
+    require(c.journal.inputs.size()<=maxRecords && c.journal.ticks<=maxTicks,"Save session is too long");
+    for(const auto& a:c.journal.inputs){validate(a);data<<int(a.kind)<<' '<<a.repeat<<' '<<a.keys<<' '<<a.confirm<<' '<<a.amount<<' '<<std::quoted(a.text)<<'\n';}
+    const auto payload=data.str();require(payload.size()<maxFile-64,"Save file is too large");Fingerprint hash;hash.text(payload);
+    std::filesystem::create_directories(path.parent_path());auto temporary=path;temporary+=L".tmp-"+std::to_wstring(std::chrono::steady_clock::now().time_since_epoch().count());
+    try {
+        {std::ofstream out(temporary,std::ios::binary|std::ios::trunc);out<<payload<<"checksum "<<hash.value<<'\n';out.close();require(bool(out),"Save could not be written");}
+#ifdef _WIN32
+        require(MoveFileExW(temporary.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)!=0,"Save could not be replaced");
+#else
+        std::filesystem::rename(temporary,path);
+#endif
+    }catch(...){std::error_code ignored;std::filesystem::remove(temporary,ignored);throw;}
+}
+StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t layout,const std::filesystem::path& root,
+    const std::function<void(FieldStoryRuntime&)>& configure):checkpoint_(std::move(c)) {
+    require(checkpoint_.runtime==checkpointRuntime && checkpoint_.assets==assets && checkpoint_.layout==layout,"Save needs the same game data and text layout");
+    candidate_=std::make_unique<FieldStoryRuntime>(root,checkpoint_.seed);configure(*candidate_);
+}
+bool StoryReplay::step(unsigned budget) {
+    if(ready_)return true;const auto until=std::chrono::steady_clock::now()+std::chrono::milliseconds(8);
+    while(index_<checkpoint_.journal.inputs.size() && budget--) {
+        const auto& a=checkpoint_.journal.inputs[index_];require(boundary_.empty(),"Save continues past an unfinished gameplay step");
+        try{const auto result=applyStoryInput(*candidate_,a);if(result.service)throw std::runtime_error("Save reached an unhandled field service");}
+        catch(const Unsupported& e){boundary_=e.what();}
+        if(a.kind==StoryInput::Kind::tick)++completed_;
+        if(++repetition_==a.repeat){++index_;repetition_=0;}
+        if(std::chrono::steady_clock::now()>=until)break;
+    }
+    if(index_!=checkpoint_.journal.inputs.size())return false;
+    require(boundary_==checkpoint_.boundary && candidate_->frame==checkpoint_.frame && candidate_->mapId==checkpoint_.map && candidate_->mapGeneration==checkpoint_.generation && storyStateFingerprint(*candidate_)==checkpoint_.state,"Save could not reproduce its checkpoint");
+    ready_=true;return true;
+}
+std::unique_ptr<FieldStoryRuntime> StoryReplay::take(){require(ready_,"Save is still loading");return std::move(candidate_);}
+}

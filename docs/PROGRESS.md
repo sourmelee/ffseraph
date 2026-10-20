@@ -1,9 +1,34 @@
 # FFSeraph progress and prototype outlook
 
-Updated 2026-10-20. Implementation 0.1.96, starting from
-`32950be7b56a3b950a9e9950a070f77d94df8069`.
+Updated 2026-10-20. Implementation0.1.97, starting from
+`34c15e571fbeb9dacaca326b13706e5e8d14ec32`.
 
-## Current desktop presentation
+## Current title and local saves
+
+Interactive launch now presents New Game, Load Game, Options and Quit, with
+keyboard/mouse controls. Esc opens pause/Resume/Save/Load/Options/Title/Quit;
+F5 opens three save slots. Explicit overwrite, progress/cancellation and failed
+load protection are implemented. Audio preferences remain saved separately.
+Title/menu idle never advances gameplay. Return to title retains Resume.
+
+PC checkpoints reconstruct the real runtime from its seed and input journal,
+then verify state and exact boundaries before publication. They require the same
+version 0.1.97, assets and glyph widths. Android save import/migration remain
+future work. Loading restarts the current music track, without old effects.
+
+All 100 CTest targets pass (168.86 seconds); final frontend rerun passes4.08s.
+Ten actual story disk round trips preserve both7866/8226 Map1 boundaries, battle,
+RNG, members, names, Help and continued loaded play. Win32 keyboard/mouse checks
+pass. Real native Map1 raster equals0.1.96 (737,280 RGB channels, zero differences).
+529 prior immutable input/frozen-source checks remain unchanged. No expected
+output edits, authority updates or conformance promotions. Recommend walking,
+world-map HUD/minimap or save migration next; wait for the user's choice.
+
+[Title/save scope](TITLE_SCREEN.md), [validation](../reports/title-screen-0.1.97.md),
+[pins](../reports/title-screen-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.97.txt).
+
+## Historical 0.1.96 desktop presentation
 
 Opening, walking/NPC and battle previews center the native640×384 game image
 at whole-number 1×/2×/3× scales with nearest-neighbor filtering and borders.

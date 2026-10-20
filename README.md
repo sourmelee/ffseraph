@@ -2,28 +2,36 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.93**.
+Started 2026-09-19. Native reconstruction version **0.1.97**.
 Current checkpoint notes updated 2026-10-20.
 
-**The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
+**The title-screen build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
+Choose **New Game**, **Load Game**, or **Options** with the keyboard or mouse.
+**Esc** opens the pause menu; **F5** opens three local save slots. From the pause
+menu you can save, load, resume, return to the title, or quit. The title keeps
+**Resume** available while a current game remains open.
+
 Enter/Space advances dialogue. Battle uses arrows to select, Enter/Space to
-confirm and Backspace to cancel a target. R restarts; Esc closes.
-Music loads in the background. **F3** opens saved **Original/Chiptune** audio
-settings. **M** mutes; **+ / −** adjusts volume; **P** pauses gameplay/audio.
-The initial volume is 50%. See [audio controls](docs/AUDIO.md).
+confirm and Backspace to cancel a target. **F3** opens saved Original/Chiptune
+audio settings; **M** mutes and **+ / -** adjusts volume. The initial volume is
+50%. **P** pauses gameplay/audio. See [audio controls](docs/AUDIO.md).
+
+Local PC checkpoints require this FFSeraph version, the same original game data,
+and compatible text layout. Load Game shows progress and supports cancellation;
+a damaged or incompatible save leaves your current game intact. Music resumes
+from the beginning of the current track. Original Android save import and
+cross-version migration remain future work. See [title and save scope](docs/TITLE_SCREEN.md).
 
 Both tested New Game routes complete the first battle, return to Map 300,
-heal Sol through the story, join Diana/Glaive and enter Map 301. Its Help dialog
-now displays the original How to Play text. Up/Down or the wheel scrolls Help;
-Enter/Space continues and Backspace returns. The same event resumes and genuinely
-enters Map 1. Native zoom and persistent member/item references now execute.
-The next unfinished step queries an active scene effect, at **Tick 7852** on the
-Counter route or **Tick 8212** on the established Attack/cancel route. Both
-continue to common 267 within that same frame.
-Broader commands, free field control, full HUD and saves remain in progress.
-Timing varies with input. The stop diagnostic is saved in
-`build/Release/opening-preview-last-stop.txt`.
-See [Help ownership](docs/FIELD_HELP.md) and [opening preview](docs/NARRATION.md).
+heal Sol, join Diana/Glaive, and enter Map 301. Help displays the original How to
+Play text. Up/Down or the wheel scrolls Help; Enter/Space continues and Backspace
+returns. The story then reaches Map 1, ready for player control at **Tick 7866**
+on the Counter route or **Tick 8226** on the established Attack/cancel route.
+Ordinary direction input still retains `Live player input movement is not integrated`.
+Broader combat, field movement, HUD and later story remain in progress.
+The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
+The native game image keeps integer-only nearest-neighbor scaling.
+See [opening preview](docs/NARRATION.md).
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -45,6 +53,11 @@ and PC implementations of platform services. It will not execute the Android
 binary or use FF5's executable as its host.
 
 ## Current result
+
+The title and pause menus provide New Game, three local Save/Load slots, saved
+audio options, Resume and Quit. See [title and checkpoint details](docs/TITLE_SCREEN.md).
+
+## Historical 0.1.93 audio checkpoint
 
 Music now loads on a cancellable background worker. Current playback continues
 until replacement PCM is ready; newer requests/stops cancel old work. A 96-MiB

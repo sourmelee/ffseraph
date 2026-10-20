@@ -1,6 +1,30 @@
-# Native New Game opening preview (0.1.93)
+# Native New Game opening preview (0.1.97)
 
 Updated 2026-10-20.
+
+Interactive launches now open the title screen. Choose New Game, Load Game,
+Options or Quit with arrows/Enter or the mouse. No story frame runs until New
+Game or a verified load is selected. Esc opens the pause menu; F5 opens Save
+Game. Three slots support atomic saving, explicit overwrite, cancellable loading
+and continued play. Return to Title keeps the live session available through
+Resume. Options provide saved soundtrack, volume and mute controls.
+
+[Title and checkpoint scope](TITLE_SCREEN.md) documents the PC save format,
+compatibility limits, reconstruction and validation. Original Android saves are
+not imported. The game raster still scales only at integer multiples with
+nearest-neighbor filtering. Desktop menus use the separate desktop layout.
+
+The unchanged story reaches player input at7866 Counter /8226 established,
+Map1/generation12, then preserves `Live player input movement is not integrated`
+on an ordinary direction press. Earlier scene-effect and actor-state queries
+complete. The current report is [title-screen-0.1.97.md](../reports/title-screen-0.1.97.md).
+All earlier contract pins and expected outputs remain authoritative.
+
+Existing --snapshot runs still launch the opening directly for repeatable story
+captures. --screen title|load|options explicitly captures the desktop menus,
+without starting a game or reading/writing player preferences or saves.
+
+## Historical 0.1.93 audio checkpoint
 
 Music now loads on a cancellable background worker. Current playback continues
 until replacement PCM is ready; newer requests/stops cancel old work. A 96-MiB

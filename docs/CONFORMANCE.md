@@ -1,6 +1,29 @@
 # FFOracle native conformance
 
-## Current 0.1.96 — integer-only desktop scaling
+## Current 0.1.97: desktop title and PC checkpoints
+
+All 100 CTest targets pass (168.86 seconds). Ten disk round trips across both
+actual story routes restore dialogue, names, battle, Map1 input-ready state and
+exact retained7866/8226 walking stops. Custom/default names and Help scrolling
+survive. A separate candidate is verified before replacing the live session.
+Actual Win32 keyboard/mouse checks cover startup, New Game, options, all slots,
+overwrite/cancel, failed/cancelled loads and pause/title/resume. Final frontend
+rerun passes4.08s. Native Map1 pixels equal0.1.96 (737,280 RGB channels, zero
+differences); integer scaling and existing Windows/DPI checks still pass.
+
+This is a desktop PC checkpoint service requiring the same runtime/data/layout,
+not original Android save-format conformance. No new FFOracle intake, expected
+output edits or whole-family promotions. Gameplay0.13.0/presentation0.19.0 stay
+pinned. Native2635/0/1402, field1033/0/3172 across18 transports,350 effects,
+presentation200/0/400 and150 whole actions pending stay fixed.529 earlier input/
+frozen-source references verify, including261 retail audio/55 frozen files.
+FFOracle/FFSmith untouched.
+
+[Desktop scope](TITLE_SCREEN.md), [validation](../reports/title-screen-0.1.97.md),
+[pins](../reports/title-screen-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.97.txt).
+
+## Historical 0.1.96 — integer-only desktop scaling
 
 All98 CTest targets pass (**159.64 seconds**).35 Windows presentation checks compare every actual
 GDI+ output pixel at eight window sizes, including1×/2×/3×, odd sizes and the

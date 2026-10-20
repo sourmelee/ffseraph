@@ -1,0 +1,231 @@
+{
+  "version": "0.1.97",
+  "starting_head": "34c15e571fbeb9dacaca326b13706e5e8d14ec32",
+  "gameplay_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_checkpoint": "c0cc6681b255aace4c8695688b418df374d21897",
+  "newer_fforacle_intake": [],
+  "expected_outputs_changed": false,
+  "promoted_whole_vector_families": [],
+  "registered_field_transports_unchanged": 18,
+  "save_format": {
+    "magic": "FFSERAPH_CHECKPOINT",
+    "schema": 1,
+    "runtime": "0.1.97",
+    "kind": "PC deterministic input-journal checkpoint; original Android save format unsupported",
+    "asset_bundle_fingerprint_fnv1a64": "12678790212838797241",
+    "requires_same_assets_and_glyph_widths": true,
+    "max_ticks": 1000000,
+    "max_records": 100000,
+    "max_file_bytes": 8388608,
+    "music_sample_position_restored": false
+  },
+  "validation": {
+    "ctest_passed": 100,
+    "ctest_failed": 0,
+    "ctest_seconds": 168.86,
+    "final_frontend_passed": true,
+    "final_frontend_seconds": 4.08,
+    "real_story_disk_round_trips": 10,
+    "story_routes": 2,
+    "route_frames": [
+      7866,
+      8226
+    ],
+    "rng_counts": [
+      230,
+      144
+    ],
+    "original_audio_routes": 4,
+    "title_capture_sizes": [
+      [
+        960,
+        736
+      ],
+      [
+        1280,
+        1000
+      ]
+    ],
+    "map1_rgb_channels_compared": 737280,
+    "map1_channel_differences": 0,
+    "prior_immutable_reference_checks": 529,
+    "frozen_gameplay_files": 55,
+    "retail_audio_files": 261
+  },
+  "inputs": [
+    {
+      "path": "reports/field-return-fixtures.json",
+      "sha256": "4bf18b0cc0b371dbc1dc585457e3d1f5f2cc932416875bb03d6bb4191cc41b75"
+    },
+    {
+      "path": "reports/party-join-intake.json",
+      "sha256": "13d49ec9dfc27ae43a9b734003ab7c3bc25e1e706e9fe9d571bbe9dc7876095a"
+    },
+    {
+      "path": "reports/help-dialog-fixtures.json",
+      "sha256": "f4c4eb6c5237d0ff6e95ddedb0b50164efcae0792e6f125e0b768560791ff81b"
+    },
+    {
+      "path": "reports/map-zoom-fixtures.json",
+      "sha256": "8fa568198e66db1b6711bbb0c2d0944daeb730c05375a1c4582b6a08f0440a78"
+    },
+    {
+      "path": "reports/member-reference-fixtures.json",
+      "sha256": "d6be3ec84c9cc1ca0498e1c80b9e4c4b7bc8d931cfa20ec0de572d560ec9486d"
+    },
+    {
+      "path": "reports/audio-fixtures.json",
+      "sha256": "2ee9e2ded30b0cf710d91f0f057fc52ca3eea22a6760d7f1f662c27016135e46"
+    },
+    {
+      "path": "reports/audio-options-fixtures.json",
+      "sha256": "d08c0e66f6c1ab74d33644b89917f99bc5a5fe555d68dbeb31e2dd7b0975e5cc"
+    },
+    {
+      "path": "reports/scene-effect-fixtures.json",
+      "sha256": "7282ea3772bf70307cc7ed0a2966b81698753deb14cdc6b24a129edefd316e08"
+    },
+    {
+      "path": "reports/event-active-fixtures.json",
+      "sha256": "457e6f7deff22492b399c43090266773df608630c15794ee1e7129be651d619d"
+    },
+    {
+      "path": "reports/field-runtime-0.13.0-manifest.json",
+      "sha256": "a0b3e93b254b0b596761d0d22e1a3ecfdfed2188176b1bb431621caaa45b8c1e"
+    },
+    {
+      "path": "tests/fixtures/field_event_active_arm.txt",
+      "sha256": "f319ba501452c021dd1aaae9e06cbc5ee28d08e363d1a79060f27ec060cfd5b3"
+    },
+    {
+      "path": "tests/fixtures/field_scene_effect_arm.txt",
+      "sha256": "67649586cb1da3f34be254bfb278abf909fdf13d7a7bb448fc64d512b7bdd631"
+    },
+    {
+      "path": "tests/fixtures/audio_fade_arm.txt",
+      "sha256": "1ae7584003af9a7807c39811042c876a93594156c0903e1645b1b5cba03e1b08"
+    },
+    {
+      "path": "third_party/stb/SOURCE.json",
+      "sha256": "3630fa7a11ad7a5d81010b700696f96faeeb5baac075140ca2eb9a2a8992e2b2"
+    },
+    {
+      "path": "third_party/stb/stb_vorbis.c",
+      "sha256": "4c7cb2ff1f7011e9d67950446b7eb9ca044f2e464d76bfbb0b84dd2e23e65636"
+    },
+    {
+      "path": "reports/integer-scaling-fixtures.json",
+      "sha256": "36dea3a46175c17c139e01d34283bbf4e057a3a6f8a54c3596e87f595bfee87c"
+    },
+    {
+      "path": "../Android/proper_obb/boot_data.dat",
+      "sha256": "000631b91f5461ce61eb3faad41881b07b995ee334b4fc523ca05582059a6b1d"
+    },
+    {
+      "path": "../Android/proper_obb/chara_set.dat",
+      "sha256": "17a4e01b0fa32683952b504035574616ccc901014ca2c3aefc98e77db11dbba5"
+    },
+    {
+      "path": "../Android/proper_obb/field_constant.dat",
+      "sha256": "c83fb334b8fa09bd81b331d1034c5802ed67c759712e9fe068f24e7341009595"
+    },
+    {
+      "path": "../Android/proper_obb/msg0.msd",
+      "sha256": "4063dbd92f6f7fd8c546f08271dd1f0c91872c2939e3402d935fc0332d26d846"
+    },
+    {
+      "path": "../Android/proper_obb/system_message.msd",
+      "sha256": "2e3af15011ab482bfdee7c62d83ba28d0e578447bbab2de641ae40a462b5de52"
+    },
+    {
+      "path": "../Android/proper_obb/bsc.dat",
+      "sha256": "2c6265f4b71421f0d5ee0a8df45253ea88e4991a76ec73e02c9af8c545c2e8b1"
+    },
+    {
+      "path": "../Android/proper_obb/mpkh0.dat",
+      "sha256": "63e1af5ebe1dd50575d0dc596ad5fd3e23ba89309339ecea4e79f6e69fcb0f4d"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "8f5016b8a0a582f093c4b4f1521e15a479ba2ee6ed444ee2dad50a55e675647c"
+    },
+    {
+      "path": "build/Release/seraph_story_save_tests.exe",
+      "sha256": "15b0398fec874c713e720240cfa12b11377838885f5dfffc8af5e6d875a1946f"
+    },
+    {
+      "path": "build/title-screen-title-0.1.97.png",
+      "sha256": "ff210ab9773c2ddd06df2a6c24c51422e19f71ad0d86f72183b7a129f270bcbb"
+    },
+    {
+      "path": "build/title-screen-title-large-0.1.97.png",
+      "sha256": "585be8bd6ef1c8b4e446a6c55001f1c63eb71ecb8a3c04d59e90243ebc384618"
+    },
+    {
+      "path": "build/title-screen-options-0.1.97.png",
+      "sha256": "c7d699fae13e949bda97d75e289c29c76935274172dff4680039b6856029046d"
+    },
+    {
+      "path": "build/title-screen-load-empty-0.1.97.png",
+      "sha256": "03d27ec35ef8ee14191b8beb3500891f69419eabcf6de2285d5611ab0d0bdfe0"
+    },
+    {
+      "path": "build/title-screen-save-0.1.97.png",
+      "sha256": "ab4a84b0405d23067476436675816c53692121c9d6561888fb228a1bd85c46af"
+    },
+    {
+      "path": "build/title-screen-loading-0.1.97.png",
+      "sha256": "341b25e945c0b8bb1cdc0dec0ef6ad1cb7d08a596b90848049b4251fcba5bc33"
+    },
+    {
+      "path": "build/title-screen-loaded-0.1.97.png",
+      "sha256": "c51e9032fa128eccfdc157c67eb524a385caba627e2fd99be9022f04ed941a45"
+    },
+    {
+      "path": "build/title-map1-0.1.97.png",
+      "sha256": "90f149565d43fe14e3a0213b1b47cbaf81ad7b9aae0b0161ccaa4712972d5154"
+    },
+    {
+      "path": "build/title-map1-0.1.97.log",
+      "sha256": "3ddffdb628c3fc617c50f98004e17eea67cd9b270889068f4c85d5c1771f879a"
+    },
+    {
+      "path": "build/title-map1-stop-0.1.97.txt",
+      "sha256": "3818bf4ede3b1cbf0947764371488e2e5d8447369d0348da9ed5dab77ff63d9f"
+    },
+    {
+      "path": "build/title-raster-check-0.1.97.txt",
+      "sha256": "dd875a9793bd49483caf1b451d9e002a6121f78d647e95218d86f2a16e47c070"
+    },
+    {
+      "path": "build/title-slot3-0.1.97.ffs",
+      "sha256": "ed4d512610c7b5be21575e06da9b5e88704faf42762085bfe2e0dec5645e613a"
+    },
+    {
+      "path": "build/title-final-compile-0.1.97.log",
+      "sha256": "0c3ce7191622fa669c580141b33ffd3ee7587a522c80ec638ec99dc1371cc2d2"
+    },
+    {
+      "path": "build/title-final-ctest-0.1.97.log",
+      "sha256": "5aa0342ceab1bfd539db8bc0eae42d32bf39bcf020eb72ed2d91da440a9a1709"
+    },
+    {
+      "path": "build/title-final-detail-0.1.97.log",
+      "sha256": "de7e00be50abed3d9ca0abb76a5b9993373352e66c78ebd9aec7be8517736d40"
+    },
+    {
+      "path": "build/title-final-frontend-0.1.97.log",
+      "sha256": "a755d5111dadda5e45a70e5764b3e6419e3153e710f48514d5460df993ea9c3b"
+    },
+    {
+      "path": "build/title-final-frontend-detail-0.1.97.log",
+      "sha256": "cfb611b1ddc93bc1bcdd44ca767ccd410973ecce54e31966c576b936ca6966be"
+    },
+    {
+      "path": "build/title-input-audit-0.1.97.log",
+      "sha256": "9f07f4e15f7dbccb155411a08db448c5a8351281869bc6706b756e2a05e815af"
+    }
+  ]
+}

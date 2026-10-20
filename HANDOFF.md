@@ -1,6 +1,61 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.96: integer-only nearest-neighbor preview scaling
+## Current 0.1.97: title screen, local saves and options
+
+Started clean at34c15e571fbeb9dacaca326b13706e5e8d14ec32 (0.1.96).
+The user explicitly requested New Game, Load Game and Options.
+
+Interactive Opening Preview now opens a keyboard/mouse title menu. New Game
+constructs the actual scenario0 host; title/menu time never ticks the live story.
+Esc opens Resume, Save Game, Load Game, Options, Title Screen and Quit. F5 opens
+three local save slots; overwrite defaults to keeping the existing save. Return
+to title retains Resume. Saved soundtrack, volume and mute remain available.
+R no longer accidentally restarts the opening during character name entry.
+
+PC checkpoints record the seed and compact tick/name/restore/Help journal,
+runtime/data/layout fingerprints and final state/boundary. A load reconstructs
+a separate actual runtime in bounded chunks with progress/cancellation, verifies
+it, and only then replaces the live session. Failed/cancelled loads preserve the
+current game. Saves replace atomically in saves/slot-1.ffs through slot-3.ffs
+beside the executable. They require version 0.1.97, identical game data and glyph
+widths. Android save import and cross-version migration remain future work.
+Music restarts its current track on load without replaying old effects; sample
+position/audio fade are not persisted. Pending field services/display errors
+cannot save. Existing scripted snapshots still launch directly into the story;
+--screen title|load|options captures menus without player preference/save access.
+
+Release/all 100 CTest targets pass (168.86 seconds). Ten disk round trips across
+both actual routes cover dialogue, naming, battle, Map1 input-ready and retained
+walking stops; custom name/default restore, Help scroll, battle/RNG/members/
+actors and continued loaded play agree. Actual Win32 keyboard/mouse tests cover
+title idle/options/all slots/overwrite/cancel/failed load/title/resume. Final
+rebuilt frontend rerun passes4.08s, including display-error save rejection.
+Menu captures at960x736/1280x1000 inspected. Real native Counter Map1 raster
+matches0.1.96 across737,280 RGB channels, zero differences.529 previous immutable
+input/frozen-source checks pass, including261 retail audio and55 frozen files.
+
+Story remains7866 Counter /8226 established, Map1/generation12, zero roots,
+mode0x20000, before ordinary direction input. Preserve exactly
+`Live player input movement is not integrated`; loaded/retried stops stay frozen.
+Player125/layer0/cell66,84/direction1, party[0,6,-1,7,-1,-1,-1,-1], SolHP71/MP21,
+battle result/RNG0x100/230 or0x200/144 and previous expected outputs remain intact.
+
+No new FFOracle intake or whole-family promotion. Gameplay0.13.0/
+35d1207868f7ef3b072d0d529b5b08a56b4bdb96 and presentation0.19.0/
+c0cc6681b255aace4c8695688b418df374d21897 remain pinned. Native2635/0/1402,
+field1033/0/3172 across18 transports,350 effects,presentation200/0/400 and
+150 whole actions pending remain unchanged. FFOracle/FFSmith untouched.
+Integer-only game scaling and original zoom/raster generation stay fixed.
+
+Recommend player walking next through existing control/collision/motor/camera
+contracts. World-map HUD/minimap or save compatibility/migration are alternatives.
+Let the user choose before another milestone; one verified local commit, never push.
+
+[Title/save scope](docs/TITLE_SCREEN.md), [validation](reports/title-screen-0.1.97.md),
+[pins](reports/title-screen-fixtures.json),
+[GitHub Desktop description](reports/commit-0.1.97.txt).
+
+## Historical 0.1.96: integer-only nearest-neighbor preview scaling
 
 Started clean at32950be7b56a3b950a9e9950a070f77d94df8069 (0.1.95).
 The user explicitly selected integer-only scaling before further story work.

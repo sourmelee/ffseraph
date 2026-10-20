@@ -1,0 +1,7 @@
+Add title screen with New Game, local Save/Load and options
+
+Open interactive play at a keyboard/mouse title screen with New Game, Load Game, Options and Quit. Add Esc pause/resume/title navigation, F5 saving, three independent save slots, explicit overwrite, load progress and cancellation. Keep soundtrack, volume and mute preferences available from the title and in game.
+
+Implement version 0.1.97 PC checkpoints using the actual seed/input journal and runtime reconstruction. Verify game data, text layout, final gameplay state and exact unsupported boundary before replacing the current session. Save atomically; failed or cancelled loads preserve the live game. Android save import and cross-version migration remain future work. Current music restarts on load without replaying old effects.
+
+All 100 CTest targets pass (168.86s), including ten real-story disk round trips and Windows menu input checks. Final frontend verification passes4.08s. Preserve both7866/8226 Map1 walking stops, integer-only nearest-neighbor rendering, original expected outputs and authority pins. Native Map1 raster matches0.1.96 exactly. FFOracle/FFSmith untouched. Local commit only; never push.

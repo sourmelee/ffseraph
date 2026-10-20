@@ -1,0 +1,57 @@
+#pragma once
+#include "field_story.h"
+#include <memory>
+
+namespace seraph {
+// PC session checkpoints reconstruct the real runtime from its seed and input
+// journal. No pointers, resource owners or original Android save data are dumped.
+inline constexpr const char* checkpointRuntime="0.1.97";
+struct StoryInput {
+    enum class Kind {tick,name,restore,scroll};
+    Kind kind=Kind::tick;
+    std::uint32_t keys=0;
+    bool confirm=false;
+    int amount=0;
+    std::string text;
+    unsigned repeat=1;
+};
+class StoryJournal {
+public:
+    std::vector<StoryInput> inputs;
+    unsigned ticks=0;
+    void append(const StoryInput&);
+    void clear(){inputs.clear();ticks=0;}
+};
+FieldDispatch applyStoryInput(FieldStoryRuntime&,const StoryInput&);
+std::uint64_t storyStateFingerprint(const FieldStoryRuntime&);
+std::uint64_t storyAssetFingerprint(const std::filesystem::path&);
+struct StoryCheckpoint {
+    std::string runtime=checkpointRuntime;
+    std::uint64_t assets=0,layout=0,state=0,savedAt=0;
+    std::uint32_t seed=0x53455241;
+    unsigned frame=0,generation=0;
+    int map=-1;
+    std::string boundary;
+    StoryJournal journal;
+};
+StoryCheckpoint readStoryCheckpoint(const std::filesystem::path&);
+void writeStoryCheckpoint(const std::filesystem::path&,const StoryCheckpoint&);
+// Owns a candidate until all actions and the final state have been verified.
+// A failed/cancelled load never replaces the running session.
+class StoryReplay {
+    StoryCheckpoint checkpoint_;
+    std::unique_ptr<FieldStoryRuntime> candidate_;
+    std::size_t index_=0;
+    unsigned repetition_=0,completed_=0;
+    std::string boundary_;
+    bool ready_=false;
+public:
+    StoryReplay(StoryCheckpoint,std::uint64_t assets,std::uint64_t layout,
+        const std::filesystem::path&,const std::function<void(FieldStoryRuntime&)>&);
+    bool step(unsigned maxActions=256);
+    unsigned completed()const{return completed_;}
+    unsigned total()const{return checkpoint_.journal.ticks;}
+    const StoryCheckpoint& checkpoint()const{return checkpoint_;}
+    std::unique_ptr<FieldStoryRuntime> take();
+};
+}
