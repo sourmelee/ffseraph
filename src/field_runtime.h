@@ -48,6 +48,8 @@ public:
     void resetForReload(); // Only work0..31; flags and page aliases survive.
     std::optional<std::int32_t> messageBank,story,language,system5,system6,system7;
     std::function<std::int32_t(std::int32_t)> randomReference;
+    std::function<std::int32_t(int,int)> encounterReference;
+    std::function<std::int32_t(int,std::uint32_t)> mapPositionReference;
     std::optional<FieldMapReferences> map;
     std::optional<FieldControlMotion> controlMotion;
     std::shared_ptr<FieldItemInventory> inventory;
@@ -79,6 +81,7 @@ FieldBanks scenarioFieldBanks(const ScenarioStart&,int scenarioId);
 std::int32_t fieldCalculate(std::int32_t left,int operation,std::int32_t right);
 bool fieldCompare(std::int32_t left,int operation,std::int32_t right);
 std::int32_t fieldReference(const FieldBanks&,int target,int parameter,int type,std::int32_t index);
+std::int32_t fieldEncounterReference(const FieldMapReferences&,int area,int element);
 bool fieldEventAppears(const FieldEvent&,const FieldBanks&);
 struct FieldTrigger { int type,parameter; };
 std::int32_t fieldEventActiveState(const FieldBanks&,int eventId,int controlEventId,

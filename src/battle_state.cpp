@@ -54,11 +54,14 @@ void BattleRandom::source(std::function<std::uint32_t()> source) {
 void BattleRandom::inject(std::vector<std::uint32_t> values) {
     source_={};injected_=std::move(values);used_=0;fixture_=true;
 }
-std::int32_t BattleRandom::rand(std::int32_t n) {
-    if(!n) return 0;
+std::uint32_t BattleRandom::word() {
     if(!fixture_ && !source_) throw Unsupported("Battle Rand requires shared GetRand ownership");
     const auto raw=fixture_?(used_<injected_.size()?injected_[used_]:0):source_();
-    ++used_;
+    ++used_;return raw;
+}
+std::int32_t BattleRandom::rand(std::int32_t n) {
+    if(!n) return 0;
+    const auto raw=word();
     const auto divisor=n<0?std::uint32_t(-std::int64_t(n)):std::uint32_t(n);
     return std::int32_t((raw&0x7fffffffU)%divisor);
 }

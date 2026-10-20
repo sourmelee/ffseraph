@@ -83,7 +83,14 @@ FieldMapReferences fieldMapReferences(const Bytes& b) {
     std::int32_t weights=0;for(unsigned i=0;i<count;++i) weights+=b.u8(at+19+i*7+2);
     const auto& e=start.environment;
     FieldMapReferences out;out.values={e[6],count,e[2],e[3],e[0],e[1],weights,e[4],e[5],e[6],e[0],e[1]};
-    out.flags={b.u8(at+16)!=0,b.u8(at+15)!=0};return out;
+    out.flags={b.u8(at+16)!=0,b.u8(at+15)!=0};
+    for(unsigned i=0;i<count;++i) {
+        const auto p=at+19+i*7;
+        const int x=std::min(int(b.u8(p+3)),start.width-1),y=std::min(int(b.u8(p+4)),start.height-1);
+        out.areas.push_back({b.sbe16(p),b.u8(p+2),x,y,
+            std::clamp(x+int(b.u8(p+5))-1,0,start.width-1),std::clamp(y+int(b.u8(p+6))-1,0,start.height-1)});
+    }
+    return out;
 }
 std::vector<FieldEvent> fieldEvents(const Bytes& b) {
     auto at=eventStart(b); auto count=b.u8(at++);

@@ -74,9 +74,9 @@ void waits() {
 void ordered() {
     auto e=effects();BattleState b;actor(b,e,0);actor(b,e,5);b.view().put32(0x7de8,4);b.view().put32(0x7df4,0x100);
     b.view().put32(0x7df8,7);b.actor(0).put32(0xa0,3);b.actor(5).put32(0x63c,156);b.actor(5).put32(0x640,140);
-    b.actor(5).put32(0x9c,1);BattleAppearanceWork work;std::array<BattlePlayerModel,13> m;PaletteControllers p;
+    b.actor(5).put32(0x9c,2);BattleAppearanceWork work;std::array<BattlePlayerModel,13> m;PaletteControllers p;
     unsupported([&]{appearBattleCharacters(work,b,5,0,m,e,p);});const auto retained=b.words;const auto calls=m[0].calls;
-    require(work.party==5 && work.enemy==13 && work.status==5 && work.statusBit==0 && !work.completed
+    require(work.party==5 && work.enemy==13 && work.status==5 && work.statusBit==1 && !work.completed
         && b.actor(0).i32(0xa0)==0 && b.actor(0).i32(0x608)==-1 && b.actor(5).i32(0x608)==-1 && b.view().u32(0x7df4)==0x100,"Order/back-row flip/pop/status boundary or premature final wait");
     unsupported([&]{appearBattleCharacters(work,b,5,0,m,e,p);});require(b.words==retained && m[0].calls==calls,"Retained timed-status retry repeats earlier stack/row/pose work");
     b.actor(5).put32(0x9c,0);appearBattleCharacters(work,b,5,0,m,e,p);

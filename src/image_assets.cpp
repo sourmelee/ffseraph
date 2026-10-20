@@ -10,6 +10,7 @@
 
 namespace seraph {
 namespace {
+#include "monster_image_metadata.inc"
 std::size_t pixelCount(int width,int height) {
     if(width<=0 || height<=0 || std::uint64_t(width)*height>16*1024*1024)
         throw Unsupported("Invalid image dimensions or image exceeds native 16M-pixel bound");
@@ -107,6 +108,14 @@ FieldImage loadFieldImage(const std::filesystem::path& root,const std::string& p
     auto path=find(palette);if(!path && prefix!="feimg" && prefix!="mon" && prefix!="btlbg") path=find(0);
     if(!path && allowMissing) return {};
     if(!path) throw std::runtime_error("Missing field image and palette-zero fallback: "+prefix+std::to_string(image));
-    auto out=decodeFieldImage(Bytes::load(*path));out.source=*path;return out;
+    const auto bytes=Bytes::load(*path);auto out=decodeFieldImage(bytes);out.source=*path;
+    if(prefix=="mon" && !out.logicalSize) {
+        std::uint64_t checksum=14695981039346656037ULL;for(auto b:bytes.data)checksum=(checksum^b)*1099511628211ULL;
+        for(const auto& m:monsterImageMetadata)if(path->stem()=="mon"+std::to_string(m.image)+"_"+std::to_string(m.palette) && checksum==m.checksum &&
+            out.pixels.width==m.storageWidth && out.pixels.height==m.storageHeight) {
+            out.logicalSize=std::array<int,2>{m.width,m.height};out.nearest=m.nearest;break;
+        }
+    }
+    return out;
 }
 }

@@ -37,6 +37,10 @@ void copyController(BattlePlayerModel& destination,const BattlePlayerModel& sour
     destination.calls.push_back("MtxAnmCtrl.CopyAnimeData");
 }
 }
+bool setBattleMagicFloatStatus(BattleImageView a) {
+    if((a.u32(0x98)&1U) || (a.u8(0x95)&32U))return false;
+    a.put32(0xb4,a.u32(0xb4)|0x2000U);return true;
+}
 void setBattleEnemyModel(BattleEnemyModelWork& work,BattleImageView a,int image,int palette,
     bool alternate,FieldEffects& effects,FieldResources& resources,const BattleAnimationLoader& load) {
     const int current=a.i32(0x830);
@@ -103,8 +107,10 @@ void setBattleEnemy(BattleEnemyObject& record,BattleEnemyModelWork& work,BattleP
         battle.view().put64(0x8198+8*hand,type>=1 && type<=15?std::uint64_t(itemId)+1:0);
     }
     objectModel.calls.push_back("SetBtlEquipParam");
-    for(unsigned bit=0;bit<18;++bit) if((a.u32(0x9c)>>bit)&1)
-        throw Unsupported("SetBtlEnemyParam requires SetMagicStatus("+std::to_string(bit)+",10)");
+    for(unsigned bit=0;bit<18;++bit) if((a.u32(0x9c)>>bit)&1) {
+        if(!bit)setBattleMagicFloatStatus(a);
+        else throw Unsupported("SetBtlEnemyParam requires SetMagicStatus("+std::to_string(bit)+",10)");
+    }
     record.complete=true;
 }
 }

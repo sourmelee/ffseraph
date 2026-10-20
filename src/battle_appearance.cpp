@@ -1,4 +1,5 @@
 #include "battle_appearance.h"
+#include "battle_enemy.h"
 #include <algorithm>
 #include <cmath>
 
@@ -139,8 +140,10 @@ void appearBattleCharacters(BattleAppearanceWork& work,BattleState& b,unsigned s
     while(work.status<13) {
         auto a=b.actor(work.status);
         if(a.u8(0)) {
-            for(;work.statusBit<18;++work.statusBit) if((a.u32(0x9c)>>work.statusBit)&1)
-                throw Unsupported("AppearBtlCharacter requires SetMagicStatus("+std::to_string(work.statusBit)+",10) for actor "+std::to_string(work.status));
+            for(;work.statusBit<18;++work.statusBit) if((a.u32(0x9c)>>work.statusBit)&1) {
+                if(!work.statusBit)setBattleMagicFloatStatus(a);
+                else throw Unsupported("AppearBtlCharacter requires SetMagicStatus("+std::to_string(work.statusBit)+",10) for actor "+std::to_string(work.status));
+            }
             setBattleStatusPalette(models[work.status],a,palettes);
         }
         work.statusBit=0;++work.status;

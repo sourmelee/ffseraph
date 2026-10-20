@@ -1,6 +1,27 @@
 # FFOracle native conformance
 
-## Current 0.1.99: Item, field RNG and framed windows
+## Current 0.1.100: random encounters enter their actual battle
+
+The reported target18 stop now reads the map's real encounter records. The
+original common262/263 script selects formation4 through actual walking and RNG,
+re-enters a fresh battle lifecycle, and initializes the three party members in
+slots0,1,3 plus four monsters. Exact original ICP header metadata recovers607
+converted static-monster sprite sizes without changing assets. Float and BSC
+random draws use their real owners. At8149/Map1/gen12/RNG410 the first enemy attack
+retains its missing static attack-palette service; normal victory/rewards are
+still pending. The user's first milestone is still in progress.
+
+512 original encounter queries,512 original loaded-chip/position/packing groups,
+512 original Float calls and200 unchanged map-info projections verify the scoped
+leaves. An archived0.1.99 query-stop checkpoint verifies and resumes its complete
+old state. Existing expected fixtures and registered native/field inventories
+remain unchanged. Release/all104 CTest targets pass, zero failures,210.61s.
+
+[Scope](RANDOM_ENCOUNTERS.md),
+[validation](../reports/random-encounter-handoff-0.1.100.md),
+[commit description](../reports/commit-0.1.100.txt).
+
+## Historical 0.1.99: Item, field RNG and framed windows
 
 The real Item entry now opens its bag list and original target/cancel protocol.
 Names, descriptions, quantities and play-kind records use their actual owners.

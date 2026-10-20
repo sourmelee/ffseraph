@@ -158,6 +158,11 @@ std::int32_t fieldCalculate(std::int32_t a,int op,std::int32_t b) {
     default:return 0; // Unlike BSC CALC, invalid field calculations write zero.
     }
 }
+std::int32_t fieldEncounterReference(const FieldMapReferences& map,int area,int element) {
+    const auto flat=signedWord(std::uint32_t(area)*6U+std::uint32_t(element));
+    if(flat<0 || std::size_t(flat)>=map.areas.size()*6)throw Unsupported("Encounter reference outside the loaded area table");
+    return map.areas[std::size_t(flat)/6][std::size_t(flat)%6];
+}
 std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int type,std::int32_t index) {
     switch(target) {
     case 0:bounded(index,9,"Field operator reference out of bounds");return index;
@@ -194,9 +199,14 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
             return state.sceneEffectReference(); // Original ignores parameter for this leaf.
         }
         throw Unsupported("Field reference target 11 requires an unimplemented service");
+    case 14:
+        if(unsigned(type)>=7)return 0;
+        if(!state.mapPositionReference)throw Unsupported("Map-position reference requires the loaded map owner");
+        return state.mapPositionReference(type,std::uint32_t(index));
     case 15:
         if(!state.randomReference)throw Unsupported("Field random reference requires the live RNG owner");
         return fieldCalculate(state.randomReference(fieldCalculate(fieldCalculate(index,2,type),3,10))/10,1,type);
+    case 16:return signedWord(std::uint32_t(type)|(std::uint32_t(parameter)<<20)|(std::uint32_t(index)<<8));
     case 17:
         if(type==0 && index>=0 && index<12) {
             if(!state.map) throw Unsupported("Field map reference requires loaded metadata");
@@ -207,6 +217,9 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
             return int(state.map->flags[std::size_t(index)]);
         }
         return 0; // Verified GetReferenceMap invalid-parameter default.
+    case 18:
+        if(!state.encounterReference)throw Unsupported("Encounter reference requires the loaded map owner");
+        return state.encounterReference(parameter,type); // Original ignores index.
     default:throw Unsupported("Field reference target "+std::to_string(target)+" requires an unimplemented service");
     }
 }

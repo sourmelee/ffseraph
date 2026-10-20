@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.99**.
+Started 2026-09-19. Native reconstruction version **0.1.100**.
 Current checkpoint notes updated 2026-10-20.
+
+World-map walking now selects and initializes real random encounters. The first
+new enemy action currently stops at its unfinished static-monster attack flash.
+See [encounter scope and next boundary](docs/RANDOM_ENCOUNTERS.md).
 
 **The title-screen and walking build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Choose **New Game**, **Load Game**, or **Options** with the keyboard or mouse.

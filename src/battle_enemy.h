@@ -19,6 +19,8 @@ struct BattleEnemyWork {
     unsigned next=0;
     bool completed=false;
 };
+// SetMagicStatus(_,0,_): Float has no timer and respects both immunity owners.
+bool setBattleMagicFloatStatus(BattleImageView);
 void setBattleEnemyModel(BattleEnemyModelWork&,BattleImageView,int image,int palette,
     bool alternate,FieldEffects&,FieldResources&,const BattleAnimationLoader&);
 // Auto timed statuses are a later explicit callee boundary when any bit0..17

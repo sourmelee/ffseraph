@@ -1,6 +1,9 @@
 # Live player walking
 
-Current 0.1.99 implements the [random query](FIELD_RANDOM_REFERENCE.md) that
+Current0.1.100 also follows real walking into formation4; its first enemy attack
+retains the static palette service. See [random encounters](RANDOM_ENCOUNTERS.md).
+
+Historical 0.1.99 implements the [random query](FIELD_RANDOM_REFERENCE.md) that
 stopped the original walking checkpoint. Counter now continues to tick 8034
 without that stop. The following preserves the historical 0.1.98 scope.
 

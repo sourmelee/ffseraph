@@ -136,7 +136,7 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         const auto a=s.battle.actor(slot);if(!a.u8(0) || a.u64(0x648)!=std::uint64_t(object)+1) continue;
         bool complete=false,active=false;
         if(slot<5) {
-            const auto& p=s.battleInit.playerBeforeModel;
+            const auto& p=s.battleInit.object(slot);
             if(p && p->actorSlot==int(slot) && p->index==object) {complete=p->complete;active=p->active;}
         } else {
             const auto& e=s.battleEnemies.objects[slot-5];

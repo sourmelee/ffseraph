@@ -97,7 +97,7 @@ void execBattleObjects(BattleState& b,FieldEffects& effects,std::array<BattlePla
             if(!a.u8(0) || a.u64(0x648)!=std::uint64_t(object)+1) continue;
             if(binding) throw Unsupported("InitBtl ObjManager::Exec object has multiple actor bindings");
             if(slot<5) {
-                auto& p=player.playerBeforeModel;
+                auto& p=player.object(slot);
                 if(!p || p->index!=object || p->actorSlot!=int(slot) || !p->present || !p->complete)
                     throw Unsupported("InitBtl ObjManager::Exec lacks a completed player owner");
                 binding=Binding{object,slot,p->active,p->updateEnabled,&p->executions};

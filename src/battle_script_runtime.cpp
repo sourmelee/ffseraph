@@ -142,6 +142,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         if(!work.cursor) return false;
         const auto bounds=section(script.bytes,v.u32(at));
         work.state=snapshot(b,partySlots,top);
+        work.state.randomWord=[&persistent]{return persistent.random.word();};
         work.state.endAction=[&b,at,initATBWait](unsigned opcode) {endAction(b,at,opcode,initATBWait);};
         work.state.selectTargets=[&b,&persistent,partySlots,&work](unsigned mode) {
             setBattleScriptRandomPartyTarget(b,persistent,partySlots,mode);

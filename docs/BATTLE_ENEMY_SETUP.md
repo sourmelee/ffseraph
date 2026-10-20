@@ -1,5 +1,9 @@
 # Live enemy initialization (0.1.64)
 
+Current0.1.100 recovers original logical sizes for607 exact converted monster PNGs
+and supports Float type0 initialization/reapplication. See [random encounters](RANDOM_ENCOUNTERS.md).
+The following retains the historical setup checkpoint and its limits.
+
 Current0.1.70 completes InitBtl on the real formation150 request at4274.
 Retain **frame4275 / Map300 / generation9 / game4 before the next BattleScene
 caller adopts state1 and starts fade-in**; current/requested0/1. Caller entry is source62647;

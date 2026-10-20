@@ -43,7 +43,7 @@ bool battleMainObjectsMoving(const BattleState& b,const FieldEffects& effects,
             if(actor) throw Unsupported("IsObjMoving object has multiple actor bindings");
             actor=slot;
             if(slot<5) {
-                const auto& owner=player.playerBeforeModel;
+                const auto& owner=player.object(slot);
                 if(!owner || owner->index!=object || owner->actorSlot!=int(slot) || !owner->present || !owner->complete)
                     throw Unsupported("IsObjMoving requires the completed native player owner");
                 active=owner->active;

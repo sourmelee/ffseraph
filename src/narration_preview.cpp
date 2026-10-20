@@ -128,7 +128,8 @@ void reset() {
 }
 bool battleStop() {return story->battleGame.current==4 && !stopped.empty();}
 void prepareBattleArt() {
-    if(story->battleGame.current!=4 || !story->battleInitTail.completed || battleArtAssets || !battleArtError.empty()) return;
+    if(story->battleGame.current!=4){battleArtAssets.reset();battleArtError.clear();return;}
+    if(!story->battleInitTail.completed || battleArtAssets || !battleArtError.empty()) return;
     try {
         auto assets=prepareBattleRenderAssets(*story);
         const auto image=renderBattleStory(*story,assets,BattleRenderMode::setupInspection);
@@ -142,7 +143,7 @@ void retainStopReport() {
     if(!story)return;
     wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);if(!length || length>=32768) return;
     std::ofstream out(std::filesystem::path(executable).parent_path()/"opening-preview-last-stop.txt");
-    out<<"FFSeraph 0.1.99\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.100\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -166,8 +167,9 @@ void retainStopReport() {
         out<<"InitBtl completed: return="<<story->battleInitTail.result<<" current/requested="
            <<story->battle.view().i32(0x6de8)<<'/'<<story->battle.view().i32(0x6dec)
            <<" BGM="<<scene->soundReservation->id<<" playback unknown="<<!scene->playingBgm.has_value()
-           <<" allocation_tag="<<story->battleAllocationTags.current<<" stack="<<story->battleAllocationTags.count
-           <<" object_order=31,30 embedded_phases="<<story->battleModels[0].clock.phase<<','<<story->battleModels[5].clock.phase
+           <<" allocation_tag="<<story->battleAllocationTags.current<<" stack="<<story->battleAllocationTags.count<<" object_order=";
+        for(unsigned i=0;i<story->battleInitTail.objectOrder.size();++i)out<<(i?",":"")<<story->battleInitTail.objectOrder[i];
+        out<<" embedded_phases="<<story->battleModels[0].clock.phase<<','<<story->battleModels[5].clock.phase
            <<" executions="<<story->battleInit.playerBeforeModel->executions<<','<<story->battleEnemies.objects[0]->executions<<'\n';
         out<<"Battle fade-in: frames="<<story->battleFade.frames<<" group_preparations="<<story->battleFade.groupPreparations
            <<" scene_counter="<<story->battle.view().u32(0x7dbc)<<" timer="<<story->battle.view().u32(0x6df0)
@@ -382,7 +384,7 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.99",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.100",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -792,7 +794,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.99",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.100",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}

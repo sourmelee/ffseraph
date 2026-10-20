@@ -29,5 +29,14 @@ struct BattleInitWork {
     bool backgroundCompleted=false,fieldElementReset=false,formationInitChecked=false;
     unsigned nextPartySlot=0;
     std::optional<BattlePlayerObject> playerBeforeModel;
+    std::array<std::optional<BattlePlayerObject>,4> otherPlayers;
+    std::optional<BattlePlayerObject>& object(unsigned slot) {
+        if(slot>=5)throw Unsupported("Player object outside the original five party slots");
+        return slot?otherPlayers[slot-1]:playerBeforeModel;
+    }
+    const std::optional<BattlePlayerObject>& object(unsigned slot) const {
+        if(slot>=5)throw Unsupported("Player object outside the original five party slots");
+        return slot?otherPlayers[slot-1]:playerBeforeModel;
+    }
 };
 }

@@ -96,7 +96,7 @@ StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
     require(bool(checksum>>expected) && !(checksum>>extra) && hash.value==expected,"Save file is damaged");
     std::istringstream data(payload);std::string magic;unsigned format=0,count=0;StoryCheckpoint c;
     require(bool(data>>magic>>format>>std::quoted(c.runtime)) && magic=="FFSERAPH_CHECKPOINT" && format==1,"Save format is not supported");
-    require(c.runtime==checkpointRuntime || c.runtime=="0.1.97" || c.runtime=="0.1.98","Save belongs to a different FFSeraph version");
+    require(c.runtime==checkpointRuntime || c.runtime=="0.1.97" || c.runtime=="0.1.98" || c.runtime=="0.1.99","Save belongs to a different FFSeraph version");
     require(bool(data>>c.assets>>c.layout>>c.state>>c.savedAt>>c.seed>>c.frame>>c.map>>c.generation>>std::quoted(c.boundary)>>count),"Save file is incomplete");
     require(c.boundary.size()<=2048 && count<=maxRecords,"Save file has invalid metadata");
     for(unsigned i=0;i<count;++i){StoryInput a;int kind=0,confirm=0;
@@ -125,7 +125,7 @@ void writeStoryCheckpoint(const std::filesystem::path& path,const StoryCheckpoin
 StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t layout,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure):checkpoint_(std::move(c)),root_(root),configure_(configure) {
     legacy_=checkpoint_.runtime=="0.1.97";versionUpgrade_=checkpoint_.runtime!=checkpointRuntime;
-    require((checkpoint_.runtime==checkpointRuntime || legacy_ || checkpoint_.runtime=="0.1.98") && checkpoint_.assets==assets && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
+    require((checkpoint_.runtime==checkpointRuntime || legacy_ || checkpoint_.runtime=="0.1.98" || checkpoint_.runtime=="0.1.99") && checkpoint_.assets==assets && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
     if(legacy_ && checkpoint_.boundary=="Live player input movement is not integrated") {
         require(!checkpoint_.journal.inputs.empty(),"Legacy input boundary has no input");
         const auto& last=checkpoint_.journal.inputs.back();
@@ -138,6 +138,9 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     if(checkpoint_.runtime=="0.1.98" && (checkpoint_.boundary=="StartSelectCommand requires StartBattleMenuSkill" ||
         checkpoint_.boundary=="Field reference target 15 requires an unimplemented service at event 262 block 34 offset 3920")) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy Item boundary has no input");legacyInputBoundary_=true;
+    }
+    if(checkpoint_.runtime=="0.1.99" && checkpoint_.boundary=="Field reference target 18 requires an unimplemented service at event 262 block 68 offset 4469") {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy encounter boundary has no input");legacyInputBoundary_=true;
     }
     candidate_=std::make_unique<FieldStoryRuntime>(root,checkpoint_.seed);configure(*candidate_);
 }

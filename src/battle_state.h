@@ -65,6 +65,7 @@ class BattleRandom {
 public:
     void source(std::function<std::uint32_t()>);
     void inject(std::vector<std::uint32_t>);
+    std::uint32_t word(); // One shared raw GetRand draw, including its high bit.
     std::int32_t rand(std::int32_t n);
     std::size_t used() const {return used_;}
     const std::vector<std::uint32_t>& injected() const {return injected_;}

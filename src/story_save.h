@@ -5,7 +5,7 @@
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.1.99";
+inline constexpr const char* checkpointRuntime="0.1.100";
 struct StoryInput {
     enum class Kind {tick,name,restore,scroll};
     Kind kind=Kind::tick;

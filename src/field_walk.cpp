@@ -88,6 +88,21 @@ int fieldChipFrame(const FieldChip& c,int tile,int tick,const Bytes& constants) 
     else if(type==1) {if(frames<2) throw Unsupported("Degenerate ping-pong chip animation");offset=frames-1-std::abs(phase%(2*(frames-1))-(frames-1));}
     return tile+offset; // Original types2/3 keep offset zero.
 }
+std::int32_t fieldMapPositionReference(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,int type,std::uint32_t packed) {
+    if(unsigned(type)>=7)return 0;
+    if(type==1)throw Unsupported("Map-position event reference requires the live appearing-event owner");
+    const unsigned layer=(packed>>20)&15,x=packed&255,y=(packed>>8)&255;
+    const bool inside=layer<map.layers.size() && x<unsigned(map.start.width) && y<unsigned(map.start.height);
+    const auto at=std::size_t(y)*map.start.width+x;
+    const auto tile=inside && map.layers[layer].enabled?map.layers[layer].tiles.at(at):0;
+    if(type==0)return tile;
+    const auto& c=chip(chips,unsigned(tile));
+    if(type==2)return int(c.a&255);
+    if(type==3)return inside?int(effects(map.layers[layer],c,at)):1;
+    if(type==4)return int((c.a>>18)&63);
+    if(type==5)return int((c.a>>24)&15);
+    return int(c.a>>28);
+}
 FieldCellCollision fieldCellCollision(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
                                       unsigned index,int x,int y) {
     if(index>=map.layers.size()) throw Unsupported("Walking layer outside map");

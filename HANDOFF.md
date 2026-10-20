@@ -1,6 +1,47 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.99: reported stops and shared framed UI
+## Current 0.1.100: original random-encounter handoff
+
+Started clean at53db27b812366f02fcf59a891b6b85e07a0d380f (0.1.99).
+The user authorized the order1→4→3→2: random encounters; original field main menu,
+party/status and navigation first; battle equipment; then Change. Continue in
+that order without asking for a target again. One verified local commit per
+checkpoint; never push. No subagents were requested.
+
+The reported common262/block68/payload4469 target18 now reads real loaded map
+encounter records. Original floor/background references, coordinate packing and
+the persistent learned-job query are connected. Ordinary Counter walking selects
+formation4 at8028/Map1/gen12/cell71,77 and enters a fresh battle at8064. Previous
+battle resources must be released before host continuations reset. Party slots
+0,1,3 retain their actual members0,6,7; empty slot2 stays empty. Four monsters
+occupy5..8. All seven actors render through independent native object owners.
+607 original ICP header sizes are pinned to exact existing converted monster
+PNGs; no asset pixels/files change. Float's original type0 initializer/reapply
+and the shared raw battle RNG support the reached enemy script.
+
+Next retained boundary at8149/RNG410:
+`BattleScene retained Native battle action requires static enemy attack palette: formation 4 from Map 1`.
+This is still milestone1 in progress. Do not claim ordinary victory/rewards or a
+random-battle return is complete. An isolated ARM probe in
+build/palette-flash-probe.py verifies the original flash cadence: additive RGB
+0,1,1,0 repeating, duration1, mode2, with GetTexture as the only prescribed owner.
+The implementation of that flash is the next encounter step. Then continue to
+the user's field-menu scope, battle equipment and Change in the stated order.
+
+An archived0.1.99 encounter-stop save verifies the exact old failed tick, rebuilds
+its successful prefix and continues into formation4. Runtime accepts0.1.97–100
+with exact replay checks and never rewrites old files while loading. All prior
+unsupported services, original expected fixtures and registered inventories stay
+unchanged. Gameplay0.13.0/presentation0.19.0 pins remain; scoped Item0.22.1 remains.
+Read-only FFOracle metadata still observes0.30.0/34bdd2510de1e3e47a7a1d55604e4e998247dc8b;
+no new model updates adopted and FFOracle/FFSmith remain untouched.
+
+Validation: Release/all104 CTest targets pass, zero failures,210.61s.
+See [scope](docs/RANDOM_ENCOUNTERS.md),
+[validation](reports/random-encounter-handoff-0.1.100.md),
+[commit description](reports/commit-0.1.100.txt).
+
+## Historical 0.1.99: reported stops and shared framed UI
 
 Started clean at5dc47c82d9c951bad07e7efc7536b61fb6d7e4de (0.1.98).
 The user reported the common262 random-query stop, the battle Item entry stop,

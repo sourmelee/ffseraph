@@ -1,0 +1,56 @@
+#include "field_story.h"
+#include "story_save.h"
+#include "help_story_evidence.h"
+#include "battle_render.h"
+#include <iostream>
+#include <set>
+using namespace seraph;
+namespace {
+void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
+void configure(FieldStoryRuntime& s,const std::filesystem::path& root) {
+    const auto messages=std::make_shared<StoryMessages>(storyMessages(Bytes::load(root/"msg0.msd"),1));
+    const auto width=[](const std::string& t){return int(t.size())*10;};s.fieldStringWidth=width;
+    s.scene.sentenceLayout=[&s,messages,width](int id,int w){return sentenceLines(fieldNameText(messages->records.at(id).text,s.names),w,width);};
+    s.scene.messageLayout=[&s,messages,width](int bank,int id,int w){check(bank==0,"Actual message bank");const auto& m=messages->records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,s.names),w,width),fieldNameText(m.speaker,s.names)};};
+}
+}
+int main(int argc,char** argv){try{
+    check(argc==3,"Expected original assets and archived0.1.99 encounter checkpoint");const std::filesystem::path root=argv[1];
+    const auto old=readStoryCheckpoint(argv[2]);check(old.runtime=="0.1.99" && old.frame==8028 && old.boundary=="Field reference target 18 requires an unimplemented service at event 262 block 68 offset 4469","Archived original query boundary");
+    StoryReplay upgrade(old,storyAssetFingerprint(root),10,root,[&](auto& s){configure(s,root);});while(!upgrade.step()){}
+    check(upgrade.checkpoint().boundary.empty() && upgrade.checkpoint().journal.ticks+1==old.journal.ticks,"Exact old failed tick must be verified then removed");
+    auto resumed=upgrade.take();check(resumed->frame==8028 && resumed->mapId==1 && !resumed->retainedBoundary,"Archived encounter prefix must resume cleanly");
+    check(!resumed->tick(old.journal.inputs.back().keys,old.journal.inputs.back().confirm).service && resumed->frame==8029 && resumed->battle.at(0x7dc4)==4,"Archived stop must execute its actual encounter continuation");
+    std::cout<<"Legacy0.1.99 exact failed tick verified; rebuilt prefix resumes actual formation4\n";
+    FieldStoryRuntime s(root);configure(s,root);StoryJournal journal;
+    check(s.battlePersistent.learnedJobs==2 && fieldReference(s.banks,5,0,5,1)==1 && fieldReference(s.banks,5,0,5,0)==0 && fieldReference(s.banks,5,0,5,20)==0,"Learned-job query must read the initialized persistent owner");
+    auto tick=[&](unsigned keys=0,bool confirm=false){StoryInput a;a.keys=keys;a.confirm=confirm;journal.append(a);return applyStoryInput(s,a);};
+    const std::set<unsigned> opening{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200},menu{4488,4510,4686,4708,4862,4884};
+    while(s.frame<7866){const auto f=s.frame;const bool confirm=opening.count(f)||menu.count(f)||(s.battleSceneEnd.completed&&f>=5040&&f%120==0);check(!tick(confirm?0x100000U:0U,confirm).service,"Unhandled opening service");}
+    check(worldMapInputReady(s),"Actual world-map handoff");
+    std::string boundary;unsigned steps=0;bool menuVisited=false,rendered=false;
+    try{for(unsigned i=0;i<2400 && s.battleGame.current!=4;++i){
+        const unsigned dirs[]{0x40000,0x20000,0x10000,0x80000};
+        check(!tick(dirs[(i/120)%4]).service,"Unhandled walking service");steps+=s.playerControl.moveEnded;
+    }}catch(const Unsupported& e){boundary=e.what();}
+    if(boundary.empty() && s.battleGame.current==4) {
+        std::cout<<"RANDOM_ENTER frame="<<s.frame<<" formation="<<s.battle.at(0x7dc4)<<" enemies="<<s.battle.at(0x6cec)<<" field_rng="<<s.randomDraws<<'\n';
+        try{for(unsigned i=0;i<6000 && s.mapGeneration==12;++i){
+            if(s.battleInitTail.completed && !rendered){const auto image=renderBattleStory(s,prepareBattleRenderAssets(s),BattleRenderMode::startupInspection);
+                std::cout<<"RANDOM_RASTER actors="<<image.actors.size()<<" slots=";for(auto slot:image.actors)std::cout<<slot<<',';
+                std::cout<<" native=";for(unsigned slot=0;slot<13;++slot)if(s.battle.actor(slot).u8(0))std::cout<<slot<<':'<<s.battle.actor(slot).i32(0x10)<<',';std::cout<<'\n';
+                check(image.actors==std::vector<unsigned>{5,6,7,8,0,1,3} && !s.battle.actor(2).u8(0),"Actual gapped three-party/four-monster raster owners");rendered=true;}
+            if(s.battle.view().u8(0x6e0d) && s.battle.view().i32(0x6e18)==1)menuVisited=true;
+            const bool confirm=s.battleGame.current==4 && s.battle.view().u8(0x6e0d) && s.battle.view().i32(0x6e30)<=0 && i%2==0;
+            check(!tick(confirm?0x100000U:0U,confirm).service,"Unhandled random battle service");
+        }}catch(const Unsupported& e){boundary=e.what();}
+    }
+    const auto& a=s.actors->at(0);
+    std::cout<<"RANDOM_WALK frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" cell="<<a[FieldActor::x]<<','<<a[FieldActor::y]<<" steps="<<steps<<" RNG="<<s.randomDraws<<" game="<<s.battleGame.current<<" formation="<<s.battle.at(0x7dc4)<<" boundary="<<boundary<<'\n';
+    std::cout<<"RANDOM_COVERAGE rendered="<<rendered<<" command_menu="<<menuVisited<<'\n';
+    check(s.frame==8149 && s.mapId==1 && s.mapGeneration==12 && s.battleGame.current==4 && s.battle.at(0x7dc4)==4 && s.randomDraws==410 && rendered,"Real random encounter initialization/first enemy script changed");
+    check(boundary=="BattleScene retained Native battle action requires static enemy attack palette: formation 4 from Map 1","Next original attack palette boundary must remain explicit");
+    const auto retained=storyStateFingerprint(s);bool rejected=false;try{s.tick();}catch(const Unsupported&){rejected=true;}check(rejected && storyStateFingerprint(s)==retained,"Unsupported retry advanced the encounter");
+    if(!boundary.empty()){for(const auto& t:s.loop->trace())std::cout<<"TRACE "<<t.event<<' '<<t.block<<' '<<t.sourceOffset<<'\n';}
+    return 0;
+}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

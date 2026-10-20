@@ -106,7 +106,12 @@ struct FieldMapStart {
 FieldMapStart fieldMapStart(const Bytes& chunk);
 struct FieldMapImages {std::array<int,2> ids{},palettes{};bool farEnabled=false,backgroundAnimationEnabled=false;};
 FieldMapImages fieldMapImages(const Bytes& chunk);
-struct FieldMapReferences {std::array<std::int32_t,12> values{};std::array<bool,2> flags{};};
+struct FieldMapReferences {
+    std::array<std::int32_t,12> values{};
+    std::array<bool,2> flags{};
+    // LoadEncountData: set ID, rate, inclusive x1/y1/x2/y2, six words per area.
+    std::vector<std::array<std::int32_t,6>> areas;
+};
 FieldMapReferences fieldMapReferences(const Bytes& chunk);
 // Command sourceOffset points to payload bytes, after the one-byte length prefix.
 struct FieldCommand { std::size_t sourceOffset; std::vector<std::uint8_t> bytes; };

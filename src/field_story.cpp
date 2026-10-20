@@ -15,6 +15,7 @@
 
 namespace seraph {
 namespace {
+bool modelPayload(const BattlePlayerModel& m){return m.singleImage?!m.textures.empty():bool(m.data);}
 using A=FieldActor;
 ScenarioStart start(const std::filesystem::path& root) {return scenarioStarts(Bytes::load(root/"boot_data.dat")).at(0);}
 void bindAnimation(FieldAnimationBinding& b,std::shared_ptr<const BattleAnimation> data,std::vector<int> textures,int sequence,unsigned rate=16) {
@@ -96,6 +97,20 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         if(!bound)return 0; // Original Rand(0) consumes no GetRand draw.
         ++randomDraws;return int((random_()&0x7fffffffU)%unsigned(bound));
     };
+    banks.encounterReference=[this](int area,int element) {
+        if(legacyBoundaryValidation_=="Field reference target 18 requires an unimplemented service at event 262 block 68 offset 4469")
+            throw Unsupported("Field reference target 18 requires an unimplemented service");
+        if(!banks.map)throw Unsupported("Encounter reference requires loaded map metadata");
+        return fieldEncounterReference(*banks.map,area,element);
+    };
+    banks.mapPositionReference=[this](int type,std::uint32_t packed) {
+        if(type==1) {
+            const auto event=fieldAppearingEventAt(local,actors->collision(map,chipAttributes),
+                {int((packed>>20)&15),int(packed&255),int((packed>>8)&255)},[this](const FieldEvent& e){return fieldEventAppears(e,banks);});
+            return event?event->id:-1;
+        }
+        return int(fieldMapPositionReference(map,chipAttributes,type,packed));
+    };
     names.memberChanged=[this](int id,const std::string& value){setBattleMemberName(battlePersistent.members.at(id),value);};
     const auto texts=std::make_shared<StoryMessages>(storyMessages(Bytes::load(root/"msg0.msd"),1));
     scene.nameText=[texts](int id,const FieldNames& owner) {
@@ -135,6 +150,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
             const auto first=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});return first==group.end()?0:int(first-group.begin());
         }
         if(name=="GameClass::GetMemberNum") return int(std::count_if(group.begin(),group.end(),[](int id){return id!=-1;}));
+        if(name=="GameClass::IsLearnJob")return unsigned(arg)<20?int((battlePersistent.learnedJobs>>unsigned(arg))&1U):0;
         if(name=="GameClass::GetMoney") {
             if(!scene.money || scene.money->side>=scene.money->wallets.size()) throw Unsupported("Party money requires actual wallet owner");
             return scene.money->wallets[scene.money->side];
@@ -221,6 +237,23 @@ void FieldStoryRuntime::endFieldScene() {
     record("FieldSceneEnd.FieldImageDispose");fieldSceneReleased=true;
 }
 void FieldStoryRuntime::enterBattleScene() {
+        if(battleSceneEnd.completed) {
+            if(!battleEnd.completed || battleScene.initialized || battleScene.widget || battleScene.list || battleScene.autoMode ||
+                battleScene.script.references || !battleEffects.bindings.empty() ||
+                std::any_of(battleScene.subLists.begin(),battleScene.subLists.end(),[](const auto& p){return bool(p);}) ||
+                std::any_of(battleScene.subWidgets.begin(),battleScene.subWidgets.end(),[](const auto& p){return bool(p);}) ||
+                std::any_of(battleModels.begin(),battleModels.end(),[](const auto& m){return bool(m.data);}))
+                throw Unsupported("Next battle requires completed release of the preceding battle owners");
+            // Scene-local continuation cursors are host adapters. Their original
+            // payloads were finalized by EndBtl/BattleSceneEnd; persistent game
+            // records, RNG, encounter words and field actors survive this reset.
+            battleScene=BattleSceneWork{};battleControls=BattleControls{};
+            battleInit={};battleModels={};battleEnemies={};battleAppearance={};battleEnemyRowsChecked=false;
+            battleStartATB={};battleInitTail={};battleEnd={};battleSceneEnd={};battleFade={};battleMain={};
+            battleEffects={};battleSchedulerStart={};battleSchedulerMain={};battleScriptRuntime=BattleScriptRuntimeWork{};
+            battleSceneActorPrefixApplied=false;previousBattleKeys_=0;
+            record("BattleScene.nextLifecycle");
+        }
         if(!battleSceneActorPrefixApplied) {
             // Dimensions retains five battle party slots. This is scene entry,
             // before InitBtl creates present party/enemy actors from their records.
@@ -573,7 +606,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     };
                     services.waitAnimation=[this](unsigned slot) {
                         const auto handle=battle.actor(slot).u64(0x648);
-                        if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data ||
+                        if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
                             std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
                             throw Unsupported("SetChrWaitAnim requires the actual live actor object/model owner");
                         setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers);
@@ -584,7 +617,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         action.moveForward=[this](unsigned slot) {moveBattleActorForward(battle,slot,battleModels[slot],*scene.effects);};
                         action.checkEnemyPosition=[this] {checkBattleEnemyPosition(battle,[this](unsigned slot) {
                             const auto handle=battle.actor(slot).u64(0x648);
-                            if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data)
+                            if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]))
                                 throw Unsupported("ChrActionStart CheckEnemyPosition lost its original model/object");
                             return battleModels[slot].box;
                         });};
@@ -606,7 +639,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         action.hideStatus=[this](unsigned slot){hideBattleStatusDisplay(battle.actor(slot));};
                         action.setAnimation=[this](unsigned slot,int sequence) {
                             const auto h=battle.actor(slot).u64(0x648);
-                            if(!h || h>scene.effects->objects.size() || !battleModels[slot].data)
+                            if(!h || h>scene.effects->objects.size() || !modelPayload(battleModels[slot]))
                                 throw Unsupported("Attack animation requires the actual object/model owner");
                             battleModels[slot].clock.sequence=sequence;battleModels[slot].clock.phase=0;
                         };
@@ -656,7 +689,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             battlePersistent,5,[this](const char* phase) {record(phase);},[this] {
                                 checkBattleEnemyPosition(battle,[this](unsigned slot) {
                                     const auto handle=battle.actor(slot).u64(0x648);
-                                    if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data ||
+                                    if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
                                         std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
                                         throw Unsupported("CheckEnemyPosition requires the live enemy object/model owner");
                                     return battleModels[slot].box;
@@ -691,7 +724,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         main.checkEnemyPosition=[this] {
                             checkBattleEnemyPosition(battle,[this](unsigned slot) {
                                 const auto handle=battle.actor(slot).u64(0x648);
-                                if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data ||
+                                if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
                                     std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
                                     throw Unsupported("CheckEnemyPosition requires the live enemy object/model owner");
                                 return battleModels[slot].box;
@@ -829,7 +862,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             }
             prepareBattleEnemyGroups(battle,[this](unsigned slot) {
                 const auto handle=battle.actor(slot).u64(0x648);
-                if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data ||
+                if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
                     std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
                     throw Unsupported("CalcEnemyGroup requires the live enemy object/model owner");
                 return battleModels[slot].box;
@@ -862,12 +895,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             for(unsigned slot=battleInit.nextPartySlot;slot<5;++slot) {
                 if(group[slot]!=-1) {
                     const auto object=setBattlePlayerBeforeModel(battle,slot,group[slot],0,5,battlePersistent,memberTables,*scene.effects);
-                    battleInit.playerBeforeModel=BattlePlayerObject{object,int(slot),group[slot],true,true,false};
+                    battleInit.object(slot)=BattlePlayerObject{object,int(slot),group[slot],true,true,false};
                     record("SetBtlPlayerParam.beforeModel");auto& model=battleModels[slot];
                     setBattlePlayerModel(model,battle.actor(slot),battlePersistent.members.at(group[slot]),memberTables,5,*scene.effects,resources,animation);
                     record("SetBtlPlayerModel.complete");
                     setBattleStatusPalette(model,battle.actor(slot),resources.palette.controllers);record("SetStatusPal.complete");
-                    finishBattlePlayer(model,*battleInit.playerBeforeModel,battle,battlePersistent);record("SetBtlPlayerParam.complete");
+                    finishBattlePlayer(model,*battleInit.object(slot),battle,battlePersistent);record("SetBtlPlayerParam.complete");
                     battle.view().put32(0x7dfc,battle.view().u32(0x7dfc)+1);
                 }
                 battleInit.nextPartySlot=slot+1;
@@ -922,7 +955,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(!battleEnemyRowsChecked) {
             checkBattleEnemyPosition(battle,[this](unsigned slot) {
                 const auto handle=battle.actor(slot).u64(0x648);
-                if(!handle || handle>scene.effects->objects.size() || !battleModels[slot].data ||
+                if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
                     std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
                     throw Unsupported("CheckEnemyPosition requires the live enemy object/model owner");
                 return battleModels[slot].box;
@@ -1031,7 +1064,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     };
     fieldModeFrame(*scene.eventMode,modeWork,banks,constants_,work.miniMapMode,work.nextMiniMapMode,scene.nextFrameTriggers,modes);
     if(battleGame.requestFlag) {
-        if(battleGame.current!=3 || battleGame.requested!=4 || battleSceneEnd.completed)
+        if(battleGame.current!=3 || battleGame.requested!=4)
             throw Unsupported("Game scene change requires a fresh native battle lifecycle");
         resources.palette.controllers.sync();record("FieldScene.PaletteSync");
         scene.soundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE0");

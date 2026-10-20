@@ -1,4 +1,5 @@
 #include "battle_scheduler_main.h"
+#include "battle_enemy.h"
 #include <algorithm>
 
 namespace seraph {
@@ -73,7 +74,7 @@ void idleStatusInterval(BattleState& b) {
     for(unsigned slot=0;slot<13;++slot) {
         const auto a=b.actor(slot);
         if(!a.u8(0) || (a.u8(0xb4)&0xc0U) || (a.u8(0xb9)&0xcU)) continue;
-        if((a.u32(0x9c)&0x3ffffU) || (a.u32(0xb8)&0xc2U) ||
+        if((a.u32(0x9c)&0x3fffeU) || (a.u32(0xb8)&0xc2U) ||
             ((a.u32(0xb8)&3U)==1U))
             throw Unsupported("before CheckChrStatusInterval active magic status work");
         for(const auto pair:std::array<std::array<unsigned,3>,4>{{
@@ -88,6 +89,10 @@ void idleStatusInterval(BattleState& b) {
     auto v=b.view();
     for(unsigned timer:{0x15cU,0x14cU,0x150U}) if(v.i32(timer)>0)
         v.put32(timer,s32(std::int64_t(v.i32(timer))-16));
+    for(unsigned slot=0;slot<13;++slot) {
+        auto a=b.actor(slot);
+        if(a.u8(0) && !(a.u8(0xb4)&0xc0U) && !(a.u8(0xb9)&0xcU) && (a.u32(0x9c)&1U))setBattleMagicFloatStatus(a);
+    }
 }
 void copyPlayerCommand(BattleImageView a) {
     // Literal store order in BattleScaduleMain; these disjoint copies do not
