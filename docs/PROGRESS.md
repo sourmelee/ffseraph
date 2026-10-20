@@ -1,57 +1,66 @@
 # FFSeraph progress and prototype outlook
 
-Updated 2026-10-20. Implementation 0.1.89.
+Updated 2026-10-20. Implementation 0.1.90, starting from
+9c6c2c68705c3134ea5b983d5317f4e51092a0a8.
 
 ## Current proven corridor
 
-Two actual New Game routes complete the first field/battle/field cycle, original
-writeback and teardown, Map 300 reload, story FullHeal, Diana/Glaive joins and
-Map 301 entry. Both now complete Help and continue through the real Map 1 request.
+Both actual New Game routes complete their first field/battle/field cycle,
+story FullHeal, Diana/Glaive joins, Map 301 Help and actual Map 1 entry.
+They now execute the real map-zoom packet and continue through common 261.
 
-The user selected real Help ownership/presentation/completion after the committed
-FFOracle review. Starting HEAD: 247ca77dce04ac861f31cc62fedcef8bcb4cbdf4 (clean 0.1.88).
-Gameplay remains 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96; presentation
-remains 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. No newer FFOracle
-model/fixture is adopted. FFOracle and FFSmith are untouched.
+The retained 7240000000 packet now executes SetMapZoom(3072,0) against the
+existing five-word field owner. It records from/to/count/duration, preserves
+signed clamp and arithmetic behavior, and emits no completion trigger for this
+instant request. Timed zooms advance once per field tail only in current view
+mode 1, after palette execution; Help pauses them. Optional script waits observe
+non-consuming trigger 0x21. Generic completion and missing owners remain refused.
 
-The real 76000000 packet opens original localized How to Play content.
-SetHelpDialog owns column/page/return state; mode 0x30004 / wait 0x14, the
-seven-frame pause lead-in, MenuFunc timing and existing 0x20 menu-end trigger
-govern completion. Field actors, events, clocks, party, members and RNG freeze
-while Help is active. The PC preview draws original lines with keyboard/wheel
-scrolling. Android widgets/font parity, privacy-link launch and config-parent
-return retain explicit presentation seams or unsupported boundaries.
+Both original New Game routes continue through common 261's bank/flag/setup
+logic and retained calls. Their next boundary occurs later in the SAME frame:
+**7852 (Counter) / 8212 (established), Map 1 / generation 12 / common 281 /
+block 2 / payload 18943 / opcode 0x3d**, packet
+`3d010204001f0004000000040207018900000000000000000004`.
+Exact reason: `Field reference target 4 requires an unimplemented service at event 281 block 2 offset 18943`.
+The left reference is member 0 / type 4 / index 4 (equipment slot 4), resolved
+through work variable 31. It has not been read or acknowledged. This uses the
+existing frozen event_refs contract; no new research blocker is identified.
 
-Counter route: Help request operation 7617, open completed 7627, close completed
-7806, retained root resumes completed 7808. Established route: 7977, 7987, 8166,
-8168 respectively. Both resume actual Map 301 event 1/block 3/payload 237 and
-enter Map 1 through request 1,0,66,84,1,0, with fresh map/event/image owners.
+The view toggle is still deferred (current 0, requested 1), and the main frame
+tail has not run past the new reference boundary. Do not commit it early.
+Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21, player event 125/layer 0/cell
+(66,84), direction 1, result/RNG 0x100/230 or 0x200/144 survive.
 
-Retain **7852 / Map 1 / generation 12 / common 261 / block 18 / payload 2646 /
-opcode 0x72 / packet 7240000000**, SetMapZoom(3072,0), no wait requested.
-The established route reaches the same unexecuted packet at **8212**.
-Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21, control member 0, player event
-125/layer 0/cell (66,84), direction 1 survive. Counter result/RNG remain
-0x100/230; established result/RNG remain 0x200/144. Retry preserves all owners.
+The desktop flat-view adapter uses Set3DMode's inverse zoom scalar around the
+viewport centre. Existing unscaled inspection pixels remain unchanged. Full
+perspective/oblique/fog/Android GL parity, including separate far-plane behavior,
+remain presentation seams; this is not a full 3D renderer. At the actual retained
+frame the view is still 0, so it is correctly not forced to render a zoom effect.
 
-512 separate original ARM records verify Help setup/navigation/MenuFunc timing,
-sound, soft reservations and widget-reset counts, zero NULL accesses. Prescribed
-widget/printf seams are recorded; this is not full Android menu parity.
-Thirteen unchanged field_dialog operand projections pass separately; the whole
-family remains pending. Native 2635/0/1402, field 1033/0/3172 across 18 transports,
-350 separate effects, presentation 200/0/400 and all 150 whole actions pending
-remain unchanged. No expected output changes or vector promotion.
+512 new original ARM records compare the complete 22-word selection image,
+trigger queue/capacity, diagnostics and active query. Only printf is prescribed;
+zero NULL accesses. All 300 frozen producer records compare their five zoom words
+over 4,129 frames, as separate projections, with expected outputs unchanged.
+The complete producer family remains pending; its other state/hooks/return are
+not replayed. No newer FFOracle checkpoint or model is adopted. Registered native
+2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate effects,
+presentation 200/0/400 and all 150 whole actions pending remain unchanged.
+Gameplay is still 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96; presentation
+is still 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. FFOracle/FFSmith untouched.
 
 ## Evidence and remaining scope
 
-Release and all 90 CTest targets pass, zero failures (144.18 seconds).
-[Help ownership](FIELD_HELP.md), [validation](../reports/help-dialog-0.1.89.md),
-[exact input pins](../reports/help-dialog-fixtures.json).
-The [roadmap](ROADMAP.md) retains free movement/interactions, repeat encounter
-rearming, broader combat/results/progression, UI/audio, saves and later story.
-The next live-story candidate is map zoom on Map 1. Present milestone choices
-before implementation. Inventories above are separate, not a unique aggregate
-or full-game completion percentage.
+Release and all 91 CTest targets pass, zero failures (134.96 seconds). The final
+three focused targets also pass. The pending original 12-frame fade covers the
+retained desktop capture; tests verify the real map still exists underneath.
+
+[Zoom scope](FIELD_MAP_ZOOM.md), [validation](../reports/map-zoom-0.1.90.md),
+[inputs](../reports/map-zoom-fixtures.json). Separate local ARM/projection groups
+are not portable-family promotion, a unique aggregate or a game-completion percentage.
+The [roadmap](ROADMAP.md) retains free field control, repeat encounters, broader
+combat/progression/results, UI/audio, saves, projection and later story.
+The next ordinary story task is persistent member/equipment references, followed
+by whatever original packet is genuinely reached. Present choices before implementation.
 
 ## Historical assembled milestone ledger
 

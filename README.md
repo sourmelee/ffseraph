@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.89**.
+Started 2026-09-19. Native reconstruction version **0.1.90**.
 Current checkpoint notes updated 2026-10-20.
 
 **The updated opening build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
@@ -13,8 +13,9 @@ Both tested New Game routes complete the first battle, return to Map 300,
 heal Sol through the story, join Diana/Glaive and enter Map 301. Its Help dialog
 now displays the original How to Play text. Up/Down or the wheel scrolls Help;
 Enter/Space continues and Backspace returns. The same event resumes and genuinely
-enters Map 1. The next unfinished step is map zoom at **Tick 7852** on the
-Counter route or **Tick 8212** on the established Attack/cancel route.
+enters Map 1. The map-zoom packet now executes. The next unfinished step reads a party member
+equipment slot, at **Tick 7852** on the Counter route or **Tick 8212** on the
+established Attack/cancel route; both advance within that same frame.
 Broader commands, free field control, full HUD, audio and saves remain in progress.
 Timing varies with input. The stop diagnostic is saved in
 `build/Release/opening-preview-last-stop.txt`.
@@ -41,28 +42,28 @@ binary or use FF5's executable as its host.
 
 ## Current result
 
-The real opening completes its first field/battle/field cycle on two input
-schedules, retaining original combat, scripted ending, party writeback, fresh
-Map 300 roots, story FullHeal, Diana/Glaive joins and Map 301 entry. Help now
-owns its original localized text, pauses field owners, completes the native
-menu protocol and resumes the actual event. The story then requests Map 1,
-layer 0/cell (66,84), direction 1, with fresh map/event/image owners.
+Both actual New Game routes complete the first field/battle/field cycle,
+FullHeal, Diana/Glaive joins, Help and real Map 1 entry. Native zoom now handles
+state, timed interpolation, completion triggers and waits. The desktop flat-view
+adapter uses the inverse zoom scale; full perspective/fog/GL parity is pending.
 
-Retained boundary: **7852 / Map 1 / generation 12 / common 261 / block 18 /
-payload 2646 / opcode 0x72 / bytes 7240000000**, map zoom. The established route
-reaches the same packet at **8212**. Party `[0,6,-1,7,-1,-1,-1,-1]`, Sol HP
-71/MP 21 and battle result/RNG 0x100/230 or 0x200/144 survive. No instruction is
-skipped or acknowledged as a no-op. [Validation](reports/help-dialog-0.1.89.md).
+Current retained boundary: **7852 / 8212, Map 1 / generation 12 / common 281 /
+block 2 / payload 18943 / opcode 0x3d**, before a persistent member equipment
+reference. The view transition remains deferred. Party `[0,6,-1,7,-1,-1,-1,-1]`,
+Sol HP 71/MP 21 and result/RNG 0x100/230 or 0x200/144 survive. No instruction is
+skipped or acknowledged as a no-op. [Validation](reports/map-zoom-0.1.90.md).
 
-Release and all 90 CTest targets pass (144.18 seconds), zero failures. The Help
-addition compares 512 separate original ARM records and 13 frozen operand
-projections, with no FFOracle intake, expected-output edit or family promotion.
-Native inventory 2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate
-effects, presentation 200/0/400; all 150 whole actions remain pending. These are
-separate inventories, not a unique aggregate or full-game completion percentage.
-Gameplay remains FFOracle 0.13.0, presentation 0.19.0. Native menu state is
-verified within its documented widget seams; PC fonts/panels/scroll input do not
-claim Android presentation parity. [Scope](docs/FIELD_HELP.md).
+512 new original ARM zoom records and 300 five-word producer projections over
+4,129 frames pass. No expected outputs or registered conformance counts change:
+native 2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate effects,
+presentation 200/0/400; all 150 whole actions and the full producer family remain
+pending. Gameplay remains FFOracle 0.13.0, presentation 0.19.0. These are separate
+inventories, not a unique aggregate or full-game completion percentage.
+[Ownership and PC presentation scope](docs/FIELD_MAP_ZOOM.md).
+
+Release and all **91 CTest targets pass**, zero failures. At the new boundary,
+the original pending 12-frame fade covers the field. The real map and player
+owners remain intact; its frame tail resumes after the missing reference is implemented.
 
 ## Build and verify
 

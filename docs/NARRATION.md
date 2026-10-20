@@ -1,33 +1,28 @@
-# Native New Game opening preview (0.1.89)
+# Native New Game opening preview (0.1.90)
 
 Updated 2026-10-20.
 
-Both actual New Game input schedules complete the first field/battle/field
-cycle, story FullHeal, Diana/Glaive joins and Map 301 entry. Its original Help
-request now opens How to Play with the actual localized system-message content.
-Up/Down and the mouse wheel scroll; Enter/Space advances the native menu action;
-Backspace returns. The logical page counter is shown. R restarts; Esc closes.
-Original Android instructions in the help text are preserved.
+Both actual New Game routes complete battle/field return, story FullHeal,
+Diana/Glaive joins, Help and Map 1 entry. Map zoom now has native state, timing,
+wait and trigger ownership. The PC flat-view adapter reads the original inverse
+zoom scalar in view mode 1; perspective/oblique/fog/Android GL parity remain open.
+Original unscaled inspection output remains available for its existing tests.
+The retained capture is covered by the original newly requested 12-frame fade;
+the underlying map/image owners remain intact. Release/all 91 CTest targets pass.
 
-Help request/open/close/resume completed frames on the Counter route are
-7617 (operation), 7627, 7806 and 7808. On the established route they are 7977
-(operation), 7987, 8166 and 8168. Original field actors/events/clocks, members,
-party and RNG freeze while Help is active. Menu-end trigger 0x20 resumes the
-same root; it then enters real Map 1 through request 1,0,66,84,1,0.
+Both schedules now pass the zoom packet and retain a later instruction in the
+same frame: **7852 (Counter) / 8212 (established), Map 1, generation 12, common
+281/block 2/payload 18943/opcode 0x3d**. This comparison needs a persistent member
+equipment reference. It remains unsupported, and the pending 0-to-1 view change
+is not forced early. Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21 and battle
+result/RNG 0x100/230 or 0x200/144 survive. Input schedules are unchanged.
 
-The new retained boundary is **7852 / Map 1 / generation 12 / common 261 /
-block 18 / payload 2646 / opcode 0x72 / bytes 7240000000**, map zoom. The other
-route reaches **8212**. Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21 survive;
-Counter result/RNG remain 0x100/230, established result/RNG 0x200/144.
-Input timing can change frames; the validation report records exact schedules.
-
-Use battle arrows, Enter/Space to confirm and Backspace to cancel a target.
-Repeat encounter rearming, broader commands, free field input, full HUD/audio,
-saves, later story and Android menu rendering parity remain unfinished.
-[Help scope](FIELD_HELP.md), [validation](../reports/help-dialog-0.1.89.md),
-[input pins](../reports/help-dialog-fixtures.json). Release and all 90 CTest
-checks pass, zero failures. No FFOracle intake or vector promotion occurs.
-The following results belong to their historical versions.
+Enter/Space advances dialogue. In battle arrows select, Enter/Space confirms,
+Backspace cancels a target. In Help Up/Down/wheel scroll, Enter/Space continues
+and Backspace returns. R restarts; Esc closes. Full field input, repeat encounters,
+broader menus/combat, audio, saves and later story remain unfinished.
+[Zoom scope](FIELD_MAP_ZOOM.md), [validation](../reports/map-zoom-0.1.90.md),
+[Help scope](FIELD_HELP.md). Historical results below retain their original scope.
 
 Historical0.1.76 advances the actual opening from4356/Map300/PC6821 TARGET02
 through actual enemy48 ACTION0,1. TARGET2 chooses Sol0 with one original RNG draw;

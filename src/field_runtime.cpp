@@ -304,6 +304,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
     }
     case 0x1b:b.require(0,3);return request({indirect(b.u8(2),(b.u8(1)&1)!=0)});
     case 0x43:b.require(0,5);return request({b.u8(1),b.sbe16(2),int(b.u8(4)!=0)});
+    case 0x72:b.require(0,5);return request({int(b.u8(1))*16+0x800,b.sbe16(2),int(b.u8(4)!=0)});
     case 0x64:b.require(0,5);return request({b.sbe16(1),b.sbe16(3)});
     case 0x34:b.require(0,5);return request({b.u8(1),b.u8(2),b.sbe16(3)});
     case 0x37:return request({});
@@ -448,6 +449,11 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0x20;})) menuWait_=false;
         return menuWait_;
     }
+    if(mapZoomWait_) {
+        if(!triggers) throw Unsupported("Map zoom wait requires shared completion triggers");
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0x21;})) mapZoomWait_=false;
+        return mapZoomWait_;
+    }
     if(shakeWait_) {
         if(!triggers) throw Unsupported("Shake wait requires shared completion triggers");
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0xf;})) shakeWait_=false;
@@ -480,6 +486,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0) throw Unsupported("Message completion requires text, layout and message ownership");
     if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
     if(service_->opcode==0x76) throw Unsupported("Help dialog requires catalog, menu and mode ownership");
+    if(service_->opcode==0x72) throw Unsupported("Map zoom requires field tween and wait ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
     if(service_->opcode==0x13) throw Unsupported("FullHeal completion requires persistent party ownership");
     if(service_->opcode==0x18) throw Unsupported("Party completion requires table/member/control ownership");
@@ -580,7 +587,7 @@ bool FieldMachine::activeEvent(int id) const {
 void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
-    fadeWait_=shakeWait_=sentenceWait_=messageWait_=menuWait_=battleWait_=false;service_.reset();
+    fadeWait_=shakeWait_=mapZoomWait_=sentenceWait_=messageWait_=menuWait_=battleWait_=false;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
     if(!service_ || service_->opcode!=0x27) throw std::runtime_error("No palette request to service");
@@ -595,6 +602,12 @@ void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
 void FieldMachine::applyShakeService(std::array<int,16>& work,const FieldActors* actors) {
     if(!service_ || service_->opcode!=0x2c) throw std::runtime_error("No shake request to service");
     fieldSetShake(work,service_->arguments,actors);shakeWait_=work[12]==1;
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyMapZoomService(std::array<std::uint32_t,22>& work,const Bytes& constants) {
+    if(!service_ || service_->opcode!=0x72) throw std::runtime_error("No map-zoom request to service");
+    const auto& a=service_->arguments;fieldSetMapZoom(work,a.at(0),a.at(1),constants);
+    mapZoomWait_=a.at(2)!=0 && fieldMapZoomActive(work);
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyFadeService(FieldFade& fade) {
@@ -773,6 +786,11 @@ FieldDispatch FieldEventLoop::tick(FieldBanks& banks,const std::vector<FieldTrig
                     // popped record. Its callers remain until reload rebuilds.
                     vm.dropTopRecord();if(vm.finished()) roots_[i].reset();
                     return {FieldOutcome::transition,{}};
+                }
+                if(vm.service()->opcode==0x72 && services.view.selectionWork && services.view.constants) {
+                    vm.applyMapZoomService(*services.view.selectionWork,*services.view.constants);
+                    if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+                    continue;
                 }
                 if(vm.service()->opcode==0x76 && !services.helpCatalog.columns.empty() && services.eventMode) {
                     vm.applyHelpService(services.helpInput,services.helpCatalog,*services.eventMode);

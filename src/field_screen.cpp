@@ -62,4 +62,22 @@ void fieldMoveShake(std::array<int,16>& w,std::vector<FieldTrigger>& queue,const
     }
     w=n;
 }
+namespace {
+int signedWord(std::uint32_t v) {return v<=INT32_MAX?int(v):int(std::int64_t(v)-0x100000000LL);}
+}
+void fieldSetMapZoom(std::array<std::uint32_t,22>& w,int target,int frames,const Bytes& constants) {
+    const auto bounded=std::min(std::max(target,constants.sbe16(0x9f)),constants.sbe16(0xa1));
+    w[18]=w[17];w[19]=std::uint32_t(bounded);w[20]=0;w[21]=std::uint32_t(frames);
+    if(frames==0) w[17]=std::uint32_t(bounded);
+}
+bool fieldMapZoomActive(const std::array<std::uint32_t,22>& w) {return signedWord(w[20])<signedWord(w[21]);}
+void fieldMoveMapZoom(std::array<std::uint32_t,22>& w,std::vector<FieldTrigger>& queue,unsigned* overflow) {
+    if(!fieldMapZoomActive(w)) return;
+    const int count=signedWord(w[20]),frames=signedWord(w[21]),next=add(count,1);
+    const int k=std::min(std::max(count,0),sub(frames,1));
+    const int span=sub(signedWord(w[19]),signedWord(w[18]));
+    const int step=sub(div(mul(span,next),frames),div(mul(span,k),frames));
+    w[20]=std::uint32_t(next);w[17]=std::uint32_t(add(signedWord(w[17]),step));
+    if(next==frames) {if(queue.size()<32) queue.push_back({0x21,0});else if(overflow) ++*overflow;}
+}
 }

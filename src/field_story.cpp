@@ -917,6 +917,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(banks.system5) banks.system5=fieldCalculate(*banks.system5,2,1);
         if(banks.system7) banks.system7=fieldCalculate(*banks.system7,2,1);
         scene.finishFrame(confirm,[this]{moveView();});scene.heldKeys=scene.messageInput.keys;
+        // MoveMapProcess follows palette execution, using this frame's current
+        // view mode. Deferred view changes are committed later by SceneMain.
+        if(work.miniMapMode==1) fieldMoveMapZoom(work.selection,scene.nextFrameTriggers);
         auto& mode=*scene.eventMode;
         if(mode.current==0x20100 && (std::uint32_t(mode.next)^std::uint32_t(mode.current))<65536 && !loop->rootWaiting(mode.currentParameter)) {mode.next=0x20000;mode.nextParameter=0;}
         modeWork.mainFrames=fieldCalculate(modeWork.mainFrames,1,1);

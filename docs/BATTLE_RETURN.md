@@ -1,5 +1,11 @@
 # First live battle return — 0.1.84
 
+Continuation 0.1.90: native map zoom now executes, and both routes retain a
+later member/equipment reference in common 281/block 2/payload 18943, at the
+same frames 7852/8212. The pending original fade/view transition are preserved.
+[Zoom scope](FIELD_MAP_ZOOM.md), [validation](../reports/map-zoom-0.1.90.md).
+The earlier checkpoint notes below retain their historical scope.
+
 Update in 0.1.89 (2026-10-20): both routes now complete the original Help dialog,
 resume the retained event and enter Map 1. They stop at 7852/8212, generation 12,
 common 261/block 18/payload 2646/opcode 0x72 (`7240000000`, map zoom), with

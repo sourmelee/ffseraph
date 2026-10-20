@@ -1,0 +1,18 @@
+Execute native map zoom and continue the Map 1 story
+
+Implement original field zoom state, signed clamping/interpolation, active
+queries and completion triggers. Connect opcode 0x72 ownership and optional
+non-consuming waits. Advance timed zoom only in current 3D mode after palette
+execution; preserve Help suspension and deferred view changes.
+
+Add a PC flat-view adapter for the inverse zoom scalar, retaining existing
+unscaled inspection outputs and the perspective/fog/GL presentation seams.
+Both actual New Game routes now continue through common 261 and stop at the
+next unsupported member-equipment reference in common 281/block 2/payload
+18943, at frames 7852/8212, with original party, result and RNG preserved.
+
+Verify 512 original ARM records, 300 unchanged five-word producer projections
+and all 91 Release CTest targets (zero failures). No original expected outputs, registered
+conformance inventories, FFOracle or FFSmith files are changed.
+
+See reports/map-zoom-0.1.90.md for exact state, validation, hashes and limits.

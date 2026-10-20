@@ -1,5 +1,11 @@
 # Native Help dialog — 0.1.89
 
+Continuation 0.1.90: native map zoom now executes, and both routes retain a
+later member/equipment reference in common 281/block 2/payload 18943, at the
+same frames 7852/8212. The pending original fade/view transition are preserved.
+[Zoom scope](FIELD_MAP_ZOOM.md), [validation](../reports/map-zoom-0.1.90.md).
+The earlier checkpoint notes below retain their historical scope.
+
 ## Authority and ownership
 
 This milestone uses the existing FFOracle 0.13.0 event/scene contract and the

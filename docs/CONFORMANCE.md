@@ -1,6 +1,30 @@
 # FFOracle native conformance
 
-## Current 0.1.89 — Help menu and story continuation
+## Current 0.1.90 — map zoom and native story continuation
+
+No newer FFOracle authority or changed expected outputs. Registered native
+2635/0/1402; field 1033/0/3172 across 18 transports; 350 separate effects;
+presentation 200/0/400; all 150 whole actions remain pending.
+
+512 new separate original ARM records compare SetMapZoom (256), MoveMapZoom
+(256), active queries, the complete 22-word selection image, trigger order and
+capacity, and overflow diagnostics. Only diagnostic printf is prescribed;
+zero NULL accesses. Native tests cover packet decoding, service ownership,
+non-consuming waits, duration edges, 2D/3D/Help gating and PC raster sampling.
+
+An unchanged 0.13.0 producer JSON is transported losslessly for separate five-word
+zoom projections: 300 records / 4,129 frames. Its complete state/choice/hooks/
+return are not replayed; the full producer family remains pending and is not
+added to the existing 18-family whole-vector inventory. Expectations are not
+rewritten. The transport and its original commit/hash are recorded separately.
+
+Both real routes pass the retained zoom packet and reach common 281/block 2 /
+payload 18943/opcode 0x3d, retaining the unsupported member reference with original
+party/result/RNG and the deferred view transition intact.
+[Scope](FIELD_MAP_ZOOM.md), [validation](../reports/map-zoom-0.1.90.md),
+[ARM evidence](../reports/field-zoom-arm.json).
+
+## Historical 0.1.89 — Help menu and story continuation
 
 No new FFOracle intake, changed expected output or portable-vector promotion.
 Native 2635/0/1402; field 1033/0/3172 across 18 transports; 350 separate effects;

@@ -1,5 +1,5 @@
 #pragma once
-#include "field_story.h"
+#include "field_story_render.h"
 #include <algorithm>
 #include <iostream>
 inline void verifyHelpZoomPacket(const std::filesystem::path& root) {
@@ -13,6 +13,32 @@ inline void verifyHelpZoomPacket(const std::filesystem::path& root) {
     if(event==events.end() || event->commands.at(18).sourceOffset!=2646 || event->commands.at(18).bytes!=std::vector<std::uint8_t>{0x72,0x40,0,0,0})
         throw std::runtime_error("Retained map zoom lost exact retail packet");
     std::cout<<"PACKET common=261 block=18 payload=2646 bytes=7240000000\n";
+}
+inline void verifyZoomMemberPacket(const std::filesystem::path& root) {
+    using namespace seraph;
+    const auto constants=Bytes::load(root/"field_constant.dat");const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
+    const auto chunk=std::find_if(index.begin(),index.end(),[&](const auto& c){return c.mapId==constants.sbe16(0x8d);});
+    if(chunk==index.end()) throw std::runtime_error("Actual common map missing");
+    const auto events=fieldEvents(mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(chunk->pack)+".dat")),*chunk));
+    const auto e=std::find_if(events.begin(),events.end(),[](const auto& e){return e.id()==281;});
+    const std::string hex="3d010204001f0004000000040207018900000000000000000004";std::vector<std::uint8_t> bytes;
+    for(unsigned i=0;i<hex.size();i+=2) bytes.push_back(std::uint8_t(std::stoi(hex.substr(i,2),nullptr,16)));
+    if(e==events.end() || e->commands.at(2).sourceOffset!=18943 || e->commands.at(2).bytes!=bytes) throw std::runtime_error("Retained member-reference packet changed");
+    std::cout<<"PACKET common=281 block=2 payload=18943 bytes="<<hex<<'\n';
+}
+inline void verifyZoomDeferredFrame(const seraph::FieldStoryRuntime& s,const std::filesystem::path& root) {
+    using namespace seraph;const auto& f=s.scene.fade;
+    if(f.state!=1 || f.nextState!=1 || f.type!=0 || f.color!=255 || f.progress!=12 || f.duration!=12)
+        throw std::runtime_error("Retained member check must preserve the newly requested original 12-frame fade");
+    const auto c=Bytes::load(root/"field_constant.dat");const auto frame=s.frame,random=s.randomDraws;const auto selection=s.work.selection;
+    const auto flat=renderFieldStory(s,c);const auto view=renderFieldView(s,c);
+    if(view.pixels.rgba!=flat.pixels.rgba) throw std::runtime_error("Pending 3D mode was drawn before its original commit");
+    bool ink=false;for(unsigned i=0;i<flat.pixels.rgba.size();i+=4)ink|=flat.pixels.rgba[i]||flat.pixels.rgba[i+1]||flat.pixels.rgba[i+2];
+    if(!ink) throw std::runtime_error("Map1 image owners disappeared behind the pending fade");
+    auto covered=flat.pixels;drawFieldFade(covered,f,c);
+    for(unsigned i=0;i<covered.rgba.size();i+=4)if(covered.rgba[i]||covered.rgba[i+1]||covered.rgba[i+2])throw std::runtime_error("Original pending fade should cover the field until its first tail tick");
+    if(frame!=s.frame || random!=s.randomDraws || selection!=s.work.selection)throw std::runtime_error("Retained zoom drawing advanced simulation");
+    std::cout<<"DEFERRED_VIEW current=0 next=1 fade=1 progress=12 duration=12 map_pixels_retained=1\n";
 }
 struct HelpStoryEvidence {
     bool requested=false,opened=false,closed=false,resumed=false;

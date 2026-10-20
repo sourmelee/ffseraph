@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-20**. Implementation baseline: **0.1.89**.
+Updated **2026-10-20**. Implementation baseline: **0.1.90**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -9,22 +9,20 @@ from New Game through the ending with supported input, presentation and persiste
 
 ## Current position
 
-Both actual New Game routes complete the first field/battle/field cycle,
-story FullHeal, Diana/Glaive joins and Map 301 entry. Help now owns/displays
-original localized content, completes through the existing menu pause/end
-protocol and resumes the retained event. Its PC presentation/scroll adapter
-remains separate from Android widgets and font parity.
+Both real New Game routes complete battle/field return, FullHeal, Diana/Glaive
+joins, Help and Map 1 entry. The original map-zoom packet now owns its state,
+waits and 3D-only producer; a PC flat-view adapter connects the inverse zoom
+scalar without claiming perspective/fog/GL parity. Existing inspection pixels
+and expected outputs remain unchanged.
 
-Both routes then enter Map 1 through request 1,0,66,84,1,0. Current boundary:
-frame 7852 (Counter) / 8212 (established), Map 1, generation 12, common 261 /
-block 18 / payload 2646, opcode 0x72, packet 7240000000, map zoom.
-Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21 and result/RNG 0x100/230 or
-0x200/144 survive. No instruction is skipped or acknowledged as a no-op.
-[Help scope](FIELD_HELP.md), [validation](../reports/help-dialog-0.1.89.md).
+Both routes now retain 7852/8212, Map 1, generation 12, common 281/block 2 /
+payload 18943/opcode 0x3d, before a persistent member/equipment reference.
+They advanced through common 261 in the same frame; the pending 0-to-1 view
+change must remain deferred. Party, healed members, battle result/RNG survive.
+[Scope](FIELD_MAP_ZOOM.md), [validation](../reports/map-zoom-0.1.90.md).
 
-The next ordinary story task is map zoom/tween/drawing under current contracts.
-Newer committed FFOracle menu/chip/texture evidence remains available for a
-separately scoped intake. Present next targets for user choice.
+Next ordinary story target: native member/equipment references using the frozen
+event reference contract. Present choices before further implementation.
 
 ## Dependency timeline
 
@@ -66,10 +64,10 @@ saveable prototype is B2. The full game requires D1 and production validation D2
 | Saves/menus | Workflows and original serialization; reuse initial member/ability/equipment kernels. | Separate frozen save intake after reliable persistent ownership. |
 | Route coverage | Chapter/map/event/formation/action/asset ledger and real regression routes. | Makes whole-game breadth measurable. |
 
-The next live-story candidate is **map zoom on Map 1**, shared by both routes.
-Implement original ownership, tween state, completion/wait semantics and drawing,
-then continue the same root. This uses the existing frozen contracts. Battle
-HUD/audio, scoped Memorandom correction and broader commands are separate options.
+The next live-story candidate is **persistent member/equipment references** in
+common 281. Use existing member images and frozen event_refs semantics, then
+continue the retained root without guessing the comparison result. Scoped
+Memorandom correction, battle HUD and fuller field projection remain alternatives.
 The user chooses the next milestone before implementation.
 
 ## Remaining system inventory

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.90 — 2026-10-20: native map zoom and the next member reference
+
+- Execute real opcode 0x72 against existing field zoom state, preserving signed
+  clamp/interpolation behavior, instant/negative durations, optional waits and
+  non-consuming completion trigger 0x21. Run the producer only in current 3D
+  field mode, after palette execution; game-level Help pauses it.
+- Add a PC flat-view inverse zoom adapter while preserving unscaled inspection
+  pixels and documenting remaining perspective/oblique/fog/GL seams.
+- Both real routes continue through common 261 and retain common 281/block 2 /
+  payload 18943/0x3d member-equipment reference at the same frames 7852/8212.
+- Validate 512 original ARM records, native ownership/gating/raster groups and
+  300 unchanged five-word producer projections over 4,129 frames. Full producer
+  conformance remains pending; original expectations and registered counts stay unchanged.
+- [Validation](reports/map-zoom-0.1.90.md), [scope](docs/FIELD_MAP_ZOOM.md).
+
 ## 0.1.89 — 2026-10-20: Help completion and real Map 1 continuation
 
 - Execute actual opcode 0x76 with original localized Help catalog and native

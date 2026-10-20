@@ -1,0 +1,84 @@
+{
+  "version": "0.1.90",
+  "starting_head": "9c6c2c68705c3134ea5b983d5317f4e51092a0a8",
+  "gameplay_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_checkpoint": "c0cc6681b255aace4c8695688b418df374d21897",
+  "expected_outputs_changed": false,
+  "newer_fforacle_intake": [],
+  "promoted_whole_vector_families": [],
+  "registered_field_transports_unchanged": 18,
+  "prior_files_verified": 82,
+  "party_entries_verified": 5,
+  "help_input_entries_verified": 15,
+  "producer_scope": "Separate lossless transport of existing 0.13.0 producer fixture for five-word zoom projections only; full family not replayed or added to the registered whole-vector inventory.",
+  "inputs": [
+    {
+      "path": "reports/field-return-fixtures.json",
+      "sha256": "4bf18b0cc0b371dbc1dc585457e3d1f5f2cc932416875bb03d6bb4191cc41b75"
+    },
+    {
+      "path": "reports/party-join-intake.json",
+      "sha256": "13d49ec9dfc27ae43a9b734003ab7c3bc25e1e706e9fe9d571bbe9dc7876095a"
+    },
+    {
+      "path": "reports/help-dialog-fixtures.json",
+      "sha256": "f4c4eb6c5237d0ff6e95ddedb0b50164efcae0792e6f125e0b768560791ff81b"
+    },
+    {
+      "path": "build/disabled-layer-arm-source/arm_harness.py",
+      "sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104"
+    },
+    {
+      "path": "../Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so",
+      "sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e"
+    },
+    {
+      "path": "../Decomp/Functions/libjniproxy_c.c",
+      "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12"
+    },
+    {
+      "path": "tests/fixtures/field_zoom_arm.txt",
+      "sha256": "a00a903a8ad87eb1d7de360e513f36c5919c66ffa050bc14665653058a05e8e1"
+    },
+    {
+      "path": "tools/export_field_zoom_arm.py",
+      "sha256": "ffb738d32f53cca0c9005c23a5a9bb4e0f1e72a7b3bee817c622033d90a6c4df"
+    },
+    {
+      "path": "tools/prepare_field_zoom_vectors.py",
+      "sha256": "e0214bb6d27fe74be6d51527c121842e0e23f738375e462ab9ccb5361e8a1e9f"
+    },
+    {
+      "path": "build/field-runtime-0.13.0/ffd/field/screen.py",
+      "sha256": "8ab75f5b1d8243f627e12a76fa674eefa7af634cf40059db5c34bf5e2b43b2c7"
+    },
+    {
+      "path": "build/field-runtime-0.13.0/ffd/field/event_refs.py",
+      "sha256": "17bc87a0970cd3ac777f4b4d346373f9c81ed3d36f898ecd2fcb84e35532d21c"
+    },
+    {
+      "path": "build/field-runtime-0.13.0/ffd/field/frame.py",
+      "sha256": "06dfb0ac9acb2531ac7bcd83a9908ff5da9fb2ffee8c66cd60b23d5ceca96667"
+    },
+    {
+      "path": "build/field-runtime-0.13.0/tests/fixtures/field_producers_vectors.json",
+      "sha256": "4e92f9ff57f088aef831dc74f7cba4a363af669037fd96bf1fc4e144ddbe8671"
+    },
+    {
+      "path": "build/zoom-oracle/field_producers_vectors.fov",
+      "sha256": "77c0ee24d69a631558e1807a5d19b42b0a42f45080e170096241af5ea4db7de2"
+    },
+    {
+      "path": "../Android/proper_obb/field_constant.dat",
+      "sha256": "c83fb334b8fa09bd81b331d1034c5802ed67c759712e9fe068f24e7341009595"
+    },
+    {
+      "path": "../Android/proper_obb/mpkh0.dat",
+      "sha256": "63e1af5ebe1dd50575d0dc596ad5fd3e23ba89309339ecea4e79f6e69fcb0f4d"
+    },
+    {
+      "path": "../Android/proper_obb/mpk0_6.dat",
+      "sha256": "683d9558fad5891cf162c31188d0aa5d612367dca67ca648c7644e2f652328b3"
+    }
+  ]
+}

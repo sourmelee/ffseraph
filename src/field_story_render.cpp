@@ -1,5 +1,6 @@
 #include "field_story_render.h"
 #include <algorithm>
+#include <cmath>
 
 namespace seraph {
 namespace {
@@ -155,6 +156,29 @@ FieldStoryImage renderFieldStory(const FieldStoryRuntime& s,const Bytes& c) {
     s.effectPlayer.draw(out.pixels);
     return out;
     } catch(const std::exception& e) {throw Unsupported("Field presentation frame "+std::to_string(s.frame)+" Map "+std::to_string(s.mapId)+": "+e.what());}
+}
+ImagePixels fieldZoomPixels(const ImagePixels& in,int zoom) {
+    if(zoom<=0 || in.width<=0 || in.height<=0 || in.rgba.size()!=std::size_t(in.width)*in.height*4)
+        throw Unsupported("Field zoom drawing requires a positive owned image and zoom");
+    if(zoom==4096) return in;
+    ImagePixels out{in.width,in.height,std::vector<std::uint8_t>(in.rgba.size())};
+    const float scale=1.0f/(float(zoom)*0.000244140625f);
+    const float cx=float(in.width)*0.5f,cy=float(in.height)*0.5f;
+    for(int y=0;y<out.height;++y) for(int x=0;x<out.width;++x) {
+        const int sx=int(std::floor((float(x)+0.5f-cx)/scale+cx));
+        const int sy=int(std::floor((float(y)+0.5f-cy)/scale+cy));
+        const auto to=(std::size_t(y)*out.width+x)*4;
+        if(sx>=0 && sy>=0 && sx<in.width && sy<in.height) {
+            const auto from=(std::size_t(sy)*in.width+sx)*4;std::copy_n(in.rgba.begin()+from,4,out.rgba.begin()+to);
+        } else out.rgba[to+3]=255;
+    }
+    return out;
+}
+FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c) {
+    auto out=renderFieldStory(s,c);
+    if(s.work.miniMapMode==1 && !s.fieldSceneReleased && !s.battleOpeningStage)
+        out.pixels=fieldZoomPixels(out.pixels,int(s.work.selection[17]));
+    return out;
 }
 void drawFieldFade(ImagePixels& out,const FieldFade& fade,const Bytes& c) {
     for(const auto rgba:fieldFadeLayers(fade,c)) overlay(out,rgba,rgba&255U);

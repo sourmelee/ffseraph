@@ -1,6 +1,61 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.89: Help completion and real Map 1 continuation
+## Current 0.1.90: native map zoom and the next member reference
+
+Started clean at 9c6c2c68705c3134ea5b983d5317f4e51092a0a8 (0.1.89).
+The user said to continue; the recommended map-zoom milestone was selected.
+
+The retained 7240000000 packet now executes SetMapZoom(3072,0) against the
+existing five-word field owner. It records from/to/count/duration, preserves
+signed clamp and arithmetic behavior, and emits no completion trigger for this
+instant request. Timed zooms advance once per field tail only in current view
+mode 1, after palette execution; Help pauses them. Optional script waits observe
+non-consuming trigger 0x21. Generic completion and missing owners remain refused.
+
+Both original New Game routes continue through common 261's bank/flag/setup
+logic and retained calls. Their next boundary occurs later in the SAME frame:
+**7852 (Counter) / 8212 (established), Map 1 / generation 12 / common 281 /
+block 2 / payload 18943 / opcode 0x3d**, packet
+`3d010204001f0004000000040207018900000000000000000004`.
+Exact reason: `Field reference target 4 requires an unimplemented service at event 281 block 2 offset 18943`.
+The left reference is member 0 / type 4 / index 4 (equipment slot 4), resolved
+through work variable 31. It has not been read or acknowledged. This uses the
+existing frozen event_refs contract; no new research blocker is identified.
+
+The view toggle is still deferred (current 0, requested 1), and the main frame
+tail has not run past the new reference boundary. Do not commit it early.
+Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21, player event 125/layer 0/cell
+(66,84), direction 1, result/RNG 0x100/230 or 0x200/144 survive.
+
+The desktop flat-view adapter uses Set3DMode's inverse zoom scalar around the
+viewport centre. Existing unscaled inspection pixels remain unchanged. Full
+perspective/oblique/fog/Android GL parity, including separate far-plane behavior,
+remain presentation seams; this is not a full 3D renderer. At the actual retained
+frame the view is still 0, so it is correctly not forced to render a zoom effect.
+
+512 new original ARM records compare the complete 22-word selection image,
+trigger queue/capacity, diagnostics and active query. Only printf is prescribed;
+zero NULL accesses. All 300 frozen producer records compare their five zoom words
+over 4,129 frames, as separate projections, with expected outputs unchanged.
+The complete producer family remains pending; its other state/hooks/return are
+not replayed. No newer FFOracle checkpoint or model is adopted. Registered native
+2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate effects,
+presentation 200/0/400 and all 150 whole actions pending remain unchanged.
+Gameplay is still 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96; presentation
+is still 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. FFOracle/FFSmith untouched.
+
+Release and all 91 CTest targets pass (134.96 seconds), zero failures; final
+zoom/both-route checks also pass (3/3, 9.89 seconds). The inspected capture is
+black because the original new 12-frame fade is pending before the stopped tail;
+underlying map/image owners remain verified.
+
+[Scope](docs/FIELD_MAP_ZOOM.md), [validation](reports/map-zoom-0.1.90.md),
+[input pins](reports/map-zoom-fixtures.json), [ARM](reports/field-zoom-arm.json),
+[Desktop commit description](reports/commit-0.1.90.txt).
+Next: present member/equipment references and other reasonable milestone options
+for user choice. Do not push; save one verified local commit per milestone.
+
+## Historical 0.1.89: Help completion and real Map 1 continuation
 
 The user selected real Help ownership/presentation/completion after the committed
 FFOracle review. Starting HEAD: 247ca77dce04ac861f31cc62fedcef8bcb4cbdf4 (clean 0.1.88).

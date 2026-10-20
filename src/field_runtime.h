@@ -144,6 +144,7 @@ public:
     void applyPaletteService(FieldPaletteScene&);
     void applyFadeService(FieldFade&);
     void applyShakeService(std::array<int,16>&,const FieldActors*);
+    void applyMapZoomService(std::array<std::uint32_t,22>&,const Bytes&);
     void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
     void applyMessageService(FieldMessage&,const Bytes&,const std::function<FieldMessageContent(int,int,int)>&);
     void applyEffectService(FieldEffects&);
@@ -154,7 +155,7 @@ public:
     std::optional<std::uint32_t> keyWait() const {return keyWait_;}
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
-    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || sentenceWait_ || messageWait_ || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || mapZoomWait_ || sentenceWait_ || messageWait_ || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
     bool battleWaiting() const {return battleWait_;}
     std::array<int,2> effectScriptWait() const {return effectWait_ ? std::array<int,2>{15,*effectWait_} : wait_ ? std::array<int,2>{1,*wait_} : std::array<int,2>{0,0};}
     std::optional<int> paletteWaitController() const { return paletteWait_; }
@@ -169,6 +170,7 @@ private:
     std::optional<std::int32_t> bgmWait_;
     std::optional<int> actorWait_;
     bool fadeWait_=false,shakeWait_=false;
+    bool mapZoomWait_=false;
     bool sentenceWait_=false;
     bool messageWait_=false;
     bool menuWait_=false;

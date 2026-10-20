@@ -20,8 +20,12 @@ int main(int argc,char** argv){try {
     FieldAnimationBinding joinAnimation;int joinImage=-1;
     std::optional<MemberStatusImage> member;std::array<FieldActor,64> fieldActors{};
     int look=-1;std::optional<FieldMapReferences> references;
-    HelpStoryEvidence help;
+    HelpStoryEvidence help;bool zoomReached=false;
     for(unsigned t=0;t<16000;++t) {
+        if(s.frame==8212) {
+            verifyHelpZoomPacket(argv[1]);
+            require(s.mapId==1 && s.mapGeneration==12 && s.work.selection[17]==3072,"Actual zoom entry/default ownership changed");zoomReached=true;
+        }
         if(s.frame==7936) {
             require(s.mapId==300 && s.scene.mapChange && s.scene.mapChange->load && *s.scene.mapChange->load==std::array<int,6>{301,0,0,0,1,0},"Map301 must originate from the live pending story request");
         }
@@ -122,10 +126,14 @@ int main(int argc,char** argv){try {
     if(s.lastLoad) {std::cout<<"LASTLOAD";for(int n:*s.lastLoad) std::cout<<' '<<n;std::cout<<'\n';}
     for(unsigned i=0;i<s.map.layers.size();++i) {const auto& l=s.map.layers[i];std::cout<<"LAYER "<<i<<" enabled="<<l.enabled<<" wrap="<<l.wrapX<<','<<l.wrapY<<" attributes="<<l.attributes.size()<<" tiles="<<l.tiles.size()<<'\n';}
     for(const auto& a:s.actors->slots()) if(a[FieldActor::id]!=-1) std::cout<<"ACTOR id="<<a[FieldActor::id]<<" slot="<<a[FieldActor::slot]<<" layer="<<a[FieldActor::layer]<<" cell="<<a[FieldActor::x]<<','<<a[FieldActor::y]<<" state="<<a[FieldActor::state]<<" action="<<a[FieldActor::action]<<" elapsed="<<a[FieldActor::elapsed]<<'/'<<a[FieldActor::duration]<<" command="<<a[FieldActor::commandIndex]<<'/'<<a[FieldActor::commandCount]<<" image="<<a[FieldActor::image]<<'\n';
+    std::cout<<"ZOOM_CONTINUED frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" mode="<<s.work.miniMapMode<<" zoom="<<s.work.selection[17]<<","<<s.work.selection[18]<<","<<s.work.selection[19]<<","<<s.work.selection[20]<<","<<s.work.selection[21]<<" why="<<boundary<<std::endl;
+    require(zoomReached && s.work.selection[17]==3072 && s.work.selection[18]==3072 && s.work.selection[19]==3072 && !s.work.selection[20] && !s.work.selection[21],"Actual map zoom must execute original state stores");
+    require(s.work.miniMapMode==0 && s.work.nextMiniMapMode==1 && std::none_of(s.scene.nextFrameTriggers.begin(),s.scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x21;}),"Zero-duration zoom must not invent a completion trigger or commit the deferred view mode early");
     require(help.requested && help.opened && help.closed && help.resumed && help.openFrame==7987 && help.closeFrame==8166,"Established route must complete Help and resume its retained root");
-    require(s.frame==8212 && s.mapId==1 && s.mapGeneration==12 && boundary=="Unimplemented field opcode 114 at event 261 block 18 at event 261 block 18 offset 2646","Exact next unsupported instruction after Help and real Map1 entry");
-    const auto& location=s.loop->trace().back();require(location.event==261 && location.block==18 && location.sourceOffset==2646,"Original common-event map-zoom provenance");
-    verifyHelpZoomPacket(argv[1]);
+    require(s.frame==8212 && s.mapId==1 && s.mapGeneration==12 && boundary=="Field reference target 4 requires an unimplemented service at event 281 block 2 offset 18943","Exact next unsupported member-reference instruction after zoom");
+    const auto& location=s.loop->trace().back();require(location.event==281 && location.block==2 && location.sourceOffset==18943,"Original common-event member-reference provenance");
+    verifyZoomMemberPacket(argv[1]);
+    verifyZoomDeferredFrame(s,argv[1]);
     require(s.lastLoad && *s.lastLoad==std::array<int,6>{1,0,66,84,1,0},"Original Map1 story destination request");
     require(s.scene.partyMembers->ids()==std::array<int,8>{0,6,-1,7,-1,-1,-1,-1},"Actual joined party survives destination map lifecycle");
     require(s.battlePersistent.members.at(0).view().i32(0x118)==71 && s.battlePersistent.members.at(0).view().i32(0x11c)==21 && s.battlePersistent.members.at(0).view().u32(0x120)==0 && s.battlePersistent.random.used()==144 && s.battle.view().u32(0x7dec)==0x200,"Post-battle story preserves healed party and original result/RNG");
