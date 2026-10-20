@@ -20,27 +20,58 @@ AudioFadeStep advanceAudioFade(FieldBgmFade& fade,int volume) {
     if(std::isnan(gain)){const std::uint32_t bits=0x7fc00000U;std::memcpy(&gain,&bits,4);}
     result.gain=gain;return result;
 }
-AudioRuntime::AudioRuntime(std::filesystem::path root,std::unique_ptr<AudioOutput> output)
-    :catalog_(std::move(root)),output_(std::move(output)) {
+AudioRuntime::AudioRuntime(std::filesystem::path root,std::unique_ptr<AudioOutput> output,std::unique_ptr<MusicLoader> music)
+    :catalog_(std::move(root)),output_(std::move(output)),music_(music?std::move(music):createBackgroundMusicLoader()) {
     if(!output_)throw Unsupported("Audio requires a playback output owner");output_->master(float(volume_)/100);
 }
 void AudioRuntime::request(unsigned channel,int kind,int id,bool restart) {
     auto& state=channels_.at(channel);
-    if(id==0 || kind==-1) {output_->stop(channel);state.kind=-1;state.id=0;state.loop=false;++state.stops;return;}
+    if(id==0 || kind==-1) {output_->stop(channel);state.kind=-1;state.id=0;state.loop=false;state.file.clear();++state.stops;return;}
     if(channel==0 && kind==state.kind && id==state.id && !restart)return;
     // Decode before changing the live channel so a missing file cannot discard its owner.
     const auto clip=catalog_.load(kind,id);const bool loop=catalog_.loops(kind,id);
     output_->play(channel,clip,loop);output_->gain(channel,1);
     state.kind=kind;state.id=id;state.loop=loop;state.gain=1;++state.starts;
 }
+bool AudioRuntime::requestMusic(int kind,int id,bool restart) {
+    warning_.clear();
+    if(id==0 || kind==-1){pendingMusic_.reset();music_->cancel();request(0,kind,id,true);return false;}
+    const auto file=catalog_.path(kind,id,soundtrack_);const auto& current=channels_[0];
+    if(!restart && kind==current.kind && id==current.id && file==current.file){pendingMusic_.reset();music_->cancel();return false;}
+    pendingMusic_=PendingMusic{kind,id,file};music_->request(file);return true;
+}
+bool AudioRuntime::pump(FieldSceneServices* playbackOwner) {
+    if(!pendingMusic_ || fadeStop_)return false;
+    const auto result=music_->poll(pendingMusic_->file);
+    if(result.state==MusicLoadState::waiting)return false;
+    if(result.state==MusicLoadState::failed){warning_=result.error;pendingMusic_.reset();return true;}
+    const auto ready=*pendingMusic_;const bool loop=catalog_.loops(ready.kind,ready.id);
+    output_->play(0,result.clip,loop);output_->gain(0,musicGain_);
+    auto& state=channels_[0];state.kind=ready.kind;state.id=ready.id;state.file=ready.file;state.loop=loop;state.gain=musicGain_;++state.starts;
+    if(playbackOwner)playbackOwner->playingBgm=ready.kind==0?ready.id:0;
+    pendingMusic_.reset();
+    const auto other=catalog_.path(ready.kind,ready.id,soundtrack_==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original);
+    if(other!=ready.file)music_->prefetch(other);
+    return true;
+}
+void AudioRuntime::setSoundtrack(Soundtrack value) {
+    if(soundtrack_==value)return;soundtrack_=value;
+    if(fadeStop_)return;
+    if(pendingMusic_){const auto wanted=*pendingMusic_;requestMusic(wanted.kind,wanted.id,false);}
+    else if(channels_[0].id>0 && output_->playing(0))requestMusic(channels_[0].kind,channels_[0].id,false);
+}
 void AudioRuntime::synchronize(FieldSceneServices& scene) {
     const bool newBgm=scene.soundReservation && scene.soundReservation->pending;
     if(newBgm) {
         auto& r=*scene.soundReservation;
-        const auto starts=channels_[0].starts;
-        request(0,r.mode,r.id,r.restart.value_or(false));r.pending=false;fadeStop_=false;
-        if(channels_[0].starts!=starts && scene.bgmFade)scene.bgmFade->mode=-1; // Original Play cancels a previous fade.
-    } else if(fadeStop_) {request(0,-1,0,true);fadeStop_=false;}
+        fadeStop_=false;
+        if(requestMusic(r.mode,r.id,r.restart.value_or(false))) {
+            musicGain_=1;
+            if(scene.bgmFade)scene.bgmFade->mode=-1; // Accept the logical request once; decoder readiness cannot retick this state.
+        }
+        r.pending=false;
+    } else if(fadeStop_) {requestMusic(-1,0,true);fadeStop_=false;}
+    pump(&scene);
     for(unsigned channel=1;channel<3;++channel) {
         auto& r=channel==1?scene.soundEffectReservation:scene.secondarySoundEffectReservation;
         if(r && r->pending) {request(channel,r->kind,r->id,true);r->pending=false;}
@@ -48,7 +79,7 @@ void AudioRuntime::synchronize(FieldSceneServices& scene) {
     scene.playingBgm=channels_[0].kind==0?channels_[0].id:0;
     if(scene.bgmFade) {
         const auto step=advanceAudioFade(*scene.bgmFade);
-        if(step.gain) {output_->gain(0,*step.gain);channels_[0].gain=*step.gain;}
+        if(step.gain) {musicGain_=*step.gain;output_->gain(0,*step.gain);channels_[0].gain=*step.gain;}
         if(step.stop)fadeStop_=true; // Original fade reserves a stop for the next sound update.
     }
 }

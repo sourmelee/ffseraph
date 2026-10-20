@@ -1,6 +1,6 @@
 # FFSeraph development roadmap
 
-Updated **2026-10-20**. Implementation baseline: **0.1.92**.
+Updated **2026-10-20**. Implementation baseline: **0.1.93**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.
 
@@ -9,51 +9,54 @@ from New Game through the ending with supported input, presentation and persiste
 
 ## Current position
 
-Original audio now plays in Opening Preview.cmd: music plus independent primary
-and secondary field/battle/menu effect channels. Existing reservations drive the
-sound; original loop tables, fades, repeated effects and same-track behavior are
-connected. Default volume is 50%; M mutes, +/- changes volume, P pauses audio
-with simulation, R restarts while preserving volume/mute. Closing releases the
-voices and PCM. Snapshot/headless runs remain silent by default; --audio 0|1
-selects output explicitly. Device/decode errors have a separate visible status.
+Music now loads on a cancellable background worker. Current playback continues
+until replacement PCM is ready; newer requests/stops cancel old work. A 96-MiB
+LRU cache counts allocated PCM capacity, with safe voice/in-flight ownership and
+low-priority alternate-track prefetch. Voice/gain/status handoff stays on the
+caller thread and never ticks gameplay or fade clocks.
 
-All 261 original Ogg files decode (297,729,136 PCM frames). 512 new original ARM
-fade records match exact mode/clock/return/volume bits and deferred stop state.
-A real Windows output check verifies all three voices, one-shot completion,
-loop wrap, pause/resume, mute and cleanup. Release and all **94 CTest targets
-pass**, zero failures, **141.05 seconds**.
+F3 opens audio settings: Left/Right chooses Original/Chiptune, +/- changes volume,
+M mutes, Enter/F3/Esc returns. Gameplay holds in the panel while music continues
+unless already paused/stopped. Soundtrack, volume and mute save atomically in
+opening-audio.cfg beside the executable and reload next launch. Snapshot runs
+ignore saved preferences and remain silent unless --audio 1 is explicit.
 
-Both actual audio-enabled story routes match silent gameplay on every tick:
-battle words, members, party, field actors, clocks, lifecycle count and RNG.
-Music IDs 1/18/21/31 and effect IDs 1/2/8/9/19/66 reach real decoded PCM outputs.
-The story checkpoint remains **7852 (Counter) / 8212 (established), Map 1 /
-generation 12 / common 267 / block 32 / payload 7882 / opcode 0x3d**:
+There are 44 Original and 42 Chiptune BGM files. IDs 27/43 fall back to Original;
+effects keep normal bank 2. Changed variants restart when ready at the current
+gain; reversed pending choices and identical fallback files preserve playback.
+The decoder/source/license pins and 512 original ARM fade expectations remain
+unchanged. Cold music can start after a short delay; this is full-buffer background
+decoding, not Android streaming/mixing parity. Small effects keep their cache.
+
+Release and all **96 CTest targets pass**, zero failures, **142.97 seconds**.
+Worker races/cancellation/shutdown, LRU budget including spare allocation,
+shared PCM lifetime, exact decoder outputs, saved preferences and real Windows
+playback pass. Four actual story corridors (two routes × two soundtracks) agree
+with silent gameplay every tick. All 261 retail audio hashes and previous source/
+fixture pins match; no original expected output or whole-vector family changes.
+
+The story remains **7852 (Counter) / 8212 (established), Map 1 / generation 12 /
+common 267 / block 32 / payload 7882 / opcode 0x3d**, packet
 `3d00020b00000004000000040609000000070000000800060022`.
-Exact boundary: `Field reference target 11 requires an unimplemented service at event 267 block 32 offset 7882`.
-It queries GetSceneEffectActive and remains unsupported. The pending original
-black visual fade and current-0/requested-1 view change are preserved.
-Party [0,6,-1,7,-1,-1,-1,-1], Sol HP 71/MP 21 and battle result/RNG
-0x100/230 or 0x200/144 survive. Audio pauses at this boundary.
+Exact reason: `Field reference target 11 requires an unimplemented service at event 267 block 32 offset 7882`.
+GetSceneEffectActive stays unsupported. Party [0,6,-1,7,-1,-1,-1,-1], Sol HP
+71/MP 21, result/RNG 0x100/230 or 0x200/144, pending view (0 to 1) and original
+black visual fade survive. Settings do not execute story frames or bypass stops.
 
 Gameplay remains 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96; presentation
-remains 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. FFOracle/FFSmith
-and all existing fixture expectations are unchanged. The official stb_vorbis
-1.22 decoder is pinned to commit 1ee679ca2ef753a528db5ba6801e1067b40481b8;
-its original license and SHA are recorded. XAudio2 is the PC output adapter.
+remains 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. stb_vorbis remains at
+1ee679ca2ef753a528db5ba6801e1067b40481b8. FFOracle/FFSmith are untouched.
 Registered native 2635/0/1402, field 1033/0/3172 across 18 transports, 350 separate
 effects, presentation 200/0/400 and all 150 whole actions pending remain unchanged.
-Audio groups do not promote whole-vector families or imply full-game completion.
 
-Remaining audio work includes streaming/preloading, volume persistence and
-alternate soundtrack/configuration ownership; music currently decodes on request.
-Broader combat/menus, field input, 3D perspective/fog, saves and later story remain
-open. Recommend returning to the reached scene-effect query; audio-loading
-performance or soundtrack options are alternatives. Present choices before the
-next implementation; one verified local commit per milestone, never push.
+Recommend resuming the reached scene-effect query. Audio streaming or broader
+configuration are alternatives. Broader combat/menus, field input, saves, 3D
+presentation and later story remain open. Present choices before further
+implementation; one verified local commit per milestone, never push.
 
-[Audio scope and controls](AUDIO.md), [validation](../reports/audio-0.1.92.md),
-[asset/fixture pins](../reports/audio-fixtures.json),
-[GitHub Desktop description](../reports/commit-0.1.92.txt).
+[Audio controls/scope](AUDIO.md), [validation](../reports/audio-options-0.1.93.md),
+[input/artifact pins](../reports/audio-options-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.93.txt).
 
 ## Dependency timeline
 

@@ -1,6 +1,7 @@
 # Field music scheduling — historical 0.1.32
 
-Current 0.1.92 connects original music/effects, fades and loop tables to the
+Current 0.1.93 connects original music/effects, fades, loop tables, background
+loading and saved soundtrack choices to the
 [PC audio service](AUDIO.md). The scheduling evidence below retains its original
 historical scope; its former no-playback statements describe 0.1.32.
 

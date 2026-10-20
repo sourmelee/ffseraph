@@ -2,6 +2,7 @@
 #include "seraph.h"
 #include <memory>
 #include <map>
+#include <atomic>
 
 namespace seraph {
 struct AudioClip {
@@ -10,6 +11,9 @@ struct AudioClip {
     std::size_t frames() const {return channels?samples.size()/channels:0;}
 };
 AudioClip decodeVorbis(const Bytes&);
+// Worker-only decoder; cancellation is checked between bounded PCM blocks.
+std::shared_ptr<const AudioClip> decodeVorbisCancellable(const Bytes&,const std::atomic<bool>&);
+enum class Soundtrack { original,chiptune };
 class AudioCatalog {
     std::filesystem::path root_;
     std::vector<bool> musicLoops_,effectLoops_;
@@ -17,7 +21,7 @@ class AudioCatalog {
 public:
     explicit AudioCatalog(std::filesystem::path);
     bool loops(int kind,int id) const;
-    std::filesystem::path path(int kind,int id) const;
+    std::filesystem::path path(int kind,int id,Soundtrack=Soundtrack::original) const;
     std::shared_ptr<const AudioClip> load(int kind,int id);
 };
 }

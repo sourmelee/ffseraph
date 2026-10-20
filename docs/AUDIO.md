@@ -1,84 +1,74 @@
-# Opening preview audio — 0.1.92
+# Opening preview audio — 0.1.93
 
-The opening preview now plays original music and the two existing sound-effect
-channels. Launch **Opening Preview.cmd** as usual. Audio starts at 50% volume:
-**M** mutes/unmutes; **+ / −** changes volume in 10% steps. **P** pauses both
-simulation and audio, **R** restarts while preserving the selected volume/mute,
-and closing releases the voices and sample buffers. The retained unsupported
-story boundary pauses audio together with gameplay. Name entry keeps M/+/- as
-text rather than intercepting them as audio shortcuts.
+Launch **Opening Preview.cmd**. Music/effects use the saved volume, initially
+50%. **M** mutes, **+ / −** adjusts volume, **P** pauses gameplay/audio and **R**
+restarts. **F3** opens audio settings: Left/Right selects **Original/Chiptune**;
+Enter/F3/Esc returns. The panel holds gameplay while music continues, unless
+already paused/stopped. Settings keys do not edit a character name.
 
-Music/effects come from the user's original `Android/proper_obb` Ogg files.
-The original `bgm_loop.dat` and `se_setting.dat` tables determine looping. Normal
-music uses bank 0; effects use bank 2. Bank 1 jingle assets can be decoded, but
-this milestone does not implement any new jingle/menu/gameplay service. Alternate
-chiptune configuration and its payment/configuration logic remain outside scope.
-The original New Game default is normal music (GameClass+0x1a144 = 0).
+Soundtrack, volume and mute save atomically in `opening-audio.cfg` beside the
+executable. Missing/invalid/future-version settings use safe defaults. A save
+failure reports separately without stopping gameplay. These are portable PC
+preferences; original game saves/configuration banks remain unchanged.
 
-## Ownership and timing
+There are 44 Original and 42 Chiptune BGM files. IDs **27 and 43** keep their
+Original version under Chiptune. Effects always use normal bank 2. Selection
+follows the original snd/sndc filename and file-existence fallback. The pinned
+binary's IsPaymentItemEnable returns 1; no account/purchase service is introduced.
+Original loop flags apply to either soundtrack. Bank-1 jingle files support
+selection, but no new jingle/gameplay service is implemented.
 
-`seraph_audio` is a separate PC output library. An attached sound service consumes
-the existing music and primary/secondary effect reservations once after each
-completed preview tick. Sound effects with the same ID can be explicitly
-requested again; consumed requests are not replayed. Same-track BGM requests
-preserve position unless restart is forced. Each effect channel replaces only
-its own voice; zero stops its channel. Map/field/battle transitions use existing
-reservations rather than a new hardcoded soundtrack.
+## Background loading and ownership
 
-Decoded 16-bit PCM retains its original rate and mono/stereo layout. Windows
-XAudio2 owns three independent source voices and a mastering voice; the clip
-stays alive until its voice is destroyed. Effect buffers are cached. Music is
-decoded when requested and released when replaced. Whole-buffer loops follow
-the recovered flags. This PC implementation does not emulate Android's mixer,
-streaming/cache machinery, resampler/filtering or device timing sample for sample.
-Decoding music currently occurs on the preview thread; streaming/preloading is a
-future performance task. The existing 33-ms preview timer remains unchanged.
+One worker reads and decodes music. The caller queues requests and accepts
+immutable ready PCM without waiting. Current music continues until replacement
+is ready. Newer requests/stops cancel pending work; stale results cannot play.
+A changed available variant restarts the current track at its current gain;
+reversing a pending switch or choosing an identical fallback keeps the source.
 
-The native sound fade clock is separate from the field's visual fade and field
-wait11. It advances at the audio synchronization point, including while Help
-owns the menu. Original mode -1 suspension, signed wrap, mode-1 fade-in,
-other-mode fade-out, duration boundaries, exact float arithmetic and deferred
-mode-0 stop are retained. At completion, the stop applies on the next sound
-update and can be superseded by a new music request. Starting a new BGM cancels
-the previous fade. ARM invalid-operation NaNs are explicitly canonicalized for
-x86 parity. Unsupported scene-effect/query/gameplay boundaries are not completed.
+A 96-MiB LRU cache counts allocated PCM capacity, including spare vector space.
+Active voices and the single in-flight/oversized handoff own buffers separately.
+Eviction cannot free playing PCM. An oversized clip can be handed off without
+entering the cache. Low-priority prefetch warms the current track's alternate
+version; actual requests can cancel it. Cancellation is checked between bounded
+decoder blocks so close/restart does not wait for a full decode. An ongoing OS
+file read still follows normal filesystem completion behavior.
 
-Mute acts on master gain and does not reset playback. Preview pause suspends the
-engine without losing its cursors. Device/decode errors are reported separately
-as **Audio unavailable**, with detail in the console/stop report; they do not
-replace a gameplay boundary or claim successful output. Missing clips remain
-unacknowledged in the sound adapter. No silent substitute asset is synthesized.
+The worker touches neither gameplay nor voices/drawing/preferences. PCM/status
+handoff and all output calls remain on the caller thread. Failed music loads
+keep current playback and report failure; new requests can retry. Handoff updates
+the known BGM ID to prevent false same-track restarts. Pumping ready PCM while
+paused advances no gameplay/fade clock. Small effects retain their existing cache.
 
-Headless gameplay tests keep their existing logical sound owners. Snapshot mode
-defaults to audio off; `--audio 1` explicitly enables it, and `--audio 0` disables
-interactive output. Existing gameplay/render expectations remain unchanged.
+The pinned stb_vorbis source is unchanged. A cancellable pull-API wrapper matches
+four complete Original/Chiptune decoder outputs byte for byte (IDs 1 and 31).
+This remains full-buffer PC playback, not Android streaming/mixing parity. Cold
+tracks may start shortly after a request; warm variants use cached PCM.
 
-## Evidence and sources
+## Existing contracts and inspection
 
-Gameplay authority stays at FFOracle 0.13.0,
-`35d1207868f7ef3b072d0d529b5b08a56b4bdb96`; presentation at 0.19.0,
-`c0cc6681b255aace4c8695688b418df374d21897`. No FFOracle/FFSmith source is adopted
-or changed. Original decompile routines: SoundCtrl Init (176338), resource tables
-(176389), BGMFadeFunc (176749), SyncUpdate/Update (176825/176878), Play (177026),
-ReserveSE/SE2/BGM (177234/177248/177262), plus the global sync point at 129381.
+Three independent XAudio2 voices retain music and both effect channels, repeated
+effects, original loop flags, mute without cursor reset, and pause/close cleanup.
+The native fade clock remains separate from visual fade and wait11. Logical
+requests are accepted once; readiness cannot retick the clock. All 512 unchanged
+ARM cases still verify signed mode/clock/float behavior and deferred stops.
+Soundtrack changes retain fade/gain; stops prevent late handoff.
 
-The bundled decoder is **stb_vorbis 1.22**, pinned to official commit
-`1ee679ca2ef753a528db5ba6801e1067b40481b8`; its original dual MIT/public-domain
-license remains in the source. SHA-256:
-`4c7cb2ff1f7011e9d67950446b7eb9ca044f2e464d76bfbb0b84dd2e23e65636`.
-[Dependency source and license](../third_party/stb/SOURCE.json).
-[XAudio2 buffer contract](https://learn.microsoft.com/en-us/windows/win32/api/xaudio2/ns-xaudio2-xaudio2_buffer)
-and [voice state contract](https://learn.microsoft.com/en-us/windows/win32/api/xaudio2/ns-xaudio2-xaudio2_voice_state)
-describe the Windows adapter. SamplesPlayed resets when a one-shot END_OF_STREAM
-buffer completes; the device check also observes completion of those buffers.
+Snapshots ignore saved preferences and stay silent by default. `--audio 0|1`
+selects output; `--soundtrack original|chiptune` selects a deterministic variant;
+`--show-audio-options 1` shows the panel. Snapshot options are temporary and do
+not read/write user preferences. The existing 33-ms preview cadence is unchanged.
 
-512 original ARM fade cases compare mode/clock/return, exact float volume bits
-and deferred stop fields. All 261 Ogg assets decode. Both actual story schedules
-compare audio-enabled and silent executions at every tick: battle words,
-member/party/actor state, lifecycle count, clocks and RNG remain identical.
-The same Map 1/common 267/block 32/payload 7882 query remains retained at
-7852 (Counter) / 8212 (established). The pending black visual fade remains intact.
-These local groups do not promote any registered whole-vector family.
+Gameplay stays at 0.13.0/35d1207868f7ef3b072d0d529b5b08a56b4bdb96; presentation
+at 0.19.0/c0cc6681b255aace4c8695688b418df374d21897. Decoder 1.22 stays pinned to
+1ee679ca2ef753a528db5ba6801e1067b40481b8, with source SHA-256
+4c7cb2ff1f7011e9d67950446b7eb9ca044f2e464d76bfbb0b84dd2e23e65636 and its
+original dual license. FFOracle/FFSmith and existing fixture expectations remain
+unchanged. Source: SoundCtrl::Play (decompile 177026, fallback 177087),
+IsPaymentItemEnable (143971), and prior reserve/update/fade evidence in
+[0.1.92](../reports/audio-0.1.92.md).
 
-[Validation](../reports/audio-0.1.92.md), [asset/fixture hashes](../reports/audio-fixtures.json),
-[original fade evidence](../reports/audio-fade-arm.json).
+Both real routes with both soundtracks retain identical gameplay and the query
+at 7852/8212, Map 1/common 267/block 32/payload 7882. No whole-vector family is
+promoted. [Validation](../reports/audio-options-0.1.93.md),
+[input/artifact hashes](../reports/audio-options-fixtures.json).

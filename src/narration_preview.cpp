@@ -9,6 +9,7 @@
 #include "battle_render.h"
 #include "preview_buffer.h"
 #include "audio_runtime.h"
+#include "audio_settings.h"
 #include <algorithm>
 #include <iostream>
 #include <memory>
@@ -22,6 +23,10 @@ std::unique_ptr<FieldStoryRuntime> story;
 std::unique_ptr<AudioRuntime> audio;
 bool audioEnabled=true,audioMuted=false;int audioVolume=50;
 std::string audioError;
+Soundtrack audioSoundtrack=Soundtrack::original;
+std::filesystem::path audioSettingsFile;
+std::string settingsError;
+bool audioOptionsOpen=false;
 FieldSceneServices* scene=nullptr;
 StoryMessages messages;
 std::unique_ptr<Gdiplus::Font> font;
@@ -38,6 +43,19 @@ std::string stopped;
 Bytes fieldConstants;
 PreviewBuffer windowBuffer;
 std::wstring wide(const std::string& text) {return {text.begin(),text.end()};} // Supported ASCII layout only.
+void saveAudioOptions() {
+    if(audioSettingsFile.empty())return;
+    try{saveAudioPreferences(audioSettingsFile,{audioVolume,audioMuted,audioSoundtrack});settingsError.clear();}
+    catch(const std::exception& e){settingsError=e.what();std::cerr<<"Audio settings: "<<settingsError<<'\n';}
+}
+void updateAudioPause(){if(audio)audio->pause(paused || !stopped.empty());}
+void pollMusic() {
+    if(!audio)return;
+    try {
+        audio->pump(scene);
+        if(audioError!=audio->warning()){audioError=audio->warning();if(!audioError.empty())std::cerr<<"Music: "<<audioError<<'\n';}
+    }catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';audio.reset();scene->playingBgm.reset();}
+}
 int measure(const std::string& text) {
     // Original glyph drawing advances one glyph at a time. Do not introduce kerning.
     int width=0;
@@ -63,10 +81,10 @@ void reset() {
         const auto& text=messages.records[std::size_t(id)];
         return FieldMessageContent{sentenceLines(fieldNameText(text.text,story->names),width,measure),fieldNameText(text.speaker,story->names)};
     };
-    frame=0;paused=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
+    frame=0;paused=false;audioOptionsOpen=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
     if(audioEnabled)try {
         audio=std::make_unique<AudioRuntime>(root,createWindowsAudioOutput());
-        audio->setVolume(audioVolume);audio->setMuted(audioMuted);
+        audio->setVolume(audioVolume);audio->setMuted(audioMuted);audio->setSoundtrack(audioSoundtrack);
     }catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';}
 }
 bool battleStop() {return story->battleGame.current==4 && !stopped.empty();}
@@ -84,10 +102,14 @@ void prepareBattleArt() {
 void retainStopReport() {
     wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);if(!length || length>=32768) return;
     std::ofstream out(std::filesystem::path(executable).parent_path()/"opening-preview-last-stop.txt");
-    out<<"FFSeraph 0.1.92\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.93\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
-    if(audio)for(unsigned i=0;i<3;++i){const auto& c=audio->channels()[i];out<<"Audio channel="<<i<<" bank="<<c.kind<<" id="<<c.id<<" loop="<<c.loop<<" starts="<<c.starts<<" stops="<<c.stops<<" gain="<<c.gain<<'\n';}
+    out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
+    if(audio) {
+        for(unsigned i=0;i<3;++i){const auto& c=audio->channels()[i];out<<"Audio channel="<<i<<" bank="<<c.kind<<" id="<<c.id<<" loop="<<c.loop<<" starts="<<c.starts<<" stops="<<c.stops<<" gain="<<c.gain<<" file="<<c.file.filename().string()<<'\n';}
+        const auto cache=audio->cacheStats();out<<"Music cache_bytes="<<cache.bytes<<" entries="<<cache.entries<<" decoded="<<cache.decoded<<" hits="<<cache.hits<<" cancelled="<<cache.cancelled<<'\n';
+    }
     if(story->loop && !story->loop->trace().empty()) {
         const auto& at=story->loop->trace().back();out<<"Last field source event="<<at.event<<" block="<<at.block<<" payload="<<at.sourceOffset<<'\n';
     }
@@ -167,7 +189,7 @@ void advance(bool confirm=false) {
             if(audio)audio->pause(true);
             return;
         }
-        if(audio)try {audio->synchronize(*scene);}catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';audio.reset();scene->playingBgm.reset();}
+        if(audio)try {audio->synchronize(*scene);pollMusic();}catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';audio.reset();scene->playingBgm.reset();}
     } catch(const Unsupported& e) {stopped=e.what();std::cerr<<stopped<<'\n';if(audio)audio->pause(true);prepareBattleArt();retainStopReport();}
 }
 void draw(HDC dc,int w,int h) {
@@ -176,9 +198,11 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.92 / New Game opening preview",-1,&heading,Gdiplus::PointF(20,12),&white);
-    const auto audioStatus=!audioError.empty()?L"Audio unavailable":audio?audioMuted?L"Audio muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
-    g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(790,16),&muted);
+    g.DrawString(L"FFSeraph 0.1.93 / New Game opening preview",-1,&heading,Gdiplus::PointF(20,12),&white);
+    const auto audioStatus=!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
+    g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
+    const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
+    g.DrawString(style.c_str(),-1,&body,Gdiplus::PointF(760,28),&muted);
     const auto saved=g.Save();g.TranslateTransform(0,48);g.ScaleTransform(1.5f,1.5f);
     g.SetClip(Gdiplus::Rect(0,0,640,384));
     const bool showingBattleArt=story->battleGame.current==4 && battleArt && battleArtAssets.has_value();
@@ -328,9 +352,23 @@ void draw(HDC dc,int w,int h) {
             :wide(stopped);
         g.DrawString(detail.c_str(),-1,&body,Gdiplus::RectF(20,654,920,42),nullptr,&muted);
     }
-    const auto controls=story->battleGame.current==4?L"Arrows select   Enter/Space confirm   Backspace cancel   R restart   Esc close  |  M mute   +/- volume"
-        :L"Enter/Space continue   P pause   N step   R restart   Esc close  |  M mute   +/- volume";
+    const auto controls=story->battleGame.current==4?L"Arrows select   Enter/Space confirm   Backspace cancel   R restart   Esc close  |  F3 audio   M mute   +/-"
+        :L"Enter/Space continue   P pause   N step   R restart   Esc close  |  F3 audio   M mute   +/- volume";
     g.DrawString(controls,-1,&body,Gdiplus::PointF(20,710),&muted);
+    if(audioOptionsOpen) {
+        Gdiplus::SolidBrush shade(Gdiplus::Color(220,0,0,0)),panel(Gdiplus::Color(255,20,30,44)),accent(Gdiplus::Color(255,155,210,245));
+        g.FillRectangle(&shade,0,48,960,576);g.FillRectangle(&panel,170,145,620,400);
+        g.DrawString(L"Audio settings",-1,&heading,Gdiplus::PointF(205,173),&white);
+        g.DrawString(L"Soundtrack",-1,&body,Gdiplus::PointF(205,228),&muted);
+        g.DrawString(audioSoundtrack==Soundtrack::chiptune?L"<  Chiptune  >":L"<  Original  >",-1,&heading,Gdiplus::PointF(420,222),&accent);
+        g.DrawString((L"Volume: "+std::to_wstring(audioVolume)+L"%"+(audioMuted?L"  (muted)":L"")).c_str(),-1,&body,Gdiplus::PointF(205,276),&white);
+        g.DrawString(L"Original is used where a Chiptune version is unavailable.",-1,&body,Gdiplus::PointF(205,325),&muted);
+        g.DrawString(L"Changing soundtracks restarts the current music when ready.",-1,&body,Gdiplus::PointF(205,351),&muted);
+        const auto note=!settingsError.empty()?L"Settings could not be saved. See console for details.":audio && audio->loading()?L"Loading music in the background...":audioSettingsFile.empty()?L"Snapshot settings are temporary.":L"Your audio preferences are saved automatically.";
+        g.DrawString(note,-1,&body,Gdiplus::PointF(205,394),&muted);
+        g.DrawString(L"Left/Right: soundtrack    +/-: volume    M: mute",-1,&body,Gdiplus::PointF(205,453),&white);
+        g.DrawString(L"Enter, F3 or Esc: return to the game",-1,&body,Gdiplus::PointF(205,484),&white);
+    }
 }
 void snapshot(const std::filesystem::path& path) {
     Gdiplus::Bitmap bitmap(canvasWidth,canvasHeight,PixelFormat32bppARGB);Gdiplus::Graphics g(&bitmap);
@@ -352,10 +390,11 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_ERASEBKGND) return 1;
         if(message==WM_KEYUP) {if(wp<heldKeys.size()) heldKeys[wp]=false;return 0;}
         if(message==WM_KILLFOCUS) {heldKeys.fill(false);return 0;}
-        if(message==WM_MOUSEWHEEL && scene->helpInput.active) {
+        if(message==WM_MOUSEWHEEL && !audioOptionsOpen && scene->helpInput.active) {
             if(scene->helpInput.stage==1) scene->helpInput.scrollBy(-GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA*72,scene->helpCatalog);
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
+        if(message==WM_CHAR && audioOptionsOpen)return 0;
         if(message==WM_CHAR && scene->nameInput.active && scene->nameInput.stage==1) {
             auto text=scene->nameInput.text;
             if(wp==8) {if(!text.empty()) text.pop_back();scene->nameInput.edit(text);}
@@ -363,10 +402,24 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_TIMER && wp==1) {
-            if(!paused && stopped.empty()) {advance();InvalidateRect(window,nullptr,FALSE);}
+            const bool loading=audio && audio->loading();pollMusic();
+            if(!paused && !audioOptionsOpen && stopped.empty()) {advance();InvalidateRect(window,nullptr,FALSE);}
+            else if(audioOptionsOpen || loading)InvalidateRect(window,nullptr,FALSE);
             return 0;
         }
         if(message==WM_KEYDOWN && !(lp&(1L<<30))) {
+            if(wp==VK_F3) {audioOptionsOpen=!audioOptionsOpen;heldKeys.fill(false);updateAudioPause();InvalidateRect(window,nullptr,FALSE);return 0;}
+            if(audioOptionsOpen) {
+                if(wp==VK_ESCAPE || wp==VK_RETURN || wp==VK_SPACE) {audioOptionsOpen=false;heldKeys.fill(false);updateAudioPause();}
+                else if(wp==VK_LEFT || wp==VK_RIGHT) {
+                    audioSoundtrack=audioSoundtrack==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original;
+                    if(audio)audio->setSoundtrack(audioSoundtrack);saveAudioOptions();
+                } else if(wp=='M') {audioMuted=!audioMuted;if(audio)audio->setMuted(audioMuted);saveAudioOptions();}
+                else if(wp==VK_OEM_PLUS || wp==VK_ADD || wp==VK_OEM_MINUS || wp==VK_SUBTRACT) {
+                    audioVolume=std::clamp(audioVolume+((wp==VK_OEM_PLUS || wp==VK_ADD)?10:-10),0,100);if(audio)audio->setVolume(audioVolume);saveAudioOptions();
+                }
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(wp<heldKeys.size()) heldKeys[wp]=true;
             if(wp==VK_F2 && scene->nameInput.active) {scene->nameAction=FieldNameAction::restore;advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_ESCAPE) DestroyWindow(window);
@@ -374,9 +427,9 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             else if(wp=='R') reset();
             else if(wp=='P') {paused=!paused;if(audio)audio->pause(paused || !stopped.empty());}
             else if(wp=='N') {paused=true;advance();if(audio)audio->pause(true);}
-            else if(wp=='M' && !scene->nameInput.active) {audioMuted=!audioMuted;if(audio)audio->setMuted(audioMuted);}
+            else if(wp=='M' && !scene->nameInput.active) {audioMuted=!audioMuted;if(audio)audio->setMuted(audioMuted);saveAudioOptions();}
             else if(!scene->nameInput.active && (wp==VK_OEM_PLUS || wp==VK_ADD || wp==VK_OEM_MINUS || wp==VK_SUBTRACT)) {
-                audioVolume=std::clamp(audioVolume+((wp==VK_OEM_PLUS || wp==VK_ADD)?10:-10),0,100);if(audio)audio->setVolume(audioVolume);
+                audioVolume=std::clamp(audioVolume+((wp==VK_OEM_PLUS || wp==VK_ADD)?10:-10),0,100);if(audio)audio->setVolume(audioVolume);saveAudioOptions();
             }
             else if(wp==VK_RETURN || wp==VK_SPACE) advance(true);
             InvalidateRect(window,nullptr,FALSE);return 0;
@@ -387,21 +440,23 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
 }
 }
 int wmain(int argc,wchar_t** argv) {
-    if(argc<2) {std::cout<<"ffseraph_narration <asset-directory> [--snapshot output.png --tick N] [--confirm-tick N] [--key-tick N] [--battle-view 0|1] [--audio 0|1]\n";return 0;}
+    if(argc<2) {std::cout<<"ffseraph_narration <asset-directory> [--snapshot output.png --tick N] [--confirm-tick N] [--key-tick N] [--battle-view 0|1] [--audio 0|1] [--soundtrack original|chiptune] [--show-audio-options 0|1]\n";return 0;}
     Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) return 1;
     int result=0;
     try {
-        root=argv[1];std::optional<std::filesystem::path> output;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks;std::optional<bool> requestedAudio;
+        root=argv[1];std::optional<std::filesystem::path> output;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
             const std::wstring option=argv[i];
             if(option==L"--snapshot") {output=argv[i+1];continue;}
+            if(option==L"--soundtrack") {const std::wstring value=argv[i+1];if(value!=L"original" && value!=L"chiptune")throw std::runtime_error("Unknown soundtrack");requestedSoundtrack=value==L"chiptune"?Soundtrack::chiptune:Soundtrack::original;continue;}
             std::size_t used=0;const std::wstring number=argv[i+1];const auto n=std::stoll(number,&used);
             if(used!=number.size() || n<0 || n>100000) throw std::runtime_error("Invalid preview tick");
             if(option==L"--tick") ticks=unsigned(n);else if(option==L"--confirm-tick") confirmTick=unsigned(n);else if(option==L"--key-tick") keyTicks.push_back(unsigned(n));
             else if(option==L"--battle-view") {if(n>1) throw std::runtime_error("Battle view must be 0 or 1");startBattleArt=n!=0;}
             else if(option==L"--audio") {if(n>1)throw std::runtime_error("Audio option must be 0 or 1");requestedAudio=n!=0;}
+            else if(option==L"--show-audio-options") {if(n>1)throw std::runtime_error("Audio options must be 0 or 1");showAudioOptions=n!=0;}
             else throw std::runtime_error("Unknown preview option");
         }
         font=std::make_unique<Gdiplus::Font>(L"Segoe UI",16.0f,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
@@ -409,10 +464,16 @@ int wmain(int argc,wchar_t** argv) {
         measuringImage=std::make_unique<Gdiplus::Bitmap>(1,1,PixelFormat32bppARGB);measuring=std::make_unique<Gdiplus::Graphics>(measuringImage.get());
         format=std::make_unique<Gdiplus::StringFormat>(Gdiplus::StringFormat::GenericTypographic());
         format->SetFormatFlags(format->GetFormatFlags()|Gdiplus::StringFormatFlagsMeasureTrailingSpaces);
+        if(!output) {
+            wchar_t executable[32768];const auto count=GetModuleFileNameW(nullptr,executable,32768);
+            if(count && count<32768) {audioSettingsFile=std::filesystem::path(executable).parent_path()/"opening-audio.cfg";
+                const auto preferences=loadAudioPreferences(audioSettingsFile);audioMuted=preferences.muted;audioVolume=preferences.volume;audioSoundtrack=preferences.soundtrack;}
+        }
+        if(requestedSoundtrack)audioSoundtrack=*requestedSoundtrack;
         audioEnabled=requestedAudio.value_or(!output.has_value());reset();
         if(output) {
             for(unsigned i=0;i<ticks && stopped.empty();++i) advance((confirmTick && i==*confirmTick) || std::find(keyTicks.begin(),keyTicks.end(),i)!=keyTicks.end());
-            snapshot(*output);
+            audioOptionsOpen=showAudioOptions;snapshot(*output);
             std::cout<<"frame="<<frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration<<" awaiting_input="<<(scene->sentences.awaitingInput() || scene->message.active() || scene->nameInput.active)<<" awaiting_key="<<story->loop->awaitingKey()<<" sentence_enabled="<<scene->sentences.enabled()<<" message_mode="<<scene->message.words[FieldMessage::mode]<<" name_menu="<<scene->nameInput.active<<'\n';
             if(!stopped.empty()) std::cout<<"STOP: "<<stopped<<'\n';
         } else {
@@ -421,7 +482,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.92 - New Game opening preview",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.93 - New Game opening preview",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             ShowWindow(window,SW_SHOW);UpdateWindow(window);MSG msg;BOOL status;

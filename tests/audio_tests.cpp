@@ -35,7 +35,7 @@ void assets(const std::filesystem::path& root) {
     std::cout<<n<<" original Ogg files decoded, "<<frames<<" PCM frames\n";
 }
 void playback(const std::filesystem::path& root) {
-    auto output=std::make_unique<TestAudioOutput>();auto* device=output.get();AudioRuntime audio(root,std::move(output));
+    auto output=std::make_unique<TestAudioOutput>();auto* device=output.get();AudioRuntime audio(root,std::move(output),createImmediateMusicLoader());
     const auto constants=Bytes::load(root/"field_constant.dat");FieldSceneServices scene(constants);scene.bgmFade.emplace();
     require(device->masterVolume==0.5f,"Conservative default master volume");scene.reserveBgm(1,false);audio.synchronize(scene);
     require(audio.channels()[0].starts==1 && device->voices[0].loop && scene.playingBgm==1 && !scene.soundReservation->pending,"Music source/reservation consumption");
@@ -55,8 +55,8 @@ void playback(const std::filesystem::path& root) {
     audio.setMuted(true);require(device->masterVolume==0 && device->playing(0),"Mute stopped/restarted music");audio.setVolume(70);require(device->masterVolume==0,"Volume change unmuted audio");
     audio.setMuted(false);require(device->masterVolume==0.7f,"Unmute lost volume");audio.pause(true);require(device->paused,"Pause did not suspend output");audio.pause(false);
     scene.soundEffectReservation=FieldSoundEffectReservation{0,2,true,false};audio.synchronize(scene);require(!device->playing(1) && device->playing(2),"Primary effect stop affected secondary channel");
-    const auto old=audio.channels()[0];scene.reserveBgm(999,false);bool failed=false;try{audio.synchronize(scene);}catch(const std::exception&){failed=true;}
-    require(failed && scene.soundReservation->pending && audio.channels()[0].id==old.id && device->playing(0),"Failed decode discarded/acknowledged the source");
+    const auto old=audio.channels()[0];scene.reserveBgm(999,false);audio.synchronize(scene);
+    require(!audio.warning().empty() && !audio.loading() && audio.channels()[0].id==old.id && device->playing(0),"Failed music decode discarded the current source or hid the failure");
 }
 #ifdef _WIN32
 void device(const std::filesystem::path& root) {

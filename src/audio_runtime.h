@@ -1,5 +1,6 @@
 #pragma once
 #include "audio_assets.h"
+#include "audio_loading.h"
 #include "field_runtime.h"
 
 namespace seraph {
@@ -17,22 +18,35 @@ public:
 };
 struct AudioFadeStep {bool complete=false,stop=false;std::optional<float> gain;};
 AudioFadeStep advanceAudioFade(FieldBgmFade&,int originalVolume=100);
-struct AudioChannel {int kind=-1,id=0;bool loop=false;unsigned starts=0,stops=0;float gain=1;};
+struct AudioChannel {int kind=-1,id=0;bool loop=false;unsigned starts=0,stops=0;float gain=1;std::filesystem::path file;};
 class AudioRuntime {
     AudioCatalog catalog_;
     std::unique_ptr<AudioOutput> output_;
+    std::unique_ptr<MusicLoader> music_;
+    struct PendingMusic {int kind,id;std::filesystem::path file;};
+    std::optional<PendingMusic> pendingMusic_;
     std::array<AudioChannel,3> channels_{};
     bool fadeStop_=false,muted_=false;
     int volume_=50;
+    Soundtrack soundtrack_=Soundtrack::original;
+    std::string warning_;
+    float musicGain_=1;
     void request(unsigned,int kind,int id,bool restart);
+    bool requestMusic(int kind,int id,bool restart);
 public:
-    AudioRuntime(std::filesystem::path,std::unique_ptr<AudioOutput>);
+    AudioRuntime(std::filesystem::path,std::unique_ptr<AudioOutput>,std::unique_ptr<MusicLoader> = {});
     void synchronize(FieldSceneServices&);
+    bool pump(FieldSceneServices* playbackOwner=nullptr); // PCM/status handoff only; never tick gameplay/fade clocks.
+    void setSoundtrack(Soundtrack);
     void pause(bool value){output_->pause(value);}
     void setMuted(bool);
     void setVolume(int);
     bool muted() const{return muted_;}
     int volume() const{return volume_;}
+    Soundtrack soundtrack() const{return soundtrack_;}
+    bool loading() const{return pendingMusic_.has_value();}
+    const std::string& warning() const{return warning_;}
+    MusicCacheStats cacheStats() const{return music_->stats();}
     const std::array<AudioChannel,3>& channels() const{return channels_;}
 };
 #ifdef _WIN32

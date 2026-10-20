@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.93 — 2026-10-20: background music and saved soundtrack options
+
+- Move music reads/decoding to a cancellable worker with 96-MiB LRU PCM cache,
+  allocated-capacity accounting and alternate-track prefetch. Retain current
+  playback while loading; cancel superseded work and preserve voice lifetimes.
+- Add F3 Original/Chiptune, volume and mute settings with atomic persistence.
+  Keep Original for missing variants 27/43; snapshots ignore saved preferences.
+- Verify worker races/limits, four exact PCM comparisons, real Windows switching
+  and both actual story routes with both soundtracks. Same gameplay stop retained.
+- Release/all 96 CTest targets pass, zero failures, 142.97 seconds. Original
+  expectations, authority pins, source/asset hashes and inventories unchanged.
+- [Validation](reports/audio-options-0.1.93.md), [controls](docs/AUDIO.md).
+
 ## 0.1.92 — 2026-10-20: original music and sound effects
 
 - Play original Ogg music and two independent effect channels through pinned

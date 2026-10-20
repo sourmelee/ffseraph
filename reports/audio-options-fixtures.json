@@ -1,0 +1,108 @@
+{
+  "version": "0.1.93",
+  "starting_head": "b7b286440f7ca342dc9fc6f40087efe96dffed8d",
+  "gameplay_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_checkpoint": "c0cc6681b255aace4c8695688b418df374d21897",
+  "decoder_commit": "1ee679ca2ef753a528db5ba6801e1067b40481b8",
+  "expected_outputs_changed": false,
+  "newer_fforacle_intake": [],
+  "promoted_whole_vector_families": [],
+  "registered_field_transports_unchanged": 18,
+  "cache_budget_bytes": 100663296,
+  "cache_accounting": "PCM allocated vector capacity; active/in-flight/oversized handoff have separate ownership",
+  "variant_inventory": {
+    "original_bgm": 44,
+    "chiptune_bgm": 42,
+    "original_fallback_ids": [
+      27,
+      43
+    ]
+  },
+  "validation": {
+    "ctest_passed": 96,
+    "ctest_failed": 0,
+    "ctest_seconds": 142.97,
+    "original_arm_fade_records": 512,
+    "existing_ogg_decodes": 261,
+    "exact_pcm_comparisons": 4,
+    "actual_story_routes": 2,
+    "soundtracks": 2,
+    "gameplay_differences": 0,
+    "cold_device_submit_us": 19,
+    "warm_device_cache_bytes": 64570072
+  },
+  "previous_input_entries_verified": {
+    "field_return": 82,
+    "party": 5,
+    "help": 15,
+    "zoom": 17,
+    "member_reference": 19,
+    "audio_inputs": 11,
+    "retail_audio": 261,
+    "frozen_gameplay_sources": 55
+  },
+  "inputs": [
+    {
+      "path": "reports/audio-fixtures.json",
+      "sha256": "2ee9e2ded30b0cf710d91f0f057fc52ca3eea22a6760d7f1f662c27016135e46"
+    },
+    {
+      "path": "reports/audio-fade-arm.json",
+      "sha256": "5137d57d250f34728634d12fa039be2a30262e5500adaacca958af5948e2d872"
+    },
+    {
+      "path": "tests/fixtures/audio_fade_arm.txt",
+      "sha256": "1ae7584003af9a7807c39811042c876a93594156c0903e1645b1b5cba03e1b08"
+    },
+    {
+      "path": "third_party/stb/SOURCE.json",
+      "sha256": "3630fa7a11ad7a5d81010b700696f96faeeb5baac075140ca2eb9a2a8992e2b2"
+    },
+    {
+      "path": "third_party/stb/stb_vorbis.c",
+      "sha256": "4c7cb2ff1f7011e9d67950446b7eb9ca044f2e464d76bfbb0b84dd2e23e65636"
+    },
+    {
+      "path": "../Decomp/Functions/libjniproxy_c.c",
+      "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12"
+    },
+    {
+      "path": "../Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so",
+      "sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "a2de30eab34093c59638ea73ee4d37fb81c7ebfa9ec4e91f66321b67fac60c7d"
+    },
+    {
+      "path": "build/audio-options-panel-0.1.93.png",
+      "sha256": "76287b8def1d3824aed40d05fad7130e902a8c31e6340d93a0e4bb82b7cecb8e"
+    },
+    {
+      "path": "build/audio-options-map1-0.1.93.png",
+      "sha256": "c6fc7c838a706821a565f6b35ccf08d321c0e477f9b3aa5f23231d4859f395cc"
+    },
+    {
+      "path": "build/audio-options-preview-0.1.93.log",
+      "sha256": "604e1997c68ba51d260b6dd1fb24c808997099169daf82ee00e821abe4dcf32e"
+    },
+    {
+      "path": "build/audio-options-stop-0.1.93.txt",
+      "sha256": "377a3e54f1ded28b752f0b4211bd50c3ae7f0808eae5d1b0b8333710a9b846c7"
+    },
+    {
+      "path": "build/audio-options-final-device-0.1.93.log",
+      "sha256": "c72ba11b039db72627ffffdf10ea60b9fc23d9cea8a71664d04d34524b6eed70"
+    },
+    {
+      "path": "build/audio-options-final-ctest-0.1.93.log",
+      "sha256": "d2d3a5504d1a4858baa407df830195dba7bf611b5e4d7742bb2dbeec54b5f3b9"
+    },
+    {
+      "path": "build/audio-options-final-detail-0.1.93.log",
+      "sha256": "4c0f2805ad65bbcff65ae02f91e1b3c649e5c5f69fbfbf555ced8a53438a8dc6"
+    }
+  ]
+}

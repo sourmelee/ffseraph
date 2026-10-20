@@ -1,6 +1,24 @@
 # FFOracle native conformance
 
-## Current 0.1.92 — original audio through the PC output adapter
+## Current 0.1.93 — background music and soundtrack preferences
+
+All 96 Release CTest targets pass, zero failures, 142.97 seconds. New worker,
+cache/race/lifetime/settings checks pass. Four complete PCM comparisons match
+the old decoder exactly. Existing 261-file decode and 512 original ARM fade
+expectations remain unchanged. Both real routes with both soundtracks match
+silent gameplay every tick and retain the same scene-effect query.
+
+No new FFOracle source/expectation or whole-vector promotion. Gameplay stays
+0.13.0, presentation 0.19.0; native 2635/0/1402, field 1033/0/3172 across 18
+transports, 350 separate effects, presentation 200/0/400 and all 150 whole actions
+pending remain unchanged. PC asynchronous/cache/settings behavior is separate
+from original mixer/device parity. FFOracle/FFSmith and all retail hashes match.
+
+[Audio controls/scope](AUDIO.md), [validation](../reports/audio-options-0.1.93.md),
+[input/artifact pins](../reports/audio-options-fixtures.json),
+[GitHub Desktop description](../reports/commit-0.1.93.txt).
+
+## Historical 0.1.92 — original audio through the PC output adapter
 
 512 separate original ARM sound-fade records compare exact mode/clock/return,
 float volume bits and deferred stop fields. Only platform sound-manager/source

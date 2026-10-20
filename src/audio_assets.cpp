@@ -15,8 +15,12 @@ bool AudioCatalog::loops(int kind,int id) const {
     // Original music defaults to loop; effects default to one-shot outside their table.
     return id>=0 && std::size_t(id)<table.size()?table[std::size_t(id)]:kind==0;
 }
-std::filesystem::path AudioCatalog::path(int kind,int id) const {
+std::filesystem::path AudioCatalog::path(int kind,int id,Soundtrack soundtrack) const {
     if(kind<0 || kind>2 || id<=0)throw Unsupported("Audio clip requires original sound bank and positive ID");
+    if(soundtrack==Soundtrack::chiptune && kind!=2) {
+        const auto alternate=root_/("sndc"+std::to_string(kind)+"_"+std::to_string(id)+".ogg");
+        if(std::filesystem::exists(alternate))return alternate;
+    }
     return root_/("snd"+std::to_string(kind)+"_"+std::to_string(id)+".ogg");
 }
 std::shared_ptr<const AudioClip> AudioCatalog::load(int kind,int id) {
