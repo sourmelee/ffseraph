@@ -1,6 +1,44 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.100: original random-encounter handoff
+## Current 0.1.101: random-enemy attack continuation
+
+Baseline1661cf8de34add61942b7dba6e564fbe44c6f9cf was clean except for
+this checkpoint's preserved WIP. User order stays1→4→3→2. Field-menu scope is
+original main menu/status/navigation first. Do not ask to select a target again;
+continue random encounters before the menu, equipment and Change. Never push.
+
+The exact static-enemy flash is now connected: mode2/duration1/no delay,
+neutral base, multiply white and additive RGB0,1,1,0 cadence. Original action
+wait6/SetStatusPal restoration is unchanged. PaletteExec's other profiles retain
+explicit boundaries. A narrow software GL_BLEND path renders this verified
+profile, including alpha/tint. Float's existing original type0 routine is also
+connected at damage reflection; other statuses remain unsupported.
+
+Actual Counter walking selects formation4, enters at8064 and renders party
+slots0,1,3 plus enemies5..8. The command menu opens. Combat reaches the next
+boundary8258/Map1/gen12/cell71,77/RNG472:
+`BattleScene retained ReflectionDamage requires DeadBtlCharacter: formation 4 from Map 1`.
+Milestone1 is still active: implement original death/drop/action ownership, then
+normal victory/reward/return contracts. Do not bypass them or invent results.
+Read original DeadBtlCharacter66705, CheckBattleEnd66117, BattleScaduleWin71585.
+The exact pinned gameplay death.py is available by git show35d120; not yet
+adopted/frozen by this checkpoint. Original enemy death may start action23/24/25/27
+and needs the actual drops, object flag and script hook owners.
+
+Archived0.1.100 attack-stop save verifies its old complete failed tick before
+rebuilding the successful prefix and resuming the real flash. The0.1.99 encounter
+upgrade still passes; new0.1.101 death-stop replay matches. No user save/prefs
+changed. All original expected fixtures, registered inventories and pins remain.
+FFOracle metadata still0.30.0/34bdd2510de1e3e47a7a1d55604e4e998247dc8b,
+clean; FFSmith clean; neither modified. No newer models adopted.
+
+Validation: Release/all105 CTest targets pass, zero failures,203.41s.
+14 real active-flash rasters preserve all seven actors; consecutive neutral/white
+preview frames and the exact death stop were inspected.
+See reports/random-attacks-0.1.101.md, static-attack-flash-arm.json,
+checkpoint-0.1.100-intake.json and commit-0.1.101.txt.
+
+## Historical 0.1.100: original random-encounter handoff
 
 Started clean at53db27b812366f02fcf59a891b6b85e07a0d380f (0.1.99).
 The user authorized the order1→4→3→2: random encounters; original field main menu,

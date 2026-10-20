@@ -15,7 +15,7 @@ const PaletteController& PaletteControllers::controller(int id) const { return c
 const PaletteTexture& PaletteControllers::texture(int id) const { return textures_[paletteId(id)]; }
 void PaletteControllers::resetWork(int id) { controllers_[paletteId(id)]={}; }
 void PaletteControllers::resetEvent(int id) {
-    auto& c=controllers_[paletteId(id)];c.eventMode=0;c.elapsed=0;c.duration=0;c.reverse=false;c.eventLoops=0;
+    auto& c=controllers_[paletteId(id)];c.eventMode=0;c.elapsed=0;c.duration=0;c.reverse=false;c.eventLoops=0;c.staticAttackFlash=false;
 }
 void PaletteControllers::disposeImage(int id) { const auto i=paletteId(id);textures_[i]={};controllers_[i]={}; }
 void PaletteControllers::loadImage(int id,bool valid,int references) {
@@ -47,6 +47,12 @@ void PaletteControllers::setChange(int id,int mode,const std::array<std::uint8_t
     }
 }
 bool PaletteControllers::changing(int id) const { return (controller(id).flags&5)==1; }
+void PaletteControllers::setStaticAttackFlash(int id) {
+    auto& c=controllers_[paletteId(id)];const PaletteColor neutral;
+    if((c.flags&1U) || c.target.blend!=neutral.blend || c.target.multiply!=neutral.multiply || c.target.add!=neutral.add)
+        throw Unsupported("Static attack flash requires its original neutral base palette");
+    c.eventMode=2;c.elapsed=0;c.duration=1;c.reverse=false;c.eventLoops=0;c.staticAttackFlash=true;
+}
 std::int32_t PaletteControllers::time(int id) const {
     const auto& c=controller(id);
     if(!(c.flags&1) || c.loops==0) return 0;
@@ -78,8 +84,14 @@ void PaletteControllers::sync() {
 void PaletteControllers::exec() {
     // PaletteExec tests +4, independently of the change flag tested by Sync.
     // All slots are visited, including slots with no current texture owner.
-    for(const auto& c:controllers_)
-        if(c.eventMode!=0) throw Unsupported("PaletteExec active event mode requires original palette effect execution");
+    for(const auto& c:controllers_)if(c.eventMode!=0 &&
+        (!c.staticAttackFlash || c.eventMode!=2 || c.duration!=1 || c.eventLoops!=0 || c.elapsed<0 || c.elapsed>1 || (c.flags&1U)))
+        throw Unsupported("PaletteExec active event mode requires original palette effect execution");
+    for(std::size_t i=0;i<controllers_.size();++i){auto& c=controllers_[i];if(!c.eventMode)continue;
+        const float amount=float(c.reverse?1-c.elapsed:c.elapsed);
+        if(textures_[i].valid)textures_[i].color={0xbe2,{1,1,1,1},{amount,amount,amount,1}};
+        const auto old=c.elapsed++;if(old>=c.duration){c.elapsed=0;c.reverse=!c.reverse;}
+    }
 }
 std::bitset<512> FieldPaletteTargets::select(int kind,int maskOrEvent,const PaletteControllers& palettes) const {
     std::bitset<512> out;

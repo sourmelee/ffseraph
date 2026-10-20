@@ -12,6 +12,7 @@ struct PaletteController {
     std::int32_t elapsed=0,duration=0,loops=0;
     bool reverse=false;
     int eventMode=0,eventLoops=0; // Original+4/+18; shares elapsed/duration/reverse with change work.
+    bool staticAttackFlash=false; // Adapter tag for the one verified fixed event profile.
     PaletteColor target;
 };
 struct PaletteTexture {
@@ -19,8 +20,8 @@ struct PaletteTexture {
     int references=0; // Texture-manager references, not field character owners.
     PaletteColor color;
 };
-// Owns SetPaletteChange / PaletteSync, and the verified inactive PaletteExec
-// branch. Active PaletteExec events remain an explicit implementation boundary.
+// Owns SetPaletteChange/Sync and the fixed verified static-attack event profile.
+// Other active PaletteExec profiles remain explicit implementation boundaries.
 class PaletteControllers {
 public:
     const PaletteController& controller(int id) const;
@@ -36,13 +37,14 @@ public:
     void setOriginal(int id);
     void setChange(int id,int mode,const std::array<std::uint8_t,4>& rgba,
         std::int32_t duration,std::int32_t loops,bool forward);
+    void setStaticAttackFlash(int id); // Original mode2,white multiply/add,duration1,no delay.
     bool changing(int id) const;
     std::int32_t time(int id) const;
     void pause(int id);
     void restart(int id);
     void resetChange(int id);
     void sync(); // Original GameClass frame tail, after MainFunc / field pass.
-    void exec(); // Original PaletteExec: inactive event-mode scan only.
+    void exec(); // Original PaletteExec: inactive scan and fixed static-attack profile.
 private:
     std::array<PaletteController,512> controllers_{};
     std::array<PaletteTexture,512> textures_{};

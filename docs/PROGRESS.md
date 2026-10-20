@@ -1,6 +1,25 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.100: random encounters enter their actual battle
+## Current 0.1.101: random-enemy attack continuation
+
+Static enemies now run the exact original six-tick attack flash and restore
+status colours through their live texture owners. A narrow PC raster path draws
+the verified flash, preserving alpha/command tint and integer-only scaling.
+Float's existing native routine is connected to damage completion. The real
+three-party/four-enemy encounter reaches command selection and then8258/Map1/
+gen12/RNG472, retaining DeadBtlCharacter before death/drop ownership. Normal
+victory, rewards and field return remain unfinished; milestone1 is still active.
+
+32 original ARM palette profiles/256 exact timing/color projections verify the
+fixed event. The original0.1.100 failed-tick save is archived and verified before
+its successful prefix resumes the flash. The0.1.99 upgrade and current death-stop
+checkpoint replay also pass. Prior expected fixtures and registered inventories
+stay unchanged; no new upstream model intake. Release/all105 CTest targets pass, zero failures,203.41s.
+
+[Scope](RANDOM_ENCOUNTERS.md), [validation](../reports/random-attacks-0.1.101.md),
+[commit description](../reports/commit-0.1.101.txt).
+
+## Historical 0.1.100: random encounters enter their actual battle
 
 The reported target18 stop now reads the map's real encounter records. The
 original common262/263 script selects formation4 through actual walking and RNG,

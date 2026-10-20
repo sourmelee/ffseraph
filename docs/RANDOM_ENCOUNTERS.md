@@ -1,4 +1,4 @@
-# Random encounter handoff (0.1.100)
+# Random encounters (0.1.101)
 
 The reported common262/block68/payload4469 stop is GetReference target18,
 reading the loaded map encounter table. LoadEncountData now owns each original
@@ -23,17 +23,29 @@ immunity tests; other automatic statuses keep their boundaries. Enemy BSC random
 operands consume the shared raw battle RNG instead of a separate generator.
 
 The deterministic Counter route reaches the original query at8028/Map1/gen12,
-cell71,77. It now selects formation4, enters a fresh battle at8064 and initializes
-three party members plus four monsters. The first enemy script runs to8149,
-field RNG410. The next retained service is the original static-enemy attack
-palette event. Normal battle victory/defeat/rewards and other unsupported
-services are not bypassed or claimed complete by this handoff checkpoint.
+cell71,77. It selects formation4 and enters a fresh battle at8064 with three
+party members and four monsters. Static enemies now execute their exact
+mode2/duration1 white attack flash, the existing six-tick wait and original
+status-palette restoration. Only this neutral-base fixed event is supported;
+other palette profiles remain explicit. Its visible PC raster preserves alpha,
+command tint and integer-only nearest-neighbor scaling. Float's original
+routine is reused at damage completion.
+
+The real command menu opens and combat reaches8258/Map1/gen12/field RNG472,
+retaining `ReflectionDamage requires DeadBtlCharacter`. Enemy death/drop/action
+ownership, ordinary victory/defeat/rewards and field return are still pending.
+This is progress within the user's first milestone, not completed random combat.
 
 An archived0.1.99 checkpoint of the actual failed query verifies its complete
 old failed-tick fingerprint, then rebuilds the successful prefix before resuming.
-No user save or audio preference is read or rewritten by regression tests.
+An archived0.1.100 static-attack stop likewise verifies its exact failed tick,
+rebuilds its successful prefix and resumes the real flash. New death-stop
+checkpoints replay exactly. No user save or audio preference is read or rewritten
+by regression tests.
 
-[Validation](../reports/random-encounter-handoff-0.1.100.md),
+[Current validation](../reports/random-attacks-0.1.101.md),
+[attack flash evidence](../reports/static-attack-flash-arm.json),
+[handoff validation](../reports/random-encounter-handoff-0.1.100.md),
 [ARM query evidence](../reports/field-encounter-arm.json),
 [position evidence](../reports/field-position-arm.json),
 [Float evidence](../reports/battle-float-arm.json),

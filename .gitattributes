@@ -15,3 +15,4 @@ tools/export_field_position_arm.py text eol=lf
 tools/freeze_monster_metadata.py text eol=lf
 src/monster_image_metadata.inc text eol=lf
 tools/export_battle_float_arm.py text eol=lf
+tools/export_static_attack_flash_arm.py text eol=lf

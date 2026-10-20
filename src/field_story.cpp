@@ -646,6 +646,14 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         action.attackMotion=[this](unsigned slot) {battleEffects.attackMotion(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot);};
                         action.attackEffect=[this](unsigned slot,bool force) {battleEffects.attackEffect(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot,force);};
                         action.restoreStatusPalette=[this](unsigned slot) {setBattleStatusPalette(battleModels[slot],battle.actor(slot),resources.palette.controllers);};
+                        action.flashPalette=[this](unsigned slot) {
+                            if(legacyBoundaryValidation_=="BattleScene retained Native battle action requires static enemy attack palette: formation 4 from Map 1")
+                                throw Unsupported("Native battle action requires static enemy attack palette");
+                            const auto a=battle.actor(slot);const auto handle=a.u64(0x648);
+                            if(a.u8(0x628) || !handle || handle>scene.effects->objects.size() || battleModels[slot].textures.empty())
+                                throw Unsupported("Static attack flash requires the live static object/image owners");
+                            for(int texture:battleModels[slot].textures)resources.palette.controllers.setStaticAttackFlash(texture);
+                        };
                         return execBattleCharacterActions(battle,battlePersistent,5,action);
                     };
                     services.damageAction=[this] {
@@ -674,6 +682,10 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     };
                     services.reflectionDamage=[this,&services] {
                         BattleDamageApplyServices apply;apply.waitAnimation=services.waitAnimation;
+                        apply.setMagicStatus=[this](unsigned slot,unsigned type,int) {
+                            if(type)throw Unsupported("ReflectionDamage SetMagicStatus requires its native non-Float status owner");
+                            setBattleMagicFloatStatus(battle.actor(slot));
+                        };
                         apply.startAction=[this](unsigned slot,int id,bool keep) {
                             BattleActionServices action;action.hideStatus=[this](unsigned k) {hideBattleStatusDisplay(battle.actor(k));};
                             setBattleStartAction(battle,battlePersistent,slot,id,action,keep);

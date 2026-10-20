@@ -22,7 +22,10 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
     for(float n:c.destination) if(!std::isfinite(n) || std::abs(n)>1000000)
         throw Unsupported("Battle rectangle has an unsupported transform");
     if(w<=0 || h<=0 || sw==0 || sh==0) return;
-    if(palette.blend!=0x2100) throw Unsupported("Battle raster requires an unported palette blend mode");
+    const bool flash=palette.blend==0xbe2 && palette.multiply==std::array<float,4>{1,1,1,1}
+        && palette.add[3]==1 && (palette.add[0]==0 || palette.add[0]==1)
+        && palette.add[1]==palette.add[0] && palette.add[2]==palette.add[0];
+    if(palette.blend!=0x2100 && !flash) throw Unsupported("Battle raster requires an unported palette blend mode");
     const int left=std::max(0,int(std::ceil(x-0.5f))),top=std::max(0,int(std::ceil(y-0.5f)));
     const int right=std::min(dst.width,int(std::ceil(x+w-0.5f))),bottom=std::min(dst.height,int(std::ceil(y+h-0.5f)));
     for(int row=top;row<bottom;++row) for(int column=left;column<right;++column) {
@@ -32,8 +35,11 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
         const auto from=(std::size_t(sy+v)*src.width+sx+u)*4,to=(std::size_t(row)*dst.width+column)*4;
         const unsigned alpha=unsigned(std::clamp(float(src.rgba[from+3])*palette.multiply[3],0.0f,255.0f))*(c.color&255U)/255;
         for(unsigned k=0;k<3;++k) {
-            const unsigned ink=unsigned(std::clamp(float(src.rgba[from+k])*palette.multiply[k]+255*palette.add[k],0.0f,255.0f))
-                *((c.color>>(24-8*k))&255U)/255;
+            const unsigned tint=(c.color>>(24-8*k))&255U;
+            // BindTexture puts multiply*tint in the GL_BLEND environment color
+            // and add in the primary color: add*(1-texel)+multiply*tint*texel.
+            const unsigned ink=flash ? unsigned((255-src.rgba[from+k])*palette.add[k])+unsigned(src.rgba[from+k])*tint/255
+                : unsigned(std::clamp(float(src.rgba[from+k])*palette.multiply[k]+255*palette.add[k],0.0f,255.0f))*tint/255;
             dst.rgba[to+k]=std::uint8_t((ink*alpha+dst.rgba[to+k]*(255-alpha)+127)/255);
         }
         dst.rgba[to+3]=std::uint8_t(alpha+(unsigned(dst.rgba[to+3])*(255-alpha)+127)/255);

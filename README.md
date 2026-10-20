@@ -2,11 +2,11 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.100**.
+Started 2026-09-19. Native reconstruction version **0.1.101**.
 Current checkpoint notes updated 2026-10-20.
 
-World-map walking now selects and initializes real random encounters. The first
-new enemy action currently stops at its unfinished static-monster attack flash.
+World-map walking now selects and initializes real random encounters. Static-monster
+attack flashes now run and render; the next stop is original enemy death handling.
 See [encounter scope and next boundary](docs/RANDOM_ENCOUNTERS.md).
 
 **The title-screen and walking build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
@@ -20,7 +20,7 @@ confirm and Backspace to cancel a target. **F3** opens saved Original/Chiptune
 audio settings; **M** mutes and **+ / -** adjusts volume. The initial volume is
 50%. **P** pauses gameplay/audio. See [audio controls](docs/AUDIO.md).
 
-Local PC checkpoints accept 0.1.99 and verified 0.1.97/0.1.98 saves, with the
+Local PC checkpoints accept verified 0.1.97–0.1.100 saves, with the
 same original game data and compatible text layout. Load Game shows progress and supports cancellation;
 a damaged or incompatible save leaves your current game intact. Music resumes
 from the beginning of the current track. Original Android save import and
@@ -32,7 +32,7 @@ Play text. Up/Down or the wheel scrolls Help; Enter/Space continues and Backspac
 returns. The story then reaches Map 1, ready for player control at **Tick 7866**
 on the Counter route or **Tick 8226** on the established Attack/cancel route.
 Arrow keys now walk; Enter/Space interacts. The reported random query now works;
-tested walking continues to tick 8034.
+tested walking enters formation4 at8064 and combat reaches8258.
 Battle menus and messages use opaque framed windows. Item opens the real bag
 list, supports targeting and Backspace cancellation. Item effects/equipment,
 Change and broader field services/menus remain in progress. See [walking scope](docs/PLAYER_WALKING.md).
