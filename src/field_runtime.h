@@ -47,6 +47,7 @@ public:
     void resetForMapSelect();
     void resetForReload(); // Only work0..31; flags and page aliases survive.
     std::optional<std::int32_t> messageBank,story,language,system5,system6,system7;
+    std::function<std::int32_t(std::int32_t)> randomReference;
     std::optional<FieldMapReferences> map;
     std::optional<FieldControlMotion> controlMotion;
     std::shared_ptr<FieldItemInventory> inventory;

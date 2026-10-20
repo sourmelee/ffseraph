@@ -6,3 +6,7 @@ third_party/stb/* text eol=lf
 tools/export_audio_fade_arm.py text eol=lf
 tools/export_scene_effect_arm.py text eol=lf
 tools/export_event_active_arm.py text eol=lf
+
+tools/export_world_pass_arm.py text eol=lf
+tools/export_field_random_arm.py text eol=lf
+tools/freeze_battle_item_menu.py text eol=lf

@@ -98,8 +98,9 @@ std::vector<std::vector<std::string>> battleLocalizedSection(const Bytes& b,unsi
     return out;
 }
 void loadBattleControlMessages(BattleControls& c,const Bytes& b,int language) {
-    c.language=language;c.commands.clear();c.enemies.clear();
+    c.language=language;c.commands.clear();c.enemies.clear();c.items.clear();
     for(const auto& row:battleLocalizedSection(b,0x18,2,language)) c.commands.push_back({row[0],row[1]});
+    for(const auto& row:battleLocalizedSection(b,0x1c,2,language)) c.items.push_back({row[0],row[1]});
     for(const auto& row:battleLocalizedSection(b,0x34,1,language)) c.enemies.push_back(row[0]);
 }
 void releaseBattleControlList(BattleControls& c,BattleSceneWork& scene,unsigned i) {
@@ -142,6 +143,41 @@ std::optional<int> selectBattleCommandRow(BattleControls& c,BattleSceneWork& sce
             throw Unsupported("BattleMenuMain requires queued actor switching");
     }
     const auto result=keyboardRow(c,scene,0,input);resetResult(*scene.subWidgets[0]);return result;
+}
+void prepareBattleItemList(BattleControls& c,BattleSceneWork& scene,const BattleState& b,bool header,const std::string& equip,const std::string& back) {
+    requireOwners(scene,b);const auto v=b.view();const auto a=b.actor(slotOf(v.u64(0x6e20)));const unsigned index=unsigned(a.i32(0x478)+1);
+    if(index>=5)throw Unsupported("Item list widget depth");
+    const int cols=v.i32(0x6fc4),n=v.i32(0x6fc8);std::vector<int> ids;
+    if(header)ids.assign(cols,-2);
+    for(int i=0;i<n;++i)ids.push_back(v.i32(0x6fcc+4*i));
+    prepareRows(c,scene,index,4,ids,[&](int id){return id==-2?equip:id>0?c.items.at(id)[0]:std::string{};},false);
+    auto& r=c.rows[index];auto& l=*scene.subLists[index];r.columns=cols;r.itemHeight=42;r.cursor=header?cols:0;
+    l.rect={0,56,592,216};l.contentSize={592.0f,float((ids.size()+cols-1)/cols*r.itemHeight)};
+    for(unsigned i=0;i<l.buttons.size();++i)l.buttons[i]->rect={4+int(i%cols)*(588/cols),58+int(i/cols)*r.itemHeight,588/cols,r.itemHeight};
+    if(header){l.buttons[0]->rect[2]=588;for(int i=1;i<cols;++i)l.buttons[i]->visible=false;}
+    heading(c,scene,index,2,1,back);
+}
+void updateBattleItemRows(BattleControls& c,BattleSceneWork& scene,const BattleState& b,const std::function<int(int)>& count) {
+    requireOwners(scene,b);const auto v=b.view();const auto a=b.actor(slotOf(v.u64(0x6e20)));const unsigned index=unsigned(a.i32(0x478)+1);
+    const int offset=(v.u32(0x6e14)&2U)?v.i32(0x6fc4):0;
+    auto& l=*scene.subLists.at(index);
+    for(unsigned i=0;i<l.buttons.size();++i){auto& row=*l.buttons[i];
+        row.active=int(i)<offset || v.u8(0x79cc+i-offset);row.count=row.id>0?count(row.id):-1;
+        if(row.id>0)row.image=0x3a; // PC item glyph; Android atlas rendering remains separate.
+    }
+}
+std::optional<int> selectBattleItemRow(BattleControls& c,BattleSceneWork& scene,const BattleState& b,const BattleMenuInput& input) {
+    requireOwners(scene,b);const auto a=b.actor(slotOf(b.view().u64(0x6e20)));const unsigned index=unsigned(a.i32(0x478)+1);
+    auto& r=c.rows.at(index);auto& l=*scene.subLists.at(index);if(r.values.empty())return {};
+    const int cols=r.columns,n=int(r.values.size()),row=r.cursor/cols,col=r.cursor%cols;
+    const int nextRow=std::clamp(row+int(input.down)-int(input.up),0,(n-1)/cols);
+    const int nextCol=std::clamp(col+int(input.right)-int(input.left),0,cols-1);
+    r.cursor=std::min(n-1,nextRow*cols+nextCol);
+    if((b.view().u32(0x6e14)&2U) && r.cursor<cols)r.cursor=0;
+    const int top=(r.cursor/cols)*r.itemHeight,bottom=top+r.itemHeight;
+    if(top+l.scroll[1]<0)l.scroll[1]=float(-top);
+    if(bottom+l.scroll[1]>l.rect[3]-4)l.scroll[1]=float(l.rect[3]-4-bottom);
+    if(input.confirm)return r.cursor;return {};
 }
 std::vector<int> battleTargetIDs(const BattleState& b,unsigned partySlots,int mode,unsigned flags,const std::array<BattlePlayerModel,13>& models) {
     if(partySlots>5) throw Unsupported("Target list party partition");

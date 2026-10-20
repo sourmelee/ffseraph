@@ -9,6 +9,7 @@
 #include "battle_render.h"
 #include "preview_buffer.h"
 #include "preview_scale.h"
+#include "preview_ui.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
 #include "story_save.h"
@@ -141,7 +142,7 @@ void retainStopReport() {
     if(!story)return;
     wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);if(!length || length>=32768) return;
     std::ofstream out(std::filesystem::path(executable).parent_path()/"opening-preview-last-stop.txt");
-    out<<"FFSeraph 0.1.98\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.99\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -339,7 +340,7 @@ void drawFront(Gdiplus::Graphics& g) {
     const wchar_t* title=front.page==FrontPage::title?L"Welcome":front.page==FrontPage::pause?L"Game paused":front.page==FrontPage::load?L"Load Game":front.page==FrontPage::save?L"Save Game":front.page==FrontPage::overwrite?L"Replace this save?":front.page==FrontPage::options?L"Options":L"Loading game";
     g.DrawString(title,-1,&label,PointF(540,128),&ink);
     const auto rows=menuLabels();const bool slots=front.page==FrontPage::load || front.page==FrontPage::save;
-    for(int i=0;i<int(rows.size());++i){const int y=180+i*66;if(i==front.row)g.FillRectangle(&selected,520,y,370,60);
+    for(int i=0;i<int(rows.size());++i){const int y=180+i*66;if(i==front.row)previewSelection(g,520,y,370,60);
         g.DrawString(rows[i].c_str(),-1,&label,PointF(544,float(y+6)),i==front.row?&accent:&ink);
         if(slots && i<3)g.DrawString(wide(saveSlots[i].label).c_str(),-1,&captionFont,PointF(544,float(y+35)),&muted);
     }
@@ -348,7 +349,7 @@ void drawFront(Gdiplus::Graphics& g) {
         g.DrawString(L"Original music fills any missing Chiptune tracks.",-1,&captionFont,PointF(540,490),&muted);
         g.DrawString(settingsError.empty()?L"Preferences save automatically.":L"Preferences could not be saved.",-1,&captionFont,PointF(540,515),&muted);
     }
-    if(slots)g.DrawString(L"Local saves, including verified saves from 0.1.97.",-1,&captionFont,PointF(540,485),&muted);
+    if(slots)g.DrawString(L"Local saves, including verified 0.1.97 and 0.1.98 saves.",-1,&captionFont,PointF(540,485),&muted);
     if(front.page==FrontPage::loading && replay){const auto total=replay->total();const int progress=total?int(std::uint64_t(replay->completed())*100/total):100;
         g.FillRectangle(&panel,540,205,320,8);g.FillRectangle(&accent,540,205,progress*320/100,8);
         const auto text=std::to_wstring(progress)+L"%   /   Esc to cancel";g.DrawString(text.c_str(),-1,&subtitle,PointF(540,237),&muted);
@@ -381,14 +382,16 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.98",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.99",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
     g.DrawString(style.c_str(),-1,&body,Gdiplus::PointF(760,28),&muted);
     if(!front.playing()){drawFront(g);return;}
-    const auto saved=g.Save();integerPreviewTransform(g,integerPreviewViewport(w,h,canvasHeight));
     const bool showingBattleArt=story->battleGame.current==4 && battleArt && battleArtAssets.has_value();
+    Gdiplus::Bitmap gameImage(640,384,PixelFormat32bppARGB);
+    {
+    Gdiplus::Graphics g(&gameImage);g.Clear(Gdiplus::Color(255,12,18,27));
     try {
     {
         auto image=showingBattleArt?renderBattleStory(*story,*battleArtAssets,
@@ -407,29 +410,43 @@ void draw(HDC dc,int w,int h) {
             if(!actor) throw Unsupported("Battle menu drawing lost its actor");
             index=unsigned(story->battle.actor(unsigned(*actor)).i32(0x478)+3);
         }
+        if(!v.u8(0x7c4c) && v.i32(0x6e18)==3) {
+            const auto slot=battleActorSlot(v.u64(0x6e20));if(!slot)throw Unsupported("Item drawing lost its actor");
+            index=unsigned(story->battle.actor(unsigned(*slot)).i32(0x478)+1);
+        }
         const auto& rows=story->battleControls.rows.at(index);const auto& list=*story->battleScene.subLists.at(index);
         if(!list.buttons.empty()) {
-            Gdiplus::SolidBrush panel(Gdiplus::Color(210,15,24,40)),ink(Gdiplus::Color(255,255,255,255)),disabled(Gdiplus::Color(255,135,145,160));
-            Gdiplus::SolidBrush selected(Gdiplus::Color(190,53,91,142));
+            Gdiplus::SolidBrush ink(Gdiplus::Color(255,245,248,255)),disabled(Gdiplus::Color(255,133,154,186)),accent(Gdiplus::Color(255,255,232,169));
             Gdiplus::Font menuFont(L"Segoe UI",float(rows.fontSize),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
-            Gdiplus::StringFormat middle;middle.SetLineAlignment(Gdiplus::StringAlignmentCenter);
-            g.FillRectangle(&panel,500,8,136,40);g.DrawString(wide(rows.heading).c_str(),-1,&menuFont,Gdiplus::RectF(508,8,124,40),&middle,&ink);
-            g.FillRectangle(&panel,list.rect[0],list.rect[1],list.rect[2],list.rect[3]);
-            const auto clip=g.Save();g.SetClip(Gdiplus::Rect(list.rect[0],list.rect[1],list.rect[2],list.rect[3]));
+            Gdiplus::StringFormat middle;middle.SetLineAlignment(Gdiplus::StringAlignmentCenter);middle.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);middle.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+            previewWindow(g,500,8,136,40);g.DrawString(wide(rows.heading).c_str(),-1,&menuFont,Gdiplus::RectF(510,8,116,40),&middle,&ink);
+            previewWindow(g,list.rect[0],list.rect[1],list.rect[2],list.rect[3]);
+            const auto clip=g.Save();g.SetClip(Gdiplus::Rect(list.rect[0]+4,list.rect[1]+4,list.rect[2]-8,list.rect[3]-8));
             for(unsigned i=0;i<list.buttons.size();++i) {
-                const auto& row=*list.buttons[i];const float y=float(row.rect[1])+list.scroll[1];
-                if(int(i)==rows.cursor) g.FillRectangle(&selected,float(row.rect[0]),y,float(row.rect[2]),float(row.rect[3]));
-                g.DrawString(wide(row.text).c_str(),-1,&menuFont,Gdiplus::RectF(float(row.rect[0]+8),y,float(row.rect[2]-12),float(row.rect[3])),&middle,row.active?&ink:&disabled);
+                const auto& row=*list.buttons[i];if(!row.visible)continue;const int y=row.rect[1]+int(list.scroll[1]);
+                if(int(i)==rows.cursor && !row.text.empty())previewSelection(g,row.rect[0]+1,y+1,row.rect[2]-4,row.rect[3]-2);
+                const float countSpace=row.count>=0?44.0f:0.0f;
+                g.DrawString(wide(row.text).c_str(),-1,&menuFont,Gdiplus::RectF(float(row.rect[0]+16),float(y),float(row.rect[2]-22)-countSpace,float(row.rect[3])),&middle,row.active?&ink:&disabled);
+                if(row.count>=0){Gdiplus::StringFormat right;right.SetLineAlignment(Gdiplus::StringAlignmentCenter);right.SetAlignment(Gdiplus::StringAlignmentFar);g.DrawString(std::to_wstring(row.count).c_str(),-1,&menuFont,Gdiplus::RectF(float(row.rect[0]+row.rect[2]-48),float(y),38,float(row.rect[3])),&right,row.active?&accent:&disabled);}
             }
             g.Restore(clip);
+            previewScroll(g,list.rect[0]+list.rect[2]-7,list.rect[1]+7,list.rect[3]-14,int(list.contentSize[1]),-int(list.scroll[1]),list.rect[3]-8);
+            if(!v.u8(0x7c4c) && v.i32(0x6e18)==3) {
+                previewWindow(g,0,8,492,40);g.DrawString(L"Items",-1,&menuFont,Gdiplus::RectF(16,8,460,40),&middle,&ink);
+                previewWindow(g,0,280,640,104);
+                const auto selected=rows.values.at(std::size_t(rows.cursor));
+                const auto description=selected>0?wide(story->battleControls.items.at(selected)[1]):selected==-2?L"Change equipment.":L"Choose an item. Backspace returns to commands.";
+                g.DrawString(description.c_str(),-1,font.get(),Gdiplus::RectF(14,294,610,68),format.get(),&ink);
+                if(std::none_of(rows.values.begin(),rows.values.end(),[](int id){return id>0;}))g.DrawString(L"No usable items.",-1,font.get(),Gdiplus::PointF(18,152),format.get(),&disabled);
+            }
         }
     }
     if(showingBattleArt && !story->battleEnd.completed) if(const auto text=battleTopMessageText(story->battle)) {
         if(story->battle.view().i32(0x7d74)>=1) throw Unsupported("Battle top-message icon rendering is not implemented");
         // Original TopMessageDraw: window0,0,640,32 alpha160; white text
         // centered at320,16. Desktop font/raster remains a presentation seam.
-        Gdiplus::SolidBrush box(Gdiplus::Color(160,15,24,40)),ink(Gdiplus::Color(255,255,255,255));
-        g.FillRectangle(&box,0,0,640,32);Gdiplus::StringFormat centered;
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,255,255));
+        previewWindow(g,0,0,640,32);Gdiplus::StringFormat centered;
         centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);
         g.DrawString(wide(*text).c_str(),-1,font.get(),Gdiplus::RectF(0,0,640,32),&centered,&ink);
     }
@@ -461,19 +478,20 @@ void draw(HDC dc,int w,int h) {
         const auto& m=scene->message;const auto& state=m.words;
         if(!scene->messageConstants || state[FieldMessage::style]!=scene->messageConstants->u8(0x6e)) throw Unsupported("Inspection message drawing requires the retail paged style");
         const int pageSize=scene->messageConstants->u8(0x70);
-        Gdiplus::SolidBrush box(Gdiplus::Color(235,15,24,40)),ink(Gdiplus::Color(255,240,245,255));
-        g.FillRectangle(&box,110,276,420,100);
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,240,245,255));
+        previewWindow(g,110,276,420,100);
         if(m.nameShown && !m.speaker.empty()) g.DrawString(wide(m.speaker).c_str(),-1,font.get(),Gdiplus::PointF(120,279),format.get(),&ink);
         const auto first=state[FieldMessage::page]*pageSize;
         for(int i=0;i<std::min(pageSize,state[FieldMessage::shown]);++i) {
             const auto index=first+i;if(index<0 || std::size_t(index)>=m.lines.size()) continue;
             g.DrawString(wide(m.lines[std::size_t(index)]).c_str(),-1,font.get(),Gdiplus::PointF(120,float(298+i*22)),format.get(),&ink);
         }
+        previewContinue(g,514,365);
     }
     if(scene->helpInput.active) {
         const auto& help=scene->helpInput;const auto& catalog=scene->helpCatalog;
         Gdiplus::SolidBrush background(Gdiplus::Color(255,15,24,40)),panel(Gdiplus::Color(255,23,38,59)),ink(Gdiplus::Color(255,240,245,255));
-        g.FillRectangle(&background,0,0,640,384);g.FillRectangle(&panel,0,24,640,312);
+        g.FillRectangle(&background,0,0,640,384);previewWindow(g,0,0,640,28);previewWindow(g,0,24,640,312);
         Gdiplus::StringFormat center;center.SetAlignment(Gdiplus::StringAlignmentCenter);
         const auto title=help.current==2?catalog.columns.at(help.column).title:std::string("Help");
         g.DrawString(wide(title).c_str(),-1,font.get(),Gdiplus::RectF(0,0,640,24),&center,&ink);
@@ -497,8 +515,8 @@ void draw(HDC dc,int w,int h) {
         g.DrawString(hint.c_str(),-1,font.get(),Gdiplus::RectF(12,344,620,34),format.get(),&ink);
     }
     if(scene->nameInput.active) {
-        const auto& input=scene->nameInput;Gdiplus::SolidBrush box(Gdiplus::Color(245,15,24,40)),ink(Gdiplus::Color(255,240,245,255));
-        g.FillRectangle(&box,100,90,440,210);
+        const auto& input=scene->nameInput;Gdiplus::SolidBrush ink(Gdiplus::Color(255,240,245,255));
+        previewWindow(g,100,90,440,210);previewWindow(g,114,214,412,30);
         g.DrawString(wide(input.caption).c_str(),-1,font.get(),Gdiplus::RectF(120,110,400,90),format.get(),&ink);
         g.DrawString(wide(input.text).c_str(),-1,font.get(),Gdiplus::PointF(120,220),format.get(),&ink);
         g.DrawString(L"Type up to 6 characters.\nEnter confirms. F2 restores default.",-1,font.get(),Gdiplus::RectF(120,245,400,50),format.get(),&ink);
@@ -510,7 +528,9 @@ void draw(HDC dc,int w,int h) {
         const bool changed=stopped!=e.what();stopped=e.what();paused=true;
         if(changed) {std::cerr<<stopped<<'\n';retainStopReport();}
     }
-    g.Restore(saved);
+    }
+    const auto saved=g.Save();integerPreviewTransform(g,integerPreviewViewport(w,h,canvasHeight));
+    g.DrawImage(&gameImage,Gdiplus::Rect(0,0,640,384),0,0,640,384,Gdiplus::UnitPixel);g.Restore(saved);
     std::wstring status=L"Opening story running";
     if(scene->sentences.awaitingInput()) status=L"Press Enter or Space to continue";
     if(!scene->effects->active.empty()) status=L"Original opening effect playing";
@@ -524,7 +544,7 @@ void draw(HDC dc,int w,int h) {
     const bool atBattleStop=battleStop();
     if(!stopped.empty()) status=atBattleStop?L"Opening preview reached the first battle":L"Opening paused at the next unfinished gameplay step";
     if(showingBattleArt) status=stopped.empty()?L"Battle opening preview":L"Battle art preview (gameplay paused)";
-    if(showingBattleArt && stopped.empty() && story->battle.view().i32(0x6dfc)==2 && story->battle.view().u8(0x6e0d)) status=story->battle.view().u8(0x7c4c)?L"Choose a target":L"Choose a command";
+    if(showingBattleArt && stopped.empty() && story->battle.view().i32(0x6dfc)==2 && story->battle.view().u8(0x6e0d)) status=story->battle.view().u8(0x7c4c)?L"Choose a target":story->battle.view().i32(0x6e18)==3?L"Choose an item":L"Choose a command";
     if(story->battleEnd.completed && story->battleGame.current==4) status=L"Battle finished; party state saved. Returning to the field";
     if(story->battleSceneEnd.completed && story->battleGame.current==3) {
         if(story->fieldSceneReleased) status=L"Restoring the field";
@@ -543,7 +563,7 @@ void draw(HDC dc,int w,int h) {
     g.DrawString(controls,-1,&body,Gdiplus::PointF(20,710),&muted);
     if(audioOptionsOpen) {
         Gdiplus::SolidBrush shade(Gdiplus::Color(220,0,0,0)),panel(Gdiplus::Color(255,20,30,44)),accent(Gdiplus::Color(255,155,210,245));
-        g.FillRectangle(&shade,0,48,960,576);g.FillRectangle(&panel,170,145,620,400);
+        g.FillRectangle(&shade,0,48,960,576);previewWindow(g,170,145,620,400);
         g.DrawString(L"Audio settings",-1,&heading,Gdiplus::PointF(205,173),&white);
         g.DrawString(L"Soundtrack",-1,&body,Gdiplus::PointF(205,228),&muted);
         g.DrawString(audioSoundtrack==Soundtrack::chiptune?L"<  Chiptune  >":L"<  Original  >",-1,&heading,Gdiplus::PointF(420,222),&accent);
@@ -700,7 +720,7 @@ int wmain(int argc,wchar_t** argv) {
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) return 1;
     int result=0;
     try {
-        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
+        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
         int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
@@ -714,6 +734,10 @@ int wmain(int argc,wchar_t** argv) {
             if(used!=number.size() || n<0 || n>100000) throw std::runtime_error("Invalid preview tick");
             if(option==L"--tick") ticks=unsigned(n);else if(option==L"--confirm-tick") confirmTick=unsigned(n);else if(option==L"--key-tick") keyTicks.push_back(unsigned(n));
             else if(option==L"--right-tick") rightTicks.push_back(unsigned(n));
+            else if(option==L"--down-tick") downTicks.push_back(unsigned(n));
+            else if(option==L"--up-tick") upTicks.push_back(unsigned(n));
+            else if(option==L"--left-tick") leftTicks.push_back(unsigned(n));
+            else if(option==L"--back-tick") backTicks.push_back(unsigned(n));
             else if(option==L"--snapshot-width" || option==L"--snapshot-height") {
                 if(n<1 || n>4096)throw std::runtime_error("Snapshot dimensions must be 1..4096");
                 (option==L"--snapshot-width"?outputWidth:outputHeight)=int(n);outputSize=true;
@@ -744,6 +768,10 @@ int wmain(int argc,wchar_t** argv) {
         if(output) {
             for(unsigned i=0;story && i<ticks && stopped.empty();++i) {
                 heldKeys[VK_RIGHT]=std::find(rightTicks.begin(),rightTicks.end(),i)!=rightTicks.end();
+                heldKeys[VK_DOWN]=std::find(downTicks.begin(),downTicks.end(),i)!=downTicks.end();
+                heldKeys[VK_UP]=std::find(upTicks.begin(),upTicks.end(),i)!=upTicks.end();
+                heldKeys[VK_LEFT]=std::find(leftTicks.begin(),leftTicks.end(),i)!=leftTicks.end();
+                heldKeys[VK_BACK]=std::find(backTicks.begin(),backTicks.end(),i)!=backTicks.end();
                 advance((confirmTick && i==*confirmTick) || std::find(keyTicks.begin(),keyTicks.end(),i)!=keyTicks.end());
             }
             if(!frontSnapshot.empty()) {
@@ -758,13 +786,13 @@ int wmain(int argc,wchar_t** argv) {
             if(!stopped.empty()) std::cout<<"STOP: "<<stopped<<'\n';
             }else std::cout<<"Title screen: "<<frontSnapshot<<" (no game started)\n";
         } else {
-            if(confirmTick || !keyTicks.empty() || !rightTicks.empty()) throw std::runtime_error("Input ticks are snapshot/test inputs; interactive mode uses key presses");
+            if(confirmTick || !keyTicks.empty() || !rightTicks.empty() || !downTicks.empty() || !upTicks.empty() || !leftTicks.empty() || !backTicks.empty()) throw std::runtime_error("Input ticks are snapshot/test inputs; interactive mode uses key presses");
             if(outputSize)throw std::runtime_error("Snapshot dimensions require --snapshot");
             const auto instance=GetModuleHandleW(nullptr);WNDCLASSW type{};type.lpfnWndProc=windowProc;type.hInstance=instance;
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.98",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.99",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}

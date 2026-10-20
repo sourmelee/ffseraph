@@ -1,5 +1,6 @@
 #include "preview_buffer.h"
 #include "preview_scale.h"
+#include "preview_ui.h"
 #include <cstdint>
 #include <vector>
 #include <iostream>
@@ -28,6 +29,14 @@ void integerPixels() {
     Gdiplus::GdiplusStartupInput startup;ULONG_PTR token=0;
     if(Gdiplus::GdiplusStartup(&token,&startup,nullptr)!=Gdiplus::Ok)throw std::runtime_error("Test GDI+ unavailable");
     struct Shutdown {ULONG_PTR token;~Shutdown(){Gdiplus::GdiplusShutdown(token);}} shutdown{token};
+    {
+        Surface a(640,384),b(640,384);
+        const auto draw=[&](Surface& surface,Gdiplus::Color background){Gdiplus::Graphics g(surface.dc);g.Clear(background);seraph::previewWindow(g,110,276,420,100);seraph::previewSelection(g,120,294,396,32);g.Flush(Gdiplus::FlushIntentionSync);};
+        draw(a,Gdiplus::Color(255,255,0,255));draw(b,Gdiplus::Color(255,0,255,0));
+        bool opaque=true;for(int y=276;y<376;++y)for(int x=110;x<530;++x)if((a.pixels[y*640+x]&0xffffffU)!=(b.pixels[y*640+x]&0xffffffU))opaque=false;
+        check(opaque,"framed windows and selections remain opaque over different game backgrounds");
+        check((a.pixels[275*640+110]&0xffffffU)==0xff00ffU && (b.pixels[275*640+110]&0xffffffU)==0x00ff00U,"shared skin stays inside its window rectangle");
+    }
     constexpr std::uint32_t colors[]{0xffff0000U,0xff00ff00U,0xff0000ffU,0xffffffffU};
     std::vector<std::uint32_t> pixels(640*384);
     for(int y=0;y<384;++y)for(int x=0;x<640;++x)pixels[y*640+x]=colors[(x&1)+2*(y&1)];

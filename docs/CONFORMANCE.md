@@ -1,6 +1,28 @@
 # FFOracle native conformance
 
-## Current 0.1.98: player walking
+## Current 0.1.99: Item, field RNG and framed windows
+
+The real Item entry now opens its bag list and original target/cancel protocol.
+Names, descriptions, quantities and play-kind records use their actual owners.
+Common262/block34/payload3920 now runs the original random-reference arithmetic
+through the live RNG. Counter walking continues to8034/Map1/gen12/cell65,84 with
+four query executions and no unsupported stop. Earlier battle state stays fixed.
+
+A shared opaque blue frame, selection cursor and scroll indication replaces
+placeholder battle/message panels. The complete640x384 image including windows
+and text scales at integer multiples; actual1x/2x Item pixels have zero differences
+across2,949,120 RGB channels. This is a PC skin, not original Android widget parity.
+
+All102 CTest targets pass, zero failures,192.76s. Verified0.1.97 and0.1.98 saves
+load. Separate source evidence covers512 random leaf/wrapper pairs and35 scoped
+Item vectors from pinned FFOracle0.22.1/b17a6a6. Original expected outputs and all
+registered inventories stay unchanged; no whole-family promotion. Item effects,
+equipment and Change's action4 remain explicit unfinished paths.
+
+[Scope](BATTLE_ITEM_MENU.md), [validation](../reports/item-ui-0.1.99.md),
+[pins](../reports/item-ui-fixtures.json), [commit description](../reports/commit-0.1.99.txt).
+
+## Historical 0.1.98: player walking
 
 The actual Map1 player now walks through the original keyboard, common-event,
 collision, motor and camera contracts. Both7866/8226 handoffs are preserved;

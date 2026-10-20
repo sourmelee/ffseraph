@@ -23,10 +23,79 @@ void selectCommand(BattleState& b,const BattlePersistentState& game,const Battle
     const int pass=a.i32(0x478);if(pass<0 || pass>=4) throw Unsupported("StartSelectCommand pass range");
     a.put8(0x48c+pass,0);
     if(c.u16(0x24)&0x400U) {a.put32(0xc0,(a.u32(0xc0)&0x9fffffffU)|0x40000000U);startBattleMenu(b,actorSlot(v.u64(0x6e20)),s);}
-    else if(c.u16(0x1e)&1U) throw Unsupported("StartSelectCommand requires StartBattleMenuSkill");
+    else if(c.u16(0x1e)&1U) call(s.startSkill,"StartBattleMenuSkill",true,false);
     else if(c.u8(0x1c)) call(s.startTarget,"StartSelectTarget",unsigned(c.u8(0x1c)));
     else call(s.endMenu,"EndBattleMenu",true);
 }
+}
+bool battleItemSelectable(const BattlePersistentState& game,int command,int item,bool strict) {
+    const auto found=game.items.find(item);if(item<1 || found==game.items.end())return false;
+    const auto c=game.commands.at(command).view(),it=found->second.view();
+    const auto mode=c.u16(0x1e),use=it.u16(0x20);const auto type=it.u8(0x10);
+    return ((mode&0x100U) && (use&4U) && !(strict && type>=1 && type<=23)) ||
+        ((mode&0x400U) && (use&0x40U)) || ((mode&0x800U) && (use&0x80U)) || ((mode&0x1000U) && (use&0x100U));
+}
+std::vector<int> battleItemCommandList(const BattlePersistentState& game,int command,
+    const std::array<std::int32_t,640>& slots,const std::function<int(int)>& count) {
+    const auto c=game.commands.at(command).view();
+    if(c.u32(0x20)!=1)throw Unsupported("Battle spell/category lists are not integrated");
+    if(!count)throw Unsupported("Battle item list requires the live inventory");
+    std::vector<int> out;
+    for(int item:slots) {
+        if(item<=0 || count(item)<1)continue;
+        if(battleItemSelectable(game,command,item,true))out.push_back(item);
+    }
+    return out;
+}
+void checkBattleItemMenu(BattleState& b,const BattleMenuServices& s) {
+    auto v=b.view();if(v.i32(0x6e18)!=3)throw Unsupported("Battle skill/equipment list enable rules are not integrated");
+    const int n=v.i32(0x6fc8);if(n<0 || n>640)throw Unsupported("Battle item list exceeds its original owner");
+    if(!s.itemCount)throw Unsupported("Battle item list requires the live inventory");
+    for(int i=0;i<n;++i){const int id=v.i32(0x6fcc+4*i);v.put8(0x79cc+i,id>0 && s.itemCount(id)>0);}
+    if(s.updateItemRows)s.updateItemRows();
+}
+void startBattleItemMenu(BattleState& b,const BattlePersistentState& game,const BattleMenuServices& s,bool build,bool keep) {
+    auto v=b.view();const auto c=game.commands.at(v.i32(0x6e28)).view();
+    if((build && !(c.u32(0x20)&1U)) || (!build && v.i32(0x6e18)!=3))throw Unsupported("Battle spell/category lists are not integrated");
+    auto a=b.actor(actorSlot(v.u64(0x6e20)));const int depth=a.i32(0x478);
+    if(depth<0 || depth>=4)throw Unsupported("Battle item menu pass exceeds its widget owner");
+    const int cols=(c.u16(0x1e)&4U)?3:2;v.put32(0x6fc4,cols);
+    if(build) {
+        fill(v,0x6fc8,0x79cc,255);fill(v,0x79cc,0x7c4c,0);
+        v.put32(0x6e14,std::int32_t(c.i16(0x1e)));
+        if(!s.makeItemList)throw Unsupported("Battle item menu requires MakeListToCommand");
+        const auto raw=s.makeItemList();if(raw.size()>640)throw Unsupported("Battle command scratch list exceeds its original owner");
+        int n=0;
+        for(unsigned i=0;i<raw.size();) {
+            if(i+unsigned(cols)<raw.size() && i%cols==0 && !raw[i] && !raw[i+1] && !raw[i+2]){i+=cols;continue;}
+            v.put32(0x6fcc+4*n++,raw[i++]);
+        }
+        const int size=std::max(cols,n);const int padded=((size%cols)+(size/cols))*cols;
+        if(padded>640)throw Unsupported("Rounded battle item list exceeds its original owner");
+        v.put32(0x6fc8,padded);
+    }
+    v.put32(0x6e18,3);
+    if(build)call(s.prepareItemList,"item list widgets",(v.u32(0x6e14)&2U)!=0);
+    checkBattleItemMenu(b,s);
+    if(build && v.u8(0x6e2d) && !keep) {
+        const auto m=game.members.at(a.i32(0x10)).view();
+        if(m.u8(0x4a8+depth))throw Unsupported("Remembered battle item requires equipment-change ownership");
+        call(s.firstItemRow,"remembered item cursor",int(m.i16(0x4a0+2*depth)));
+    }
+}
+bool selectBattleItem(BattleState& b,const BattlePersistentState& game,const BattleMenuServices& s,int id,bool keep) {
+    auto v=b.view();const int command=v.i32(0x6e28);
+    if(!battleItemSelectable(game,command,id))return false;
+    const auto c=game.commands.at(command).view(),it=game.items.at(id).view();
+    auto a=b.actor(actorSlot(v.u64(0x6e20)));const int depth=a.i32(0x478);
+    if(depth<0 || depth>=4)throw Unsupported("Selected item exceeds actor pass owner");
+    int kind=2;unsigned target=it.u8(0x1f);
+    if(c.u16(0x24)&0x100U){kind=3;target=game.magic.at(it.u16(0x22)).view().u8(0x44);}
+    else if(c.u16(0x24)&0x200U){kind=4;target=game.magic.at(it.u16(0x24)).view().u8(0x44);}
+    a.put32(0x4d0,kind);a.put32(0x47c+4*depth,id);
+    if(c.u8(0x24)&8U)target=c.u8(0x1c);
+    else if(!target){if(!keep){call(s.endMenu,"EndBattleMenu",true);return true;}target=5;}
+    call(s.startTarget,"StartSelectTarget",target);return true;
 }
 bool battleAbilityUsable(const BattlePersistentState& game,ConstBattleImageView a,int id) {
     const auto found=game.commands.find(id);
@@ -105,7 +174,7 @@ void stepBattleCommandMenu(BattleState& b,BattlePersistentState& game,
     if(v.u8(0x7c4c)) {
         if(!s.selectTarget) throw Unsupported("BattleMenuExec requires SelectTargetExec");
         if(!s.selectTarget()) {
-            if(!v.u8(0x7c4c) && (v.u32(0x6e18)&~1U)==2) throw Unsupported("Cancelled target requires StartBattleMenuSkill");
+            if(!v.u8(0x7c4c) && (v.u32(0x6e18)&~1U)==2) call(s.startSkill,"StartBattleMenuSkill",false,false);
             return;
         }
         if(!v.u8(0x6e0d)) return;
@@ -133,6 +202,21 @@ void stepBattleCommandMenu(BattleState& b,BattlePersistentState& game,
                 int row=0;for(int i=0;i<v.i32(0x6e80);++i) if(v.i32(0x6e84+4*i)==last) {row=i;v.put8(0x6e2c,1);break;}
                 call(s.firstCommandRow,"SetFirstSelectID",row);
             }
+        }
+        return;
+    }
+    if(v.i32(0x6e18)==3) {
+        if(!s.itemCancel || !s.itemSelection)throw Unsupported("Battle item menu requires its input owner");
+        if(s.itemCancel()) {
+            call(s.reserveSE,"ReserveSE",1);v.put32(0x6e18,1);b.actor(slot).put32(0x4d0,0);
+            checkBattleMenuCommands(b,game,slot,s.updateRows);v.put32(0x7dec,v.u32(0x7dec)&0xfff0ffffU);return;
+        }
+        checkBattleItemMenu(b,s);
+        if(const auto row=s.itemSelection()) {
+            const int cols=v.i32(0x6fc4),index=*row-((v.u32(0x6e14)&2U)?cols:0);
+            if(index<0)throw Unsupported("Battle item Equip header requires equipment-change ownership");
+            if(index>=v.i32(0x6fc8))throw Unsupported("Battle item selection exceeds its list");
+            if(v.u8(0x79cc+index))selectBattleItem(b,game,s,v.i32(0x6fcc+4*index));
         }
         return;
     }

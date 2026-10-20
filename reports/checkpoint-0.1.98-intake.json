@@ -1,0 +1,15 @@
+{
+  "runtime_commit": "5dc47c82d9c951bad07e7efc7536b61fb6d7e4de",
+  "fixtures": [
+    {
+      "path": "tests/fixtures/pc_checkpoint_0_1_98_counter.ffs",
+      "original_artifact": "build/checkpoint-tests-480991742165700/counter.ffs",
+      "sha256": "c46100cb1519b5d0a4409dfffc6c3abdfd45bd666c06fcd670bef98aaebfceb1"
+    },
+    {
+      "path": "tests/fixtures/pc_checkpoint_0_1_98_established.ffs",
+      "original_artifact": "build/checkpoint-tests-480991742165700/established.ffs",
+      "sha256": "816116dd9672dac2e92bed1be585cbeacc9a4ff2ae8caa14bc5fcf04778f7457"
+    }
+  ]
+}

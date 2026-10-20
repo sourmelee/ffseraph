@@ -1,4 +1,8 @@
-# Live player walking (0.1.98)
+# Live player walking
+
+Current 0.1.99 implements the [random query](FIELD_RANDOM_REFERENCE.md) that
+stopped the original walking checkpoint. Counter now continues to tick 8034
+without that stop. The following preserves the historical 0.1.98 scope.
 
 Map1 uses the existing original keyboard controller, live terrain/actor/event
 collision and six-tick motor. Arrow keys move; Enter/Space interacts with the

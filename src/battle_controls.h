@@ -7,7 +7,7 @@ namespace seraph {
 // SelectTargetExec. They are a platform adapter, not emulated Android touches.
 struct BattleMenuInput {bool up=false,down=false,left=false,right=false,confirm=false,cancel=false;};
 struct BattleMenuRows {
-    int cursor=0,fontSize=18,itemHeight=43;
+    int cursor=0,fontSize=18,itemHeight=43,columns=1;
     std::vector<int> values;
     std::string heading;
 };
@@ -16,7 +16,7 @@ struct BattleControls {
     std::array<std::unique_ptr<BattleMenuButton>,6> headings;
     std::array<std::vector<std::unique_ptr<BattleMenuButton>>,6> targetButtons;
     std::array<std::unique_ptr<BattleMenuButton>,2> actorSwitch;
-    std::vector<std::array<std::string,2>> commands;
+    std::vector<std::array<std::string,2>> commands,items;
     std::vector<std::string> enemies;
     int language=1;
 };
@@ -27,6 +27,9 @@ void releaseBattleControlList(BattleControls&,BattleSceneWork&,unsigned);
 void prepareBattleCommandList(BattleControls&,BattleSceneWork&,BattleState&,const std::string& name);
 void updateBattleCommandRows(BattleControls&,BattleSceneWork&,const BattleState&);
 std::optional<int> selectBattleCommandRow(BattleControls&,BattleSceneWork&,const BattleState&,const BattleMenuInput&);
+void prepareBattleItemList(BattleControls&,BattleSceneWork&,const BattleState&,bool header,const std::string& equip,const std::string& back);
+void updateBattleItemRows(BattleControls&,BattleSceneWork&,const BattleState&,const std::function<int(int)>&);
+std::optional<int> selectBattleItemRow(BattleControls&,BattleSceneWork&,const BattleState&,const BattleMenuInput&);
 std::vector<int> battleTargetIDs(const BattleState&,unsigned partySlots,int mode,unsigned flags,
     const std::array<BattlePlayerModel,13>&);
 using BattleTargetName=std::function<std::string(int)>;

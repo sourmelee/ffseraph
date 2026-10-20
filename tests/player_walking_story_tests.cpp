@@ -21,6 +21,19 @@ void worldPass(const std::filesystem::path& fixture) {
     }
     require(in.eof() && count==512,"All512 original world collision cases must replay");
 }
+void randomReferences(const std::filesystem::path& path) {
+    std::ifstream in(path);std::string header;std::getline(in,header);require(header=="SERAPH_FIELD_RANDOM_ARM_V1","Random ARM fixture header");
+    std::uint32_t parameter,raw;int low,high,direct,wrapped;unsigned count=0,zero=0;
+    while(in>>parameter>>low>>high>>raw>>direct>>wrapped){
+        FieldBanks banks(0);unsigned calls=0,draws=0;
+        banks.randomReference=[&](int bound){++calls;require(bound==int((std::int64_t(high)-low)*10),"Query must forward the original scaled range");if(!bound)return 0;++draws;return int((raw&0x7fffffffU)%unsigned(bound));};
+        require(fieldReference(banks,15,int(parameter),low,high)==direct && direct==wrapped && calls==1 && draws==unsigned(low!=high),"Original ARM random reference/draw count differs");
+        auto copy=banks;copy.resetForMapSelect();require(fieldReference(copy,15,0,low,high)==wrapped,"Bank transaction/reset lost its live random owner");
+        ++count;zero+=unsigned(low==high);
+    }
+    require(in.eof() && count==512 && zero>0,"All512 original random query records must replay");
+    rejects([&]{fieldReference(FieldBanks(0),15,0,0,1);},"Missing random owner must stay explicit");
+}
 FieldEvent event(int id,std::vector<std::vector<std::uint8_t>> commands,int boot=0) {
     FieldEvent e{};e.header[0]=std::uint8_t(id>>8);e.header[1]=std::uint8_t(id);e.header[7]=1;e.header[8]=std::uint8_t(boot);
     for(const auto& bytes:commands)e.commands.push_back({100+e.commands.size(),bytes});return e;
@@ -41,6 +54,12 @@ void engineCommon() {
     rejects([&]{loop.commonResult(271,banks,scene);},"Automatic common stacking must stay explicit");
 }
 void run(const std::filesystem::path& root,bool counter) {
+    if(counter) {
+        const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));const auto e=std::find_if(index.begin(),index.end(),[](const auto& e){return e.mapId==10000;});require(e!=index.end(),"Retail common map owner");
+        const auto common=fieldEvents(mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(e->pack)+".dat")),*e));const auto event=std::find_if(common.begin(),common.end(),[](const auto& e){return e.id()==262;});
+        require(event!=common.end() && event->commands.at(34).sourceOffset==3920 && event->commands.at(34).bytes==std::vector<std::uint8_t>{0x3d,4,5,15,0,0,0,0,0,0,0,0,1,3,0,0,0,2,0,0,0,1,0,4,0,0x24},"Original random-query packet changed");
+    }
+
     FieldStoryRuntime s(root);const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
     const auto width=[](const std::string& t){return int(t.size())*10;};s.fieldStringWidth=width;
     s.scene.sentenceLayout=[&](int id,int w){return sentenceLines(fieldNameText(messages.records.at(id).text,s.names),w,width);};
@@ -74,9 +93,14 @@ void run(const std::filesystem::path& root,bool counter) {
     if(counter) {
         // Continue real walking until the next original event asks for its
         // unimplemented reference. Retain the exact packet and completed prefix.
-        for(unsigned i=0;i<24 && boundary.empty();++i)try{s.tick(0x10000U);}catch(const Unsupported& e){boundary=e.what();}
-        require(boundary=="Field reference target 15 requires an unimplemented service at event 262 block 34 offset 3920","Walking must preserve the actual next common262 query");
-        require(s.loop->trace().back().event==262 && s.loop->trace().back().block==34 && s.loop->trace().back().sourceOffset==3920,"Next walking stop lost packet provenance");
+        unsigned randomQueries=0;
+        for(unsigned i=0;i<120 && boundary.empty();++i) {
+            try{s.tick(0x10000U);}catch(const Unsupported& e){boundary=e.what();}
+            for(const auto& t:s.loop->trace())if(t.event==262 && t.block==34 && t.sourceOffset==3920)++randomQueries;
+        }
+        require(randomQueries==4 && boundary.empty() && s.frame==8034 && s.mapId==1 && s.mapGeneration==12 && s.actors->at(0)[A::x]==65 && s.actors->at(0)[A::y]==84 && s.randomDraws==391,"Actual walking/random continuation changed");
+        require(s.battle.words==battle && s.scene.partyMembers->ids()==party && s.battlePersistent.random.used()==230,"Field queries changed battle RNG or ownership");
+        std::cout<<"WORLD RANDOM queries="<<randomQueries<<" frame="<<s.frame<<" cell="<<s.actors->at(0)[A::x]<<','<<s.actors->at(0)[A::y]<<" RNG="<<s.randomDraws<<" next="<<boundary<<'\n';
     } else {
         // Separate in-memory hazard fixture, not a retail asset/story mutation.
         auto& a=s.actors->at(0);const auto tile=s.map.layers[unsigned(a[A::layer])].tiles[std::size_t(a[A::y])*s.map.start.width+a[A::x]];
@@ -85,9 +109,10 @@ void run(const std::filesystem::path& root,bool counter) {
         try{s.tick();}catch(const Unsupported& e){boundary=e.what();}
         require(boundary=="Live damage-floor effects are not integrated","Damage-floor service must remain explicit");
     }
-    std::cout<<"RETAIN frame="<<s.frame<<" player="<<s.actors->at(0)[A::x]<<','<<s.actors->at(0)[A::y]<<" rng="<<s.randomDraws<<" why="<<boundary<<'\n';
+    std::cout<<(boundary.empty()?"CONTINUE frame=":"RETAIN frame=")<<s.frame<<" player="<<s.actors->at(0)[A::x]<<','<<s.actors->at(0)[A::y]<<" rng="<<s.randomDraws<<" why="<<boundary<<'\n';
+    if(boundary.empty())return;
     const auto retained=storyStateFingerprint(s);rejects([&]{s.tick();},"Unsupported service must remain retained");require(storyStateFingerprint(s)==retained,"Retry changed retained state");
 
 }
 }
-int main(int argc,char** argv){try{require(argc==3,"Expected original assets and collision fixture");worldPass(argv[2]);engineCommon();run(argv[1],true);run(argv[1],false);return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+int main(int argc,char** argv){try{require(argc==4,"Expected original assets, collision and random fixtures");worldPass(argv[2]);randomReferences(argv[3]);engineCommon();run(argv[1],true);run(argv[1],false);return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

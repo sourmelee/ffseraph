@@ -1,6 +1,64 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.98: live player walking and verified 0.1.97 loads
+## Current 0.1.99: reported stops and shared framed UI
+
+Started clean at5dc47c82d9c951bad07e7efc7536b61fb6d7e4de (0.1.98).
+The user reported the common262 random-query stop, the battle Item entry stop,
+and requested proper menu/message windows. These three requests are implemented.
+
+Item opens the actual bag list, original localized names/descriptions, quantities,
+2/3-column buffers and original target/play-kind rules. Target Back returns to
+Item without consuming stock; Item Back clears the play kind and returns to
+commands. The first real battle currently has no usable bag items. A separate
+in-memory Potion fixture verifies quantity/target/cancel ownership. No inventory
+or healing is fabricated. Item effects, equipment changing, spell lists, Auto,
+member switching and cursor-memory equipment paths remain explicit boundaries.
+Change was tested: after Item/cancel, frame4554/Map300/formation150 reaches
+`BattleScene retained ChrActionExec action 4 step 0 requires its native handler: formation 150 from Map 300`.
+This is the row-change action, not the Item menu. Retried state stays frozen.
+
+Common262/block34/payload3920 now executes original GetReference target15:
+Rand((maximum-minimum)*10)/10+minimum, through the live field RNG. Rand(0)
+consumes no raw draw. Missing owners/negative scaled bounds remain explicit.
+512 original ARM leaf/wrapper pairs execute native Rand with prescribed raw
+GetRand values; zero NULL accesses or heap mutations. The exact retail packet
+`3d04050f00000000000000000103000000020000000100040024` is asserted.
+Counter now continues120 Left ticks after the four-step/idle prefix to8034,
+Map1/gen12/cell65,84, four actual query executions, field RNG391, no unsupported
+stop. Earlier battle/RNG/party states remain unchanged. There is no universal
+terminal frame for free player walking. Real hazard damage remains pending.
+
+Battle lists/headings/top messages, dialogue, Help and naming use shared opaque
+blue framed windows, selection cursor and scroll indication. The complete game
+image including text/windows renders at640x384 before integer-only nearest-
+neighbor scaling. This is a desktop skin, not Android font/widget pixel parity.
+Actual Item1x/2x pixels match across2,949,120 RGB channels with zero differences.
+
+Scoped upstream intake: FFOracle0.22.1/b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b,
+10 exact committed files;918 source vectors transported unchanged,35 scoped
+records replay (24SelectItem/10item skillstart/1item skillcheck). No whole-family
+promotion. Gameplay0.13.0 and presentation0.19.0 pins remain for other code.
+Registered native2635/0/1402, field1033/0/3172 across18 transports,350 effects,
+presentation200/0/400 and150 pending whole actions are unchanged.
+FFOracle/FFSmith untouched. The newer Memorandom memory correction and target-
+button differences are recorded opportunities, not silently adopted here.
+
+Release/all102 CTest targets pass, zero failures,192.76s. Save replay accepts
+0.1.97/0.1.98/0.1.99 after exact state verification. Two additional unmodified
+0.1.98 walking saves are pinned and tested. Known old failed Item/query inputs
+use exact failed-tick verification then a rebuilt successful prefix; disk files
+are never rewritten by loading. Other unsupported boundaries remain frozen.
+
+Next reasonable choices: implement Change's row action; implement real item
+consumption/effects and battle equipment changes; or follow the next story
+location from Map1. Let the user choose before another milestone. Local commit
+only, never push. Do not consume mutable sibling source trees.
+
+[Scope](docs/BATTLE_ITEM_MENU.md), [validation](reports/item-ui-0.1.99.md),
+[pins](reports/item-ui-fixtures.json),
+[GitHub Desktop description](reports/commit-0.1.99.txt).
+
+## Historical 0.1.98: live player walking and verified 0.1.97 loads
 
 Started at adbd3b794bb902df9853e18743116c847c19c02e with only this walking
 milestone in progress. The user selected player walking, then confirmed it works.

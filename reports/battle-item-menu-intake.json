@@ -1,0 +1,119 @@
+{
+  "oracle_checkpoint": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "source_snapshot": "build/battle-menu-0.22.1",
+  "gameplay_checkpoint": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_checkpoint": "c0cc6681b255aace4c8695688b418df374d21897",
+  "scope": "Item list/selection subset; other families and auto.py correction not adopted",
+  "inputs": [
+    {
+      "path": "docs/formats/battle_menu.md",
+      "sha256": "2a6efd4706449491fb44bf2bfe3e0d66a7c221fc4bc6eb58d804284bbdb1fe28",
+      "bytes": 26910
+    },
+    {
+      "path": "docs/development/contract_battle_menu.md",
+      "sha256": "4b23db08996bd7518687dd81a015ee5572c7eb9d31e35c89c5318c477b3948e3",
+      "bytes": 10373
+    },
+    {
+      "path": "ffd/battle/menu.py",
+      "sha256": "1c92ff1693373b3f83b83526e5b0eb8a32b3c4e43b5f4afe938feafe84c11685",
+      "bytes": 93421
+    },
+    {
+      "path": "ffd/battle/menu_vectors.py",
+      "sha256": "6366ead8e3bd5a0fea557a27660a3e6b4ace7406a10279a671f982174b5cc604",
+      "bytes": 15680
+    },
+    {
+      "path": "ffd/battle/auto.py",
+      "sha256": "2b88fe7653f248647bbbd6dff3df739c5b68da3b7531cb79d030af2053e785bd",
+      "bytes": 24453
+    },
+    {
+      "path": "tools/btlmenu_oracle.py",
+      "sha256": "5424b7de2c7c2de0bfcae649d25a455d77b4186d80773dd8aeb6310b2ce17b61",
+      "bytes": 86543
+    },
+    {
+      "path": "tests/test_battle_menu.py",
+      "sha256": "8a6365efd28dc30fa94c9e98746c117bf3455d2c14ff17733b4613d3bafa95e5",
+      "bytes": 12282
+    },
+    {
+      "path": "ffd/menus/equip.py",
+      "sha256": "64b752ab12af1be38e91fa719a13c4d0afaf04b7a856fa62e020e0b835a502be",
+      "bytes": 45672
+    },
+    {
+      "path": "ffd/menus/use.py",
+      "sha256": "d146c233fc1296bc72df63efbf537e00c162234bd136a36483c3ba3c6ef5425c",
+      "bytes": 71248
+    },
+    {
+      "path": "tests/fixtures/battle_menu_vectors.json",
+      "sha256": "1848492621e95b52e50ba1fc423093e6248784549be4770b95a22c5aaa45e9b8",
+      "bytes": 16913382
+    }
+  ],
+  "unchanged_authority": [
+    {
+      "path": "ffd/battle/commands.py",
+      "sha256": "c224884ec16f1d896edf90b04784e555a2fd4ce4bb6f209aba8773e7d9549471",
+      "baseline": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96"
+    },
+    {
+      "path": "ffd/battle/presentation.py",
+      "sha256": "d89fa3a99ef126bbcde78ee969398e6de0522aeef17ece8eae73e511fc38bad8",
+      "baseline": "c0cc6681b255aace4c8695688b418df374d21897"
+    },
+    {
+      "path": "tests/fixtures/command_oracle_vectors.json",
+      "sha256": "33ad4dfcc65be8cea05f9aee88da4d87cb2e3b5717bbc4606bbe8d355af1bc61",
+      "baseline": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96"
+    },
+    {
+      "path": "tests/fixtures/battle_presentation_vectors.json",
+      "sha256": "91c529ca061f469fa199861b876cc35b68c0962fdebbf80be3c82a780e0b5cf5",
+      "baseline": "c0cc6681b255aace4c8695688b418df374d21897"
+    }
+  ],
+  "fixture_sha256": "1848492621e95b52e50ba1fc423093e6248784549be4770b95a22c5aaa45e9b8",
+  "transport_sha256": "6ef1d5ab6c989749e469f01f38783a56b592c5a36e620e63e3128255f6eef388",
+  "counts": {
+    "menumain": 68,
+    "menuskill": 60,
+    "menuitem": 60,
+    "addmq": 8,
+    "mqset": 8,
+    "resetmq": 8,
+    "actok": 24,
+    "getmq": 4,
+    "topmq": 3,
+    "menustop": 28,
+    "resetsel": 2,
+    "updcmd": 3,
+    "startmenu": 14,
+    "endmenu": 44,
+    "menuexec": 66,
+    "skillcheck": 44,
+    "skillstart": 44,
+    "selitem": 24,
+    "cmdlist": 16,
+    "tgtlist": 30,
+    "tgtexec": 116,
+    "tgtmode": 8,
+    "tgtok": 8,
+    "settgt": 20,
+    "onealll": 22,
+    "moveply": 28,
+    "moveenm": 36,
+    "cursormove": 20,
+    "inittgt": 12,
+    "starttgt": 52,
+    "drawcur": 18,
+    "tgtdraw": 20
+  },
+  "expected_outputs_changed": false,
+  "promoted_whole_vector_families": []
+}

@@ -16,7 +16,7 @@ struct BattleScriptBuffer {
 // Native presentation owners. BC stores explicit handles, never host pointers.
 // Constructing these does not choose commands, touch a result, or advance time.
 struct BattleMenuButton {
-    int style=0,id=0,image=-1;
+    int style=0,id=0,image=-1,count=-1;
     std::string text;
     std::array<int,4> rect{};
     bool active=true,visible=true,selected=false,caption=false,touch=false;

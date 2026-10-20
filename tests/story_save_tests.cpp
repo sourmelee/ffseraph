@@ -72,6 +72,12 @@ int main(int argc,char** argv) {
             require(resumed->actors->at(0)[FieldActor::x]==67 && resumed->actors->at(0)[FieldActor::y]==84,"Legacy save must continue with one complete original step");
             std::cout<<"Legacy0.1.97 "<<name<<" exact failed-tick state verified; prefix resumed at"<<legacy.frame<<'\n';
         }
+        for(const auto name:{"counter","established"}) {
+            const auto old=readStoryCheckpoint(std::filesystem::path(argv[3])/(std::string("pc_checkpoint_0_1_98_")+name+".ffs"));
+            const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);StoryReplay upgrade(old,assets,10,root,[&](auto& s){configure(s,messages);});while(!upgrade.step()){}
+            require(upgrade.checkpoint().runtime==checkpointRuntime,"0.1.98 checkpoint version was not upgraded");auto resumed=upgrade.take();
+            require(storyStateFingerprint(*resumed)==old.state && resumed->actors->at(0)[FieldActor::x]==70,"0.1.98 completed walking checkpoint changed");
+        }
         const auto file=dir/"counter.ffs";const auto good=readStoryCheckpoint(file);
         rejects([&]{StoryReplay r(good,assets^1,10,root,[](auto&){});},"Changed assets must reject before runtime construction");
         rejects([&]{StoryReplay r(good,assets,11,root,[](auto&){});},"Changed text metrics must reject");

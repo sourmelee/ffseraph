@@ -1,4 +1,10 @@
-# Live command and target controls (0.1.80)
+# Live command and target controls
+
+Current0.1.99 adds [Item and shared framed windows](BATTLE_ITEM_MENU.md).
+The following records the historical0.1.80 ownership milestone. Its old action10
+boundary has since been implemented; unsupported Item effects/Change remain.
+
+## Historical0.1.80
 
 The actual opening proceeds from4484/Map300 before SetBtlPlayerCommand to4531
 before ChrActionExec action10/step0. Sol's real menu accepts Attack, cancels target

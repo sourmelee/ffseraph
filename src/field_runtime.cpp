@@ -194,6 +194,9 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
             return state.sceneEffectReference(); // Original ignores parameter for this leaf.
         }
         throw Unsupported("Field reference target 11 requires an unimplemented service");
+    case 15:
+        if(!state.randomReference)throw Unsupported("Field random reference requires the live RNG owner");
+        return fieldCalculate(state.randomReference(fieldCalculate(fieldCalculate(index,2,type),3,10))/10,1,type);
     case 17:
         if(type==0 && index>=0 && index<12) {
             if(!state.map) throw Unsupported("Field map reference requires loaded metadata");

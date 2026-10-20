@@ -89,6 +89,13 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         },[this](int position){setControlMember(position);}};
     battlePersistent.experienceRate=battlePersistent.gilRate=battlePersistent.apRate=100;
     battlePersistent.random.source([this]{++randomDraws;return random_();});
+    banks.randomReference=[this](std::int32_t bound) {
+        if(legacyBoundaryValidation_=="Field reference target 15 requires an unimplemented service at event 262 block 34 offset 3920")
+            throw Unsupported("Field reference target 15 requires an unimplemented service");
+        if(bound<0)throw Unsupported("Field random reference requires a nonnegative scaled range");
+        if(!bound)return 0; // Original Rand(0) consumes no GetRand draw.
+        ++randomDraws;return int((random_()&0x7fffffffU)%unsigned(bound));
+    };
     names.memberChanged=[this](int id,const std::string& value){setBattleMemberName(battlePersistent.members.at(id),value);};
     const auto texts=std::make_shared<StoryMessages>(storyMessages(Bytes::load(root/"msg0.msd"),1));
     scene.nameText=[texts](int id,const FieldNames& owner) {
@@ -728,6 +735,26 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 };
                 menu.updateRows=[this]{updateBattleCommandRows(battleControls,battleScene,battle);};
                 menu.firstCommandRow=[this](int row){battleControls.rows[0].cursor=row;};
+                menu.startSkill=[&](bool build,bool keep) {
+                    if(legacyBoundaryValidation_=="StartSelectCommand requires StartBattleMenuSkill")throw Unsupported(legacyBoundaryValidation_);
+                    startBattleItemMenu(battle,battlePersistent,menu,build,keep);
+                };
+                menu.makeItemList=[&] {
+                    if(!banks.inventory)throw Unsupported("Battle item menu requires the live inventory");
+                    return battleItemCommandList(battlePersistent,battle.view().i32(0x6e28),banks.inventory->slots.at(banks.inventory->activeBag),menu.itemCount);
+                };
+                menu.itemCount=[this](int id){
+                    if(!banks.inventory || id<0 || id>=640)throw Unsupported("Battle item count owner");
+                    return banks.inventory->counts.at(banks.inventory->activeBag).at(id);
+                };
+                menu.prepareItemList=[this](bool header){prepareBattleItemList(battleControls,battleScene,battle,header,battleMessages_.at(0x1b),battleMessages_.at(0x1b8));};
+                menu.updateItemRows=[&]{updateBattleItemRows(battleControls,battleScene,battle,menu.itemCount);};
+                menu.firstItemRow=[this](int id){
+                    const auto a=battle.actor(unsigned(*battleActorSlot(battle.view().u64(0x6e20))));auto& r=battleControls.rows.at(a.i32(0x478)+1);
+                    const auto it=std::find(r.values.begin(),r.values.end(),id);if(it!=r.values.end())r.cursor=int(it-r.values.begin());
+                };
+                menu.itemSelection=[&]{return selectBattleItemRow(battleControls,battleScene,battle,menuInput);};
+                menu.itemCancel=[&]{return menuInput.cancel;};
                 menu.commandSelection=[&]{return selectBattleCommandRow(battleControls,battleScene,battle,menuInput);};
                 const BattleTargetName targetName=[this](int id) {
                     if(id==-6) return battleMessages_.at(0x70);

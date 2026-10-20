@@ -1,4 +1,4 @@
-# Native New Game opening preview (0.1.98)
+# Native New Game opening preview (0.1.99)
 
 Updated 2026-10-20.
 
@@ -17,14 +17,18 @@ nearest-neighbor filtering. Desktop menus use the separate desktop layout.
 The story retains player input at7866 Counter /8226 established,
 Map1/generation12. Arrow keys now walk with the original six-tick control,
 collision, camera and common-event rules. Enter/Space interacts. Counter reverse
-walking reaches the next original event query: common262/block34/payload3920,
-reference target15. Other unfinished services still stop explicitly. See
-[walking scope](PLAYER_WALKING.md) and [validation](../reports/player-walking-0.1.98.md).
+walking now executes common262/block34/payload3920 and continues to8034.
+Item opens the actual bag and target/cancel flow. Shared opaque framed windows
+cover battle menus/messages, dialogue, Help and naming. Item effects/equipment
+and Change remain unfinished. See [menu scope](BATTLE_ITEM_MENU.md),
+[field query](FIELD_RANDOM_REFERENCE.md) and [validation](../reports/item-ui-0.1.99.md).
 All earlier contract pins and expected outputs remain authoritative.
 
 Existing --snapshot runs still launch the opening directly for repeatable story
 captures. --screen title|load|options explicitly captures the desktop menus,
 without starting a game or reading/writing player preferences or saves.
+--up-tick, --down-tick, --left-tick, --right-tick and --back-tick supply held
+controls at selected snapshot ticks through the same runtime input path.
 
 ## Historical 0.1.93 audio checkpoint
 

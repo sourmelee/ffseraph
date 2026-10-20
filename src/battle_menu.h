@@ -13,6 +13,14 @@ struct BattleMenuServices {
     std::function<void(bool)> endMenu;
     std::function<void(int)> firstCommandRow;
     std::function<void(int,int)> reserveSoft;
+    std::function<void(bool,bool)> startSkill;
+    std::function<std::vector<int>()> makeItemList;
+    std::function<int(int)> itemCount;
+    std::function<void(bool)> prepareItemList;
+    std::function<void()> updateItemRows;
+    std::function<void(int)> firstItemRow;
+    std::function<std::optional<int>()> itemSelection;
+    std::function<bool()> itemCancel;
     std::function<void(const char*)> record;
 };
 bool battleAbilityUsable(const BattlePersistentState&,ConstBattleImageView,int command);
@@ -21,6 +29,12 @@ bool battleAbilityUsable(const BattlePersistentState&,ConstBattleImageView,int c
 void checkBattleMenuCommands(BattleState&,const BattlePersistentState&,unsigned,
     const std::function<void()>& updateRows={});
 void startBattleMenu(BattleState&,unsigned,const BattleMenuServices&);
+bool battleItemSelectable(const BattlePersistentState&,int command,int item,bool strict=false);
+std::vector<int> battleItemCommandList(const BattlePersistentState&,int command,
+    const std::array<std::int32_t,640>& slots,const std::function<int(int)>& count);
+void checkBattleItemMenu(BattleState&,const BattleMenuServices&);
+void startBattleItemMenu(BattleState&,const BattlePersistentState&,const BattleMenuServices&,bool build,bool keep);
+bool selectBattleItem(BattleState&,const BattlePersistentState&,const BattleMenuServices&,int item,bool keep=false);
 // Original BattleMain queue and BattleMenuExec protocol, including command and
 // target results. Automatic/skill/item/equipment paths retain explicit callees.
 void stepBattleCommandMenu(BattleState&,BattlePersistentState&,

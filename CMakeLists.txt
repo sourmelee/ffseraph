@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.98 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.99 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -72,7 +72,7 @@ endif()
 enable_testing()
 add_executable(seraph_player_walking_story_tests tests/player_walking_story_tests.cpp)
 target_link_libraries(seraph_player_walking_story_tests PRIVATE seraph_core)
-add_test(NAME player_walking_live_story COMMAND seraph_player_walking_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_world_pass_arm.txt")
+add_test(NAME player_walking_live_story COMMAND seraph_player_walking_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_world_pass_arm.txt" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_random_arm.txt")
 if(WIN32)
   add_test(NAME title_frontend_windows COMMAND ffseraph_narration "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" --frontend-test "${CMAKE_CURRENT_BINARY_DIR}/title-frontend" --legacy-checkpoint "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/pc_checkpoint_0_1_97_opening.ffs")
 endif()
@@ -297,6 +297,15 @@ option(SERAPH_ORACLE_TESTS "Import and run FFOracle native conformance tests" ON
 set(SERAPH_ORACLE_FIXTURES "${CMAKE_CURRENT_SOURCE_DIR}/../Python/tests/fixtures" CACHE PATH "FFOracle synthetic fixture directory")
 if(SERAPH_ORACLE_TESTS)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  set(ITEM_MENU_OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/build/battle-menu-oracle")
+  add_custom_command(OUTPUT "${ITEM_MENU_OUTPUT}/battle_menu_vectors.fov" "${ITEM_MENU_OUTPUT}/manifest.json"
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/freeze_battle_item_menu.py"
+    DEPENDS tools/freeze_battle_item_menu.py tools/import_oracle_vectors.py reports/battle-item-menu-intake.json VERBATIM)
+  add_custom_target(battle_item_menu_import DEPENDS "${ITEM_MENU_OUTPUT}/battle_menu_vectors.fov" "${ITEM_MENU_OUTPUT}/manifest.json")
+  add_executable(seraph_battle_item_menu_tests tests/battle_item_menu_tests.cpp)
+  target_link_libraries(seraph_battle_item_menu_tests PRIVATE seraph_core)
+  add_dependencies(seraph_battle_item_menu_tests battle_item_menu_import)
+  add_test(NAME battle_item_menu_contracts COMMAND seraph_battle_item_menu_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${ITEM_MENU_OUTPUT}/battle_menu_vectors.fov")
   set(PRESENTATION_OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/build/battle-presentation-oracle")
   add_custom_command(OUTPUT "${PRESENTATION_OUTPUT}/battle_presentation_vectors.fov" "${PRESENTATION_OUTPUT}/manifest.json"
     COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/freeze_battle_presentation.py"

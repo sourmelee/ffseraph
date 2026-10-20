@@ -70,6 +70,7 @@ struct FieldStoryImage {
 // keyboard provider and an explicit PC RNG seed (not an Android RNG-parity claim).
 class FieldStoryRuntime {
     friend class StoryReplay;
+    std::string legacyBoundaryValidation_;
     bool legacyWalkingValidation_=false; // Exact 0.1.97 failed-input verification only.
 public:
     explicit FieldStoryRuntime(const std::filesystem::path&,std::uint32_t randomSeed=0x53455241);
