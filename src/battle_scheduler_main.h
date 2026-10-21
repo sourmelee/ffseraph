@@ -21,6 +21,7 @@ struct BattleSchedulerMainServices {
     std::function<void(unsigned actor)> clearWaitEffect;
     std::function<void(unsigned actor)> setWaitAnim;
     std::function<bool()> checkCounter;
+    std::function<bool()> checkEnd;
     std::function<void(const char*)> record;
 };
 // Frozen atb_hold, with the original signed count and config word. Counts above

@@ -15,7 +15,7 @@ void configure(FieldStoryRuntime& s,const std::filesystem::path& root) {
 }
 }
 int main(int argc,char** argv){try{
-    check(argc==8,"Expected original assets and archived0.1.99-104 encounter checkpoints");const std::filesystem::path root=argv[1];
+    check(argc==9,"Expected original assets and archived0.1.99-105 encounter checkpoints");const std::filesystem::path root=argv[1];
     const auto assets=storyAssetFingerprint(root);
     const auto old=readStoryCheckpoint(argv[2]);check(old.runtime=="0.1.99" && old.frame==8028 && old.boundary=="Field reference target 18 requires an unimplemented service at event 262 block 68 offset 4469","Archived original query boundary");
     StoryReplay upgrade(old,assets,10,root,[&](auto& s){configure(s,root);});while(!upgrade.step()){}
@@ -60,6 +60,14 @@ int main(int argc,char** argv){try{
     check(!statusResumed->tick(statusInput.keys,statusInput.confirm).service&&statusResumed->frame==8524&&statusResumed->battle.actor(1).i32(0x30)==27&&
         (statusResumed->battle.actor(1).u32(0xb4)&3U)==1&&statusResumed->battle.actor(1).i32(0x1d8)>0&&!statusResumed->battle.actor(1).u32(0xe4),"Old status tick must apply four HP damage and Poison exactly once");
     std::cout<<"Legacy0.1.104 exact partial-damage tick verified; rebuilt prefix applies Diana HP31->27 and Poison once\n";
+    const auto victoryStop=readStoryCheckpoint(argv[8]);check(victoryStop.runtime=="0.1.105"&&victoryStop.frame==9051&&victoryStop.boundary=="BattleScene retained CheckBattleEnd retained before EndBattleMenu victory/defeat ownership: formation 4 from Map 1","Archived original victory-entry boundary");
+    StoryReplay victoryUpgrade(victoryStop,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!victoryUpgrade.step()){}
+    check(victoryUpgrade.checkpoint().boundary.empty()&&victoryUpgrade.checkpoint().journal.ticks+1==victoryStop.journal.ticks,"Old victory failed tick must verify before rebuilding its successful prefix");
+    auto victoryResumed=victoryUpgrade.take();const auto& victoryInput=victoryStop.journal.inputs.back();
+    check(victoryResumed->frame==9051&&!victoryResumed->retainedBoundary&&victoryResumed->battle.view().i32(0x6dfc)==2,"Verified victory prefix must precede its original phase transition");
+    check(!victoryResumed->tick(victoryInput.keys,victoryInput.confirm).service&&victoryResumed->frame==9052&&victoryResumed->battle.view().i32(0x6dfc)==3&&!victoryResumed->battle.view().i32(0x6e00)&&
+        victoryResumed->battle.actor(1).i32(0x30)==25&&victoryResumed->battle.actor(1).u32(0xb4)==1&&victoryResumed->battle.actor(1).i32(0x1d8)==1272,"Old victory tick must enter the original win phase once while preserving Diana's HP and Poison");
+    std::cout<<"Legacy0.1.105 exact victory tick verified; rebuilt prefix enters native victory once\n";
     FieldStoryRuntime s(root);configure(s,root);StoryJournal journal;
     check(s.battlePersistent.learnedJobs==2 && fieldReference(s.banks,5,0,5,1)==1 && fieldReference(s.banks,5,0,5,0)==0 && fieldReference(s.banks,5,0,5,20)==0,"Learned-job query must read the initialized persistent owner");
     auto tick=[&](unsigned keys=0,bool confirm=false){StoryInput a;a.keys=keys;a.confirm=confirm;journal.append(a);return applyStoryInput(s,a);};
@@ -67,7 +75,7 @@ int main(int argc,char** argv){try{
     while(s.frame<7866){const auto f=s.frame;const bool confirm=opening.count(f)||menu.count(f)||(s.battleSceneEnd.completed&&f>=5040&&f%120==0);check(!tick(confirm?0x100000U:0U,confirm).service,"Unhandled opening service");}
     check(worldMapInputReady(s),"Actual world-map handoff");
     const auto membersBefore=s.battlePersistent.members;const auto bagBefore=s.banks.inventory->counts;const auto moneyBefore=s.scene.money->wallets;
-    std::string boundary;unsigned steps=0,flashRasters=0,particleRasters=0,poisonTicks=0;bool menuVisited=false,rendered=false;
+    std::string boundary;unsigned steps=0,flashRasters=0,particleRasters=0,poisonTicks=0,victoryChecks=0,victoryEntries=0;bool menuVisited=false,rendered=false;
     try{for(unsigned i=0;i<2400 && s.battleGame.current!=4;++i){
         const unsigned dirs[]{0x40000,0x20000,0x10000,0x80000};
         check(!tick(dirs[(i/120)%4]).service,"Unhandled walking service");steps+=s.playerControl.moveEnded;
@@ -83,6 +91,20 @@ int main(int argc,char** argv){try{
             const bool confirm=s.battleGame.current==4 && s.battle.view().u8(0x6e0d) && s.battle.view().i32(0x6e30)<=0 && i%2==0;
             const auto life=s.lifecycle.size();std::array<int,13> hpBefore;for(unsigned slot=0;slot<13;++slot)hpBefore[slot]=s.battle.actor(slot).i32(0x30);
             check(!tick(confirm?0x100000U:0U,confirm).service,"Unhandled random battle service");
+            for(auto n=life;n<s.lifecycle.size();++n) {
+                if(s.lifecycle[n].phase=="BattleScaduleMain.CheckBattleEnd.ended") {
+                    ++victoryChecks;check(s.frame==9052&&s.battle.view().i32(0x6dfc)==3&&!s.battle.view().u8(0x6e0c)&&!s.battle.view().u8(0x6e0d),"Victory must close the actual command menu and enter phase3");
+                    for(const auto& l:s.battleScene.subLists)check(l->buttons.empty(),"Victory retained command-list strings");
+                    for(unsigned slot=0;slot<5;++slot)check(!s.battle.actor(slot).u8(0x834)&&!s.battle.actor(slot).u8(0x505),"Victory must hide every original party status display");
+                }
+                if(s.lifecycle[n].phase=="BattleScadule.BattleScaduleWin") {
+                    ++victoryEntries;check(s.frame==9053&&s.scene.soundReservation&&s.scene.soundReservation->id==0x25&&!s.scene.soundReservation->restart.has_value()&&s.battle.view().i32(0x6e00)==1&&(s.battle.view().u32(0x7df4)&6U)==6U&&s.battle.view().i32(0x7df8)==10,"Original victory fanfare and movement/countdown waits");
+                    StoryCheckpoint entry;entry.assets=assets;entry.layout=10;entry.state=storyStateFingerprint(s);entry.frame=s.frame;entry.map=s.mapId;entry.generation=s.mapGeneration;entry.journal=journal;
+                    StoryReplay replay(entry,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}auto restored=replay.take();
+                    check(restored->battle.words==s.battle.words&&restored->scene.soundReservation&&restored->scene.soundReservation->id==0x25,"Victory wait checkpoint must reconstruct the actual fanfare reservation");
+                    for(unsigned slot:{0U,1U,3U})check(restored->battleModels[slot].placement.current==s.battleModels[slot].placement.current&&restored->battleModels[slot].placement.home==s.battleModels[slot].placement.home,"Victory wait checkpoint must reconstruct original home movement");
+                }
+            }
             for(auto n=life;n<s.lifecycle.size();++n)if(s.lifecycle[n].phase=="BattleScaduleMain.statusReturn"){
                 ++poisonTicks;bool pending=false;for(unsigned slot=0;slot<13;++slot){check(s.battle.actor(slot).i32(0x30)==hpBefore[slot],"Poison interval applied HP before native damage ownership");pending|=(s.battle.actor(slot).u32(0xb4)&3U)&&s.battle.actor(slot).i32(0xc8)<0;}
                 check(pending&&s.battle.view().u16(0x7db0)==1,"Poison scheduler return must queue actual damage");
@@ -107,7 +129,11 @@ int main(int argc,char** argv){try{
     const auto& a=s.actors->at(0);
     std::cout<<"RANDOM_WALK frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" cell="<<a[FieldActor::x]<<','<<a[FieldActor::y]<<" steps="<<steps<<" RNG="<<s.randomDraws<<" game="<<s.battleGame.current<<" formation="<<s.battle.at(0x7dc4)<<" boundary="<<boundary<<'\n';
     std::cout<<"RANDOM_COVERAGE rendered="<<rendered<<" command_menu="<<menuVisited<<" flash_rasters="<<flashRasters<<" particle_rasters="<<particleRasters<<" poison_ticks="<<poisonTicks<<'\n';
-    check(rendered&&menuVisited&&flashRasters>=6&&s.frame==9051&&s.randomDraws==930&&boundary=="BattleScene retained CheckBattleEnd retained before EndBattleMenu victory/defeat ownership: formation 4 from Map 1","Original poison handling must continue actual combat to the retained victory owner");
+    check(rendered&&menuVisited&&flashRasters>=6&&s.frame==9063&&s.randomDraws==930&&boundary=="BattleScene retained BattleScaduleWin phase 1 requires victory-pose and reward ownership: formation 4 from Map 1","Original victory entry must reach the retained victory-pose and reward owner");
+    check(victoryChecks==1&&victoryEntries==1&&s.battle.view().i32(0x6dfc)==3&&s.battle.view().i32(0x6e00)==1&&!s.battle.view().u32(0x7df4),"Victory entry and ten-frame wait must finish exactly once");
+    check(s.battle.actor(0).i32(0x30)==53&&s.battle.actor(1).i32(0x30)==25&&s.battle.actor(3).i32(0x30)==61&&s.battle.actor(1).u32(0xb4)==1&&s.battle.actor(1).i32(0x1d8)==1272,"Victory entry must preserve actual HP, Poison and its stopped battle countdown");
+    for(unsigned slot:{0U,1U,3U})check(!s.battleModels[slot].placement.moving&&s.battleModels[slot].placement.current==s.battleModels[slot].placement.home,"Survivors must finish actual home movement before the reward boundary");
+    std::cout<<"RANDOM_VICTORY checks="<<victoryChecks<<" entries="<<victoryEntries<<" fanfare="<<s.scene.soundReservation->id<<" phase="<<s.battle.view().i32(0x6dfc)<<" sub="<<s.battle.view().i32(0x6e00)<<'\n';
     check(particleRasters==76&&s.scene.effects->particlesCreated>0&&s.scene.effects->particlesCreated==s.scene.effects->particlesReleased&&s.scene.effects->particlePool.used.empty(),"Native strips must retire before combat resumes");
     std::cout<<"RANDOM_PARTICLES created="<<s.scene.effects->particlesCreated<<" executed="<<s.scene.effects->particlesExecuted<<" released="<<s.scene.effects->particlesReleased<<'\n';
     unsigned ko=0;for(unsigned slot=5;slot<13;++slot){const auto enemy=s.battle.actor(slot);if(enemy.u8(0)&&(enemy.u8(0xb4)&128U)){++ko;check(!enemy.i32(0x30)&&!enemy.i32(0x508)&&!enemy.u8(0x504)&&!s.battleModels[slot].visible,"Original KO, hidden model and completed disappearance action");}}

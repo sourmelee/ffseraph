@@ -1,3 +1,4 @@
+#include "battle_victory.h"
 #include "battle_poison.h"
 #include "battle_target_order.h"
 #include "battle_disappearance.h"
@@ -774,6 +775,30 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 BattleATBWaitWork work;initBattleATBWait(work,battle,slot,{});
                             });
                     };
+                    services.checkEnd=[this] {
+                        if(legacyBoundaryValidation_=="BattleScene retained CheckBattleEnd retained before EndBattleMenu victory/defeat ownership: formation 4 from Map 1")
+                            throw Unsupported("CheckBattleEnd retained before EndBattleMenu victory/defeat ownership");
+                        BattleEndCheckServices ending;ending.activePartyCount=5;
+                        ending.cancelMenu=[this] {
+                            BattleCommandCommitServices commit;
+                            commit.releaseMenuList=[this](unsigned i){releaseBattleControlList(battleControls,battleScene,i);};
+                            endBattleMenu(battle,battlePersistent,false,commit);record("CheckBattleEnd.EndBattleMenu");
+                        };
+                        ending.hideStatus=[this](unsigned slot){hideBattleStatusDisplay(battle.actor(slot));record("CheckBattleEnd.SetChrStatusNoDisp");};
+                        return checkBattleEnd(battle,ending);
+                    };
+                    services.victory=[this] {
+                        BattleVictoryServices victory;victory.activePartyCount=5;
+                        victory.reserveBgm=[this](int id,bool restart){scene.reserveBgm(id,restart);record("BattleScaduleWin.ReserveBGM");};
+                        victory.moveHome=[this](unsigned slot) {
+                            const auto handle=battle.actor(slot).u64(0x648);
+                            if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
+                                std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                                throw Unsupported("BattleScaduleWin MovePos requires the actual live actor object/model owner");
+                            moveBattleActorHome(battle,slot,battleModels[slot],*scene.effects,false);record("BattleScaduleWin.MovePos");
+                        };
+                        stepBattleVictoryEntry(battle,victory);
+                    };
                     services.main=[this,&services] {
                         BattleSchedulerMainServices main;
                         main.activePartyCount=5;
@@ -783,6 +808,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 [this](const char* phase) {record(phase);});
                         };
                         main.executeScript=services.executeScript;
+                        main.checkEnd=services.checkEnd;
                         main.startAction=[this](unsigned slot,int id,bool keep) {
                             BattleActionServices action;action.hideStatus=[this](unsigned k) {hideBattleStatusDisplay(battle.actor(k));};
                             setBattleStartAction(battle,battlePersistent,slot,id,action,keep);

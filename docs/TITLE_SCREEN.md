@@ -1,4 +1,4 @@
-# Title screen and local PC checkpoints (0.1.105)
+# Title screen and local PC checkpoints (0.1.106)
 
 Interactive Opening Preview launches to New Game, Load Game, Options and Quit.
 Keyboard arrows wrap through choices, Enter/Space selects, Esc returns, and the
@@ -28,7 +28,7 @@ original asset directory, glyph-width fingerprint, frame/map/generation, state
 fingerprint, retained unsupported boundary, timestamp, and a compact input
 journal. It does not dump C++ objects, pointers, callbacks or resource owners.
 Android save import and general cross-version migration are not implemented.
-0.1.105 loads its own checkpoints and verified 0.1.97–0.1.104 records with identical game
+0.1.106 loads its own checkpoints and verified 0.1.97–0.1.105 records with identical game
 data and text widths. Legacy records use the exact old fingerprint. The known
 failed walking input at the7866/8226 Map1 handoff alone is removed, resuming the
 verified prefix at that frame. Known0.1.98 Item/random-query stops also verify the complete old failed tick
@@ -43,7 +43,10 @@ pixels. Archived0.1.103 target-fallback stops verify the complete old failed
 tick before rebuilding the successful prefix and resuming native fallback once.
 Archived0.1.104 AddStatus stops verify the whole partial-damage tick before prefix
 reconstruction and exactly-once HP/status application. Queued-poison checkpoints
-preserve pending HP and scheduler ownership. Other boundaries still reproduce
+preserve pending HP and scheduler ownership. Archived0.1.105 victory stops verify
+the complete9051 failed tick before rebuilding the successful prefix and entering
+original victory once. A victory-wait save preserves original home movement and
+fanfare reservation; current9063 reward stops replay exactly. Other boundaries still reproduce
 exactly. Loading never rewrites the old file.
 
 Each journal record is a tick (held key word and confirm), a name edit, default

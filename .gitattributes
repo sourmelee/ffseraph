@@ -23,3 +23,4 @@ tools/export_disappearance_arm.py text eol=lf
 tools/export_target_fallback_arm.py text eol=lf
 
 tools/export_poison_arm.py text eol=lf
+tools/export_victory_entry_arm.py text eol=lf

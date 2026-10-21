@@ -90,7 +90,10 @@ void stepBattleSchedulerStart(BattleSchedulerStartWork& work,BattleState& b,
         if(flags&0x20000U) {v.put32(0x7df0,flags&~0x30000U);work.stage=9;}
         else {finishCall(work);return;}
     }
-    if(work.stage==9) throw Unsupported("before CheckBattleEnd after busy script execution");
+    if(work.stage==9) {
+        if(!services.checkEnd) throw Unsupported("before CheckBattleEnd after busy script execution");
+        services.checkEnd();note(services,"BattleScadule.CheckBattleEnd");finishCall(work);return;
+    }
     if(work.stage==3) {
         if(v.u32(0x7dec)&0x4000U) v.put32(0x7dec,v.u32(0x7dec)&~0x4000U);
         work.stage=4;
@@ -107,6 +110,9 @@ void stepBattleSchedulerStart(BattleSchedulerStartWork& work,BattleState& b,
         }
         if(phase==2 && services.main) {
             services.main();note(services,"BattleScadule.BattleScaduleMain");finishCall(work);return;
+        }
+        if(phase==3 && services.victory) {
+            services.victory();note(services,"BattleScadule.BattleScaduleWin");finishCall(work);return;
         }
         static constexpr const char* callees[]={"BattleScaduleMain","BattleScaduleWin",
             "BattleScaduleLose","BattleScaduleEscape","BattleScaduleEnd","BattleScaduelTelepo"};

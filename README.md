@@ -2,12 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.105**.
+Started 2026-09-19. Native reconstruction version **0.1.106**.
 Current checkpoint notes updated 2026-10-21.
 
 World-map walking now selects and initializes real random encounters. Static-monster
 attack flashes, death/drop cleanup, disappearance, target fallback and poison now
-run. All four enemies are defeated; original victory/results processing is next.
+run. All four enemies are defeated; original victory entry now closes menus,
+reserves the fanfare and returns survivors home. Victory poses and results are next.
 See [encounter scope and next boundary](docs/RANDOM_ENCOUNTERS.md).
 
 **The title-screen and walking build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
@@ -21,7 +22,7 @@ confirm and Backspace to cancel a target. **F3** opens saved Original/Chiptune
 audio settings; **M** mutes and **+ / -** adjusts volume. The initial volume is
 50%. **P** pauses gameplay/audio. See [audio controls](docs/AUDIO.md).
 
-Local PC checkpoints accept verified 0.1.97–0.1.104 saves, with the
+Local PC checkpoints accept verified 0.1.97–0.1.105 saves, with the
 same original game data and compatible text layout. Load Game shows progress and supports cancellation;
 a damaged or incompatible save leaves your current game intact. Music resumes
 from the beginning of the current track. Original Android save import and
@@ -33,7 +34,7 @@ Play text. Up/Down or the wheel scrolls Help; Enter/Space continues and Backspac
 returns. The story then reaches Map 1, ready for player control at **Tick 7866**
 on the Counter route or **Tick 8226** on the established Attack/cancel route.
 Arrow keys now walk; Enter/Space interacts. The reported random query now works;
-tested walking enters formation4 at8064 and combat reaches9051, retaining original victory processing.
+tested walking enters formation4 at8064 and combat reaches9063, retaining original victory-pose and reward processing.
 Battle menus and messages use opaque framed windows. Item opens the real bag
 list, supports targeting and Backspace cancellation. Item effects/equipment,
 Change and broader field services/menus remain in progress. See [walking scope](docs/PLAYER_WALKING.md).

@@ -195,7 +195,13 @@ void stepBattleSchedulerMain(BattleSchedulerMainWork& work,BattleState& b,
         } else {idleCounter(b);note(services,"BattleScaduleMain.CheckCounter.idle");}
         work.stage=12;
     }
-    if(work.stage==12) {ongoingBattle(b);work.stage=13;note(services,"BattleScaduleMain.CheckBattleEnd.ongoing");}
+    if(work.stage==12) {
+        if(services.checkEnd && services.checkEnd()) {
+            finishPass(work);note(services,"BattleScaduleMain.CheckBattleEnd.ended");return;
+        }
+        if(!services.checkEnd) ongoingBattle(b);
+        work.stage=13;note(services,"BattleScaduleMain.CheckBattleEnd.ongoing");
+    }
     if(work.stage==13) {
         if(work.held) {finishPass(work);note(services,"BattleScaduleMain.heldReturn");return;}
         work.stage=14;

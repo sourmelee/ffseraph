@@ -1,0 +1,166 @@
+{
+  "runtime": "0.1.106",
+  "baseline_commit": "b0240fe95bb2d646d1a168c7a7cae01154350932",
+  "gameplay_commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_commit": "c0cc6681b255aace4c8695688b418df374d21897",
+  "item_commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "reviewed_oracle_commits": [
+    "7c0f4c88a2f693fffcf9d90099102663724820bb",
+    "3b798b8beb6b3d5b587182600a2aa6cb926a14e8"
+  ],
+  "reviewed_smith_commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+  "adopted_model_updates": [],
+  "earlier_fixture_bytes_changed": false,
+  "previous_milestone_artifacts_verified": 17,
+  "original_source": {
+    "path": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "BattleClass::CheckBattleEnd()",
+        "first_line": 66115,
+        "last_line": 66173,
+        "sha256": "2c864f0b3d477d8ac712136cd71abb9498fcd567cbd11f55a997465930ff78c6"
+      },
+      {
+        "name": "BattleClass::EndBattleMenu(bool)",
+        "first_line": 66177,
+        "last_line": 66253,
+        "sha256": "58fd56cb2614c48109aa1e03e5983e14a9023173e0ad42d8a1d05c1ad8acfefe"
+      },
+      {
+        "name": "BattleClass::SetChrStatusNoDisp(BTLACT&)",
+        "first_line": 66257,
+        "last_line": 66299,
+        "sha256": "b13fb59d751b2644af6f16e976bfe44c4632cbfb01dfff03b47291948ff028cf"
+      },
+      {
+        "name": "BattleClass::BattleScaduleWin()",
+        "first_line": 71583,
+        "last_line": 72093,
+        "sha256": "d45e99d10a91990eff0450ea79d08ed819bcb6f1eb834d836784dad6e41b020c"
+      },
+      {
+        "name": "BattleClass::BattleScaduleMain()",
+        "first_line": 71283,
+        "last_line": 71579,
+        "sha256": "8ecd0ac731ab51263811802f9d3adb16c8eee7dd3222ad979882f413833b9b30"
+      },
+      {
+        "name": "BattleClass::BattleScadule()",
+        "first_line": 64107,
+        "last_line": 64285,
+        "sha256": "679465a09f560541d32eb3968f36be2704d0d920d0ef6af403433418a153ccad"
+      },
+      {
+        "name": "BattleClass::MovePos(BTLACT&, int, int, int, int)",
+        "first_line": 72751,
+        "last_line": 72794,
+        "sha256": "e7604814599aec3a708b5c81d96366013bb73aa190324a3d8c2d946ed6521959"
+      }
+    ]
+  },
+  "validation": {
+    "tests": 110,
+    "failures": 0,
+    "seconds": 308.19,
+    "canonical_stop": {
+      "frame": 9063,
+      "map": 1,
+      "generation": 12,
+      "formation": 4,
+      "rng": 930,
+      "ko_enemies": 4,
+      "phase": 3,
+      "subphase": 1,
+      "battle_local_exp": 36,
+      "battle_local_gil": 8,
+      "battle_local_ap": 4,
+      "drops": 0,
+      "poison_ticks": 1,
+      "diana_hp": 25,
+      "diana_status": 1,
+      "diana_poison_timer": 1272,
+      "persistent_rewards_unchanged": true
+    }
+  },
+  "artifacts": [
+    {
+      "path": "tools/export_victory_entry_arm.py",
+      "sha256": "73d2069b354a1879aedd64141a066360f8f9ebbdd59c10513cf9cb3e23e603b4"
+    },
+    {
+      "path": "tests/fixtures/victory_entry_arm.txt",
+      "sha256": "981a2a9aef57d18d04d5aaec859d9de3e8718aa940a2bc355d5560ceda23378a"
+    },
+    {
+      "path": "tests/fixtures/pc_checkpoint_0_1_105_victory.ffs",
+      "sha256": "96379f143b740cd62fb997961ed9081984f9d7fccc52ac7403f08e7427869978"
+    },
+    {
+      "path": "reports/victory-entry-arm.json",
+      "sha256": "8d99323e959af2cd5ed91df6af7432303e427cab7a238d85919d45e196d5e5c6"
+    },
+    {
+      "path": "reports/checkpoint-0.1.105-intake.json",
+      "sha256": "8fcb02bf36efbe901d9a6a9aa0f2b796abbaf622ba7be5301dc754c399a8a611"
+    },
+    {
+      "path": "reports/upstream-review-0.1.106.json",
+      "sha256": "db3c4e0a8f3e616d314829f17d6ea708a2f10d06b7212951e2e552fc158bf68a"
+    },
+    {
+      "path": "reports/poison-fixtures.json",
+      "sha256": "b4a5c27bd1cd53d23e87f7043a3e653f0c8e17b5dec51901c2d20580153186ad"
+    },
+    {
+      "path": "build/victory-entry-0.1.106-compile.log",
+      "sha256": "958272b31aa01d75d9944fe5bfbdcab5f82452a5f81e5338d2a6fa47cc271eff"
+    },
+    {
+      "path": "build/victory-entry-0.1.106-ctest.log",
+      "sha256": "088294c7c3eee31efcc47f4bb9b5b069ba1d1463a333425a8bc9dc87ee744140"
+    },
+    {
+      "path": "build/victory-entry-0.1.106-detail.log",
+      "sha256": "8c40c75b30d55408eccae4e9d10671cc16889019dd1deeaead613bf8773324ce"
+    },
+    {
+      "path": "build/victory-entry-probe-build.log",
+      "sha256": "1a485139ddc23a976a81f2df7d7c6722a268ce2f2dd50577765e31ef6d12f35f"
+    },
+    {
+      "path": "build/victory-entry-probe.log",
+      "sha256": "4074c35ee2f3544ae92ae39ae3a3e6edf6f34b1347cf5214d9d4f1ca179efa73"
+    },
+    {
+      "path": "build/victory-entry-stop.ffs",
+      "sha256": "bf91b81b8afdbcf81860b7aa3f69a64c7fa7fc48bfbcf5946ca9cc38f71ca570"
+    },
+    {
+      "path": "build/victory-entry-canonical-0.1.106.png",
+      "sha256": "f5ff9cc723e642161ab161dbfd7b5c784ed7a28a4e134994842c021a3e08e287"
+    },
+    {
+      "path": "build/victory-entry-canonical-0.1.106.log",
+      "sha256": "00ccef511e300849da6825f87c7b3321af672d13d09c8699b49d163d9f9abc4f"
+    },
+    {
+      "path": "build/victory-entry-fanfare-assets.json",
+      "sha256": "38612fc1dfa91fafadf08e4dccb2366b818355467e843530009e22b7bc1e4946"
+    }
+  ],
+  "retail_fanfare": {
+    "snd0_37.ogg": {
+      "exists": true,
+      "sha256": "871b0aa56a7ab0e09676e1aef0199bb866409375a2f46b035a5f0b631e2576e2",
+      "size": 522458
+    },
+    "sndc0_37.ogg": {
+      "exists": true,
+      "sha256": "186c18aa42e99d1be7abfe10f2e419ad2d1bedf71d43f2d2af82924d4b720d65",
+      "size": 543601
+    },
+    "loop37": true
+  }
+}

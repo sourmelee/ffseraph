@@ -1,4 +1,4 @@
-# Random encounters (0.1.105)
+# Random encounters (0.1.106)
 
 The reported common262/block68/payload4469 stop is GetReference target18,
 reading the loaded map encounter table. LoadEncountData now owns each original
@@ -61,11 +61,14 @@ native damage phase. HP waits for damage/reflection, and ATB does not advance on
 that scheduler pass. Other additions, ailments and timed-status owners stay explicit.
 512 original applications and3072 interval frames verify complete BC images/returns.
 
-Combat reaches9051/Map1/gen12/field RNG930 with all four enemies defeated and
+Combat reaches9063/Map1/gen12/field RNG930 with all four enemies defeated and
 removed. One actual poison tick is processed. Native battle-local totals are
 36EXP/8gil/4AP/zero drops; persistent members, money and bag stay unchanged.
-The boundary is `CheckBattleEnd retained before EndBattleMenu victory/defeat ownership`.
-Ordinary victory/results, reward application and field return are next. Diana's
+Original CheckBattleEnd cancels the actual menu, hides status displays and enters
+victory once. BattleScaduleWin case0 reserves BGM37, moves survivors to their real
+home coordinates and completes the original movement/ten-frame wait. The boundary
+is `BattleScaduleWin phase 1 requires victory-pose and reward ownership`.
+Victory poses, real rewards/results and field return are next. Diana's
 Poison must persist through the original return; no invented cure is applied.
 Milestone1 remains unfinished.
 
@@ -79,10 +82,15 @@ images, pool order and identical pixels; current victory stops replay exactly. A
 their complete failed tick before rebuilding the prefix and resuming fallback once.
 Archived0.1.104 partial-damage stops verify the old whole tick, reconstruct the
 successful prefix and apply HP31→27 plus Poison exactly once. A queued-poison save
-also preserves pending HP and scheduler ownership. No user save or audio preference is read or rewritten
+also preserves pending HP and scheduler ownership. Archived0.1.105 victory stops
+verify the complete old failed tick before rebuilding their successful prefix
+and entering victory once; a new victory-wait save reconstructs the actual BGM
+reservation and model home positions. No user save or audio preference is read or rewritten
 by regression tests.
 
-[Current validation](../reports/poison-0.1.105.md),
+[Current validation](../reports/victory-entry-0.1.106.md),
+[victory entry evidence](../reports/victory-entry-arm.json),
+[poison validation](../reports/poison-0.1.105.md),
 [poison evidence](../reports/poison-arm.json),
 [target validation](../reports/target-fallback-0.1.104.md),
 [target evidence](../reports/target-fallback-arm.json),

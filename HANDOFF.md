@@ -1,6 +1,64 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.105: original poison/venom application and interval
+## Current 0.1.106: original victory entry
+
+Started clean at b0240fe95bb2d646d1a168c7a7cae01154350932 (0.1.105).
+Original CheckBattleEnd66117 now counts the living sides, gives defeat precedence,
+cancels the actual command menu and selects phase3/4 with the original result bits.
+Victory hides all five party status displays, including absent slots, without
+curing ailments. Both the ordinary Main and busy-script scheduler paths use it;
+Main returns before poison/countdown/ATB work when the battle ends.
+
+BattleScaduleWin71585 case0 reserves original BGM37 under its original guards,
+returns surviving on-field actors to their real home coordinates and waits for
+movement plus at least10 frames. Existing native movement and sound owners are
+reused. Case1 stops before victory poses, reward modifiers, AddMoney, EXP/AP and
+results. Defeat execution, escape, teleport and nonnull status-effect release
+remain explicit. No rewards or field return are fabricated.
+
+512 original end checks plus512 original victory entries compare1024 normalized
+complete BC images, native end-check returns, object homes and609 ordered service
+calls (408 list releases,53 BGM,148 MovePos). Original end/menu/status routines run
+natively; service traces compose with the existing verified movement, sound and
+list owners. Zero NULL hits or prescribed gameplay/RNG outcomes. Earlier fixture
+bytes and conformance inventories remain unchanged.
+
+The actual Counter/Right/Up route now stops at9063/Map1/gen12/cell71,77/RNG930:
+`BattleScene retained BattleScaduleWin phase 1 requires victory-pose and reward ownership: formation 4 from Map 1`.
+End-check runs once at9051 (next frame9052), victory entry at9052 (next9053),
+then the real wait finishes. All four enemies remain KO/hidden. Sol53, Diana25
+with Poison/timer1272 and Glaive61 keep their actual battle HP/status. Totals
+36EXP/8gil/4AP/zero drops stay battle-local; persistent members/money/bag unchanged.
+The fanfare reservation uses the existing Original/Chiptune background loader;
+read-only probes keep playback unknown.52 strips/1040 steps retire,49 flash and
+76 active-strip rasters remain verified.
+
+The unchanged105 core/driver archived its complete9051 failed tick before edits.
+Loading verifies that exact old fingerprint, then independently rebuilds the
+successful prefix and executes the win transition once. Earlier99..104 upgrades,
+active strips, queued Poison, victory-wait saves and the current9063 stop replay;
+unsupported retries freeze. Tests and snapshots leave user saves/preferences alone.
+
+Reviewed FFOracle7c0f4c88a2f693fffcf9d90099102663724820bb:independent event/
+entrance evidence and optional original-JVM checks for Chapter5 map2001. A later
+committed3b798b8 map2000 evidence-only review was also inspected. No battle
+correction or model update adopted. Future opportunity is cross-platform map/
+asset identity review. Gameplay35d120/presentationc0cc6681/Itemb17a6a6a pins stay
+fixed; FFSmith02eb9f4 unchanged and siblings untouched.
+
+Release build and all110 CTest targets pass, zero failures,308.19s. The exact-input
+Windows9063 preview was inspected; integer-only nearest-neighbor scaling remains.
+
+Next: original Win case1 victory pose and reward preparation, then real EXP/AP/
+level-up/result windows and ordinary field return. Preserve Diana's Poison and
+actual HP. User order remains1→4→3→2:random combat; original main field menu,
+party/status/navigation first; battle equipment; Change. Milestone1 is unfinished.
+Never push.
+
+[Validation](reports/victory-entry-0.1.106.md),
+[commit description](reports/commit-0.1.106.txt).
+
+## Historical 0.1.105: original poison/venom application and interval
 
 Started clean at1d7ce204263588a87d077294dee04bb2ee9f5a48 (0.1.104).
 AddStatus86259 masks0..3 now preserve native Poison/Venom replacement and
