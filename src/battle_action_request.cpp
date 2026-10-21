@@ -23,21 +23,27 @@ bool equipped(const BattlePersistentState& game,ConstBattleImageView a) {
     return false;
 }
 }
-void setBattleActionTargetBuffer(BattleState& b,BattlePersistentState& game,unsigned partySlots,unsigned mode,std::uint64_t chosen) {
+void setBattleActionTargetBuffer(BattleState& b,BattlePersistentState& game,unsigned partySlots,unsigned mode,std::uint64_t chosen,
+    const std::function<std::optional<unsigned>()>& enemyFallback,bool retainEnemyFallback) {
     auto v=b.view();
     if(mode!=2 && mode!=4 && mode!=9) throw Unsupported("Native SetAtkTargetBuf mode "+std::to_string(mode)+" is not integrated");
     if(mode!=2) {
         const auto slot=battleActorSlot(chosen);
-        if(!slot || *slot<0 || *slot>=13) throw Unsupported("SetAtkTargetBuf requires a chosen actor or its original fallback");
-        const auto a=b.actor(unsigned(*slot));
-        if(mode==4 && a.i32(0x14)!=1) throw Unsupported("SetAtkTargetBuf requires original enemy fallback selection");
+        if((chosen && (!slot || *slot<0 || *slot>=13)) || (!slot && (mode!=4 || !enemyFallback || retainEnemyFallback))) throw Unsupported("SetAtkTargetBuf requires a chosen actor or its original fallback");
+        const auto a=slot?b.actor(unsigned(*slot)):b.actor(0);
+        if(mode==4 && (!enemyFallback || retainEnemyFallback) && a.i32(0x14)!=1) throw Unsupported("SetAtkTargetBuf requires original enemy fallback selection");
         for(unsigned p=0x7f80;p<=0x7fe0;p+=8) v.put64(p,0);
         clearResolved(v);v.put32(0x7f04,0);v.put32(0x7f08,0);
         for(unsigned p=0x7f10;p<=0x7f68;p+=8) v.put64(p,0);
         v.put64(0x7f6c,0);v.put64(0x7f74,0);v.put32(0x7e98,0);
-        const bool eligible=a.u8(0) && !(a.u32(0xb8)&0x20400U) && !(a.u32(0xb4)&0xc0U) &&
+        const bool eligible=slot && (mode!=4 || a.i32(0x14)==1) && a.u8(0) && !(a.u32(0xb8)&0x20400U) && !(a.u32(0xb4)&0xc0U) &&
             (a.i32(0x14)!=0 || !(a.u32(0xb8)&0x800U));
-        if(!eligible && mode==4) throw Unsupported("SetAtkTargetBuf requires original enemy fallback selection");
+        if(!eligible && mode==4){
+            if(retainEnemyFallback||!enemyFallback)throw Unsupported("SetAtkTargetBuf requires original enemy fallback selection");
+            const auto replacement=enemyFallback();
+            if(replacement){if(*replacement<5||*replacement>=13)throw Unsupported("Enemy fallback selected an invalid original slot");v.put32(0x7f08,1);v.put64(0x7f10,battleActorHandle(int(*replacement)));}
+            return;
+        }
         if(eligible) {v.put32(0x7f08,1);v.put64(0x7f10,chosen);}
         return;
     }

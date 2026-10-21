@@ -1,0 +1,14 @@
+Implement original enemy target fallback
+
+Replace an invalid or defeated enemy target using original screen-order rules,
+real model boxes and actor base positions. Preserve signed packed keys, reversed
+native ordering, target-buffer clearing and RNG behavior. Missing random-fallback
+and model owners retain explicit boundaries.
+
+Add512 frozen ARM cases comparing sort keys, IDs and whole battle images. Verify
+the archived0.1.103 failed tick before rebuilding its prefix and resuming once.
+The live route now reaches8523/Map1/gen12/RNG593 at original AddStatus ownership.
+Review newer committed FFOracle/FFSmith rendering developments without adopting
+new source pins or reading dirty working content. No sibling edits or pushes.
+
+Release build and all108 CTest targets pass, zero failures,324.08s. The inspected exact-input Windows preview reproduces8523/AddStatus; the continuous-confirm variant reaches the same packet at8521. Integer-only nearest-neighbor scaling is unchanged.

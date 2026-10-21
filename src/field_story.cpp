@@ -1,3 +1,4 @@
+#include "battle_target_order.h"
 #include "battle_disappearance.h"
 #include "field_story.h"
 #include "battle_tables.h"
@@ -644,6 +645,20 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             if(!h || h>scene.effects->objects.size() || !modelPayload(battleModels[slot]))
                                 throw Unsupported("Attack animation requires the actual object/model owner");
                             battleModels[slot].clock.sequence=sequence;battleModels[slot].clock.phase=0;
+                        };
+                        action.retainEnemyFallback=legacyBoundaryValidation_.rfind("BattleScene retained SetAtkTargetBuf requires original enemy fallback selection: formation ",0)==0;
+                        action.enemyFallback=[this](unsigned attacker)->std::optional<unsigned>{
+                            if(battle.actor(attacker).i32(0x14)!=0)throw Unsupported("Enemy target fallback requires original random enemy selection");
+                            BattleEnemyTargetBoxes boxes;
+                            for(unsigned slot=5;slot<13;++slot){const auto a=battle.actor(slot);const auto handle=a.u64(0x648);if(!a.u8(0)||!handle)continue;
+                                if(handle>scene.effects->objects.size()||!modelPayload(battleModels[slot])||
+                                   std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                                    throw Unsupported("Enemy target fallback requires its attached original model/object");
+                                boxes[slot-5]=battleModels[slot].box;
+                            }
+                            const auto order=battleEnemyTargetOrder(battle,boxes);
+                            if(order.slots.empty())throw Unsupported("Enemy target fallback requires original empty-list random selection");
+                            return order.slots.front();
                         };
                         action.startEnemyDisappearance=[this](unsigned slot) {
                             if(legacyBoundaryValidation_.rfind("BattleScene retained ChrActionExec action 24 step 0 requires its native handler: formation ",0)==0)

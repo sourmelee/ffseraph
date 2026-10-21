@@ -19,3 +19,5 @@ tools/export_static_attack_flash_arm.py text eol=lf
 tools/freeze_battle_death.py text eol=lf
 
 tools/export_disappearance_arm.py text eol=lf
+
+tools/export_target_fallback_arm.py text eol=lf

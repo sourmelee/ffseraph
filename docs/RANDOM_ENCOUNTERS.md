@@ -1,4 +1,4 @@
-# Random encounters (0.1.103)
+# Random encounters (0.1.104)
 
 The reported common262/block68/payload4469 stop is GetReference target18,
 reading the loaded map encounter table. LoadEncountData now owns each original
@@ -47,12 +47,18 @@ Known occupied particles finalize with the scene; unknown owners stay explicit.
 The fixed GL_BLEND profile draws particles before sprites. Animated and missing
 image branches follow the original.
 
-Combat reaches8287/Map1/gen12/field RNG522, retaining
-`SetAtkTargetBuf requires original enemy fallback selection` (formation4).
-The first KO enemy is hidden and all its strips have retired; three remain.
-Other automatic status types, player-model death, scripted death END_ACTION,
-ordinary victory/defeat, rewards and field return remain unfinished. Continue
-original fallback selection next. This is progress within milestone1.
+Original SetAtkTargetBuf mode4 now replaces an invalid/null/defeated selected
+enemy for party attackers. CreateTargetIDList uses actual actor base coordinates
+and model boxes, signed packed screen keys, ascending key sort and reversed IDs.
+512 original ARM cases verify exact key/order and complete BC images without RNG.
+Missing model boxes, non-party-attacker and empty-order random fallback remain
+explicit. No whole target family is claimed.
+
+Combat reaches8523/Map1/gen12/field RNG593, retaining
+`ReflectionDamage requires AddStatus` (formation4). The next owner is original
+status application; do not bypass it. Other automatic status types, player-model
+death, scripted death END_ACTION, ordinary victory/defeat, rewards and field
+return remain unfinished. This remains progress within milestone1.
 
 An archived0.1.99 checkpoint of the actual failed query verifies its complete
 old failed-tick fingerprint, then rebuilds the successful prefix before resuming.
@@ -60,10 +66,13 @@ An archived0.1.100 static-attack stop likewise verifies its exact failed tick,
 rebuilds its successful prefix and resumes the real flash. An archived0.1.101
 death-stop record verifies and resumes original cleanup once. Archived0.1.102 disappearance stops verify their complete old failed tick
 before real strips resume once. Active-particle checkpoints replay complete raw
-images, pool order and identical pixels; current fallback stops replay exactly. No user save or audio preference is read or rewritten
+images, pool order and identical pixels; current status stops replay exactly. Archived0.1.103 target stops verify
+their complete failed tick before rebuilding the prefix and resuming fallback once. No user save or audio preference is read or rewritten
 by regression tests.
 
-[Current validation](../reports/disappearance-0.1.103.md),
+[Current validation](../reports/target-fallback-0.1.104.md),
+[target evidence](../reports/target-fallback-arm.json),
+[disappearance validation](../reports/disappearance-0.1.103.md),
 [disappearance evidence](../reports/disappearance-arm.json),
 [death validation](../reports/random-death-0.1.102.md),
 [death source pins](../reports/battle-death-source-manifest.json),

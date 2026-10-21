@@ -1,0 +1,30 @@
+{
+  "reviewed_commits": {
+    "FFOracle": "b4c5adf946997bf32a7e90d35c25533a8e75ae31",
+    "FFSmith": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc"
+  },
+  "previous_reviewed_commits": {
+    "FFOracle": "41d53be43a621727387c2b59d94ee2127ae21ee7",
+    "FFSmith": "859a2b0d7e998a31f59af43c4f84b8cd122a1be4"
+  },
+  "blobs": {
+    "FFOracle/CHANGELOG.md": "b68781dd84b894f1b5383fa1200179bced93e04442b3b7dbfd91c13fdf508260",
+    "FFSmith/src/data/battle_chr.cpp": "a0e328c4e0f024a2ddae765aa6302b5d2c3bfa8688f0a1d3f11927a37f62cd2b",
+    "FFSmith/src/data/battle_chr.h": "b6d10f5b4bc959a9533e08d02d7a811376c1b916d85111366ea16a303a8efe17"
+  },
+  "adopted_updates": [],
+  "notes": "FFOracle committed FFM7/capk bundle export and DrawChara projection changes; battle/field/original fixtures unchanged. FFSmith committed map chips, cell flags, draw order, DrawChara and model look/loop/index improvements. Useful future rendering/model audit references, no target-fallback correction adopted. Oracle untracked GUI file names only inspected; no dirty contents consumed. Both siblings untouched.",
+  "final_status_names_only": {
+    "FFOracle": [
+      " M CHANGELOG.md",
+      " M README.md",
+      " M ffd/gui_core/app.py",
+      "?? docs/development/tileset_genealogy_gui.md",
+      "?? ffd/tileset_genealogy/gui_model.py",
+      "?? ffd/tileset_genealogy/tab.py",
+      "?? tests/test_tileset_genealogy_gui.py",
+      "?? tests/test_tileset_genealogy_gui_model.py"
+    ],
+    "FFSmith": []
+  }
+}

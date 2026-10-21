@@ -1,6 +1,49 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.103: original enemy disappearance
+## Current 0.1.104: original enemy target fallback
+
+Started clean at a441b59a39522e7a0685d86f0a898461e97631ca (0.1.103).
+Original mode4 SetAtkTargetBuf now replaces an invalid/null/defeated selected enemy
+for a party attacker using CreateTargetIDList's screen ordering. Real model boxes
+and actor base positions produce signed packed keys; native ascending sort keys
+and reversed IDs match512 original ARM cases.1024 original calls,zero NULL hits,
+no game-service results or RNG prescribed. Libc memcpy copies exact source bytes.
+Whole normalized BC images also match; prior expected fixtures/inventories stay.
+
+The actual Counter route now reaches8523/Map1/gen12/cell71,77/RNG593:
+`BattleScene retained ReflectionDamage requires AddStatus: formation 4 from Map 1`.
+Next is original AddStatus86259 and its actual status/model/action owners. Do not
+skip status application. Damage reflection may already have committed HP before
+this retained stop: archive the unchanged104 core/checkpoint before edits, verify
+the old whole failed tick, then rebuild its successful prefix before continuation.
+Two enemies are KO/hidden and two remain:26 strips created/released,520 particle
+steps,38 active-particle and28 flash rasters. Battle-local18EXP/4gil/2AP/zero drops;
+persistent members/money/bag unchanged. Preview shows Poisoned! and Diana damage4.
+Ordinary victory/rewards/field return remain pending. Milestone1 is unfinished.
+
+The old103/8287 stop is archived with its unchanged core; exact failed-tick
+verification and prefix reconstruction resume real fallback once. Earlier99..102
+upgrades, active-strip save state/pixels and current-stop retry/replay remain
+checked. No tests/snapshots touch user saves/preferences. Non-party-attacker or
+empty-order random fallback, missing model owners and other target modes remain
+explicit. The helper returns sort projections, not an entire GameClass image.
+
+FFOracle committed HEADb4c5adf946997bf32a7e90d35c25533a8e75ae31 adds FFM7
+chip blocks/capk and chara draw projections; battle/field/fixtures unchanged.
+Untracked GUI file names were seen but no dirty contents read. FFSmith committed
+HEAD02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc adds chip/cell rules, draw order,
+chara drawing and model look/animation improvements. Future rendering/model audit
+opportunities only; no update adopted. Gameplay35d120/presentationc0cc6681/Item
+b17a6a6a pins stay fixed, siblings untouched. Exact review is in the new report.
+
+Release build and all108 CTest targets pass, zero failures,324.08s. The inspected exact-input Windows preview reproduces8523/AddStatus; the continuous-confirm variant reaches the same packet at8521. Integer-only nearest-neighbor scaling is unchanged.
+Continue user order1→4→3→2: random combat; field main menu/status/navigation
+first; battle equipment; Change. Never push or ask to choose this order again.
+
+[Validation](../reports/target-fallback-0.1.104.md),
+[commit description](../reports/commit-0.1.104.txt).
+
+## Historical 0.1.103: original enemy disappearance
 
 Original action24 now fades static enemies over20 ticks through moving image
 strips. Real logical image sizes, model home positions, fractional UVs, ordered

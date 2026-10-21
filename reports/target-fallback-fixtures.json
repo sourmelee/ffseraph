@@ -1,0 +1,96 @@
+{
+  "runtime": "0.1.104",
+  "baseline_commit": "a441b59a39522e7a0685d86f0a898461e97631ca",
+  "gameplay_commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_commit": "c0cc6681b255aace4c8695688b418df374d21897",
+  "item_commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "reviewed_oracle_commit": "b4c5adf946997bf32a7e90d35c25533a8e75ae31",
+  "reviewed_smith_commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+  "validation": {
+    "tests": 108,
+    "failures": 0,
+    "seconds": 324.08,
+    "canonical_stop": {
+      "frame": 8523,
+      "map": 1,
+      "generation": 12,
+      "formation": 4,
+      "rng": 593,
+      "ko_enemies": 2,
+      "remaining_enemies": 2,
+      "particles_created": 26,
+      "particle_executions": 520,
+      "particles_released": 26
+    }
+  },
+  "artifacts": [
+    {
+      "path": "tools/export_target_fallback_arm.py",
+      "sha256": "1fb0d760eac411a865036baa1035bfcf5e397132c3dc1f18fe9f4ce0a637975b"
+    },
+    {
+      "path": "tests/fixtures/target_fallback_arm.txt",
+      "sha256": "7175c4438cc1ef0d73436d5706fcc075cdbf188bd6f448169879ed4d5a144325"
+    },
+    {
+      "path": "tests/fixtures/pc_checkpoint_0_1_103_target.ffs",
+      "sha256": "3a545a8b5988fde8cfe59e49a2b29d95339e94d7ab3e5ac6aea75f5262a8a4dd"
+    },
+    {
+      "path": "reports/target-fallback-arm.json",
+      "sha256": "6f8ae28cef6125636dfc57285168b90fbbe5a7942020fb9682f8569a1e1e9886"
+    },
+    {
+      "path": "reports/checkpoint-0.1.103-intake.json",
+      "sha256": "a050849ba2c7921f4d84b700eb87daa7cab431d06b08754b8575c4529569aecf"
+    },
+    {
+      "path": "reports/upstream-review-0.1.104.json",
+      "sha256": "6736a245634e33446e9aae42cb3a6aa391d69cc56b31877e273ff6bf460fcf36"
+    },
+    {
+      "path": "build/target-fallback-0.1.104-compile.log",
+      "sha256": "fa6e08e66674fd61a4bd5373356cc1a03c80daa381157cf86f893c6ecc8166f8"
+    },
+    {
+      "path": "build/target-fallback-0.1.104-ctest.log",
+      "sha256": "617815924c92c9519746a5c7618abeef27c0f2588ab3d87f9678c092338bb2e8"
+    },
+    {
+      "path": "build/target-fallback-0.1.104-detail.log",
+      "sha256": "952628747a42b857f19ab6a71c1673483ebe6222a93d2aa081df5c71c14f8220"
+    },
+    {
+      "path": "build/target-fallback-final-stop.ffs",
+      "sha256": "aacdd0c9b8850b36e75abd6299d7721245802bd86c2e9e84df39df2da5334c2c"
+    },
+    {
+      "path": "build/target-fallback-final-probe.log",
+      "sha256": "e7c5c4218891558de45227f664be20ebf6ee63f023b3dee7bf3cf19cd10a2831"
+    },
+    {
+      "path": "build/target-fallback-8288-0.1.104.png",
+      "sha256": "4824276951885fcf26342b00a2807ae34a41273c7fa2abc3c79abafffd96e5fa"
+    },
+    {
+      "path": "build/target-fallback-8288-0.1.104.log",
+      "sha256": "9eb1d1158da116d8c69ad1eb290ed95eef2337cfc6c48089d116617e802e8861"
+    },
+    {
+      "path": "build/target-fallback-8524-0.1.104.png",
+      "sha256": "7a4feb80d91781140161ad45b56e07a002c11e8e59c2583d4be90364a51d6e30"
+    },
+    {
+      "path": "build/target-fallback-8524-0.1.104.log",
+      "sha256": "2f0bd9987073d8c419b6ac3995dc4b7b9c46312d03a5e5eff3caf532790cc7c4"
+    },
+    {
+      "path": "build/target-fallback-canonical-0.1.104.png",
+      "sha256": "d6b8365e25a160b407f1b8b3ba89aa1f7b138caa5071206391d2807a891268c4"
+    },
+    {
+      "path": "build/target-fallback-canonical-0.1.104.log",
+      "sha256": "17d6f8711c2d4abf1abbbd097fcb022b778c5fda9823143ec0cacf88d73d5cd8"
+    }
+  ]
+}
