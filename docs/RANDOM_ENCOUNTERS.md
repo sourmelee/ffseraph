@@ -1,4 +1,4 @@
-# Random encounters (0.1.106)
+# Random encounters (0.1.107)
 
 The reported common262/block68/payload4469 stop is GetReference target18,
 reading the loaded map encounter table. LoadEncountData now owns each original
@@ -61,14 +61,18 @@ native damage phase. HP waits for damage/reflection, and ATB does not advance on
 that scheduler pass. Other additions, ailments and timed-status owners stay explicit.
 512 original applications and3072 interval frames verify complete BC images/returns.
 
-Combat reaches9063/Map1/gen12/field RNG930 with all four enemies defeated and
-removed. One actual poison tick is processed. Native battle-local totals are
-36EXP/8gil/4AP/zero drops; persistent members, money and bag stay unchanged.
+Combat reaches9064/Map1/gen12/field RNG930 with all four enemies defeated and
+removed. One actual poison tick is processed. The four deaths collect36EXP/8gil/4AP/zero drops. Original victory preparation
+then splits EXP into12 per survivor and clears AP because the actual jobs are
+ineligible. It grants8 gil once (wallet300→308); persistent members and bag stay
+unchanged until their original EXP/AP owners execute.
 Original CheckBattleEnd cancels the actual menu, hides status displays and enters
 victory once. BattleScaduleWin case0 reserves BGM37, moves survivors to their real
-home coordinates and completes the original movement/ten-frame wait. The boundary
-is `BattleScaduleWin phase 1 requires victory-pose and reward ownership`.
-Victory poses, real rewards/results and field return are next. Diana's
+home coordinates and completes the original movement/ten-frame wait. Case1 now starts victory
+animation14 with zero facing, collects five member reward modifiers, applies
+original money/wrap/clamp arithmetic and prepares EXP/AP. The boundary is
+`BattleScaduleWin phase 2 requires EXP/AP distribution and result ownership`.
+Real member EXP/AP distribution, result windows and field return are next. Diana's
 Poison must persist through the original return; no invented cure is applied.
 Milestone1 remains unfinished.
 
@@ -85,10 +89,15 @@ successful prefix and apply HP31→27 plus Poison exactly once. A queued-poison 
 also preserves pending HP and scheduler ownership. Archived0.1.105 victory stops
 verify the complete old failed tick before rebuilding their successful prefix
 and entering victory once; a new victory-wait save reconstructs the actual BGM
-reservation and model home positions. No user save or audio preference is read or rewritten
+reservation and model home positions. Archived0.1.106 reward stops verify their
+whole9063 failed tick before prefix reconstruction and one gil transaction.
+New post-gil and9064-stop checkpoints preserve actual poses, wallet and prepared
+EXP/AP without double grants. No user save or audio preference is read or rewritten
 by regression tests.
 
-[Current validation](../reports/victory-entry-0.1.106.md),
+[Current validation](../reports/victory-rewards-0.1.107.md),
+[reward evidence](../reports/victory-rewards-arm.json),
+[victory entry validation](../reports/victory-entry-0.1.106.md),
 [victory entry evidence](../reports/victory-entry-arm.json),
 [poison validation](../reports/poison-0.1.105.md),
 [poison evidence](../reports/poison-arm.json),

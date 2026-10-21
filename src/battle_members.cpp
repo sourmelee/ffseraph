@@ -46,6 +46,15 @@ void initMemberStatus(MemberStatusImage& m) {
     for(auto range:{std::array<unsigned,2>{0x40,0x6c},{0xc0,0x55},{0x118,0xa0},{0x1d4,0x50},{0x4ac,0x10}}) clear(v,range[0],range[1]);
     v.put16(0x494,0xffff);v.put32(0x49c,0xffffffff);
 }
+bool canBattleMemberReceiveAp(ConstBattleImageView m,const BattleMemberTables& tables) {
+    const unsigned id=m.u8(0x34);
+    if(id>=tables.jobs.size()) throw Unsupported("IsMemberAddApEnable requires the current job owner");
+    const auto& job=tables.jobs[id];if(!(job.flags&1U)) return false;
+    const int level=m.i8(0xc4+id),cap=m.i8(0xd8+id);
+    if(level>=20 || level>=cap) return false;
+    if(level<0) throw Unsupported("IsMemberAddApEnable negative level requires native job-image alias ownership");
+    return job.learn[unsigned(level)].threshold>0;
+}
 void setBattleMemberName(MemberStatusImage& m,const std::string& name) {
     if(name.size()>=0x30 || name.find('\0')!=std::string::npos) throw Unsupported("Member name outside original buffer");
     auto v=m.view();for(unsigned i=0;i<name.size();++i) v.put8(i,std::uint8_t(name[i]));v.put8(name.size(),0);

@@ -1,6 +1,61 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.106: original victory entry
+## Current 0.1.107: original victory poses and reward preparation
+
+Started clean at c638531ba22ba6987d6d656ce3a3f421aea10d00 (0.1.106).
+Original BattleScaduleWin71585 case1 now starts animation14 with zero facing for
+present, living, on-field party slots. It sums all five member reward modifiers
+from living side0 records, grants actual gil through the existing wallet owner,
+splits EXP among every surviving party slot with the native minimum1 rule, and
+keeps AP only if a survivor passes IsMemberAddApEnable. Signed32 wrapping, signed
+level/cap bytes and no-reward fade guards/stores match the original. The native
+job eligibility helper reuses loaded job flags and learn thresholds; negative
+job-image aliases retain ownership. EXP/AP member distribution and result/return
+owners remain explicit; no premature member EXP, level-up or AP is granted.
+
+512 native case1 profiles compare complete normalized BC images, both wallets,
+6656 object projections,181 ordered animation writes and126 no-reward fades.
+Another512 native AP eligibility cases verify return/purity. Original AddMoney,
+IsMemberAddApEnable, SetAnimeID and MATH helpers all execute natively:zero stubs,
+RNG prescriptions or NULL hits. Earlier fixtures/inventories remain unchanged.
+An independent original call on the real job1/level0/cap3 record returns false:
+job flags2 do not enable AP; its next threshold is0. No AP is invented for this party.
+
+The actual Counter/Right/Up route stops at9064/Map1/gen12/cell71,77/RNG930:
+`BattleScene retained BattleScaduleWin phase 2 requires EXP/AP distribution and result ownership: formation 4 from Map 1`.
+All four enemies are KO/hidden and all three survivors run victory animation14.
+Wallets300,0→308,0 exactly once. The36EXP pool becomes12 per survivor; the4AP
+pool becomes0 because all three actual jobs are ineligible. Persistent member
+records and bag remain unchanged before EXP/AP distribution. Sol53, Diana25 with
+Poison1/timer1272 and Glaive61 keep their real HP/status.52 strips/1040 steps
+retire;49 flash and76 active-strip rasters remain verified.
+
+The unchanged106 core/driver archived its9063 failed tick before production edits.
+Its complete old fingerprint verifies before independent successful-prefix
+reconstruction; continuation grants8 gil and starts victory poses once. Earlier
+99..105 upgrades, active strips, queued Poison, victory-wait and new post-gil saves
+are covered. Current9064 replay includes the wallet transaction exactly once and
+unsupported retries freeze. Tests/snapshots do not touch user saves/preferences.
+
+FFOracle3b798b8beb6b3d5b587182600a2aa6cb926a14e8 and FFSmith02eb9f4 have no
+new commits since the previous review. No model update adopted. Exact gameplay
+35d120/presentationc0cc6681/Itemb17a6a6a pins stay fixed; siblings untouched.
+Existing frozen tests still use build/map-transition-oracle-source.
+
+Release build and all111 CTest targets pass, zero failures,303.97s. The exact-input
+Windows9064 victory-pose snapshot was inspected; integer nearest-neighbor scaling
+remains unchanged.
+
+Next: original Win phase2 routing and AddExp/LevelUp/AP member distribution,
+then actual result windows and ordinary field return. Carry real HP and Diana's
+Poison through return. User order remains1→4→3→2:random combat; original field
+main menu/party/status/navigation first; battle equipment; Change. Milestone1
+remains unfinished. Never push.
+
+[Validation](../reports/victory-rewards-0.1.107.md),
+[commit description](../reports/commit-0.1.107.txt).
+
+## Historical 0.1.106: original victory entry
 
 Started clean at b0240fe95bb2d646d1a168c7a7cae01154350932 (0.1.105).
 Original CheckBattleEnd66117 now counts the living sides, gives defeat precedence,

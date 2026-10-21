@@ -1,0 +1,23 @@
+{
+  "runtime_commit": "c638531ba22ba6987d6d656ce3a3f421aea10d00",
+  "runtime": "0.1.106",
+  "scope": "Unchanged production core; exact9063 Win case1 boundary; actual Counter/Right/Up input. No user files touched.",
+  "artifacts": [
+    {
+      "path": "build/checkpoint-source-0.1.106/seraph_core.lib",
+      "sha256": "134fbfdb9a70a4792d3d0f46b02bff84ac4c43bb3cee0e85d591cc0a81f31d1f"
+    },
+    {
+      "path": "build/checkpoint-source-0.1.106/capture.cpp",
+      "sha256": "61be06c263ee35494013508f0d5344827413f0331bc93a67b5ed769f259ebb48"
+    },
+    {
+      "path": "build/checkpoint-source-0.1.106/build/Release/capture.exe",
+      "sha256": "3438320a3bcd69163a2a1ff1b67a22d5358bdbc8f619a61b8f5ae81b7e009c63"
+    },
+    {
+      "path": "tests/fixtures/pc_checkpoint_0_1_106_rewards.ffs",
+      "sha256": "bf91b81b8afdbcf81860b7aa3f69a64c7fa7fc48bfbcf5946ca9cc38f71ca570"
+    }
+  ]
+}

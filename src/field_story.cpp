@@ -788,6 +788,26 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         return checkBattleEnd(battle,ending);
                     };
                     services.victory=[this] {
+                        const auto phase=battle.view().i32(0x6e00);
+                        if(phase==1) {
+                            if(legacyBoundaryValidation_=="BattleScene retained BattleScaduleWin phase 1 requires victory-pose and reward ownership: formation 4 from Map 1")
+                                throw Unsupported("BattleScaduleWin phase 1 requires victory-pose and reward ownership");
+                            BattleVictoryRewardServices rewards;rewards.activePartyCount=5;
+                            rewards.pose=[this](unsigned slot) {
+                                const auto h=battle.actor(slot).u64(0x648);
+                                if(!h || h>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
+                                    std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(h-1))==scene.effects->objectPool.used.end())
+                                    throw Unsupported("BattleScaduleWin victory pose requires the actual object/model owner");
+                                auto& m=battleModels[slot];m.placement.flip=0;m.clock.sequence=14;m.clock.phase=0;
+                                record("BattleScaduleWin.victoryPose");
+                            };
+                            rewards.addMoney=[this](std::int32_t amount) {
+                                if(!scene.money) throw Unsupported("BattleScaduleWin requires its live wallet owner");
+                                scene.money->add(amount);record("BattleScaduleWin.AddMoney");
+                            };
+                            prepareBattleVictoryRewards(battle,battlePersistent,memberTables,rewards);record("BattleScaduleWin.prepareRewards");return;
+                        }
+                        if(phase!=0) throw Unsupported("BattleScaduleWin phase "+std::to_string(phase)+" requires EXP/AP distribution and result ownership");
                         BattleVictoryServices victory;victory.activePartyCount=5;
                         victory.reserveBgm=[this](int id,bool restart){scene.reserveBgm(id,restart);record("BattleScaduleWin.ReserveBGM");};
                         victory.moveHome=[this](unsigned slot) {

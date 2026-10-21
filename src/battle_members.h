@@ -15,6 +15,8 @@ struct BattleMemberTables {
     std::vector<std::uint8_t> magicLevels;
 };
 BattleMemberTables battleMemberTables(const Bytes& boot);
+// Original IsMemberAddApEnable, using signed level/cap bytes and the loaded job.
+bool canBattleMemberReceiveAp(ConstBattleImageView,const BattleMemberTables&);
 void initMemberStatus(MemberStatusImage&);
 void setBattleMemberName(MemberStatusImage&,const std::string&);
 // Numeric SetJobStatus plus its original downstream call seam. Tests supply the

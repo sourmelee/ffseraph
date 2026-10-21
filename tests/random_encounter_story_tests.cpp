@@ -15,7 +15,7 @@ void configure(FieldStoryRuntime& s,const std::filesystem::path& root) {
 }
 }
 int main(int argc,char** argv){try{
-    check(argc==9,"Expected original assets and archived0.1.99-105 encounter checkpoints");const std::filesystem::path root=argv[1];
+    check(argc==10,"Expected original assets and archived0.1.99-106 encounter checkpoints");const std::filesystem::path root=argv[1];
     const auto assets=storyAssetFingerprint(root);
     const auto old=readStoryCheckpoint(argv[2]);check(old.runtime=="0.1.99" && old.frame==8028 && old.boundary=="Field reference target 18 requires an unimplemented service at event 262 block 68 offset 4469","Archived original query boundary");
     StoryReplay upgrade(old,assets,10,root,[&](auto& s){configure(s,root);});while(!upgrade.step()){}
@@ -68,6 +68,15 @@ int main(int argc,char** argv){try{
     check(!victoryResumed->tick(victoryInput.keys,victoryInput.confirm).service&&victoryResumed->frame==9052&&victoryResumed->battle.view().i32(0x6dfc)==3&&!victoryResumed->battle.view().i32(0x6e00)&&
         victoryResumed->battle.actor(1).i32(0x30)==25&&victoryResumed->battle.actor(1).u32(0xb4)==1&&victoryResumed->battle.actor(1).i32(0x1d8)==1272,"Old victory tick must enter the original win phase once while preserving Diana's HP and Poison");
     std::cout<<"Legacy0.1.105 exact victory tick verified; rebuilt prefix enters native victory once\n";
+    const auto rewardStop=readStoryCheckpoint(argv[9]);check(rewardStop.runtime=="0.1.106"&&rewardStop.frame==9063,"Archived original reward-preparation boundary");
+    StoryReplay rewardUpgrade(rewardStop,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!rewardUpgrade.step()){}
+    check(rewardUpgrade.checkpoint().boundary.empty()&&rewardUpgrade.checkpoint().journal.ticks+1==rewardStop.journal.ticks,"Old reward failed tick must verify before successful-prefix reconstruction");
+    auto rewardResumed=rewardUpgrade.take();const auto& rewardInput=rewardStop.journal.inputs.back();
+    check(rewardResumed->frame==9063&&!rewardResumed->retainedBoundary&&rewardResumed->battle.view().i32(0x6e00)==1&&rewardResumed->scene.money->wallets==std::array<int,2>{300,0},"Successful old prefix must precede the first gil grant");
+    check(!rewardResumed->tick(rewardInput.keys,rewardInput.confirm).service&&rewardResumed->frame==9064&&rewardResumed->battle.view().i32(0x6e00)==2&&rewardResumed->scene.money->wallets==std::array<int,2>{308,0}&&
+        rewardResumed->battle.view().i32(0x7e04)==12&&!rewardResumed->battle.view().i32(0x7e0c),"Old reward tick must reserve12 EXP per survivor, grant8 gil once and retain native AP eligibility");
+    for(unsigned slot:{0U,1U,3U})check(rewardResumed->battleModels[slot].clock.sequence==14,"Old reward tick must start real victory animations");
+    std::cout<<"Legacy0.1.106 exact reward tick verified; reconstructed prefix grants8 gil once and prepares12 EXP/zero AP\n";
     FieldStoryRuntime s(root);configure(s,root);StoryJournal journal;
     check(s.battlePersistent.learnedJobs==2 && fieldReference(s.banks,5,0,5,1)==1 && fieldReference(s.banks,5,0,5,0)==0 && fieldReference(s.banks,5,0,5,20)==0,"Learned-job query must read the initialized persistent owner");
     auto tick=[&](unsigned keys=0,bool confirm=false){StoryInput a;a.keys=keys;a.confirm=confirm;journal.append(a);return applyStoryInput(s,a);};
@@ -75,7 +84,7 @@ int main(int argc,char** argv){try{
     while(s.frame<7866){const auto f=s.frame;const bool confirm=opening.count(f)||menu.count(f)||(s.battleSceneEnd.completed&&f>=5040&&f%120==0);check(!tick(confirm?0x100000U:0U,confirm).service,"Unhandled opening service");}
     check(worldMapInputReady(s),"Actual world-map handoff");
     const auto membersBefore=s.battlePersistent.members;const auto bagBefore=s.banks.inventory->counts;const auto moneyBefore=s.scene.money->wallets;
-    std::string boundary;unsigned steps=0,flashRasters=0,particleRasters=0,poisonTicks=0,victoryChecks=0,victoryEntries=0;bool menuVisited=false,rendered=false;
+    std::string boundary;unsigned steps=0,flashRasters=0,particleRasters=0,poisonTicks=0,victoryChecks=0,victoryEntries=0,rewardPreparations=0;bool menuVisited=false,rendered=false;
     try{for(unsigned i=0;i<2400 && s.battleGame.current!=4;++i){
         const unsigned dirs[]{0x40000,0x20000,0x10000,0x80000};
         check(!tick(dirs[(i/120)%4]).service,"Unhandled walking service");steps+=s.playerControl.moveEnded;
@@ -97,12 +106,19 @@ int main(int argc,char** argv){try{
                     for(const auto& l:s.battleScene.subLists)check(l->buttons.empty(),"Victory retained command-list strings");
                     for(unsigned slot=0;slot<5;++slot)check(!s.battle.actor(slot).u8(0x834)&&!s.battle.actor(slot).u8(0x505),"Victory must hide every original party status display");
                 }
-                if(s.lifecycle[n].phase=="BattleScadule.BattleScaduleWin") {
+                if(s.lifecycle[n].phase=="BattleScadule.BattleScaduleWin"&&s.battle.view().i32(0x6e00)==1) {
                     ++victoryEntries;check(s.frame==9053&&s.scene.soundReservation&&s.scene.soundReservation->id==0x25&&!s.scene.soundReservation->restart.has_value()&&s.battle.view().i32(0x6e00)==1&&(s.battle.view().u32(0x7df4)&6U)==6U&&s.battle.view().i32(0x7df8)==10,"Original victory fanfare and movement/countdown waits");
                     StoryCheckpoint entry;entry.assets=assets;entry.layout=10;entry.state=storyStateFingerprint(s);entry.frame=s.frame;entry.map=s.mapId;entry.generation=s.mapGeneration;entry.journal=journal;
                     StoryReplay replay(entry,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}auto restored=replay.take();
                     check(restored->battle.words==s.battle.words&&restored->scene.soundReservation&&restored->scene.soundReservation->id==0x25,"Victory wait checkpoint must reconstruct the actual fanfare reservation");
                     for(unsigned slot:{0U,1U,3U})check(restored->battleModels[slot].placement.current==s.battleModels[slot].placement.current&&restored->battleModels[slot].placement.home==s.battleModels[slot].placement.home,"Victory wait checkpoint must reconstruct original home movement");
+                }
+                if(s.lifecycle[n].phase=="BattleScaduleWin.prepareRewards") {
+                    ++rewardPreparations;check(s.frame==9064&&s.battle.view().i32(0x6e00)==2&&s.scene.money->wallets==std::array<int,2>{308,0},"Original reward preparation must grant8 gil at phase1 exactly once");
+                    StoryCheckpoint prepared;prepared.assets=assets;prepared.layout=10;prepared.state=storyStateFingerprint(s);prepared.frame=s.frame;prepared.map=s.mapId;prepared.generation=s.mapGeneration;prepared.journal=journal;
+                    StoryReplay replay(prepared,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}auto restored=replay.take();
+                    check(restored->battle.words==s.battle.words&&restored->scene.money->wallets==s.scene.money->wallets,"Post-gil checkpoint must reconstruct the transaction once");
+                    for(unsigned slot:{0U,1U,3U})check(restored->battleModels[slot].clock.sequence==14&&restored->battleModels[slot].clock.phase==s.battleModels[slot].clock.phase,"Post-gil checkpoint must reconstruct victory pose clocks");
                 }
             }
             for(auto n=life;n<s.lifecycle.size();++n)if(s.lifecycle[n].phase=="BattleScaduleMain.statusReturn"){
@@ -129,22 +145,22 @@ int main(int argc,char** argv){try{
     const auto& a=s.actors->at(0);
     std::cout<<"RANDOM_WALK frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" cell="<<a[FieldActor::x]<<','<<a[FieldActor::y]<<" steps="<<steps<<" RNG="<<s.randomDraws<<" game="<<s.battleGame.current<<" formation="<<s.battle.at(0x7dc4)<<" boundary="<<boundary<<'\n';
     std::cout<<"RANDOM_COVERAGE rendered="<<rendered<<" command_menu="<<menuVisited<<" flash_rasters="<<flashRasters<<" particle_rasters="<<particleRasters<<" poison_ticks="<<poisonTicks<<'\n';
-    check(rendered&&menuVisited&&flashRasters>=6&&s.frame==9063&&s.randomDraws==930&&boundary=="BattleScene retained BattleScaduleWin phase 1 requires victory-pose and reward ownership: formation 4 from Map 1","Original victory entry must reach the retained victory-pose and reward owner");
-    check(victoryChecks==1&&victoryEntries==1&&s.battle.view().i32(0x6dfc)==3&&s.battle.view().i32(0x6e00)==1&&!s.battle.view().u32(0x7df4),"Victory entry and ten-frame wait must finish exactly once");
+    check(rendered&&menuVisited&&flashRasters>=6&&s.frame==9064&&s.randomDraws==930&&boundary=="BattleScene retained BattleScaduleWin phase 2 requires EXP/AP distribution and result ownership: formation 4 from Map 1","Original reward preparation must reach retained EXP/AP and result ownership");
+    check(victoryChecks==1&&victoryEntries==1&&rewardPreparations==1&&s.battle.view().i32(0x6dfc)==3&&s.battle.view().i32(0x6e00)==2&&!s.battle.view().u32(0x7df4),"Victory entry, wait and reward preparation must finish exactly once");
     check(s.battle.actor(0).i32(0x30)==53&&s.battle.actor(1).i32(0x30)==25&&s.battle.actor(3).i32(0x30)==61&&s.battle.actor(1).u32(0xb4)==1&&s.battle.actor(1).i32(0x1d8)==1272,"Victory entry must preserve actual HP, Poison and its stopped battle countdown");
-    for(unsigned slot:{0U,1U,3U})check(!s.battleModels[slot].placement.moving&&s.battleModels[slot].placement.current==s.battleModels[slot].placement.home,"Survivors must finish actual home movement before the reward boundary");
+    for(unsigned slot:{0U,1U,3U})check(!s.battleModels[slot].placement.moving&&s.battleModels[slot].placement.current==s.battleModels[slot].placement.home&&s.battleModels[slot].clock.sequence==14&&s.battleModels[slot].clock.phase==1,"Survivors must finish home movement and start native victory poses before EXP distribution");
     std::cout<<"RANDOM_VICTORY checks="<<victoryChecks<<" entries="<<victoryEntries<<" fanfare="<<s.scene.soundReservation->id<<" phase="<<s.battle.view().i32(0x6dfc)<<" sub="<<s.battle.view().i32(0x6e00)<<'\n';
     check(particleRasters==76&&s.scene.effects->particlesCreated>0&&s.scene.effects->particlesCreated==s.scene.effects->particlesReleased&&s.scene.effects->particlePool.used.empty(),"Native strips must retire before combat resumes");
     std::cout<<"RANDOM_PARTICLES created="<<s.scene.effects->particlesCreated<<" executed="<<s.scene.effects->particlesExecuted<<" released="<<s.scene.effects->particlesReleased<<'\n';
     unsigned ko=0;for(unsigned slot=5;slot<13;++slot){const auto enemy=s.battle.actor(slot);if(enemy.u8(0)&&(enemy.u8(0xb4)&128U)){++ko;check(!enemy.i32(0x30)&&!enemy.i32(0x508)&&!enemy.u8(0x504)&&!s.battleModels[slot].visible,"Original KO, hidden model and completed disappearance action");}}
     const auto v=s.battle.view(),monster=s.battlePersistent.monsters.at(2).view();
     std::cout<<"RANDOM_DEATH ko="<<ko<<" enemies="<<v.i32(0x7e00)<<" exp="<<v.i32(0x7e04)<<" gil="<<v.i32(0x7e08)<<" ap="<<v.i32(0x7e0c)<<" drops="<<v.i32(0x7e2c)<<'\n';
-    check(ko==4&&v.i32(0x7e00)==0&&v.i32(0x7e04)==4*monster.i32(0x10)&&v.i32(0x7e08)==4*monster.i32(0x14)&&v.i32(0x7e0c)==4*monster.u8(0x18),"Four actual deaths must collect original monster totals without granting victory rewards");
+    check(ko==4&&v.i32(0x7e00)==0&&v.i32(0x7e04)==4*monster.i32(0x10)/3&&v.i32(0x7e08)==4*monster.i32(0x14)&&!v.i32(0x7e0c),"Victory preparation must split native EXP between3 survivors and zero ineligible AP");
     for(const auto& [id,m]:membersBefore)check(m.words==s.battlePersistent.members.at(id).words,"Death collection must not grant member rewards before victory");
-    check(bagBefore==s.banks.inventory->counts&&moneyBefore==s.scene.money->wallets,"Death collection must not grant inventory or gil before victory");
+    check(bagBefore==s.banks.inventory->counts&&moneyBefore==std::array<int,2>{300,0}&&s.scene.money->wallets==std::array<int,2>{308,0},"Original preparation must grant only8 gil once; inventory and persistent EXP/AP remain unchanged");
     StoryCheckpoint current;current.assets=assets;current.layout=10;current.state=storyStateFingerprint(s);current.frame=s.frame;current.map=s.mapId;current.generation=s.mapGeneration;current.boundary=boundary;current.journal=journal;
     StoryReplay replay(current,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}
-    auto restored=replay.take();check(storyStateFingerprint(*restored)==current.state&&restored->battle.words==s.battle.words,"New victory-boundary checkpoint must replay exactly");
+    auto restored=replay.take();check(storyStateFingerprint(*restored)==current.state&&restored->battle.words==s.battle.words&&restored->scene.money->wallets==std::array<int,2>{308,0},"New EXP-boundary checkpoint must replay exactly without granting money twice");
     const auto retained=storyStateFingerprint(s);bool rejected=false;try{s.tick();}catch(const Unsupported&){rejected=true;}check(rejected && storyStateFingerprint(s)==retained,"Unsupported retry advanced the encounter");
     if(!boundary.empty()){for(const auto& t:s.loop->trace())std::cout<<"TRACE "<<t.event<<' '<<t.block<<' '<<t.sourceOffset<<'\n';}
     return 0;

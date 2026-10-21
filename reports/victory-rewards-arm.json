@@ -1,0 +1,17 @@
+{
+  "helper_commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "helper_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "exporter_sha256": "1b2888858230fab83f3456fc549fa7f73a7c7eddbbed32bc1f02b63a80ecedf4",
+  "fixture": "tests/fixtures/victory_rewards_arm.txt",
+  "fixture_sha256": "ec873811b916ff1405f2b9b769f9112e4748309f5dcb34736727fbe4c2bdc4f6",
+  "reward_cases": 512,
+  "ap_cases": 512,
+  "original_executions": 1024,
+  "pose_writes": 181,
+  "no_reward_fades": 126,
+  "null_hits": 0,
+  "prescribed_services": [],
+  "scope": "Full native Win case1 with native AddMoney, IsMemberAddApEnable, SetAnimeID and MATH helpers. Whole normalized BC, both wallets, ordered animation writes and flip/clock projections; all other Game/member/job/object bytes asserted unchanged. Signed32 wrap, signed level/cap bytes, absent/KO/off-field/side rules, divisor/min1, AP gating and no-reward fade. AP levels0..20 only; negative job-image aliases excluded. No RNG or outcomes prescribed. EXP/AP distribution and result UI excluded."
+}
