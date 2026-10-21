@@ -15,7 +15,7 @@ void configure(FieldStoryRuntime& s,const std::filesystem::path& root) {
 }
 }
 int main(int argc,char** argv){try{
-    check(argc==7,"Expected original assets and archived0.1.99-103 encounter checkpoints");const std::filesystem::path root=argv[1];
+    check(argc==8,"Expected original assets and archived0.1.99-104 encounter checkpoints");const std::filesystem::path root=argv[1];
     const auto assets=storyAssetFingerprint(root);
     const auto old=readStoryCheckpoint(argv[2]);check(old.runtime=="0.1.99" && old.frame==8028 && old.boundary=="Field reference target 18 requires an unimplemented service at event 262 block 68 offset 4469","Archived original query boundary");
     StoryReplay upgrade(old,assets,10,root,[&](auto& s){configure(s,root);});while(!upgrade.step()){}
@@ -52,6 +52,14 @@ int main(int argc,char** argv){try{
     const auto replacement=battleActorSlot(targetResumed->battle.view().u64(0x7f10));
     check(replacement&&*replacement>=5&&!(targetResumed->battle.actor(*replacement).u32(0xb4)&0xc0U),"Queued attack must replace the defeated enemy with its original live target");
     std::cout<<"Legacy0.1.103 exact failed tick verified; rebuilt prefix resumes original enemy target fallback\n";
+    const auto statusStop=readStoryCheckpoint(argv[7]);check(statusStop.runtime=="0.1.104"&&statusStop.frame==8523,"Archived original poison application boundary");
+    StoryReplay statusUpgrade(statusStop,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!statusUpgrade.step()){}
+    check(statusUpgrade.checkpoint().boundary.empty()&&statusUpgrade.checkpoint().journal.ticks+1==statusStop.journal.ticks,"Old status failed tick must verify before rebuilding its successful prefix");
+    auto statusResumed=statusUpgrade.take();const auto& statusInput=statusStop.journal.inputs.back();
+    check(statusResumed->frame==8523&&!statusResumed->retainedBoundary&&statusResumed->battle.actor(1).i32(0x30)==31,"Successful old prefix must precede the already-committed four HP damage");
+    check(!statusResumed->tick(statusInput.keys,statusInput.confirm).service&&statusResumed->frame==8524&&statusResumed->battle.actor(1).i32(0x30)==27&&
+        (statusResumed->battle.actor(1).u32(0xb4)&3U)==1&&statusResumed->battle.actor(1).i32(0x1d8)>0&&!statusResumed->battle.actor(1).u32(0xe4),"Old status tick must apply four HP damage and Poison exactly once");
+    std::cout<<"Legacy0.1.104 exact partial-damage tick verified; rebuilt prefix applies Diana HP31->27 and Poison once\n";
     FieldStoryRuntime s(root);configure(s,root);StoryJournal journal;
     check(s.battlePersistent.learnedJobs==2 && fieldReference(s.banks,5,0,5,1)==1 && fieldReference(s.banks,5,0,5,0)==0 && fieldReference(s.banks,5,0,5,20)==0,"Learned-job query must read the initialized persistent owner");
     auto tick=[&](unsigned keys=0,bool confirm=false){StoryInput a;a.keys=keys;a.confirm=confirm;journal.append(a);return applyStoryInput(s,a);};
@@ -59,7 +67,7 @@ int main(int argc,char** argv){try{
     while(s.frame<7866){const auto f=s.frame;const bool confirm=opening.count(f)||menu.count(f)||(s.battleSceneEnd.completed&&f>=5040&&f%120==0);check(!tick(confirm?0x100000U:0U,confirm).service,"Unhandled opening service");}
     check(worldMapInputReady(s),"Actual world-map handoff");
     const auto membersBefore=s.battlePersistent.members;const auto bagBefore=s.banks.inventory->counts;const auto moneyBefore=s.scene.money->wallets;
-    std::string boundary;unsigned steps=0,flashRasters=0,particleRasters=0;bool menuVisited=false,rendered=false;
+    std::string boundary;unsigned steps=0,flashRasters=0,particleRasters=0,poisonTicks=0;bool menuVisited=false,rendered=false;
     try{for(unsigned i=0;i<2400 && s.battleGame.current!=4;++i){
         const unsigned dirs[]{0x40000,0x20000,0x10000,0x80000};
         check(!tick(dirs[(i/120)%4]).service,"Unhandled walking service");steps+=s.playerControl.moveEnded;
@@ -73,7 +81,14 @@ int main(int argc,char** argv){try{
                 check(image.actors==std::vector<unsigned>{5,6,7,8,0,1,3} && !s.battle.actor(2).u8(0),"Actual gapped three-party/four-monster raster owners");rendered=true;}
             if(s.battle.view().u8(0x6e0d) && s.battle.view().i32(0x6e18)==1)menuVisited=true;
             const bool confirm=s.battleGame.current==4 && s.battle.view().u8(0x6e0d) && s.battle.view().i32(0x6e30)<=0 && i%2==0;
+            const auto life=s.lifecycle.size();std::array<int,13> hpBefore;for(unsigned slot=0;slot<13;++slot)hpBefore[slot]=s.battle.actor(slot).i32(0x30);
             check(!tick(confirm?0x100000U:0U,confirm).service,"Unhandled random battle service");
+            for(auto n=life;n<s.lifecycle.size();++n)if(s.lifecycle[n].phase=="BattleScaduleMain.statusReturn"){
+                ++poisonTicks;bool pending=false;for(unsigned slot=0;slot<13;++slot){check(s.battle.actor(slot).i32(0x30)==hpBefore[slot],"Poison interval applied HP before native damage ownership");pending|=(s.battle.actor(slot).u32(0xb4)&3U)&&s.battle.actor(slot).i32(0xc8)<0;}
+                check(pending&&s.battle.view().u16(0x7db0)==1,"Poison scheduler return must queue actual damage");
+                if(poisonTicks==1){StoryCheckpoint queued;queued.assets=assets;queued.layout=10;queued.state=storyStateFingerprint(s);queued.frame=s.frame;queued.map=s.mapId;queued.generation=s.mapGeneration;queued.journal=journal;
+                    StoryReplay replay(queued,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}auto restored=replay.take();check(restored->battle.words==s.battle.words&&restored->battleSchedulerMain.stage==s.battleSchedulerMain.stage,"Queued poison damage checkpoint must preserve pending HP and scheduler ownership");}
+            }
             if(!s.scene.effects->particlePool.used.empty()){const auto state=storyStateFingerprint(s);const auto image=renderBattleStory(s,prepareBattleRenderAssets(s),BattleRenderMode::startupInspection);
                 check(storyStateFingerprint(s)==state,"Particle raster advanced gameplay");++particleRasters;
                 if(particleRasters==1){StoryCheckpoint active;active.assets=assets;active.layout=10;active.state=state;active.frame=s.frame;active.map=s.mapId;active.generation=s.mapGeneration;active.journal=journal;
@@ -91,19 +106,19 @@ int main(int argc,char** argv){try{
     }
     const auto& a=s.actors->at(0);
     std::cout<<"RANDOM_WALK frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" cell="<<a[FieldActor::x]<<','<<a[FieldActor::y]<<" steps="<<steps<<" RNG="<<s.randomDraws<<" game="<<s.battleGame.current<<" formation="<<s.battle.at(0x7dc4)<<" boundary="<<boundary<<'\n';
-    std::cout<<"RANDOM_COVERAGE rendered="<<rendered<<" command_menu="<<menuVisited<<" flash_rasters="<<flashRasters<<" particle_rasters="<<particleRasters<<'\n';
-    check(rendered&&menuVisited&&flashRasters>=6&&s.frame==8523&&s.randomDraws==593&&boundary=="BattleScene retained ReflectionDamage requires AddStatus: formation 4 from Map 1","Native target fallback must advance actual combat to the missing AddStatus owner");
-    check(particleRasters==38&&s.scene.effects->particlesCreated>0&&s.scene.effects->particlesCreated==s.scene.effects->particlesReleased&&s.scene.effects->particlePool.used.empty(),"Native strips must retire before combat resumes");
+    std::cout<<"RANDOM_COVERAGE rendered="<<rendered<<" command_menu="<<menuVisited<<" flash_rasters="<<flashRasters<<" particle_rasters="<<particleRasters<<" poison_ticks="<<poisonTicks<<'\n';
+    check(rendered&&menuVisited&&flashRasters>=6&&s.frame==9051&&s.randomDraws==930&&boundary=="BattleScene retained CheckBattleEnd retained before EndBattleMenu victory/defeat ownership: formation 4 from Map 1","Original poison handling must continue actual combat to the retained victory owner");
+    check(particleRasters==76&&s.scene.effects->particlesCreated>0&&s.scene.effects->particlesCreated==s.scene.effects->particlesReleased&&s.scene.effects->particlePool.used.empty(),"Native strips must retire before combat resumes");
     std::cout<<"RANDOM_PARTICLES created="<<s.scene.effects->particlesCreated<<" executed="<<s.scene.effects->particlesExecuted<<" released="<<s.scene.effects->particlesReleased<<'\n';
     unsigned ko=0;for(unsigned slot=5;slot<13;++slot){const auto enemy=s.battle.actor(slot);if(enemy.u8(0)&&(enemy.u8(0xb4)&128U)){++ko;check(!enemy.i32(0x30)&&!enemy.i32(0x508)&&!enemy.u8(0x504)&&!s.battleModels[slot].visible,"Original KO, hidden model and completed disappearance action");}}
     const auto v=s.battle.view(),monster=s.battlePersistent.monsters.at(2).view();
     std::cout<<"RANDOM_DEATH ko="<<ko<<" enemies="<<v.i32(0x7e00)<<" exp="<<v.i32(0x7e04)<<" gil="<<v.i32(0x7e08)<<" ap="<<v.i32(0x7e0c)<<" drops="<<v.i32(0x7e2c)<<'\n';
-    check(ko==2&&v.i32(0x7e00)==2&&v.i32(0x7e04)==2*monster.i32(0x10)&&v.i32(0x7e08)==2*monster.i32(0x14)&&v.i32(0x7e0c)==2*monster.u8(0x18),"Two actual deaths must collect original monster totals without granting victory rewards");
+    check(ko==4&&v.i32(0x7e00)==0&&v.i32(0x7e04)==4*monster.i32(0x10)&&v.i32(0x7e08)==4*monster.i32(0x14)&&v.i32(0x7e0c)==4*monster.u8(0x18),"Four actual deaths must collect original monster totals without granting victory rewards");
     for(const auto& [id,m]:membersBefore)check(m.words==s.battlePersistent.members.at(id).words,"Death collection must not grant member rewards before victory");
     check(bagBefore==s.banks.inventory->counts&&moneyBefore==s.scene.money->wallets,"Death collection must not grant inventory or gil before victory");
     StoryCheckpoint current;current.assets=assets;current.layout=10;current.state=storyStateFingerprint(s);current.frame=s.frame;current.map=s.mapId;current.generation=s.mapGeneration;current.boundary=boundary;current.journal=journal;
     StoryReplay replay(current,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}
-    auto restored=replay.take();check(storyStateFingerprint(*restored)==current.state&&restored->battle.words==s.battle.words,"New status-boundary checkpoint must replay exactly");
+    auto restored=replay.take();check(storyStateFingerprint(*restored)==current.state&&restored->battle.words==s.battle.words,"New victory-boundary checkpoint must replay exactly");
     const auto retained=storyStateFingerprint(s);bool rejected=false;try{s.tick();}catch(const Unsupported&){rejected=true;}check(rejected && storyStateFingerprint(s)==retained,"Unsupported retry advanced the encounter");
     if(!boundary.empty()){for(const auto& t:s.loop->trace())std::cout<<"TRACE "<<t.event<<' '<<t.block<<' '<<t.sourceOffset<<'\n';}
     return 0;

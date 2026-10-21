@@ -1,3 +1,4 @@
+#include "battle_poison.h"
 #include "battle_target_order.h"
 #include "battle_disappearance.h"
 #include "field_story.h"
@@ -747,6 +748,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             death.setObjectVisible=[&,this](unsigned k,bool visible){object(k);battleModels[k].visible=visible;};
                             death.setAnimation=[&,this](unsigned k,int sequence){object(k);battleModels[k].clock.sequence=sequence;battleModels[k].clock.phase=0;};
                             deadBattleCharacter(battle,battlePersistent,5,slot,checkHook,death);
+                        };
+                        apply.addStatus=[this](unsigned slot){
+                            if(legacyBoundaryValidation_.rfind("BattleScene retained ReflectionDamage requires AddStatus: formation ",0)==0)
+                                throw Unsupported("ReflectionDamage requires AddStatus");
+                            return addBattlePoisonStatus(battle,slot);
                         };
                         apply.calcFieldParam=[this] {calcBattleFieldParam(battle,battlePersistent);};
                         apply.calcActivateParam=[this](bool) {

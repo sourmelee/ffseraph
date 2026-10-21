@@ -1,4 +1,4 @@
-# Random encounters (0.1.104)
+# Random encounters (0.1.105)
 
 The reported common262/block68/payload4469 stop is GetReference target18,
 reading the loaded map encounter table. LoadEncountData now owns each original
@@ -54,11 +54,20 @@ and model boxes, signed packed screen keys, ascending key sort and reversed IDs.
 Missing model boxes, non-party-attacker and empty-order random fallback remain
 explicit. No whole target family is claimed.
 
-Combat reaches8523/Map1/gen12/field RNG593, retaining
-`ReflectionDamage requires AddStatus` (formation4). The next owner is original
-status application; do not bypass it. Other automatic status types, player-model
-death, scripted death END_ACTION, ordinary victory/defeat, rewards and field
-return remain unfinished. This remains progress within milestone1.
+Original AddStatus masks0..3 now apply Poison/Venom, replacing Poison with Venom
+and restarting the native timer. The scoped interval decrements it, computes the
+original wrapped boosted-VIT damage, rebuilds cover-aware targets and queues the
+native damage phase. HP waits for damage/reflection, and ATB does not advance on
+that scheduler pass. Other additions, ailments and timed-status owners stay explicit.
+512 original applications and3072 interval frames verify complete BC images/returns.
+
+Combat reaches9051/Map1/gen12/field RNG930 with all four enemies defeated and
+removed. One actual poison tick is processed. Native battle-local totals are
+36EXP/8gil/4AP/zero drops; persistent members, money and bag stay unchanged.
+The boundary is `CheckBattleEnd retained before EndBattleMenu victory/defeat ownership`.
+Ordinary victory/results, reward application and field return are next. Diana's
+Poison must persist through the original return; no invented cure is applied.
+Milestone1 remains unfinished.
 
 An archived0.1.99 checkpoint of the actual failed query verifies its complete
 old failed-tick fingerprint, then rebuilds the successful prefix before resuming.
@@ -66,11 +75,16 @@ An archived0.1.100 static-attack stop likewise verifies its exact failed tick,
 rebuilds its successful prefix and resumes the real flash. An archived0.1.101
 death-stop record verifies and resumes original cleanup once. Archived0.1.102 disappearance stops verify their complete old failed tick
 before real strips resume once. Active-particle checkpoints replay complete raw
-images, pool order and identical pixels; current status stops replay exactly. Archived0.1.103 target stops verify
-their complete failed tick before rebuilding the prefix and resuming fallback once. No user save or audio preference is read or rewritten
+images, pool order and identical pixels; current victory stops replay exactly. Archived0.1.103 target stops verify
+their complete failed tick before rebuilding the prefix and resuming fallback once.
+Archived0.1.104 partial-damage stops verify the old whole tick, reconstruct the
+successful prefix and apply HP31→27 plus Poison exactly once. A queued-poison save
+also preserves pending HP and scheduler ownership. No user save or audio preference is read or rewritten
 by regression tests.
 
-[Current validation](../reports/target-fallback-0.1.104.md),
+[Current validation](../reports/poison-0.1.105.md),
+[poison evidence](../reports/poison-arm.json),
+[target validation](../reports/target-fallback-0.1.104.md),
 [target evidence](../reports/target-fallback-arm.json),
 [disappearance validation](../reports/disappearance-0.1.103.md),
 [disappearance evidence](../reports/disappearance-arm.json),

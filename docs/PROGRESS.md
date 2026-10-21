@@ -1,6 +1,54 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.104: original enemy target fallback
+## Current 0.1.105: original poison/venom application and interval
+
+Started clean at1d7ce204263588a87d077294dee04bb2ee9f5a48 (0.1.104).
+AddStatus86259 masks0..3 now preserve native Poison/Venom replacement and
+CalcMyTimer restart. Other additions stop before mutation. The existing inert/
+Float interval now includes original poison countdown, wrapped boosted-VIT damage,
+cover-aware target rebuilding and script-aware native damage request. The scheduler
+returns before its tick/queues/ATB on expiry; HP is applied by existing damage and
+reflection owners. Other magic/ailment/periodic/palette boundaries remain explicit.
+
+512 original applications plus256 twelve-frame intervals compare3584 complete BC
+images/returns,1320 queued damage frames,zero services/RNG prescribed,zero NULL
+hits. Existing original fixture bytes/inventories stay unchanged. The old missing-
+ailment regression now uses still-unimplemented petrification rather than Poison.
+
+The real Counter/Right/Up route defeats and removes all four enemies and stops
+at9051/Map1/gen12/cell71,77/RNG930:
+`BattleScene retained CheckBattleEnd retained before EndBattleMenu victory/defeat ownership: formation 4 from Map 1`.
+One live poison tick occurs at8863 (preview damage2 at8871). Diana is HP25 with
+Poison at the stop; Sol53 and Glaive61 survive.52 strips/1040 steps all retire;
+49 flash and76 active-strip rasters verify. Totals36EXP/8gil/4AP/zero drops remain
+battle-local; persistent members, money and bag stay unchanged before victory.
+
+Next: original CheckBattleEnd66117, EndBattleMenu and ordinary BattleScaduleWin
+71585, then rewards and field return. Do not fake victory, award early, skip
+resource owners or cure Diana. Carry actual HP/status through the original return.
+Archive the unchanged105 core/9051 stop before edits and verify its whole failed
+tick before rebuilding the successful prefix. Milestone1 is still unfinished.
+
+Archived104/8523 verifies its old full partial-HP tick, rebuilds HP31 prefix and
+applies HP31→27 plus Poison once. Earlier99..103 upgrades, active-strip and queued-
+poison saves, current stop replay and frozen retry all verify. No user files touched.
+
+Reviewed FFOracle0.31.0/29a752bedeaeecaeb7db335ff358e43dd1dbd1a5:Help/menu-touch
+contracts749 vectors, genealogy GUI, all battle backgrounds. Future Help/UI audit:
+17-line terminator page count, invisible Android page index and signed16 layout x.
+Its Map301 FFSeraph stop is historical, not the current route. No battle/field
+source correction or newer model adopted. Gameplay35d120/presentationc0cc6681/Item
+b17a6a6a pins stay fixed. FFSmith02eb9f4 unchanged; siblings untouched.
+
+Release build and all109 CTest targets pass, zero failures,285.70s. Canonical
+Windows poison-damage and9051 stop images inspected; integer nearest-neighbor
+scaling remains. User order stays1→4→3→2:random combat; original field main
+menu/status/navigation first; battle equipment; Change. Never push.
+
+[Validation](../reports/poison-0.1.105.md),
+[commit description](../reports/commit-0.1.105.txt).
+
+## Historical 0.1.104: original enemy target fallback
 
 Started clean at a441b59a39522e7a0685d86f0a898461e97631ca (0.1.103).
 Original mode4 SetAtkTargetBuf now replaces an invalid/null/defeated selected enemy

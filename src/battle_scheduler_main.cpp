@@ -1,3 +1,4 @@
+#include "battle_poison.h"
 #include "battle_scheduler_main.h"
 #include "battle_enemy.h"
 #include <algorithm>
@@ -64,35 +65,6 @@ void ongoingBattle(BattleState& b) {
     }
     if(!party || !enemy)
         throw Unsupported("CheckBattleEnd retained before EndBattleMenu victory/defeat ownership");
-}
-void idleStatusInterval(BattleState& b) {
-    const auto c=b.view();
-    if(c.i32(0x15c)>0 && c.i32(0x15c)<=16)
-        throw Unsupported("before CheckChrStatusInterval element-expiry palette ownership");
-    for(unsigned timer:{0x14cU,0x150U}) if(c.i32(timer)>0 && c.i32(timer)<=16)
-        throw Unsupported("before CheckChrStatusInterval periodic HP/MP work");
-    for(unsigned slot=0;slot<13;++slot) {
-        const auto a=b.actor(slot);
-        if(!a.u8(0) || (a.u8(0xb4)&0xc0U) || (a.u8(0xb9)&0xcU)) continue;
-        if((a.u32(0x9c)&0x3fffeU) || (a.u32(0xb8)&0xc2U) ||
-            ((a.u32(0xb8)&3U)==1U))
-            throw Unsupported("before CheckChrStatusInterval active magic status work");
-        for(const auto pair:std::array<std::array<unsigned,3>,4>{{
-            {0x1b4,0x138,16},{0x1b8,0x140,32},{0x1bc,0x144,32},{0x1c0,0x14c,32}}})
-            if(a.i32(pair[0])>0 || a.i32(pair[1])!=int(pair[2]))
-                throw Unsupported("before CheckChrStatusInterval factor status work");
-        for(unsigned timer:{0x1e0U,0x1e4U,0x1e8U}) if(a.i32(timer)>0)
-            throw Unsupported("before CheckChrStatusInterval timed magic status work");
-        if(a.u32(0xb4)&0x1903U)
-            throw Unsupported("before CheckChrStatusInterval ailment work");
-    }
-    auto v=b.view();
-    for(unsigned timer:{0x15cU,0x14cU,0x150U}) if(v.i32(timer)>0)
-        v.put32(timer,s32(std::int64_t(v.i32(timer))-16));
-    for(unsigned slot=0;slot<13;++slot) {
-        auto a=b.actor(slot);
-        if(a.u8(0) && !(a.u8(0xb4)&0xc0U) && !(a.u8(0xb9)&0xcU) && (a.u32(0x9c)&1U))setBattleMagicFloatStatus(a);
-    }
 }
 void copyPlayerCommand(BattleImageView a) {
     // Literal store order in BattleScaduleMain; these disjoint copies do not
@@ -228,7 +200,10 @@ void stepBattleSchedulerMain(BattleSchedulerMainWork& work,BattleState& b,
         if(work.held) {finishPass(work);note(services,"BattleScaduleMain.heldReturn");return;}
         work.stage=14;
     }
-    if(work.stage==14) {idleStatusInterval(b);work.stage=15;note(services,"BattleScaduleMain.CheckChrStatusInterval.idle");}
+    if(work.stage==14) {
+        if(advanceBattlePoisonInterval(b)){finishPass(work);note(services,"BattleScaduleMain.statusReturn");return;}
+        work.stage=15;note(services,"BattleScaduleMain.CheckChrStatusInterval.idle");
+    }
     if(work.stage==15) {
         v.put32(0x7dc0,s32(std::int64_t(v.i32(0x7dc0))+1));work.stage=16;
         note(services,"BattleScaduleMain.tick");

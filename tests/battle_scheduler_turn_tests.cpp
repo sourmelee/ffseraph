@@ -135,7 +135,7 @@ void retainedOwners() {
         if(kind==3) b.actor(0).put32(0x1b8,1);
         if(kind==4) b.actor(0).put32(0x9c,2); // Float is implemented; timed speed changes remain unsupported.
         if(kind==5) b.view().put32(0x15c,16);
-        if(kind==6) b.actor(0).put32(0xb4,1);
+        if(kind==6) b.actor(0).put32(0xb4,0x100); // Poison is implemented; petrification still requires its owner.
         unsupported([&] {stepBattleSchedulerMain(work,b,game,s);});
         require(work.stage==(kind==0?11U:kind==1?12U:14U) && !work.passes,
             "Unsupported counter/end/status owner was acknowledged or retained at a later phase");
