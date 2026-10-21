@@ -1,4 +1,4 @@
-# Random encounters (0.1.102)
+# Random encounters (0.1.103)
 
 The reported common262/block68/payload4469 stop is GetReference target18,
 reading the loaded map encounter table. LoadEncountData now owns each original
@@ -26,7 +26,7 @@ The deterministic Counter route reaches the original query at8028/Map1/gen12,
 cell71,77. It selects formation4 and enters a fresh battle at8064 with three
 party members and four monsters. Static enemies now execute their exact
 mode2/duration1 white attack flash, the existing six-tick wait and original
-status-palette restoration. Only this neutral-base fixed event is supported;
+status-palette restoration. This neutral-base attack event and the fixed disappearance event below are supported;
 other palette profiles remain explicit. Its visible PC raster preserves alpha,
 command tint and integer-only nearest-neighbor scaling. Float's original
 routine is reused at damage completion.
@@ -38,22 +38,34 @@ falls4→3; current persistent members, gil and inventory receive no victory rew
 at this stage. Source integer wrapping, caps and shared random draws are preserved.
 The bounded ten-entry drop search keeps the original handling of unusual counts.
 
-Combat reaches8259/Map1/gen12/field RNG473, retaining
-`ChrActionExec action 24 step 0 requires its native handler` (formation4).
-This is the original disappearance palette/particle action. Other automatic status
-types, player-model death, scripted death END_ACTION, ordinary victory/defeat,
-reward application and field return remain explicit unfinished owners. This is
-progress within the user's first milestone, not completed random combat.
+Original EneActionDead action24 now fades static enemies over20 ticks through
+real moving horizontal strips. Model home coordinates and logical image dimensions
+drive fractional UVs and ordered allocations. Pool exhaustion skips individual
+strips. Native palette quantization, movement, retirement, sound13/11 reservation
+and secondary-channel stop, wait, action reset and visibility are preserved.
+Known occupied particles finalize with the scene; unknown owners stay explicit.
+The fixed GL_BLEND profile draws particles before sprites. Animated and missing
+image branches follow the original.
+
+Combat reaches8287/Map1/gen12/field RNG522, retaining
+`SetAtkTargetBuf requires original enemy fallback selection` (formation4).
+The first KO enemy is hidden and all its strips have retired; three remain.
+Other automatic status types, player-model death, scripted death END_ACTION,
+ordinary victory/defeat, rewards and field return remain unfinished. Continue
+original fallback selection next. This is progress within milestone1.
 
 An archived0.1.99 checkpoint of the actual failed query verifies its complete
 old failed-tick fingerprint, then rebuilds the successful prefix before resuming.
 An archived0.1.100 static-attack stop likewise verifies its exact failed tick,
 rebuilds its successful prefix and resumes the real flash. An archived0.1.101
-death-stop record verifies and resumes original cleanup once. New disappearance-stop
-checkpoints replay exactly. No user save or audio preference is read or rewritten
+death-stop record verifies and resumes original cleanup once. Archived0.1.102 disappearance stops verify their complete old failed tick
+before real strips resume once. Active-particle checkpoints replay complete raw
+images, pool order and identical pixels; current fallback stops replay exactly. No user save or audio preference is read or rewritten
 by regression tests.
 
-[Current validation](../reports/random-death-0.1.102.md),
+[Current validation](../reports/disappearance-0.1.103.md),
+[disappearance evidence](../reports/disappearance-arm.json),
+[death validation](../reports/random-death-0.1.102.md),
 [death source pins](../reports/battle-death-source-manifest.json),
 [attack validation](../reports/random-attacks-0.1.101.md),
 [attack flash evidence](../reports/static-attack-flash-arm.json),

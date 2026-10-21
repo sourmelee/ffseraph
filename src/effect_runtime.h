@@ -1,5 +1,6 @@
 #pragma once
 #include "effect_keyframe.h"
+#include "particle_runtime.h"
 #include <memory>
 
 namespace seraph {
@@ -43,6 +44,8 @@ public:
     std::array<int,13> present{},actorObject;
     EffectPool objectPool,controllerPool,animationPool;
     EffectPool particlePool{512};
+    std::vector<BattleParticle> particles{512};
+    unsigned particlesCreated=0,particlesExecuted=0,particlesReleased=0;
     std::vector<EffectObjectView> objects;
     std::vector<EffectController> controllers;
     std::vector<int> active;

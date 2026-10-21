@@ -1,4 +1,5 @@
 #include "battle_render.h"
+#include "battle_disappearance.h"
 #include <algorithm>
 #include <cmath>
 
@@ -21,29 +22,46 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
         throw Unsupported("Battle rectangle exceeds its owned raster");
     for(float n:c.destination) if(!std::isfinite(n) || std::abs(n)>1000000)
         throw Unsupported("Battle rectangle has an unsupported transform");
-    if(w<=0 || h<=0 || sw==0 || sh==0) return;
+    if(c.sourceUV){const auto& uv=*c.sourceUV;for(float n:uv)if(!std::isfinite(n))throw Unsupported("Particle texture rectangle has nonfinite coordinates");
+        if(uv[0]<0||uv[1]<0||uv[2]<0||uv[3]<0||uv[0]+uv[2]>float(src.width)||uv[1]+uv[3]>float(src.height))throw Unsupported("Particle texture rectangle exceeds its owned raster");}
+    if(w<=0 || h<=0 || (c.sourceUV?((*c.sourceUV)[2]==0||(*c.sourceUV)[3]==0):(sw==0||sh==0))) return;
     const bool flash=palette.blend==0xbe2 && palette.multiply==std::array<float,4>{1,1,1,1}
         && palette.add[3]==1 && (palette.add[0]==0 || palette.add[0]==1)
         && palette.add[1]==palette.add[0] && palette.add[2]==palette.add[0];
-    if(palette.blend!=0x2100 && !flash) throw Unsupported("Battle raster requires an unported palette blend mode");
+    const bool disappearance=palette.blend==0xbe2&&palette.staticDisappearance;
+    if(disappearance)for(unsigned k=0;k<4;++k)if(!std::isfinite(palette.multiply[k])||!std::isfinite(palette.add[k])||palette.multiply[k]<0||palette.multiply[k]>1||palette.add[k]<0||palette.add[k]>1)
+        throw Unsupported("Disappearance palette is outside its verified color range");
+    if(palette.blend!=0x2100 && !flash && !disappearance) throw Unsupported("Battle raster requires an unported palette blend mode");
     const int left=std::max(0,int(std::ceil(x-0.5f))),top=std::max(0,int(std::ceil(y-0.5f)));
     const int right=std::min(dst.width,int(std::ceil(x+w-0.5f))),bottom=std::min(dst.height,int(std::ceil(y+h-0.5f)));
     for(int row=top;row<bottom;++row) for(int column=left;column<right;++column) {
-        int u=std::clamp(int((float(column)+0.5f-x)*float(sw)/w),0,sw-1);
-        int v=std::clamp(int((float(row)+0.5f-y)*float(sh)/h),0,sh-1);
-        if(c.flip&1) u=sw-1-u;if(c.flip&2) v=sh-1-v;
-        const auto from=(std::size_t(sy+v)*src.width+sx+u)*4,to=(std::size_t(row)*dst.width+column)*4;
+        int u,v;
+        if(c.sourceUV){const auto& uv=*c.sourceUV;float px=(float(column)+0.5f-x)*uv[2]/w,py=(float(row)+0.5f-y)*uv[3]/h;
+            if(c.flip&1)px=uv[2]-px;if(c.flip&2)py=uv[3]-py;
+            u=std::clamp(int(uv[0]+px),0,src.width-1);v=std::clamp(int(uv[1]+py),0,src.height-1);
+        }else{u=std::clamp(int((float(column)+0.5f-x)*float(sw)/w),0,sw-1);v=std::clamp(int((float(row)+0.5f-y)*float(sh)/h),0,sh-1);
+            if(c.flip&1)u=sw-1-u;if(c.flip&2)v=sh-1-v;u+=sx;v+=sy;}
+        const auto from=(std::size_t(v)*src.width+u)*4,to=(std::size_t(row)*dst.width+column)*4;
         const unsigned alpha=unsigned(std::clamp(float(src.rgba[from+3])*palette.multiply[3],0.0f,255.0f))*(c.color&255U)/255;
         for(unsigned k=0;k<3;++k) {
             const unsigned tint=(c.color>>(24-8*k))&255U;
             // BindTexture puts multiply*tint in the GL_BLEND environment color
             // and add in the primary color: add*(1-texel)+multiply*tint*texel.
-            const unsigned ink=flash ? unsigned((255-src.rgba[from+k])*palette.add[k])+unsigned(src.rgba[from+k])*tint/255
+            const unsigned ink=disappearance?unsigned(std::clamp(float(255-src.rgba[from+k])*palette.add[k]+float(src.rgba[from+k])*palette.multiply[k]*(float(tint)/255.f),0.f,255.f))
+                : flash ? unsigned((255-src.rgba[from+k])*palette.add[k])+unsigned(src.rgba[from+k])*tint/255
                 : unsigned(std::clamp(float(src.rgba[from+k])*palette.multiply[k]+255*palette.add[k],0.0f,255.0f))*tint/255;
             dst.rgba[to+k]=std::uint8_t((ink*alpha+dst.rgba[to+k]*(255-alpha)+127)/255);
         }
         dst.rgba[to+3]=std::uint8_t(alpha+(unsigned(dst.rgba[to+3])*(255-alpha)+127)/255);
     }
+}
+std::optional<BattleDrawCommand> battleParticleDraw(const ParticleImage& image){
+    const auto p=image.view();const auto texture=p.u64(0x1a8);if(p.i32(0x20)<1||p.i32(0x1c)!=1||!texture)return {};
+    if(texture<20||texture>35)throw Unsupported("Particle drawing requires its original monster image owner");
+    const float width=particleReal(p,0x1c0),height=particleReal(p,0x1c4);std::uint32_t color=0;
+    for(unsigned k=0;k<4;++k){const float value=particleReal(p,0xfc+24*k);if(!std::isfinite(value)||value<0||value>1)throw Unsupported("Particle color exceeds its verified finite range");color|=std::uint32_t(value*255.f)<<(24-8*k);}
+    BattleDrawCommand command{int(texture-1),-1,0,0,{}, {particleReal(p,0x24)-width*0.5f,particleReal(p,0x3c)-height*0.5f,width,height},color};
+    command.sourceUV=std::array<float,4>{particleReal(p,0x1b8),particleReal(p,0x1bc),particleReal(p,0x1b0),particleReal(p,0x1b4)};return command;
 }
 std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,std::array<float,2> anchor,std::uint32_t facing) {
     std::vector<BattleDrawCommand> out;if(!model.visible) return out;
@@ -135,8 +153,15 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         s.battle.view().u32(0xe4)&1?std::array<int,2>{s.battle.view().i32(0xe8),s.battle.view().i32(0xec)}:std::array<int,2>{});
     drawBattleRectangle(out.pixels,background->pixels,bg,s.resources.palette.controllers.texture(12).color);out.commands.push_back(bg);
     // Other drawing producers stay explicit rather than silently disappearing.
-    if(!s.scene.effects->particlePool.used.empty() || s.battle.view().u64(0x28) || s.battle.view().u64(0x30))
+    if(s.battle.view().u64(0x28) || s.battle.view().u64(0x30))
         throw Unsupported("Battle scene has unconnected effect/particle/animation drawing");
+    validateBattleParticles(*s.scene.effects);
+    for(int id:s.scene.effects->particlePool.used)if(auto command=battleParticleDraw(s.scene.effects->particles[id].image)){
+        const auto& image=s.resources.battleEnemies().at(std::size_t(command->texture-19));
+        if(!image||!s.resources.palette.controllers.texture(command->texture).valid)throw Unsupported("Disappearance particle lost its borrowed image owner");
+        if(s.battle.view().u32(0x7de8)&4U){command->destination[0]=490-command->destination[0]-command->destination[2];command->flip^=1;}
+        drawBattleRectangle(out.pixels,image->pixels,*command,s.resources.palette.controllers.texture(command->texture).color);out.commands.push_back(*command);
+    }
     struct Actor {unsigned slot;int object,priority,effect=-1;};std::vector<Actor> order;
     for(int object:s.scene.effects->objectPool.used) for(unsigned slot=0;slot<13;++slot) {
         const auto a=s.battle.actor(slot);if(!a.u8(0) || a.u64(0x648)!=std::uint64_t(object)+1) continue;

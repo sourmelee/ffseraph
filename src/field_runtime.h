@@ -217,6 +217,7 @@ struct FieldSceneServices {
     std::optional<FieldSoundReservation> soundReservation;
     std::optional<FieldSoundEffectReservation> soundEffectReservation; // SoundCtrl+14,+8,+1,+1d.
     std::optional<FieldSoundEffectReservation> secondarySoundEffectReservation; // ReserveSE2: +18,+c,+2,+1e.
+    void stopSecondarySound(); // Original SoundCtrlClass::Stop(2,false), preserving reuse work.
     std::optional<FieldBgmFade> bgmFade; // Explicit initialized logical sound service; no mixer attached.
     std::optional<int> playerAnimationDuration; // GameClass+169cc, set by player speed command.
     std::optional<std::array<std::int32_t,4>> dungeon; // GameClass+25348; persists across field loads.

@@ -1,6 +1,50 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.102: original enemy death/drop cleanup
+## Current 0.1.103: original enemy disappearance
+
+Original action24 now fades static enemies over20 ticks through moving image
+strips. Real logical image sizes, model home positions, fractional UVs, ordered
+pool exhaustion/retirement, palette clocks, death/flee sound13/11, secondary sound
+stop and action reset are preserved. The animated branch sets sequence9. Unknown
+particle/palette/death owners retain boundaries. Integer-only nearest-neighbor
+scaling remains. No persistent victory rewards are granted.
+
+40 original ARM profiles verify920 palette/manager states,2852 complete particle
+hashes/native draw calls and124 initial images;4928 original calls,zero NULL hits.
+The fixture SHA256 is581b0f469564196c711ccfb42904d99757ab97c16aa837f91861eb1ea8de8f47.
+Existing expected fixtures and registered inventories are unchanged.
+
+The full Counter route now reaches8287/Map1/gen12/cell71,77/RNG522:
+`BattleScene retained SetAtkTargetBuf requires original enemy fallback selection: formation 4 from Map 1`.
+One KO model is hidden, its strips have retired and its action clears; three
+enemies remain. Totals are battle-local9EXP/2gil/1AP/zero drops. Next is original
+SetAtkTargetBuf81740 fallback selection after a target dies, then ordinary end
+checks/victory/rewards/field return. Random combat is unfinished. Screenshot5800/
+formation2 identifies the same action24 boundary; the exact live route here is4.
+
+The unchanged0.1.102 core archived its failed8259 tick before production edits.
+Whole failed-tick verification precedes successful-prefix rebuild and continuation
+once; the exact action24/step0 guard covers formation numbers, including2.
+Archived99/100/101 upgrades still pass. An active-particle checkpoint replays raw
+images, allocation order and pixels; current fallback-stop/retry also verify.
+Tests/snapshots do not touch user saves or audio preferences.
+
+FFOracle was clean at41d53be43a621727387c2b59d94ee2127ae21ee7. Six new
+commits add tileset genealogy/context review useful for future map reconstruction;
+no battle/field/fixture runtime changes since34bdd251, no disappearance fix and
+no update adopted. Only exact committed documentation blobs were read. Gameplay
+35d120/presentationc0cc6681/Itemb17a6a6a pins stay fixed. FFSmith remains clean at
+859a2b0d7e998a31f59af43c4f84b8cd122a1be4; both siblings are untouched.
+
+Release build and all107 CTest targets pass, zero failures,297.90s. Three actual preview frames were inspected; the final-release mid-disappearance PNG is byte-identical after the storage correction.
+User order remains1→4→3→2: random encounters; original field main menu, real
+party/status/navigation first; battle equipment; Change. Never push. Continue1
+before moving on; no new target selection is needed.
+
+[Validation](../reports/disappearance-0.1.103.md),
+[commit description](../reports/commit-0.1.103.txt).
+
+## Historical 0.1.102: original enemy death/drop cleanup
 
 The first random enemy now passes through its original death-script gate, drop
 collection, death-action selection, KO/status cleanup, command queues and ATB

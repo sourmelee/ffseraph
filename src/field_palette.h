@@ -6,6 +6,7 @@ namespace seraph {
 struct PaletteColor {
     int blend=0x2100;
     std::array<float,4> multiply{1,1,1,1},add{0,0,0,1};
+    bool staticDisappearance=false; // Adapter tag for the verified disappearance raster profile.
 };
 struct PaletteController {
     std::uint32_t flags=0;
@@ -13,14 +14,16 @@ struct PaletteController {
     bool reverse=false;
     int eventMode=0,eventLoops=0; // Original+4/+18; shares elapsed/duration/reverse with change work.
     bool staticAttackFlash=false; // Adapter tag for the one verified fixed event profile.
+    bool staticDisappearance=false;
     PaletteColor target;
+    PaletteColor eventStart,eventEnd; // Native event work at+40/+64, distinct from change target+1c.
 };
 struct PaletteTexture {
     bool valid=false;
     int references=0; // Texture-manager references, not field character owners.
     PaletteColor color;
 };
-// Owns SetPaletteChange/Sync and the fixed verified static-attack event profile.
+// Owns SetPaletteChange/Sync and the verified attack/disappearance event profiles.
 // Other active PaletteExec profiles remain explicit implementation boundaries.
 class PaletteControllers {
 public:
@@ -38,16 +41,19 @@ public:
     void setChange(int id,int mode,const std::array<std::uint8_t,4>& rgba,
         std::int32_t duration,std::int32_t loops,bool forward);
     void setStaticAttackFlash(int id); // Original mode2,white multiply/add,duration1,no delay.
+    void setStaticDisappearance(int id); // Original color0/event1/duration20, no delay.
     bool changing(int id) const;
     std::int32_t time(int id) const;
     void pause(int id);
     void restart(int id);
     void resetChange(int id);
     void sync(); // Original GameClass frame tail, after MainFunc / field pass.
-    void exec(); // Original PaletteExec: inactive scan and fixed static-attack profile.
+    void exec(); // Original PaletteExec: inactive scan and fixed verified profiles.
 private:
-    std::array<PaletteController,512> controllers_{};
-    std::array<PaletteTexture,512> textures_{};
+    // Scene snapshots copy these owners by value. Keep the original 512 slots
+    // off the Windows stack as native event start/end color work grows.
+    std::vector<PaletteController> controllers_=std::vector<PaletteController>(512);
+    std::vector<PaletteTexture> textures_=std::vector<PaletteTexture>(512);
 };
 struct FieldPaletteActor {
     int eventId=-1,imageInfo=-1;

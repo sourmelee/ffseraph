@@ -15,7 +15,7 @@ void configure(FieldStoryRuntime& s,const std::filesystem::path& root) {
 }
 }
 int main(int argc,char** argv){try{
-    check(argc==5,"Expected original assets and archived0.1.99/100/101 encounter checkpoints");const std::filesystem::path root=argv[1];
+    check(argc==6,"Expected original assets and archived0.1.99/100/101/102 encounter checkpoints");const std::filesystem::path root=argv[1];
     const auto assets=storyAssetFingerprint(root);
     const auto old=readStoryCheckpoint(argv[2]);check(old.runtime=="0.1.99" && old.frame==8028 && old.boundary=="Field reference target 18 requires an unimplemented service at event 262 block 68 offset 4469","Archived original query boundary");
     StoryReplay upgrade(old,assets,10,root,[&](auto& s){configure(s,root);});while(!upgrade.step()){}
@@ -38,6 +38,12 @@ int main(int argc,char** argv){try{
     auto deathResumed=deathUpgrade.take();check(deathResumed->frame==8258&&!deathResumed->retainedBoundary,"Archived death prefix must resume cleanly");
     const auto& deathInput=deathStop.journal.inputs.back();check(!deathResumed->tick(deathInput.keys,deathInput.confirm).service&&deathResumed->frame==8259&&deathResumed->battle.view().i32(0x7e00)==3,"Archived death must execute original cleanup exactly once");
     std::cout<<"Legacy0.1.101 exact failed tick verified; rebuilt prefix resumes original death/drop owners\n";
+    const auto disappearStop=readStoryCheckpoint(argv[5]);check(disappearStop.runtime=="0.1.102"&&disappearStop.frame==8259,"Archived original disappearance boundary");
+    StoryReplay disappearUpgrade(disappearStop,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!disappearUpgrade.step()){}
+    check(disappearUpgrade.checkpoint().boundary.empty()&&disappearUpgrade.checkpoint().journal.ticks+1==disappearStop.journal.ticks,"Old disappearance failed tick must verify before rebuilding its prefix");
+    auto disappearResumed=disappearUpgrade.take();const auto& disappearInput=disappearStop.journal.inputs.back();
+    check(disappearResumed->frame==8259&&!disappearResumed->retainedBoundary&&!disappearResumed->tick(disappearInput.keys,disappearInput.confirm).service&&disappearResumed->frame==8260&&disappearResumed->scene.effects->particlesCreated>0,"Old disappearance must resume its actual strips once");
+    std::cout<<"Legacy0.1.102 exact failed tick verified; rebuilt prefix resumes native disappearance strips\n";
     FieldStoryRuntime s(root);configure(s,root);StoryJournal journal;
     check(s.battlePersistent.learnedJobs==2 && fieldReference(s.banks,5,0,5,1)==1 && fieldReference(s.banks,5,0,5,0)==0 && fieldReference(s.banks,5,0,5,20)==0,"Learned-job query must read the initialized persistent owner");
     auto tick=[&](unsigned keys=0,bool confirm=false){StoryInput a;a.keys=keys;a.confirm=confirm;journal.append(a);return applyStoryInput(s,a);};
@@ -45,7 +51,7 @@ int main(int argc,char** argv){try{
     while(s.frame<7866){const auto f=s.frame;const bool confirm=opening.count(f)||menu.count(f)||(s.battleSceneEnd.completed&&f>=5040&&f%120==0);check(!tick(confirm?0x100000U:0U,confirm).service,"Unhandled opening service");}
     check(worldMapInputReady(s),"Actual world-map handoff");
     const auto membersBefore=s.battlePersistent.members;const auto bagBefore=s.banks.inventory->counts;const auto moneyBefore=s.scene.money->wallets;
-    std::string boundary;unsigned steps=0,flashRasters=0;bool menuVisited=false,rendered=false;
+    std::string boundary;unsigned steps=0,flashRasters=0,particleRasters=0;bool menuVisited=false,rendered=false;
     try{for(unsigned i=0;i<2400 && s.battleGame.current!=4;++i){
         const unsigned dirs[]{0x40000,0x20000,0x10000,0x80000};
         check(!tick(dirs[(i/120)%4]).service,"Unhandled walking service");steps+=s.playerControl.moveEnded;
@@ -60,16 +66,28 @@ int main(int argc,char** argv){try{
             if(s.battle.view().u8(0x6e0d) && s.battle.view().i32(0x6e18)==1)menuVisited=true;
             const bool confirm=s.battleGame.current==4 && s.battle.view().u8(0x6e0d) && s.battle.view().i32(0x6e30)<=0 && i%2==0;
             check(!tick(confirm?0x100000U:0U,confirm).service,"Unhandled random battle service");
+            if(!s.scene.effects->particlePool.used.empty()){const auto state=storyStateFingerprint(s);const auto image=renderBattleStory(s,prepareBattleRenderAssets(s),BattleRenderMode::startupInspection);
+                check(storyStateFingerprint(s)==state,"Particle raster advanced gameplay");++particleRasters;
+                if(particleRasters==1){StoryCheckpoint active;active.assets=assets;active.layout=10;active.state=state;active.frame=s.frame;active.map=s.mapId;active.generation=s.mapGeneration;active.journal=journal;
+                    StoryReplay replay(active,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}auto restored=replay.take();
+                    check(restored->scene.effects->particlePool.used==s.scene.effects->particlePool.used,"Active disappearance allocation replay");
+                    for(int id:s.scene.effects->particlePool.used)check(restored->scene.effects->particles[id].image.words==s.scene.effects->particles[id].image.words,"Active disappearance complete particle replay");
+                    check(renderBattleStory(*restored,prepareBattleRenderAssets(*restored),BattleRenderMode::startupInspection).pixels.rgba==image.pixels.rgba,"Active disappearance raster replay");
+                }
+            }
             bool flash=false;for(int id=19;id<35;++id)flash|=s.resources.palette.controllers.controller(id).eventMode==2;
             if(flash){const auto state=storyStateFingerprint(s);const auto image=renderBattleStory(s,prepareBattleRenderAssets(s),BattleRenderMode::startupInspection);
-                check(image.actors==std::vector<unsigned>{5,6,7,8,0,1,3}&&storyStateFingerprint(s)==state,"Live attack flash raster lost actor ownership or advanced gameplay");++flashRasters;}
+                std::vector<unsigned> visible;for(unsigned slot:{5U,6U,7U,8U,0U,1U,3U})if(s.battleModels[slot].visible)visible.push_back(slot);
+                check(image.actors==visible&&storyStateFingerprint(s)==state,"Live attack flash raster lost actor ownership or advanced gameplay");++flashRasters;}
         }}catch(const Unsupported& e){boundary=e.what();}
     }
     const auto& a=s.actors->at(0);
     std::cout<<"RANDOM_WALK frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" cell="<<a[FieldActor::x]<<','<<a[FieldActor::y]<<" steps="<<steps<<" RNG="<<s.randomDraws<<" game="<<s.battleGame.current<<" formation="<<s.battle.at(0x7dc4)<<" boundary="<<boundary<<'\n';
-    std::cout<<"RANDOM_COVERAGE rendered="<<rendered<<" command_menu="<<menuVisited<<" flash_rasters="<<flashRasters<<'\n';
-    check(rendered&&menuVisited&&flashRasters>=6&&s.frame==8259&&s.randomDraws==473&&boundary=="BattleScene retained ChrActionExec action 24 step 0 requires its native handler: formation 4 from Map 1","Random death must reach its actual disappearance owner");
-    unsigned ko=0;for(unsigned slot=5;slot<13;++slot){const auto enemy=s.battle.actor(slot);if(enemy.u8(0)&&(enemy.u8(0xb4)&128U)){++ko;check(!enemy.i32(0x30)&&enemy.i32(0x508)==24&&enemy.u8(0x504),"Original KO and queued disappearance action");}}
+    std::cout<<"RANDOM_COVERAGE rendered="<<rendered<<" command_menu="<<menuVisited<<" flash_rasters="<<flashRasters<<" particle_rasters="<<particleRasters<<'\n';
+    check(rendered&&menuVisited&&flashRasters>=6&&s.frame==8287&&s.randomDraws==522&&boundary=="BattleScene retained SetAtkTargetBuf requires original enemy fallback selection: formation 4 from Map 1","Disappearance must complete before the actual target fallback boundary");
+    check(particleRasters==19&&s.scene.effects->particlesCreated>0&&s.scene.effects->particlesCreated==s.scene.effects->particlesReleased&&s.scene.effects->particlePool.used.empty(),"Native strips must retire before combat resumes");
+    std::cout<<"RANDOM_PARTICLES created="<<s.scene.effects->particlesCreated<<" executed="<<s.scene.effects->particlesExecuted<<" released="<<s.scene.effects->particlesReleased<<'\n';
+    unsigned ko=0;for(unsigned slot=5;slot<13;++slot){const auto enemy=s.battle.actor(slot);if(enemy.u8(0)&&(enemy.u8(0xb4)&128U)){++ko;check(!enemy.i32(0x30)&&!enemy.i32(0x508)&&!enemy.u8(0x504)&&!s.battleModels[slot].visible,"Original KO, hidden model and completed disappearance action");}}
     const auto v=s.battle.view(),monster=s.battlePersistent.monsters.at(2).view();
     std::cout<<"RANDOM_DEATH ko="<<ko<<" enemies="<<v.i32(0x7e00)<<" exp="<<v.i32(0x7e04)<<" gil="<<v.i32(0x7e08)<<" ap="<<v.i32(0x7e0c)<<" drops="<<v.i32(0x7e2c)<<'\n';
     check(ko==1&&v.i32(0x7e00)==3&&v.i32(0x7e04)==monster.i32(0x10)&&v.i32(0x7e08)==monster.i32(0x14)&&v.i32(0x7e0c)==monster.u8(0x18),"First death must collect the actual original monster reward totals");
@@ -77,7 +95,7 @@ int main(int argc,char** argv){try{
     check(bagBefore==s.banks.inventory->counts&&moneyBefore==s.scene.money->wallets,"Death collection must not grant inventory or gil before victory");
     StoryCheckpoint current;current.assets=assets;current.layout=10;current.state=storyStateFingerprint(s);current.frame=s.frame;current.map=s.mapId;current.generation=s.mapGeneration;current.boundary=boundary;current.journal=journal;
     StoryReplay replay(current,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}
-    auto restored=replay.take();check(storyStateFingerprint(*restored)==current.state&&restored->battle.words==s.battle.words,"New attack/death-boundary checkpoint must replay exactly");
+    auto restored=replay.take();check(storyStateFingerprint(*restored)==current.state&&restored->battle.words==s.battle.words,"New fallback-boundary checkpoint must replay exactly");
     const auto retained=storyStateFingerprint(s);bool rejected=false;try{s.tick();}catch(const Unsupported&){rejected=true;}check(rejected && storyStateFingerprint(s)==retained,"Unsupported retry advanced the encounter");
     if(!boundary.empty()){for(const auto& t:s.loop->trace())std::cout<<"TRACE "<<t.event<<' '<<t.block<<' '<<t.sourceOffset<<'\n';}
     return 0;

@@ -7,6 +7,7 @@ struct BattleDrawCommand {
     std::array<int,4> source{};
     std::array<float,4> destination{};
     std::uint32_t color=0xffffffffU;
+    std::optional<std::array<float,4>> sourceUV; // Native particle strips can have fractional source edges.
 };
 // DrawBtlBg geometry/color only. Does not run its screen/effect producers.
 BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,
@@ -14,6 +15,7 @@ BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,
 // Flat desktop raster seam: pixel-center nearest sampling, clipping and alpha.
 // Android filtering/GL pixel parity is deliberately not asserted.
 void drawBattleRectangle(ImagePixels&,const ImagePixels&,const BattleDrawCommand&,const PaletteColor& = {});
+std::optional<BattleDrawCommand> battleParticleDraw(const ParticleImage&);
 std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel&,
     std::array<float,2> anchor,std::uint32_t facing=0);
 struct BattleRenderAssets {

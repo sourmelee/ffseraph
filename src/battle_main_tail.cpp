@@ -1,4 +1,5 @@
 #include "battle_main_tail.h"
+#include "battle_disappearance.h"
 #include <algorithm>
 
 namespace seraph {
@@ -49,7 +50,7 @@ void finishBattleMainTail(BattleMainWork& work,BattleState& b,FieldEffects& effe
         done("BattleMain.EfcManager.Exec");
     }
     if(work.tailStage==7) {
-        if(!effects.particlePool.used.empty()) throw Unsupported("BattleMain ParticleManager::Exec requires live particle execution");
+        execBattleParticles(effects);
         done("BattleMain.ParticleManager.Exec");
     }
     if(work.tailStage==8) {battleShakeExec(b,0x100,random);done("BattleMain.actorShake");}

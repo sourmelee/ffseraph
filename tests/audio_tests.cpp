@@ -55,6 +55,11 @@ void playback(const std::filesystem::path& root) {
     audio.setMuted(true);require(device->masterVolume==0 && device->playing(0),"Mute stopped/restarted music");audio.setVolume(70);require(device->masterVolume==0,"Volume change unmuted audio");
     audio.setMuted(false);require(device->masterVolume==0.7f,"Unmute lost volume");audio.pause(true);require(device->paused,"Pause did not suspend output");audio.pause(false);
     scene.soundEffectReservation=FieldSoundEffectReservation{0,2,true,false};audio.synchronize(scene);require(!device->playing(1) && device->playing(2),"Primary effect stop affected secondary channel");
+    const auto musicStarts=audio.channels()[0].starts;
+    for(int id:{13,11}){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};audio.synchronize(scene);
+        require(device->playing(2)&&audio.channels()[2].id==id,"Original death/flee sound reservation");
+        scene.stopSecondarySound();audio.synchronize(scene);
+        require(!device->playing(2)&&device->playing(0)&&audio.channels()[0].starts==musicStarts&&!scene.secondarySoundEffectReservation->pending,"Disappearance stop must affect only its secondary sound channel");}
     const auto old=audio.channels()[0];scene.reserveBgm(999,false);audio.synchronize(scene);
     require(!audio.warning().empty() && !audio.loading() && audio.channels()[0].id==old.id && device->playing(0),"Failed music decode discarded the current source or hid the failure");
 }

@@ -13,6 +13,10 @@ struct BattleActionServices {
     std::function<void(unsigned)> moveForward;
     std::function<void(int)> commandMessage;
     std::function<void(unsigned,unsigned,int,int)> startScript;
+    std::function<void(unsigned)> startEnemyDisappearance;
+    std::function<void(unsigned,bool)> setVisible;
+    std::function<void(int)> reserveSecondarySE;
+    std::function<void()> stopSecondarySE;
 };
 void setBattleStartAction(BattleState&,const BattlePersistentState&,unsigned,int,const BattleActionServices&,bool keepStatus=false);
 void setBattlePlayAction(BattleState&,const BattlePersistentState&,unsigned,int,const BattleActionServices&);

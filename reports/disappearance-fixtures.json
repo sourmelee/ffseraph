@@ -1,0 +1,102 @@
+{
+  "runtime": "0.1.103",
+  "baseline_commit": "e6c1d88459afbd6c2e81f7e5b895a84898f8fc37",
+  "gameplay_commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_commit": "c0cc6681b255aace4c8695688b418df374d21897",
+  "item_commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "reviewed_oracle_commit": "41d53be43a621727387c2b59d94ee2127ae21ee7",
+  "smith_commit": "859a2b0d7e998a31f59af43c4f84b8cd122a1be4",
+  "validation": {
+    "tests": 107,
+    "failures": 0,
+    "seconds": 297.9,
+    "live_stop": {
+      "frame": 8287,
+      "map": 1,
+      "generation": 12,
+      "formation": 4,
+      "rng": 522,
+      "particles_created": 13,
+      "particle_executions": 260,
+      "particles_released": 13
+    }
+  },
+  "artifacts": [
+    {
+      "path": "tools/export_disappearance_arm.py",
+      "sha256": "4fe6719b620ea74e016ce471b78d4618ad133f22ad88eeef549f75ed786c960f"
+    },
+    {
+      "path": "tests/fixtures/disappearance_arm.txt",
+      "sha256": "581b0f469564196c711ccfb42904d99757ab97c16aa837f91861eb1ea8de8f47"
+    },
+    {
+      "path": "tests/fixtures/pc_checkpoint_0_1_102_disappear.ffs",
+      "sha256": "863250ec87938d768eb0eb872cf0da723c034db9ac5095d9ebc018f39421b6db"
+    },
+    {
+      "path": "reports/disappearance-arm.json",
+      "sha256": "4213d0cd7aee1b64b94395db6079055b4632bb9eda81b0b5f126aaa29d65423a"
+    },
+    {
+      "path": "reports/checkpoint-0.1.102-intake.json",
+      "sha256": "d4cb3bfb8ad9db9522ae0b363741998a6be5e82623c3d43ea0a3eb9d8b14f7d6"
+    },
+    {
+      "path": "reports/upstream-review-0.1.103.json",
+      "sha256": "17ccf4b6b508ab92daa1a611692d3bdc64156db6231d46861be308d80cafc826"
+    },
+    {
+      "path": "build/disappearance-0.1.103-final-compile.log",
+      "sha256": "f2e4582a5ab0555b7d2a65794b3cfa7f5833bf2c5338bfd4f57f7652a49a1412"
+    },
+    {
+      "path": "build/disappearance-0.1.103-final-ctest.log",
+      "sha256": "4a3b16d41df702f8ac60be6b117c95837331911c6bf222561344ce30a5d6c546"
+    },
+    {
+      "path": "build/disappearance-0.1.103-final-detail.log",
+      "sha256": "997f327726e908fc2a187857a575b1c9f66a54d39cac8696bd62268319785867"
+    },
+    {
+      "path": "build/disappearance-0.1.103-ctest.log",
+      "sha256": "131b500b36f101b4b20ad4225a09201bded62c3f2c0c0e9e5c169675a60aadf6"
+    },
+    {
+      "path": "build/disappearance-field-crash.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "build/disappearance-8260-0.1.103.png",
+      "sha256": "85de2d345c1efff7422e54333720bc047580c3cd367a2c5717421499ff5c99c0"
+    },
+    {
+      "path": "build/disappearance-8260-0.1.103.log",
+      "sha256": "a3f0069d054bcc83ffb267c241af4dced9dfda89c9fb9308b87e477187b91b07"
+    },
+    {
+      "path": "build/disappearance-8270-0.1.103.png",
+      "sha256": "8917595d7e5bb3396fc6ca61ecb508cc473d27ee82996b83afadd28ecf1a09ad"
+    },
+    {
+      "path": "build/disappearance-8270-0.1.103.log",
+      "sha256": "19125330bd1df7a48dc8b45bdb04344142fe0e43c9e5f481433b1e171903b08e"
+    },
+    {
+      "path": "build/disappearance-8288-0.1.103.png",
+      "sha256": "e4e4c1fbed792930cf0f317c12571d8d60f97fcfc26849a5dace79974aeea46f"
+    },
+    {
+      "path": "build/disappearance-8288-0.1.103.log",
+      "sha256": "20d2ca075cb9a51f8318d36c7cdfd6ccb5adec7a50f669d934ce5cee85c057ad"
+    },
+    {
+      "path": "build/disappearance-final-8270-0.1.103.png",
+      "sha256": "8917595d7e5bb3396fc6ca61ecb508cc473d27ee82996b83afadd28ecf1a09ad"
+    },
+    {
+      "path": "build/disappearance-final-8270-0.1.103.log",
+      "sha256": "19125330bd1df7a48dc8b45bdb04344142fe0e43c9e5f481433b1e171903b08e"
+    }
+  ]
+}

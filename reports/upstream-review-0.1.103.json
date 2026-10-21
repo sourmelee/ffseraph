@@ -1,0 +1,22 @@
+{
+  "reviewed_commit": "41d53be43a621727387c2b59d94ee2127ae21ee7",
+  "previous_observed_commit": "34bdd2510de1e3e47a7a1d55604e4e998247dc8b",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "item_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "new_commits": [
+    "1aab031b03bea04fc379bac4fdaf273a426060b6",
+    "d0824ba7451dad8f501d62e3e99f950c32332c46",
+    "955d0cd5e5305b7aa5c68fd325e07ccdc0c0e552",
+    "326a1519189df9e6457e7a5a60a420b35b32dbbd",
+    "e66cb5bd6012418c45000bf319e1ca00fe85ea17",
+    "41d53be43a621727387c2b59d94ee2127ae21ee7"
+  ],
+  "reviewed_blobs": {
+    "docs/development/tileset_genealogy.md": "152c54003ab2420087008f0720a9078c754be6fee25a983c903cdc961728ce63",
+    "docs/development/tileset_genealogy_context_assessment.md": "19bfed748ba431364327d5d149076868332ea481c69fe31ab571bdb68c35e711"
+  },
+  "runtime_paths_changed": [],
+  "adopted_updates": [],
+  "finding": "Six additive tileset-genealogy and map-context assessment commits. No change to ffd/battle, ffd/field or tests/fixtures since the previous reviewed HEAD. Useful for future evidence-led map reconstruction; fuzzy matches require independent review. No disappearance correction or new runtime contract adopted. Sibling trees are read-only."
+}

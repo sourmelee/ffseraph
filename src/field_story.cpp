@@ -1,3 +1,4 @@
+#include "battle_disappearance.h"
 #include "field_story.h"
 #include "battle_tables.h"
 #include "battle_actors.h"
@@ -644,6 +645,26 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 throw Unsupported("Attack animation requires the actual object/model owner");
                             battleModels[slot].clock.sequence=sequence;battleModels[slot].clock.phase=0;
                         };
+                        action.startEnemyDisappearance=[this](unsigned slot) {
+                            if(legacyBoundaryValidation_.rfind("BattleScene retained ChrActionExec action 24 step 0 requires its native handler: formation ",0)==0)
+                                throw Unsupported("ChrActionExec action 24 step 0 requires its native handler");
+                            const auto actor=battle.actor(slot);const auto handle=actor.u64(0x648);auto& model=battleModels[slot];
+                            if(actor.u8(0x628)||!handle||handle>scene.effects->objects.size()||!modelPayload(model)||!model.singleImage||
+                               std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                                throw Unsupported("Disappearance requires the attached original static model/object");
+                            BattleDisappearanceSource source;source.textures=model.textures;source.home={model.placement.home[0],model.placement.home[1]};
+                            for(int id:source.textures)if(id<19||id>=35||!resources.battleEnemies()[id-19]||!resources.battleEnemies()[id-19]->logicalSize)
+                                throw Unsupported("Disappearance requires its loaded original monster texture");
+                            if(!source.textures.empty()){const auto size=*resources.battleEnemies()[source.textures[0]-19]->logicalSize;source.width=size[0];source.height=size[1];}
+                            if(beginBattleDisappearance(*scene.effects,resources.palette.controllers,source))model.visible=false;
+                        };
+                        action.setVisible=[this](unsigned slot,bool visible) {
+                            const auto handle=battle.actor(slot).u64(0x648);
+                            if(!handle||handle>scene.effects->objects.size()||!modelPayload(battleModels[slot]))throw Unsupported("Disappearance lost its original model/object");
+                            battleModels[slot].visible=visible;
+                        };
+                        action.reserveSecondarySE=[this](int id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
+                        action.stopSecondarySE=[this]{scene.stopSecondarySound();};
                         action.attackMotion=[this](unsigned slot) {battleEffects.attackMotion(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot);};
                         action.attackEffect=[this](unsigned slot,bool force) {battleEffects.attackEffect(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot,force);};
                         action.restoreStatusPalette=[this](unsigned slot) {setBattleStatusPalette(battleModels[slot],battle.actor(slot),resources.palette.controllers);};

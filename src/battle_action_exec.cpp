@@ -2,6 +2,7 @@
 #include "battle_action_request.h"
 #include "battle_actors.h"
 #include "battle_physical.h"
+#include "battle_disappearance.h"
 #include <algorithm>
 namespace seraph {
 namespace {
@@ -311,6 +312,7 @@ bool execBattleCharacterActions(BattleState& b,BattlePersistentState& game,unsig
         } else if(action==1) attack(b,game,partySlots,slot,services);
         else if(action==10) actionStart(b,game,slot,services);
         else if(action==17) actionEnd(b,slot,services);
+        else if(action==24) execBattleEnemyDeathAction(b,slot,services);
         else if(action==0) {resetBattleAction(b,slot);call(services.initATBWait,"InitATBWait",slot);a.put32(0x638,0);call(services.waitAnimation,"SetChrWaitAnim",slot);}
         else if(action==3) {call(services.setAnimation,"Defend pose",slot,1);wait(b,2);flag(a,0xb8,0x100000);resetBattleAction(b,slot);}
         else throw Unsupported("ChrActionExec action "+std::to_string(action)+" step "+std::to_string(step)+" requires its native handler");

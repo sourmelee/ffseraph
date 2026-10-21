@@ -5,6 +5,10 @@
 #include <limits>
 
 namespace seraph {
+void FieldSceneServices::stopSecondarySound(){
+    if(!secondarySoundEffectReservation)secondarySoundEffectReservation=FieldSoundEffectReservation{};
+    auto& r=*secondarySoundEffectReservation;r.kind=-1;r.id=0;r.pending=true;
+}
 void FieldMoney::add(std::int32_t amount) {
     if(side>=wallets.size()) throw Unsupported("Money side outside original two wallets");
     wallets[side]=std::clamp(fieldCalculate(wallets[side],1,amount),0,99999999);

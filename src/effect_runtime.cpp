@@ -13,6 +13,7 @@ int EffectPool::allocate() {if(free.empty()) return -1;int i=free.front();free.e
 void EffectPool::release(int i) {erase(used,i);free.insert(free.begin(),i);}
 FieldEffects::FieldEffects(Definition d,Images a,int no,int ne,int na):objectPool(no),controllerPool(ne),animationPool(na),objects(no),controllers(ne),definition_(std::move(d)),images_(std::move(a)) {
     actorObject.fill(-1);for(int i=0;i<13;++i) records[i].index=i;
+    for(auto& p:particles)initializeParticle(p.image);
 }
 int FieldEffects::toScreen(int x,unsigned axis) const {
     const int camera=trunc32(view.camera[axis]);
@@ -35,6 +36,7 @@ void FieldEffects::resetForFieldInit() {
     for(int i=0;i<13;++i) records[i].index=i;
     textureReferences.clear();
     particlePool=EffectPool(int(particlePool.free.size()+particlePool.used.size()));
+    particles.resize(particlePool.free.size());for(auto& p:particles){initializeParticle(p.image);p.disappearance=false;}
 }
 void FieldEffects::initBattleManagers() {
     // Original Initialize rebuilds allocator heads in animation/object/effect/
@@ -45,6 +47,7 @@ void FieldEffects::initBattleManagers() {
     controllerPool=EffectPool(int(controllers.size()));for(auto& c:controllers) c={};
     active.clear();textureReferences.clear();
     particlePool=EffectPool(int(particlePool.free.size()+particlePool.used.size()));
+    particles.resize(particlePool.free.size());for(auto& p:particles){initializeParticle(p.image);p.disappearance=false;}
 }
 void FieldEffects::releaseBattleManagers(const std::function<void(int)>& finalizeObject) {
     // Original ReleaseEffectWork finalizes occupied physical slots before each
@@ -61,7 +64,8 @@ void FieldEffects::releaseBattleManagers(const std::function<void(int)>& finaliz
     validatePool(objectPool,objects.size());validatePool(controllerPool,controllers.size());
     validatePool(animationPool,animationPool.free.size()+animationPool.used.size());
     validatePool(particlePool,particlePool.free.size()+particlePool.used.size());
-    if(!particlePool.used.empty()) throw Unsupported("ReleaseEffectWork requires native particle payload finalization");
+    for(int id:particlePool.used)if(std::size_t(id)>=particles.size()||!particles[id].disappearance)
+        throw Unsupported("ReleaseEffectWork requires native particle payload finalization");
     if(!textureReferences.empty()) throw Unsupported("ReleaseEffectWork requires tracked field effect texture ownership");
     if(!objectPool.used.empty() && !finalizeObject) throw Unsupported("ReleaseEffectWork requires the object animation owner finalizer");
     const auto occupied=[](const EffectPool& p,int i) {return std::find(p.used.begin(),p.used.end(),i)!=p.used.end();};
@@ -89,7 +93,8 @@ void FieldEffects::releaseBattleManagers(const std::function<void(int)>& finaliz
         visited[id]=2;
     };
     for(int id:controllerPool.used) checkChildren(id);
-    particlePool=EffectPool(int(particlePool.free.size()));
+    for(int id:particlePool.used){initializeParticle(particles[id].image);particles[id].disappearance=false;++particlesReleased;}
+    particlePool=EffectPool(int(particlePool.free.size()+particlePool.used.size()));
     std::function<void(int)> releaseEffect=[&](int id) {
         auto& c=controllers[id];
         for(std::size_t layer=0;layer<c.animations.size();++layer) {
