@@ -135,6 +135,8 @@ public:
     unsigned frame=0,mapGeneration=0,randomDraws=0;
     int mapId=-1,controlMember=-1,lookActorSlot=-1;
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
+    const std::string& battleSystemMessage(int id) const {return battleMessages_.at(std::size_t(id));}
+    std::array<std::string,3> battleResultMemberText(unsigned slot) const;
 private:
     std::filesystem::path root_;
     Bytes constants_,types_,characterData_,resourceData_,mapBytes_;

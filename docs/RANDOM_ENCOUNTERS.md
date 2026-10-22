@@ -1,4 +1,4 @@
-# Random encounters (0.1.107)
+# Random encounters (0.1.108)
 
 The reported common262/block68/payload4469 stop is GetReference target18,
 reading the loaded map encounter table. LoadEncountData now owns each original
@@ -61,20 +61,31 @@ native damage phase. HP waits for damage/reflection, and ATB does not advance on
 that scheduler pass. Other additions, ailments and timed-status owners stay explicit.
 512 original applications and3072 interval frames verify complete BC images/returns.
 
-Combat reaches9064/Map1/gen12/field RNG930 with all four enemies defeated and
-removed. One actual poison tick is processed. The four deaths collect36EXP/8gil/4AP/zero drops. Original victory preparation
-then splits EXP into12 per survivor and clears AP because the actual jobs are
-ineligible. It grants8 gil once (wallet300→308); persistent members and bag stay
-unchanged until their original EXP/AP owners execute.
-Original CheckBattleEnd cancels the actual menu, hides status displays and enters
-victory once. BattleScaduleWin case0 reserves BGM37, moves survivors to their real
-home coordinates and completes the original movement/ten-frame wait. Case1 now starts victory
-animation14 with zero facing, collects five member reward modifiers, applies
-original money/wrap/clamp arithmetic and prepares EXP/AP. The boundary is
-`BattleScaduleWin phase 2 requires EXP/AP distribution and result ownership`.
-Real member EXP/AP distribution, result windows and field return are next. Diana's
-Poison must persist through the original return; no invented cure is applied.
-Milestone1 remains unfinished.
+The Counter/Right/Up route completes formation4 and returns to player control at
+9115/Map1/gen13/cell71,77, field RNG930. All four enemies are removed. One actual
+Poison tick is processed. Four deaths collect36 EXP/8 gil/4 AP/zero drops. The
+original victory preparation grants8 gil once (300→308), splits EXP into12 per
+survivor and clears AP because the real current jobs are ineligible. AddExp and
+LevelUp then update the original member owners: Sol97→109, Diana0→12,
+Glaive97→109. No level changes on this battle. The bag stays unchanged.
+
+Original CheckBattleEnd closes the menu and enters victory once. The existing
+fanfare, home movement, victory poses and ten-frame wait lead to Win’s EXP loop,
+original result windows, summary key wait, fade, EndBattle cleanup and field reload.
+HP remains Sol53/Diana25/Glaive61; Diana’s Poison persists without an invented cure.
+Player movement resumes. Hidden actor10 retains sequence1 on a one-sequence parent,
+which the original controller stores and draws as nothing instead of rejecting.
+
+Continuous drawing covers1034 battle frames, including22 variant frames and
+Diana’s actual weapon70 motion. The old107 renderer stopped at8407 with
+`Effect variant environment color is not implemented`; the new renderer reads the
+original36-byte variant record and applies/resets its texture environment per layer.
+The user’s exact intermittent Diana stop was not captured and worked on retry.
+
+This verifies one complete ordinary random-battle cycle. Positive eligible AP
+awards, learned-ability messages, item-drop results, defeat/escape and other
+unsupported battle commands remain explicit. Broader random-combat coverage is
+still incremental; the next user-ordered milestone is the field main menu/status.
 
 An archived0.1.99 checkpoint of the actual failed query verifies its complete
 old failed-tick fingerprint, then rebuilds the successful prefix before resuming.
@@ -91,11 +102,13 @@ verify the complete old failed tick before rebuilding their successful prefix
 and entering victory once; a new victory-wait save reconstructs the actual BGM
 reservation and model home positions. Archived0.1.106 reward stops verify their
 whole9063 failed tick before prefix reconstruction and one gil transaction.
-New post-gil and9064-stop checkpoints preserve actual poses, wallet and prepared
-EXP/AP without double grants. No user save or audio preference is read or rewritten
+Archived0.1.107 EXP stops verify their complete9064 failed tick before prefix
+reconstruction. Post-gil and returned-field checkpoints reconstruct the actual
+wallet, EXP, effects and field owners without duplicate grants. No user save or audio preference is read or rewritten
 by regression tests.
 
-[Current validation](../reports/victory-rewards-0.1.107.md),
+[Current validation](../reports/battle-finish-0.1.108.md),
+[new native evidence](../reports/battle-finish-arm.json),
 [reward evidence](../reports/victory-rewards-arm.json),
 [victory entry validation](../reports/victory-entry-0.1.106.md),
 [victory entry evidence](../reports/victory-entry-arm.json),

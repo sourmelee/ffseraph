@@ -109,7 +109,11 @@ std::vector<EffectDrawOp> effectDrawOps(const EffectData& d,const std::vector<Ef
     const EffectKeyState* parent=nullptr;
     for(std::size_t li=0;li<d.layers.size();++li) {
         const auto& l=d.layers[li];if(l.category!=0) continue;layer=int(li);
-        if(c.variant>=0 && !c.nested) throw Unsupported("Effect variant environment color is not implemented");
+        const bool environment=c.variant>=0 && !c.nested && std::size_t(c.variant)<d.variants.size();
+        if(environment) {
+            const auto p=4+std::size_t(c.variant)*36;const auto& table=d.sections[23];table.require(p,36);
+            out.push_back({"environment",{double(readInt(table,p)),readFloat(table,p+4),readFloat(table,p+8),readFloat(table,p+12),readFloat(table,p+16),readFloat(table,p+20),readFloat(table,p+24),readFloat(table,p+28),readFloat(table,p+32)},layer});
+        }
         const auto& k=states.at(li);auto col=base;op("push");op("blend",{double(k.integer(0x7c))});
         const bool child=l.parent!=0;
         if(child && li>1) {
@@ -140,6 +144,7 @@ std::vector<EffectDrawOp> effectDrawOps(const EffectData& d,const std::vector<Ef
             }
         }
         op("pop");if(!child) parent=&k;
+        if(environment) op("environment_reset");
     }
     op("blend",{1});op("pop");return out;
 }

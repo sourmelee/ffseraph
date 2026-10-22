@@ -55,6 +55,38 @@ bool canBattleMemberReceiveAp(ConstBattleImageView m,const BattleMemberTables& t
     if(level<0) throw Unsupported("IsMemberAddApEnable negative level requires native job-image alias ownership");
     return job.learn[unsigned(level)].threshold>0;
 }
+namespace {
+int progressMember(const InitialParty& party,int slot) {
+    const auto linear=std::uint64_t(party.active)*8+unsigned(slot);
+    if(linear>=party.groups.size()*8) throw Unsupported("Member progression requires the original party-table alias owner");
+    return party.groups[std::size_t(linear/8)][std::size_t(linear%8)];
+}
+MemberStatusImage& progressRecord(BattlePersistentState& game,int id) {
+    const auto it=game.members.find(id);
+    if(it==game.members.end()) throw Unsupported("Member progression requires the actual persistent member record");
+    return it->second;
+}
+}
+void addBattleMemberExp(BattlePersistentState& game,const InitialParty& party,const BattleMemberTables& tables,int slot,int amount) {
+    if(std::uint32_t(slot)>=9) return;
+    const int id=progressMember(party,slot);if(id==-1) return;
+    if(tables.initial.levels.size()!=99) throw Unsupported("AddExp requires the original99-row level table");
+    auto m=progressRecord(game,id).view();
+    m.put32(0x38,std::min(std::max(0,wrap(std::int64_t(m.i32(0x38))+amount)),tables.initial.levels[98].experience));
+}
+bool levelUpBattleMember(BattlePersistentState& game,const InitialParty& party,const BattleMemberTables& tables,int slot,
+    const std::function<void(MemberStatusImage&)>& refresh) {
+    game.learnedEntryCount=0;if(std::uint32_t(slot)>=8) return false;
+    const int id=progressMember(party,slot);if(id==-1) return false;
+    auto& m=progressRecord(game,id);const auto v=m.view();int level=0;
+    if(std::uint32_t(id)<24) {
+        if(tables.initial.levels.size()!=99) throw Unsupported("LevelUp requires the original99-row level table");
+        while(level<98 && v.i32(0x38)>=tables.initial.levels[unsigned(level+1)].experience) ++level;
+    }
+    if(v.i8(0x114)>=level) return false;
+    if(!refresh) throw Unsupported("LevelUp requires original SetJobStatus ownership");
+    refresh(m);return true;
+}
 void setBattleMemberName(MemberStatusImage& m,const std::string& name) {
     if(name.size()>=0x30 || name.find('\0')!=std::string::npos) throw Unsupported("Member name outside original buffer");
     auto v=m.view();for(unsigned i=0;i<name.size();++i) v.put8(i,std::uint8_t(name[i]));v.put8(name.size(),0);

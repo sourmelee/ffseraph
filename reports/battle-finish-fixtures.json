@@ -1,0 +1,185 @@
+{
+  "runtime": "0.1.108",
+  "baseline_commit": "6529df504d27715771f98007060cdef8643e235e",
+  "gameplay_commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_commit": "c0cc6681b255aace4c8695688b418df374d21897",
+  "item_commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "reviewed_oracle_commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+  "reviewed_smith_commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+  "adopted_model_updates": [],
+  "earlier_fixture_bytes_changed": false,
+  "previous_milestone_artifacts_verified": 18,
+  "original_source": {
+    "path": "Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "functions": [
+      {
+        "name": "GameClass::AddExp(int, int)",
+        "first_line": 140872,
+        "last_line": 140903,
+        "sha256": "3f676aaf828c65c90711f7aee3d1da270807ad42aa2387208467f7bed33d82b3"
+      },
+      {
+        "name": "GameClass::LevelUp(int)",
+        "first_line": 140833,
+        "last_line": 140868,
+        "sha256": "729e76ddaf903734be88572621d33e28a7c9d7ba519a46b382eeab3ba10082d2"
+      },
+      {
+        "name": "BattleClass::BattleScaduleWin()",
+        "first_line": 71583,
+        "last_line": 72093,
+        "sha256": "d45e99d10a91990eff0450ea79d08ed819bcb6f1eb834d836784dad6e41b020c"
+      },
+      {
+        "name": "BattleClass::BattleScaduleWinDraw(MtxGraphics3D*)",
+        "first_line": 65817,
+        "last_line": 65938,
+        "sha256": "1a4c5631e5dfc28d774c10fb24b0a524fc694303841de33a7e555b0c0407f7af"
+      },
+      {
+        "name": "MtxGraphics3D::BindTexture(MtxTexture&, color4f&)",
+        "first_line": 45445,
+        "last_line": 45523,
+        "sha256": "82fdf19d20f06fdef891fd945a369a61792d29cece48ee5529c243ce4e22fe8d"
+      },
+      {
+        "name": "color4f::Add(color4f const&)",
+        "first_line": 34706,
+        "last_line": 34722,
+        "sha256": "806d4f33d4f93c987fbf4c0e68cdf815e7cc5c6e874d64f5c0e17f53b3f6ba2c"
+      },
+      {
+        "name": "MtxEfcData::Draw(MtxGraphics3D&, MtxEfcData::EfcRefObj*, MtxEfcData::KeyFrameParam*, vector3&,",
+        "first_line": 39570,
+        "last_line": 39910,
+        "sha256": "6fe0fa5d4d11c15dc1867bb9e64d7d24b2a60960a2b8924b585fd620c6883ee6"
+      },
+      {
+        "name": "MtxAnmCtrl::SetAnimeID(int)",
+        "first_line": 37050,
+        "last_line": 37058,
+        "sha256": "4c53485e8e1321ccce1f49d0a1091c9ca884fcc00c1e5585c23dbccb6ee97c60"
+      },
+      {
+        "name": "FieldClass::LoadMap(int, int, int, int, int, bool)",
+        "first_line": 98911,
+        "last_line": 99252,
+        "sha256": "aac70d0122b15a3e7e2c2fe259bb7b6d05202f31bd422a74f6019f310f519cd2"
+      }
+    ]
+  },
+  "original_top_level_calls": 1684,
+  "native_profiles": 1172,
+  "validation": {
+    "ctest_passed": 112,
+    "ctest_failed": 0,
+    "seconds": 1029.96,
+    "battle_frames_drawn": 1034,
+    "variant_frames_drawn": 22,
+    "field_ready_frame": 9115,
+    "field_generation": 13,
+    "field_cell": [
+      71,
+      77
+    ],
+    "field_rng_draws": 930,
+    "continued_walk_frame": 9147,
+    "continued_walk_cell": [
+      76,
+      77
+    ],
+    "exp": [
+      109,
+      12,
+      109
+    ],
+    "hp": [
+      53,
+      25,
+      61
+    ],
+    "diana_status": 1,
+    "gil": 308,
+    "ap": 0,
+    "drops": 0
+  },
+  "artifacts": [
+    {
+      "path": "tools/export_battle_finish_arm.py",
+      "sha256": "924dc49bc10c84cc72ab95cb17058da01f2f12a4c8fb0469a27df03d87bd076b"
+    },
+    {
+      "path": "tests/fixtures/battle_finish_arm.txt",
+      "sha256": "872a595f9bfc82a7316ec354abe9aabe1a3fff2c4dc7f87b9fddd2efab4cfe42"
+    },
+    {
+      "path": "tests/fixtures/pc_checkpoint_0_1_107_exp.ffs",
+      "sha256": "f2c7fbf1efbcd6463822de054d867721518796b3757b697b544de78b5437325b"
+    },
+    {
+      "path": "reports/battle-finish-arm.json",
+      "sha256": "0df53f9ab7f65e218e1b8ce3c88606542ed6abb4e18bd2eda3c0dde0a91a8720"
+    },
+    {
+      "path": "reports/checkpoint-0.1.107-intake.json",
+      "sha256": "436e0e3ae5f246bd4677272fdc6ee749b8e960122357547eb12229cac67eb983"
+    },
+    {
+      "path": "reports/upstream-review-0.1.108.json",
+      "sha256": "88bfe03734fbf0e6bcdba1a23ba3c1f15af9b38e6bd386e1446e5c586b48cdee"
+    },
+    {
+      "path": "reports/victory-rewards-fixtures.json",
+      "sha256": "cec4fbdcbee60c8c01047e8be83a026078d1fd7bffb3bf8ea83d950be641bd9e"
+    },
+    {
+      "path": "reports/battle-members-source-manifest.json",
+      "sha256": "1c0cc37b54e9988503f6fc515ac2e590e618ef69713f72c165a4e7e02181f6d9"
+    },
+    {
+      "path": "reports/diana-attack-107-draw.log",
+      "sha256": "64c7457be2b9c927de2d2e85b671412e8a6aac39cb1fbb0dbe0a12efabec22f8"
+    },
+    {
+      "path": "reports/battle-finish-build.log",
+      "sha256": "f275da04d1c417434a2eed0670e61bdaae006059364fdee380627e0496d25b14"
+    },
+    {
+      "path": "reports/battle-finish-ctest.log",
+      "sha256": "0a0671006888afefb05d013c4ff7fc9cc0415012d93493406d0e4a7f55b55af2"
+    },
+    {
+      "path": "reports/battle-finish-live-story.log",
+      "sha256": "76b5763d1b931c54b259b53f7e54ad93e0564a658bbb271c9d641b03c59af531"
+    },
+    {
+      "path": "reports/battle-finish-contracts.log",
+      "sha256": "5b118dd441e0fe3951314230bf89763d92a1b130a014d34178cf18f624995b44"
+    },
+    {
+      "path": "reports/battle-finish-diana.png",
+      "sha256": "5ca70995169505ec18af6fa1839f50cb9c2175618fbb2aa57c58b44b4b07baa9"
+    },
+    {
+      "path": "reports/battle-finish-results.png",
+      "sha256": "8abf02b8a447d01c51ef9dabff50d73995a32687b24c9494d63f00b7bbd5b273"
+    },
+    {
+      "path": "reports/battle-finish-field.png",
+      "sha256": "6f8ceb7e6830b4acb3924a92b29db93ecf8525615607f1bf8560f2c0e9a616d2"
+    },
+    {
+      "path": "reports/battle-finish-diana-snapshot.log",
+      "sha256": "2a06a8b669d9bfe195a39b35be0d1800feffb684512d831bcec4c805e6c55893"
+    },
+    {
+      "path": "reports/battle-finish-results-snapshot.log",
+      "sha256": "81910fd5fd8c70c1ef56292ca930c67a54b6b0a0965995e1cf6b57e3ed6ba29d"
+    },
+    {
+      "path": "reports/battle-finish-field-snapshot.log",
+      "sha256": "af0083f6a28084bf4c3e055264d46ee8938d4717328735b2a58b3ab6c51efdd4"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "runtime_commit": "6529df504d27715771f98007060cdef8643e235e",
+  "runtime": "0.1.107",
+  "scope": "Unchanged107 production core and actual9064 Win phase2 failed tick before EXP/results/field return and Diana investigation. User saves untouched.",
+  "artifacts": [
+    {
+      "path": "build/checkpoint-source-0.1.107/seraph_core.lib",
+      "sha256": "363fe330968cdd80a7e43d71fa1efcb7c7215231c321e62a53bafff3395b320f"
+    },
+    {
+      "path": "build/checkpoint-source-0.1.107/capture.cpp",
+      "sha256": "c3c7dd1031e916d4eafc34f594b8a5d32130ea32d29ccee2d8944690b12a1dc4"
+    },
+    {
+      "path": "build/checkpoint-source-0.1.107/build/Release/capture.exe",
+      "sha256": "21e262c1b6f5ae6117ea7dce7b9e983aab10f5e21b2c99b222eb191bdae35d9d"
+    },
+    {
+      "path": "tests/fixtures/pc_checkpoint_0_1_107_exp.ffs",
+      "sha256": "f2c7fbf1efbcd6463822de054d867721518796b3757b697b544de78b5437325b"
+    }
+  ]
+}

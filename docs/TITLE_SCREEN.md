@@ -1,4 +1,4 @@
-# Title screen and local PC checkpoints (0.1.107)
+# Title screen and local PC checkpoints (0.1.108)
 
 Interactive Opening Preview launches to New Game, Load Game, Options and Quit.
 Keyboard arrows wrap through choices, Enter/Space selects, Esc returns, and the
@@ -28,7 +28,7 @@ original asset directory, glyph-width fingerprint, frame/map/generation, state
 fingerprint, retained unsupported boundary, timestamp, and a compact input
 journal. It does not dump C++ objects, pointers, callbacks or resource owners.
 Android save import and general cross-version migration are not implemented.
-0.1.107 loads its own checkpoints and verified 0.1.97–0.1.106 records with identical game
+0.1.108 loads its own checkpoints and verified 0.1.97–0.1.107 records with identical game
 data and text widths. Legacy records use the exact old fingerprint. The known
 failed walking input at the7866/8226 Map1 handoff alone is removed, resuming the
 verified prefix at that frame. Known0.1.98 Item/random-query stops also verify the complete old failed tick
@@ -48,7 +48,9 @@ the complete9051 failed tick before rebuilding the successful prefix and enterin
 original victory once. A victory-wait save preserves original home movement and
 fanfare reservation; archived0.1.106 reward stops verify their9063 failed tick before prefix
 reconstruction and one8-gil grant. New post-gil/9064 checkpoints reconstruct
-actual victory poses and wallet values, without granting money twice. Other boundaries still reproduce
+actual victory poses and wallet values. Archived0.1.107 EXP stops verify their
+whole9064 failed tick before reconstructing the successful prefix; returned-field
+saves reconstruct EXP and gil once, with actual HP/Poison and field resources. Other boundaries still reproduce
 exactly. Loading never rewrites the old file.
 
 Each journal record is a tick (held key word and confirm), a name edit, default

@@ -1,0 +1,24 @@
+Complete battle EXP, results and field return
+
+Add the original EXP/level checks, result windows, summary input wait and
+no-drop victory continuation into the real battle-to-field lifecycle. The
+verified formation 4 battle grants 12 EXP to each survivor and 8 gil once,
+then returns player control on Map 1 at tick 9115. Real HP and Diana’s Poison
+are preserved; walking resumes after the results.
+
+Fix the shared effect-variant colour drawing path found during the Diana
+investigation and the field binder’s extra rejection of retained hidden
+actors. Draw every battle frame, including Diana’s weapon 70 animation. The
+user’s exact intermittent stop was not captured and worked on retry.
+
+Compare 512 EXP/LevelUp profiles, 320 Win continuations, 256 exact texture
+colour projections and 84 result layouts with the pinned original binary.
+Keep positive eligible AP, learned-message and item-drop result ownership
+explicit. Earlier expected fixtures, exact source pins and siblings stay
+unchanged. Verify whole old 0.1.107 failed ticks before successful-prefix
+reconstruction; replay EXP/gil and the returned field without double grants.
+
+Validation: Release build and 112/112 CTest targets pass (1029.96s).
+Exact-input Windows weapon-motion, results and returned-field snapshots inspected.
+Integer-only nearest-neighbor scaling retained.
+Local commit only; no push.

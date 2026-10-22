@@ -1,6 +1,52 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.107: original victory poses and reward preparation
+## Current 0.1.108: EXP, results and ordinary field return
+
+Started clean at6529df504d27715771f98007060cdef8643e235e (0.1.107).
+The reported Diana stop worked on the user's retry, so its exact cause remains
+unconfirmed. Continuous drawing independently reproduced107's effect variant
+colour stop at8407. The renderer now reads the original36-byte variant records,
+applies the original texture colour formulas and resets the environment per
+layer. The actual weapon70 animation passes;1034 battle frames/22 variant frames
+are drawn, with read-only checks on variants and Diana's motion.
+
+Original AddExp/LevelUp and Win continuation now award12 EXP to Sol/Diana/Glaive,
+produce the original result windows and key wait, fade, clean up battle owners,
+write back actual HP/status and reload Map1. Player input returns at9115/Map1/
+gen13/cell71,77/RNG930;32 more right-held ticks move to76,77 at9147. Member EXP is
+109/12/109 (from97/0/97), levels unchanged. Wallet300→308; bag unchanged; AP0
+because the real jobs are ineligible. HP53/25/61 and Diana's Poison1 persist.
+A hidden retained actor's out-of-range sequence is stored/drawn as nothing,
+matching SetAnimeID/Draw, instead of aborting the field rebuild.
+
+New evidence:512 native EXP/LevelUp profiles,320 native Win continuations,
+256 exact texture float projections and84 native result layouts. Refresh,
+text/font and GPU service seams are explicitly recorded; no RNG or combat
+outcome is prescribed. Old expected fixture bytes remain unchanged. Archived107's
+whole9064 failed tick verifies before successful-prefix reconstruction; earlier
+upgrades and returned-field checkpoint replay remain covered without duplicate
+EXP/gil. Integer-only nearest-neighbor scaling stays unchanged.
+
+Release build and all112 CTest targets pass, zero failures,1029.96s. The Windows
+Diana/results/returned-field snapshots were visually inspected.
+
+FFOracle3b798b8beb6b3d5b587182600a2aa6cb926a14e8 and FFSmith
+02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc remain clean/unchanged. No updates
+adopted. Gameplay35d1207868f7ef3b072d0d529b5b08a56b4bdb96,
+presentationc0cc6681b255aace4c8695688b418df374d21897 and scoped Item
+b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b stay pinned; tests import only
+build/map-transition-oracle-source. No sibling or user save/preferences modified.
+
+This proves one ordinary random-battle cycle. Eligible positive AP, learned
+ability messages, item-drop results, defeat/escape and other unsupported commands
+keep explicit boundaries. Next in the user's1→4→3→2 order: original field main
+menu, real party/status and navigation first; functional screens separately,
+then battle equipment and Change. One verified local milestone; never push.
+
+[Validation](../reports/battle-finish-0.1.108.md),
+[GitHub Desktop description](../reports/commit-0.1.108.txt).
+
+## Historical 0.1.107: original victory poses and reward preparation
 
 Started clean at c638531ba22ba6987d6d656ce3a3f421aea10d00 (0.1.106).
 Original BattleScaduleWin71585 case1 now starts animation14 with zero facing for

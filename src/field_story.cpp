@@ -19,12 +19,29 @@
 #include <limits>
 
 namespace seraph {
+std::array<std::string,3> FieldStoryRuntime::battleResultMemberText(unsigned slot) const {
+    const auto a=battle.actor(slot);const auto h=a.u64(8);
+    if(!h || !battlePersistent.members.count(int(h-1)))throw Unsupported("Victory result drawing requires its persistent member");
+    const auto m=battlePersistent.members.at(int(h-1)).view();std::string name;
+    for(unsigned i=0;i<48 && m.u8(i);++i)name.push_back(char(m.u8(i)));
+    const int level=m.i8(0x114);std::string nextExp=level>=98?battleSystemMessage(0x77):
+        std::to_string(fieldCalculate(memberTables.initial.levels.at(std::size_t(std::clamp(level+1,0,98))).experience,2,m.i32(0x38)));
+    std::string nextAp="----";const unsigned job=m.u8(0x34);const int jl=m.i8(0xc4+job);
+    if(job>=memberTables.jobs.size())throw Unsupported("Victory result drawing requires its job record");
+    if((memberTables.jobs[job].flags&1U) && jl<20 && jl<m.i8(0xd8+job)) {
+        if(jl<0)throw Unsupported("Victory result negative job-level alias requires native ownership");
+        nextAp=std::to_string(memberTables.jobs[job].learn[unsigned(jl)].threshold-m.i16(0xec+2*job));
+    }
+    return {name,nextExp,nextAp};
+}
 namespace {
 bool modelPayload(const BattlePlayerModel& m){return m.singleImage?!m.textures.empty():bool(m.data);}
 using A=FieldActor;
 ScenarioStart start(const std::filesystem::path& root) {return scenarioStarts(Bytes::load(root/"boot_data.dat")).at(0);}
 void bindAnimation(FieldAnimationBinding& b,std::shared_ptr<const BattleAnimation> data,std::vector<int> textures,int sequence,unsigned rate=16) {
-    if(sequence<0 || std::size_t(sequence)>=data->sequences.size()) throw Unsupported("Field animation sequence outside loaded parent");
+    // SetAnimeID stores the requested ID even when the parent has no such
+    // sequence. MtxAnmData::Draw then draws nothing; retained hidden map actors
+    // can carry precisely this state across an ordinary battle return.
     b.release();b.data=std::move(data);b.textures=std::move(textures);b.clock.select(sequence,rate);
 }
 std::array<int,4> animeRect(const BattleAnimation& data) {
@@ -807,7 +824,16 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             };
                             prepareBattleVictoryRewards(battle,battlePersistent,memberTables,rewards);record("BattleScaduleWin.prepareRewards");return;
                         }
-                        if(phase!=0) throw Unsupported("BattleScaduleWin phase "+std::to_string(phase)+" requires EXP/AP distribution and result ownership");
+                        if(phase!=0) {
+                            if(legacyBoundaryValidation_=="BattleScene retained BattleScaduleWin phase 2 requires EXP/AP distribution and result ownership: formation 4 from Map 1")
+                                throw Unsupported("BattleScaduleWin phase 2 requires EXP/AP distribution and result ownership");
+                            BattleVictoryContinuationServices end;end.activePartyCount=5;
+                            end.addExp=[this](int slot,int amount){addBattleMemberExp(battlePersistent,party_,memberTables,slot,amount);record("BattleScaduleWin.AddExp");};
+                            end.levelUp=[this](int slot){const bool up=levelUpBattleMember(battlePersistent,party_,memberTables,slot,[this](auto& m){refreshBattleMember(battlePersistent,m,memberTables);});record("BattleScaduleWin.LevelUp");return up;};
+                            end.topMessage=[this](int id){startBattleTopMessage(battle,fieldNameText(battleMessages_.at(id),names),-1);};
+                            end.apEligible=[this](unsigned slot){const auto h=battle.actor(slot).u64(8);if(!h||!battlePersistent.members.count(int(h-1)))throw Unsupported("AP eligibility requires persistent member ownership");return canBattleMemberReceiveAp(battlePersistent.members.at(int(h-1)).view(),memberTables);};
+                            stepBattleVictoryContinuation(battle,end);record("BattleScaduleWin.distribute");return;
+                        }
                         BattleVictoryServices victory;victory.activePartyCount=5;
                         victory.reserveBgm=[this](int id,bool restart){scene.reserveBgm(id,restart);record("BattleScaduleWin.ReserveBGM");};
                         victory.moveHome=[this](unsigned slot) {

@@ -28,4 +28,19 @@ struct BattleVictoryRewardServices {
 // EXP and AP eligibility. EXP/AP distribution and result windows remain separate.
 void prepareBattleVictoryRewards(BattleState&,const BattlePersistentState&,
     const BattleMemberTables&,const BattleVictoryRewardServices&);
+struct BattleVictoryContinuationServices {
+    int activePartyCount=0;
+    std::function<void(int,int)> addExp;
+    std::function<bool(int)> levelUp;
+    std::function<void(int)> topMessage;
+    std::function<bool(unsigned)> apEligible;
+};
+void stepBattleVictoryContinuation(BattleState&,const BattleVictoryContinuationServices&);
+struct BattleResultText {std::string text;int x=0,y=0,flags=0;std::uint32_t color=0xffffffffU;};
+struct BattleResultPresentation {
+    std::array<std::array<int,4>,2> windows;
+    std::vector<BattleResultText> text;
+};
+std::optional<BattleResultPresentation> battleVictoryPresentation(const BattleState&,unsigned partyCount,
+    const std::function<std::string(int)>& message,const std::function<std::array<std::string,3>(unsigned)>& memberText);
 }

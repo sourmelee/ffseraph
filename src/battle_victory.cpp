@@ -121,4 +121,61 @@ void prepareBattleVictoryRewards(BattleState& b,const BattlePersistentState& gam
         v.put32(0x6e00,300);
     }
 }
+void stepBattleVictoryContinuation(BattleState& b,const BattleVictoryContinuationServices& s) {
+    auto v=b.view();const int phase=v.i32(0x6e00);
+    const auto wait=[&](unsigned mode,int frames){v.put8(0x38,1);v.put32(0x3c,mode);v.put32(0x40,frames);v.put32(0x7df4,v.u32(0x7df4)|1U);};
+    const auto summary=[&]{wait(0x1100020,8);v.put32(0x6e00,200);};
+    const auto fade=[&](unsigned duration,unsigned alpha){if(!(v.u8(0x7ded)&8U)) {
+        v.put32(0xb4,0);v.put32(0xb8,alpha);v.put32(0xbc,duration);v.put32(0xc0,duration);
+        v.put64(0xac,0xff000000ffULL);v.put32(0xa8,(v.u32(0xa8)&0xfffffff0U)|3U);v.put32(0x7df4,v.u32(0x7df4)|0x20U);
+    }};
+    if(phase==200) {if(v.i32(0x7e2c)>0){v.put8(0x7c6c,0);fade(8,128);}else fade(16,255);v.put32(0x6e00,201);return;}
+    if(phase==201 || phase==300) {v.put8(0x7c6c,0);if(v.i32(0x7e2c)>0) throw Unsupported("BattleScaduleWin item drops require original item-result ownership");v.put32(0x6dec,4);return;}
+    if(phase==2) {if(v.i32(0x7e04)>0){v.put64(0x6e00,3);return;}v.put32(0x6e00,100);if(v.i32(0x7e0c)>0)return;summary();return;}
+    int slot=v.i32(0x6e04);
+    const bool distribute=phase==3 || phase==5 || phase==104;
+    if(distribute) {
+        if(phase!=3) {slot=wrap(std::int64_t(slot)+1);v.put32(0x6e04,slot);}
+        if(slot>=s.activePartyCount){summary();return;}
+        if(slot<0 || slot>=13) throw Unsupported("BattleScaduleWin member index outside original actor ownership");
+        const auto a=b.actor(unsigned(slot));
+        if(!a.u8(0) || (a.u8(0xb4)&0xc0U)){v.put32(0x6e00,5);return;}
+        if(!s.addExp || !s.levelUp) throw Unsupported("BattleScaduleWin requires original EXP and LevelUp owners");
+        s.addExp(a.i32(4),v.i32(0x7e04));
+        if(s.levelUp(a.i32(4))) {
+            v.put32(0x87cc,a.u32(0x10));if(!s.topMessage)throw Unsupported("LevelUp requires its original message");s.topMessage(0x103);
+            wait(0x1100020,6);v.put32(0x6e00,4);v.put32(0x6e08,0);return;
+        }
+    } else if(phase!=4 && phase!=100 && phase!=101) throw Unsupported("BattleScaduleWin phase "+std::to_string(phase)+" requires original progression ownership");
+    if(phase!=101) v.put32(0x6e00,100);
+    if(phase==101 || v.i32(0x7e0c)>0) {
+        v.put32(0x6e00,101);if(slot<0||slot>=13)throw Unsupported("BattleScaduleWin AP index outside actor ownership");
+        const auto a=b.actor(unsigned(slot));
+        if(a.u8(0) && !(a.u8(0xb4)&0xc0U)) {
+            if(!s.apEligible)throw Unsupported("BattleScaduleWin requires AP eligibility ownership");
+            if(s.apEligible(unsigned(slot)))throw Unsupported("BattleScaduleWin requires original AddAp ownership");
+        }
+    }
+    v.put32(0x6e00,5);
+}
+std::optional<BattleResultPresentation> battleVictoryPresentation(const BattleState& b,unsigned count,
+    const std::function<std::string(int)>& message,const std::function<std::array<std::string,3>(unsigned)>& memberText) {
+    const auto v=b.view();const int phase=v.i32(0x6e00);
+    if(v.i32(0x6dfc)!=3 || phase<=1 || v.i32(0x6de8)==3 || phase==300)return {};
+    if(count>13 || !message || !memberText)throw Unsupported("Victory results require original party/text owners");
+    const int x=(v.u32(0x7de8)&4U)?268:0,y=v.i32(0x7e0c)>0?56:66;
+    BattleResultPresentation out;out.windows={{{x,40,372,72},{x,128,372,132}}};
+    const auto add=[&](std::string text,int px,int py,int flags,std::uint32_t color=0xffffffffU){out.text.push_back({std::move(text),px,py,flags,color});};
+    add(message(0x74),x|16,y,0x11);add(std::to_string(v.i32(0x7e08)),x+356,y,0x14);
+    add(message(0x56),x|16,y+20,0x11);add(std::to_string(v.i32(0x7e04)),x+356,y+20,0x14);
+    if(v.i32(0x7e0c)>0){add(message(0x67),x|16,y+40,0x11);add(std::to_string(v.i32(0x7e0c)),x+356,y+40,0x14);}
+    add(message(0x1e0),x+148,140,0x14);add(message(0x1de),x+248,140,0x14);add(message(0x1df),x+356,140,0x14);
+    for(unsigned slot=0;slot<count;++slot)if(b.actor(slot).u8(0)) {
+        const auto values=memberText(slot);const bool expUp=phase==4&&slot==v.u32(0x6e04),apUp=phase>=102&&phase<=104&&slot==v.u32(0x6e04);const int py=160+int(slot)*20;
+        add(expUp?message(0x1e1):values[1],x+248,py,0x14,expUp?0xffff00ffU:0xffffffffU);
+        add(apUp?message(0x1e1):values[2],x+356,py,0x14,apUp?0xffff00ffU:0xffffffffU);
+        add(values[0],x|16,py,0x11,(expUp||apUp)?0xffff00ffU:0xffffffffU);
+    }
+    return out;
+}
 }

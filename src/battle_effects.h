@@ -2,6 +2,15 @@
 #include "battle_models.h"
 #include <map>
 namespace seraph {
+struct BattleEffectEnvironment {
+    int mode=0;
+    std::array<float,4> multiply{1,1,1,1},add{0,0,0,1};
+};
+struct BattleEffectTextureColor {
+    int blend=0x2100;
+    std::array<float,4> environment{},primary{};
+};
+BattleEffectTextureColor battleEffectTextureColor(const PaletteColor&,std::uint32_t,const BattleEffectEnvironment&);
 struct BattleEffectBinding {
     // Original custom-image rectangles: digits and the localized Miss label.
     struct NumberRect {int x=0,y=0;float offset=0;bool visible=false;int width=15,height=15;};
