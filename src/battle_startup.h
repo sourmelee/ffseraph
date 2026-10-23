@@ -26,7 +26,8 @@ void execBattleObjects(BattleState&,FieldEffects&,std::array<BattlePlayerModel,1
 // Home/reference coordinates belong to the caller, not MovePos itself.
 bool moveBattleActorTo(BattlePlayerModel&,ConstBattleImageView,int x,int y,int frames,int endAnimation);
 void execBattleModel(BattlePlayerModel&,bool enabled,std::uint32_t& executions);
-bool moveBattleActorHome(BattleState&,unsigned,BattlePlayerModel&,FieldEffects&,bool restoreFacing);
+bool moveBattleActorHome(BattleState&,unsigned,BattlePlayerModel&,FieldEffects&,bool restoreFacing,int frames=-1);
+void setBattlePlayerBasePosition(BattleImageView,int edition);
 void moveBattleActorForward(BattleState&,unsigned,BattlePlayerModel&,FieldEffects&);
 // Exact InitBtl tail, using the real shared sound/pools and embedded owners.
 // A retained callee resumes after completed preceding stages without replay.

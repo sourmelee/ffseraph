@@ -3,6 +3,7 @@
 namespace seraph {
 struct BattleActionServices {
     bool retainEnemyFallback=false;
+    bool retainRowChange=false;
     std::function<std::optional<unsigned>(unsigned)> enemyFallback;
     std::function<void(unsigned)> hideStatus,flashPalette,restoreStatusPalette,attackMotion,waitAnimation,initATBWait;
     std::function<void(unsigned,int)> setAnimation;
@@ -13,6 +14,7 @@ struct BattleActionServices {
     std::function<void()> checkEnemyPosition;
     std::function<int(unsigned,int,int)> checkFusion;
     std::function<void(unsigned)> moveForward;
+    std::function<void(unsigned)> changeRow;
     std::function<void(int)> commandMessage;
     std::function<void(unsigned,unsigned,int,int)> startScript;
     std::function<void(unsigned)> startEnemyDisappearance;

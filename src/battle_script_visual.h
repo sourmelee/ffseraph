@@ -1,0 +1,14 @@
+#pragma once
+#include "battle_appearance.h"
+
+namespace seraph {
+void setBattleScriptAnimation(BattleState&,unsigned slot,unsigned sequence,bool reverse,
+    BattlePlayerModel&,FieldEffects&,PaletteControllers&);
+void setBattleScriptPaletteFade(const BattleState&,int selected,unsigned mode,unsigned color,unsigned strength,unsigned duration,bool reverse,
+    unsigned partySlots,const std::array<BattlePlayerModel,13>&,const FieldEffects&,PaletteControllers&);
+void setBattleScriptPaletteNormal(BattleState&,int selected,unsigned mode,unsigned partySlots,
+    std::array<BattlePlayerModel,13>&,const FieldEffects&,PaletteControllers&);
+void dispatchBattleScriptEffect(BattleState&,const BattlePersistentState&,int base,int target,unsigned mode,bool hitOnly,
+    unsigned kind,int entry,unsigned variant,unsigned priority,
+    const std::function<void(unsigned,int,int,int,unsigned,unsigned,int,bool)>& play);
+}

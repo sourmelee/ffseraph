@@ -1,0 +1,39 @@
+UpdateCTestConfiguration  from :D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/DartConfiguration.tcl
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 14
+    Start 14: random_encounter_live_story
+
+14: Test command: "D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_random_encounter_story_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/pc_checkpoint_0_1_99_encounter.ffs" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/pc_checkpoint_0_1_100_attack.ffs" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/pc_checkpoint_0_1_101_death.ffs" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/pc_checkpoint_0_1_102_disappear.ffs" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/pc_checkpoint_0_1_103_target.ffs" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/pc_checkpoint_0_1_104_status.ffs" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/pc_checkpoint_0_1_105_victory.ffs" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/pc_checkpoint_0_1_106_rewards.ffs" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/pc_checkpoint_0_1_107_exp.ffs"
+14: Working Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+14: Test timeout computed to be: 10000000
+14: Legacy0.1.99 exact failed tick verified; rebuilt prefix resumes actual formation4
+14: Legacy0.1.100 exact failed tick verified; rebuilt prefix resumes real static attack flash
+14: Legacy0.1.101 exact failed tick verified; rebuilt prefix resumes original death/drop owners
+14: Legacy0.1.102 exact failed tick verified; rebuilt prefix resumes native disappearance strips
+14: Legacy0.1.103 exact failed tick verified; rebuilt prefix resumes original enemy target fallback
+14: Legacy0.1.104 exact partial-damage tick verified; rebuilt prefix applies Diana HP31->27 and Poison once
+14: Legacy0.1.105 exact victory tick verified; rebuilt prefix enters native victory once
+14: Legacy0.1.106 exact reward tick verified; reconstructed prefix grants8 gil once and prepares12 EXP/zero AP
+14: Legacy0.1.107 complete failed tick verified; rebuilt prefix resumes EXP distribution
+14: RANDOM_ENTER frame=8064 formation=4 enemies=4 field_rng=396
+14: RANDOM_RASTER actors=7 slots=5,6,7,8,0,1,3, native=0:0,1:6,3:7,5:2,6:2,7:2,8:2,
+14: RANDOM_WALK frame=9115 map=1 generation=13 cell=71,77 steps=12 RNG=930 game=3 formation=4 boundary=
+14: RANDOM_COVERAGE rendered=1 command_menu=1 flash_rasters=49 particle_rasters=76 poison_ticks=1
+14: RANDOM_RETURN frame=9115 battle_rasters=1034 variant_rasters=22 Diana_weapon70_motions=1 ready=1
+14: RANDOM_PARTICLES created=52 executed=1040 released=52
+14: RANDOM_DEATH ko=4 enemies=0 exp=12 gil=8 ap=0 drops=0
+14: RANDOM_WALK_RESUMED frame=9147 cell=76,77
+1/1 Test #14: random_encounter_live_story ......   Passed  330.42 sec
+
+The following tests passed:
+	random_encounter_live_story
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) = 330.43 sec

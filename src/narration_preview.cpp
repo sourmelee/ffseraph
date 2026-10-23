@@ -156,7 +156,7 @@ void prepareBattleArt() {
 }
 void writeStopReport(std::ostream& out) {
     if(!story)return;
-    out<<"FFSeraph 0.1.111\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.112\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -212,6 +212,12 @@ void writeStopReport(std::ostream& out) {
            <<" charge="<<story->battle.actor(5).i32(0x410)<<'/'<<story->battle.actor(5).i32(0x414)
            <<" result="<<story->battle.actor(5).u32(0xbc)
            <<" regen="<<story->battle.view().i32(0x14c)<<','<<story->battle.view().i32(0x150)<<'\n';
+        for(unsigned slot=0;slot<5;++slot)if(story->battle.actor(slot).u8(0)){
+            const auto a=story->battle.actor(slot);const auto& m=story->battleModels[slot];
+            out<<"Party actor="<<slot<<" HP="<<a.i32(0x30)<<" row="<<a.i32(0xa0)<<" base="<<a.i32(0x63c)
+               <<" moving="<<m.placement.moving<<" action="<<a.i32(0x508)<<" depth="<<a.i32(0x608)<<" acting="<<unsigned(a.u8(0x504))
+               <<" ATB="<<a.i32(0x408)<<" focus="<<a.i32(0x1fc)<<" power="<<a.i32(0x200)<<" flag="<<bool(a.u32(0xb8)&0x80000U)<<'\n';
+        }
         out<<"Live attack request: target_count="<<story->battle.view().u32(0x7e9c)
            <<" target_handle="<<story->battle.view().u64(0x7ea0)<<" attack_count="<<story->battle.view().u32(0x7f08)
            <<" target_mode="<<story->battle.view().i32(0x81f0)<<" target_slot="<<story->battle.view().i32(0x81f4)
@@ -412,7 +418,7 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.111",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.112",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -814,13 +820,14 @@ int wmain(int argc,wchar_t** argv) {
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) return 1;
     int result=0;
     try {
-        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
+        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory,stateReport;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
         int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
             const std::wstring option=argv[i];
             if(option==L"--capture-directory"){captureDirectory=argv[i+1];continue;}
             if(option==L"--snapshot") {output=argv[i+1];continue;}
+            if(option==L"--state-report") {stateReport=argv[i+1];continue;}
             if(option==L"--frontend-test") {frontendDirectory=argv[i+1];continue;}
             if(option==L"--test-checkpoint") {testCheckpoint=argv[i+1];continue;}
             if(option==L"--legacy-checkpoint") {legacyTestCheckpoint=argv[i+1];continue;}
@@ -875,8 +882,9 @@ int wmain(int argc,wchar_t** argv) {
                 s.scene.messageLayout=[owner,width](int bank,int id,int w){if(bank!=0)throw Unsupported("Snapshot message bank");const auto& m=messages.records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,owner->names),w,width),fieldNameText(m.speaker,owner->names)};};};
             const bool desktopLayout=c.layout==layoutFingerprint();
             const std::function<void(FieldStoryRuntime&)> replayLayout=desktopLayout?std::function<void(FieldStoryRuntime&)>(configureStory):configure;
-            StoryReplay load(c,storyAssetFingerprint(root),desktopLayout?layoutFingerprint():10,root,replayLayout);while(!load.step()){}story=load.take();if(!automaticCapture && !desktopLayout)configureStory(*story);
-            scene=&story->scene;journal=c.journal;frame=story->frame;storySeed=c.seed;stopped=c.boundary;paused=!stopped.empty();
+            StoryReplay load(c,storyAssetFingerprint(root),desktopLayout?layoutFingerprint():10,root,replayLayout);while(!load.step()){}
+            const auto restored=load.checkpoint();story=load.take();if(!automaticCapture && !desktopLayout)configureStory(*story);
+            scene=&story->scene;journal=restored.journal;frame=story->frame;storySeed=restored.seed;stopped=restored.boundary;paused=!stopped.empty();
             if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);prepareBattleArt();
         }
         if(output) {
@@ -896,18 +904,20 @@ int wmain(int argc,wchar_t** argv) {
                 else throw std::runtime_error("Unknown title snapshot screen");
             }
             audioOptionsOpen=showAudioOptions;snapshot(*output,outputWidth,outputHeight);
+            if(stateReport){std::ofstream out(*stateReport);if(!out)throw std::runtime_error("Cannot write snapshot state report");writeStopReport(out);}
             if(story){
             std::cout<<"frame="<<frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration<<" awaiting_input="<<(scene->sentences.awaitingInput() || scene->message.active() || scene->nameInput.active)<<" awaiting_key="<<story->loop->awaitingKey()<<" sentence_enabled="<<scene->sentences.enabled()<<" message_mode="<<scene->message.words[FieldMessage::mode]<<" name_menu="<<scene->nameInput.active<<'\n';
             if(!stopped.empty()) std::cout<<"STOP: "<<stopped<<'\n';
             }else std::cout<<"Title screen: "<<frontSnapshot<<" (no game started)\n";
         } else {
+            if(stateReport)throw std::runtime_error("State report requires a developer snapshot");
             if(confirmTick || !keyTicks.empty() || !rightTicks.empty() || !downTicks.empty() || !upTicks.empty() || !leftTicks.empty() || !backTicks.empty() || !menuTicks.empty()) throw std::runtime_error("Input ticks are snapshot/test inputs; interactive mode uses key presses");
             if(outputSize)throw std::runtime_error("Snapshot dimensions require --snapshot");
             const auto instance=GetModuleHandleW(nullptr);WNDCLASSW type{};type.lpfnWndProc=windowProc;type.hInstance=instance;
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.111",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.112",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}

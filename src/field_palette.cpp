@@ -1,5 +1,6 @@
 #include "field_palette.h"
 #include <cmath>
+#include <algorithm>
 
 namespace seraph {
 void PaletteControllers::setReferences(int id,int n) {textures_.at(std::size_t(id)).references=n;}
@@ -16,7 +17,7 @@ const PaletteController& PaletteControllers::controller(int id) const { return c
 const PaletteTexture& PaletteControllers::texture(int id) const { return textures_[paletteId(id)]; }
 void PaletteControllers::resetWork(int id) { controllers_[paletteId(id)]={}; }
 void PaletteControllers::resetEvent(int id) {
-    auto& c=controllers_[paletteId(id)];c.eventMode=0;c.elapsed=0;c.duration=0;c.reverse=false;c.eventLoops=0;c.staticAttackFlash=false;c.staticDisappearance=false;
+    auto& c=controllers_[paletteId(id)];c.eventMode=0;c.elapsed=0;c.duration=0;c.reverse=false;c.eventLoops=0;c.staticAttackFlash=false;c.staticDisappearance=false;c.scriptFade=false;
 }
 void PaletteControllers::disposeImage(int id) { const auto i=paletteId(id);textures_[i]={};controllers_[i]={}; }
 void PaletteControllers::loadImage(int id,bool valid,int references) {
@@ -53,7 +54,7 @@ void PaletteControllers::setStaticAttackFlash(int id) {
     if((c.flags&1U) || c.target.blend!=neutral.blend || c.target.multiply!=neutral.multiply || c.target.add!=neutral.add)
         throw Unsupported("Static attack flash requires its original neutral base palette");
     c.eventMode=2;c.elapsed=0;c.duration=1;c.reverse=false;c.eventLoops=0;c.staticAttackFlash=true;
-    c.staticDisappearance=false;c.eventEnd={0xbe2,{1,1,1,1},{1,1,1,1}};
+    c.staticDisappearance=false;c.scriptFade=false;c.eventEnd={0xbe2,{1,1,1,1},{1,1,1,1}};
 }
 void PaletteControllers::setStaticDisappearance(int id){
     const auto i=paletteId(id);auto& c=controllers_[i];const PaletteColor neutral;
@@ -61,7 +62,15 @@ void PaletteControllers::setStaticDisappearance(int id){
         throw Unsupported("Static disappearance requires its original neutral change work");
     if(textures_[i].valid){c.eventStart={0x2100,{1,64.f/255,1,1},{64.f/255,32.f/255,64.f/255,1}};textures_[i].color=c.eventStart;textures_[i].color.blend=0xbe2;textures_[i].color.staticDisappearance=true;}
     c.eventEnd={0xbe2,{1,0,1,0},{1,0,1,1}};c.eventMode=1;c.elapsed=0;c.duration=20;c.reverse=false;c.eventLoops=0;
-    c.staticAttackFlash=false;c.staticDisappearance=true;
+    c.staticAttackFlash=false;c.staticDisappearance=true;c.scriptFade=false;
+}
+void PaletteControllers::setEventFade(int id,std::uint32_t rgba,int strength,int duration,bool reverse,int delay){
+    auto& c=controllers_[paletteId(id)];c.eventEnd.blend=0xbe2;const float scale=float(strength)/255.f;
+    for(unsigned k=0;k<3;++k){const float channel=float((rgba>>(24-8*k))&255U)/255.f;
+        c.eventEnd.multiply[k]=std::min(1.f,std::fma(scale,channel,1.f)*0.5f);c.eventEnd.add[k]=channel*0.4f;}
+    c.eventEnd.multiply[3]=float(rgba&255U)/255.f;c.eventEnd.add[3]=1;
+    c.eventMode=1;c.elapsed=0;c.duration=duration;c.reverse=reverse;c.eventLoops=delay;
+    c.scriptFade=true;c.staticAttackFlash=false;c.staticDisappearance=false;
 }
 std::int32_t PaletteControllers::time(int id) const {
     const auto& c=controller(id);
@@ -95,10 +104,20 @@ void PaletteControllers::exec() {
     // PaletteExec tests +4, independently of the change flag tested by Sync.
     // All slots are visited, including slots with no current texture owner.
     for(const auto& c:controllers_)if(c.eventMode!=0 &&
+        !c.scriptFade &&
         ((!c.staticAttackFlash || c.eventMode!=2 || c.duration!=1 || c.elapsed<0 || c.elapsed>1) &&
          (!c.staticDisappearance || c.eventMode!=1 || c.duration!=20 || c.elapsed<0 || c.elapsed>20) || c.eventLoops!=0 || (c.flags&1U)))
         throw Unsupported("PaletteExec active event mode requires original palette effect execution");
     for(std::size_t i=0;i<controllers_.size();++i){auto& c=controllers_[i];if(!c.eventMode)continue;
+        if(c.scriptFade){
+            if(c.eventLoops>0){--c.eventLoops;continue;}
+            const int progress=c.duration<1?255:(c.reverse?255-(c.elapsed*255)/c.duration:(c.elapsed*255)/c.duration);
+            const float amount=float(progress)/255.f;
+            if(textures_[i].valid){auto& color=textures_[i].color;color.blend=0xbe2;color.eventBlend=true;
+                for(unsigned k=0;k<4;++k){color.multiply[k]=std::fma(c.eventEnd.multiply[k]-c.eventStart.multiply[k],amount,c.eventStart.multiply[k]);color.add[k]=std::fma(c.eventEnd.add[k]-c.eventStart.add[k],amount,c.eventStart.add[k]);}}
+            if(c.duration>0){const auto old=c.elapsed++;if(old>=c.duration){c.eventMode=0;c.elapsed=0;c.duration=0;c.reverse=false;c.eventLoops=0;c.scriptFade=false;}}
+            continue;
+        }
         if(c.staticDisappearance){
             const float amount=float((c.elapsed*255)/c.duration)/255.f;
             if(textures_[i].valid){auto& color=textures_[i].color;color.blend=0xbe2;color.staticDisappearance=true;

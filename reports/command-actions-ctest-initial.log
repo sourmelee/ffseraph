@@ -1,0 +1,256 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+        Start   1: battle_command_action_contracts
+  1/118 Test   #1: battle_command_action_contracts .......   Passed    0.35 sec
+        Start   2: battle_command_actions_live_story
+  2/118 Test   #2: battle_command_actions_live_story .....   Passed   44.32 sec
+        Start   3: battle_hud_contracts
+  3/118 Test   #3: battle_hud_contracts ..................   Passed    0.29 sec
+        Start   4: automatic_story_capture_contracts
+  4/118 Test   #4: automatic_story_capture_contracts .....   Passed  122.81 sec
+        Start   5: battle_victory_rewards_contracts
+  5/118 Test   #5: battle_victory_rewards_contracts ......   Passed    0.31 sec
+        Start   6: battle_finish_contracts
+  6/118 Test   #6: battle_finish_contracts ...............   Passed    0.24 sec
+        Start   7: field_menu_contracts
+  7/118 Test   #7: field_menu_contracts ..................   Passed    0.14 sec
+        Start   8: field_menu_live_story
+  8/118 Test   #8: field_menu_live_story .................   Passed   43.60 sec
+        Start   9: battle_victory_entry_contracts
+  9/118 Test   #9: battle_victory_entry_contracts ........   Passed    3.01 sec
+        Start  10: battle_poison_contracts
+ 10/118 Test  #10: battle_poison_contracts ...............   Passed    1.08 sec
+        Start  11: battle_target_fallback_contracts
+ 11/118 Test  #11: battle_target_fallback_contracts ......   Passed    0.24 sec
+        Start  12: battle_disappearance_contracts
+ 12/118 Test  #12: battle_disappearance_contracts ........   Passed    0.37 sec
+        Start  13: static_attack_flash_contracts
+ 13/118 Test  #13: static_attack_flash_contracts .........   Passed    0.11 sec
+        Start  14: random_encounter_live_story
+ 14/118 Test  #14: random_encounter_live_story ...........   Passed  384.11 sec
+        Start  15: player_walking_live_story
+ 15/118 Test  #15: player_walking_live_story .............   Passed   23.98 sec
+        Start  16: title_frontend_windows
+ 16/118 Test  #16: title_frontend_windows ................   Passed    4.70 sec
+        Start  17: title_checkpoint_contracts
+ 17/118 Test  #17: title_checkpoint_contracts ............   Passed  199.79 sec
+        Start  18: audio_playback_contracts
+ 18/118 Test  #18: audio_playback_contracts ..............   Passed   44.50 sec
+        Start  19: audio_live_story
+ 19/118 Test  #19: audio_live_story ......................   Passed   47.39 sec
+        Start  20: audio_chiptune_live_story
+ 20/118 Test  #20: audio_chiptune_live_story .............   Passed   47.91 sec
+        Start  21: audio_loading_contracts
+ 21/118 Test  #21: audio_loading_contracts ...............   Passed    3.79 sec
+        Start  22: battle_return_contracts
+ 22/118 Test  #22: battle_return_contracts ...............   Passed    0.15 sec
+        Start  23: field_scene_ownership_contracts
+ 23/118 Test  #23: field_scene_ownership_contracts .......   Passed    0.11 sec
+        Start  24: battle_end_contracts
+ 24/118 Test  #24: battle_end_contracts ..................   Passed    0.25 sec
+        Start  25: battle_release_managers_contracts
+ 25/118 Test  #25: battle_release_managers_contracts .....   Passed    0.27 sec
+        Start  26: battle_end_live_story
+ 26/118 Test  #26: battle_end_live_story .................   Passed   11.99 sec
+        Start  27: battle_counter_miss_live_story
+ 27/118 Test  #27: battle_counter_miss_live_story ........   Passed   11.23 sec
+        Start  28: battle_player_action_contracts
+ 28/118 Test  #28: battle_player_action_contracts ........   Passed    0.10 sec
+        Start  29: battle_player_action_live_story
+ 29/118 Test  #29: battle_player_action_live_story .......   Passed    8.93 sec
+        Start  30: battle_controls_contracts
+ 30/118 Test  #30: battle_controls_contracts .............   Passed    0.13 sec
+        Start  31: battle_controls_live_story
+ 31/118 Test  #31: battle_controls_live_story ............   Passed    6.00 sec
+        Start  32: battle_damage_contracts
+ 32/118 Test  #32: battle_damage_contracts ...............   Passed    0.28 sec
+        Start  33: battle_counter_contracts
+ 33/118 Test  #33: battle_counter_contracts ..............   Passed    0.14 sec
+        Start  34: battle_menu_contracts
+ 34/118 Test  #34: battle_menu_contracts .................   Passed    0.10 sec
+        Start  35: battle_menu_live_story
+ 35/118 Test  #35: battle_menu_live_story ................   Passed    9.53 sec
+        Start  36: battle_damage_live_story
+ 36/118 Test  #36: battle_damage_live_story ..............   Passed    6.26 sec
+        Start  37: battle_effects_contracts
+ 37/118 Test  #37: battle_effects_contracts ..............   Passed    4.82 sec
+        Start  38: battle_attack_live_story
+ 38/118 Test  #38: battle_attack_live_story ..............   Passed    5.74 sec
+        Start  39: battle_action_exec_contracts
+ 39/118 Test  #39: battle_action_exec_contracts ..........   Passed    0.11 sec
+        Start  40: battle_action_request_contracts
+ 40/118 Test  #40: battle_action_request_contracts .......   Passed    0.09 sec
+        Start  41: battle_scheduler_main_contracts
+ 41/118 Test  #41: battle_scheduler_main_contracts .......   Passed    0.27 sec
+        Start  42: battle_field_param_contracts
+ 42/118 Test  #42: battle_field_param_contracts ..........   Passed    0.24 sec
+        Start  43: battle_scheduler_turn_contracts
+ 43/118 Test  #43: battle_scheduler_turn_contracts .......   Passed    0.17 sec
+        Start  44: battle_script_runtime_contracts
+ 44/118 Test  #44: battle_script_runtime_contracts .......***Failed    0.32 sec
+RETAIL_BSC_INIT record6787 hook67 PC6854 ops07,0b,07,0b,ff; no-death actors5,0; owner5; selected5; real mode0 pop; savedPC6854;0 RNG
+RETAIL_BSC_MONITOR mode100 PC108018 ten IF/SELECT/FF instructions; real native actors0,5; savedPC108018;0 RNG
+FAIL Expected an explicit native script boundary
+
+        Start  45: battle_message_contracts
+ 45/118 Test  #45: battle_message_contracts ..............   Passed    0.25 sec
+        Start  46: battle_scheduler_start_contracts
+ 46/118 Test  #46: battle_scheduler_start_contracts ......   Passed    0.13 sec
+        Start  47: battle_main_controls_wait_contracts
+ 47/118 Test  #47: battle_main_controls_wait_contracts ...   Passed    0.11 sec
+        Start  48: battle_main_tail_contracts
+ 48/118 Test  #48: battle_main_tail_contracts ............   Passed    0.40 sec
+        Start  49: battle_fade_contracts
+ 49/118 Test  #49: battle_fade_contracts .................   Passed    0.26 sec
+        Start  50: battle_startup_contracts
+ 50/118 Test  #50: battle_startup_contracts ..............   Passed    0.12 sec
+        Start  51: battle_appearance_contracts
+ 51/118 Test  #51: battle_appearance_contracts ...........   Passed    0.21 sec
+        Start  52: battle_background_contracts
+ 52/118 Test  #52: battle_background_contracts ...........   Passed    0.13 sec
+        Start  53: battle_render_contracts
+ 53/118 Test  #53: battle_render_contracts ...............   Passed    6.93 sec
+        Start  54: battle_enemy_contracts
+ 54/118 Test  #54: battle_enemy_contracts ................   Passed    0.95 sec
+        Start  55: battle_player_model_contracts
+ 55/118 Test  #55: battle_player_model_contracts .........   Passed    0.22 sec
+        Start  56: battle_scene_ownership_contracts
+ 56/118 Test  #56: battle_scene_ownership_contracts ......   Passed    0.14 sec
+        Start  57: field_member_text_contracts
+ 57/118 Test  #57: field_member_text_contracts ...........   Passed    0.09 sec
+        Start  58: windows_presentation_contracts
+ 58/118 Test  #58: windows_presentation_contracts ........   Passed    0.14 sec
+        Start  59: reconstruction_contracts
+ 59/118 Test  #59: reconstruction_contracts ..............   Passed    0.09 sec
+        Start  60: field_contracts
+ 60/118 Test  #60: field_contracts .......................   Passed    0.10 sec
+        Start  61: field_walking_contracts
+ 61/118 Test  #61: field_walking_contracts ...............   Passed    0.10 sec
+        Start  62: field_camera_contracts
+ 62/118 Test  #62: field_camera_contracts ................   Passed    0.07 sec
+        Start  63: field_control_contracts
+ 63/118 Test  #63: field_control_contracts ...............   Passed    0.08 sec
+        Start  64: field_collision_contracts
+ 64/118 Test  #64: field_collision_contracts .............   Passed    0.13 sec
+        Start  65: field_actor_contracts
+ 65/118 Test  #65: field_actor_contracts .................   Passed    0.15 sec
+        Start  66: field_actor_visibility_contracts
+ 66/118 Test  #66: field_actor_visibility_contracts ......   Passed    0.12 sec
+        Start  67: field_actor_position_contracts
+ 67/118 Test  #67: field_actor_position_contracts ........   Passed    0.19 sec
+        Start  68: field_view_contracts
+ 68/118 Test  #68: field_view_contracts ..................   Passed    0.12 sec
+        Start  69: field_map_camera_flag_contracts
+ 69/118 Test  #69: field_map_camera_flag_contracts .......   Passed    0.10 sec
+        Start  70: field_actor_offset_contracts
+ 70/118 Test  #70: field_actor_offset_contracts ..........   Passed    0.11 sec
+        Start  71: field_actor_commands_contracts
+ 71/118 Test  #71: field_actor_commands_contracts ........   Passed    0.12 sec
+        Start  72: field_actor_pose_contracts
+ 72/118 Test  #72: field_actor_pose_contracts ............   Passed    0.13 sec
+        Start  73: field_actor_elevated_contracts
+ 73/118 Test  #73: field_actor_elevated_contracts ........   Passed    0.11 sec
+        Start  74: field_actor_jump_contracts
+ 74/118 Test  #74: field_actor_jump_contracts ............   Passed    0.12 sec
+        Start  75: field_actor_wait_contracts
+ 75/118 Test  #75: field_actor_wait_contracts ............   Passed    0.11 sec
+        Start  76: field_motor_contracts
+ 76/118 Test  #76: field_motor_contracts .................   Passed    0.13 sec
+        Start  77: field_disabled_layer_contracts
+ 77/118 Test  #77: field_disabled_layer_contracts ........   Passed    0.15 sec
+        Start  78: field_key_wait_contracts
+ 78/118 Test  #78: field_key_wait_contracts ..............   Passed    0.11 sec
+        Start  79: field_bgm_contracts
+ 79/118 Test  #79: field_bgm_contracts ...................   Passed    0.10 sec
+        Start  80: field_map_change_contracts
+ 80/118 Test  #80: field_map_change_contracts ............   Passed    0.12 sec
+        Start  81: field_map_select_contracts
+ 81/118 Test  #81: field_map_select_contracts ............   Passed    0.15 sec
+        Start  82: field_map_images_contracts
+ 82/118 Test  #82: field_map_images_contracts ............   Passed    0.13 sec
+        Start  83: field_actor_collision_contracts
+ 83/118 Test  #83: field_actor_collision_contracts .......   Passed    0.10 sec
+        Start  84: field_map_lifecycle_contracts
+ 84/118 Test  #84: field_map_lifecycle_contracts .........   Passed    5.52 sec
+        Start  85: field_story_render_contracts
+ 85/118 Test  #85: field_story_render_contracts ..........   Passed  160.27 sec
+        Start  86: field_story_presentation_contracts
+ 86/118 Test  #86: field_story_presentation_contracts ....   Passed    5.36 sec
+        Start  87: battle_item_menu_contracts
+ 87/118 Test  #87: battle_item_menu_contracts ............***Failed   19.17 sec
+Original ARM: SelectItem=24 item skillstart=10 skillcheck=1; complete BC images, selection returns/hooks; widget allocation not claimed
+Live menu frame=4487 Item row=1 Change row=3
+Live Item count=2 rows=4
+Change frame=5025 boundary=
+Change must retain its real unfinished row-change handler
+
+        Start  88: battle_presentation_movement
+ 88/118 Test  #88: battle_presentation_movement ..........   Passed    0.65 sec
+        Start  89: battle_death_contracts
+ 89/118 Test  #89: battle_death_contracts ................   Passed    5.61 sec
+        Start  90: battle_physical_contracts
+ 90/118 Test  #90: battle_physical_contracts .............   Passed    5.66 sec
+        Start  91: battle_screen_contracts
+ 91/118 Test  #91: battle_screen_contracts ...............   Passed    4.26 sec
+        Start  92: battle_timing_contracts
+ 92/118 Test  #92: battle_timing_contracts ...............   Passed    4.34 sec
+        Start  93: battle_initiative_contracts
+ 93/118 Test  #93: battle_initiative_contracts ...........   Passed    3.22 sec
+        Start  94: oracle_conformance
+ 94/118 Test  #94: oracle_conformance ....................   Passed   11.50 sec
+        Start  95: battle_state_intake
+ 95/118 Test  #95: battle_state_intake ...................   Passed    7.52 sec
+        Start  96: battle_table_contracts
+ 96/118 Test  #96: battle_table_contracts ................   Passed    4.13 sec
+        Start  97: battle_member_contracts
+ 97/118 Test  #97: battle_member_contracts ...............   Passed    7.80 sec
+        Start  98: battle_actor_contracts
+ 98/118 Test  #98: battle_actor_contracts ................   Passed    5.91 sec
+        Start  99: battle_init_prefix_contracts
+ 99/118 Test  #99: battle_init_prefix_contracts ..........   Passed    0.37 sec
+        Start 100: effect_contracts
+100/118 Test #100: effect_contracts ......................   Passed    3.30 sec
+        Start 101: field_party_join_contracts
+101/118 Test #101: field_party_join_contracts ............   Passed    0.33 sec
+        Start 102: field_encounter_contracts
+102/118 Test #102: field_encounter_contracts .............   Passed   11.91 sec
+        Start 103: event_oracle_inventory
+103/118 Test #103: event_oracle_inventory ................   Passed   11.88 sec
+        Start 104: field_view_tail_contracts
+104/118 Test #104: field_view_tail_contracts .............   Passed    1.20 sec
+        Start 105: field_money_contracts
+105/118 Test #105: field_money_contracts .................   Passed    0.21 sec
+        Start 106: field_full_heal_contracts
+106/118 Test #106: field_full_heal_contracts .............   Passed    0.25 sec
+        Start 107: field_event_active_contracts
+107/118 Test #107: field_event_active_contracts ..........   Passed    0.15 sec
+        Start 108: field_scene_effect_contracts
+108/118 Test #108: field_scene_effect_contracts ..........   Passed    0.23 sec
+        Start 109: field_member_reference_contracts
+109/118 Test #109: field_member_reference_contracts ......   Passed    1.84 sec
+        Start 110: field_battle_handover_contracts
+110/118 Test #110: field_battle_handover_contracts .......   Passed    0.38 sec
+        Start 111: field_party_reference_contracts
+111/118 Test #111: field_party_reference_contracts .......   Passed    0.22 sec
+        Start 112: field_name_menu_contracts
+112/118 Test #112: field_name_menu_contracts .............   Passed    0.18 sec
+        Start 113: field_help_menu_contracts
+113/118 Test #113: field_help_menu_contracts .............   Passed    0.25 sec
+        Start 114: field_map_zoom_contracts
+114/118 Test #114: field_map_zoom_contracts ..............   Passed    0.95 sec
+        Start 115: field_pause_mode_contracts
+115/118 Test #115: field_pause_mode_contracts ............   Passed    1.40 sec
+        Start 116: field_screen_contracts
+116/118 Test #116: field_screen_contracts ................   Passed    0.83 sec
+        Start 117: field_item_stock_contracts
+117/118 Test #117: field_item_stock_contracts ............   Passed    0.22 sec
+        Start 118: field_message_contracts
+118/118 Test #118: field_message_contracts ...............   Passed    0.84 sec
+
+98% tests passed, 2 tests failed out of 118
+
+Total Test time (real) = 1346.49 sec
+
+The following tests FAILED:
+	 44 - battle_script_runtime_contracts (Failed)
+	 87 - battle_item_menu_contracts (Failed)
+Errors while running CTest

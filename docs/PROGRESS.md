@@ -1,6 +1,55 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.111: live bottom battle panels
+## Current 0.1.112: complete Change and Focus actions
+
+Started clean at `548fca36cbd12a69b22d478649946be1f8480538` (0.1.111).
+This is the first coherent slice of the agreed broader battle command batch.
+Change now toggles rows, runs the original three-frame home movement and finishes
+its parent command. Focus now runs its complete reached script, original red
+palette/additive effect, effect wait, palette restoration and command cleanup.
+Original scalar/flag families and effect dispatch are shared with the upcoming
+command work. A consecutive flag/status-condition check also keeps the VM's local
+snapshot coherent with the native actor word.
+
+2551 independent original ARM64 executions (zero NULL accesses) cover 192 whole
+Change images, 312 flags, 132 raw parameters, 32 animation packets, 42 effect
+packets, 36 palette groups, six flag/status sequences, eight complete original
+Focus programs, two GL blends and 800 bit-exact palette frame states. Full-program
+profiles verify first use, stale-count reset, 150/175/200% strength and cap3.
+Visual/ATB recording and wait-driver seams are explicit. Existing physical damage
+amplification and Focus consumption are reused; the cap is not claimed as a
+four-use live formation4 route.
+
+Real New Game Change completes front/back/front at4534/4662. Actual formation4
+Focus sets count1/power150 at8236, plays effect4/82 at8240, returns from its script
+at8274 and finishes its parent at8279 with ATB0. Saves during movement and an
+effect wait reconstruct the whole runtime. Rendering leaves gameplay unchanged.
+The genuine desktop Focus failure and preceding checkpoint both continue to7368
+with identical screenshots; Glaive is inactive and retains count1/power150/flag1.
+An altered but checksum-valid old partial fingerprint is rejected. Original
+captures, saves and preferences remain unchanged.112 accepts verified97–111 saves
+with compatible assets/layout; old action4/opcode21 stops validate their complete
+failed ticks before rebuilding the successful prefix.
+
+All118 CTest targets have passing final results:117 distinct checks in the final
+sweep and the interrupted random-battle replay rerun separately (330.43s).
+Seven affected checks also pass (90.00s), including both repaired compatibility checks.
+All30 prior111,23 prior110 and16 prior109 artifact hashes verify unchanged.
+FFOracle `3b798b8beb6b3d5b587182600a2aa6cb926a14e8` and FFSmith
+`02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc` stay clean/unchanged. No model updates
+adopted; gameplay `35d1207868f7ef3b072d0d529b5b08a56b4bdb96`, presentation
+`c0cc6681b255aace4c8695688b418df374d21897` and scoped Item
+`b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b` remain pinned.
+
+Next: battle equipment transaction/model ownership, then actual spell/category
+selection through the corresponding magic action and return. Existing guards
+remain, including the longer Focus/Defend route's separate enemy scriptPC4188/
+opcode101/owner6 branch, throw-item effects, walking Poison and the castle query.
+One verified local milestone; never push.
+
+[Command dependency inventory](BATTLE_COMMAND_ACTIONS.md), [validation](../reports/command-actions-0.1.112.md), [GitHub Desktop description](../reports/commit-0.1.112.txt).
+
+## Historical 0.1.111: live bottom battle panels
 
 Started clean at05ce909f2b1012546cf023d167691641c8556e57 (0.1.110).
 The user requested the bottom battle UI before continuing the broader command

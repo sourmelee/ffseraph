@@ -22,9 +22,21 @@ struct BattleScriptRuntimeWork {
     std::vector<BattleScriptInstruction> trace;
     std::optional<std::string> retainedBoundary;
 };
+bool battleScriptActorFlag(const BattleState&,int selected,int key);
+void setBattleScriptActorFlag(BattleState&,int selected,int key,bool);
+std::optional<std::int32_t> battleScriptActorParameter(const BattleState&,int selected,std::uint32_t key);
+void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,std::int32_t);
+struct BattleScriptVisualServices {
+    bool actorFields=false; // Explicit live owner for the newly integrated raw fields/flag family.
+    std::function<void(int,unsigned,bool)> animation;
+    std::function<void(int,unsigned,unsigned,unsigned,unsigned,bool)> paletteFade;
+    std::function<void(int,unsigned)> paletteNormal;
+    std::function<void(int,int,unsigned,bool,unsigned,int,unsigned,unsigned)> effect;
+};
 bool startNativeBattleScript(BattleState&,const BattleScriptBuffer&,unsigned bank,
     unsigned actor,int mode,int id,const std::function<void(const char*)>& record={});
 bool execNativeBattleScript(BattleScriptRuntimeWork&,BattleState&,const BattleScriptBuffer&,
     BattlePersistentState&,unsigned partySlots,const std::function<void(const char*)>& record={},
-    const std::function<void()>& checkEnemyPosition={},const std::function<void(unsigned)>& initATBWait={});
+    const std::function<void()>& checkEnemyPosition={},const std::function<void(unsigned)>& initATBWait={},
+    const BattleScriptVisualServices& visuals={});
 }

@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.111**.
+Started 2026-09-19. Native reconstruction version **0.1.112**.
 Current checkpoint notes updated 2026-10-23.
+
+Change now switches rows and returns to battle. Focus plays its original effect,
+restores the palette and completes its turn; original script profiles verify the
+three-stack cap. Equipment and spell selection remain the next command work.
+See [battle command scope and dependency inventory](docs/BATTLE_COMMAND_ACTIONS.md).
 
 World-map walking now selects and initializes real random encounters. Static-monster
 attack flashes, death/drop cleanup, disappearance, target fallback and poison now
@@ -27,7 +32,7 @@ confirm and Backspace to cancel a target. **F3** opens saved Original/Chiptune
 audio settings; **M** mutes and **+ / -** adjusts volume. The initial volume is
 50%. **P** pauses gameplay/audio. See [audio controls](docs/AUDIO.md).
 
-Local PC checkpoints accept verified 0.1.97–0.1.110 saves, with the
+Local PC checkpoints accept verified 0.1.97–0.1.111 saves, with the
 same original game data and compatible text layout. Load Game shows progress and supports cancellation;
 a damaged or incompatible save leaves your current game intact. Music resumes
 from the beginning of the current track. Original Android save import and

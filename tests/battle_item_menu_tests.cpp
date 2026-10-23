@@ -91,14 +91,16 @@ void live(const std::filesystem::path& root) {
     require(v.i32(0x6e18)==3 && !v.u8(0x7c4c) && bag.counts==stock && s.battleControls.rows[1].cursor==int(found-rows.values.begin()),"Target Back must retain Item cursor and quantities");
     press(0x400000U);bag=original;
     require(s.battlePersistent.random.used()==random,"Item selection/cancel must not consume battle RNG");
-    // Check the actual Change command without skipping its unsupported action.
+    // The completed Change action must also return after the real Item/cancel corridor.
     for(int i=itemRow;i<changeRow;++i)press(0x80000U);press(0x100000U);
     if(v.u8(0x7c4c)){for(unsigned i=0;i<3;++i)s.tick();press(0x100000U);}
-    std::string boundary;
-    for(unsigned i=0;i<500 && boundary.empty();++i)try{s.tick();}catch(const Unsupported& e){boundary=e.what();}
-    std::cout<<"Change frame="<<s.frame<<" boundary="<<boundary<<'\n';
-    require(boundary.find("ChrActionExec action 4 step 0")!=std::string::npos,"Change must retain its real unfinished row-change handler");
-    const auto frozen=storyStateFingerprint(s);try{s.tick();}catch(const Unsupported&){}require(storyStateFingerprint(s)==frozen,"Change retry mutated retained state");
+    bool changed=false,settled=false;
+    for(unsigned i=0;i<500&&!settled;++i){s.tick();const auto a=s.battle.actor(0);changed|=a.i32(0xa0)==1;
+        settled=changed&&!a.u8(0x504)&&!s.battleModels[0].placement.moving;}
+    std::cout<<"Change frame="<<s.frame<<" row="<<s.battle.actor(0).i32(0xa0)<<" settled="<<settled<<'\n';
+    require(changed&&settled&&!s.retainedBoundary&&s.battle.actor(0).i32(0x63c)==412&&s.battleModels[0].placement.current==s.battleModels[0].placement.home,
+        "Change must complete its native row/home movement and parent action after Item cancellation");
+    const auto frame=s.frame;s.tick();require(!s.retainedBoundary&&s.frame==frame+1,"Returned Change command must resume the actual battle");
 }
 }
 int main(int argc,char** argv){try{require(argc==3,"Expected assets and committed menu fixture");oracleCases(argv[2]);live(argv[1]);return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

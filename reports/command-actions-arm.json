@@ -1,0 +1,33 @@
+{
+  "profiles": {
+    "C": 192,
+    "F": 312,
+    "P": 132,
+    "A": 32,
+    "E": 42,
+    "N": 36,
+    "H": 6,
+    "S": 8,
+    "B": 2,
+    "V": 800
+  },
+  "original_top_level_executions": 2551,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "source_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "exporter_sha256": "0e0b61d1396800ddab07b1a56cc40817837d24d3da14b52c0cd4ffc5d83d21e0",
+  "fixture_sha256": "e0241e82b117121c3a6ff3c4198b2cbfc3ccce43e26799e75ec5cf32a7024f4c",
+  "color_table_sha256": "a2d000c12327207e591f46dcb5d669be7af130606f7f40317914c1cf9e074ec5",
+  "original_color_table_entries": 27,
+  "focus_program_sha256": "2c6265f4b71421f0d5ee0a8df45253ea88e4991a76ec73e02c9af8c545c2e8b1",
+  "null_hits": 0,
+  "seams": [
+    "MoveBasePos recorded as3,false in whole ChrActionExec profiles; model movement separately covered by original movement contract/live route",
+    "SetChrWaitAnim prescribed sequence9 only for255 sentinel; existing live handler independently integrated",
+    "EffectPlay records all eight arguments and returns a real allocated effect; existing EFD owner independently integrated",
+    "SetStatusPal records group routing; existing status-palette owner independently integrated",
+    "Complete Focus probes clear waits between original VM calls; palette/effect/ATB callees recorded, not simulated timing",
+    "Raw200..243 getters make an unused GetEnemyData lookup returning real allocated storage; no lookup data is dereferenced",
+    "GetTexture resolves exact selected texture"
+  ]
+}

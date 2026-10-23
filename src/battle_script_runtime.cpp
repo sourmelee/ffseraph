@@ -22,14 +22,14 @@ std::pair<std::size_t,std::size_t> section(const Bytes& bytes,unsigned bank) {
 // low12=0. Invalid selected slots return0 / ignore writes in the original.
 bool actorFlag(const BattleState& b,int selected,int key) {
     if(selected<0 || selected>=13) return false;
-    if((std::uint32_t(key)&0x8000U) && !(key&0xfff)) return b.actor(unsigned(selected)).u8(0x62f)!=0;
+    if((std::uint32_t(key)&0x8000U) && !(key&0xfff))return b.actor(unsigned(selected)).u8(0x62f)!=0;
     throw Unsupported("Native BSC actor flag key "+std::to_string(key)+" is not implemented");
 }
 void setActorFlag(BattleState& b,int selected,int key,bool value) {
     if(selected<0 || selected>=13) return;
     (void)actorFlag(b,selected,key);b.actor(unsigned(selected)).put8(0x62f,value);
 }
-State snapshot(BattleState& b,unsigned partySlots,int top) {
+State snapshot(BattleState& b,unsigned partySlots,int top,bool actorFields) {
     if(partySlots>5) throw Unsupported("Native BSC party partition exceeds original five slots");
     const auto v=b.view();const unsigned at=frameBase+frameSize*unsigned(top);State s;
     s.rosterKnown=true;s.partySize=partySlots;
@@ -54,14 +54,14 @@ State snapshot(BattleState& b,unsigned partySlots,int top) {
         const auto handle=v.u64(0x7ea0+8*unsigned(i));
         s.targetSlots->push_back(handle?battleActorSlot(handle).value():-1);
     }
-    s.actorFlagRead=[&b](int selected,int key) {return actorFlag(b,selected,key);};
-    s.actorFlagWrite=[&b](int selected,int key,bool value) {setActorFlag(b,selected,key,value);};
-    s.actorParameterRead=[&b](int selected,std::uint32_t key)->std::optional<std::int32_t> {
+    s.actorFlagRead=[&b,actorFields](int selected,int key) {return actorFields?battleScriptActorFlag(b,selected,key):actorFlag(b,selected,key);};
+    s.actorFlagWrite=[&b,actorFields](int selected,int key,bool value) {if(actorFields)setBattleScriptActorFlag(b,selected,key,value);else setActorFlag(b,selected,key,value);};
+    s.actorParameterRead=[&b,actorFields](int selected,std::uint32_t key)->std::optional<std::int32_t> {
         // Original BSC_GetParamValue source92882..92884 and frozen key table:
         // key0 is the selected actor's turn count, not a life-stat value.
-        if(key==0) return b.actor(unsigned(selected)).i32(0x19c);
-        return {};
+        if(actorFields||key==0)return battleScriptActorParameter(b,selected,key);return {};
     };
+    if(actorFields)s.actorParameterWrite=[&b](int selected,std::uint32_t key,std::int32_t value){setBattleScriptActorParameter(b,selected,key,value);};
     return s;
 }
 void sync(const State& s,const State& before,BattleState& b,unsigned at) {
@@ -99,6 +99,27 @@ void endAction(BattleState& b,unsigned at,unsigned opcode,const std::function<vo
     if(mode==3) throw Unsupported("Native END_ACTION retained before DeadBtlCharacter(owner,false)");
 }
 }
+bool battleScriptActorFlag(const BattleState& b,int selected,int key){
+    if(std::uint32_t(selected)>=13)return false;const auto a=b.actor(unsigned(selected));
+    if(std::uint32_t(key)&0x8000U){switch(key&0xfff){case 0:return a.u8(0x62f)!=0;case 1:return a.u8(0x630)!=0;case 2:return a.u8(0x631)!=0;case 3:return a.u8(0x15c)!=0;default:return false;}}
+    const auto bank=key&0xf000;const unsigned off=bank==0x1000?0xb8:bank==0x2000?0xbc:0xc0;
+    return (bank==0x1000||bank==0x2000||bank==0x3000)&&(a.u32(off)&(1U<<(key&31)));
+}
+void setBattleScriptActorFlag(BattleState& b,int selected,int key,bool value){
+    if(std::uint32_t(selected)>=13)return;auto a=b.actor(unsigned(selected));
+    if(std::uint32_t(key)&0x8000U){switch(key&0xfff){case 0:a.put8(0x62f,value);break;case 1:a.put8(0x630,value);break;case 2:a.put8(0x631,value);break;}return;}
+    const auto bank=key&0xf000;if(bank!=0x1000&&bank!=0x2000&&bank!=0x3000)return;
+    const unsigned off=bank==0x1000?0xb8:bank==0x2000?0xbc:0xc0;const auto mask=1U<<(key&31);a.put32(off,value?a.u32(off)|mask:a.u32(off)&~mask);
+}
+std::optional<std::int32_t> battleScriptActorParameter(const BattleState& b,int selected,std::uint32_t key){
+    if(std::uint32_t(selected)>=13)return 0;const auto a=b.actor(unsigned(selected));
+    if(key==0)return a.i32(0x19c);if(key>=200&&key<244)return a.i32(0x1b0+4*(key-200));return {};
+}
+void setBattleScriptActorParameter(BattleState& b,int selected,std::uint32_t key,std::int32_t value){
+    if(std::uint32_t(selected)>=13)return;
+    if(key<200||key>=244)throw Unsupported("Native BSC actor parameter write "+std::to_string(key)+" requires its original handler");
+    b.actor(unsigned(selected)).put32(0x1b0+4*(key-200),value);
+}
 bool startNativeBattleScript(BattleState& b,const BattleScriptBuffer& script,unsigned bank,
     unsigned actor,int mode,int id,const std::function<void(const char*)>& record) {
     auto v=b.view();const int top=v.i32(0x81c0);
@@ -129,7 +150,7 @@ bool startNativeBattleScript(BattleState& b,const BattleScriptBuffer& script,uns
 }
 bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const BattleScriptBuffer& script,
     BattlePersistentState& persistent,unsigned partySlots,const std::function<void(const char*)>& record,
-    const std::function<void()>& checkEnemyPosition,const std::function<void(unsigned)>& initATBWait) {
+    const std::function<void()>& checkEnemyPosition,const std::function<void(unsigned)>& initATBWait,const BattleScriptVisualServices& visuals) {
     if(work.retainedBoundary) throw Unsupported(*work.retainedBoundary);
     auto v=b.view();const int top=v.i32(0x81c0);
     if(top<0) return false;
@@ -141,7 +162,11 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         work.top=top;work.sequence=v.i32(at+8);work.cursor=v.u32(at+0x14);
         if(!work.cursor) return false;
         const auto bounds=section(script.bytes,v.u32(at));
-        work.state=snapshot(b,partySlots,top);
+        work.state=snapshot(b,partySlots,top,visuals.actorFields);
+        work.state.actorAnimation=visuals.animation;work.state.paletteFade=visuals.paletteFade;work.state.paletteNormal=visuals.paletteNormal;
+        if(visuals.effect)work.state.actorEffect=[&b,at,effect=visuals.effect](unsigned mode,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
+            const auto frame=b.view();effect(frame.i32(at+0x1c),frame.i32(at+0x20),mode,hitOnly,kind,id,variant,priority);
+        };
         work.state.randomWord=[&persistent]{return persistent.random.word();};
         work.state.endAction=[&b,at,initATBWait](unsigned opcode) {endAction(b,at,opcode,initATBWait);};
         work.state.selectTargets=[&b,&persistent,partySlots,&work](unsigned mode) {

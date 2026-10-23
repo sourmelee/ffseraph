@@ -315,6 +315,12 @@ bool execBattleCharacterActions(BattleState& b,BattlePersistentState& game,unsig
         else if(action==24) execBattleEnemyDeathAction(b,slot,services);
         else if(action==0) {resetBattleAction(b,slot);call(services.initATBWait,"InitATBWait",slot);a.put32(0x638,0);call(services.waitAnimation,"SetChrWaitAnim",slot);}
         else if(action==3) {call(services.setAnimation,"Defend pose",slot,1);wait(b,2);flag(a,0xb8,0x100000);resetBattleAction(b,slot);}
+        else if(action==4 && !services.retainRowChange && services.changeRow) {
+            if(!(a.u16(0xb4)&0x4c0U) && !(a.u32(0xb8)&0x20c00U)) {
+                a.put32(0xa0,~a.u32(0xa0)&1U);call(services.changeRow,"SetPlayerBasePos/MoveBasePos",slot);
+                flag(v,0x7df4,4);resetBattleAction(b,slot);
+            }
+        }
         else throw Unsupported("ChrActionExec action "+std::to_string(action)+" step "+std::to_string(step)+" requires its native handler");
     }
     // ChrActionExec publishes the current actor only while visiting the

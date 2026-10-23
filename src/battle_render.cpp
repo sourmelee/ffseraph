@@ -28,7 +28,7 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
     const bool flash=palette.blend==0xbe2 && palette.multiply==std::array<float,4>{1,1,1,1}
         && palette.add[3]==1 && (palette.add[0]==0 || palette.add[0]==1)
         && palette.add[1]==palette.add[0] && palette.add[2]==palette.add[0];
-    const bool disappearance=palette.blend==0xbe2&&palette.staticDisappearance;
+    const bool disappearance=palette.blend==0xbe2&&(palette.staticDisappearance||palette.eventBlend);
     if(disappearance)for(unsigned k=0;k<4;++k)if(!std::isfinite(palette.multiply[k])||!std::isfinite(palette.add[k])||palette.multiply[k]<0||palette.multiply[k]>1||palette.add[k]<0||palette.add[k]>1)
         throw Unsupported("Disappearance palette is outside its verified color range");
     if(palette.blend!=0x2100 && !flash && !disappearance) throw Unsupported("Battle raster requires an unported palette blend mode");

@@ -61,7 +61,12 @@ void moveBattleActorForward(BattleState& b,unsigned slot,BattlePlayerModel& m,Fi
     moveBattleActorTo(m,a,x,y,-1,-1);
     f.objects[h-1].x=p.current[0];f.objects[h-1].y=p.current[1];
 }
-bool moveBattleActorHome(BattleState& b,unsigned slot,BattlePlayerModel& m,FieldEffects& f,bool restoreFacing) {
+void setBattlePlayerBasePosition(BattleImageView a,int edition) {
+    if(a.i32(0x14)==1)return;
+    if(edition==0)a.put32(0x63c,(a.i32(0xa0)?412U:400U)+a.u32(4)*12U);
+    else if(edition==1)a.put32(0x63c,(a.i32(0xa0)?460U:440U)+a.u32(4)*8U);
+}
+bool moveBattleActorHome(BattleState& b,unsigned slot,BattlePlayerModel& m,FieldEffects& f,bool restoreFacing,int frames) {
     auto a=b.actor(slot);const auto h=a.u64(0x648);if(!h || h>f.objects.size()) throw Unsupported("MoveBasePos lacks its original actor object");
     int x=a.i32(0x63c),y=a.i32(0x640);
     if(a.i32(0x14)==0) {
@@ -69,7 +74,7 @@ bool moveBattleActorHome(BattleState& b,unsigned slot,BattlePlayerModel& m,Field
         else a.put32(0xbc,a.u32(0xbc)&~0x8000U);
     }
     auto& p=m.placement;p.home={float(x),float(y),0};
-    const bool moved=moveBattleActorTo(m,a,x,y,-1,0);
+    const bool moved=moveBattleActorTo(m,a,x,y,frames,0);
     f.objects[h-1].x=p.current[0];f.objects[h-1].y=p.current[1];
     if(restoreFacing) p.flip=(a.u32(0xbc)&0x8000) || (a.i32(0x14)==1 && (a.u32(0xb4)&0x400))?1:0;
     return moved;

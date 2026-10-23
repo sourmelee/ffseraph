@@ -3,6 +3,7 @@
 #include "battle_target_order.h"
 #include "battle_disappearance.h"
 #include "field_story.h"
+#include "battle_script_visual.h"
 #include "battle_tables.h"
 #include "battle_actors.h"
 #include "battle_initiative.h"
@@ -682,6 +683,15 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         };
                         action.moveHome=[this](unsigned slot) {return moveBattleActorHome(battle,slot,battleModels[slot],*scene.effects,true);};
                         action.returnHome=[this](unsigned slot) {return moveBattleActorHome(battle,slot,battleModels[slot],*scene.effects,false);};
+                        action.retainRowChange=legacyBoundaryValidation_.rfind("BattleScene retained ChrActionExec action 4 step ",0)==0;
+                        action.changeRow=[this](unsigned slot) {
+                            const auto handle=battle.actor(slot).u64(0x648);
+                            if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
+                               std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                                throw Unsupported("Change requires the live actor object/model owner");
+                            setBattlePlayerBasePosition(battle.actor(slot),0);
+                            moveBattleActorHome(battle,slot,battleModels[slot],*scene.effects,false,3);
+                        };
                         action.initATBWait=[this](unsigned slot) {
                             BattleATBWaitWork work;initBattleATBWait(work,battle,slot,{});
                         };
@@ -806,6 +816,24 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         return reflectBattleDamage(battle,battlePersistent,apply);
                     };
                     services.executeScript=[this] {
+                        BattleScriptVisualServices visuals;visuals.actorFields=true;
+                        visuals.animation=[this](int slot,unsigned sequence,bool reverse){
+                            if(legacyBoundaryValidation_.find(" opcode=21 ")!=std::string::npos)
+                                throw Unsupported("Opcode 21 has not been reconstructed");
+                            setBattleScriptAnimation(battle,unsigned(slot),sequence,reverse,battleModels.at(slot),*scene.effects,resources.palette.controllers);
+                        };
+                        visuals.paletteFade=[this](int slot,unsigned mode,unsigned color,unsigned strength,unsigned duration,bool reverse){
+                            setBattleScriptPaletteFade(battle,slot,mode,color,strength,duration,reverse,5,battleModels,*scene.effects,resources.palette.controllers);
+                        };
+                        visuals.paletteNormal=[this](int slot,unsigned mode){setBattleScriptPaletteNormal(battle,slot,mode,5,battleModels,*scene.effects,resources.palette.controllers);};
+                        visuals.effect=[this](int base,int target,unsigned mode,bool hitOnly,unsigned kind,int entry,unsigned variant,unsigned priority){
+                            dispatchBattleScriptEffect(battle,battlePersistent,base,target,mode,hitOnly,kind,entry,variant,priority,
+                                [this](unsigned bank,int entry,int base,int target,unsigned variant,unsigned priority,int weapon,bool flip){
+                                    const int id=battleEffects.play(root_,*scene.effects,resources,battle,battlePersistent,battleModels,
+                                        int(bank),entry,base,target,int(variant),int(priority),weapon);
+                                    if(id>=0&&flip)battleEffects.bindings.at(id).flip=1;
+                                });
+                        };
                         return execNativeBattleScript(battleScriptRuntime,battle,battleScene.script,
                             battlePersistent,5,[this](const char* phase) {record(phase);},[this] {
                                 checkBattleEnemyPosition(battle,[this](unsigned slot) {
@@ -817,7 +845,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 });
                             },[this](unsigned slot) {
                                 BattleATBWaitWork work;initBattleATBWait(work,battle,slot,{});
-                            });
+                            },visuals);
                     };
                     services.checkEnd=[this] {
                         if(legacyBoundaryValidation_=="BattleScene retained CheckBattleEnd retained before EndBattleMenu victory/defeat ownership: formation 4 from Map 1")

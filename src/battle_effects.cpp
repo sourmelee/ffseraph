@@ -4,6 +4,11 @@
 #include <cstring>
 #include <set>
 namespace seraph {
+std::array<unsigned,2> battleEffectBlendFactors(int mode){
+    if(mode==1)return {0x302,0x303};
+    if(mode==2)return {0x302,1};
+    throw Unsupported("Battle effect raster blend "+std::to_string(mode));
+}
 BattleEffectTextureColor battleEffectTextureColor(const PaletteColor& p,std::uint32_t rgba,const BattleEffectEnvironment& e) {
     BattleEffectTextureColor out;out.blend=(e.mode==1 || e.mode==2)?0xbe2:p.blend;
     std::array<float,4> tint{};for(unsigned k=0;k<4;++k)tint[k]=float((rgba>>(24-8*k))&255U)/255.f;
@@ -239,7 +244,7 @@ namespace {
 struct Matrix {double a=1,b=0,c=0,d=1,x=0,y=0;};
 Matrix product(const Matrix& a,const Matrix& b) {return {a.a*b.a+a.c*b.b,a.b*b.a+a.d*b.b,a.a*b.c+a.c*b.d,a.b*b.c+a.d*b.d,a.a*b.x+a.c*b.y+a.x,a.b*b.x+a.d*b.y+a.y};}
 std::uint32_t multiplyColor(std::uint32_t a,std::uint32_t b) {std::uint32_t c=0;for(unsigned sh:{0U,8U,16U,24U}) c|=((a>>sh&255)*(b>>sh&255)/255)<<sh;return c;}
-void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int width,int height,int flip,std::uint32_t rgba,const PaletteColor& palette,const BattleEffectEnvironment& environment) {
+void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int width,int height,int flip,std::uint32_t rgba,const PaletteColor& palette,const BattleEffectEnvironment& environment,int blend) {
     if(x<0 || y<0 || width<0 || height<0 || x>src.width-width || y>src.height-height || flip<0 || flip>3) throw Unsupported("Effect sprite outside original image");
     const auto colors=battleEffectTextureColor(palette,rgba,environment);
     if(colors.blend!=0x2100 && colors.blend!=0xbe2) throw Unsupported("Effect palette requires original blend mode");
@@ -254,8 +259,9 @@ void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int wid
         if(u<0 || v<0 || u>=width || v>=height) continue;
         const auto si=(std::size_t(y+((flip&2)?height-1-int(v):int(v)))*src.width+x+((flip&1)?width-1-int(u):int(u)))*4,di=(std::size_t(row)*dst.width+col)*4;
         const unsigned alpha=unsigned(std::clamp(float(src.rgba[si+3])*colors.primary[3],0.f,255.f));
-        for(unsigned k=0;k<3;++k) {const float tex=float(src.rgba[si+k]),primary=std::clamp(colors.primary[k],0.f,1.f),env=std::clamp(colors.environment[k],0.f,1.f);const auto ink=unsigned(std::clamp(colors.blend==0xbe2?(255-tex)*primary+tex*env:tex*primary,0.f,255.f));dst.rgba[di+k]=std::uint8_t((ink*alpha+dst.rgba[di+k]*(255-alpha)+127)/255);}
-        dst.rgba[di+3]=std::uint8_t(alpha+(dst.rgba[di+3]*(255-alpha)+127)/255);
+        for(unsigned k=0;k<3;++k) {const float tex=float(src.rgba[si+k]),primary=std::clamp(colors.primary[k],0.f,1.f),env=std::clamp(colors.environment[k],0.f,1.f);const auto ink=unsigned(std::clamp(colors.blend==0xbe2?(255-tex)*primary+tex*env:tex*primary,0.f,255.f));
+            dst.rgba[di+k]=std::uint8_t(std::min(255U,(ink*alpha+dst.rgba[di+k]*(blend==2?255:255-alpha)+127)/255));}
+        dst.rgba[di+3]=std::uint8_t(std::min(255U,alpha+(dst.rgba[di+3]*(blend==2?255:255-alpha)+127)/255));
     }
 }
 }
@@ -263,7 +269,7 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
     const auto& c=f.controllers.at(id);const auto& binding=bindings.at(id);
     EffectDrawControl control;control.variant=c.variant;control.flip=binding.flip;control.bound.resize(c.keys.size());
     for(std::size_t i=0;i<c.keys.size();++i) control.bound[i]=c.animations[i]>=0;
-    Matrix m;std::vector<Matrix> stack;BattleEffectEnvironment environment;
+    Matrix m;std::vector<Matrix> stack;BattleEffectEnvironment environment;int blend=1;
     for(const auto& op:effectDrawOps(*c.data,c.keys,control)) {
         const auto& a=op.args;
         if(op.name=="environment") {environment.mode=int(a[0]);for(unsigned k=0;k<4;++k){environment.multiply[k]=float(a[1+k]);environment.add[k]=float(a[5+k]);}}
@@ -274,7 +280,7 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
         else if(op.name=="flip") {const int n=int(a[0]);if(n<0 || n>3) throw Unsupported("Effect quarter-turn flip");m=product(m,{n&1?-1.:1.,0,0,n&2?-1.:1.,0,0});}
         else if(op.name=="rotate") m=product(m,{std::cos(a[0]),std::sin(a[0]),-std::sin(a[0]),std::cos(a[0]),0,0});
         else if(op.name=="scale") m=product(m,{a[0],0,0,a[1],0,0});
-        else if(op.name=="blend") {if(a[0]!=1) throw Unsupported("Battle effect raster blend "+std::to_string(int(a[0])));}
+        else if(op.name=="blend") {blend=int(a[0]);(void)battleEffectBlendFactors(blend);}
         else if(op.name=="anm") {
             const auto li=std::size_t(a[0]);
             if(!binding.numberRects.empty()) {
@@ -283,7 +289,7 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
                 const int flip=int(a[3]);if(flip<0 || flip>3) throw Unsupported("Custom image animation flip");
                 auto nm=product(m,{flip&1?-1.:1.,0,0,flip&2?-1.:1.,r.offset,0});
                 nm=product(nm,{1,0,0,1,-r.width*.5,-r.height*.5});
-                sprite(out,img->pixels,nm,r.x,r.y,r.width,r.height,0,std::uint32_t(a[4]),resources.palette.controllers.texture(2).color,environment);continue;
+                sprite(out,img->pixels,nm,r.x,r.y,r.width,r.height,0,std::uint32_t(a[4]),resources.palette.controllers.texture(2).color,environment,blend);continue;
             }
             const auto& animation=binding.animations.at(li);if(!animation) continue;
             const int seq=int(a[1]);if(seq<0 || std::size_t(seq)>=animation->sequences.size()) continue;
@@ -294,7 +300,7 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
                 const auto& frame=animation->frames[part.sprite];const int t=binding.textures.at(li).at(frame.texture);const auto* image=texture(resources,t);if(!image) continue;
                 auto pm=product(am,{1,0,0,1,double(part.x),double(part.y)});const double angle=double(part.rotation)*0.017453292;
                 pm=product(pm,{std::cos(angle),std::sin(angle),-std::sin(angle),std::cos(angle),0,0});
-                sprite(out,image->pixels,pm,int(frame.x),int(frame.y),int(frame.width),int(frame.height),part.flip,multiplyColor(part.color,std::uint32_t(a[4])),resources.palette.controllers.texture(t).color,environment);
+                sprite(out,image->pixels,pm,int(frame.x),int(frame.y),int(frame.width),int(frame.height),part.flip,multiplyColor(part.color,std::uint32_t(a[4])),resources.palette.controllers.texture(t).color,environment,blend);
             }
         } else throw Unsupported("Battle effect draw primitive "+op.name);
     }

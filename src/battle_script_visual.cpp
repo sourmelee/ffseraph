@@ -1,0 +1,63 @@
+#include "battle_script_visual.h"
+#include "battle_actors.h"
+#include <algorithm>
+
+namespace seraph {
+namespace {
+void owner(ConstBattleImageView a,const BattlePlayerModel& model,const FieldEffects& effects){
+    const auto h=a.u64(0x648);
+    if(!h || h>effects.objects.size() ||
+       std::find(effects.objectPool.used.begin(),effects.objectPool.used.end(),int(h-1))==effects.objectPool.used.end() ||
+       (model.singleImage?model.textures.empty():!model.data))throw Unsupported("Battle script visual requires its live actor object/model owner");
+}
+constexpr std::array<std::uint32_t,27> colors{
+#include "battle_script_colors.inc"
+};
+std::vector<unsigned> group(const BattleState& b,int selected,unsigned mode,unsigned partySlots,bool normal){
+    if(partySlots>5)throw Unsupported("Battle script palette party partition exceeds its owner");
+    std::vector<unsigned> slots;
+    if(mode==0){if(std::uint32_t(selected)>=13)throw Unsupported("Battle script palette requires its selected actor");slots.push_back(unsigned(selected));}
+    else if(mode==3){const int n=b.view().i32(0x7e9c);if(n<0||n>13)throw Unsupported("Battle script palette target list exceeds its owner");
+        for(int i=0;i<n;++i){const auto slot=battleActorSlot(b.view().u64(0x7ea0+8*i));if(!slot)throw Unsupported("Battle script palette requires a real target actor");slots.push_back(unsigned(*slot));}}
+    else for(unsigned i=mode==2?5:0;i<(mode==1?partySlots+unsigned(normal):13);++i)slots.push_back(i);
+    return slots;
+}
+}
+void setBattleScriptAnimation(BattleState& b,unsigned slot,unsigned sequence,bool reverse,BattlePlayerModel& model,FieldEffects& effects,PaletteControllers& palettes){
+    auto a=b.actor(slot);owner(a,model,effects);
+    if(sequence==255)setBattleWaitAnimation(b,a,model,palettes);
+    else {model.clock.sequence=int(sequence);model.clock.phase=0;}
+    model.placement.flip=reverse?1:0;
+}
+void setBattleScriptPaletteFade(const BattleState& b,int selected,unsigned mode,unsigned color,unsigned strength,unsigned duration,bool reverse,
+    unsigned partySlots,const std::array<BattlePlayerModel,13>& models,const FieldEffects& effects,PaletteControllers& palettes){
+    if(color>=colors.size() || partySlots>5)throw Unsupported("Battle script palette selector exceeds its original table");
+    const auto slots=group(b,selected,mode,partySlots,false);
+    for(auto slot:slots)if(b.actor(slot).u8(0)){owner(b.actor(slot),models[slot],effects);for(int id:models[slot].textures)if(id<0||id>=512)throw Unsupported("Battle script palette requires its original texture owner");}
+    for(auto slot:slots)if(b.actor(slot).u8(0))for(int id:models[slot].textures)palettes.setEventFade(id,colors[color],int(strength),int(duration),reverse);
+}
+void setBattleScriptPaletteNormal(BattleState& b,int selected,unsigned mode,unsigned partySlots,
+    std::array<BattlePlayerModel,13>& models,const FieldEffects& effects,PaletteControllers& palettes){
+    const auto slots=group(b,selected,mode,partySlots,true);
+    for(auto slot:slots)if(b.actor(slot).u8(0))owner(b.actor(slot),models[slot],effects);
+    for(auto slot:slots)if(b.actor(slot).u8(0))setBattleStatusPalette(models[slot],b.actor(slot),palettes);
+}
+void dispatchBattleScriptEffect(BattleState& b,const BattlePersistentState& game,int base,int target,unsigned mode,bool hitOnly,
+    unsigned kind,int entry,unsigned variant,unsigned priority,
+    const std::function<void(unsigned,int,int,int,unsigned,unsigned,int,bool)>& play){
+    if(std::uint32_t(base)>=13)throw Unsupported("Battle script effect requires its original base actor");
+    auto a=b.actor(unsigned(base));const MemberStatusImage* member=nullptr;
+    if(a.u64(8)){const auto it=game.members.find(int(a.u64(8)-1));if(it==game.members.end())throw Unsupported("Battle script effect lacks its persistent member");member=&it->second;}
+    setBattleUseWeaponParam(a,member,game,a.i32(0x174));
+    std::vector<unsigned> targets;
+    if(mode==0){if(std::uint32_t(target)>=13)throw Unsupported("Battle script effect requires its original target actor");targets.push_back(unsigned(target));}
+    else if(mode==1){const int n=b.view().i32(0x7e9c);if(n<0||n>13)throw Unsupported("Battle script effect target list exceeds its owner");
+        for(int i=0;i<n;++i){const auto s=battleActorSlot(b.view().u64(0x7ea0+8*i));if(!s)throw Unsupported("Battle script effect requires real target handles");targets.push_back(unsigned(*s));}}
+    for(auto slot:targets)if(!hitOnly||(b.actor(slot).u32(0xbc)&0x3f0U)){
+        if(kind>5)continue;
+        if(kind==1&&entry==0x1000)throw Unsupported("Battle script throw-item effect requires its native item owner");
+        if(!play)throw Unsupported("Battle script effect requires its live effect owner");
+        play(kind+1,entry,base,int(slot),variant,priority,a.i32(0x17c),a.u8(0x83c)!=0);
+    }
+}
+}

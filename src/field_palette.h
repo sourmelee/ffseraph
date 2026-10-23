@@ -7,6 +7,7 @@ struct PaletteColor {
     int blend=0x2100;
     std::array<float,4> multiply{1,1,1,1},add{0,0,0,1};
     bool staticDisappearance=false; // Adapter tag for the verified disappearance raster profile.
+    bool eventBlend=false; // Native GL_BLEND texture environment for scripted fades.
 };
 struct PaletteController {
     std::uint32_t flags=0;
@@ -15,6 +16,7 @@ struct PaletteController {
     int eventMode=0,eventLoops=0; // Original+4/+18; shares elapsed/duration/reverse with change work.
     bool staticAttackFlash=false; // Adapter tag for the one verified fixed event profile.
     bool staticDisappearance=false;
+    bool scriptFade=false;
     PaletteColor target;
     PaletteColor eventStart,eventEnd; // Native event work at+40/+64, distinct from change target+1c.
 };
@@ -42,6 +44,7 @@ public:
         std::int32_t duration,std::int32_t loops,bool forward);
     void setStaticAttackFlash(int id); // Original mode2,white multiply/add,duration1,no delay.
     void setStaticDisappearance(int id); // Original color0/event1/duration20, no delay.
+    void setEventFade(int id,std::uint32_t rgba,int strength,int duration,bool reverse,int delay=0);
     bool changing(int id) const;
     std::int32_t time(int id) const;
     void pause(int id);

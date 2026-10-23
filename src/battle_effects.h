@@ -11,6 +11,7 @@ struct BattleEffectTextureColor {
     std::array<float,4> environment{},primary{};
 };
 BattleEffectTextureColor battleEffectTextureColor(const PaletteColor&,std::uint32_t,const BattleEffectEnvironment&);
+std::array<unsigned,2> battleEffectBlendFactors(int mode);
 struct BattleEffectBinding {
     // Original custom-image rectangles: digits and the localized Miss label.
     struct NumberRect {int x=0,y=0;float offset=0;bool visible=false;int width=15,height=15;};

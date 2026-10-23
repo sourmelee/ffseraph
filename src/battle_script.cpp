@@ -110,7 +110,13 @@ void ScriptMachine::setFlag(State& s,unsigned kind,int key,bool value) const {
     if(kind==1 && !s.actorFlagWrite)
         throw Unsupported("BSC actor flag write requires the native actor owner");
     flag(s,kind,key); // validate before any write
-    if(kind==1) s.actorFlagWrite(s.selectedSlot,key,value);
+    if(kind==1) {
+        s.actorFlagWrite(s.selectedSlot,key,value);
+        // IF_STATUS reads the local status snapshot; bank1's0x1000 word is
+        // the same actor state word. Keep consecutive flag/condition packets coherent.
+        if((key&0xf000)==0x1000)for(auto& actor:s.actors)
+            if(actor.slot==s.selectedSlot && actor.scriptStatus){auto& state=actor.scriptStatus->at(1);const auto mask=1U<<(key&31);state=value?state|mask:state&~mask;}
+    }
     else if(kind==2) s.flags[key]=value;
     else if(kind==5 && (key&0x8000)) s.battleByteFlags->at(key&0xfff)=std::uint8_t(value);
     else { auto mask=1U<<(key&31); *s.controlFlags=value ? *s.controlFlags|mask : *s.controlFlags&~mask; }
@@ -150,9 +156,10 @@ Step ScriptMachine::step(State& s) {
     case 8: {
         require(p,12); auto dstType=bytes_.u8(p+1); auto dst=bytes_.be32(p+2);
         auto operation=bytes_.u8(p+6); auto srcType=bytes_.u8(p+7); auto src=bytes_.be32(p+8);
-        if (dstType!=3) throw Unsupported("BSC_SetValue type " + std::to_string(dstType));
+        if (dstType!=3 && (dstType!=2 || !s.actorParameterWrite)) throw Unsupported("BSC_SetValue type " + std::to_string(dstType));
         auto a=value(s,dstType,dst), b=value(s,srcType,src);
-        auto result=calculate(operation,a,b); s.variables[dst]=result;
+        auto result=calculate(operation,a,b);
+        if(dstType==3)s.variables[dst]=result;else s.actorParameterWrite(s.selectedSlot,dst,result);
         out.next=p+12; out.detail="battle variable " + std::to_string(dst) + " = " + std::to_string(result); break;
     }
     case 9: {
@@ -201,6 +208,28 @@ Step ScriptMachine::step(State& s) {
         out.next=p+5; out.detail="selected actor slot " + std::to_string(s.selectedSlot); break;
     }
     case 0x51: require(p,4); out.next=p+4; out.detail="original handler advances four bytes"; break;
+    case 0x15:
+        if(!s.actorAnimation)throw Unsupported("Opcode 21 has not been reconstructed");
+        require(p,3);
+        if(std::uint32_t(s.selectedSlot)>12){out.outcome=Outcome::finished;break;}
+        s.actorAnimation(s.selectedSlot,bytes_.u8(p+1),bytes_.u8(p+2)!=0);
+        out.next=p+3;out.detail="selected original actor animation/facing";break;
+    case 0xd2:
+        if(!s.paletteFade)throw Unsupported("Opcode 210 has not been reconstructed");
+        require(p,6);s.paletteFade(s.selectedSlot,bytes_.u8(p+1),bytes_.u8(p+2),bytes_.u8(p+3),bytes_.u8(p+4),bytes_.u8(p+5)!=0);
+        out.next=p+6;out.detail="original actor/group palette fade";break;
+    case 0x17:
+        if(!s.paletteNormal)throw Unsupported("Opcode 23 has not been reconstructed");
+        require(p,2);s.paletteNormal(s.selectedSlot,bytes_.u8(p+1));out.next=p+2;out.detail="restored original actor/group status palette";break;
+    case 0x1b: {
+        if(!s.actorEffect)throw Unsupported("Opcode 27 has not been reconstructed");
+        require(p,8);const auto priority=bytes_.u8(p+7);
+        s.actorEffect(bytes_.u8(p+1),bytes_.u8(p+2)!=0,bytes_.u8(p+3),bytes_.sbe16(p+4),bytes_.u8(p+6),priority>=128?7:priority);
+        out.next=p+8;out.detail="original script effect dispatched to live owners";break;
+    }
+    case 0x1c:
+        if(!s.actorEffect)throw Unsupported("Opcode 28 has not been reconstructed");
+        s.pending|=8;out.outcome=Outcome::yielded;out.detail="original effect wait";break;
     case 0x52:
         s.pending |= 4; out.outcome=Outcome::yielded; out.detail="battle action wait requested"; break;
     case 0x64: case 0x65: {

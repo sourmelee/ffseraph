@@ -1,0 +1,40 @@
+UpdateCTestConfiguration  from :D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/DartConfiguration.tcl
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: battle_command_action_contracts
+
+1: Test command: "D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_command_actions_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/command_actions_arm.txt" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb/bsc.dat"
+1: Working Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+1: Test timeout computed to be: 10000000
+1: 192 Change whole images;312 actor flags;132 raw parameters;32 animation packets;42 effect packets;36 palette groups;8 complete Focus programs;2 GL blends;800 native palette states passed
+1/2 Test #1: battle_command_action_contracts .....   Passed    0.39 sec
+test 2
+    Start 2: battle_command_actions_live_story
+
+2: Test command: "D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_command_actions_story_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/pc_checkpoint_0_1_100_attack.ffs"
+2: Working Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+2: Test timeout computed to be: 10000000
+2: CHANGE_WORK action=10 depth=0 pending=4
+2: CHANGE frame=4534 row=1 home=412 x=404
+2: CHANGE_WORK action=10 depth=0 pending=4
+2: CHANGE frame=4662 row=0 home=400 x=408
+2: FOCUS frame=8236 stacks=1 power=150 action=10
+2: FOCUS_EFFECT frame=8240 controller=254
+2: FOCUS_RETURN frame=8274 number=1 stacks=1
+2: FOCUS_BATTLE_RETURN frame=8279 ATB=0
+2: 2 real Change actions and actual Focus effect/script/parent return; active movement/effect saves verified
+2/2 Test #2: battle_command_actions_live_story ...   Passed   44.79 sec
+
+The following tests passed:
+	battle_command_action_contracts
+	battle_command_actions_live_story
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =  45.27 sec

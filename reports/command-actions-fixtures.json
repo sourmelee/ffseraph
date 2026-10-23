@@ -1,0 +1,212 @@
+{
+  "runtime": "0.1.112",
+  "baseline_commit": "548fca36cbd12a69b22d478649946be1f8480538",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "item_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "siblings_read_only": {
+    "Python": {
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "tree": "clean",
+      "adopted_updates": []
+    },
+    "Engine": {
+      "commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+      "tree": "clean",
+      "adopted_updates": []
+    }
+  },
+  "native": {
+    "profiles": {
+      "C": 192,
+      "F": 312,
+      "P": 132,
+      "A": 32,
+      "E": 42,
+      "N": 36,
+      "H": 6,
+      "S": 8,
+      "B": 2,
+      "V": 800
+    },
+    "original_top_level_executions": 2551,
+    "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+    "source_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+    "exporter_sha256": "0e0b61d1396800ddab07b1a56cc40817837d24d3da14b52c0cd4ffc5d83d21e0",
+    "fixture_sha256": "e0241e82b117121c3a6ff3c4198b2cbfc3ccce43e26799e75ec5cf32a7024f4c",
+    "color_table_sha256": "a2d000c12327207e591f46dcb5d669be7af130606f7f40317914c1cf9e074ec5",
+    "original_color_table_entries": 27,
+    "focus_program_sha256": "2c6265f4b71421f0d5ee0a8df45253ea88e4991a76ec73e02c9af8c545c2e8b1",
+    "null_hits": 0,
+    "seams": [
+      "MoveBasePos recorded as3,false in whole ChrActionExec profiles; model movement separately covered by original movement contract/live route",
+      "SetChrWaitAnim prescribed sequence9 only for255 sentinel; existing live handler independently integrated",
+      "EffectPlay records all eight arguments and returns a real allocated effect; existing EFD owner independently integrated",
+      "SetStatusPal records group routing; existing status-palette owner independently integrated",
+      "Complete Focus probes clear waits between original VM calls; palette/effect/ATB callees recorded, not simulated timing",
+      "Raw200..243 getters make an unused GetEnemyData lookup returning real allocated storage; no lookup data is dereferenced",
+      "GetTexture resolves exact selected texture"
+    ]
+  },
+  "prior_artifacts_verified": {
+    "battle-hud": 30,
+    "automatic-capture": 23,
+    "field-menu": 16
+  },
+  "earlier_fixture_bytes_changed": false,
+  "isolated_native_boundaries_retained": true,
+  "live_change_expectation_promoted": "Item/cancel/Change now requires row412, movement and parent return; original ARM fixture unchanged",
+  "validation": {
+    "ctest_targets": 118,
+    "failures": 0,
+    "seconds": null,
+    "parallel_workers": 4,
+    "affected_targets": 7,
+    "affected_failures": 0,
+    "affected_seconds": 90.0,
+    "active_movement_and_effect_save_replay": true,
+    "genuine_failed_focus_and_prefix_continue_identically": true,
+    "altered_partial_fingerprint_rejected": true,
+    "initial_failures_repaired": [
+      "isolated native actor-fields owner scope",
+      "live Change assertion promoted from unfinished boundary to completed behavior"
+    ],
+    "final_parallel_sweep_completed_targets": 117,
+    "final_parallel_sweep_interrupted": true,
+    "separately_rerun_targets": 1,
+    "random_battle_rerun_seconds": 330.43
+  },
+  "focus": {
+    "assets": 12678790212838797241,
+    "desktop_layout": 3088041598417776957,
+    "seed": 1397051969,
+    "old_failed_frame": 7168,
+    "old_failed_state": 8610340018858618575,
+    "resumed_frame": 7368,
+    "map": 1,
+    "generation": 13,
+    "stack_count": 1,
+    "power": 150,
+    "active": false,
+    "return_png_sha256": "99fc9291d1cff0a7daa4f153bb76b5e4c3574de8a5af31172f112333ea56c312",
+    "live_formation4_script_return": 8274,
+    "live_formation4_parent_return": 8279,
+    "stack_cap_live_four_use_route_claimed": false
+  },
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_COMMAND_ACTIONS.md",
+      "sha256": "fa0b08bcb6042ecbe0e602c69b6dd11a34e6edd2776e33995a5d4870b476b9d4"
+    },
+    {
+      "path": "reports/battle-hud-fixtures.json",
+      "sha256": "51c19a69857c57a8d5c11e219a8aaff1a48e65331ada022451c9f61bc8caaff3"
+    },
+    {
+      "path": "reports/command-actions-0.1.112.md",
+      "sha256": "4183886222a15b7ca763aa9b9cfdbd6aed7afffc392e3be5b0d05170bb7d1652"
+    },
+    {
+      "path": "reports/command-actions-arm.json",
+      "sha256": "0f82b000496315ccf18fb460c5b918f0b670cc32d3c2a26a556a6235e8e03c15"
+    },
+    {
+      "path": "reports/command-actions-build.log",
+      "sha256": "90904a79bf3a542f28935e117bdb1cf33b5c346fe498a5ac34861ede1a7fbcb1"
+    },
+    {
+      "path": "reports/command-actions-ctest-initial.log",
+      "sha256": "bd103e2ce2a5525c51bb52654db5997f0daca7ed0b19429dba370e3c9aa25e31"
+    },
+    {
+      "path": "reports/command-actions-ctest.log",
+      "sha256": "fd2e9f6fec23ecb8f4e68c00db7e1489548fde33061061adf2b3ba428c57a41e"
+    },
+    {
+      "path": "reports/command-actions-final-ctest.log",
+      "sha256": "fb55a47aed72056a21ec9c061b242e1247b3ce4bc4cb68642e826f182c451310"
+    },
+    {
+      "path": "reports/command-actions-focus-effect.log",
+      "sha256": "f444fe24351b07d9d88e0b5ee757814ef997537cb6703ec3352a3126965261ca"
+    },
+    {
+      "path": "reports/command-actions-focus-effect.png",
+      "sha256": "162565d9f8d33be57789902c7527cb9e3e47caf86d5257258c38cea970833642"
+    },
+    {
+      "path": "reports/command-actions-focus-effect.txt",
+      "sha256": "18ff676fb293a46f037b2b3d0ad8fb9c7a3e64bb3f1ed758fc525b6319091a9a"
+    },
+    {
+      "path": "reports/command-actions-focus-return.log",
+      "sha256": "af7ec624d1271a2d5f9c19d6c34eadcdcff2c270e729292446dc3f6d22dc72b7"
+    },
+    {
+      "path": "reports/command-actions-focus-return.png",
+      "sha256": "99fc9291d1cff0a7daa4f153bb76b5e4c3574de8a5af31172f112333ea56c312"
+    },
+    {
+      "path": "reports/command-actions-focus-return.txt",
+      "sha256": "ca850768dc84d9e7eeb38210af9aa9ca355c7d67d96ff78f796ab84805d46010"
+    },
+    {
+      "path": "reports/command-actions-focus-tamper.log",
+      "sha256": "08d7f4e15e7f371ad4faf53aa9a960fd018b34f9284eccb6329fa860700795e9"
+    },
+    {
+      "path": "reports/command-actions-focus-upgraded.log",
+      "sha256": "af7ec624d1271a2d5f9c19d6c34eadcdcff2c270e729292446dc3f6d22dc72b7"
+    },
+    {
+      "path": "reports/command-actions-focus-upgraded.png",
+      "sha256": "99fc9291d1cff0a7daa4f153bb76b5e4c3574de8a5af31172f112333ea56c312"
+    },
+    {
+      "path": "reports/command-actions-focus-upgraded.txt",
+      "sha256": "ca850768dc84d9e7eeb38210af9aa9ca355c7d67d96ff78f796ab84805d46010"
+    },
+    {
+      "path": "reports/command-actions-focused-tests.log",
+      "sha256": "4cb15c7f9e4918e8dbb31e3e941dcf2598bc568bac180b7c0581f426e9fe0ebb"
+    },
+    {
+      "path": "reports/command-actions-native-final.log",
+      "sha256": "3934fb8783545e26716b8258070908e5554029efc712db3bd93aed4a60bf5df6"
+    },
+    {
+      "path": "reports/command-actions-random-final.log",
+      "sha256": "e4f26b3489b21fe508767fff580638c390cb6f70e0e81818c87aaace53646a86"
+    },
+    {
+      "path": "reports/commit-0.1.112.txt",
+      "sha256": "2f480fda4d4f8256f228918a07b4c5e2ff287b8a51804cb3787170929cb8b381"
+    },
+    {
+      "path": "reports/upstream-review-0.1.112.json",
+      "sha256": "52594aec69df2a4be6591903015e4c9929d6f89d7e2dcf5f411cd2fbbd3095d5"
+    },
+    {
+      "path": "reports/user-stops-0.1.110/focus-before.ffs",
+      "sha256": "d29d7e5bce3cff62135c5f250c6d5556649e51a42a2ca5c1f4102ac36e1c6172"
+    },
+    {
+      "path": "reports/user-stops-0.1.110/focus.ffs",
+      "sha256": "0c222df343baab39173a2211c680d7dcfb4201bff1b889b7517243013096983b"
+    },
+    {
+      "path": "src/battle_script_colors.inc",
+      "sha256": "a2d000c12327207e591f46dcb5d669be7af130606f7f40317914c1cf9e074ec5"
+    },
+    {
+      "path": "tests/fixtures/command_actions_arm.txt",
+      "sha256": "e0241e82b117121c3a6ff3c4198b2cbfc3ccce43e26799e75ec5cf32a7024f4c"
+    },
+    {
+      "path": "tools/export_command_actions_arm.py",
+      "sha256": "0e0b61d1396800ddab07b1a56cc40817837d24d3da14b52c0cd4ffc5d83d21e0"
+    }
+  ]
+}
