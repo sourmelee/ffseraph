@@ -1,0 +1,195 @@
+{
+  "runtime": "0.1.113",
+  "baseline_commit": "d0ed7a3d040bc1fe3f1f1bec88faaf7e2c387e1a",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "item_equipment_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "siblings_read_only": {
+    "Python": {
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "tree": "clean",
+      "adopted_updates": []
+    },
+    "Engine": {
+      "commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+      "tree": "clean",
+      "adopted_updates": []
+    }
+  },
+  "native": {
+    "profiles": {
+      "P": 1000,
+      "S": 360,
+      "L": 100
+    },
+    "original_invocations": 3560,
+    "null_hits": 0,
+    "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+    "source_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+    "exporter_sha256": "1b67f754dfd86ba26ab93e3d7ed9c7a4e80c667489aafe0be28483e0ea8028c3",
+    "fixture_sha256": "196572631b517d8d3de62a8dcd97cf05c4034eeb1da37c2af16c8d3dbb7670a7",
+    "seams": [
+      "GetJobData resolves the allocated job record; debug prints recorded",
+      "StartBattleMenuEquipChange executes through candidate construction, stops at first MenuWidget::Finalize; CheckBattleMenuSkill runs independently with allocated empty widget rows",
+      "No widget allocation or GPU equivalence claimed"
+    ]
+  },
+  "validation": {
+    "full_ctest": {
+      "passed": 120,
+      "failed": 0,
+      "seconds": 404.78
+    },
+    "final_affected_ctest": {
+      "passed": 6,
+      "failed": 0,
+      "seconds": 43.91
+    },
+    "final_live_story": {
+      "real_item": 20,
+      "injected_inventory": false,
+      "active_equipment_save_replays": 3,
+      "left_hand_attack_return_frame": 4600,
+      "selected_hand": 1,
+      "weapon": 20
+    },
+    "desktop_legacy_equipment": {
+      "old_runtime": "0.1.112",
+      "failed_frame": 4497,
+      "map": 300,
+      "generation": 9,
+      "old_failed_state": 14113290117284214574,
+      "old_prefix_state": 5045546879362958117,
+      "assets": 12678790212838797241,
+      "layout": 3088041598417776957,
+      "seed": 1397051969,
+      "identical_frame": 4505,
+      "identical_png_sha256": "345baf4f5962574798b6ded2ab01d411883e7d15e4511b9585f97f664f65c59d",
+      "altered_partial_fingerprint": "rejected"
+    }
+  },
+  "prior_artifacts_verified": {
+    "command-actions": 28,
+    "battle-hud": 30,
+    "automatic-capture": 23,
+    "field-menu": 16
+  },
+  "earlier_fixture_bytes_changed": false,
+  "isolated_native_boundaries_retained": true,
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_EQUIPMENT.md",
+      "sha256": "d21b85e61479583eefbff6a357886bb43b4417affb8f8a812e1d578c8fe86514"
+    },
+    {
+      "path": "reports/battle-equipment-0.1.113.md",
+      "sha256": "6decc1121417d53bd2791d5a95a0386745fceb7dcdd068d1f81442ac7a2379e8"
+    },
+    {
+      "path": "reports/battle-equipment-affected-detail.log",
+      "sha256": "9928cdebf9c3ad246978d0ce513d318fd6a3d0577b936442c8cd8533d525a2e1"
+    },
+    {
+      "path": "reports/battle-equipment-altered.log",
+      "sha256": "08d7f4e15e7f371ad4faf53aa9a960fd018b34f9284eccb6329fa860700795e9"
+    },
+    {
+      "path": "reports/battle-equipment-arm.json",
+      "sha256": "63967723c5c8bd3a4a43a89e424baf38b4bf115c77a6ff62ea2c24e67a53fb23"
+    },
+    {
+      "path": "reports/battle-equipment-before-112.ffs",
+      "sha256": "453a1a629dfbbb9b90f4f307063a2f36807e4e3f6e03cc3ffa15ae67597fcf2a"
+    },
+    {
+      "path": "reports/battle-equipment-before-112.png",
+      "sha256": "b9b56fbbead6ee66e65c83de534b6ba060b6612567ba8837426cef27ee08eae8"
+    },
+    {
+      "path": "reports/battle-equipment-before-112.txt",
+      "sha256": "d04b217ff18e1d9ee65f7b1e7a24d5e548e1c5168976a7358d1164f3c8cb182e"
+    },
+    {
+      "path": "reports/battle-equipment-ctest.log",
+      "sha256": "cd2f50926c73e23acfaa2b5d6ae3f5c4362667d34ac069b05b3178be3c360982"
+    },
+    {
+      "path": "reports/battle-equipment-focused.log",
+      "sha256": "848d19b6e29ad7f4662bace9dfcabb8cdf602e1d11756552736c5378fef3d684"
+    },
+    {
+      "path": "reports/battle-equipment-hand-initial.log",
+      "sha256": "741f5567b51ee90d44224b3b90c9ded4d4524113466b53b8b2f201a408fdb1af"
+    },
+    {
+      "path": "reports/battle-equipment-hand-investigation.log",
+      "sha256": "f9790e654d563f992d044e2680c1f4930907ad7f4e595fc1e0f204b25c77e516"
+    },
+    {
+      "path": "reports/battle-equipment-initial.log",
+      "sha256": "3d2b52d91babc9d17bd3bbe037637e99468648c3a2676795fc06812b66cef59b"
+    },
+    {
+      "path": "reports/battle-equipment-migrated.log",
+      "sha256": "bac55b23cdb79256db411fd28bf2025a0bb0f556a02e543de1c9be3eba35e35a"
+    },
+    {
+      "path": "reports/battle-equipment-migrated.png",
+      "sha256": "345baf4f5962574798b6ded2ab01d411883e7d15e4511b9585f97f664f65c59d"
+    },
+    {
+      "path": "reports/battle-equipment-migrated.txt",
+      "sha256": "3e0e1d14300d6c3cae0715bfe6346ddab4355e3dd5d382ea16598945ba35421d"
+    },
+    {
+      "path": "reports/battle-equipment-prefix.log",
+      "sha256": "bac55b23cdb79256db411fd28bf2025a0bb0f556a02e543de1c9be3eba35e35a"
+    },
+    {
+      "path": "reports/battle-equipment-prefix.png",
+      "sha256": "345baf4f5962574798b6ded2ab01d411883e7d15e4511b9585f97f664f65c59d"
+    },
+    {
+      "path": "reports/battle-equipment-prefix.txt",
+      "sha256": "3e0e1d14300d6c3cae0715bfe6346ddab4355e3dd5d382ea16598945ba35421d"
+    },
+    {
+      "path": "reports/battle-equipment-removed.log",
+      "sha256": "bac55b23cdb79256db411fd28bf2025a0bb0f556a02e543de1c9be3eba35e35a"
+    },
+    {
+      "path": "reports/battle-equipment-removed.png",
+      "sha256": "eb37fdd21dfcc52102fcf59e0df03e73bcae68ced1d3db9719d2c4d4230bcce6"
+    },
+    {
+      "path": "reports/battle-equipment-removed.txt",
+      "sha256": "3e0e1d14300d6c3cae0715bfe6346ddab4355e3dd5d382ea16598945ba35421d"
+    },
+    {
+      "path": "reports/battle-equipment-stop-112.ffs",
+      "sha256": "6d45e075d70231764d19f42a1de19f0ec7818e6aace69b00b2e97533c05f98f7"
+    },
+    {
+      "path": "reports/command-actions-fixtures.json",
+      "sha256": "18aa90028fd908c8aa12231b23369e1f2b8a59a33adc58191e9d306694281070"
+    },
+    {
+      "path": "reports/commit-0.1.113.txt",
+      "sha256": "f0c37f368bf5f351eed58ed63ddd44d41c9608bc1463b0058806e8a048c93199"
+    },
+    {
+      "path": "reports/upstream-review-0.1.113.json",
+      "sha256": "b126a2d5d543c5d15634b9befd5e56f431a7e68576944fd16a31f566eafb45ec"
+    },
+    {
+      "path": "tests/fixtures/battle_equipment_arm.txt",
+      "sha256": "196572631b517d8d3de62a8dcd97cf05c4034eeb1da37c2af16c8d3dbb7670a7"
+    },
+    {
+      "path": "tools/export_battle_equipment_arm.py",
+      "sha256": "1b67f754dfd86ba26ab93e3d7ed9c7a4e80c667489aafe0be28483e0ea8028c3"
+    }
+  ]
+}

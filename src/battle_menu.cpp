@@ -79,8 +79,10 @@ void startBattleItemMenu(BattleState& b,const BattlePersistentState& game,const 
     checkBattleItemMenu(b,s);
     if(build && v.u8(0x6e2d) && !keep) {
         const auto m=game.members.at(a.i32(0x10)).view();
-        if(m.u8(0x4a8+depth))throw Unsupported("Remembered battle item requires equipment-change ownership");
-        call(s.firstItemRow,"remembered item cursor",int(m.i16(0x4a0+2*depth)));
+        if(m.u8(0x4a8+depth)) {
+            if(!s.startEquipment)throw Unsupported("Remembered battle item requires equipment-change ownership");
+            const int remembered=m.i16(0x4a0+2*depth);s.startEquipment(m.i16(0x4e)==remembered?0:int(m.i16(0x50)==remembered));
+        } else call(s.firstItemRow,"remembered item cursor",int(m.i16(0x4a0+2*depth)));
     }
 }
 bool selectBattleItem(BattleState& b,const BattlePersistentState& game,const BattleMenuServices& s,int id,bool keep) {
@@ -205,6 +207,10 @@ void stepBattleCommandMenu(BattleState& b,BattlePersistentState& game,
         }
         return;
     }
+    if(v.i32(0x6e18)==4 || v.i32(0x6e18)==5) {
+        if(!s.stepEquipment)throw Unsupported("BattleMenuExec requires command sub-menu execution");
+        s.stepEquipment();return;
+    }
     if(v.i32(0x6e18)==3) {
         if(!s.itemCancel || !s.itemSelection)throw Unsupported("Battle item menu requires its input owner");
         if(s.itemCancel()) {
@@ -214,7 +220,10 @@ void stepBattleCommandMenu(BattleState& b,BattlePersistentState& game,
         checkBattleItemMenu(b,s);
         if(const auto row=s.itemSelection()) {
             const int cols=v.i32(0x6fc4),index=*row-((v.u32(0x6e14)&2U)?cols:0);
-            if(index<0)throw Unsupported("Battle item Equip header requires equipment-change ownership");
+            if(index<0) {
+                if(!s.startEquipment)throw Unsupported("Battle item Equip header requires equipment-change ownership");
+                s.startEquipment(game.members.at(b.actor(slot).i32(0x10)).view().u8(0x33)!=0);return;
+            }
             if(index>=v.i32(0x6fc8))throw Unsupported("Battle item selection exceeds its list");
             if(v.u8(0x79cc+index))selectBattleItem(b,game,s,v.i32(0x6fcc+4*index));
         }

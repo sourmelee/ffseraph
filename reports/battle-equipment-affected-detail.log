@@ -1,0 +1,113 @@
+Start testing: Oct 23 20:02 GTB Daylight Time
+----------------------------------------------------------
+89/120 Testing: battle_item_menu_contracts
+89/120 Test: battle_item_menu_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_battle_item_menu_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/battle-menu-oracle/battle_menu_vectors.fov"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"battle_item_menu_contracts" start time: Oct 23 20:02 GTB Daylight Time
+Output:
+----------------------------------------------------------
+Original ARM: SelectItem=24 item skillstart=10 skillcheck=1; complete BC images, selection returns/hooks; widget allocation not claimed
+Live menu frame=4487 Item row=1 Change row=3
+Live Item count=2 rows=4
+Change frame=4560 row=1 settled=1
+<end of output>
+Test time =  16.42 sec
+----------------------------------------------------------
+Test Passed.
+"battle_item_menu_contracts" end time: Oct 23 20:02 GTB Daylight Time
+"battle_item_menu_contracts" time elapsed: 00:00:16
+----------------------------------------------------------
+
+99/120 Testing: battle_member_contracts
+99/120 Test: battle_member_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_battle_member_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/oracle" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"battle_member_contracts" start time: Oct 23 20:02 GTB Daylight Time
+Output:
+----------------------------------------------------------
+MEMBERS actual21 caps3; Sol job=1 level=3 HP=71 MP=21 ATK=12 hit=100 equipment=20,0,0,315,0
+180 original ARM job/innate/passive records; 24 complete ARM equipment images; 2 grouped initialization/retail cases, 0 failures
+<end of output>
+Test time =   6.93 sec
+----------------------------------------------------------
+Test Passed.
+"battle_member_contracts" end time: Oct 23 20:02 GTB Daylight Time
+"battle_member_contracts" time elapsed: 00:00:06
+----------------------------------------------------------
+
+2/120 Testing: battle_equipment_live_story
+2/120 Test: battle_equipment_live_story
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_battle_equipment_story_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"battle_equipment_live_story" start time: Oct 23 20:02 GTB Daylight Time
+Output:
+----------------------------------------------------------
+SUBMIT frame=4537 command=1 play=0 status=0 types=0,2 target=6 mask=2
+ATTACK frame=4600 active=1 returned=1 weaponSeen=1 hand=0 chosen=1 item=20 mask=2 status=0 types=0,2 menu=1 action=0 depth=-1
+Real Sol sword=20 Remove/re-equip, right-to-left wielding, Items/command cancel, three active equipment save replays and left-hand attack return at 4600; no injected inventory
+<end of output>
+Test time =  23.55 sec
+----------------------------------------------------------
+Test Passed.
+"battle_equipment_live_story" end time: Oct 23 20:02 GTB Daylight Time
+"battle_equipment_live_story" time elapsed: 00:00:23
+----------------------------------------------------------
+
+1/120 Testing: battle_equipment_contracts
+1/120 Test: battle_equipment_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_battle_equipment_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/battle_equipment_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"battle_equipment_contracts" start time: Oct 23 20:02 GTB Daylight Time
+Output:
+----------------------------------------------------------
+1000 predicates, 360 complete ordered swaps, 100 original battle candidate lists and enable passes; zero failures
+<end of output>
+Test time =   0.20 sec
+----------------------------------------------------------
+Test Passed.
+"battle_equipment_contracts" end time: Oct 23 20:02 GTB Daylight Time
+"battle_equipment_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/120 Testing: battle_command_action_contracts
+3/120 Test: battle_command_action_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_command_actions_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/command_actions_arm.txt" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb/bsc.dat"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"battle_command_action_contracts" start time: Oct 23 20:02 GTB Daylight Time
+Output:
+----------------------------------------------------------
+192 Change whole images;312 actor flags;132 raw parameters;32 animation packets;42 effect packets;36 palette groups;6 flag/status sequences;8 complete Focus programs;2 GL blends;800 native palette states passed
+<end of output>
+Test time =   0.45 sec
+----------------------------------------------------------
+Test Passed.
+"battle_command_action_contracts" end time: Oct 23 20:02 GTB Daylight Time
+"battle_command_action_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/120 Testing: battle_command_actions_live_story
+4/120 Test: battle_command_actions_live_story
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_command_actions_story_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/pc_checkpoint_0_1_100_attack.ffs"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"battle_command_actions_live_story" start time: Oct 23 20:02 GTB Daylight Time
+Output:
+----------------------------------------------------------
+CHANGE_WORK action=10 depth=0 pending=4
+CHANGE frame=4534 row=1 home=412 x=404
+CHANGE_WORK action=10 depth=0 pending=4
+CHANGE frame=4662 row=0 home=400 x=408
+FOCUS frame=8236 stacks=1 power=150 action=10
+FOCUS_EFFECT frame=8240 controller=254
+FOCUS_RETURN frame=8274 number=1 stacks=1
+FOCUS_BATTLE_RETURN frame=8279 ATB=0
+2 real Change actions and actual Focus effect/script/parent return; active movement/effect saves verified
+<end of output>
+Test time =  43.87 sec
+----------------------------------------------------------
+Test Passed.
+"battle_command_actions_live_story" end time: Oct 23 20:03 GTB Daylight Time
+"battle_command_actions_live_story" time elapsed: 00:00:43
+----------------------------------------------------------
+
+End testing: Oct 23 20:03 GTB Daylight Time

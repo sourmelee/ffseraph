@@ -1,4 +1,4 @@
-# Title screen and local PC checkpoints (0.1.112)
+# Title screen and local PC checkpoints (0.1.113)
 
 Interactive Opening Preview launches to New Game, Load Game, Options and Quit.
 Keyboard arrows wrap through choices, Enter/Space selects, Esc returns, and the
@@ -31,7 +31,7 @@ original asset directory, glyph-width fingerprint, frame/map/generation, state
 fingerprint, retained unsupported boundary, timestamp, and a compact input
 journal. It does not dump C++ objects, pointers, callbacks or resource owners.
 Android save import and general cross-version migration are not implemented.
-0.1.112 loads its own checkpoints and verified 0.1.97–0.1.111 records with identical game
+0.1.113 loads its own checkpoints and verified 0.1.97–0.1.112 records with identical game
 data and text widths. Legacy records use the exact old fingerprint. The known
 failed walking input at the7866/8226 Map1 handoff alone is removed, resuming the
 verified prefix at that frame. Known0.1.98 Item/random-query stops also verify the complete old failed tick
@@ -116,3 +116,8 @@ Known old Change/action4 and actor-animation/opcode21 boundaries use complete
 failed-tick validation before rebuilding their successful prefixes. The genuine
 Focus failure and preceding checkpoint both resume to identical112 battle frames.
 Other unsupported boundaries retain their original meaning; no player save is rewritten.
+
+Known old equipment-header/memory boundaries also validate the complete failed
+tick before rebuilding the successful prefix. The captured112 header stop and
+its preceding checkpoint open identical113 equipment views. Player files stay
+unchanged; active equipment journals rebuild candidates, hand selection and swaps.

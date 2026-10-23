@@ -8,6 +8,7 @@
 #include "field_story_render.h"
 #include "battle_render.h"
 #include "battle_hud.h"
+#include "battle_equipment.h"
 #include "battle_fade.h"
 #include "battle_victory.h"
 #include "preview_buffer.h"
@@ -156,7 +157,7 @@ void prepareBattleArt() {
 }
 void writeStopReport(std::ostream& out) {
     if(!story)return;
-    out<<"FFSeraph 0.1.112\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.113\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -418,7 +419,7 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.112",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.113",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -472,6 +473,8 @@ void draw(HDC dc,int w,int h) {
             const auto slot=battleActorSlot(v.u64(0x6e20));if(!slot)throw Unsupported("Item drawing lost its actor");
             index=unsigned(story->battle.actor(unsigned(*slot)).i32(0x478)+1);
         }
+        const bool equipment=!v.u8(0x7c4c) && (v.i32(0x6e18)==4 || v.i32(0x6e18)==5);
+        if(equipment)index=5;
         const auto& rows=story->battleControls.rows.at(index);const auto& list=*story->battleScene.subLists.at(index);
         if(!list.buttons.empty()) {
             Gdiplus::SolidBrush ink(Gdiplus::Color(255,245,248,255)),disabled(Gdiplus::Color(255,133,154,186)),accent(Gdiplus::Color(255,255,232,169));
@@ -489,6 +492,23 @@ void draw(HDC dc,int w,int h) {
             }
             g.Restore(clip);
             previewScroll(g,list.rect[0]+list.rect[2]-7,list.rect[1]+7,list.rect[3]-14,int(list.contentSize[1]),-int(list.scroll[1]),list.rect[3]-8);
+            if(equipment) {
+                const auto a=story->battle.actor(unsigned(*battleActorSlot(v.u64(0x6e20))));const auto m=story->battlePersistent.members.at(a.i32(0x10)).view();
+                previewWindow(g,0,8,492,40);g.DrawString(wide(story->battleSystemMessage(0x1b)).c_str(),-1,&menuFont,Gdiplus::RectF(16,8,460,40),&middle,&ink);
+                for(int hand=0;hand<2;++hand) {
+                    const int x=hand*294,id=a.i32(0x164+4*hand);const bool active=equipmentPartSelectable(story->battlePersistent,m,hand);
+                    previewWindow(g,x+2,56,294,39);if(hand==v.i32(0x6e18)-4)previewSelection(g,x+5,59,288,33);
+                    const int label=equipmentTakesBothHands(story->battlePersistent,m,hand)?0x49:0x4a+hand;
+                    g.DrawString(wide(story->battleSystemMessage(label)).c_str(),-1,&menuFont,Gdiplus::RectF(float(x+10),56,65,39),&middle,active?&ink:&disabled);
+                    g.DrawString(id>0?wide(story->battleControls.items.at(id)[0]).c_str():L"\u2014",-1,&menuFont,Gdiplus::RectF(float(x+78),56,205,39),&middle,active?&ink:&disabled);
+                    if(rows.cursor<0 && hand==v.i32(0x6e18)-4)g.DrawString(L"\u203a",-1,&menuFont,Gdiplus::PointF(float(x+2),66),&ink);
+                }
+                previewWindow(g,0,280,640,104);
+                const int selected=rows.cursor<0?a.i32(0x164+4*(v.i32(0x6e18)-4)):rows.values.at(std::size_t(rows.cursor));
+                const auto description=selected>0?wide(story->battleControls.items.at(selected)[1]):selected==0?wide(story->battleSystemMessage(0x71)):L"";
+                g.DrawString(description.c_str(),-1,&menuFont,Gdiplus::RectF(14,290,610,42),format.get(),&ink);
+                g.DrawString(L"Up to choose a hand \u00b7 Left/Right to switch \u00b7 Down for equipment \u00b7 Backspace to Items",-1,&menuFont,Gdiplus::RectF(14,348,610,28),&middle,&disabled);
+            }
             if(!v.u8(0x7c4c) && v.i32(0x6e18)==3) {
                 previewWindow(g,0,8,492,40);g.DrawString(L"Items",-1,&menuFont,Gdiplus::RectF(16,8,460,40),&middle,&ink);
                 previewWindow(g,0,280,640,104);
@@ -917,7 +937,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.112",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.113",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}

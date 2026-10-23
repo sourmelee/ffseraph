@@ -1,0 +1,23 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start  4: battle_command_actions_live_story
+    Start 89: battle_item_menu_contracts
+    Start 99: battle_member_contracts
+1/6 Test #99: battle_member_contracts .............   Passed    8.09 sec
+    Start  3: battle_command_action_contracts
+2/6 Test  #3: battle_command_action_contracts .....   Passed    1.06 sec
+    Start  1: battle_equipment_contracts
+3/6 Test  #1: battle_equipment_contracts ..........   Passed    0.19 sec
+    Start  2: battle_equipment_live_story
+4/6 Test #89: battle_item_menu_contracts ..........   Passed   18.79 sec
+5/6 Test  #2: battle_equipment_live_story .........***Failed   17.93 sec
+FAIL BattleSceneDraw requires original battle HUD/menu/status presentation
+
+6/6 Test  #4: battle_command_actions_live_story ...   Passed   45.89 sec
+
+83% tests passed, 1 tests failed out of 6
+
+Total Test time (real) =  45.96 sec
+
+The following tests FAILED:
+	  2 - battle_equipment_live_story (Failed)
+Errors while running CTest

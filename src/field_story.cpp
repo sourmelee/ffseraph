@@ -13,6 +13,7 @@
 #include "battle_death.h"
 #include "battle_counter.h"
 #include "battle_menu.h"
+#include "battle_equipment.h"
 #include "battle_command_commit.h"
 #include "battle_physical.h"
 #include "field_story_render.h"
@@ -991,6 +992,37 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 };
                 menu.itemSelection=[&]{return selectBattleItemRow(battleControls,battleScene,battle,menuInput);};
                 menu.itemCancel=[&]{return menuInput.cancel;};
+                const auto equipmentClass=[this] {
+                    const auto slot=battleActorSlot(battle.view().u64(0x6e20));if(!slot)throw Unsupported("Equipment lost its actor");
+                    return memberTables.jobs.at(battlePersistent.members.at(battle.actor(unsigned(*slot)).i32(0x10)).view().u8(0x34)).equipClass;
+                };
+                menu.startEquipment=[&](int hand) {
+                    if(legacyBoundaryValidation_=="Battle item Equip header requires equipment-change ownership" || legacyBoundaryValidation_=="Remembered battle item requires equipment-change ownership")throw Unsupported(legacyBoundaryValidation_);
+                    if(!banks.inventory)throw Unsupported("Battle equipment requires the live inventory");
+                    startBattleEquipmentMenu(battle,battlePersistent,*banks.inventory,equipmentClass(),hand);
+                    prepareBattleEquipmentList(battleControls,battleScene,battle,battleMessages_.at(0x71),battleMessages_.at(0x1b8));
+                    updateBattleEquipmentRows(battleControls,battleScene,battle,menu.itemCount);record("BattleMenu.StartBattleMenuEquipChange");
+                };
+                menu.stepEquipment=[&] {
+                    if(menuInput.cancel){menu.reserveSE(1);menu.startSkill(true,true);return;}
+                    checkBattleEquipmentMenu(battle,battlePersistent,*banks.inventory,equipmentClass());
+                    updateBattleEquipmentRows(battleControls,battleScene,battle,menu.itemCount);
+                    const auto selection=selectBattleEquipmentRow(battleControls,battleScene,battle,menuInput);
+                    const int hand=battle.view().i32(0x6e18)-4;
+                    if(selection.hand){menu.startEquipment(*selection.hand);battleControls.rows[5].cursor=-1;return;}
+                    if(selection.useEquipped) {
+                        auto a=battle.actor(unsigned(*battleActorSlot(battle.view().u64(0x6e20))));
+                        if(selectBattleItem(battle,battlePersistent,menu,a.i32(0x164+4*hand),true))a.put8(0x48c+a.i32(0x478),1);
+                    } else if(selection.row && battle.view().u8(0x79cc+*selection.row)) {
+                        const int id=battle.view().i32(0x6fcc+4*(*selection.row));const auto result=changeBattleEquipment(battle,battlePersistent,*banks.inventory,memberTables,id);
+                        if(result.changed) {
+                            checkBattleMenuCommands(battle,battlePersistent,unsigned(*battleActorSlot(battle.view().u64(0x6e20))),menu.updateRows);
+                            menu.startSkill(true,false);const auto scroll=battleScene.subLists[5]->scroll;
+                            menu.startEquipment(hand);battleScene.subLists[5]->scroll=scroll;
+                            record("BattleMenu.EquipmentCommitted");
+                        }
+                    }
+                };
                 menu.commandSelection=[&]{return selectBattleCommandRow(battleControls,battleScene,battle,menuInput);};
                 const BattleTargetName targetName=[this](int id) {
                     if(id==-6) return battleMessages_.at(0x70);

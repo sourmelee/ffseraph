@@ -1,6 +1,52 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.112: complete Change and Focus actions
+## Current 0.1.113: battle equipment swaps and return
+
+Started clean at `d0ed7a3d040bc1fe3f1f1bec88faaf7e2c387e1a` (0.1.112).
+Item -> Equipment now opens the two-hand screen, preserves native candidate
+order/Remove placement and eligibility, applies ordered inventory exchanges,
+refreshes member stats/actor hand parameters/abilities, and returns through Items
+to battle. Back keeps completed swaps. Job-specific masks use the original job
+class byte (boot16/runtime1c). The battle handler updates numeric/hand owners;
+the existing attack/effect path consumes them without a sprite/palette reload.
+Original partial failure behavior is preserved rather than replaced by rollback.
+
+3560 independent original ARM64 invocations (zero NULL accesses) cover1000
+predicate profiles,360 complete member/inventory swap images and100 battle list
+prefixes plus independent availability passes. Widget construction is intercepted
+after candidate construction; allocation, lookup/debug and desktop font/raster/
+keyboard seams are recorded. Original reference fixture bytes remain unchanged.
+
+The actual New Game test removes/re-equips Sol's sword20, moves it from right to
+left, checks three active equipment save replays and completes the real left-hand
+Attack at4600 (hand1/weapon20/mask2). No inventory is injected. Drawing is read-only.
+The112 executable independently captured the old header stop at4497/Map300/gen9.
+The failed checkpoint validates its full old failed tick before prefix rebuilding;
+both failed/prefix saves open identical113 equipment screenshots at4505. A
+checksum-valid altered partial fingerprint is rejected.113 accepts verified97-112
+saves with compatible assets/layout; player files and archived evidence are untouched.
+
+All120 CTest targets pass (404.78s); all six final affected checks pass (43.91s)
+after the stricter command-specific completion witness and preserved isolated
+submenu guard. The extra hand test distinguishes incoming hit reactions from
+the actual submitted command. Full results/EXP/field-return regressions pass.
+All28 prior112,30 prior111,23 prior110 and16 prior109 artifact hashes verify.
+FFOracle `3b798b8beb6b3d5b587182600a2aa6cb926a14e8` and FFSmith
+`02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc` remain clean/unchanged. No newer
+committed updates since112 and no model update adopted. Gameplay
+`35d1207868f7ef3b072d0d529b5b08a56b4bdb96`, presentation
+`c0cc6681b255aace4c8695688b418df374d21897` and scoped Item/equipment
+`b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b` remain exact pins.
+
+Next: spell/category selection through the actual party's magic action/return.
+Other guards remain, including enemy scriptPC4188/opcode101/owner6, throw-item
+resources, walking Poison and castle queries. One verified local milestone;
+never push.
+
+[Equipment scope](docs/BATTLE_EQUIPMENT.md), [validation](reports/battle-equipment-0.1.113.md),
+[GitHub Desktop description](reports/commit-0.1.113.txt).
+
+## Historical 0.1.112: complete Change and Focus actions
 
 Started clean at `548fca36cbd12a69b22d478649946be1f8480538` (0.1.111).
 This is the first coherent slice of the agreed broader battle command batch.

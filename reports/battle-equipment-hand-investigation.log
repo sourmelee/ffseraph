@@ -1,0 +1,32 @@
+FAIL Real left-hand weapon attack must complete after equipment and return to battle
+SUBMIT frame=4537 command=1 play=0 status=0 types=0,2 target=6 mask=2
+TRACE 4538 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=6
+TRACE 4539 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=6
+TRACE 4540 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=6
+TRACE 4541 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=6
+TRACE 4542 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=6
+TRACE 4543 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4544 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4545 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4546 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4547 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4548 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4549 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4550 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4551 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4552 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4553 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4554 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4555 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4556 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4557 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4558 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4559 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4560 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4561 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4562 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+TRACE 4563 action=16 step=0 depth=0 hand=-1 selected=0 item=0 effects=8
+TRACE 4564 action=16 step=1 depth=0 hand=-1 selected=0 item=0 effects=8
+TRACE 4565 action=16 step=1 depth=0 hand=-1 selected=0 item=0 effects=8
+TRACE 4566 action=0 step=0 depth=-1 hand=-1 selected=0 item=0 effects=8
+ATTACK frame=4566 active=1 returned=1 weaponSeen=0 hand=-1 chosen=0 item=0 mask=2 status=0 types=0,2 menu=1 action=0 depth=-1

@@ -30,6 +30,10 @@ std::optional<int> selectBattleCommandRow(BattleControls&,BattleSceneWork&,const
 void prepareBattleItemList(BattleControls&,BattleSceneWork&,const BattleState&,bool header,const std::string& equip,const std::string& back);
 void updateBattleItemRows(BattleControls&,BattleSceneWork&,const BattleState&,const std::function<int(int)>&);
 std::optional<int> selectBattleItemRow(BattleControls&,BattleSceneWork&,const BattleState&,const BattleMenuInput&);
+void prepareBattleEquipmentList(BattleControls&,BattleSceneWork&,BattleState&,const std::string& remove,const std::string& back);
+void updateBattleEquipmentRows(BattleControls&,BattleSceneWork&,const BattleState&,const std::function<int(int)>&);
+struct BattleEquipmentSelection {std::optional<int> hand,row;bool useEquipped=false;};
+BattleEquipmentSelection selectBattleEquipmentRow(BattleControls&,BattleSceneWork&,const BattleState&,const BattleMenuInput&);
 std::vector<int> battleTargetIDs(const BattleState&,unsigned partySlots,int mode,unsigned flags,
     const std::array<BattlePlayerModel,13>&);
 using BattleTargetName=std::function<std::string(int)>;

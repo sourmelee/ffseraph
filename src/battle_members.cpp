@@ -29,7 +29,7 @@ BattleMemberTables battleMemberTables(const Bytes& boot) {
     auto require=[&](std::size_t at,std::size_t n){if(at>end || n>end-at) throw std::runtime_error("Truncated full job record");boot.require(at,n);};
     for(const auto& base:out.initial.jobs) {
         for(unsigned j=0;j<2;++j) {require(p,1);const auto len=boot.u8(p++);require(p,len);p+=len;}
-        require(p,126);BattleJobDefinition job;job.base=base;job.flags=boot.u8(p+125);
+        require(p,126);BattleJobDefinition job;job.base=base;job.flags=boot.u8(p+125);job.equipClass=boot.u8(p+16);
         for(unsigned sex=0;sex<2;++sex) {job.images[sex]=boot.u8(p+1+2*sex);job.animations[sex]=boot.u8(p+2+2*sex);}
         for(unsigned j=0;j<20;++j) job.learn[j]={boot.sbe16(p+24+5*j),boot.u8(p+26+5*j),boot.sbe16(p+27+5*j)};
         out.jobs.push_back(job);p+=126;

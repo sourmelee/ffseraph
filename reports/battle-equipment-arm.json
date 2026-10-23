@@ -1,0 +1,19 @@
+{
+  "profiles": {
+    "P": 1000,
+    "S": 360,
+    "L": 100
+  },
+  "original_invocations": 3560,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "source_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "exporter_sha256": "1b67f754dfd86ba26ab93e3d7ed9c7a4e80c667489aafe0be28483e0ea8028c3",
+  "fixture_sha256": "196572631b517d8d3de62a8dcd97cf05c4034eeb1da37c2af16c8d3dbb7670a7",
+  "seams": [
+    "GetJobData resolves the allocated job record; debug prints recorded",
+    "StartBattleMenuEquipChange executes through candidate construction, stops at first MenuWidget::Finalize; CheckBattleMenuSkill runs independently with allocated empty widget rows",
+    "No widget allocation or GPU equivalence claimed"
+  ]
+}

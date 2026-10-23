@@ -72,3 +72,14 @@ reports/command-actions*.md text eol=lf
 reports/command-actions*.ffs -text
 reports/upstream-review-0.1.112.json text eol=lf
 reports/commit-0.1.112.txt text eol=lf
+
+tools/export_battle_equipment_arm.py text eol=lf
+docs/BATTLE_EQUIPMENT.md text eol=lf
+reports/battle-equipment*.json text eol=lf
+reports/battle-equipment*.log text eol=lf
+reports/battle-equipment*.txt text eol=lf
+reports/battle-equipment-before-112.txt binary
+reports/battle-equipment*.md text eol=lf
+reports/battle-equipment*.ffs -text
+reports/upstream-review-0.1.113.json text eol=lf
+reports/commit-0.1.113.txt text eol=lf

@@ -1,0 +1,9 @@
+Complete battle equipment swaps and return (0.1.113)
+
+Open Item -> Equipment with the original two-hand eligibility/list rules, ordered inventory exchange, Remove and cancel behavior. Refresh actual member stats, battle hand parameters and commands after each swap; reuse the existing weapon action/effect consumers.
+
+Verify 3560 independent original ARM64 invocations with zero NULL accesses. The live New Game test removes/re-equips Sol's real sword, moves it to his left hand, verifies three equipment save replays and completes that weapon's attack at frame4600 without injecting inventory.
+
+Validate the captured112 equipment failure's complete old failed tick before rebuilding its successful prefix. Failed/prefix saves open identical113 equipment views; an altered partial fingerprint is rejected. Accept verified97-112 checkpoints without rewriting player files.
+
+All120 CTest targets pass (404.78s); all six final affected checks pass (43.91s). Existing fixtures, unsupported boundaries and clean FFOracle/FFSmith heads remain unchanged. Exact reference commits, source/fixture hashes, snapshots and logs are recorded. Local commit only; never push.

@@ -2,13 +2,16 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.112**.
+Started 2026-09-19. Native reconstruction version **0.1.113**.
 Current checkpoint notes updated 2026-10-23.
 
 Change now switches rows and returns to battle. Focus plays its original effect,
 restores the palette and completes its turn; original script profiles verify the
-three-stack cap. Equipment and spell selection remain the next command work.
-See [battle command scope and dependency inventory](docs/BATTLE_COMMAND_ACTIONS.md).
+three-stack cap. Item -> Equipment now applies actual hand swaps, refreshes stats
+and returns to battle. The real starting sword can move to the left hand and
+complete its attack. Spell/category selection remains next.
+See [equipment scope](docs/BATTLE_EQUIPMENT.md) and
+[battle command dependency inventory](docs/BATTLE_COMMAND_ACTIONS.md).
 
 World-map walking now selects and initializes real random encounters. Static-monster
 attack flashes, death/drop cleanup, disappearance, target fallback and poison now

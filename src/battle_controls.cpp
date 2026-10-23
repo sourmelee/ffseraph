@@ -179,6 +179,38 @@ std::optional<int> selectBattleItemRow(BattleControls& c,BattleSceneWork& scene,
     if(bottom+l.scroll[1]>l.rect[3]-4)l.scroll[1]=float(l.rect[3]-4-bottom);
     if(input.confirm)return r.cursor;return {};
 }
+void prepareBattleEquipmentList(BattleControls& c,BattleSceneWork& scene,BattleState& b,const std::string& remove,const std::string& back) {
+    requireOwners(scene,b);const auto v=b.view();const int n=v.i32(0x6fc8);std::vector<int> ids;
+    if(n<2 || n>640)throw Unsupported("Equipment widget candidate count");
+    for(int i=0;i<n;++i)ids.push_back(v.i32(0x6fcc+4*i));
+    prepareRows(c,scene,5,4,ids,[&](int id){return id==0?remove:id>0?c.items.at(id)[0]:std::string{};},false);
+    auto& r=c.rows[5];auto& l=*scene.subLists[5];r.columns=2;r.itemHeight=42;
+    l.rect={0,95,592,173};l.contentSize={592.0f,float((ids.size()+1)/2*r.itemHeight)};
+    for(unsigned i=0;i<l.buttons.size();++i)l.buttons[i]->rect={4+int(i%2)*294,97+int(i/2)*r.itemHeight,294,r.itemHeight};
+    heading(c,scene,5,2,1,back);scene.subWidgets[5]->items.push_back(500);b.view().put64(0x6e68,500);
+}
+void updateBattleEquipmentRows(BattleControls& c,BattleSceneWork& scene,const BattleState& b,const std::function<int(int)>& count) {
+    requireOwners(scene,b);const auto v=b.view();auto& l=*scene.subLists[5];
+    if(l.buttons.size()!=std::size_t(v.i32(0x6fc8)))throw Unsupported("Equipment rows lost their native list");
+    for(unsigned i=0;i<l.buttons.size();++i){auto& row=*l.buttons[i];row.active=v.u8(0x79cc+i)!=0;row.count=row.id>0?count(row.id):-1;}
+    (void)c;
+}
+BattleEquipmentSelection selectBattleEquipmentRow(BattleControls& c,BattleSceneWork& scene,const BattleState& b,const BattleMenuInput& input) {
+    requireOwners(scene,b);auto& r=c.rows[5];auto& l=*scene.subLists[5];BattleEquipmentSelection out;
+    if(r.cursor<0) {
+        if(input.left!=input.right)out.hand=input.right?1:0;
+        else if(input.down)r.cursor=0;
+        else if(input.confirm)out.useEquipped=true;
+        return out;
+    }
+    if(input.up && r.cursor<2){r.cursor=-1;return out;}
+    const int row=r.cursor/2,col=r.cursor%2;
+    r.cursor=std::min(int(r.values.size())-1,std::clamp(row+int(input.down)-int(input.up),0,int((r.values.size()-1)/2))*2+std::clamp(col+int(input.right)-int(input.left),0,1));
+    const int top=r.cursor/2*r.itemHeight,bottom=top+r.itemHeight;
+    if(top+l.scroll[1]<0)l.scroll[1]=float(-top);
+    if(bottom+l.scroll[1]>l.rect[3]-4)l.scroll[1]=float(l.rect[3]-4-bottom);
+    if(input.confirm)out.row=r.cursor;return out;
+}
 std::vector<int> battleTargetIDs(const BattleState& b,unsigned partySlots,int mode,unsigned flags,const std::array<BattlePlayerModel,13>& models) {
     if(partySlots>5) throw Unsupported("Target list party partition");
     std::vector<int> ids;
