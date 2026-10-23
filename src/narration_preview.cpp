@@ -7,6 +7,8 @@
 #include "field_story.h"
 #include "field_story_render.h"
 #include "battle_render.h"
+#include "battle_hud.h"
+#include "battle_fade.h"
 #include "battle_victory.h"
 #include "preview_buffer.h"
 #include "preview_scale.h"
@@ -54,6 +56,7 @@ PreviewBuffer windowBuffer;
 TitleMenu front;
 StoryJournal journal;
 std::unique_ptr<StoryCapture> automaticCapture;
+std::optional<BattleHudAssets> battleHudAssets;
 std::uint32_t storySeed=0x53455241;
 std::filesystem::path saveDirectory;
 std::filesystem::path legacyTestCheckpoint,testCheckpoint;
@@ -153,7 +156,7 @@ void prepareBattleArt() {
 }
 void writeStopReport(std::ostream& out) {
     if(!story)return;
-    out<<"FFSeraph 0.1.110\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.111\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -409,7 +412,7 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.110",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.111",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -422,13 +425,35 @@ void draw(HDC dc,int w,int h) {
     try {
     {
         auto image=showingBattleArt?renderBattleStory(*story,*battleArtAssets,
-                story->battle.view().i32(0x6de8)==0?BattleRenderMode::sceneVisibility:
-                story->battle.view().i32(0x6de8)==1?BattleRenderMode::startupInspection:BattleRenderMode::setupInspection).pixels
+                story->battle.view().i32(0x6de8)==0?BattleRenderMode::sceneVisibility:BattleRenderMode::setupInspection).pixels
             :renderFieldView(*story,fieldConstants).pixels;
         for(std::size_t p=0;p<image.rgba.size();p+=4) std::swap(image.rgba[p],image.rgba[p+2]);
         Gdiplus::Bitmap bitmap(640,384,640*4,PixelFormat32bppARGB,image.rgba.data());
         g.SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
         g.DrawImage(&bitmap,0,0,640,384);
+    }
+    if(showingBattleArt && !story->battleEnd.completed && battlePartyHudVisible(story->battle)) {
+        if(!battleHudAssets)battleHudAssets=prepareBattleHudAssets(root);
+        const bool targets=story->battle.view().u8(0x7c4c)!=0;
+        auto commands=battlePartyHud(story->battle,5,battleHudAssets->animation,targets,
+            [&](int id){const auto m=story->battlePersistent.members.at(id).view();std::string name;for(unsigned i=0;i<0x30&&m.u8(i);++i)name+=char(m.u8(i));return name;},
+            [&](int id){return story->battleSystemMessage(id);},story->battleControls.language);
+        if(!targets){auto enemies=battleEnemyHud(story->battle,[&](int id){return story->battleControls.enemies.at(id);});commands.insert(commands.end(),enemies.begin(),enemies.end());}
+        Gdiplus::Font hudFont(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        for(const auto& d:commands){const auto& r=d.rect;
+            if(d.kind==BattleHudKind::window){previewWindow(g,r[0],r[1],r[2],r[3]);continue;}
+            if(d.kind==BattleHudKind::border){if(d.value==2)previewSelection(g,r[0],r[1],r[2],r[3]);continue;}
+            if(d.kind==BattleHudKind::icon){auto cmd=battleHudIcon(*battleHudAssets,d);const auto position=cmd.destination;cmd.destination[0]=cmd.destination[1]=0;
+                ImagePixels pixels{cmd.source[2],cmd.source[3],std::vector<std::uint8_t>(std::size_t(cmd.source[2])*cmd.source[3]*4)};
+                drawBattleRectangle(pixels,battleHudAssets->images.at(cmd.texture).pixels,cmd);for(std::size_t i=0;i<pixels.rgba.size();i+=4)std::swap(pixels.rgba[i],pixels.rgba[i+2]);
+                Gdiplus::Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());g.DrawImage(&bitmap,int(position[0]),int(position[1]),pixels.width,pixels.height);continue;}
+            Gdiplus::SolidBrush ink(Gdiplus::Color(d.color&255U,d.color>>24,(d.color>>16)&255U,(d.color>>8)&255U));
+            if(d.kind==BattleHudKind::fill){g.FillRectangle(&ink,r[0],r[1],r[2],r[3]);continue;}
+            Gdiplus::StringFormat align;align.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);align.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);
+            const bool right=(d.flags&7)==4;align.SetAlignment(right?Gdiplus::StringAlignmentFar:Gdiplus::StringAlignmentNear);
+            const int width=d.text=="/"?12:right?48:(r[0]==6?132:((r[0]==180||r[0]==179||r[0]==12||r[0]==11)?100:136));
+            g.DrawString(wide(d.text).c_str(),-1,&hudFont,Gdiplus::RectF(float(r[0]-(right?width:0)),float(r[1]),float(width),20),&align,&ink);
+        }
     }
     if(showingBattleArt && story->battle.view().i32(0x6dfc)==2 && story->battle.view().u8(0x6e0d)) {
         const auto v=story->battle.view();unsigned index=0;
@@ -488,6 +513,12 @@ void draw(HDC dc,int w,int h) {
     }
     if(showingBattleArt && !story->battleEnd.completed) if(const auto rgba=battleScreenColor(story->battle,0xa8)) {
         Gdiplus::SolidBrush fade(Gdiplus::Color(*rgba&255U,(*rgba>>24)&255U,(*rgba>>16)&255U,(*rgba>>8)&255U));
+        g.FillRectangle(&fade,0,0,640,384);
+    }
+    if(showingBattleArt && story->battle.view().i32(0x6de8)==1) {
+        // BattleSceneDraw's white startup layer covers the complete BattleDraw,
+        // including the HUD. The raster above leaves this final layer to us.
+        Gdiplus::SolidBrush fade(Gdiplus::Color(battleFadeWhiteAlpha(story->battle),255,255,255));
         g.FillRectangle(&fade,0,0,640,384);
     }
     if(!showingBattleArt) {
@@ -833,16 +864,18 @@ int wmain(int argc,wchar_t** argv) {
         fieldConstants=Bytes::load(root/"field_constant.dat");messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
         if(!output && !frontendDirectory && !captureDirectory){wchar_t executable[32768];const auto n=GetModuleFileNameW(nullptr,executable,32768);
             if(n && n<32768)captureDirectory=std::filesystem::path(executable).parent_path()/"reports"/"automatic-stops";}
-        if(captureDirectory)try{StoryCaptureConfig config;config.directory=*captureDirectory;config.assets=root;config.layout=testCheckpoint.empty()?layoutFingerprint():10;config.interval=captureInterval;
+        if(captureDirectory)try{StoryCaptureConfig config;config.directory=*captureDirectory;config.assets=root;config.layout=testCheckpoint.empty()?layoutFingerprint():readStoryCheckpoint(testCheckpoint).layout;config.interval=captureInterval;
             automaticCapture=std::make_unique<StoryCapture>(std::move(config));}catch(const std::exception& e){std::cerr<<"Automatic capture: "<<e.what()<<'\n';}
         if(output && frontSnapshot.empty())reset();else {front.open(FrontPage::title);refreshSlots();}
         if(!testCheckpoint.empty()) {
             if(!output || !frontSnapshot.empty())throw std::runtime_error("Test checkpoint requires a gameplay snapshot");
-            const auto c=readStoryCheckpoint(testCheckpoint);if(c.layout!=10)throw std::runtime_error("Test checkpoint requires fixed-width10 evidence");
+            const auto c=readStoryCheckpoint(testCheckpoint);if(c.layout!=10 && c.layout!=layoutFingerprint())throw std::runtime_error("Snapshot checkpoint needs compatible desktop or fixed-width10 text layout");
             const auto configure=[&](FieldStoryRuntime& s){auto* owner=&s;const auto width=[](const std::string& text){return int(text.size())*10;};s.fieldStringWidth=width;
                 s.scene.sentenceLayout=[owner,width](int id,int w){return sentenceLines(fieldNameText(messages.records.at(id).text,owner->names),w,width);};
                 s.scene.messageLayout=[owner,width](int bank,int id,int w){if(bank!=0)throw Unsupported("Snapshot message bank");const auto& m=messages.records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,owner->names),w,width),fieldNameText(m.speaker,owner->names)};};};
-            StoryReplay load(c,storyAssetFingerprint(root),10,root,configure);while(!load.step()){}story=load.take();if(!automaticCapture)configureStory(*story);
+            const bool desktopLayout=c.layout==layoutFingerprint();
+            const std::function<void(FieldStoryRuntime&)> replayLayout=desktopLayout?std::function<void(FieldStoryRuntime&)>(configureStory):configure;
+            StoryReplay load(c,storyAssetFingerprint(root),desktopLayout?layoutFingerprint():10,root,replayLayout);while(!load.step()){}story=load.take();if(!automaticCapture && !desktopLayout)configureStory(*story);
             scene=&story->scene;journal=c.journal;frame=story->frame;storySeed=c.seed;stopped=c.boundary;paused=!stopped.empty();
             if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);prepareBattleArt();
         }
@@ -874,7 +907,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.110",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.111",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}

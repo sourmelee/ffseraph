@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-23",
+  "baseline_commit": "05ce909f2b1012546cf023d167691641c8556e57",
+  "frame": 7168,
+  "map": 1,
+  "generation": 13,
+  "formation": 3,
+  "script_pc": 144777,
+  "opcode": 21,
+  "owner": 3,
+  "selected": 3,
+  "reason": "BattleScene retained Native BattleScriptExec retained pc=144777 opcode=21 owner=3 selected=3: Opcode 21 has not been reconstructed: formation 3 from Map 1",
+  "assets": 12678790212838797241,
+  "layout": 3088041598417776957,
+  "state": 8610340018858618575,
+  "matching_automatic_capture": true,
+  "reported_command": "Focus",
+  "artifacts": [
+    {
+      "file": "focus.png",
+      "sha256": "a7d7f966841cb1432bdf977205f60a5e572fc6b320179c0362b249739449bcff"
+    },
+    {
+      "file": "focus.meta",
+      "sha256": "27d15b41d813aa67ecec817f4c37673027021236c666be9f695291aeed031b67"
+    },
+    {
+      "file": "focus.txt",
+      "sha256": "867f8c3c73837049479e62c544379bd814705f5992cb7d7739246963847f98b8"
+    },
+    {
+      "file": "focus.ffs",
+      "sha256": "0c222df343baab39173a2211c680d7dcfb4201bff1b889b7517243013096983b"
+    },
+    {
+      "file": "focus-before.ffs",
+      "sha256": "d29d7e5bce3cff62135c5f250c6d5556649e51a42a2ca5c1f4102ac36e1c6172"
+    }
+  ]
+}

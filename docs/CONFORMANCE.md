@@ -1,6 +1,56 @@
 # FFOracle native conformance
 
-## Current 0.1.110: bounded automatic stop evidence and subsystem plan
+## Current 0.1.111: live bottom battle panels
+
+Started clean at05ce909f2b1012546cf023d167691641c8556e57 (0.1.110).
+The user requested the bottom battle UI before continuing the broader command
+batch. The battle view now draws actual party names, HP/maximum HP, MP,
+turn/casting gauges and buff/status icons, plus living enemy groups/counts.
+Selected-member styling and full-width target mode follow the original drawing
+rules. Target mode adds ailments/status text and omits the ATB bar. Empty native
+party slots stay empty. Item/skill information replaces the party panel. Battle
+entry's final white layer now covers the panel as well as the arena; results
+and existing final fades retain their ordering. The desktop font/window skin
+remains a seam; integer nearest scaling stays unchanged.
+
+480 native ARM64 panel profiles compare12161 ordered drawing commands,
+including gauge widths/heights/colours, one-to-five party slots, selected names,
+status expiry/language variants and living/special enemy grouping.32 additional
+single-flag probes identify original ailment icons. Numeric formatting, resource
+text, desktop raster/widgets and CalcEnemyGroup's unrelated CheckEnemyPosition
+row writes are recorded seams. Drawing never advances timing, RNG or actors.
+The real command/target/cancel/submit test checks four HUD projections and the
+whole runtime fingerprint. All116 CTest targets pass, zero failures,465.62s;
+four final HUD/live-control/fade/Windows-frontend checks also pass (5.84s).
+
+The original Focus screenshot and matching automatic bundle are archived in
+reports/user-stops-0.1.110. The whole failed save verifies at7168/Map1/gen13/
+formation3/scriptPC144777/opcode21/owner3/selected3, state8610340018858618575,
+assets12678790212838797241/layout3088041598417776957. The preceding checkpoint
+plus its recorded neutral input reproduces the same stop and identical screenshot.
+The opcode is an actor-animation selection dependency, still unsupported.
+Focus is not fixed by this presentation milestone. No other boundary is bypassed.
+
+Developer snapshots now accept the exact current desktop glyph fingerprint as
+well as the fixed-width10 test layout; whole-save validation remains mandatory.
+0.1.110 saves are accepted with unchanged runtime fingerprints. Original player
+saves/preferences and capture files were not edited. Native icon resources are
+cached only by the Windows display, separate from gameplay owners.
+
+FFOracle3b798b8beb6b3d5b587182600a2aa6cb926a14e8 and FFSmith
+02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc remain clean/unchanged. No updates
+adopted; exact gameplay35d1207868f7ef3b072d0d529b5b08a56b4bdb96,
+presentationc0cc6681b255aace4c8695688b418df374d21897 and scoped Item
+b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b stay pinned. All23 previous110
+and16 previous109 artifact hashes verify unchanged. No original fixture changed.
+Next gameplay priority remains equipment, Change and spell selection as one
+broader subsystem batch; include the preserved Focus dependency in its inventory.
+One verified local milestone; never push.
+
+[HUD scope](BATTLE_HUD.md), [validation](../reports/battle-hud-0.1.111.md),
+[GitHub Desktop description](../reports/commit-0.1.111.txt).
+
+## Historical 0.1.110: bounded automatic stop evidence and subsystem plan
 
 Started clean ate6e939828e82ee4f073baf92407c39298b8ebc0c (0.1.109).
 The user chose broader subsystem batches and bounded automatic capture first;

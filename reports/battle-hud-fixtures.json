@@ -1,0 +1,199 @@
+{
+  "runtime": "0.1.111",
+  "baseline_commit": "05ce909f2b1012546cf023d167691641c8556e57",
+  "gameplay_commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_commit": "c0cc6681b255aace4c8695688b418df374d21897",
+  "item_commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "reviewed_oracle_commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+  "reviewed_smith_commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+  "adopted_model_updates": [],
+  "original_binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "original_source_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "frozen_harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "earlier_fixture_bytes_changed": false,
+  "previous_milestone_artifacts_verified": 23,
+  "older_109_artifacts_verified": 16,
+  "native_panel_profiles": 480,
+  "native_ordered_draw_commands": 12161,
+  "single_flag_icon_probes": 32,
+  "validation": {
+    "ctest_targets": 116,
+    "failures": 0,
+    "seconds": 465.62,
+    "final_affected_targets": 4,
+    "final_affected_seconds": 5.84,
+    "live_draw_fingerprint_checks": 4,
+    "focus_whole_save_replay_verified": true,
+    "focus_before_plus_attempt_verified": true,
+    "focus_replay_pngs_identical": true,
+    "windows_views_visually_inspected": [
+      "focus-failed",
+      "focus-reproduced",
+      "focus640x492",
+      "opening-target",
+      "startup-fade"
+    ]
+  },
+  "focus_evidence": {
+    "date": "2026-10-23",
+    "baseline_commit": "05ce909f2b1012546cf023d167691641c8556e57",
+    "frame": 7168,
+    "map": 1,
+    "generation": 13,
+    "formation": 3,
+    "script_pc": 144777,
+    "opcode": 21,
+    "owner": 3,
+    "selected": 3,
+    "reason": "BattleScene retained Native BattleScriptExec retained pc=144777 opcode=21 owner=3 selected=3: Opcode 21 has not been reconstructed: formation 3 from Map 1",
+    "assets": 12678790212838797241,
+    "layout": 3088041598417776957,
+    "state": 8610340018858618575,
+    "matching_automatic_capture": true,
+    "reported_command": "Focus"
+  },
+  "unchanged_asset_inputs": [
+    {
+      "path": "Android/proper_obb/sysanm.dat",
+      "sha256": "088426139aed4752bb7315c34f652353a2777dc3b73af7bdff765c287a287019"
+    },
+    {
+      "path": "Android/proper_obb/sysimg0_0.png",
+      "sha256": "ec736a633b88bc77dca7fe5dfeae6256901c08de9de576f4a751e8ae7c636f9f"
+    },
+    {
+      "path": "Android/proper_obb/sysimg1_0.png",
+      "sha256": "4e82c8b1cee2faf09f8169fe5d16f41851edbd657a042f6e4f1570a9b898100e"
+    },
+    {
+      "path": "Android/proper_obb/sysimg2_0.png",
+      "sha256": "a00db1bad4a3c04dae3a2dfe03c816d32f83e1326631223e53e15e990e0b6ef1"
+    },
+    {
+      "path": "Android/proper_obb/sysimg3_0.png",
+      "sha256": "fe38268a9748a92bc716fffcb89bddbc1b4519fb63bed83a4ae69131e1f6a7fa"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "tests/fixtures/battle_hud_arm.txt",
+      "sha256": "c929cb84c766cce1587128176b5dd6e4ea31fabe869d2733d881febcb54bf855"
+    },
+    {
+      "path": "tools/export_battle_hud_arm.py",
+      "sha256": "ba4df64fdf499d8f451c58c6d73f348ba9a68770ddb0c76bf27960c4e6b4f035"
+    },
+    {
+      "path": "docs/BATTLE_HUD.md",
+      "sha256": "dbd8ea777de1638064f84112e45a6e4847d6ca4bb3cc4fead6ec10080a6859fa"
+    },
+    {
+      "path": "reports/upstream-review-0.1.111.json",
+      "sha256": "e76a351e037cf9b2ed0d2c63b57e265c361d9cf7a353e80855f20ad0bdc50dc9"
+    },
+    {
+      "path": "reports/commit-0.1.111.txt",
+      "sha256": "3bfd266f6772325df416612cdf90d78eedc45d8182496703f722c8c0d591c0a3"
+    },
+    {
+      "path": "reports/automatic-capture-fixtures.json",
+      "sha256": "4afd1dce5edb7380c9c647d18e3ab8a80507dd5850831ad1351323f5baa1c436"
+    },
+    {
+      "path": "reports/user-stops-0.1.110/focus-before.ffs",
+      "sha256": "d29d7e5bce3cff62135c5f250c6d5556649e51a42a2ca5c1f4102ac36e1c6172"
+    },
+    {
+      "path": "reports/user-stops-0.1.110/focus.ffs",
+      "sha256": "0c222df343baab39173a2211c680d7dcfb4201bff1b889b7517243013096983b"
+    },
+    {
+      "path": "reports/user-stops-0.1.110/focus.meta",
+      "sha256": "27d15b41d813aa67ecec817f4c37673027021236c666be9f695291aeed031b67"
+    },
+    {
+      "path": "reports/user-stops-0.1.110/focus.png",
+      "sha256": "a7d7f966841cb1432bdf977205f60a5e572fc6b320179c0362b249739449bcff"
+    },
+    {
+      "path": "reports/user-stops-0.1.110/focus.txt",
+      "sha256": "867f8c3c73837049479e62c544379bd814705f5992cb7d7739246963847f98b8"
+    },
+    {
+      "path": "reports/user-stops-0.1.110/index.json",
+      "sha256": "1992a9210f9bc5b175a2fc3801dcbd5df022a995422534f8a97078ca76e7b31b"
+    },
+    {
+      "path": "reports/battle-hud-0.1.111.md",
+      "sha256": "9e94dbf7bc9e34176bf10ed3831ac7f85286bcdd2e59ef65029a6b0ac6748ea6"
+    },
+    {
+      "path": "reports/battle-hud-arm.json",
+      "sha256": "85c6a637d37bf47b313050378735c34efec644019d794ca170fdc32c42d9fcd4"
+    },
+    {
+      "path": "reports/battle-hud-arm.log",
+      "sha256": "85c6a637d37bf47b313050378735c34efec644019d794ca170fdc32c42d9fcd4"
+    },
+    {
+      "path": "reports/battle-hud-ctest.log",
+      "sha256": "20602e18c6980f61315b15af9a204d24c979110eaa447c6f32d94e9fd30129d4"
+    },
+    {
+      "path": "reports/battle-hud-final-focused.log",
+      "sha256": "36302ffdf65c1658daf2620a9a1aff6352b99cc0e1809c1fc1dc44ae18c9d249"
+    },
+    {
+      "path": "reports/battle-hud-final-targets.log",
+      "sha256": "9bc2eac35053ab11ef0b5ef10baec5aa2fd88bf32024fbe6a973ca274ddd0db8"
+    },
+    {
+      "path": "reports/battle-hud-focus-reproduced.log",
+      "sha256": "d6d6c7060615f5018434e737b02cfe0889c9e46f564f6fbaa9593123c3ca45b0"
+    },
+    {
+      "path": "reports/battle-hud-focus-reproduced.png",
+      "sha256": "0c2aac60e4733405448caa70907440bf71345c83e8a5b9d2916f7a7cd7b22e08"
+    },
+    {
+      "path": "reports/battle-hud-focus-small.log",
+      "sha256": "d6d6c7060615f5018434e737b02cfe0889c9e46f564f6fbaa9593123c3ca45b0"
+    },
+    {
+      "path": "reports/battle-hud-focus-small.png",
+      "sha256": "579b703ffa1d47f5bdb66603c2c2cda5e148fe55740dafe9575cd07bfb23ea5a"
+    },
+    {
+      "path": "reports/battle-hud-focus.log",
+      "sha256": "d6d6c7060615f5018434e737b02cfe0889c9e46f564f6fbaa9593123c3ca45b0"
+    },
+    {
+      "path": "reports/battle-hud-focus.png",
+      "sha256": "0c2aac60e4733405448caa70907440bf71345c83e8a5b9d2916f7a7cd7b22e08"
+    },
+    {
+      "path": "reports/battle-hud-focused.log",
+      "sha256": "f27814dae28be4a10ffcd9996405ce363f1757900c5d94ad1249a0c5eff261a0"
+    },
+    {
+      "path": "reports/battle-hud-full-build.log",
+      "sha256": "bfe3a0d6880b204f5dffb0a18c8534f3f6dd0be28f63edeb11352df9f8700773"
+    },
+    {
+      "path": "reports/battle-hud-opening-target.log",
+      "sha256": "b72ccec8559248dbd71685f7e08d994184575f1b38b7f6621d4bbb379872615c"
+    },
+    {
+      "path": "reports/battle-hud-opening-target.png",
+      "sha256": "d1aaeb12908baacdabbb27847847603c6002592842a75a897ff9cfa865660f8a"
+    },
+    {
+      "path": "reports/battle-hud-startup.log",
+      "sha256": "8bb5fd9a00cceba059283f3b7c66a0c8e0d732ff8a38a23a5eefa70f7df39b5d"
+    },
+    {
+      "path": "reports/battle-hud-startup.png",
+      "sha256": "b962cb8715dc036c704b5f7f338c4e35a2f14d9b2450b068279dbf1ed6c8af5b"
+    }
+  ]
+}

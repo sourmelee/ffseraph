@@ -1,5 +1,8 @@
 #include "field_story.h"
 #include "battle_render.h"
+#include "battle_hud.h"
+#include "story_save.h"
+#include <algorithm>
 #include <iostream>
 #include <set>
 using namespace seraph;
@@ -10,12 +13,21 @@ int main(int argc,char** argv){try {
     s.scene.sentenceLayout=[&](int id,int w){return sentenceLines(fieldNameText(messages.records.at(id).text,s.names),w,[](const auto& t){return int(t.size())*10;});};
     s.scene.messageLayout=[&](int bank,int id,int w){require(bank==0,"message bank");const auto& m=messages.records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,s.names),w,[](const auto& t){return int(t.size())*10;}),fieldNameText(m.speaker,s.names)};};
     const std::set<unsigned> inputs{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200,4500,4504,4508,4512};
+    const auto hudAssets=prepareBattleHudAssets(argv[1]);unsigned hudViews=0;
     std::string boundary;bool menu=false,target=false,cancelled=false,submitted=false;
     for(unsigned t=0;t<4531;++t) {
         const bool confirm=inputs.count(t)!=0;
         // Select Attack, cancel target, then select and confirm the real enemy.
         const unsigned key=t==4504?0x400000U:confirm?0x100000U:0U;
         try{s.tick(key,confirm && t!=4504);}catch(const Unsupported& e){boundary=e.what();break;}
+        if(s.frame==4485 || s.frame==4501 || s.frame==4505 || s.frame==4513){
+            const auto before=storyStateFingerprint(s);const bool targets=s.battle.view().u8(0x7c4c)!=0;
+            const auto hud=battlePartyHud(s.battle,5,hudAssets.animation,targets,[&](int id){return s.names.members.at(id);},[&](int id){return s.battleSystemMessage(id);});
+            require(!hud.empty() && hud.front().rect==std::array<int,4>{targets?0:168,275,targets?640:472,109},"Live normal/target HUD must use original bottom layout");
+            require(std::any_of(hud.begin(),hud.end(),[&](const auto& d){return d.kind==BattleHudKind::text && d.text==std::to_string(s.battle.actor(0).i32(0x30));}),"HUD must read actual in-battle HP");
+            const auto enemies=battleEnemyHud(s.battle,[&](int id){return s.battleControls.enemies.at(id);});require(enemies.size()>1,"Live encounter enemy label");
+            require(storyStateFingerprint(s)==before,"HUD must not change any runtime owner, RNG or input state");++hudViews;
+        }
         if(s.frame==4485) {
             menu=true;const auto& l=*s.battleScene.subLists[0];
             require(l.buttons.size()==4 && l.buttons[0]->text=="Attack" && l.buttons[1]->text=="Item" && l.buttons[2]->text=="Defend" && l.buttons[3]->text=="Change","Actual localized retail commands");
@@ -36,7 +48,7 @@ int main(int argc,char** argv){try {
     }
     const auto v=s.battle.view();const auto a=s.battle.actor(0);
     std::cout<<"BOUNDARY frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" why="<<boundary<<"\nSTATE hp="<<a.i32(0x30)<<'/'<<s.battle.actor(5).i32(0x30)<<" RNG="<<s.battlePersistent.random.used()<<" menu="<<unsigned(v.u8(0x6e0d))<<" playerAction="<<a.i32(0x508)<<" step="<<a.i32(0x510)<<" depth="<<a.i32(0x608)<<" pending="<<v.i32(0x8134)<<" main="<<s.battleMain.completedFrames<<" gates="<<s.battleMain.gateCalls<<" scene="<<v.u32(0x7dbc)<<" passes="<<s.battleSchedulerStart.passes<<" pc="<<s.battleScriptRuntime.cursor<<" instructions="<<s.battleScriptRuntime.instructions<<" pops="<<s.battleScriptRuntime.completedFrames<<'\n';
-    require(menu && target && cancelled && submitted,"Real opening did not traverse command/cancel/target/submit");
+    require(menu && target && cancelled && submitted && hudViews==4,"Real opening did not traverse command/cancel/target/submit/HUD");
     require(s.frame==4531 && s.mapId==300 && s.mapGeneration==9 && boundary.empty(),"Completed prefix before player action entry");
     require(a.i32(0x508)==10 && !a.i32(0x510) && !a.i32(0x608) && a.u8(0x504)==1 && v.i32(0x8134)==1 && v.i32(0x8138)==0,"Original scheduler must start Sol's queued command");
     require(a.i32(0x418)==1 && a.i32(0x420)==1 && a.i32(0x434)==4 && a.u64(0x448)==battleActorHandle(5),"Scheduler copied the confirmed pass into actual action work");

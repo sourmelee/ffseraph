@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.110**.
+Started 2026-09-19. Native reconstruction version **0.1.111**.
 Current checkpoint notes updated 2026-10-23.
 
 World-map walking now selects and initializes real random encounters. Static-monster
@@ -27,7 +27,7 @@ confirm and Backspace to cancel a target. **F3** opens saved Original/Chiptune
 audio settings; **M** mutes and **+ / -** adjusts volume. The initial volume is
 50%. **P** pauses gameplay/audio. See [audio controls](docs/AUDIO.md).
 
-Local PC checkpoints accept verified 0.1.97–0.1.109 saves, with the
+Local PC checkpoints accept verified 0.1.97–0.1.110 saves, with the
 same original game data and compatible text layout. Load Game shows progress and supports cancellation;
 a damaged or incompatible save leaves your current game intact. Music resumes
 from the beginning of the current track. Original Android save import and
@@ -42,7 +42,10 @@ Arrow keys now walk; Enter/Space interacts. The reported random query now works;
 tested walking enters formation4 at8064 and returns to player control at9115 after
 EXP/results. Effect variant colours now draw through Diana’s weapon animation.
 Battle menus and messages use opaque framed windows. Item opens the real bag
-list, supports targeting and Backspace cancellation. Item effects/equipment,
+list. The bottom battle panels show actual party HP/maximum HP, MP, turn/casting
+gauges, status icons and enemy names/counts; targeting uses the original full
+party layout. See [battle panels](docs/BATTLE_HUD.md). Item
+supports targeting and Backspace cancellation. Item effects/equipment,
 Change and broader field services/menus remain in progress. See [walking scope](docs/PLAYER_WALKING.md).
 The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
 Automatic capture also keeps three recent replay checkpoints and five stop

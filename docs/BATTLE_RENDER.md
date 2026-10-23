@@ -1,5 +1,17 @@
 # Battle rendering preparation (0.1.65)
 
+## Current0.1.111: bottom battle panels
+
+The Windows battle view now includes live party vitals, native turn/casting
+gauges and status icons, enemy groups and the full-width target panel. Original
+panel geometry/values/colours/order are verified by independent native traces;
+the desktop font/window raster remains a presentation seam. See
+[current HUD scope](BATTLE_HUD.md). The inspection renderer still does not claim
+complete original BattleDraw/GL parity; the historical preparation notes below
+describe their dated boundaries.
+
+## Historical preparation checkpoints
+
 Current 0.1.71 advances the same real formation150 through the original ten-frame
 BattleScene fade-in, frames4275..4284. Retain **frame4285 / Map300 / generation9 /
 game4 immediately before BattleMain**, source62697, after the caller adopts2.

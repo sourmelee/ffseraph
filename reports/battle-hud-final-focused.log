@@ -1,0 +1,13 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 14: title_frontend_windows
+    Start 29: battle_controls_live_story
+1/4 Test #14: title_frontend_windows ...........   Passed    4.75 sec
+    Start  1: battle_hud_contracts
+2/4 Test  #1: battle_hud_contracts .............   Passed    0.20 sec
+    Start 47: battle_fade_contracts
+3/4 Test #47: battle_fade_contracts ............   Passed    0.04 sec
+4/4 Test #29: battle_controls_live_story .......   Passed    5.82 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   5.84 sec

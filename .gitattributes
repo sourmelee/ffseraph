@@ -51,3 +51,13 @@ reports/automatic-capture*.log text eol=lf
 reports/automatic-capture*.md text eol=lf
 reports/upstream-review-0.1.110.json text eol=lf
 reports/commit-0.1.110.txt text eol=lf
+
+tools/export_battle_hud_arm.py text eol=lf
+reports/battle-hud*.json text eol=lf
+reports/battle-hud*.log text eol=lf
+reports/battle-hud*.md text eol=lf
+reports/user-stops-0.1.110/* -text
+reports/user-stops-0.1.110/*.txt binary
+reports/user-stops-0.1.110/*.json text eol=lf
+reports/upstream-review-0.1.111.json text eol=lf
+reports/commit-0.1.111.txt text eol=lf
