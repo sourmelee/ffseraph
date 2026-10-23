@@ -83,3 +83,14 @@ reports/battle-equipment*.md text eol=lf
 reports/battle-equipment*.ffs -text
 reports/upstream-review-0.1.113.json text eol=lf
 reports/commit-0.1.113.txt text eol=lf
+
+tools/export_battle_spells_arm.py text eol=lf
+docs/BATTLE_SPELLS.md text eol=lf
+reports/battle-spells*.json text eol=lf
+reports/battle-spells*.log text eol=lf
+reports/battle-spells*.txt text eol=lf
+reports/battle-spells-inventory-113.txt binary
+reports/battle-spells*.md text eol=lf
+reports/battle-spells*.ffs -text
+reports/upstream-review-0.1.114.json text eol=lf
+reports/commit-0.1.114.txt text eol=lf

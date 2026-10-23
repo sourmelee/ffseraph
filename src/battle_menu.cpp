@@ -211,6 +211,21 @@ void stepBattleCommandMenu(BattleState& b,BattlePersistentState& game,
         if(!s.stepEquipment)throw Unsupported("BattleMenuExec requires command sub-menu execution");
         s.stepEquipment();return;
     }
+    if(v.i32(0x6e18)==2 && s.checkSpells) {
+        if(!s.itemCancel||!s.itemSelection)throw Unsupported("Spell menu requires its input owner");
+        if(s.itemCancel()){call(s.reserveSE,"ReserveSE",1);v.put32(0x6e18,1);b.actor(slot).put32(0x4d0,0);checkBattleMenuCommands(b,game,slot,s.updateRows);v.put32(0x7dec,v.u32(0x7dec)&0xfff0ffffU);return;}
+        s.checkSpells();
+        if(const auto row=s.itemSelection()) {
+            v.put32(0x6e30,2);
+            if(*row<0||*row>=v.i32(0x6fc8))throw Unsupported("Spell selection exceeds its list");
+            if(v.u8(0x79cc+*row)){
+                auto a=b.actor(slot);const int pass=a.i32(0x478),id=v.i32(0x6fcc+4*(*row));if(pass<0||pass>=4)throw Unsupported("Spell pass range");
+                a.put32(0x47c+4*pass,id);a.put32(0x4d0,1);const auto c=game.commands.at(v.i32(0x6e28)).view();
+                call(s.startTarget,"StartSelectTarget",unsigned((c.u16(0x24)&8U)?c.u8(0x1c):game.magic.at(id).view().u8(0x44)));
+            }
+        }
+        return;
+    }
     if(v.i32(0x6e18)==3) {
         if(!s.itemCancel || !s.itemSelection)throw Unsupported("Battle item menu requires its input owner");
         if(s.itemCancel()) {

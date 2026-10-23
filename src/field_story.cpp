@@ -1,3 +1,4 @@
+#include "battle_spells.h"
 #include "battle_victory.h"
 #include "battle_poison.h"
 #include "battle_target_order.h"
@@ -748,6 +749,19 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 throw Unsupported("Static attack flash requires the live static object/image owners");
                             for(int texture:battleModels[slot].textures)resources.palette.controllers.setStaticAttackFlash(texture);
                         };
+                        action.spellAction=[this,&action](unsigned slot) {
+                            BattleSpellServices spell;
+                            spell.message=[this,slot](const std::string& text,int id,int duration){
+                                if(id==-2){const auto a=battle.actor(slot);const auto& name=battleControls.spells.at(a.i32(0x46c))[0];if(name.empty())return;
+                                    startBattleTopMessage(battle,name,duration);const int cat=battlePersistent.magic.at(a.i32(0x46c)).view().u8(0x10);battle.view().put32(0x7d74,cat>=1&&cat<=3?cat*2+0x68:0);
+                                }else startBattleTopMessage(battle,id>=0?fieldNameText(battleMessages_.at(id),names):text,duration);
+                            };
+                            spell.effect=[this](int bank,int entry,int base,int target,int variant,int priority,int weapon,bool flip){
+                                const int id=battleEffects.play(root_,*scene.effects,resources,battle,battlePersistent,battleModels,bank,entry,base,target,variant,priority,weapon);
+                                if(id>=0&&flip)battleEffects.bindings.at(id).flip=1;
+                            };
+                            execBattleSpellAction(battle,battlePersistent,5,slot,action,spell);
+                        };
                         return execBattleCharacterActions(battle,battlePersistent,5,action);
                     };
                     services.damageAction=[this] {
@@ -810,6 +824,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 throw Unsupported("ReflectionDamage requires AddStatus");
                             return addBattlePoisonStatus(battle,slot);
                         };
+                        apply.clearStatus=[this](unsigned slot){clearBattlePoisonStatus(battle,slot);};
                         apply.calcFieldParam=[this] {calcBattleFieldParam(battle,battlePersistent);};
                         apply.calcActivateParam=[this](bool) {
                             if(battle.view().i32(0x7db8)>0) throw Unsupported("CalcActivateParam requires active field-magic palette ownership");
@@ -974,11 +989,15 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 menu.firstCommandRow=[this](int row){battleControls.rows[0].cursor=row;};
                 menu.startSkill=[&](bool build,bool keep) {
                     if(legacyBoundaryValidation_=="StartSelectCommand requires StartBattleMenuSkill")throw Unsupported(legacyBoundaryValidation_);
-                    startBattleItemMenu(battle,battlePersistent,menu,build,keep);
+                    if(legacyBoundaryValidation_=="Battle spell/category lists are not integrated")throw Unsupported(legacyBoundaryValidation_);
+                    if((build&&!(battlePersistent.commands.at(battle.view().i32(0x6e28)).view().u32(0x20)&1U))||(!build&&battle.view().i32(0x6e18)==2))startBattleSpellMenu(battle,battlePersistent,menu,build,keep);
+                    else startBattleItemMenu(battle,battlePersistent,menu,build,keep);
                 };
                 menu.makeItemList=[&] {
                     if(!banks.inventory)throw Unsupported("Battle item menu requires the live inventory");
-                    return battleItemCommandList(battlePersistent,battle.view().i32(0x6e28),banks.inventory->slots.at(banks.inventory->activeBag),menu.itemCount);
+                    const auto command=battle.view().i32(0x6e28);
+                    if(battlePersistent.commands.at(command).view().u32(0x20)!=1)return battleSpellCommandList(battlePersistent,memberTables,battle.actor(unsigned(*battleActorSlot(battle.view().u64(0x6e20)))).i32(0x10),command,banks.inventory->slots.at(banks.inventory->activeBag),menu.itemCount,(battle.actor(unsigned(*battleActorSlot(battle.view().u64(0x6e20)))).u32(0xc0)&0x40000000U)!=0);
+                    return battleItemCommandList(battlePersistent,command,banks.inventory->slots.at(banks.inventory->activeBag),menu.itemCount);
                 };
                 menu.itemCount=[this](int id){
                     if(!banks.inventory || id<0 || id>=640)throw Unsupported("Battle item count owner");
@@ -992,6 +1011,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 };
                 menu.itemSelection=[&]{return selectBattleItemRow(battleControls,battleScene,battle,menuInput);};
                 menu.itemCancel=[&]{return menuInput.cancel;};
+                menu.checkSpells=[&]{checkBattleSpellMenu(battle,battlePersistent,menu.updateItemRows);};
                 const auto equipmentClass=[this] {
                     const auto slot=battleActorSlot(battle.view().u64(0x6e20));if(!slot)throw Unsupported("Equipment lost its actor");
                     return memberTables.jobs.at(battlePersistent.members.at(battle.actor(unsigned(*slot)).i32(0x10)).view().u8(0x34)).equipClass;

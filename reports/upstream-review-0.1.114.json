@@ -1,0 +1,76 @@
+{
+  "date": "2026-10-23",
+  "starting_seraph_commit": "ec4f0b351d55544e70b677a7a40ff78fef9d7580",
+  "starting_tree": "clean",
+  "oracle_commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+  "oracle_tree": "clean",
+  "smith_commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+  "smith_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "item_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "new_committed_updates": [],
+  "adopted_model_updates": [],
+  "conformance_source": "build/battle-spells-source",
+  "notes": "Both sibling repositories were clean and their exact committed heads unchanged. No newer committed updates were available or adopted. Numeric magic/action sources match the current committed head; existing gameplay and presentation pins stay in force. New spell/menu work uses frozen git-show snapshots and independent original ARM executions. No sibling working source consumed or modified. Existing frozen fixtures remain byte-identical.",
+  "spell_references": [
+    {
+      "path": "ffd/battle/magic.py",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "a93276cd281bf51e17f05c5f7121877ac6c340e60ad765b2291a0caaba3e9d45",
+      "git_blob": "889bc4b2d51398a9a66d8291ce0a77133c41768b"
+    },
+    {
+      "path": "ffd/battle/action.py",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "764a5b1e406ef9c1e069b145ae3e8e8711b47c30db665b1553f16c5c595ca61e",
+      "git_blob": "d8452df9c36c09474c07b2f83532b2b328883ee0"
+    },
+    {
+      "path": "ffd/battle/script_attack.py",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "db01b55fb0be91697d231d53a732b40e02297f04c1f4704d6e3726457afa34ef",
+      "git_blob": "f1eb5fa297323dda5a2a276a2f81a7980d5a114f"
+    },
+    {
+      "path": "ffd/battle/commands.py",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "c224884ec16f1d896edf90b04784e555a2fd4ce4bb6f209aba8773e7d9549471",
+      "git_blob": "a71310468171c815748beab9dbd57d3e616930ad"
+    },
+    {
+      "path": "ffd/battle/menu.py",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "sha256": "1c92ff1693373b3f83b83526e5b0eb8a32b3c4e43b5f4afe938feafe84c11685",
+      "git_blob": "39e6dc644149e3d2da94c92912f4115c67d61785"
+    },
+    {
+      "path": "ffd/menus/use.py",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "sha256": "d146c233fc1296bc72df63efbf537e00c162234bd136a36483c3ba3c6ef5425c",
+      "git_blob": "9d9c23bf0f431731a1ac89aaf19b8e1db4e496b4"
+    },
+    {
+      "path": "docs/formats/battle_menu.md",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "sha256": "2a6efd4706449491fb44bf2bfe3e0d66a7c221fc4bc6eb58d804284bbdb1fe28",
+      "git_blob": "a6ae5534164fd4804e09691e7887a4dfe00763e7"
+    },
+    {
+      "path": "ffd/battle/physical.py",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "0f620f92d0769d917a2528aa5bb6545f51bb8a4b73a8aa25aa2ab98a970730d9",
+      "git_blob": "32fbb255a10dc27ac540eb3f6e3f2111c3fbbb51"
+    }
+  ],
+  "menu_fixture": {
+    "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+    "path": "tests/fixtures/battle_menu_vectors.json",
+    "git_blob": "c06b60e2bb05b965facfe02b6195af84b5fcbbb5",
+    "sha256": "1848492621e95b52e50ba1fc423093e6248784549be4770b95a22c5aaa45e9b8",
+    "converted_fov_sha256": "6ef1d5ab6c989749e469f01f38783a56b592c5a36e620e63e3128255f6eef388",
+    "selected_full_image_cases": 37,
+    "spell_start": 17,
+    "spell_check": 20
+  }
+}

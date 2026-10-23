@@ -58,6 +58,7 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
     // Resolve data/unsupported ownership before mutating the shared pools.
     for(std::size_t i=0;i<data->layers.size();++i) {
         const auto& l=data->layers[i];if(l.category || l.bank<0 || l.entry<0) continue;
+        if(l.type==4)continue;
         if(l.type!=3 || l.bank==5) throw Unsupported("Battle effect requires additional layer ownership: "+std::to_string(bank)+"/"+std::to_string(entry)+" layer "+std::to_string(i));
         if(l.bank<2) {
             const auto slot=l.bank?targetSlot:baseSlot;
@@ -66,9 +67,16 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
         if(l.bank==2 && binding.animations[i]->imageReferences.size()>1)
             throw Unsupported("Weapon multi-image reference lifetime needs a dedicated contract");
     }
-    const int id=f.playPrepared(data,base,target,variant,priority,[](int,int){return std::vector<std::array<int,2>>{};});
+    // BattleClass::EffectPlay recursively allocates type4 children from the
+    // battle archive. The generic field resolver must not resolve those keys.
+    // Keep the original record on the live controller after allocating its own
+    // animation cells, then attach children with their actual texture owners.
+    auto allocation=std::make_shared<EffectData>(*data);
+    for(auto& l:allocation->layers)if(!l.category&&l.type==4){l.bank=-1;l.entry=-1;}
+    const int id=f.playPrepared(allocation,base,target,variant,priority,[](int,int){return std::vector<std::array<int,2>>{};});
     if(id<0) return id;
-    const auto& controller=f.controllers[id];
+    auto& controller=f.controllers[id];controller.data=data;
+    if(bindings.size()>64)throw Unsupported("Nested battle effect exceeds bounded ownership");
     for(std::size_t i=0;i<data->layers.size();++i) {
         if(controller.animations[i]<0) continue;const auto& l=data->layers[i];const auto& animation=binding.animations[i];
         if(!animation) continue;
@@ -90,7 +98,15 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
             if(t>=0) binding.ownedReferences.push_back(t);
         }
     }
-    bindings.emplace(id,std::move(binding));++played;history.push_back({bank,entry,id});return id;
+    bindings.emplace(id,std::move(binding));++played;history.push_back({bank,entry,id});
+    for(std::size_t i=0;i<data->layers.size();++i){const auto& l=data->layers[i];if(l.category||l.type!=4||l.bank<0||l.entry<0)continue;
+        const int child=play(root,f,resources,b,game,models,l.bank,l.entry,baseSlot,targetSlot,0,priority,weapon);
+        controller.nested[i]=child;
+        if(child>=0){const auto it=std::find(f.active.begin(),f.active.end(),child);if(it!=f.active.end())f.active.erase(it);
+            auto& c=f.controllers[child];c.active=0;c.base=c.target=-1;c.baseStart=c.targetStart={};
+        }
+    }
+    return id;
 }
 int BattleEffects::damageNumber(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
     const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,unsigned slot,bool hp) {
@@ -233,8 +249,8 @@ void BattleEffects::exec(FieldEffects& f,FieldResources& resources,BattleState& 
             }
         }
         if(c.autoRelease && !c.releaseProtected && c.elapsed>=float(c.duration)) {
-            for(int t:bindings.at(id).ownedReferences) resources.releaseEffectImage(t);
-            f.releaseControlled(id);bindings.erase(id);++released;
+            std::function<void(int)> releaseBindings=[&](int current){for(int child:f.controllers[current].nested)if(child>=0)releaseBindings(child);for(int t:bindings.at(current).ownedReferences)resources.releaseEffectImage(t);bindings.erase(current);++released;};
+            releaseBindings(id);f.releaseControlled(id);
         }
     }
     if(sound) {if(!reserveSound) throw Unsupported("Battle effect sound has no reservation owner");reserveSound(std::max(0,*sound));}
@@ -266,11 +282,13 @@ void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int wid
 }
 }
 void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const FieldResources& resources) const {
-    const auto& c=f.controllers.at(id);const auto& binding=bindings.at(id);
-    EffectDrawControl control;control.variant=c.variant;control.flip=binding.flip;control.bound.resize(c.keys.size());
-    for(std::size_t i=0;i<c.keys.size();++i) control.bound[i]=c.animations[i]>=0;
-    Matrix m;std::vector<Matrix> stack;BattleEffectEnvironment environment;int blend=1;
-    for(const auto& op:effectDrawOps(*c.data,c.keys,control)) {
+    std::function<void(int,Matrix,const std::vector<EffectKeyState>*,bool,int,std::uint32_t)> render;
+    render=[&](int owner,Matrix initial,const std::vector<EffectKeyState>* local,bool nested,int drawFlip,std::uint32_t tint){
+    const auto& c=f.controllers.at(owner);const auto& binding=bindings.at(owner);const auto& keys=local?*local:c.keys;
+    EffectDrawControl control;control.variant=c.variant;control.flip=drawFlip;control.nested=nested;control.nestedDraw=true;control.color=tint;control.bound.resize(keys.size());
+    for(std::size_t i=0;i<c.keys.size();++i) control.bound[i]=c.animations[i]>=0 || c.nested[i]>=0;
+    Matrix m=initial;std::vector<Matrix> stack;BattleEffectEnvironment environment;int blend=1;
+    for(const auto& op:effectDrawOps(*c.data,keys,control)) {
         const auto& a=op.args;
         if(op.name=="environment") {environment.mode=int(a[0]);for(unsigned k=0;k<4;++k){environment.multiply[k]=float(a[1+k]);environment.add[k]=float(a[5+k]);}}
         else if(op.name=="environment_reset") environment={};
@@ -302,7 +320,19 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
                 pm=product(pm,{std::cos(angle),std::sin(angle),-std::sin(angle),std::cos(angle),0,0});
                 sprite(out,image->pixels,pm,int(frame.x),int(frame.y),int(frame.width),int(frame.height),part.flip,multiplyColor(part.color,std::uint32_t(a[4])),resources.palette.controllers.texture(t).color,environment,blend);
             }
+        } else if(op.name=="nested") {
+            const int child=c.nested.at(std::size_t(a[0]));if(child<0)continue;
+            const auto& childData=*f.controllers[child].data;std::vector<EffectKeyState> childKeys(childData.layers.size());EffectView view;view.nested=true;view.width=view.height=0;view.sine=f.sine;
+            evaluateEffect(childData,childKeys,int(a[1]),view);render(child,m,&childKeys,true,int(a[2]),std::uint32_t(a[3]));
+        } else if(op.name=="rect"||op.name=="rect_fill") {
+            const int width=int(a[2]),height=int(a[3]);if(width<=0||height<=0)continue;
+            ImagePixels white{1,1,{255,255,255,255}};PaletteColor neutral;neutral.blend=0x2100;neutral.multiply={1,1,1,1};neutral.add={0,0,0,0};
+            const auto solid=[&](double x,double y,double w,double h){auto shape=product(m,{w,0,0,h,x,y});sprite(out,white,shape,0,0,1,1,0,std::uint32_t(a[4]),neutral,environment,blend);};
+            if(op.name=="rect_fill")solid(a[0],a[1],width,height);
+            else {solid(a[0],a[1],width,1);solid(a[0],a[1]+height-1,width,1);solid(a[0],a[1],1,height);solid(a[0]+width-1,a[1],1,height);}
         } else throw Unsupported("Battle effect draw primitive "+op.name);
     }
+    };
+    render(id,Matrix{},nullptr,false,bindings.at(id).flip,0xffffffffU);
 }
 }

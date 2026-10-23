@@ -1,0 +1,175 @@
+#include "battle_spells.h"
+#include "battle_actors.h"
+#include "battle_physical.h"
+#include "battle_message.h"
+#include <algorithm>
+
+namespace seraph {
+namespace {
+int word(std::int64_t n) {const auto u=std::uint32_t(n);return int(u<=INT32_MAX?std::int64_t(u):std::int64_t(u)-0x100000000LL);}
+int mul(int a,int b){return word(std::int64_t(a)*b);}
+int asr(int n,unsigned k){return n>=0?n>>k:int(-1-(std::uint32_t(-1-std::int64_t(n))>>k));}
+unsigned slotOf(std::uint64_t h){const auto s=battleActorSlot(h);if(!s||*s<0||*s>=13)throw Unsupported("Spell requires its actual actor owner");return unsigned(*s);}
+unsigned record(ConstBattleImageView a){const int d=a.i32(0x608);if(d<0||d>=25)throw Unsupported("Spell action stack range");return 0x508+32*unsigned(d);}
+void flag(BattleImageView v,unsigned p,unsigned bits){v.put32(p,v.u32(p)|bits);}
+void wait(BattleState& b,unsigned f){flag(b.view(),0x7df4,f);}
+ConstBattleImageView member(const BattlePersistentState& g,ConstBattleImageView a){if(!a.u64(8))throw Unsupported("Spell requires its persistent member");return g.members.at(int(a.u64(8)-1)).view();}
+ConstBattleImageView magic(const BattlePersistentState& g,ConstBattleImageView a){return g.magic.at(a.i32(0x46c)).view();}
+template<class F,class... A> void call(const F& f,const char* name,A... a){if(!f)throw Unsupported(std::string("Spell requires ")+name);f(a...);}
+void clearResolved(BattleImageView v){v.put32(0x7e9c,0);for(unsigned p=0x7ea0;p<=0x7f00;p+=8)v.put64(p,0);}
+void copyTargets(BattleState& b){auto v=b.view();clearResolved(v);v.put32(0x7e9c,v.u32(0x7f08));for(unsigned i=0;i<v.u32(0x7f08);++i)v.put64(0x7ea0+8*i,v.u64(0x7f10+8*i));}
+void stamp(BattleState& b,unsigned k){auto v=b.view();const auto a=b.actor(k);if(v.u32(0x7df0)&0x200U)return;for(unsigned i=0;i<v.u32(0x7e9c);++i){auto t=b.actor(slotOf(v.u64(0x7ea0+8*i)));t.put64(0x4f0,battleActorHandle(int(k)));t.put32(0x4f8,a.u32(0x418));t.put32(0x4fc,a.u32(0x46c));}}
+void allWait(BattleState& b,const BattleActionServices& s){for(unsigned i=0;i<13;++i)if(b.actor(i).u8(0)&&!b.actor(i).u8(0x504))call(s.waitAnimation,"SetChrWaitAnim",i);}
+void applyRequest(BattleState& b){auto v=b.view();resolveBattleAttackTargets(b);v.put16(0x7db0,0x101);if(!v.u8(0x6e7c))v.put16(0x7db4,0x101);wait(b,8);}
+void targets(BattleState& b,const BattlePersistentState& g,unsigned partySlots,unsigned k,const BattleActionServices& s){
+    auto v=b.view();const auto a=b.actor(k);const auto m=magic(g,a);const int pass=a.i32(0x41c);if(pass<0||pass>1)throw Unsupported("Spell target pass range");
+    const auto mode=a.u32(0x434+4*pass);const auto chosen=a.u64(0x448+8*pass);unsigned mask=0;
+    if(a.i32(0x468)==1&&(m.u16(0x42)&0x200U))for(unsigned i=0;i<13;++i){const auto t=b.actor(i);if(t.u8(0)&&(t.u32(0xb8)&0x10000000U)&&!(t.u32(0xb4)&0xc0U)&&!(t.u32(0xb8)&0x20400U))throw Unsupported("Spell Runic interception requires its native effect/refund owner");}
+    if(m.u8(0x3e)==2&&(a.i32(0x14)!=0||mode<4))mask=(m.u16(0x40)>>5)&6;
+    if((a.i32(0x14)==0&&mode<4)||(a.i32(0x14)==1&&mode>3))mask|=1;
+    if(mode!=0&&mode!=1&&mode!=4&&mode!=5&&mode!=9)throw Unsupported("Spell action target mode "+std::to_string(mode)+" requires its native owner");
+    for(unsigned p=0x7f80;p<=0x7fe0;p+=8)v.put64(p,0);clearResolved(v);v.put32(0x7f04,0);v.put32(0x7f08,0);
+    for(unsigned p=0x7f10;p<=0x7f68;p+=8)v.put64(p,0);v.put64(0x7f6c,0);v.put64(0x7f74,0);
+    const auto add=[&](unsigned i){const auto t=b.actor(i);if(!t.u8(0)||(t.u32(0xb8)&0x20400U)||(t.i32(0x14)==0&&(t.u32(0xb8)&0x800U))||(!(mask&2)&&(t.u32(0xb4)&0x40U))||(!(mask&4)&&(t.u32(0xb4)&0x80U)))return;const auto n=v.u32(0x7f08);v.put64(0x7f10+8*n,battleActorHandle(int(i)));v.put32(0x7f08,n+1);};
+    if(mode==1){for(unsigned i=0;i<partySlots;++i)add(i);}else if(mode==5){for(unsigned i=5;i<13;++i)add(i);}else if(chosen){const auto i=slotOf(chosen);if(mode==9||b.actor(i).i32(0x14)==int(mode==4))add(i);}
+    if(!v.u32(0x7f08)&&!(mask&1)){
+        if(mode==4&&a.i32(0x14)==0){if(!s.enemyFallback)throw Unsupported("Spell requires original enemy fallback");const auto next=s.enemyFallback(k);if(next){v.put64(0x7f10,battleActorHandle(int(*next)));v.put32(0x7f08,1);}}
+        else if(mode==0||mode==4)throw Unsupported("Spell requires original random target fallback");
+    }
+    v.put32(0x7e98,mask);
+}
+void hitAndDamage(BattleState& b,BattlePersistentState& g,unsigned k){
+    auto v=b.view();auto a=b.actor(k);const auto m=magic(g,a);
+    for(unsigned i=0;i<v.u32(0x7f08);++i){const auto n=slotOf(v.u64(0x7f10+8*i));auto t=b.actor(n);
+        if(!battleMagicHit(b,g,k,n)){flag(t,0xbc,2);continue;}
+        if(!(a.u32(0xb8)&0x1000U)&&(m.u16(0x42)&1)&&(t.u32(0xb8)&0x20U)&&!(t.u32(0xb4)&0xc0U))throw Unsupported("Spell Reflect requires its native bounce owner");
+        flag(t,0xbc,1);
+    }
+    copyTargets(b);
+    for(unsigned i=0;i<v.u32(0x7f08);++i){const unsigned n=slotOf(v.u64(0x7f10+8*i));auto t=b.actor(n);if(!(t.u32(0xbc)&1))continue;
+        flag(t,0x1a4,2);flag(t,0x1a4,t.i32(0x14)==0?0x80:0x100);t.put32(0x1a8,m.u8(0x3d));
+        if(m.u16(0x56)&0x400U)flag(t,0xbc,0x200);
+        if(m.u16(0x22)==1){if(m.u16(0x24)!=2||(m.u16(0x42)&2U))throw Unsupported("Spell HP mode/drain requires its native owner");
+            const auto d=calcBattleMagicDamage(b,g,k,n);const auto pending=word(std::int64_t(t.i32(0xc8))+((t.u32(0x84)&0x80U)?d:-std::int64_t(d)));
+            t.put32(0xc8,std::clamp(pending,-9999,9999));flag(t,0xbc,0x19);if(!a.u8(0x630))flag(t,0xbc,0x20000000);
+        }else if(m.u16(0x22)!=0)throw Unsupported("Spell damage family requires its native owner");
+        if(m.u8(0x3e)==2){flag(t,0xd8,unsigned(std::int32_t(m.i16(0x40))));flag(t,0xbc,0x41);}else if(m.u8(0x3e))throw Unsupported("Spell status addition requires its native owner");
+        if(m.u32(0x38))throw Unsupported("Spell timed statuses require their native owners");
+    }
+    resolveBattleAttackTargets(b);stamp(b,k);
+}
+void effect(BattleState& b,const BattlePersistentState& g,unsigned k,const BattleSpellServices& s,bool casting){
+    const auto a=b.actor(k);const auto m=magic(g,a);if(casting){call(s.effect,"PlayMagicStartEffect",3,int(m.u8(0x10))-1,int(k),-1,-1,7,a.i32(0x17c),a.u8(0x83c)!=0);return;}
+    if(m.u8(0x52)||m.u8(0x53)||m.u8(0x54)||m.u8(0x55)||(m.u16(0x56)&0x20bU)||m.i16(0x48)||m.i16(0x4a))throw Unsupported("Spell group/palette/shake effects require their native owners");
+    const auto v=b.view();for(unsigned i=0;i<v.u32(0x7e9c);++i){const unsigned t=slotOf(v.u64(0x7ea0+8*i));if(b.actor(t).u32(0xbc)&4U)throw Unsupported("Spell reflected effect requires its native owner");
+        if(m.i16(0x46)>0)call(s.effect,"PlayTargetMagicEffect",4,m.i16(0x46)-1,int(k),int(t),int(m.u8(0x4e)),(m.u16(0x56)&2U)?0:7,a.i32(0x17c),a.u8(0x83c)||((b.actor(t).i32(0x14)==0)&&!(m.u16(0x56)&4U))||((v.u32(0x7de8)&4U)&&(m.u16(0x56)&4U)));
+    }
+}
+}
+std::vector<int> battleSpellCommandList(const BattlePersistentState& g,const BattleMemberTables& tables,int id,int command,const std::array<std::int32_t,640>& bag,const std::function<int(int)>& count,bool memorandom){
+    if(!command)return {};const auto c=g.commands.at(command).view(),m=g.members.at(id).view();std::array<std::uint8_t,32> bits{};const auto owner=g.members.at(m.i8(0x30)).view();for(unsigned i=0;i<32;++i)bits[i]=owner.u8(0x5c+i);
+    const auto known=resolvedMagicKnowledge(tables.initial.categories,tables.initial.links,g.sharedMagic.at(g.bagSide),bits);
+    const int cols=(c.u16(0x1e)&4U)?3:2;std::vector<int> out;std::size_t keep=0;
+    for(unsigned cat=0;cat<20;++cat)if(c.u32(0x20)&(1U<<cat)){
+        if(!cat){for(int item:bag)if(item>0&&count(item)>0&&battleItemSelectable(g,command,item,true))out.push_back(item);continue;}
+        for(unsigned sid=0;sid<g.magicCount;++sid){if(g.magic.at(int(sid)).view().u8(0x10)!=cat)continue;
+            if(sid>=known.size()||!known[sid]){if(!(c.u8(0x2c)&8U))out.push_back(0);}
+            else if(memorandom||!(c.u16(0x1e)&0x2000U)||(m.u8(0x2b4+sid/8)&(1U<<(sid&7)))){out.push_back(int(sid));keep=std::max(keep,out.size());}
+            if(out.size()>640)throw Unsupported("Spell category list exceeds original scratch owner");
+        }
+        while(keep%cols)++keep;out.resize(keep,0);
+    }
+    return out;
+}
+int battleMagicCost(const BattlePersistentState& g,ConstBattleImageView a,ConstBattleImageView m){
+    const auto type=m.u8(0x18);if(type!=1&&type!=2)return 0;const int base=m.u8(0x19);int v=base;
+    if(a.u8(0)&&a.i32(0x14)==0){const auto p=member(g,a);v=std::max(0,mul(std::clamp(word(std::int64_t(p.i32(0x190))+100),0,200),v)/100);v=std::max(0,mul(std::clamp(word(100LL-p.i32(0x154)),0,100),v)/100);}
+    if(base)v=std::max(1,v);
+    if((m.u8(0x10)==1||m.u8(0x10)==2)&&a.u8(0)&&a.i32(0x14)==0)v=std::max(0,mul(std::clamp(word(std::int64_t(member(g,a).i32(0x194))+100),0,200),v)/100);
+    return v;
+}
+bool battleMagicSealedOK(ConstBattleImageView a,ConstBattleImageView m){return (m.u8(0x10)>16&&!(a.u32(0xb4)&0x20U))||((!(a.u32(0xb4)&8U)||!(m.u8(0x20)&0x20U))&&(!(a.u32(0xb4)&0x20U)||(m.u8(0x20)&0x40U)));}
+void checkBattleSpellMenu(BattleState& b,const BattlePersistentState& g,const std::function<void()>& update){
+    auto v=b.view();const auto a=b.actor(slotOf(v.u64(0x6e20)));const auto owner=g.members.at(member(g,a).i8(0x30)).view();const int n=v.i32(0x6fc8);if(n<0||n>640)throw Unsupported("Spell list count range");
+    for(int i=0;i<n;++i){const int id=v.i32(0x6fcc+4*i);bool on=false;if(id>0){const auto m=g.magic.at(id).view();const int ct=m.u8(0x18);on=((a.u32(0xc0)&0x40000000U)||(owner.u8(0x2b4+id/8)&(1U<<(id&7))))&&battleMagicSealedOK(a,m)&&(ct==0||((ct==1||ct==2)&&battleMagicCost(g,a,m)<=a.i32(0x38)));}v.put8(0x79cc+i,on);}
+    if(update)update();
+}
+void startBattleSpellMenu(BattleState& b,const BattlePersistentState& g,const BattleMenuServices& s,bool build,bool keep){
+    auto v=b.view();const auto c=g.commands.at(v.i32(0x6e28)).view();const auto a=b.actor(slotOf(v.u64(0x6e20)));const int depth=a.i32(0x478),cols=(c.u16(0x1e)&4U)?3:2;
+    if(depth<0||depth>=4)throw Unsupported("Spell widget depth range");v.put32(0x6fc4,cols);
+    if(build){for(unsigned p=0x6fc8;p<0x79cc;++p)v.put8(p,255);for(unsigned p=0x79cc;p<0x7c4c;++p)v.put8(p,0);v.put32(0x6e14,std::int32_t(c.i16(0x1e)));
+        if(!s.makeItemList)throw Unsupported("Spell menu requires MakeListToCommand");const auto raw=s.makeItemList();int n=0;
+        for(unsigned i=0;i<raw.size();){if(i+unsigned(cols)<raw.size()&&i%cols==0&&!raw[i]&&!raw[i+1]&&!raw[i+2]){i+=cols;continue;}v.put32(0x6fcc+4*n++,raw[i++]);}
+        const int size=std::max(cols,n),padded=((size%cols)+(size/cols))*cols;if(padded>640)throw Unsupported("Rounded spell list range");v.put32(0x6fc8,padded);
+    }
+    v.put32(0x6e18,2);if(build)call(s.prepareItemList,"spell list widgets",false);checkBattleSpellMenu(b,g,s.updateItemRows);
+    if(build&&v.u8(0x6e2d)&&!keep)call(s.firstItemRow,"remembered spell cursor",int(member(g,a).i16(0x4a0+2*depth)));
+}
+void clearBattlePoisonStatus(BattleState& b,unsigned slot){auto a=b.actor(slot);const auto removed=a.u32(0xdc)&a.u32(0xb4);if(removed&~3U)throw Unsupported("ClsStatus requires its native non-poison owner");if(removed&3U)a.put32(0xb4,a.u32(0xb4)&~3U);}
+bool battleMagicHit(BattleState& b,BattlePersistentState& g,unsigned attacker,unsigned target,bool reflected){
+    const auto a=b.actor(attacker),t=b.actor(target);const auto m=magic(g,a);const auto flags=m.u16(0x42);const auto st=t.u32(0xb4);
+    if(((a.u32(0xc0)&0x2000U)&&t.i32(0xa4))||((a.u32(0xc0)&0x4000U)&&(st&0x2000U))||((t.u32(0xb8)&0xc10U)&&!(flags&0x80U)))return false;
+    if((st&0x80U)&&(m.u8(0x3e)!=2||!(m.u16(0x40)&0x80U)))return false;if((st&0x40U)&&(m.u8(0x3e)!=2||!(m.u16(0x40)&0x40U)))return false;
+    if((t.i32(0xa4)&&!(m.u8(0x20)&8U))||((flags&8U)&&(st&0x2000U)))return false;
+    if(m.i16(0x34)==5||(flags&4U)||(a.u32(0xb8)&0x2000U)||a.i32(0x14)==t.i32(0x14)||(!reflected&&(t.u32(0xb8)&0x20U)&&(flags&1U)))return true;
+    int stat=battleCharacterParam(b,a,0,0);const int f=m.i16(0x28);if(f==1||f==2)stat=battleCharacterParam(b,a,4,f==1?3:4);
+    const auto h=word(std::int64_t(m.u8(0x1a))-asr(t.i32(0x64),(st>>2)&1));return g.random.rand(9999)<=word(std::int64_t(mul(h,100))+mul(h,stat)/2);
+}
+int calcBattleMagicDamage(BattleState& b,BattlePersistentState& g,unsigned attacker,unsigned target){
+    auto a=b.actor(attacker);const auto t=b.actor(target);const auto m=magic(g,a);if(a.u8(0x631))return word(1LL-t.i32(0x30));if(a.u8(0x154))return a.i32(0x158);
+    const auto flags=m.u16(0x42);if(flags&0x400U)flag(a,0xb8,0x8000);if(flags&0x10U)flag(a,0xb8,0x4000);if(flags&0x20U)flag(a,0xc0,0x2000000);
+    const int e=calcBattleElementPoint(b,target,m.u8(0x3d),true),f=m.i16(0x28);if(f!=1&&f!=2)throw Unsupported("Spell damage formula "+std::to_string(f)+" requires its native owner");
+    int d=word(std::int64_t(mul(std::max(1,int(m.i16(0x2c))),m.i16(0x2a)))*64);const auto stat=battleCharacterParam(b,a,4,f==1?3:4);
+    const int mult=a.i32(0x14)==0?word(std::int64_t(mul(word(std::int64_t(battleCharacterParam(b,a,0,0))+mul(stat,2)),64)/9)+64):mul(std::max(stat,1),16);
+    if(!(flags&0x20U)&&!(a.u32(0xc0)&0x2000000U))d=word(std::int64_t(g.random.rand(std::max(128,d/20)))+d);
+    d=asr(mul(mul(d,e<0?-e:e)/16,mult),6);
+    if(a.i32(0x14)!=t.i32(0x14)&&!(flags&0x10U)&&!(a.u32(0xb8)&0x4000U)&&m.u16(0x24)!=3){
+        const int md=(t.u32(0xb4)&0x20U)?0:t.i32(0x60);d=mul(255-std::min(255,md),d)/255;
+        if(!(e<0&&t.i32(0x14c)<101))d=mul(d,t.i32(0x14c))/32;
+        if(t.i32(0x14)==0)d=mul(std::max(0,word(512LL-battleCharacterParam(b,t,4,3)-battleCharacterParam(b,t,4,4))),d)/512;
+    }
+    if(m.u8(0x10)&&a.i32(0x468)!=2){d=calcBattleRevisionDamage(b,g,attacker,d,false);if((m.u8(0x10)==1||m.u8(0x10)==2)&&a.u8(0)&&a.i32(0x14)==0)d=std::max(0,mul(std::clamp(word(std::int64_t(member(g,a).i32(0x198))+100),0,200),d)/100);}
+    if(a.i32(0x14)!=t.i32(0x14))d=asr(d,(t.u32(0xb8)>>20)&1);int value=asr(d,6);
+    if(!(flags&0x100U)){unsigned n=0;const auto v=b.view();for(unsigned i=0;i<v.u32(0x7f08);++i){const auto x=b.actor(slotOf(v.u64(0x7f10+8*i)));if(!(x.u32(0xb4)&0xc0U)&&!(x.u32(0xb8)&0xc00U))++n;}if(n>1)value=mul(t.i32(0x14)==0?500:700/int(n)+300,value)/1000;}
+    value=mul(std::max(0,value),t.i32(0x150))/100;return e<0?value:word(-std::int64_t(value));
+}
+void execBattleSpellAction(BattleState& b,BattlePersistentState& g,unsigned partySlots,unsigned k,const BattleActionServices& s,const BattleSpellServices& p){
+    auto v=b.view(),a=b.actor(k);const unsigned r=record(a);const int action=a.i32(r),step=a.i32(r+8);const int mid=a.i32(0x46c);
+    if(mid<1){resetBattleAction(b,k);return;}const auto m=magic(g,a);
+    // These three spells share the native generic casting/effect sequence. Other
+    // families retain an explicit boundary before MP, RNG or target mutation.
+    if(mid!=1&&mid!=2&&mid!=3)throw Unsupported("Spell "+std::to_string(mid)+" execution requires its native family owner");
+    if(action==2){
+        if(step==0||step==1){if(a.i32(0x468)!=1)throw Unsupported("Item-borne magic requires its native consumption owner");
+            if(step==0){a.put32(r+8,1);if(!a.u8(0x628)){call(s.flashPalette,"StartFlushPalette",k);v.put32(0x7df8,std::max(6,v.i32(0x7df8)));wait(b,2);return;}}else if(!a.u8(0x628))call(s.restoreStatusPalette,"SetStatusPal",k);
+            call(s.setAnimation,"SetAnimeID",k,0);
+            call(p.message,"spell name",std::string{},-2,-1);
+            if(v.i32(0x81c0)<0){if(!battleMagicSealedOK(a,m)){a.put32(r+8,100);return;}
+                if(a.i32(0x14)==0&&!(a.u32(0xc0)&0x8000000U)){const int ct=m.u8(0x18),cost=battleMagicCost(g,a,m);if((ct!=0&&ct!=1&&ct!=2)||a.i32(0x38)<cost){a.put32(r+8,400);return;}a.put32(0x38,a.i32(0x38)-cost);}
+            }else if(a.i32(0x14)==1)throw Unsupported("Scripted enemy magic requires IsMagicUse ownership");
+            if(a.u8(0x62c)&&a.u8(0x628)&&m.u8(0x10)>=1&&m.u8(0x10)<=16){effect(b,g,k,p,true);wait(b,8);}
+            a.put32(0x13c,mul(a.i32(0x13c),m.i16(0x1e))/100);if(m.i16(0x4c)>0){a.put32(0x190,1);a.put32(0x194,m.u16(0x4c)-1);a.put32(0x198,m.u8(0x51));}a.put32(r+8,a.u32(r+8)+1);return;
+        }
+        if(step==2){call(s.waitAnimation,"SetChrWaitAnim",k);if(m.i16(0x36)>0)call(s.startScript,"StartBattleScript",1U,k,4,int(m.i16(0x36)));else setBattlePlayAction(b,g,k,11,s);a.put32(r+8,100);return;}
+        if(step==100){applyRequest(b);a.put32(r+8,101);return;}
+        if(step==101){allWait(b,s);resetBattleAction(b,k);if(v.u32(0x7df0)&0x20000U)v.put8(0x7c6c,0);return;}
+        if(step==400){call(s.setAnimation,"SetAnimeID",k,8);call(p.message,"MP message",std::string{},0x10d,40);wait(b,0x100);a.put32(r+8,100);}return;
+    }
+    if(action==11){
+        if(step==0||step==1){a.put32(r+8,1);targets(b,g,partySlots,k,s);if(!v.u32(0x7f08)){v.put32(0x7df8,std::max(8,v.i32(0x7df8)));wait(b,2);a.put32(r+8,100);return;}hitAndDamage(b,g,k);copyTargets(b);setBattlePlayAction(b,g,k,12,s);a.put32(r+8,2);return;}
+        if(step==2){clearResolved(v);a.put32(r+8,100);return;}
+        if(step==100){resolveBattleAttackTargets(b);stamp(b,k);if(m.i16(0x34)==6)setBattlePlayAction(b,g,k,14,s);a.put32(r+8,200);return;}
+        if(step==200){applyRequest(b);a.put32(r+8,201);return;}
+        if(step==201){allWait(b,s);resetBattleAction(b,k);if(v.u32(0x7df0)&0x20000U)v.put8(0x7c6c,0);}return;
+    }
+    if(action==12){if(step==0){if(a.i32(0xb8)<0){resetBattleAction(b,k);return;}a.put32(r+8,v.i32(0x7e9c)>0?1:100);return;}
+        if(step==1){effect(b,g,k,p,false);wait(b,8);a.put32(r+8,100);return;}
+        if(step==100){a.put32(r+8,101);return;}if(step==101){v.put32(0x50,v.u32(0x50)&0xffffffc0U);resetBattleAction(b,k);}return;
+    }
+    if(action==14){if(!v.u32(0x7e9c)){resetBattleAction(b,k);return;}auto t=b.actor(slotOf(v.u64(0x7ea0)));
+        if(step==0){if(!(t.u32(0xbc)&1)){resetBattleAction(b,k);return;}flag(t,0xbc,0x800);call(p.message,"Libra HP message",t.i32(0xa4)?std::string("????/????"):std::to_string(t.i32(0x30))+"/"+std::to_string(t.i32(0x2c)),-1,40);wait(b,0x100);a.put32(r+12,0);a.put32(r+8,1);return;}
+        if(step==1){if(!t.u32(0x70)){call(p.message,"Libra weakness message",std::string{},0x10f,40);wait(b,0x100);}else for(int i=a.i32(r+12);i<9;++i)if(t.u32(0x70)&(1U<<i)){a.put32(r+12,i+1);call(p.message,"Libra weakness message",std::string{},0x110+i,40);wait(b,0x100);return;}resetBattleAction(b,k);}return;
+    }
+    throw Unsupported("Spell action requires its native handler");
+}
+}

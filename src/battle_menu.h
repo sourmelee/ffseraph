@@ -23,6 +23,7 @@ struct BattleMenuServices {
     std::function<bool()> itemCancel;
     std::function<void(int)> startEquipment;
     std::function<void()> stepEquipment;
+    std::function<void()> checkSpells;
     std::function<void(const char*)> record;
 };
 bool battleAbilityUsable(const BattlePersistentState&,ConstBattleImageView,int command);

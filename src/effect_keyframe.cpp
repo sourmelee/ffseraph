@@ -136,7 +136,11 @@ std::vector<EffectDrawOp> effectDrawOps(const EffectData& d,const std::vector<Ef
             else if(l.type==3 && bound) {
                 float f=float(k.half(8));if(k.half(4)==0) f=std::fma(k.real(0xc),k.real(0x90)-k.real(0x94),f);
                 op("anm",{double(li),double(k.half(6)),f,double(k.half(0xa)),color});
-            } else if(l.type==4 && !c.nested && bound) throw Unsupported("Nested effect drawing is not implemented");
+            } else if(l.type==4 && !c.nested && bound) {
+                if(!c.nestedDraw)throw Unsupported("Nested effect drawing is not implemented");
+                float frame=float(k.integer(8));if(k.half(4)==0)frame=std::fma(k.real(0xc),k.real(0x90)-k.real(0x94),frame);
+                op("nested",{double(li),frame,double(k.half(6)),color});
+            }
             else if(l.type==5) op(k.integer(4) ? "rect_fill" : "rect",{double(trunc32(k.real(8)*-0.5f)),double(trunc32(k.real(0xc)*-0.5f)),double(trunc32(k.real(8))),double(trunc32(k.real(0xc))),color});
             else if(l.type==7) {
                 if(!k.integer(4)) op("circle",{k.real(8),double(k.integer(0xc)),color});

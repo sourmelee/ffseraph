@@ -1,0 +1,272 @@
+{
+  "runtime": "0.1.114",
+  "baseline_commit": "ec4f0b351d55544e70b677a7a40ff78fef9d7580",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "new_upstream_updates_adopted": [],
+  "siblings_unchanged_and_read_only": true,
+  "native": {
+    "profiles": {
+      "C": 320,
+      "H": 256,
+      "D": 256,
+      "P": 64,
+      "E": 256,
+      "N": 128
+    },
+    "original_invocations": 1280,
+    "null_hits": 0,
+    "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+    "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+    "exporter_sha256": "335be5051d4758bfbc8651cb832304e81fad54b12afb22a9826d3b75c3bcc0d6",
+    "fixture_sha256": "dc1e910a29d4ec82473cd64a404e552ea56c879f4dcccb3a90f76298f81234b2",
+    "seams": [
+      "GetMgcData returns allocated spell record; IsUseMagic returns prescribed member knowledge for enable cases",
+      "Native Rand consumes prescribed raw GetRand; draw count checked",
+      "MakeListToCommand executes native category loops with prescribed IsMagicLearn bitmap; native list order/placeholders/padding and Memorandom/castable gates checked",
+      "Allocated list row; SetMessage intercepted, enable bytes checked; no widget/GPU parity claimed"
+    ]
+  },
+  "borrowed_menu_fixture": {
+    "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+    "path": "tests/fixtures/battle_menu_vectors.json",
+    "git_blob": "c06b60e2bb05b965facfe02b6195af84b5fcbbb5",
+    "sha256": "1848492621e95b52e50ba1fc423093e6248784549be4770b95a22c5aaa45e9b8",
+    "converted_fov_sha256": "6ef1d5ab6c989749e469f01f38783a56b592c5a36e620e63e3128255f6eef388",
+    "selected_full_image_cases": 37,
+    "spell_start": 17,
+    "spell_check": 20
+  },
+  "validation": {
+    "ctest_passed": 124,
+    "ctest_total": 124,
+    "ctest_seconds": 507.45,
+    "final_targeted_passed": 3,
+    "final_targeted_seconds": 45.14,
+    "full_suite_before_final_repeated_message_load_fix": true
+  },
+  "live_routes": [
+    {
+      "spell": "Cure",
+      "id": 1,
+      "target": "injured Diana",
+      "effect_frame": 8463,
+      "return_frame": 8517,
+      "mp_before": 25,
+      "mp_after": 21
+    },
+    {
+      "spell": "Libra",
+      "id": 2,
+      "target": "real enemy",
+      "effect_frame": 8452,
+      "return_frame": 8687,
+      "mp_before": 25,
+      "mp_after": 24
+    },
+    {
+      "spell": "Poisona",
+      "id": 3,
+      "target": "unafflicted ally",
+      "effect_frame": 8465,
+      "return_frame": 8519,
+      "mp_before": 25,
+      "mp_after": 22
+    },
+    {
+      "spell": "Cure",
+      "id": 1,
+      "target": "all three live party actors",
+      "effect_frame": 8467,
+      "return_frame": 8522,
+      "mp_before": 25,
+      "mp_after": 21
+    },
+    {
+      "spell": "Poisona",
+      "id": 3,
+      "target": "actual enemy-poisoned actor",
+      "effect_frame": 8787,
+      "return_frame": 8840,
+      "mp_before": 25,
+      "mp_after": 22
+    }
+  ],
+  "old_boundary": {
+    "runtime": "0.1.113",
+    "frame": 8306,
+    "map": 1,
+    "generation": 12,
+    "failed_partial": 9866144438831722742,
+    "successful_prefix": 14458346686501124476,
+    "failed_tick_validated_before_rebuilding": true,
+    "tampered_partial_rejected": true,
+    "cancel_return_frame": 8310
+  },
+  "prior_artifacts_verified": {
+    "battle-equipment": 28,
+    "command-actions": 28,
+    "battle-hud": 30,
+    "automatic-capture": 23,
+    "field-menu": 16
+  },
+  "earlier_fixture_bytes_changed": false,
+  "unsupported_families_retained": true,
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_SPELLS.md",
+      "sha256": "fc4411248f9e8b6d346ea8b2cf7ac33d7c32fc8ce21569bc9cefde872f15de3e"
+    },
+    {
+      "path": "reports/battle-spells-0.1.114.md",
+      "sha256": "152739b620f0f780d1a9f9c3b781ccb98b175f958ba6c127e4def05980151a5d"
+    },
+    {
+      "path": "reports/battle-spells-arm.json",
+      "sha256": "7b169427bdb704a19b688b994392443be60afa94bfe9dbfb18063fc039fc909d"
+    },
+    {
+      "path": "reports/battle-spells-assets.json",
+      "sha256": "c2dc7165c74e493cc0e0599fbcf4f7019e5684b6130423c3070421279a68cdfe"
+    },
+    {
+      "path": "reports/battle-spells-before-113.ffs",
+      "sha256": "32d22419909f89f6f4b68f94b11c9a3af02a5b77010616251c5d412d427b8ba2"
+    },
+    {
+      "path": "reports/battle-spells-build-verified-114.log",
+      "sha256": "ce0b5e8461d96f0282507a22f5b152c3c3b75d05a7554612cdc119f5e069d41f"
+    },
+    {
+      "path": "reports/battle-spells-ctest-114.log",
+      "sha256": "bd95cd0078f7e76f4bb2334dc0269561699998864f318b9eac040888c4648152"
+    },
+    {
+      "path": "reports/battle-spells-ctest-detail-114.log",
+      "sha256": "14887ada48c5a4620f7ac6c23e36ae1fa5f8a0ad0d3bf41c607765cf4518b1f3"
+    },
+    {
+      "path": "reports/battle-spells-cure-114.png",
+      "sha256": "dc6dfe913cf863aab9cd737df617561f86136f5f7c03d7e815913159f6e8eb1c"
+    },
+    {
+      "path": "reports/battle-spells-cure-114.txt",
+      "sha256": "ed9562c1a35c1272d89de65d7611e3adbcbc6777eb7262cee8a6741e0959314e"
+    },
+    {
+      "path": "reports/battle-spells-final-114.log",
+      "sha256": "c8185c801f09e893121109780cc84a45714f450c108087f0095762e0b154321d"
+    },
+    {
+      "path": "reports/battle-spells-final-detail-114.log",
+      "sha256": "7760cf6fb8c45572edb9754f270cc0afe9e002557fd591b4c7c3a44a41aba22b"
+    },
+    {
+      "path": "reports/battle-spells-final-reload-build-114.log",
+      "sha256": "afd29478c778a851226af87b779d73bbe65eac743bde1f3520aa2acfbdfdb8a9"
+    },
+    {
+      "path": "reports/battle-spells-inventory-113.txt",
+      "sha256": "1ddd0d566a44017b38fa186d661237161458d20c7a602711ed47d69bade1ded3"
+    },
+    {
+      "path": "reports/battle-spells-libra-114.png",
+      "sha256": "f6f5643a91b3f58e6c0703b3850c176cfc3fdd98323b7c203bac24a642067389"
+    },
+    {
+      "path": "reports/battle-spells-libra-114.txt",
+      "sha256": "be6378a8fa692cfcd185cc75f5efbe3bed01a2a7f6f4f41eb4f1e7e4d43d4d3b"
+    },
+    {
+      "path": "reports/battle-spells-menu-114.ffs",
+      "sha256": "85d6f0817643eb312e2b7357fe9ce1e8138a4f3d6e59467e4f3558ff78b355b6"
+    },
+    {
+      "path": "reports/battle-spells-menu-114.png",
+      "sha256": "a28fda6d01d7be16d67413cc89c7086bf13419fd93d3a20376c04de7afa1350e"
+    },
+    {
+      "path": "reports/battle-spells-menu-114.txt",
+      "sha256": "6eab836e2e95ef28c999aad07e37f86abc4da5a9e38b7d4dfa9526761119369b"
+    },
+    {
+      "path": "reports/battle-spells-poisona-114.png",
+      "sha256": "207f95d30a46d2c0e550d27704509e13638fbf4a6fc9107afd22bcd7ed2911e0"
+    },
+    {
+      "path": "reports/battle-spells-poisona-114.txt",
+      "sha256": "3e872110d599a2314e0e509efb863712a531312e90bc58c1e4652b791708810a"
+    },
+    {
+      "path": "reports/battle-spells-recovered-113.png",
+      "sha256": "44b960101adfdccfc6cbd9ca3a132b793929ecd08937d5af2f4a63e7479e6d82"
+    },
+    {
+      "path": "reports/battle-spells-recovered-113.txt",
+      "sha256": "d14f4baa124760620add675593e74b1101b9e951aaf08f9bd367d728e2859dc5"
+    },
+    {
+      "path": "reports/battle-spells-route-1-effect-114.ffs",
+      "sha256": "06b28c2e17a534d9cc01b9c58d777c97609208e3274fa3d3dedbc8e82eb25bee"
+    },
+    {
+      "path": "reports/battle-spells-route-1-return-114.ffs",
+      "sha256": "907c6b6c647f8859f10edb5f1d40bdc1cf6b725deae79554959771841ea87186"
+    },
+    {
+      "path": "reports/battle-spells-route-2-effect-114.ffs",
+      "sha256": "2c39cf8671328bc6129ba0fff27e4795a283229f25256accdd61554adb481bee"
+    },
+    {
+      "path": "reports/battle-spells-route-2-return-114.ffs",
+      "sha256": "9c759fe160d2116d77931a59915ccae60f0b150fa7b7e45f883c51657dfd0a57"
+    },
+    {
+      "path": "reports/battle-spells-route-3-effect-114.ffs",
+      "sha256": "7b5d3b97b3cd52be0268855cad4060fbae3af4d624666887ed58a1aad7785fd2"
+    },
+    {
+      "path": "reports/battle-spells-route-3-return-114.ffs",
+      "sha256": "acfbf4a5c0d747d3358df645a40592a38c31eeb48f89700cea1ceecaf4277871"
+    },
+    {
+      "path": "reports/battle-spells-route-4-effect-114.ffs",
+      "sha256": "5e57f8733d3f515ea76eedcbc0be9a6cbb9fb4c202a208077dfb6cd9b3397fc7"
+    },
+    {
+      "path": "reports/battle-spells-route-4-return-114.ffs",
+      "sha256": "6bf108571c5adbe89b66033e2ad428243cfc83182c1901a4766a3aa17d922124"
+    },
+    {
+      "path": "reports/battle-spells-route-5-effect-114.ffs",
+      "sha256": "1b505e602b947b92bdac987c66e9468fcfcf2473e40faee28ecd424a41cb2dc3"
+    },
+    {
+      "path": "reports/battle-spells-route-5-return-114.ffs",
+      "sha256": "39485de7ed52731180022504c9fdf843ef9286176ffcad6166c38edc4c686772"
+    },
+    {
+      "path": "reports/battle-spells-stop-113.ffs",
+      "sha256": "fdc9bf7ba32e5a757c1cd1037085969fc4c7aca69c0155fac17f415ce30651f8"
+    },
+    {
+      "path": "reports/commit-0.1.114.txt",
+      "sha256": "4fee67137c8e32227562fe943ecd20700e5ebbe2d045b859e11d1213f3d1b296"
+    },
+    {
+      "path": "reports/upstream-review-0.1.114.json",
+      "sha256": "cd9cd1ea17284378bd23393747885b5f8a04fe935ae4f52f0d98da18de541668"
+    },
+    {
+      "path": "tests/fixtures/battle_spells_arm.txt",
+      "sha256": "dc1e910a29d4ec82473cd64a404e552ea56c879f4dcccb3a90f76298f81234b2"
+    },
+    {
+      "path": "tools/export_battle_spells_arm.py",
+      "sha256": "335be5051d4758bfbc8651cb832304e81fad54b12afb22a9826d3b75c3bcc0d6"
+    }
+  ]
+}

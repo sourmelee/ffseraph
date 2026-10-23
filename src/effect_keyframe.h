@@ -27,6 +27,7 @@ struct EffectDrawControl {
     std::uint32_t color=0xffffffff;
     std::array<float,3> position{};
     bool nested=false,matrix=true;
+    bool nestedDraw=false; // Explicit battle owner; existing field draw boundary stays intact.
     std::vector<bool> bound;
 };
 // Typed graphics call stream. Numbers retain float32 results or exact integer args.

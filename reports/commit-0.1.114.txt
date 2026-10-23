@@ -1,0 +1,7 @@
+FFSeraph 0.1.114: spell menus and complete early White Magic
+
+Connect original spell category lists, castability and MP rules to the desktop battle UI. Diana can cast Cure, Libra and Poisona through single/all targeting, original casting and nested effects, healing/status application, messages and normal turn return.
+
+Add nested battle-effect resource ownership and read-only drawing, original spell glyphs, and exact recovery of archived spell-list stops. Preserve later spell/Reflect/Runic/enemy-command boundaries and all frozen expected outputs.
+
+Validation: 1,280 independent original ARM cases, 37 unchanged full-image spell menu vectors, five real spell routes, active spell/menu saves, poisoned Poisona, old-stop recovery/cancel and the complete CTest suite. Exact pins, source hashes and evidence are recorded in reports/battle-spells-fixtures.json. Local commit only; no push.

@@ -98,9 +98,10 @@ std::vector<std::vector<std::string>> battleLocalizedSection(const Bytes& b,unsi
     return out;
 }
 void loadBattleControlMessages(BattleControls& c,const Bytes& b,int language) {
-    c.language=language;c.commands.clear();c.enemies.clear();c.items.clear();
+    c.language=language;c.commands.clear();c.enemies.clear();c.items.clear();c.spells.clear();
     for(const auto& row:battleLocalizedSection(b,0x18,2,language)) c.commands.push_back({row[0],row[1]});
     for(const auto& row:battleLocalizedSection(b,0x1c,2,language)) c.items.push_back({row[0],row[1]});
+    for(const auto& row:battleLocalizedSection(b,0x24,2,language)) c.spells.push_back({row[0],row[1]});
     for(const auto& row:battleLocalizedSection(b,0x34,1,language)) c.enemies.push_back(row[0]);
 }
 void releaseBattleControlList(BattleControls& c,BattleSceneWork& scene,unsigned i) {
@@ -150,7 +151,7 @@ void prepareBattleItemList(BattleControls& c,BattleSceneWork& scene,const Battle
     const int cols=v.i32(0x6fc4),n=v.i32(0x6fc8);std::vector<int> ids;
     if(header)ids.assign(cols,-2);
     for(int i=0;i<n;++i)ids.push_back(v.i32(0x6fcc+4*i));
-    prepareRows(c,scene,index,4,ids,[&](int id){return id==-2?equip:id>0?c.items.at(id)[0]:std::string{};},false);
+    prepareRows(c,scene,index,4,ids,[&](int id){return id==-2?equip:id>0?(v.i32(0x6e18)==2?c.spells:c.items).at(id)[0]:std::string{};},false);
     auto& r=c.rows[index];auto& l=*scene.subLists[index];r.columns=cols;r.itemHeight=42;r.cursor=header?cols:0;
     l.rect={0,56,592,216};l.contentSize={592.0f,float((ids.size()+cols-1)/cols*r.itemHeight)};
     for(unsigned i=0;i<l.buttons.size();++i)l.buttons[i]->rect={4+int(i%cols)*(588/cols),58+int(i/cols)*r.itemHeight,588/cols,r.itemHeight};
@@ -159,11 +160,11 @@ void prepareBattleItemList(BattleControls& c,BattleSceneWork& scene,const Battle
 }
 void updateBattleItemRows(BattleControls& c,BattleSceneWork& scene,const BattleState& b,const std::function<int(int)>& count) {
     requireOwners(scene,b);const auto v=b.view();const auto a=b.actor(slotOf(v.u64(0x6e20)));const unsigned index=unsigned(a.i32(0x478)+1);
-    const int offset=(v.u32(0x6e14)&2U)?v.i32(0x6fc4):0;
+    const bool spells=v.i32(0x6e18)==2;const int offset=(!spells&&(v.u32(0x6e14)&2U))?v.i32(0x6fc4):0;
     auto& l=*scene.subLists.at(index);
     for(unsigned i=0;i<l.buttons.size();++i){auto& row=*l.buttons[i];
-        row.active=int(i)<offset || v.u8(0x79cc+i-offset);row.count=row.id>0?count(row.id):-1;
-        if(row.id>0)row.image=0x3a; // PC item glyph; Android atlas rendering remains separate.
+        row.active=int(i)<offset || v.u8(0x79cc+i-offset);row.count=!spells&&row.id>0?count(row.id):-1;
+        if(row.id>0)row.image=spells?-1:0x3a; // PC item glyph; Android atlas rendering remains separate.
     }
 }
 std::optional<int> selectBattleItemRow(BattleControls& c,BattleSceneWork& scene,const BattleState& b,const BattleMenuInput& input) {
@@ -173,7 +174,7 @@ std::optional<int> selectBattleItemRow(BattleControls& c,BattleSceneWork& scene,
     const int nextRow=std::clamp(row+int(input.down)-int(input.up),0,(n-1)/cols);
     const int nextCol=std::clamp(col+int(input.right)-int(input.left),0,cols-1);
     r.cursor=std::min(n-1,nextRow*cols+nextCol);
-    if((b.view().u32(0x6e14)&2U) && r.cursor<cols)r.cursor=0;
+    if(b.view().i32(0x6e18)!=2 && (b.view().u32(0x6e14)&2U) && r.cursor<cols)r.cursor=0;
     const int top=(r.cursor/cols)*r.itemHeight,bottom=top+r.itemHeight;
     if(top+l.scroll[1]<0)l.scroll[1]=float(-top);
     if(bottom+l.scroll[1]>l.rect[3]-4)l.scroll[1]=float(l.rect[3]-4-bottom);

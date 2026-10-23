@@ -1,6 +1,52 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.113: battle equipment swaps and return
+## Current 0.1.114: spell selection and complete early White Magic
+
+Started clean at `ec4f0b351d55544e70b677a7a40ff78fef9d7580` (0.1.113).
+The agreed early battle-command batch now includes Equipment, Change, Focus and
+Diana's Cure, Libra and Poisona through real selection/targeting/casting/effects,
+normal HP/status application, messages and complete parent-command return.
+The spell menu shows original category glyphs, descriptions, MP cost/current MP
+and native castability/seal rules. Integer-only nearest-neighbor scaling remains.
+
+1280 independent original ARM executions (zero NULL hits) cover costs, category
+lists, availability, hit/heal math and poison clearing. The unchanged pinned
+menu fixture passes17 spell-start and20 spell-enable complete-BC comparisons.
+Five real journals cover injured-Diana Cure (return8517), enemy Libra (8687),
+Poisona (8519), all-party Cure (8522) and enemy-poisoned Poisona (8840).
+MP25 becomes21/24/22; no status, spell knowledge, inventory or MP is injected.
+Nested effects have actual shared controller/animation/image owners and release
+with their parents. Libra outline drawing and spell-message atlas glyphs are
+connected; desktop font/raster differences remain explicit presentation seams.
+
+All124 CTest targets pass (507.45s), including existing battle results/EXP/field
+return. All three final targeted native/menu/save checks pass (45.14s) after the
+message-reload audit fix. Menu and active spell-effect saves replay, rendering is read-only, and the
+old113 spell stop validates its exact failed partial before prefix rebuilding.
+Partial9866144438831722742/prefix14458346686501124476 at8306/Map1/gen12 remain
+archived. A tampered partial rejects; real cancellation returns at8310 with MP25.
+114 accepts compatible97-113 saves; player files and earlier evidence are untouched.
+
+All28 prior113,28 prior112,30 prior111,23 prior110 and16 prior109 artifact hashes
+verify unchanged. FFOracle `3b798b8beb6b3d5b587182600a2aa6cb926a14e8` and FFSmith
+`02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc` remain clean/unchanged. No newer
+committed updates were available or adopted. Existing gameplay/presentation/menu
+pins remain exact; all new source/fixture hashes and seams are recorded in
+`reports/battle-spells-fixtures.json` and `reports/upstream-review-0.1.114.json`.
+
+Later spell IDs/families, Reflect, Runic, scripted enemy spell/item actions and
+additional field/status owners retain explicit boundaries. The Defend-heavy
+legacy continuation can reach unrelated enemy ACTION at BSC4188; the successful
+spell journals use normal party attacks. This is early White Magic support,
+not a claim of all-magic or whole-game completion. See `docs/BATTLE_SPELLS.md`
+and `reports/battle-spells-0.1.114.md` for the exact covered paths and evidence.
+
+Next agreed batch: field event/actor/root queries, including the reported castle
+gate stop. Walking Poison is a separate field-status dependency. Functional
+field-menu screens follow in their own slices. Prefer one verified milestone
+per local commit, preserve unsupported outputs, and never push.
+
+## Historical 0.1.113: battle equipment swaps and return
 
 Started clean at `d0ed7a3d040bc1fe3f1f1bec88faaf7e2c387e1a` (0.1.112).
 Item -> Equipment now opens the two-hand screen, preserves native candidate

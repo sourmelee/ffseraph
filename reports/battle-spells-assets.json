@@ -1,0 +1,12 @@
+{
+  "asset_fingerprint": 12678790212838797241,
+  "assets": {
+    "boot_data.dat": "000631b91f5461ce61eb3faad41881b07b995ee334b4fc523ca05582059a6b1d",
+    "bsc.dat": "2c6265f4b71421f0d5ee0a8df45253ea88e4991a76ec73e02c9af8c545c2e8b1",
+    "btlefc_sp.dat": "334662ec415dd07dfc2d8e6010c680f25f38a868898cc4828d5512f468e73d6c",
+    "btlanm_sp.dat": "0b9dbcf49dc76934e35f9f3efcf2fc574c70f51473488ab79e2ec143298ce388",
+    "system_message.msd": "2e3af15011ab482bfdee7c62d83ba28d0e578447bbab2de641ae40a462b5de52"
+  },
+  "unchanged": true,
+  "generated_art": false
+}

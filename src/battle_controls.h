@@ -16,7 +16,7 @@ struct BattleControls {
     std::array<std::unique_ptr<BattleMenuButton>,6> headings;
     std::array<std::vector<std::unique_ptr<BattleMenuButton>>,6> targetButtons;
     std::array<std::unique_ptr<BattleMenuButton>,2> actorSwitch;
-    std::vector<std::array<std::string,2>> commands,items;
+    std::vector<std::array<std::string,2>> commands,items,spells;
     std::vector<std::string> enemies;
     int language=1;
 };
