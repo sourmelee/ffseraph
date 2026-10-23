@@ -1,4 +1,4 @@
-# Title screen and local PC checkpoints (0.1.109)
+# Title screen and local PC checkpoints (0.1.110)
 
 Interactive Opening Preview launches to New Game, Load Game, Options and Quit.
 Keyboard arrows wrap through choices, Enter/Space selects, Esc returns, and the
@@ -18,7 +18,9 @@ existing saved slots survive. R no longer restarts the opening while typing.
 ## Disk format and compatibility
 
 Saves are `saves/slot-1.ffs` through `slot-3.ffs`, beside the executable. Audio
-preferences remain the separate `opening-audio.cfg`. There is no autosave.
+preferences remain the separate `opening-audio.cfg`. Automatic developer evidence
+uses its own bounded reports folder; it never replaces these player slots. See
+[automatic capture](AUTOMATIC_CAPTURE.md).
 Saving uses a uniquely named temporary file, checked close and atomic Windows
 replacement with write-through. Write failures preserve the previous slot.
 Malformed, truncated, damaged and future-version records are rejected.
@@ -29,7 +31,7 @@ original asset directory, glyph-width fingerprint, frame/map/generation, state
 fingerprint, retained unsupported boundary, timestamp, and a compact input
 journal. It does not dump C++ objects, pointers, callbacks or resource owners.
 Android save import and general cross-version migration are not implemented.
-0.1.108 loads its own checkpoints and verified 0.1.97–0.1.108 records with identical game
+0.1.110 loads its own checkpoints and verified 0.1.97–0.1.109 records with identical game
 data and text widths. Legacy records use the exact old fingerprint. The known
 failed walking input at the7866/8226 Map1 handoff alone is removed, resuming the
 verified prefix at that frame. Known0.1.98 Item/random-query stops also verify the complete old failed tick
@@ -53,6 +55,8 @@ actual victory poses and wallet values. Archived0.1.107 EXP stops verify their
 whole9064 failed tick before reconstructing the successful prefix; returned-field
 saves reconstruct EXP and gil once, with actual HP/Poison and field resources. Other boundaries still reproduce
 exactly. Loading never rewrites the old file.
+The actual loaded RNG seed is retained by both manual saves and automatic
+evidence. The archived0.1.109 active-menu checkpoint retains its exact state.
 
 Each journal record is a tick (held key word and confirm), a name edit, default
 name restoration, Help wheel scroll, or an explicit field-menu request.

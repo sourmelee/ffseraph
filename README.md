@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.109**.
+Started 2026-09-19. Native reconstruction version **0.1.110**.
 Current checkpoint notes updated 2026-10-23.
 
 World-map walking now selects and initializes real random encounters. Static-monster
@@ -27,7 +27,7 @@ confirm and Backspace to cancel a target. **F3** opens saved Original/Chiptune
 audio settings; **M** mutes and **+ / -** adjusts volume. The initial volume is
 50%. **P** pauses gameplay/audio. See [audio controls](docs/AUDIO.md).
 
-Local PC checkpoints accept verified 0.1.97–0.1.108 saves, with the
+Local PC checkpoints accept verified 0.1.97–0.1.109 saves, with the
 same original game data and compatible text layout. Load Game shows progress and supports cancellation;
 a damaged or incompatible save leaves your current game intact. Music resumes
 from the beginning of the current track. Original Android save import and
@@ -45,6 +45,13 @@ Battle menus and messages use opaque framed windows. Item opens the real bag
 list, supports targeting and Backspace cancellation. Item effects/equipment,
 Change and broader field services/menus remain in progress. See [walking scope](docs/PLAYER_WALKING.md).
 The stop diagnostic is saved in `build/Release/opening-preview-last-stop.txt`.
+Automatic capture also keeps three recent replay checkpoints and five stop
+bundles in `build/Release/reports/automatic-stops/`. A bundle includes the last
+completed state and attempted input, plus the failed state when replay supports
+it. Capture uses a background writer and separate bounded files; user save slots
+remain independent. See [capture details](docs/AUTOMATIC_CAPTURE.md).
+The agreed next batch is battle equipment, Change and spell selection, followed
+by field interactions. See [the subsystem plan](docs/DEVELOPMENT_BATCHES.md).
 The native game image keeps integer-only nearest-neighbor scaling.
 See [opening preview](docs/NARRATION.md).
 

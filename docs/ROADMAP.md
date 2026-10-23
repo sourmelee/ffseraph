@@ -1,5 +1,16 @@
 # FFSeraph development roadmap
 
+## Current agreed direction: subsystem batches
+
+As of2026-10-23, the user chose bounded automatic capture first, followed by a
+combined battle-command batch: equipment, Change and spell selection. The next
+field family is owned event/actor/root queries, including the reported castle
+entry stop. See [the batch plan and evidence ledger](DEVELOPMENT_BATCHES.md) and
+[automatic capture](AUTOMATIC_CAPTURE.md). The earlier dated baseline and
+inventories below are historical, not current completion percentages.
+
+## Historical assessment
+
 Updated **2026-10-20**. Implementation baseline: **0.1.93**.
 Goal: a native PC game driven by recovered original Dimensions logic, playable
 from New Game through the ending with supported input, presentation and persistence.

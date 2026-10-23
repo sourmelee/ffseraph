@@ -1,0 +1,14 @@
+FFSERAPH_AUTO_CAPTURE_V1 stop 1 1
+runtime "0.1.110"
+frame 9147
+map 1
+generation 13
+seed 1397051969
+assets 12678790212838797241
+layout 10
+state 14337237468567845894
+kind 0
+reason "Live walking poison damage is not integrated"
+replay 1
+before 1
+attempt 0 0 0 0 ""

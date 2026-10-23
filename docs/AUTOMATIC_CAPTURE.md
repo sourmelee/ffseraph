@@ -1,0 +1,58 @@
+# Automatic replay and stop evidence (0.1.110)
+
+Interactive Opening Preview automatically keeps evidence in
+`build/Release/reports/automatic-stops/`, beside the executable. It is separate
+from the three user save slots and the original Android data. No report is sent
+or uploaded. Screenshots supplied by the user remain in the versioned reports
+archive; automatic capture currently writes replays and diagnostics.
+
+While gameplay runs, a background writer keeps three recent checkpoints, sampled
+every900 game ticks (about30 seconds at30fps). Paused/title time does not create
+new game ticks. The newest pending rolling write replaces an older pending one.
+Five distinct recent stop bundles survive restart; repeated painting of the same
+frozen stop does not rotate the evidence. Starting/loading another session resets
+that session's deduplication, preserving other retained bundles until their slots
+are reused. Input, random state and unsupported behavior are never advanced by
+capture.
+
+A stop has a `stop-NN.meta` commit marker and `stop-NN.txt` diagnostic. A
+`stop-NN-before.ffs` file records the last successfully completed state when that
+state is known. The metadata separately records the attempted input. For a
+retained runtime boundary whose whole failed state can use the existing replay
+contract, `stop-NN.ffs` also records the partial failed state and original error.
+Display/host errors and pending services do not masquerade as loadable runtime
+failures. A stop loaded directly from an existing save may have failed-state
+evidence without a known preceding checkpoint.
+
+Use the before file to resume development at the completed prefix, then apply
+the recorded attempted input to reproduce the boundary. Treat the failed-state
+file as diagnostic evidence; future implementations may change that failure
+path. Existing user-save compatibility validators remain in place.
+
+The writer never receives live runtime pointers. Input-thread work records a
+state fingerprint and compressed-journal prefix; copying and disk writes occur
+only for a due checkpoint or a new stop, with disk I/O on the worker. The input
+thread never waits for capture I/O. Asset identity is computed/cached on the
+worker; text layout and the actual session RNG seed accompany every checkpoint.
+
+Retention uses fixed slots: at most13 checkpoint files, five64KiB diagnostics,
+eight metadata files and two ownership/lock files with the default capacities.
+Atomic replacements use bounded in-flight temporary files; owned stale
+checkpoint temporaries are removed on restart. Queue bounds are one pending
+rolling write and five pending stops, plus the one job being written. This is
+not a filesystem-growth or unlimited-history logger.
+
+Only a marked, exclusively locked capture directory is written. Unmarked
+nonempty directories, another writer, symbolic links/non-file targets and capture inside
+the game assets are refused. Cleanup removes only exact known regular-file
+names inside the resolved managed directory; no directory is recursively removed.
+An incomplete bundle is marked incomplete before replacement and committed last.
+A failed report write leaves the original game error and user saves untouched.
+The legacy `opening-preview-last-stop.txt` stays available, now with a bounded
+recent battle-script trace. Capture warnings are diagnostic output, not new game
+boundaries.
+
+For deterministic developer captures, `--capture-directory` selects an isolated
+test directory and `--capture-interval` sets its tick interval. Ordinary snapshot
+and frontend tests do not write to the interactive capture directory. All paths
+used by tests stay under the build output.

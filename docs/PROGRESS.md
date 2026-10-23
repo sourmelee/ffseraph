@@ -1,6 +1,52 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.109: original field menu and Status
+## Current 0.1.110: bounded automatic stop evidence and subsystem plan
+
+Started clean ate6e939828e82ee4f073baf92407c39298b8ebc0c (0.1.109).
+The user chose broader subsystem batches and bounded automatic capture first;
+the next gameplay batch is battle equipment, Change and spell selection together.
+Then cover field event/actor/root queries, including the reported castle gate.
+This replaces the earlier narrow priority order. See [the batch plan](DEVELOPMENT_BATCHES.md).
+
+Opening Preview now keeps three rolling checkpoints every900 game ticks and
+five recent stop bundles beside the executable in reports/automatic-stops.
+The last successful journal prefix and attempted input are separate from the
+partial failed state. Retained runtime failures keep their exact boundary;
+display/host errors and pending services do not become fake loadable failures.
+The background writer uses immutable evidence, bounded queues/diagnostics,
+atomic bundle markers, exclusive ownership and retention across restart.
+Capture failures leave gameplay and player save slots unchanged. Actual loaded
+RNG seeds now accompany manual saves as well as automatic evidence.
+
+Both supplied0.1.109 PNGs and the separate existing equipment diagnostic are
+archived with SHA-256 hashes. The castle screenshot is6501/Map400/event3/block11/
+payload8700, requiring event-reference parameter3/type1/index2 in outer family6.
+White Magic is8186/Map1 at the spell/category-list guard. The separate log is
+7480/Map1/gen13 at equipment ownership. Their exact input journals are unavailable;
+none is falsely labelled reproduced or fixed. Existing unsupported guards remain.
+
+All115 CTest targets pass (zero failures,536.22s). A final focused capture rerun
+also passes after diagnostic logging/frontend snapshot refinements. Tests replay
+the genuine109 active-menu save unchanged, verify3/5 retention and restart,
+refuse another writer/unmarked folders/assets, preserve custom seed42, and
+reproduce the walking-Poison boundary from the preceding state plus failed Right
+input, including RLE-prefix trimming and the same partial-state fingerprint.
+Windows capture and both failed/prefix replay snapshots independently reach
+9147/Map1/gen13 with the original Poison stop; both views were visually checked.
+
+FFOracle3b798b8beb6b3d5b587182600a2aa6cb926a14e8 and FFSmith
+02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc are clean/unchanged. No updates adopted;
+gameplay35d1207868f7ef3b072d0d529b5b08a56b4bdb96,
+presentationc0cc6681b255aace4c8695688b418df374d21897 and scoped Item
+b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b remain pinned. All16 prior109 and19
+prior108 artifact hashes verify unchanged. No sibling/user-save/preference writes.
+PC capture makes no new ARM parity claim. Integer nearest scaling stays unchanged.
+One verified local milestone; never push.
+
+[Capture contract](AUTOMATIC_CAPTURE.md), [validation](../reports/automatic-capture-0.1.110.md),
+[GitHub Desktop description](../reports/commit-0.1.110.txt).
+
+## Historical 0.1.109: original field menu and Status
 
 Started clean at7c35c0f026a79649b40df9420c83c1353feb3d3b (0.1.108).
 Esc in an idle controllable field now follows the original seven-frame pause,

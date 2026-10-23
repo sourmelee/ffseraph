@@ -40,3 +40,14 @@ reports/field-menu*.log text eol=lf
 reports/field-menu*.md text eol=lf
 reports/upstream-review-0.1.109.json text eol=lf
 reports/commit-0.1.109.txt text eol=lf
+
+reports/user-stops-0.1.109/*.txt binary
+reports/user-stops-0.1.109/*.json text eol=lf
+reports/automatic-capture*.ffs -text
+reports/automatic-capture*.json text eol=lf
+reports/automatic-capture*.meta text eol=lf
+reports/automatic-capture*.txt text eol=lf
+reports/automatic-capture*.log text eol=lf
+reports/automatic-capture*.md text eol=lf
+reports/upstream-review-0.1.110.json text eol=lf
+reports/commit-0.1.110.txt text eol=lf

@@ -14,6 +14,8 @@
 #include "audio_runtime.h"
 #include "audio_settings.h"
 #include "story_save.h"
+#include "story_capture.h"
+#include <sstream>
 #include "title_menu.h"
 #include <chrono>
 #include <ctime>
@@ -51,6 +53,8 @@ Bytes fieldConstants;
 PreviewBuffer windowBuffer;
 TitleMenu front;
 StoryJournal journal;
+std::unique_ptr<StoryCapture> automaticCapture;
+std::uint32_t storySeed=0x53455241;
 std::filesystem::path saveDirectory;
 std::filesystem::path legacyTestCheckpoint,testCheckpoint;
 std::optional<std::uint64_t> assetFingerprint;
@@ -121,9 +125,16 @@ void startAudio(bool restore=false) {
         if(restore)audio->synchronize(*scene);
     }catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';}
 }
+FieldDispatch recordedInput(const StoryInput& input) {
+    if(automaticCapture)automaticCapture->attempting(input);
+    journal.append(input);const auto result=applyStoryInput(*story,input);
+    if(automaticCapture && !result.service)automaticCapture->succeeded(*story,journal);
+    return result;
+}
 void reset() {
     auto candidate=std::make_unique<FieldStoryRuntime>(root);configureStory(*candidate);
     audio.reset();story=std::move(candidate);scene=&story->scene;heldKeys.fill(false);journal.clear();
+    storySeed=0x53455241;if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
     frame=0;paused=false;audioOptionsOpen=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
     front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio();
 }
@@ -140,11 +151,9 @@ void prepareBattleArt() {
         battleArtAssets=std::move(assets);
     } catch(const std::exception& e) {battleArtError=e.what();std::cerr<<"Battle art preparation: "<<battleArtError<<'\n';}
 }
-void retainStopReport() {
+void writeStopReport(std::ostream& out) {
     if(!story)return;
-    wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);if(!length || length>=32768) return;
-    std::ofstream out(std::filesystem::path(executable).parent_path()/"opening-preview-last-stop.txt");
-    out<<"FFSeraph 0.1.109\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.110\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -167,11 +176,11 @@ void retainStopReport() {
     if(story->battleInitTail.completed) {
         out<<"InitBtl completed: return="<<story->battleInitTail.result<<" current/requested="
            <<story->battle.view().i32(0x6de8)<<'/'<<story->battle.view().i32(0x6dec)
-           <<" BGM="<<scene->soundReservation->id<<" playback unknown="<<!scene->playingBgm.has_value()
+           <<" BGM="<<(scene->soundReservation?scene->soundReservation->id:-1)<<" playback unknown="<<!scene->playingBgm.has_value()
            <<" allocation_tag="<<story->battleAllocationTags.current<<" stack="<<story->battleAllocationTags.count<<" object_order=";
         for(unsigned i=0;i<story->battleInitTail.objectOrder.size();++i)out<<(i?",":"")<<story->battleInitTail.objectOrder[i];
         out<<" embedded_phases="<<story->battleModels[0].clock.phase<<','<<story->battleModels[5].clock.phase
-           <<" executions="<<story->battleInit.playerBeforeModel->executions<<','<<story->battleEnemies.objects[0]->executions<<'\n';
+           <<" executions="<<(story->battleInit.playerBeforeModel?story->battleInit.playerBeforeModel->executions:0)<<','<<(story->battleEnemies.objects[0]?story->battleEnemies.objects[0]->executions:0)<<'\n';
         out<<"Battle fade-in: frames="<<story->battleFade.frames<<" group_preparations="<<story->battleFade.groupPreparations
            <<" scene_counter="<<story->battle.view().u32(0x7dbc)<<" timer="<<story->battle.view().u32(0x6df0)
            <<" group="<<story->battle.view().i32(0x816c)<<'/'<<story->battle.view().u32(0x8170)
@@ -209,11 +218,25 @@ void retainStopReport() {
            <<" action="<<story->battle.actor(5).i32(0x508)<<" action_sequence="<<story->battle.actor(5).i32(0x50c)
            <<" action_depth="<<story->battle.actor(5).i32(0x608)<<" acting="<<unsigned(story->battle.actor(5).u8(0x504))
            <<" RNG="<<story->battlePersistent.random.used()<<'\n';
-        for(const auto& step:story->battleScriptRuntime.trace)
-            out<<"BSC pc="<<step.pc<<" op="<<step.opcode<<" owner="<<step.owner
+        const auto& trace=story->battleScriptRuntime.trace;const auto first=trace.size()>256?trace.size()-256:0;
+        out<<"BSC trace_total="<<trace.size()<<" omitted="<<first<<'\n';
+        for(std::size_t i=first;i<trace.size();++i){const auto& step=trace[i];out<<"BSC pc="<<step.pc<<" op="<<step.opcode<<" owner="<<step.owner
                <<" selected="<<step.selected<<" after="<<step.selectedAfter<<" next="<<step.next
-               <<" completed="<<step.completed<<'\n';
+               <<" completed="<<step.completed<<'\n';}
     }
+}
+void retainStopReport(StoryStopKind fallback=StoryStopKind::host) {
+    if(!story)return;
+    // The traditional last-stop file remains available. Automatic evidence has
+    // its own bounded directory and never uses the three user save slots.
+    try {
+        std::ostringstream report;writeStopReport(report);const auto text=report.str();
+        wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);
+        if(length && length<32768){std::ofstream out(std::filesystem::path(executable).parent_path()/"opening-preview-last-stop.txt");out<<text;}
+        if(automaticCapture){const auto kind=story->pendingService?StoryStopKind::pendingService:
+            story->retainedBoundary && *story->retainedBoundary==stopped?StoryStopKind::runtime:fallback;
+            automaticCapture->stopped(*story,journal,stopped,kind,text);}
+    }catch(const std::exception& e){std::cerr<<"Stop report: "<<e.what()<<'\n';}
 }
 void advance(bool confirm=false) {
     if(!story || !stopped.empty()) return;
@@ -222,8 +245,8 @@ void advance(bool confirm=false) {
             |(heldKeys[VK_UP] ? 0x20000U : 0U)|(heldKeys[VK_DOWN] ? 0x80000U : 0U)
             |(heldKeys[VK_LEFT] ? 0x10000U : 0U)|(heldKeys[VK_RIGHT] ? 0x40000U : 0U)
             |((heldKeys[VK_BACK] || heldKeys[VK_ESCAPE]) ? 0x400000U : 0U);
-        StoryInput input;input.keys=*scene->heldKeys;input.confirm=confirm;journal.append(input);
-        const auto result=applyStoryInput(*story,input);frame=story->frame;prepareBattleArt();
+        StoryInput input;input.keys=*scene->heldKeys;input.confirm=confirm;
+        const auto result=recordedInput(input);frame=story->frame;prepareBattleArt();
         if(result.service) {
             stopped="Pending field service "+std::to_string(result.service->opcode)+": event "+std::to_string(result.service->location.event)
                 +", block "+std::to_string(result.service->location.block)+", payload "+std::to_string(result.service->location.sourceOffset)+", operands";
@@ -269,7 +292,7 @@ void saveSlot(int slot) {
     if(story->pendingService)throw std::runtime_error("Saving is unavailable at this unfinished story request.");
     if(!stopped.empty() && (!story->retainedBoundary || *story->retainedBoundary!=stopped))
         throw std::runtime_error("Saving is unavailable while a display error is active.");
-    StoryCheckpoint c;c.assets=checkedAssets();c.layout=layoutFingerprint();c.state=storyStateFingerprint(*story);
+    StoryCheckpoint c;c.seed=storySeed;c.assets=checkedAssets();c.layout=layoutFingerprint();c.state=storyStateFingerprint(*story);
     c.savedAt=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     c.frame=story->frame;c.map=story->mapId;c.generation=story->mapGeneration;c.boundary=stopped;c.journal=journal;
     writeStoryCheckpoint(slotPath(slot),c);refreshSlots();front.open(FrontPage::save);front.row=slot;
@@ -313,11 +336,12 @@ void pumpLoad() {
     if(!replay)return;
     try {
         if(!replay->step())return;
-        auto loadedJournal=replay->checkpoint().journal;auto boundary=replay->checkpoint().boundary;
+        auto loadedJournal=replay->checkpoint().journal;auto boundary=replay->checkpoint().boundary;const auto loadedSeed=replay->checkpoint().seed;
         auto candidate=replay->take();audio.reset();story=std::move(candidate);scene=&story->scene;
-        journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=false;
+        journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=false;storySeed=loadedSeed;
+        if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
         heldKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;prepareBattleArt();
-        replay.reset();front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio(true);updateAudioPause();
+        replay.reset();front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio(true);updateAudioPause();if(!stopped.empty())retainStopReport();
     }catch(const std::exception& e){replay.reset();front.open(FrontPage::load);frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
 }
 std::vector<std::wstring> menuLabels() {
@@ -385,7 +409,7 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.109",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.110",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -556,7 +580,7 @@ void draw(HDC dc,int w,int h) {
         // Complete this paint with its diagnostic, rather than leaving the last
         // successful frame's "running" footer visible after a drawing failure.
         const bool changed=stopped!=e.what();stopped=e.what();paused=true;
-        if(changed) {std::cerr<<stopped<<'\n';retainStopReport();}
+        if(changed) {std::cerr<<stopped<<'\n';retainStopReport(StoryStopKind::display);}
     }
     }
     const auto saved=g.Save();integerPreviewTransform(g,integerPreviewViewport(w,h,canvasHeight));
@@ -643,7 +667,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         }
         if(message==WM_MOUSEWHEEL && front.playing() && !audioOptionsOpen && scene && scene->helpInput.active) {
             if(scene->helpInput.stage==1){StoryInput input;input.kind=StoryInput::Kind::scroll;input.amount=-GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA*72;
-                journal.append(input);applyStoryInput(*story,input);}
+                recordedInput(input);}
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_CHAR && (!front.playing() || audioOptionsOpen))return 0;
@@ -651,7 +675,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             auto text=scene->nameInput.text;
             if(wp==8) {if(!text.empty()) text.pop_back();}
             else if(wp>=33 && wp<127 && text.size()<6)text.push_back(char(wp));else return 0;
-            StoryInput input;input.kind=StoryInput::Kind::name;input.text=text;journal.append(input);applyStoryInput(*story,input);
+            StoryInput input;input.kind=StoryInput::Kind::name;input.text=text;recordedInput(input);
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_TIMER && wp==1) {
@@ -678,14 +702,14 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             if(wp==VK_F10){openMenu(FrontPage::pause);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_ESCAPE){
                 if(story->fieldMenu.active()){heldKeys[VK_ESCAPE]=true;advance();}
-                else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenu;journal.append(a);applyStoryInput(*story,a);heldKeys.fill(false);advance();}
+                else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenu;recordedInput(a);heldKeys.fill(false);advance();}
                 else openMenu(FrontPage::pause);
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
             if(wp==VK_F5){openMenu(FrontPage::save);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp<heldKeys.size()) heldKeys[wp]=true;
             if(story->fieldMenu.active() && (wp==VK_UP || wp==VK_DOWN || wp==VK_LEFT || wp==VK_RIGHT || wp==VK_BACK)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
-            if(wp==VK_F2 && scene->nameInput.active) {StoryInput input;input.kind=StoryInput::Kind::restore;journal.append(input);applyStoryInput(*story,input);advance();InvalidateRect(window,nullptr,FALSE);return 0;}
+            if(wp==VK_F2 && scene->nameInput.active) {StoryInput input;input.kind=StoryInput::Kind::restore;recordedInput(input);advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(scene->nameInput.active && wp>=33 && wp<127 && wp!=VK_RETURN && wp!=VK_SPACE)return 0;
             if(wp=='B' && battleArtAssets && battleStop()) {battleArt=!battleArt;retainStopReport();}
             else if(wp=='P') {paused=!paused;if(audio)audio->pause(paused || !stopped.empty());}
@@ -759,11 +783,12 @@ int wmain(int argc,wchar_t** argv) {
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) return 1;
     int result=0;
     try {
-        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
+        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
         int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
             const std::wstring option=argv[i];
+            if(option==L"--capture-directory"){captureDirectory=argv[i+1];continue;}
             if(option==L"--snapshot") {output=argv[i+1];continue;}
             if(option==L"--frontend-test") {frontendDirectory=argv[i+1];continue;}
             if(option==L"--test-checkpoint") {testCheckpoint=argv[i+1];continue;}
@@ -772,7 +797,8 @@ int wmain(int argc,wchar_t** argv) {
             if(option==L"--soundtrack") {const std::wstring value=argv[i+1];if(value!=L"original" && value!=L"chiptune")throw std::runtime_error("Unknown soundtrack");requestedSoundtrack=value==L"chiptune"?Soundtrack::chiptune:Soundtrack::original;continue;}
             std::size_t used=0;const std::wstring number=argv[i+1];const auto n=std::stoll(number,&used);
             if(used!=number.size() || n<0 || n>100000) throw std::runtime_error("Invalid preview tick");
-            if(option==L"--tick") ticks=unsigned(n);else if(option==L"--confirm-tick") confirmTick=unsigned(n);else if(option==L"--key-tick") keyTicks.push_back(unsigned(n));
+            if(option==L"--capture-interval"){if(n<1)throw std::runtime_error("Capture interval must be positive");captureInterval=unsigned(n);}
+            else if(option==L"--tick") ticks=unsigned(n);else if(option==L"--confirm-tick") confirmTick=unsigned(n);else if(option==L"--key-tick") keyTicks.push_back(unsigned(n));
             else if(option==L"--right-tick") rightTicks.push_back(unsigned(n));
             else if(option==L"--down-tick") downTicks.push_back(unsigned(n));
             else if(option==L"--up-tick") upTicks.push_back(unsigned(n));
@@ -805,6 +831,10 @@ int wmain(int argc,wchar_t** argv) {
         if(requestedSoundtrack)audioSoundtrack=*requestedSoundtrack;
         audioEnabled=requestedAudio.value_or(!output.has_value() && !frontendDirectory);
         fieldConstants=Bytes::load(root/"field_constant.dat");messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
+        if(!output && !frontendDirectory && !captureDirectory){wchar_t executable[32768];const auto n=GetModuleFileNameW(nullptr,executable,32768);
+            if(n && n<32768)captureDirectory=std::filesystem::path(executable).parent_path()/"reports"/"automatic-stops";}
+        if(captureDirectory)try{StoryCaptureConfig config;config.directory=*captureDirectory;config.assets=root;config.layout=testCheckpoint.empty()?layoutFingerprint():10;config.interval=captureInterval;
+            automaticCapture=std::make_unique<StoryCapture>(std::move(config));}catch(const std::exception& e){std::cerr<<"Automatic capture: "<<e.what()<<'\n';}
         if(output && frontSnapshot.empty())reset();else {front.open(FrontPage::title);refreshSlots();}
         if(!testCheckpoint.empty()) {
             if(!output || !frontSnapshot.empty())throw std::runtime_error("Test checkpoint requires a gameplay snapshot");
@@ -812,12 +842,13 @@ int wmain(int argc,wchar_t** argv) {
             const auto configure=[&](FieldStoryRuntime& s){auto* owner=&s;const auto width=[](const std::string& text){return int(text.size())*10;};s.fieldStringWidth=width;
                 s.scene.sentenceLayout=[owner,width](int id,int w){return sentenceLines(fieldNameText(messages.records.at(id).text,owner->names),w,width);};
                 s.scene.messageLayout=[owner,width](int bank,int id,int w){if(bank!=0)throw Unsupported("Snapshot message bank");const auto& m=messages.records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,owner->names),w,width),fieldNameText(m.speaker,owner->names)};};};
-            StoryReplay load(c,storyAssetFingerprint(root),10,root,configure);while(!load.step()){}story=load.take();configureStory(*story);
-            scene=&story->scene;journal=c.journal;frame=story->frame;prepareBattleArt();
+            StoryReplay load(c,storyAssetFingerprint(root),10,root,configure);while(!load.step()){}story=load.take();if(!automaticCapture)configureStory(*story);
+            scene=&story->scene;journal=c.journal;frame=story->frame;storySeed=c.seed;stopped=c.boundary;paused=!stopped.empty();
+            if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);prepareBattleArt();
         }
         if(output) {
             for(unsigned i=0;story && i<ticks && stopped.empty();++i) {
-                if(std::find(menuTicks.begin(),menuTicks.end(),i)!=menuTicks.end()){StoryInput a;a.kind=StoryInput::Kind::fieldMenu;journal.append(a);applyStoryInput(*story,a);}
+                if(std::find(menuTicks.begin(),menuTicks.end(),i)!=menuTicks.end()){StoryInput a;a.kind=StoryInput::Kind::fieldMenu;recordedInput(a);}
                 heldKeys[VK_RIGHT]=std::find(rightTicks.begin(),rightTicks.end(),i)!=rightTicks.end();
                 heldKeys[VK_DOWN]=std::find(downTicks.begin(),downTicks.end(),i)!=downTicks.end();
                 heldKeys[VK_UP]=std::find(upTicks.begin(),upTicks.end(),i)!=upTicks.end();
@@ -843,7 +874,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.109",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.110",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}
@@ -853,5 +884,5 @@ int wmain(int argc,wchar_t** argv) {
             }
         }
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';result=1;}
-    audio.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();Gdiplus::GdiplusShutdown(token);return result;
+    automaticCapture.reset();audio.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();Gdiplus::GdiplusShutdown(token);return result;
 }

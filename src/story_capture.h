@@ -1,0 +1,36 @@
+#pragma once
+#include "story_save.h"
+
+namespace seraph {
+struct StoryCaptureConfig {
+    std::filesystem::path directory,assets;
+    std::uint64_t layout=0;
+    std::optional<std::uint64_t> knownAssets;
+    unsigned interval=900,recentSlots=3,stopSlots=5;
+};
+struct StoryCaptureStatus {
+    std::string warning;
+    std::filesystem::path lastReport;
+    unsigned queued=0,droppedRecent=0;
+    bool busy=false;
+};
+enum class StoryStopKind {runtime,display,pendingService,host};
+// Desktop evidence only. No owner pointers/callbacks cross to the writer thread.
+// Failure to retain evidence never changes the gameplay error or running state.
+class StoryCapture {
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+public:
+    explicit StoryCapture(StoryCaptureConfig);
+    ~StoryCapture();
+    StoryCapture(const StoryCapture&)=delete;
+    StoryCapture& operator=(const StoryCapture&)=delete;
+    void startSession(const FieldStoryRuntime&,const StoryJournal&,std::uint32_t seed);
+    void attempting(const StoryInput&);
+    void succeeded(const FieldStoryRuntime&,const StoryJournal&);
+    void stopped(const FieldStoryRuntime&,const StoryJournal&,const std::string& reason,
+        StoryStopKind,const std::string& diagnostic);
+    StoryCaptureStatus status()const;
+    void flush(); // Tests/shutdown only; live input never waits for disk I/O.
+};
+}
