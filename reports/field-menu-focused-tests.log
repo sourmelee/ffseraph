@@ -1,0 +1,9 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 3: field_menu_contracts
+1/2 Test #3: field_menu_contracts .............   Passed    1.10 sec
+    Start 4: field_menu_live_story
+2/2 Test #4: field_menu_live_story ............   Passed   42.51 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =  43.78 sec

@@ -1,0 +1,18 @@
+Add original field main menu and real party Status (0.1.109)
+
+Open the original party menu with Esc from idle field control, select a member
+for Status, and navigate actual stats, equipment, commands and ability slots.
+Use original sprites, localized labels, packed layouts and equipment icons.
+Keep unavailable functional screens visibly disabled and desktop pause on F10.
+
+Suspend field actors/events while the menu owns separate resources; close
+through the original field return. Journal menu requests explicitly to preserve
+older ignored Backspace inputs and restore saves made inside Status.
+
+Validation:256 native menu images,256 native Status images/refresh traces,
+256 party scans,467 layouts,7168 member strings and256 icon profiles; live108
+checkpoint verification, active-menu save replay, read-only drawing, frozen
+field/RNG/wallet/inventory and resumed walking. All114 CTest targets pass
+(zero failures,1131.56s); final Windows menu/status captures visually checked.
+All19 prior artifact hashes remain unchanged. Existing unsupported boundaries
+remain explicit. FFOracle/FFSmith untouched; exact existing pins retained.

@@ -1,6 +1,56 @@
 # FFOracle native conformance
 
-## Current 0.1.108: EXP, results and ordinary field return
+## Current 0.1.109: original field menu and Status
+
+Started clean at7c35c0f026a79649b40df9420c83c1353feb3d3b (0.1.108).
+Esc in an idle controllable field now follows the original seven-frame pause,
+MenuInit0, MenuFunc opening/closing phases and field return. F10 keeps desktop
+pause available; F5 local saves and F3 audio options remain available. The main
+menu shows original labels, actual party records/sprites and wallet. Status
+selects a real party slot, skips absent slots, cycles members and switches
+between Stats and Abilities. Equipment, commands, innate/equipped ability spans,
+EXP/TNL, vitals, attributes and equipment-mask icons read their actual owners.
+Other functional game screens are visibly unavailable with an error notice/SE;
+no equipment/job/formation changes are fabricated.
+
+Separate menu image/animation owners do not replace field resources. Menu frames
+suspend field actors/events. Native SetMemberEquipStatus refreshes derived state
+on Status selection/member changes, including its original scratch-cache clears.
+An explicit new journal kind preserves older ignored Backspace meaning. Saves
+inside Status replay the complete menu state, cursor/page and paused field.
+The complete archived108/9147 checkpoint verifies unchanged before independently
+reconstructing its9115 input-ready prefix for the live menu test. Menu exit
+resumes walking without changing RNG, money, inventory, EXP or ailments. The
+existing walking-poison stop remains explicit.
+
+New evidence:256 native MenuSelectFunc images for the Status flow,256 native
+StatusFunc images and ordered refresh/sound calls,256 party scans,467 packed
+layout projections,7168 member strings and256 equipment-icon profiles. Whole
+menu/status images normalize only outer MenuFunc lifecycle fields; Android
+widgets, final numeric formatting, equipment callback and desktop font/raster
+services are recorded seams. Original system and party sprites are used;
+integer-only nearest scaling stays unchanged.
+
+FFOracle3b798b8beb6b3d5b587182600a2aa6cb926a14e8 and FFSmith
+02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc are clean/unchanged. No model updates
+adopted; gameplay35d1207868f7ef3b072d0d529b5b08a56b4bdb96,
+presentationc0cc6681b255aace4c8695688b418df374d21897 and scoped Item
+b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b remain pinned. All19 previous milestone
+artifact hashes verify unchanged. No sibling, user saves or preferences modified.
+
+Release build and all114 CTest targets pass, zero failures,1131.56s. The three
+Windows menu/status views were visually inspected. One verified local milestone;
+never push. The user chose main menu/Status first, with functional screens as
+separate milestones. Their order remains1 -> 4 -> 3 -> 2. Battle equipment and
+Change are the next previously requested battle-menu work; field Items/Magic/etc.
+can be chosen as separate follow-ups. Walking poison is the next known field
+stop; positive AP, learned messages, item drops, defeat/escape and other existing
+battle/story boundaries remain explicit.
+
+[Menu scope](FIELD_MENU.md), [validation](../reports/field-menu-0.1.109.md),
+[GitHub Desktop description](../reports/commit-0.1.109.txt).
+
+## Historical 0.1.108: EXP, results and ordinary field return
 
 Started clean at6529df504d27715771f98007060cdef8643e235e (0.1.107).
 The reported Diana stop worked on the user's retry, so its exact cause remains

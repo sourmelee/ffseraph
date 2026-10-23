@@ -26,6 +26,7 @@
 #include "battle_end.h"
 #include "battle_return.h"
 #include "field_scene_ownership.h"
+#include "field_menu.h"
 #include <random>
 
 namespace seraph {
@@ -92,6 +93,7 @@ public:
     std::vector<FieldScrollLayer> scroll;
     FieldInitWork work;
     FieldModeWork modeWork;
+    FieldMenu fieldMenu;
     FieldControlState playerControl; // Original fc20/fc21/fc24 keyboard state.
     FieldNames names;
     BattleEncounter battle;
@@ -135,6 +137,8 @@ public:
     unsigned frame=0,mapGeneration=0,randomDraws=0;
     int mapId=-1,controlMember=-1,lookActorSlot=-1;
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
+    bool canOpenFieldMenu()const;
+    void requestFieldMenu();
     const std::string& battleSystemMessage(int id) const {return battleMessages_.at(std::size_t(id));}
     std::array<std::string,3> battleResultMemberText(unsigned slot) const;
 private:

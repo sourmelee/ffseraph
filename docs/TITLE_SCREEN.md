@@ -1,4 +1,4 @@
-# Title screen and local PC checkpoints (0.1.108)
+# Title screen and local PC checkpoints (0.1.109)
 
 Interactive Opening Preview launches to New Game, Load Game, Options and Quit.
 Keyboard arrows wrap through choices, Enter/Space selects, Esc returns, and the
@@ -7,8 +7,9 @@ volume and mute. F3 also opens options from the title. Title idle, menus and
 loading never advance the live story. The original 640x384 game image continues
 to use integer-only nearest-neighbor scaling with the existing DPI policy.
 
-During play, Esc opens Resume, Save Game, Load Game, Options, Title Screen and
-Quit. F5 goes straight to Save Game. Three slots display map, play time and save
+During play, F10 opens Resume, Save Game, Load Game, Options, Title Screen and
+Quit. Esc opens the original party menu in an idle controllable field, cancels
+inside that menu, and opens desktop pause elsewhere. F5 goes straight to Save Game. Three slots display map, play time and save
 date. Occupied slots require an explicit overwrite; the initial choice keeps
 the existing save. Title Screen retains the current game under Resume. New Game
 starts the real scenario0 runtime and clears only the in-memory session journal;
@@ -28,7 +29,7 @@ original asset directory, glyph-width fingerprint, frame/map/generation, state
 fingerprint, retained unsupported boundary, timestamp, and a compact input
 journal. It does not dump C++ objects, pointers, callbacks or resource owners.
 Android save import and general cross-version migration are not implemented.
-0.1.108 loads its own checkpoints and verified 0.1.97–0.1.107 records with identical game
+0.1.108 loads its own checkpoints and verified 0.1.97–0.1.108 records with identical game
 data and text widths. Legacy records use the exact old fingerprint. The known
 failed walking input at the7866/8226 Map1 handoff alone is removed, resuming the
 verified prefix at that frame. Known0.1.98 Item/random-query stops also verify the complete old failed tick
@@ -54,8 +55,11 @@ saves reconstruct EXP and gil once, with actual HP/Poison and field resources. O
 exactly. Loading never rewrites the old file.
 
 Each journal record is a tick (held key word and confirm), a name edit, default
-name restoration, or Help wheel scroll. Identical ticks are run-length encoded.
-Pause/menu time and presentation controls are excluded. The journal is bounded
+name restoration, Help wheel scroll, or an explicit field-menu request.
+The new request has its own journal kind so old ignored field Backspace inputs
+keep their original replay meaning. Active-menu ticks and navigation are saved;
+loading restores the menu phase, member, page and field pause. Identical ticks are run-length encoded.
+Desktop pause/title time and presentation controls are excluded. The journal is bounded
 to1,000,000 ticks and100,000 records; save files are limited to8MiB. The checksum
 is portable FNV-1a for corruption detection, not authentication. Runtime slot
 compatibility fingerprints are distinct from the SHA-256 evidence manifest.

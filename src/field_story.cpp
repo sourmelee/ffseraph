@@ -593,11 +593,38 @@ void FieldStoryRuntime::moveView() {
     for(auto& far:farAnimations) if(far && far->data) far->clock.advance();
     if(background && background->data) throw Unsupported("Live background animation scroll is not integrated");
 }
+bool FieldStoryRuntime::canOpenFieldMenu()const {
+    if(retainedBoundary || pendingService || battleGame.current!=3 || !actors || !loop || !scene.eventMode || fieldMenu.active())return false;
+    const auto& mode=*scene.eventMode;const auto& player=actors->at(0);
+    const bool moving=player[A::action]>=0 && player[A::action]<9 && ((1U<<player[A::action])&0x196)!=0;
+    return mode.current==0x20000 && mode.next==mode.current && player[A::state]!=4 &&
+        (!moving || player[A::elapsed]>=player[A::duration]) && !loop->synchronousActive() &&
+        !scene.message.active() && !scene.nameInput.active && !scene.helpInput.active && !scene.fade.state &&
+        banks.system5.value_or(0)<=0;
+}
+void FieldStoryRuntime::requestFieldMenu() {
+    if(!canOpenFieldMenu())throw Unsupported("Field menu requires an idle controllable field");
+    scene.eventMode->next=0x30000;scene.eventMode->nextParameter=0;
+}
 FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(retainedBoundary) throw Unsupported(*retainedBoundary);
     try {
     if(pendingService) return {FieldOutcome::service,pendingService};
     if(battleGame.requestFlag) throw Unsupported("Unapplied game scene request at frame entry");
+    if(fieldMenu.active()){
+        if(!fieldMenu.ended()){
+            auto pressed=keys&~fieldMenu.previousKeys;fieldMenu.previousKeys=keys;if(confirm)pressed|=0x100000;
+            // Native Status uses shoulder-button masks to cycle members. PC arrows
+            // map to those masks here; the scalar model retains native masks.
+            auto repeat=pressed;if(fieldMenu.state.view().i32(0x10)==6){if(pressed&0x20000)repeat|=0x82;if(pressed&0x80000)repeat|=0x208;}
+            fieldMenu.step(pressed,repeat,scene.partyMembers->ids(),[this](int slot){
+                refreshBattleMemberEquipment(battlePersistent,battlePersistent.members.at(scene.partyMembers->ids().at(slot)),memberTables);
+            },[this](int id){scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};},
+            [this](int slot)->ConstBattleImageView{return battlePersistent.members.at(scene.partyMembers->ids().at(slot)).view();});
+            ++frame;return {FieldOutcome::waiting,{}};
+        }
+        fieldMenu.close();previousMessageKeys_=keys;record("FieldMenu.end");
+    }
     if(battleGame.current==4) {
         if(battleInitTail.completed) {
             beginBattleSceneFrame(battle,battleGame);
@@ -1148,6 +1175,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     modes.call=[this](const std::string& name,const std::vector<int>& args) {
         if(name=="FieldClass::UpdateSoftkey") return 0; // PC presentation has no Android soft-key widgets.
         if(name=="MenuClass::MenuInit") {
+            if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);record("FieldMenu.open");return 0;}
             if(args.at(0)==11) {scene.helpInput.open();record("HelpMenu.open");return 0;}
             if(args.at(0)!=15) throw Unsupported("Live menu kind requires its native owner");
             scene.nameInput.open();return 0;

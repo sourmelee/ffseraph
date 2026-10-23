@@ -1,0 +1,42 @@
+#pragma once
+#include "battle_members.h"
+#include "battle_models.h"
+#include "battle_controls.h"
+
+namespace seraph {
+struct FieldMenuLayout {int type=0,value=0,x=0,y=0,width=0,height=0,flags=0;};
+FieldMenuLayout fieldMenuLayout(const Bytes&,unsigned);
+int fieldMenuNextMember(const std::array<int,8>&,int start,int direction);
+std::vector<std::array<int,3>> fieldMenuEquipmentIcons(std::uint32_t,int x,int y);
+std::string fieldMenuMemberText(ConstBattleImageView,const BattleMemberTables&,int,
+    const std::vector<std::vector<std::string>>&,const std::function<std::string(int)>&);
+struct FieldMenuText {std::string text;int x=0,y=0,width=0,height=20,flags=0;std::uint32_t color=0xffffffff;};
+struct FieldMenuPresentation {
+    std::vector<std::array<int,4>> windows,selections;
+    std::vector<FieldMenuText> text;
+    ImagePixels sprites;
+};
+// Native scalar MenuClass fields retain their original offsets. Android widgets,
+// texture allocation and font drawing are independent desktop presentation seams.
+struct FieldMenu {
+    BattleImage<0xc70> state;
+    std::string notice;
+    std::uint32_t previousKeys=0;
+    std::array<BattlePlayerModel,8> models;
+    std::array<FieldImage,8> images;
+    BattleAnimation systemAnimation;
+    std::array<FieldImage,4> systemImages;
+    Bytes layout;
+    std::vector<std::vector<std::string>> jobs,items,abilities,commands;
+    bool active()const{return state.view().u8(0)!=0;}
+    bool ended()const{return state.view().u8(2)!=0;}
+    void open(const std::filesystem::path&,const std::array<int,8>&,const BattlePersistentState&,const BattleMemberTables&);
+    void close();
+    // Abstract native trigger/repeat masks. The PC key mapping is outside this model.
+    void step(std::uint32_t trigger,std::uint32_t repeat,const std::array<int,8>&,
+        const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
+        const std::function<ConstBattleImageView(int)>& member={});
+    FieldMenuPresentation presentation(const std::array<int,8>&,const BattlePersistentState&,
+        const BattleMemberTables&,int money,const std::function<std::string(int)>&)const;
+};
+}

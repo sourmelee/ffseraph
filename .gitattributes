@@ -33,3 +33,10 @@ reports/battle-finish*.log text eol=lf
 reports/checkpoint-0.1.107-intake.json text eol=lf
 reports/upstream-review-0.1.108.json text eol=lf
 reports/diana-attack-107-draw.log text eol=lf
+
+tools/export_field_menu_arm.py text eol=lf
+reports/field-menu*.json text eol=lf
+reports/field-menu*.log text eol=lf
+reports/field-menu*.md text eol=lf
+reports/upstream-review-0.1.109.json text eol=lf
+reports/commit-0.1.109.txt text eol=lf

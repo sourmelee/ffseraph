@@ -24,14 +24,14 @@ struct Fingerprint {
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void validate(const StoryInput& a) {
     require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
-    const int kind=int(a.kind);require(kind>=0 && kind<=3,"Unknown checkpoint input");
+    const int kind=int(a.kind);require(kind>=0 && kind<=4,"Unknown checkpoint input");
     require((a.keys&~0x5f0000U)==0,"Unknown checkpoint key");
     require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
     if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
     else require(a.repeat==1 && !a.keys && !a.confirm,"Invalid checkpoint edit");
     if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
     else require(a.amount>=-10000 && a.amount<=10000 && a.text.empty(),"Invalid checkpoint scroll");
-    if(a.kind==StoryInput::Kind::restore)require(a.text.empty(),"Invalid checkpoint restore");
+    if((a.kind==StoryInput::Kind::restore || a.kind==StoryInput::Kind::fieldMenu))require(a.text.empty(),"Invalid checkpoint restore");
 }
 }
 void StoryJournal::append(const StoryInput& a) {
@@ -45,6 +45,7 @@ void StoryJournal::append(const StoryInput& a) {
 FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
     switch(a.kind) {
     case StoryInput::Kind::tick:return s.tick(a.keys,a.confirm);
+    case StoryInput::Kind::fieldMenu:s.requestFieldMenu();break;
     case StoryInput::Kind::name:
         require(s.scene.nameInput.active && s.scene.nameInput.stage==1,"Checkpoint name entry is out of sequence");s.scene.nameInput.edit(a.text);break;
     case StoryInput::Kind::restore:
@@ -74,6 +75,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     h.number(s.scene.helpInput.active);h.number(s.scene.helpInput.stage);h.number(s.scene.helpInput.scroll);
     h.number(s.lifecycle.size());h.number(s.loop?s.loop->rootCount():0);
     if(s.loop)for(const auto& t:s.loop->trace()){h.number(t.event);h.number(t.block);h.number(t.sourceOffset);}
+    if(s.fieldMenu.active()){h.text("FieldMenu109");h.words(s.fieldMenu.state.words);h.number(s.fieldMenu.previousKeys);h.text(s.fieldMenu.notice);}
     return h.value;
 }
 std::uint64_t storyStateFingerprint(const FieldStoryRuntime& s){return stateFingerprint(s);}
@@ -96,7 +98,7 @@ StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
     require(bool(checksum>>expected) && !(checksum>>extra) && hash.value==expected,"Save file is damaged");
     std::istringstream data(payload);std::string magic;unsigned format=0,count=0;StoryCheckpoint c;
     require(bool(data>>magic>>format>>std::quoted(c.runtime)) && magic=="FFSERAPH_CHECKPOINT" && format==1,"Save format is not supported");
-    require(c.runtime==checkpointRuntime || c.runtime=="0.1.97" || c.runtime=="0.1.98" || c.runtime=="0.1.99" || c.runtime=="0.1.100" || c.runtime=="0.1.101" || c.runtime=="0.1.102" || c.runtime=="0.1.103" || c.runtime=="0.1.104" || c.runtime=="0.1.105" || c.runtime=="0.1.106" || c.runtime=="0.1.107","Save belongs to a different FFSeraph version");
+    require(c.runtime==checkpointRuntime || c.runtime=="0.1.97" || c.runtime=="0.1.98" || c.runtime=="0.1.99" || c.runtime=="0.1.100" || c.runtime=="0.1.101" || c.runtime=="0.1.102" || c.runtime=="0.1.103" || c.runtime=="0.1.104" || c.runtime=="0.1.105" || c.runtime=="0.1.106" || c.runtime=="0.1.107" || c.runtime=="0.1.108","Save belongs to a different FFSeraph version");
     require(bool(data>>c.assets>>c.layout>>c.state>>c.savedAt>>c.seed>>c.frame>>c.map>>c.generation>>std::quoted(c.boundary)>>count),"Save file is incomplete");
     require(c.boundary.size()<=2048 && count<=maxRecords,"Save file has invalid metadata");
     for(unsigned i=0;i<count;++i){StoryInput a;int kind=0,confirm=0;
@@ -125,7 +127,7 @@ void writeStoryCheckpoint(const std::filesystem::path& path,const StoryCheckpoin
 StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t layout,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure):checkpoint_(std::move(c)),root_(root),configure_(configure) {
     legacy_=checkpoint_.runtime=="0.1.97";versionUpgrade_=checkpoint_.runtime!=checkpointRuntime;
-    require((checkpoint_.runtime==checkpointRuntime || legacy_ || checkpoint_.runtime=="0.1.98" || checkpoint_.runtime=="0.1.99" || checkpoint_.runtime=="0.1.100" || checkpoint_.runtime=="0.1.101" || checkpoint_.runtime=="0.1.102" || checkpoint_.runtime=="0.1.103" || checkpoint_.runtime=="0.1.104" || checkpoint_.runtime=="0.1.105" || checkpoint_.runtime=="0.1.106" || checkpoint_.runtime=="0.1.107") && checkpoint_.assets==assets && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
+    require((checkpoint_.runtime==checkpointRuntime || legacy_ || checkpoint_.runtime=="0.1.98" || checkpoint_.runtime=="0.1.99" || checkpoint_.runtime=="0.1.100" || checkpoint_.runtime=="0.1.101" || checkpoint_.runtime=="0.1.102" || checkpoint_.runtime=="0.1.103" || checkpoint_.runtime=="0.1.104" || checkpoint_.runtime=="0.1.105" || checkpoint_.runtime=="0.1.106" || checkpoint_.runtime=="0.1.107" || checkpoint_.runtime=="0.1.108") && checkpoint_.assets==assets && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
     if(legacy_ && checkpoint_.boundary=="Live player input movement is not integrated") {
         require(!checkpoint_.journal.inputs.empty(),"Legacy input boundary has no input");
         const auto& last=checkpoint_.journal.inputs.back();

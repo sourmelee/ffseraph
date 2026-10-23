@@ -52,7 +52,7 @@ PreviewBuffer windowBuffer;
 TitleMenu front;
 StoryJournal journal;
 std::filesystem::path saveDirectory;
-std::filesystem::path legacyTestCheckpoint;
+std::filesystem::path legacyTestCheckpoint,testCheckpoint;
 std::optional<std::uint64_t> assetFingerprint;
 std::unique_ptr<StoryReplay> replay;
 std::string frontNotice;
@@ -144,7 +144,7 @@ void retainStopReport() {
     if(!story)return;
     wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);if(!length || length>=32768) return;
     std::ofstream out(std::filesystem::path(executable).parent_path()/"opening-preview-last-stop.txt");
-    out<<"FFSeraph 0.1.108\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.109\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -221,7 +221,7 @@ void advance(bool confirm=false) {
         scene->heldKeys=(confirm || heldKeys[VK_RETURN] || heldKeys[VK_SPACE] ? 0x100000U : 0U)
             |(heldKeys[VK_UP] ? 0x20000U : 0U)|(heldKeys[VK_DOWN] ? 0x80000U : 0U)
             |(heldKeys[VK_LEFT] ? 0x10000U : 0U)|(heldKeys[VK_RIGHT] ? 0x40000U : 0U)
-            |(heldKeys[VK_BACK] ? 0x400000U : 0U);
+            |((heldKeys[VK_BACK] || heldKeys[VK_ESCAPE]) ? 0x400000U : 0U);
         StoryInput input;input.keys=*scene->heldKeys;input.confirm=confirm;journal.append(input);
         const auto result=applyStoryInput(*story,input);frame=story->frame;prepareBattleArt();
         if(result.service) {
@@ -385,7 +385,7 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.108",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.109",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -534,6 +534,24 @@ void draw(HDC dc,int w,int h) {
         g.DrawString(L"Type up to 6 characters.\nEnter confirms. F2 restores default.",-1,font.get(),Gdiplus::RectF(120,245,400,50),format.get(),&ink);
     }
     }
+    if(story->fieldMenu.active()) {
+        const auto menu=story->fieldMenu.presentation(story->scene.partyMembers->ids(),story->battlePersistent,story->memberTables,
+            story->scene.money->wallets.at(story->scene.money->side),[](int id){return story->battleSystemMessage(id);});
+        Gdiplus::SolidBrush background(Gdiplus::Color(255,12,24,58));g.FillRectangle(&background,0,0,640,384);
+        for(const auto& r:menu.windows)previewWindow(g,r[0],r[1],r[2],r[3]);
+        for(const auto& r:menu.selections)previewSelection(g,r[0],r[1],r[2],r[3]);
+        auto pixels=menu.sprites.rgba;for(std::size_t i=0;i<pixels.size();i+=4)std::swap(pixels[i],pixels[i+2]);
+        Gdiplus::Bitmap bitmap(640,384,640*4,PixelFormat32bppARGB,pixels.data());g.DrawImage(&bitmap,0,0,640,384);
+        Gdiplus::Font menuFont(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        for(const auto& t:menu.text){Gdiplus::SolidBrush ink(Gdiplus::Color(t.color&255,t.color>>24,(t.color>>16)&255,(t.color>>8)&255));
+            Gdiplus::StringFormat alignment;alignment.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+            int x=t.x,y=t.y,width=t.width;
+            if((t.flags&7)==4){alignment.SetAlignment(Gdiplus::StringAlignmentFar);if(!width){width=300;x-=width;}}
+            else if((t.flags&7)==2)alignment.SetAlignment(Gdiplus::StringAlignmentCenter);
+            if((t.flags&0x38)==0x10)alignment.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+            g.DrawString(wide(t.text).c_str(),-1,&menuFont,Gdiplus::RectF(float(x),float(y),float(width?width:640-x),float(t.height)),&alignment,&ink);
+        }
+    }
     } catch(const std::exception& e) {
         // Complete this paint with its diagnostic, rather than leaving the last
         // successful frame's "running" footer visible after a drawing failure.
@@ -562,6 +580,7 @@ void draw(HDC dc,int w,int h) {
         if(story->fieldSceneReleased) status=L"Restoring the field";
         else if(!stopped.empty()) status=L"Returned to the field; paused at the next unfinished story step";
     }
+    if(story->fieldMenu.active())status=L"Party menu";
     status+=L"  |  Tick "+std::to_wstring(frame)+L"  |  Map "+std::to_wstring(story->mapId);
     g.DrawString(status.c_str(),-1,&body,Gdiplus::PointF(20,632),&white);
     if(!stopped.empty()) {
@@ -569,9 +588,10 @@ void draw(HDC dc,int w,int h) {
             :wide(stopped);
         g.DrawString(detail.c_str(),-1,&body,Gdiplus::RectF(20,654,920,42),nullptr,&muted);
     }
-    const auto controls=story->battleGame.current==4?L"Arrows select   Enter/Space confirm   Backspace cancel   F5 save   Esc menu  |  F3 audio   M mute   +/-"
-        :fieldInput?L"Arrows move   Enter/Space interact   P pause   F5 save   Esc menu  |  F3 audio   M mute   +/- volume"
-        :L"Enter/Space continue   P pause   N step   F5 save   Esc menu  |  F3 audio   M mute   +/- volume";
+    const auto controls=story->fieldMenu.active()?L"Up/Down select   Enter/Space confirm   Left/Right Status page   Esc/Backspace back   F5 save   F10 pause"
+        :story->battleGame.current==4?L"Arrows select   Enter/Space confirm   Backspace cancel   F5 save   Esc menu/back   F10 pause  |  F3 audio   M mute   +/-"
+        :fieldInput?L"Arrows move   Enter/Space interact   P pause   F5 save   Esc menu/back   F10 pause  |  F3 audio   M mute   +/- volume"
+        :L"Enter/Space continue   P pause   N step   F5 save   Esc menu/back   F10 pause  |  F3 audio   M mute   +/- volume";
     g.DrawString(controls,-1,&body,Gdiplus::PointF(20,710),&muted);
     if(audioOptionsOpen) {
         Gdiplus::SolidBrush shade(Gdiplus::Color(220,0,0,0)),panel(Gdiplus::Color(255,20,30,44)),accent(Gdiplus::Color(255,155,210,245));
@@ -655,9 +675,16 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 }
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
-            if(wp==VK_ESCAPE){openMenu(FrontPage::pause);InvalidateRect(window,nullptr,FALSE);return 0;}
+            if(wp==VK_F10){openMenu(FrontPage::pause);InvalidateRect(window,nullptr,FALSE);return 0;}
+            if(wp==VK_ESCAPE){
+                if(story->fieldMenu.active()){heldKeys[VK_ESCAPE]=true;advance();}
+                else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenu;journal.append(a);applyStoryInput(*story,a);heldKeys.fill(false);advance();}
+                else openMenu(FrontPage::pause);
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(wp==VK_F5){openMenu(FrontPage::save);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp<heldKeys.size()) heldKeys[wp]=true;
+            if(story->fieldMenu.active() && (wp==VK_UP || wp==VK_DOWN || wp==VK_LEFT || wp==VK_RIGHT || wp==VK_BACK)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_F2 && scene->nameInput.active) {StoryInput input;input.kind=StoryInput::Kind::restore;journal.append(input);applyStoryInput(*story,input);advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(scene->nameInput.active && wp>=33 && wp<127 && wp!=VK_RETURN && wp!=VK_SPACE)return 0;
             if(wp=='B' && battleArtAssets && battleStop()) {battleArt=!battleArt;retainStopReport();}
@@ -732,13 +759,14 @@ int wmain(int argc,wchar_t** argv) {
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) return 1;
     int result=0;
     try {
-        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
+        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
         int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
             const std::wstring option=argv[i];
             if(option==L"--snapshot") {output=argv[i+1];continue;}
             if(option==L"--frontend-test") {frontendDirectory=argv[i+1];continue;}
+            if(option==L"--test-checkpoint") {testCheckpoint=argv[i+1];continue;}
             if(option==L"--legacy-checkpoint") {legacyTestCheckpoint=argv[i+1];continue;}
             if(option==L"--screen"){frontSnapshot=std::filesystem::path(argv[i+1]).string();continue;}
             if(option==L"--soundtrack") {const std::wstring value=argv[i+1];if(value!=L"original" && value!=L"chiptune")throw std::runtime_error("Unknown soundtrack");requestedSoundtrack=value==L"chiptune"?Soundtrack::chiptune:Soundtrack::original;continue;}
@@ -749,6 +777,7 @@ int wmain(int argc,wchar_t** argv) {
             else if(option==L"--down-tick") downTicks.push_back(unsigned(n));
             else if(option==L"--up-tick") upTicks.push_back(unsigned(n));
             else if(option==L"--left-tick") leftTicks.push_back(unsigned(n));
+            else if(option==L"--menu-tick") menuTicks.push_back(unsigned(n));
             else if(option==L"--back-tick") backTicks.push_back(unsigned(n));
             else if(option==L"--snapshot-width" || option==L"--snapshot-height") {
                 if(n<1 || n>4096)throw std::runtime_error("Snapshot dimensions must be 1..4096");
@@ -777,8 +806,18 @@ int wmain(int argc,wchar_t** argv) {
         audioEnabled=requestedAudio.value_or(!output.has_value() && !frontendDirectory);
         fieldConstants=Bytes::load(root/"field_constant.dat");messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
         if(output && frontSnapshot.empty())reset();else {front.open(FrontPage::title);refreshSlots();}
+        if(!testCheckpoint.empty()) {
+            if(!output || !frontSnapshot.empty())throw std::runtime_error("Test checkpoint requires a gameplay snapshot");
+            const auto c=readStoryCheckpoint(testCheckpoint);if(c.layout!=10)throw std::runtime_error("Test checkpoint requires fixed-width10 evidence");
+            const auto configure=[&](FieldStoryRuntime& s){auto* owner=&s;const auto width=[](const std::string& text){return int(text.size())*10;};s.fieldStringWidth=width;
+                s.scene.sentenceLayout=[owner,width](int id,int w){return sentenceLines(fieldNameText(messages.records.at(id).text,owner->names),w,width);};
+                s.scene.messageLayout=[owner,width](int bank,int id,int w){if(bank!=0)throw Unsupported("Snapshot message bank");const auto& m=messages.records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,owner->names),w,width),fieldNameText(m.speaker,owner->names)};};};
+            StoryReplay load(c,storyAssetFingerprint(root),10,root,configure);while(!load.step()){}story=load.take();configureStory(*story);
+            scene=&story->scene;journal=c.journal;frame=story->frame;prepareBattleArt();
+        }
         if(output) {
             for(unsigned i=0;story && i<ticks && stopped.empty();++i) {
+                if(std::find(menuTicks.begin(),menuTicks.end(),i)!=menuTicks.end()){StoryInput a;a.kind=StoryInput::Kind::fieldMenu;journal.append(a);applyStoryInput(*story,a);}
                 heldKeys[VK_RIGHT]=std::find(rightTicks.begin(),rightTicks.end(),i)!=rightTicks.end();
                 heldKeys[VK_DOWN]=std::find(downTicks.begin(),downTicks.end(),i)!=downTicks.end();
                 heldKeys[VK_UP]=std::find(upTicks.begin(),upTicks.end(),i)!=upTicks.end();
@@ -798,13 +837,13 @@ int wmain(int argc,wchar_t** argv) {
             if(!stopped.empty()) std::cout<<"STOP: "<<stopped<<'\n';
             }else std::cout<<"Title screen: "<<frontSnapshot<<" (no game started)\n";
         } else {
-            if(confirmTick || !keyTicks.empty() || !rightTicks.empty() || !downTicks.empty() || !upTicks.empty() || !leftTicks.empty() || !backTicks.empty()) throw std::runtime_error("Input ticks are snapshot/test inputs; interactive mode uses key presses");
+            if(confirmTick || !keyTicks.empty() || !rightTicks.empty() || !downTicks.empty() || !upTicks.empty() || !leftTicks.empty() || !backTicks.empty() || !menuTicks.empty()) throw std::runtime_error("Input ticks are snapshot/test inputs; interactive mode uses key presses");
             if(outputSize)throw std::runtime_error("Snapshot dimensions require --snapshot");
             const auto instance=GetModuleHandleW(nullptr);WNDCLASSW type{};type.lpfnWndProc=windowProc;type.hInstance=instance;
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.108",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.109",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}

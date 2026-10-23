@@ -2,8 +2,8 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.108**.
-Current checkpoint notes updated 2026-10-22.
+Started 2026-09-19. Native reconstruction version **0.1.109**.
+Current checkpoint notes updated 2026-10-23.
 
 World-map walking now selects and initializes real random encounters. Static-monster
 attack flashes, death/drop cleanup, disappearance, target fallback and poison now
@@ -15,7 +15,10 @@ See [encounter scope and next boundary](docs/RANDOM_ENCOUNTERS.md).
 
 **The title-screen and walking build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
 Choose **New Game**, **Load Game**, or **Options** with the keyboard or mouse.
-**Esc** opens the pause menu; **F5** opens three local save slots. From the pause
+**Esc** opens the original party menu while the field is idle. Select **Status**,
+then a member; Up/Down changes members and Left/Right switches Status pages.
+The other game screens are visibly unavailable for now. **F10** opens the desktop
+pause menu; **F5** opens three local save slots. From the pause
 menu you can save, load, resume, return to the title, or quit. The title keeps
 **Resume** available while a current game remains open.
 
@@ -24,7 +27,7 @@ confirm and Backspace to cancel a target. **F3** opens saved Original/Chiptune
 audio settings; **M** mutes and **+ / -** adjusts volume. The initial volume is
 50%. **P** pauses gameplay/audio. See [audio controls](docs/AUDIO.md).
 
-Local PC checkpoints accept verified 0.1.97–0.1.107 saves, with the
+Local PC checkpoints accept verified 0.1.97–0.1.108 saves, with the
 same original game data and compatible text layout. Load Game shows progress and supports cancellation;
 a damaged or incompatible save leaves your current game intact. Music resumes
 from the beginning of the current track. Original Android save import and
