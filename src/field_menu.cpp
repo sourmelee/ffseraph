@@ -87,6 +87,9 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             const int id=ids.at(v.i32(0x38));itemServices->equipment(id);v.put32(0x28,0);fieldMagicCommands(magic,itemServices->game,*magicTables,id);
             fieldMagicSpells(magic,itemServices->game,*magicTables,id,magic.commands.empty()?0:magic.commands[0],itemServices->bag);v.put32(0xbe8,magic.commands.size());v.put32(0xbfc,magic.columns);
         }
+        else if(v.i32(0x10)==5&&equipmentEnabled&&magicTables&&itemServices){
+            const int id=ids.at(v.i32(0x38));itemServices->equipment(id);v.put32(0x28,0);v.put32(0x2d4,0);setFieldEquipmentStats(v,itemServices->game.members.at(id).view());for(unsigned i=0;i<13;++i)v.put32(0x308+4*i,v.u32(0x33c+4*i));
+        }
         else if(v.i32(0x10)!=0)throw Unsupported("Menu mode requires its native functional screen");
     }
     const auto se=[&](int id){if(sound)sound(id);};
@@ -97,7 +100,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             if(v.i32(0x40)==0){
                 if(key&0x100020){const auto selected=v.u32(0x20);
                     // Availability is an explicit PC seam, independent of the original enable mask.
-                    if((selected!=5 && !(selected==2&&itemServices) && !(selected==3&&magicTables&&itemServices)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
+                    if((selected!=5 && !(selected==2&&itemServices) && !(selected==3&&magicTables&&itemServices) && !(selected==4&&equipmentEnabled&&magicTables&&itemServices)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
                     else if(selected==2){notice.clear();se(1);v.put32(0x14,3);}
                     else if(std::all_of(ids.begin(),ids.end(),[](int id){return id==-1;})){notice="No party members.";se(3);}
                     else{notice.clear();se(1);v.put32(0x40,1);v.put32(0x38,fieldMenuNextMember(ids,0,1));}
@@ -168,6 +171,8 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                 else if(key&0x250050){if(definition.u8(0x44)&2){se(1);notice.clear();v.put32(0x2b4,v.u32(0x2b4)^1U);}}
                 else if(!v.i32(0x2b4)){const int delta=repeat&0x20004?-1:repeat&0x80100?1:0;if(delta){se(1);notice.clear();v.put32(0x30,fieldMenuNextMember(ids,v.i32(0x30)+delta,delta));}}
             }else throw Unsupported("Magic screen requires its original phase owner");
+        }else if(v.i32(0x10)==5&&equipmentEnabled&&magicTables&&itemServices){
+            stepFieldEquipment(v,equipment,*itemServices,*magicTables,key,repeat,notice);
         }else if(v.i32(0x10)==6){
             if(!(key&0x100020)){
                 if(key&0x400000){se(1);v.put32(0x14,0);}
@@ -203,7 +208,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         p.windows={{{0,0,375,336}},{{375,0,265,279}},{{375,279,265,57}},{{0,336,640,48}}};
         for(unsigned i=0;i<10;++i){const auto r=fieldMenuLayout(layout,0x33+i);
             if(v.u32(0x20)==i && v.i32(0x40)==0)p.selections.push_back({r.x,r.y,r.width,r.height});
-            text(message(23+i),r.x+14,r.y,r.width-14,0x10,(i==5||(i==2&&itemsEnabled)||(i==3&&magicEnabled)) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
+            text(message(23+i),r.x+14,r.y,r.width-14,0x10,(i==5||(i==2&&itemsEnabled)||(i==3&&magicEnabled)||(i==4&&equipmentEnabled)) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
         }
         for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int y=slot*66;
             if(v.i32(0x40)==1 && v.i32(0x38)==slot)p.selections.push_back({4,y+2,367,64});
@@ -214,7 +219,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             else if(status&0x80)text("KO",68,y+43,0,0,0xff6868ff);
         }
         text(message(0x74),392,291);text(std::to_string(money),620,291,0,4);
-        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
+        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":equipmentEnabled?"Choose a command. Items, Magic, Equipment and Status are available.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
     }else if(v.i32(0x10)==3&&bag){
         const auto& slots=bag->slots.at(bag->activeBag);const int cursor=v.i32(0x28),id=slots.at(cursor),phase=v.i32(0x40);const bool targets=phase==5||phase==10;
         p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(25),14,5);text("Esc/Backspace: back",626,5,0,4);
@@ -269,6 +274,24 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             const int chosen=magic.spells.empty()?0:magic.spells.at(magic.cursor);
             text(!notice.empty()?notice:chosen?spells.at(chosen)[1]:"Choose a command, then a spell.",14,320,612,0,0xffffffff,56);
         }
+    }else if(v.i32(0x10)==5&&bag){
+        const int slot=v.i32(0x38),part=v.i32(0x2c),phase=v.i32(0x40),sort=v.i32(0x2d4);const bool choosing=phase==2||phase==11;const auto m=game.members.at(ids.at(slot)).view();
+        p.windows={{{0,0,640,32}},{{0,32,640,60}},{{0,92,360,220}},{{360,92,280,220}},{{0,312,640,72}}};text(message(27),14,5);text("Esc/Backspace: back",626,5,0,4);
+        sprite(slot,35,63);text(memberText(slot,0),65,42);text(memberText(slot,1),220,42);text("HP "+memberText(slot,4)+" / "+memberText(slot,5),620,42,0,4);text("MP "+memberText(slot,6)+" / "+memberText(slot,7),620,65,0,4);
+        const std::string sortName=sort==2?"Type":part<2?(sort==0?"Attack":"Shields first"):(sort==0?"Defense":"Magic defense");
+        text((choosing?"S: sort (":"Q/E: member   S: sort (")+sortName+")",65,65,400,0,0xa9bcd4ff);
+        if(choosing){const int first=(equipment.cursor/8)*8;for(int i=first;i<std::min(first+8,int(equipment.ids.size()));++i){const int id=equipment.ids[i],y=100+25*(i-first);if(i==equipment.cursor)p.selections.push_back({4,y-1,352,24});
+                const bool enabled=id?bag->counts.at(bag->activeBag).at(id)>0:m.i16(0x4e+2*part)!=0;const auto color=enabled?0xffffffff:0x8295b2ff;
+                text(id?items.at(id)[0]:"Remove",20,y,288,0,color);if(id)text(std::to_string(bag->counts.at(bag->activeBag).at(id)),340,y,0,4,color);
+            }
+        }else for(int i=0;i<5;++i){const int y=100+40*i,id=m.u16(0x4e+2*i);if(i==part)p.selections.push_back({4,y-1,352,36});const auto color=equipmentPartSelectable(game,m,i)?0xffffffff:0x8295b2ff;text(message(0x4a+i),20,y,96,0,color);text(id?items.at(id)[0]:message(12),120,y,226,0,color);}
+        const char* labels[]{"Max HP","Max MP","Strength","Agility","Stamina","Intellect","Spirit","Attack","Accuracy","Defense","Evasion","Magic DEF","Magic EVA"};
+        text("Now",531,94,0,4,0xffe8a9ff,16);p.text.back().fontSize=12;text("After",626,94,0,4,0xffe8a9ff,16);p.text.back().fontSize=12;
+        const auto current=fieldEquipmentStats(m);for(unsigned i=0;i<13;++i){const int y=111+15*i,after=v.i32(0x33c+4*i);text(labels[i],372,y,120,0,0xffffffff,16);p.text.back().fontSize=12;text(std::to_string(current[i]),531,y,0,4,0xffffffff,16);p.text.back().fontSize=12;
+            text(choosing?std::to_string(after):"--",626,y,0,4,!choosing||after==current[i]?0xffffffff:after>current[i]?0x73ed93ff:0xff8f8fff,16);p.text.back().fontSize=12;
+        }
+        const int selected=choosing?equipment.ids.at(equipment.cursor):m.u16(0x4e+2*part);
+        text(!notice.empty()?notice:selected?items.at(selected)[1]:choosing?"Remove the selected slot's equipment.":"Nothing equipped.",14,320,612,0,0xffffffff,56);
     }else if(v.i32(0x10)==6){
         const int slot=v.i32(0x38);const auto m=game.members.at(ids.at(slot)).view();
         p.windows={{{0,24,640,312}},{{0,336,640,48}}};text(message(0x97+v.i32(0x3ec)),12,0,640,0x10,0xffffffff,24);

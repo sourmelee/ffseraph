@@ -4,6 +4,7 @@
 #include "battle_controls.h"
 #include "field_items.h"
 #include "field_magic.h"
+#include "field_equipment.h"
 
 namespace seraph {
 struct FieldMenuLayout {int type=0,value=0,x=0,y=0,width=0,height=0,flags=0;};
@@ -12,7 +13,7 @@ int fieldMenuNextMember(const std::array<int,8>&,int start,int direction);
 std::vector<std::array<int,3>> fieldMenuEquipmentIcons(std::uint32_t,int x,int y);
 std::string fieldMenuMemberText(ConstBattleImageView,const BattleMemberTables&,int,
     const std::vector<std::vector<std::string>>&,const std::function<std::string(int)>&);
-struct FieldMenuText {std::string text;int x=0,y=0,width=0,height=20,flags=0;std::uint32_t color=0xffffffff;};
+struct FieldMenuText {std::string text;int x=0,y=0,width=0,height=20,flags=0;std::uint32_t color=0xffffffff;float fontSize=14;};
 struct FieldMenuPresentation {
     std::vector<std::array<int,4>> windows,selections;
     std::vector<FieldMenuText> text;
@@ -26,7 +27,9 @@ struct FieldMenu {
     std::uint32_t previousKeys=0;
     bool itemsEnabled=false; // Desktop capability; never aliases a native MenuClass field.
     bool magicEnabled=false;
+    bool equipmentEnabled=false;
     FieldMagicList magic;
+    FieldEquipmentList equipment;
     std::array<BattlePlayerModel,8> models;
     std::array<FieldImage,8> images;
     BattleAnimation systemAnimation;

@@ -72,7 +72,7 @@ struct FieldStoryImage {
 class FieldStoryRuntime {
     friend class StoryReplay;
     std::string legacyBoundaryValidation_;
-    bool fieldItemsRequested_=false,fieldMagicRequested_=false;
+    bool fieldItemsRequested_=false,fieldMagicRequested_=false,fieldEquipmentRequested_=false;
     bool legacyWalkingValidation_=false; // Exact 0.1.97 failed-input verification only.
 public:
     explicit FieldStoryRuntime(const std::filesystem::path&,std::uint32_t randomSeed=0x53455241);
@@ -139,9 +139,10 @@ public:
     int mapId=-1,controlMember=-1,lookActorSlot=-1;
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
     bool canOpenFieldMenu()const;
-    void requestFieldMenu(bool items=true,bool magic=true);
+    void requestFieldMenu(bool items=true,bool magic=true,bool equipment=true);
     bool fieldItemsPending()const{return fieldItemsRequested_;}
     bool fieldMagicPending()const{return fieldMagicRequested_;}
+    bool fieldEquipmentPending()const{return fieldEquipmentRequested_;}
     const std::string& battleSystemMessage(int id) const {return battleMessages_.at(std::size_t(id));}
     std::array<std::string,3> battleResultMemberText(unsigned slot) const;
 private:

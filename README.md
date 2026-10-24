@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.120**.
-Current checkpoint notes updated 2026-10-24.
+Started 2026-09-19. Native reconstruction version **0.1.121**.
+Current checkpoint notes updated 2026-10-25.
+
+Field **Equipment** now supports all five slots, real inventory exchanges,
+stat comparisons, Q/E member changes and the original three sort modes (S).
+Choose Equipment in the party menu; Enter selects/equips and Esc backs out.
+Optimize and Remove All remain future work. See [field Equipment scope](docs/FIELD_EQUIPMENT.md).
 
 Field **Magic/Skills** now shows each member's actual commands and spells,
 supports party targeting and casting with real MP costs, and returns to the field.
@@ -12,8 +17,8 @@ spells remain unavailable. See [field Magic scope](docs/FIELD_MAGIC.md).
 
 Field **Items** now shows the actual bag and supports healing, MP recovery,
 status cures, revival and party restores with real inventory consumption and
-target selection. Empty/unavailable choices remain navigable; equipment has
-a read-only details view. See [field Items scope](docs/FIELD_ITEMS.md).
+target selection. Empty/unavailable choices remain navigable. Equipment entries
+in Items show details; use Equipment for changes. See [field Items scope](docs/FIELD_ITEMS.md).
 
 Stationary jump queues now accept bare, repeated and unterminated commands. The
 Castle Lux jump completes, the remaining scene plays, and control returns to the

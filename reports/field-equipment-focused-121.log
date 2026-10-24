@@ -1,0 +1,25 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+      Start 138: field_equipment_live_story
+      Start 136: field_magic_live_story
+      Start  10: field_menu_live_story
+      Start 134: field_items_live_story
+ 1/10 Test #134: field_items_live_story ...........   Passed   50.43 sec
+      Start   2: battle_equipment_live_story
+ 2/10 Test  #10: field_menu_live_story ............   Passed   52.33 sec
+      Start 137: field_equipment_contracts
+ 3/10 Test #137: field_equipment_contracts ........   Passed    0.46 sec
+      Start 135: field_magic_contracts
+ 4/10 Test #135: field_magic_contracts ............   Passed    0.18 sec
+      Start 133: field_items_contracts
+ 5/10 Test #133: field_items_contracts ............   Passed    0.09 sec
+      Start   1: battle_equipment_contracts
+ 6/10 Test   #1: battle_equipment_contracts .......   Passed    0.11 sec
+      Start   9: field_menu_contracts
+ 7/10 Test   #9: field_menu_contracts .............   Passed    0.11 sec
+ 8/10 Test   #2: battle_equipment_live_story ......   Passed   26.09 sec
+ 9/10 Test #138: field_equipment_live_story .......   Passed   95.71 sec
+10/10 Test #136: field_magic_live_story ...........   Passed  147.90 sec
+
+100% tests passed, 0 tests failed out of 10
+
+Total Test time (real) = 147.96 sec

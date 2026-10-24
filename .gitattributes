@@ -162,3 +162,14 @@ reports/field-magic*.txt text eol=lf
 reports/field-magic*.ffs -text
 reports/upstream-review-0.1.120.json text eol=lf
 reports/commit-0.1.120.txt text eol=lf
+
+# Field Equipment milestone121 preserves native fixtures and checkpoint bytes.
+tools/export_field_equipment_arm.py text eol=lf
+docs/FIELD_EQUIPMENT.md text eol=lf
+reports/field-equipment*.json text eol=lf
+reports/field-equipment*.md text eol=lf
+reports/field-equipment*.log text eol=lf
+reports/field-equipment*.txt text eol=lf
+reports/field-equipment*.ffs -text
+reports/upstream-review-0.1.121.json text eol=lf
+reports/commit-0.1.121.txt text eol=lf

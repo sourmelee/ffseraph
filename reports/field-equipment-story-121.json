@@ -1,0 +1,128 @@
+{
+  "source": "reports/field-items-return-119.ffs",
+  "historical120": "reports/field-magic-list-120.ffs",
+  "initial_equipment": {
+    "Sol": [
+      20,
+      0,
+      0,
+      315,
+      0
+    ],
+    "Diana": [
+      70,
+      0,
+      0,
+      335,
+      0
+    ],
+    "Aigis": [
+      22,
+      216,
+      236,
+      296,
+      0
+    ],
+    "Glaive": [
+      20,
+      0,
+      0,
+      315,
+      0
+    ]
+  },
+  "real_changes": [
+    "Sol Short Sword removal and transfer to the opposite hand, then restoration",
+    "Sol Leather Shirt removal and re-equip",
+    "Aigis equipped helmet removal and re-equip"
+  ],
+  "tested": [
+    "all five slots",
+    "empty Remove refusal",
+    "three candidate sort modes and slot sort transition",
+    "Q/E occupied-member changes",
+    "thirteen comparison stats",
+    "exact original bag counts and slots conserved",
+    "all party gear conserved",
+    "field actors, event trace, wallets and RNG held while browsing",
+    "presentation does not change gameplay",
+    "six active-menu/field/walking checkpoints replay",
+    "older Magic capability and fingerprint preserved"
+  ],
+  "no_live_item_member_flag_rng_injection": true,
+  "prepared_cases": "Separate copied retail-member fixtures only: locked slot and full returned stack; no live journal changes",
+  "states": {
+    "field-equipment-slots-121": {
+      "path": "reports/field-equipment-slots-121.ffs",
+      "assets": 12678790212838797241,
+      "layout": 10,
+      "state": 18332511331560331847,
+      "seed": 1397051970,
+      "frame": 7280,
+      "map": 1,
+      "generation": 14,
+      "boundary": "",
+      "sha256": "a7e85df08bb9d09b731aaf3bcb0bb96c0770c950967718c0021b61cbb32a328c"
+    },
+    "field-equipment-comparison-121": {
+      "path": "reports/field-equipment-comparison-121.ffs",
+      "assets": 12678790212838797241,
+      "layout": 10,
+      "state": 2587413963349677487,
+      "seed": 1397051970,
+      "frame": 7286,
+      "map": 1,
+      "generation": 14,
+      "boundary": "",
+      "sha256": "597497978465101441e38963358b9fde0efadefb0099287e3c4eff0128b50873"
+    },
+    "field-equipment-removed-121": {
+      "path": "reports/field-equipment-removed-121.ffs",
+      "assets": 12678790212838797241,
+      "layout": 10,
+      "state": 5798820043999705813,
+      "seed": 1397051970,
+      "frame": 7288,
+      "map": 1,
+      "generation": 14,
+      "boundary": "",
+      "sha256": "d9aecad58ffcb8bb991e1e5914ebb8a6112e1cf153d00746c9383aaebdfaa4e1"
+    },
+    "field-equipment-candidates-121": {
+      "path": "reports/field-equipment-candidates-121.ffs",
+      "assets": 12678790212838797241,
+      "layout": 10,
+      "state": 3397134639598950235,
+      "seed": 1397051970,
+      "frame": 7294,
+      "map": 1,
+      "generation": 14,
+      "boundary": "",
+      "sha256": "9e4957f3641c003c2cb7bf573c8b21d388b580f4a62401550fc323e53b2b73f5"
+    },
+    "field-equipment-return-121": {
+      "path": "reports/field-equipment-return-121.ffs",
+      "assets": 12678790212838797241,
+      "layout": 10,
+      "state": 14115578456723360326,
+      "seed": 1397051970,
+      "frame": 7401,
+      "map": 1,
+      "generation": 14,
+      "boundary": "",
+      "sha256": "986cc7aff2b725ad6191af1fc98cd8d85c5f0a8c502c5b660096195a554f6636"
+    },
+    "field-equipment-walking-121": {
+      "path": "reports/field-equipment-walking-121.ffs",
+      "assets": 12678790212838797241,
+      "layout": 10,
+      "state": 12375427189103621193,
+      "seed": 1397051970,
+      "frame": 7402,
+      "map": 1,
+      "generation": 14,
+      "boundary": "",
+      "sha256": "1bc7c84d53d9b3861569cb54e31f3b5349702b18aef41c472d59fa2013e1a309"
+    }
+  }
+}

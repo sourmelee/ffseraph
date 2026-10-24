@@ -1,0 +1,612 @@
+{
+  "runtime": "0.1.121",
+  "baseline_commit": "be55c3268ce10cb951ef9d2853e08da655d16d72",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "source_pins": [
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "ffd/menus/equip.py",
+      "git_blob": "b397f857dcb6583ff54d51fd7886f9f2acab2231",
+      "sha256": "64b752ab12af1be38e91fa719a13c4d0afaf04b7a856fa62e020e0b835a502be"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "docs/formats/equipment.md",
+      "git_blob": "cd5ddff810b0e69c8367c59cdf075d1cb6f6c86c",
+      "sha256": "ef5511bd0450f269758ba8d586e726160c071cc8d3ae4866a4175da0a471bda7"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "docs/development/contract_equipment.md",
+      "git_blob": "23bb935700e9017a4b676dbe77bf792ada871ef5",
+      "sha256": "b698cfbc435eab14df36c789bf6a38497036ab7bc9325cb4b66e9f7bada40976"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "tools/menu_oracle.py",
+      "git_blob": "cc5a722dbbd59b3a03ed5ad66673a861614074d2",
+      "sha256": "c6fc7a56882d1db4b475ffa53e27a40adf675f3381ec4faa8b713e5b00e529df"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "tests/test_menus_equip.py",
+      "git_blob": "ed19f4818ac489b66827e58a77750bce255a8dcc",
+      "sha256": "f3ddad9b2e5894be83a88ac5978b1ccaf84ac904c604b430ef6a2ee43c977617"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "tests/fixtures/menu_equip_vectors.json",
+      "git_blob": "8f833e47e080242c5bf14f42de85363f5514cec4",
+      "sha256": "5cd346bd66726eba2fd26b0c326bd9b9b38730488c16bd8c47a95b3a3cee3fb0"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/menus/equip.py",
+      "git_blob": "b397f857dcb6583ff54d51fd7886f9f2acab2231",
+      "sha256": "64b752ab12af1be38e91fa719a13c4d0afaf04b7a856fa62e020e0b835a502be"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "docs/formats/equipment.md",
+      "git_blob": "cd5ddff810b0e69c8367c59cdf075d1cb6f6c86c",
+      "sha256": "ef5511bd0450f269758ba8d586e726160c071cc8d3ae4866a4175da0a471bda7"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "docs/development/contract_equipment.md",
+      "git_blob": "23bb935700e9017a4b676dbe77bf792ada871ef5",
+      "sha256": "b698cfbc435eab14df36c789bf6a38497036ab7bc9325cb4b66e9f7bada40976"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "tools/menu_oracle.py",
+      "git_blob": "cc5a722dbbd59b3a03ed5ad66673a861614074d2",
+      "sha256": "c6fc7a56882d1db4b475ffa53e27a40adf675f3381ec4faa8b713e5b00e529df"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "tests/test_menus_equip.py",
+      "git_blob": "ed19f4818ac489b66827e58a77750bce255a8dcc",
+      "sha256": "f3ddad9b2e5894be83a88ac5978b1ccaf84ac904c604b430ef6a2ee43c977617"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "tests/fixtures/menu_equip_vectors.json",
+      "git_blob": "8f833e47e080242c5bf14f42de85363f5514cec4",
+      "sha256": "5cd346bd66726eba2fd26b0c326bd9b9b38730488c16bd8c47a95b3a3cee3fb0"
+    }
+  ],
+  "native": {
+    "profiles": {
+      "L": 512,
+      "U": 512,
+      "P": 512
+    },
+    "original_invocations": 1536,
+    "null_hits": 0,
+    "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+    "source_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+    "exporter_sha256": "edec07f4c237b418cf599f581c126facaaefe61c284077074d6367e347ba7b61",
+    "fixture_sha256": "b05a4b8135ab722c43c686fa09542d21b0296648fb63ebfcf39e313ff381a0d0",
+    "sort_flags": [
+      0,
+      1,
+      2,
+      0,
+      1,
+      2,
+      1,
+      5,
+      2,
+      1,
+      5,
+      2,
+      1,
+      5,
+      2
+    ],
+    "seams": [
+      "GetJobData resolves the explicitly allocated job record; original native equipment predicates and quicksort execute",
+      "CalcAfterEquipStatus uses two prescribed SetMemberEquipStatus response images; ordered temporary/restored slots and persistent HP/MP clamping are checked, not native full-refresh equivalence",
+      "No widget, bitmap scratch tail, font or GPU equivalence claimed"
+    ]
+  },
+  "validation": {
+    "passed": 138,
+    "focused": 10,
+    "remaining": 128,
+    "seconds": [
+      147.96,
+      476.74
+    ],
+    "unique_names": [
+      "audio_chiptune_live_story",
+      "audio_live_story",
+      "audio_loading_contracts",
+      "audio_playback_contracts",
+      "automatic_story_capture_contracts",
+      "battle_action_exec_contracts",
+      "battle_action_request_contracts",
+      "battle_actor_contracts",
+      "battle_appearance_contracts",
+      "battle_attack_live_story",
+      "battle_background_contracts",
+      "battle_command_action_contracts",
+      "battle_command_actions_live_story",
+      "battle_controls_contracts",
+      "battle_controls_live_story",
+      "battle_counter_contracts",
+      "battle_counter_miss_live_story",
+      "battle_damage_contracts",
+      "battle_damage_live_story",
+      "battle_death_contracts",
+      "battle_disappearance_contracts",
+      "battle_effects_contracts",
+      "battle_end_contracts",
+      "battle_end_live_story",
+      "battle_enemy_contracts",
+      "battle_equipment_contracts",
+      "battle_equipment_live_story",
+      "battle_fade_contracts",
+      "battle_field_param_contracts",
+      "battle_finish_contracts",
+      "battle_hud_contracts",
+      "battle_init_prefix_contracts",
+      "battle_initiative_contracts",
+      "battle_item_menu_contracts",
+      "battle_main_controls_wait_contracts",
+      "battle_main_tail_contracts",
+      "battle_member_contracts",
+      "battle_menu_contracts",
+      "battle_menu_live_story",
+      "battle_message_contracts",
+      "battle_physical_contracts",
+      "battle_player_action_contracts",
+      "battle_player_action_live_story",
+      "battle_player_model_contracts",
+      "battle_poison_contracts",
+      "battle_presentation_movement",
+      "battle_release_managers_contracts",
+      "battle_render_contracts",
+      "battle_return_contracts",
+      "battle_scene_ownership_contracts",
+      "battle_scheduler_main_contracts",
+      "battle_scheduler_start_contracts",
+      "battle_scheduler_turn_contracts",
+      "battle_screen_contracts",
+      "battle_script_runtime_contracts",
+      "battle_spell_contracts",
+      "battle_spell_menu_contracts",
+      "battle_spells_checkpoint_recovery",
+      "battle_spells_live_story",
+      "battle_startup_contracts",
+      "battle_state_intake",
+      "battle_table_contracts",
+      "battle_target_fallback_contracts",
+      "battle_timing_contracts",
+      "battle_victory_entry_contracts",
+      "battle_victory_rewards_contracts",
+      "effect_contracts",
+      "event_oracle_inventory",
+      "field_actor_appearance_contracts",
+      "field_actor_appearance_live_story",
+      "field_actor_collision_contracts",
+      "field_actor_commands_contracts",
+      "field_actor_contracts",
+      "field_actor_elevated_contracts",
+      "field_actor_jump_contracts",
+      "field_actor_offset_contracts",
+      "field_actor_pose_contracts",
+      "field_actor_position_contracts",
+      "field_actor_visibility_contracts",
+      "field_actor_wait_contracts",
+      "field_battle_handover_contracts",
+      "field_bgm_contracts",
+      "field_camera_contracts",
+      "field_collision_contracts",
+      "field_contracts",
+      "field_control_contracts",
+      "field_disabled_layer_contracts",
+      "field_encounter_contracts",
+      "field_equipment_contracts",
+      "field_equipment_live_story",
+      "field_event_active_contracts",
+      "field_event_reference_contracts",
+      "field_full_heal_contracts",
+      "field_help_menu_contracts",
+      "field_item_stock_contracts",
+      "field_items_contracts",
+      "field_items_live_story",
+      "field_key_wait_contracts",
+      "field_magic_contracts",
+      "field_magic_live_story",
+      "field_map_camera_flag_contracts",
+      "field_map_change_contracts",
+      "field_map_images_contracts",
+      "field_map_lifecycle_contracts",
+      "field_map_select_contracts",
+      "field_map_zoom_contracts",
+      "field_member_reference_contracts",
+      "field_member_text_contracts",
+      "field_menu_contracts",
+      "field_menu_live_story",
+      "field_message_contracts",
+      "field_money_contracts",
+      "field_motor_contracts",
+      "field_name_menu_contracts",
+      "field_party_join_contracts",
+      "field_party_reference_contracts",
+      "field_pause_mode_contracts",
+      "field_queries_live_story",
+      "field_queued_jump_contracts",
+      "field_queued_jumps_live_story",
+      "field_scene_effect_contracts",
+      "field_scene_ownership_contracts",
+      "field_screen_contracts",
+      "field_story_presentation_contracts",
+      "field_story_render_contracts",
+      "field_view_contracts",
+      "field_view_tail_contracts",
+      "field_walking_contracts",
+      "field_walking_poison_contracts",
+      "field_walking_poison_live_story",
+      "oracle_conformance",
+      "player_walking_live_story",
+      "random_encounter_live_story",
+      "reconstruction_contracts",
+      "static_attack_flash_contracts",
+      "title_checkpoint_contracts",
+      "title_frontend_windows",
+      "windows_presentation_contracts"
+    ],
+    "native_fixture": "b05a4b8135ab722c43c686fa09542d21b0296648fb63ebfcf39e313ff381a0d0",
+    "native_invocations": 1536,
+    "native_null_hits": 0,
+    "native_regeneration": "byte-identical",
+    "live_story": {
+      "source": "reports/field-items-return-119.ffs",
+      "historical120": "reports/field-magic-list-120.ffs",
+      "initial_equipment": {
+        "Sol": [
+          20,
+          0,
+          0,
+          315,
+          0
+        ],
+        "Diana": [
+          70,
+          0,
+          0,
+          335,
+          0
+        ],
+        "Aigis": [
+          22,
+          216,
+          236,
+          296,
+          0
+        ],
+        "Glaive": [
+          20,
+          0,
+          0,
+          315,
+          0
+        ]
+      },
+      "real_changes": [
+        "Sol Short Sword removal and transfer to the opposite hand, then restoration",
+        "Sol Leather Shirt removal and re-equip",
+        "Aigis equipped helmet removal and re-equip"
+      ],
+      "tested": [
+        "all five slots",
+        "empty Remove refusal",
+        "three candidate sort modes and slot sort transition",
+        "Q/E occupied-member changes",
+        "thirteen comparison stats",
+        "exact original bag counts and slots conserved",
+        "all party gear conserved",
+        "field actors, event trace, wallets and RNG held while browsing",
+        "presentation does not change gameplay",
+        "six active-menu/field/walking checkpoints replay",
+        "older Magic capability and fingerprint preserved"
+      ],
+      "no_live_item_member_flag_rng_injection": true,
+      "prepared_cases": "Separate copied retail-member fixtures only: locked slot and full returned stack; no live journal changes",
+      "states": {
+        "field-equipment-slots-121": {
+          "path": "reports/field-equipment-slots-121.ffs",
+          "assets": 12678790212838797241,
+          "layout": 10,
+          "state": 18332511331560331847,
+          "seed": 1397051970,
+          "frame": 7280,
+          "map": 1,
+          "generation": 14,
+          "boundary": "",
+          "sha256": "a7e85df08bb9d09b731aaf3bcb0bb96c0770c950967718c0021b61cbb32a328c"
+        },
+        "field-equipment-comparison-121": {
+          "path": "reports/field-equipment-comparison-121.ffs",
+          "assets": 12678790212838797241,
+          "layout": 10,
+          "state": 2587413963349677487,
+          "seed": 1397051970,
+          "frame": 7286,
+          "map": 1,
+          "generation": 14,
+          "boundary": "",
+          "sha256": "597497978465101441e38963358b9fde0efadefb0099287e3c4eff0128b50873"
+        },
+        "field-equipment-removed-121": {
+          "path": "reports/field-equipment-removed-121.ffs",
+          "assets": 12678790212838797241,
+          "layout": 10,
+          "state": 5798820043999705813,
+          "seed": 1397051970,
+          "frame": 7288,
+          "map": 1,
+          "generation": 14,
+          "boundary": "",
+          "sha256": "d9aecad58ffcb8bb991e1e5914ebb8a6112e1cf153d00746c9383aaebdfaa4e1"
+        },
+        "field-equipment-candidates-121": {
+          "path": "reports/field-equipment-candidates-121.ffs",
+          "assets": 12678790212838797241,
+          "layout": 10,
+          "state": 3397134639598950235,
+          "seed": 1397051970,
+          "frame": 7294,
+          "map": 1,
+          "generation": 14,
+          "boundary": "",
+          "sha256": "9e4957f3641c003c2cb7bf573c8b21d388b580f4a62401550fc323e53b2b73f5"
+        },
+        "field-equipment-return-121": {
+          "path": "reports/field-equipment-return-121.ffs",
+          "assets": 12678790212838797241,
+          "layout": 10,
+          "state": 14115578456723360326,
+          "seed": 1397051970,
+          "frame": 7401,
+          "map": 1,
+          "generation": 14,
+          "boundary": "",
+          "sha256": "986cc7aff2b725ad6191af1fc98cd8d85c5f0a8c502c5b660096195a554f6636"
+        },
+        "field-equipment-walking-121": {
+          "path": "reports/field-equipment-walking-121.ffs",
+          "assets": 12678790212838797241,
+          "layout": 10,
+          "state": 12375427189103621193,
+          "seed": 1397051970,
+          "frame": 7402,
+          "map": 1,
+          "generation": 14,
+          "boundary": "",
+          "sha256": "1bc7c84d53d9b3861569cb54e31f3b5349702b18aef41c472d59fa2013e1a309"
+        }
+      }
+    },
+    "preserved_artifacts": 309,
+    "visuals": "slot, Remove comparison and other-hand candidate renders inspected",
+    "initial_test_setup_corrections": [
+      "Use actual Aigis headgear instead of empty Sol head slot",
+      "Use known-clear downward tile for resumed walking; no walking or collision change"
+    ]
+  },
+  "prior_frozen_artifacts": {
+    "prior_frozen_artifacts": 309,
+    "groups": [
+      {
+        "manifest": "reports/field-menu-fixtures.json",
+        "sha256": "71371390196d97183dd3d2bb9b0f3d9ff7e49fa92dcffdf74b5d2c1d99a3a9d5",
+        "artifacts": 16,
+        "all_hashes_match": true
+      },
+      {
+        "manifest": "reports/automatic-capture-fixtures.json",
+        "sha256": "4afd1dce5edb7380c9c647d18e3ab8a80507dd5850831ad1351323f5baa1c436",
+        "artifacts": 23,
+        "all_hashes_match": true
+      },
+      {
+        "manifest": "reports/battle-hud-fixtures.json",
+        "sha256": "51c19a69857c57a8d5c11e219a8aaff1a48e65331ada022451c9f61bc8caaff3",
+        "artifacts": 30,
+        "all_hashes_match": true
+      },
+      {
+        "manifest": "reports/command-actions-fixtures.json",
+        "sha256": "18aa90028fd908c8aa12231b23369e1f2b8a59a33adc58191e9d306694281070",
+        "artifacts": 28,
+        "all_hashes_match": true
+      },
+      {
+        "manifest": "reports/battle-equipment-fixtures.json",
+        "sha256": "f593a0cc81b1aa54b78314ee5463452653eb19516b7eabf9bb76e2c7317165dd",
+        "artifacts": 28,
+        "all_hashes_match": true
+      },
+      {
+        "manifest": "reports/battle-spells-fixtures.json",
+        "sha256": "858aac952fa7393eac33bb75d3af5f177a30d30da6860d95d571ceef2d12aaf2",
+        "artifacts": 38,
+        "all_hashes_match": true
+      },
+      {
+        "manifest": "reports/field-queries-fixtures.json",
+        "sha256": "0c5848a920b0f0569a05c14469c3852e0f1ba2a8320b7c56195f0baa8c53cf13",
+        "artifacts": 22,
+        "all_hashes_match": true
+      },
+      {
+        "manifest": "reports/walking-poison-fixtures.json",
+        "sha256": "662d891a89aaa7340e372e0b6e44db521108b6dc4dc77baf081bda7e87a71141",
+        "artifacts": 21,
+        "all_hashes_match": true
+      },
+      {
+        "manifest": "reports/actor-appearance-fixtures.json",
+        "sha256": "48cccde074ea0876d5d686ae160882c95518f5a1181bb51e4da95eb44b13284b",
+        "artifacts": 29,
+        "all_hashes_match": true
+      },
+      {
+        "manifest": "reports/queued-jumps-fixtures.json",
+        "sha256": "f4433ecd5dc291ededf6203300941c38724f3eb4229e59c0e3f67c70df8f4597",
+        "artifacts": 26,
+        "all_hashes_match": true
+      },
+      {
+        "manifest": "reports/field-items-fixtures.json",
+        "sha256": "5f11de21362163a510b5676acf8fdf008196b11e9c7f7c2c0a9245235c5d1730",
+        "artifacts": 22,
+        "all_hashes_match": true
+      },
+      {
+        "manifest": "reports/field-magic-fixtures.json",
+        "sha256": "89ee95cc004fbd39384b322dba48486f38227e35686569553f772de2ad76e120",
+        "artifacts": 26,
+        "all_hashes_match": true
+      }
+    ],
+    "oracle_commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+    "oracle_tree": "clean",
+    "smith_commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+    "smith_tree": "clean",
+    "player_slots": "not accessed or modified; tests use isolated build/report checkpoint paths",
+    "archived_routes": "all earlier reports/checkpoints and committed manifests preserved"
+  },
+  "input_protocol": {
+    "fieldMenuEquipment_kind": 7,
+    "legacy_kinds": "4/5/6 retain previous capabilities",
+    "sort_bit": 2097152,
+    "member_keys": [
+      128,
+      512
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "docs/FIELD_EQUIPMENT.md",
+      "sha256": "8a235ad4a5a9c1a5f32e8853cbcd34c39663183a85c53a8de4eafc7444206de4"
+    },
+    {
+      "path": "reports/commit-0.1.121.txt",
+      "sha256": "0b6805554ddce0b9956646c050273d1018654af94d4561053089687e9e354094"
+    },
+    {
+      "path": "reports/upstream-review-0.1.121.json",
+      "sha256": "bedd6b395406970bac13ce69e7b1b0cbb266247cd9e791d4a057515a01bfaad6"
+    },
+    {
+      "path": "tests/fixtures/field_equipment_arm.txt",
+      "sha256": "b05a4b8135ab722c43c686fa09542d21b0296648fb63ebfcf39e313ff381a0d0"
+    },
+    {
+      "path": "tools/export_field_equipment_arm.py",
+      "sha256": "edec07f4c237b418cf599f581c126facaaefe61c284077074d6367e347ba7b61"
+    },
+    {
+      "path": "reports/field-equipment-0.1.121.md",
+      "sha256": "32057aa98a2c7f83cb802d04c70600f11f1dca3d613845e97879a84f61740b7c"
+    },
+    {
+      "path": "reports/field-equipment-arm.json",
+      "sha256": "e0b6f10521c8868e91876450fac0e77dfcb6aba6874d9806a09a583b28de4c16"
+    },
+    {
+      "path": "reports/field-equipment-candidates-121.ffs",
+      "sha256": "9e4957f3641c003c2cb7bf573c8b21d388b580f4a62401550fc323e53b2b73f5"
+    },
+    {
+      "path": "reports/field-equipment-candidates-121.png",
+      "sha256": "b20f75c973f900e1426b9f2f83f4a1c6139aebc0470dd0f7529c6299f292ce3e"
+    },
+    {
+      "path": "reports/field-equipment-candidates-121.txt",
+      "sha256": "3be8a6483e0d227257560e63b22e92e744f55412d586e360af0c35a2be989b4c"
+    },
+    {
+      "path": "reports/field-equipment-comparison-121.ffs",
+      "sha256": "597497978465101441e38963358b9fde0efadefb0099287e3c4eff0128b50873"
+    },
+    {
+      "path": "reports/field-equipment-comparison-121.png",
+      "sha256": "f8c026b45ced8e1f8901aabc34411ea333786f2d5a34bbb9dbd0ac301de82df4"
+    },
+    {
+      "path": "reports/field-equipment-comparison-121.txt",
+      "sha256": "f7f5d4ecd550837c47aed9b3f33a0e615d1d08006c7f6e1e01f573b838f7a8d1"
+    },
+    {
+      "path": "reports/field-equipment-focused-121.log",
+      "sha256": "094794898f8d33992765379f8fe699a4e1f1082646f404407d19459123a40174"
+    },
+    {
+      "path": "reports/field-equipment-focused-detail-121.log",
+      "sha256": "614f42559d60292d2919e1bb9ab524d15ce58ec28fd29aceaaa7a2925ab7fd74"
+    },
+    {
+      "path": "reports/field-equipment-preservation-121.json",
+      "sha256": "89d6a55a1928cd97c8e1c47676b5a63e7f59459ef106ea8a13f16f1c681d865a"
+    },
+    {
+      "path": "reports/field-equipment-regression-121.log",
+      "sha256": "4e17c3c1b81d6ad1e7e6aa7b07ee86f93c81c27046e9d6777e215ce899a8a093"
+    },
+    {
+      "path": "reports/field-equipment-removed-121.ffs",
+      "sha256": "d9aecad58ffcb8bb991e1e5914ebb8a6112e1cf153d00746c9383aaebdfaa4e1"
+    },
+    {
+      "path": "reports/field-equipment-return-121.ffs",
+      "sha256": "986cc7aff2b725ad6191af1fc98cd8d85c5f0a8c502c5b660096195a554f6636"
+    },
+    {
+      "path": "reports/field-equipment-slots-121.ffs",
+      "sha256": "a7e85df08bb9d09b731aaf3bcb0bb96c0770c950967718c0021b61cbb32a328c"
+    },
+    {
+      "path": "reports/field-equipment-slots-121.png",
+      "sha256": "475136c3da6df26db555bf8bb50af8824c2fa18142cf3ba9012c14dbf37d43f5"
+    },
+    {
+      "path": "reports/field-equipment-slots-121.txt",
+      "sha256": "311761871016cffd38bd6125ef429630cbf3371d06a58593707398986866af6a"
+    },
+    {
+      "path": "reports/field-equipment-story-121.json",
+      "sha256": "828342096b9fdd296a1c66cdf5733800d3faed505184380c67bac08f772585f5"
+    },
+    {
+      "path": "reports/field-equipment-validation-121.json",
+      "sha256": "3361f290eec571306c60fd19cb7342a019f20aa4efc6a538c5596774f84a8d1c"
+    },
+    {
+      "path": "reports/field-equipment-walking-121.ffs",
+      "sha256": "1bc7c84d53d9b3861569cb54e31f3b5349702b18aef41c472d59fa2013e1a309"
+    }
+  ]
+}

@@ -1,6 +1,52 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.120: field Magic selection, casting and return
+## Current 0.1.121: field Equipment selection, comparison and exchange
+
+Started clean at `be55c3268ce10cb951ef9d2853e08da655d16d72` (0.1.120).
+Equipment now supports all five slots, actual candidate lists and quantities,
+three original sort modes, thirteen comparison statistics, equip/unequip,
+Q/E member switching, cancel, active saves and return to the field. Manual
+exchanges use the real party and shared bag. Optimize and Remove All remain
+future work, alongside Ability, Job and Formation screens and special field spells.
+
+New menu openings record journal kind7. Kinds4/5/6 and compatible97-120 saves
+retain their historical capabilities and fingerprints; close/reopen an older
+restored menu to enable Equipment. Equipment list IDs, signed keys, cursor and
+pending/capability metadata have separate fingerprint ownership. S is scoped to
+Equipment; Q/E remains scoped to supported member-selection phases. Existing
+integer nearest-neighbor scaling and unsupported story boundaries are preserved.
+
+Twelve immutable equipment-source records compare existing menu pin
+`b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b` with committed Oracle HEAD
+`3b798b8beb6b3d5b587182600a2aa6cb926a14e8`; all six paths are unchanged.
+No newer update is adopted. Gameplay/presentation pins remain35d1207/c0cc668.
+FFOracle and FFSmith are untouched. The new native fixture executes 1536 original
+ARM calls: 512 candidate sorts, 512 removals and 512 comparisons, with zero NULL hits.
+It preserves native duplicate-key partition behavior, signed ranks, complete
+member/bag images and temporary/restored slot order. Comparison's prescribed
+refresh responses are explicit seams; full EquipFunc/widget/GPU parity is not claimed.
+
+The live route uses actual Castle Lux return Map 1/generation 14 and existing gear:
+Sol's Short Sword and Leather Shirt, plus Aigis's helmet. It tests hand transfer,
+all five slots, empty choices, all sort modes, member changes, comparisons and
+exact inventory conservation, with no live item/member/flag/RNG injections.
+Six full checkpoints verify active menus, field return and resumed walking.
+Separate copied-member checks cover locked slots and a full returned stack.
+
+All 138 unique Release CTest targets pass: 10 focused checks (147.96s)
+and 128 remaining regressions (476.74s). Native fixture regeneration
+is byte-identical, all 309 prior frozen artifacts match, and three rendered
+Equipment screens are visually inspected. Field control returns at frame 7401, with ordinary
+walking at frame 7402 on Map 1/generation 14. Six complete checkpoints replay.
+
+Next reasonable targets: original Optimize/Remove All equipment operations
+(recommended), or renewed story exploration and its next verified boundary.
+
+See `docs/FIELD_EQUIPMENT.md`, `reports/field-equipment-0.1.121.md`, and
+`reports/commit-0.1.121.txt` for scope, evidence and the GitHub Desktop description.
+Local commit only; never push. Preserve player slots and earlier evidence.
+
+## Historical 0.1.120: field Magic selection, casting and return
 
 Started clean at `56749a410c804edfa72609c1848c11682207f34c` (0.1.119).
 Continued with the recommended field Magic milestone. Magic/Skills now discovers
