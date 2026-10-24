@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-24",
+  "starting_seraph_commit": "ba53c704866606b3dd89e15f6b9d44b92f716cb9",
+  "starting_tree": "clean",
+  "oracle_commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+  "oracle_tree": "clean",
+  "smith_commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+  "smith_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "new_committed_updates": [],
+  "adopted_model_updates": [],
+  "event_query_sources": [
+    {
+      "path": "ffd/field/event_refs.py",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "17bc87a0970cd3ac777f4b4d346373f9c81ed3d36f898ecd2fcb84e35532d21c",
+      "git_blob": "8d361c67164efa98def86ab93f56a4b5fc23eda1"
+    },
+    {
+      "path": "ffd/field/event_refs.py",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "sha256": "17bc87a0970cd3ac777f4b4d346373f9c81ed3d36f898ecd2fcb84e35532d21c",
+      "git_blob": "8d361c67164efa98def86ab93f56a4b5fc23eda1"
+    },
+    {
+      "path": "ffd/field/references.py",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "184fc49f6e863c4aa7ed4df1f11941b76efcacb3147b9f1801ccaf90b7e6aac0",
+      "git_blob": "c5214d3cd7a802e4b12f2bdc65f05747663c550a"
+    },
+    {
+      "path": "ffd/field/references.py",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "sha256": "184fc49f6e863c4aa7ed4df1f11941b76efcacb3147b9f1801ccaf90b7e6aac0",
+      "git_blob": "c5214d3cd7a802e4b12f2bdc65f05747663c550a"
+    },
+    {
+      "path": "tests/fixtures/field_evref_vectors.json",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "bb8dec3d15933f345779518281ca5ef1a663b48384a2b8730e6f7a1d22cff495",
+      "git_blob": "27492f3be0cac2b820db2da9add38691670ad52f"
+    },
+    {
+      "path": "tests/fixtures/field_evref_vectors.json",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "sha256": "bb8dec3d15933f345779518281ca5ef1a663b48384a2b8730e6f7a1d22cff495",
+      "git_blob": "27492f3be0cac2b820db2da9add38691670ad52f"
+    },
+    {
+      "path": "docs/formats/events.md",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "86c960a6aabdc81e101acd8300b34bac4bc57288a9b23710ac482918f33be6ea",
+      "git_blob": "ebc3424e0e4aba998444e3d8fc3329c30d2124d9"
+    },
+    {
+      "path": "docs/formats/events.md",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "sha256": "49380abf8aab7990dfbe0373b9315c275ec73228af6843ea9c4a9d0893a8cd26",
+      "git_blob": "d131fdb95d0f75c619d8cf6910bacf48527058ee"
+    },
+    {
+      "path": "tools/field_oracle.py",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "289663ce810299e24e94992b4f6dc085e46c865e03f856c520753b49d0de41dc",
+      "git_blob": "3d5e3ef3f0ec7248875c7104344be11bc9ed009f"
+    },
+    {
+      "path": "tools/field_oracle.py",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "sha256": "289663ce810299e24e94992b4f6dc085e46c865e03f856c520753b49d0de41dc",
+      "git_blob": "3d5e3ef3f0ec7248875c7104344be11bc9ed009f"
+    }
+  ],
+  "notes": "Both sibling heads remain clean and unchanged since114. Frozen git-show event query models, reference dispatch, fixtures and oracle tool are byte-identical between the gameplay pin and current Oracle head. The events document has intervening mobile dispatcher/region-offset, equipment and Help corrections; none changes this event-query family. This milestone implements the already-pinned model against original ARM, preserving32-bit movement overflow independently rather than adopting Python arbitrary-precision intermediates. No sibling working source was consumed or modified."
+}

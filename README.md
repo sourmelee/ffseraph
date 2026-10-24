@@ -2,14 +2,21 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.114**.
-Current checkpoint notes updated 2026-10-23.
+Started 2026-09-19. Native reconstruction version **0.1.115**.
+Current checkpoint notes updated 2026-10-24.
+
+Castle Lux's reported actor-coordinate stop now continues through the gate
+conversation. The related event/header, coordinate, call-record and image queries
+have1200 original ARM comparisons. The next story packet changes actor appearance
+(0x5A); its unsupported stop remains explicit.
+See [field-query scope and replay evidence](docs/FIELD_EVENT_REFERENCES.md).
 
 Change now switches rows and returns to battle. Focus plays its original effect,
 restores the palette and completes its turn; original script profiles verify the
 three-stack cap. Item -> Equipment now applies actual hand swaps, refreshes stats
 and returns to battle. The real starting sword can move to the left hand and
-complete its attack. Spell/category selection remains next.
+complete its attack. Diana's Cure, Libra and Poisona now support real selection,
+targeting, casting, effects and command return; later spells remain guarded.
 See [equipment scope](docs/BATTLE_EQUIPMENT.md) and
 [battle command dependency inventory](docs/BATTLE_COMMAND_ACTIONS.md).
 

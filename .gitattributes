@@ -94,3 +94,14 @@ reports/battle-spells*.md text eol=lf
 reports/battle-spells*.ffs -text
 reports/upstream-review-0.1.114.json text eol=lf
 reports/commit-0.1.114.txt text eol=lf
+
+tools/export_field_queries_arm.py text eol=lf
+docs/FIELD_EVENT_REFERENCES.md text eol=lf
+reports/field-queries*.json text eol=lf
+reports/field-queries*.cpp text eol=lf
+reports/field-queries*.log text eol=lf
+reports/field-queries*.txt text eol=lf
+reports/field-queries*.md text eol=lf
+reports/field-queries*.ffs -text
+reports/upstream-review-0.1.115.json text eol=lf
+reports/commit-0.1.115.txt text eol=lf

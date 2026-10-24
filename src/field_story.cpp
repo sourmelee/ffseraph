@@ -188,6 +188,12 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         if(!loop) throw Unsupported("Event-state query requires the current field loop");
         return loop->eventActiveState(read,id,scene.controlEventId);
     };
+    banks.eventReference=[this](const FieldBanks& read,int id,int type,int index) {
+        if(!legacyBoundaryValidation_.empty() && legacyBoundaryValidation_.rfind("Field event reference requires owned actor/root state: target=",0)==0)
+            throw Unsupported("Field event reference requires owned actor/root state: target="+std::to_string(id)+" type="+std::to_string(type)+" index="+std::to_string(index));
+        if(!loop)throw Unsupported("Event query requires the current field loop");
+        return loop->eventReference(read,id,type,index,scene.controlEventId,&resources);
+    };
     actorCommands_=std::make_unique<FieldActorCommands>(FieldActorCommands{*actors,constants_,types_,map,chipAttributes,
         [this](std::size_t i)->FieldActorAnimationState& {return characterAnimations.at(i).clock;},
         [this](FieldCell cell) {return fieldAppearingEventAt(local,actors->collision(map,chipAttributes),cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});},

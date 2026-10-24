@@ -27,6 +27,7 @@ struct FieldItemInventory {
 };
 FieldItemInventory newGameFieldItems(const ScenarioStart&,const Bytes& boot);
 class FieldActors;
+class FieldResources;
 struct FieldActorCommands;
 struct FieldTileMap;
 struct FieldControlMotion {int eventId;std::int32_t elapsed=0,duration=0;bool endedThisPass=false;};
@@ -62,6 +63,7 @@ public:
     // retain the provider; they must not capture a stale scene-effect mask.
     std::function<std::int32_t()> sceneEffectReference;
     std::function<std::int32_t(const FieldBanks&,int)> eventActiveReference; // Borrow live event/actor/trigger owners; read this transaction's banks.
+    std::function<std::int32_t(const FieldBanks&,int,int,int)> eventReference;
 private:
     int basePage_,page_;
     std::array<std::uint32_t,4> flags0_{};
@@ -169,6 +171,7 @@ public:
     std::optional<std::uint32_t> keyWait() const {return keyWait_;}
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
+    std::array<std::size_t,2> record(std::size_t index) const;
     bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || mapZoomWait_ || sentenceWait_ || messageWait_ || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
     bool battleWaiting() const {return battleWait_;}
     std::array<int,2> effectScriptWait() const {return effectWait_ ? std::array<int,2>{15,*effectWait_} : wait_ ? std::array<int,2>{1,*wait_} : std::array<int,2>{0,0};}
@@ -177,6 +180,7 @@ private:
     struct Frame { std::size_t event,block; };
     std::vector<FieldEvent> events_;
     std::vector<Frame> stack_;
+    Frame completedRecord_{0,0}; // Slot0 survives a completed/popped root.
     std::optional<std::int32_t> wait_;
     std::optional<int> paletteWait_;
     std::optional<int> effectWait_;
@@ -287,6 +291,8 @@ public:
     bool synchronousActive() const;
     bool eventActive(int id) const;
     std::int32_t eventActiveState(const FieldBanks&,int eventId,int controlEventId) const;
+    std::int32_t eventReference(const FieldBanks&,int id,int type,int index,int controlId,const FieldResources*) const;
+    std::int32_t recordReference(std::size_t event,int index) const;
     bool rootWaiting(int index) const;
     void release(); // ReleaseEvent: roots/call stacks, then local dispatch data.
     std::size_t rootCount() const;
@@ -296,6 +302,7 @@ private:
     FieldDispatch dispatch(FieldBanks&,const std::vector<FieldTrigger>&,FieldSceneServices&,std::optional<std::size_t> singleRoot);
     std::vector<FieldEvent> events_;
     std::vector<std::optional<FieldMachine>> roots_;
+    std::vector<std::array<std::size_t,2>> dormantRecords_;
     std::vector<FieldLocation> trace_;
     std::vector<FieldTrigger> frameTriggers_; // Current MoveEvent pass, including queued tail triggers.
     std::optional<std::size_t> executingRoot_; // Original current record is popped during MoveEventScript.

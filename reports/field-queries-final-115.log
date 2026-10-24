@@ -1,0 +1,11 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 126: field_queries_live_story
+    Start 125: field_event_reference_contracts
+    Start 109: field_event_active_contracts
+1/3 Test #109: field_event_active_contracts ......   Passed    0.14 sec
+2/3 Test #125: field_event_reference_contracts ...   Passed    0.21 sec
+3/3 Test #126: field_queries_live_story ..........   Passed   52.53 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =  52.56 sec

@@ -1,0 +1,92 @@
+{
+  "total": 1200,
+  "by_type": {
+    "0": 300,
+    "1": 300,
+    "2": 300,
+    "3": 300
+  },
+  "indices_by_type": {
+    "0": {
+      "-1": 6,
+      "0": 22,
+      "1": 27,
+      "2": 17,
+      "3": 50,
+      "5": 23,
+      "6": 14,
+      "7": 22,
+      "8": 14,
+      "9": 10,
+      "10": 17,
+      "11": 23,
+      "12": 28,
+      "13": 27
+    },
+    "1": {
+      "-1": 12,
+      "0": 12,
+      "1": 12,
+      "2": 14,
+      "3": 6,
+      "4": 16,
+      "5": 10,
+      "6": 11,
+      "7": 6,
+      "8": 15,
+      "9": 16,
+      "10": 14,
+      "11": 11,
+      "12": 12,
+      "13": 10,
+      "14": 10,
+      "15": 9,
+      "16": 14,
+      "17": 7,
+      "18": 11,
+      "19": 11,
+      "20": 9,
+      "21": 13,
+      "22": 17,
+      "23": 10,
+      "24": 12
+    },
+    "2": {
+      "-2147483648": 34,
+      "-1": 44,
+      "0": 38,
+      "1": 38,
+      "2": 36,
+      "3": 38,
+      "4": 41,
+      "2147483647": 31
+    },
+    "3": {
+      "-2147483648": 39,
+      "-1": 31,
+      "0": 43,
+      "1": 40,
+      "2": 37,
+      "3": 41,
+      "4": 32,
+      "2147483647": 37
+    }
+  },
+  "native_stack_reads": 89,
+  "root_lookback_cases_selecting_nonzero_slot": 4,
+  "missing_unsafe_pointers": "Explicit C++ boundary cases, not native NULL experiments.",
+  "diagnostic_only_native_cases": 280,
+  "actual_scheduler_cases": [
+    "running self",
+    "caller while callee runs",
+    "suspended callee line",
+    "dormant initial slot0",
+    "completed explicit-return slot0",
+    "common running on another root",
+    "released root",
+    "copied/reset transaction bank"
+  ],
+  "reached_gate_packet_hex": "3d00020500000001000000020206000300010000000200020010",
+  "next_packet_hex": "5a0008000a096f0002",
+  "type4": "Not adopted; present actor retains existing unsupported string. Missing actor returns native diagnostic zero."
+}

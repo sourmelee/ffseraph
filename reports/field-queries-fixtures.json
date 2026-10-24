@@ -1,0 +1,234 @@
+{
+  "runtime": "0.1.115",
+  "baseline_commit": "ba53c704866606b3dd89e15f6b9d44b92f716cb9",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "new_upstream_updates_adopted": [],
+  "siblings_unchanged_and_read_only": true,
+  "native": {
+    "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+    "helper_commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "helper_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+    "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "exporter_sha256": "a5e67fee0e2fefe9f135ae1290dd6d1122f591d1cda4b3f04e569a879a88b781",
+    "fixture": "tests/fixtures/field_queries_arm.txt",
+    "fixture_sha256": "fe4456e98bca02b6d380e2fd2a6bdd846f98de46e38526469faa21a4881ea380",
+    "cases": 1200,
+    "original_executions": 1200,
+    "null_hits": 0,
+    "mutated_heap_images": 0,
+    "services": "Only invalid-parameter _sprintf diagnostics intercepted; all query/stack/movement/header/image helpers execute natively.",
+    "scope": "Target6 types0/1/2/3, excluding previously verified type0/index4. Collision type4 retains an explicit boundary. Known event IDs, loaded registry entries; absent unsafe native pointers remain explicit boundaries."
+  },
+  "source_pins": [
+    {
+      "path": "ffd/field/event_refs.py",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "17bc87a0970cd3ac777f4b4d346373f9c81ed3d36f898ecd2fcb84e35532d21c",
+      "git_blob": "8d361c67164efa98def86ab93f56a4b5fc23eda1"
+    },
+    {
+      "path": "ffd/field/event_refs.py",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "sha256": "17bc87a0970cd3ac777f4b4d346373f9c81ed3d36f898ecd2fcb84e35532d21c",
+      "git_blob": "8d361c67164efa98def86ab93f56a4b5fc23eda1"
+    },
+    {
+      "path": "ffd/field/references.py",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "184fc49f6e863c4aa7ed4df1f11941b76efcacb3147b9f1801ccaf90b7e6aac0",
+      "git_blob": "c5214d3cd7a802e4b12f2bdc65f05747663c550a"
+    },
+    {
+      "path": "ffd/field/references.py",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "sha256": "184fc49f6e863c4aa7ed4df1f11941b76efcacb3147b9f1801ccaf90b7e6aac0",
+      "git_blob": "c5214d3cd7a802e4b12f2bdc65f05747663c550a"
+    },
+    {
+      "path": "tests/fixtures/field_evref_vectors.json",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "bb8dec3d15933f345779518281ca5ef1a663b48384a2b8730e6f7a1d22cff495",
+      "git_blob": "27492f3be0cac2b820db2da9add38691670ad52f"
+    },
+    {
+      "path": "tests/fixtures/field_evref_vectors.json",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "sha256": "bb8dec3d15933f345779518281ca5ef1a663b48384a2b8730e6f7a1d22cff495",
+      "git_blob": "27492f3be0cac2b820db2da9add38691670ad52f"
+    },
+    {
+      "path": "docs/formats/events.md",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "86c960a6aabdc81e101acd8300b34bac4bc57288a9b23710ac482918f33be6ea",
+      "git_blob": "ebc3424e0e4aba998444e3d8fc3329c30d2124d9"
+    },
+    {
+      "path": "docs/formats/events.md",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "sha256": "49380abf8aab7990dfbe0373b9315c275ec73228af6843ea9c4a9d0893a8cd26",
+      "git_blob": "d131fdb95d0f75c619d8cf6910bacf48527058ee"
+    },
+    {
+      "path": "tools/field_oracle.py",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "sha256": "289663ce810299e24e94992b4f6dc085e46c865e03f856c520753b49d0de41dc",
+      "git_blob": "3d5e3ef3f0ec7248875c7104344be11bc9ed009f"
+    },
+    {
+      "path": "tools/field_oracle.py",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "sha256": "289663ce810299e24e94992b4f6dc085e46c865e03f856c520753b49d0de41dc",
+      "git_blob": "3d5e3ef3f0ec7248875c7104344be11bc9ed009f"
+    }
+  ],
+  "validation": {
+    "ctest_passed": 126,
+    "ctest_total": 126,
+    "seconds": 516.52,
+    "final_affected_passed": 3,
+    "final_affected_total": 3,
+    "final_seconds": 52.56,
+    "diagnostic_counts_match": true,
+    "full_final_target_relink": true,
+    "gate_png_visually_inspected": true,
+    "next_stop_png_visually_inspected": true
+  },
+  "story": {
+    "seed": 1397051970,
+    "baseline_runtime": "0.1.114",
+    "independently_reproduced_not_user_journal": true,
+    "old_frame": 5423,
+    "map": 400,
+    "generation": 13,
+    "event": 3,
+    "block": 11,
+    "payload": 8700,
+    "packet_hex": "3d00020500000001000000020206000300010000000200020010",
+    "old_failed_state": 8284556021904492326,
+    "old_prefix_state": 9607971858667836683,
+    "queried_Y": 22,
+    "active_conversation_frame": 5480,
+    "active_conversation_state": 10760834142260789078,
+    "next_frame": 5634,
+    "next_event": 3,
+    "next_block": 55,
+    "next_payload": 9053,
+    "next_packet_hex": "5a0008000a096f0002",
+    "next_state": 13836778143356707684,
+    "failed_tick_validated_before_prefix_rebuild": true,
+    "tampered_partial_rejected": true,
+    "active_and_retained_saves_replayed": true,
+    "retained_retry_is_immutable": true,
+    "no_game_state_injection": true,
+    "default_seed_unrelated_enemy_target_guard_preserved": true
+  },
+  "prior_artifacts_verified": {
+    "battle-spells": 38,
+    "battle-equipment": 28,
+    "command-actions": 28,
+    "battle-hud": 30,
+    "automatic-capture": 23,
+    "field-menu": 16
+  },
+  "earlier_fixture_bytes_changed": false,
+  "unsupported_collision_checkpoints_not_unpaused": true,
+  "seams": [
+    "Diagnostic-only logging intercepted during ARM comparisons; no query return value prescribed.",
+    "Original unsafe missing actor/event and image-registry aliases remain explicit boundaries.",
+    "Collision type4 present-actor queries, walking Poison, actor appearance opcode0x5A and extra enemy targeting are unimplemented boundaries.",
+    "Existing desktop font/raster and PC field-view adapter remain presentation seams."
+  ],
+  "artifacts": [
+    {
+      "path": "docs/FIELD_EVENT_REFERENCES.md",
+      "sha256": "cccde8c404e5f2b000263c40fbc1de4d932af63a07ddc530fcafb064f7634bac"
+    },
+    {
+      "path": "reports/commit-0.1.115.txt",
+      "sha256": "bad0e16c14d323bf0cc09ae1bd977b28c5b32150864628b6ce82ad1a75b6bc95"
+    },
+    {
+      "path": "reports/field-queries-0.1.115.md",
+      "sha256": "e0baf65260eeed8f12753a560788531f067d5b4fe9681196f518521c2c0e44bd"
+    },
+    {
+      "path": "reports/field-queries-arm.json",
+      "sha256": "4514353e1d10baf47710280c7eae210dc8b0a7f4ab4315a96a216817c054a7a2"
+    },
+    {
+      "path": "reports/field-queries-baseline-114.json",
+      "sha256": "86e430f1e292fd4944fd0635a5b2bad90cf3a6b5ffa3911d12c861a6dcb912fc"
+    },
+    {
+      "path": "reports/field-queries-baseline-probe.cpp",
+      "sha256": "cf9a863eaaa3dda0b7b71d76770d06882f35f9ab7efd3aabc7bee09f4d6e3545"
+    },
+    {
+      "path": "reports/field-queries-before-114.ffs",
+      "sha256": "71cedbe416ea26aaa887b2a5a3a87e5970ce80d861ac81a755b2c3280309f4f4"
+    },
+    {
+      "path": "reports/field-queries-coverage-115.json",
+      "sha256": "eacf836dce1b857d07ca9cef3a6321707d1a7e1f2799c1604e065c1cb34c1df2"
+    },
+    {
+      "path": "reports/field-queries-ctest-115.log",
+      "sha256": "08e685743684ed401b0b4f77579e453b6c88052e3a258a7800e06b3661717c80"
+    },
+    {
+      "path": "reports/field-queries-final-115.log",
+      "sha256": "9d69c79196996c00bead451d11dc129e1b275559a90adecbcb23fba94fd8f274"
+    },
+    {
+      "path": "reports/field-queries-gate-115.ffs",
+      "sha256": "5f8b92c5865726848287eceaa19388ee7cd86ae452f33ed8d4dc8698e7b2551e"
+    },
+    {
+      "path": "reports/field-queries-gate-115.png",
+      "sha256": "93a80a8f7bba8abc97a739c8871f17c6be223e1473c6305569e3e58df2869d07"
+    },
+    {
+      "path": "reports/field-queries-gate-115.txt",
+      "sha256": "4f1e6a9068fb59c19b65669dbd3e38dade0b4a1e7cf54f87f754777bdf397e23"
+    },
+    {
+      "path": "reports/field-queries-live-115.log",
+      "sha256": "c02d2668fa031fe9b55e62175fe17f3e20735416030131eec6f99990081c2278"
+    },
+    {
+      "path": "reports/field-queries-next-115.ffs",
+      "sha256": "5632d22555a1c947fe5eb7e3d561ce0cb87bd517e9525edbef6d4110f73713f6"
+    },
+    {
+      "path": "reports/field-queries-next-115.png",
+      "sha256": "c766ddc5270b1de12299f442bb45c14ab08e18f21b98fd5db087d8ef9d828d85"
+    },
+    {
+      "path": "reports/field-queries-next-115.txt",
+      "sha256": "5114d473cc72492845528a73b2041e40939c2ad36adb84cc24f53444098ea057"
+    },
+    {
+      "path": "reports/field-queries-source-pins.json",
+      "sha256": "1f6dcc77f38a8f83a181e077a59c7fb09bec31e80e11a831ef85df49410de9d5"
+    },
+    {
+      "path": "reports/field-queries-stop-114.ffs",
+      "sha256": "512c4e274045e53d79e410537e9bd3e5c2628451a4fd7ecd26dea700d8e47c9c"
+    },
+    {
+      "path": "reports/upstream-review-0.1.115.json",
+      "sha256": "5393232fea4ec299bce755a80afe8914f068f653cbb363c9d2de1ec158d87d32"
+    },
+    {
+      "path": "tests/fixtures/field_queries_arm.txt",
+      "sha256": "fe4456e98bca02b6d380e2fd2a6bdd846f98de46e38526469faa21a4881ea380"
+    },
+    {
+      "path": "tools/export_field_queries_arm.py",
+      "sha256": "a5e67fee0e2fefe9f135ae1290dd6d1122f591d1cda4b3f04e569a879a88b781"
+    }
+  ]
+}

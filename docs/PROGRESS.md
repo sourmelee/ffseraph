@@ -1,6 +1,58 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.114: spell selection and complete early White Magic
+## Current 0.1.115: field event/actor/record query batch
+
+Started clean at `ba53c704866606b3dd89e15f6b9d44b92f716cb9` (0.1.114).
+The Castle Lux stop now reads event3's actual actor Y=22 and continues its
+conversation. Target6 types0/1/2/3 now cover loaded event headers, live coordinates,
+movement/wrap math, current/caller/root records and character image metadata.
+Original activity/self-caller contracts remain. Root queries preserve the native
+ten-record lookback, running-common aliases and dormant/completed slot0 records.
+Copied banks query their own transaction; reads and rendering do not mutate owners.
+
+1200 independent original ARM64 executions (300 per type, zero NULL hits or heap
+mutations) match;89 cover actual native stack reads, including4 nonzero deep-root
+lookbacks. Real scheduler tests cover running/caller/suspended/dormant/completed
+roots, common aliases, waits/returns/release and bank copies. Existing512 activity
+profiles remain unchanged. Only invalid-parameter logging is intercepted natively.
+Collision type4 and missing unsafe pointer/resource owners keep explicit guards.
+
+An exact114 library/probe independently captured the screenshot's packet at
+5423/Map400/gen13, event3/block11/payload8700. This is a real separate New Game
+with seed1397051970 (0x53455242), not the screenshot user's unavailable journal.
+Default seed1397051969 reaches unrelated formation5/BSC4275 target mode6 on this
+approach; that unsupported behavior was preserved. No state, inventory, status,
+encounter flags or RNG are injected; the route uses ordinary walking/interaction.
+
+The old failed tick validates state8284556021904492326, then reconstructs successful
+prefix9607971858667836683. Altered partials reject. The gate conversation save at
+5480 replays; the next retained stop at5634 is event3/block55/payload9053,
+opcode0x5A, bytes5a0008000a096f0002. This asks actor10 for animation2 through the
+appearance-parameter command. Retrying and saving/loading that stop retain it.
+115 accepts compatible97-114 saves; old fixtures and player files are untouched.
+
+All126 Release CTest targets pass (516.52s). All three final affected checks
+pass (52.56s) after the diagnostic-count and still-unsupported collision-save
+audit fixes. Full target relinking succeeds. The1200 native comparisons include
+original diagnostic counts as well as return values.
+
+All163 artifacts from the six recent manifests remain byte-identical:114 spells38,
+113 equipment28,112 commands28,111 HUD30,110 capture23 and109 field-menu16.
+FFOracle `3b798b8beb6b3d5b587182600a2aa6cb926a14e8` and FFSmith
+`02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc` stay clean/unchanged/read-only.
+No new upstream update was adopted. Frozen query models/fixtures match between
+existing gameplay pin35d1207 and the current Oracle head; exact commits/blobs/SHA256
+are in `reports/field-queries-source-pins.json` and the115 upstream review.
+Gameplay, presentation and menu pins remain unchanged.
+
+Next reasonable story batch: actor appearance/image/animation commands, starting
+with the reached0x5A mask8 request and their real resource/animation lifecycle.
+Walking Poison, collision queries, additional enemy targeting and functional
+field-menu screens remain separate dependencies. One verified local milestone;
+never push. See `docs/FIELD_EVENT_REFERENCES.md`, `reports/field-queries-0.1.115.md`
+and `reports/commit-0.1.115.txt`.
+
+## Historical 0.1.114: spell selection and complete early White Magic
 
 Started clean at `ec4f0b351d55544e70b677a7a40ff78fef9d7580` (0.1.113).
 The agreed early battle-command batch now includes Equipment, Change, Focus and

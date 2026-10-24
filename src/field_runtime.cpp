@@ -1,4 +1,5 @@
 #include "field_runtime.h"
+#include "field_event_reference.h"
 #include "field_actors.h"
 #include "field_actor_commands.h"
 #include <algorithm>
@@ -181,6 +182,7 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
         return fieldPartyReference(*state.partyReferences,parameter,type,index);
     case 6:
         if(type==0 && index==4 && state.eventActiveReference) return state.eventActiveReference(state,parameter);
+        if(state.eventReference)return state.eventReference(state,parameter,type,index);
         if(type==0 && index==4 && state.controlMotion && parameter==state.controlMotion->eventId) {
             const auto& motion=*state.controlMotion;
             return motion.elapsed<motion.duration ? 2 : motion.endedThisPass ? 3 : 1;
@@ -311,12 +313,16 @@ FieldLocation FieldMachine::location() const {
     const auto& f=stack_.back(); const auto& e=events_[f.event];
     return {e.id(),f.block,f.block<e.commands.size() ? e.commands[f.block].sourceOffset : e.sourceOffset};
 }
+std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
+    const auto& f=stack_.empty()?completedRecord_:stack_.at(index);
+    return {f.event,f.block};
+}
 FieldOutcome FieldMachine::step(FieldBanks& state) {
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
     const auto frame=stack_.back(); const auto& e=events_[frame.event];
-    if(frame.block==e.commands.size()) { stack_.pop_back();return finished() ? FieldOutcome::finished : FieldOutcome::running; }
+    if(frame.block==e.commands.size()) { completedRecord_=stack_.front();stack_.pop_back();return finished() ? FieldOutcome::finished : FieldOutcome::running; }
     const Bytes b{e.commands[frame.block].bytes};const auto opcode=b.u8(0);
     auto next=frame.block+1;
     auto indirect=[&](std::int32_t value,bool lookup){return lookup ? state.variable(2,value) : value;};
@@ -401,7 +407,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         break;
     }
     case 0x3f: { auto block=b.sbe16(1);validateBlock(frame.event,block);next=std::size_t(block);break; }
-    case 0x57:stack_.pop_back();return finished() ? FieldOutcome::finished : FieldOutcome::running;
+    case 0x57:completedRecord_=stack_.front();if(stack_.size()==1)completedRecord_.block=e.commands.size();stack_.pop_back();return finished() ? FieldOutcome::finished : FieldOutcome::running;
     case 0x66: {
         b.require(0,7);auto mask=b.u8(2);
         auto id=indirect(b.sbe16(3),(mask&1)!=0),block=indirect(b.sbe16(5),(mask&2)!=0);
@@ -643,6 +649,7 @@ bool FieldMachine::activeEvent(int id,bool includeTop) const {
 }
 void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
+    completedRecord_=stack_.front();
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
     fadeWait_=shakeWait_=mapZoomWait_=sentenceWait_=messageWait_=menuWait_=battleWait_=false;service_.reset();
 }
@@ -782,7 +789,7 @@ void FieldSceneServices::reserveBgm(int id,bool forceRestart) {
     soundReservation=reservation;
 }
 FieldEventLoop::FieldEventLoop(std::vector<FieldEvent> events,FieldActors* actors,const FieldTileMap* map,unsigned observers)
-    :events_(std::move(events)),roots_(events_.size()),actors_(actors),map_(map),appearanceObservers_(observers) {
+    :events_(std::move(events)),roots_(events_.size()),dormantRecords_(events_.size()),actors_(actors),map_(map),appearanceObservers_(observers) {
     for(const auto& e:events_) {
         if(e.header[7]==0 && (!actors_ || !actors_->find(e.id())))
             throw Unsupported("Field loop needs native NPC appearance state for type-zero event");
@@ -842,7 +849,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
         const auto requestWaitMode=[&] {
             if(!parallel && services.eventMode) {services.eventMode->next=0x20100;services.eventMode->nextParameter=int(i);}
         };
-        if(!permitSync && !parallel) {roots_[i]->dropTopRecord();if(roots_[i]->finished()) roots_[i].reset();continue;}
+        if(!permitSync && !parallel) {roots_[i]->dropTopRecord();if(roots_[i]->finished()){dormantRecords_[i]=roots_[i]->record(0);roots_[i].reset();}continue;}
         auto& vm=*roots_[i];
         if(vm.waiting() && vm.tickWait(palette ? &palette->controllers : nullptr,&frameTriggers,&banks,services.heldKeys ? &*services.heldKeys : nullptr,actors_)) { anyWait=true;permitSync=parallel && permitSync;continue; }
         bool stopped=false;
@@ -872,13 +879,13 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             else if(opcode==0x17 || opcode==0x18) mask=16;
             else if(opcode==0x6f || opcode==0x71) mask=24;
             if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
-            if(outcome==FieldOutcome::finished) {roots_[i].reset();stopped=true;break;}
+            if(outcome==FieldOutcome::finished) {dormantRecords_[i]=vm.record(0);roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
                 if(vm.service()->opcode==0x50 && services.battle && services.messageConstants && services.eventMode && services.battlePartyCount) {
                     vm.applyBattleService(*services.battle,banks,*services.messageConstants,banks.variable(5,0),services.battlePartyCount(),services.formationSource,*services.eventMode,int(i));
                     // MoveEvent's scene-change check drops only the current
                     // popped record. Its callers remain until reload rebuilds.
-                    vm.dropTopRecord();if(vm.finished()) roots_[i].reset();
+                    vm.dropTopRecord();if(vm.finished()){dormantRecords_[i]=vm.record(0);roots_[i].reset();}
                     return {FieldOutcome::transition,{}};
                 }
                 if(vm.service()->opcode==0x72 && services.view.selectionWork && services.view.constants) {
@@ -1001,6 +1008,17 @@ std::int32_t FieldEventLoop::eventActiveState(const FieldBanks& banks,int id,int
         return false;
     });
 }
+std::int32_t FieldEventLoop::recordReference(std::size_t event,int index) const {
+    std::optional<std::size_t> runningEvent;
+    if(executingRoot_){const auto& vm=*roots_.at(*executingRoot_);runningEvent=vm.record(vm.depth()-1)[0];}
+    return fieldEventRecordReference(events_,event,index,executingRoot_,runningEvent,
+        [this](std::size_t root){return roots_.at(root)?roots_[root]->depth():0;},
+        [this](std::size_t root,std::size_t slot){return roots_.at(root)?roots_[root]->record(slot):dormantRecords_.at(root);});
+}
+std::int32_t FieldEventLoop::eventReference(const FieldBanks& banks,int id,int type,int index,int controlId,const FieldResources* resources) const {
+    return fieldEventReference(banks,id,type,index,controlId,events_,actors_,map_,resources,
+        [this](std::size_t event,int query){return recordReference(event,query);});
+}
 bool FieldEventLoop::rootWaiting(int index) const {
     if(index<0 || std::size_t(index)>=roots_.size()) throw Unsupported("Wait mode references an absent root");
     const auto& r=roots_[std::size_t(index)];return r && (r->waiting() || r->depth()>1);
@@ -1009,6 +1027,6 @@ std::size_t FieldEventLoop::rootCount() const {
     return std::size_t(std::count_if(roots_.begin(),roots_.end(),[](const auto& r){return bool(r);}));
 }
 void FieldEventLoop::release() {
-    roots_.clear();events_.clear();trace_.clear();frameTriggers_.clear();executingRoot_.reset();appearanceObservers_=0;
+    roots_.clear();dormantRecords_.clear();events_.clear();trace_.clear();frameTriggers_.clear();executingRoot_.reset();appearanceObservers_=0;
 }
 }
