@@ -330,6 +330,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x5a: {
+        b.require(0,9);scriptWork_.fill(0);std::vector<std::int32_t> args{b.u8(1),b.u8(2)};
+        for(unsigned i=0;i<5;i++){scriptWork_[i]=indirect(b.u8(4+i),(b.u8(3)&(1U<<i))!=0);args.push_back(scriptWork_[i]);}
+        return request(std::move(args));
+    }
     case 0x50: {
         b.require(0,22);std::vector<std::int32_t> values;
         for(unsigned i=0;i<7;++i) values.push_back(indirect(b.sbe16(2+i*3),b.u8(1+i*3)!=0));
@@ -881,6 +886,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {dormantRecords_[i]=vm.record(0);roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==0x5a&&services.actorAppearance){services.actorAppearance(*vm.service());vm.completeService();continue;}
                 if(vm.service()->opcode==0x50 && services.battle && services.messageConstants && services.eventMode && services.battlePartyCount) {
                     vm.applyBattleService(*services.battle,banks,*services.messageConstants,banks.variable(5,0),services.battlePartyCount(),services.formationSource,*services.eventMode,int(i));
                     // MoveEvent's scene-change check drops only the current

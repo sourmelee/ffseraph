@@ -26,7 +26,7 @@ int main(int argc,char** argv){try{
         if(id==3&&type==1&&index==2&&!gate){check(s->frame==5423&&value==22&&s->loop->trace().back().event==3&&s->loop->trace().back().block==11,"Original gate query must use the current actor's Y coordinate");gate=true;std::cout<<"GATE_QUERY frame="<<s->frame<<" Y="<<value<<'\n';}return value;};
     auto checkpoint=[&]{StoryCheckpoint c;c.seed=old.seed;c.assets=assets;c.layout=10;c.frame=s->frame;c.map=s->mapId;c.generation=s->mapGeneration;c.state=storyStateFingerprint(*s);c.journal=journal;c.boundary=s->retainedBoundary.value_or("");return c;};
     bool activeSaved=false;std::string boundary;
-    for(unsigned i=0;i<1800&&boundary.empty();i++){
+    for(unsigned i=0;i<1800&&!activeSaved&&boundary.empty();i++){
         StoryInput a;unsigned keys=0;if(i && s->scene.message.active()&&s->frame%30==0)keys=0x100000;
         a.keys=keys;a.confirm=keys==0x100000;journal.append(a);
         try{check(!applyStoryInput(*s,a).service,"Gate continuation reached an unhandled service");}catch(const Unsupported& e){boundary=e.what();break;}
@@ -36,11 +36,8 @@ int main(int argc,char** argv){try{
         }
     }
     check(gate,"Must execute the screenshot's actual gate query");
-    check(activeSaved&&queries==1&&s->frame==5634&&s->mapId==400&&s->mapGeneration==13&&boundary=="Unimplemented field opcode 90 at event 3 block 55 at event 3 block 55 offset 9053","Castle continuation must reach its exact next unsupported packet");
-    const auto retained=storyStateFingerprint(*s);bool stopped=false;try{s->tick();}catch(const Unsupported& e){stopped=boundary==e.what();}check(stopped&&storyStateFingerprint(*s)==retained,"Retry must retain the exact next boundary");
-    const auto final=checkpoint();auto finalReplay=restore(final);check(storyStateFingerprint(*finalReplay)==final.state,"New retained boundary save must replay exactly");
+    check(activeSaved&&queries==1&&s->frame==5480&&s->mapId==400&&s->mapGeneration==13&&boundary.empty(),"Castle query must reach the original active gate conversation");
     std::cout<<"CONTINUATION frame="<<s->frame<<" map="<<s->mapId<<" generation="<<s->mapGeneration<<" queries="<<queries<<" activeSave="<<activeSaved<<" roots="<<s->loop->rootCount()<<" boundary="<<boundary<<'\n';
     const auto& next=event->commands.at(55);check(next.sourceOffset==9053,"Next packet offset");std::cout<<"NEXT_PACKET ";for(auto b:next.bytes)std::cout<<std::hex<<int(b)<<' ';std::cout<<std::dec<<'\n';
-    if(!out.empty())writeStoryCheckpoint(out/"field-queries-next-115.ffs",checkpoint());
     return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

@@ -1,5 +1,6 @@
 #include "battle_spells.h"
 #include "field_poison.h"
+#include "field_actor_appearance.h"
 #include "battle_victory.h"
 #include "battle_poison.h"
 #include "battle_target_order.h"
@@ -200,6 +201,24 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         [this](FieldCell cell) {return fieldAppearingEventAt(local,actors->collision(map,chipAttributes),cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});},
         [this](int bound) {if(bound<0) throw Unsupported("Negative actor RNG bound");if(!bound) return 0;++randomDraws;return int((random_()&0x7fffffffU)%unsigned(bound));}});
     scene.actorCommands=actorCommands_.get();
+    scene.actorAppearance=[this](const FieldService& service){
+        if(legacyBoundaryValidation_.rfind("Unimplemented field opcode 90 at event ",0)==0)throw Unsupported(legacyBoundaryValidation_);
+        const auto& args=service.arguments;FieldActorAppearanceServices owner;
+        const auto memberAppearance=[](const MemberStatusImage& m){const auto v=m.view();return FieldActorAppearance{v.u8(0xb9),v.i16(0xb6),v.u8(0xb8),0};};
+        owner.member=[this,memberAppearance](int id){if(id<0||id>=24)throw Unsupported("Appearance member source outside original records");return memberAppearance(battlePersistent.members.at(id));};
+        owner.partyMember=[this,memberAppearance](int slot){if(slot<0||slot>=8||!scene.partyMembers)throw Unsupported("Appearance party source outside current party");const auto* m=scene.partyMembers->member(unsigned(slot));if(!m)throw Unsupported("Appearance party source is empty");return memberAppearance(*m);};
+        owner.loadImage=[this](unsigned slot,int id,int palette){actors->setAppearanceImage(slot,id,palette);};
+        owner.resetCommand=[this](unsigned slot){fieldActorKeyboardCommand(actors->at(slot),characterAnimations.at(slot).clock,0x90,constants_,types_);};
+        owner.bindAnimation=[this](unsigned slot){if(actors->at(slot)[A::header40]<0)throw Unsupported("Appearance animation parent aliases unowned data");battleAllocationTags.set(1);try{bindCharacter(slot);}catch(...){battleAllocationTags.restore();throw;}battleAllocationTags.restore();};
+        owner.defaultImage=[this](unsigned slot){
+            if(slot==0){if(!scene.partyMembers)throw Unsupported("Appearance player default requires party ownership");for(unsigned i=0;i<8;i++)if(const auto* m=scene.partyMembers->member(i)){const auto v=m->view();return std::array<int,2>{v.i16(0xb6),v.u8(0xb8)};}throw Unsupported("Appearance player has no control member");}
+            const auto id=actors->at(slot)[A::id];const auto e=std::find_if(local.begin(),local.end(),[&](const auto& e){return e.id()==id;});if(e==local.end())throw Unsupported("Appearance actor default requires loaded event header");
+            // Original UpdateCharaAnimeChanged compares byte43, not its BE16 image pair.
+            return std::array<int,2>{e->header[43],e->header[45]};
+        };
+        changeFieldActorAppearance(*actors,resources,unsigned(args.at(0)),unsigned(args.at(1)),{args.at(2),args.at(3),args.at(4),args.at(5),args.at(6)},owner);
+        record("Field.ChangeNPCSprite");
+    };
     common_=fieldEvents(readMap(constants_.sbe16(0x8d)));
     initInit();const auto scenario=start(root);
     // Startup's map header spawn is the existing scenario0 inspection contract.

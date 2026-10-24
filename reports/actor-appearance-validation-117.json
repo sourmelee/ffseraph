@@ -1,0 +1,676 @@
+{
+  "runtime": "0.1.117",
+  "configuration": "Release",
+  "unique_passed_targets": 130,
+  "failed_targets": 0,
+  "batches": [
+    {
+      "command": "ctest --test-dir build -C Release --output-on-failure",
+      "completed_passes": 15,
+      "log": "reports/actor-appearance-ctest-initial-117.log",
+      "note": "Initial serial run: targets1-15 passed; the unfinished16th test was canceled solely to run all remaining checks in parallel. No completed pass repeated."
+    },
+    {
+      "command": "ctest --test-dir build -C Release -I 16,130 --parallel 4 --output-on-failure",
+      "completed_passes": 115,
+      "seconds": 464.49,
+      "log": "reports/actor-appearance-ctest-remaining-117.log"
+    }
+  ],
+  "passed": [
+    {
+      "id": 1,
+      "name": "battle_equipment_contracts",
+      "seconds": 0.18
+    },
+    {
+      "id": 2,
+      "name": "battle_equipment_live_story",
+      "seconds": 24.25
+    },
+    {
+      "id": 3,
+      "name": "battle_command_action_contracts",
+      "seconds": 0.48
+    },
+    {
+      "id": 4,
+      "name": "battle_command_actions_live_story",
+      "seconds": 46.93
+    },
+    {
+      "id": 5,
+      "name": "battle_hud_contracts",
+      "seconds": 0.25
+    },
+    {
+      "id": 6,
+      "name": "automatic_story_capture_contracts",
+      "seconds": 110.44
+    },
+    {
+      "id": 7,
+      "name": "battle_victory_rewards_contracts",
+      "seconds": 0.34
+    },
+    {
+      "id": 8,
+      "name": "battle_finish_contracts",
+      "seconds": 0.24
+    },
+    {
+      "id": 9,
+      "name": "field_menu_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 10,
+      "name": "field_menu_live_story",
+      "seconds": 44.6
+    },
+    {
+      "id": 11,
+      "name": "battle_victory_entry_contracts",
+      "seconds": 3.14
+    },
+    {
+      "id": 12,
+      "name": "battle_poison_contracts",
+      "seconds": 1.06
+    },
+    {
+      "id": 13,
+      "name": "battle_target_fallback_contracts",
+      "seconds": 0.29
+    },
+    {
+      "id": 14,
+      "name": "battle_disappearance_contracts",
+      "seconds": 0.37
+    },
+    {
+      "id": 15,
+      "name": "static_attack_flash_contracts",
+      "seconds": 0.11
+    },
+    {
+      "id": 16,
+      "name": "random_encounter_live_story",
+      "seconds": 415.59
+    },
+    {
+      "id": 17,
+      "name": "player_walking_live_story",
+      "seconds": 24.74
+    },
+    {
+      "id": 18,
+      "name": "title_frontend_windows",
+      "seconds": 5.14
+    },
+    {
+      "id": 19,
+      "name": "title_checkpoint_contracts",
+      "seconds": 220.7
+    },
+    {
+      "id": 20,
+      "name": "audio_playback_contracts",
+      "seconds": 38.77
+    },
+    {
+      "id": 21,
+      "name": "audio_live_story",
+      "seconds": 46.3
+    },
+    {
+      "id": 22,
+      "name": "audio_chiptune_live_story",
+      "seconds": 47.9
+    },
+    {
+      "id": 23,
+      "name": "audio_loading_contracts",
+      "seconds": 4.05
+    },
+    {
+      "id": 24,
+      "name": "battle_return_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 25,
+      "name": "field_scene_ownership_contracts",
+      "seconds": 0.27
+    },
+    {
+      "id": 26,
+      "name": "battle_end_contracts",
+      "seconds": 0.75
+    },
+    {
+      "id": 27,
+      "name": "battle_release_managers_contracts",
+      "seconds": 0.26
+    },
+    {
+      "id": 28,
+      "name": "battle_end_live_story",
+      "seconds": 12.98
+    },
+    {
+      "id": 29,
+      "name": "battle_counter_miss_live_story",
+      "seconds": 12.47
+    },
+    {
+      "id": 30,
+      "name": "battle_player_action_contracts",
+      "seconds": 0.19
+    },
+    {
+      "id": 31,
+      "name": "battle_player_action_live_story",
+      "seconds": 9.79
+    },
+    {
+      "id": 32,
+      "name": "battle_controls_contracts",
+      "seconds": 0.19
+    },
+    {
+      "id": 33,
+      "name": "battle_controls_live_story",
+      "seconds": 6.09
+    },
+    {
+      "id": 34,
+      "name": "battle_damage_contracts",
+      "seconds": 0.74
+    },
+    {
+      "id": 35,
+      "name": "battle_counter_contracts",
+      "seconds": 0.37
+    },
+    {
+      "id": 36,
+      "name": "battle_menu_contracts",
+      "seconds": 0.24
+    },
+    {
+      "id": 37,
+      "name": "battle_menu_live_story",
+      "seconds": 9.9
+    },
+    {
+      "id": 38,
+      "name": "battle_damage_live_story",
+      "seconds": 6.84
+    },
+    {
+      "id": 39,
+      "name": "battle_effects_contracts",
+      "seconds": 5.04
+    },
+    {
+      "id": 40,
+      "name": "battle_attack_live_story",
+      "seconds": 6.07
+    },
+    {
+      "id": 41,
+      "name": "battle_action_exec_contracts",
+      "seconds": 0.22
+    },
+    {
+      "id": 42,
+      "name": "battle_action_request_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 43,
+      "name": "battle_scheduler_main_contracts",
+      "seconds": 0.4
+    },
+    {
+      "id": 44,
+      "name": "battle_field_param_contracts",
+      "seconds": 0.34
+    },
+    {
+      "id": 45,
+      "name": "battle_scheduler_turn_contracts",
+      "seconds": 0.52
+    },
+    {
+      "id": 46,
+      "name": "battle_script_runtime_contracts",
+      "seconds": 0.79
+    },
+    {
+      "id": 47,
+      "name": "battle_message_contracts",
+      "seconds": 0.78
+    },
+    {
+      "id": 48,
+      "name": "battle_scheduler_start_contracts",
+      "seconds": 0.19
+    },
+    {
+      "id": 49,
+      "name": "battle_main_controls_wait_contracts",
+      "seconds": 0.17
+    },
+    {
+      "id": 50,
+      "name": "battle_main_tail_contracts",
+      "seconds": 1.16
+    },
+    {
+      "id": 51,
+      "name": "battle_fade_contracts",
+      "seconds": 0.3
+    },
+    {
+      "id": 52,
+      "name": "battle_startup_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 53,
+      "name": "battle_appearance_contracts",
+      "seconds": 0.36
+    },
+    {
+      "id": 54,
+      "name": "battle_background_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 55,
+      "name": "battle_render_contracts",
+      "seconds": 7.36
+    },
+    {
+      "id": 56,
+      "name": "battle_enemy_contracts",
+      "seconds": 1.04
+    },
+    {
+      "id": 57,
+      "name": "battle_player_model_contracts",
+      "seconds": 0.23
+    },
+    {
+      "id": 58,
+      "name": "battle_scene_ownership_contracts",
+      "seconds": 0.14
+    },
+    {
+      "id": 59,
+      "name": "field_member_text_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 60,
+      "name": "windows_presentation_contracts",
+      "seconds": 0.19
+    },
+    {
+      "id": 61,
+      "name": "reconstruction_contracts",
+      "seconds": 0.08
+    },
+    {
+      "id": 62,
+      "name": "field_contracts",
+      "seconds": 0.17
+    },
+    {
+      "id": 63,
+      "name": "field_walking_contracts",
+      "seconds": 0.17
+    },
+    {
+      "id": 64,
+      "name": "field_camera_contracts",
+      "seconds": 0.12
+    },
+    {
+      "id": 65,
+      "name": "field_control_contracts",
+      "seconds": 0.18
+    },
+    {
+      "id": 66,
+      "name": "field_collision_contracts",
+      "seconds": 0.22
+    },
+    {
+      "id": 67,
+      "name": "field_actor_contracts",
+      "seconds": 0.25
+    },
+    {
+      "id": 68,
+      "name": "field_actor_visibility_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 69,
+      "name": "field_actor_position_contracts",
+      "seconds": 0.37
+    },
+    {
+      "id": 70,
+      "name": "field_view_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 71,
+      "name": "field_map_camera_flag_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 72,
+      "name": "field_actor_offset_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 73,
+      "name": "field_actor_commands_contracts",
+      "seconds": 0.16
+    },
+    {
+      "id": 74,
+      "name": "field_actor_pose_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 75,
+      "name": "field_actor_elevated_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 76,
+      "name": "field_actor_jump_contracts",
+      "seconds": 0.18
+    },
+    {
+      "id": 77,
+      "name": "field_actor_wait_contracts",
+      "seconds": 0.19
+    },
+    {
+      "id": 78,
+      "name": "field_motor_contracts",
+      "seconds": 0.1
+    },
+    {
+      "id": 79,
+      "name": "field_disabled_layer_contracts",
+      "seconds": 0.56
+    },
+    {
+      "id": 80,
+      "name": "field_key_wait_contracts",
+      "seconds": 0.19
+    },
+    {
+      "id": 81,
+      "name": "field_bgm_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 82,
+      "name": "field_map_change_contracts",
+      "seconds": 0.14
+    },
+    {
+      "id": 83,
+      "name": "field_map_select_contracts",
+      "seconds": 0.18
+    },
+    {
+      "id": 84,
+      "name": "field_map_images_contracts",
+      "seconds": 0.15
+    },
+    {
+      "id": 85,
+      "name": "field_actor_collision_contracts",
+      "seconds": 0.24
+    },
+    {
+      "id": 86,
+      "name": "field_map_lifecycle_contracts",
+      "seconds": 5.9
+    },
+    {
+      "id": 87,
+      "name": "field_story_render_contracts",
+      "seconds": 170.75
+    },
+    {
+      "id": 88,
+      "name": "field_story_presentation_contracts",
+      "seconds": 5.93
+    },
+    {
+      "id": 89,
+      "name": "battle_item_menu_contracts",
+      "seconds": 18.04
+    },
+    {
+      "id": 90,
+      "name": "battle_presentation_movement",
+      "seconds": 0.73
+    },
+    {
+      "id": 91,
+      "name": "battle_death_contracts",
+      "seconds": 6.26
+    },
+    {
+      "id": 92,
+      "name": "battle_physical_contracts",
+      "seconds": 5.95
+    },
+    {
+      "id": 93,
+      "name": "battle_screen_contracts",
+      "seconds": 4.76
+    },
+    {
+      "id": 94,
+      "name": "battle_timing_contracts",
+      "seconds": 4.89
+    },
+    {
+      "id": 95,
+      "name": "battle_initiative_contracts",
+      "seconds": 3.71
+    },
+    {
+      "id": 96,
+      "name": "oracle_conformance",
+      "seconds": 11.57
+    },
+    {
+      "id": 97,
+      "name": "battle_state_intake",
+      "seconds": 8.48
+    },
+    {
+      "id": 98,
+      "name": "battle_table_contracts",
+      "seconds": 4.58
+    },
+    {
+      "id": 99,
+      "name": "battle_member_contracts",
+      "seconds": 7.43
+    },
+    {
+      "id": 100,
+      "name": "battle_actor_contracts",
+      "seconds": 6.41
+    },
+    {
+      "id": 101,
+      "name": "battle_init_prefix_contracts",
+      "seconds": 0.52
+    },
+    {
+      "id": 102,
+      "name": "effect_contracts",
+      "seconds": 3.74
+    },
+    {
+      "id": 103,
+      "name": "field_party_join_contracts",
+      "seconds": 0.37
+    },
+    {
+      "id": 104,
+      "name": "field_encounter_contracts",
+      "seconds": 8.87
+    },
+    {
+      "id": 105,
+      "name": "event_oracle_inventory",
+      "seconds": 12.34
+    },
+    {
+      "id": 106,
+      "name": "field_view_tail_contracts",
+      "seconds": 1.58
+    },
+    {
+      "id": 107,
+      "name": "field_money_contracts",
+      "seconds": 0.23
+    },
+    {
+      "id": 108,
+      "name": "field_full_heal_contracts",
+      "seconds": 0.25
+    },
+    {
+      "id": 109,
+      "name": "field_event_active_contracts",
+      "seconds": 0.48
+    },
+    {
+      "id": 110,
+      "name": "field_scene_effect_contracts",
+      "seconds": 0.23
+    },
+    {
+      "id": 111,
+      "name": "field_member_reference_contracts",
+      "seconds": 2.04
+    },
+    {
+      "id": 112,
+      "name": "field_battle_handover_contracts",
+      "seconds": 0.76
+    },
+    {
+      "id": 113,
+      "name": "field_party_reference_contracts",
+      "seconds": 0.23
+    },
+    {
+      "id": 114,
+      "name": "field_name_menu_contracts",
+      "seconds": 0.21
+    },
+    {
+      "id": 115,
+      "name": "field_help_menu_contracts",
+      "seconds": 0.21
+    },
+    {
+      "id": 116,
+      "name": "field_map_zoom_contracts",
+      "seconds": 1.01
+    },
+    {
+      "id": 117,
+      "name": "field_pause_mode_contracts",
+      "seconds": 1.73
+    },
+    {
+      "id": 118,
+      "name": "field_screen_contracts",
+      "seconds": 1.16
+    },
+    {
+      "id": 119,
+      "name": "field_item_stock_contracts",
+      "seconds": 0.26
+    },
+    {
+      "id": 120,
+      "name": "field_message_contracts",
+      "seconds": 0.88
+    },
+    {
+      "id": 121,
+      "name": "battle_spells_live_story",
+      "seconds": 202.4
+    },
+    {
+      "id": 122,
+      "name": "battle_spell_contracts",
+      "seconds": 0.12
+    },
+    {
+      "id": 123,
+      "name": "battle_spell_menu_contracts",
+      "seconds": 13.38
+    },
+    {
+      "id": 124,
+      "name": "battle_spells_checkpoint_recovery",
+      "seconds": 57.16
+    },
+    {
+      "id": 125,
+      "name": "field_event_reference_contracts",
+      "seconds": 0.22
+    },
+    {
+      "id": 126,
+      "name": "field_queries_live_story",
+      "seconds": 46.59
+    },
+    {
+      "id": 127,
+      "name": "field_walking_poison_contracts",
+      "seconds": 0.28
+    },
+    {
+      "id": 128,
+      "name": "field_walking_poison_live_story",
+      "seconds": 91.17
+    },
+    {
+      "id": 129,
+      "name": "field_actor_appearance_contracts",
+      "seconds": 0.14
+    },
+    {
+      "id": 130,
+      "name": "field_actor_appearance_live_story",
+      "seconds": 64.79
+    }
+  ],
+  "native_profiles": 512,
+  "native_null_hits": 0,
+  "real_story": "Old failed/prefix/tamper checks; two native appearance packets; actual data/texture/rate/reset and held pose; save/replay registry and clocks at active/name/new boundary; next-boundary retry and read-only drawing.",
+  "prior_artifacts_verified": 206
+}

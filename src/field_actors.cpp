@@ -178,6 +178,10 @@ void FieldActors::setControlImage(int image,int palette,int animation) {
     resources_.setCharacterImage(0,image,palette);
     a[A::image]=resources_.palette.targets.actors[0].imageInfo;a[A::header40]=animation;
 }
+void FieldActors::setAppearanceImage(unsigned slot,int image,int palette) {
+    resources_.setCharacterImage(int(slot),image,palette);
+    slots_.at(slot)[A::image]=resources_.palette.targets.actors.at(slot).imageInfo;
+}
 void FieldActors::reloadImage(const FieldEvent& e) {
     const auto slot=find(e.id());
     if(e.header[7]!=0 || !slot) throw Unsupported("Reload character event has no retained actor");

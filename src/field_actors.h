@@ -62,6 +62,7 @@ public:
     void resetForLoadMap(const Bytes& constants);
     void initializePlayer(const Bytes& constants,int layer,int x,int y,int direction);
     void setControlImage(int image,int palette,int animation);
+    void setAppearanceImage(unsigned slot,int image,int palette);
     void reloadImage(const FieldEvent&);
     void update(const std::vector<FieldEvent>&,const FieldBanks&);
     void update(const FieldEvent&,bool appears);

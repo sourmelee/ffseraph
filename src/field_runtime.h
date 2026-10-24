@@ -259,6 +259,7 @@ struct FieldSceneServices {
     std::function<int()> battlePartyCount;
     FieldViewServices view; // Borrows the live map, look slot and existing selection work.
     FieldActorCommands* actorCommands=nullptr;
+    std::function<void(const FieldService&)> actorAppearance;
     // InitScriptButton's eight empty slots. An occupied widget still needs UI ownership.
     std::optional<std::array<std::optional<int>,8>> scriptButtons;
     std::vector<FieldTrigger> nextFrameTriggers;

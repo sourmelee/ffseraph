@@ -1,0 +1,18 @@
+{
+  "cases": 512,
+  "original_invocations": 512,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "exporter_sha256": "09f25f114c153944c787f9e5241411d0adbc55d92edb6b1f6d1e5679113a7073",
+  "fixture": "tests/fixtures/actor_appearance_arm.txt",
+  "fixture_sha256": "68a6799365f52964b0430cc5d8f28b8561b104ef7489c17007e865faf9f86901",
+  "null_hits": 0,
+  "seams": [
+    "LoadCharaImage records image/palette and prescribes registry slot3; registry lifetime is separately tested with actual FieldResources.",
+    "SetCharaCommand records0x90/false without changing scalars; live uses the existing native-verified keyboard command owner.",
+    "SetCharaAnimeControl records parent/sequence; live binds actual data/image/clock owners."
+  ],
+  "native": "MoveScript decoding/indirection, every source mode/mask, member and party lookup, caller/other actor copies, signed animation base/direction and UpdateCharaAnimeChanged execute natively. Complete200-byte target and40-byte scratch compared; invalid source mode zero tuple preserved."
+}

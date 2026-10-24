@@ -1,6 +1,52 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.116: walking Poison and persistent HP
+## Current 0.1.117: actor appearance and animation selection
+
+Started clean at `984737a7bbf9702512df775cb55b845124f5c7db` (0.1.116),
+after committing the user's first priority, walking Poison. The second priority
+now uses the full0x5A appearance contract: direct parameters, persistent member,
+current party slot or other actor; every replacement/indirection mask, alias order,
+old-metadata0x90 reset, signed animation base/look, actual image/controller binding
+and native override flag. Missing or unsafe owners retain explicit guards.
+
+512 original ARM dispatcher profiles compare complete200-byte actors,40-byte
+scratch and ordered calls with zero NULL hits. Named image/reset/bind seams are
+explicit; actual resource reuse/share/release/cold loads and live controllers are
+tested separately. The three existing authority pins and clean Oracle/Smith
+heads are unchanged; committed source review found no0x5A update to adopt.
+
+The exact116 baseline reproduces old partial13836778143356707684 at5634/Map400/
+gen13. Migration verifies it before rebuilding prefix8352684290243191836; altered
+partials reject. The real guard10/11 commands both select animation2 at5634,
+retaining image111/palette0, shared texture50 and native held phase. Active state,
+name input at5929 and the next stop all replay complete registry/binding/clock
+ownership. Drawing is read-only.117 accepts compatible97–116 saves.
+
+The actual scene now reaches Aigis's naming prompt and its following dialogue.
+Next retained boundary:6202/Map400/gen13, event8/block19/payload9742, opcode0x68,
+bytes68040400023030. Actor4 receives two0x30 jumps. The existing destination guard
+mentions moving/turning, but this observed queue contains no movement commands.
+No story flags, status/party/inventory, encounters or RNG state are injected.
+Queued jumps remain unfinished; no guard is silently acknowledged.
+
+All130 Release CTest targets pass:15 initial passes and115 remaining checks in
+parallel (464.49s for the remaining batch). No completed pass was repeated.
+The canceled unfinished serial test16 is recorded and passed in the final batch.
+All512 original ARM profiles match with zero NULL accesses.
+
+All206 frozen artifacts from the eight109–116 manifests match unchanged.
+The old query stop remains archived; its live regression now anchors the actual
+gate conversation, while117 independently validates/replays the old0x5A partial.
+Player files and sibling repositories are untouched. Exact commits, source,
+fixture and capture hashes are in `reports/actor-appearance-fixtures.json`.
+See `docs/FIELD_ACTOR_APPEARANCE.md` and `reports/actor-appearance-0.1.117.md`.
+
+Recommended next batch for user selection: queued actor jumps and their command
+completion/destination rules, then later field actor movement states. Damage
+floors, type4 queries, other enemy targeting and functional menu screens remain
+separate. This milestone is a local commit only; never push.
+
+## Historical 0.1.116: walking Poison and persistent HP
 
 Started clean at `f3f29c4e18f949755c91e0a4954c10fe329e2b59` (0.1.115).
 The original completed-step Poison predicate and damage now use the live eight

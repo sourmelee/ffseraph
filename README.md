@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.116**.
+Started 2026-09-19. Native reconstruction version **0.1.117**.
 Current checkpoint notes updated 2026-10-24.
 
 Walking Poison now applies its original periodic HP loss and sound against the
@@ -11,8 +11,10 @@ verify and resume. See [walking Poison](docs/WALKING_POISON.md).
 
 Castle Lux's reported actor-coordinate stop now continues through the gate
 conversation. The related event/header, coordinate, call-record and image queries
-have1200 original ARM comparisons. The next story packet changes actor appearance
-(0x5A); its unsupported stop remains explicit.
+have1200 original ARM comparisons. Actor appearance and animation selection now
+support direct parameters and copying from members, party slots or other actors.
+Both guard poses change, and the scene reaches the naming prompt before its next
+queued-jump boundary. See [appearance ownership](docs/FIELD_ACTOR_APPEARANCE.md).
 See [field-query scope and replay evidence](docs/FIELD_EVENT_REFERENCES.md).
 
 Change now switches rows and returns to battle. Focus plays its original effect,
