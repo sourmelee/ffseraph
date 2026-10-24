@@ -131,3 +131,14 @@ reports/actor-appearance*.txt text eol=lf
 reports/actor-appearance*.ffs -text
 reports/upstream-review-0.1.117.json text eol=lf
 reports/commit-0.1.117.txt text eol=lf
+
+tools/export_queued_jumps_arm.py text eol=lf
+docs/QUEUED_ACTOR_JUMPS.md text eol=lf
+reports/queued-jumps*.json text eol=lf
+reports/queued-jumps*.cpp text eol=lf
+reports/queued-jumps*.md text eol=lf
+reports/queued-jumps*.log text eol=lf
+reports/queued-jumps*.txt text eol=lf
+reports/queued-jumps*.ffs -text
+reports/upstream-review-0.1.118.json text eol=lf
+reports/commit-0.1.118.txt text eol=lf

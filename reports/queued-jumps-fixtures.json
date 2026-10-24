@@ -1,0 +1,248 @@
+{
+  "runtime": "0.1.118",
+  "baseline_commit": "cc81950aed3795fe8718877fa85441e931acf8dd",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_updates": [],
+  "native": {
+    "cases": 512,
+    "direct_cases": 256,
+    "queue_cases": 256,
+    "completed_queue_profiles": 192,
+    "original_invocations": 5420,
+    "random_draws": 100,
+    "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+    "harness_commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+    "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "exporter_sha256": "1f293b6f0960bc75e4290f3ae9c0ba75a4ddfbb95a2887281ebedd64a10e8293",
+    "fixture": "tests/fixtures/queued_jumps_arm.txt",
+    "fixture_sha256": "200f27e6cb35a3967fd18e7047eaeda1f1ea9b5e2b81ecdd0e4b7e95d3663ca2",
+    "null_hits": 0,
+    "seams": [
+      "Only GetRand returns a recorded deterministic stream; GameClass::Rand, command lookahead, setup, motor, queue completion, triggers and controller scalar helpers execute natively."
+    ],
+    "scope": "Stationary flat noncollidable actors: bare/repeated/unterminated jumps, both end markers, look/property/pose rows, zero/full32-word queues, current cursors, active replacement, speed/frequency/height/flags, disabled clocks and post-owner-release RNG. Complete200-byte actors,32 queue words, controller sequence/phase/rate and ordered triggers. Moving/vertical/turning/random-lookahead destinations, wrap/layer transitions and collisions remain separate."
+  },
+  "source_pins": [
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/field/map_load.py",
+      "sha256": "ee363dbb9beea0103ec33a07fabf0a10056237bdacddac169407d82e1e9ebae0",
+      "git_blob": "ffae4657566cac8c8239be5fcf19e3de770a7c48"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "docs/formats/field_constant.md",
+      "sha256": "bb675812ee3b5aa175f0096a4df828c1ae5ad8ecac085028b9dc92d56a163c75",
+      "git_blob": "8663cb92d2d922707f13b5f6ee074a5e00eda50b"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "docs/formats/events.md",
+      "sha256": "86c960a6aabdc81e101acd8300b34bac4bc57288a9b23710ac482918f33be6ea",
+      "git_blob": "ebc3424e0e4aba998444e3d8fc3329c30d2124d9"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/field/map_load.py",
+      "sha256": "ee363dbb9beea0103ec33a07fabf0a10056237bdacddac169407d82e1e9ebae0",
+      "git_blob": "ffae4657566cac8c8239be5fcf19e3de770a7c48"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "docs/formats/field_constant.md",
+      "sha256": "d1ce9cf6c4ce12062b97ec71371746fa7c63c1b294be6eb854c28088114d68c9",
+      "git_blob": "3b54d70b1a09b43c5af71e0a393f9baaef943b9e"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "docs/formats/events.md",
+      "sha256": "49380abf8aab7990dfbe0373b9315c275ec73228af6843ea9c4a9d0893a8cd26",
+      "git_blob": "d131fdb95d0f75c619d8cf6910bacf48527058ee"
+    },
+    {
+      "repository": "FFSmith",
+      "commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+      "path": "docs/systems/movement.md",
+      "sha256": "f3375b4bf889fb1cde0b12e3031d38b304e7bb92d4fdc00164283ebdb225eb8c",
+      "git_blob": "c39290d5b63fbccf073a9d7ca0b599ee0078f247"
+    }
+  ],
+  "validation": {
+    "passed": 132,
+    "affected": 3,
+    "remaining": 129,
+    "seconds": [
+      66.33,
+      536.39
+    ]
+  },
+  "story": {
+    "before-117": {
+      "path": "reports/queued-jumps-before-117.ffs",
+      "state": 5601633260736400377,
+      "frame": 6202,
+      "map": 400,
+      "generation": 13,
+      "boundary": ""
+    },
+    "stop-117": {
+      "path": "reports/queued-jumps-stop-117.ffs",
+      "state": 5693095737714462394,
+      "frame": 6202,
+      "map": 400,
+      "generation": 13,
+      "boundary": "Jump destination needs native moving/turning queue evaluation"
+    },
+    "active-118": {
+      "path": "reports/queued-jumps-active-118.ffs",
+      "state": 2465471512803158320,
+      "frame": 6203,
+      "map": 400,
+      "generation": 13,
+      "boundary": ""
+    },
+    "released-118": {
+      "path": "reports/queued-jumps-released-118.ffs",
+      "state": 14353244540155902687,
+      "frame": 6218,
+      "map": 400,
+      "generation": 13,
+      "boundary": ""
+    },
+    "next-118": {
+      "path": "reports/queued-jumps-next-118.ffs",
+      "state": 4141791257533034847,
+      "frame": 7209,
+      "map": 1,
+      "generation": 14,
+      "boundary": ""
+    },
+    "walking-118": {
+      "path": "reports/queued-jumps-walking-118.ffs",
+      "state": 13116816027377626764,
+      "frame": 7213,
+      "map": 1,
+      "generation": 14,
+      "boundary": ""
+    }
+  },
+  "compatibility": "Native current-speed/frequency wait handling is enabled for newly adopted unmarked stationary queue forms. Existing paired/nonjump restoration behavior remains a frozen compatibility seam. New paired/empty native profiles align current/base parameters; distinct values are tested for new forms. Wider automatic-NPC wait correction is separate.",
+  "prior_artifacts_verified": 235,
+  "old_expected_fixture_bytes_changed": false,
+  "artifacts": [
+    {
+      "path": "docs/QUEUED_ACTOR_JUMPS.md",
+      "sha256": "e8ca3f49f9c915b963e1044f77b94e7b42311e4569d9354ce1456507c519b4ba"
+    },
+    {
+      "path": "reports/commit-0.1.118.txt",
+      "sha256": "6d4082545d700d450de75f176a3f25e1cad46c2fff4048af520472c71dab4ed7"
+    },
+    {
+      "path": "reports/queued-jumps-0.1.118.md",
+      "sha256": "afae4d7883fce6741037835e9e2c4d9ab5e0175cbcf655675fd46c66f33c312c"
+    },
+    {
+      "path": "reports/queued-jumps-active-118.ffs",
+      "sha256": "feaf1a1682d4cb7d2c5f5f7e0a53ba0bb431f4ae70728beffd50a042a5153226"
+    },
+    {
+      "path": "reports/queued-jumps-affected-118.log",
+      "sha256": "1baee24a7c106d3783f922c06f4ae9a5467b1802ed66708433a8e5b99c591bfc"
+    },
+    {
+      "path": "reports/queued-jumps-arm.json",
+      "sha256": "5a6a43dab355960fdcf2104946818d223c00919499368cb79174257c5982d2f0"
+    },
+    {
+      "path": "reports/queued-jumps-baseline-117.cpp",
+      "sha256": "7e687f52db967b76268f99b29143b1e7b86962b3de4dd2826586082c4fd0af0d"
+    },
+    {
+      "path": "reports/queued-jumps-baseline-117.json",
+      "sha256": "dfd15405365e8fcca40cee89089e251077da355c1a2c2db4aac8097c82e0bbad"
+    },
+    {
+      "path": "reports/queued-jumps-baseline-117.log",
+      "sha256": "04a504af58f465606ead74f86ba992ef2e0810f4b09278b55b7cfefb13cb9ff1"
+    },
+    {
+      "path": "reports/queued-jumps-before-117.ffs",
+      "sha256": "0059dc0aa7c28db01935771e94557034b239a92326531753c27eed7b0f007616"
+    },
+    {
+      "path": "reports/queued-jumps-contracts-118.log",
+      "sha256": "9f3efb4b8f73ba8cd9e1a1f64e828064f7974cf530ea5dd31944d60b04d616a7"
+    },
+    {
+      "path": "reports/queued-jumps-ctest-118.log",
+      "sha256": "8fa0d4e565f9d18ff673239af522d59b44328ad43d63a8fbac1601a61dde435b"
+    },
+    {
+      "path": "reports/queued-jumps-field-118.png",
+      "sha256": "77b14efce1510bd8c5b437cd6da1099e5e652e0b535f252c61df167d6ff4398c"
+    },
+    {
+      "path": "reports/queued-jumps-field-118.txt",
+      "sha256": "461549e6cecb0a631c5160766dc8fff1ac419d258c87cf91f42143a00f571253"
+    },
+    {
+      "path": "reports/queued-jumps-live-118.log",
+      "sha256": "4a93ee75ef7ec16f1058309ef7aecf4f6e19d465feef0f71f548f5090d6c9f0a"
+    },
+    {
+      "path": "reports/queued-jumps-midair-118.png",
+      "sha256": "1fa1c7b089c48603d9877c1c3f560d8dda5e12b2d7353b1b75108e0f1259a43c"
+    },
+    {
+      "path": "reports/queued-jumps-midair-118.txt",
+      "sha256": "e3fa840ab6852793ffa79f641a6e9db15a759d4b14d18534f7c4dc1edf7516d5"
+    },
+    {
+      "path": "reports/queued-jumps-next-118.ffs",
+      "sha256": "e5795deb6857008ddc4bb8225f98263928dd8d8eaad3a6ad5fad499ace59bf94"
+    },
+    {
+      "path": "reports/queued-jumps-regeneration-118.json",
+      "sha256": "dad6ce400bf5b67d92a92b23c6e40260da9d507eec8b67d7efb58da7c2ac4d6d"
+    },
+    {
+      "path": "reports/queued-jumps-released-118.ffs",
+      "sha256": "714c9812d48092830d94082b2cfdbdde96ae2d4d1a549082d1db16da55cf0cd1"
+    },
+    {
+      "path": "reports/queued-jumps-stop-117.ffs",
+      "sha256": "f7cc82a34259c65a1d8353664feab44db389351c3b8d4031fcbc84d796b6d47a"
+    },
+    {
+      "path": "reports/queued-jumps-validation-118.json",
+      "sha256": "3a562adbf0cd6ccfba852a040a6df24fced773b9429a0a4218242ab4e217c435"
+    },
+    {
+      "path": "reports/queued-jumps-walking-118.ffs",
+      "sha256": "46e9a4398d208f9461cf4d78a3ceffb19294a2efca4d34cef62e1ecf3164006a"
+    },
+    {
+      "path": "reports/upstream-review-0.1.118.json",
+      "sha256": "f7cb6231385dc68cc30e488ade18d63ad70d94087ec4d2afe43323da13554ccc"
+    },
+    {
+      "path": "tests/fixtures/queued_jumps_arm.txt",
+      "sha256": "200f27e6cb35a3967fd18e7047eaeda1f1ea9b5e2b81ecdd0e4b7e95d3663ca2"
+    },
+    {
+      "path": "tools/export_queued_jumps_arm.py",
+      "sha256": "1f293b6f0960bc75e4290f3ae9c0ba75a4ddfbb95a2887281ebedd64a10e8293"
+    }
+  ]
+}

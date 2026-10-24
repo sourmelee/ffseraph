@@ -1,6 +1,52 @@
 # FFOracle native conformance
 
-## Current 0.1.117: actor appearance and animation selection
+## Current 0.1.118: stationary actor queues and Castle Lux completion
+
+Started clean at `cc81950aed3795fe8718877fa85441e931acf8dd` (0.1.117).
+The user selected the recommended queued-jump batch. Stationary jump lookahead
+now accepts bare, repeated and unterminated commands, fixed-facing/property/pose
+rows and exhausted cursors. Original markers, action-row skipping, owner release,
+triggers, scalar clocks and RNG are preserved. Moving/vertical/turning/random or
+relative lookahead, collidable jumps and other unowned providers retain guards.
+
+Newly adopted unmarked queues use the original current-speed/frequency wait rule.
+Previously frozen paired/nonjump producer restoration remains unchanged for
+replay compatibility. Wider automatic-NPC wait correction is still a separate
+contract/migration task; no whole-scene native parity is claimed.
+
+The exact117 library/headers reproduce failed state5693095737714462394 at6202/
+Map400/gen13 and prefix5601633260736400377. Full failed-state validation precedes
+prefix rebuilding; altered partials reject. Real actor4/slot2 starts at6203 with
+owner8, duration14, height16 and Z4. It lands once and releases at6218; the second
+0x30 is skipped according to the original rules. Active/released saves replay.
+
+The remaining actual castle scene now finishes. Map1/gen14 becomes controllable
+at7209, state4141791257533034847. Ordinary down input starts a step at7213,
+state13116816027377626764; that mid-step save also replays full queue, registry
+and controller ownership. Original confirmations are used with no flags,
+party/status/inventory, encounter or RNG-state injection. Midair and returned-field
+PNGs were inspected; rendering is read-only.118 accepts compatible97–117 saves.
+
+All 132 Release CTest targets pass: 3 affected checks (66.33s) and
+129 remaining checks (536.39s), with no duplicated target names.
+All 512 new ARM profiles match: 5420 native calls, zero NULL accesses, 192
+completed queues and 100 recorded random draws. All 256 unchanged old jump
+records and their grouped guard checks pass.
+
+All235 prior frozen artifacts (nine109–117 manifests) match unchanged. Native
+regeneration reproduces exact hashes. Committed source review found no jump
+update/model to adopt. All authority pins and clean Oracle/Smith heads remain
+unchanged. Exact source, binary, harness, fixture and evidence hashes are in
+`reports/queued-jumps-fixtures.json`; see `docs/QUEUED_ACTOR_JUMPS.md` and
+`reports/queued-jumps-0.1.118.md`. Player files are untouched. Local commit only.
+
+There is no retained stop at this verified world-map checkpoint. Suggested next
+choices: continue normal story exploration from Map1, extend moving/collidable
+actor commands, or implement the first functional field-menu screen. Keep damage
+floors, type4 queries, other enemy targeting and the wider wait-restoration seam
+explicit. Let the user choose the next milestone; never push.
+
+## Historical 0.1.117: actor appearance and animation selection
 
 Started clean at `984737a7bbf9702512df775cb55b845124f5c7db` (0.1.116),
 after committing the user's first priority, walking Poison. The second priority

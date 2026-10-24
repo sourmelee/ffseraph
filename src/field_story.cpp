@@ -645,6 +645,7 @@ void FieldStoryRuntime::requestFieldMenu() {
 FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(retainedBoundary) throw Unsupported(*retainedBoundary);
     try {
+    actorCommands_->retainLegacyJumpBoundary=legacyBoundaryValidation_=="Jump destination needs native moving/turning queue evaluation";
     if(pendingService) return {FieldOutcome::service,pendingService};
     if(battleGame.requestFlag) throw Unsupported("Unapplied game scene request at frame entry");
     if(fieldMenu.active()){

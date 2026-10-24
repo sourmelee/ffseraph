@@ -100,9 +100,16 @@ int fieldParabola(int amplitude,int tick,int duration) {
 }
 void fieldActorJumpCommand(A& a,FieldActorAnimationState& clock,int cmd,const std::array<std::int32_t,32>& queue,const Bytes& c,const Bytes& types) {
     if(cmd!=0x30 && cmd!=0x32) throw Unsupported("Unknown jump start command");
-    if(a[A::commandIndex]<0 || a[A::commandIndex]>=a[A::commandCount] || a[A::commandCount]>32 ||
-        (queue.at(std::size_t(a[A::commandIndex]))!=0x31 && queue.at(std::size_t(a[A::commandIndex]))!=0x33))
+    if(a[A::commandIndex]<0 || a[A::commandIndex]>a[A::commandCount] || a[A::commandCount]>32)
         throw Unsupported("Jump destination needs native moving/turning queue evaluation");
+    // GetAfterPositionOfJump scans from the already-advanced cursor to31/33
+    // or the queue end. Repeated starts and nonmoving rows retain zero deltas.
+    // Random/relative lookahead needs its own provider even without displacement.
+    for(int i=a[A::commandIndex];i<a[A::commandCount];++i){
+        const auto next=queue.at(std::size_t(i));if(next==0x31 || next==0x33)break;
+        if((next>=0 && next<=0xa) || next==0xc || next==0xd || (next>=0x14 && next<=0x1d))
+            throw Unsupported("Jump destination needs native moving/turning queue evaluation");
+    }
     A next=a;auto animation=clock;fieldActorKeyboardCommand(next,animation,0x90,c,types);
     next[A::action]=4;next[A::duration]=fieldWalkDuration(c,next[A::speed]);
     next.words[8]=next.words[35]=next.words[36]=next.words[37]=0;next.words[9]=cmd==0x32?0:c.u8(0x5a);

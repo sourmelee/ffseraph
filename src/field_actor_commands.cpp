@@ -5,6 +5,14 @@ namespace seraph {
 namespace {
 using A=FieldActor;
 bool movement(int action) {return action>=0 && action<9 && ((1U<<action)&0x196)!=0;}
+bool newStationaryQueue(const std::array<std::int32_t,32>& queue,int count) {
+    // Scope the measured wait correction to newly adopted queue forms. Existing
+    // paired/nonjump journals retain their previously frozen restoration seam.
+    if(count<0 || count>32)throw Unsupported("Actor queue outside original 32-word storage");
+    for(int i=0;i<count;i++)if(queue[i]==0x30 || queue[i]==0x32)
+        if(i+1==count || (queue[i+1]!=0x31 && queue[i+1]!=0x33))return true;
+    return false;
+}
 }
 void fieldActorStateCommand(A& a,FieldActorAnimationState& clock,int cmd,const Bytes& c,const Bytes& types) {
     const bool endJump=cmd==0x31 || cmd==0x33;
@@ -55,12 +63,18 @@ bool fieldActorActionActive(const FieldActors& actors,int owner) {
         return (a[A::flags]&0x800) && a[A::eventOwner]==owner && a[A::state]==4;
     });
 }
-void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,const std::array<std::int32_t,32>* queue) {
-    if(cmd==0x30 || cmd==0x32) {if(!queue) throw Unsupported("Jump start requires original actor queue");fieldActorJumpCommand(a,clock,cmd,*queue,constants,animationTypes);return;}
+void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,const std::array<std::int32_t,32>* queue,bool nativeWait) {
+    if(cmd==0x30 || cmd==0x32) {
+        if(!queue) throw Unsupported("Jump start requires original actor queue");
+        if(retainLegacyJumpBoundary && (a[A::commandIndex]<0 || a[A::commandIndex]>=a[A::commandCount] || a[A::commandCount]>32 ||
+            ((*queue).at(std::size_t(a[A::commandIndex]))!=0x31 && (*queue).at(std::size_t(a[A::commandIndex]))!=0x33)))
+            throw Unsupported("Jump destination needs native moving/turning queue evaluation");
+        fieldActorJumpCommand(a,clock,cmd,*queue,constants,animationTypes);return;
+    }
     if((cmd>=0 && cmd<=3) || (cmd>=16 && cmd<=19) || cmd==0x90)
         fieldActorKeyboardCommand(a,clock,cmd,constants,animationTypes);
     else if(cmd==0xb || cmd==0x45 || cmd==0x91)
-        fieldAppearanceCommand(a,cmd,constants,animationTypes,[&](unsigned,int seq,unsigned rate,bool preserve) {clock.select(seq,rate,preserve);});
+        fieldAppearanceCommand(a,cmd,constants,animationTypes,[&](unsigned,int seq,unsigned rate,bool preserve) {clock.select(seq,rate,preserve);},nativeWait);
     else if(cmd==0x31 || cmd==0x33 || (cmd>=0x25 && cmd<=0x29) || (cmd>=0x40 && cmd<=0x44) || (cmd>=0x80 && cmd<=0x8d))
         fieldActorStateCommand(a,clock,cmd,constants,animationTypes);
     else throw Unsupported("Actor queue command "+std::to_string(cmd)+" is not implemented for actor "+std::to_string(a[A::id])+" slot "+std::to_string(a[A::slot])+" owner "+std::to_string(a[A::eventOwner])+" index "+std::to_string(a[A::commandIndex]-1));
@@ -69,6 +83,7 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
     std::vector<FieldTrigger>& triggers) {
     if(a[A::commandIndex]<0 || a[A::commandCount]<0 || a[A::commandCount]>32)
         throw Unsupported("Actor queue outside original 32-word storage");
+    const bool nativeWait=newStationaryQueue(queue,a[A::commandCount]);
     while(a[A::commandIndex]<a[A::commandCount]) {
         const auto cmd=queue.at(std::size_t(a[A::commandIndex]));
         if(a[A::action]==4) {
@@ -80,7 +95,7 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
         }
         if((cmd==0x30 || cmd==0x32) && (a[A::flags]&0xc40)==0xc40)
             throw Unsupported("Stationary jump collision requires native destination-delta pass check");
-        if(movement(a[A::action]) && a[A::frequency]!=int(constants.u8(0x40))-1) {command(a,clock,0xb);return;}
+        if(movement(a[A::action]) && a[A::frequency]!=int(constants.u8(0x40))-1) {command(a,clock,0xb,nullptr,nativeWait);return;}
         if(cmd>=0 && cmd<=3) {
             constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};
             // Original validates the clamped destination, not a cell beyond the map.
@@ -94,13 +109,13 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
             collision[slot].flags=std::uint32_t(a[A::flags]);
             const auto pass=fieldMovePass(map,chips,collision,slot,controlSlot,unsigned(cmd),eventAt);
             if(pass!=FieldPass::open) {
-                command(a,clock,cmd+16);
+                command(a,clock,cmd+16,nullptr,nativeWait);
                 if(const auto hit=fieldPassiveHit(map,chips,collision,slot,controlSlot,unsigned(cmd),eventAt)) triggers.push_back(*hit);
-                if(!(a[A::flags]&0x2000)) {command(a,clock,0xb);return;}
+                if(!(a[A::flags]&0x2000)) {command(a,clock,0xb,nullptr,nativeWait);return;}
                 ++a[A::commandIndex];continue;
             }
         }
-        ++a[A::commandIndex];command(a,clock,cmd,&queue);
+        ++a[A::commandIndex];command(a,clock,cmd,&queue,nativeWait);
         if(a[A::action]!=0) return; // Original executes consecutive property commands in one call.
     }
 }
@@ -122,12 +137,13 @@ bool FieldActorCommands::start(int target,int owner,int frequency,unsigned flags
 std::optional<FieldTrigger> FieldActorCommands::tick(std::size_t slot) {
     A a=actors.at(slot);if(a[A::state]!=4) throw Unsupported("MoveCharaEvent requires event state");
     auto clock=animation(slot);std::vector<FieldTrigger> triggers;
+    const bool nativeWait=newStationaryQueue(actors.commands(slot),a[A::commandCount]);
     if(a[A::elapsed]>=a[A::duration]) {
         if(a[A::commandIndex]<a[A::commandCount]) next(a,clock,actors.commands(slot),triggers);
         else {
             a[A::eventOwner]=-1;a[A::commandIndex]=a[A::commandCount]=0;
             a[A::state]=slot==controlSlot?3:2;
-            command(a,clock,slot==controlSlot?0x90:a[A::pattern]==1?0x45:0xb);
+            command(a,clock,slot==controlSlot?0x90:a[A::pattern]==1?0x45:0xb,nullptr,nativeWait);
             if(slot!=controlSlot) {
                 if(!random) throw Unsupported("Actor queue completion requires explicit RNG");
                 a[A::elapsed]=random(a[A::duration]);

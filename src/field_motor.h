@@ -19,7 +19,7 @@ bool fieldActorMotor(FieldActor&,FieldActorAnimationState&,const FieldTileMap&,
     const std::array<std::vector<FieldChip>,2>&,const Bytes& animationTypes);
 // Original GameClass::GetParabolaY signed32 arithmetic, not a synthetic table.
 int fieldParabola(int amplitude,int tick,int duration);
-// Stationary jump terminated immediately by0x31/0x33; moving jump scripts remain explicit.
+// Stationary lookahead through0x31/0x33 or queue end; displacement/turn providers remain explicit.
 void fieldActorJumpCommand(FieldActor&,FieldActorAnimationState&,int command,
     const std::array<std::int32_t,32>& queue,const Bytes&,const Bytes& animationTypes);
 void fieldActorKeyboardCommand(FieldActor&,FieldActorAnimationState&,int command,

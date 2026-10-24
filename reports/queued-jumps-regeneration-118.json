@@ -1,0 +1,15 @@
+{
+  "result": "identical fixture and metadata after complete original ARM regeneration",
+  "profiles": 512,
+  "original_calls_per_export": 5420,
+  "files": [
+    {
+      "path": "tests/fixtures/queued_jumps_arm.txt",
+      "sha256": "200f27e6cb35a3967fd18e7047eaeda1f1ea9b5e2b81ecdd0e4b7e95d3663ca2"
+    },
+    {
+      "path": "reports/queued-jumps-arm.json",
+      "sha256": "5a6a43dab355960fdcf2104946818d223c00919499368cb79174257c5982d2f0"
+    }
+  ]
+}

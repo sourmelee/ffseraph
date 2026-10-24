@@ -22,8 +22,10 @@ FieldActor initialFieldActor(const Bytes& constants,unsigned slot);
 // Animation controller execution remains an explicit service: receives final
 // sequence, rate in sixteenths and whether its previous phase must be preserved.
 using FieldActorAnimation=std::function<void(unsigned,int,unsigned,bool)>;
+// Newly adopted unmarked jump queues preserve current speed/frequency natively;
+// existing producers retain their recorded baseline-parameter replay contract.
 void fieldAppearanceCommand(FieldActor&,int command,const Bytes& constants,
-    const Bytes& animationTypes,const FieldActorAnimation&);
+    const Bytes& animationTypes,const FieldActorAnimation&,bool nativeCurrentParameters=false);
 struct FieldActorServices {
     std::function<void(FieldActor&,int)> command;
     std::function<int(int)> random;

@@ -1,0 +1,17 @@
+0.1.118: complete stationary jump queues and return from Castle Lux
+
+Accept bare, repeated and unterminated stationary jump queues using the original
+lookahead, skipping, owner release, trigger and controller rules. Apply measured
+wait parameters to newly adopted forms; preserve existing producer replay seams.
+Keep moving, collidable and other unowned command paths guarded.
+
+Verify the exact old117 failed tick before rebuilding its prefix. Complete the
+real actor4 jump and remaining castle scene, return to controllable Map1 at7209,
+and replay a normal walking step at7213. Preserve player saves and old evidence.
+
+All132 Release CTest targets pass across3 affected and129 remaining checks.
+All512 new native profiles match5420 original calls with zero NULL accesses;
+unchanged old jump records pass. Inspect midair/field images and freeze captures.
+
+All235 prior artifact hashes and authority pins remain unchanged. No upstream
+model/fixture update adopted; FFOracle/FFSmith untouched. Local commit; no push.

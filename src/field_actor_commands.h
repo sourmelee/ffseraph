@@ -13,11 +13,12 @@ struct FieldActorCommands {
     FieldEventAt eventAt;
     std::function<int(int)> random;
     std::size_t controlSlot=0;
+    bool retainLegacyJumpBoundary=false; // Validate old failed tick before replaying its prefix.
     bool start(int target,int owner,int frequency,unsigned flags,const std::vector<std::int32_t>& commands);
     // MoveCharaEvent only; returns its optional actor_move_end trigger.
     std::optional<FieldTrigger> tick(std::size_t slot);
 private:
-    void command(FieldActor&,FieldActorAnimationState&,int,const std::array<std::int32_t,32>* queue=nullptr);
+    void command(FieldActor&,FieldActorAnimationState&,int,const std::array<std::int32_t,32>* queue=nullptr,bool nativeWait=false);
     void next(FieldActor&,FieldActorAnimationState&,const std::array<std::int32_t,32>&,
         std::vector<FieldTrigger>&);
 };

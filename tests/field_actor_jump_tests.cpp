@@ -54,7 +54,7 @@ void boundaries(const Bytes& c,const Bytes& types) {
     World w(c,types);auto& a=w.actors.at(7);a=initialFieldActor(c,7);a[A::id]=8;a[A::flags]=0x4c03;
     a[A::x]=a[A::y]=4;a[A::pixelX]=a[A::pixelY]=144;a[A::state]=2;a[A::animeType]=0;
     a[A::speed]=a[A::baseSpeed]=a[A::normalSpeed]=2;a[A::baseFrequency]=4;
-    for(const auto& values:std::vector<std::vector<std::int32_t>>{{0x30},{0x30,0,0x31},{0x30,0x10,0x31}}) {
+    for(const auto& values:std::vector<std::vector<std::int32_t>>{{0x30,0,0x31},{0x30,0xc,0x31},{0x30,0x14,0x31},{0x30,0x1a,0x31}}) {
         const auto before=a.words;const auto queue=w.actors.commands(7);const auto clock=w.clocks[7];bool refused=false;
         try {w.commands.start(8,5,4,3,values);} catch(const Unsupported&) {refused=true;}
         require(refused && a.words==before && w.actors.commands(7)==queue && w.clocks[7].sequence==clock.sequence && w.clocks[7].phase==clock.phase && w.clocks[7].rate==clock.rate,"unsupported moving jump mutated owners");

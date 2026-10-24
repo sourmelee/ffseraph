@@ -30,15 +30,15 @@ FieldActor initialFieldActor(const Bytes& c,unsigned slot) {
     a[A::moveDirection]=a[A::facing]=a[A::look]=1;
     return a;
 }
-void fieldAppearanceCommand(A& a,int cmd,const Bytes& c,const Bytes& types,const FieldActorAnimation& animation) {
+void fieldAppearanceCommand(A& a,int cmd,const Bytes& c,const Bytes& types,const FieldActorAnimation& animation,bool nativeCurrentParameters) {
     if(cmd!=0xb && cmd!=0x45 && cmd!=0x91) throw Unsupported("Unsupported actor appearance command");
     A next=a;
     // ELF0x318d40: b=e4555123,45=e4555126,91=e4555129.
     const int action=cmd==0xb?3:cmd==0x45?6:9;
     const int facing=direction(a[A::look]);
-    next[A::speed]=a[A::baseSpeed];next[A::elapsed]=0;
+    next[A::speed]=nativeCurrentParameters?(a[A::speed]==-1||a[A::speed]==-2?a[A::normalSpeed]:a[A::speed]):a[A::baseSpeed];next[A::elapsed]=0;
     next[A::previousAction]=a[A::action];next[A::action]=action;next[A::pose]=0;
-    next[A::frequency]=a[A::baseFrequency];next[A::duration]=0;
+    next[A::frequency]=nativeCurrentParameters?a[A::frequency]:a[A::baseFrequency];next[A::duration]=0;
     next[A::origin]=packed(a[A::layer],a[A::x],a[A::y],a[A::z]/32);
     next[A::moveDirection]=a[A::look];next[A::facing]=facing;
     if(!(a[A::flags]&0x100)) next[A::look]=facing;

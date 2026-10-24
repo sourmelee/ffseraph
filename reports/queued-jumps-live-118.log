@@ -1,0 +1,5 @@
+JUMP_START frame=6203 slot=2 owner=8 cursor=1 count=2 z=4 height=16 duration=14
+JUMP_RELEASE frame=6218 landings=1
+CONTINUATION frame=7209 map=1 generation=14 released=1 ready=1 boundary=
+LAST_PACKET event=280 block=15 payload=18523
+WALKING frame=7213 pixel=2000,2869 state=13116816027377626764

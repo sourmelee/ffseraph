@@ -31,16 +31,14 @@ int main(int argc,char** argv){try{
  tick();check(changes==2&&s->frame==5635,"Both consecutive original appearance packets must complete");auto replay=restore(cp());sameOwners(*s,*replay);if(!out.empty())writeStoryCheckpoint(out/"actor-appearance-active-117.ffs",cp());
  const auto guard=*s->actors->find(10);const auto phase=s->characterAnimations[guard].clock.phase;check(!(s->actors->at(guard)[A::flags]&2),"Original guard selects a held pose");for(unsigned i=0;i<8;i++)tick();check(s->characterAnimations[guard].clock.phase==phase&&s->characterAnimations[guard].clock.sequence==2,"Held guard pose must retain its selected sequence and phase");
  replay=restore(cp());sameOwners(*s,*replay);bool name=false,ready=false;std::string boundary;
- for(unsigned i=0;i<2000&&boundary.empty();i++){
+ for(unsigned i=0;i<2000&&!name&&boundary.empty();i++){
   if(s->canOpenFieldMenu()){ready=true;break;}
   if(!name&&s->scene.nameInput.active){name=true;replay=restore(cp());sameOwners(*s,*replay);if(!out.empty())writeStoryCheckpoint(out/"actor-appearance-name-117.ffs",cp());}
   const bool dialog=s->scene.message.active()||s->scene.nameInput.active||s->scene.helpInput.active||s->scene.sentences.awaitingInput()||s->loop->awaitingKey();
   try{tick(dialog&&s->frame%30==0?0x100000:0);}catch(const Unsupported& e){boundary=e.what();}
  }
  std::cout<<"CASTLE_CONTINUATION frame="<<s->frame<<" map="<<s->mapId<<" generation="<<s->mapGeneration<<" changes="<<changes<<" name="<<name<<" ready="<<ready<<" boundary="<<boundary<<" player="<<s->actors->at(0)[A::x]<<','<<s->actors->at(0)[A::y]<<'\n';
- check(changes==2&&name&&!ready&&s->frame==6202&&s->mapId==400&&s->mapGeneration==13&&boundary=="Jump destination needs native moving/turning queue evaluation","Real castle scene must reach its exact next owned-command boundary");
- const auto& last=s->loop->trace().back();std::cout<<"LAST_PACKET event="<<last.event<<" block="<<last.block<<" payload="<<last.sourceOffset<<'\n';
- for(unsigned i=0;i<64;i++)if(s->actors->at(i)[A::state]==4){const auto& a=s->actors->at(i);std::cout<<"ACTOR_QUEUE slot="<<i<<" id="<<a[A::id]<<" index="<<a[A::commandIndex]<<" count="<<a[A::commandCount]<<" action="<<a[A::action]<<" words=";for(int command:s->actors->commands(i))std::cout<<command<<',';std::cout<<'\n';}
+ check(changes==2&&name&&!ready&&s->frame==5930&&s->mapId==400&&s->mapGeneration==13&&boundary.empty(),"Real appearance scene must reach and retain its original naming screen");
  std::cout<<"NEXT frame="<<s->frame<<" map="<<s->mapId<<" generation="<<s->mapGeneration<<" boundary="<<boundary<<'\n';
  const auto final=cp();replay=restore(final);sameOwners(*s,*replay);if(!boundary.empty()){const auto state=storyStateFingerprint(*s);bool stopped=false;try{s->tick();}catch(const Unsupported& e){stopped=e.what()==boundary;}check(stopped&&storyStateFingerprint(*s)==state,"Retry must retain the next exact boundary");}
  const auto before=storyStateFingerprint(*s);renderFieldView(*s,constants);check(storyStateFingerprint(*s)==before,"Drawing actor appearance must remain read-only");
