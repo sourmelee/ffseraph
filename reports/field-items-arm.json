@@ -1,0 +1,18 @@
+{
+  "binary": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "fixture": "c0e09c86b85c5c6fc6c8afdfaf8d1aed3938e25882f2fbe4e0d2a6b0207127ac",
+  "eligibility_profiles": 512,
+  "effect_profiles": 512,
+  "list_profiles": 128,
+  "native_calls": 1152,
+  "null_accesses": 0,
+  "seams": [
+    "SetMemberEquipStatus callback: real chain tested separately",
+    "SetJobStatus callback: real chain tested separately",
+    "ReadPlayerJobModel allocation and SetAnimeID: model0 with explicit clock service; occupied positions checked",
+    "SE/SE2 ordered reservations",
+    "GetRand explicit raw words",
+    "IsSaveEnabled explicit field answer"
+  ]
+}

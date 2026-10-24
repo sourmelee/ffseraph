@@ -1,6 +1,48 @@
 # FFOracle native conformance
 
-## Current 0.1.118: stationary actor queues and Castle Lux completion
+## Current 0.1.119: functional field Items consumables
+
+Started clean at `eb8e210f4c93a39e9567b5db1d458bb15edd82bc` (0.1.118).
+The user selected functional field Items. The actual active bag now supports
+localized names/descriptions/quantities, two-column navigation, occupied-party
+targeting, category4 whole-party use, HP/MP recovery, status cures, revival and
+full restore. Successful flagged use consumes one; no-effect and cancel preserve
+stock. Last-item use retains the original six-frame delay. Equipment opens a
+read-only details view. Events, Memory, save-point items/restriction providers,
+Sort and Discard remain explicit future work; unavailable choices stay usable.
+
+New desktop menu openings use journal kind5 and separate capability/fingerprint
+metadata. Old kind4 menu inputs retain historical behavior; complete archived
+fingerprints still validate. Old saves restored inside a menu gain Items after
+closing and reopening. Compatible97-118 saves remain accepted. Integer-only
+scaling, original gameplay boundaries and the real persistent owners are retained.
+
+Native verification covers512 eligibility,512 full member/bag effect and128 list
+profiles (1152 original calls), with zero NULL accesses. Complete images, ordered
+sounds/refresh/model services and RNG draws match, including holes/aliases and
+fixed effects with no slot0 caster. Refresh/model/sound/input boundaries remain
+named seams; full MenuFunc/GPU parity is not claimed. All15 retail field-usable
+consumables finish the menu Use flow in explicitly prepared independent test bags.
+
+The genuine118 Castle Lux return at7209/Map1/gen14 has an empty bag. New evidence
+checks opening Items, empty-slot refusal, active-menu disk replay, field return,
+normal walking and mid-step replay. The live story is not granted test items or
+modified HP/status/party/RNG. Consumable fixture setup stays outside its journal.
+
+All134 Release CTest target names pass across focused and regression checks.
+All261 prior frozen artifacts in ten109-118 manifests match unchanged. Exact
+source/blob, binary, harness, fixture and evidence hashes are recorded in
+`reports/field-items-fixtures.json`; see `docs/FIELD_ITEMS.md` and
+`reports/field-items-0.1.119.md`. Field-use sources match between existing menu
+pinb17a6a6 and inspected clean Oracle head3b798b8. Gameplay35d1207 and
+presentationc0cc668 pins remain unchanged; FFOracle/FFSmith are untouched.
+Local commit only; never push. GitHub Desktop text: `reports/commit-0.1.119.txt`.
+
+Suggested choices after this milestone: field Magic (shared field-use engine),
+field Equipment, or continued story exploration from the genuine returned world
+map. Let the user choose before the next implementation milestone.
+
+## Historical 0.1.118: stationary actor queues and Castle Lux completion
 
 Started clean at `cc81950aed3795fe8718877fa85441e931acf8dd` (0.1.117).
 The user selected the recommended queued-jump batch. Stationary jump lookahead

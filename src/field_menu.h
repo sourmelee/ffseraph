@@ -2,6 +2,7 @@
 #include "battle_members.h"
 #include "battle_models.h"
 #include "battle_controls.h"
+#include "field_items.h"
 
 namespace seraph {
 struct FieldMenuLayout {int type=0,value=0,x=0,y=0,width=0,height=0,flags=0;};
@@ -22,6 +23,7 @@ struct FieldMenu {
     BattleImage<0xc70> state;
     std::string notice;
     std::uint32_t previousKeys=0;
+    bool itemsEnabled=false; // Desktop capability; never aliases a native MenuClass field.
     std::array<BattlePlayerModel,8> models;
     std::array<FieldImage,8> images;
     BattleAnimation systemAnimation;
@@ -32,11 +34,12 @@ struct FieldMenu {
     bool ended()const{return state.view().u8(2)!=0;}
     void open(const std::filesystem::path&,const std::array<int,8>&,const BattlePersistentState&,const BattleMemberTables&);
     void close();
+    void reloadModels(const std::filesystem::path&,const std::array<int,8>&,const BattlePersistentState&,const BattleMemberTables&);
     // Abstract native trigger/repeat masks. The PC key mapping is outside this model.
     void step(std::uint32_t trigger,std::uint32_t repeat,const std::array<int,8>&,
         const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
-        const std::function<ConstBattleImageView(int)>& member={});
+        const std::function<ConstBattleImageView(int)>& member={},FieldItemServices* items=nullptr);
     FieldMenuPresentation presentation(const std::array<int,8>&,const BattlePersistentState&,
-        const BattleMemberTables&,int money,const std::function<std::string(int)>&)const;
+        const BattleMemberTables&,int money,const std::function<std::string(int)>&,const FieldItemInventory* bag=nullptr)const;
 };
 }

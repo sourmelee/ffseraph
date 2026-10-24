@@ -70,13 +70,18 @@ void FieldMenu::open(const std::filesystem::path& root,const std::array<int,8>& 
     *this=std::move(next);
 }
 void FieldMenu::close(){*this=FieldMenu{};}
+void FieldMenu::reloadModels(const std::filesystem::path& root,const std::array<int,8>& ids,const BattlePersistentState& game,const BattleMemberTables& tables){
+    FieldMenu next;next.open(root,ids,game,tables);models=std::move(next.models);images=std::move(next.images);
+    auto v=state.view();for(unsigned i=0;i<8;++i)if(ids[i]!=-1){v.put32(0x808+4*i,next.state.view().u32(0x808+4*i));v.put32(0x54+4*i,i);}
+}
 void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int,8>& ids,
     const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
-    const std::function<ConstBattleImageView(int)>& member) {
+    const std::function<ConstBattleImageView(int)>& member,FieldItemServices* itemServices) {
     auto v=state.view();if(!active())throw Unsupported("MenuFunc requires its active owner");v.put8(2,0);
     if(v.i32(0x14)!=v.i32(0x10)){
         v.put32(0x10,v.u32(0x14));v.put32(0x18,0);v.put32(0x40,0);
         if(v.i32(0x10)==6){refresh(v.i32(0x38));v.put32(0x3ec,0);}
+        else if(v.i32(0x10)==3&&itemServices){v.put64(0x24,0);v.put64(0x2c,0);v.put32(0x2bc,0);v.put8(0x2c4,0);fieldItemListCount(v,itemServices->bag);}
         else if(v.i32(0x10)!=0)throw Unsupported("Menu mode requires its native functional screen");
     }
     const auto se=[&](int id){if(sound)sound(id);};
@@ -87,7 +92,8 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             if(v.i32(0x40)==0){
                 if(key&0x100020){const auto selected=v.u32(0x20);
                     // Availability is an explicit PC seam, independent of the original enable mask.
-                    if(selected!=5 || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
+                    if((selected!=5 && !(selected==2&&itemServices)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
+                    else if(selected==2){notice.clear();se(1);v.put32(0x14,3);}
                     else if(std::all_of(ids.begin(),ids.end(),[](int id){return id==-1;})){notice="No party members.";se(3);}
                     else{notice.clear();se(1);v.put32(0x40,1);v.put32(0x38,fieldMenuNextMember(ids,0,1));}
                 }else if(key&0x400000){se(1);v.put64(4,2);}
@@ -99,6 +105,34 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                 else if(repeat&0x20004)v.put32(0x38,fieldMenuNextMember(ids,v.i32(0x38)-1,-1));
                 else if(repeat&0x80100)v.put32(0x38,fieldMenuNextMember(ids,v.i32(0x38)+1,1));
             }
+        }else if(v.i32(0x10)==3&&itemServices){
+            const auto& slots=itemServices->bag.slots.at(itemServices->bag.activeBag);const int cursor=v.i32(0x28);const int id=slots.at(cursor);
+            const int phase=v.i32(0x40);
+            if(phase==10){v.put32(0x48,v.u32(0x48)-1);if(v.i32(0x48)<=0){v.put32(0x40,0);v.put8(0x2c4,0);}}
+            else if(phase==4){if(key&(0x100020|0x400000)){se(1);notice.clear();v.put32(0x40,0);}}
+            else if(phase==5){
+                if(key&0x400000){se(1);notice.clear();v.put32(0x40,0);v.put8(0x2c4,0);}
+                else if(key&0x100020){
+                    v.put32(0x2b4,v.u8(0x2c4));
+                    if(!fieldItemEffect(v,*itemServices,id,v.i32(0x30))){notice="No effect.";se(3);}else notice="Used "+items.at(id)[0]+".";
+                    if(itemServices->bag.counts.at(itemServices->bag.activeBag).at(id)<1){v.put32(0x50,id);v.put32(0x48,6);v.put32(0x40,10);}
+                    fieldItemListCount(v,itemServices->bag);
+                }else if(!v.u8(0x2c4)){
+                    const int direction=repeat&0x20004?-1:repeat&0x80100?1:0;if(direction){const int next=fieldMenuNextMember(ids,v.i32(0x30)+direction,direction);if(next!=v.i32(0x30)){se(1);v.put32(0x30,next);notice.clear();}}
+                }
+            }else if(phase==0){
+                if(key&0x100020){notice=fieldItemUnavailable(itemServices->game,id);
+                    if(!notice.empty())se(3);
+                    else{se(1);const auto item=itemServices->game.items.at(id).view();const auto t=item.u8(0x10);
+                        if(t>=1&&t<=23&&t!=15)v.put32(0x40,4);
+                        else if(std::all_of(ids.begin(),ids.end(),[](int id){return id==-1;})){notice="No party members.";se(3);}
+                        else{v.put8(0x2c4,item.u8(0x18)==4);v.put32(0x30,fieldMenuNextMember(ids,0,1));v.put32(0x40,5);if(itemServices->models)itemServices->models();}
+                    }
+                }else if(key&0x400000){se(1);notice.clear();v.put32(0x14,0);}
+                else{const int delta=repeat&0x10010?-1:repeat&0x40040?1:repeat&0x20004?-2:repeat&0x80100?2:0;const int next=cursor+delta;
+                    if(delta&&next>=0&&next<v.i32(0x2c8)){se(1);notice.clear();v.put32(0x28,next);}
+                }
+            }else throw Unsupported("Field item screen requires its original phase owner");
         }else if(v.i32(0x10)==6){
             if(!(key&0x100020)){
                 if(key&0x400000){se(1);v.put32(0x14,0);}
@@ -118,7 +152,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
     for(auto& model:models)if(model.data)model.clock.phase=float(v.i32(0x18));
 }
 FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const BattlePersistentState& game,
-    const BattleMemberTables& tables,int money,const std::function<std::string(int)>& message)const {
+    const BattleMemberTables& tables,int money,const std::function<std::string(int)>& message,const FieldItemInventory* bag)const {
     FieldMenuPresentation p;p.sprites={640,384,std::vector<std::uint8_t>(640*384*4)};const auto v=state.view();
     auto text=[&](std::string s,int x,int y,int w=0,int flags=0,std::uint32_t color=0xffffffff,int height=20){p.text.push_back({std::move(s),x,y,w,height,flags,color});};
     auto memberText=[&](int slot,int kind){return fieldMenuMemberText(game.members.at(ids.at(slot)).view(),tables,kind,jobs,message);};
@@ -134,7 +168,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         p.windows={{{0,0,375,336}},{{375,0,265,279}},{{375,279,265,57}},{{0,336,640,48}}};
         for(unsigned i=0;i<10;++i){const auto r=fieldMenuLayout(layout,0x33+i);
             if(v.u32(0x20)==i && v.i32(0x40)==0)p.selections.push_back({r.x,r.y,r.width,r.height});
-            text(message(23+i),r.x+14,r.y,r.width-14,0x10,i==5 && (v.u32(0x1c)&0x40)?0xffffffff:0x8295b2ff,r.height);
+            text(message(23+i),r.x+14,r.y,r.width-14,0x10,(i==5||(i==2&&itemsEnabled)) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
         }
         for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int y=slot*66;
             if(v.i32(0x40)==1 && v.i32(0x38)==slot)p.selections.push_back({4,y+2,367,64});
@@ -145,7 +179,30 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             else if(status&0x80)text("KO",68,y+43,0,0,0xff6868ff);
         }
         text(message(0x74),392,291);text(std::to_string(money),620,291,0,4);
-        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":"Choose a command. Status is available."):notice,14,348);
+        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
+    }else if(v.i32(0x10)==3&&bag){
+        const auto& slots=bag->slots.at(bag->activeBag);const int cursor=v.i32(0x28),id=slots.at(cursor),phase=v.i32(0x40);const bool targets=phase==5||phase==10;
+        p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(25),14,5);text("Esc/Backspace: back",626,5,0,4);
+        if(targets){
+            const int used=phase==10?v.i32(0x50):id;text(items.at(used)[0]+"  x"+std::to_string(bag->counts.at(bag->activeBag).at(used)),20,39);
+            for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int col=slot%2,row=slot/2,x=col*320,y=68+row*59;
+                if(phase==5&&(v.u8(0x2c4)||v.i32(0x30)==slot))p.selections.push_back({x+4,y,312,56});
+                sprite(slot,x+35,y+30);text(memberText(slot,0),x+65,y+3);text("HP "+memberText(slot,4)+" / "+memberText(slot,5),x+65,y+22);text("MP "+memberText(slot,6)+" / "+memberText(slot,7),x+65,y+39);
+                const auto st=game.members.at(ids[slot]).view().u32(0x120);std::string label;if(st&0x80)label="KO";else if(st&0x40)label="Stone";else if(st&1)label="Poison";text(label,x+225,y+3,0,0,0xffcc88ff);
+            }
+            text(notice.empty()?(v.u8(0x2c4)?"Use on the whole party?":"Choose a party member. Enter: use"):notice,14,320,612,0,0xffffffff,56);
+        }else if(phase==4&&id){
+            const auto item=game.items.at(id).view();text(items.at(id)[0],24,54);text(items.at(id).at(1),24,92,592,0,0xffffffff,84);
+            text("STR "+std::to_string(item.i16(0x40))+"   AGI "+std::to_string(item.i16(0x42))+"   VIT "+std::to_string(item.i16(0x44))+"   INT "+std::to_string(item.i16(0x46))+"   MND "+std::to_string(item.i16(0x48)),24,204);
+            text("Equipment details. Enter or Esc: return to Items",14,320,612,0,0xffffffff,56);
+        }else{
+            const int top=(cursor/2/10)*20,end=std::min(top+20,v.i32(0x2c8));bool any=false;
+            for(int k=top;k<end;++k){const int x=(k%2)*320,y=42+((k-top)/2)*26,item=slots[k];if(k==cursor)p.selections.push_back({x+4,y-1,312,25});if(!item)continue;any=true;
+                const bool available=fieldItemUnavailable(game,item).empty();text(items.at(item)[0],x+20,y,248,0,available?0xffffffff:0x8295b2ff);text(std::to_string(bag->counts.at(bag->activeBag).at(item)),x+304,y,0,4,available?0xffffffff:0x8295b2ff);
+            }
+            if(!any)text("No items.",24,90);text(std::to_string(cursor/2+1)+" / "+std::to_string(v.i32(0xbe8)),626,285,0,4);
+            text(!notice.empty()?notice:id?items.at(id).at(1):"Choose an item. Arrows: select   Enter: confirm",14,320,612,0,0xffffffff,56);
+        }
     }else if(v.i32(0x10)==6){
         const int slot=v.i32(0x38);const auto m=game.members.at(ids.at(slot)).view();
         p.windows={{{0,24,640,312}},{{0,336,640,48}}};text(message(0x97+v.i32(0x3ec)),12,0,640,0x10,0xffffffff,24);

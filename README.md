@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.118**.
+Started 2026-09-19. Native reconstruction version **0.1.119**.
 Current checkpoint notes updated 2026-10-24.
+
+Field **Items** now shows the actual bag and supports healing, MP recovery,
+status cures, revival and party restores with real inventory consumption and
+target selection. Empty/unavailable choices remain navigable; equipment has
+a read-only details view. See [field Items scope](docs/FIELD_ITEMS.md).
 
 Stationary jump queues now accept bare, repeated and unterminated commands. The
 Castle Lux jump completes, the remaining scene plays, and control returns to the

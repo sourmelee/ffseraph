@@ -1,0 +1,7 @@
+Implement field Items consumable use and party targeting
+
+Open the real active bag from the field menu, show item quantities and descriptions, and apply retail healing, MP recovery, status cures, revival and party restores to persistent members. Preserve cancellation, ineffective-use stock, original stack depletion and field pause/return ownership. Add read-only equipment details and explicit notices for unowned item services.
+
+Record Items-capable menu openings separately so historical menu journals and full checkpoint fingerprints remain reproducible. Preserve integer scaling and existing story boundaries.
+
+Validate 1152 original ARM profiles, all15 retail field consumables in explicitly prepared test inventories, genuine empty-bag save/return/walking replays, and the full134-target Release test suite. Pin immutable reference blobs and fixture hashes; preserve all261 prior frozen artifacts. Local commit only; no push.

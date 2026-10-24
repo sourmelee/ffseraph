@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.118 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.119 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -11,7 +11,7 @@ target_sources(seraph_core PRIVATE src/field_collision.cpp src/field_actors.cpp 
 target_sources(seraph_core PRIVATE src/effect_keyframe.cpp src/effect_runtime.cpp src/field_effect_player.cpp)
 target_sources(seraph_core PRIVATE src/field_story.cpp src/field_view.cpp src/field_actor_commands.cpp src/field_message.cpp src/field_screen.cpp)
 target_sources(seraph_core PRIVATE src/field_modes.cpp)
-target_sources(seraph_core PRIVATE src/field_menu.cpp)
+target_sources(seraph_core PRIVATE src/field_menu.cpp src/field_items.cpp)
 target_sources(seraph_core PRIVATE src/field_event_reference.cpp)
 target_sources(seraph_core PRIVATE src/field_poison.cpp)
 target_sources(seraph_core PRIVATE src/field_actor_appearance.cpp)
@@ -585,3 +585,11 @@ add_test(NAME field_queued_jump_contracts COMMAND seraph_queued_jumps_tests "${C
 add_executable(seraph_queued_jumps_story_tests tests/queued_jumps_story_tests.cpp)
 target_link_libraries(seraph_queued_jumps_story_tests PRIVATE seraph_core)
 add_test(NAME field_queued_jumps_live_story COMMAND seraph_queued_jumps_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports")
+
+add_executable(seraph_field_items_tests tests/field_items_tests.cpp)
+target_link_libraries(seraph_field_items_tests PRIVATE seraph_core)
+add_test(NAME field_items_contracts COMMAND seraph_field_items_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_items_arm.txt")
+
+add_executable(seraph_field_items_story_tests tests/field_items_story_tests.cpp)
+target_link_libraries(seraph_field_items_story_tests PRIVATE seraph_core)
+add_test(NAME field_items_live_story COMMAND seraph_field_items_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports/queued-jumps-next-118.ffs" "${CMAKE_CURRENT_BINARY_DIR}")

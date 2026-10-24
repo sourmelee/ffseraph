@@ -1,0 +1,404 @@
+{
+  "runtime": "0.1.119",
+  "baseline_commit": "eb8e210f4c93a39e9567b5db1d458bb15edd82bc",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "source_pins": [
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "ffd/menus/use.py",
+      "git_blob": "9d9c23bf0f431731a1ac89aaf19b8e1db4e496b4",
+      "sha256": "d146c233fc1296bc72df63efbf537e00c162234bd136a36483c3ba3c6ef5425c"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "ffd/menus/use_vectors.py",
+      "git_blob": "157c71e3d7474f65431747809bbc256e48367fb4",
+      "sha256": "1deb576dab7ef1ee9f4ec3e263bfeb8416451f58f130fcce33c0157937f1b61c"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "docs/formats/field_use.md",
+      "git_blob": "6b97b248693b39bb898837ae977e1311ffb816b8",
+      "sha256": "f4d9fc03eeb9b8f54694158beb7e89ace2d38972f4c6e9be0627af16f908602f"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "tools/use_oracle.py",
+      "git_blob": "19cdbc59d78b6ce455ff969efc58305f521ee991",
+      "sha256": "645ba4ee9fb491c22d6110c5bcc95be570921967d51756d0892204ad32eb766f"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "tests/test_menus_use.py",
+      "git_blob": "bc0cb9ac395e4bf88c36cf3118bf1676ab81c4c0",
+      "sha256": "c4c9b2601f056ad460d8a254e0691311a4ca7bb954577f3cdbbc3b48e29231d7"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "tests/fixtures/menu_use_vectors.json",
+      "git_blob": "434461aa8bef4042c3cce95c087d5fda70dce4af",
+      "sha256": "10fa3344372e1755116653c74f5b88f5206bdad822ced1288ac1265b58f413a5"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/menus/use.py",
+      "git_blob": "9d9c23bf0f431731a1ac89aaf19b8e1db4e496b4",
+      "sha256": "d146c233fc1296bc72df63efbf537e00c162234bd136a36483c3ba3c6ef5425c"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/menus/use_vectors.py",
+      "git_blob": "157c71e3d7474f65431747809bbc256e48367fb4",
+      "sha256": "1deb576dab7ef1ee9f4ec3e263bfeb8416451f58f130fcce33c0157937f1b61c"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "docs/formats/field_use.md",
+      "git_blob": "6b97b248693b39bb898837ae977e1311ffb816b8",
+      "sha256": "f4d9fc03eeb9b8f54694158beb7e89ace2d38972f4c6e9be0627af16f908602f"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "tools/use_oracle.py",
+      "git_blob": "19cdbc59d78b6ce455ff969efc58305f521ee991",
+      "sha256": "645ba4ee9fb491c22d6110c5bcc95be570921967d51756d0892204ad32eb766f"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "tests/test_menus_use.py",
+      "git_blob": "bc0cb9ac395e4bf88c36cf3118bf1676ab81c4c0",
+      "sha256": "c4c9b2601f056ad460d8a254e0691311a4ca7bb954577f3cdbbc3b48e29231d7"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "tests/fixtures/menu_use_vectors.json",
+      "git_blob": "434461aa8bef4042c3cce95c087d5fda70dce4af",
+      "sha256": "10fa3344372e1755116653c74f5b88f5206bdad822ced1288ac1265b58f413a5"
+    }
+  ],
+  "native": {
+    "binary": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+    "harness": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+    "fixture": "c0e09c86b85c5c6fc6c8afdfaf8d1aed3938e25882f2fbe4e0d2a6b0207127ac",
+    "eligibility_profiles": 512,
+    "effect_profiles": 512,
+    "list_profiles": 128,
+    "native_calls": 1152,
+    "null_accesses": 0,
+    "seams": [
+      "SetMemberEquipStatus callback: real chain tested separately",
+      "SetJobStatus callback: real chain tested separately",
+      "ReadPlayerJobModel allocation and SetAnimeID: model0 with explicit clock service; occupied positions checked",
+      "SE/SE2 ordered reservations",
+      "GetRand explicit raw words",
+      "IsSaveEnabled explicit field answer"
+    ],
+    "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "harness_commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "assets": [
+      {
+        "path": "../Android/proper_obb/boot_data.dat",
+        "sha256": "000631b91f5461ce61eb3faad41881b07b995ee334b4fc523ca05582059a6b1d"
+      },
+      {
+        "path": "../Android/proper_obb/layout.dat",
+        "sha256": "3164765b9f35208a134142cdafb0da81083bd36ff97846d68479205202789cd8"
+      },
+      {
+        "path": "../Android/proper_obb/system_message.msd",
+        "sha256": "2e3af15011ab482bfdee7c62d83ba28d0e578447bbab2de641ae40a462b5de52"
+      },
+      {
+        "path": "../Android/proper_obb/sysanm.dat",
+        "sha256": "088426139aed4752bb7315c34f652353a2777dc3b73af7bdff765c287a287019"
+      }
+    ]
+  },
+  "validation": {
+    "passed": 134,
+    "focused": 4,
+    "regression": 130,
+    "seconds": [
+      44.82,
+      451.3
+    ],
+    "unique_names": [
+      "audio_chiptune_live_story",
+      "audio_live_story",
+      "audio_loading_contracts",
+      "audio_playback_contracts",
+      "automatic_story_capture_contracts",
+      "battle_action_exec_contracts",
+      "battle_action_request_contracts",
+      "battle_actor_contracts",
+      "battle_appearance_contracts",
+      "battle_attack_live_story",
+      "battle_background_contracts",
+      "battle_command_action_contracts",
+      "battle_command_actions_live_story",
+      "battle_controls_contracts",
+      "battle_controls_live_story",
+      "battle_counter_contracts",
+      "battle_counter_miss_live_story",
+      "battle_damage_contracts",
+      "battle_damage_live_story",
+      "battle_death_contracts",
+      "battle_disappearance_contracts",
+      "battle_effects_contracts",
+      "battle_end_contracts",
+      "battle_end_live_story",
+      "battle_enemy_contracts",
+      "battle_equipment_contracts",
+      "battle_equipment_live_story",
+      "battle_fade_contracts",
+      "battle_field_param_contracts",
+      "battle_finish_contracts",
+      "battle_hud_contracts",
+      "battle_init_prefix_contracts",
+      "battle_initiative_contracts",
+      "battle_item_menu_contracts",
+      "battle_main_controls_wait_contracts",
+      "battle_main_tail_contracts",
+      "battle_member_contracts",
+      "battle_menu_contracts",
+      "battle_menu_live_story",
+      "battle_message_contracts",
+      "battle_physical_contracts",
+      "battle_player_action_contracts",
+      "battle_player_action_live_story",
+      "battle_player_model_contracts",
+      "battle_poison_contracts",
+      "battle_presentation_movement",
+      "battle_release_managers_contracts",
+      "battle_render_contracts",
+      "battle_return_contracts",
+      "battle_scene_ownership_contracts",
+      "battle_scheduler_main_contracts",
+      "battle_scheduler_start_contracts",
+      "battle_scheduler_turn_contracts",
+      "battle_screen_contracts",
+      "battle_script_runtime_contracts",
+      "battle_spell_contracts",
+      "battle_spell_menu_contracts",
+      "battle_spells_checkpoint_recovery",
+      "battle_spells_live_story",
+      "battle_startup_contracts",
+      "battle_state_intake",
+      "battle_table_contracts",
+      "battle_target_fallback_contracts",
+      "battle_timing_contracts",
+      "battle_victory_entry_contracts",
+      "battle_victory_rewards_contracts",
+      "effect_contracts",
+      "event_oracle_inventory",
+      "field_actor_appearance_contracts",
+      "field_actor_appearance_live_story",
+      "field_actor_collision_contracts",
+      "field_actor_commands_contracts",
+      "field_actor_contracts",
+      "field_actor_elevated_contracts",
+      "field_actor_jump_contracts",
+      "field_actor_offset_contracts",
+      "field_actor_pose_contracts",
+      "field_actor_position_contracts",
+      "field_actor_visibility_contracts",
+      "field_actor_wait_contracts",
+      "field_battle_handover_contracts",
+      "field_bgm_contracts",
+      "field_camera_contracts",
+      "field_collision_contracts",
+      "field_contracts",
+      "field_control_contracts",
+      "field_disabled_layer_contracts",
+      "field_encounter_contracts",
+      "field_event_active_contracts",
+      "field_event_reference_contracts",
+      "field_full_heal_contracts",
+      "field_help_menu_contracts",
+      "field_item_stock_contracts",
+      "field_items_contracts",
+      "field_items_live_story",
+      "field_key_wait_contracts",
+      "field_map_camera_flag_contracts",
+      "field_map_change_contracts",
+      "field_map_images_contracts",
+      "field_map_lifecycle_contracts",
+      "field_map_select_contracts",
+      "field_map_zoom_contracts",
+      "field_member_reference_contracts",
+      "field_member_text_contracts",
+      "field_menu_contracts",
+      "field_menu_live_story",
+      "field_message_contracts",
+      "field_money_contracts",
+      "field_motor_contracts",
+      "field_name_menu_contracts",
+      "field_party_join_contracts",
+      "field_party_reference_contracts",
+      "field_pause_mode_contracts",
+      "field_queries_live_story",
+      "field_queued_jump_contracts",
+      "field_queued_jumps_live_story",
+      "field_scene_effect_contracts",
+      "field_scene_ownership_contracts",
+      "field_screen_contracts",
+      "field_story_presentation_contracts",
+      "field_story_render_contracts",
+      "field_view_contracts",
+      "field_view_tail_contracts",
+      "field_walking_contracts",
+      "field_walking_poison_contracts",
+      "field_walking_poison_live_story",
+      "oracle_conformance",
+      "player_walking_live_story",
+      "random_encounter_live_story",
+      "reconstruction_contracts",
+      "static_attack_flash_contracts",
+      "title_checkpoint_contracts",
+      "title_frontend_windows",
+      "windows_presentation_contracts"
+    ],
+    "native_fixture_regeneration": "byte-identical c0e09c86b85c5c6fc6c8afdfaf8d1aed3938e25882f2fbe4e0d2a6b0207127ac",
+    "story": {
+      "list": {
+        "path": "reports/field-items-list-119.ffs",
+        "assets": 12678790212838797241,
+        "layout": 10,
+        "state": 8773010205048207321,
+        "frame": 7226,
+        "map": 1,
+        "generation": 14,
+        "boundary": ""
+      },
+      "return": {
+        "path": "reports/field-items-return-119.ffs",
+        "assets": 12678790212838797241,
+        "layout": 10,
+        "state": 12401869640425496731,
+        "frame": 7257,
+        "map": 1,
+        "generation": 14,
+        "boundary": ""
+      },
+      "walking": {
+        "path": "reports/field-items-walking-119.ffs",
+        "assets": 12678790212838797241,
+        "layout": 10,
+        "state": 876985537721305566,
+        "frame": 7258,
+        "map": 1,
+        "generation": 14,
+        "boundary": ""
+      }
+    },
+    "retail_test_inventories": 15,
+    "retail_live_inventory": "genuine empty bag; no test item/status/party/RNG changes"
+  },
+  "prior_frozen_artifacts": 261,
+  "artifacts": [
+    {
+      "path": "docs/FIELD_ITEMS.md",
+      "sha256": "08030716d1b6a7e20a300f55f5610a025adee5d4fc5e38227e1ce03feef0048e"
+    },
+    {
+      "path": "reports/commit-0.1.119.txt",
+      "sha256": "3bf60ee46d5e8e52b47c2c84964671abd5fb1dbaf70c61a4243a0c02af7afaa5"
+    },
+    {
+      "path": "reports/field-items-0.1.119.md",
+      "sha256": "81f854362e8b3b69fef953511ca507a2878b57f07b8785d658be9319461f83de"
+    },
+    {
+      "path": "reports/field-items-affected-119.log",
+      "sha256": "835e5499086335395334197b1fd36d9ac4fada17eb3e9bbe4ac5c7a1f426505e"
+    },
+    {
+      "path": "reports/field-items-arm.json",
+      "sha256": "02d8cbebdbd3c58828367f3e11993953dced1d3a5323fa49b5261ffd0609e879"
+    },
+    {
+      "path": "reports/field-items-final-119.log",
+      "sha256": "021e33a7d963c141436721afe0ba13d0e77b673935e3f6c4c3a503e0c56d1af9"
+    },
+    {
+      "path": "reports/field-items-list-119.ffs",
+      "sha256": "27f49e2df3fbdbc705facbe312143bb33c5ccf7aaf2c7bdad13ed7fafaa76165"
+    },
+    {
+      "path": "reports/field-items-list-119.png",
+      "sha256": "cc5b2e9d5e5e55d9cd45aef2471b8f62e8f147e3cf774dbd768002d614e1e052"
+    },
+    {
+      "path": "reports/field-items-list-119.txt",
+      "sha256": "633190c57f633c19405d858d2b013333a2ccf656050edd8f602c5224993ddbc6"
+    },
+    {
+      "path": "reports/field-items-live-119.log",
+      "sha256": "87cc96d0a24e83d859ef4db736660ad080b7f4552137a1c59ae7314656dd2cda"
+    },
+    {
+      "path": "reports/field-items-live-detail-119.log",
+      "sha256": "3b46dbbd88e2c20ca2ba7b07c503bb08a46d9e8739ac3d0f21e45505e3db8743"
+    },
+    {
+      "path": "reports/field-items-live-final-119.log",
+      "sha256": "26fd9756132c134d3939bf45467150a424224372fe19e5c51b1431f90602dbe4"
+    },
+    {
+      "path": "reports/field-items-prior-artifacts-119.json",
+      "sha256": "1e16d30c87c381d8b1d720f8bed924b6f16cd7fd0f3a3189a0023992f911eef6"
+    },
+    {
+      "path": "reports/field-items-regression-119.log",
+      "sha256": "7dc5e42cde6d0e98e21997047f69085048025cf37d9ec7c39bba48bb7d4149b4"
+    },
+    {
+      "path": "reports/field-items-return-119.ffs",
+      "sha256": "6ee82715205d430184f36ecf02697c5ee3d1c9a10cce8d4f363908023c193e73"
+    },
+    {
+      "path": "reports/field-items-return-119.png",
+      "sha256": "244f88bf625792af3748aa279d01f83fa91a0f5b3960ac91b953332def47e8ea"
+    },
+    {
+      "path": "reports/field-items-return-119.txt",
+      "sha256": "fe309dbd3a15e88637db6e139515eace08582d0668a63fd4e1389d4e7a991564"
+    },
+    {
+      "path": "reports/field-items-validation-119.json",
+      "sha256": "72678cec95a540b297126c2c685b0b710aebe6d318642b476ebab17496f65f71"
+    },
+    {
+      "path": "reports/field-items-walking-119.ffs",
+      "sha256": "83fcac28357312416d9123e8db0e6ed43e23d9944d2b57f31dcfed5fad341425"
+    },
+    {
+      "path": "reports/upstream-review-0.1.119.json",
+      "sha256": "c6943f8c473f8303beb4871ed0a4fe3b961d33dc4b5789adb0db18053896f803"
+    },
+    {
+      "path": "tests/fixtures/field_items_arm.txt",
+      "sha256": "c0e09c86b85c5c6fc6c8afdfaf8d1aed3938e25882f2fbe4e0d2a6b0207127ac"
+    },
+    {
+      "path": "tools/export_field_items_arm.py",
+      "sha256": "21c1a5a62819fa83b5d55455320a56424ddb993f9c339ba174b3ceddf36ae2fa"
+    }
+  ]
+}
