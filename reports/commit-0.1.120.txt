@@ -1,0 +1,7 @@
+Implement field Magic command lists, targeting and casting
+
+Open Magic/Skills for actual party members, derive their original command/spell lists and casting restrictions, and support single/whole-party field effects with real MP costs. Preserve cancel/no-effect resources, native repeated casting and MP-depletion return, menu pause and field control. Keep event-driven spells and special field services visibly unavailable.
+
+Share the native-verified item effect engine and scope the castable-spell refresh to new Magic menus. Record a new menu capability in the replay journal so historical menu/Items saves retain their original behavior. Preserve integer scaling and existing gameplay boundaries.
+
+Validate 1536 original ARM invocations, real Poisona/Cure on injured Diana, active-menu and field-return/walking replays, prepared whole-party MP depletion and the full136-target Release test suite. Pin immutable reference/fixture hashes and preserve all283 prior frozen artifacts. Local commit only; no push.

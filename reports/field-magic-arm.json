@@ -1,0 +1,18 @@
+{
+  "binary": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "fixture": "3ad0ffa43d4e8b2d5c816504a30bb2b153e6e55ce8c6ffcfe2c0c0f947131691",
+  "command_profiles": 512,
+  "list_profiles": 512,
+  "effect_profiles": 512,
+  "native_invocations": 1536,
+  "null_accesses": 0,
+  "seams": [
+    "IsMagicLearn: explicit resolved personal/shared bitmap; production uses existing recursive resolver",
+    "IsTeleportEnabled: explicit field answer; production retains unowned Teleport refusal",
+    "memset: exact byte fill",
+    "Equipment refresh and model allocation/clock: recorded isolated services; production uses real owners",
+    "SE/SE2 ordered requests and raw GetRand sequence"
+  ],
+  "scope": "Native command order/enables, spell list visible IDs/icons/selectable flags/columns, full eight-member cast images and ordered services. Not the full scratch/whole MenuFunc or GPU image."
+}

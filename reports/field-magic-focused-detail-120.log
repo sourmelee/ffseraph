@@ -1,0 +1,124 @@
+Start testing: Oct 24 23:16 GTB Daylight Time
+----------------------------------------------------------
+9/136 Testing: field_menu_contracts
+9/136 Test: field_menu_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_field_menu_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_menu_arm.txt" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_menu_contracts" start time: Oct 24 23:16 GTB Daylight Time
+Output:
+----------------------------------------------------------
+256 native menu selections;256 Status/member/cache/sound profiles;256 native party scans;467 native layouts;7168 native read-only member strings
+<end of output>
+Test time =   0.22 sec
+----------------------------------------------------------
+Test Passed.
+"field_menu_contracts" end time: Oct 24 23:16 GTB Daylight Time
+"field_menu_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+133/136 Testing: field_items_contracts
+133/136 Test: field_items_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_field_items_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_items_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_items_contracts" start time: Oct 24 23:16 GTB Daylight Time
+Output:
+----------------------------------------------------------
+512 original eligibility profiles;512 complete member/bag effects and ordered services;128 native list extents
+<end of output>
+Test time =   0.39 sec
+----------------------------------------------------------
+Test Passed.
+"field_items_contracts" end time: Oct 24 23:16 GTB Daylight Time
+"field_items_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+135/136 Testing: field_magic_contracts
+135/136 Test: field_magic_contracts
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_field_magic_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/field_magic_arm.txt"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_magic_contracts" start time: Oct 24 23:16 GTB Daylight Time
+Output:
+----------------------------------------------------------
+512 native command/list profiles and512 complete native field casts, ordered services and MP costs; missing-caster hazard guarded
+<end of output>
+Test time =   0.53 sec
+----------------------------------------------------------
+Test Passed.
+"field_magic_contracts" end time: Oct 24 23:16 GTB Daylight Time
+"field_magic_contracts" time elapsed: 00:00:00
+----------------------------------------------------------
+
+134/136 Testing: field_items_live_story
+134/136 Test: field_items_live_story
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_field_items_story_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/reports/queued-jumps-next-118.ffs" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_items_live_story" start time: Oct 24 23:16 GTB Daylight Time
+Output:
+----------------------------------------------------------
+PARTY 0 0 hp=71/71 mp=21/21 status=0
+PARTY 1 6 hp=38/38 mp=25/25 status=0
+PARTY 2 1 hp=161/161 mp=49/49 status=0
+PARTY 3 7 hp=81/81 mp=16/16 status=0
+LIVE_EMPTY_BAG list save/replay, refusal, field return and mid-step replay frame=7258 map=1 generation=14 state=876985537721305566
+RETAIL_TEST_INVENTORY item=420 category=1 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=421 category=1 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=422 category=1 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=423 category=2 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=424 category=2 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=425 category=3 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=426 category=5 used=1 bag=2 unchanged_bag0=42 rng=1
+RETAIL_TEST_INVENTORY item=427 category=6 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=428 category=6 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=429 category=6 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=430 category=6 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=431 category=6 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=432 category=6 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=434 category=6 used=1 bag=2 unchanged_bag0=42 rng=0
+RETAIL_TEST_INVENTORY item=504 category=4 used=1 bag=2 unchanged_bag0=42 rng=0
+Retail consumables=15; target cancel/navigation/hole; one stack depletion; bag isolation; no-effect refusal; equipment details; unowned Memory refusal
+<end of output>
+Test time =  46.16 sec
+----------------------------------------------------------
+Test Passed.
+"field_items_live_story" end time: Oct 24 23:17 GTB Daylight Time
+"field_items_live_story" time elapsed: 00:00:46
+----------------------------------------------------------
+
+10/136 Testing: field_menu_live_story
+10/136 Test: field_menu_live_story
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_field_menu_story_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/tests/fixtures/pc_checkpoint_0_1_108_field.ffs" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_menu_live_story" start time: Oct 24 23:16 GTB Daylight Time
+Output:
+----------------------------------------------------------
+Actual108 checkpoint;original pause and return;Status/member/page navigation;unavailable screen;active-menu disk replay;read-only drawing;unchanged RNG/money/bag;walking resumes
+<end of output>
+Test time =  48.13 sec
+----------------------------------------------------------
+Test Passed.
+"field_menu_live_story" end time: Oct 24 23:17 GTB Daylight Time
+"field_menu_live_story" time elapsed: 00:00:48
+----------------------------------------------------------
+
+136/136 Testing: field_magic_live_story
+136/136 Test: field_magic_live_story
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_field_magic_story_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/reports" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"field_magic_live_story" start time: Oct 24 23:16 GTB Daylight Time
+Output:
+----------------------------------------------------------
+OPEN frame=9171 caster=1 commands=1 hp=23 mp=25
+SPELL 1 Cure
+SPELL 2 Libra
+SPELL 3 Poisona
+REAL_CASTS Poisona=3 cost=3 Cure=1 cost=4 Diana HP=38 MP=18 status=0 frame=9245 map=1 generation=13 state=13254710689180683281
+PREPARED_MP_DEPLETION whole-party cost=4 remaining=0 return=spell_list no_repeat_cast
+<end of output>
+Test time = 137.54 sec
+----------------------------------------------------------
+Test Passed.
+"field_magic_live_story" end time: Oct 24 23:19 GTB Daylight Time
+"field_magic_live_story" time elapsed: 00:02:17
+----------------------------------------------------------
+
+End testing: Oct 24 23:19 GTB Daylight Time

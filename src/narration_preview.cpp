@@ -158,7 +158,7 @@ void prepareBattleArt() {
 }
 void writeStopReport(std::ostream& out) {
     if(!story)return;
-    out<<"FFSeraph 0.1.119\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.120\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -256,6 +256,8 @@ void advance(bool confirm=false) {
             |(heldKeys[VK_UP] ? 0x20000U : 0U)|(heldKeys[VK_DOWN] ? 0x80000U : 0U)
             |(heldKeys[VK_LEFT] ? 0x10000U : 0U)|(heldKeys[VK_RIGHT] ? 0x40000U : 0U)
             |((heldKeys[VK_BACK] || heldKeys[VK_ESCAPE]) ? 0x400000U : 0U);
+        if(story->fieldMenu.active()&&story->fieldMenu.magicEnabled&&story->fieldMenu.state.view().i32(0x10)==4&&story->fieldMenu.state.view().i32(0x40)<=1)
+            *scene->heldKeys|=(heldKeys['Q']?0x80U:0U)|(heldKeys['E']?0x200U:0U);
         StoryInput input;input.keys=*scene->heldKeys;input.confirm=confirm;
         const auto result=recordedInput(input);frame=story->frame;prepareBattleArt();
         if(result.service) {
@@ -420,7 +422,7 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.119",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.120",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -693,7 +695,7 @@ void draw(HDC dc,int w,int h) {
             :wide(stopped);
         g.DrawString(detail.c_str(),-1,&body,Gdiplus::RectF(20,654,920,42),nullptr,&muted);
     }
-    const auto controls=story->fieldMenu.active()?(story->fieldMenu.state.view().i32(0x10)==3?L"Arrows select   Enter/Space use   Esc/Backspace back   F5 save   F10 pause":L"Up/Down select   Enter/Space confirm   Left/Right Status page   Esc/Backspace back   F5 save   F10 pause")
+    const auto controls=story->fieldMenu.active()?(story->fieldMenu.state.view().i32(0x10)==4?(story->fieldMenu.state.view().i32(0x40)>=2?L"Up/Down target   Enter/Space cast   Esc/Backspace back   F5 save":L"Arrows select   Enter/Space confirm   Q/E member   Esc/Backspace back   F5 save"):story->fieldMenu.state.view().i32(0x10)==3?L"Arrows select   Enter/Space use   Esc/Backspace back   F5 save   F10 pause":L"Up/Down select   Enter/Space confirm   Left/Right Status page   Esc/Backspace back   F5 save   F10 pause")
         :story->battleGame.current==4?L"Arrows select   Enter/Space confirm   Backspace cancel   F5 save   Esc menu/back   F10 pause  |  F3 audio   M mute   +/-"
         :fieldInput?L"Arrows move   Enter/Space interact   P pause   F5 save   Esc menu/back   F10 pause  |  F3 audio   M mute   +/- volume"
         :L"Enter/Space continue   P pause   N step   F5 save   Esc menu/back   F10 pause  |  F3 audio   M mute   +/- volume";
@@ -783,13 +785,14 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             if(wp==VK_F10){openMenu(FrontPage::pause);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_ESCAPE){
                 if(story->fieldMenu.active()){heldKeys[VK_ESCAPE]=true;advance();}
-                else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuItems;recordedInput(a);heldKeys.fill(false);advance();}
+                else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuMagic;recordedInput(a);heldKeys.fill(false);advance();}
                 else openMenu(FrontPage::pause);
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
             if(wp==VK_F5){openMenu(FrontPage::save);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp<heldKeys.size()) heldKeys[wp]=true;
-            if(story->fieldMenu.active() && (wp==VK_UP || wp==VK_DOWN || wp==VK_LEFT || wp==VK_RIGHT || wp==VK_BACK)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
+            const bool casterKey=story->fieldMenu.magicEnabled&&story->fieldMenu.state.view().i32(0x10)==4&&story->fieldMenu.state.view().i32(0x40)<=1&&(wp=='Q'||wp=='E');
+            if(story->fieldMenu.active() && (wp==VK_UP || wp==VK_DOWN || wp==VK_LEFT || wp==VK_RIGHT || wp==VK_BACK || casterKey)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_F2 && scene->nameInput.active) {StoryInput input;input.kind=StoryInput::Kind::restore;recordedInput(input);advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(scene->nameInput.active && wp>=33 && wp<127 && wp!=VK_RETURN && wp!=VK_SPACE)return 0;
             if(wp=='B' && battleArtAssets && battleStop()) {battleArt=!battleArt;retainStopReport();}
@@ -933,7 +936,7 @@ int wmain(int argc,wchar_t** argv) {
         }
         if(output) {
             for(unsigned i=0;story && i<ticks && stopped.empty();++i) {
-                if(std::find(menuTicks.begin(),menuTicks.end(),i)!=menuTicks.end()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuItems;recordedInput(a);}
+                if(std::find(menuTicks.begin(),menuTicks.end(),i)!=menuTicks.end()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuMagic;recordedInput(a);}
                 heldKeys[VK_RIGHT]=std::find(rightTicks.begin(),rightTicks.end(),i)!=rightTicks.end();
                 heldKeys[VK_DOWN]=std::find(downTicks.begin(),downTicks.end(),i)!=downTicks.end();
                 heldKeys[VK_UP]=std::find(upTicks.begin(),upTicks.end(),i)!=upTicks.end();
@@ -961,7 +964,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.119",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.120",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}

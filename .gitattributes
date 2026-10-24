@@ -152,3 +152,13 @@ reports/field-items*.txt text eol=lf
 reports/field-items*.ffs -text
 reports/upstream-review-0.1.119.json text eol=lf
 reports/commit-0.1.119.txt text eol=lf
+
+tools/export_field_magic_arm.py text eol=lf
+docs/FIELD_MAGIC.md text eol=lf
+reports/field-magic*.json text eol=lf
+reports/field-magic*.md text eol=lf
+reports/field-magic*.log text eol=lf
+reports/field-magic*.txt text eol=lf
+reports/field-magic*.ffs -text
+reports/upstream-review-0.1.120.json text eol=lf
+reports/commit-0.1.120.txt text eol=lf

@@ -33,70 +33,77 @@ void fieldItemListCount(BattleImageView v,const FieldItemInventory& bag){
     n=std::max(2U,(n+1)&~1U);v.put32(0x2c8,n);
     if(v.i32(0x28)>=int(n)-1)v.put32(0x28,n-1);v.put32(0xbe8,n/2);
 }
+bool fieldMagicEffect(BattleImageView menu,FieldItemServices& s,int spell,bool fromMenu){
+    const auto g=s.game.magic.at(spell).view();bool did=false;
+    auto member=[&](int p){return s.game.members.at(s.party.at(p)).view();};
+    auto sound=[&](int id,bool second=false){if(s.sound)s.sound(id,second);};
+    auto alive=[&](int p){return !(member(p).u8(0x120)&0xc0);};
+    auto change=[&](int p,unsigned off,unsigned max,int n){auto m=member(p);m.put32(off,std::min(std::max(add(m.i32(off),n),0),m.i32(max)));};
+    const bool all=menu.i32(0x2b4)==1;const int lo=all?0:menu.i32(0x30),hi=all?8:lo+1;
+    if(lo<0||hi>8)throw Unsupported("Field item targets require actual party positions");
+    const int caster=menu.i32(0x38);const bool hasCaster=caster>=0&&caster<8&&s.party[caster]!=-1;
+    if(hasCaster&&s.equipment)s.equipment(s.party[caster]);
+    auto casterImage=[&](){if(!hasCaster)throw Unsupported("Field item formula requires its actual caster");return member(caster);};
+    const int kind=g.u16(0x22),mode=g.i16(0x24),power=g.i16(0x2a),factor=g.i16(0x2c),formula=g.i16(0x28);
+    auto random=[&](int n){return s.game.random.rand(std::max(n,0));};
+    if(kind>=1&&kind<=2&&mode==2){
+        bool variance=false;int amount=0;
+        if(formula==6)amount=mul(factor,power);
+        else{
+            const auto c=casterImage();const int stat=formula==2?mul(adjusted(c.i32(0x208)),2):formula==1?mul(adjusted(c.i32(0x204)),2):2;
+            variance=!(g.u8(0x42)&0x20);amount=mul(mul(std::max(factor,1),power),add(mul(add(c.i8(0x114)+1,stat),256)/9,256))>>8;
+            if(all){int wounded=0;for(int p=lo;p<hi;++p)if(s.party[p]!=-1&&alive(p)&&member(p).i32(0x118)!=member(p).i32(0x1f0))++wounded;if(wounded>1)amount=mul(500,amount)/1000;}
+        }
+        for(int p=lo;p<hi;++p)if(s.party[p]!=-1&&alive(p)){
+            const auto m=member(p);int value=amount;
+            if(formula>=3&&formula<=5){const auto source=g.i16(0x26)==2?m:casterImage();
+                if(formula==3)value=mul(source.i32(0x1f0),power)/100;
+                else if(formula==4)value=mul(source.i32(0x118),power)/100;
+                else value=mul(fieldCalculate(source.i32(0x1f0),2,source.i32(0x118)),power)/100;
+            }
+            else if(formula==7)value=add(random(power),factor);
+            if(variance)value=add(value,random(std::max(2,mul(amount,3)/100)));
+            const unsigned off=kind==2?0x11c:0x118,max=kind==2?0x1f4:0x1f0;
+            if(m.i32(off)!=m.i32(max)){change(p,off,max,value);sound(2);did=true;}
+        }
+    }
+    bool changed=false;const auto mask=g.u16(0x40);
+    for(int p=lo;p<hi;++p)if(s.party[p]!=-1){
+        auto m=member(p);const auto old=m.u32(0x120);auto status=old;
+        if(g.u8(0x3e)==1&&alive(p)){
+            const auto signedMask=std::uint32_t(std::int32_t(std::int16_t(mask)));status=(old^(signedMask&0x30))|(signedMask&0xffffffcf);
+            m.put32(0x120,status);if(status!=old){if(mask&0x2000)sound(0x37,true);if(mask&0x30)sound(0x2d,true);}
+        }else if(g.u8(0x3e)==2){
+            if((old&0x80)&&!(mask&0x80))continue;if(!(old&0x80)&&(old&0x40)&&!(mask&0x40))continue;
+            if(old&0x80){const int q=m.i32(0x1f0)/16;change(p,0x118,0x1f0,std::max(add(random(q),q),1));}
+            status=old&std::uint32_t(std::int32_t(std::int16_t(~mask)));m.put32(0x120,status);if(status!=old)sound(mask&0x80?0x3c:2);
+        }
+        if(status!=old){did=true;changed=true;}
+    }
+    for(int p=lo;p<hi;++p)if(s.party[p]!=-1&&alive(p)){
+        const auto m=member(p);const bool hp=m.i32(0x118)==m.i32(0x1f0),mp=m.i32(0x11c)==m.i32(0x1f4);const int special=g.i16(0x34);
+        if(special==3&&!(hp&&mp)){change(p,0x118,0x1f0,9999);change(p,0x11c,0x1f4,999);sound(2);did=true;}
+        else if(special==2&&!mp){change(p,0x11c,0x1f4,999);sound(2);did=true;}
+        else if(special==1&&!hp){change(p,0x118,0x1f0,9999);sound(mask&0x80?0x3c:2);did=true;}
+    }
+    if(changed&&s.models)s.models();
+    if(did&&fromMenu&&hasCaster)change(caster,0x11c,0x1f4,-int(g.u8(0x19)));
+    return did;
+}
 bool fieldItemEffect(BattleImageView menu,FieldItemServices& s,int id,int target){
     if(target<0||target>=8||s.party.at(target)==-1)return false;
     const auto item=s.game.items.at(id).view();const int cat=item.u8(0x18);
     auto member=[&](int p){return s.game.members.at(s.party.at(p)).view();};
     auto sound=[&](int id,bool second=false){if(s.sound)s.sound(id,second);};
     auto alive=[&](int p){return !(member(p).u8(0x120)&0xc0);};
-    auto change=[&](int p,unsigned off,unsigned max,int n){auto m=member(p);m.put32(off,std::min(std::max(add(m.i32(off),n),0),m.i32(max)));};
     bool did=false;
     if(cat==7||cat==8){
         auto m=member(target);const unsigned max=cat==7?0x1f0:0x1f4,bonus=cat==7?0x3c:0x3e;const int cap=cat==7?9999:999;
         if(!alive(target)||m.i32(max)>=cap)return false;
         sound(2);m.put16(bonus,std::clamp(add(m.i16(bonus),item.i16(0x38)),0,cap));
         if(!s.job)throw Unsupported("Field item requires its actual job refresh");s.job(s.party.at(target));s.job(s.party.at(target));did=true;
-    }else{
-        const int spell=item.u16(0x1c);if(!spell)return false;const auto g=s.game.magic.at(spell).view();
-        const bool all=menu.i32(0x2b4)==1;const int lo=all?0:menu.i32(0x30),hi=all?8:lo+1;
-        if(lo<0||hi>8)throw Unsupported("Field item targets require actual party positions");
-        const int caster=menu.i32(0x38);const bool hasCaster=caster>=0&&caster<8&&s.party[caster]!=-1;
-        if(hasCaster&&s.equipment)s.equipment(s.party[caster]);
-        auto casterImage=[&](){if(!hasCaster)throw Unsupported("Field item formula requires its actual caster");return member(caster);};
-        const int kind=g.u16(0x22),mode=g.i16(0x24),power=g.i16(0x2a),factor=g.i16(0x2c),formula=g.i16(0x28);
-        auto random=[&](int n){return s.game.random.rand(std::max(n,0));};
-        if(kind>=1&&kind<=2&&mode==2){
-            bool variance=false;int amount=0;
-            if(formula==6)amount=mul(factor,power);
-            else{
-                const auto c=casterImage();const int stat=formula==2?mul(adjusted(c.i32(0x208)),2):formula==1?mul(adjusted(c.i32(0x204)),2):2;
-                variance=!(g.u8(0x42)&0x20);amount=mul(mul(std::max(factor,1),power),add(mul(add(c.i8(0x114)+1,stat),256)/9,256))>>8;
-                if(all){int wounded=0;for(int p=lo;p<hi;++p)if(s.party[p]!=-1&&alive(p)&&member(p).i32(0x118)!=member(p).i32(0x1f0))++wounded;if(wounded>1)amount=mul(500,amount)/1000;}
-            }
-            for(int p=lo;p<hi;++p)if(s.party[p]!=-1&&alive(p)){
-                const auto m=member(p);int value=amount;
-                if(formula>=3&&formula<=5){const auto source=g.i16(0x26)==2?m:casterImage();
-                    if(formula==3)value=mul(source.i32(0x1f0),power)/100;
-                    else if(formula==4)value=mul(source.i32(0x118),power)/100;
-                    else value=mul(fieldCalculate(source.i32(0x1f0),2,source.i32(0x118)),power)/100;
-                }
-                else if(formula==7)value=add(random(power),factor);
-                if(variance)value=add(value,random(std::max(2,mul(amount,3)/100)));
-                const unsigned off=kind==2?0x11c:0x118,max=kind==2?0x1f4:0x1f0;
-                if(m.i32(off)!=m.i32(max)){change(p,off,max,value);sound(2);did=true;}
-            }
-        }
-        bool changed=false;const auto mask=g.u16(0x40);
-        for(int p=lo;p<hi;++p)if(s.party[p]!=-1){
-            auto m=member(p);const auto old=m.u32(0x120);auto status=old;
-            if(g.u8(0x3e)==1&&alive(p)){
-                const auto signedMask=std::uint32_t(std::int32_t(std::int16_t(mask)));status=(old^(signedMask&0x30))|(signedMask&0xffffffcf);
-                m.put32(0x120,status);if(status!=old){if(mask&0x2000)sound(0x37,true);if(mask&0x30)sound(0x2d,true);}
-            }else if(g.u8(0x3e)==2){
-                if((old&0x80)&&!(mask&0x80))continue;if(!(old&0x80)&&(old&0x40)&&!(mask&0x40))continue;
-                if(old&0x80){const int q=m.i32(0x1f0)/16;change(p,0x118,0x1f0,std::max(add(random(q),q),1));}
-                status=old&std::uint32_t(std::int32_t(std::int16_t(~mask)));m.put32(0x120,status);if(status!=old)sound(mask&0x80?0x3c:2);
-            }
-            if(status!=old){did=true;changed=true;}
-        }
-        for(int p=lo;p<hi;++p)if(s.party[p]!=-1&&alive(p)){
-            const auto m=member(p);const bool hp=m.i32(0x118)==m.i32(0x1f0),mp=m.i32(0x11c)==m.i32(0x1f4);const int special=g.i16(0x34);
-            if(special==3&&!(hp&&mp)){change(p,0x118,0x1f0,9999);change(p,0x11c,0x1f4,999);sound(2);did=true;}
-            else if(special==2&&!mp){change(p,0x11c,0x1f4,999);sound(2);did=true;}
-            else if(special==1&&!hp){change(p,0x118,0x1f0,9999);sound(mask&0x80?0x3c:2);did=true;}
-        }
-        if(changed&&s.models)s.models();
-    }
+    }else{const int spell=item.u16(0x1c);if(!spell)return false;did=fieldMagicEffect(menu,s,spell,false);}
+
     if(did&&(item.u16(0x20)&0x10))addEquipmentInventoryItem(s.bag,s.game,id,-1);
     return did;
 }

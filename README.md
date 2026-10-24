@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.119**.
+Started 2026-09-19. Native reconstruction version **0.1.120**.
 Current checkpoint notes updated 2026-10-24.
+
+Field **Magic/Skills** now shows each member's actual commands and spells,
+supports party targeting and casting with real MP costs, and returns to the field.
+Q/E changes the caster; target selection offers one/all when allowed. Event-driven
+spells remain unavailable. See [field Magic scope](docs/FIELD_MAGIC.md).
 
 Field **Items** now shows the actual bag and supports healing, MP recovery,
 status cures, revival and party restores with real inventory consumption and

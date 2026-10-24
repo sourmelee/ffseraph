@@ -56,6 +56,7 @@ void FieldMenu::open(const std::filesystem::path& root,const std::array<int,8>& 
     FieldMenu next;next.layout=Bytes::load(root/"layout.dat");const auto msd=Bytes::load(root/"system_message.msd");
     next.jobs=battleLocalizedSection(msd,0x20,2,1);next.items=battleLocalizedSection(msd,0x1c,2,1);
     next.abilities=battleLocalizedSection(msd,0x28,2,1);next.commands=battleLocalizedSection(msd,0x18,2,1);
+    next.spells=battleLocalizedSection(msd,0x24,2,1);
     next.systemAnimation=fieldAnimation(Bytes::load(root/"sysanm.dat"),0);
     for(unsigned i=0;i<4;++i){const auto path=root/("sysimg"+std::to_string(i)+"_0.png");next.systemImages[i]=decodeFieldImage(Bytes::load(path));next.systemImages[i].source=path;}
     const auto animation=std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root/"btlanm_sp.dat"),0,9));
@@ -76,12 +77,16 @@ void FieldMenu::reloadModels(const std::filesystem::path& root,const std::array<
 }
 void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int,8>& ids,
     const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
-    const std::function<ConstBattleImageView(int)>& member,FieldItemServices* itemServices) {
+    const std::function<ConstBattleImageView(int)>& member,FieldItemServices* itemServices,const BattleMemberTables* magicTables) {
     auto v=state.view();if(!active())throw Unsupported("MenuFunc requires its active owner");v.put8(2,0);
     if(v.i32(0x14)!=v.i32(0x10)){
         v.put32(0x10,v.u32(0x14));v.put32(0x18,0);v.put32(0x40,0);
         if(v.i32(0x10)==6){refresh(v.i32(0x38));v.put32(0x3ec,0);}
         else if(v.i32(0x10)==3&&itemServices){v.put64(0x24,0);v.put64(0x2c,0);v.put32(0x2bc,0);v.put8(0x2c4,0);fieldItemListCount(v,itemServices->bag);}
+        else if(v.i32(0x10)==4&&magicTables&&itemServices){
+            const int id=ids.at(v.i32(0x38));itemServices->equipment(id);v.put32(0x28,0);fieldMagicCommands(magic,itemServices->game,*magicTables,id);
+            fieldMagicSpells(magic,itemServices->game,*magicTables,id,magic.commands.empty()?0:magic.commands[0],itemServices->bag);v.put32(0xbe8,magic.commands.size());v.put32(0xbfc,magic.columns);
+        }
         else if(v.i32(0x10)!=0)throw Unsupported("Menu mode requires its native functional screen");
     }
     const auto se=[&](int id){if(sound)sound(id);};
@@ -92,7 +97,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             if(v.i32(0x40)==0){
                 if(key&0x100020){const auto selected=v.u32(0x20);
                     // Availability is an explicit PC seam, independent of the original enable mask.
-                    if((selected!=5 && !(selected==2&&itemServices)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
+                    if((selected!=5 && !(selected==2&&itemServices) && !(selected==3&&magicTables&&itemServices)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
                     else if(selected==2){notice.clear();se(1);v.put32(0x14,3);}
                     else if(std::all_of(ids.begin(),ids.end(),[](int id){return id==-1;})){notice="No party members.";se(3);}
                     else{notice.clear();se(1);v.put32(0x40,1);v.put32(0x38,fieldMenuNextMember(ids,0,1));}
@@ -133,6 +138,36 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                     if(delta&&next>=0&&next<v.i32(0x2c8)){se(1);notice.clear();v.put32(0x28,next);}
                 }
             }else throw Unsupported("Field item screen requires its original phase owner");
+        }else if(v.i32(0x10)==4&&magicTables&&itemServices){
+            auto& s=*itemServices;const int caster=v.i32(0x38),id=ids.at(caster),phase=v.i32(0x40);
+            auto build=[&]{fieldMagicSpells(magic,s.game,*magicTables,ids.at(v.i32(0x38)),magic.commands.empty()?0:magic.commands.at(v.i32(0x28)),s.bag);v.put32(0xbfc,magic.columns);};
+            if(phase<=1){
+                if(key&0x400000){se(1);notice.clear();if(!phase)v.put32(0x14,0);else{v.put32(0x40,0);magic.cursor=0;v.put32(0xbe8,magic.commands.size());}}
+                else if(repeat&(0x82|0x208)){const int direction=repeat&0x82?-1:1,next=fieldMenuNextMember(ids,caster+direction,direction);
+                    if(next!=caster){se(1);notice.clear();v.put32(0x38,next);s.equipment(ids[next]);fieldMagicCommands(magic,s.game,*magicTables,ids[next]);v.put32(0x28,phase?0:std::min(v.i32(0x28),std::max(0,int(magic.commands.size())-1)));build();v.put32(0x40,0);v.put32(0xbe8,magic.commands.size());}
+                }else if(!phase){
+                    if(key&0x100020){if(magic.commands.empty()){notice="No magic commands.";se(3);}else{se(1);notice.clear();v.put32(0x40,1);magic.cursor=0;v.put32(0x2b4,0);v.put32(0xbe8,magic.spells.size()/magic.columns);}}
+                    else if(!magic.commands.empty()){const int delta=repeat&0x20004?-1:repeat&0x80100?1:0;const int next=std::clamp(v.i32(0x28)+delta,0,int(magic.commands.size())-1);if(next!=v.i32(0x28)){se(1);notice.clear();v.put32(0x28,next);build();}}
+                }else if(key&0x100020){
+                    if(magic.spells.empty()){notice="No spells.";se(3);}
+                    else{const int spell=magic.spells.at(magic.cursor);notice=fieldMagicUnavailable(s.game,spell);
+                        if(!magic.selectable.at(magic.cursor)||!notice.empty()){if(notice.empty())notice="This spell cannot be cast now.";se(3);}
+                        else{se(1);se(1);notice.clear();v.put32(0x40,2);v.put32(0x30,fieldMenuNextMember(ids,0,1));if(s.models)s.models();}
+                    }
+                }else{const int delta=repeat&0x10010?-1:repeat&0x40040?1:repeat&0x20004?-magic.columns:repeat&0x80100?magic.columns:0;const int next=magic.cursor+delta;
+                    if(delta&&next>=0&&next<int(magic.spells.size())){se(1);notice.clear();magic.cursor=next;}
+                }
+            }else if(phase==3){const int spell=magic.spells.at(magic.cursor);if(s.game.members.at(id).view().i32(0x11c)<s.game.magic.at(spell).view().u8(0x19)){v.put32(0x40,1);v.put32(0x2b4,0);}else v.put32(0x40,2);
+            }else if(phase==2){
+                const int spell=magic.spells.at(magic.cursor);const auto definition=s.game.magic.at(spell).view();
+                if(key&0x100020){
+                    if(!fieldMagicUnavailable(s.game,spell).empty()){notice=fieldMagicUnavailable(s.game,spell);se(3);}
+                    else if(fieldMagicEffect(v,s,spell,true)){notice="Cast "+spells.at(spell)[0]+".";const int cursor=magic.cursor;build();magic.cursor=cursor;v.put32(0x40,3);}
+                    else{notice="No effect.";se(3);}
+                }else if(key&0x400000){se(1);notice.clear();v.put32(0x40,1);v.put32(0x2b4,0);}
+                else if(key&0x250050){if(definition.u8(0x44)&2){se(1);notice.clear();v.put32(0x2b4,v.u32(0x2b4)^1U);}}
+                else if(!v.i32(0x2b4)){const int delta=repeat&0x20004?-1:repeat&0x80100?1:0;if(delta){se(1);notice.clear();v.put32(0x30,fieldMenuNextMember(ids,v.i32(0x30)+delta,delta));}}
+            }else throw Unsupported("Magic screen requires its original phase owner");
         }else if(v.i32(0x10)==6){
             if(!(key&0x100020)){
                 if(key&0x400000){se(1);v.put32(0x14,0);}
@@ -168,7 +203,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         p.windows={{{0,0,375,336}},{{375,0,265,279}},{{375,279,265,57}},{{0,336,640,48}}};
         for(unsigned i=0;i<10;++i){const auto r=fieldMenuLayout(layout,0x33+i);
             if(v.u32(0x20)==i && v.i32(0x40)==0)p.selections.push_back({r.x,r.y,r.width,r.height});
-            text(message(23+i),r.x+14,r.y,r.width-14,0x10,(i==5||(i==2&&itemsEnabled)) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
+            text(message(23+i),r.x+14,r.y,r.width-14,0x10,(i==5||(i==2&&itemsEnabled)||(i==3&&magicEnabled)) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
         }
         for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int y=slot*66;
             if(v.i32(0x40)==1 && v.i32(0x38)==slot)p.selections.push_back({4,y+2,367,64});
@@ -179,7 +214,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             else if(status&0x80)text("KO",68,y+43,0,0,0xff6868ff);
         }
         text(message(0x74),392,291);text(std::to_string(money),620,291,0,4);
-        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
+        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
     }else if(v.i32(0x10)==3&&bag){
         const auto& slots=bag->slots.at(bag->activeBag);const int cursor=v.i32(0x28),id=slots.at(cursor),phase=v.i32(0x40);const bool targets=phase==5||phase==10;
         p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(25),14,5);text("Esc/Backspace: back",626,5,0,4);
@@ -202,6 +237,37 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             }
             if(!any)text("No items.",24,90);text(std::to_string(cursor/2+1)+" / "+std::to_string(v.i32(0xbe8)),626,285,0,4);
             text(!notice.empty()?notice:id?items.at(id).at(1):"Choose an item. Arrows: select   Enter: confirm",14,320,612,0,0xffffffff,56);
+        }
+    }else if(v.i32(0x10)==4){
+        const int caster=v.i32(0x38),phase=v.i32(0x40);const auto m=game.members.at(ids.at(caster)).view();
+        p.windows={{{0,0,640,32}},{{0,32,640,60}},{{0,312,640,72}}};text(message(26),14,5);text("Esc/Backspace: back",626,5,0,4);
+        sprite(caster,35,63);text(memberText(caster,0),65,42);text(memberText(caster,1),210,42);text("MP "+memberText(caster,6)+" / "+memberText(caster,7),620,42,0,4);
+        if(phase>=2){
+            const int spell=magic.spells.at(magic.cursor);const auto definition=game.magic.at(spell).view();text(spells.at(spell)[0]+"   MP "+std::to_string(definition.u8(0x19)),65,65);
+            p.windows.push_back({0,92,640,220});
+            for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int x=(slot%2)*320,y=94+(slot/2)*54;
+                if(v.i32(0x2b4)||v.i32(0x30)==slot)p.selections.push_back({x+4,y+2,312,50});sprite(slot,x+34,y+30);text(memberText(slot,0),x+65,y+2);
+                text("HP "+memberText(slot,4)+" / "+memberText(slot,5),x+65,y+19);text("MP "+memberText(slot,6)+" / "+memberText(slot,7),x+65,y+36);
+                const auto st=game.members.at(ids[slot]).view().u32(0x120);std::string status;
+                if(st&0x80)status="KO";else if(st&0x40)status="Stone";else if(st&0x20)status="Toad";else if(st&0x10)status="Mini";else if(st&8)status="Silence";else if(st&4)status="Zombie";else if(st&2)status="Blind";else if(st&1)status="Poison";
+                text(status,x+225,y+2,0,0,0xffcc88ff);
+            }
+            text(notice.empty()?(v.i32(0x2b4)?"All party members. Enter: cast":"Choose a party member. Enter: cast"):notice,14,320,612);
+            if(definition.u8(0x44)&2)text("Left/Right: one target or all party members",14,346,612,0,0xa9bcd4ff);
+        }else{
+            p.windows.push_back({0,92,180,220});p.windows.push_back({180,92,460,220});text("Q/E: change member",65,65,0,0,0xa9bcd4ff);
+            const int command=v.i32(0x28),top=(command/8)*8;
+            for(int i=top;i<std::min(top+8,int(magic.commands.size()));++i){const int id=magic.commands[i],y=100+(i-top)*26;if(!phase&&i==command)p.selections.push_back({4,y-1,172,25});text(commands.at(id)[0],20,y,154,0,magic.commandEnabled.at(id)?0xffffffff:0x8295b2ff);}
+            if(magic.commands.empty())text("No commands.",16,115);
+            const int cell=452/magic.columns,first=(magic.cursor/(8*magic.columns))*(8*magic.columns);
+            for(int i=first;i<std::min(first+8*magic.columns,int(magic.spells.size()));++i){const int id=magic.spells[i],x=184+(i%magic.columns)*cell,y=100+((i-first)/magic.columns)*26;
+                if(phase==1&&i==magic.cursor)p.selections.push_back({x,y-1,cell-4,25});if(!id)continue;
+                const bool enabled=magic.selectable[i]&&fieldMagicUnavailable(game,id).empty();const auto color=enabled?0xffffffff:0x8295b2ff;
+                text(spells.at(id)[0],x+16,y,cell-48,0,color);text(std::to_string(game.magic.at(id).view().u8(0x19)),x+cell-10,y,0,4,color);
+            }
+            if(magic.spells.empty())text("No spells.",200,115);
+            const int chosen=magic.spells.empty()?0:magic.spells.at(magic.cursor);
+            text(!notice.empty()?notice:chosen?spells.at(chosen)[1]:"Choose a command, then a spell.",14,320,612,0,0xffffffff,56);
         }
     }else if(v.i32(0x10)==6){
         const int slot=v.i32(0x38);const auto m=game.members.at(ids.at(slot)).view();

@@ -16,5 +16,6 @@ struct FieldItemServices {
 bool fieldItemSelectable(ConstBattleImageView,bool noUse,bool saveFlag,bool saveEnabled);
 std::string fieldItemUnavailable(const BattlePersistentState&,int);
 void fieldItemListCount(BattleImageView,const FieldItemInventory&);
+bool fieldMagicEffect(BattleImageView,FieldItemServices&,int spell,bool fromMenu);
 bool fieldItemEffect(BattleImageView,FieldItemServices&,int item,int target);
 }

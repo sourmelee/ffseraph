@@ -1,6 +1,57 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.119: functional field Items consumables
+## Current 0.1.120: field Magic selection, casting and return
+
+Started clean at `56749a410c804edfa72609c1848c11682207f34c` (0.1.119).
+Continued with the recommended field Magic milestone. Magic/Skills now discovers
+the actual member's commands and spell lists, preserves original ordering,
+placeholders, columns and availability, and supports Q/E caster switching,
+party targeting, single/all selection, real spell effects, MP costs, repeated
+casting, cancel/no-effect and automatic list return when MP runs out.
+Event-driven spells, Teleport and other special field services stay unavailable.
+The field Equipment, Ability, Job and Formation screens remain future work.
+
+New desktop openings record journal kind6. Kinds4/5 retain historical capability
+semantics, so older complete menu/Items checkpoints still validate. New lists,
+selection and pending/capability metadata enter the fingerprint without using
+native fields. Q/E masks0x80/0x200 are scoped to Magic command/spell lists.
+Compatible97-119 saves remain accepted; close/reopen an older restored menu to
+enable Magic. The final castable-spell refresh is scoped to new Magic menus;
+legacy equipment/Items refresh behavior and frozen outputs stay unchanged.
+
+All1536 original ARM invocations match:512 command,512 visible spell-list and
+512 complete eight-member cast profiles, including ordered services, RNG and
+MP costs. Native missing-caster hazards retain a PC guard. Resolved knowledge,
+teleport answers, refresh, allocation/clock and sound/RNG are explicit seams;
+whole GameClass scratch/MenuFunc/GPU image parity is not claimed.
+
+Real Diana from the archived116 Poison route starts at23 HP/25 MP with Poison.
+Her learned Poisona (ID3/cost3) cures it; Cure (ID1/cost4) restores38 HP/18 MP.
+A full-target repeat leaves MP unchanged. All seven command/list/target,
+post-cast, returned-field and walking saves replay. Walking resumes at9245/
+Map1/gen13, state13254710689180683281. There are no live party, inventory,
+HP/status or RNG injections. Separate copied retail members verify whole-party
+Cure, a single charge, last-MP depletion and disabled-list refusal.
+The existing castle-return story branch at7209/Map1/gen14 is preserved; this
+menu milestone does not replace player slots or claim a later story advance.
+
+All136 unique Release CTest target names pass:6 focused checks (138.74s)
+and130 remaining checks (481.68s). The final package builds. Native fixture
+regeneration is byte-identical. All283 prior frozen artifacts in eleven109-119
+manifests match unchanged. Source/blob, fixture, binary, harness, asset, replay
+and screenshot hashes are in `reports/field-magic-fixtures.json`; see
+`docs/FIELD_MAGIC.md` and `reports/field-magic-0.1.120.md`.
+
+Fourteen exact source blobs are unchanged between menu pinb17a6a6 and clean
+Oracle head3b798b8. Gameplay35d1207/presentationc0cc668 pins stay unchanged;
+FFOracle and FFSmith are untouched. GitHub Desktop description:
+`reports/commit-0.1.120.txt`. Local commit only; never push.
+
+Suggested next choices: functional field Equipment using existing verified
+equipment rules, or ordinary story exploration from the preserved castle/world
+map branch. Let the user choose before the next implementation milestone.
+
+## Historical 0.1.119: functional field Items consumables
 
 Started clean at `eb8e210f4c93a39e9567b5db1d458bb15edd82bc` (0.1.118).
 The user selected functional field Items. The actual active bag now supports
