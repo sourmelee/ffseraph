@@ -1,0 +1,62 @@
+[
+  {
+    "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "path": "ffd/field/hazards.py",
+    "sha256": "6ad4f80e946982a343f6e5d2a51025edbb87c4aaf741b3d5c64c24c22ffa82ef",
+    "git_blob": "18de406e1b4fc4ddbf05d8c36fef1115e50b0027"
+  },
+  {
+    "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "path": "ffd/field/party_ops.py",
+    "sha256": "afb9ff084123f05e59c175e5317511a02ec77ecd8f073c666c13d9c6324e9512",
+    "git_blob": "ff870e0834d53f34316c29c4b702312e00fa1d7f"
+  },
+  {
+    "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "path": "tests/fixtures/field_hazard_vectors.json",
+    "sha256": "b9671600916409051aa35c8045d73995a7ec9656da8bbba5fc8a971fcf19f641",
+    "git_blob": "71b552d0e9935f74222ccbdaf6e75d395e860f40"
+  },
+  {
+    "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "path": "docs/formats/field_constant.md",
+    "sha256": "bb675812ee3b5aa175f0096a4df828c1ae5ad8ecac085028b9dc92d56a163c75",
+    "git_blob": "8663cb92d2d922707f13b5f6ee074a5e00eda50b"
+  },
+  {
+    "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+    "path": "tools/field_oracle.py",
+    "sha256": "289663ce810299e24e94992b4f6dc085e46c865e03f856c520753b49d0de41dc",
+    "git_blob": "3d5e3ef3f0ec7248875c7104344be11bc9ed009f"
+  },
+  {
+    "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+    "path": "ffd/field/hazards.py",
+    "sha256": "6ad4f80e946982a343f6e5d2a51025edbb87c4aaf741b3d5c64c24c22ffa82ef",
+    "git_blob": "18de406e1b4fc4ddbf05d8c36fef1115e50b0027"
+  },
+  {
+    "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+    "path": "ffd/field/party_ops.py",
+    "sha256": "afb9ff084123f05e59c175e5317511a02ec77ecd8f073c666c13d9c6324e9512",
+    "git_blob": "ff870e0834d53f34316c29c4b702312e00fa1d7f"
+  },
+  {
+    "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+    "path": "tests/fixtures/field_hazard_vectors.json",
+    "sha256": "b9671600916409051aa35c8045d73995a7ec9656da8bbba5fc8a971fcf19f641",
+    "git_blob": "71b552d0e9935f74222ccbdaf6e75d395e860f40"
+  },
+  {
+    "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+    "path": "docs/formats/field_constant.md",
+    "sha256": "d1ce9cf6c4ce12062b97ec71371746fa7c63c1b294be6eb854c28088114d68c9",
+    "git_blob": "3b54d70b1a09b43c5af71e0a393f9baaef943b9e"
+  },
+  {
+    "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+    "path": "tools/field_oracle.py",
+    "sha256": "289663ce810299e24e94992b4f6dc085e46c865e03f856c520753b49d0de41dc",
+    "git_blob": "3d5e3ef3f0ec7248875c7104344be11bc9ed009f"
+  }
+]

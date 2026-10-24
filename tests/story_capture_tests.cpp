@@ -56,23 +56,20 @@ int main(int argc,char** argv){try{
     }
     {
         const auto source=readStoryCheckpoint(fixtures/"pc_checkpoint_0_1_108_field.ffs");auto live=restore(source);StoryJournal inputs=source.journal;auto cfg=config("actual-poison",900);
-        StoryCapture capture(cfg);capture.startSession(*live,inputs,source.seed);StoryInput a;a.keys=0x40000;capture.attempting(a);inputs.append(a);std::string reason;
-        try{applyStoryInput(*live,a);}catch(const Unsupported& e){reason=e.what();}
-        check(reason=="Live walking poison damage is not integrated","Existing walking-poison boundary must remain exact");const auto failed=storyStateFingerprint(*live);
-        capture.stopped(*live,inputs,reason,StoryStopKind::runtime,"actual retained boundary\n");capture.flush();check(capture.status().warning.empty(),"Actual stop capture failed");
-        const auto current=readStoryCheckpoint(cfg.directory/"stop-01.ffs"),prior=readStoryCheckpoint(cfg.directory/"stop-01-before.ffs");
-        check(prior.state==source.state&&prior.journal.ticks==source.journal.ticks&&current.state==failed,"Automatic pre-failure prefix and partial state");
-        check(current.boundary==reason&&current.journal.ticks==prior.journal.ticks+1,"Exact failed input retained");
-        auto loaded=restore(prior);std::string repeated;try{applyStoryInput(*loaded,a);}catch(const Unsupported& e){repeated=e.what();}
-        check(repeated==reason&&storyStateFingerprint(*loaded)==failed,"Before checkpoint plus attempted input must reproduce partial failure");
-        loaded=restore(current);check(loaded->retainedBoundary==reason&&storyStateFingerprint(*loaded)==failed,"Failed-state replay");
-        const auto rng=loaded->randomDraws;try{loaded->tick();}catch(const Unsupported&){}check(storyStateFingerprint(*loaded)==failed&&loaded->randomDraws==rng,"Unsupported retry must stay frozen");
-        const auto m=read(cfg.directory/"stop-01.meta");check(m.find("attempt 0 262144 0 0")!=std::string::npos,"Failed input must be described outside the prefix");
+        StoryCapture capture(cfg);capture.startSession(*live,inputs,source.seed);StoryInput a;a.keys=0x40000;capture.attempting(a);inputs.append(a);
+        check(!applyStoryInput(*live,a).service&&!live->retainedBoundary,"Implemented walking Poison must complete its real step");
+        const auto after=storyStateFingerprint(*live);capture.succeeded(*live,inputs);
+        // The original poison stop is frozen in115 evidence. This current display
+        // capture now verifies the successfully completed damage tick and its prefix.
+        capture.stopped(*live,inputs,"walking-poison-completed",StoryStopKind::display,"actual Poison HP update\n");capture.flush();check(capture.status().warning.empty(),"Actual Poison capture failed");
+        const auto prior=readStoryCheckpoint(cfg.directory/"stop-01-before.ffs");check(prior.state==after&&prior.journal.ticks==inputs.ticks,"Capture prefix must include the completed damage tick");
+        auto loaded=restore(prior);check(!loaded->retainedBoundary&&storyStateFingerprint(*loaded)==after,"Completed Poison damage capture must replay");
+        check(read(cfg.directory/"stop-01.meta").find("walking-poison-completed")!=std::string::npos,"Poison capture retains its display diagnostic");
     }
     {
         FieldStoryRuntime custom(root,42);configure(custom);StoryJournal inputs;auto cfg=config("custom-seed");StoryCapture capture(cfg);capture.startSession(custom,inputs,42);
         StoryInput a;capture.attempting(a);inputs.append(a);applyStoryInput(custom,a);capture.succeeded(custom,inputs);capture.flush();const auto cp=readStoryCheckpoint(cfg.directory/"recent-01.ffs");
         check(cp.seed==42&&storyStateFingerprint(*restore(cp))==cp.state,"Automatic capture must preserve nondefault RNG seed");
     }
-    std::cout<<"CAPTURE: bounded rolling/stops;deduplicated paints;restart;exclusive writer;64KiB diagnostics;unmarked/asset directory protection;read-only failures;exact109 menu replay;actual Poison prefix+failed input+partial checkpoint;frozen retry;custom seed\n";return 0;
+    std::cout<<"CAPTURE: bounded rolling/stops;deduplicated paints;restart;exclusive writer;64KiB diagnostics;unmarked/asset directory protection;read-only failures;exact109 menu replay;actual completed Poison damage/prefix replay;archived115 failure retained;custom seed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

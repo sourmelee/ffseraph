@@ -105,3 +105,15 @@ reports/field-queries*.md text eol=lf
 reports/field-queries*.ffs -text
 reports/upstream-review-0.1.115.json text eol=lf
 reports/commit-0.1.115.txt text eol=lf
+
+tools/export_walking_poison_arm.py text eol=lf
+tools/prepare_walking_poison_pinned.py text eol=lf
+docs/WALKING_POISON.md text eol=lf
+reports/walking-poison*.json text eol=lf
+reports/walking-poison*.md text eol=lf
+reports/walking-poison*.log text eol=lf
+reports/walking-poison*.txt text eol=lf
+reports/walking-poison-stop-115.txt binary
+reports/walking-poison*.ffs -text
+reports/upstream-review-0.1.116.json text eol=lf
+reports/commit-0.1.116.txt text eol=lf

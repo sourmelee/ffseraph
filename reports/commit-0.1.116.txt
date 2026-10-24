@@ -1,0 +1,17 @@
+0.1.116: implement original walking Poison damage
+
+Apply Poison only on the original completed-step cadence and disease gate,
+using real party slots, persistent HP and existing sound12 reservations. Preserve
+native clamping, signed arithmetic, slot aliases, statuses/MP and damage-floor guards.
+
+Verify1024 original ARM calls and60 unchanged pinned hazard vectors. Reproduce
+and migrate the exact115 failed tick before rebuilding its prefix; reject altered
+partials. The real poisoned party completes two damage intervals,25→23→21 HP,
+with no idle repeats or extra RNG. Replay both saves and inspect the real menu.
+
+All128 Release CTest targets pass (552.05s), including automatic capture,
+old checkpoints, repeated real Poison intervals and complete battle/field return.
+All1024 new native calls and60 unchanged pinned Poison cases match.
+
+Keep all185 prior artifact hashes, exact reference pins and player files intact.
+Next authorized work: actor appearance/animation commands at Castle Lux. No push.

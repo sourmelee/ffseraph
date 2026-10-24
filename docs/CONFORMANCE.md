@@ -1,6 +1,49 @@
 # FFOracle native conformance
 
-## Current 0.1.115: field event/actor/record query batch
+## Current 0.1.116: walking Poison and persistent HP
+
+Started clean at `f3f29c4e18f949755c91e0a4954c10fe329e2b59` (0.1.115).
+The original completed-step Poison predicate and damage now use the live eight
+party slots and persistent member images, behind the existing disease common.
+Retail cadence4/divisor16, sound12, original HP clamp, signed arithmetic and
+slot alias order are preserved. Poison leaves MP/status intact and cannot KO a
+valid member. Idle/menu frames do not repeat a completed-step damage pass.
+Damage floors retain their prior guard and order. PC paints satisfy the native
+draw request; no extra flash is invented. A lifecycle witness records damage.
+
+512 new original ARM predicate/damage profiles (1024 invocations, zero NULL hits)
+match complete member images and sound counts, including64 retail cadence cases.
+All60 unchanged Poison vectors from the pinned180-case hazard fixture also pass.
+The model, fixture and oracle are unchanged at the clean current Oracle head;
+only unrelated chip-animation/minimap documentation corrections intervene.
+No upstream update adopted; Oracle/Smith and authority pins are unchanged.
+
+The exact115 executable captured the old9147/Map1/gen13 stop. Failed state
+14337237468567845894 validates before prefix3717699080344846890 is rebuilt.
+A tampered partial rejects. The real next step completes at9148, Diana/member6
+HP25→23 of38; MP/status/RNG stay intact. Thirty idle frames cause no damage.
+Four normal back-and-forth steps produce the next pass at9202, leaving21 HP.
+Both current saves replay; menu rendering shows23/38 HP and Poison. No status,
+party, inventory, encounter or RNG injection is used.116 accepts97-115 saves.
+Automatic capture now stores the completed damage tick; the old failed output
+is frozen in115 artifacts rather than retained as an obsolete live expectation.
+
+All128 Release CTest targets pass (552.05s), including automatic capture,
+old checkpoints, repeated real Poison intervals and complete battle/field return.
+All1024 new native calls and60 unchanged pinned Poison cases match.
+
+All185 artifacts from the seven recent manifests remain unchanged:115 queries22,
+114 spells38,113 equipment28,112 commands28,111 HUD30,110 capture23,109 menu16.
+Exact commits/source/fixture hashes are in `reports/walking-poison-fixtures.json`
+and `reports/upstream-review-0.1.116.json`. Player files and older expected bytes
+are untouched. See `docs/WALKING_POISON.md` and `reports/walking-poison-0.1.116.md`.
+
+Next already authorized: actor appearance/image/animation commands at Castle Lux,
+starting0x5A, event3/block55/payload9053. Finish that separate verified milestone
+right after this local commit. Damage floors, type4 queries, other enemy targeting
+and functional field screens remain explicit future work. Never push.
+
+## Historical 0.1.115: field event/actor/record query batch
 
 Started clean at `ba53c704866606b3dd89e15f6b9d44b92f716cb9` (0.1.114).
 The Castle Lux stop now reads event3's actual actor Y=22 and continues its

@@ -1,4 +1,5 @@
 #include "battle_spells.h"
+#include "field_poison.h"
 #include "battle_victory.h"
 #include "battle_poison.h"
 #include "battle_target_order.h"
@@ -529,8 +530,15 @@ void FieldStoryRuntime::finishPlayerInput(bool selectPressed) {
             throw Unsupported("Live damage-floor effects are not integrated");
         const bool disease=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x21),banks,scene)==1;
         const int steps=banks.variable(0,constants_.u8(0x2f)),period=constants_.u8(0x85);
-        if(disease && steps>=period && steps==(period?steps/period:0)*period && anyMember(0xc1,1))
-            throw Unsupported("Live walking poison damage is not integrated");
+        if(disease){
+            if(!scene.partyMembers)throw Unsupported("Walking Poison requires persistent party ownership");
+            if(fieldPoisonDue(steps,std::uint8_t(period),*scene.partyMembers)){
+                if(legacyBoundaryValidation_=="Live walking poison damage is not integrated")throw Unsupported(legacyBoundaryValidation_);
+                damageFieldPoison(*scene.partyMembers,constants_.u8(0x83),[this](int id){scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};});
+                // Original GameClass+169c8 requests a draw; PC already paints every tick.
+                record("MovePlayer.DamagedPoison");
+            }
+        }
     }
     if(player[A::action]==1 && selectPressed) {
         const auto hit=fieldSelectEvent(map,chipAttributes,actors->collision(map,chipAttributes),0,unsigned(player[A::moveDirection]),

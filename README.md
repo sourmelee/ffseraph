@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.115**.
+Started 2026-09-19. Native reconstruction version **0.1.116**.
 Current checkpoint notes updated 2026-10-24.
+
+Walking Poison now applies its original periodic HP loss and sound against the
+real party, preserves Poison/MP and allows continued walking. Old stopped saves
+verify and resume. See [walking Poison](docs/WALKING_POISON.md).
 
 Castle Lux's reported actor-coordinate stop now continues through the gate
 conversation. The related event/header, coordinate, call-record and image queries
