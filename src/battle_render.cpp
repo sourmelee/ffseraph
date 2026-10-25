@@ -152,6 +152,13 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
     auto bg=battleBackgroundDraw(size[0],size[1],s.battle.view().i32(0x6de8),s.battle.view().i32(0x6df0),
         s.battle.view().u32(0xe4)&1?std::array<int,2>{s.battle.view().i32(0xe8),s.battle.view().i32(0xec)}:std::array<int,2>{});
     drawBattleRectangle(out.pixels,background->pixels,bg,s.resources.palette.controllers.texture(12).color);out.commands.push_back(bg);
+    // DrawBtlBg owns the magic screen layer at+50 before any actors/effects.
+    // It must not tint the later party UI or be applied a second time there.
+    if(const auto rgba=battleScreenColor(s.battle,0x50)){
+        const ImagePixels white{1,1,{255,255,255,255}};
+        const BattleDrawCommand tint{-1,-1,0,0,{0,0,1,1},{0,0,640,384},*rgba};
+        drawBattleRectangle(out.pixels,white,tint);out.commands.push_back(tint);
+    }
     // Other drawing producers stay explicit rather than silently disappearing.
     if(s.battle.view().u64(0x28) || s.battle.view().u64(0x30))
         throw Unsupported("Battle scene has unconnected effect/particle/animation drawing");

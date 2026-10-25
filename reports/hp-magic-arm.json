@@ -1,0 +1,24 @@
+{
+  "profiles": {
+    "D": 128,
+    "H": 128,
+    "A": 96,
+    "U": 96,
+    "E": 64
+  },
+  "original_top_level_invocations": 512,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "exporter_sha256": "d75617f28b21e109169a0c91466880934b053ec74e28fc4d3aaa7de5aa62aa66",
+  "fixture_sha256": "efc671b97970d53d18ac3156269cfc826d894894103ee4b908dd17b45595c061",
+  "scope": "Plain White/Black formula1/2 HP healing/damage, source attribution, pending HP and complete normalized casting/use/effect battle images. Both sides, undead/absorption, single/all targets, cost/seal gates and global tint phases.",
+  "seams": [
+    "GetMgcData returns allocated original-layout spell; expected outputs execute original ARM only.",
+    "Prescribed GetRand words; native Rand/numeric/target helpers run and consumption is checked.",
+    "Animation, status palette, static flash and EffectPlay services recorded using normalized object/controller identities. Target objects have zero textures; real target palette events are covered by the separate palette fixture.",
+    "CalcActivateParam intercepted without mutation; no persistent field aura in these profiles. Spell names are null; MP refusal uses a synthetic empty system message copied through a bounded string seam.",
+    "Complete BC hashes normalize persistent member, object and actor pointers; all other bytes compared."
+  ]
+}

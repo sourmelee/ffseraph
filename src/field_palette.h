@@ -17,6 +17,7 @@ struct PaletteController {
     bool staticAttackFlash=false; // Adapter tag for the one verified fixed event profile.
     bool staticDisappearance=false;
     bool scriptFade=false;
+    bool magicRotate=false; // Original target spell event2, duration8, restored by SetStatusPal.
     PaletteColor target;
     PaletteColor eventStart,eventEnd; // Native event work at+40/+64, distinct from change target+1c.
 };
@@ -45,6 +46,7 @@ public:
     void setStaticAttackFlash(int id); // Original mode2,white multiply/add,duration1,no delay.
     void setStaticDisappearance(int id); // Original color0/event1/duration20, no delay.
     void setEventFade(int id,std::uint32_t rgba,int strength,int duration,bool reverse,int delay=0);
+    void setMagicTargetRotate(int id,std::uint32_t rgba,int delay=0);
     bool changing(int id) const;
     std::int32_t time(int id) const;
     void pause(int id);

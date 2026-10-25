@@ -1,0 +1,298 @@
+{
+  "runtime": "0.1.124",
+  "baseline_commit": "c4a6a9b2fedb53fefeec36ac7db42f100aa6c37d",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "original_arm_invocations": 2456,
+  "release_ctest_targets": 147,
+  "previous_frozen_artifacts": 417,
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_HP_MAGIC.md",
+      "sha256": "b61e627be8749a04f7be14acda6c7644c006598c511a5382912783ac73664e6b"
+    },
+    {
+      "path": "reports/commit-0.1.124.txt",
+      "sha256": "bab93111f46d90489176846f67ec44152924c77b811c6c7653cda5e512985271"
+    },
+    {
+      "path": "reports/hp-magic-0.1.124.md",
+      "sha256": "9cb3d6ba137514915f14df5133acd4337c10acf1167327da5f68cde86071b345"
+    },
+    {
+      "path": "reports/hp-magic-arm.json",
+      "sha256": "455c5082c5b3e51ee1e54ef17bec84d9c3f7cb17c7dc57e0e1986ba5b12b239a"
+    },
+    {
+      "path": "reports/hp-magic-blizzard-all-124-before.ffs",
+      "sha256": "210a725926527b1bd05963c822dcb15c2a90c7b00098e4136e6d106181610273"
+    },
+    {
+      "path": "reports/hp-magic-blizzard-all-124-effect.ffs",
+      "sha256": "ff91ad6b3181dac523e66057923714ac5081d073755c2a7b1a0d000b693103c7"
+    },
+    {
+      "path": "reports/hp-magic-blizzard-all-124-palette.ffs",
+      "sha256": "ff91ad6b3181dac523e66057923714ac5081d073755c2a7b1a0d000b693103c7"
+    },
+    {
+      "path": "reports/hp-magic-blizzard-all-124-return.ffs",
+      "sha256": "ea05ec9268a248f78103a80a0fe7fb1baa85797f1a65379c2796f4c15e069405"
+    },
+    {
+      "path": "reports/hp-magic-blizzard-all-124.png",
+      "sha256": "cdffb81e9af191db91c953f384304a9f76f3d8bb70faa78bb7c1c38022fe5085"
+    },
+    {
+      "path": "reports/hp-magic-blizzard-all-124.txt",
+      "sha256": "1ee2fccdf913f001b5755087697169049496f8ca5e1e459a55961025af340e0f"
+    },
+    {
+      "path": "reports/hp-magic-build-124.log",
+      "sha256": "b53f96174ba45b7409285661871858a2186106232313ca210e8c9202f213f2bf"
+    },
+    {
+      "path": "reports/hp-magic-ctest-124.log",
+      "sha256": "40418e822f35fcac455763495f5694b07fc0c33badac6eb3f834aad89c2b341c"
+    },
+    {
+      "path": "reports/hp-magic-ctest-detail-124.log",
+      "sha256": "dc3a5cd479df3565767f887c8a56791b2b35bc0064242b34f9cb3abad6dd6174"
+    },
+    {
+      "path": "reports/hp-magic-cura-all-124-before.ffs",
+      "sha256": "a16a5a277dce69cf855a9b716debd96baa69f5a3bae2590f4fab81e1670d7037"
+    },
+    {
+      "path": "reports/hp-magic-cura-all-124-effect.ffs",
+      "sha256": "375ee2505138b9b16c007e64a69ba1325678223360719366557846c3eebc8b5a"
+    },
+    {
+      "path": "reports/hp-magic-cura-all-124-return.ffs",
+      "sha256": "c33d4b2b39fe9a138fc04fa54ba9422f466e7bb5372197dc320b3a591009c6f5"
+    },
+    {
+      "path": "reports/hp-magic-cura-all-124.png",
+      "sha256": "d644adfd645f85631ceb4d23d82687e5b43fb5a5fb58de9a6c1b89b86b2c697c"
+    },
+    {
+      "path": "reports/hp-magic-cura-all-124.txt",
+      "sha256": "184fa0775e226096c4b38b5f9145add79e79815bddc68d499cf39c6cb6178c63"
+    },
+    {
+      "path": "reports/hp-magic-cura-return-124.png",
+      "sha256": "8a88895e7802be938195197ce7d4757e86bee717e5fc382b59514ae24a7872ae"
+    },
+    {
+      "path": "reports/hp-magic-cura-return-124.txt",
+      "sha256": "d46428e4634a0e421b65782c7678a87af4952ce76aaed8c736bc23e79084ac85"
+    },
+    {
+      "path": "reports/hp-magic-fire-124-before.ffs",
+      "sha256": "a6ca82cf232b6e9f9fb75c9015759b9f4050fa5bec1e8f81f7c62ab43e5cc5e2"
+    },
+    {
+      "path": "reports/hp-magic-fire-124-effect.ffs",
+      "sha256": "e3c5869dd351955e488889ce18ae1cd382b6b75df2101a8f464270f648af6e18"
+    },
+    {
+      "path": "reports/hp-magic-fire-124-palette.ffs",
+      "sha256": "e3c5869dd351955e488889ce18ae1cd382b6b75df2101a8f464270f648af6e18"
+    },
+    {
+      "path": "reports/hp-magic-fire-124-return.ffs",
+      "sha256": "b5eed7467f17dda0bb4cbe14812845ae0e1415b2fb11e803b9e6ce7a7e7a5c86"
+    },
+    {
+      "path": "reports/hp-magic-live-124.json",
+      "sha256": "2fc5837ccf3a30edeebba75a2329638d0419f61921d4f6bfc5eabdf38c6dc3cd"
+    },
+    {
+      "path": "reports/hp-magic-live-build-124.log",
+      "sha256": "eb1d31847ebe62d11a163ce475af25f41e6f754a00ad482611da6270959fec3c"
+    },
+    {
+      "path": "reports/hp-magic-party-fire-124-before.ffs",
+      "sha256": "210a725926527b1bd05963c822dcb15c2a90c7b00098e4136e6d106181610273"
+    },
+    {
+      "path": "reports/hp-magic-party-fire-124-effect.ffs",
+      "sha256": "5bb638070c9e00b9adf14b1552e7772549fa4c54f448ec0d3fe4ff936f98d1fb"
+    },
+    {
+      "path": "reports/hp-magic-party-fire-124-palette.ffs",
+      "sha256": "5bb638070c9e00b9adf14b1552e7772549fa4c54f448ec0d3fe4ff936f98d1fb"
+    },
+    {
+      "path": "reports/hp-magic-party-fire-124-return.ffs",
+      "sha256": "a16a5a277dce69cf855a9b716debd96baa69f5a3bae2590f4fab81e1670d7037"
+    },
+    {
+      "path": "reports/hp-magic-party-fire-124.png",
+      "sha256": "712fdd81b8bbb45a8a57af17dc3cd77e8c8c317af1abf80de962aafc3540e202"
+    },
+    {
+      "path": "reports/hp-magic-party-fire-124.txt",
+      "sha256": "4a7f3bbfe7d969b256f8a96660b6b2d19c29860a3093dd036a8104715271f83f"
+    },
+    {
+      "path": "reports/hp-magic-preservation-124.json",
+      "sha256": "ab37927aa61984187017716ef2f919caa98f5e71d000c5757706b7d11bf26d09"
+    },
+    {
+      "path": "reports/hp-magic-spell-13-124-return.ffs",
+      "sha256": "8f67c320d0a2706ee08189194bef6502699f9a690f578443bbfb92979cef1a5f"
+    },
+    {
+      "path": "reports/hp-magic-spell-19-124-return.ffs",
+      "sha256": "5262db81ff1198d7e02e75014d2dfd03c45440bb13b6a991f0690cb8e629c012"
+    },
+    {
+      "path": "reports/hp-magic-spell-27-124-return.ffs",
+      "sha256": "c3c6f10119d30197d6d7bcb4fcd478c814d62fa1350dcf4281284e4ce50db940"
+    },
+    {
+      "path": "reports/hp-magic-spell-31-124-return.ffs",
+      "sha256": "c41de6c9147b8188cb7e52300ad7231b0da4259d76558d3b15608d2330a8fa71"
+    },
+    {
+      "path": "reports/hp-magic-spell-32-124-return.ffs",
+      "sha256": "49a6f75f882e3ee4fd5b31604e7191f881718d3aca852984f8887a0a91ede19e"
+    },
+    {
+      "path": "reports/hp-magic-spell-33-124-return.ffs",
+      "sha256": "55ae86cb70a2da987e20546b005f82d5aab37f7d91c14830ddc9cc87f7ce2e5c"
+    },
+    {
+      "path": "reports/hp-magic-spell-46-124-return.ffs",
+      "sha256": "f1fe85387c0103ffee78525f157012afd264cea5e3376c7e54aa28338b94790e"
+    },
+    {
+      "path": "reports/hp-magic-survey-124.json",
+      "sha256": "dcbbfa82599788491567a6d9d96d220b22fe484fd7f4876a42e8e7eca178f095"
+    },
+    {
+      "path": "reports/hp-magic-survey-before-actions-124.ffs",
+      "sha256": "210a725926527b1bd05963c822dcb15c2a90c7b00098e4136e6d106181610273"
+    },
+    {
+      "path": "reports/hp-magic-survey-encounter-entry-124.ffs",
+      "sha256": "ee74de38cf9ef5cfb1a2593b2a02d6018d91238e71cbd9693ac65864ffeb955e"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-1-effect-124.ffs",
+      "sha256": "71fa734dbe765f864095dfd42af5b2e9d2b817eac7fd15c4c08554c928967c9a"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-1-return-124.ffs",
+      "sha256": "f6a6e2bc436ca7c05f1148a84b968569a92866081906b3fddb75a56c65fb0893"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-1-source-124.ffs",
+      "sha256": "210a725926527b1bd05963c822dcb15c2a90c7b00098e4136e6d106181610273"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-155-before-124.ffs",
+      "sha256": "5f309f5bc312f18e7fcacd6f68ccb3dd27d62f895f9db204a9f68730516dd25f"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-155-source-124.ffs",
+      "sha256": "210a725926527b1bd05963c822dcb15c2a90c7b00098e4136e6d106181610273"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-155-stop-124.ffs",
+      "sha256": "fae07376af4bfe2122ecfdb8f26fd8e1e67b7113bf5ed678ae85ff18a49614d2"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-155-stop-124.json",
+      "sha256": "e3778bb11a65fbdb9dbaef2743b62840483f1120b4252241a8b64a1edfa5e23a"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-2-effect-124.ffs",
+      "sha256": "58f251ee669dd227825f8aae665736c1aeaed8d1306ef7a7e83b78f366b4bf04"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-2-return-124.ffs",
+      "sha256": "43991a5d4155621749dbd0760fd5502dcd058e7ec12d3538b7c3cc6612f3adff"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-2-source-124.ffs",
+      "sha256": "210a725926527b1bd05963c822dcb15c2a90c7b00098e4136e6d106181610273"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-25-effect-124.ffs",
+      "sha256": "e3c5869dd351955e488889ce18ae1cd382b6b75df2101a8f464270f648af6e18"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-25-return-124.ffs",
+      "sha256": "b5eed7467f17dda0bb4cbe14812845ae0e1415b2fb11e803b9e6ce7a7e7a5c86"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-25-source-124.ffs",
+      "sha256": "210a725926527b1bd05963c822dcb15c2a90c7b00098e4136e6d106181610273"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-3-effect-124.ffs",
+      "sha256": "786bafe7050b14445620d511aede06c498cbd4845959c4ac238344e96f7eb9d9"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-3-return-124.ffs",
+      "sha256": "faba885537c8d972f563e8edec94b76d64a62930e7daa23efd5b757f60bd03bb"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-3-source-124.ffs",
+      "sha256": "210a725926527b1bd05963c822dcb15c2a90c7b00098e4136e6d106181610273"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-49-before-124.ffs",
+      "sha256": "4d504d36977fb002e778430982a12175f61080f10b3d0e369dc4813536825090"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-49-source-124.ffs",
+      "sha256": "210a725926527b1bd05963c822dcb15c2a90c7b00098e4136e6d106181610273"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-49-stop-124.ffs",
+      "sha256": "ae05ec950137e1077da328534a6d67c41de5952a0fb2917fd8b226ba64de5b6b"
+    },
+    {
+      "path": "reports/hp-magic-survey-live-spell-49-stop-124.json",
+      "sha256": "498f6aa4232f5e3c719fcc5323a3193d2970c9119f8c2e22767de4c2408cf524"
+    },
+    {
+      "path": "reports/hp-magic-survey-menu-survey-return-124.ffs",
+      "sha256": "d4d437226258f4873af729de05fa27aa753acabfe02f3b38854fddf48fdbc016"
+    },
+    {
+      "path": "reports/hp-magic-validation-124.json",
+      "sha256": "8c914a614accd5acbad0029704174fb6e57d569a3b2de17e1e4eb613189160a8"
+    },
+    {
+      "path": "reports/magic-palette-arm.json",
+      "sha256": "4cccb86e5cf66adb6897d0e5c8e71037a7a02c3d9635f158fec2fcaa6ed94ffe"
+    },
+    {
+      "path": "reports/upstream-review-0.1.124.json",
+      "sha256": "9c67579e4751b430efaccc425b846fac48980761b1913d86c000294a6bda71d7"
+    },
+    {
+      "path": "tests/fixtures/hp_magic_arm.txt",
+      "sha256": "efc671b97970d53d18ac3156269cfc826d894894103ee4b908dd17b45595c061"
+    },
+    {
+      "path": "tests/fixtures/magic_palette_arm.txt",
+      "sha256": "3a803b0a4a01b344b5b0dbfc54dd20cf4374defd3261075f43e8f4a716c475b0"
+    },
+    {
+      "path": "tools/export_hp_magic_arm.py",
+      "sha256": "d75617f28b21e109169a0c91466880934b053ec74e28fc4d3aaa7de5aa62aa66"
+    },
+    {
+      "path": "tools/export_magic_palette_arm.py",
+      "sha256": "47ed3611010c558aa2093f1280b88f0ee4dae7c7673cd249e3f2ca29fbaf4868"
+    }
+  ]
+}

@@ -204,3 +204,16 @@ reports/enemy-magic*.ffs -text
 reports/physical-magic*.json text eol=lf
 reports/upstream-review-0.1.123.json text eol=lf
 reports/commit-0.1.123.txt text eol=lf
+
+# Plain White/Black HP spells and target palettes, milestone124.
+tools/export_hp_magic_arm.py text eol=lf
+tools/export_magic_palette_arm.py text eol=lf
+docs/BATTLE_HP_MAGIC.md text eol=lf
+reports/hp-magic*.json text eol=lf
+reports/hp-magic*.md text eol=lf
+reports/hp-magic*.log text eol=lf
+reports/hp-magic*.txt text eol=lf
+reports/hp-magic*.ffs -text
+reports/magic-palette*.json text eol=lf
+reports/upstream-review-0.1.124.json text eol=lf
+reports/commit-0.1.124.txt text eol=lf

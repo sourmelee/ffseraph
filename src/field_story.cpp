@@ -1,4 +1,5 @@
 #include "battle_spells.h"
+#include "battle_magic_visual.h"
 #include "field_poison.h"
 #include "field_actor_appearance.h"
 #include "battle_victory.h"
@@ -797,6 +798,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         };
                         action.spellAction=[this,&action](unsigned slot) {
                             BattleSpellServices spell;
+                            spell.retainHPFamilyBoundary=legacyBoundaryValidation_.rfind("BattleScene retained Spell ",0)==0&&
+                                legacyBoundaryValidation_.find(" execution requires its native family owner: formation ")!=std::string::npos;
                             spell.message=[this,slot](const std::string& text,int id,int duration){
                                 if(id==-2){const auto a=battle.actor(slot);const auto& name=battleControls.spells.at(a.i32(0x46c))[0];if(name.empty())return;
                                     startBattleTopMessage(battle,name,duration);const int cat=battlePersistent.magic.at(a.i32(0x46c)).view().u8(0x10);battle.view().put32(0x7d74,cat>=1&&cat<=3?cat*2+0x68:0);
@@ -805,6 +808,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             spell.effect=[this](int bank,int entry,int base,int target,int variant,int priority,int weapon,bool flip){
                                 const int id=battleEffects.play(root_,*scene.effects,resources,battle,battlePersistent,battleModels,bank,entry,base,target,variant,priority,weapon);
                                 if(id>=0&&flip)battleEffects.bindings.at(id).flip=1;
+                            };
+                            spell.targetPalette=[this](unsigned slot,unsigned color,int delay){
+                                setBattleMagicTargetPalette(battle,slot,color,delay,battleModels,*scene.effects,resources.palette.controllers);
+                            };
+                            spell.targetList=[this](unsigned partySlots,int mode,unsigned flags){
+                                return battleTargetIDs(battle,partySlots,mode,flags,battleModels);
                             };
                             execBattleSpellAction(battle,battlePersistent,5,slot,action,spell);
                         };

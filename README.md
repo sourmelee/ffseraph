@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.123**.
+Started 2026-09-19. Native reconstruction version **0.1.124**.
 Current checkpoint notes updated 2026-10-25.
+
+Ten additional **White/Black HP spells** now cast, apply their original effects
+and return to battle. Fire/Blizzard target palettes and all-target ordering are
+owned; actual party injuries from Fire are repaired by Cura through normal UI
+input. Later families stay guarded. See [battle HP spell scope](docs/BATTLE_HP_MAGIC.md).
 
 The battle lab now surveys 211 learned player spells, 111 actual menu entries
 and six live input routes. Goblin Punch now casts, damages its target and

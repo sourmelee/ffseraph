@@ -6,6 +6,7 @@
 #include "debug_profile.h"
 #include <algorithm>
 #include <chrono>
+#include <cstring>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
@@ -92,6 +93,16 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     if(s.fieldMenu.active()&&s.fieldMenu.equipmentEnabled){const auto& e=s.fieldMenu.equipment;h.text("FieldEquipment121.enabled");h.number(e.ids.size());h.words(e.ids);h.number(e.keys.size());h.words(e.keys);h.number(e.cursor);}
     if(s.fieldMenu.active()&&s.fieldMenu.magicEnabled){const auto& m=s.fieldMenu.magic;h.text("FieldMagic120.enabled");h.number(m.commands.size());h.words(m.commands);h.number(m.commandEnabled.size());h.words(m.commandEnabled);h.number(m.spells.size());h.words(m.spells);h.words(m.icons);h.words(m.selectable);h.number(m.columns);h.number(m.cursor);}
 
+    // The new event2 owner is explicit, while all pre124 palette profiles keep
+    // their historical fingerprint shape. Float bits include active color work.
+    for(int id=0;id<512;++id)if(s.resources.palette.controllers.controller(id).magicRotate){
+        const auto& c=s.resources.palette.controllers.controller(id);const auto& t=s.resources.palette.controllers.texture(id);
+        h.text("BattleMagicPalette124");h.number(id);h.number(c.flags);h.number(c.elapsed);h.number(c.duration);h.number(c.loops);h.number(c.reverse);
+        h.number(c.eventMode);h.number(c.eventLoops);h.number(c.staticAttackFlash);h.number(c.staticDisappearance);h.number(c.scriptFade);
+        const auto color=[&](const PaletteColor& p){h.number(p.blend);h.number(p.staticDisappearance);h.number(p.eventBlend);
+            for(const auto& array:{p.multiply,p.add})for(float n:array){std::uint32_t bits;std::memcpy(&bits,&n,sizeof(bits));h.number(bits);}};
+        color(c.target);color(c.eventStart);color(c.eventEnd);h.number(t.valid);h.number(t.references);color(t.color);
+    }
     return h.value;
 }
 std::uint64_t storyStateFingerprint(const FieldStoryRuntime& s){return stateFingerprint(s);}
@@ -114,7 +125,7 @@ StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
     require(bool(checksum>>expected) && !(checksum>>extra) && hash.value==expected,"Save file is damaged");
     std::istringstream data(payload);std::string magic;unsigned format=0,count=0;StoryCheckpoint c;
     require(bool(data>>magic>>format>>std::quoted(c.runtime)) && magic=="FFSERAPH_CHECKPOINT" && format==1,"Save format is not supported");
-    require(c.runtime==checkpointRuntime || c.runtime=="0.1.97" || c.runtime=="0.1.98" || c.runtime=="0.1.99" || c.runtime=="0.1.100" || c.runtime=="0.1.101" || c.runtime=="0.1.102" || c.runtime=="0.1.103" || c.runtime=="0.1.104" || c.runtime=="0.1.105" || c.runtime=="0.1.106" || c.runtime=="0.1.107" || c.runtime=="0.1.108" || c.runtime=="0.1.109" || c.runtime=="0.1.110" || c.runtime=="0.1.111" || c.runtime=="0.1.112" || c.runtime=="0.1.113" || c.runtime=="0.1.114" || c.runtime=="0.1.115" || c.runtime=="0.1.116" || c.runtime=="0.1.117" || c.runtime=="0.1.118" || c.runtime=="0.1.119" || c.runtime=="0.1.120" || c.runtime=="0.1.121" || c.runtime=="0.1.122","Save belongs to a different FFSeraph version");
+    require(c.runtime==checkpointRuntime || c.runtime=="0.1.97" || c.runtime=="0.1.98" || c.runtime=="0.1.99" || c.runtime=="0.1.100" || c.runtime=="0.1.101" || c.runtime=="0.1.102" || c.runtime=="0.1.103" || c.runtime=="0.1.104" || c.runtime=="0.1.105" || c.runtime=="0.1.106" || c.runtime=="0.1.107" || c.runtime=="0.1.108" || c.runtime=="0.1.109" || c.runtime=="0.1.110" || c.runtime=="0.1.111" || c.runtime=="0.1.112" || c.runtime=="0.1.113" || c.runtime=="0.1.114" || c.runtime=="0.1.115" || c.runtime=="0.1.116" || c.runtime=="0.1.117" || c.runtime=="0.1.118" || c.runtime=="0.1.119" || c.runtime=="0.1.120" || c.runtime=="0.1.121" || c.runtime=="0.1.122" || c.runtime=="0.1.123","Save belongs to a different FFSeraph version");
     require(bool(data>>c.assets>>c.layout>>c.state>>c.savedAt>>c.seed>>c.frame>>c.map>>c.generation>>std::quoted(c.boundary)>>count),"Save file is incomplete");
     require(c.boundary.size()<=2048 && count<=maxRecords,"Save file has invalid metadata");
     for(unsigned i=0;i<count;++i){StoryInput a;int kind=0,confirm=0;
@@ -143,7 +154,7 @@ void writeStoryCheckpoint(const std::filesystem::path& path,const StoryCheckpoin
 StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t layout,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure):checkpoint_(std::move(c)),root_(root),configure_(configure) {
     legacy_=checkpoint_.runtime=="0.1.97";versionUpgrade_=checkpoint_.runtime!=checkpointRuntime;
-    require((checkpoint_.runtime==checkpointRuntime || legacy_ || checkpoint_.runtime=="0.1.98" || checkpoint_.runtime=="0.1.99" || checkpoint_.runtime=="0.1.100" || checkpoint_.runtime=="0.1.101" || checkpoint_.runtime=="0.1.102" || checkpoint_.runtime=="0.1.103" || checkpoint_.runtime=="0.1.104" || checkpoint_.runtime=="0.1.105" || checkpoint_.runtime=="0.1.106" || checkpoint_.runtime=="0.1.107" || checkpoint_.runtime=="0.1.108" || checkpoint_.runtime=="0.1.109" || checkpoint_.runtime=="0.1.110" || checkpoint_.runtime=="0.1.111" || checkpoint_.runtime=="0.1.112" || checkpoint_.runtime=="0.1.113" || checkpoint_.runtime=="0.1.114" || checkpoint_.runtime=="0.1.115" || checkpoint_.runtime=="0.1.116" || checkpoint_.runtime=="0.1.117" || checkpoint_.runtime=="0.1.118" || checkpoint_.runtime=="0.1.119" || checkpoint_.runtime=="0.1.120" || checkpoint_.runtime=="0.1.121" || checkpoint_.runtime=="0.1.122") && checkpoint_.assets==assets && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
+    require((checkpoint_.runtime==checkpointRuntime || legacy_ || checkpoint_.runtime=="0.1.98" || checkpoint_.runtime=="0.1.99" || checkpoint_.runtime=="0.1.100" || checkpoint_.runtime=="0.1.101" || checkpoint_.runtime=="0.1.102" || checkpoint_.runtime=="0.1.103" || checkpoint_.runtime=="0.1.104" || checkpoint_.runtime=="0.1.105" || checkpoint_.runtime=="0.1.106" || checkpoint_.runtime=="0.1.107" || checkpoint_.runtime=="0.1.108" || checkpoint_.runtime=="0.1.109" || checkpoint_.runtime=="0.1.110" || checkpoint_.runtime=="0.1.111" || checkpoint_.runtime=="0.1.112" || checkpoint_.runtime=="0.1.113" || checkpoint_.runtime=="0.1.114" || checkpoint_.runtime=="0.1.115" || checkpoint_.runtime=="0.1.116" || checkpoint_.runtime=="0.1.117" || checkpoint_.runtime=="0.1.118" || checkpoint_.runtime=="0.1.119" || checkpoint_.runtime=="0.1.120" || checkpoint_.runtime=="0.1.121" || checkpoint_.runtime=="0.1.122" || checkpoint_.runtime=="0.1.123") && checkpoint_.assets==assets && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
     if(legacy_ && checkpoint_.boundary=="Live player input movement is not integrated") {
         require(!checkpoint_.journal.inputs.empty(),"Legacy input boundary has no input");
         const auto& last=checkpoint_.journal.inputs.back();
@@ -209,6 +220,12 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     if(versionUpgrade_ && checkpoint_.boundary.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0 &&
         checkpoint_.boundary.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos){
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy enemy request has no failed tick");legacyInputBoundary_=true;
+    }
+    bool newHPBoundary=false;
+    for(int id:{7,13,19,25,26,27,31,32,33,46})newHPBoundary|=checkpoint_.boundary.rfind(
+        "BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    if(versionUpgrade_ && newHPBoundary){
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy spell family has no failed tick");legacyInputBoundary_=true;
     }
     candidate_=std::make_unique<FieldStoryRuntime>(root,checkpoint_.seed);configure(*candidate_);
 }

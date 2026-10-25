@@ -1,6 +1,50 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.123: battle execution survey and enemy physical magic
+## Current 0.1.124: plain White/Black HP spells and target palettes
+
+Started clean at `c4a6a9b2fedb53fefeec36ac7db42f100aa6c37d` (0.1.123).
+Continued the requested broader battle batch in the separate Sol/Nacht lab.
+Ten spells now execute through their original casting, HP/effect and return:
+Cura, Curaja, Curaga, Fire, Blizzard, Thunder, Fira, Blizzara, Thundara and Flare.
+Existing Cure/Libra/Poisona and the physical-backed family retain their contracts.
+The 211-spell survey now has 13 admitted player IDs and 198 explicit family
+boundaries; the default loadout still exposes 111 entries and needs other
+loadouts for 100 learned records. Learning and execution remain distinct.
+
+New all-target casts use original model-aware target ordering. Signed HP and
+source attribution, native costs/seals, ordinary target effects, target palette
+mode 2 and restoration are owned. Global tint phases/background layering also
+have native fixture coverage; admitted retail records do not request tint.
+New palette work alone adds complete controller/texture float bits to the
+fingerprint. Older tag-false checkpoints keep their fingerprint shape.
+
+The archived Fire stop at frame 7642/Map 1/gen 14 verifies its original partial
+state before rebuilding the independently captured successful prefix. Altered
+old states reject; still-unsupported spell stops are not migrated. The live
+routes resume Fire, cast Blizzard on both Goblins, then create real party
+injuries through UI-selected Fire and heal both through UI-selected Cura.
+There is no live HP/MP/RNG/action/formation injection. Cura has no target palette
+and correctly creates none. Actual costs, effects, HP and return are asserted.
+
+The two new fixtures have 512 spell and 1,944 palette top-level ARM invocations,
+zero NULL hits, exact regeneration, complete images/state, RNG and service order.
+Palette evidence includes 3,132 frame states and 108 reset states. Dynamic
+Reflect/Runic/chant-refund, high-cap/drain, status/timed, group/extra/shake,
+script/Fusion and item-consumption owners remain explicit boundaries.
+
+All four actual player saves and all 417 previous frozen artifacts/15 manifests
+are preserved. Relevant Oracle code remains unchanged from gameplay35d1207;
+Oracle3b798b8 and Smith02eb9f4 remain clean and untouched. No new upstream update
+is adopted. Existing gameplay/presentation/menu commits and fixture pins remain.
+All 147 unique Release CTest targets pass (0 failures, 1065.04s, four workers).
+
+See `docs/BATTLE_HP_MAGIC.md`, `reports/hp-magic-0.1.124.md`,
+`reports/hp-magic-fixtures.json` and `reports/commit-0.1.124.txt`.
+Next reasonable batch: group visuals for Holy and third-tier elemental spells,
+or status/timed spells with their complete effect/removal ownership.
+Preserve normal Slot 3 and the Slot 4 lab. Local commit only; never push.
+
+## Historical 0.1.123: battle execution survey and enemy physical magic
 
 Started clean at `c7d54cb7aedc2f5ae6888796e6ce6933f603c476` (0.1.122).
 Continued the requested broader battle batch using the separate Sol/Nacht lab.

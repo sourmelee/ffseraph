@@ -19,10 +19,19 @@ int calcBattleMagicDamage(BattleState&,BattlePersistentState&,unsigned attacker,
 // presentation owners. All other newly learned spells keep their family guard.
 bool battlePhysicalMagicFamily(ConstBattleImageView magic);
 void calcBattlePhysicalMagicHPDamage(BattleState&,BattlePersistentState&,unsigned attacker,unsigned target);
+// Plain White/Black healing and damage. Reflect/Runic interception, drain,
+// statuses, scripts, grouped effects and special formulas retain their owners.
+bool battlePlainHPMagicFamily(ConstBattleImageView magic);
+void calcBattlePlainMagicHPDamage(BattleState&,BattlePersistentState&,unsigned attacker,unsigned target);
 struct BattleSpellServices {
     std::function<void(const std::string&,int,int)> message;
     // bank, entry, base, target, variant, priority, weapon, flip
     std::function<void(int,int,int,int,int,int,int,bool)> effect;
+    // Original palette color index, after the per-target effect. The adapter
+    // owns actual model textures, palette events and actor62a.
+    std::function<void(unsigned,unsigned,int)> targetPalette;
+    std::function<std::vector<int>(unsigned,int,unsigned)> targetList;
+    bool retainHPFamilyBoundary=false;
 };
 void execBattleSpellAction(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned slot,
     const BattleActionServices&,const BattleSpellServices&);

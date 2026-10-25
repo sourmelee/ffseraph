@@ -270,7 +270,8 @@ int main(int argc,char** argv){try{
     // New native boundaries are evidence, not fabricated success. Supported
     // early spells still have to finish when the actual encounter permits it.
     if(!entry.ready||!entry.reason.empty())return 2;
-    for(const auto& route:routes){if(route.spell<=3&&route.status!="live-completed")return 3;
-        if(route.spell>3&&(route.status!="live-action-boundary"||route.reason.find("Spell "+std::to_string(route.spell)+" execution requires its native family owner")==std::string::npos||route.mpAfter!=route.mpBefore))return 4;}
+    for(const auto& route:routes){const bool supported=route.spell<=3||battlePlainHPMagicFamily(s.battlePersistent.magic.at(route.spell).view());
+        if(supported&&route.status!="live-completed")return 3;
+        if(!supported&&(route.status!="live-action-boundary"||route.reason.find("Spell "+std::to_string(route.spell)+" execution requires its native family owner")==std::string::npos||route.mpAfter!=route.mpBefore))return 4;}
     return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}
