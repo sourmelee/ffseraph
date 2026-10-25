@@ -1,0 +1,28 @@
+FFSeraph 0.1.122
+frame=12092 map=1 generation=15 game_mode=4
+BattleScene retained Native BattleScriptExec retained pc=4167 opcode=101 owner=6 selected=6: Native BSC_SetAction requires an implemented enemy command branch: formation 2 from Map 1
+Audio enabled=1 available=1 muted=0 volume=30 error=
+Soundtrack=original loading=0 settings_error=
+Audio channel=0 bank=0 id=31 loop=1 starts=3 stops=1 gain=1 file=snd0_31.ogg
+Audio channel=1 bank=-1 id=0 loop=0 starts=44 stops=1 gain=1 file=
+Audio channel=2 bank=2 id=20 loop=0 starts=1 stops=1 gain=1 file=
+Music cache_bytes=62178592 entries=4 decoded=4 hits=1 cancelled=0
+Battle art prepared: background=0 palette=0 displayed=1; read-only battle art, desktop command controls are separate
+ATB startup: base=11 Sol=32/1312 enemy=0/1968 enemy_row=1 RNG=582
+InitBtl completed: return=1 current/requested=2/2 BGM=31 playback unknown=0 allocation_tag=1 stack=0 object_order=31,30,29,28,27,26,25,24 embedded_phases=3,3 executions=97,97
+Battle fade-in: frames=10 group_preparations=10 scene_counter=107 timer=0 group=1/4 wait=0/0 before_BattleMain=0
+BattleMain startup: frames=96 gates=97 group_preparations=96 BCframe=96 phase=2 tail_stage=0 before_BattleScadule=1
+Battle scheduler startup: passes=17 stage=7 next_actor=0 before_BattleScaduleMain=0 top_message=0/0 wait_poses=1,0
+Live battle script: instructions=4 completed_frames=1 top=0 sequence=0 cursor=4167 saved_pc=4165 saved_opcode=101 no_death=0,0 main_stage=0
+Live battle turn: scheduler_ticks=4 command_queue=2/4 enemy_debt=2 turns=0,1 charge=16/11 result=33554432 regen=344,344
+Party actor=0 HP=71 row=0 base=400 moving=0 action=0 depth=-1 acting=0 ATB=32 focus=0 power=0 flag=0
+Party actor=1 HP=38 row=1 base=424 moving=0 action=0 depth=-1 acting=0 ATB=32 focus=0 power=0 flag=0
+Party actor=2 HP=161 row=0 base=424 moving=0 action=0 depth=-1 acting=0 ATB=32 focus=0 power=0 flag=0
+Party actor=3 HP=81 row=0 base=436 moving=0 action=0 depth=-1 acting=0 ATB=32 focus=0 power=0 flag=0
+Live attack request: target_count=1 target_handle=4 attack_count=1 target_mode=2 target_slot=3 chosen_handle=1 command=0 commands=50 play_action=1 pending=0/-1 action=0 action_sequence=0 action_depth=-1 acting=0 RNG=582
+BSC trace_total=5 omitted=0
+BSC pc=4165 op=10 owner=5 selected=5 after=5 next=4167 completed=1
+BSC pc=4167 op=101 owner=5 selected=5 after=5 next=4177 completed=1
+BSC pc=4177 op=255 owner=5 selected=5 after=5 next=4178 completed=1
+BSC pc=4165 op=10 owner=6 selected=6 after=6 next=4167 completed=1
+BSC pc=4167 op=101 owner=6 selected=6 after=6 next=4167 completed=0

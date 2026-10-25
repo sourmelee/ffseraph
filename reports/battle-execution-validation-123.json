@@ -1,0 +1,766 @@
+{
+  "runtime": "0.1.123",
+  "learned_player_spells": 211,
+  "actual_menu_spells": 111,
+  "additional_loadout_spells": 100,
+  "isolated_leaf_probes": {
+    "entered-native-family-service": 3,
+    "explicit-native-boundary": 208
+  },
+  "full_live_routes": [
+    {
+      "spell": 1,
+      "command": 6,
+      "name": "Cure",
+      "classification": "live-completed",
+      "reason": "",
+      "frame": 7737,
+      "elapsed_frames": 126,
+      "replay_ms": 9695,
+      "submitted": true,
+      "parent_action10": true,
+      "native_child": true,
+      "target_effect": true,
+      "returned": true,
+      "target_slot": 0,
+      "boundary_actor": -1,
+      "poison_context": false,
+      "poison_cleared": false,
+      "healing_queued": true,
+      "libra_hp_message": false,
+      "libra_weakness_message": false,
+      "mp_before": 111,
+      "mp_after": 107,
+      "native_cost": 4,
+      "mp_decrements": 1,
+      "observed_actions": [
+        2,
+        10,
+        11,
+        12
+      ],
+      "actors": [
+        {
+          "slot": 0,
+          "hp_before": 1010,
+          "hp_after": 1010,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 1,
+          "hp_before": 1010,
+          "hp_after": 1010,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 2,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 3,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 4,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 5,
+          "hp_before": 21,
+          "hp_after": 21,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 6,
+          "hp_before": 21,
+          "hp_after": 21,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 7,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 8,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 9,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 10,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 11,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 12,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        }
+      ]
+    },
+    {
+      "spell": 2,
+      "command": 6,
+      "name": "Libra",
+      "classification": "live-completed",
+      "reason": "",
+      "frame": 7907,
+      "elapsed_frames": 296,
+      "replay_ms": 9596,
+      "submitted": true,
+      "parent_action10": true,
+      "native_child": true,
+      "target_effect": true,
+      "returned": true,
+      "target_slot": 5,
+      "boundary_actor": -1,
+      "poison_context": false,
+      "poison_cleared": false,
+      "healing_queued": false,
+      "libra_hp_message": true,
+      "libra_weakness_message": false,
+      "mp_before": 111,
+      "mp_after": 110,
+      "native_cost": 1,
+      "mp_decrements": 1,
+      "observed_actions": [
+        2,
+        10,
+        11,
+        12,
+        14
+      ],
+      "actors": [
+        {
+          "slot": 0,
+          "hp_before": 1010,
+          "hp_after": 1010,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 1,
+          "hp_before": 1010,
+          "hp_after": 1010,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 2,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 3,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 4,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 5,
+          "hp_before": 21,
+          "hp_after": 21,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 6,
+          "hp_before": 21,
+          "hp_after": 21,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 7,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 8,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 9,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 10,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 11,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 12,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        }
+      ]
+    },
+    {
+      "spell": 3,
+      "command": 6,
+      "name": "Poisona",
+      "classification": "live-completed",
+      "reason": "",
+      "frame": 7740,
+      "elapsed_frames": 129,
+      "replay_ms": 9546,
+      "submitted": true,
+      "parent_action10": true,
+      "native_child": true,
+      "target_effect": true,
+      "returned": true,
+      "target_slot": 0,
+      "boundary_actor": -1,
+      "poison_context": false,
+      "poison_cleared": false,
+      "healing_queued": false,
+      "libra_hp_message": false,
+      "libra_weakness_message": false,
+      "mp_before": 111,
+      "mp_after": 108,
+      "native_cost": 3,
+      "mp_decrements": 1,
+      "observed_actions": [
+        2,
+        10,
+        11,
+        12
+      ],
+      "actors": [
+        {
+          "slot": 0,
+          "hp_before": 1010,
+          "hp_after": 1010,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 1,
+          "hp_before": 1010,
+          "hp_after": 1010,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 2,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 3,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 4,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 5,
+          "hp_before": 21,
+          "hp_after": 21,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 6,
+          "hp_before": 21,
+          "hp_after": 21,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 7,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 8,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 9,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 10,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 11,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 12,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        }
+      ]
+    },
+    {
+      "spell": 25,
+      "command": 7,
+      "name": "Fire",
+      "classification": "live-action-boundary",
+      "reason": "BattleScene retained Spell 25 execution requires its native family owner: formation 1 from Map 1",
+      "frame": 7642,
+      "elapsed_frames": 31,
+      "replay_ms": 9552,
+      "submitted": true,
+      "parent_action10": true,
+      "native_child": true,
+      "target_effect": false,
+      "returned": false,
+      "target_slot": 5,
+      "boundary_actor": 0,
+      "poison_context": false,
+      "poison_cleared": false,
+      "healing_queued": false,
+      "libra_hp_message": false,
+      "libra_weakness_message": false,
+      "mp_before": 111,
+      "mp_after": 111,
+      "native_cost": 5,
+      "mp_decrements": 0,
+      "observed_actions": [
+        2,
+        10
+      ],
+      "actors": [
+        {
+          "slot": 0,
+          "hp_before": 1010,
+          "hp_after": 1010,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 1,
+          "hp_before": 1010,
+          "hp_after": 1010,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 2,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 3,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 4,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 5,
+          "hp_before": 21,
+          "hp_after": 21,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 6,
+          "hp_before": 21,
+          "hp_after": 21,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 7,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 8,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 9,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 10,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 11,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 12,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        }
+      ]
+    },
+    {
+      "spell": 49,
+      "command": 9,
+      "name": "Sylph",
+      "classification": "live-action-boundary",
+      "reason": "BattleScene retained Spell 49 execution requires its native family owner: formation 1 from Map 1",
+      "frame": 7659,
+      "elapsed_frames": 48,
+      "replay_ms": 9687,
+      "submitted": true,
+      "parent_action10": true,
+      "native_child": true,
+      "target_effect": false,
+      "returned": false,
+      "target_slot": 5,
+      "boundary_actor": 0,
+      "poison_context": false,
+      "poison_cleared": false,
+      "healing_queued": false,
+      "libra_hp_message": false,
+      "libra_weakness_message": false,
+      "mp_before": 111,
+      "mp_after": 111,
+      "native_cost": 12,
+      "mp_decrements": 0,
+      "observed_actions": [
+        2,
+        10
+      ],
+      "actors": [
+        {
+          "slot": 0,
+          "hp_before": 1010,
+          "hp_after": 1010,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 1,
+          "hp_before": 1010,
+          "hp_after": 1010,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 2,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 3,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 4,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 5,
+          "hp_before": 21,
+          "hp_after": 21,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 6,
+          "hp_before": 21,
+          "hp_after": 21,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 7,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 8,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 9,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 10,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 11,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 12,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        }
+      ]
+    },
+    {
+      "spell": 155,
+      "command": 5,
+      "name": "Magic Missile",
+      "classification": "live-action-boundary",
+      "reason": "BattleScene retained Spell 155 execution requires its native family owner: formation 1 from Map 1",
+      "frame": 7646,
+      "elapsed_frames": 35,
+      "replay_ms": 9653,
+      "submitted": true,
+      "parent_action10": true,
+      "native_child": true,
+      "target_effect": false,
+      "returned": false,
+      "target_slot": 5,
+      "boundary_actor": 0,
+      "poison_context": false,
+      "poison_cleared": false,
+      "healing_queued": false,
+      "libra_hp_message": false,
+      "libra_weakness_message": false,
+      "mp_before": 111,
+      "mp_after": 111,
+      "native_cost": 8,
+      "mp_decrements": 0,
+      "observed_actions": [
+        2,
+        10
+      ],
+      "actors": [
+        {
+          "slot": 0,
+          "hp_before": 1010,
+          "hp_after": 1010,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 1,
+          "hp_before": 1010,
+          "hp_after": 1010,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 2,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 3,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 4,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 5,
+          "hp_before": 21,
+          "hp_after": 21,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 6,
+          "hp_before": 21,
+          "hp_after": 21,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 7,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 8,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 9,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 10,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 11,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        },
+        {
+          "slot": 12,
+          "hp_before": 0,
+          "hp_after": 0,
+          "status_before": 0,
+          "status_after": 0
+        }
+      ]
+    }
+  ],
+  "saved_checkpoints": 21,
+  "unique_full_replays": 15,
+  "native_arm_invocations": 561,
+  "retained_request_boundaries": 23,
+  "original_fixture_regeneration": "byte-identical",
+  "release_ctest_targets": 144,
+  "release_ctest_passed": 144,
+  "release_ctest_seconds": 1250.1,
+  "player_save_writes": 0
+}

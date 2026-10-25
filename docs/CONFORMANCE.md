@@ -1,6 +1,52 @@
 # FFOracle native conformance
 
-## Current 0.1.122: separate debug party and automatic Equipment
+## Current 0.1.123: battle execution survey and enemy physical magic
+
+Started clean at `c7d54cb7aedc2f5ae6888796e6ce6933f603c476` (0.1.122).
+Continued the requested broader battle batch using the separate Sol/Nacht lab.
+Normal story and all four actual player slots are preserved; no slot is written.
+The survey records 211 learned player spells, discovers 111 entries through four actual
+menus and keeps isolated leaf probes separate from complete live input routes.
+Three positive routes (Cure, Libra, Poisona) complete; Fire, Chocobo and F-Ability 155
+reach their own explicit family boundary without paying MP. The 208 other player
+records remain gated. 100 learned spells need additional loadouts. Learned, listed
+and executable are distinct. Full-health/no-Poison lab casts do not claim a new
+injured-target healing or Poison-cure scenario; earlier native/story tests remain.
+
+The latest actual 0.1.122 capture stopped at frame 12092/Map 1/gen 15, formation 2,
+opcode 0x65 PC 4167, enemy 6 requesting Goblin Punch 336. Explicit-target enemy magic
+and item requests now preserve native stores/queue behavior. Requests perform no
+member-knowledge, MP or data lookup; later owners retain their own boundaries.
+The original weighted packet's 91/9 split and single RNG draw are preserved.
+Type 2 request support does not claim item-borne execution/consumption is owned.
+
+The strict plain physical-backed HP family now uses original formula 8 weapon/
+physical math, hit/element/target ownership, pending HP, casting 2/use 11/effect 12
+and return. Scripts, status, palette/tint/group, Reflect, Runic, MP/drain and other
+families remain guarded. The actual Goblin Punch plays bank 4/entry 0, damages Sol
+71->57 and returns at frame 12148. Three full desktop checkpoints replay. The old
+failed state verifies before its successful prefix is rebuilt; tampering rejects.
+Historical Cure/Libra/Poisona fingerprints retain their existing behavior.
+
+New native evidence has 249 enemy-request/use/weighted profiles and 312 physical
+damage/HP/action profiles: 561 original ARM calls, zero NULL hits, full normalized
+battle images, RNG counts and ordered service comparisons. Both fixtures regenerate
+exactly. All 364 previous frozen artifacts and 14 manifests remain intact. The three
+relevant Oracle battle code blobs are unchanged between gameplay35d1207 and clean
+Oracle3b798b8; only Mobile documentation differs. No newer update is adopted.
+FFOracle/FFSmith stay untouched; gameplay/presentation/menu pins remain in place.
+
+All 144 unique Release CTest targets pass (0 failures, 1250.10s, two workers).
+The complete survey and captured-stop recovery are Release CTest targets.
+Next recommended batch: plain White/Black HP spells with original target palette
+mode 2/global tint ownership, before status/MP/script-bound families or more story.
+Job/Ability screens remain separate. Preserve normal Slot 3 and the Slot 4 lab.
+
+See `docs/BATTLE_EXECUTION.md`, `reports/battle-execution-0.1.123.md`,
+`reports/battle-execution-fixtures.json` and `reports/commit-0.1.123.txt`.
+Local commit only; never push.
+
+## Historical 0.1.122: separate debug party and automatic Equipment
 
 Started clean at `c566341efceec484046cc838c39183c440a05f8b` (0.1.121).
 The user requested a separate broad-testing save before further story progress.

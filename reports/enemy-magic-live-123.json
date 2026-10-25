@@ -1,0 +1,21 @@
+{
+  "runtime": "0.1.123",
+  "original_frame": 12092,
+  "return_frame": 12148,
+  "elapsed_frames": 56,
+  "map": 1,
+  "generation": 15,
+  "seed": 1397051969,
+  "layout": 3088041598417776957,
+  "spell": 336,
+  "actor": 6,
+  "target": 0,
+  "hp_before": 71,
+  "hp_after": 57,
+  "rng_before": 580,
+  "rng_after": 585,
+  "effect_bank": 4,
+  "effect_entry": 0,
+  "full_replays": 3,
+  "tampered_old_state_rejected": true
+}

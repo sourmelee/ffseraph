@@ -15,6 +15,10 @@ void startBattleSpellMenu(BattleState&,const BattlePersistentState&,const Battle
 void clearBattlePoisonStatus(BattleState&,unsigned);
 bool battleMagicHit(BattleState&,BattlePersistentState&,unsigned attacker,unsigned target,bool reflected=false);
 int calcBattleMagicDamage(BattleState&,BattlePersistentState&,unsigned attacker,unsigned target);
+// The plain physical-backed HP family has no script, status, drain or grouped
+// presentation owners. All other newly learned spells keep their family guard.
+bool battlePhysicalMagicFamily(ConstBattleImageView magic);
+void calcBattlePhysicalMagicHPDamage(BattleState&,BattlePersistentState&,unsigned attacker,unsigned target);
 struct BattleSpellServices {
     std::function<void(const std::string&,int,int)> message;
     // bank, entry, base, target, variant, priority, weapon, flip

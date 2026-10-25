@@ -879,6 +879,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     };
                     services.executeScript=[this] {
                         BattleScriptVisualServices visuals;visuals.actorFields=true;
+                        visuals.retainEnemyMagicRequestBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos;
                         visuals.animation=[this](int slot,unsigned sequence,bool reverse){
                             if(legacyBoundaryValidation_.find(" opcode=21 ")!=std::string::npos)
                                 throw Unsupported("Opcode 21 has not been reconstructed");

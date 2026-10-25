@@ -1,0 +1,226 @@
+{
+  "runtime": "0.1.123",
+  "baseline_commit": "c7d54cb7aedc2f5ae6888796e6ce6933f603c476",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "native_arm_invocations": 561,
+  "release_ctest_targets": 144,
+  "previous_frozen_artifacts": 364,
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_EXECUTION.md",
+      "sha256": "cb1297b202d9dc83b9170ddefd446994bac69a1280931fd756dd7c7d5578ce6d"
+    },
+    {
+      "path": "reports/battle-execution-0.1.123.md",
+      "sha256": "1c15d1b46d905c79fae734d34a6b9a0dadda297de476936e71dbea2360be4440"
+    },
+    {
+      "path": "reports/battle-execution-before-actions-123.ffs",
+      "sha256": "dc0122c9f125b4a75ab324fc13e25139ae985fadb8bc7d19c8a4accc863615f1"
+    },
+    {
+      "path": "reports/battle-execution-build-123.log",
+      "sha256": "27291138290636f90e0e3eff94a82e6559dd638c4908baa1005df625be698c11"
+    },
+    {
+      "path": "reports/battle-execution-ctest-123.log",
+      "sha256": "f839c93c276dd55d7287f622fef38897016089b36857bdc6168b1a88039d0569"
+    },
+    {
+      "path": "reports/battle-execution-ctest-detail-123.log",
+      "sha256": "a523e7033068efe3d2d0ae092bdc094e5666b66ef15100219596b5c042e3713b"
+    },
+    {
+      "path": "reports/battle-execution-encounter-entry-123.ffs",
+      "sha256": "5ec9aa9b9248b84ebdddaf6e9ee8bf4124049786e2165cb428f9f81557838c34"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-1-effect-123.ffs",
+      "sha256": "e91e29ed4fb6e33d6de6bf82305f5cec45e50ae2fab42c3ea0fc0114beda00f3"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-1-return-123.ffs",
+      "sha256": "fc3f1f07035a3178b06a5fe09cd57d3ed922f89e99c6d9839deabf9243ff9c21"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-1-source-123.ffs",
+      "sha256": "dc0122c9f125b4a75ab324fc13e25139ae985fadb8bc7d19c8a4accc863615f1"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-155-before-123.ffs",
+      "sha256": "b46c9e4191985c60442c3d11910857ac06a7e956973d64e2a25395ff72eb601c"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-155-source-123.ffs",
+      "sha256": "dc0122c9f125b4a75ab324fc13e25139ae985fadb8bc7d19c8a4accc863615f1"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-155-stop-123.ffs",
+      "sha256": "6ac7d6a77da12ebdc1858a1ff78145c505a993011fb29716f8cff9af8ebe4148"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-155-stop-123.json",
+      "sha256": "e3778bb11a65fbdb9dbaef2743b62840483f1120b4252241a8b64a1edfa5e23a"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-2-effect-123.ffs",
+      "sha256": "57c93506b31e97876ffa3c645f414a66dfc68a7c1a14d7a9d1848de8e4ce4bd4"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-2-return-123.ffs",
+      "sha256": "a4c480851a60535515d4d8956b7af894138244f92a5abc7b4549abf91267ec58"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-2-source-123.ffs",
+      "sha256": "dc0122c9f125b4a75ab324fc13e25139ae985fadb8bc7d19c8a4accc863615f1"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-25-before-123.ffs",
+      "sha256": "6134eb9933f8527f442f4231cd2a3ab6e362099aaafa0118e0c456661fd3c495"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-25-source-123.ffs",
+      "sha256": "dc0122c9f125b4a75ab324fc13e25139ae985fadb8bc7d19c8a4accc863615f1"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-25-stop-123.ffs",
+      "sha256": "661e30413f42ee62332c80e26f5fb807c21139e2b13476a51b9dd1d46cda42c9"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-25-stop-123.json",
+      "sha256": "d8dce599a35e01c86ff18db690f3c75bafaa87ef6e4476aefb7713472ced9a2e"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-3-effect-123.ffs",
+      "sha256": "d861f4ab9453e7e4a9abe125a5e289634979109ee437995d724c7d77a581273b"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-3-return-123.ffs",
+      "sha256": "165977d8e02b5c245c651ec8d6db0cb2e751dd486092e0d5e13f642f337dbb2c"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-3-source-123.ffs",
+      "sha256": "dc0122c9f125b4a75ab324fc13e25139ae985fadb8bc7d19c8a4accc863615f1"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-49-before-123.ffs",
+      "sha256": "ea1be579a7da35932e359a0ae7e33c9c5247f5514b30a657eeef6c3893065102"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-49-source-123.ffs",
+      "sha256": "dc0122c9f125b4a75ab324fc13e25139ae985fadb8bc7d19c8a4accc863615f1"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-49-stop-123.ffs",
+      "sha256": "fb3da96622eb5f2ab68d49081cfdb61194601b25bf032a96b64fff88634c70f5"
+    },
+    {
+      "path": "reports/battle-execution-live-spell-49-stop-123.json",
+      "sha256": "498f6aa4232f5e3c719fcc5323a3193d2970c9119f8c2e22767de4c2408cf524"
+    },
+    {
+      "path": "reports/battle-execution-menu-survey-return-123.ffs",
+      "sha256": "7e95a6580c91d060df256755aa9319a95c7bb1ae1e994ec67fd07e3405b2ae91"
+    },
+    {
+      "path": "reports/battle-execution-preservation-123.json",
+      "sha256": "bdbc446701e9f043c1b4da950894a092a997ef15f40a5a4faa6044fae2192469"
+    },
+    {
+      "path": "reports/battle-execution-survey-123.json",
+      "sha256": "906ba6880eae2b67b3a7ceeff85dd45106f2d3d2e8cdba40afc1d78b57697ece"
+    },
+    {
+      "path": "reports/battle-execution-sweep-build-123.log",
+      "sha256": "4ef31f04da1c427893f522bbf40089133081e92dc00e3b427ebe45a2fcb6ab92"
+    },
+    {
+      "path": "reports/battle-execution-validation-123.json",
+      "sha256": "eaf4b0190fd5535d3abf3a74a3c82a142ef06e26b833c7ef777d1da90137c839"
+    },
+    {
+      "path": "reports/commit-0.1.123.txt",
+      "sha256": "c3dc5d69e1adac282071383c8780975977fddf8ddd252644ff6fd568c051435c"
+    },
+    {
+      "path": "reports/enemy-magic-before-123.ffs",
+      "sha256": "09c8fd0573a1d17a2f17b65987c38bc3f8533a81e902f95db11e5b32a4ccb8de"
+    },
+    {
+      "path": "reports/enemy-magic-effect-123.ffs",
+      "sha256": "4b51989e3c6b8c80951deff1b73361fa9a59e266696059e94e522a598377a9f2"
+    },
+    {
+      "path": "reports/enemy-magic-effect-123.png",
+      "sha256": "40bd7533810a14954bc4210c7ddfd26769fff3546e1d39b6f9c2b1a1e9b6e3bd"
+    },
+    {
+      "path": "reports/enemy-magic-effect-123.txt",
+      "sha256": "4895602a6fd0a647e1647dc7a83d5cf617efa891f66d7d31c68160de996787d0"
+    },
+    {
+      "path": "reports/enemy-magic-live-123.json",
+      "sha256": "9fbc86d8b7e2e4551bf193f1ff33ea375a2203747d35bfe6e01d5679e105f278"
+    },
+    {
+      "path": "reports/enemy-magic-original-before-123.ffs",
+      "sha256": "f2024867bc67ddeadba97215022a104e5457ab7f0b3ecfd8d9d9d10f4492606a"
+    },
+    {
+      "path": "reports/enemy-magic-original-stop-123.ffs",
+      "sha256": "ff7e401cdd5df2c5d7953162b011aae6968af98d14d65999bf883097aba779b0"
+    },
+    {
+      "path": "reports/enemy-magic-original-stop-123.meta",
+      "sha256": "73e3a307f55962d9916bb07faaf0cf49d526d3babb8660e071c8801d13ec1902"
+    },
+    {
+      "path": "reports/enemy-magic-original-stop-123.txt",
+      "sha256": "0cde840a9963066f3d8b5966d7cca6479885577df09dd07da918d21580ee24fc"
+    },
+    {
+      "path": "reports/enemy-magic-request-arm.json",
+      "sha256": "5864ad861eea6f82116a803b13f20835239ae13ad366200275848cc266de9a56"
+    },
+    {
+      "path": "reports/enemy-magic-return-123.ffs",
+      "sha256": "76edd667fdf10b591f0f808ab3a7a25c990633786085ef836c6c44a20a07a2c7"
+    },
+    {
+      "path": "reports/enemy-magic-return-123.png",
+      "sha256": "ae03a6208d8549ed3f66f9b8f653da15c7f16fb2e9dfdbf031c1eca162dcebae"
+    },
+    {
+      "path": "reports/enemy-magic-return-123.txt",
+      "sha256": "9e4b09f3bc63e3a7d90cabdfd4565de3c3f20ae90db9cf9c1aa4083667049300"
+    },
+    {
+      "path": "reports/physical-magic-arm.json",
+      "sha256": "4b3867bc165a02a59d37d4abd1d6eee6d6996822e12f6a1ebb6b24587c991c6f"
+    },
+    {
+      "path": "reports/upstream-review-0.1.123.json",
+      "sha256": "844fbc7a275ef8cb7cf671fb59558cb87052d43e3c31400889d962f7e96d5751"
+    },
+    {
+      "path": "tests/fixtures/enemy_magic_request_arm.txt",
+      "sha256": "6227d5bd90d2576f704292a64f61945efcf980015aa4aa521bd855d5fedb45c7"
+    },
+    {
+      "path": "tests/fixtures/physical_magic_arm.txt",
+      "sha256": "73e6d8cca70ea56084cb4aa977ed6b1eaacb21dcd85cb86b312ef1a7e6c8bd24"
+    },
+    {
+      "path": "tools/export_enemy_magic_request_arm.py",
+      "sha256": "5ddbb3ae0dedcaf4f0bad66ab77e4106ac9d78f7e04c331427815ff66fe4d00f"
+    },
+    {
+      "path": "tools/export_physical_magic_arm.py",
+      "sha256": "20ec3a5cfa497cefd55ab84803f9ac0b770abba55bd71f6f9a645de9975b53a7"
+    }
+  ]
+}

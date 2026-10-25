@@ -1,0 +1,14 @@
+FFSERAPH_AUTO_CAPTURE_V1 stop 16 1
+runtime "0.1.122"
+frame 12092
+map 1
+generation 15
+seed 1397051969
+assets 12678790212838797241
+layout 3088041598417776957
+state 14370297907672911380
+kind 0
+reason "BattleScene retained Native BattleScriptExec retained pc=4167 opcode=101 owner=6 selected=6: Native BSC_SetAction requires an implemented enemy command branch: formation 2 from Map 1"
+replay 1
+before 1
+attempt 0 0 0 0 ""

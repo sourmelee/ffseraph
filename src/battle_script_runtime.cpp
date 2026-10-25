@@ -175,8 +175,8 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             for(unsigned k=0;k<image.u32(0x7e9c);++k)
                 work.state.targetSlots->push_back(*battleActorSlot(image.u64(0x7ea0+8*k)));
         };
-        work.state.queueAction=[&b,&persistent,checkEnemyPosition](int type,int id) {
-            return requestBattleScriptEnemyCommand(b,persistent,type,id,checkEnemyPosition);
+        work.state.queueAction=[&b,&persistent,checkEnemyPosition,retain=visuals.retainEnemyMagicRequestBoundary](int type,int id) {
+            return requestBattleScriptEnemyCommand(b,persistent,type,id,checkEnemyPosition,retain);
         };
         work.machine=std::make_unique<ScriptMachine>(script.bytes,work.cursor,bounds.first,bounds.second);
         work.active=true;

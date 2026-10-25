@@ -2,8 +2,14 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.122**.
+Started 2026-09-19. Native reconstruction version **0.1.123**.
 Current checkpoint notes updated 2026-10-25.
+
+The battle lab now surveys 211 learned player spells, 111 actual menu entries
+and six live input routes. Goblin Punch now casts, damages its target and
+returns to battle;561 new original ARM comparisons cover enemy requests and
+the plain physical-backed HP family. Later player spell families retain explicit
+boundaries. See [battle execution scope](docs/BATTLE_EXECUTION.md).
 
 A separate **Slot 4 debug lab** contains level30 Sol and Nacht with compatible
 mastered jobs, learned player abilities/spells and stocked inventory. Slots1–3

@@ -187,3 +187,20 @@ reports/debug-equipment*.log text eol=lf
 reports/field-equipment-auto*.json text eol=lf
 reports/upstream-review-0.1.122.json text eol=lf
 reports/commit-0.1.122.txt text eol=lf
+
+# Battle execution survey and enemy physical magic milestone123.
+tools/export_enemy_magic_request_arm.py text eol=lf
+tools/export_physical_magic_arm.py text eol=lf
+docs/BATTLE_EXECUTION.md text eol=lf
+reports/battle-execution*.json text eol=lf
+reports/battle-execution*.md text eol=lf
+reports/battle-execution*.log text eol=lf
+reports/battle-execution*.txt text eol=lf
+reports/battle-execution*.ffs -text
+reports/enemy-magic*.json text eol=lf
+reports/enemy-magic*.txt text eol=lf
+reports/enemy-magic*.meta text eol=lf
+reports/enemy-magic*.ffs -text
+reports/physical-magic*.json text eol=lf
+reports/upstream-review-0.1.123.json text eol=lf
+reports/commit-0.1.123.txt text eol=lf

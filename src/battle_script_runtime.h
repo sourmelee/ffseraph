@@ -28,6 +28,7 @@ std::optional<std::int32_t> battleScriptActorParameter(const BattleState&,int se
 void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,std::int32_t);
 struct BattleScriptVisualServices {
     bool actorFields=false; // Explicit live owner for the newly integrated raw fields/flag family.
+    bool retainEnemyMagicRequestBoundary=false;
     std::function<void(int,unsigned,bool)> animation;
     std::function<void(int,unsigned,unsigned,unsigned,unsigned,bool)> paletteFade;
     std::function<void(int,unsigned)> paletteNormal;

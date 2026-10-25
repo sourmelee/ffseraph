@@ -1,0 +1,74 @@
+{
+  "date": "2026-10-25",
+  "baseline_commit": "c7d54cb7aedc2f5ae6888796e6ce6933f603c476",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "oracle_commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+  "smith_commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+  "adopted_newer_updates": [],
+  "source_pins": [
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/action.py",
+      "git_blob": "d8452df9c36c09474c07b2f83532b2b328883ee0",
+      "sha256": "764a5b1e406ef9c1e069b145ae3e8e8711b47c30db665b1553f16c5c595ca61e"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/magic.py",
+      "git_blob": "889bc4b2d51398a9a66d8291ce0a77133c41768b",
+      "sha256": "a93276cd281bf51e17f05c5f7121877ac6c340e60ad765b2291a0caaba3e9d45"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/script_attack.py",
+      "git_blob": "f1eb5fa297323dda5a2a276a2f81a7980d5a114f",
+      "sha256": "db01b55fb0be91697d231d53a732b40e02297f04c1f4704d6e3726457afa34ef"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "docs/formats/battle_scripts.md",
+      "git_blob": "c2ab8e8eb203a1d89720158e71b8baa80ca06ae4",
+      "sha256": "8e9dcccbad519e99e0f1b80078c51afca1531aba21a7fcdeed8ffa23a6d3e517"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/battle/action.py",
+      "git_blob": "d8452df9c36c09474c07b2f83532b2b328883ee0",
+      "sha256": "764a5b1e406ef9c1e069b145ae3e8e8711b47c30db665b1553f16c5c595ca61e"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/battle/magic.py",
+      "git_blob": "889bc4b2d51398a9a66d8291ce0a77133c41768b",
+      "sha256": "a93276cd281bf51e17f05c5f7121877ac6c340e60ad765b2291a0caaba3e9d45"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/battle/script_attack.py",
+      "git_blob": "f1eb5fa297323dda5a2a276a2f81a7980d5a114f",
+      "sha256": "db01b55fb0be91697d231d53a732b40e02297f04c1f4704d6e3726457afa34ef"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "docs/formats/battle_scripts.md",
+      "git_blob": "b2d7aecabb382f48d26dfa36f10d32a098ad0b66",
+      "sha256": "4e4f72789b80e42b69d921d45fff2ed3278c778fd6445fa9d4dbb41c4f29ed62"
+    }
+  ],
+  "findings": [
+    "The three relevant Android battle code paths are byte-identical between gameplay0.13.0 and current committed Oracle HEAD.",
+    "The battle-script document adds only a Mobile preservation note: six EFFECT operands and no0xf3 handler; Android remains authoritative.",
+    "No moving-tree imports. New request/formula8 evidence is generated directly from the pinned original ARM binary and harness."
+  ]
+}

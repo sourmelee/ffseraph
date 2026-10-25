@@ -97,16 +97,17 @@ void setBattleScriptRandomPartyTarget(BattleState& b,BattlePersistentState& game
     v.put32(at+0x24,mode);v.put32(at+0x28,winner?*winner:UINT32_MAX);
 }
 bool requestBattleScriptEnemyCommand(BattleState& b,const BattlePersistentState& game,int type,int id,
-    const std::function<void()>& checkEnemyPosition) {
+    const std::function<void()>& checkEnemyPosition,bool retainLegacyMagicBoundary) {
     auto v=b.view();const auto at=frame(b);const int selected=v.i32(at+0x10);
     if(type==3 || selected<0 || selected>12) return false;
     auto a=b.actor(unsigned(selected));
     if(a.i32(0x14)!=0 && (a.u8(0xb4)&0x80U)) return false;
     // Missing callees stop before this instruction mutates its physical owners.
-    if(type!=0 || a.i32(0x14)==0) throw Unsupported("Native BSC_SetAction requires an implemented enemy command branch");
+    if(retainLegacyMagicBoundary && type!=0) throw Unsupported("Native BSC_SetAction requires an implemented enemy command branch");
+    if(type<0 || type>2 || a.i32(0x14)==0) throw Unsupported("Native BSC_SetAction requires an implemented enemy command branch");
     if(v.i32(at+0x24)==-1) throw Unsupported("Native BSC_SetAction default target selection is not integrated");
     const auto command=game.commands.find(id);
-    if(command==game.commands.end()) throw Unsupported("BSC_SetAction requires actual command data");
+    if(type==0 && command==game.commands.end()) throw Unsupported("BSC_SetAction requires actual command data");
     if(!checkEnemyPosition) throw Unsupported("BSC_SetAction requires native CheckEnemyPosition");
     const auto pass=a.i32(0x41c);if(pass<0 || pass>1) throw Unsupported("BSC_SetAction target pass outside its two owners");
     if(a.u64(0x188)) throw Unsupported("SetChrStatusNoDisp requires owned status-effect release");
@@ -119,10 +120,17 @@ bool requestBattleScriptEnemyCommand(BattleState& b,const BattlePersistentState&
     constexpr std::array<unsigned,9> bits={0x20,0x40,0x80,0x800,0x1000,0x2000,0x4000,0x8000,0x40000};
     for(unsigned k=0;k<bits.size();++k) if(mods&(1U<<(k+3))) a.put32(0xc0,a.u32(0xc0)|bits[k]);
     if(mods&0x1000U) a.put32(0xc0,a.u32(0xc0)&~0x800U);
-    a.put32(0x418,std::uint32_t(id));a.put32(0x468,0);v.put32(0x81c4,command->second.view().u8(0x26));
-    const auto flags=command->second.view().u16(0x24);
-    if(flags&0x1000U) a.put32(0xc0,a.u32(0xc0)|0x800U);
-    if(flags&0x2000U) a.put32(0xc0,a.u32(0xc0)|0x1000U);
+    if(type==0) {
+        a.put32(0x418,std::uint32_t(id));a.put32(0x468,0);v.put32(0x81c4,command->second.view().u8(0x26));
+        const auto flags=command->second.view().u16(0x24);
+        if(flags&0x1000U) a.put32(0xc0,a.u32(0xc0)|0x800U);
+        if(flags&0x2000U) a.put32(0xc0,a.u32(0xc0)|0x1000U);
+    } else {
+        // With an explicit TARGET, the original stores the raw spell/item id
+        // without consulting either table or the member-only castable bitmap.
+        // ChrActionMagic owns the later seal/cost/item-use checks.
+        a.put32(0x46c,std::uint32_t(id));a.put32(0x468,std::uint32_t(type));v.put32(0x81c4,2);
+    }
     // SetStartAction(actor,0x12,false): original existing-entry / first-free scan.
     v.put32(0x7df4,v.u32(0x7df4)|8U);int index=-1;
     for(unsigned k=0;k<13;++k) if(v.i32(0x8138+4*k)==a.i32(4)) {index=int(k);break;}
