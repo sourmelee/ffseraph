@@ -6,6 +6,7 @@
 #include "battle_target_order.h"
 #include "battle_disappearance.h"
 #include "field_story.h"
+#include "debug_profile.h"
 #include "battle_script_visual.h"
 #include "battle_tables.h"
 #include "battle_actors.h"
@@ -638,15 +639,16 @@ bool FieldStoryRuntime::canOpenFieldMenu()const {
         !scene.message.active() && !scene.nameInput.active && !scene.helpInput.active && !scene.fade.state &&
         banks.system5.value_or(0)<=0;
 }
-void FieldStoryRuntime::requestFieldMenu(bool items,bool magic,bool equipment) {
+void FieldStoryRuntime::requestFieldMenu(bool items,bool magic,bool equipment,bool automatic) {
     if(!canOpenFieldMenu())throw Unsupported("Field menu requires an idle controllable field");
-    fieldItemsRequested_=items;fieldMagicRequested_=magic;fieldEquipmentRequested_=equipment;
+    fieldItemsRequested_=items;fieldMagicRequested_=magic;fieldEquipmentRequested_=equipment;fieldEquipmentAutoRequested_=automatic;
     scene.eventMode->next=0x30000;scene.eventMode->nextParameter=0;
 }
 FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(retainedBoundary) throw Unsupported(*retainedBoundary);
     try {
     const auto fm=fieldMenu.state.view();
+    if((keys&0xc00U)&&!(fieldMenu.active()&&fieldMenu.equipmentAutoEnabled&&fm.i32(0x10)==5&&(fm.i32(0x40)==1||fm.i32(0x40)==10)))throw Unsupported("Automatic equipment keys require its active slot screen");
     const bool equip=fieldMenu.active()&&fieldMenu.equipmentEnabled&&fm.i32(0x10)==5;
     if((keys&0x200000U)&&!(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==2||fm.i32(0x40)==10||fm.i32(0x40)==11)))throw Unsupported("Sort key requires the active Equipment screen");
     if((keys&0x280U)&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
@@ -1299,7 +1301,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     modes.call=[this](const std::string& name,const std::vector<int>& args) {
         if(name=="FieldClass::UpdateSoftkey") return 0; // PC presentation has no Android soft-key widgets.
         if(name=="MenuClass::MenuInit") {
-            if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=false;record("FieldMenu.open");return 0;}
+            if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
             if(args.at(0)==11) {scene.helpInput.open();record("HelpMenu.open");return 0;}
             if(args.at(0)!=15) throw Unsupported("Live menu kind requires its native owner");
             scene.nameInput.open();return 0;

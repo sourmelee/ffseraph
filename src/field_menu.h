@@ -28,6 +28,7 @@ struct FieldMenu {
     bool itemsEnabled=false; // Desktop capability; never aliases a native MenuClass field.
     bool magicEnabled=false;
     bool equipmentEnabled=false;
+    bool equipmentAutoEnabled=false;
     FieldMagicList magic;
     FieldEquipmentList equipment;
     std::array<BattlePlayerModel,8> models;

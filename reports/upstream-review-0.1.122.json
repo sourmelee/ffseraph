@@ -1,0 +1,103 @@
+{
+  "date": "2026-10-25",
+  "baseline_commit": "c566341efceec484046cc838c39183c440a05f8b",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "oracle_commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+  "smith_commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+  "source_pins": [
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "ffd/menus/equip.py",
+      "git_blob": "b397f857dcb6583ff54d51fd7886f9f2acab2231",
+      "sha256": "64b752ab12af1be38e91fa719a13c4d0afaf04b7a856fa62e020e0b835a502be"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "docs/formats/equipment.md",
+      "git_blob": "cd5ddff810b0e69c8367c59cdf075d1cb6f6c86c",
+      "sha256": "ef5511bd0450f269758ba8d586e726160c071cc8d3ae4866a4175da0a471bda7"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "docs/development/contract_equipment.md",
+      "git_blob": "23bb935700e9017a4b676dbe77bf792ada871ef5",
+      "sha256": "b698cfbc435eab14df36c789bf6a38497036ab7bc9325cb4b66e9f7bada40976"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "docs/formats/jobs.md",
+      "git_blob": "cbb4e0438c88dc10a16a3325cbd2405e9b818276",
+      "sha256": "2bb5d7d7ce0a9d57e36c8b0d56826ccadfa56287ef1ea5187f613d681a1220d5"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "docs/formats/ability_job.md",
+      "git_blob": "6080601f46299b2eef4bc1d44b5bacb8e6a42ab7",
+      "sha256": "7b626051e6aa80fe8ab2a93e0c28f1d085bc3877f8913dc54864bd98f5d97644"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+      "path": "ffd/menus/ability.py",
+      "git_blob": "fda108fc61ed6b0aa70d6deb296b8b94e4ee4267",
+      "sha256": "a550a27629d6a5080daff7ede15fc595a11d59aaefb75adc1e58eb80ca63babf"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/menus/equip.py",
+      "git_blob": "b397f857dcb6583ff54d51fd7886f9f2acab2231",
+      "sha256": "64b752ab12af1be38e91fa719a13c4d0afaf04b7a856fa62e020e0b835a502be"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "docs/formats/equipment.md",
+      "git_blob": "cd5ddff810b0e69c8367c59cdf075d1cb6f6c86c",
+      "sha256": "ef5511bd0450f269758ba8d586e726160c071cc8d3ae4866a4175da0a471bda7"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "docs/development/contract_equipment.md",
+      "git_blob": "23bb935700e9017a4b676dbe77bf792ada871ef5",
+      "sha256": "b698cfbc435eab14df36c789bf6a38497036ab7bc9325cb4b66e9f7bada40976"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "docs/formats/jobs.md",
+      "git_blob": "cbb4e0438c88dc10a16a3325cbd2405e9b818276",
+      "sha256": "2bb5d7d7ce0a9d57e36c8b0d56826ccadfa56287ef1ea5187f613d681a1220d5"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "docs/formats/ability_job.md",
+      "git_blob": "6080601f46299b2eef4bc1d44b5bacb8e6a42ab7",
+      "sha256": "7b626051e6aa80fe8ab2a93e0c28f1d085bc3877f8913dc54864bd98f5d97644"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/menus/ability.py",
+      "git_blob": "fda108fc61ed6b0aa70d6deb296b8b94e4ee4267",
+      "sha256": "a550a27629d6a5080daff7ede15fc595a11d59aaefb75adc1e58eb80ca63babf"
+    }
+  ],
+  "findings": [
+    "Immutable equipment, job and ability sources remain unchanged from the menu pin; no moving working tree is consumed.",
+    "Debug preparation is an explicit desktop profile, not a native gameplay operation.",
+    "Job availability bit2 differs from AP-progression bit1; Freelancer flags2 and mastery20 yield original six cells.",
+    "All-item ownership can enable common-event script buttons; preserve unsupported boundaries rather than silently skip their packets."
+  ]
+}

@@ -1,6 +1,61 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.121: field Equipment selection, comparison and exchange
+## Current 0.1.122: separate debug party and automatic Equipment
+
+Started clean at `c566341efceec484046cc838c39183c440a05f8b` (0.1.121).
+The user requested a separate broad-testing save before further story progress.
+Slot 4 is reserved for the debug lab; this work never writes Slots 1–3.
+During verification the actual normal Slot3 advanced to frame11664/Map1/gen15.
+Its newer file is preserved and a copied snapshot fully replays with no debug
+marker or boundary. Resume that latest player save for normal story work.
+The debug party is Sol0 and Nacht4, both level30, with full vitals,112 learned
+ability records,211 player spells/F-Abilities and13 compatible mastered jobs each.
+Light/Dark job sides remain native. The six original ability cells hold White8,
+Black8 and Summon8; learned does not mean simultaneously equipped or executable.
+
+The lab stocks496 named item records, with gear return headroom. Formation book417,
+World Map418 and key419 are catalog-only. The user explicitly chose the World Map
+exception after owning418 enabled unfinished AddScriptButton0xa0 at common event280/
+block9/payload18765. No packet is silently skipped or acknowledged as implemented.
+All499 named records remain inspectable; debug-only labels identify untranslated
+boot entries. Story flags, NPC registry, roots, wallets and normal saves are retained.
+The actual desktop lab derives from a verified copy of the user's older GUI Slot3;
+the latest committed Castle Lux generation14 story route remains preserved.
+
+Optimize (O) and Remove All (R) now operate from Equipment slots using original
+inventory, hand, lock, alias, strongest-list and HP/MP behavior. Journal kind8 is
+explicit debug preparation; kind9 enables automatic Equipment. Kinds4–7 preserve
+historical capabilities and compatible97–121 checkpoints. Debug-only fingerprint
+metadata never enters ordinary saves. The load/save UI isolates Slot4, verifies
+its profile and restores a fresh ordinary runtime when a normal slot is loaded.
+
+The native automatic-equipment fixture matches1536 original ARM calls, including
+full-stack refusal, weaker/stronger dual-wield choices, dominant-hand lock quirks,
+alias refreshes and restoration after interim HP/MP clamping. Its fixture hash is
+ac88088a8c283f6109a2c0901a1fd78cde0fc21d6f09c4f55fcd189a412d3b8a.
+Six immutable source paths are unchanged between existing menu pinb17a6a6 and
+Oracle3b798b8. Gameplay35d1207/presentationc0cc668 and Smith02eb9f4 stay pinned.
+
+The broad lab scan checks26 member/jobs,299 command lists,390 equipment lists,
+all stocked data and original unlock ownership. Both heroes perform real Remove
+All/Optimize with conserved bag-plus-equipped totals. Five fixed-layout saves
+replay through field return/walking, and the actual GUI save loads, saves and
+reloads in Slot4 while protecting normal slots. Unsupported execution is not
+claimed complete by catalog/list checks. Integer nearest-neighbor scaling remains.
+
+All 140 unique Release CTest targets pass: 8 focused (192.22s) and
+132 remaining (465.60s). The original ARM fixture regenerates exactly,
+all 334 previous frozen artifacts remain intact, and the rendered lab/UI is
+visually inspected. The verified GUI checkpoint is installed in real Slot4;
+normal save files are not overwritten. The newer normal Slot3 is replay-verified.
+Catalog/list checks do not claim every action/spell execution is implemented.
+
+See `docs/DEBUG_PARTY.md`, `docs/FIELD_EQUIPMENT_AUTO.md`,
+`reports/debug-equipment-0.1.122.md` and `reports/commit-0.1.122.txt`.
+Next: use the lab for a broader battle-command/spell execution batch before
+resuming the preserved normal story route. Local commit only; never push.
+
+## Historical 0.1.121: field Equipment selection, comparison and exchange
 
 Started clean at `be55c3268ce10cb951ef9d2853e08da655d16d72` (0.1.120).
 Equipment now supports all five slots, actual candidate lists and quantities,

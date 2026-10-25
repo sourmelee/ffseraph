@@ -1,0 +1,24 @@
+FFSeraph 0.1.122
+frame=6360 map=1 generation=13 game_mode=3
+
+Audio enabled=0 available=0 muted=0 volume=50 error=
+Soundtrack=original loading=0 settings_error=
+Last field source event=280 block=15 payload=18523
+ATB startup: base=10 Sol=0/1200 enemy=0/1792 enemy_row=0 RNG=567
+InitBtl completed: return=1 current/requested=0/0 BGM=21 playback unknown=1 allocation_tag=1 stack=0 object_order=31,30,29,28,27,26,25 embedded_phases=0,0 executions=696,696
+Battle fade-in: frames=10 group_preparations=10 scene_counter=706 timer=0 group=-1/0 wait=0/0 before_BattleMain=0
+BattleMain startup: frames=695 gates=695 group_preparations=695 BCframe=695 phase=3 tail_stage=0 before_BattleScadule=0
+Battle scheduler startup: passes=330 stage=0 next_actor=0 before_BattleScaduleMain=0 top_message=0/-1 wait_poses=0,0
+Live battle script: instructions=6 completed_frames=2 top=-1 sequence=-1 cursor=4178 saved_pc=4177 saved_opcode=255 no_death=0,0 main_stage=0
+Live battle turn: scheduler_ticks=209 command_queue=11/12 enemy_debt=0 turns=2,1 charge=16/11 result=0 regen=360,360
+Party actor=0 HP=59 row=0 base=400 moving=0 action=0 depth=-1 acting=0 ATB=0 focus=0 power=0 flag=0
+Party actor=1 HP=38 row=1 base=424 moving=0 action=0 depth=-1 acting=0 ATB=0 focus=0 power=0 flag=0
+Party actor=3 HP=81 row=0 base=436 moving=0 action=0 depth=-1 acting=0 ATB=1440 focus=0 power=0 flag=0
+Live attack request: target_count=1 target_handle=8 attack_count=1 target_mode=2 target_slot=1 chosen_handle=2 command=0 commands=50 play_action=1 pending=0/-1 action=0 action_sequence=0 action_depth=-1 acting=0 RNG=567
+BSC trace_total=6 omitted=0
+BSC pc=4165 op=10 owner=5 selected=5 after=5 next=4167 completed=1
+BSC pc=4167 op=101 owner=5 selected=5 after=5 next=4177 completed=1
+BSC pc=4177 op=255 owner=5 selected=5 after=5 next=4178 completed=1
+BSC pc=4165 op=10 owner=7 selected=7 after=7 next=4167 completed=1
+BSC pc=4167 op=101 owner=7 selected=7 after=7 next=4177 completed=1
+BSC pc=4177 op=255 owner=7 selected=7 after=7 next=4178 completed=1

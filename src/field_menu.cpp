@@ -1,5 +1,6 @@
 #include "field_menu.h"
 #include "battle_render.h"
+#include "field_equipment_auto.h"
 #include <algorithm>
 
 namespace seraph {
@@ -172,7 +173,11 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                 else if(!v.i32(0x2b4)){const int delta=repeat&0x20004?-1:repeat&0x80100?1:0;if(delta){se(1);notice.clear();v.put32(0x30,fieldMenuNextMember(ids,v.i32(0x30)+delta,delta));}}
             }else throw Unsupported("Magic screen requires its original phase owner");
         }else if(v.i32(0x10)==5&&equipmentEnabled&&magicTables&&itemServices){
-            stepFieldEquipment(v,equipment,*itemServices,*magicTables,key,repeat,notice);
+            if(equipmentAutoEnabled&&(key&0xc00)&&(v.i32(0x40)==1||v.i32(0x40)==10)){
+                const bool optimal=key&0x400;const int id=ids.at(v.i32(0x38));const bool ok=optimal?optimizeFieldEquipment(*itemServices,*magicTables,id):removeAllFieldEquipment(*itemServices,v.i32(0x38));
+                if(optimal||ok)se(ok?1:3);notice=ok?(optimal?"Equipment optimized.":"Equipment removed."):"There is no room for the returned equipment.";
+                setFieldEquipmentStats(v,itemServices->game.members.at(id).view());for(unsigned i=0;i<13;++i)v.put32(0x308+4*i,v.u32(0x33c+4*i));v.put32(0x40,0);stepFieldEquipment(v,equipment,*itemServices,*magicTables,0,0,notice);
+            }else stepFieldEquipment(v,equipment,*itemServices,*magicTables,key,repeat,notice);
         }else if(v.i32(0x10)==6){
             if(!(key&0x100020)){
                 if(key&0x400000){se(1);v.put32(0x14,0);}
@@ -276,7 +281,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         }
     }else if(v.i32(0x10)==5&&bag){
         const int slot=v.i32(0x38),part=v.i32(0x2c),phase=v.i32(0x40),sort=v.i32(0x2d4);const bool choosing=phase==2||phase==11;const auto m=game.members.at(ids.at(slot)).view();
-        p.windows={{{0,0,640,32}},{{0,32,640,60}},{{0,92,360,220}},{{360,92,280,220}},{{0,312,640,72}}};text(message(27),14,5);text("Esc/Backspace: back",626,5,0,4);
+        p.windows={{{0,0,640,32}},{{0,32,640,60}},{{0,92,360,220}},{{360,92,280,220}},{{0,312,640,72}}};text(message(27),14,5);if(equipmentAutoEnabled&&!choosing)text("O: Optimize   R: Remove All",240,5,240);text("Esc/Backspace: back",626,5,0,4);
         sprite(slot,35,63);text(memberText(slot,0),65,42);text(memberText(slot,1),220,42);text("HP "+memberText(slot,4)+" / "+memberText(slot,5),620,42,0,4);text("MP "+memberText(slot,6)+" / "+memberText(slot,7),620,65,0,4);
         const std::string sortName=sort==2?"Type":part<2?(sort==0?"Attack":"Shields first"):(sort==0?"Defense":"Magic defense");
         text((choosing?"S: sort (":"Q/E: member   S: sort (")+sortName+")",65,65,400,0,0xa9bcd4ff);

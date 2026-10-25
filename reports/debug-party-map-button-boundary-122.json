@@ -1,0 +1,33 @@
+{
+  "location": {
+    "event": 280,
+    "block": 9,
+    "payload": 18765
+  },
+  "opcode": "0xa0",
+  "packet": "a0010101e9014c0006006000280001",
+  "service": "AddScriptButton",
+  "button": {
+    "id": 1,
+    "bank": 1,
+    "message": 489,
+    "rect": [
+      332,
+      6,
+      96,
+      40
+    ],
+    "select_propagation": false,
+    "inherit_system_menu_state": true
+  },
+  "trigger": "Common event280 checks ordinary World Map item418 inventory ownership before creating the button",
+  "initial_hypothesis": "Excluding type25 key placeholders alone was insufficient; the ordinary item418 condition was identified in the immutable common event10000 script",
+  "decision": "User selected catalog-only World Map exception; native AddItem-rejected type25 keys also stay out of ordinary bag",
+  "catalog_only": [
+    417,
+    418,
+    419
+  ],
+  "skipped_or_acknowledged_as_implemented": false,
+  "next_scope": "Real button allocation, state inheritance, click reference, visibility/lifecycle and world-map menu ownership"
+}

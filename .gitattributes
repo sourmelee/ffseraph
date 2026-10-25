@@ -173,3 +173,17 @@ reports/field-equipment*.txt text eol=lf
 reports/field-equipment*.ffs -text
 reports/upstream-review-0.1.121.json text eol=lf
 reports/commit-0.1.121.txt text eol=lf
+
+# Debug lab and automatic Equipment milestone122.
+tools/export_field_equipment_auto_arm.py text eol=lf
+docs/DEBUG_PARTY.md text eol=lf
+docs/FIELD_EQUIPMENT_AUTO.md text eol=lf
+reports/debug-party*.ffs -text
+reports/debug-party*.txt text eol=lf
+reports/debug-party*.json text eol=lf
+reports/debug-equipment*.json text eol=lf
+reports/debug-equipment*.md text eol=lf
+reports/debug-equipment*.log text eol=lf
+reports/field-equipment-auto*.json text eol=lf
+reports/upstream-review-0.1.122.json text eol=lf
+reports/commit-0.1.122.txt text eol=lf

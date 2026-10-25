@@ -2,13 +2,18 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.121**.
+Started 2026-09-19. Native reconstruction version **0.1.122**.
 Current checkpoint notes updated 2026-10-25.
+
+A separate **Slot 4 debug lab** contains level30 Sol and Nacht with compatible
+mastered jobs, learned player abilities/spells and stocked inventory. Slots1–3
+stay ordinary saves and are protected from debug overwrites. World Map and two
+key records remain catalog-only until their services exist. See [debug party scope](docs/DEBUG_PARTY.md).
 
 Field **Equipment** now supports all five slots, real inventory exchanges,
 stat comparisons, Q/E member changes and the original three sort modes (S).
 Choose Equipment in the party menu; Enter selects/equips and Esc backs out.
-Optimize and Remove All remain future work. See [field Equipment scope](docs/FIELD_EQUIPMENT.md).
+O runs Optimize and R runs Remove All from the slot screen. See [automatic Equipment](docs/FIELD_EQUIPMENT_AUTO.md).
 
 Field **Magic/Skills** now shows each member's actual commands and spells,
 supports party targeting and casting with real MP costs, and returns to the field.

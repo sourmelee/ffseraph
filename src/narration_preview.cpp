@@ -18,6 +18,7 @@
 #include "audio_runtime.h"
 #include "audio_settings.h"
 #include "story_save.h"
+#include "debug_profile.h"
 #include "story_capture.h"
 #include <sstream>
 #include "title_menu.h"
@@ -61,13 +62,13 @@ std::unique_ptr<StoryCapture> automaticCapture;
 std::optional<BattleHudAssets> battleHudAssets;
 std::uint32_t storySeed=0x53455241;
 std::filesystem::path saveDirectory;
-std::filesystem::path legacyTestCheckpoint,testCheckpoint;
+std::filesystem::path legacyTestCheckpoint,testCheckpoint,debugTestCheckpoint;
 std::optional<std::uint64_t> assetFingerprint;
 std::unique_ptr<StoryReplay> replay;
 std::string frontNotice;
-struct SaveSlot {bool exists=false,valid=false;std::string label="Empty slot";};
-std::array<SaveSlot,3> saveSlots;
-std::filesystem::path slotPath(int slot){return saveDirectory/("slot-"+std::to_string(slot+1)+".ffs");}
+struct SaveSlot {bool exists=false,valid=false,debug=false;std::string label="Empty slot";};
+std::array<SaveSlot,totalSaveSlots> saveSlots;
+std::filesystem::path slotPath(int slot){if(slot<0||slot>=totalSaveSlots)throw std::runtime_error("Save slot is unavailable.");return saveDirectory/("slot-"+std::to_string(slot+1)+".ffs");}
 std::uint64_t layoutFingerprint();
 void configureStory(FieldStoryRuntime&);
 void refreshSlots();
@@ -158,7 +159,7 @@ void prepareBattleArt() {
 }
 void writeStopReport(std::ostream& out) {
     if(!story)return;
-    out<<"FFSeraph 0.1.121\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.122\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -259,6 +260,8 @@ void advance(bool confirm=false) {
         if(story->fieldMenu.active()&&((story->fieldMenu.magicEnabled&&story->fieldMenu.state.view().i32(0x10)==4&&story->fieldMenu.state.view().i32(0x40)<=1)||(story->fieldMenu.equipmentEnabled&&story->fieldMenu.state.view().i32(0x10)==5&&(story->fieldMenu.state.view().i32(0x40)==1||story->fieldMenu.state.view().i32(0x40)==10))))
             *scene->heldKeys|=(heldKeys['Q']?0x80U:0U)|(heldKeys['E']?0x200U:0U);
         if(story->fieldMenu.active()&&story->fieldMenu.equipmentEnabled&&story->fieldMenu.state.view().i32(0x10)==5) *scene->heldKeys|=heldKeys['S']?0x200000U:0U;
+        if(story->fieldMenu.active()&&story->fieldMenu.equipmentAutoEnabled&&story->fieldMenu.state.view().i32(0x10)==5&&(story->fieldMenu.state.view().i32(0x40)==1||story->fieldMenu.state.view().i32(0x40)==10))
+            *scene->heldKeys|=(heldKeys['O']?0x400U:0U)|(heldKeys['R']?0x800U:0U);
         StoryInput input;input.keys=*scene->heldKeys;input.confirm=confirm;
         const auto result=recordedInput(input);frame=story->frame;prepareBattleArt();
         if(result.service) {
@@ -274,12 +277,15 @@ void advance(bool confirm=false) {
     } catch(const Unsupported& e) {stopped=e.what();std::cerr<<stopped<<'\n';if(audio)audio->pause(true);prepareBattleArt();retainStopReport();}
 }
 void refreshSlots() {
-    for(int i=0;i<3;++i){auto& slot=saveSlots[i];slot={};
+    for(int i=0;i<totalSaveSlots;++i){auto& slot=saveSlots[i];slot={};if(i==debugSaveSlot)slot.label="Reserved for Sol / Nacht testing";
         if(saveDirectory.empty())continue;
         try {
             slot.exists=std::filesystem::exists(slotPath(i));if(!slot.exists)continue;
             const auto c=readStoryCheckpoint(slotPath(i));
-            slot.valid=true;slot.label="Map "+std::to_string(c.map)+"  /  "+std::to_string(c.frame/30/60)+" min";
+            slot.debug=std::any_of(c.journal.inputs.begin(),c.journal.inputs.end(),[](const StoryInput& a){return a.kind==StoryInput::Kind::debugProfileSolNacht;});
+            slot.valid=saveSlotAcceptsProfile(i,slot.debug);
+            slot.label=std::string(slot.debug?"Debug  /  Map ":"Story  /  Map ")+std::to_string(c.map)+"  /  "+std::to_string(c.frame/30/60)+" min";
+            if(!slot.valid){slot.label=slot.debug?"Debug games belong in Slot 4.":"Slot 4 is reserved for debug games.";continue;}
             const auto time=std::time_t(c.savedAt);std::tm date{};
             if(localtime_s(&date,&time)==0){char text[32];if(std::strftime(text,sizeof(text),"%Y-%m-%d %H:%M",&date))slot.label+="  /  "+std::string(text);}
         }catch(const std::exception&){slot.label="Save unavailable or incompatible";}
@@ -303,6 +309,7 @@ void returnFromMenu() {
 }
 void saveSlot(int slot) {
     if(!story || saveDirectory.empty())throw std::runtime_error("Save location is unavailable.");
+    if(!saveSlotAcceptsProfile(slot,story->debugProfile!=0))throw std::runtime_error(story->debugProfile?"Debug games can only be saved in Slot 4.":"Slot 4 is reserved for debug games.");
     if(story->pendingService)throw std::runtime_error("Saving is unavailable at this unfinished story request.");
     if(!stopped.empty() && (!story->retainedBoundary || *story->retainedBoundary!=stopped))
         throw std::runtime_error("Saving is unavailable while a display error is active.");
@@ -329,8 +336,10 @@ void activateMenu(HWND window) {
             else if(row==4){front.open(FrontPage::title);frontNotice="Use Resume to return. Save your progress before closing.";updateAudioPause();}
             else if(window)DestroyWindow(window);
         }else if(page==FrontPage::load || page==FrontPage::save) {
-            if(row==3){returnFromMenu();return;}
-            if(page==FrontPage::save){front.slot=row;if(saveSlots[row].exists){front.open(FrontPage::overwrite);front.row=1;}else saveSlot(row);}
+            if(row==totalSaveSlots){returnFromMenu();return;}
+            if(page==FrontPage::save){
+                if(!story||!saveSlotAcceptsProfile(row,story->debugProfile!=0)){frontNotice=story&&story->debugProfile?"Debug games can only be saved in Slot 4.":"Slot 4 is reserved for debug games.";return;}
+                front.slot=row;if(saveSlots[row].exists){front.open(FrontPage::overwrite);front.row=1;}else saveSlot(row);}
             else {
                 if(!saveSlots[row].valid){frontNotice=saveSlots[row].exists?"This save cannot be loaded by this version.":"No game has been saved in this slot yet.";return;}
                 replay=std::make_unique<StoryReplay>(readStoryCheckpoint(slotPath(row)),checkedAssets(),layoutFingerprint(),root,configureStory);
@@ -362,7 +371,7 @@ std::vector<std::wstring> menuLabels() {
     switch(front.page) {
     case FrontPage::title:if(front.hasGame)return {L"New Game",L"Load Game",L"Options",L"Resume",L"Quit"};return {L"New Game",L"Load Game",L"Options",L"Quit"};
     case FrontPage::pause:return {L"Resume",L"Save Game",L"Load Game",L"Options",L"Title Screen",L"Quit"};
-    case FrontPage::save:case FrontPage::load:{std::vector<std::wstring> rows;for(int i=0;i<3;++i)rows.push_back(L"Slot "+std::to_wstring(i+1));rows.push_back(L"Back");return rows;}
+    case FrontPage::save:case FrontPage::load:{std::vector<std::wstring> rows;for(int i=0;i<normalSaveSlots;++i)rows.push_back(L"Slot "+std::to_wstring(i+1));rows.push_back(L"Slot 4: Debug Sol / Nacht");rows.push_back(L"Back");return rows;}
     case FrontPage::overwrite:return {L"Overwrite save",L"Keep existing save"};
     case FrontPage::options:return {(audioSoundtrack==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Back"};
     default:return {};
@@ -383,14 +392,14 @@ void drawFront(Gdiplus::Graphics& g) {
     const auto rows=menuLabels();const bool slots=front.page==FrontPage::load || front.page==FrontPage::save;
     for(int i=0;i<int(rows.size());++i){const int y=180+i*66;if(i==front.row)previewSelection(g,520,y,370,60);
         g.DrawString(rows[i].c_str(),-1,&label,PointF(544,float(y+6)),i==front.row?&accent:&ink);
-        if(slots && i<3)g.DrawString(wide(saveSlots[i].label).c_str(),-1,&captionFont,PointF(544,float(y+35)),&muted);
+        if(slots && i<totalSaveSlots)g.DrawString(wide(saveSlots[i].label).c_str(),-1,&captionFont,PointF(544,float(y+35)),&muted);
     }
     if(front.page==FrontPage::options) {
         g.DrawString(L"Left / Right to change the selected option",-1,&captionFont,PointF(540,465),&muted);
         g.DrawString(L"Original music fills any missing Chiptune tracks.",-1,&captionFont,PointF(540,490),&muted);
         g.DrawString(settingsError.empty()?L"Preferences save automatically.":L"Preferences could not be saved.",-1,&captionFont,PointF(540,515),&muted);
     }
-    if(slots)g.DrawString(L"Local saves, including verified 0.1.97 and 0.1.98 saves.",-1,&captionFont,PointF(540,485),&muted);
+    if(slots)g.DrawString(L"Slots 1-3: story   /   Slot 4: debug testing",-1,&captionFont,PointF(540,524),&muted);
     if(front.page==FrontPage::loading && replay){const auto total=replay->total();const int progress=total?int(std::uint64_t(replay->completed())*100/total):100;
         g.FillRectangle(&panel,540,205,320,8);g.FillRectangle(&accent,540,205,progress*320/100,8);
         const auto text=std::to_wstring(progress)+L"%   /   Esc to cancel";g.DrawString(text.c_str(),-1,&subtitle,PointF(540,237),&muted);
@@ -423,7 +432,7 @@ void draw(HDC dc,int w,int h) {
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
-    g.DrawString(L"FFSeraph 0.1.121",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.122",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -689,6 +698,7 @@ void draw(HDC dc,int w,int h) {
         else if(!stopped.empty()) status=L"Returned to the field; paused at the next unfinished story step";
     }
     if(story->fieldMenu.active())status=L"Party menu";
+    if(story->debugProfile)status=L"Debug Sol / Nacht | "+status;
     status+=L"  |  Tick "+std::to_wstring(frame)+L"  |  Map "+std::to_wstring(story->mapId);
     g.DrawString(status.c_str(),-1,&body,Gdiplus::PointF(20,632),&white);
     if(!stopped.empty()) {
@@ -786,7 +796,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             if(wp==VK_F10){openMenu(FrontPage::pause);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_ESCAPE){
                 if(story->fieldMenu.active()){heldKeys[VK_ESCAPE]=true;advance();}
-                else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuEquipment;recordedInput(a);heldKeys.fill(false);advance();}
+                else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuEquipmentAuto;recordedInput(a);heldKeys.fill(false);advance();}
                 else openMenu(FrontPage::pause);
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
@@ -795,7 +805,8 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             const auto fm=story->fieldMenu.state.view();const bool equip=story->fieldMenu.equipmentEnabled&&fm.i32(0x10)==5;
             const bool casterKey=((story->fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10)))&&(wp=='Q'||wp=='E');
             const bool sortKey=equip&&wp=='S';
-            if(story->fieldMenu.active() && (wp==VK_UP || wp==VK_DOWN || wp==VK_LEFT || wp==VK_RIGHT || wp==VK_BACK || casterKey || sortKey)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
+            const bool automaticKey=equip&&story->fieldMenu.equipmentAutoEnabled&&(fm.i32(0x40)==1||fm.i32(0x40)==10)&&(wp=='O'||wp=='R');
+            if(story->fieldMenu.active() && (wp==VK_UP || wp==VK_DOWN || wp==VK_LEFT || wp==VK_RIGHT || wp==VK_BACK || casterKey || sortKey || automaticKey)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_F2 && scene->nameInput.active) {StoryInput input;input.kind=StoryInput::Kind::restore;recordedInput(input);advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(scene->nameInput.active && wp>=33 && wp<127 && wp!=VK_RETURN && wp!=VK_SPACE)return 0;
             if(wp=='B' && battleArtAssets && battleStop()) {battleArt=!battleArt;retainStopReport();}
@@ -834,7 +845,13 @@ void frontendTest(HWND window,const std::filesystem::path& directory) {
     stopped="Test display error";bool rejected=false;try{saveSlot(0);}catch(const std::exception&){rejected=true;}stopped.clear();
     check(rejected && Bytes::load(slotPath(0)).data==original,"Display failure was written as a resumable game");
     key(VK_DOWN);key(VK_RETURN);key(VK_DOWN);key(VK_RETURN);
-    check(saveSlots[1].valid && saveSlots[2].valid && Bytes::load(slotPath(0)).data==original,"Slots are not independent");front.row=0;
+    check(saveSlots[1].valid && saveSlots[2].valid && Bytes::load(slotPath(0)).data==original,"Slots are not independent");
+    const auto normalTwo=Bytes::load(slotPath(1)).data,normalThree=Bytes::load(slotPath(2)).data;
+    front.row=debugSaveSlot;key(VK_RETURN);check(front.page==FrontPage::save&&!saveSlots[debugSaveSlot].exists&&!frontNotice.empty(),"Ordinary game replaced the reserved debug slot");
+    const auto profile=story->debugProfile;story->debugProfile=1;bool debugRejected=false;
+    try{saveSlot(0);}catch(const std::exception&){debugRejected=true;}story->debugProfile=profile;
+    check(debugRejected&&Bytes::load(slotPath(0)).data==original&&Bytes::load(slotPath(1)).data==normalTwo&&Bytes::load(slotPath(2)).data==normalThree,"Debug save changed a normal player slot");
+    front.row=totalSaveSlots;key(VK_RETURN);check(front.page==FrontPage::pause,"Fourth-slot Back row did not return to pause");key(VK_RETURN);key(VK_F5);front.row=0;frontNotice.clear();
     snapshot(directory/"save.png",960,736);key(VK_RETURN);check(front.page==FrontPage::overwrite && front.row==1,"Overwrite did not default to keeping the save");
     key(VK_RETURN);check(Bytes::load(slotPath(0)).data==original,"Cancelling overwrite changed a save");
     key(VK_RETURN);key(VK_UP);key(VK_RETURN);check(readStoryCheckpoint(slotPath(0)).state==savedState,"Overwrite lost current state");
@@ -856,12 +873,31 @@ void frontendTest(HWND window,const std::filesystem::path& directory) {
     front.row=0;{auto c=readStoryCheckpoint(slotPath(0));c.state^=1;writeStoryCheckpoint(slotPath(0),c);}key(VK_RETURN);
     polls=0;while(front.page==FrontPage::loading && polls++<10000)tick();
     check(front.page==FrontPage::load && !frontNotice.empty() && storyStateFingerprint(*story)==savedState,"Failed verification replaced current session");
+    if(!debugTestCheckpoint.empty()) {
+        // The earlier rejection probes deliberately damaged normal test slots.
+        // Preserve their exact current bytes through the genuine debug workflow.
+        const auto beforeOne=Bytes::load(slotPath(0)).data,beforeTwo=Bytes::load(slotPath(1)).data,beforeThree=Bytes::load(slotPath(2)).data;
+        const auto unchanged=[&]{check(Bytes::load(slotPath(0)).data==beforeOne&&Bytes::load(slotPath(1)).data==beforeTwo&&Bytes::load(slotPath(2)).data==beforeThree,"Debug workflow changed a normal slot");};
+        const auto loaded=[&]{unsigned n=0;while(front.page==FrontPage::loading&&n++<10000)tick();check(front.playing()&&story,"Debug workflow load failed");};
+        const auto debugParty=[&]{const auto ids=story->scene.partyMembers->ids();check(story->debugProfile==1&&ids[0]==0&&ids[1]==4&&std::all_of(ids.begin()+2,ids.end(),[](int id){return id==-1;}),"Genuine debug load lost the Sol/Nacht party or profile");};
+        const auto openLoad=[&]{key(VK_F10);key(VK_DOWN);key(VK_DOWN);key(VK_RETURN);check(front.page==FrontPage::load,"Debug workflow could not open Load");};
+        std::filesystem::copy_file(debugTestCheckpoint,slotPath(debugSaveSlot),std::filesystem::copy_options::overwrite_existing);refreshSlots();front.row=debugSaveSlot;frontNotice.clear();
+        check(saveSlots[debugSaveSlot].exists&&saveSlots[debugSaveSlot].valid&&saveSlots[debugSaveSlot].debug&&saveSlots[debugSaveSlot].label.find("Debug")!=std::string::npos,"Genuine fourth-slot debug metadata missing");snapshot(directory/"debug-load-slots.png",960,736);
+        key(VK_RETURN);loaded();debugParty();const auto debugState=storyStateFingerprint(*story);snapshot(directory/"debug-loaded.png",960,736);unchanged();
+        key(VK_F5);front.row=0;key(VK_RETURN);check(front.page==FrontPage::save&&!frontNotice.empty(),"Genuine debug session offered a normal-slot overwrite");unchanged();
+        front.row=debugSaveSlot;key(VK_RETURN);check(front.page==FrontPage::overwrite&&front.row==1,"Debug overwrite must initially keep the existing save");key(VK_UP);key(VK_RETURN);
+        const auto written=readStoryCheckpoint(slotPath(debugSaveSlot));check(front.page==FrontPage::save&&saveSlots[debugSaveSlot].valid&&saveSlots[debugSaveSlot].debug&&written.state==debugState,"Genuine debug save did not persist its exact state");unchanged();
+        key(VK_ESCAPE);key(VK_DOWN);key(VK_DOWN);key(VK_RETURN);check(front.page==FrontPage::load,"Debug save Back lost pause/Load navigation");front.row=debugSaveSlot;key(VK_RETURN);loaded();debugParty();check(storyStateFingerprint(*story)==debugState,"Genuine saved debug slot did not replay exactly");unchanged();
+        openLoad();front.row=2;key(VK_RETURN);loaded();check(!story->debugProfile&&storyStateFingerprint(*story)==savedState,"Normal-slot load retained debug grants or profile");unchanged();
+        openLoad();front.row=0;
+        std::cout<<"FRONTEND_DEBUG: genuine Slot4 load, Sol/Nacht ownership, protected normal slots, save/reload and clean ordinary-session restore pass\n";
+    }
     if(!legacyTestCheckpoint.empty()) {
         std::filesystem::copy_file(legacyTestCheckpoint,slotPath(0),std::filesystem::copy_options::overwrite_existing);refreshSlots();front.row=0;key(VK_RETURN);
         polls=0;while(front.page==FrontPage::loading && polls++<10000)tick();
         check(front.playing() && story->frame==533 && !story->retainedBoundary,"Real 0.1.97 desktop save did not load through the verified upgrade");
     }
-    std::cout<<"FRONTEND: title idle, keyboard/mouse, New Game, three slots, overwrite/cancel, disk load, failed/cancelled candidate, saved options and pause/resume pass\n";
+    std::cout<<"FRONTEND: title idle, keyboard/mouse, New Game, three normal slots and protected debug fourth slot, overwrite/cancel, disk load, failed/cancelled candidate, saved options and pause/resume pass\n";
 }
 }
 int wmain(int argc,wchar_t** argv) {
@@ -870,17 +906,20 @@ int wmain(int argc,wchar_t** argv) {
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) return 1;
     int result=0;
     try {
-        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory,stateReport;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
+        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory,stateReport,debugSource,debugOutput;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
         int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
             const std::wstring option=argv[i];
             if(option==L"--capture-directory"){captureDirectory=argv[i+1];continue;}
+            if(option==L"--debug-source"){debugSource=argv[i+1];continue;}
+            if(option==L"--create-debug-save"){debugOutput=argv[i+1];continue;}
             if(option==L"--snapshot") {output=argv[i+1];continue;}
             if(option==L"--state-report") {stateReport=argv[i+1];continue;}
             if(option==L"--frontend-test") {frontendDirectory=argv[i+1];continue;}
             if(option==L"--test-checkpoint") {testCheckpoint=argv[i+1];continue;}
             if(option==L"--legacy-checkpoint") {legacyTestCheckpoint=argv[i+1];continue;}
+            if(option==L"--debug-checkpoint") {debugTestCheckpoint=argv[i+1];continue;}
             if(option==L"--screen"){frontSnapshot=std::filesystem::path(argv[i+1]).string();continue;}
             if(option==L"--soundtrack") {const std::wstring value=argv[i+1];if(value!=L"original" && value!=L"chiptune")throw std::runtime_error("Unknown soundtrack");requestedSoundtrack=value==L"chiptune"?Soundtrack::chiptune:Soundtrack::original;continue;}
             std::size_t used=0;const std::wstring number=argv[i+1];const auto n=std::stoll(number,&used);
@@ -919,6 +958,18 @@ int wmain(int argc,wchar_t** argv) {
         if(requestedSoundtrack)audioSoundtrack=*requestedSoundtrack;
         audioEnabled=requestedAudio.value_or(!output.has_value() && !frontendDirectory);
         fieldConstants=Bytes::load(root/"field_constant.dat");messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
+        if(debugOutput){
+            if(!debugSource)throw std::runtime_error("Debug creation needs an explicit verified source save");
+            if(std::filesystem::exists(*debugOutput))throw std::runtime_error("Debug creation will not replace an existing save");
+            const auto source=readStoryCheckpoint(*debugSource);StoryReplay load(source,checkedAssets(),layoutFingerprint(),root,configureStory);while(!load.step()){}const auto verifiedSource=load.checkpoint();auto candidate=load.take();auto inputs=verifiedSource.journal;
+            for(int i=0;i<30&&!candidate->canOpenFieldMenu();++i){StoryInput a;inputs.append(a);applyStoryInput(*candidate,a);}
+            StoryInput prepare;prepare.kind=StoryInput::Kind::debugProfileSolNacht;inputs.append(prepare);applyStoryInput(*candidate,prepare);
+            StoryCheckpoint c;c.assets=checkedAssets();c.layout=layoutFingerprint();c.seed=verifiedSource.seed;c.frame=candidate->frame;c.map=candidate->mapId;c.generation=candidate->mapGeneration;c.state=storyStateFingerprint(*candidate);c.journal=std::move(inputs);
+            c.savedAt=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+            StoryReplay verify(c,c.assets,c.layout,root,configureStory);while(!verify.step()){}auto verified=verify.take();if(!verified->debugProfile||storyStateFingerprint(*verified)!=c.state)throw std::runtime_error("Debug preparation did not reproduce");
+            writeStoryCheckpoint(*debugOutput,c);std::cout<<"DEBUG_SAVE Sol0 Nacht4 level30 frame="<<c.frame<<" map="<<c.map<<" generation="<<c.generation<<" layout="<<c.layout<<" state="<<c.state<<'\n';
+            format.reset();measuring.reset();measuringImage.reset();font.reset();Gdiplus::GdiplusShutdown(token);return 0;
+        }
         if(!output && !frontendDirectory && !captureDirectory){wchar_t executable[32768];const auto n=GetModuleFileNameW(nullptr,executable,32768);
             if(n && n<32768)captureDirectory=std::filesystem::path(executable).parent_path()/"reports"/"automatic-stops";}
         if(captureDirectory)try{StoryCaptureConfig config;config.directory=*captureDirectory;config.assets=root;config.layout=testCheckpoint.empty()?layoutFingerprint():readStoryCheckpoint(testCheckpoint).layout;config.interval=captureInterval;
@@ -939,7 +990,7 @@ int wmain(int argc,wchar_t** argv) {
         }
         if(output) {
             for(unsigned i=0;story && i<ticks && stopped.empty();++i) {
-                if(std::find(menuTicks.begin(),menuTicks.end(),i)!=menuTicks.end()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuEquipment;recordedInput(a);}
+                if(std::find(menuTicks.begin(),menuTicks.end(),i)!=menuTicks.end()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuEquipmentAuto;recordedInput(a);}
                 heldKeys[VK_RIGHT]=std::find(rightTicks.begin(),rightTicks.end(),i)!=rightTicks.end();
                 heldKeys[VK_DOWN]=std::find(downTicks.begin(),downTicks.end(),i)!=downTicks.end();
                 heldKeys[VK_UP]=std::find(upTicks.begin(),upTicks.end(),i)!=upTicks.end();
@@ -967,7 +1018,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.121",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.122",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}

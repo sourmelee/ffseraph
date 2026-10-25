@@ -1,0 +1,113 @@
+{
+  "profile": "Sol/Nacht v1",
+  "level": 30,
+  "party": [
+    0,
+    4
+  ],
+  "stocked_records": 496,
+  "catalog_records": 499,
+  "catalog_only": [
+    417,
+    418,
+    419
+  ],
+  "learned_ability_records": 112,
+  "learned_player_spells": 211,
+  "fusion_outputs": 49,
+  "mastered_jobs_each": 13,
+  "compatible_member_jobs": 26,
+  "command_lists": 299,
+  "equipment_lists": 390,
+  "ability_cells": [
+    26,
+    -1,
+    36,
+    -1,
+    46,
+    -1
+  ],
+  "source_desktop": "build/Release/saves/slot-3.ffs verified copied journal; original file unchanged",
+  "source_fixed": "reports/field-equipment-return-121.ffs",
+  "states": {
+    "desktop": {
+      "path": "reports/debug-party-desktop-122.ffs",
+      "assets": 12678790212838797241,
+      "layout": 3088041598417776957,
+      "state": 2977690449839480914,
+      "seed": 1397051969,
+      "frame": 6348,
+      "map": 1,
+      "generation": 13,
+      "boundary": "",
+      "sha256": "e7a790a8ad630269effa7b349e222a95717b6b2631f32ce53e6b523d8487ec6b"
+    },
+    "prepared": {
+      "path": "reports/debug-party-prepared-122.ffs",
+      "assets": 12678790212838797241,
+      "layout": 10,
+      "state": 11792119412513490849,
+      "seed": 1397051970,
+      "frame": 7401,
+      "map": 1,
+      "generation": 14,
+      "boundary": "",
+      "sha256": "c34365795cf704e49ed54ef6b42901d882b14a27d072537327dd75338c9cfc4d"
+    },
+    "optimized": {
+      "path": "reports/debug-party-optimized-122.ffs",
+      "assets": 12678790212838797241,
+      "layout": 10,
+      "state": 14594699839292645848,
+      "seed": 1397051970,
+      "frame": 7428,
+      "map": 1,
+      "generation": 14,
+      "boundary": "",
+      "sha256": "53e7676bdf8eb55f719abd9393bd798a7fe3bf6261857dac05c191dfcc771098"
+    },
+    "nacht": {
+      "path": "reports/debug-party-nacht-122.ffs",
+      "assets": 12678790212838797241,
+      "layout": 10,
+      "state": 11631867243267716731,
+      "seed": 1397051970,
+      "frame": 7434,
+      "map": 1,
+      "generation": 14,
+      "boundary": "",
+      "sha256": "3fcaf55b24ddcc935341181a3f263a00f1708873c6a8bef6183d62e91d75ec39"
+    },
+    "return": {
+      "path": "reports/debug-party-return-122.ffs",
+      "assets": 12678790212838797241,
+      "layout": 10,
+      "state": 1437484334290934848,
+      "seed": 1397051970,
+      "frame": 7463,
+      "map": 1,
+      "generation": 14,
+      "boundary": "",
+      "sha256": "7628026f33f56947bf652ba5f0b7e977379574e0e6652a17086721233317346b"
+    },
+    "walking": {
+      "path": "reports/debug-party-walking-122.ffs",
+      "assets": 12678790212838797241,
+      "layout": 10,
+      "state": 10364869487498895483,
+      "seed": 1397051970,
+      "frame": 7464,
+      "map": 1,
+      "generation": 14,
+      "boundary": "",
+      "sha256": "21eda5f151e83351ee4e41c4017cd4c32dfada0e0f763699b0624a3ecf19df0a"
+    }
+  },
+  "execution_coverage": "Catalog/list ownership and existing handlers only; every spell/action execution is not claimed",
+  "visuals": [
+    "party menu",
+    "automatic equipment",
+    "protected fourth-slot load UI",
+    "30 ordinary field frames after actual GUI load"
+  ]
+}

@@ -72,7 +72,7 @@ struct FieldStoryImage {
 class FieldStoryRuntime {
     friend class StoryReplay;
     std::string legacyBoundaryValidation_;
-    bool fieldItemsRequested_=false,fieldMagicRequested_=false,fieldEquipmentRequested_=false;
+    bool fieldItemsRequested_=false,fieldMagicRequested_=false,fieldEquipmentRequested_=false,fieldEquipmentAutoRequested_=false;
     bool legacyWalkingValidation_=false; // Exact 0.1.97 failed-input verification only.
 public:
     explicit FieldStoryRuntime(const std::filesystem::path&,std::uint32_t randomSeed=0x53455241);
@@ -136,13 +136,16 @@ public:
     std::optional<FieldService> pendingService;
     std::optional<std::string> retainedBoundary;
     unsigned frame=0,mapGeneration=0,randomDraws=0;
+    unsigned debugProfile=0; // Explicit desktop test profile, never a story unlock.
     int mapId=-1,controlMember=-1,lookActorSlot=-1;
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
     bool canOpenFieldMenu()const;
-    void requestFieldMenu(bool items=true,bool magic=true,bool equipment=true);
+    const std::filesystem::path& assetsRoot()const{return root_;}
+    void requestFieldMenu(bool items=true,bool magic=true,bool equipment=true,bool automatic=true);
     bool fieldItemsPending()const{return fieldItemsRequested_;}
     bool fieldMagicPending()const{return fieldMagicRequested_;}
     bool fieldEquipmentPending()const{return fieldEquipmentRequested_;}
+    bool fieldEquipmentAutoPending()const{return fieldEquipmentAutoRequested_;}
     const std::string& battleSystemMessage(int id) const {return battleMessages_.at(std::size_t(id));}
     std::array<std::string,3> battleResultMemberText(unsigned slot) const;
 private:
