@@ -1,0 +1,218 @@
+{
+  "runtime": "0.1.127",
+  "seed": 1397051970,
+  "layout": 10,
+  "original_partial_verified": true,
+  "tampered_old_state_rejected": true,
+  "full_checkpoint_replays": 17,
+  "routes": [
+    {
+      "cast": {
+        "spell": 17,
+        "target": 0,
+        "return_frame": 7768,
+        "elapsed_frames": 116,
+        "mp_before": 111,
+        "mp_after": 99,
+        "native_cost": 12,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": true,
+        "paletted_targets": [
+          0
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          }
+        ]
+      },
+      "ticks": 32,
+      "healing_number_effects": 32,
+      "actual_healing_events": 6,
+      "total_observed_healing": 19,
+      "hp_at_return": 1010,
+      "hp_at_expiry": 1010,
+      "expiry_frame": 10018
+    },
+    {
+      "cast": {
+        "spell": 17,
+        "target": 0,
+        "return_frame": 8008,
+        "elapsed_frames": 269,
+        "mp_before": 106,
+        "mp_after": 94,
+        "native_cost": 12,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": true,
+        "paletted_targets": [
+          0
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 902,
+            "hp_after": 902,
+            "pending_delta": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          }
+        ]
+      },
+      "ticks": 32,
+      "healing_number_effects": 32,
+      "actual_healing_events": 13,
+      "total_observed_healing": 142,
+      "hp_at_return": 902,
+      "hp_at_expiry": 1010,
+      "expiry_frame": 10291
+    }
+  ]
+}

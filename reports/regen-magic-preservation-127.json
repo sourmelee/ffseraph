@@ -1,0 +1,58 @@
+{
+  "runtime": "0.1.127",
+  "previous_frozen_artifacts": 606,
+  "previous_manifests": 18,
+  "all_previous_artifacts_match": true,
+  "player_slots": [
+    {
+      "slot": 1,
+      "path": "build/Release/saves/slot-1.ffs",
+      "sha256": "64faa14b77803c0c7db285279378190697297224cada26721b8ae762a21d7f8e",
+      "runtime": "0.1.112",
+      "frame": 5024,
+      "map": 300,
+      "generation": 10,
+      "state": 1672285979195916491,
+      "after_sha256": "64faa14b77803c0c7db285279378190697297224cada26721b8ae762a21d7f8e",
+      "unchanged": true
+    },
+    {
+      "slot": 2,
+      "path": "build/Release/saves/slot-2.ffs",
+      "sha256": "e6abb5bcb1af20f5e4d55bc7c802b8fb37ee9dbfa1525604b11390f769204374",
+      "runtime": "0.1.98",
+      "frame": 4394,
+      "map": 300,
+      "generation": 10,
+      "state": 5136262845832690312,
+      "after_sha256": "e6abb5bcb1af20f5e4d55bc7c802b8fb37ee9dbfa1525604b11390f769204374",
+      "unchanged": true
+    },
+    {
+      "slot": 3,
+      "path": "build/Release/saves/slot-3.ffs",
+      "sha256": "2295a897ba77d92ebf6ee08e06c1256e04591f4c0992ca4e1ac7194eba7e9df7",
+      "runtime": "0.1.122",
+      "frame": 11664,
+      "map": 1,
+      "generation": 15,
+      "state": 9299505771368843700,
+      "after_sha256": "2295a897ba77d92ebf6ee08e06c1256e04591f4c0992ca4e1ac7194eba7e9df7",
+      "unchanged": true
+    },
+    {
+      "slot": 4,
+      "path": "build/Release/saves/slot-4.ffs",
+      "sha256": "e7a790a8ad630269effa7b349e222a95717b6b2631f32ce53e6b523d8487ec6b",
+      "runtime": "0.1.122",
+      "frame": 6348,
+      "map": 1,
+      "generation": 13,
+      "state": 2977690449839480914,
+      "after_sha256": "e7a790a8ad630269effa7b349e222a95717b6b2631f32ce53e6b523d8487ec6b",
+      "unchanged": true
+    }
+  ],
+  "player_save_writes": 0,
+  "sibling_trees_clean": true
+}

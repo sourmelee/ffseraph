@@ -1,0 +1,17 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start  45: battle_scheduler_turn_contracts
+1/6 Test  #45: battle_scheduler_turn_contracts ...   Passed    0.20 sec
+    Start 151: status_magic_contracts
+2/6 Test #151: status_magic_contracts ............   Passed    0.70 sec
+    Start 153: magic_factors_contracts
+3/6 Test #153: magic_factors_contracts ...........   Passed    0.42 sec
+    Start 154: regen_magic_contracts
+4/6 Test #154: regen_magic_contracts .............   Passed    0.39 sec
+    Start 155: regen_interval_contracts
+5/6 Test #155: regen_interval_contracts ..........   Passed    0.35 sec
+    Start 156: regen_palette_contracts
+6/6 Test #156: regen_palette_contracts ...........   Passed    0.96 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   3.30 sec

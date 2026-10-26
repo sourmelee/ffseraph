@@ -1,6 +1,53 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.126: Slow, Haste, Protect and Shell
+## Current 0.1.127: Regen and periodic battle updates
+
+Started clean at `35342a9d2270a2c873e7105db417997e3058fe33` (0.1.126).
+The separate Sol/Nacht lab now completes Regen 17 through native casting,
+black-background prelude, effect 77, timed application, healing numbers and
+expiration. Its retail record costs 12 MP and requests 32 healing ticks.
+The survey admits 22 learned player IDs and retains 189 family boundaries;
+default battle menus still expose 111 records.
+
+The new owner preserves timed immunity, queued duration halving, first-apply
+countdown initialization and reapplication without restarting that countdown.
+Native interval work decrements by two, queues maxHP/64 healing, requests the
+original number effect and consumes the final tick before clearing Regen.
+Existing damage/reflection work caps HP. The Regen palette uses native red,
+strength 96 and duration 6, with priority over the owned factor colors. The
+existing bottom HUD and complete status palette fingerprint are reused.
+
+Side HP/MP periodic arithmetic, timer reloads and ordered critical-display
+updates now have native coverage. Direct HP depletion requiring death handling,
+field-element expiry, Sap/Stop/Doom and other unowned statuses remain explicit
+boundaries before mutation. Live song activation is a separate retained family.
+
+The preserved old126 library captures Regen's original stop at frame 7652,
+Map 1, generation 14, MP 111. Loading verifies failed state 16852470729521234429
+before rebuilding independent prefix 6863364962437724560; altered captures
+reject. Only the newly owned Regen family receives this migration.
+
+Live routes resume the old stop and separately create an actual surviving Fire
+injury through UI input before casting Regen. Each verifies 32 healing queues,
+32 original healing-number effects, actual HP recovery, native expiration and
+full replay of saved states. No HP/MP/RNG/action/formation/status is injected.
+Three new original ARM fixtures compare full images or complete controller/
+texture work, RNG and ordered services with zero NULL hits and exact regeneration.
+All 157 unique Release CTest targets pass (0 failures, 940.85s, four workers).
+The new fixtures compare 5,850 ARM calls; 17 new full checkpoints replay.
+
+All four actual saves and all 606 earlier frozen artifacts/18 manifests remain
+preserved. Oracle 3b798b8 and Smith 02eb9f4 are clean and untouched. Twelve
+immutable source blobs show relevant Android code unchanged from gameplay
+35d1207; no newer update is adopted. Existing source and fixture pins remain.
+
+See `docs/BATTLE_REGEN.md`, `reports/regen-magic-0.1.127.md`,
+`reports/regen-magic-fixtures.json` and `reports/commit-0.1.127.txt`.
+Next reasonable batches: Sap/Stop/Doom and remaining timed status owners, or
+shared group/extra/shake effects for Quake and Comet. Preserve normal Slot 3
+and the Slot 4 lab. Local commit only; never push.
+
+## Historical 0.1.126: Slow, Haste, Protect and Shell
 
 Started clean at `ef4205ec66741060a0a583e05b9e77c1ba9d85fd` (0.1.125).
 Continued the broader battle-spell batch in the separate Sol/Nacht lab. Slow 4,

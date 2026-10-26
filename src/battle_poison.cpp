@@ -4,6 +4,7 @@
 #include "battle_enemy.h"
 #include "battle_timing.h"
 #include "battle_magic_factors.h"
+#include "battle_regen.h"
 #include <algorithm>
 namespace seraph {
 namespace {
@@ -20,12 +21,11 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
     const auto c=b.view();
     if(c.i32(0x15c)>0 && c.i32(0x15c)<=16)
         throw Unsupported("before CheckChrStatusInterval element-expiry palette ownership");
-    for(unsigned timer:{0x14cU,0x150U}) if(c.i32(timer)>0 && c.i32(timer)<=16)
-        throw Unsupported("before CheckChrStatusInterval periodic HP/MP work");
+    const bool hpTick=c.i32(0x14c)>0&&c.i32(0x14c)<=16,mpTick=c.i32(0x150)>0&&c.i32(0x150)<=16;
     for(unsigned slot=0;slot<13;++slot) {
         const auto a=b.actor(slot);
         if(!a.u8(0) || (a.u8(0xb4)&0xc0U) || (a.u8(0xb9)&0xcU)) continue;
-        if((a.u32(0x9c)&(0x3fffeU&~0x506U)) || (a.u32(0xb8)&0xc2U) ||
+        if((a.u32(0x9c)&(0x3fffeU&~0x516U)) || (a.u32(0xb8)&0x42U) ||
             ((a.u32(0xb8)&3U)==1U))
             throw Unsupported("before CheckChrStatusInterval active magic status work");
         if(a.i32(0x1b8)>0||a.i32(0x140)!=32 ||
@@ -37,6 +37,11 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
         if(a.u32(0xb4)&0x1900U)
             throw Unsupported("before CheckChrStatusInterval ailment work");
     }
+    // Validate periodic death/display dependencies on a value copy before any
+    // original global timer or actor word is changed.
+    if(hpTick||mpTick){auto probe=b;for(unsigned slot=0;slot<13;++slot){const auto a=probe.actor(slot);
+        if(a.u8(0)&&!(a.u8(0xb4)&0xc0U)&&!(a.u8(0xb9)&0xcU))
+            applyBattlePeriodicStats(probe,slot,hpTick,mpTick,waitAnimation?std::function<void(unsigned)>([](unsigned){}):std::function<void(unsigned)>{});}}
     if(!waitAnimation){auto probe=b;
         for(unsigned slot=0;slot<13;++slot){auto a=probe.actor(slot);if(!a.u8(0)||(a.u8(0xb4)&0xc0U)||(a.u8(0xb9)&0xcU))continue;
             for(unsigned type:{1U,2U,8U,10U})if(a.u32(0x9c)&(1U<<type))setBattleFactorMagicStatus(probe,slot,type,10);
@@ -47,13 +52,19 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
     auto v=b.view();
     for(unsigned timer:{0x15cU,0x14cU,0x150U}) if(v.i32(timer)>0)
         v.put32(timer,s32(std::int64_t(v.i32(timer))-16));
+    if(hpTick)v.put32(0x14c,s32(std::int64_t(v.i32(0x7de0))*4));
+    if(mpTick)v.put32(0x150,s32(std::int64_t(v.i32(0x7de0))*4));
     bool queued=false;
     for(unsigned slot=0;slot<13;++slot) {
         auto a=b.actor(slot);
         if(!a.u8(0)||(a.u8(0xb4)&0xc0U)||(a.u8(0xb9)&0xcU))continue;
+        applyBattlePeriodicStats(b,slot,hpTick,mpTick,waitAnimation);
         if(a.u32(0x9c)&1U)setBattleMagicFloatStatus(a);
-        for(unsigned type:{1U,2U,8U,10U})if(a.u32(0x9c)&(1U<<type))setBattleFactorMagicStatus(b,slot,type,10);
-        bool changed=false;for(unsigned type:{1U,8U,10U})changed=checkBattleFactorMagicStatusInterval(b,slot,type)||changed;
+        for(unsigned type:{1U,2U,4U,8U,10U})if(a.u32(0x9c)&(1U<<type)){
+            if(type==4)setBattleRegenStatus(b,slot,10);else setBattleFactorMagicStatus(b,slot,type,10);}
+        bool changed=checkBattleFactorMagicStatusInterval(b,slot,1);
+        if(checkBattleRegenInterval(b,slot)==3){queued=true;v.put8(0x7db3,1);}
+        for(unsigned type:{8U,10U})changed=checkBattleFactorMagicStatusInterval(b,slot,type)||changed;
         if(!(a.u32(0xb8)&2U)&&(a.u32(0xb4)&3U)){
             const auto counter=s32(std::int64_t(a.i32(0x1d8))-a.i32(0x138));a.put32(0x1d8,counter);
             if(counter<1){

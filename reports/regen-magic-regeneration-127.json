@@ -1,0 +1,26 @@
+{
+  "runtime": "0.1.127",
+  "checks": [
+    {
+      "exporter": "tools/export_regen_magic_arm.py",
+      "fixture": "tests/fixtures/regen_magic_arm.txt",
+      "fixture_sha256": "d97b3df181d8ae833ec3c6fdcf276f1198cd9536f2d323056a0421014177c7c0",
+      "report_sha256": "6c7e535c4752ef7bf62c0c5ddd6d57f1f311c940953773aec958a46dbe9a31df",
+      "byte_identical": true
+    },
+    {
+      "exporter": "tools/export_regen_interval_arm.py",
+      "fixture": "tests/fixtures/regen_interval_arm.txt",
+      "fixture_sha256": "3bdaa5976922bc80f17b2c2847fde35e32b1dbeb541d71851c8b08200673eb56",
+      "report_sha256": "737e3eb65616792f119c2894e0ad0b80bcfc91bc8feb46d6f56b7c01868844d4",
+      "byte_identical": true
+    },
+    {
+      "exporter": "tools/export_regen_palette_arm.py",
+      "fixture": "tests/fixtures/regen_palette_arm.txt",
+      "fixture_sha256": "d631a2d0e29e5e842680e6b9514178f663161e8555a703af3c668ed483ca17fe",
+      "report_sha256": "990c822f3b9759b5564f0389078ec0a689e2520d1a0c9eb3e2256f2f57c9dd5a",
+      "byte_identical": true
+    }
+  ]
+}

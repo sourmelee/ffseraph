@@ -85,6 +85,10 @@ void PaletteControllers::setStatusFactorRotate(int id,std::uint32_t rgba){
     setEventFade(id,rgba,160,6,false,0);auto& c=controllers_[paletteId(id)];
     c.eventMode=2;c.scriptFade=false;c.statusRotate=true;
 }
+void PaletteControllers::setStatusRegenRotate(int id){
+    setEventFade(id,0xff0000ffU,96,6,false,0);auto& c=controllers_[paletteId(id)];
+    c.eventMode=2;c.scriptFade=false;c.statusRotate=true;
+}
 std::int32_t PaletteControllers::time(int id) const {
     const auto& c=controller(id);
     if(!(c.flags&1) || c.loops==0) return 0;

@@ -245,3 +245,17 @@ reports/status-palette*.json text eol=lf
 reports/magic-factors*.json text eol=lf
 reports/upstream-review-0.1.126.json text eol=lf
 reports/commit-0.1.126.txt text eol=lf
+
+# Regen and periodic battle update owners127.
+tools/export_regen_magic_arm.py text eol=lf
+tools/export_regen_interval_arm.py text eol=lf
+tools/export_regen_palette_arm.py text eol=lf
+docs/BATTLE_REGEN.md text eol=lf
+reports/regen-magic*.json text eol=lf
+reports/regen-magic*.md text eol=lf
+reports/regen-magic*.log text eol=lf
+reports/regen-magic*.ffs -text
+reports/regen-interval*.json text eol=lf
+reports/regen-palette*.json text eol=lf
+reports/upstream-review-0.1.127.json text eol=lf
+reports/commit-0.1.127.txt text eol=lf

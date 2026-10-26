@@ -3,8 +3,9 @@
 namespace seraph {
 // Original AddStatus masks0..3 only. Other status owners remain explicit.
 bool addBattlePoisonStatus(BattleState&,unsigned slot);
-// Original interval with poison/venom, Float and Haste/Slow/Protect/Shell factors.
+// Original interval with poison/venom, Float, factors, Regen and periodic HP/MP.
 // Expired factors request the original wait-animation/status-display refresh.
-// True queues native damage and requires the scheduler to return before ATB.
+// True queues native damage/healing and returns before ATB. Periodic HP death
+// and other status/element owners retain their explicit boundaries.
 bool advanceBattlePoisonInterval(BattleState&,const std::function<void(unsigned)>& waitAnimation={});
 }

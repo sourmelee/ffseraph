@@ -38,7 +38,7 @@ int main(int argc,char** argv){try{
     }
     for(unsigned kind=0;kind<7;++kind){auto state=neutral();auto a=state.actor(0);
         if(kind==0)a.put32(0x140,40);else if(kind==1)a.put32(0x1b8,1);else if(kind==2)a.put32(0x138,40);
-        else if(kind==3)a.put32(0x144,40);else if(kind==4)a.put32(0x9c,1U<<13);else if(kind==5)a.put32(0xb8,0x80);else a.put32(0x1e0,1);
+        else if(kind==3)a.put32(0x144,40);else if(kind==4)a.put32(0x9c,1U<<13);else if(kind==5)a.put32(0xb8,0x40);else a.put32(0x1e0,1);
         const auto before=state.words;bool rejected=false;try{advanceBattlePoisonInterval(state,[](unsigned){});}catch(const Unsupported&){rejected=true;}
         check(rejected&&state.words==before,"Other status, timer and factor owners retain preflight boundaries");
     }

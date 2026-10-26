@@ -70,7 +70,7 @@ void setBattleStatusPalette(BattlePlayerModel& model,BattleImageView a,PaletteCo
         if(!(status&128)) {
             if((status&0x140) || (state&2)) throw Unsupported("SetStatusPal requires stopped/invisible/zombie palette color");
             if(a.i32(0x14)!=0 && !a.u8(0x628) && (status&0xffffdfcfU)) throw Unsupported("SetStatusPal requires static enemy status fade");
-            if((state&0x40000e8U) || (act&4) || a.i32(0x140)!=32 ||
+            if((state&0x4000068U) || (act&4) || a.i32(0x140)!=32 ||
                (a.i32(0x138)!=8&&a.i32(0x138)!=16&&a.i32(0x138)!=24)||
                (a.i32(0x144)!=24&&a.i32(0x144)!=32)||(a.i32(0x14c)!=24&&a.i32(0x14c)!=32))
                 throw Unsupported("SetStatusPal requires active combat palette event");
@@ -81,7 +81,8 @@ void setBattleStatusPalette(BattlePlayerModel& model,BattleImageView a,PaletteCo
             else if(a.i32(0x138)<16)color=0xffffffffU;
             else if(a.i32(0x144)<32)color=0x00ff80ffU;
             else if(a.i32(0x14c)<32)color=0xffff00ffU;
-            if(color){palettes.setStatusFactorRotate(texture,*color);model.calls.push_back("Status.SetPaletteEvent");}
+            if(state&0x80U){palettes.setStatusRegenRotate(texture);model.calls.push_back("Status.SetPaletteEvent");}
+            else if(color){palettes.setStatusFactorRotate(texture,*color);model.calls.push_back("Status.SetPaletteEvent");}
         }
         model.calls.push_back("Status.FlushPalette"); // Original function returns its argument; no mutation.
     }

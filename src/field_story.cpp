@@ -5,6 +5,7 @@
 #include "battle_victory.h"
 #include "battle_poison.h"
 #include "battle_magic_factors.h"
+#include "battle_regen.h"
 #include "battle_target_order.h"
 #include "battle_disappearance.h"
 #include "field_story.h"
@@ -803,6 +804,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 legacyBoundaryValidation_.find(" execution requires its native family owner: formation ")!=std::string::npos;
                             spell.retainGroupFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainStatusFamilyBoundary=spell.retainHPFamilyBoundary;
+                            spell.retainRegenFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.message=[this,slot](const std::string& text,int id,int duration){
                                 if(id==-2){const auto a=battle.actor(slot);const auto& name=battleControls.spells.at(a.i32(0x46c))[0];if(name.empty())return;
                                     startBattleTopMessage(battle,name,duration);const int cat=battlePersistent.magic.at(a.i32(0x46c)).view().u8(0x10);battle.view().put32(0x7d74,cat>=1&&cat<=3?cat*2+0x68:0);
@@ -850,6 +852,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         BattleDamageApplyServices apply;apply.waitAnimation=services.waitAnimation;
                         apply.setMagicStatus=[this](unsigned slot,unsigned type,int time) {
                             if(type==1||type==2||type==8||type==10)setBattleFactorMagicStatus(battle,slot,type,time);
+                            else if(type==4)setBattleRegenStatus(battle,slot,time);
                             else if(type)throw Unsupported("ReflectionDamage SetMagicStatus requires its native non-Float status owner");
                             else setBattleMagicFloatStatus(battle.actor(slot));
                         };
