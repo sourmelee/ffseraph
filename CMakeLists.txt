@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.129 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.130 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -722,3 +722,29 @@ add_executable(seraph_shared_magic_story_tests tests/shared_magic_story_tests.cp
 target_link_libraries(seraph_shared_magic_story_tests PRIVATE seraph_core)
 add_test(NAME shared_magic_live_story COMMAND seraph_shared_magic_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/shared-magic-live")
 set_tests_properties(shared_magic_live_story PROPERTIES COST 1000)
+
+target_sources(seraph_core PRIVATE src/battle_ailments.cpp)
+add_executable(seraph_ailment_magic_tests tests/ailment_magic_tests.cpp)
+target_link_libraries(seraph_ailment_magic_tests PRIVATE seraph_core)
+add_test(NAME ailment_magic_contracts COMMAND seraph_ailment_magic_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/ailment_magic_arm.txt")
+
+add_executable(seraph_basic_ailments_tests tests/basic_ailments_tests.cpp)
+target_link_libraries(seraph_basic_ailments_tests PRIVATE seraph_core)
+add_test(NAME basic_ailments_contracts COMMAND seraph_basic_ailments_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/basic_ailments_arm.txt")
+
+add_executable(seraph_ailment_palette_tests tests/ailment_palette_tests.cpp)
+target_link_libraries(seraph_ailment_palette_tests PRIVATE seraph_core)
+add_test(NAME ailment_palette_contracts COMMAND seraph_ailment_palette_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/ailment_palette_arm.txt")
+
+add_executable(seraph_ailment_magic_story_tests tests/ailment_magic_story_tests.cpp)
+target_link_libraries(seraph_ailment_magic_story_tests PRIVATE seraph_core)
+add_test(NAME ailment_magic_live_story COMMAND seraph_ailment_magic_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/ailment-magic-live")
+set_tests_properties(ailment_magic_live_story PROPERTIES COST 1000)
+add_executable(seraph_ailment_magic_effect_probe tools/ailment_magic_effect_probe.cpp)
+target_link_libraries(seraph_ailment_magic_effect_probe PRIVATE seraph_core)
+add_test(NAME ailment_magic_effect_assets COMMAND seraph_ailment_magic_effect_probe "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports/hp-magic-survey-before-actions-124.ffs" "${CMAKE_CURRENT_BINARY_DIR}/ailment-magic-effect-probe-130.json")
+
+target_sources(seraph_core PRIVATE src/battle_ailment_draw.cpp)
+add_executable(seraph_ailment_draw_tests tests/ailment_draw_tests.cpp)
+target_link_libraries(seraph_ailment_draw_tests PRIVATE seraph_core)
+add_test(NAME ailment_draw_contracts COMMAND seraph_ailment_draw_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/ailment_draw_arm.txt" "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb")

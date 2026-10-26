@@ -1,0 +1,7 @@
+FFSeraph 0.1.130: complete basic battle ailments and cures
+
+Implement native Silence, Poison and Esuna execution, target immunity and status work. Own Poison/Venom, Blind and Silence application/clear behavior, original Silence cancellation words, static enemy tints and neutral restoration. Borrow original overhead status animations in the GUI without new gameplay texture or fingerprint state. Preserve archived Poisona execution and other unsupported dependencies; Basuna targets different ailments and stays guarded.
+
+Verify the old129 Silence partial state before rebuilding its independently captured prefix; reject altered captures. Eight actual menu casts cover ready-menu sealing/restoration, Poison timer damage and Poisona cure, a real enemy miss/retry, stacked Poison/Silence and Esuna cleanup. The party route completes victory/results and field return. Complete 33 saved-checkpoint replays (23 unique states) without gameplay state injection. Preserve all four actual saves and all 778 earlier frozen artifacts; keep source pins and sibling trees unchanged.
+
+Validation: 173/173 Release CTest targets; 5,680 new original ARM calls with complete images/RNG/services/palette frames/draw requests, zero NULL hits and byte-identical fixture regeneration. Six isolated retail effect probes restore all owners; real Silence/Poison/enemy renders inspected. Local commit only; no push.

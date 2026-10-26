@@ -1,0 +1,41 @@
+{
+  "runtime": "0.1.129",
+  "baseline_commit": "2f1e753ac7e321dc2008b46dc0c8cd8be85a64fe",
+  "scope": "Actual old129 UI Silence5/Nacht1 stop and independent successful prefix; library and headers preserved before130 changes. No gameplay state injection.",
+  "before_state": 10153024035450902404,
+  "failed_state": 17253081525968859693,
+  "failed_frame": 7648,
+  "map": 1,
+  "generation": 14,
+  "mp": 111,
+  "files": [
+    {
+      "path": "build/ailment-magic-baseline-129.lib",
+      "sha256": "4ac509d398a465468f2c7a114d71e3483768cdd8f0cd4da297bd319c797134ee"
+    },
+    {
+      "path": "build/ailment_magic_legacy_capture_130.cpp",
+      "sha256": "d65cb1bdd9511be158a896dd0af00a07de9d76003b02f5e69c36b0d8f5a390d4"
+    },
+    {
+      "path": "build/ailment_magic_legacy_capture_130.cmd",
+      "sha256": "a8d43db8118b797f546b2b34e774688cb76573be2362eae19bbe38be39637d45"
+    },
+    {
+      "path": "build/ailment-magic-legacy-130-src/story_save.h",
+      "sha256": "9a4bed270e6ac0bce83f493063357fd781f8f74a6ca72ce5952b9b4a298e3b67"
+    },
+    {
+      "path": "build/ailment-magic-legacy-130-src/battle_magic_live_helpers.h",
+      "sha256": "347596c9bb3702d0770399045d4a6c44a2e1d0fd75d3aed34f5bdb7b9979c729"
+    },
+    {
+      "path": "reports/ailment-magic-original-before-130.ffs",
+      "sha256": "b8cc2d935ac567afebf1d8038632aa3317fd2fb5e699ad794343be20b535f6c1"
+    },
+    {
+      "path": "reports/ailment-magic-original-stop-130.ffs",
+      "sha256": "c297ba044add0b7d1015d4994ec6ad0d3aee8532ebde00d89742e6f25a380814"
+    }
+  ]
+}

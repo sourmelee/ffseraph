@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.129**.
+Started 2026-09-19. Native reconstruction version **0.1.130**.
 Current checkpoint notes updated 2026-10-26.
+
+**Silence, Poison and Esuna** now share bounded native ailment/cure execution.
+Poison/Venom, Blind and Silence have basic application/clear owners, enemy
+tints and original overhead markers. See [basic battle ailments](docs/BATTLE_BASIC_AILMENTS.md).
 
 **Quake and Comet** now complete their original shared/nested effects and
 return. Quake owns native target/background shake and cleanup, followed by

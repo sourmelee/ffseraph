@@ -97,6 +97,12 @@ void PaletteControllers::setStatusStopColor(int id){
     c.eventEnd.blend=0xbe2;c.eventStart.multiply={1,1,1,1};c.eventStart.add={128.f/255,128.f/255,128.f/255,1};
     textures_[i].color=c.eventStart;textures_[i].color.blend=0xbe2;textures_[i].color.eventBlend=true;c.statusColor=true;
 }
+void PaletteControllers::setStatusAilmentFade(int id,std::uint32_t rgba){
+    const auto i=paletteId(id);auto& texture=textures_[i];if(!texture.valid)return;
+    const float remaining=float(64)/-255.f+1.f;texture.color.blend=0xbe2;texture.color.eventBlend=true;
+    for(unsigned k=0;k<4;++k){const float channel=float((rgba>>(24-8*k))&255U)/255.f;texture.color.multiply[k]=std::fma(1.f-channel,remaining,channel);}
+    controllers_[i].statusColor=true;
+}
 std::int32_t PaletteControllers::time(int id) const {
     const auto& c=controller(id);
     if(!(c.flags&1) || c.loops==0) return 0;

@@ -1,0 +1,1295 @@
+{
+  "runtime": "0.1.130",
+  "new_player_spell_ids": [
+    5,
+    20,
+    28
+  ],
+  "compatible_enemy_ids": [
+    374,
+    429
+  ],
+  "archived_existing_poisona_id": 3,
+  "learned_player_spells": 211,
+  "actual_menu_entries": 111,
+  "execution_admitted_player_spells": 29,
+  "explicit_player_family_boundaries": 182,
+  "original_arm_invocations": 5680,
+  "null_hits": 0,
+  "fixture_regeneration": "byte-identical",
+  "new_saved_checkpoint_replays": 33,
+  "unique_new_checkpoint_states": 23,
+  "live": {
+    "runtime": "0.1.130",
+    "smoke_only": false,
+    "original_partial_verified": true,
+    "tampered_old_state_rejected": true,
+    "full_checkpoint_replays": 33,
+    "field_return_frame": 8383,
+    "poison_first_loss_frame": 7885,
+    "silence_menu_disabled_and_restored": true,
+    "casts": [
+      {
+        "spell": 5,
+        "target": 1,
+        "return_frame": 7745,
+        "elapsed_frames": 97,
+        "mp_before": 111,
+        "mp_after": 106,
+        "native_cost": 5,
+        "mp_payments": 1,
+        "palette": false,
+        "screen_tint": false,
+        "paletted_targets": [],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 8,
+            "queued_add": 8,
+            "queued_clear": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          }
+        ]
+      },
+      {
+        "spell": 20,
+        "target": 1,
+        "return_frame": 8075,
+        "elapsed_frames": 252,
+        "mp_before": 106,
+        "mp_after": 91,
+        "native_cost": 15,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": false,
+        "paletted_targets": [
+          1
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1004,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0,
+            "status_before": 8,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 24447
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          }
+        ]
+      },
+      {
+        "spell": 28,
+        "target": 1,
+        "return_frame": 7765,
+        "elapsed_frames": 154,
+        "mp_before": 111,
+        "mp_after": 109,
+        "native_cost": 2,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": false,
+        "paletted_targets": [
+          1
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 1,
+            "queued_add": 1,
+            "queued_clear": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          }
+        ]
+      },
+      {
+        "spell": 3,
+        "target": 1,
+        "return_frame": 8066,
+        "elapsed_frames": 181,
+        "mp_before": 109,
+        "mp_after": 106,
+        "native_cost": 3,
+        "mp_payments": 1,
+        "palette": false,
+        "screen_tint": false,
+        "paletted_targets": [],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1004,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 952,
+            "hp_after": 952,
+            "pending_delta": 0,
+            "status_before": 1,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 3
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          }
+        ]
+      },
+      {
+        "spell": 28,
+        "target": 5,
+        "return_frame": 7761,
+        "elapsed_frames": 150,
+        "mp_before": 111,
+        "mp_after": 109,
+        "native_cost": 2,
+        "mp_payments": 1,
+        "palette": false,
+        "screen_tint": false,
+        "paletted_targets": [],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          }
+        ]
+      },
+      {
+        "spell": 28,
+        "target": 5,
+        "return_frame": 8068,
+        "elapsed_frames": 307,
+        "mp_before": 109,
+        "mp_after": 107,
+        "native_cost": 2,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": false,
+        "paletted_targets": [
+          5
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1007,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 1,
+            "queued_add": 1,
+            "queued_clear": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          }
+        ]
+      },
+      {
+        "spell": 5,
+        "target": 5,
+        "return_frame": 8356,
+        "elapsed_frames": 288,
+        "mp_before": 107,
+        "mp_after": 102,
+        "native_cost": 5,
+        "mp_payments": 1,
+        "palette": false,
+        "screen_tint": false,
+        "paletted_targets": [],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1003,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1007,
+            "hp_after": 1007,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 1,
+            "status_after": 9,
+            "queued_add": 8,
+            "queued_clear": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          }
+        ]
+      },
+      {
+        "spell": 20,
+        "target": 5,
+        "return_frame": 8641,
+        "elapsed_frames": 285,
+        "mp_before": 102,
+        "mp_after": 87,
+        "native_cost": 15,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": false,
+        "paletted_targets": [
+          5
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1003,
+            "hp_after": 1003,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1007,
+            "hp_after": 1007,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 9,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 24447
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0,
+            "status_before": 0,
+            "status_after": 0,
+            "queued_add": 0,
+            "queued_clear": 0
+          }
+        ]
+      }
+    ]
+  },
+  "effect_adapter": {
+    "scope": "Isolated adapter-only EFD asset probe; effects are explicitly invoked without a live battle command. No gameplay or native numeric conformance claim.",
+    "cases": [
+      {
+        "spell": 5,
+        "target": 5,
+        "bank": 4,
+        "entry": 46,
+        "duration": 40,
+        "executed_frames": 40,
+        "allocated_effects": 1,
+        "sampled_rasters": 3,
+        "nontransparent_sample_pixels": 10134,
+        "sound_requests": 1,
+        "owners_restored": true
+      },
+      {
+        "spell": 5,
+        "target": 1,
+        "bank": 4,
+        "entry": 46,
+        "duration": 40,
+        "executed_frames": 40,
+        "allocated_effects": 1,
+        "sampled_rasters": 3,
+        "nontransparent_sample_pixels": 10134,
+        "sound_requests": 1,
+        "owners_restored": true
+      },
+      {
+        "spell": 28,
+        "target": 5,
+        "bank": 4,
+        "entry": 271,
+        "duration": 60,
+        "executed_frames": 60,
+        "allocated_effects": 4,
+        "sampled_rasters": 3,
+        "nontransparent_sample_pixels": 20956,
+        "sound_requests": 1,
+        "owners_restored": true
+      },
+      {
+        "spell": 28,
+        "target": 1,
+        "bank": 4,
+        "entry": 271,
+        "duration": 60,
+        "executed_frames": 60,
+        "allocated_effects": 4,
+        "sampled_rasters": 3,
+        "nontransparent_sample_pixels": 20956,
+        "sound_requests": 1,
+        "owners_restored": true
+      },
+      {
+        "spell": 20,
+        "target": 1,
+        "bank": 4,
+        "entry": 26,
+        "duration": 60,
+        "executed_frames": 60,
+        "allocated_effects": 3,
+        "sampled_rasters": 3,
+        "nontransparent_sample_pixels": 17168,
+        "sound_requests": 1,
+        "owners_restored": true
+      },
+      {
+        "spell": 3,
+        "target": 1,
+        "bank": 4,
+        "entry": 272,
+        "duration": 40,
+        "executed_frames": 40,
+        "allocated_effects": 4,
+        "sampled_rasters": 3,
+        "nontransparent_sample_pixels": 5836,
+        "sound_requests": 1,
+        "owners_restored": true
+      }
+    ]
+  },
+  "release_ctest_targets": 173,
+  "release_ctest_passed": 173,
+  "release_ctest_seconds": 1131.33,
+  "ctest_workers": 4,
+  "previous_frozen_artifacts": 778,
+  "previous_manifests": 21,
+  "player_save_writes": 0,
+  "broader_survey_saved_checkpoints": 21,
+  "broader_survey_unique_full_replays": 15,
+  "limits": "Blind/Venom and compatible enemy record variants have independent native/isolated coverage, not invented player spell selections or individual complete encounters. Basuna, unowned actual cure bits, transforms/revival, interception/refund and real persistent wait-effect payloads retain boundaries. Native animation draw requests and retail raster samples do not claim whole Android GPU parity."
+}

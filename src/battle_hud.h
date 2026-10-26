@@ -12,6 +12,7 @@ struct BattleHudDraw {
 };
 struct BattleHudAssets {
     BattleAnimation animation;
+    std::shared_ptr<const BattleAnimation> statusAnimation;
     std::array<FieldImage,4> images;
 };
 BattleHudAssets prepareBattleHudAssets(const std::filesystem::path&);

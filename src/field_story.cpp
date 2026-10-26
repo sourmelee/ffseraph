@@ -1,3 +1,4 @@
+#include "battle_ailments.h"
 #include "battle_spells.h"
 #include "battle_magic_visual.h"
 #include "field_poison.h"
@@ -838,6 +839,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             spell.retainRegenFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainControlFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainSharedFamilyBoundary=spell.retainHPFamilyBoundary;
+                            spell.retainAilmentFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.message=[this,slot](const std::string& text,int id,int duration){
                                 if(id==-2){const auto a=battle.actor(slot);const auto& name=battleControls.spells.at(a.i32(0x46c))[0];if(name.empty())return;
                                     startBattleTopMessage(battle,name,duration);const int cat=battlePersistent.magic.at(a.i32(0x46c)).view().u8(0x10);battle.view().put32(0x7d74,cat>=1&&cat<=3?cat*2+0x68:0);
@@ -898,9 +900,17 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         apply.addStatus=[this](unsigned slot){
                             if(legacyBoundaryValidation_.rfind("BattleScene retained ReflectionDamage requires AddStatus: formation ",0)==0)
                                 throw Unsupported("ReflectionDamage requires AddStatus");
+                            const auto pending=battle.actor(slot).u32(0xe4);
+                            if(legacyBoundaryValidation_.rfind("BattleScene retained AddStatus requires the original non-poison status owner: formation ",0)==0)return addBattlePoisonStatus(battle,slot);
+                            if((pending&0xcU)&&!(pending&~0xfU)){
+                                if((pending&8U)&&(battle.actor(slot).u32(0xb8)&0x200000U)&&battle.actor(slot).u64(0x188))throw Unsupported("Silence requires the owned persistent wait-effect release");
+                                return addBattleBasicAilments(battle,slot,[](unsigned){});
+                            }
                             return addBattlePoisonStatus(battle,slot);
                         };
-                        apply.clearStatus=[this](unsigned slot){clearBattlePoisonStatus(battle,slot);};
+                        apply.clearStatus=[this](unsigned slot){const auto removed=battle.actor(slot).u32(0xdc)&battle.actor(slot).u32(0xb4);
+                            if(legacyBoundaryValidation_.rfind("BattleScene retained ClsStatus requires its native non-poison owner: formation ",0)==0){clearBattlePoisonStatus(battle,slot);return;}
+                            if((removed&0xcU)&&!(removed&~0xfU))clearBattleBasicAilments(battle,slot);else clearBattlePoisonStatus(battle,slot);};
                         apply.calcFieldParam=[this] {calcBattleFieldParam(battle,battlePersistent);};
                         apply.calcActivateParam=[this](bool) {
                             if(battle.view().i32(0x7db8)>0) throw Unsupported("CalcActivateParam requires active field-magic palette ownership");

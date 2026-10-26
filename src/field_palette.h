@@ -19,7 +19,7 @@ struct PaletteController {
     bool scriptFade=false;
     bool magicRotate=false; // Original target spell event2, duration8, restored by SetStatusPal.
     bool statusRotate=false; // Original timed-status event2, duration6, restored on expiry.
-    bool statusColor=false; // Native Stop static palette; full work enters the fingerprint.
+    bool statusColor=false; // Native static status palette; full work enters the fingerprint.
     PaletteColor target;
     PaletteColor eventStart,eventEnd; // Native event work at+40/+64, distinct from change target+1c.
 };
@@ -53,6 +53,7 @@ public:
     void setStatusRegenRotate(int id);
     void setStatusSapRotate(int id);
     void setStatusStopColor(int id);
+    void setStatusAilmentFade(int id,std::uint32_t rgba);
     bool changing(int id) const;
     std::int32_t time(int id) const;
     void pause(int id);

@@ -1,0 +1,11 @@
+ADMITTED 3 5 20 28 374 429
+CAST 5 target=1 frame=7745 MP=111->106 palettes=0
+CAST 20 target=1 frame=8075 MP=106->91 palettes=1
+CAST 28 target=1 frame=7765 MP=111->109 palettes=1
+CAST 3 target=1 frame=8066 MP=109->106 palettes=0
+ENEMY immunity=0
+CAST 28 target=5 frame=7761 MP=111->109 palettes=0
+CAST 28 target=5 frame=8068 MP=109->107 palettes=1
+CAST 5 target=5 frame=8356 MP=107->102 palettes=0
+CAST 20 target=5 frame=8641 MP=102->87 palettes=1
+AILMENTS live casts=8 field=8383 full_replays=0 smoke=1

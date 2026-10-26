@@ -1,6 +1,46 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.129: Quake, Comet and shared spell effects
+## Current 0.1.130: Basic battle ailments and cures
+
+Started clean at `2f1e753ac7e321dc2008b46dc0c8cd8be85a64fe` (0.1.129).
+Silence 5, Poison 28 and Esuna 20 now complete bounded native casting, effects,
+status work and return. Compatible enemy records 374/429 share the owner;
+archived Poisona 3 retains its existing execution and checkpoint path.
+
+Poison/Venom, Blind and Silence have native addition/clear owners, immunity
+filtering and original status priority. Silence cancels native singing/Runic/
+chant words; real persistent effect payloads stay guarded. Esuna clears only
+currently owned actual ailments. Basuna's retail mask targets different bits
+and remains guarded. Static enemy fades use original colors/strength and restore
+after cure. The GUI borrows original overhead Blind/Silence/Poison/Venom
+animations without adding runtime textures or changing gameplay fingerprints.
+
+Real input routes cover Silence and Esuna with ready-menu sealing/restoration,
+Poison timer damage and Poisona cure, and actual enemy Poison miss/retry,
+stacked Silence and Esuna palette restoration. Costs are paid exactly once.
+The party route completes victory/results and returns to the field. No live
+HP/MP/RNG/action/status state is injected. Full failed-state validation precedes
+migration of the independently captured old129 Silence stop; altered states
+reject. Other old status failures migrate only when their first failed actor's
+actual request is newly owned.
+
+All 173 Release CTest targets pass (0 failures, 1131.33s, four workers).
+New evidence compares 5,680 original ARM calls and completes 33 full saved-
+checkpoint replays (23 unique states). The survey admits 29 player IDs and
+retains 182 explicit family boundaries.
+All 778 earlier frozen artifacts/21 manifests and all four actual saves are
+preserved. Normal Slot 3 stays at frame 13360, Map 1/generation 19, runtime 0.1.128,
+state 3246270881843632667. Slot 4 remains the separate Sol/Nacht level 30 lab.
+FFOracle `3b798b8` and FFSmith `02eb9f4` stay clean/untouched; twelve immutable source
+blobs confirm relevant Android code unchanged. No newer update adopted.
+
+See `docs/BATTLE_BASIC_AILMENTS.md`, `reports/ailment-magic-0.1.130.md`,
+`reports/ailment-magic-fixtures.json` and `reports/commit-0.1.130.txt`.
+Next choices: further battle ailments/cures, or the recorded field/story stops
+(Map 500 automatic movement and Map 600 opcode 2). Preserve saves and unsupported
+boundaries. Local commit only; never push.
+
+## Historical 0.1.129: Quake, Comet and shared spell effects
 
 Started clean at `8ea7109a8a65b637f032e738185a764da476a723` (0.1.128).
 Quake 43 and Comet 45 now complete original HP execution, shared/primary effect
