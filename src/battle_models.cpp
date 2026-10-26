@@ -1,6 +1,7 @@
 #include "battle_models.h"
 #include "battle_actors.h"
 #include <algorithm>
+#include <optional>
 
 namespace seraph {
 void releaseBattleModelAnimation(BattlePlayerModel& model) {
@@ -69,8 +70,18 @@ void setBattleStatusPalette(BattlePlayerModel& model,BattleImageView a,PaletteCo
         if(!(status&128)) {
             if((status&0x140) || (state&2)) throw Unsupported("SetStatusPal requires stopped/invisible/zombie palette color");
             if(a.i32(0x14)!=0 && !a.u8(0x628) && (status&0xffffdfcfU)) throw Unsupported("SetStatusPal requires static enemy status fade");
-            if((state&0x40000e8U) || (act&4) || a.i32(0x138)!=16 || a.i32(0x140)!=32 || a.i32(0x144)!=32 || a.i32(0x14c)!=32)
+            if((state&0x40000e8U) || (act&4) || a.i32(0x140)!=32 ||
+               (a.i32(0x138)!=8&&a.i32(0x138)!=16&&a.i32(0x138)!=24)||
+               (a.i32(0x144)!=24&&a.i32(0x144)!=32)||(a.i32(0x14c)!=24&&a.i32(0x14c)!=32))
                 throw Unsupported("SetStatusPal requires active combat palette event");
+            // Source precedence is speed, physical factor, then magical factor.
+            // These are the four timed records owned by milestone126.
+            std::optional<std::uint32_t> color;
+            if(a.i32(0x138)>16)color=0xff0000ffU;
+            else if(a.i32(0x138)<16)color=0xffffffffU;
+            else if(a.i32(0x144)<32)color=0x00ff80ffU;
+            else if(a.i32(0x14c)<32)color=0xffff00ffU;
+            if(color){palettes.setStatusFactorRotate(texture,*color);model.calls.push_back("Status.SetPaletteEvent");}
         }
         model.calls.push_back("Status.FlushPalette"); // Original function returns its argument; no mutation.
     }

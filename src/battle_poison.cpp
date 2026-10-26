@@ -3,6 +3,7 @@
 #include "battle_action_exec.h"
 #include "battle_enemy.h"
 #include "battle_timing.h"
+#include "battle_magic_factors.h"
 #include <algorithm>
 namespace seraph {
 namespace {
@@ -15,7 +16,7 @@ bool addBattlePoisonStatus(BattleState& b,unsigned slot){
     if(pending&3U){auto status=a.u32(0xb4)|(pending&3U);if(status&2U)status&=~1U;a.put32(0xb4,status);a.put32(0x1d8,poisonTimer(b,a));}
     return false; // These branches do not request death/rebuild; the outer reflection clears pending work.
 }
-bool advanceBattlePoisonInterval(BattleState& b) {
+bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigned)>& waitAnimation) {
     const auto c=b.view();
     if(c.i32(0x15c)>0 && c.i32(0x15c)<=16)
         throw Unsupported("before CheckChrStatusInterval element-expiry palette ownership");
@@ -24,17 +25,24 @@ bool advanceBattlePoisonInterval(BattleState& b) {
     for(unsigned slot=0;slot<13;++slot) {
         const auto a=b.actor(slot);
         if(!a.u8(0) || (a.u8(0xb4)&0xc0U) || (a.u8(0xb9)&0xcU)) continue;
-        if((a.u32(0x9c)&0x3fffeU) || (a.u32(0xb8)&0xc2U) ||
+        if((a.u32(0x9c)&(0x3fffeU&~0x506U)) || (a.u32(0xb8)&0xc2U) ||
             ((a.u32(0xb8)&3U)==1U))
             throw Unsupported("before CheckChrStatusInterval active magic status work");
-        for(const auto pair:std::array<std::array<unsigned,3>,4>{{
-            {0x1b4,0x138,16},{0x1b8,0x140,32},{0x1bc,0x144,32},{0x1c0,0x14c,32}}})
-            if(a.i32(pair[0])>0 || a.i32(pair[1])!=int(pair[2]))
-                throw Unsupported("before CheckChrStatusInterval factor status work");
+        if(a.i32(0x1b8)>0||a.i32(0x140)!=32 ||
+           (a.i32(0x138)!=8&&a.i32(0x138)!=16&&a.i32(0x138)!=24) ||
+           (a.i32(0x144)!=24&&a.i32(0x144)!=32) || (a.i32(0x14c)!=24&&a.i32(0x14c)!=32))
+            throw Unsupported("before CheckChrStatusInterval factor status work");
         for(unsigned timer:{0x1e0U,0x1e4U,0x1e8U}) if(a.i32(timer)>0)
             throw Unsupported("before CheckChrStatusInterval timed magic status work");
         if(a.u32(0xb4)&0x1900U)
             throw Unsupported("before CheckChrStatusInterval ailment work");
+    }
+    if(!waitAnimation){auto probe=b;
+        for(unsigned slot=0;slot<13;++slot){auto a=probe.actor(slot);if(!a.u8(0)||(a.u8(0xb4)&0xc0U)||(a.u8(0xb9)&0xcU))continue;
+            for(unsigned type:{1U,2U,8U,10U})if(a.u32(0x9c)&(1U<<type))setBattleFactorMagicStatus(probe,slot,type,10);
+            for(unsigned type:{1U,8U,10U})if(checkBattleFactorMagicStatusInterval(probe,slot,type))
+                throw Unsupported("CheckChrStatusInterval factor expiry requires SetChrWaitAnim ownership");
+        }
     }
     auto v=b.view();
     for(unsigned timer:{0x15cU,0x14cU,0x150U}) if(v.i32(timer)>0)
@@ -44,6 +52,8 @@ bool advanceBattlePoisonInterval(BattleState& b) {
         auto a=b.actor(slot);
         if(!a.u8(0)||(a.u8(0xb4)&0xc0U)||(a.u8(0xb9)&0xcU))continue;
         if(a.u32(0x9c)&1U)setBattleMagicFloatStatus(a);
+        for(unsigned type:{1U,2U,8U,10U})if(a.u32(0x9c)&(1U<<type))setBattleFactorMagicStatus(b,slot,type,10);
+        bool changed=false;for(unsigned type:{1U,8U,10U})changed=checkBattleFactorMagicStatusInterval(b,slot,type)||changed;
         if(!(a.u32(0xb8)&2U)&&(a.u32(0xb4)&3U)){
             const auto counter=s32(std::int64_t(a.i32(0x1d8))-a.i32(0x138));a.put32(0x1d8,counter);
             if(counter<1){
@@ -56,6 +66,7 @@ bool advanceBattlePoisonInterval(BattleState& b) {
                 resolveBattleAttackTargets(b);v.put16(0x7db0,1);if(!v.u8(0x6e7c))v.put16(0x7db4,1);queued=true;
             }
         }
+        if(changed)waitAnimation(slot);
     }
     return queued;
 }

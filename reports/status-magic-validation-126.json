@@ -1,0 +1,1801 @@
+{
+  "runtime": "0.1.126",
+  "new_player_spell_ids": [
+    4,
+    8,
+    15,
+    18
+  ],
+  "enemy_variant_ids": [],
+  "learned_player_spells": 211,
+  "actual_menu_entries": 111,
+  "execution_admitted_player_spells": 21,
+  "explicit_player_family_boundaries": 190,
+  "isolated_probe_classifications": {
+    "entered-native-family-service": 21,
+    "explicit-native-boundary": 190
+  },
+  "original_arm_invocations": 3760,
+  "native_profiles": {
+    "spell_queue_and_actions": 872,
+    "factor_application_and_interval": 512,
+    "palette_top_level_calls": 2376
+  },
+  "null_hits": 0,
+  "fixture_regeneration": "byte-identical",
+  "new_full_live_checkpoint_replays": 27,
+  "broader_survey_saved_checkpoints": 21,
+  "broader_survey_unique_full_replays": 15,
+  "casts": [
+    {
+      "cast": {
+        "spell": 8,
+        "target": 0,
+        "return_frame": 7773,
+        "elapsed_frames": 116,
+        "mp_before": 111,
+        "mp_after": 103,
+        "native_cost": 8,
+        "mp_payments": 1,
+        "palette": false,
+        "screen_tint": false,
+        "paletted_targets": [],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          }
+        ]
+      },
+      "expiry_frame": 9813,
+      "hud_icon": true,
+      "targets": [
+        {
+          "slot": 0,
+          "factor_at_return": 24,
+          "timer_at_return": 1350
+        },
+        {
+          "slot": 1,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 2,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 3,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 4,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 5,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 6,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 7,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 8,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 9,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 10,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 11,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 12,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        }
+      ]
+    },
+    {
+      "cast": {
+        "spell": 15,
+        "target": -2,
+        "return_frame": 7784,
+        "elapsed_frames": 173,
+        "mp_before": 111,
+        "mp_after": 101,
+        "native_cost": 10,
+        "mp_payments": 1,
+        "palette": false,
+        "screen_tint": false,
+        "paletted_targets": [],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          }
+        ]
+      },
+      "expiry_frame": 8720,
+      "hud_icon": true,
+      "targets": [
+        {
+          "slot": 0,
+          "factor_at_return": 24,
+          "timer_at_return": 630
+        },
+        {
+          "slot": 1,
+          "factor_at_return": 24,
+          "timer_at_return": 630
+        },
+        {
+          "slot": 2,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 3,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 4,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 5,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 6,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 7,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 8,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 9,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 10,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 11,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 12,
+          "factor_at_return": 32,
+          "timer_at_return": 0
+        }
+      ]
+    },
+    {
+      "cast": {
+        "spell": 18,
+        "target": 0,
+        "return_frame": 7802,
+        "elapsed_frames": 191,
+        "mp_before": 111,
+        "mp_after": 95,
+        "native_cost": 16,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": false,
+        "paletted_targets": [
+          0
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          }
+        ]
+      },
+      "expiry_frame": 9898,
+      "hud_icon": true,
+      "targets": [
+        {
+          "slot": 0,
+          "factor_at_return": 24,
+          "timer_at_return": 1350
+        },
+        {
+          "slot": 1,
+          "factor_at_return": 16,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 2,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 3,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 4,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 5,
+          "factor_at_return": 16,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 6,
+          "factor_at_return": 16,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 7,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 8,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 9,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 10,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 11,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 12,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        }
+      ]
+    },
+    {
+      "cast": {
+        "spell": 4,
+        "target": 0,
+        "return_frame": 7770,
+        "elapsed_frames": 159,
+        "mp_before": 111,
+        "mp_after": 104,
+        "native_cost": 7,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": false,
+        "paletted_targets": [
+          0
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          }
+        ]
+      },
+      "expiry_frame": 8559,
+      "hud_icon": true,
+      "targets": [
+        {
+          "slot": 0,
+          "factor_at_return": 8,
+          "timer_at_return": 540
+        },
+        {
+          "slot": 1,
+          "factor_at_return": 16,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 2,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 3,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 4,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 5,
+          "factor_at_return": 16,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 6,
+          "factor_at_return": 16,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 7,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 8,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 9,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 10,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 11,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 12,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        }
+      ]
+    },
+    {
+      "cast": {
+        "spell": 4,
+        "target": 0,
+        "return_frame": 7770,
+        "elapsed_frames": 159,
+        "mp_before": 111,
+        "mp_after": 104,
+        "native_cost": 7,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": false,
+        "paletted_targets": [
+          0
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          }
+        ]
+      },
+      "expiry_frame": 0,
+      "hud_icon": true,
+      "targets": [
+        {
+          "slot": 0,
+          "factor_at_return": 8,
+          "timer_at_return": 540
+        },
+        {
+          "slot": 1,
+          "factor_at_return": 16,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 2,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 3,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 4,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 5,
+          "factor_at_return": 16,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 6,
+          "factor_at_return": 16,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 7,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 8,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 9,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 10,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 11,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 12,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        }
+      ]
+    },
+    {
+      "cast": {
+        "spell": 18,
+        "target": 0,
+        "return_frame": 8305,
+        "elapsed_frames": 535,
+        "mp_before": 104,
+        "mp_after": 88,
+        "native_cost": 16,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": false,
+        "paletted_targets": [
+          0
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 998,
+            "pending_delta": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          }
+        ]
+      },
+      "expiry_frame": 10347,
+      "hud_icon": true,
+      "targets": [
+        {
+          "slot": 0,
+          "factor_at_return": 24,
+          "timer_at_return": 1350
+        },
+        {
+          "slot": 1,
+          "factor_at_return": 16,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 2,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 3,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 4,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 5,
+          "factor_at_return": 16,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 6,
+          "factor_at_return": 16,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 7,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 8,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 9,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 10,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 11,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        },
+        {
+          "slot": 12,
+          "factor_at_return": 0,
+          "timer_at_return": 0
+        }
+      ]
+    }
+  ],
+  "release_ctest_unique_passed": 153,
+  "release_ctest_unique_targets": 153,
+  "full_run_passed": 152,
+  "full_run_failed": 1,
+  "full_run_seconds": 1179.96,
+  "focused_recheck_passed": 1,
+  "recheck_reason": "Test-only correction: the old retained-owner test expected automatic Haste to be unsupported. It now checks still-unowned automatic Regen. Production code was unchanged after the full run.",
+  "ctest_workers": 4,
+  "previous_frozen_artifacts": 543,
+  "previous_manifests": 17,
+  "player_save_writes": 0,
+  "final_test_results": [
+    {
+      "number": 1,
+      "name": "battle_equipment_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 2,
+      "name": "battle_equipment_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 3,
+      "name": "battle_command_action_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 4,
+      "name": "battle_command_actions_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 5,
+      "name": "battle_hud_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 6,
+      "name": "automatic_story_capture_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 7,
+      "name": "battle_victory_rewards_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 8,
+      "name": "battle_finish_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 9,
+      "name": "field_menu_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 10,
+      "name": "field_menu_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 11,
+      "name": "battle_victory_entry_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 12,
+      "name": "battle_poison_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 13,
+      "name": "battle_target_fallback_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 14,
+      "name": "battle_disappearance_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 15,
+      "name": "static_attack_flash_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 16,
+      "name": "random_encounter_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 17,
+      "name": "player_walking_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 18,
+      "name": "title_frontend_windows",
+      "result": "Passed"
+    },
+    {
+      "number": 19,
+      "name": "title_checkpoint_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 20,
+      "name": "audio_playback_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 21,
+      "name": "audio_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 22,
+      "name": "audio_chiptune_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 23,
+      "name": "audio_loading_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 24,
+      "name": "battle_return_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 25,
+      "name": "field_scene_ownership_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 26,
+      "name": "battle_end_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 27,
+      "name": "battle_release_managers_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 28,
+      "name": "battle_end_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 29,
+      "name": "battle_counter_miss_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 30,
+      "name": "battle_player_action_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 31,
+      "name": "battle_player_action_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 32,
+      "name": "battle_controls_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 33,
+      "name": "battle_controls_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 34,
+      "name": "battle_damage_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 35,
+      "name": "battle_counter_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 36,
+      "name": "battle_menu_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 37,
+      "name": "battle_menu_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 38,
+      "name": "battle_damage_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 39,
+      "name": "battle_effects_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 40,
+      "name": "battle_attack_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 41,
+      "name": "battle_action_exec_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 42,
+      "name": "battle_action_request_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 43,
+      "name": "battle_scheduler_main_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 44,
+      "name": "battle_field_param_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 45,
+      "name": "battle_scheduler_turn_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 46,
+      "name": "battle_script_runtime_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 47,
+      "name": "battle_message_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 48,
+      "name": "battle_scheduler_start_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 49,
+      "name": "battle_main_controls_wait_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 50,
+      "name": "battle_main_tail_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 51,
+      "name": "battle_fade_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 52,
+      "name": "battle_startup_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 53,
+      "name": "battle_appearance_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 54,
+      "name": "battle_background_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 55,
+      "name": "battle_render_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 56,
+      "name": "battle_enemy_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 57,
+      "name": "battle_player_model_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 58,
+      "name": "battle_scene_ownership_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 59,
+      "name": "field_member_text_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 60,
+      "name": "windows_presentation_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 61,
+      "name": "reconstruction_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 62,
+      "name": "field_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 63,
+      "name": "field_walking_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 64,
+      "name": "field_camera_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 65,
+      "name": "field_control_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 66,
+      "name": "field_collision_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 67,
+      "name": "field_actor_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 68,
+      "name": "field_actor_visibility_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 69,
+      "name": "field_actor_position_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 70,
+      "name": "field_view_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 71,
+      "name": "field_map_camera_flag_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 72,
+      "name": "field_actor_offset_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 73,
+      "name": "field_actor_commands_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 74,
+      "name": "field_actor_pose_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 75,
+      "name": "field_actor_elevated_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 76,
+      "name": "field_actor_jump_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 77,
+      "name": "field_actor_wait_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 78,
+      "name": "field_motor_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 79,
+      "name": "field_disabled_layer_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 80,
+      "name": "field_key_wait_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 81,
+      "name": "field_bgm_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 82,
+      "name": "field_map_change_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 83,
+      "name": "field_map_select_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 84,
+      "name": "field_map_images_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 85,
+      "name": "field_actor_collision_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 86,
+      "name": "field_map_lifecycle_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 87,
+      "name": "field_story_render_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 88,
+      "name": "field_story_presentation_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 89,
+      "name": "battle_item_menu_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 90,
+      "name": "battle_presentation_movement",
+      "result": "Passed"
+    },
+    {
+      "number": 91,
+      "name": "battle_death_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 92,
+      "name": "battle_physical_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 93,
+      "name": "battle_screen_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 94,
+      "name": "battle_timing_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 95,
+      "name": "battle_initiative_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 96,
+      "name": "oracle_conformance",
+      "result": "Passed"
+    },
+    {
+      "number": 97,
+      "name": "battle_state_intake",
+      "result": "Passed"
+    },
+    {
+      "number": 98,
+      "name": "battle_table_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 99,
+      "name": "battle_member_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 100,
+      "name": "battle_actor_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 101,
+      "name": "battle_init_prefix_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 102,
+      "name": "effect_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 103,
+      "name": "field_party_join_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 104,
+      "name": "field_encounter_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 105,
+      "name": "event_oracle_inventory",
+      "result": "Passed"
+    },
+    {
+      "number": 106,
+      "name": "field_view_tail_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 107,
+      "name": "field_money_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 108,
+      "name": "field_full_heal_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 109,
+      "name": "field_event_active_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 110,
+      "name": "field_scene_effect_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 111,
+      "name": "field_member_reference_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 112,
+      "name": "field_battle_handover_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 113,
+      "name": "field_party_reference_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 114,
+      "name": "field_name_menu_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 115,
+      "name": "field_help_menu_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 116,
+      "name": "field_map_zoom_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 117,
+      "name": "field_pause_mode_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 118,
+      "name": "field_screen_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 119,
+      "name": "field_item_stock_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 120,
+      "name": "field_message_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 121,
+      "name": "battle_spells_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 122,
+      "name": "battle_spell_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 123,
+      "name": "battle_spell_menu_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 124,
+      "name": "battle_spells_checkpoint_recovery",
+      "result": "Passed"
+    },
+    {
+      "number": 125,
+      "name": "field_event_reference_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 126,
+      "name": "field_queries_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 127,
+      "name": "field_walking_poison_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 128,
+      "name": "field_walking_poison_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 129,
+      "name": "field_actor_appearance_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 130,
+      "name": "field_actor_appearance_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 131,
+      "name": "field_queued_jump_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 132,
+      "name": "field_queued_jumps_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 133,
+      "name": "field_items_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 134,
+      "name": "field_items_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 135,
+      "name": "field_magic_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 136,
+      "name": "field_magic_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 137,
+      "name": "field_equipment_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 138,
+      "name": "field_equipment_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 139,
+      "name": "field_equipment_auto_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 140,
+      "name": "debug_party_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 141,
+      "name": "enemy_magic_request_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 142,
+      "name": "physical_magic_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 143,
+      "name": "battle_execution_sweep",
+      "result": "Passed"
+    },
+    {
+      "number": 144,
+      "name": "enemy_magic_live_recovery",
+      "result": "Passed"
+    },
+    {
+      "number": 145,
+      "name": "hp_magic_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 146,
+      "name": "magic_palette_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 147,
+      "name": "hp_magic_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 148,
+      "name": "group_magic_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 149,
+      "name": "group_magic_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 150,
+      "name": "status_magic_live_story",
+      "result": "Passed"
+    },
+    {
+      "number": 151,
+      "name": "status_magic_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 152,
+      "name": "status_palette_contracts",
+      "result": "Passed"
+    },
+    {
+      "number": 153,
+      "name": "magic_factors_contracts",
+      "result": "Passed"
+    }
+  ]
+}

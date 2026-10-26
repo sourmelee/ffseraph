@@ -133,7 +133,7 @@ void retainedOwners() {
         if(kind==1) b.actor(5).put8(0,0);
         if(kind==2) b.actor(0).put32(0x138,24);
         if(kind==3) b.actor(0).put32(0x1b8,1);
-        if(kind==4) b.actor(0).put32(0x9c,2); // Float is implemented; timed speed changes remain unsupported.
+        if(kind==4) b.actor(0).put32(0x9c,1U<<4); // Float and factor statuses are owned; automatic Regen remains unsupported.
         if(kind==5) b.view().put32(0x15c,16);
         if(kind==6) b.actor(0).put32(0xb4,0x100); // Poison is implemented; petrification still requires its owner.
         unsupported([&] {stepBattleSchedulerMain(work,b,game,s);});

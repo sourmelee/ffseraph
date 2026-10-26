@@ -1,0 +1,23 @@
+{
+  "profiles": {
+    "Q": 360,
+    "A": 192,
+    "U": 192,
+    "E": 128
+  },
+  "original_top_level_invocations": 872,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "exporter_sha256": "f0c895930c1468d29e627f0b8ff0fe5fd595b2983239991815c0a33accfa6231",
+  "fixture_sha256": "133a06d1ac3d29ee99afc34fabc7b29514d16a233e255dd56a6ba62baabec4e1",
+  "scope": "Factor-only timed spell queue and complete White/Black cast/use/effect battle images. Four native timed indices, immunity, signed duration division, single/all targets, costs/seals, source attribution and owned visuals.",
+  "seams": [
+    "Original-layout synthetic spell returned by GetMgcData; expected outputs execute original ARM only.",
+    "Prescribed GetRand words; original Rand, targets, target ordering, hit and timed queue logic execute and RNG consumption is checked.",
+    "Animation, status palette, static flash and EffectPlay recorded with normalized object identities. Target objects have no textures; native target palette event work has separate frozen evidence.",
+    "CalcActivateParam intercepted without mutation; no active field aura. Names are null; empty MP message uses a bounded string-copy seam.",
+    "Complete battle images normalize actor/member/object pointers. This fixture queues timers but does not claim timer application, scheduler expiry, live gameplay or whole GPU/widget parity."
+  ]
+}

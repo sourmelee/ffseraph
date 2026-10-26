@@ -18,6 +18,7 @@ struct PaletteController {
     bool staticDisappearance=false;
     bool scriptFade=false;
     bool magicRotate=false; // Original target spell event2, duration8, restored by SetStatusPal.
+    bool statusRotate=false; // Original factor-status event2, duration6, restored on expiry.
     PaletteColor target;
     PaletteColor eventStart,eventEnd; // Native event work at+40/+64, distinct from change target+1c.
 };
@@ -47,6 +48,7 @@ public:
     void setStaticDisappearance(int id); // Original color0/event1/duration20, no delay.
     void setEventFade(int id,std::uint32_t rgba,int strength,int duration,bool reverse,int delay=0);
     void setMagicTargetRotate(int id,std::uint32_t rgba,int delay=0);
+    void setStatusFactorRotate(int id,std::uint32_t rgba);
     bool changing(int id) const;
     std::int32_t time(int id) const;
     void pause(int id);

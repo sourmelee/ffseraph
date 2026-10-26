@@ -25,6 +25,10 @@ bool battlePlainHPMagicFamily(ConstBattleImageView magic);
 // White/Black HP records with the original bit0 black-screen prelude. Actual
 // shared/extra effect IDs, shake and other dependencies retain their owners.
 bool battleGroupHPMagicFamily(ConstBattleImageView magic);
+// Factor-only timed White/Black records: Haste/Slow and Protect/Shell. Other
+// timed kinds, permanent statuses and special effects keep their owners.
+bool battleStatusMagicFamily(ConstBattleImageView magic);
+bool calcBattleFactorMagicStatus(BattleState&,unsigned target,unsigned kind,int duration,unsigned liveTargets);
 void calcBattlePlainMagicHPDamage(BattleState&,BattlePersistentState&,unsigned attacker,unsigned target);
 struct BattleSpellServices {
     std::function<void(const std::string&,int,int)> message;
@@ -36,6 +40,7 @@ struct BattleSpellServices {
     std::function<std::vector<int>(unsigned,int,unsigned)> targetList;
     bool retainHPFamilyBoundary=false;
     bool retainGroupFamilyBoundary=false;
+    bool retainStatusFamilyBoundary=false;
 };
 void execBattleSpellAction(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned slot,
     const BattleActionServices&,const BattleSpellServices&);

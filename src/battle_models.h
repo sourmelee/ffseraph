@@ -46,8 +46,8 @@ using BattleAnimationLoader=std::function<std::shared_ptr<const BattleAnimation>
 void releaseBattleModelAnimation(BattlePlayerModel&);
 void setBattlePlayerModel(BattlePlayerModel&,BattleImageView,const MemberStatusImage&,
     const BattleMemberTables&,unsigned partySlots,FieldEffects&,FieldResources&,const BattleAnimationLoader&);
-// The neutral/Stone path reached by the live player. Other original palette
-// effects remain explicit presentation boundaries, never neutralized silently.
+// Neutral and the bounded Slow/Haste/Protect/Shell factor palettes. Other
+// original status effects retain their explicit presentation boundaries.
 void setBattleStatusPalette(BattlePlayerModel&,BattleImageView,PaletteControllers&);
 void finishBattlePlayer(BattlePlayerModel&,BattlePlayerObject&,BattleState&,BattlePersistentState&);
 }

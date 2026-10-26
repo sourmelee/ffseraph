@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.125**.
+Started 2026-09-19. Native reconstruction version **0.1.126**.
 Current checkpoint notes updated 2026-10-26.
+
+**Slow, Haste, Protect and Shell** now complete their native battle casting,
+status effects and expiration. Existing battle HUD icons and ATB colors follow
+the actual modifiers. See [timed battle spell scope](docs/BATTLE_STATUS_MAGIC.md).
 
 **Holy, Firaga, Blizzaga and Thundaga** now own their original black-background
 prelude and complete their per-target effects, damage and return. Five live routes

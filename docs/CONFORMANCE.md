@@ -1,6 +1,55 @@
 # FFOracle native conformance
 
-## Current 0.1.125: Holy and third-tier elemental spells
+## Current 0.1.126: Slow, Haste, Protect and Shell
+
+Started clean at `ef4205ec66741060a0a583e05b9e77c1ba9d85fd` (0.1.125).
+Continued the broader battle-spell batch in the separate Sol/Nacht lab. Slow 4,
+Protect 8, Shell 15 and Haste 18 now own native timed queues, application and
+expiration, original per-target effects and persistent status palettes. Native
+speed factors are 8/16/24; Protect/Shell use damage factors 24/32. Existing
+bottom-screen icons and ATB colors read these actual words. The survey now has
+21 admitted player IDs and 190 explicit family boundaries among 211 learned
+records; the default menus still expose 111.
+
+The numeric setters preserve immunity, signed arithmetic, refresh/opposition
+rules and duration halving for multiple targets. The scheduler checks owned
+timers before poison and refreshes native waiting animation after expiration.
+Unowned automatic status bits, attack factors, ailments and periodic work retain
+their guards. Persistent palette event 2 uses duration 6, strength 160 and native
+speed/Protect/Shell precedence; its full active work enters the fingerprint.
+Old neutral and earlier spell/palette fingerprints retain their shape.
+
+The controlled old125 Protect capture stops at frame 7657, Map 1, generation 14,
+with MP 111. Loading verifies failed state 4217844766003886434 before rebuilding
+the independent prefix 12668254840299753117; altered captures reject. Only IDs
+4, 8, 15 and 18 receive the newly owned family migration.
+
+Six actual UI casts cover all four spells, Shell on both party members and
+Slow followed by Haste. They verify exact MP payments, effects, factor/timer
+application, real HUD icons, palette restoration and native expiration. Saved
+active/returned/expired states replay completely. No player HP/MP/RNG/action,
+formation or live status data is injected.
+
+New original ARM fixtures cover spell queue/action images, factor setters and
+complete interval images, plus full persistent palette controller/texture work.
+Expectations use the pinned original binary with explicit seams and zero NULL
+hits. Exact hashes, invocation counts, replays and rendered evidence are in the
+milestone report. All 153 unique Release CTest targets pass: 152 in the full run, then the
+corrected obsolete Haste-boundary test in a focused rerun; production unchanged.
+
+All four actual player saves and 543 prior frozen artifacts/17 manifests remain
+preserved. Oracle 3b798b8 and Smith 02eb9f4 remain clean and untouched. Twelve
+immutable source blobs show relevant Android code unchanged since gameplay
+35d1207; only Mobile documentation differs. No newer update is adopted.
+Existing gameplay, presentation, menu and earlier fixture pins remain.
+
+See `docs/BATTLE_STATUS_MAGIC.md`, `reports/status-magic-0.1.126.md`,
+`reports/status-magic-fixtures.json` and `reports/commit-0.1.126.txt`.
+Next reasonable batches: remaining timed ailments/periodic status owners, or
+shared group/extra/shake effects for Quake and Comet. Preserve normal Slot 3 and
+the Slot 4 lab. Local commit only; never push.
+
+## Historical 0.1.125: Holy and third-tier elemental spells
 
 Started clean at `c4a83c499a7d2bc151f90457a40dff2adddff1b3` (0.1.124).
 Continued the requested broader battle batch with Holy, Firaga, Blizzaga and

@@ -1,0 +1,27 @@
+{
+  "runtime": "0.1.126",
+  "checks": [
+    {
+      "exporter": "tools/export_status_magic_arm.py",
+      "fixture": "tests/fixtures/status_magic_arm.txt",
+      "fixture_sha256": "133a06d1ac3d29ee99afc34fabc7b29514d16a233e255dd56a6ba62baabec4e1",
+      "report_sha256": "c1fade33ca4d23d55831a5ab8db11fc1688fb82524ef9bcd9cb60af64670d8a4",
+      "byte_identical": true
+    },
+    {
+      "exporter": "tools/export_magic_factors_arm.py",
+      "fixture": "tests/fixtures/magic_factors_arm.txt",
+      "fixture_sha256": "d81d7468a57558e362c718c0eb83cafebfe2ad4093d537031567d247d4413c72",
+      "report_sha256": "8d50cc1cd8a28879c6f4e08e9841eb02cf3be5c483a6f11c83d975d4431ee9d7",
+      "byte_identical": true
+    },
+    {
+      "exporter": "tools/export_status_palette_arm.py",
+      "fixture": "tests/fixtures/status_palette_arm.txt",
+      "fixture_sha256": "95fb22d4b48dcd871644337783cda29faeaca532a47adcaca36c4d008c9f2c18",
+      "report_sha256": "873249a5022463f1e7b567fcdf2430b3640275c475c184a21d2a5caa4230a484",
+      "byte_identical": true
+    }
+  ],
+  "formatting_only_revision_verified": true
+}

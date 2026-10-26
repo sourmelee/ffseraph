@@ -1,0 +1,266 @@
+{
+  "runtime": "0.1.126",
+  "baseline_commit": "ef4205ec66741060a0a583e05b9e77c1ba9d85fd",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "original_arm_invocations": 3760,
+  "release_ctest_unique_targets": 153,
+  "previous_frozen_artifacts": 543,
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_STATUS_MAGIC.md",
+      "sha256": "fee96fe9eadb1c3dd4f49b5fb0e80fbdb39b6d5a9b256cccc38003ad2cedf5c8"
+    },
+    {
+      "path": "reports/commit-0.1.126.txt",
+      "sha256": "fb430a6def72d2515b07d38b95e80012ca93a110c165c7a87ce9acd23dfe3a89"
+    },
+    {
+      "path": "reports/magic-factors-arm.json",
+      "sha256": "8d50cc1cd8a28879c6f4e08e9841eb02cf3be5c483a6f11c83d975d4431ee9d7"
+    },
+    {
+      "path": "reports/status-magic-0.1.126.md",
+      "sha256": "1bd621c843f6f22b02b1ea7671a9e29960081acf65856cf7326ebe4f9a0d28d0"
+    },
+    {
+      "path": "reports/status-magic-arm.json",
+      "sha256": "c1fade33ca4d23d55831a5ab8db11fc1688fb82524ef9bcd9cb60af64670d8a4"
+    },
+    {
+      "path": "reports/status-magic-build-126.log",
+      "sha256": "8aa9f44a5c410a6990b77fda77083bd45f39d7afde46325330523a045bf5f810"
+    },
+    {
+      "path": "reports/status-magic-full-ctest-126.log",
+      "sha256": "7d58354b19dde5ff4892ad0ed5f1b06ee7f2fe9a970bed4f686ea3dc5bed9b4d"
+    },
+    {
+      "path": "reports/status-magic-full-ctest-detail-126.log",
+      "sha256": "cd7e9b0a359db35fe1467b724ef29b7ff068d182bcb2ec8afb26ba6baf26b438"
+    },
+    {
+      "path": "reports/status-magic-haste-126.png",
+      "sha256": "b25ce3fa527dc986744ca2ff5110979ac451adacbf6576e14ce60e5280d85249"
+    },
+    {
+      "path": "reports/status-magic-haste-render-126.log",
+      "sha256": "18de63129a704df54de74f87dcd516ff5fce4b068549f3dc48610e297d3e7c4e"
+    },
+    {
+      "path": "reports/status-magic-legacy-provenance-126.json",
+      "sha256": "74aa46cf5437221b9f2db0be45b17d341c2d5f26fc40970fbf667199f6e0e24e"
+    },
+    {
+      "path": "reports/status-magic-live-126.json",
+      "sha256": "aac27b9086dea4d8fe3aeaaa86f25f54dd1eb3b525b314ebba57f1fb96dcc46c"
+    },
+    {
+      "path": "reports/status-magic-opposing-haste-126-before.ffs",
+      "sha256": "406029f9c18133a531b5f063bd0610e3c86119c327ffc8c1fd8267c9e52a09c8"
+    },
+    {
+      "path": "reports/status-magic-opposing-haste-126-effect.ffs",
+      "sha256": "6bb762826a5a71f5e9c74a3a0a8a9438c97f795c6ef13a8629f9b8c02f8fb108"
+    },
+    {
+      "path": "reports/status-magic-opposing-haste-126-expired.ffs",
+      "sha256": "051a4992d69a1ad904bc4f52490560b19bcfd560591790c1f41b79ceb9d4a6ca"
+    },
+    {
+      "path": "reports/status-magic-opposing-haste-126-palette.ffs",
+      "sha256": "6bb762826a5a71f5e9c74a3a0a8a9438c97f795c6ef13a8629f9b8c02f8fb108"
+    },
+    {
+      "path": "reports/status-magic-opposing-haste-126-return.ffs",
+      "sha256": "dde02a17b8d6ebd81d5221e17e9e53a604409c7565187cbe2be85d51cf18d842"
+    },
+    {
+      "path": "reports/status-magic-opposing-slow-126-before.ffs",
+      "sha256": "b6b0f0efe68626995bffbf3bca220b70cf6781c4e8a88deb78c540f3be153a47"
+    },
+    {
+      "path": "reports/status-magic-opposing-slow-126-effect.ffs",
+      "sha256": "603c3022c9bd2cb706f4ddbdf9e4f3a74f06f16d1ae04dd034ffb3f694080e1f"
+    },
+    {
+      "path": "reports/status-magic-opposing-slow-126-palette.ffs",
+      "sha256": "603c3022c9bd2cb706f4ddbdf9e4f3a74f06f16d1ae04dd034ffb3f694080e1f"
+    },
+    {
+      "path": "reports/status-magic-opposing-slow-126-return.ffs",
+      "sha256": "406029f9c18133a531b5f063bd0610e3c86119c327ffc8c1fd8267c9e52a09c8"
+    },
+    {
+      "path": "reports/status-magic-original-before-126.ffs",
+      "sha256": "129135be79ee64bc91bc0c768ceadba3c9f6818e23fe2de0a2e05189e80e2d1e"
+    },
+    {
+      "path": "reports/status-magic-original-stop-126.ffs",
+      "sha256": "542eaa280a992cd923826b8ced7b7877e569b22de0cb3bd92da5b2df91fe3afd"
+    },
+    {
+      "path": "reports/status-magic-preservation-126.json",
+      "sha256": "53e39038d8f577137447797a4f6c79e264c01a9226a66f8fe5ec71ca6c5b6271"
+    },
+    {
+      "path": "reports/status-magic-protect-126-before.ffs",
+      "sha256": "41fa76f7f5007d5cc0608f052c6d2935e9c7e44384b8badc5c3ad2d91ab90d0c"
+    },
+    {
+      "path": "reports/status-magic-protect-126-effect.ffs",
+      "sha256": "e68a1bc38a3d52d10381fa82623b04be1605167c39effbdf7e6e36ac1c5c6661"
+    },
+    {
+      "path": "reports/status-magic-protect-126-expired.ffs",
+      "sha256": "3500b6859999d6c7da058a2b009b9f0baa15d1a70d6388119c78d283d380974a"
+    },
+    {
+      "path": "reports/status-magic-protect-126-return.ffs",
+      "sha256": "4cf0fc4eaad2da616c4fea79bfb901da3012c3684b80d026c184afcc64d50fe0"
+    },
+    {
+      "path": "reports/status-magic-protect-active-126.png",
+      "sha256": "ff618a85d1eaf2f3b44ea851bfddd9353a8191bd1602eaba9910f9cf4af7d7dd"
+    },
+    {
+      "path": "reports/status-magic-protect-active-render-126.log",
+      "sha256": "ef6725f2b17fbf5be0e745e38f3bdcf25599ff10e649dea00b75faa0776f37df"
+    },
+    {
+      "path": "reports/status-magic-protect-render-126.log",
+      "sha256": "650318586463b0bfe73f56d9728eb9e9535eb228f318f982e6abdfcc42e1f9df"
+    },
+    {
+      "path": "reports/status-magic-protect-return-126.png",
+      "sha256": "847e91d9f68cf681bc31a713ef64c139892d1873491b8b18bb720af2e27f24dd"
+    },
+    {
+      "path": "reports/status-magic-regeneration-126.json",
+      "sha256": "7e92de739a89576b9f0dd57d0a174b2f32439b86eeb8a22f8f2f6bce278a7d67"
+    },
+    {
+      "path": "reports/status-magic-scheduler-build-126.log",
+      "sha256": "716cbc8b49238136b23a7bb9758f62d082d99d4b372553e7754503ac15873c28"
+    },
+    {
+      "path": "reports/status-magic-scheduler-recheck-126.log",
+      "sha256": "a4d8af9683f3286e53ce458f9d50cf201f8555075a80206a1cd572a0a5e24959"
+    },
+    {
+      "path": "reports/status-magic-scheduler-recheck-detail-126.log",
+      "sha256": "7809bc8d8e6f920ebfb66a318247c86d5bbaa7df90d42cd7a8e846601745ff6b"
+    },
+    {
+      "path": "reports/status-magic-shell-126.png",
+      "sha256": "f033c00ce5486ad0f37565e820626526f4127b209793def73a7085d06e09cddd"
+    },
+    {
+      "path": "reports/status-magic-shell-render-126.log",
+      "sha256": "eec44a96869762630e9f38d31211b54676ecce39fbc72179fc5625cd8d1e4b81"
+    },
+    {
+      "path": "reports/status-magic-spell-15-126-before.ffs",
+      "sha256": "b6b0f0efe68626995bffbf3bca220b70cf6781c4e8a88deb78c540f3be153a47"
+    },
+    {
+      "path": "reports/status-magic-spell-15-126-effect.ffs",
+      "sha256": "96b7787de5abe0eaae971b766a377e183ac759de7f8fa898dc30ccd32f981141"
+    },
+    {
+      "path": "reports/status-magic-spell-15-126-expired.ffs",
+      "sha256": "70e17cff69beaa8fc4cf45338fb0c54bf261b5fa50cc0e768a339b57970d9209"
+    },
+    {
+      "path": "reports/status-magic-spell-15-126-return.ffs",
+      "sha256": "1e3dca5a84eebba6a068baaa985c47e079fd8673e00aa0aa58e4a545db2f118e"
+    },
+    {
+      "path": "reports/status-magic-spell-18-126-before.ffs",
+      "sha256": "b6b0f0efe68626995bffbf3bca220b70cf6781c4e8a88deb78c540f3be153a47"
+    },
+    {
+      "path": "reports/status-magic-spell-18-126-effect.ffs",
+      "sha256": "919c93e165481347a24955e9211136cd57aae40d33912f630d3759b348b8dad0"
+    },
+    {
+      "path": "reports/status-magic-spell-18-126-expired.ffs",
+      "sha256": "d211c96bc30165727eef2dcbbb0c30c2584268d1562670eb49c7872670fb1a46"
+    },
+    {
+      "path": "reports/status-magic-spell-18-126-palette.ffs",
+      "sha256": "919c93e165481347a24955e9211136cd57aae40d33912f630d3759b348b8dad0"
+    },
+    {
+      "path": "reports/status-magic-spell-18-126-return.ffs",
+      "sha256": "d301317d370de2cd990742e8a9ced8b3ad5ea31c12edd2e2ac7e055c74558d2e"
+    },
+    {
+      "path": "reports/status-magic-spell-4-126-before.ffs",
+      "sha256": "b6b0f0efe68626995bffbf3bca220b70cf6781c4e8a88deb78c540f3be153a47"
+    },
+    {
+      "path": "reports/status-magic-spell-4-126-effect.ffs",
+      "sha256": "603c3022c9bd2cb706f4ddbdf9e4f3a74f06f16d1ae04dd034ffb3f694080e1f"
+    },
+    {
+      "path": "reports/status-magic-spell-4-126-expired.ffs",
+      "sha256": "95932235b2edf26bada3473cfd2a698656219b2fa2c7e0ae75cf7485f4b2fea7"
+    },
+    {
+      "path": "reports/status-magic-spell-4-126-palette.ffs",
+      "sha256": "603c3022c9bd2cb706f4ddbdf9e4f3a74f06f16d1ae04dd034ffb3f694080e1f"
+    },
+    {
+      "path": "reports/status-magic-spell-4-126-return.ffs",
+      "sha256": "406029f9c18133a531b5f063bd0610e3c86119c327ffc8c1fd8267c9e52a09c8"
+    },
+    {
+      "path": "reports/status-magic-survey-126.json",
+      "sha256": "b665ec285768c96d2cd280dae8a3d5a4f54e17af25c0bf82210fbea35a176083"
+    },
+    {
+      "path": "reports/status-magic-validation-126.json",
+      "sha256": "56fcdbc760cfbab740407af69ee927bf7e662ccc2cf77155a586b39906db8832"
+    },
+    {
+      "path": "reports/status-magic-verified-build-126.log",
+      "sha256": "c3b5a189c23e174a98f743774afa36ccfe1889497c12f6a0bbbf985ea2f97fe4"
+    },
+    {
+      "path": "reports/status-palette-arm.json",
+      "sha256": "873249a5022463f1e7b567fcdf2430b3640275c475c184a21d2a5caa4230a484"
+    },
+    {
+      "path": "reports/upstream-review-0.1.126.json",
+      "sha256": "4852345a063dd02bb596dafcfc1b47c9597b056b3b15c35c8b026fd150f34388"
+    },
+    {
+      "path": "tests/fixtures/magic_factors_arm.txt",
+      "sha256": "d81d7468a57558e362c718c0eb83cafebfe2ad4093d537031567d247d4413c72"
+    },
+    {
+      "path": "tests/fixtures/status_magic_arm.txt",
+      "sha256": "133a06d1ac3d29ee99afc34fabc7b29514d16a233e255dd56a6ba62baabec4e1"
+    },
+    {
+      "path": "tests/fixtures/status_palette_arm.txt",
+      "sha256": "95fb22d4b48dcd871644337783cda29faeaca532a47adcaca36c4d008c9f2c18"
+    },
+    {
+      "path": "tools/export_magic_factors_arm.py",
+      "sha256": "f2448ea463593d2cb06a7d3c9473de6d5b06b7360be67158ce99df65a5c2d6b6"
+    },
+    {
+      "path": "tools/export_status_magic_arm.py",
+      "sha256": "f0c895930c1468d29e627f0b8ff0fe5fd595b2983239991815c0a33accfa6231"
+    },
+    {
+      "path": "tools/export_status_palette_arm.py",
+      "sha256": "f6588d296d6a5706db9b3220b52bfa7fe7610cfec89934462b3c7664e894a0ba"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "original_top_level_invocations": 512,
+  "profiles": {
+    "S": 192,
+    "T": 192,
+    "I": 128
+  },
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "exporter_sha256": "f2448ea463593d2cb06a7d3c9473de6d5b06b7360be67158ce99df65a5c2d6b6",
+  "fixture_sha256": "d81d7468a57558e362c718c0eb83cafebfe2ad4093d537031567d247d4413c72",
+  "scope": "Haste/Slow/Protect/Shell numeric setters, shared factor timer expiry and whole CheckChrStatusInterval integration including auto reapplication and existing Float/Poison work. Full normalized BC images and ordered wait-animation requests.",
+  "seams": [
+    "SetChrWaitAnim is recorded without mutating presentation owners; actual status palettes are separately owned.",
+    "Complete battle images normalize only target-buffer actor pointers to slot+1. No numeric goldens derive from PC.",
+    "Other timed, periodic, ailment, attack-factor and command/death dependencies remain production guards."
+  ]
+}

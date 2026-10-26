@@ -230,3 +230,18 @@ reports/group-magic*.txt text eol=lf
 reports/group-magic*.ffs -text
 reports/upstream-review-0.1.125.json text eol=lf
 reports/commit-0.1.125.txt text eol=lf
+
+# Slow/Haste/Protect/Shell and native timed factor owners126.
+tools/export_status_magic_arm.py text eol=lf
+tools/export_magic_factors_arm.py text eol=lf
+tools/export_status_palette_arm.py text eol=lf
+docs/BATTLE_STATUS_MAGIC.md text eol=lf
+reports/status-magic*.json text eol=lf
+reports/status-magic*.md text eol=lf
+reports/status-magic*.log text eol=lf
+reports/status-magic*.txt text eol=lf
+reports/status-magic*.ffs -text
+reports/status-palette*.json text eol=lf
+reports/magic-factors*.json text eol=lf
+reports/upstream-review-0.1.126.json text eol=lf
+reports/commit-0.1.126.txt text eol=lf
