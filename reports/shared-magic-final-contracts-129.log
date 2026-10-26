@@ -1,0 +1,23 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 142: physical_magic_contracts
+1/9 Test #142: physical_magic_contracts .........   Passed    0.33 sec
+    Start 145: hp_magic_contracts
+2/9 Test #145: hp_magic_contracts ...............   Passed    0.51 sec
+    Start 148: group_magic_contracts
+3/9 Test #148: group_magic_contracts ............   Passed    0.80 sec
+    Start 151: status_magic_contracts
+4/9 Test #151: status_magic_contracts ...........   Passed    0.67 sec
+    Start 154: regen_magic_contracts
+5/9 Test #154: regen_magic_contracts ............   Passed    0.45 sec
+    Start 158: control_magic_contracts
+6/9 Test #158: control_magic_contracts ..........   Passed    0.59 sec
+    Start 163: shared_magic_contracts
+7/9 Test #163: shared_magic_contracts ...........   Passed    0.64 sec
+    Start 165: shared_palette_contracts
+8/9 Test #165: shared_palette_contracts .........   Passed    0.31 sec
+    Start 166: shared_shake_contracts
+9/9 Test #166: shared_shake_contracts ...........   Passed    0.18 sec
+
+100% tests passed, 0 tests failed out of 9
+
+Total Test time (real) =   4.73 sec

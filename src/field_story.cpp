@@ -837,6 +837,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             spell.retainStatusFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainRegenFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainControlFamilyBoundary=spell.retainHPFamilyBoundary;
+                            spell.retainSharedFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.message=[this,slot](const std::string& text,int id,int duration){
                                 if(id==-2){const auto a=battle.actor(slot);const auto& name=battleControls.spells.at(a.i32(0x46c))[0];if(name.empty())return;
                                     startBattleTopMessage(battle,name,duration);const int cat=battlePersistent.magic.at(a.i32(0x46c)).view().u8(0x10);battle.view().put32(0x7d74,cat>=1&&cat<=3?cat*2+0x68:0);

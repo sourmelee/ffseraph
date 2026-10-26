@@ -1,0 +1,28 @@
+CMake is re-running because D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/CMakeFiles/generate.stamp is out-of-date.
+  the file 'D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/CMakeLists.txt'
+  is newer than 'D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/CMakeFiles/generate.stamp.depend'
+  result='-1'
+-- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26200.
+-- Configuring done (0.4s)
+-- Generating done (3.0s)
+-- Build files have been written to: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  battle_spells.cpp
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_spells.cpp(36,18): warning C4457: declaration of 'p' hides function parameter [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_spells.cpp(28,142):
+      see declaration of 'p'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_spells.cpp(37,18): warning C4457: declaration of 'p' hides function parameter [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_spells.cpp(28,142):
+      see declaration of 'p'
+
+  seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
+  shared_magic_tests.cpp
+  seraph_shared_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_shared_magic_tests.exe
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
+  Building Custom Rule D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/CMakeLists.txt
+  shared_palette_tests.cpp
+  seraph_shared_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_shared_palette_tests.exe

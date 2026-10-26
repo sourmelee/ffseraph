@@ -1,0 +1,4 @@
+CAST 43 target=-4 frame=7848 MP=111->71 palettes=0
+CAST 45 target=5 frame=7822 MP=111->71 palettes=1
+CAST 45 target=1 frame=7810 MP=111->71 palettes=1
+SHARED live casts=3 field=7895 full_replays=0 smoke=1

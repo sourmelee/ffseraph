@@ -1,0 +1,20 @@
+{
+  "profiles": {
+    "A": 384,
+    "U": 384,
+    "E": 512
+  },
+  "original_top_level_invocations": 1280,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "exporter_sha256": "dfedaa61f7061a4725a187b23728913fb2f828685b7de7023f8e85b4d5529599",
+  "fixture_sha256": "ecb9c627c18575cd9aea1e0598b53d83a2586757eca7632845b0a4b842e2f02f",
+  "scope": "Shared HP cast/use/effect actions. Complete normalized battle images, RNG and effect callbacks. Single/multiple/empty targets, first target partition, primary/shared variants, priority, mirroring, delays, misses, tint and shake setup/cleanup.",
+  "seams": [
+    "Original-layout synthetic GetMgcData record; original target/damage/action work executes.",
+    "Animation/palette/effect services recorded with stable owner identities. Objects have zero textures; palette numeric work remains covered separately.",
+    "Prescribed GetRand words; original Rand executes. No live gameplay or whole GPU claim."
+  ]
+}

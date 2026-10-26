@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.128**.
+Started 2026-09-19. Native reconstruction version **0.1.129**.
 Current checkpoint notes updated 2026-10-26.
+
+**Quake and Comet** now complete their original shared/nested effects and
+return. Quake owns native target/background shake and cleanup, followed by
+victory/results and field return. See [shared battle spell scope](docs/BATTLE_SHARED_MAGIC.md).
 
 **Bio and Stop** now complete their native battle effects and timed expiry.
 Sap, Stop and Doom timer/death owners and Doom countdown drawing have original

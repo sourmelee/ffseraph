@@ -25,6 +25,8 @@ bool battlePlainHPMagicFamily(ConstBattleImageView magic);
 // White/Black HP records with the original bit0 black-screen prelude. Actual
 // shared/extra effect IDs, shake and other dependencies retain their owners.
 bool battleGroupHPMagicFamily(ConstBattleImageView magic);
+// Plain HP spells with side-specific shared effects and original target/background shake.
+bool battleSharedHPMagicFamily(ConstBattleImageView magic);
 // Factor-only timed White/Black records: Haste/Slow and Protect/Shell. Other
 // timed kinds, permanent statuses and special effects keep their owners.
 bool battleStatusMagicFamily(ConstBattleImageView magic);
@@ -48,6 +50,7 @@ struct BattleSpellServices {
     bool retainRegenFamilyBoundary=false;
     bool retainControlFamilyBoundary=false;
     std::function<void(int)> effectDelay;
+    bool retainSharedFamilyBoundary=false;
 };
 void execBattleSpellAction(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned slot,
     const BattleActionServices&,const BattleSpellServices&);

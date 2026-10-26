@@ -1,6 +1,46 @@
 # FFOracle native conformance
 
-## Current 0.1.128: Sap, Stop and Doom
+## Current 0.1.129: Quake, Comet and shared spell effects
+
+Started clean at `8ea7109a8a65b637f032e738185a764da476a723` (0.1.128).
+Quake 43 and Comet 45 now complete original HP execution, shared/primary effect
+routing, costs and return in the Sol/Nacht lab. Sixteen compatible enemy record
+IDs share the bounded owner; other categories and dependencies stay guarded.
+Shared effects use the first resolved target's side, play once when appropriate
+and apply palettes only to eligible targets. Native priority, mirroring and
+staggering are retained. Comet executes original nested EFD268.
+
+Quake sets horizontal actor/background shake amplitudes 4/8 and periods 2/3,
+marks eligible targets and clears all shake words/markers at original action
+cleanup. Existing Main-tail offsets and shared RNG are reused. Real Quake
+consumes 50 shake draws, returns at 7848, completes victory/results and returns
+to the field at 7895. Comet returns at 7822/7810 against an enemy/Nacht; its real
+friendly cast KOs Nacht and completes actual party model/palette cleanup.
+All three live casts pay 40 MP once. No gameplay state is injected.
+
+Old128 Quake failed state8722080766473239129 verifies before rebuilding its
+independently captured prefix18137065937358838758 at 7689, Map 1/generation 14,
+MP111. Altered captures reject. Migration is limited to the newly owned18 IDs.
+Three new native fixture families compare 4,280 ARM calls, complete battle or
+palette/texture images and RNG/service order, with zero NULL hits. Original
+fixtures and retail dependency inventory regenerate byte-identically. Isolated
+effect probes retire both Quake variants and Comet/nested owners correctly.
+They are explicitly separate from real input routes and full checkpoint replay.
+
+All 167 unique Release CTest targets pass (0 failures, 1287.72s, four workers).
+All 14 new full checkpoint replays and 4,280 new native comparisons pass.
+The broader survey admits 26 player IDs and retains 185 family boundaries.
+All 718 earlier frozen artifacts/20 manifests and all actual saves are preserved.
+The current ordinary Slot 3 starts at 13360, Map 1/generation 19, runtime128,
+state 3246270881843632667. Oracle3b798b8 and Smith02eb9f4 stay clean/untouched;
+relevant committed Android sources are unchanged. No newer update adopted.
+
+See `docs/BATTLE_SHARED_MAGIC.md`, `reports/shared-magic-0.1.129.md`,
+`reports/shared-magic-fixtures.json` and `reports/commit-0.1.129.txt`.
+Next reasonable batches: remaining timed/permanent battle statuses, or remaining
+battle command families. Preserve normal Slot 3 and Slot 4 lab. Never push.
+
+## Historical 0.1.128: Sap, Stop and Doom
 
 Started clean at `e07ea28335d70fd49f2aa4d599e2f2fa4b4662c5` (0.1.127).
 Bio 36 and Stop 38 now have bounded native execution owners. Compatible enemy

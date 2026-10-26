@@ -1,0 +1,19 @@
+{
+  "original_top_level_invocations": 1944,
+  "profiles": 54,
+  "complete_controller_texture_states": 3132,
+  "post_effect_reset_states": 108,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "exporter_sha256": "5dff5b65de47cb1602bbb794d4d09dd127352e5d1da664fd428c279df11a1f1c",
+  "fixture_sha256": "6c8af9d43e38cba46ab2cddcee43db8c965fbda563ff19ba4f545deebb8f0fb3",
+  "color_table_sha256": "a2d000c12327207e591f46dcb5d669be7af130606f7f40317914c1cf9e074ec5",
+  "scope": "Native SetTargetPalRotate, CreatePaletteFade, SetPaletteEvent(mode2), PaletteExec and reset, complete controller/texture words and actor62a;54 profiles with27 original colors, zero/one/two textures, both actor partitions, missing textures and eligible/missed/empty result masks.",
+  "seams": [
+    "GetTexture resolves exact allocated texture IDs14/19. Native float conversion, event setup, interpolation, delay and loop reversal execute unchanged.",
+    "Live MtxObj image lists are allocated in original layout; no whole animation/widget/GPU parity claim.",
+    "Background tint composition is applied at the original DrawBtlBg ScreenEffectDraw layer; existing ScreenEffectDraw numeric/color contracts are reused."
+  ]
+}

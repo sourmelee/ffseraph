@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.128 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.129 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -702,3 +702,23 @@ add_executable(seraph_control_magic_story_tests tests/control_magic_story_tests.
 target_link_libraries(seraph_control_magic_story_tests PRIVATE seraph_core)
 add_test(NAME control_magic_live_story COMMAND seraph_control_magic_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/control-magic-live")
 set_tests_properties(control_magic_live_story PROPERTIES COST 900)
+
+add_executable(seraph_shared_magic_tests tests/shared_magic_tests.cpp)
+target_link_libraries(seraph_shared_magic_tests PRIVATE seraph_core)
+add_test(NAME shared_magic_contracts COMMAND seraph_shared_magic_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/shared_magic_arm.txt")
+add_executable(seraph_shared_magic_effect_probe tools/shared_magic_effect_probe.cpp)
+target_link_libraries(seraph_shared_magic_effect_probe PRIVATE seraph_core)
+add_test(NAME shared_magic_effect_assets COMMAND seraph_shared_magic_effect_probe "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports/hp-magic-survey-before-actions-124.ffs" "${CMAKE_CURRENT_BINARY_DIR}/shared-magic-effect-probe-129.json")
+
+add_executable(seraph_shared_palette_tests tests/shared_palette_tests.cpp)
+target_link_libraries(seraph_shared_palette_tests PRIVATE seraph_core)
+add_test(NAME shared_palette_contracts COMMAND seraph_shared_palette_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/shared_palette_arm.txt")
+
+add_executable(seraph_shared_shake_tests tests/shared_shake_tests.cpp)
+target_link_libraries(seraph_shared_shake_tests PRIVATE seraph_core)
+add_test(NAME shared_shake_contracts COMMAND seraph_shared_shake_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/shared_shake_arm.txt")
+
+add_executable(seraph_shared_magic_story_tests tests/shared_magic_story_tests.cpp)
+target_link_libraries(seraph_shared_magic_story_tests PRIVATE seraph_core)
+add_test(NAME shared_magic_live_story COMMAND seraph_shared_magic_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/shared-magic-live")
+set_tests_properties(shared_magic_live_story PROPERTIES COST 1000)

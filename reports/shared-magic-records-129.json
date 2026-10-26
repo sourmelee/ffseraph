@@ -1,0 +1,167 @@
+{
+  "scope": "Retail records from preserved128 library and immutable input prefix; bounded shared HP family. Record hashes pin native-layout bytes, not a whole execution claim.",
+  "records": [
+    {
+      "id": 43,
+      "category": 2,
+      "primary": 0,
+      "party_shared": 43,
+      "enemy_shared": 42,
+      "visual_flags": 515,
+      "record_sha256": "1750fc9c3036341ec2cabe98519e5cc1638d465baf983c0d098da62938376f4c"
+    },
+    {
+      "id": 45,
+      "category": 2,
+      "primary": 226,
+      "party_shared": 0,
+      "enemy_shared": 226,
+      "visual_flags": 0,
+      "record_sha256": "17f5bad121ca53684dbea24de63f6a5aa2c3ac44ea21003e0c5b063f17cc6f16"
+    },
+    {
+      "id": 252,
+      "category": 17,
+      "primary": 226,
+      "party_shared": 0,
+      "enemy_shared": 226,
+      "visual_flags": 0,
+      "record_sha256": "12aeefbb21ea5f29e40caec6c3dc0eff4c3b7134bb71c65a06607fb23216fb8c"
+    },
+    {
+      "id": 317,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 204,
+      "enemy_shared": 0,
+      "visual_flags": 1,
+      "record_sha256": "d76f02d459cddebdec3063db2f02d57203cab8a37a6e195f70bcdf3abc2052ae"
+    },
+    {
+      "id": 320,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 178,
+      "enemy_shared": 0,
+      "visual_flags": 1,
+      "record_sha256": "2c3ba8cf5e26ca3cc7a3e3703832bf180c523de97faaffd0dcac5cfed4cda5a4"
+    },
+    {
+      "id": 324,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 43,
+      "enemy_shared": 42,
+      "visual_flags": 2,
+      "record_sha256": "ae3d1dcec21565a6ac1fb5cc398ce38dc3e13fb9b359277357e9a559a2052096"
+    },
+    {
+      "id": 325,
+      "category": 17,
+      "primary": 30,
+      "party_shared": 153,
+      "enemy_shared": 153,
+      "visual_flags": 0,
+      "record_sha256": "0a755777aa8b1774c6888e06fd55e4c1af5f75adc349935f067d359c3d9ae7af"
+    },
+    {
+      "id": 329,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 192,
+      "enemy_shared": 0,
+      "visual_flags": 1,
+      "record_sha256": "3bfb1bac817725b00cda5a99710e8b0a9f553332fdf435d121ae15438a0b6b3c"
+    },
+    {
+      "id": 399,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 150,
+      "enemy_shared": 150,
+      "visual_flags": 0,
+      "record_sha256": "731bdca2cdca9d13e87f8e717deaa876debb3621bad6e5f8d2d10db300734db9"
+    },
+    {
+      "id": 405,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 173,
+      "enemy_shared": 0,
+      "visual_flags": 0,
+      "record_sha256": "d333cd3d4479e0835001f2cccef964d75885edb6a048a0b6d30843da86d418a9"
+    },
+    {
+      "id": 420,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 196,
+      "enemy_shared": 0,
+      "visual_flags": 514,
+      "record_sha256": "79be42ba637196a18aadbc4dc03ded3911b1cf367ca9cae1d15de2abc16cec2a"
+    },
+    {
+      "id": 430,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 188,
+      "enemy_shared": 0,
+      "visual_flags": 0,
+      "record_sha256": "5d7b7f3be01b03369703b808d99695cb8df3ed86915e48389384d597dfb8ccde"
+    },
+    {
+      "id": 439,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 112,
+      "enemy_shared": 0,
+      "visual_flags": 0,
+      "record_sha256": "04fe172dde722c792ebb3d719d735f9cbe4e0ef5ea0fb420a2d4fa8cafff76b3"
+    },
+    {
+      "id": 440,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 153,
+      "enemy_shared": 0,
+      "visual_flags": 0,
+      "record_sha256": "86c11015391bd5cb40a696f96b62308e72ccb25d55b7f8d108d092daba52be97"
+    },
+    {
+      "id": 443,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 189,
+      "enemy_shared": 0,
+      "visual_flags": 0,
+      "record_sha256": "f02a940880f339d27797bcb3a4ae7f9b7536cfec7c4eeab8e0ebfd4230fc5747"
+    },
+    {
+      "id": 456,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 43,
+      "enemy_shared": 42,
+      "visual_flags": 2,
+      "record_sha256": "a1268b181a6bcdc25ca1819f8bba23ca8f3a1353198582bfa6836e25c2a6f482"
+    },
+    {
+      "id": 487,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 190,
+      "enemy_shared": 0,
+      "visual_flags": 0,
+      "record_sha256": "a65b719b55d8bbc0c3f66eca545ed1475ae774b022be5b97da26f00e67016d04"
+    },
+    {
+      "id": 490,
+      "category": 17,
+      "primary": 0,
+      "party_shared": 191,
+      "enemy_shared": 0,
+      "visual_flags": 1,
+      "record_sha256": "0ab8b62c9e291d5e83bc4e449d998a7cb0b7373e3e705354ecfa55d429398d79"
+    }
+  ]
+}

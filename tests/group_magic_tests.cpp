@@ -67,7 +67,7 @@ int main(int argc,char** argv){try{
         BattleState state;BattlePersistentState persistent;auto a=state.actor(0),m=persistent.magic[40].view();
         a.put32(0x46c,40);a.put32(0x508,2);a.put32(0x38,999);m.put8(0x10,2);m.put16(0x22,1);m.put16(0x24,1);m.put16(0x28,1);m.put16(0x56,1);
         if(field==0x10)m.put8(field,16);else if(field==0x22)m.put16(field,2);else if(field==0x24||field==0x28)m.put16(field,3);
-        else if(field==0x42)m.put16(field,0x40);else if(field==0x52||field==0x53)m.put8(field,28);else if(field==0x54)m.put8(field,3);else if(field==0x56)m.put16(field,3);else m.put8(field,1);
+        else if(field==0x42)m.put16(field,0x40);else if(field==0x52||field==0x53)m.put8(field,28);else if(field==0x54)m.put8(field,3);else if(field==0x56)m.put16(field,3);else if(field==0x48||field==0x4a)m.put16(field,0x8000);else m.put8(field,1);
         const auto before=hash(state.view().bytes());bool stopped=false;
         try{execBattleSpellAction(state,persistent,5,0,{},{});}catch(const Unsupported&){stopped=true;}
         check(stopped&&hash(state.view().bytes())==before&&persistent.random.used()==0,"Unowned group HP spell dependency preflight");
