@@ -1,5 +1,6 @@
 #include "battle_render.h"
 #include "battle_disappearance.h"
+#include "battle_control_draw.h"
 #include <algorithm>
 #include <cmath>
 
@@ -225,6 +226,12 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
             out.commands.push_back(cmd);
         }
         if(drawn) out.actors.push_back(entry.slot);
+    }
+    if(s.resources.systemNumberImage())for(unsigned slot=0;slot<13;++slot){const auto& model=s.battleModels[slot];
+        const auto a=s.battle.actor(slot);const auto handle=a.u64(0x648);if(!a.u8(0)||!handle||handle>s.scene.effects->objects.size())continue;
+        const auto& object=s.scene.effects->objects[std::size_t(handle-1)];const auto position=model.presentation.valid?std::array<float,2>{model.presentation.position[0],model.presentation.position[1]}:std::array<float,2>{object.x,object.y};
+        for(auto cmd:battleDoomNumberDraw(a,s.battle.view().u32(0x7de8),model.visible,position,model.box,model.statusOffsetY)){
+            drawBattleRectangle(out.pixels,s.resources.systemNumberImage()->pixels,cmd,s.resources.palette.controllers.texture(2).color);out.commands.push_back(cmd);}
     }
     if(mode==BattleRenderMode::startupInspection) {
         const unsigned alpha=battleFadeWhiteAlpha(s.battle);

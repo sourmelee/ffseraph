@@ -1,0 +1,13 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 158: control_magic_contracts
+1/4 Test #158: control_magic_contracts ..........   Passed    0.38 sec
+    Start 159: control_interval_contracts
+2/4 Test #159: control_interval_contracts .......   Passed    0.44 sec
+    Start 160: control_palette_contracts
+3/4 Test #160: control_palette_contracts ........   Passed    0.34 sec
+    Start 161: control_draw_contracts
+4/4 Test #161: control_draw_contracts ...........   Passed    0.05 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   1.32 sec

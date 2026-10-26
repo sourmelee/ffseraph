@@ -17,7 +17,7 @@ const PaletteController& PaletteControllers::controller(int id) const { return c
 const PaletteTexture& PaletteControllers::texture(int id) const { return textures_[paletteId(id)]; }
 void PaletteControllers::resetWork(int id) { controllers_[paletteId(id)]={}; }
 void PaletteControllers::resetEvent(int id) {
-    auto& c=controllers_[paletteId(id)];c.eventMode=0;c.elapsed=0;c.duration=0;c.reverse=false;c.eventLoops=0;c.staticAttackFlash=false;c.staticDisappearance=false;c.scriptFade=false;c.magicRotate=false;c.statusRotate=false;
+    auto& c=controllers_[paletteId(id)];c.eventMode=0;c.elapsed=0;c.duration=0;c.reverse=false;c.eventLoops=0;c.staticAttackFlash=false;c.staticDisappearance=false;c.scriptFade=false;c.magicRotate=false;c.statusRotate=false;c.statusColor=false;
 }
 void PaletteControllers::disposeImage(int id) { const auto i=paletteId(id);textures_[i]={};controllers_[i]={}; }
 void PaletteControllers::loadImage(int id,bool valid,int references) {
@@ -54,7 +54,7 @@ void PaletteControllers::setStaticAttackFlash(int id) {
     if((c.flags&1U) || c.target.blend!=neutral.blend || c.target.multiply!=neutral.multiply || c.target.add!=neutral.add)
         throw Unsupported("Static attack flash requires its original neutral base palette");
     c.eventMode=2;c.elapsed=0;c.duration=1;c.reverse=false;c.eventLoops=0;c.staticAttackFlash=true;
-    c.staticDisappearance=false;c.scriptFade=false;c.magicRotate=false;c.statusRotate=false;c.eventEnd={0xbe2,{1,1,1,1},{1,1,1,1}};
+    c.staticDisappearance=false;c.scriptFade=false;c.magicRotate=false;c.statusRotate=false;c.statusColor=false;c.eventEnd={0xbe2,{1,1,1,1},{1,1,1,1}};
 }
 void PaletteControllers::setStaticDisappearance(int id){
     const auto i=paletteId(id);auto& c=controllers_[i];const PaletteColor neutral;
@@ -62,7 +62,7 @@ void PaletteControllers::setStaticDisappearance(int id){
         throw Unsupported("Static disappearance requires its original neutral change work");
     if(textures_[i].valid){c.eventStart={0x2100,{1,64.f/255,1,1},{64.f/255,32.f/255,64.f/255,1}};textures_[i].color=c.eventStart;textures_[i].color.blend=0xbe2;textures_[i].color.staticDisappearance=true;}
     c.eventEnd={0xbe2,{1,0,1,0},{1,0,1,1}};c.eventMode=1;c.elapsed=0;c.duration=20;c.reverse=false;c.eventLoops=0;
-    c.staticAttackFlash=false;c.staticDisappearance=true;c.scriptFade=false;c.magicRotate=false;c.statusRotate=false;
+    c.staticAttackFlash=false;c.staticDisappearance=true;c.scriptFade=false;c.magicRotate=false;c.statusRotate=false;c.statusColor=false;
 }
 void PaletteControllers::setEventFade(int id,std::uint32_t rgba,int strength,int duration,bool reverse,int delay){
     auto& c=controllers_[paletteId(id)];c.eventEnd.blend=0xbe2;const float scale=float(strength)/255.f;
@@ -70,7 +70,7 @@ void PaletteControllers::setEventFade(int id,std::uint32_t rgba,int strength,int
         c.eventEnd.multiply[k]=std::min(1.f,std::fma(scale,channel,1.f)*0.5f);c.eventEnd.add[k]=channel*0.4f;}
     c.eventEnd.multiply[3]=float(rgba&255U)/255.f;c.eventEnd.add[3]=1;
     c.eventMode=1;c.elapsed=0;c.duration=duration;c.reverse=reverse;c.eventLoops=delay;
-    c.scriptFade=true;c.staticAttackFlash=false;c.staticDisappearance=false;c.magicRotate=false;c.statusRotate=false;
+    c.scriptFade=true;c.staticAttackFlash=false;c.staticDisappearance=false;c.magicRotate=false;c.statusRotate=false;c.statusColor=false;
 }
 void PaletteControllers::setMagicTargetRotate(int id,std::uint32_t rgba,int delay){
     const auto i=paletteId(id);
@@ -88,6 +88,14 @@ void PaletteControllers::setStatusFactorRotate(int id,std::uint32_t rgba){
 void PaletteControllers::setStatusRegenRotate(int id){
     setEventFade(id,0xff0000ffU,96,6,false,0);auto& c=controllers_[paletteId(id)];
     c.eventMode=2;c.scriptFade=false;c.statusRotate=true;
+}
+void PaletteControllers::setStatusSapRotate(int id){
+    setEventFade(id,0x008000ffU,96,6,false,0);auto& c=controllers_[paletteId(id)];c.eventMode=2;c.scriptFade=false;c.statusRotate=true;
+}
+void PaletteControllers::setStatusStopColor(int id){
+    const auto i=paletteId(id);if(!textures_[i].valid)return;auto& c=controllers_[i];
+    c.eventEnd.blend=0xbe2;c.eventStart.multiply={1,1,1,1};c.eventStart.add={128.f/255,128.f/255,128.f/255,1};
+    textures_[i].color=c.eventStart;textures_[i].color.blend=0xbe2;textures_[i].color.eventBlend=true;c.statusColor=true;
 }
 std::int32_t PaletteControllers::time(int id) const {
     const auto& c=controller(id);

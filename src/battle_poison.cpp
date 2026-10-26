@@ -17,16 +17,17 @@ bool addBattlePoisonStatus(BattleState& b,unsigned slot){
     if(pending&3U){auto status=a.u32(0xb4)|(pending&3U);if(status&2U)status&=~1U;a.put32(0xb4,status);a.put32(0x1d8,poisonTimer(b,a));}
     return false; // These branches do not request death/rebuild; the outer reflection clears pending work.
 }
-bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigned)>& waitAnimation) {
+bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigned)>& waitAnimation,const BattleControlServices& control) {
     const auto c=b.view();
     if(c.i32(0x15c)>0 && c.i32(0x15c)<=16)
         throw Unsupported("before CheckChrStatusInterval element-expiry palette ownership");
     const bool hpTick=c.i32(0x14c)>0&&c.i32(0x14c)<=16,mpTick=c.i32(0x150)>0&&c.i32(0x150)<=16;
+    bool controlWork=false;
     for(unsigned slot=0;slot<13;++slot) {
         const auto a=b.actor(slot);
         if(!a.u8(0) || (a.u8(0xb4)&0xc0U) || (a.u8(0xb9)&0xcU)) continue;
-        if((a.u32(0x9c)&(0x3fffeU&~0x516U)) || (a.u32(0xb8)&0x42U) ||
-            ((a.u32(0xb8)&3U)==1U))
+        controlWork|=(a.u32(0xb8)&0x43U)||(a.u32(0x9c)&0x20028U);
+        if(a.u32(0x9c)&(0x3fffeU&~0x2053eU))
             throw Unsupported("before CheckChrStatusInterval active magic status work");
         if(a.i32(0x1b8)>0||a.i32(0x140)!=32 ||
            (a.i32(0x138)!=8&&a.i32(0x138)!=16&&a.i32(0x138)!=24) ||
@@ -42,6 +43,14 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
     if(hpTick||mpTick){auto probe=b;for(unsigned slot=0;slot<13;++slot){const auto a=probe.actor(slot);
         if(a.u8(0)&&!(a.u8(0xb4)&0xc0U)&&!(a.u8(0xb9)&0xcU))
             applyBattlePeriodicStats(probe,slot,hpTick,mpTick,waitAnimation?std::function<void(unsigned)>([](unsigned){}):std::function<void(unsigned)>{});}}
+    if(controlWork){auto probe=b;auto services=control;
+        services.waitAnimation=waitAnimation?std::function<void(unsigned)>([](unsigned){}):std::function<void(unsigned)>{};
+        if(control.deadCharacter)services.deadCharacter=[](unsigned,bool){};
+        if(control.clearWaitEffect)services.clearWaitEffect=[](unsigned){};
+        for(unsigned slot=0;slot<13;++slot){auto a=probe.actor(slot);if(!a.u8(0)||(a.u8(0xb4)&0xc0U)||(a.u8(0xb9)&0xcU))continue;
+            for(unsigned type:{3U,5U,17U})if(a.u32(0x9c)&(1U<<type))setBattleControlStatus(probe,slot,type,10,services);
+            for(unsigned type:{3U,5U,17U})if(checkBattleControlInterval(probe,slot,type,services)&&!waitAnimation)throw Unsupported("Control status expiry requires SetChrWaitAnim ownership");
+        }}
     if(!waitAnimation){auto probe=b;
         for(unsigned slot=0;slot<13;++slot){auto a=probe.actor(slot);if(!a.u8(0)||(a.u8(0xb4)&0xc0U)||(a.u8(0xb9)&0xcU))continue;
             for(unsigned type:{1U,2U,8U,10U})if(a.u32(0x9c)&(1U<<type))setBattleFactorMagicStatus(probe,slot,type,10);
@@ -54,17 +63,20 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
         v.put32(timer,s32(std::int64_t(v.i32(timer))-16));
     if(hpTick)v.put32(0x14c,s32(std::int64_t(v.i32(0x7de0))*4));
     if(mpTick)v.put32(0x150,s32(std::int64_t(v.i32(0x7de0))*4));
+    auto statusServices=control;statusServices.waitAnimation=waitAnimation;
     bool queued=false;
     for(unsigned slot=0;slot<13;++slot) {
         auto a=b.actor(slot);
         if(!a.u8(0)||(a.u8(0xb4)&0xc0U)||(a.u8(0xb9)&0xcU))continue;
         applyBattlePeriodicStats(b,slot,hpTick,mpTick,waitAnimation);
         if(a.u32(0x9c)&1U)setBattleMagicFloatStatus(a);
-        for(unsigned type:{1U,2U,4U,8U,10U})if(a.u32(0x9c)&(1U<<type)){
-            if(type==4)setBattleRegenStatus(b,slot,10);else setBattleFactorMagicStatus(b,slot,type,10);}
-        bool changed=checkBattleFactorMagicStatusInterval(b,slot,1);
-        if(checkBattleRegenInterval(b,slot)==3){queued=true;v.put8(0x7db3,1);}
-        for(unsigned type:{8U,10U})changed=checkBattleFactorMagicStatusInterval(b,slot,type)||changed;
+        for(unsigned type:{1U,2U,3U,4U,5U,8U,10U,17U})if(a.u32(0x9c)&(1U<<type)){
+            if(type==4)setBattleRegenStatus(b,slot,10);else if(type==3||type==5||type==17)setBattleControlStatus(b,slot,type,10,statusServices);else setBattleFactorMagicStatus(b,slot,type,10);}
+        bool changed=false;
+        for(unsigned type:{1U,3U,4U,5U,8U,10U,17U}){
+            const int result=type==4?checkBattleRegenInterval(b,slot):(type==3||type==5||type==17)?checkBattleControlInterval(b,slot,type,statusServices):int(checkBattleFactorMagicStatusInterval(b,slot,type));
+            if(result==3){queued=true;v.put8(0x7db3,1);}else if(result==2){queued=true;changed=true;}else if(result==1)changed=true;
+        }
         if(!(a.u32(0xb8)&2U)&&(a.u32(0xb4)&3U)){
             const auto counter=s32(std::int64_t(a.i32(0x1d8))-a.i32(0x138));a.put32(0x1d8,counter);
             if(counter<1){

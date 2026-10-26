@@ -1,0 +1,315 @@
+{
+  "runtime": "0.1.128",
+  "original_partial_verified": true,
+  "tampered_old_state_rejected": true,
+  "full_checkpoint_replays": 20,
+  "routes": [
+    {
+      "cast": {
+        "spell": 38,
+        "target": 1,
+        "return_frame": 7794,
+        "elapsed_frames": 127,
+        "mp_before": 111,
+        "mp_after": 100,
+        "native_cost": 11,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": false,
+        "paletted_targets": [
+          1
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          }
+        ]
+      },
+      "ticks": 450,
+      "stopped_frames": 654,
+      "hp_at_return": 1010,
+      "hp_at_expiry": 1010,
+      "expiry_frame": 8449
+    },
+    {
+      "cast": {
+        "spell": 36,
+        "target": 1,
+        "return_frame": 7802,
+        "elapsed_frames": 191,
+        "mp_before": 111,
+        "mp_after": 91,
+        "native_cost": 20,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": false,
+        "paletted_targets": [
+          1
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 1010,
+            "pending_delta": 0
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 680,
+            "pending_delta": -330
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          }
+        ]
+      },
+      "ticks": 16,
+      "stopped_frames": 0,
+      "hp_at_return": 680,
+      "hp_at_expiry": 565,
+      "expiry_frame": 8170
+    },
+    {
+      "cast": {
+        "spell": 36,
+        "target": -2,
+        "return_frame": 7805,
+        "elapsed_frames": 194,
+        "mp_before": 111,
+        "mp_after": 91,
+        "native_cost": 20,
+        "mp_payments": 1,
+        "palette": true,
+        "screen_tint": false,
+        "paletted_targets": [
+          0,
+          1
+        ],
+        "actors": [
+          {
+            "slot": 0,
+            "hp_before": 1010,
+            "hp_after": 845,
+            "pending_delta": -165
+          },
+          {
+            "slot": 1,
+            "hp_before": 1010,
+            "hp_after": 841,
+            "pending_delta": -169
+          },
+          {
+            "slot": 2,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 3,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 4,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 5,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 6,
+            "hp_before": 21,
+            "hp_after": 21,
+            "pending_delta": 0
+          },
+          {
+            "slot": 7,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 8,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 9,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 10,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 11,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          },
+          {
+            "slot": 12,
+            "hp_before": 0,
+            "hp_after": 0,
+            "pending_delta": 0
+          }
+        ]
+      },
+      "ticks": 8,
+      "stopped_frames": 0,
+      "hp_at_return": 841,
+      "hp_at_expiry": 785,
+      "expiry_frame": 7987
+    }
+  ]
+}

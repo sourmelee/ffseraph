@@ -1,0 +1,254 @@
+{
+  "runtime": "0.1.128",
+  "baseline_commit": "e07ea28335d70fd49f2aa4d599e2f2fa4b4662c5",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "original_arm_invocations": 3678,
+  "release_unique_ctest_targets_passed": 162,
+  "previous_frozen_artifacts": 658,
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_CONTROL_STATUS.md",
+      "sha256": "127a2052976e41c565507c525765839de441688cc7edaa4e6b6ea65b45b674ce"
+    },
+    {
+      "path": "reports/commit-0.1.128.txt",
+      "sha256": "7c83e2efaab620b6a0ec8f774d280b0af84ed3c245bf53a09ecb40b5986a95f7"
+    },
+    {
+      "path": "reports/control-draw-arm.json",
+      "sha256": "27ed18ff4e3b05c8a56fc3fdf00a63c33ee69b526f1eb17b2f268faa33ba2f0c"
+    },
+    {
+      "path": "reports/control-interval-arm.json",
+      "sha256": "15e87072d0e5e9f001bc2358a7037165da1545bf2238c8de36ea71db3650c140"
+    },
+    {
+      "path": "reports/control-magic-0.1.128.md",
+      "sha256": "62f748a976d5fed6d4a8d2fa1ec3fe6d3a930aadb70a06808486663b8b01b193"
+    },
+    {
+      "path": "reports/control-magic-arm.json",
+      "sha256": "a83e59138fa30fb0780ed1bd55615789a77f8408b4c7ec1b972ec06c71222f1b"
+    },
+    {
+      "path": "reports/control-magic-bio-128.png",
+      "sha256": "e4a838b1fae03d5fb127c82555757a55e3799ec175f4a8b3c0f79c58f3901827"
+    },
+    {
+      "path": "reports/control-magic-bio-party-128-active.ffs",
+      "sha256": "69c7ae58f6d3df11633bdfeca71b26b1f226d5e7a1b19ef371487b68ea501d17"
+    },
+    {
+      "path": "reports/control-magic-bio-party-128-before.ffs",
+      "sha256": "ff180128165f9b0b467b15a7581a063e95044c132b240edf3fc9df63e2bcb9d3"
+    },
+    {
+      "path": "reports/control-magic-bio-party-128-effect.ffs",
+      "sha256": "ae2472024e26feda7e6c472090ddb687a3767bd33c1d6fdd3144efff5bddaa93"
+    },
+    {
+      "path": "reports/control-magic-bio-party-128-expired.ffs",
+      "sha256": "da94ee97b41a98be22a9e84a31122e73d99b4422d68b9cfb71f5040361319d7d"
+    },
+    {
+      "path": "reports/control-magic-bio-party-128-first-loss.ffs",
+      "sha256": "4d3665e32ebfd32fce37baa5a86146d0c8b2ec668d8207a436b7869cdf8cf44d"
+    },
+    {
+      "path": "reports/control-magic-bio-party-128-palette.ffs",
+      "sha256": "ae2472024e26feda7e6c472090ddb687a3767bd33c1d6fdd3144efff5bddaa93"
+    },
+    {
+      "path": "reports/control-magic-bio-party-128-return.ffs",
+      "sha256": "69c7ae58f6d3df11633bdfeca71b26b1f226d5e7a1b19ef371487b68ea501d17"
+    },
+    {
+      "path": "reports/control-magic-bio-render-128.log",
+      "sha256": "68112a123b470f080c88da7fadc6e11f2b7d904fb30d723dad1c0cab3fa1f387"
+    },
+    {
+      "path": "reports/control-magic-bio-single-128-active.ffs",
+      "sha256": "64a7a7818cca837f67fbb649283f8cfe339bda30d7616b43c8658dcead586674"
+    },
+    {
+      "path": "reports/control-magic-bio-single-128-before.ffs",
+      "sha256": "ff180128165f9b0b467b15a7581a063e95044c132b240edf3fc9df63e2bcb9d3"
+    },
+    {
+      "path": "reports/control-magic-bio-single-128-effect.ffs",
+      "sha256": "1f01b82f51cb03068ca6c85a002a7b74e83c5371d16593ad7b689dfa4de77dc4"
+    },
+    {
+      "path": "reports/control-magic-bio-single-128-expired.ffs",
+      "sha256": "9614ea6ebc757195d3f294a935b850d4bd17b2a9817f33cba527067137e703f5"
+    },
+    {
+      "path": "reports/control-magic-bio-single-128-first-loss.ffs",
+      "sha256": "b05f281a0e4a56a95c241c4a30963d28744f9c7905c672d1d8d30b2f0e9c39e0"
+    },
+    {
+      "path": "reports/control-magic-bio-single-128-palette.ffs",
+      "sha256": "1f01b82f51cb03068ca6c85a002a7b74e83c5371d16593ad7b689dfa4de77dc4"
+    },
+    {
+      "path": "reports/control-magic-bio-single-128-return.ffs",
+      "sha256": "64a7a7818cca837f67fbb649283f8cfe339bda30d7616b43c8658dcead586674"
+    },
+    {
+      "path": "reports/control-magic-build-128.log",
+      "sha256": "86892d3a873502c94ae6692f1af629fbfc1c832e82ccf2606f09f24deb815b17"
+    },
+    {
+      "path": "reports/control-magic-corrective-ctest-128.log",
+      "sha256": "c6af06554c32ea21be92989f87d17f7e181dd9ab8837ea3d39498b88517f79e7"
+    },
+    {
+      "path": "reports/control-magic-corrective-ctest-detail-128.log",
+      "sha256": "a8afeba132cdf4c06ebeaea73886dd4dcc915d8e756e63e204d287e36b755f7d"
+    },
+    {
+      "path": "reports/control-magic-ctest-128.log",
+      "sha256": "1b05a958d6c5fe35b1e305e0155ff2d93353678477758f4edb2f460a7bc74873"
+    },
+    {
+      "path": "reports/control-magic-doom-adapter-128.json",
+      "sha256": "8ab837a787fdbc899eb15fd3c688579db7384a1829968ef5dabf26fa17357d0f"
+    },
+    {
+      "path": "reports/control-magic-final-build-128.log",
+      "sha256": "1d545e32ed8dacf0a230e6448436cf06fbda2b0ed2423c42eac6adeab9092e03"
+    },
+    {
+      "path": "reports/control-magic-focused-build-128.log",
+      "sha256": "6bee197aca579fee97c98547996a4efe06e73be1dd349acbfe31e5ed56035cff"
+    },
+    {
+      "path": "reports/control-magic-guard-tests-128.log",
+      "sha256": "efa70236b9dd9a0ee8e4770a3a52a74646ef00b8ea9551bc95bcd62693dc7b01"
+    },
+    {
+      "path": "reports/control-magic-initial-ctest-detail-128.log",
+      "sha256": "92a98694beea0ce379266b2b9830fde5b9a9d65bfc676467b7fa28450adecf38"
+    },
+    {
+      "path": "reports/control-magic-live-128.json",
+      "sha256": "4c55fbb0cef3578ef53aa799f9a17ca7dc907bb6f7ac3abac3e9286511ae54f7"
+    },
+    {
+      "path": "reports/control-magic-live-128.log",
+      "sha256": "d19050c8184ebb78559bcd6df8470df1f1171176b301c17e78691cc9fc3296ff"
+    },
+    {
+      "path": "reports/control-magic-live-build-128.log",
+      "sha256": "30c13363f3768032f39d882cfec60ff25bbf676ee82642f62ba9344941ec1978"
+    },
+    {
+      "path": "reports/control-magic-original-before-128.ffs",
+      "sha256": "708680454c19c496403b61986bf91d312342f270e1c87eb7fe123d0fe5ce8a1e"
+    },
+    {
+      "path": "reports/control-magic-original-capture-128.json",
+      "sha256": "364f067b6844afe03f30b1c9e11c2995c98f319551f3b4c0f0937eaa0ddbeb32"
+    },
+    {
+      "path": "reports/control-magic-original-stop-128.ffs",
+      "sha256": "a7e344fe39e5b4d2e646f04afe9578c091b64cb4829a9fa2de14fca651930ad8"
+    },
+    {
+      "path": "reports/control-magic-preservation-128.json",
+      "sha256": "f7c1b918524446540ad62f1e31abbb17ec34bf8878c82e305b52e420f6859fd0"
+    },
+    {
+      "path": "reports/control-magic-regeneration-128.json",
+      "sha256": "3d53cca900646bb3997e831a0ca86e98cebdd7f25b7b465ae01a26d67ab2a6c2"
+    },
+    {
+      "path": "reports/control-magic-slot3-replay-128.log",
+      "sha256": "a8779e65619cbb3a981d0057d7caeae9e5dddbbf12053c42fc0d4b5141512802"
+    },
+    {
+      "path": "reports/control-magic-stop-128-before.ffs",
+      "sha256": "eb668de9447591be604816bd6a7dec9de58243a03b4b066ce7d944eebff49890"
+    },
+    {
+      "path": "reports/control-magic-stop-128-effect.ffs",
+      "sha256": "3f96fad95aa23d6a39fb628a09ba2d367af9725138dca95ed2b0df58ea664f41"
+    },
+    {
+      "path": "reports/control-magic-stop-128-palette.ffs",
+      "sha256": "3f96fad95aa23d6a39fb628a09ba2d367af9725138dca95ed2b0df58ea664f41"
+    },
+    {
+      "path": "reports/control-magic-stop-128-return.ffs",
+      "sha256": "9921cd94de88974f56af94bd56ed02c7acc0bdec3bc48f79cad8f47ce0763c84"
+    },
+    {
+      "path": "reports/control-magic-stop-128.png",
+      "sha256": "228e75690cbe1e21304713486b6e168951eb4c317289dd7df5259cb5b6aa6848"
+    },
+    {
+      "path": "reports/control-magic-stop-active-128.ffs",
+      "sha256": "9921cd94de88974f56af94bd56ed02c7acc0bdec3bc48f79cad8f47ce0763c84"
+    },
+    {
+      "path": "reports/control-magic-stop-expired-128.ffs",
+      "sha256": "eb61e91f2528ce822f406cbddb581f2cd1ebd9536698a5fa4d55431fb1c7c2a3"
+    },
+    {
+      "path": "reports/control-magic-stop-render-128.log",
+      "sha256": "9dbefb3ce13e3497cf4003e3c2f4dc8ff01659cb65ecde6652d585c4f578bae9"
+    },
+    {
+      "path": "reports/control-magic-survey-128.json",
+      "sha256": "892efb36b9602e5e43156fe48e01f10642903052dedf5b85fb2cb4d3eac52fa5"
+    },
+    {
+      "path": "reports/control-magic-validation-128.json",
+      "sha256": "9a88e21f6e183e42c7c3f8aca72b1ed264db9424116a5e0e02787fad025d87c1"
+    },
+    {
+      "path": "reports/control-palette-arm.json",
+      "sha256": "784921a7ffd75b5eb57f7b512a5272682d2369a06275be67a5a6830a591af5af"
+    },
+    {
+      "path": "reports/upstream-review-0.1.128.json",
+      "sha256": "d0dd177876005acc3aa7263a7276924234c6f476a7b0577b8a4e4f086ca3d939"
+    },
+    {
+      "path": "tests/fixtures/control_draw_arm.txt",
+      "sha256": "d072b2388ad2113d68027a110c7b58dec36839de8baf50c93ae957216627f92a"
+    },
+    {
+      "path": "tests/fixtures/control_interval_arm.txt",
+      "sha256": "73596cf5a26d0cd054a64ba767fcff04be6162468ca2817eeda607f85fa6829c"
+    },
+    {
+      "path": "tests/fixtures/control_magic_arm.txt",
+      "sha256": "c5046c45c8f815f2de2433b67607f8620ae8d6fa2cd51f8961a36fd965519765"
+    },
+    {
+      "path": "tests/fixtures/control_palette_arm.txt",
+      "sha256": "7440ebb7f375ab27485f929287555965a865760ea10b93cf5164daeead4d2e16"
+    },
+    {
+      "path": "tools/export_control_draw_arm.py",
+      "sha256": "a5bf8e2c2ce28d05276f2d1f9bafc10e8fdccaaf405fde5c53246f3176525604"
+    },
+    {
+      "path": "tools/export_control_interval_arm.py",
+      "sha256": "044b9ad6e150b86c03583aa212c939f1863962ef9989925da65537d717d42052"
+    },
+    {
+      "path": "tools/export_control_magic_arm.py",
+      "sha256": "0fb240bd8eccec5de0bfd437c32c1fe0b118a6079e6627d1b261a43bfcf12298"
+    },
+    {
+      "path": "tools/export_control_palette_arm.py",
+      "sha256": "a1e70ceb00cbdcc8d9918952ada79ff45cdff32eb4522a461d2386457bc4a1ab"
+    }
+  ]
+}

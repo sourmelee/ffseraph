@@ -180,5 +180,7 @@ private:
     void movePlayer(unsigned slot);
     void finishPlayerInput(bool selectPressed);
     void moveView();
+    void setBattleTimedStatus(unsigned,unsigned,int);
+    void killBattleActor(unsigned,bool);
 };
 }

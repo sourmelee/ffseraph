@@ -1,0 +1,7 @@
+FFSeraph 0.1.128: complete Sap, Stop and Doom status owners
+
+Run Bio 36 and Stop 38 through original casting, costs, target effects/palettes, application and expiry. Stop cancels native queued commands and blocks ATB/menu readiness for 450 status passes. Sap applies direct maxHP/128 loss for 16 single-target or 8 multi-target ticks. Add native per-target effect/palette staggering and status-color priority. Compatible enemy records 334/400/426/485/492 share the bounded owner.
+
+Complete Doom timer, Stop pause, countdown digits and shared death integration with party KO model reconstruction. Verify the actual runtime death/render adapter from explicit isolated setup; retain Last Resort 98/BSC 97 and other unowned families. Verify the old127 Stop failure before rebuilding its independent successful prefix; altered captures reject. Preserve all four player saves, including the externally advanced Slot 3, and all 658 earlier artifacts.
+
+Validation: 162 distinct Release CTest targets pass across the full run and one corrective rerun. Initial new Doom test used the guarded default renderer mode; corrected to existing inspection mode. Four new native fixtures compare 3,678 original ARM calls with zero NULL hits and byte-identical regeneration. Three live UI routes complete 20 distinct full checkpoint replays. Runtime Stop/Bio renders inspected. Existing source pins and sibling trees unchanged. Local commit only; no push.

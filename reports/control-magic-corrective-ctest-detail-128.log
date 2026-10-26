@@ -1,0 +1,24 @@
+Start testing: Oct 26 20:44 GTB Standard Time
+----------------------------------------------------------
+162/162 Testing: control_magic_live_story
+162/162 Test: control_magic_live_story
+Command: "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/Release/seraph_control_magic_story_tests.exe" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/../Android/proper_obb" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/reports" "D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/control-magic-live"
+Directory: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+"control_magic_live_story" start time: Oct 26 20:44 GTB Standard Time
+Output:
+----------------------------------------------------------
+CAST 38 target=1 frame=7794 MP=111->100 palettes=1
+CAST 36 target=1 frame=7802 MP=111->91 palettes=1
+CAST 36 target=-2 frame=7805 MP=111->91 palettes=2
+ROUTE 0 ticks=450 expiry=8449
+ROUTE 1 ticks=16 expiry=8170
+ROUTE 2 ticks=8 expiry=7987
+<end of output>
+Test time = 238.63 sec
+----------------------------------------------------------
+Test Passed.
+"control_magic_live_story" end time: Oct 26 20:48 GTB Standard Time
+"control_magic_live_story" time elapsed: 00:03:58
+----------------------------------------------------------
+
+End testing: Oct 26 20:48 GTB Standard Time

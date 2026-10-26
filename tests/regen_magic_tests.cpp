@@ -65,7 +65,7 @@ int main(int argc,char** argv){try{
     for(unsigned field:{0x10U,0x22U,0x24U,0x34U,0x36U,0x38U,0x3eU,0x40U,0x48U,0x4aU,0x4cU,0x56U}){
         BattleState state;BattlePersistentState data;auto a=state.actor(0),m=data.magic[17].view();a.put32(0x46c,17);a.put32(0x508,2);a.put32(0x38,100);
         m.put8(0x10,1);m.put16(0x28,2);m.put32(0x38,0x10);m.put16(0x56,1);
-        if(field==0x10)m.put8(field,16);else if(field==0x38)m.put32(field,0x20);else if(field==0x56)m.put16(field,2);else m.put8(field,1);
+        if(field==0x10)m.put8(field,16);else if(field==0x38)m.put32(field,0x2000);else if(field==0x56)m.put16(field,2);else m.put8(field,1);
         const auto before=state.words;bool rejected=false;try{execBattleSpellAction(state,data,5,0,{},{});}catch(const Unsupported&){rejected=true;}
         check(rejected&&state.words==before&&!data.random.used(),"Unowned Regen family dependency rejects before payment or RNG");
     }

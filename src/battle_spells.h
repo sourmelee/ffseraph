@@ -29,6 +29,8 @@ bool battleGroupHPMagicFamily(ConstBattleImageView magic);
 // timed kinds, permanent statuses and special effects keep their owners.
 bool battleStatusMagicFamily(ConstBattleImageView magic);
 bool battleRegenMagicFamily(ConstBattleImageView magic);
+bool battleControlMagicFamily(ConstBattleImageView magic);
+bool calcBattleControlMagicStatus(BattleState&,unsigned target,unsigned type,int duration,unsigned liveTargets);
 bool calcBattleRegenMagicStatus(BattleState&,unsigned target,int duration,unsigned liveTargets);
 bool calcBattleFactorMagicStatus(BattleState&,unsigned target,unsigned kind,int duration,unsigned liveTargets);
 void calcBattlePlainMagicHPDamage(BattleState&,BattlePersistentState&,unsigned attacker,unsigned target);
@@ -44,6 +46,8 @@ struct BattleSpellServices {
     bool retainGroupFamilyBoundary=false;
     bool retainStatusFamilyBoundary=false;
     bool retainRegenFamilyBoundary=false;
+    bool retainControlFamilyBoundary=false;
+    std::function<void(int)> effectDelay;
 };
 void execBattleSpellAction(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned slot,
     const BattleActionServices&,const BattleSpellServices&);

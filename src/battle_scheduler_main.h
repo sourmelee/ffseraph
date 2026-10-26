@@ -1,5 +1,6 @@
 #pragma once
 #include "battle_state.h"
+#include "battle_control.h"
 
 namespace seraph {
 struct BattleSchedulerMainWork {
@@ -23,6 +24,7 @@ struct BattleSchedulerMainServices {
     std::function<bool()> checkCounter;
     std::function<bool()> checkEnd;
     std::function<void(const char*)> record;
+    BattleControlServices controlStatus;
 };
 // Frozen atb_hold, with the original signed count and config word. Counts above
 // five retain a native ownership boundary before reading outside the party.

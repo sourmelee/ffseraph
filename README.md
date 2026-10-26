@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.127**.
+Started 2026-09-19. Native reconstruction version **0.1.128**.
 Current checkpoint notes updated 2026-10-26.
+
+**Bio and Stop** now complete their native battle effects and timed expiry.
+Sap, Stop and Doom timer/death owners and Doom countdown drawing have original
+engine coverage; Last Resort's scripted route stays guarded. See
+[battle control status scope](docs/BATTLE_CONTROL_STATUS.md).
 
 **Regen** now completes its original casting, 32 healing ticks, healing numbers
 and expiration. Periodic HP/MP updates have native numeric coverage. See

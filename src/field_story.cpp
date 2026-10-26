@@ -647,6 +647,37 @@ void FieldStoryRuntime::requestFieldMenu(bool items,bool magic,bool equipment,bo
     fieldItemsRequested_=items;fieldMagicRequested_=magic;fieldEquipmentRequested_=equipment;fieldEquipmentAutoRequested_=automatic;
     scene.eventMode->next=0x30000;scene.eventMode->nextParameter=0;
 }
+void FieldStoryRuntime::setBattleTimedStatus(unsigned slot,unsigned type,int time){
+    if(type==1||type==2||type==8||type==10)setBattleFactorMagicStatus(battle,slot,type,time);
+    else if(type==4)setBattleRegenStatus(battle,slot,time);
+    else if(type==3||type==5||type==17){BattleControlServices services;services.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Control status requires the owned persistent wait-effect release");};setBattleControlStatus(battle,slot,type,time,services);}
+    else if(type)throw Unsupported("ReflectionDamage SetMagicStatus requires its native non-Float status owner");
+    else setBattleMagicFloatStatus(battle.actor(slot));
+}
+void FieldStoryRuntime::killBattleActor(unsigned slot,bool checkHook){
+    if(legacyBoundaryValidation_=="BattleScene retained ReflectionDamage requires DeadBtlCharacter: formation 4 from Map 1")
+        throw Unsupported("ReflectionDamage requires DeadBtlCharacter");
+    BattleDeathServices death;death.setMagicStatus=[this](unsigned k,unsigned type,int time){setBattleTimedStatus(k,type,time);};
+    death.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleStatusDisplay(battle.actor(n));};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
+    death.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Death requires the owned persistent wait-effect release");};
+    death.clearGuard=[&](unsigned k){clearBattleGuard(battle,k,death);};
+    death.initATBWait=[&](unsigned k){BattleATBServices services;services.clearWaitEffect=death.clearWaitEffect;services.startAction=death.startAction;BattleATBWaitWork work;initBattleATBWait(work,battle,k,services);};
+    death.hasDeathScript=[this](int id){
+        const auto& script=battleScene.script;if(id<0||!script.references||script.bytes.data.empty())throw Unsupported("Death requires the loaded original BSC archive");
+        record("BufferControl::Get");return script.bytes.sbe16(mainEntry(script.bytes,0,unsigned(id)).record+6)>=0;
+    };
+    const auto object=[this](unsigned k){const auto handle=battle.actor(k).u64(0x648);
+        if(!handle||handle>scene.effects->objects.size()||!modelPayload(battleModels[k])||
+            std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+            throw Unsupported("Death requires its attached original object/model");
+    };
+    death.objectVisible=[&,this](unsigned k){object(k);return battleModels[k].visible;};
+    death.setObjectVisible=[&,this](unsigned k,bool visible){object(k);battleModels[k].visible=visible;};
+    death.setAnimation=[&,this](unsigned k,int sequence){object(k);battleModels[k].clock.sequence=sequence;battleModels[k].clock.phase=0;};
+    death.setPlayerModel=[this](unsigned k){const auto a=battle.actor(k);const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
+        setBattlePlayerModel(battleModels[k],a,battlePersistent.members.at(a.i32(0x10)),memberTables,5,*scene.effects,resources,animation);};
+    deadBattleCharacter(battle,battlePersistent,5,slot,checkHook,death);
+}
 FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(retainedBoundary) throw Unsupported(*retainedBoundary);
     try {
@@ -805,15 +836,18 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             spell.retainGroupFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainStatusFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainRegenFamilyBoundary=spell.retainHPFamilyBoundary;
+                            spell.retainControlFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.message=[this,slot](const std::string& text,int id,int duration){
                                 if(id==-2){const auto a=battle.actor(slot);const auto& name=battleControls.spells.at(a.i32(0x46c))[0];if(name.empty())return;
                                     startBattleTopMessage(battle,name,duration);const int cat=battlePersistent.magic.at(a.i32(0x46c)).view().u8(0x10);battle.view().put32(0x7d74,cat>=1&&cat<=3?cat*2+0x68:0);
                                 }else startBattleTopMessage(battle,id>=0?fieldNameText(battleMessages_.at(id),names):text,duration);
                             };
-                            spell.effect=[this](int bank,int entry,int base,int target,int variant,int priority,int weapon,bool flip){
+                            int lastSpellEffect=-1;
+                            spell.effect=[this,&lastSpellEffect](int bank,int entry,int base,int target,int variant,int priority,int weapon,bool flip){
                                 const int id=battleEffects.play(root_,*scene.effects,resources,battle,battlePersistent,battleModels,bank,entry,base,target,variant,priority,weapon);
-                                if(id>=0&&flip)battleEffects.bindings.at(id).flip=1;
+                                lastSpellEffect=id;if(id>=0&&flip)battleEffects.bindings.at(id).flip=1;
                             };
+                            spell.effectDelay=[this,&lastSpellEffect](int delay){if(lastSpellEffect<0)throw Unsupported("Staggered spell effect requires its allocated controller");scene.effects->controllers.at(lastSpellEffect).elapsed=float(-delay);};
                             spell.targetPalette=[this](unsigned slot,unsigned color,int delay){
                                 setBattleMagicTargetPalette(battle,slot,color,delay,battleModels,*scene.effects,resources.palette.controllers);
                             };
@@ -851,35 +885,14 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     services.reflectionDamage=[this,&services] {
                         BattleDamageApplyServices apply;apply.waitAnimation=services.waitAnimation;
                         apply.setMagicStatus=[this](unsigned slot,unsigned type,int time) {
-                            if(type==1||type==2||type==8||type==10)setBattleFactorMagicStatus(battle,slot,type,time);
-                            else if(type==4)setBattleRegenStatus(battle,slot,time);
-                            else if(type)throw Unsupported("ReflectionDamage SetMagicStatus requires its native non-Float status owner");
-                            else setBattleMagicFloatStatus(battle.actor(slot));
+                            setBattleTimedStatus(slot,type,time);
                         };
                         apply.startAction=[this](unsigned slot,int id,bool keep) {
                             BattleActionServices action;action.hideStatus=[this](unsigned k) {hideBattleStatusDisplay(battle.actor(k));};
                             setBattleStartAction(battle,battlePersistent,slot,id,action,keep);
                         };
-                        apply.deadCharacter=[this,&apply](unsigned slot,bool checkHook) {
-                            if(legacyBoundaryValidation_=="BattleScene retained ReflectionDamage requires DeadBtlCharacter: formation 4 from Map 1")
-                                throw Unsupported("ReflectionDamage requires DeadBtlCharacter");
-                            BattleDeathServices death;death.setMagicStatus=apply.setMagicStatus;death.startAction=apply.startAction;
-                            death.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Death requires the owned persistent wait-effect release");};
-                            death.clearGuard=[&](unsigned k){clearBattleGuard(battle,k,death);};
-                            death.initATBWait=[&](unsigned k){BattleATBServices services;services.clearWaitEffect=death.clearWaitEffect;services.startAction=death.startAction;BattleATBWaitWork work;initBattleATBWait(work,battle,k,services);};
-                            death.hasDeathScript=[this](int id){
-                                const auto& script=battleScene.script;if(id<0||!script.references||script.bytes.data.empty())throw Unsupported("Death requires the loaded original BSC archive");
-                                record("BufferControl::Get");return script.bytes.sbe16(mainEntry(script.bytes,0,unsigned(id)).record+6)>=0;
-                            };
-                            const auto object=[this](unsigned k){const auto handle=battle.actor(k).u64(0x648);
-                                if(!handle||handle>scene.effects->objects.size()||!modelPayload(battleModels[k])||
-                                    std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
-                                    throw Unsupported("Death requires its attached original object/model");
-                            };
-                            death.objectVisible=[&,this](unsigned k){object(k);return battleModels[k].visible;};
-                            death.setObjectVisible=[&,this](unsigned k,bool visible){object(k);battleModels[k].visible=visible;};
-                            death.setAnimation=[&,this](unsigned k,int sequence){object(k);battleModels[k].clock.sequence=sequence;battleModels[k].clock.phase=0;};
-                            deadBattleCharacter(battle,battlePersistent,5,slot,checkHook,death);
+                        apply.deadCharacter=[this](unsigned slot,bool checkHook) {
+                            killBattleActor(slot,checkHook);
                         };
                         apply.addStatus=[this](unsigned slot){
                             if(legacyBoundaryValidation_.rfind("BattleScene retained ReflectionDamage requires AddStatus: formation ",0)==0)
@@ -989,6 +1002,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         };
                         main.executeScript=services.executeScript;
                         main.setWaitAnim=services.waitAnimation;
+                        main.controlStatus.deadCharacter=[this](unsigned k,bool hook){killBattleActor(k,hook);};
+                        main.controlStatus.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Control status requires the owned persistent wait-effect release");};
                         main.checkEnd=services.checkEnd;
                         main.startAction=[this](unsigned slot,int id,bool keep) {
                             BattleActionServices action;action.hideStatus=[this](unsigned k) {hideBattleStatusDisplay(battle.actor(k));};

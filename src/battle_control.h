@@ -1,0 +1,11 @@
+#pragma once
+#include "battle_state.h"
+namespace seraph {
+struct BattleControlServices {
+    std::function<void(unsigned)> waitAnimation,clearWaitEffect;
+    std::function<void(unsigned,bool)> deadCharacter;
+};
+bool setBattleControlStatus(BattleState&,unsigned slot,unsigned type,int duration,const BattleControlServices& = {});
+// Native results: 0 idle, 1 expired, 2 death requested.
+int checkBattleControlInterval(BattleState&,unsigned slot,unsigned type,const BattleControlServices& = {});
+}

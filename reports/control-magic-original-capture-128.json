@@ -1,0 +1,35 @@
+{
+  "baseline_commit": "e07ea28335d70fd49f2aa4d599e2f2fa4b4662c5",
+  "runtime": "0.1.127",
+  "scope": "Actual UI Stop38 targeting Nacht1; old failed state and independently captured successful prefix. Baseline library copied before128 build.",
+  "files": [
+    {
+      "path": "build/control-magic-baseline-127.lib",
+      "sha256": "53f2b580aa034d1258a31f8073fcf6b78eb23fda1d61a6de30ec13ec42023f9c"
+    },
+    {
+      "path": "build/control_magic_legacy_capture_128.cpp",
+      "sha256": "e5d7cb55073cf026e038205e7ec6cf0b567fc1f751f67f6757c8ed796114f994"
+    },
+    {
+      "path": "build/control_magic_legacy_capture_128.cmd",
+      "sha256": "e21b92a1a7c9fc894d0b332293c18fc837cace2fc45c38968206774af08593c5"
+    },
+    {
+      "path": "build/control-magic-legacy-128-src/story_save.h",
+      "sha256": "ec7da009dfaa9912e61658094f280729aba427ba41d09d1a36a3ec3f2e2a88be"
+    },
+    {
+      "path": "build/control-magic-legacy-128-src/battle_magic_live_helpers.h",
+      "sha256": "347596c9bb3702d0770399045d4a6c44a2e1d0fd75d3aed34f5bdb7b9979c729"
+    },
+    {
+      "path": "reports/control-magic-original-before-128.ffs",
+      "sha256": "708680454c19c496403b61986bf91d312342f270e1c87eb7fe123d0fe5ce8a1e"
+    },
+    {
+      "path": "reports/control-magic-original-stop-128.ffs",
+      "sha256": "a7e344fe39e5b4d2e646f04afe9578c091b64cb4829a9fa2de14fca651930ad8"
+    }
+  ]
+}

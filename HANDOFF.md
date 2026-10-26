@@ -1,6 +1,44 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.127: Regen and periodic battle updates
+## Current 0.1.128: Sap, Stop and Doom
+
+Started clean at `e07ea28335d70fd49f2aa4d599e2f2fa4b4662c5` (0.1.127).
+Bio 36 and Stop 38 now have bounded native execution owners. Compatible enemy
+records 334/400/426/485/492 share those owners. Stop cancels queued commands,
+blocks ATB/menu readiness and expires through its original timer. Sap directly
+loses maxHP/128 on each due tick, updates critical state and calls native death
+when lethal. Doom counts down with actual speed, pauses under Stop and uses
+the shared death owner; the runtime now supplies party model reconstruction.
+Doom's original borrowed-number draw projection is owned.
+
+Native duration rules distinguish Doom (never halved for multiple targets)
+from Stop/Sap. Bio's per-target effects and matching target palettes stagger
+by three frames. Persistent gray Stop and green Sap palettes preserve original
+priority and restoration. Other status, script and shared-effect boundaries
+remain explicit. Last Resort 98 still requires BSC 97. The Doom runtime test has
+explicit isolated setup; it does not claim a live player-selected route.
+
+Live UI routes cover Stop and single/all-party Bio through complete expiry,
+MP payment and full input replay. The controlled old127 Stop failure verifies
+state17372660423928543550 before rebuilding independently captured successful
+prefix13633095166594726117 at frame7667, Map 1, generation 14, MP111. Altered old
+captures reject. Only newly owned spell IDs receive this migration.
+
+All 162 distinct Release CTest targets pass across the full run and corrective
+rerun (161/162 initially; corrected live target1/1). New fixtures compare 3,678
+ARM calls; 20 distinct new full checkpoints replay.
+All four actual saves and all 658 earlier frozen artifacts/19 manifests are
+preserved. Slot 3 advanced externally to frame 13360, Map 1/generation 19,
+state 3246270881843632667 (runtime 0.1.128), and its read-only copy fully
+replays. Slots 1/2/4 match their starting hashes. Oracle3b798b8 and Smith02eb9f4 remain clean and untouched; twelve
+immutable source blobs show relevant Android code unchanged. No update adopted.
+
+See `docs/BATTLE_CONTROL_STATUS.md`, `reports/control-magic-0.1.128.md`,
+`reports/control-magic-fixtures.json` and `reports/commit-0.1.128.txt`.
+Next reasonable batches: Quake/Comet shared effects, or remaining timed status
+owners. Preserve normal Slot 3 and the Slot 4 lab. Local commit only; never push.
+
+## Historical 0.1.127: Regen and periodic battle updates
 
 Started clean at `35342a9d2270a2c873e7105db417997e3058fe33` (0.1.126).
 The separate Sol/Nacht lab now completes Regen 17 through native casting,

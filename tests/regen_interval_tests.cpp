@@ -27,8 +27,8 @@ int main(int argc,char** argv){try{
     for(unsigned kind=0;kind<5;++kind){auto s=neutral();auto a=s.actor(0);
         if(kind==0){s.view().put32(0x14c,1);s.view().put32(0x120,-255);}
         if(kind==1){s.view().put32(0x14c,1);a.put32(0x14,2);}
-        if(kind==2)a.put32(0xb8,0x40);
-        if(kind==3)a.put32(0x9c,1U<<5);
+        if(kind==2){a.put32(0xb8,0x20);a.put32(0x1e0,1);}
+        if(kind==3)a.put32(0x9c,1U<<13);
         if(kind==4)a.put32(0x140,40);
         const auto before=s.words;bool rejected=false;try{advanceBattlePoisonInterval(s,[](unsigned){});}catch(const Unsupported&){rejected=true;}
         check(rejected&&s.words==before,"Unowned periodic death/side or status owner rejects before mutation");
