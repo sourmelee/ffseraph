@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.124**.
-Current checkpoint notes updated 2026-10-25.
+Started 2026-09-19. Native reconstruction version **0.1.125**.
+Current checkpoint notes updated 2026-10-26.
+
+**Holy, Firaga, Blizzaga and Thundaga** now own their original black-background
+prelude and complete their per-target effects, damage and return. Five live routes
+verify each spell plus all-target Firaga. See [high-tier battle scope](docs/BATTLE_HIGH_TIER_MAGIC.md).
 
 Ten additional **White/Black HP spells** now cast, apply their original effects
 and return to battle. Fire/Blizzard target palettes and all-target ordering are

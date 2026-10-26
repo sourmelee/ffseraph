@@ -1,0 +1,23 @@
+{
+  "scope": "Controlled local baseline PC save capture, not an original ARM numeric fixture or player slot write.",
+  "baseline_source_commit": "c4a83c499a7d2bc151f90457a40dff2adddff1b3",
+  "baseline_runtime": "0.1.124",
+  "preserved_core_library_sha256": "91e9dc5caf3a0821a0d94cb53f187eac55e26eaddc4629b7cecb2eae56833f1d",
+  "source_checkpoint": "reports/hp-magic-survey-before-actions-124.ffs",
+  "source_checkpoint_sha256": "210a725926527b1bd05963c822dcb15c2a90c7b00098e4136e6d106181610273",
+  "capture_helper_sha256": "0d5bc8d9f13c381bd286c274e5c13ed6222516e64f15cbe31c82e70c7960a7de",
+  "snapshot_test_helpers_sha256": "04b0b6e439dff9463618f72d8de649a1b7dc507c96989b8fc44318b813826c33",
+  "snapshot_checkpoint_header_sha256": "cce2fecd8f5429c6142497cacb52262d35643b74ffa945d979e13ee9f5ab06dd",
+  "before_sha256": "3e23481a6fd2f16d1d44a37295a418aa357ea9852e228ee9febdccb8a57a872b",
+  "stop_sha256": "ff849c6e0f7afd7049fa3674b06c26708b05b2dc41c844a7f36bf98479fae329",
+  "frame": 7680,
+  "map": 1,
+  "generation": 14,
+  "seed": 1397051970,
+  "layout": 10,
+  "before_state": 5555372871931897626,
+  "failed_state": 13246149838186742855,
+  "spell": 23,
+  "native_cost_not_paid": true,
+  "player_slot_writes": 0
+}

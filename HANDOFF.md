@@ -1,6 +1,49 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.124: plain White/Black HP spells and target palettes
+## Current 0.1.125: Holy and third-tier elemental spells
+
+Started clean at `c4a83c499a7d2bc151f90457a40dff2adddff1b3` (0.1.124).
+Continued the requested broader battle batch with Holy, Firaga, Blizzaga and
+Thundaga. Their missing dependency is the original visualbit 0 black-background
+prelude, followed by existing per-target effects. Shared group/extra IDs are
+zero in these records; actual shared routing remains guarded. Blizzaga's
+mirrorbit 2 rule is retained. There are 17 admitted player spell IDs and 194
+explicit family boundaries among 211 learned records; menus still expose 111.
+
+The black phase sets RGB 0, alpha 0->128 and duration 5 before any explicit tint
+override, holds during effects, then fades out and clears native transient work.
+Existing DrawBtlBg+50 rendering, palettes, HP/cost/target/order and action owners
+are reused. Prior plain/physical behavior and original plain predicate remain.
+The native family also admits enemy variants 272–274. Group/extra/shake,
+status/timed/aura, MP/drain/high-cap, special/script/Fusion and dynamic
+Reflect/Runic/chant-refund/item-consumption boundaries remain explicit.
+
+A controlled old124 UI capture uses the preserved, hashed baseline library and
+frozen prefix. Holy stops at frame 7680/Map 1/gen 14 with MP 111. New loading verifies
+the original failed state 13246149838186742855 before rebuilding the independently
+captured prefix 5555372871931897626; altered states reject. Only the seven newly
+owned player/enemy IDs migrate; other boundaries keep their expected behavior.
+
+Five live routes resume Holy, cast each elemental and cast Firaga on both actual
+Goblins. They assert black half-opacity, per-target effects/palettes, actual HP
+loss, exact MP costs and native return. Every saved active/returned state replays.
+512 new original ARM action profiles compare complete images, RNG and ordered
+services, zero NULL hits, with exact regeneration. Static asset and isolated
+adapter probes label their scope separately and verify nested graph cleanup.
+
+All four actual saves and all 488 previous frozen artifacts/16 manifests remain
+preserved. Oracle3b798b8 and Smith02eb9f4 remain clean and untouched; relevant
+immutable Oracle code is unchanged from gameplay35d1207. No upstream update is
+adopted. Existing gameplay/presentation/menu and earlier fixture pins remain.
+All 149 unique Release CTest targets pass (0 failures, 1221.29s, four workers).
+
+See `docs/BATTLE_HIGH_TIER_MAGIC.md`, `reports/group-magic-0.1.125.md`,
+`reports/group-magic-fixtures.json` and `reports/commit-0.1.125.txt`.
+Next reasonable batches: status/timed spells, or actual shared-group/extra/shake
+effects for Quake and Comet. Preserve normal Slot 3 and Slot 4 lab. Local commit
+only; never push.
+
+## Historical 0.1.124: plain White/Black HP spells and target palettes
 
 Started clean at `c4a6a9b2fedb53fefeec36ac7db42f100aa6c37d` (0.1.123).
 Continued the requested broader battle batch in the separate Sol/Nacht lab.

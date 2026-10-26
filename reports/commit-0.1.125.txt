@@ -1,0 +1,7 @@
+FFSeraph 0.1.125: complete Holy and third-tier elemental battle spells
+
+Enable Holy, Firaga, Blizzaga and Thundaga through their native black-background prelude, existing per-target effects/palettes, HP damage and action return. Preserve the native mirrored-effect rule and explicit shared-group/extra/shake, status, drain and script boundaries. The player spell survey now has 17 admitted IDs and 194 guarded records.
+
+Verify the controlled baseline 0.1.124 Holy failure before rebuilding its independent successful prefix; reject altered captures. Five real UI routes cover each spell and all-target Firaga on both Goblins, with alpha 128, one exact MP payment, per-target effects, palette/controller cleanup and 25 full checkpoint replays. Keep all four player saves unchanged.
+
+Validation: 149/149 Release CTest targets; 512 new original ARM action profiles with zero NULL hits and byte-identical regeneration; all 488 earlier frozen artifacts preserved. Effect asset inventory and isolated adapter probes are labeled separately from native/live evidence. Existing source pins and sibling trees remain unchanged. Local commit only; no push.

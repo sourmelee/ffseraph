@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.124 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.125 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -644,3 +644,10 @@ add_test(NAME magic_palette_contracts COMMAND seraph_magic_palette_tests "${CMAK
 add_executable(seraph_hp_magic_story_tests tests/hp_magic_story_tests.cpp)
 target_link_libraries(seraph_hp_magic_story_tests PRIVATE seraph_core)
 add_test(NAME hp_magic_live_story COMMAND seraph_hp_magic_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/hp-magic-live")
+
+add_executable(seraph_group_magic_tests tests/group_magic_tests.cpp)
+target_link_libraries(seraph_group_magic_tests PRIVATE seraph_core)
+add_test(NAME group_magic_contracts COMMAND seraph_group_magic_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/group_magic_arm.txt")
+add_executable(seraph_group_magic_story_tests tests/group_magic_story_tests.cpp)
+target_link_libraries(seraph_group_magic_story_tests PRIVATE seraph_core)
+add_test(NAME group_magic_live_story COMMAND seraph_group_magic_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/group-magic-live")

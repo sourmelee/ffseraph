@@ -217,3 +217,16 @@ reports/hp-magic*.ffs -text
 reports/magic-palette*.json text eol=lf
 reports/upstream-review-0.1.124.json text eol=lf
 reports/commit-0.1.124.txt text eol=lf
+
+# High-tier White/Black spells and the original black-background prelude125.
+tools/export_group_magic_arm.py text eol=lf
+tools/inspect_group_magic_effects.py text eol=lf
+tools/group_magic_effect_probe.cpp text eol=lf
+docs/BATTLE_HIGH_TIER_MAGIC.md text eol=lf
+reports/group-magic*.json text eol=lf
+reports/group-magic*.md text eol=lf
+reports/group-magic*.log text eol=lf
+reports/group-magic*.txt text eol=lf
+reports/group-magic*.ffs -text
+reports/upstream-review-0.1.125.json text eol=lf
+reports/commit-0.1.125.txt text eol=lf

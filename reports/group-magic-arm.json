@@ -1,0 +1,22 @@
+{
+  "profiles": {
+    "A": 192,
+    "U": 192,
+    "E": 128
+  },
+  "original_top_level_invocations": 512,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "exporter_sha256": "26f38ca0ea19da82ff90babf09d774521009d0243507da0108e0f345c8b9dfba",
+  "fixture_sha256": "df505a6d0a752f7e093bb5611375a15ef7cebad7ced42d0236c84936b0e8dd77",
+  "scope": "Bit0 black-screen prelude and the complete White/Black HP cast/use/effect action sequence. Full normalized battle images, RNG and ordered services; default black then explicit tint override, all-targets and mirrored effects.",
+  "seams": [
+    "Synthetic original-layout spell returned by GetMgcData; expected outputs execute the original ARM only.",
+    "Prescribed GetRand words; original Rand, damage, targets, target ordering and action helpers execute and consumption is checked.",
+    "Animation, status palette, static flash and EffectPlay callbacks recorded using normalized object/controller identities. Target objects have no textures; native target palette work is independently covered by the frozen124 palette fixture.",
+    "CalcActivateParam intercepted without mutation; no persistent field aura. Spell names are null; the synthetic empty MP refusal message uses a bounded string-copy seam.",
+    "Complete BC images normalize member, object and actor pointers. Group/extra IDs at+48/+4a stayzero, as in the four admitted retail records. No shared-effect or GPU/widget parity claim."
+  ]
+}

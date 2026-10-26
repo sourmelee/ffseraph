@@ -22,6 +22,9 @@ void calcBattlePhysicalMagicHPDamage(BattleState&,BattlePersistentState&,unsigne
 // Plain White/Black healing and damage. Reflect/Runic interception, drain,
 // statuses, scripts, grouped effects and special formulas retain their owners.
 bool battlePlainHPMagicFamily(ConstBattleImageView magic);
+// White/Black HP records with the original bit0 black-screen prelude. Actual
+// shared/extra effect IDs, shake and other dependencies retain their owners.
+bool battleGroupHPMagicFamily(ConstBattleImageView magic);
 void calcBattlePlainMagicHPDamage(BattleState&,BattlePersistentState&,unsigned attacker,unsigned target);
 struct BattleSpellServices {
     std::function<void(const std::string&,int,int)> message;
@@ -32,6 +35,7 @@ struct BattleSpellServices {
     std::function<void(unsigned,unsigned,int)> targetPalette;
     std::function<std::vector<int>(unsigned,int,unsigned)> targetList;
     bool retainHPFamilyBoundary=false;
+    bool retainGroupFamilyBoundary=false;
 };
 void execBattleSpellAction(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned slot,
     const BattleActionServices&,const BattleSpellServices&);
