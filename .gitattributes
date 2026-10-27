@@ -328,3 +328,18 @@ reports/revival-magic*.cpp text eol=lf
 reports/revival-magic*.cmd text eol=lf
 reports/upstream-review-0.1.132.json text eol=lf
 reports/commit-0.1.132.txt text eol=lf
+
+tests/fixtures/consumable_magic_arm.txt text eol=lf
+tests/battle_consumable_magic_live_helpers.h text eol=lf
+tools/export_consumable_magic_arm.py text eol=lf
+tools/inspect_consumable_magic_effects.py text eol=lf
+tools/consumable_magic_effect_probe.cpp text eol=lf
+docs/BATTLE_CONSUMABLES.md text eol=lf
+reports/consumable-*.json text eol=lf
+reports/consumable-magic*.md text eol=lf
+reports/consumable-magic*.log text eol=lf
+reports/consumable-magic*.ffs -text
+reports/consumable-magic*.cpp text eol=lf
+reports/consumable-magic*.cmd text eol=lf
+reports/upstream-review-0.1.133.json text eol=lf
+reports/commit-0.1.133.txt text eol=lf

@@ -36,6 +36,8 @@ bool battleAilmentMagicFamily(ConstBattleImageView magic);
 bool battleIncapacitationMagicFamily(ConstBattleImageView magic);
 // Raise/Arise: pure KO removal, with the original optional full-HP special.
 bool battleRevivalMagicFamily(ConstBattleImageView magic);
+bool battleConsumableMagicFamily(ConstBattleImageView magic);
+bool battleConsumableLegacyOwned(const BattleState&,const BattlePersistentState&);
 bool calcBattleControlMagicStatus(BattleState&,unsigned target,unsigned type,int duration,unsigned liveTargets);
 bool calcBattleRegenMagicStatus(BattleState&,unsigned target,int duration,unsigned liveTargets);
 bool calcBattleFactorMagicStatus(BattleState&,unsigned target,unsigned kind,int duration,unsigned liveTargets);
@@ -58,6 +60,9 @@ struct BattleSpellServices {
     bool retainAilmentFamilyBoundary=false;
     bool retainIncapacitationFamilyBoundary=false;
     bool retainRevivalFamilyBoundary=false;
+    bool retainConsumableBoundary=false;
+    std::function<int(int)> itemCount;
+    std::function<void(int)> consumeItem;
 };
 void execBattleSpellAction(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned slot,
     const BattleActionServices&,const BattleSpellServices&);

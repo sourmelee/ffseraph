@@ -1,0 +1,175 @@
+{
+  "date": "2026-10-27",
+  "baseline_commit": "39e4868cc376f2da45895f963a95112b57b4f099",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "oracle_commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+  "smith_commit": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+  "adopted_newer_updates": [],
+  "source_pins": [
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/action.py",
+      "git_blob": "d8452df9c36c09474c07b2f83532b2b328883ee0",
+      "sha256": "764a5b1e406ef9c1e069b145ae3e8e8711b47c30db665b1553f16c5c595ca61e"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/magic.py",
+      "git_blob": "889bc4b2d51398a9a66d8291ce0a77133c41768b",
+      "sha256": "a93276cd281bf51e17f05c5f7121877ac6c340e60ad765b2291a0caaba3e9d45"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/physical.py",
+      "git_blob": "32fbb255a10dc27ac540eb3f6e3f2111c3fbbb51",
+      "sha256": "0f620f92d0769d917a2528aa5bb6545f51bb8a4b73a8aa25aa2ab98a970730d9"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/status.py",
+      "git_blob": "9028e4bb311b42ceb92f525f456889e590e0a993",
+      "sha256": "0ef7de40efb9efb9be9ba787581c7f3c5b79c0e0c76d08c0dd1af085a46e384b"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/scheduler.py",
+      "git_blob": "f84da3cf3cb0d40c6cc66e7eda44f3d1c9ca9cc1",
+      "sha256": "9ed627e9827a481553586d8f0d31c1cb8c0ee86aa018f302e93c23832f652762"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "docs/formats/battle_scripts.md",
+      "git_blob": "c2ab8e8eb203a1d89720158e71b8baa80ca06ae4",
+      "sha256": "8e9dcccbad519e99e0f1b80078c51afca1531aba21a7fcdeed8ffa23a6d3e517"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/battle/action.py",
+      "git_blob": "d8452df9c36c09474c07b2f83532b2b328883ee0",
+      "sha256": "764a5b1e406ef9c1e069b145ae3e8e8711b47c30db665b1553f16c5c595ca61e"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/battle/magic.py",
+      "git_blob": "889bc4b2d51398a9a66d8291ce0a77133c41768b",
+      "sha256": "a93276cd281bf51e17f05c5f7121877ac6c340e60ad765b2291a0caaba3e9d45"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/battle/physical.py",
+      "git_blob": "32fbb255a10dc27ac540eb3f6e3f2111c3fbbb51",
+      "sha256": "0f620f92d0769d917a2528aa5bb6545f51bb8a4b73a8aa25aa2ab98a970730d9"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/battle/status.py",
+      "git_blob": "9028e4bb311b42ceb92f525f456889e590e0a993",
+      "sha256": "0ef7de40efb9efb9be9ba787581c7f3c5b79c0e0c76d08c0dd1af085a46e384b"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "ffd/battle/scheduler.py",
+      "git_blob": "f84da3cf3cb0d40c6cc66e7eda44f3d1c9ca9cc1",
+      "sha256": "9ed627e9827a481553586d8f0d31c1cb8c0ee86aa018f302e93c23832f652762"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+      "path": "docs/formats/battle_scripts.md",
+      "git_blob": "b2d7aecabb382f48d26dfa36f10d32a098ad0b66",
+      "sha256": "4e4f72789b80e42b69d921d45fff2ed3278c778fd6445fa9d4dbb41c4f29ed62"
+    }
+  ],
+  "oracle_started_clean": false,
+  "oracle_current_status": [],
+  "moving_worktree_consumed": false,
+  "sibling_writes_by_this_milestone": 0,
+  "findings": [
+    "Relevant action, magic, physical, status and scheduler Android code blobs are byte-identical between gameplay0.13.0 and current committed Oracle HEAD.",
+    "The battle-script document adds only Mobile preservation differences; Android remains authoritative.",
+    "New consumable action, stock-check/consume-request, fixed HP/MP and effect evidence comes directly from the pinned ARM binary/harness. No moving-tree import."
+  ],
+  "oracle_start_head": "3b798b8beb6b3d5b587182600a2aa6cb926a14e8",
+  "oracle_observed_head": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+  "reviewed_newer_commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+  "reviewed_newer_version": "0.32.0",
+  "review_only_not_adopted": [
+    {
+      "path": "CHANGELOG.md",
+      "git_blob": "dbbfd413b239fc32b40f3b452957acf629fc249d",
+      "sha256": "b7e2f6773089aa930f5074b395d60300171059a37ebfc2a7a095e246e1f13ebb"
+    },
+    {
+      "path": "ffd/events/opcodes.py",
+      "git_blob": "efe8dc78a2095f36659531ae889c962f41d952e0",
+      "sha256": "5942c35925a1b9f5a0a4e23ab1fef78df2d25052a469005ac6580edf74383849"
+    },
+    {
+      "path": "ffd/field/flow_ops.py",
+      "git_blob": "b725252e721b257013786d965faf35c12d5a8dc4",
+      "sha256": "bde8eced63dd7322525633303516a9b6c734b5e5a3db182e375258748a1ebbd4"
+    },
+    {
+      "path": "ffd/field/field_view.py",
+      "git_blob": "8ac7b5fb90b1963a0224fb1c8d6d07f7b2c3a5a8",
+      "sha256": "6f5743ef4f218e37c35743b41a3ddb260ae0dfc1fea316024a600a4d35f03b59"
+    },
+    {
+      "path": "ffd/field/backdrop.py",
+      "git_blob": "211a3200a11aa47ad22553da4613eb4112a27b89",
+      "sha256": "16661cf67c0d3e777658cbf2a6f50a28078731b59b715d5e89aef1e8d99b93af"
+    },
+    {
+      "path": "ffd/field/screen_draw.py",
+      "git_blob": "71477ca897cc404ef40cf71622be089f41307057",
+      "sha256": "d2dd5ca6a4ea98c3ce914bb1dde73cd422ee15cd08eaaa701aa2b5b826a8460a"
+    },
+    {
+      "path": "ffd/field/field_frame.py",
+      "git_blob": "208bed6d331c8712a4fbd9e3a40b3f7c2840ce75",
+      "sha256": "30ff72d58dd47f2ec0526eef21bf35ebab1cf857d7bf33acf3d417a13000880b"
+    },
+    {
+      "path": "ffd/effects/obj_draw.py",
+      "git_blob": "3b209e1a68f4f68c22cccc8cd0a6034d34de1593",
+      "sha256": "eea4659f07254eeb4186c7c04662553c383c7045c33c6ae0a27f2c3a0d4a683d"
+    },
+    {
+      "path": "tests/fixtures/field_view_vectors.json",
+      "git_blob": "95b469708994ada95a572ce8d391719f363c4c8c",
+      "sha256": "bafc15e020f4fbf918901da753666b109cff3a2be3f1dc3b31596b684946ccea"
+    },
+    {
+      "path": "tests/fixtures/mobile_screen_vectors.json",
+      "git_blob": "6ab42efcb66973e1d18009fc0e4e187c69297d49",
+      "sha256": "066677e8afa6228d46f4453d70fb11f288c6b48d722b1799594635bd8b481d9e"
+    }
+  ],
+  "reviewed_corrections": [
+    "Android event0x96 is SetScreenFilter, a22-byte packet (formerly AnimConfig/11).",
+    "New Android field camera/fog, far backdrop, scrolling/BG animation, screen fades/wipes/filters/encounters and full frame models, with native GL-call fixtures.",
+    "New effect-controller/object GL drawing; Mobile backdrop/header/world-map/screen display-list contracts are separate."
+  ],
+  "implementation_opportunities": [
+    "Future field presentation batch: pin the new commit and fixture hashes, first audit native0x96 packet stepping, then integrate the needed camera/backdrop/screen effects with independent replay preservation.",
+    "No battle-code correction for this consumable milestone: all five relevant battle modules are byte-identical to gameplay0.13.0."
+  ],
+  "upstream_reported_fixture_counts": {
+    "android_field_view": 1720,
+    "mobile_screen": 1770
+  }
+}

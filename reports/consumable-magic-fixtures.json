@@ -1,0 +1,322 @@
+{
+  "runtime": "0.1.133",
+  "baseline_commit": "39e4868cc376f2da45895f963a95112b57b4f099",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "original_arm_invocations": 1088,
+  "release_ctest_targets": 186,
+  "previous_frozen_artifacts": 986,
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_CONSUMABLES.md",
+      "sha256": "adcc8fcd6ada6d2ab149c5f67827ffa0c89df1bc0c3e5a0036b5ff3543620c73"
+    },
+    {
+      "path": "reports/commit-0.1.133.txt",
+      "sha256": "74f2591206aaef18e4fad676b9c291ed1383262c29d78ae3b77ca87d1a311d36"
+    },
+    {
+      "path": "reports/consumable-magic-0.1.133.md",
+      "sha256": "b91e9e80957b41ec1cc100048cbfab87885578984e31ea1966254b41f0ee6be7"
+    },
+    {
+      "path": "reports/consumable-magic-arm.json",
+      "sha256": "fcb8fd9bea5706917af485ea0720c7a0075b9b3eb741e30402403691ea90dfd8"
+    },
+    {
+      "path": "reports/consumable-magic-cancel-after-133.ffs",
+      "sha256": "6f8cded5fccf8c871aecb0ed0393021c4584007fd9c73e350007696cc76bf7e8"
+    },
+    {
+      "path": "reports/consumable-magic-cancel-before-133.ffs",
+      "sha256": "6b9afad857b7cffc60f0238176bf8b9e8e84b5c9a6f145afa0b1ef000fef368d"
+    },
+    {
+      "path": "reports/consumable-magic-ctest-133.log",
+      "sha256": "13af834b7997e363ea39d1feb9177f6f43a007fdefde611042d1006f06db3a99"
+    },
+    {
+      "path": "reports/consumable-magic-dry-ether-133-before.ffs",
+      "sha256": "3612c01cf403df7aa313c7719cf66e014f320698ba7d0722c5b0fcd5914de077"
+    },
+    {
+      "path": "reports/consumable-magic-dry-ether-133-effect.ffs",
+      "sha256": "c092f7cee40d6b2a53374d93717928c8d03818e72006f8748ab061f9b28a2bf4"
+    },
+    {
+      "path": "reports/consumable-magic-dry-ether-133-palette.ffs",
+      "sha256": "c092f7cee40d6b2a53374d93717928c8d03818e72006f8748ab061f9b28a2bf4"
+    },
+    {
+      "path": "reports/consumable-magic-dry-ether-133-return.ffs",
+      "sha256": "ff9c221a19f8ade8f013d0a63e45b0a51936b0776611542b067c82a443692f3c"
+    },
+    {
+      "path": "reports/consumable-magic-effect-assets-133.json",
+      "sha256": "6a1da8f82f9ed9c4da6fe3ec1339d7098a9ae574683a558bb448ff5c0c1a270b"
+    },
+    {
+      "path": "reports/consumable-magic-effect-probe-133.json",
+      "sha256": "a9e774240c14ce16a9917a4e4c8cde470e9b6408461600b5e9d61353ecfcd134"
+    },
+    {
+      "path": "reports/consumable-magic-elixir-133-before.ffs",
+      "sha256": "ff9c221a19f8ade8f013d0a63e45b0a51936b0776611542b067c82a443692f3c"
+    },
+    {
+      "path": "reports/consumable-magic-elixir-133-effect.ffs",
+      "sha256": "de40ea07bce511d56b224e2d5613c876684139dbd0156988e0621950bf0c061a"
+    },
+    {
+      "path": "reports/consumable-magic-elixir-133-palette.ffs",
+      "sha256": "de40ea07bce511d56b224e2d5613c876684139dbd0156988e0621950bf0c061a"
+    },
+    {
+      "path": "reports/consumable-magic-elixir-133-return.ffs",
+      "sha256": "247486c0779aac9e1ee42f8a8ac38dc52906757662a327b7af256838ed6d7969"
+    },
+    {
+      "path": "reports/consumable-magic-ether-133-before.ffs",
+      "sha256": "cc4bfa9d8beb9e79c141d4d595db611e9f36229b156725155252d4c0876a867c"
+    },
+    {
+      "path": "reports/consumable-magic-ether-133-effect.ffs",
+      "sha256": "9195b37316a1d7defd51f0a47add5e3f62932e94a794f375fc3639eaa4bcb776"
+    },
+    {
+      "path": "reports/consumable-magic-ether-133-palette.ffs",
+      "sha256": "9195b37316a1d7defd51f0a47add5e3f62932e94a794f375fc3639eaa4bcb776"
+    },
+    {
+      "path": "reports/consumable-magic-ether-133-return.ffs",
+      "sha256": "3612c01cf403df7aa313c7719cf66e014f320698ba7d0722c5b0fcd5914de077"
+    },
+    {
+      "path": "reports/consumable-magic-ether-render-133.log",
+      "sha256": "2afd5666d1923e5d4aa9e71fee33760d2a631bd02ab103a194c42bb28d271569"
+    },
+    {
+      "path": "reports/consumable-magic-ether-return-133.png",
+      "sha256": "ceb7b4df1429bb793de9e3389ca490d174a2219b3a0c7b49df1a95dbbea185b6"
+    },
+    {
+      "path": "reports/consumable-magic-field-return-133.ffs",
+      "sha256": "bada5a91628724fbd900d36269d0ea4bbbaf6942aa3bad1dca235fb089b89a87"
+    },
+    {
+      "path": "reports/consumable-magic-final-build-133.log",
+      "sha256": "96ac3eba7f7d56be0a1ea4ef05e90505e69565035791b18da670f8f63dd80e9e"
+    },
+    {
+      "path": "reports/consumable-magic-focused-build-133.log",
+      "sha256": "cd1e5eb804106bd002d028924727df80c11f5a8f75cfe84d97d42a17aafe57c3"
+    },
+    {
+      "path": "reports/consumable-magic-full-ctest-detail-133.log",
+      "sha256": "09ecf8bf44f0bc2b6a8e71fc2854f60f856330ea1a727257cfe8f8bea79583ce"
+    },
+    {
+      "path": "reports/consumable-magic-hi-potion-133-before.ffs",
+      "sha256": "021ce9b731f2bbc3e7fda16facb4d5e4db5fbeb5d7e609b9df42548747f68f38"
+    },
+    {
+      "path": "reports/consumable-magic-hi-potion-133-effect.ffs",
+      "sha256": "1b3ad20068f07a8345dea47d8ed678f1984e0d639008bf1e9e684c0b7e0f20d5"
+    },
+    {
+      "path": "reports/consumable-magic-hi-potion-133-palette.ffs",
+      "sha256": "1b3ad20068f07a8345dea47d8ed678f1984e0d639008bf1e9e684c0b7e0f20d5"
+    },
+    {
+      "path": "reports/consumable-magic-hi-potion-133-return.ffs",
+      "sha256": "3cc9933d59fc663f161952d956cb93ba03121af12a36a0146808f0593928584b"
+    },
+    {
+      "path": "reports/consumable-magic-live-133.json",
+      "sha256": "69825f016f9a4c33a8db03630be3e2a4bb3548bfa29c262a6e21727352e3901d"
+    },
+    {
+      "path": "reports/consumable-magic-magazine-133-before.ffs",
+      "sha256": "247486c0779aac9e1ee42f8a8ac38dc52906757662a327b7af256838ed6d7969"
+    },
+    {
+      "path": "reports/consumable-magic-magazine-133-effect.ffs",
+      "sha256": "05694dd48572b58198a027cb14bf07a9bae2c1ed0e45fd84a4b9e1ec533eee8d"
+    },
+    {
+      "path": "reports/consumable-magic-magazine-133-palette.ffs",
+      "sha256": "05694dd48572b58198a027cb14bf07a9bae2c1ed0e45fd84a4b9e1ec533eee8d"
+    },
+    {
+      "path": "reports/consumable-magic-magazine-133-return.ffs",
+      "sha256": "0f9c9cfdf78e4405d626812c8ee9be29ba2de868fc2326d1878d5f3afc53f536"
+    },
+    {
+      "path": "reports/consumable-magic-megalixir-133-before.ffs",
+      "sha256": "0f9c9cfdf78e4405d626812c8ee9be29ba2de868fc2326d1878d5f3afc53f536"
+    },
+    {
+      "path": "reports/consumable-magic-megalixir-133-effect.ffs",
+      "sha256": "3c7786bf0e559e3569b64618d1ef275f99035f3e6042ee9af53e08f021f79073"
+    },
+    {
+      "path": "reports/consumable-magic-megalixir-133-palette.ffs",
+      "sha256": "3c7786bf0e559e3569b64618d1ef275f99035f3e6042ee9af53e08f021f79073"
+    },
+    {
+      "path": "reports/consumable-magic-megalixir-133-return.ffs",
+      "sha256": "6b9afad857b7cffc60f0238176bf8b9e8e84b5c9a6f145afa0b1ef000fef368d"
+    },
+    {
+      "path": "reports/consumable-magic-megalixir-effect-133.png",
+      "sha256": "39e3c918f938d545c9af3fd7e7fb94c696253fe88eb89ea5b36364d32ed45bcd"
+    },
+    {
+      "path": "reports/consumable-magic-megalixir-render-133.log",
+      "sha256": "de2055a97da6646fd68df928e71c59fb6cca41967a94ee1457fdb07faf81c858"
+    },
+    {
+      "path": "reports/consumable-magic-original-before-133.ffs",
+      "sha256": "8b3cbdfc01c4a96a64822634d5502038ed4905ca1f18ac919ed2d7b4319c6df4"
+    },
+    {
+      "path": "reports/consumable-magic-original-capture-133.cmd",
+      "sha256": "41d179a4723c0e53e12c6c705d0aa0bdb61ee1cb6c53977b867138c3e8428c63"
+    },
+    {
+      "path": "reports/consumable-magic-original-capture-133.json",
+      "sha256": "f883cd59cc57aa1cd01da44cc044b929238f698c73f535605b22350eace3b394"
+    },
+    {
+      "path": "reports/consumable-magic-original-driver-133.cpp",
+      "sha256": "9d591204e960591d963b8eb8b0c607e1dd581b1d9fa6aaa650bf566fee1ec752"
+    },
+    {
+      "path": "reports/consumable-magic-original-stop-133.ffs",
+      "sha256": "c85859781483847bef39f52aae55a3649ccd902f510dfa7f49fb93970448c7ce"
+    },
+    {
+      "path": "reports/consumable-magic-phoenix-133-before.ffs",
+      "sha256": "9aed701134849d7199fe163496aa91f94e32e305a4ea0ac0c99845ea656a9526"
+    },
+    {
+      "path": "reports/consumable-magic-phoenix-133-effect.ffs",
+      "sha256": "2055e98a9299f273ab57284d40cb10d309ce6aa4af5ab34bdc40657dcd449022"
+    },
+    {
+      "path": "reports/consumable-magic-phoenix-133-palette.ffs",
+      "sha256": "2055e98a9299f273ab57284d40cb10d309ce6aa4af5ab34bdc40657dcd449022"
+    },
+    {
+      "path": "reports/consumable-magic-phoenix-133-recovered.ffs",
+      "sha256": "2932db905188050df96749dec62ca9fbc3db8c40d54e8c3ae4e7ba5abdfef38c"
+    },
+    {
+      "path": "reports/consumable-magic-phoenix-133-return.ffs",
+      "sha256": "7ddddfb5c63f746b77f7dc923ca5a058c0099e4f7b7aedc0ed379700fa8450c0"
+    },
+    {
+      "path": "reports/consumable-magic-phoenix-render-133.log",
+      "sha256": "2b95e51802cd9fe1a6fc834535ec95ab3e971cdec6d5a84f81658777fb007697"
+    },
+    {
+      "path": "reports/consumable-magic-phoenix-return-133.png",
+      "sha256": "581315ea96e2e3ec4a78722c57313162663d1b557f2d9e1151c17fdd18c2727b"
+    },
+    {
+      "path": "reports/consumable-magic-potion-133-before.ffs",
+      "sha256": "7ddddfb5c63f746b77f7dc923ca5a058c0099e4f7b7aedc0ed379700fa8450c0"
+    },
+    {
+      "path": "reports/consumable-magic-potion-133-effect.ffs",
+      "sha256": "b06a3c2ac2bb8c3516366d6f7888306ac79a682d353cd8da12c596f6051e317a"
+    },
+    {
+      "path": "reports/consumable-magic-potion-133-palette.ffs",
+      "sha256": "b06a3c2ac2bb8c3516366d6f7888306ac79a682d353cd8da12c596f6051e317a"
+    },
+    {
+      "path": "reports/consumable-magic-potion-133-return.ffs",
+      "sha256": "021ce9b731f2bbc3e7fda16facb4d5e4db5fbeb5d7e609b9df42548747f68f38"
+    },
+    {
+      "path": "reports/consumable-magic-preservation-133.json",
+      "sha256": "f79355e5907f8374bfbee7e24aaf8c65c37a386202c009e8bbc730521a84d69f"
+    },
+    {
+      "path": "reports/consumable-magic-regeneration-133.json",
+      "sha256": "8cbd7e6bb3c6d9892879b40799fbefb93236da80d5ff8da031919c88a2817c93"
+    },
+    {
+      "path": "reports/consumable-magic-render-checkpoints-133.json",
+      "sha256": "ca1a24c5739463e9d233cb59268192fcd1a2a2c96704c1f46aa499ffa8ae57a2"
+    },
+    {
+      "path": "reports/consumable-magic-retail-records-133.json",
+      "sha256": "42027ad9674655eefd0de3678f7192388e9294a401e5a720b4a0496d0e950799"
+    },
+    {
+      "path": "reports/consumable-magic-smoke-133.log",
+      "sha256": "0efd329fe3fc6a7da0cf417dd82a286421943acfa2c86d770f71f44d4e5aa939"
+    },
+    {
+      "path": "reports/consumable-magic-story-build-133.log",
+      "sha256": "1b2444d7e8c06439719042734dd7c53fcaec618f0a191613098254f46191171a"
+    },
+    {
+      "path": "reports/consumable-magic-survey-133.json",
+      "sha256": "a14aee48a52e97768924748af95034a25f98c4b4817d827e4635bacb9ebafe11"
+    },
+    {
+      "path": "reports/consumable-magic-validation-133.json",
+      "sha256": "ec9b476d369b8f18101bc23df25e60a9007bb9a1875fd7c171883e4a3070c4f7"
+    },
+    {
+      "path": "reports/consumable-magic-victory-before-133.ffs",
+      "sha256": "6f8cded5fccf8c871aecb0ed0393021c4584007fd9c73e350007696cc76bf7e8"
+    },
+    {
+      "path": "reports/consumable-magic-x-potion-133-before.ffs",
+      "sha256": "3cc9933d59fc663f161952d956cb93ba03121af12a36a0146808f0593928584b"
+    },
+    {
+      "path": "reports/consumable-magic-x-potion-133-effect.ffs",
+      "sha256": "7a43a900cde20ac9b7b960203ad86bc45139cd122abff213caba89de1514abb2"
+    },
+    {
+      "path": "reports/consumable-magic-x-potion-133-palette.ffs",
+      "sha256": "7a43a900cde20ac9b7b960203ad86bc45139cd122abff213caba89de1514abb2"
+    },
+    {
+      "path": "reports/consumable-magic-x-potion-133-return.ffs",
+      "sha256": "cc4bfa9d8beb9e79c141d4d595db611e9f36229b156725155252d4c0876a867c"
+    },
+    {
+      "path": "reports/upstream-review-0.1.133.json",
+      "sha256": "31dc3d0b441e29a01f326a7c507b0ef664015956e35035293f5d3a3be1c78f0c"
+    },
+    {
+      "path": "tests/battle_consumable_magic_live_helpers.h",
+      "sha256": "719cd2f8778f7c94f3b46de2021362bdda3072421eb1c228b60b73bc8aa32e16"
+    },
+    {
+      "path": "tests/fixtures/consumable_magic_arm.txt",
+      "sha256": "211862441e1c079bbf7dd3a119488c6296a915b79c632fe1ddfb1687f4d4d203"
+    },
+    {
+      "path": "tools/consumable_magic_effect_probe.cpp",
+      "sha256": "6a9967cdd17ab24c5cf6bda08b5edc5b597d2a2c80a5f6dc154dda65fe503d23"
+    },
+    {
+      "path": "tools/export_consumable_magic_arm.py",
+      "sha256": "66e53f626f5447951c8f9fede05f8a33e3ed7be3f41360626617bdb0f20334dc"
+    },
+    {
+      "path": "tools/inspect_consumable_magic_effects.py",
+      "sha256": "9eb54a25be763b936cade03cf8031ad9c21b5096240a5b0713279584c68330ce"
+    }
+  ]
+}

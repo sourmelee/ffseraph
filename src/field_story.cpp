@@ -856,8 +856,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             spell.retainAilmentFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainIncapacitationFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainRevivalFamilyBoundary=spell.retainHPFamilyBoundary;
+                            spell.retainConsumableBoundary=legacyBoundaryValidation_.rfind("BattleScene retained Item-borne magic requires its native consumption owner: formation ",0)==0;
+                            spell.itemCount=[this](int id){if(!banks.inventory||id<1||id>=640)throw Unsupported("Consumable requires its original bag");return banks.inventory->counts.at(banks.inventory->activeBag).at(id);};
+                            spell.consumeItem=[this](int id){if(!banks.inventory)throw Unsupported("Consumable requires its original bag");addEquipmentInventoryItem(*banks.inventory,battlePersistent,id,-1);};
                             spell.message=[this,slot](const std::string& text,int id,int duration){
-                                if(id==-2){const auto a=battle.actor(slot);const auto& name=battleControls.spells.at(a.i32(0x46c))[0];if(name.empty())return;
+                                if(id==-3){const auto i=battlePersistent.items.at(battle.actor(slot).i32(0x470)).view();startBattleTopMessage(battle,battleControls.items.at(battle.actor(slot).i32(0x470))[0],duration);battle.view().put32(0x7d74,i.u8(0x10)<=23?i.u8(0x10)*2+0x3a:0);}
+                                else if(id==-2){const auto a=battle.actor(slot);const auto& name=battleControls.spells.at(a.i32(0x46c))[0];if(name.empty())return;
                                     startBattleTopMessage(battle,name,duration);const int cat=battlePersistent.magic.at(a.i32(0x46c)).view().u8(0x10);battle.view().put32(0x7d74,cat>=1&&cat<=3?cat*2+0x68:0);
                                 }else startBattleTopMessage(battle,id>=0?fieldNameText(battleMessages_.at(id),names):text,duration);
                             };

@@ -1,0 +1,5 @@
+{
+  "fixture": "tests/fixtures/consumable_magic_arm.txt",
+  "sha256": "211862441e1c079bbf7dd3a119488c6296a915b79c632fe1ddfb1687f4d4d203",
+  "byte_identical": true
+}

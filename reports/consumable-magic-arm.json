@@ -1,0 +1,20 @@
+{
+  "profiles": {
+    "A": 448,
+    "U": 384,
+    "E": 256
+  },
+  "original_top_level_invocations": 1088,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "exporter_sha256": "66e53f626f5447951c8f9fede05f8a33e3ed7be3f41360626617bdb0f20334dc",
+  "fixture_sha256": "211862441e1c079bbf7dd3a119488c6296a915b79c632fe1ddfb1687f4d4d203",
+  "scope": "Original consumable cast/use/effect full battle images, RNG and ordered AddItem requests. Fixed HP/MP, Elixir and KO clear; item mapping, stock/equipped fallback, command cancellation, playback/enemy consumption skips, zero-effect use, missing-stock action500, MP-helper C8 clamp quirk and effects.",
+  "seams": [
+    "Synthetic original-layout item/magic/command records and bag stock. AddItem requests are recorded; actual inventory mutation uses the independently verified existing AddItem owner and live adapters.",
+    "Item text is empty, with its original glyph/duration stores. Effects/animations are recorded; target objects have zero textures.",
+    "No raw weapon-use, throw/compound, scripted item or unowned cure-family claim. Prescribed RNG; no whole GPU parity claim."
+  ]
+}

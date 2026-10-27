@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.132**.
+Started 2026-09-19. Native reconstruction version **0.1.133**.
 Current checkpoint notes updated 2026-10-27.
+
+**Battle recovery items** now run through real item selection, one-time stock
+consumption, original effects and battle return. Potions, ethers, Phoenix Down,
+Elixir and Megalixir share the native owner. See [battle consumables](docs/BATTLE_CONSUMABLES.md).
 
 **Raise and Arise** now restore a fallen party member's HP, job model and turn
 state. The revived Nacht attacks again and completes victory/results and field

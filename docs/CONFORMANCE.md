@@ -1,6 +1,55 @@
 # FFOracle native conformance
 
-## Current 0.1.132: Raise, Arise and party KO recovery
+## Current 0.1.133: Battle recovery consumables
+
+Started clean at `39e4868cc376f2da45895f963a95112b57b4f099` (0.1.132).
+The shared native item action now owns Potion, Hi-Potion, X-Potion, Ether,
+Dry Ether, Elixir, Phoenix Down, Megalixir and Dirty Magazine's 10-MP battle
+use. These nine items map to eight recovery effects (297–304). Field-specific
+item services and other battle item families remain separate.
+
+Items keep their raw ID until the original mapping stage. The action checks
+stock and command eligibility, consumes once through the existing inventory
+owner, performs the original item pose and applies fixed HP/MP, full HP/MP or
+KO recovery. Full-resource uses still consume once. Casting spends no MP.
+Native stock/equipped exceptions, enemy/playback skips and missing-stock
+step 500 are compared against the original engine. The original MP helper's
+C8-clamp quirk is preserved. Only actual item contexts gain these owners;
+unrelated spell/enemy contexts and raw weapons keep their boundaries.
+
+Nine actual menu uses exercise every compatible item. Phoenix Down revives
+Nacht's real Comet KO. Potion queues 100 HP, Hi-Potion 500, X-Potion 2000,
+Ether 50 MP, Dry Ether 150 and Dirty Magazine 10. Elixir heals one target and
+Megalixir heals both party members. Actual target/list cancellation consumes
+nothing. The revived Nacht attacks and the party completes victory/results
+and field return at 10725. Live routes inject no gameplay state or inventory.
+
+The independent old132 failed image5930738460993599088 verifies before
+rebuilding prefix5645238572335102517 at 7987, Map 1/generation 14, MP 71,
+Phoenix Down stock 99. Altered saves reject. Migration checks the exact failing
+actor and actual mapped family; unowned item/weapon stops keep their old image.
+
+All 186 Release CTest targets pass (0 failures, 1529.59s, four workers).
+New evidence compares 1,088 original ARM calls and completes 41 full saved-
+checkpoint replays (22 unique states). The 211-spell survey stays at 33
+admitted player IDs and 178 family boundaries; nine item contexts are newly owned.
+All 986 prior frozen artifacts/24 manifests and all four player saves remain
+unchanged. Normal Slot 3 stays runtime 0.1.128, frame 13360, Map 1/generation 19,
+state 3246270881843632667. Slot 4 remains the separate level 30 Sol/Nacht lab.
+FFOracle started at 3b798b8beb6b3d5b587182600a2aa6cb926a14e8 with external dirty
+work. During validation it committed 0.32.0 at
+`f2b061fcabb7b15fe212040406983e415ed1e5f7`. That exact commit was reviewed,
+including its 0x96 SetScreenFilter 22-byte correction and field/screen contracts.
+No update was adopted; no dirty source was read. FFSmith remains clean at
+02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc. Neither sibling was modified.
+
+See `docs/BATTLE_CONSUMABLES.md`, `reports/consumable-magic-0.1.133.md`,
+`reports/consumable-magic-fixtures.json` and `reports/commit-0.1.133.txt`.
+Next choices: status-curing battle items, Confuse/Berserk and command
+behavior, or a separately pinned 0.32.0 field-presentation batch. Known field/story stops remain separate. Local commit only; never
+push. Preserve ordinary Slot 3 and the Slot 4 lab.
+
+## Historical 0.1.132: Raise, Arise and party KO recovery
 
 Started clean at `4a0293530f845dd1324123e6b91326ae5e626c65` (0.1.131).
 Raise 9 and Arise 24 now complete their original spell and party restoration
