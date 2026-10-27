@@ -1,6 +1,49 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.131: Sleep, Paralysis and compatible cures
+## Current 0.1.132: Raise, Arise and party KO recovery
+
+Started clean at `4a0293530f845dd1324123e6b91326ae5e626c65` (0.1.131).
+Raise 9 and Arise 24 now complete their original spell and party restoration
+paths. Raise restores maxHP/16 plus its original bounded random amount;
+Arise queues full healing. Native KO removal, guard/status cleanup, both ready
+rings, job model restoration, critical-HP flags and ATB restart retain their
+original order. Arise still consumes the original KO-clear RNG after its
+full heal. No new persisted state or checkpoint fingerprint fields are added.
+
+Four real menu casts start from Nacht's actual Comet KO: Raise, Arise and a
+second Raise against the living target. The revived Nacht attacks again;
+the route completes victory/results and field return. Original MP costs are
+paid once: Raise 22, Arise 54. Live routes inject no HP/MP/status/RNG/action state.
+The independent old131 Raise failure verifies its complete partial image
+before rebuilding its successful prefix; altered captures reject.
+
+Native fixtures compare 2,048 original ARM calls with zero NULL hits, including
+complete normalized battle images, random draws and ordered service requests.
+Spell actions and KO restoration have separate fixtures; model/ATB/effect
+adapters receive real-input and retail-asset coverage. Enemy revival action 22,
+item consumption, mixed revival cures, scripts and interception keep explicit
+boundaries. Phoenix Down is a follow-up battle-item milestone.
+
+All 183 Release CTest targets pass (0 failures, 1360.53s, four workers).
+New evidence compares 2,048 original ARM calls and completes 19 full saved-
+checkpoint replays (12 unique states). The 211-spell survey admits 33 player
+IDs and retains 178 family boundaries; actual default menus still expose 111.
+All 929 earlier frozen artifacts/23 manifests and all four player saves are
+preserved. Normal Slot 3 stays runtime 0.1.128, frame 13360, Map 1/generation 19,
+state 3246270881843632667. Slot 4 remains the level 30 Sol/Nacht lab. FFOracle
+`3b798b8beb6b3d5b587182600a2aa6cb926a14e8` and FFSmith
+`02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc` remain untouched by this work.
+Oracle acquired external uncommitted changes after the clean initial audit;
+none were read or adopted. Only the exact committed source blobs were used.
+No newer source update adopted; gameplay/presentation/menu pins stay exact.
+
+See `docs/BATTLE_REVIVAL.md`, `reports/revival-magic-0.1.132.md`,
+`reports/revival-magic-fixtures.json` and `reports/commit-0.1.132.txt`.
+Next choices: battle consumables including Phoenix Down, or Confuse/Berserk
+and command overrides. Field/story stops remain separate. Local commit only;
+never push. Preserve ordinary Slot 3 and the Slot 4 lab.
+
+## Historical 0.1.131: Sleep, Paralysis and compatible cures
 
 Started clean at `2803e0c47924a452f4af7ff5059c8066ab2c4fc9` (0.1.130).
 Sleep 29 and Basuna 10 now have bounded native spell execution. Esuna 20 also

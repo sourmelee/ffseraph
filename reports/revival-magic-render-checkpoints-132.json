@@ -1,0 +1,29 @@
+{
+  "scope": "Actual input checkpoint renders. Snapshot source bytes equal the fully replayed CTest checkpoints. Intermediate KO-to-live animation, Arise target effect, and returned living idle pose inspected. No Android GPU parity claim.",
+  "cases": [
+    {
+      "replay": "reports/revival-magic-raise-132-recovered.ffs",
+      "replay_sha256": "d64375660d98076afd2191422b1eb34f31fdd2f3bb93937c90fd1a67482489eb",
+      "image": "reports/revival-magic-raise-recovered-132.png",
+      "image_sha256": "25bbc858b699dd10331dfc27c03893abf74e2457c8ae13b7863a387270a268bb",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/revival-magic-arise-132-palette.ffs",
+      "replay_sha256": "2db0df9a98dc32b355359d05c62e9a48a219a293a8bc60acced75cf5f2b9a9f3",
+      "image": "reports/revival-magic-arise-effect-132.png",
+      "image_sha256": "b60d0961b837a9e4e7bd6f0ad3298a8937019ebc5d07e153a6faafef5a0b7a6a",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/revival-magic-arise-132-return.ffs",
+      "replay_sha256": "c0ba9a52561ff21c54fae5a71b583acccffb316237780801cd661fe265a5881c",
+      "image": "reports/revival-magic-arise-return-132.png",
+      "image_sha256": "861dd5ead794c9874161eabe7958ee83a57323b6d16d575208f91cbea5bb915f",
+      "fully_replayed": true,
+      "visually_inspected": true
+    }
+  ]
+}

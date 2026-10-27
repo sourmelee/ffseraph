@@ -313,3 +313,18 @@ reports/sleep-magic*.log text eol=lf
 reports/sleep-magic*.ffs -text
 reports/upstream-review-0.1.131.json text eol=lf
 reports/commit-0.1.131.txt text eol=lf
+
+tests/fixtures/revival*_arm.txt text eol=lf
+tools/export_revival*_arm.py text eol=lf
+tools/inspect_revival_magic_effects.py text eol=lf
+tools/revival_magic_effect_probe.cpp text eol=lf
+tests/battle_revival_magic_live_helpers.h text eol=lf
+docs/BATTLE_REVIVAL.md text eol=lf
+reports/revival-*.json text eol=lf
+reports/revival-magic*.md text eol=lf
+reports/revival-magic*.log text eol=lf
+reports/revival-magic*.ffs -text
+reports/revival-magic*.cpp text eol=lf
+reports/revival-magic*.cmd text eol=lf
+reports/upstream-review-0.1.132.json text eol=lf
+reports/commit-0.1.132.txt text eol=lf

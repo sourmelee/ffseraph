@@ -1,5 +1,6 @@
 #include "battle_ailments.h"
 #include "battle_incapacitation.h"
+#include "battle_revival.h"
 #include "battle_spells.h"
 #include "battle_magic_visual.h"
 #include "field_poison.h"
@@ -680,6 +681,18 @@ void FieldStoryRuntime::killBattleActor(unsigned slot,bool checkHook){
         setBattlePlayerModel(battleModels[k],a,battlePersistent.members.at(a.i32(0x10)),memberTables,5,*scene.effects,resources,animation);};
     deadBattleCharacter(battle,battlePersistent,5,slot,checkHook,death);
 }
+void FieldStoryRuntime::reviveBattleActor(unsigned slot){
+    if(battle.actor(slot).i32(0x14)!=0)throw Unsupported("Enemy revival requires its original appearance action 22");
+    BattleDeathServices revival;
+    revival.setMagicStatus=[this](unsigned k,unsigned type,int time){setBattleTimedStatus(k,type,time);};
+    revival.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleStatusDisplay(battle.actor(n));};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
+    revival.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Revival requires the owned persistent wait-effect release");};
+    revival.clearGuard=[&](unsigned k){clearBattleGuard(battle,k,revival);};
+    revival.initATBWait=[&](unsigned k){BattleATBServices services;services.clearWaitEffect=revival.clearWaitEffect;services.startAction=revival.startAction;BattleATBWaitWork work;initBattleATBWait(work,battle,k,services);};
+    revival.setPlayerModel=[this](unsigned k){const auto a=battle.actor(k);const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
+        setBattlePlayerModel(battleModels[k],a,battlePersistent.members.at(a.i32(0x10)),memberTables,5,*scene.effects,resources,animation);};
+    returnBattleCharacter(battle,slot,revival);
+}
 FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(retainedBoundary) throw Unsupported(*retainedBoundary);
     try {
@@ -842,6 +855,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             spell.retainSharedFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainAilmentFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainIncapacitationFamilyBoundary=spell.retainHPFamilyBoundary;
+                            spell.retainRevivalFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.message=[this,slot](const std::string& text,int id,int duration){
                                 if(id==-2){const auto a=battle.actor(slot);const auto& name=battleControls.spells.at(a.i32(0x46c))[0];if(name.empty())return;
                                     startBattleTopMessage(battle,name,duration);const int cat=battlePersistent.magic.at(a.i32(0x46c)).view().u8(0x10);battle.view().put32(0x7d74,cat>=1&&cat<=3?cat*2+0x68:0);
@@ -916,8 +930,10 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         };
                         apply.clearStatus=[this](unsigned slot){const auto removed=battle.actor(slot).u32(0xdc)&battle.actor(slot).u32(0xb4);
                             if(legacyBoundaryValidation_.rfind("BattleScene retained ClsStatus requires its native non-poison owner: formation ",0)==0){clearBattlePoisonStatus(battle,slot);return;}
-                            if((removed&0x1800U)&&!(removed&~0x180fU))clearBattleIncapacitation(battle,slot);
+                            if(removed&0x80U){const auto a=battle.actor(slot);if(a.i32(0x14)!=0)throw Unsupported("Enemy revival requires its original appearance action 22");if(a.u64(0x188))throw Unsupported("Revival requires the owned persistent wait-effect release");clearBattleKOStatus(battle,battlePersistent.random,slot);}
+                            else if((removed&0x1800U)&&!(removed&~0x180fU))clearBattleIncapacitation(battle,slot);
                             else if((removed&0xcU)&&!(removed&~0xfU))clearBattleBasicAilments(battle,slot);else clearBattlePoisonStatus(battle,slot);};
+                        apply.reviveCharacter=[this](unsigned slot){reviveBattleActor(slot);};
                         apply.calcFieldParam=[this] {calcBattleFieldParam(battle,battlePersistent);};
                         apply.calcActivateParam=[this](bool) {
                             if(battle.view().i32(0x7db8)>0) throw Unsupported("CalcActivateParam requires active field-magic palette ownership");

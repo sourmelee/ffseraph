@@ -1,0 +1,12 @@
+[
+  {
+    "fixture": "tests/fixtures/revival_magic_arm.txt",
+    "sha256": "f46029e5b5523e5e7db907bf15c831302b1721005791faff5ba87251d907a3ae",
+    "byte_identical": true
+  },
+  {
+    "fixture": "tests/fixtures/revival_arm.txt",
+    "sha256": "b3f8f071b9d90e643221dd86ed44a8b64cc69c9b1ff597d50ac8f5481eafd2c1",
+    "byte_identical": true
+  }
+]

@@ -1,0 +1,242 @@
+{
+  "runtime": "0.1.132",
+  "baseline_commit": "4a0293530f845dd1324123e6b91326ae5e626c65",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "original_arm_invocations": 2048,
+  "release_ctest_targets": 183,
+  "previous_frozen_artifacts": 929,
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_REVIVAL.md",
+      "sha256": "d43f2538bf348dcae40ff90c373dbfe9ea94f733cc4930b9e3ca65c5512584ff"
+    },
+    {
+      "path": "reports/commit-0.1.132.txt",
+      "sha256": "52d1fb7ec29d7e7defc4e58cdf2c11a27e7aafb494785323ca007388dc9ff589"
+    },
+    {
+      "path": "reports/revival-arm.json",
+      "sha256": "4c298275e6636c2daddf6cfbd97cf84d9946916d666ee3d78568ad8b57f03ab5"
+    },
+    {
+      "path": "reports/revival-magic-0.1.132.md",
+      "sha256": "48dbb5021cdcc99b9657abc317f8e5691faa5259d422042307e181ebc8ed9026"
+    },
+    {
+      "path": "reports/revival-magic-arise-132-before.ffs",
+      "sha256": "9c12309b2b540c72a4a651f6a9309938acb5094d7695303279be9845341bd650"
+    },
+    {
+      "path": "reports/revival-magic-arise-132-effect.ffs",
+      "sha256": "2db0df9a98dc32b355359d05c62e9a48a219a293a8bc60acced75cf5f2b9a9f3"
+    },
+    {
+      "path": "reports/revival-magic-arise-132-fade.ffs",
+      "sha256": "7c57a94361bb7daa819019731b24abc0ef1ce164b316e4f67df8479a432d5ce5"
+    },
+    {
+      "path": "reports/revival-magic-arise-132-palette.ffs",
+      "sha256": "2db0df9a98dc32b355359d05c62e9a48a219a293a8bc60acced75cf5f2b9a9f3"
+    },
+    {
+      "path": "reports/revival-magic-arise-132-recovered.ffs",
+      "sha256": "8c6bc1a1e4b2d273dd367da729bb0a68146c1b9e69a35532cc3464e957ed60f2"
+    },
+    {
+      "path": "reports/revival-magic-arise-132-return.ffs",
+      "sha256": "c0ba9a52561ff21c54fae5a71b583acccffb316237780801cd661fe265a5881c"
+    },
+    {
+      "path": "reports/revival-magic-arise-effect-132.png",
+      "sha256": "b60d0961b837a9e4e7bd6f0ad3298a8937019ebc5d07e153a6faafef5a0b7a6a"
+    },
+    {
+      "path": "reports/revival-magic-arise-render-132.log",
+      "sha256": "912d3f23cbaf7ae076c725715b42c8ba45e102d9db8841c962c4974fc67138be"
+    },
+    {
+      "path": "reports/revival-magic-arise-return-132.png",
+      "sha256": "861dd5ead794c9874161eabe7958ee83a57323b6d16d575208f91cbea5bb915f"
+    },
+    {
+      "path": "reports/revival-magic-arm.json",
+      "sha256": "2925b91553a805a4ed9f62ff9f413aeec64192f0f7bc53b153fa755f8edc8041"
+    },
+    {
+      "path": "reports/revival-magic-ctest-132.log",
+      "sha256": "babf4c65cf6ea4a972009837a3400dc0b11ac079a24e1949abb3bdd9e44afb94"
+    },
+    {
+      "path": "reports/revival-magic-effect-assets-132.json",
+      "sha256": "3b344db2e1c6be0b2c6edafacd5c4c95f335175dbc9488d2ff57d0cf40293a2a"
+    },
+    {
+      "path": "reports/revival-magic-effect-probe-132.json",
+      "sha256": "4b0a98cdc047f5826b1edd2e923ea51007387f49d5f51eec111f20f2c89aa845"
+    },
+    {
+      "path": "reports/revival-magic-field-return-132.ffs",
+      "sha256": "1fbe97a66b0678812b87a61632ac04def2a388148846272dd125356d712b4e06"
+    },
+    {
+      "path": "reports/revival-magic-final-build-132.log",
+      "sha256": "6ab80f21568a2377cdfd00fe8b00396a771e334bb47c485604877fcedcc1bea6"
+    },
+    {
+      "path": "reports/revival-magic-focused-build-132.log",
+      "sha256": "3579f0cce9e6280d3bb4a8b61fd94d20d4900348d629d186e5718e8f96396d0d"
+    },
+    {
+      "path": "reports/revival-magic-full-ctest-detail-132.log",
+      "sha256": "48d3e3675e345345fd8a6f443824f5c44af1377667a396063e5fd7c36f021716"
+    },
+    {
+      "path": "reports/revival-magic-live-132.json",
+      "sha256": "250c93b4df701bd2268bd199e473e4300701b39eeed2891b0aad5795a2af5171"
+    },
+    {
+      "path": "reports/revival-magic-living-again-132-before.ffs",
+      "sha256": "e1c97bbb907d069484831b41e8bc7c5f0599c0514b3b34ee0c6cef927bf6afe1"
+    },
+    {
+      "path": "reports/revival-magic-living-again-132-effect.ffs",
+      "sha256": "e6d3ff15a208798d1efec0d8692e95cc0159060e4c20ff0f0346d333b4c8d986"
+    },
+    {
+      "path": "reports/revival-magic-living-again-132-return.ffs",
+      "sha256": "1947d9d26e06f015502799232bb3858d941881b4d472e462c045094dc70fa28b"
+    },
+    {
+      "path": "reports/revival-magic-living-first-132-before.ffs",
+      "sha256": "9c12309b2b540c72a4a651f6a9309938acb5094d7695303279be9845341bd650"
+    },
+    {
+      "path": "reports/revival-magic-living-first-132-effect.ffs",
+      "sha256": "3c34a0fc9b2a868e2ab21e2bdf003ed3f780c0bc5938cdc85fc364f298fd3eab"
+    },
+    {
+      "path": "reports/revival-magic-living-first-132-recovered.ffs",
+      "sha256": "d64375660d98076afd2191422b1eb34f31fdd2f3bb93937c90fd1a67482489eb"
+    },
+    {
+      "path": "reports/revival-magic-living-first-132-return.ffs",
+      "sha256": "e1c97bbb907d069484831b41e8bc7c5f0599c0514b3b34ee0c6cef927bf6afe1"
+    },
+    {
+      "path": "reports/revival-magic-original-before-132.ffs",
+      "sha256": "7f191935bf38604f608922661c2dded6250c1537e286e251887cf21976cf6986"
+    },
+    {
+      "path": "reports/revival-magic-original-capture-132.cmd",
+      "sha256": "ae2ce2290230caee36752f8a5f485487a1e82dab5ed1a362bc8a9d4bd678b367"
+    },
+    {
+      "path": "reports/revival-magic-original-capture-132.json",
+      "sha256": "2db6202b6d5323fc5825841c71c1d9929336db30df9ec9752b51cbf68c27179f"
+    },
+    {
+      "path": "reports/revival-magic-original-driver-132.cpp",
+      "sha256": "55372c23ef06b380060bed5818fdac48f9699482a596ab20830fd6f011a4df7c"
+    },
+    {
+      "path": "reports/revival-magic-original-stop-132.ffs",
+      "sha256": "ecc3710fc39a60e465c72a592db99c7f4f1b96550c60a065dd99cda1c011e6b3"
+    },
+    {
+      "path": "reports/revival-magic-preservation-132.json",
+      "sha256": "07835a2e7e6598c7856709a46d919938669c8e7e91047dbb5d03e1bc9c7cf65a"
+    },
+    {
+      "path": "reports/revival-magic-raise-132-before.ffs",
+      "sha256": "b958e4c9a421ba609a6067a518abb22e0645ab9814a129396a376b1a6d5c59d3"
+    },
+    {
+      "path": "reports/revival-magic-raise-132-effect.ffs",
+      "sha256": "3c34a0fc9b2a868e2ab21e2bdf003ed3f780c0bc5938cdc85fc364f298fd3eab"
+    },
+    {
+      "path": "reports/revival-magic-raise-132-recovered.ffs",
+      "sha256": "d64375660d98076afd2191422b1eb34f31fdd2f3bb93937c90fd1a67482489eb"
+    },
+    {
+      "path": "reports/revival-magic-raise-132-return.ffs",
+      "sha256": "e1c97bbb907d069484831b41e8bc7c5f0599c0514b3b34ee0c6cef927bf6afe1"
+    },
+    {
+      "path": "reports/revival-magic-raise-recovered-132.png",
+      "sha256": "25bbc858b699dd10331dfc27c03893abf74e2457c8ae13b7863a387270a268bb"
+    },
+    {
+      "path": "reports/revival-magic-raise-render-132.log",
+      "sha256": "2e89c900ff70b07a7c784a72cd21cb0007e6730444ddc326dc7318ce51bbce74"
+    },
+    {
+      "path": "reports/revival-magic-regeneration-132.json",
+      "sha256": "1034eb248a0f545deb8d193cb12d6a7b6fd070975d33580326a6309cac29bc1c"
+    },
+    {
+      "path": "reports/revival-magic-render-checkpoints-132.json",
+      "sha256": "489636d6c6dd673b0f83f717f0e03d09455bc2b03fcd9699e0e92b4e2d1dad4b"
+    },
+    {
+      "path": "reports/revival-magic-retail-records-132.json",
+      "sha256": "923b0ab58ddbfd6af513179c3962bd64416a6b894f3bc9f7d829f65d7927e9c8"
+    },
+    {
+      "path": "reports/revival-magic-return-render-132.log",
+      "sha256": "83c758c7fe0e7eb8b38989033369c50964767e3afdb99ca1e51465191ba2799d"
+    },
+    {
+      "path": "reports/revival-magic-smoke-132.log",
+      "sha256": "8473110d92501ab197fcbf5d377a70b5378469ef2a829fb52460f0f8c888541f"
+    },
+    {
+      "path": "reports/revival-magic-survey-132.json",
+      "sha256": "34f750f8d9d0928f642e88e9851257b239b8b6db01fcc2d6fd648274062febfe"
+    },
+    {
+      "path": "reports/revival-magic-validation-132.json",
+      "sha256": "2eca7be0f92f55b4b42d82cd339fa2956be66608edfd0ee720b7a65ef9487b29"
+    },
+    {
+      "path": "reports/revival-magic-victory-before-132.ffs",
+      "sha256": "e1c97bbb907d069484831b41e8bc7c5f0599c0514b3b34ee0c6cef927bf6afe1"
+    },
+    {
+      "path": "reports/upstream-review-0.1.132.json",
+      "sha256": "c0460b7849f89d3fc94e46af8852f62a1e81d218f310c4852df92229395cead9"
+    },
+    {
+      "path": "tests/battle_revival_magic_live_helpers.h",
+      "sha256": "9a61f90b88407912011bb4dab88327ce8448f4e43bea9b6fef7e4d4763e602bf"
+    },
+    {
+      "path": "tests/fixtures/revival_arm.txt",
+      "sha256": "b3f8f071b9d90e643221dd86ed44a8b64cc69c9b1ff597d50ac8f5481eafd2c1"
+    },
+    {
+      "path": "tests/fixtures/revival_magic_arm.txt",
+      "sha256": "f46029e5b5523e5e7db907bf15c831302b1721005791faff5ba87251d907a3ae"
+    },
+    {
+      "path": "tools/export_revival_arm.py",
+      "sha256": "2b597e87bc9c628089925c1e051d36f2ae7e7a80a0fcb41adb20d957f8904288"
+    },
+    {
+      "path": "tools/export_revival_magic_arm.py",
+      "sha256": "c1171b9bbd501406ba94b50a9f23cde0dccbd3e8138f51f5e438dadc8fc31da9"
+    },
+    {
+      "path": "tools/inspect_revival_magic_effects.py",
+      "sha256": "b314aaeff3d43b6c74451837a8aa04703a078f58fb1e15629acc6c83e6b18882"
+    },
+    {
+      "path": "tools/revival_magic_effect_probe.cpp",
+      "sha256": "03477c8b486338ff10cc6b5d044790f709e8eac33cf5bf2bc4ab5196d133ad14"
+    }
+  ]
+}

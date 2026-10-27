@@ -182,5 +182,6 @@ private:
     void moveView();
     void setBattleTimedStatus(unsigned,unsigned,int);
     void killBattleActor(unsigned,bool);
+    void reviveBattleActor(unsigned);
 };
 }

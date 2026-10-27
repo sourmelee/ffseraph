@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.131**.
+Started 2026-09-19. Native reconstruction version **0.1.132**.
 Current checkpoint notes updated 2026-10-27.
+
+**Raise and Arise** now restore a fallen party member's HP, job model and turn
+state. The revived Nacht attacks again and completes victory/results and field
+return through real menu input. See [battle revival scope](docs/BATTLE_REVIVAL.md).
 
 **Sleep, Paralysis and their cures** now have native recovery and command
 cancellation owners. Sleep and Basuna complete through real menu input;
