@@ -229,9 +229,14 @@ void stepBattleSchedulerMain(BattleSchedulerMainWork& work,BattleState& b,
     if(work.stage==17) {
         auto a=b.actor(work.queuedActor);
         if(a.i32(0x14)==1) {
-            if(a.u32(0xb4)&0x600U)
-                throw Unsupported("before CheckEnemyAutoAction confused/berserk ownership");
-            work.stage=18;note(services,"BattleScaduleMain.CheckEnemyAutoAction.normal");
+            if(a.u32(0xb4)&0x600U){
+                if(!services.enemyAutoAction)throw Unsupported("before CheckEnemyAutoAction confused/berserk ownership");
+                if(services.enemyAutoAction(work.queuedActor)){
+                    if(!services.startAction)throw Unsupported("Enemy automatic action requires SetStartAction");
+                    services.startAction(work.queuedActor,0x12,false);work.stage=19;
+                }else work.stage=18;
+                note(services,"BattleScaduleMain.CheckEnemyAutoAction.automatic");
+            }else {work.stage=18;note(services,"BattleScaduleMain.CheckEnemyAutoAction.normal");}
         } else if(a.i32(0x14)==0) {
             copyPlayerCommand(a);work.stage=26;note(services,"BattleScaduleMain.copyPlayerCommand");
         } else work.stage=20;
@@ -305,10 +310,10 @@ void stepBattleSchedulerMain(BattleSchedulerMainWork& work,BattleState& b,
         }
         if(work.stage==23) {
             const auto a=b.actor(work.nextActor);
-            if(a.u32(0xb4)&0x600U) throw Unsupported("before CheckPlayerAutoCommand confused/berserk ownership");
+            if((a.u32(0xb4)&0x600U)&&!services.playerAutoCommand)throw Unsupported("before CheckPlayerAutoCommand confused/berserk ownership");
             if(!services.startScript) throw Unsupported("CheckPlayerAutoCommand requires real StartBattleScript");
-            const bool started=services.startScript(0,work.nextActor,4,a.i32(0x18));
-            note(services,"BattleScaduleMain.CheckPlayerAutoCommand.normal");
+            const bool started=(a.u32(0xb4)&0x600U)?services.playerAutoCommand(work.nextActor):services.startScript(0,work.nextActor,4,a.i32(0x18));
+            note(services,(a.u32(0xb4)&0x600U)?"BattleScaduleMain.CheckPlayerAutoCommand.automatic":"BattleScaduleMain.CheckPlayerAutoCommand.normal");
             if(started) {++work.nextActor;work.stage=22;} else work.stage=24;
         }
         if(work.stage==24) {

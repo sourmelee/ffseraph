@@ -373,3 +373,24 @@ reports/shape-magic*.cpp text eol=lf
 reports/shape-magic*.cmd text eol=lf
 reports/upstream-review-0.1.135.json text eol=lf
 reports/commit-0.1.135.txt text eol=lf
+
+tests/fixtures/auto_*_arm.txt text eol=lf
+tests/battle_auto_command_live_helpers.h text eol=lf
+tools/export_auto_*_arm.py text eol=lf
+tools/inspect_auto_magic_effects.py text eol=lf
+tools/auto_magic_effect_probe.cpp text eol=lf
+docs/BATTLE_AUTO_COMMANDS.md text eol=lf
+reports/auto-*.json text eol=lf
+reports/auto-*.log text eol=lf
+reports/auto-command*.md text eol=lf
+reports/auto-command*.ffs -text
+reports/auto-command*.cpp text eol=lf
+reports/auto-command*.cmd text eol=lf
+reports/upstream-review-0.1.136.json text eol=lf
+reports/commit-0.1.136.txt text eol=lf
+tools/auto_icon_probe.cpp text eol=lf
+# Preserve the exact Windows stream bytes of the new C++ evidence reports.
+reports/auto-command-broader-survey-136.json -text whitespace=cr-at-eol
+reports/auto-command-effect-probe-136.json -text whitespace=cr-at-eol
+reports/auto-command-icon-probe-136.json -text whitespace=cr-at-eol
+reports/auto-command-live-136.json -text whitespace=cr-at-eol

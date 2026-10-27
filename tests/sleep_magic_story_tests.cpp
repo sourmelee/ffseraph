@@ -52,7 +52,7 @@ int main(int argc,char** argv){try{std::cout<<std::unitbuf;check(argc==4||argc==
     check(stopped.runtime=="0.1.130"&&stopped.state==11021759665017122019ULL&&before.state==15557277579691468276ULL,"Independent original130 Sleep capture");
     Session old(stopped,root,out);check(old.source.boundary.empty()&&storyStateFingerprint(*old.s)==before.state,"Old Sleep failure verifies before captured prefix rebuild");
     auto bad=stopped;bad.state^=1;bool rejected=false;try{Session invalid(bad,root,out);}catch(const std::exception&){rejected=true;}check(rejected,"Altered old Sleep rejected");
-    {const auto c=readStoryCheckpoint(reports/"sleep-magic-friendly-target-stop-131.ffs");Session guard(c,root,out);check(guard.source.boundary==c.boundary&&c.boundary=="BattleScene retained Native SetAtkTargetBuf mode 0 is not integrated: formation 1 from Map 1","Unowned friendly physical target mode retains exact failed-state replay");}
+    {const auto c=readStoryCheckpoint(reports/"sleep-magic-friendly-target-stop-131.ffs");Session guard(c,root,out);check(guard.source.boundary.empty()&&storyStateFingerprint(*guard.s)==2304024472255260014ULL&&c.boundary=="BattleScene retained Native SetAtkTargetBuf mode 0 is not integrated: formation 1 from Map 1","Original friendly failure verifies before adopted target prefix rebuild");}
     std::vector<int> admitted;for(const auto& [id,m]:old.s->battlePersistent.magic)if(battleIncapacitationMagicFamily(m.view()))admitted.push_back(id);
     check(admitted==std::vector<int>({10,20,29,343,356,373}),"Exact Sleep/Paralysis/cure retail family");std::vector<Cast> casts;
     casts.push_back(cast(old,29,1,"sleep-magic-basuna-sleep-131",true));status(old,0x800,true);icon(old,2);

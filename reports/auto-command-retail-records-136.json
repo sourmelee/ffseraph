@@ -1,0 +1,82 @@
+{
+  "scope": "Retail read-only record inventory exported by the independent135 library before136 implementation; no gameplay state injection.",
+  "boot_data_sha256": "000631b91f5461ce61eb3faad41881b07b995ee334b4fc523ca05582059a6b1d",
+  "baseline_commit": "3e51ecebbaf5753afbfcce4481b38895c90d3f79",
+  "driver_sha256": "ca8526636c10ebf1882c12743a924e2d2e1c527c67fecc393f39244073b65d48",
+  "command_sha256": "f9f04b550964b3e3eff39d49936caac9ccc9e35cb586ec5b2f33f13c87e7ea31",
+  "original_stdout_sha256": "527c53d4ae854d9a68292498b47c309ad3e3a42bdc94aaea92c13b16dc80a2f1",
+  "records": [
+    {
+      "id": 11,
+      "name": "Confuse",
+      "record_hex": "0000000000000000000000000000000001040000dc050000010755000c0064002a00000000000000020000000000000000000000000000000000000000000100000401028500160000000000000000000000000000060000",
+      "record_sha256": "3b6761451955865494e42ae040bd63db694fe4cc435ab4856c91aaa25154dc63",
+      "category": 1,
+      "mp_cost": 7,
+      "formula": 2,
+      "status_mode": 1,
+      "status_mask": 1024,
+      "special": 0,
+      "effect": 22,
+      "admitted": true
+    },
+    {
+      "id": 16,
+      "name": "Berserk",
+      "record_hex": "000000000000000000000000000000000106000070170000010e6400240064002a00000000000000020000000000000000000000000000000000000000000100000201020500100000000000000000000000000000000000",
+      "record_sha256": "1f0e476c294c8bac7ba98cbf063cb2bb11acbcc65ad226b6cf61444a13d735e4",
+      "category": 1,
+      "mp_cost": 14,
+      "formula": 2,
+      "status_mode": 1,
+      "status_mask": 512,
+      "special": 0,
+      "effect": 16,
+      "admitted": true
+    },
+    {
+      "id": 393,
+      "name": "Entice",
+      "record_hex": "00000000000000000000000000000000110000000000000000005500000064000a00000000000000020000000000000000000000000000000000000000000100000400008500160000000000000000000000161601040000",
+      "record_sha256": "9cca8a5161adaa3b34c1cb23b5223b2b05ab8d1e7b5447e7f63b990710313ddf",
+      "category": 17,
+      "mp_cost": 0,
+      "formula": 2,
+      "status_mode": 1,
+      "status_mask": 1024,
+      "special": 0,
+      "effect": 22,
+      "admitted": true
+    },
+    {
+      "id": 437,
+      "name": "Temptation",
+      "record_hex": "00000000000000000000000000000000110000000000000000006400000064000a000000000000000200000000000000000000000000b5010000000000000100000400000a00160000000000000000000000000000000000",
+      "record_sha256": "b285f2ca5be9f40da8becc55666b094558a46fc9de0a2eaa6d35bcdb51f73ce8",
+      "category": 17,
+      "mp_cost": 0,
+      "formula": 2,
+      "status_mode": 1,
+      "status_mask": 1024,
+      "special": 0,
+      "effect": 22,
+      "admitted": false
+    },
+    {
+      "id": 479,
+      "name": "Brain Crush",
+      "record_hex": "00000000000000000000000000000000110000000000000000004b00000064000a000000000000000100000000000000000000000000df010000000000000100000600000500ae0000000000000000000000000000000000",
+      "record_sha256": "0ce41d363144657a807742e40ccf1bd977756a48d87783430621ae1e0e5bf444",
+      "category": 17,
+      "mp_cost": 0,
+      "formula": 1,
+      "status_mode": 1,
+      "status_mask": 1536,
+      "special": 0,
+      "effect": 174,
+      "admitted": false
+    }
+  ],
+  "pure_status_item_matches": 0,
+  "limits": "Temptation437 and Brain Crush479 retain special handlers. Pure enemy Entice393 admission/asset checks do not claim a learned player menu entry."
+}

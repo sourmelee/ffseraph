@@ -1,0 +1,29 @@
+{
+  "scope": "Exact retail archive/images and probe used for the read-only whole-cycle icon adapter check.",
+  "source_sha256": "84fa784fc5cbceae76d027ece0210f5070a5f9fd9fffba21ff8130c504912d60",
+  "command_sha256": "9966fe7e1cba80f5d6e24b974ba4477fcfa73df2685172ce068a5c39667b099c",
+  "report_sha256": "530dd7290a7e710ce975b2f56fc92b0cdb8b03bbac20ecd5fb48cfd438971dcc",
+  "library_sha256": "26f824b9b0ed0fdf949d245c71aa3286cf3268e17c52ce54fa9282fd7b265a0c",
+  "assets": [
+    {
+      "path": "sysanm.dat",
+      "sha256": "088426139aed4752bb7315c34f652353a2777dc3b73af7bdff765c287a287019"
+    },
+    {
+      "path": "sysimg0_0.png",
+      "sha256": "ec736a633b88bc77dca7fe5dfeae6256901c08de9de576f4a751e8ae7c636f9f"
+    },
+    {
+      "path": "sysimg1_0.png",
+      "sha256": "4e82c8b1cee2faf09f8169fe5d16f41851edbd657a042f6e4f1570a9b898100e"
+    },
+    {
+      "path": "sysimg2_0.png",
+      "sha256": "a00db1bad4a3c04dae3a2dfe03c816d32f83e1326631223e53e15e990e0b6ef1"
+    },
+    {
+      "path": "sysimg3_0.png",
+      "sha256": "fe38268a9748a92bc716fffcb89bddbc1b4519fb63bed83a4ae69131e1f6a7fa"
+    }
+  ]
+}

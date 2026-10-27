@@ -1,5 +1,6 @@
 #include "battle_ailments.h"
 #include "battle_shapes.h"
+#include "battle_auto_command.h"
 #include "battle_incapacitation.h"
 #include "battle_revival.h"
 #include "battle_spells.h"
@@ -658,6 +659,19 @@ void FieldStoryRuntime::setBattleTimedStatus(unsigned slot,unsigned type,int tim
     else if(type)throw Unsupported("ReflectionDamage SetMagicStatus requires its native non-Float status owner");
     else setBattleMagicFloatStatus(battle.actor(slot));
 }
+bool FieldStoryRuntime::checkAutomaticPlayerCommand(unsigned slot){
+    BattleCommandCommitServices commit;
+    commit.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Automatic command requires persistent wait-effect ownership");};
+    commit.releaseMenuList=[this](unsigned k){releaseBattleControlList(battleControls,battleScene,k);};
+    commit.waitAnimation=[this](unsigned k){const auto h=battle.actor(k).u64(0x648);
+        if(!h||h>scene.effects->objects.size()||!modelPayload(battleModels[k]))throw Unsupported("Automatic command requires its actor model");
+        setBattleWaitAnimation(battle,battle.actor(k),battleModels[k],resources.palette.controllers);};
+    BattleAutoCommandServices automatic;
+    automatic.cancelMenu=[&]{endBattleMenu(battle,battlePersistent,false,commit);record("CheckPlayerAutoCommand.EndBattleMenu");};
+    automatic.setCommand=[&](unsigned k,int id){setBattleCommand(battle,battlePersistent,k,id,commit);record("CheckPlayerAutoCommand.SetCommand");};
+    automatic.startGuestScript=[this](unsigned k,int id){return startNativeBattleScript(battle,battleScene.script,0,k,4,id,[this](const char* phase){record(phase);});};
+    return checkBattlePlayerAutoCommand(battle,battlePersistent,slot,automatic);
+}
 void FieldStoryRuntime::killBattleActor(unsigned slot,bool checkHook){
     if(legacyBoundaryValidation_=="BattleScene retained ReflectionDamage requires DeadBtlCharacter: formation 4 from Map 1")
         throw Unsupported("ReflectionDamage requires DeadBtlCharacter");
@@ -791,7 +805,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             moveBattleActorHome(battle,slot,battleModels[slot],*scene.effects,false,3);
                         };
                         action.initATBWait=[this](unsigned slot) {
-                            BattleATBWaitWork work;initBattleATBWait(work,battle,slot,{});
+                            BattleATBServices atb;atb.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleStatusDisplay(battle.actor(n));};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
+                            BattleATBWaitWork work;initBattleATBWait(work,battle,slot,atb);
                         };
                         action.hideStatus=[this](unsigned slot){hideBattleStatusDisplay(battle.actor(slot));};
                         action.setAnimation=[this](unsigned slot,int sequence) {
@@ -800,6 +815,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 throw Unsupported("Attack animation requires the actual object/model owner");
                             battleModels[slot].clock.sequence=sequence;battleModels[slot].clock.phase=0;
                         };
+                        action.retainTargetModes=legacyBoundaryValidation_.find("Native SetAtkTargetBuf mode ")!=std::string::npos;
                         action.retainEnemyFallback=legacyBoundaryValidation_.rfind("BattleScene retained SetAtkTargetBuf requires original enemy fallback selection: formation ",0)==0;
                         action.enemyFallback=[this](unsigned attacker)->std::optional<unsigned>{
                             if(battle.actor(attacker).i32(0x14)!=0)throw Unsupported("Enemy target fallback requires original random enemy selection");
@@ -934,6 +950,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 throw Unsupported("ReflectionDamage requires AddStatus");
                             const auto pending=battle.actor(slot).u32(0xe4);
                             if(legacyBoundaryValidation_.rfind("BattleScene retained AddStatus requires the original non-poison status owner: formation ",0)==0)return addBattlePoisonStatus(battle,slot);
+                            if((pending&0x600U)&&!(pending&~0x1e7fU))return addBattleAutoStatus(battle,battlePersistent,slot,shape,[this](unsigned k){return checkAutomaticPlayerCommand(k);});
                             if((pending&0x70U)&&!(pending&~0x187fU))return addBattleShapeStatus(battle,slot,shape);
                             if((pending&0x1800U)&&!(pending&~0x180fU)){
                                 if((battle.actor(slot).u32(0xb8)&0x200000U)&&battle.actor(slot).u64(0x188))throw Unsupported("Incapacitation requires the owned persistent wait-effect release");
@@ -948,6 +965,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         apply.clearStatus=[this](unsigned slot){const auto removed=battle.actor(slot).u32(0xdc)&battle.actor(slot).u32(0xb4);
                             if(legacyBoundaryValidation_.rfind("BattleScene retained ClsStatus requires its native non-poison owner: formation ",0)==0){clearBattlePoisonStatus(battle,slot);return;}
                             if(removed&0x80U){const auto a=battle.actor(slot);if(a.i32(0x14)!=0)throw Unsupported("Enemy revival requires its original appearance action 22");if(a.u64(0x188))throw Unsupported("Revival requires the owned persistent wait-effect release");clearBattleKOStatus(battle,battlePersistent.random,slot);}
+                            else if((removed&0x600U)&&!(removed&~0x5f7fU))clearBattleAutoStatus(battle,slot);
                             else if((removed&0x170U)&&!(removed&~0x597fU))clearBattleShapeStatus(battle,slot);
                             else if((removed&0x4000U)&&!(removed&~0x580fU))clearBattleCureAilments(battle,slot);
                             else if((removed&0x1800U)&&!(removed&~0x180fU))clearBattleIncapacitation(battle,slot);
@@ -989,7 +1007,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                     return battleModels[slot].box;
                                 });
                             },[this](unsigned slot) {
-                                BattleATBWaitWork work;initBattleATBWait(work,battle,slot,{});
+                                BattleATBServices atb;atb.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleStatusDisplay(battle.actor(n));};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
+                            BattleATBWaitWork work;initBattleATBWait(work,battle,slot,atb);
                             },visuals);
                     };
                     services.checkEnd=[this] {
@@ -1054,6 +1073,14 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             return startNativeBattleScript(battle,battleScene.script,bank,actor,mode,id,
                                 [this](const char* phase) {record(phase);});
                         };
+                        if(legacyBoundaryValidation_.find("before CheckPlayerAutoCommand confused/berserk ownership")==std::string::npos)
+                            main.playerAutoCommand=[this](unsigned k){return checkAutomaticPlayerCommand(k);};
+                        if(legacyBoundaryValidation_.find("before CheckEnemyAutoAction confused/berserk ownership")==std::string::npos)
+                            main.enemyAutoAction=[this](unsigned k){BattleAutoCommandServices automatic;
+                                automatic.hasConfusedScript=[this](int id){const auto& script=battleScene.script;
+                                    if(id<0||!script.references||script.bytes.data.empty())throw Unsupported("Enemy Confuse requires the original BSC archive");
+                                    record("BufferControl::Get");return script.bytes.sbe16(mainEntry(script.bytes,0,unsigned(id)).record+4)>=0;};
+                                return checkBattleEnemyAutoAction(battle,battlePersistent,k,automatic);};
                         main.executeScript=services.executeScript;
                         main.setWaitAnim=services.waitAnimation;
                         main.controlStatus.deadCharacter=[this](unsigned k,bool hook){killBattleActor(k,hook);};

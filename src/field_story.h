@@ -181,6 +181,7 @@ private:
     void finishPlayerInput(bool selectPressed);
     void moveView();
     void setBattleTimedStatus(unsigned,unsigned,int);
+    bool checkAutomaticPlayerCommand(unsigned);
     void killBattleActor(unsigned,bool);
     void reviveBattleActor(unsigned);
 };

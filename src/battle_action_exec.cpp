@@ -214,7 +214,7 @@ void attack(BattleState& b,BattlePersistentState& game,unsigned partySlots,unsig
     if(!a.i32(r+12)) {
         const int pass=a.i32(0x41c);
         if(pass<0 || pass>1) throw Unsupported("Attack target pass exceeds original two cells");
-        setBattleActionTargetBuffer(b,game,partySlots,a.u32(0x434+4*unsigned(pass)),a.u64(0x448+8*unsigned(pass)),[&]{return call(services.enemyFallback,"original enemy fallback selection",slot);},services.retainEnemyFallback);
+        setBattleActionTargetBuffer(b,game,partySlots,a.u32(0x434+4*unsigned(pass)),a.u64(0x448+8*unsigned(pass)),[&]{return call(services.enemyFallback,"original enemy fallback selection",slot);},services.retainEnemyFallback,services.retainTargetModes);
     }
     if(v.i32(0x7f08)<1) {resetBattleAction(b,slot);return;}
     const MemberStatusImage* m=nullptr;

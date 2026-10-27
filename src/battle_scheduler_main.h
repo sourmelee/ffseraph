@@ -14,6 +14,7 @@ struct BattleSchedulerMainServices {
     int activePartyCount=0;
     std::function<bool(unsigned bank,unsigned actor,int mode,int id)> startScript;
     std::function<bool()> executeScript;
+    std::function<bool(unsigned)> playerAutoCommand,enemyAutoAction;
     // Optional continuation keeps the existing verified prefix usable without
     // acknowledging its retained CalcBattleFieldParam boundary.
     std::function<void()> calcFieldParam;

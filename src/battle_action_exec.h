@@ -2,7 +2,7 @@
 #include "battle_state.h"
 namespace seraph {
 struct BattleActionServices {
-    bool retainEnemyFallback=false;
+    bool retainEnemyFallback=false,retainTargetModes=false;
     bool retainRowChange=false;
     std::function<std::optional<unsigned>(unsigned)> enemyFallback;
     std::function<void(unsigned)> hideStatus,flashPalette,restoreStatusPalette,attackMotion,waitAnimation,initATBWait;

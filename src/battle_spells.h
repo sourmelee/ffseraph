@@ -35,6 +35,8 @@ bool battleControlMagicFamily(ConstBattleImageView magic);
 bool battleAilmentMagicFamily(ConstBattleImageView magic);
 bool battleIncapacitationMagicFamily(ConstBattleImageView magic);
 bool battleShapeMagicFamily(ConstBattleImageView magic);
+// Pure Confuse/Berserk additions; scripted/special variants remain bounded.
+bool battleAutoMagicFamily(ConstBattleImageView magic);
 // Raise/Arise: pure KO removal, with the original optional full-HP special.
 bool battleRevivalMagicFamily(ConstBattleImageView magic);
 bool battleConsumableMagicFamily(ConstBattleImageView magic);

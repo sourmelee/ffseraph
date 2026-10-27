@@ -1,0 +1,37 @@
+{
+  "scope": "Read-only original-icon/enemy-palette/ready-field renders matched to fully replayed complete checkpoint files. No original GPU parity claim.",
+  "cases": [
+    {
+      "replay": "reports/auto-command-icon-11-136.ffs",
+      "replay_sha256": "8fd1929f0ba073f6296c9d639056b8453420c7e3e7a1d49f82c6eca751a9afe3",
+      "image": "reports/auto-command-confuse-136.png",
+      "image_sha256": "ce29d074c1a4b987e09a4a087a6a6ad4cf5ea97a8892bef11335144252f75065",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/auto-command-icon-16-136.ffs",
+      "replay_sha256": "ca0eace2fc5c0ac354b9c157cee1bcda4ea5462a3e574df8e828554511af470a",
+      "image": "reports/auto-command-berserk-136.png",
+      "image_sha256": "1ab7a5110c1b664faf4744d792f15303c40f80443f5cabc2a9ab8986c9c7f5a5",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/auto-command-enemy-16-136-return.ffs",
+      "replay_sha256": "cb147cf1d30d676fbb748b109f4dc65e4101c935688c373461d3bb8ef5e10752",
+      "image": "reports/auto-command-enemy-berserk-136.png",
+      "image_sha256": "5745e9fb905cbe710fa7695f5be8885ef4321cb9e6c42d8beac3bd63e2726cec",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/auto-command-field-ready-136.ffs",
+      "replay_sha256": "712dac71c538edc5a2c980297109111da1b7ad6e0a4a3115f2d41ff0b2c5259f",
+      "image": "reports/auto-command-field-136.png",
+      "image_sha256": "af2b0656664cf4634041f0856c58685bea165a5e46b51c300490fccc0851f227",
+      "fully_replayed": true,
+      "visually_inspected": true
+    }
+  ]
+}

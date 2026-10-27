@@ -1,0 +1,42 @@
+{
+  "baseline_commit": "3e51ecebbaf5753afbfcce4481b38895c90d3f79",
+  "runtime": "0.1.135",
+  "library_path": "build/auto-command-baseline-135.lib",
+  "library_sha256": "72be033af4de8ff9b4bcf97547adf45a70496074dd2dd87272f04b507957056b",
+  "full_header_copy_manifest": "reports/auto-command-baseline-headers-135.json",
+  "header_manifest_sha256": "52970cf2566ff8e87444594c9bee6add958ef245aae94a833e498a83b44f6d3e",
+  "copied_source_headers": 106,
+  "capture_driver_sha256": "27896b38ddf7e463655e792d6d242a40cecc3f0fb8b1b80c12ca0d929fa4e941",
+  "capture_command_sha256": "f952abed7cd03d922985ce10bfbe0564665d4ae927fea025443d5dfad909368c",
+  "private_helper_source": "tests/battle_shape_magic_live_helpers.h",
+  "private_helper_sha256": "770302691ed3b914ead6599b97d46f545903bbb1f67cafeb820b5269b8a6091b",
+  "scope": "Independent original135 library and every original src header were copied before136 production edits. The frozen135 private helper was copied under a distinct include name; capture uses its original public layout. No new runtime or injected gameplay state participates.",
+  "cases": [
+    {
+      "spell": 11,
+      "files": {
+        "before": {
+          "path": "reports/auto-command-original-11-before-136.ffs",
+          "sha256": "91fecbac22f7f965e408f9f7d069fdf85dcbc6aa24ae38b4d1d650a9b75b6e33"
+        },
+        "stop": {
+          "path": "reports/auto-command-original-11-stop-136.ffs",
+          "sha256": "dbe090f6a0453a5561711e24ade6e3b57a758a66c73362e4291e6db82d29ad87"
+        }
+      }
+    },
+    {
+      "spell": 16,
+      "files": {
+        "before": {
+          "path": "reports/auto-command-original-16-before-136.ffs",
+          "sha256": "40b4420c1f8c60ab659dbd31a5e24142bf7b9af50fe0f2e1828cdbe14bcc9687"
+        },
+        "stop": {
+          "path": "reports/auto-command-original-16-stop-136.ffs",
+          "sha256": "93c203d57fcebc748f581bba164bef0f71404f28be8a8ebe8233db2a884c500f"
+        }
+      }
+    }
+  ]
+}

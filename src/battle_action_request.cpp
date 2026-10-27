@@ -24,12 +24,32 @@ bool equipped(const BattlePersistentState& game,ConstBattleImageView a) {
 }
 }
 void setBattleActionTargetBuffer(BattleState& b,BattlePersistentState& game,unsigned partySlots,unsigned mode,std::uint64_t chosen,
-    const std::function<std::optional<unsigned>()>& enemyFallback,bool retainEnemyFallback) {
+    const std::function<std::optional<unsigned>()>& enemyFallback,bool retainEnemyFallback,bool retainTargetModes) {
     auto v=b.view();
-    if(mode!=2 && mode!=4 && mode!=9) throw Unsupported("Native SetAtkTargetBuf mode "+std::to_string(mode)+" is not integrated");
-    if(mode!=2) {
+    if((mode!=0&&mode!=1&&mode!=2&&mode!=4&&mode!=5&&mode!=6&&mode!=9)||(retainTargetModes&&mode!=2&&mode!=4&&mode!=9))throw Unsupported("Native SetAtkTargetBuf mode "+std::to_string(mode)+" is not integrated");
+    if(mode==0){
         const auto slot=battleActorSlot(chosen);
-        if((chosen && (!slot || *slot<0 || *slot>=13)) || (!slot && (mode!=4 || !enemyFallback || retainEnemyFallback))) throw Unsupported("SetAtkTargetBuf requires a chosen actor or its original fallback");
+        if(chosen&&(!slot||*slot<0||*slot>=13))throw Unsupported("Chosen party target requires its actor owner");
+        if(slot&&b.actor(unsigned(*slot)).i32(0x14)==0){
+            setBattleActionTargetBuffer(b,game,partySlots,9,chosen);
+            if(v.u32(0x7f08))return;
+        }
+        setBattleActionTargetBuffer(b,game,partySlots,2);return;
+    }
+    if(mode==1||mode==5){
+        if(partySlots>5)throw Unsupported("SetAtkTargetBuf party partition exceeds five slots");
+        for(unsigned p=0x7f80;p<=0x7fe0;p+=8)v.put64(p,0);
+        clearResolved(v);v.put32(0x7f04,0);v.put32(0x7f08,0);
+        for(unsigned p=0x7f10;p<=0x7f68;p+=8)v.put64(p,0);
+        v.put64(0x7f6c,0);v.put64(0x7f74,0);v.put32(0x7e98,0);
+        for(unsigned k=mode==1?0:5;k<(mode==1?partySlots:13);++k){const auto a=b.actor(k);
+            if(!a.u8(0)||(a.u32(0xb8)&0x20400U)||(a.u32(0xb4)&0xc0U)||(a.i32(0x14)==0&&(a.u32(0xb8)&0x800U)))continue;
+            const auto n=v.u32(0x7f08);v.put64(0x7f10+8*n,battleActorHandle(int(k)));v.put32(0x7f08,n+1);
+        }return;
+    }
+    if(mode!=2&&mode!=6) {
+        const auto slot=battleActorSlot(chosen);
+        if((chosen && (!slot || *slot<0 || *slot>=13)) || (!slot && mode!=9 && (mode!=4 || !enemyFallback || retainEnemyFallback))) throw Unsupported("SetAtkTargetBuf requires a chosen actor or its original fallback");
         const auto a=slot?b.actor(unsigned(*slot)):b.actor(0);
         if(mode==4 && (!enemyFallback || retainEnemyFallback) && a.i32(0x14)!=1) throw Unsupported("SetAtkTargetBuf requires original enemy fallback selection");
         for(unsigned p=0x7f80;p<=0x7fe0;p+=8) v.put64(p,0);
@@ -54,7 +74,7 @@ void setBattleActionTargetBuffer(BattleState& b,BattlePersistentState& game,unsi
     for(unsigned p=0x7f10;p<=0x7f68;p+=8) v.put64(p,0);
     v.put64(0x7f6c,0);v.put64(0x7f74,0);
     int weight=0;std::optional<unsigned> winner;
-    for(unsigned slot=0;slot<partySlots;++slot) {
+    for(unsigned slot=mode==6?5:0;slot<(mode==6?13:partySlots);++slot) {
         const auto a=b.actor(slot);
         if(!a.u8(0) || (a.u32(0xb8)&0x20400U) || (a.u8(0xb4)&0xc0U) ||
             (a.i32(0x14)==0 && (a.u32(0xb8)&0x800U))) continue;

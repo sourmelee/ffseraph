@@ -1,0 +1,6 @@
+MAGIC 11 mask=1024 cost=7 effect=22
+BOUNDARY 11 BattleScene retained Spell 11 execution requires its native family owner: formation 1 from Map 1
+FRAME 11 7652 MP 111
+MAGIC 16 mask=512 cost=14 effect=16
+BOUNDARY 16 BattleScene retained Spell 16 execution requires its native family owner: formation 1 from Map 1
+FRAME 16 7674 MP 111

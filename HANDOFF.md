@@ -1,6 +1,70 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.135: Stone, Mini and Frog recovery
+## Current 0.1.136: Confuse and Berserk automatic commands
+
+Started clean at `3e51ecebbaf5753afbfcce4481b38895c90d3f79` (0.1.135).
+Confuse 11, Berserk 16 and pure Entice 393 now enter native spell execution.
+Status application clears guard/commands in original order, starts original
+turn counters and immediately replaces queued commands when required. Ready
+party members cancel their menu and queue Attack with native automatic charge;
+enemies retain their optional Confuse script or request automatic action 18.
+Confuse selects absolute random party/enemy sides, including self; Berserk
+uses original enemy cursor order. Combined status retains all-enemy attacks
+when the first applicable command requests them. Target modes 0/1/2/4/5/6/9
+are owned for physical attacks; remaining modes retain explicit boundaries.
+
+Actual cures within 0x5f7f reuse original command/timer recovery. Physical
+Confuse wake uses the existing native clear request. Expiry remains per turn,
+through InitATBWait; no artificial per-frame decrement or new persisted state.
+Original overhead sequences 3/10 now draw. Static enemy Berserk uses original
+red fade; Confuse alone adds no static tint. Palette priority is preserved.
+
+Real inputs apply both statuses to Nacht and Goblins, execute automatic attacks
+and cure each party status with one Remedy. A real Toad keeps eight automatic
+Berserk attacks nonlethal; the status expires naturally. Maiden's Kiss restores
+Nacht, then actual victory/results and ready field return complete. The old131
+friendly-attack failure verifies in full before rebuilding its prefix; the
+resumed physical hit damages and wakes sleeping Nacht. Both original135 spell
+failures also verify before migration, and altered old states reject. No live
+HP/status/RNG/command/inventory state is injected. No real player slot is written.
+
+All 199 Release CTest targets pass (0 failures, 1840.49s, six workers).
+New fixtures compare 7,856 original ARM calls, zero NULL hits, and regenerate
+byte-identically. All 50 saved files are read/checksummed; every one of the
+38 globally unique complete files is fully replayed (40 per-session replays).
+The 211-spell survey has 38 admitted player IDs/173 family boundaries; real
+menus expose 111. Four inspected renders match fully replayed checkpoint bytes.
+
+All 1259 prior artifacts/27 manifests remain byte-identical. Actual Slot 3
+remains runtime128, frame13360, Map1/generation19/state3246270881843632667;
+Slot 4 remains the level30 Sol/Nacht lab. Oracle0.32.0
+`f2b061fcabb7b15fe212040406983e415ed1e5f7` and Smith
+`02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc` remain untouched. All source/assets/
+fixtures are exactly pinned. No newer source or fixture update is adopted.
+
+Final verification observed independent uncommitted work in Oracle after
+the clean pre-commit audit. Its HEAD still matches the exact reviewed commit.
+Only filenames/status were inspected; dirty contents were neither read nor
+adopted. Smith remains clean. See `reports/auto-command-final-upstream-136.json`.
+
+The five battle modules are unchanged upstream. auto.py changes only the
+remembered-command helper: Memorandom should retain command -1. Its Confuse/
+Berserk/target routines are unchanged. Preserve the existing Memorandom
+discrepancy boundary for a separately verified menu batch. Oracle's event0x96
+22-byte SetScreenFilter correction and new field presentation contracts are
+review-only future opportunities. Gameplay0.13.0, presentation0.19.0 and menu
+pins remain exact; no moving tree is consumed.
+
+Enemy form models, gradual petrification, Curse addition/presentation, enemy
+revival action22, other spell/item families and known story stops stay bounded.
+Next choices: enemy forms/gradual Stone; separately pinned field presentation
+and story progression; or the now-documented Memorandom menu correction.
+One verified milestone per local commit; never push. Preserve Slots3 and4.
+
+See `docs/BATTLE_AUTO_COMMANDS.md`, `reports/auto-command-0.1.136.md`,
+`reports/auto-command-fixtures.json` and `reports/commit-0.1.136.txt`.
+
+## Historical 0.1.135: Stone, Mini and Frog recovery
 
 Started clean at `1f5a7a272f942203dc0a7a18625a6b925860a18c` (0.1.134).
 Mini 6, Toad 30 and Break 35 now have bounded native application. Golden

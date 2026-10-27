@@ -2,8 +2,14 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.135**.
+Started 2026-09-19. Native reconstruction version **0.1.136**.
 Current checkpoint notes updated 2026-10-27.
+
+**Confuse and Berserk** now take over party/enemy turns through original
+automatic commands, charge time, targeting, cures and natural expiry. The
+archived friendly-attack stop also resumes safely. Original overhead icons,
+enemy palette behavior and results/field return are verified. See
+[automatic battle commands](docs/BATTLE_AUTO_COMMANDS.md).
 
 **Stone, Mini and Frog recovery** now follows real battle input: Mallet,
 Maiden's Kiss and Golden Needle restore party forms/turns; Remedy and Esuna
