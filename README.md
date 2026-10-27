@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.130**.
-Current checkpoint notes updated 2026-10-26.
+Started 2026-09-19. Native reconstruction version **0.1.131**.
+Current checkpoint notes updated 2026-10-27.
+
+**Sleep, Paralysis and their cures** now have native recovery and command
+cancellation owners. Sleep and Basuna complete through real menu input;
+Esuna also clears these owned ailments. See [Sleep/Paralysis scope](docs/BATTLE_SLEEP_PARALYSIS.md).
 
 **Silence, Poison and Esuna** now share bounded native ailment/cure execution.
 Poison/Venom, Blind and Silence have basic application/clear owners, enemy

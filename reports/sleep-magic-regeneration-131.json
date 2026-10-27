@@ -1,0 +1,24 @@
+{
+  "fixtures": [
+    {
+      "exporter": "sleep_magic",
+      "fixture_sha256": "2e2222724d4cb1b21f20408c82203cc894eca0f3ea0559498f62f6b5dc4b6d6c",
+      "byte_identical": true
+    },
+    {
+      "exporter": "incapacitation",
+      "fixture_sha256": "b1661ae03adc4769aa0972840b036529bd1f776a8caa468871e1dbe010f3e7df",
+      "byte_identical": true
+    },
+    {
+      "exporter": "sleep_palette",
+      "fixture_sha256": "2b1d464842bffca9016c8a495784522aef96a6594e9f09ce99c9cf97c5f9098d",
+      "byte_identical": true
+    },
+    {
+      "exporter": "sleep_draw",
+      "fixture_sha256": "9a2bcf074566e9414fd7df459c3e359efde0b05e6050dcf6763becc16ad8cbb2",
+      "byte_identical": true
+    }
+  ]
+}

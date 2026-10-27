@@ -1,6 +1,51 @@
 # FFOracle native conformance
 
-## Current 0.1.130: Basic battle ailments and cures
+## Current 0.1.131: Sleep, Paralysis and compatible cures
+
+Started clean at `2803e0c47924a452f4af7ff5059c8066ab2c4fc9` (0.1.130).
+Sleep 29 and Basuna 10 now have bounded native spell execution. Esuna 20 also
+clears Sleep/Paralysis. Enemy records 343/356/373 share the owner; their
+individual encounters and a player-selected Paralysis spell are not claimed.
+
+Native additions cancel guard/command work, initialize quarter-timers and
+accumulated recovery, and remove ready-ring entries. Cures clear original timer
+words and commands. Recovery uses actual speed and RNG with original signed
+arithmetic and different Sleep/Paralysis thresholds. Stop pauses recovery;
+existing scheduler/menu rules block incapacitated actors. Original static enemy
+tints, overhead animations and neutral restoration are owned without new
+runtime texture or checkpoint fingerprint state.
+
+Real menu routes cover Sleep, Basuna, Esuna, an actual enemy Sleep miss/retry,
+undamaged natural enemy recovery and waking Nacht through an actual enemy
+physical hit. The cured party route completes victory/results/field return.
+All costs are paid once. Real routes inject no HP/MP/RNG/status/action state.
+Paralysis recovery and cure use clearly isolated pending requests through the
+actual runtime reflection/status/model services. Friendly physical target mode
+0 retains its captured failure and exact replay.
+
+The independent old130 Sleep failed state verifies before rebuilding its
+captured successful prefix. Altered states reject. Only newly owned family IDs
+migrate; generic status/interval failures reproduce their old partial image and
+only rebuild for a newly owned first failed request. Mixed unowned ailments,
+revival, scripts, interception/refund and persistent effects stay guarded.
+
+All 179 Release CTest targets pass (0 failures, 1246.87s, four workers).
+New evidence compares 7,728 original ARM calls and completes 30 full saved-
+checkpoint replays (16 unique states), plus the retained friendly-target
+failed-state replay. The survey admits 31 player IDs and retains 180 boundaries.
+All 855 earlier frozen artifacts/22 manifests and all four player saves are
+preserved. Normal Slot 3 remains runtime 0.1.128, frame 13360, Map 1/generation 19,
+state 3246270881843632667. Slot 4 remains the separate Sol/Nacht level 30 lab.
+FFOracle `3b798b8` and FFSmith `02eb9f4` stay clean and untouched; relevant
+committed Android code is unchanged. No newer update adopted.
+
+See `docs/BATTLE_SLEEP_PARALYSIS.md`, `reports/sleep-magic-0.1.131.md`,
+`reports/sleep-magic-fixtures.json` and `reports/commit-0.1.131.txt`.
+Next choices: revival/KO recovery, or confusion/Berserk and command overrides.
+Known friendly-target and field/story stops remain separate targets. Local
+commit only; never push. Preserve ordinary Slot 3 and the Slot 4 lab.
+
+## Historical 0.1.130: Basic battle ailments and cures
 
 Started clean at `2f1e753ac7e321dc2008b46dc0c8cd8be85a64fe` (0.1.129).
 Silence 5, Poison 28 and Esuna 20 now complete bounded native casting, effects,

@@ -1,0 +1,25 @@
+{
+  "scope": "Actual player-selected friendly physical attack; existing mode0 owner remains unsupported. Complete failed-state replay is a retained-boundary assertion in sleep_magic_live_story. No implementation bypass.",
+  "captures": [
+    {
+      "path": "reports/sleep-magic-friendly-target-before-131.ffs",
+      "sha256": "d25d6513394768896a0fcf1b0e7ecd40decfc759865e5ba1df153be6a23696cd",
+      "runtime": "0.1.131",
+      "state": 2304024472255260014,
+      "frame": 7891,
+      "map": 1,
+      "generation": 14,
+      "boundary": ""
+    },
+    {
+      "path": "reports/sleep-magic-friendly-target-stop-131.ffs",
+      "sha256": "faf8a1e339ac4b462c0aa1940cf3d39f2b50368c4f72b3b17e9d52506e7ad868",
+      "runtime": "0.1.131",
+      "state": 16268125528701309538,
+      "frame": 7891,
+      "map": 1,
+      "generation": 14,
+      "boundary": "BattleScene retained Native SetAtkTargetBuf mode 0 is not integrated: formation 1 from Map 1"
+    }
+  ]
+}

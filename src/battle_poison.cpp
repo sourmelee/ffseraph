@@ -5,6 +5,7 @@
 #include "battle_timing.h"
 #include "battle_magic_factors.h"
 #include "battle_regen.h"
+#include "battle_incapacitation.h"
 #include <algorithm>
 namespace seraph {
 namespace {
@@ -17,7 +18,7 @@ bool addBattlePoisonStatus(BattleState& b,unsigned slot){
     if(pending&3U){auto status=a.u32(0xb4)|(pending&3U);if(status&2U)status&=~1U;a.put32(0xb4,status);a.put32(0x1d8,poisonTimer(b,a));}
     return false; // These branches do not request death/rebuild; the outer reflection clears pending work.
 }
-bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigned)>& waitAnimation,const BattleControlServices& control) {
+bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigned)>& waitAnimation,const BattleControlServices& control,BattleRandom* intervalRandom) {
     const auto c=b.view();
     if(c.i32(0x15c)>0 && c.i32(0x15c)<=16)
         throw Unsupported("before CheckChrStatusInterval element-expiry palette ownership");
@@ -35,7 +36,7 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
             throw Unsupported("before CheckChrStatusInterval factor status work");
         for(unsigned timer:{0x1e0U,0x1e4U,0x1e8U}) if(a.i32(timer)>0)
             throw Unsupported("before CheckChrStatusInterval timed magic status work");
-        if(a.u32(0xb4)&0x1900U)
+        if((a.u32(0xb4)&0x100U)||((a.u32(0xb4)&0x1800U)&&(!intervalRandom||!waitAnimation)))
             throw Unsupported("before CheckChrStatusInterval ailment work");
     }
     // Validate periodic death/display dependencies on a value copy before any
@@ -77,6 +78,7 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
             const int result=type==4?checkBattleRegenInterval(b,slot):(type==3||type==5||type==17)?checkBattleControlInterval(b,slot,type,statusServices):int(checkBattleFactorMagicStatusInterval(b,slot,type));
             if(result==3){queued=true;v.put8(0x7db3,1);}else if(result==2){queued=true;changed=true;}else if(result==1)changed=true;
         }
+        if(intervalRandom)changed=checkBattleIncapacitationInterval(b,*intervalRandom,slot)||changed;
         if(!(a.u32(0xb8)&2U)&&(a.u32(0xb4)&3U)){
             const auto counter=s32(std::int64_t(a.i32(0x1d8))-a.i32(0x138));a.put32(0x1d8,counter);
             if(counter<1){

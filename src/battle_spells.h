@@ -33,6 +33,7 @@ bool battleStatusMagicFamily(ConstBattleImageView magic);
 bool battleRegenMagicFamily(ConstBattleImageView magic);
 bool battleControlMagicFamily(ConstBattleImageView magic);
 bool battleAilmentMagicFamily(ConstBattleImageView magic);
+bool battleIncapacitationMagicFamily(ConstBattleImageView magic);
 bool calcBattleControlMagicStatus(BattleState&,unsigned target,unsigned type,int duration,unsigned liveTargets);
 bool calcBattleRegenMagicStatus(BattleState&,unsigned target,int duration,unsigned liveTargets);
 bool calcBattleFactorMagicStatus(BattleState&,unsigned target,unsigned kind,int duration,unsigned liveTargets);
@@ -53,6 +54,7 @@ struct BattleSpellServices {
     std::function<void(int)> effectDelay;
     bool retainSharedFamilyBoundary=false;
     bool retainAilmentFamilyBoundary=false;
+    bool retainIncapacitationFamilyBoundary=false;
 };
 void execBattleSpellAction(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned slot,
     const BattleActionServices&,const BattleSpellServices&);

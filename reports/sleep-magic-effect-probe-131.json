@@ -1,0 +1,83 @@
+{
+  "scope": "Isolated adapter-only EFD asset probe; effects are explicitly invoked without a live battle command. No gameplay or native numeric conformance claim.",
+  "cases": [
+    {
+      "spell": 29,
+      "target": 5,
+      "bank": 4,
+      "entry": 47,
+      "duration": 60,
+      "executed_frames": 60,
+      "allocated_effects": 1,
+      "sampled_rasters": 3,
+      "nontransparent_sample_pixels": 4150,
+      "sound_requests": 1,
+      "owners_restored": true
+    },
+    {
+      "spell": 29,
+      "target": 1,
+      "bank": 4,
+      "entry": 47,
+      "duration": 60,
+      "executed_frames": 60,
+      "allocated_effects": 1,
+      "sampled_rasters": 3,
+      "nontransparent_sample_pixels": 4150,
+      "sound_requests": 1,
+      "owners_restored": true
+    },
+    {
+      "spell": 10,
+      "target": 1,
+      "bank": 4,
+      "entry": 39,
+      "duration": 40,
+      "executed_frames": 40,
+      "allocated_effects": 4,
+      "sampled_rasters": 3,
+      "nontransparent_sample_pixels": 5836,
+      "sound_requests": 1,
+      "owners_restored": true
+    },
+    {
+      "spell": 20,
+      "target": 1,
+      "bank": 4,
+      "entry": 26,
+      "duration": 60,
+      "executed_frames": 60,
+      "allocated_effects": 3,
+      "sampled_rasters": 3,
+      "nontransparent_sample_pixels": 17168,
+      "sound_requests": 1,
+      "owners_restored": true
+    },
+    {
+      "spell": 343,
+      "target": 1,
+      "bank": 4,
+      "entry": 117,
+      "duration": 45,
+      "executed_frames": 45,
+      "allocated_effects": 1,
+      "sampled_rasters": 3,
+      "nontransparent_sample_pixels": 2381,
+      "sound_requests": 1,
+      "owners_restored": true
+    },
+    {
+      "spell": 356,
+      "target": 1,
+      "bank": 4,
+      "entry": 118,
+      "duration": 20,
+      "executed_frames": 20,
+      "allocated_effects": 1,
+      "sampled_rasters": 3,
+      "nontransparent_sample_pixels": 72455,
+      "sound_requests": 1,
+      "owners_restored": true
+    }
+  ]
+}

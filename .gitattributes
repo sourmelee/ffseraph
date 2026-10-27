@@ -298,3 +298,18 @@ reports/ailment-magic*.log text eol=lf
 reports/ailment-magic*.ffs -text
 reports/upstream-review-0.1.130.json text eol=lf
 reports/commit-0.1.130.txt text eol=lf
+
+# Sleep/Paralysis lifecycle and cure evidence131.
+tools/export_sleep_*_arm.py text eol=lf
+tools/export_incapacitation_arm.py text eol=lf
+tools/inspect_sleep_magic_effects.py text eol=lf
+tools/sleep_magic_effect_probe.cpp text eol=lf
+tests/battle_sleep_magic_live_helpers.h text eol=lf
+docs/BATTLE_SLEEP_PARALYSIS.md text eol=lf
+reports/sleep-*.json text eol=lf
+reports/incapacitation*.json text eol=lf
+reports/sleep-magic*.md text eol=lf
+reports/sleep-magic*.log text eol=lf
+reports/sleep-magic*.ffs -text
+reports/upstream-review-0.1.131.json text eol=lf
+reports/commit-0.1.131.txt text eol=lf

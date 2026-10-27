@@ -25,6 +25,7 @@ struct BattleSchedulerMainServices {
     std::function<bool()> checkEnd;
     std::function<void(const char*)> record;
     BattleControlServices controlStatus;
+    BattleRandom* intervalRandom=nullptr;
 };
 // Frozen atb_hold, with the original signed count and config word. Counts above
 // five retain a native ownership boundary before reading outside the party.

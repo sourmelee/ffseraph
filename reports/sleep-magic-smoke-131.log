@@ -1,0 +1,8 @@
+CAST 29 target=1 frame=7778 MP=111->104 palettes=1
+CAST 10 target=1 frame=8070 MP=104->94 palettes=0
+CAST 29 target=5 frame=7774 MP=111->104 palettes=0
+CAST 29 target=5 frame=8094 MP=104->97 palettes=1
+CAST 29 target=1 frame=7778 MP=111->104 palettes=1
+CAST 29 target=1 frame=7778 MP=111->104 palettes=1
+CAST 20 target=1 frame=8109 MP=104->89 palettes=1
+SLEEP live casts=7 field=8375 recovery=10609 physical_wake=8727 full_replays=0 smoke=1

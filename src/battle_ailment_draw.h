@@ -8,7 +8,7 @@ struct BattleAilmentAnimation {
     std::uint32_t color=0xffffffffU;
 };
 // Read-only StatusDispDraw / DrawBtlStatusAnime projection for Blind, Silence,
-// Poison and Venom. Uses borrowed sysanm entry3, never runtime texture owners.
+// Poison, Venom, Sleep and Paralysis. Uses borrowed sysanm entry3, never runtime texture owners.
 std::optional<BattleAilmentAnimation> battleBasicAilmentDraw(const BattleState&,unsigned slot,
     bool visible,std::array<float,2> position,std::array<float,2> offset,unsigned flip);
 std::vector<BattleDrawCommand> battleBasicAilmentSprites(const BattleAilmentAnimation&,
