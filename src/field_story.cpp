@@ -935,6 +935,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         apply.clearStatus=[this](unsigned slot){const auto removed=battle.actor(slot).u32(0xdc)&battle.actor(slot).u32(0xb4);
                             if(legacyBoundaryValidation_.rfind("BattleScene retained ClsStatus requires its native non-poison owner: formation ",0)==0){clearBattlePoisonStatus(battle,slot);return;}
                             if(removed&0x80U){const auto a=battle.actor(slot);if(a.i32(0x14)!=0)throw Unsupported("Enemy revival requires its original appearance action 22");if(a.u64(0x188))throw Unsupported("Revival requires the owned persistent wait-effect release");clearBattleKOStatus(battle,battlePersistent.random,slot);}
+                            else if((removed&0x4000U)&&!(removed&~0x580fU))clearBattleCureAilments(battle,slot);
                             else if((removed&0x1800U)&&!(removed&~0x180fU))clearBattleIncapacitation(battle,slot);
                             else if((removed&0xcU)&&!(removed&~0xfU))clearBattleBasicAilments(battle,slot);else clearBattlePoisonStatus(battle,slot);};
                         apply.reviveCharacter=[this](unsigned slot){reviveBattleActor(slot);};

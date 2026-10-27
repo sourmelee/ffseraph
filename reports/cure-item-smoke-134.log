@@ -1,0 +1,16 @@
+ITEM 430 magic=309 target=1 frame=7980 stock=99->98 MP=106->106
+CAST 5 target=1 frame=8330 MP=106->101 palettes=0
+ITEM 434 magic=313 target=1 frame=8569 stock=99->98 MP=101->101
+CAST 28 target=1 frame=8899 MP=101->99 palettes=1
+ITEM 432 magic=311 target=1 frame=9136 stock=99->98 MP=99->99
+CAST 29 target=1 frame=9460 MP=99->92 palettes=1
+ITEM 434 magic=313 target=1 frame=9745 stock=98->97 MP=92->92
+CAST 29 target=1 frame=10069 MP=92->85 palettes=1
+ITEM 434 magic=313 target=1 frame=10342 stock=97->96 MP=85->85
+ITEM 431 magic=310 target=1 frame=10579 stock=99->98 MP=85->85
+ITEM 433 magic=312 target=1 frame=10888 stock=99->98 MP=85->85
+ITEM 432 magic=311 target=1 frame=11165 stock=98->97 MP=85->85
+ITEM 431 magic=310 target=1 frame=7737 stock=99->98 MP=111->111
+ITEM 433 magic=312 target=1 frame=7738 stock=99->98 MP=111->111
+ITEM 434 magic=313 target=1 frame=7739 stock=99->98 MP=111->111
+CURE items=8 spells=4 field=11470 full_replays=0 isolated=3

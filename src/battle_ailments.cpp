@@ -1,5 +1,6 @@
 #include "battle_ailments.h"
 #include "battle_poison.h"
+#include "battle_incapacitation.h"
 namespace seraph {
 bool addBattleBasicAilments(BattleState& b,unsigned slot,const std::function<void(unsigned)>& clearWaitEffect){
     auto a=b.actor(slot);const auto pending=a.u32(0xe4);
@@ -16,6 +17,17 @@ bool addBattleBasicAilments(BattleState& b,unsigned slot,const std::function<voi
 void clearBattleBasicAilments(BattleState& b,unsigned slot){auto a=b.actor(slot);const auto removed=a.u32(0xdc)&a.u32(0xb4);
     if(removed&~0xfU)throw Unsupported("ClsStatus requires its native unowned ailment handler");
     auto status=a.u32(0xb4)&~(removed&0xcU);if(removed&3U)status&=~3U;a.put32(0xb4,status);
+}
+void clearBattleCureAilments(BattleState& b,unsigned slot){
+    auto a=b.actor(slot);const auto removed=a.u32(0xdc)&a.u32(0xb4);
+    if(removed&~0x580fU)throw Unsupported("ClsStatus requires its native unowned ailment handler");
+    // Original ClsStatus clears0x614c before Poison/Paralysis/Sleep. The newly
+    // owned part is Curse0x4000; the existing helpers preserve the rest.
+    a.put32(0xb4,a.u32(0xb4)&~(removed&0x4000U));clearBattleIncapacitation(b,slot);
+}
+bool cureAilmentLegacyStepOwned(const BattleState& b){
+    for(unsigned k=0;k<13;++k){const auto a=b.actor(k);if(!a.u8(0)||!(a.u32(0xbc)&0x400U))continue;const auto removed=a.u32(0xdc)&a.u32(0xb4);return (removed&0x4000U)&&!(removed&~0x580fU);}
+    return false;
 }
 bool basicAilmentLegacyStepOwned(const BattleState& b,bool clearing){
     for(unsigned k=0;k<13;++k){const auto a=b.actor(k);if(!a.u8(0)||!(a.u32(0xbc)&0x400U))continue;

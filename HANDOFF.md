@@ -1,6 +1,62 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.133: Battle recovery consumables
+## Current 0.1.134: Common battle status cures
+
+Started clean at `c94e70970e92da351656f910127d6b6c3efc0ab9` (0.1.133).
+Echo Grass 430, Eye Drops 431, Antidote 432, Sacred Candle 433 and Remedy 434 now
+share the original item action. Their effects 309–313 queue native signed
+clear masks, play the retail cure effect and consume exactly one item without
+spending caster MP. Healthy targets still consume once, matching the original.
+
+Curse removal 0x4000 is newly owned, in original order before basic ailments,
+Poison and Sleep/Paralysis cleanup. Existing command/ready-ring and timer
+owners are reused. Only actual removed bits within 0x580f are accepted. Remedy
+keeps a boundary for actual Stone, transformation, Confuse/Berserk and other
+unowned bits. Golden Needle, Maiden's Kiss and Mallet remain separate owners.
+Curse removal also serves already admitted Basuna/Esuna; their other actual
+unowned cure bits stay guarded. No new persisted state is introduced.
+
+Real inputs start from Nacht's real Silence. Echo Grass cures it; another real
+Silence is cured by Remedy, real Poison by Antidote, and real Sleep by Remedy.
+The first Sleep attempt retains an actual enemy physical wake before Remedy;
+its empty use still consumes once. A second real attempt cures Sleep. Real
+healthy Eye Drops/Sacred Candle/Antidote uses are preserved. Nacht attacks and
+victory/results hand off to the field at 11470. A separate saved-input
+continuation proves a fully restored, controllable field at 11486, Map 1/
+generation 15, after 16 neutral frames. No live state is injected here.
+
+Separate, explicitly isolated adapters seed Blind/Curse/mixed preconditions
+and run actual item UI, consumption, effects, reflection and removal. Existing
+pending Blind/incapacitation/poison additions use runtime services; Curse is a
+seeded bit. They emit no replayable-looking saves and make no real player
+Curse/Blind infliction or Curse presentation claim.
+
+The independent old 133 failure 12769923082844876065 verifies before rebuilding
+prefix 6154120735561392782 at 7892, Map 1/generation 14, MP 106, Echo Grass stock 99.
+Altered captures reject. Only owned item requests or first actual Curse-clear
+requests migrate after complete old-state verification. Mixed unowned removals
+keep their old failure. All previous expected outputs remain frozen.
+
+All 190 Release CTest targets pass (0 failures, 2292.12s, four workers).
+New evidence compares 1,600 original ARM calls and completes 50 full saved-
+checkpoint replays (27 unique states), including a supplementary replay
+through complete field restoration. Three isolated adapter cases are separate.
+The 211-spell survey stays at 33 admitted player IDs and 178 family boundaries.
+All 1063 older frozen artifacts/25 manifests and all four player slots are
+preserved. Normal Slot 3 stays runtime 0.1.128, frame 13360, Map 1/generation 19,
+state 3246270881843632667. Slot 4 remains the level 30 Sol/Nacht lab.
+FFOracle 0.32.0 `f2b061fcabb7b15fe212040406983e415ed1e5f7` and FFSmith
+`02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc` are unchanged and untouched. The
+field/presentation updates remain review-only; no newer code/fixture adopted.
+
+See `docs/BATTLE_CURE_ITEMS.md`, `reports/cure-item-0.1.134.md`,
+`reports/cure-item-fixtures.json` and `reports/commit-0.1.134.txt`.
+Next choices: Stone/Mini/Frog cure and model restoration, Confuse/Berserk and
+command behavior, or a separately pinned 0.32.0 field-presentation batch.
+Known story stops stay separate. Local commit only; never push. Preserve
+ordinary Slot 3 and the Slot 4 lab.
+
+## Historical 0.1.133: Battle recovery consumables
 
 Started clean at `39e4868cc376f2da45895f963a95112b57b4f099` (0.1.132).
 The shared native item action now owns Potion, Hi-Potion, X-Potion, Ether,

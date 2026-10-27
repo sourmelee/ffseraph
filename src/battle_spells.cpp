@@ -259,7 +259,9 @@ bool battleConsumableMagicFamily(ConstBattleImageView m){
     const bool fixed=(m.u16(0x22)==1||m.u16(0x22)==2)&&m.u16(0x24)==2&&m.i16(0x28)==6&&!m.i16(0x34)&&!m.u8(0x3e)&&!m.u16(0x40);
     const bool full=!m.u16(0x22)&&!m.u16(0x24)&&m.i16(0x28)==1&&m.i16(0x34)==3&&!m.u8(0x3e)&&!m.u16(0x40);
     const bool revive=!m.u16(0x22)&&!m.u16(0x24)&&m.i16(0x28)==1&&!m.i16(0x34)&&m.u8(0x3e)==2&&m.u16(0x40)==0x80;
-    return !m.u8(0x10)&&(fixed||full||revive)&&!(m.u16(0x42)&~0x134U)&&!m.u32(0x38)&&!m.i16(0x36)&&!m.i16(0x48)&&!m.i16(0x4a)&&!m.i16(0x4c)&&
+    const unsigned mask=m.u16(0x40);
+    const bool cure=!m.u16(0x22)&&!m.u16(0x24)&&m.i16(0x28)==1&&!m.i16(0x34)&&m.u8(0x3e)==2&&!(mask&0x80U)&&(mask&0x580fU);
+    return !m.u8(0x10)&&(fixed||full||revive||cure)&&!(m.u16(0x42)&~0x134U)&&!m.u32(0x38)&&!m.i16(0x36)&&!m.i16(0x48)&&!m.i16(0x4a)&&!m.i16(0x4c)&&
         !(m.u16(0x56)&~0x404U)&&m.u8(0x52)<=27&&m.u8(0x53)<=27&&m.u8(0x54)<=2;
 }
 bool battleConsumableLegacyOwned(const BattleState& b,const BattlePersistentState& g){

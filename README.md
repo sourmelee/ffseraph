@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.133**.
+Started 2026-09-19. Native reconstruction version **0.1.134**.
 Current checkpoint notes updated 2026-10-27.
+
+**Common battle cures** now include Echo Grass, Eye Drops, Antidote, Sacred
+Candle and Remedy for supported ailments. Actual removal controls the cure;
+Stone, transformations and other unowned states retain boundaries. See
+[battle cure scope](docs/BATTLE_CURE_ITEMS.md).
 
 **Battle recovery items** now run through real item selection, one-time stock
 consumption, original effects and battle return. Potions, ethers, Phoenix Down,

@@ -1,0 +1,22 @@
+{
+  "baseline_commit": "c94e70970e92da351656f910127d6b6c3efc0ab9",
+  "baseline_runtime": "0.1.133",
+  "capture": "Actual Item/Echo Grass inputs against the unchanged old133 Release core and matching header/helper, starting from the frozen real Silence cast. No gameplay state injection.",
+  "source": "reports/ailment-magic-silence-130-return.ffs",
+  "source_sha256": "82152b4000eb1f17e61296e5bad2d09c2067f6b8643bd2079bc96f7d5041f527",
+  "library_sha256": "396e80b7af5ed0aed6c241fd9d324ac9e50637b1f640bf5dbb4f3c3adce51e6c",
+  "header_sha256": "a3e14cea576026c5b3175a682b6181a266f26a400d810329fb3c68326a69618e",
+  "helper_sha256": "719cd2f8778f7c94f3b46de2021362bdda3072421eb1c228b60b73bc8aa32e16",
+  "before_sha256": "f6ade7e29ecf0a4c0c724f9051685d2e15eef090d7c008b55307d0f10845c5b7",
+  "failed_sha256": "3332f990e10e9d9346ea6001b4ff4d35e16a8a1e9e2a1ada50fc024e2c6fea9c",
+  "before_state": 6154120735561392782,
+  "failed_state": 12769923082844876065,
+  "frame": 7892,
+  "map": 1,
+  "generation": 14,
+  "MP": 106,
+  "target_status": 8,
+  "item_stock": 99,
+  "cure-item-original-driver-134.cpp": "3b718de0ed262be484e10ac1b7f1872f2c7cf1c3afa337b3bc079aab692c5860",
+  "cure-item-original-capture-134.cmd": "c5e240c7828fd33e8abf21ff8ad4d7217021f4da711375e3abcb2cd470cc3072"
+}

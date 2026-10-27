@@ -343,3 +343,18 @@ reports/consumable-magic*.cpp text eol=lf
 reports/consumable-magic*.cmd text eol=lf
 reports/upstream-review-0.1.133.json text eol=lf
 reports/commit-0.1.133.txt text eol=lf
+
+tests/fixtures/cure_*_arm.txt text eol=lf
+tests/battle_cure_item_live_helpers.h text eol=lf
+tools/export_cure_*_arm.py text eol=lf
+tools/inspect_cure_item_effects.py text eol=lf
+tools/cure_item_effect_probe.cpp text eol=lf
+docs/BATTLE_CURE_ITEMS.md text eol=lf
+reports/cure-*.json text eol=lf
+reports/cure-item*.md text eol=lf
+reports/cure-*.log text eol=lf
+reports/cure-item*.ffs -text
+reports/cure-item*.cpp text eol=lf
+reports/cure-item*.cmd text eol=lf
+reports/upstream-review-0.1.134.json text eol=lf
+reports/commit-0.1.134.txt text eol=lf
