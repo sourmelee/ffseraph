@@ -1,6 +1,60 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.136: Confuse and Berserk automatic commands
+## Current 0.1.137: Enemy forms and gradual petrification
+
+Started clean at `bbd18e334addf3b45b40b96a08d04f0e490bb720` (0.1.136).
+Enemy Mini/Frog changes now load the original alternate controller and run
+action 21. Image 83 is Mini, 82 is Frog; clearing restores the actual monster
+record image/palette. Preserve current visibility/cached color, native nested
+action choice, sounds 45/95, controller blink order, old-image disposal and the
+same scene object. Existing unsupported alternate-model calls without the
+new explicit current-object owner retain their boundary.
+
+Gradual Stone (0x100) now applies/progresses through AddSlowlyStone. First use
+sets count 0; repeat applications add 5 and status intervals add 1. Above 19,
+party members receive Stone through original cleanup; enemies use original
+death ownership. Preserve signed timer arithmetic, Stop/skip rules, completion
+priority and ordinary cure counter retention. Beak 359/Petrifying Gaze 365
+are pure enemy-only records; no new learned player spell is fabricated.
+Existing Golden Needle, Remedy and Esuna removal already own actual 0x100 removal.
+The original count-dependent grayscale and overhead sequence 5 now draw.
+
+Real inputs resume two independently captured original 136 enemy-form stops.
+These stops occur after MP payment: resume spends zero additional MP. Both
+controller images blink, actual Mallet/Maiden's Kiss restore the Goblin,
+both forms are reapplied, and Esuna restores each again. Victory/results
+handoff occurs at 9340; the visible controllable field returns at 9356,
+Map 1/generation 15. No live HP/status/RNG/action/inventory injection.
+Enemy-only gradual Stone has native setter/spell/interval/cure/palette/display
+contract coverage; no natural Beak/Gaze encounter replay is claimed.
+
+All 206 Release CTest targets pass (0 failures, 1637.23s, eight workers).
+New fixtures compare 8,048 original ARM calls, zero NULL hits, and regenerate
+byte-identically. All 33 saved files are read/checksummed; all 20 distinct
+complete files are fully replayed. The 211-spell survey retains 38 admitted
+player IDs and 173 family boundaries; actual menus expose 111. Four inspected
+renders match fully replayed checkpoint bytes.
+
+All 1,372 prior artifacts/28 manifests and all four real player slots are
+preserved. Normal Slot 3 stays runtime 128/frame 13360/Map 1/gen 19/
+state 3246270881843632667; Slot 4 stays the level 30 Sol/Nacht lab.
+Gameplay 0.13.0, presentation 0.19.0 and menu pins remain exact. Oracle was
+dirty at the start; only immutable committed blobs and the pinned native
+binary/copied harness are used. No newer code or fixture update is adopted;
+Oracle/Smith are never written. See the source review for observed HEAD/status.
+
+Curse addition/presentation, enemy revival action 22, general Auto-battle,
+remaining spell/item/script families and known story stops remain bounded.
+Next choices: (1) battle utility/status spells, starting with the visible
+Blink 14, Reflect 21 and Dispel 22 boundaries; (2) separately pinned field
+presentation/story progression; (3) the Memorandom menu correction.
+Choose the next batch before implementing it.
+One verified milestone per local commit; never push. Preserve Slots 3 and 4.
+
+See `docs/BATTLE_PETRIFICATION.md`, `reports/petrify-magic-0.1.137.md`,
+`reports/petrify-magic-fixtures.json` and `reports/commit-0.1.137.txt`.
+
+## Historical 0.1.136: Confuse and Berserk automatic commands
 
 Started clean at `3e51ecebbaf5753afbfcce4481b38895c90d3f79` (0.1.135).
 Confuse 11, Berserk 16 and pure Entice 393 now enter native spell execution.

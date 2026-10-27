@@ -15,9 +15,9 @@ std::string encode(const PaletteController& c){Bytes b;auto word=[&](std::uint32
     for(const auto* p:{&c.target,&c.eventStart,&c.eventEnd}){word(p->blend);for(auto f:p->multiply)word(bits(f));for(auto f:p->add)word(bits(f));}return hex(b);}
 std::string encode(const PaletteColor& c){PaletteController work;work.target=c;return encode(work).substr(56,72);}
 void guards(){
-    for(unsigned field:{0x138U,0x140U,0x144U,0x14cU,0xb4U,0xb8U,0xc0U}){
+    for(unsigned field:{0x138U,0x140U,0x144U,0x14cU,0xb8U,0xc0U}){
         BattleState b;PaletteControllers p;BattlePlayerModel model;model.textures={14};p.loadImage(14,true,1);auto a=b.actor(0);a.put8(0,1);a.put8(0x628,1);a.put32(0x138,16);a.put32(0x140,32);a.put32(0x144,32);a.put32(0x14c,32);
-        a.put32(field,field==0xb4?0x100U:field==0xb8?0x20U:field==0xc0?4U:17U);
+        a.put32(field,field==0xb8?0x20U:field==0xc0?4U:17U);
         bool rejected=false;try{setBattleStatusPalette(model,a,p);}catch(const Unsupported&){rejected=true;}check(rejected,"Unowned status/factor palette dependency must remain a boundary");
     }
     BattleState b;PaletteControllers p;BattlePlayerModel model;b.actor(0).put8(0,1);b.actor(0).put8(0x62a,1);setBattleStatusPalette(model,b.actor(0),p);check(!b.actor(0).u8(0x62a),"Empty image list clears only native62a owner");

@@ -1,0 +1,10 @@
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
+  battle_player_model_tests.cpp
+  seraph_battle_player_model_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_player_model_tests.exe
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
+  status_palette_tests.cpp
+  seraph_status_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_status_palette_tests.exe

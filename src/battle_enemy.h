@@ -22,7 +22,8 @@ struct BattleEnemyWork {
 // SetMagicStatus(_,0,_): Float has no timer and respects both immunity owners.
 bool setBattleMagicFloatStatus(BattleImageView);
 void setBattleEnemyModel(BattleEnemyModelWork&,BattleImageView,int image,int palette,
-    bool alternate,FieldEffects&,FieldResources&,const BattleAnimationLoader&);
+    bool alternate,FieldEffects&,FieldResources&,const BattleAnimationLoader&,const BattlePlayerModel* currentObject=nullptr);
+void copyBattleEnemyController(BattlePlayerModel&,const BattlePlayerModel&);
 // Auto timed statuses are a later explicit callee boundary when any bit0..17
 // is present. The actual opening enemy has none; no status call is skipped.
 void setBattleEnemy(BattleEnemyObject&,BattleEnemyModelWork&,BattlePlayerModel& objectModel,

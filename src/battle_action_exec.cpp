@@ -312,6 +312,7 @@ bool execBattleCharacterActions(BattleState& b,BattlePersistentState& game,unsig
         } else if(action==1) attack(b,game,partySlots,slot,services);
         else if(action==10) actionStart(b,game,slot,services);
         else if(action==17) actionEnd(b,slot,services);
+        else if(action==21&&services.enemyTransform)services.enemyTransform(slot);
         else if(action==24) execBattleEnemyDeathAction(b,slot,services);
         else if((action==2||action==11||action==12||action==14)&&services.spellAction) services.spellAction(slot);
         else if(action==0) {resetBattleAction(b,slot);call(services.initATBWait,"InitATBWait",slot);a.put32(0x638,0);call(services.waitAnimation,"SetChrWaitAnim",slot);}

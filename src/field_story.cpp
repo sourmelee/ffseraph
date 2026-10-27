@@ -1,6 +1,8 @@
 #include "battle_ailments.h"
 #include "battle_shapes.h"
 #include "battle_auto_command.h"
+#include "battle_petrification.h"
+#include "battle_enemy_transform.h"
 #include "battle_incapacitation.h"
 #include "battle_revival.h"
 #include "battle_spells.h"
@@ -672,6 +674,27 @@ bool FieldStoryRuntime::checkAutomaticPlayerCommand(unsigned slot){
     automatic.startGuestScript=[this](unsigned k,int id){return startNativeBattleScript(battle,battleScene.script,0,k,4,id,[this](const char* phase){record(phase);});};
     return checkBattlePlayerAutoCommand(battle,battlePersistent,slot,automatic);
 }
+bool FieldStoryRuntime::advanceGradualStone(unsigned slot,int step){
+    BattleDeathServices death;death.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Gradual Stone requires persistent wait-effect release");};
+    death.clearGuard=[this,&death](unsigned k){clearBattleGuard(battle,k,death);};
+    death.setMagicStatus=[this](unsigned k,unsigned type,int time){setBattleTimedStatus(k,type,time);};
+    return addBattleGradualStone(battle,slot,step,death,[this](unsigned k,bool hook){killBattleActor(k,hook);});
+}
+void FieldStoryRuntime::transformEnemy(unsigned slot,bool animate){
+    BattleEnemyTransformServices transform;transform.model=[this](unsigned k,int image,int palette){
+        const auto loader=[this](unsigned id){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,id));};
+        setBattleEnemyModel(battleEnemies.templates.at(k-5),battle.actor(k),image,palette,true,*scene.effects,resources,loader,&battleModels.at(k));};
+    BattleActionServices action;action.hideStatus=[this](unsigned k){hideBattleStatusDisplay(battle.actor(k));};
+    setBattleEnemyTransformStatus(battle,battlePersistent,slot,animate,action,transform);
+}
+void FieldStoryRuntime::stepEnemyTransformation(unsigned slot){
+    BattleEnemyTransformServices transform;transform.copyController=[this](unsigned k,unsigned bank){copyBattleEnemyController(battleModels.at(k),battleEnemies.templates.at(k-5).controllers.at(bank));};
+    transform.disposeTexture=[this](int texture){if(texture<19||texture>=35)throw Unsupported("Enemy transform texture outside original enemy banks");resources.palette.controllers.resetEvent(texture);resources.palette.controllers.disposeImage(texture);};
+    BattleActionServices action;action.reserveSecondarySE=[this](int id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
+    action.waitAnimation=[this](unsigned k){setBattleWaitAnimation(battle,battle.actor(k),battleModels.at(k),resources.palette.controllers);};
+    action.restoreStatusPalette=[this](unsigned k){setBattleStatusPalette(battleModels.at(k),battle.actor(k),resources.palette.controllers);};
+    execBattleEnemyTransform(battle,slot,action,transform);
+}
 void FieldStoryRuntime::killBattleActor(unsigned slot,bool checkHook){
     if(legacyBoundaryValidation_=="BattleScene retained ReflectionDamage requires DeadBtlCharacter: formation 4 from Map 1")
         throw Unsupported("ReflectionDamage requires DeadBtlCharacter");
@@ -808,6 +831,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             BattleATBServices atb;atb.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleStatusDisplay(battle.actor(n));};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
                             BattleATBWaitWork work;initBattleATBWait(work,battle,slot,atb);
                         };
+                        if(legacyBoundaryValidation_.find("ChrActionExec action 21 step ")==std::string::npos)action.enemyTransform=[this](unsigned k){stepEnemyTransformation(k);};
                         action.hideStatus=[this](unsigned slot){hideBattleStatusDisplay(battle.actor(slot));};
                         action.setAnimation=[this](unsigned slot,int sequence) {
                             const auto h=battle.actor(slot).u64(0x648);
@@ -950,6 +974,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 throw Unsupported("ReflectionDamage requires AddStatus");
                             const auto pending=battle.actor(slot).u32(0xe4);
                             if(legacyBoundaryValidation_.rfind("BattleScene retained AddStatus requires the original non-poison status owner: formation ",0)==0)return addBattlePoisonStatus(battle,slot);
+                            if((pending&0x100U)&&!(pending&~0x1f7fU))return addBattlePetrificationStatus(battle,battlePersistent,slot,shape,[this](unsigned k){return checkAutomaticPlayerCommand(k);},[this](unsigned k,int step){return advanceGradualStone(k,step);});
                             if((pending&0x600U)&&!(pending&~0x1e7fU))return addBattleAutoStatus(battle,battlePersistent,slot,shape,[this](unsigned k){return checkAutomaticPlayerCommand(k);});
                             if((pending&0x70U)&&!(pending&~0x187fU))return addBattleShapeStatus(battle,slot,shape);
                             if((pending&0x1800U)&&!(pending&~0x180fU)){
@@ -970,6 +995,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             else if((removed&0x4000U)&&!(removed&~0x580fU))clearBattleCureAilments(battle,slot);
                             else if((removed&0x1800U)&&!(removed&~0x180fU))clearBattleIncapacitation(battle,slot);
                             else if((removed&0xcU)&&!(removed&~0xfU))clearBattleBasicAilments(battle,slot);else clearBattlePoisonStatus(battle,slot);};
+                        if(legacyBoundaryValidation_.find("ReflectionDamage requires SetEnemyTransformStatus")==std::string::npos)
+                            apply.setEnemyTransform=[this](unsigned k,bool animated){transformEnemy(k,animated);};
                         apply.reviveCharacter=[this](unsigned slot){reviveBattleActor(slot);};
                         apply.calcFieldParam=[this] {calcBattleFieldParam(battle,battlePersistent);};
                         apply.calcActivateParam=[this](bool) {
@@ -1083,6 +1110,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 return checkBattleEnemyAutoAction(battle,battlePersistent,k,automatic);};
                         main.executeScript=services.executeScript;
                         main.setWaitAnim=services.waitAnimation;
+                        if(legacyBoundaryValidation_.find("before CheckChrStatusInterval ailment work")==std::string::npos)
+                            main.controlStatus.gradualStone=[this](unsigned k,int step){return advanceGradualStone(k,step);};
                         main.controlStatus.deadCharacter=[this](unsigned k,bool hook){killBattleActor(k,hook);};
                         main.controlStatus.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Control status requires the owned persistent wait-effect release");};
                         main.checkEnd=services.checkEnd;

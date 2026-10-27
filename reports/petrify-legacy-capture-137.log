@@ -1,0 +1,6 @@
+CAST 6 target=5 frame=7754 MP=111->105 palettes=0
+BOUNDARY 6 BattleScene retained ReflectionDamage requires SetEnemyTransformStatus: formation 1 from Map 1
+FRAME 6 8045 MP 99
+CAST 30 target=5 frame=7756 MP=111->103 palettes=0
+BOUNDARY 30 BattleScene retained ReflectionDamage requires SetEnemyTransformStatus: formation 1 from Map 1
+FRAME 30 8049 MP 95

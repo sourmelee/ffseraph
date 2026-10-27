@@ -1,0 +1,18 @@
+{
+  "scope": "Isolated runtime adapter regression. Synthetic status/counter/scheduler setup in a fully loaded original battle context; never a live input route or saved checkpoint.",
+  "context_checkpoint": "reports/hp-magic-survey-before-actions-124.ffs",
+  "context_sha256": "210a725926527b1bd05963c822dcb15c2a90c7b00098e4136e6d106181610273",
+  "initial_status": "0x100",
+  "initial_count": 19,
+  "initial_interval": 0,
+  "party_slot": 1,
+  "expected": "Original Stone completion retains HP and clears native counters, guard flags and command work.",
+  "pre_correction_library_sha256": "d5b5d8d2edfa209f2f28bc5903bf06a5a66b41c3698117205d42ae74cf8fd36a",
+  "pre_correction_reproduction_log_sha256": "05721089d90e981ca0d5d82a963387559eaeff4f37fd532439262cc51d4c1d3b",
+  "final_library_sha256": "eb1b364b14d93dfeca0b0bd1193293c74d268706b6b3c83d18e3580a63a966d0",
+  "final_focused_ctest_log_sha256": "f834c387e82e795d07452def18a0e92e59e797cdec0e574d41897e80b3663e50",
+  "test_source_sha256": "1fb8aea9c9062b0d1d69f57b273a695bb20adc3fbdcb9725c1ca10ba5b92f937",
+  "synthetic_runtime_setup": true,
+  "checkpoint_writes": 0,
+  "player_save_writes": 0
+}

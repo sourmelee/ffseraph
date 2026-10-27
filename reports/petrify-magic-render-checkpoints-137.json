@@ -1,0 +1,37 @@
+{
+  "scope": "Read-only enemy Mini/Frog, restored original monster and controllable field renders matched to fully replayed complete checkpoint bytes. No native GPU parity claim.",
+  "cases": [
+    {
+      "replay": "reports/petrify-magic-resumed-6-137-return.ffs",
+      "replay_sha256": "cb766142a69378df8d85887cb34756e60c28a62b56cdd50b10da4876b088766e",
+      "image": "reports/petrify-magic-mini-137.png",
+      "image_sha256": "c7e13273c5105dab9058be75b92fa6d2231d0e8ae8cf328f36c9ab8f6597b529",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/petrify-magic-resumed-30-137-return.ffs",
+      "replay_sha256": "bcc7f9612a8c865748951737666f6db63b9888c5c1d56acb076a27b652e9a593",
+      "image": "reports/petrify-magic-frog-137.png",
+      "image_sha256": "c525b7e25f9de2663c6c601fce59721101c9c33f23cf0d9aae4358ba65ee5ca4",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/petrify-magic-cure-6-137-return.ffs",
+      "replay_sha256": "6ac6eacbaea85c3dc9f1302d4133e891fbb0a68e80dcea08c8032701130dc8da",
+      "image": "reports/petrify-magic-restored-137.png",
+      "image_sha256": "72d1f68a1013c031000c0a7e1e158847949e0ed9926e404036c97fd0b3cec895",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/petrify-magic-field-ready-137.ffs",
+      "replay_sha256": "e99ecc941cfc1d864303e00b4304c8a110ddcf82f469d96bdcd50929b706f534",
+      "image": "reports/petrify-magic-field-137.png",
+      "image_sha256": "71cee4d003f295705307922dfdd9b7c54343836d45e15cc0d36859e949510a91",
+      "fully_replayed": true,
+      "visually_inspected": true
+    }
+  ]
+}

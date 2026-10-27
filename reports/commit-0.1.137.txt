@@ -1,0 +1,9 @@
+FFSeraph 0.1.137: implement enemy forms and gradual petrification
+
+Enemy Mini and Frog previously stopped while applying their model changes. They now use the original alternate controller, action21 blink timing, sound, texture disposal and model restoration. Preserve scene identity, visibility, cached color and native action-stack priority.
+
+Implement gradual Stone application, reapplication, interval progression and completion through original party petrification/enemy death owners. Add the original count-based palette and overhead icon, including priority and cure behavior. Admit only the two exact enemy-only Beak/Petrifying Gaze records; player spell coverage stays at 38 IDs. Gradual Stone has native contract coverage; a natural enemy-cast replay remains unverified.
+
+Resume both independently captured 0.1.136 Mini/Toad failures after verifying their complete old states. Each captured cast had already paid MP: continuation never charges again. Real inputs exercise Mallet, Maiden's Kiss, reapplication, Esuna, victory/results at frame 9340 and a controllable field at 9356. Altered old states reject. No live gameplay-state injection or player-slot writes.
+
+Validation: 206/206 Release CTest targets; 8,048 original ARM comparisons, zero NULL hits and byte-identical fixture regeneration. Fully replay all 20 distinct complete checkpoints among 33 saved files. Check 480 retail icon rasters, three effect assets and four inspected renders. Preserve 1,372 earlier artifacts, 28 manifests and all four real saves. Exact upstream pins remain unchanged. Local commit only; no push.

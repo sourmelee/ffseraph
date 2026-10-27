@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.136**.
+Started 2026-09-19. Native reconstruction version **0.1.137**.
 Current checkpoint notes updated 2026-10-27.
+
+**Enemy Mini and Frog** now switch original model banks, blink and restore
+the monster appearance through real spells/cures. Gradual petrification now
+has original progress, expiry, cures, grayscale and icon contracts. See
+[enemy forms and petrification](docs/BATTLE_PETRIFICATION.md).
 
 **Confuse and Berserk** now take over party/enemy turns through original
 automatic commands, charge time, targeting, cures and natural expiry. The

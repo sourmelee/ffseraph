@@ -70,8 +70,8 @@ void setBattleStatusPalette(BattlePlayerModel& model,BattleImageView a,PaletteCo
         if(!(status&128)) {
             if(status&0x40){palettes.setStatusStoneColor(texture);model.calls.push_back("Status.SetPaletteColor");continue;}
             if(state&2U){palettes.setStatusStopColor(texture);model.calls.push_back("Status.SetPaletteColor");model.calls.push_back("Status.FlushPalette");continue;}
-            if(status&0x100) throw Unsupported("SetStatusPal requires stopped/invisible/zombie palette color");
-            if(a.i32(0x14)!=0&&!a.u8(0x628)&&(status&0xffffdfcfU)){
+            if(status&0x100){palettes.setStatusGradualStoneColor(texture,a.i32(0x1f8));model.calls.push_back("Status.SetPaletteColor");}
+            else if(a.i32(0x14)!=0&&!a.u8(0x628)&&(status&0xffffdfcfU)){
                 if(status&~0x3e3fU)throw Unsupported("SetStatusPal requires static enemy status fade");
                 if(status&0x1a0fU)palettes.setStatusAilmentFade(texture,(status&0x1000U)?0x804000ffU:(status&0x800U)?0x008080ffU:(status&0x200U)?0xff0000ffU:(status&8U)?0x808000ffU:(status&4U)?0x000000ffU:0x008000ffU);
             }

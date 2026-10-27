@@ -5,7 +5,7 @@ std::optional<BattleAilmentAnimation> battleBasicAilmentDraw(const BattleState& 
     bool visible,std::array<float,2> position,std::array<float,2> offset,unsigned flip){
     const auto a=b.actor(slot);const int sequence=a.i32(0x838);
     if(!a.u8(0)||(a.u8(0xb4)&0xc0U)||(a.u8(0xb9)&4U)||!visible||!a.u8(0x505)||!a.u8(0x834)||
-        (sequence!=0&&sequence!=1&&sequence!=2&&sequence!=3&&sequence!=4&&sequence!=10&&sequence!=8&&sequence!=9))return {};
+        (sequence!=0&&sequence!=1&&sequence!=2&&sequence!=3&&sequence!=4&&sequence!=5&&sequence!=10&&sequence!=8&&sequence!=9))return {};
     const auto integer=[](float v){if(!std::isfinite(v)||double(v)<INT32_MIN||double(v)>INT32_MAX)
         throw Unsupported("Basic ailment display requires original representable geometry");return float(int(v));};
     const unsigned tick=b.view().u32(0)+a.u32(4)*2U;

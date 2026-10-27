@@ -1,0 +1,468 @@
+{
+  "runtime": "0.1.137",
+  "baseline_commit": "bbd18e334addf3b45b40b96a08d04f0e490bb720",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "scope": "Immutable137 evidence only. Historical artifacts are preserved. Evolving production and C++ test sources are tracked by the milestone commit, not frozen here.",
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_PETRIFICATION.md",
+      "sha256": "0eec7b037c02c6b5fe7ec35c12789599ad5958c0ad9ae1fb09a19b675040bf9d"
+    },
+    {
+      "path": "reports/commit-0.1.137.txt",
+      "sha256": "b866af66367402b8ff8e1b9c4da149253aca1da696ac94df269a4710e2c4c2a7"
+    },
+    {
+      "path": "reports/petrify-arm.json",
+      "sha256": "763d1def98b7666c386fa392f4571cd0776fc6bc0e092bef2dde3c628c12d9fe"
+    },
+    {
+      "path": "reports/petrify-build-137.log",
+      "sha256": "5ea441fadb70d195fbfcc0759eb36e71cbcfdbfe06bc101d21fec2a27f44d153"
+    },
+    {
+      "path": "reports/petrify-build-final-137.log",
+      "sha256": "661d5e9d49be915408c2d95a49f8bdf773698d338abfe1cba42ce5771796dbe7"
+    },
+    {
+      "path": "reports/petrify-ctest-137.log",
+      "sha256": "8c8f1032a8b807998c1c9808ab35e5a8cbd4e1deda42deb78ad16527fd0bdcb0"
+    },
+    {
+      "path": "reports/petrify-draw-arm.json",
+      "sha256": "b1b106400dab14e22936e953ceb47591d1c58946d3ac147cbb3c321322cfcb8e"
+    },
+    {
+      "path": "reports/petrify-draw-export-137.log",
+      "sha256": "b1b106400dab14e22936e953ceb47591d1c58946d3ac147cbb3c321322cfcb8e"
+    },
+    {
+      "path": "reports/petrify-draw-regeneration-137.log",
+      "sha256": "b1b106400dab14e22936e953ceb47591d1c58946d3ac147cbb3c321322cfcb8e"
+    },
+    {
+      "path": "reports/petrify-export-137.log",
+      "sha256": "763d1def98b7666c386fa392f4571cd0776fc6bc0e092bef2dde3c628c12d9fe"
+    },
+    {
+      "path": "reports/petrify-icon-assets-137.json",
+      "sha256": "322661fd6672e5d883e1eb051ae1687d64cccc1251443950d2c4d9a4d52cbb4d"
+    },
+    {
+      "path": "reports/petrify-icon-build-137.log",
+      "sha256": "5737ef9c48c58695fa2cba371045fda0d9665f430605ed281846c86dc012b10e"
+    },
+    {
+      "path": "reports/petrify-icon-probe-137.cmd",
+      "sha256": "e3345308102a01e27ab646ad3a3ccc140b74b62a2f6b2a06817600b4f9f46277"
+    },
+    {
+      "path": "reports/petrify-icon-probe-137.json",
+      "sha256": "42aebf04cb7a1aaed7e91fdd7929b5634a790ba27989914283207e54ef2a8e33"
+    },
+    {
+      "path": "reports/petrify-icon-probe-137.log",
+      "sha256": "cdb961857d06a7078a1a8fb92937dfa71dc33225cae4fafede6e324b50cee47d"
+    },
+    {
+      "path": "reports/petrify-legacy-build-137.log",
+      "sha256": "e6c4621644ba18e2ff792e4e785172f1f07b4f37de7177541eb40a2279ef1fa1"
+    },
+    {
+      "path": "reports/petrify-legacy-capture-137.log",
+      "sha256": "e03d2b8ce19031c8c646cf6f842208694e4500f40380f110190aadcafea600a6"
+    },
+    {
+      "path": "reports/petrify-magic-0.1.137.md",
+      "sha256": "0444f583528e4d8af354520868394384050324ab359216e9e6f296abc48605cc"
+    },
+    {
+      "path": "reports/petrify-magic-arm.json",
+      "sha256": "80629a9add409d86a251219c6eb18078ac79816b9eabf2a97c474770321be7ba"
+    },
+    {
+      "path": "reports/petrify-magic-baseline-headers-136.json",
+      "sha256": "a0c708e61a58ec7bc4fa339100906a2b196c171ddb227c9fb01cbb339de61e53"
+    },
+    {
+      "path": "reports/petrify-magic-broader-survey-137.json",
+      "sha256": "1af715e1838794074a967f1f1e488b6d983e5e060131ee78b9aa048b9ca61393"
+    },
+    {
+      "path": "reports/petrify-magic-cure-30-137-before.ffs",
+      "sha256": "bcc7f9612a8c865748951737666f6db63b9888c5c1d56acb076a27b652e9a593"
+    },
+    {
+      "path": "reports/petrify-magic-cure-30-137-effect.ffs",
+      "sha256": "8e78f027a144567832c1056002b1e6ad0160e28e20db652b845585403e14541b"
+    },
+    {
+      "path": "reports/petrify-magic-cure-30-137-palette.ffs",
+      "sha256": "8e78f027a144567832c1056002b1e6ad0160e28e20db652b845585403e14541b"
+    },
+    {
+      "path": "reports/petrify-magic-cure-30-137-return.ffs",
+      "sha256": "0d1d68491372a147c25b1c9c4b09735691123c48237e0a2fb2c862c2f48599c7"
+    },
+    {
+      "path": "reports/petrify-magic-cure-6-137-before.ffs",
+      "sha256": "cb766142a69378df8d85887cb34756e60c28a62b56cdd50b10da4876b088766e"
+    },
+    {
+      "path": "reports/petrify-magic-cure-6-137-effect.ffs",
+      "sha256": "6d5b28acaab2ca1f782af056f8b12c3111251c4af15bae1567c95e8af3c53d62"
+    },
+    {
+      "path": "reports/petrify-magic-cure-6-137-palette.ffs",
+      "sha256": "6d5b28acaab2ca1f782af056f8b12c3111251c4af15bae1567c95e8af3c53d62"
+    },
+    {
+      "path": "reports/petrify-magic-cure-6-137-return.ffs",
+      "sha256": "6ac6eacbaea85c3dc9f1302d4133e891fbb0a68e80dcea08c8032701130dc8da"
+    },
+    {
+      "path": "reports/petrify-magic-effect-assets-137.json",
+      "sha256": "0aabd4f0bb5efc41f2f5def3a92248bc163b3aec6b87d53568e5cc1e1a690bfd"
+    },
+    {
+      "path": "reports/petrify-magic-effect-probe-137.json",
+      "sha256": "b56688c0dd43acee4c55b69b1e0974093706a9844170f746a4cf0d9d264fbc81"
+    },
+    {
+      "path": "reports/petrify-magic-esuna-30-137-before.ffs",
+      "sha256": "b3822b6e5bb993ca1038d15d08db0cb78139222aa87f2f89ced12576b953bdf1"
+    },
+    {
+      "path": "reports/petrify-magic-esuna-30-137-effect.ffs",
+      "sha256": "9bdf4c7c85effce5812b4786d97bb9b37c1c556ae71f394cc381697bb59f0f6d"
+    },
+    {
+      "path": "reports/petrify-magic-esuna-30-137-palette.ffs",
+      "sha256": "9bdf4c7c85effce5812b4786d97bb9b37c1c556ae71f394cc381697bb59f0f6d"
+    },
+    {
+      "path": "reports/petrify-magic-esuna-30-137-return.ffs",
+      "sha256": "14adf6fe61f6c77721ab23b6a37ba1bfe67fed1de0b8019934b23d9fa3632cc8"
+    },
+    {
+      "path": "reports/petrify-magic-esuna-6-137-before.ffs",
+      "sha256": "8047a47481d1e6b2984dec50e940263d88eed2d0e7cbf595623b6dc64b058936"
+    },
+    {
+      "path": "reports/petrify-magic-esuna-6-137-effect.ffs",
+      "sha256": "f58ddfbf699685d6d6aad735c096b1b606f3abce91c04e6dab7541f99e4e0e3c"
+    },
+    {
+      "path": "reports/petrify-magic-esuna-6-137-palette.ffs",
+      "sha256": "f58ddfbf699685d6d6aad735c096b1b606f3abce91c04e6dab7541f99e4e0e3c"
+    },
+    {
+      "path": "reports/petrify-magic-esuna-6-137-return.ffs",
+      "sha256": "5bf91ffbbfabd5c2869482c45cd64abef9306d6527e095dc0ed812453791f2c8"
+    },
+    {
+      "path": "reports/petrify-magic-export-137.log",
+      "sha256": "80629a9add409d86a251219c6eb18078ac79816b9eabf2a97c474770321be7ba"
+    },
+    {
+      "path": "reports/petrify-magic-field-137.png",
+      "sha256": "71cee4d003f295705307922dfdd9b7c54343836d45e15cc0d36859e949510a91"
+    },
+    {
+      "path": "reports/petrify-magic-field-handoff-137.ffs",
+      "sha256": "8270eb4a4fe4395c1fb5830dd254bb193c2fff0c0fce7f96947bb6a75da391ff"
+    },
+    {
+      "path": "reports/petrify-magic-field-ready-137.ffs",
+      "sha256": "e99ecc941cfc1d864303e00b4304c8a110ddcf82f469d96bdcd50929b706f534"
+    },
+    {
+      "path": "reports/petrify-magic-field-render-137.log",
+      "sha256": "e508bd95d6ebc4be34341dbba29b3fe2eb3cd780b006c0613871cae67da5f947"
+    },
+    {
+      "path": "reports/petrify-magic-frog-137.png",
+      "sha256": "c525b7e25f9de2663c6c601fce59721101c9c33f23cf0d9aae4358ba65ee5ca4"
+    },
+    {
+      "path": "reports/petrify-magic-frog-render-137.log",
+      "sha256": "90eb25d69a8733fb4d3f4716beaa365ff07dd56301c87605a8a19a9e3b3ee38e"
+    },
+    {
+      "path": "reports/petrify-magic-legacy-capture-137.cmd",
+      "sha256": "c44acf27b21e64a365e3a423eed8532bbf1725dec9575fb67ddf1e216ff9a198"
+    },
+    {
+      "path": "reports/petrify-magic-legacy-capture-137.cpp",
+      "sha256": "276e9f17a9a1cddadc6f04525ea477b8c04eade014e94d77b314c7b188009971"
+    },
+    {
+      "path": "reports/petrify-magic-live-137.json",
+      "sha256": "ed3e70526421e09fbbf3a7eb0e94727d129a25f479da0dbc163f651a0397474a"
+    },
+    {
+      "path": "reports/petrify-magic-mini-137.png",
+      "sha256": "c7e13273c5105dab9058be75b92fa6d2231d0e8ae8cf328f36c9ab8f6597b529"
+    },
+    {
+      "path": "reports/petrify-magic-mini-render-137.log",
+      "sha256": "dae4e5adccb793ae2a4482302a1483e2ffa17cb946ec3dcdcceae4b617abb801"
+    },
+    {
+      "path": "reports/petrify-magic-native-test-137.log",
+      "sha256": "0548674ecdbb6ca77dca03cf6fa234dccbfa4799497605de282777bcb7a78597"
+    },
+    {
+      "path": "reports/petrify-magic-original-30-before-137.ffs",
+      "sha256": "c138f123f9076263e6041dcc112bbfbc2ecfd096b6c00e8b0e337307e1838b88"
+    },
+    {
+      "path": "reports/petrify-magic-original-30-stop-137.ffs",
+      "sha256": "e9ef4a51dc3e62b89387fd1ad221d8b631373e05f7b7fd5ab9c963631ed45ff4"
+    },
+    {
+      "path": "reports/petrify-magic-original-6-before-137.ffs",
+      "sha256": "e865a2dc3782124f22f5b00c3461970072fb35676e95de695a4b26d090a5fd73"
+    },
+    {
+      "path": "reports/petrify-magic-original-6-stop-137.ffs",
+      "sha256": "00f83021d6c22f54101184d47ab5d2d4009d5a5a53fd131d63ccb22ec38ae68c"
+    },
+    {
+      "path": "reports/petrify-magic-original-capture-137.json",
+      "sha256": "de4cf47e6ce989cb7ceb0fc168d2a8b9e7b6b019bb816d78a8d0021c2d4058ee"
+    },
+    {
+      "path": "reports/petrify-magic-original-source-137.log",
+      "sha256": "11ad9d187cfb981bd6e0e14cc0724034c6f7eab1c7bd88e93c8834e89d7fd405"
+    },
+    {
+      "path": "reports/petrify-magic-player-slot3-137.log",
+      "sha256": "a8779e65619cbb3a981d0057d7caeae9e5dddbbf12053c42fc0d4b5141512802"
+    },
+    {
+      "path": "reports/petrify-magic-preservation-137.json",
+      "sha256": "267a95a9fe685799b7203823d2a3db81f8974f8202107713f51d77f88806dbf8"
+    },
+    {
+      "path": "reports/petrify-magic-reapply-30-0-137-before.ffs",
+      "sha256": "0d1d68491372a147c25b1c9c4b09735691123c48237e0a2fb2c862c2f48599c7"
+    },
+    {
+      "path": "reports/petrify-magic-reapply-30-0-137-effect.ffs",
+      "sha256": "314d33239c0958b64a56403a9f67d08078ba78d1d01030cdc40d7009980f303a"
+    },
+    {
+      "path": "reports/petrify-magic-reapply-30-0-137-palette.ffs",
+      "sha256": "314d33239c0958b64a56403a9f67d08078ba78d1d01030cdc40d7009980f303a"
+    },
+    {
+      "path": "reports/petrify-magic-reapply-30-0-137-return.ffs",
+      "sha256": "b3822b6e5bb993ca1038d15d08db0cb78139222aa87f2f89ced12576b953bdf1"
+    },
+    {
+      "path": "reports/petrify-magic-reapply-6-0-137-before.ffs",
+      "sha256": "6ac6eacbaea85c3dc9f1302d4133e891fbb0a68e80dcea08c8032701130dc8da"
+    },
+    {
+      "path": "reports/petrify-magic-reapply-6-0-137-effect.ffs",
+      "sha256": "2d2ce875be9f8dc5319696182236732cf46926a7aa73a837ea52ef566e178a8e"
+    },
+    {
+      "path": "reports/petrify-magic-reapply-6-0-137-palette.ffs",
+      "sha256": "2d2ce875be9f8dc5319696182236732cf46926a7aa73a837ea52ef566e178a8e"
+    },
+    {
+      "path": "reports/petrify-magic-reapply-6-0-137-return.ffs",
+      "sha256": "8047a47481d1e6b2984dec50e940263d88eed2d0e7cbf595623b6dc64b058936"
+    },
+    {
+      "path": "reports/petrify-magic-records-137.cmd",
+      "sha256": "a432d89a3e43da25a65cc8025db57efa935d870f6bdb6d501aac9e0478747c21"
+    },
+    {
+      "path": "reports/petrify-magic-records-137.cpp",
+      "sha256": "67c70a35c70f0da8dcca72e09f1a01a99d4c1146daa7470ec470b55d9e83c56a"
+    },
+    {
+      "path": "reports/petrify-magic-regeneration-137.log",
+      "sha256": "80629a9add409d86a251219c6eb18078ac79816b9eabf2a97c474770321be7ba"
+    },
+    {
+      "path": "reports/petrify-magic-render-checkpoints-137.json",
+      "sha256": "28d7543d39a679401470f2bc87837e9084e90f71505f459f9c1538f60cc2f21a"
+    },
+    {
+      "path": "reports/petrify-magic-restored-137.png",
+      "sha256": "72d1f68a1013c031000c0a7e1e158847949e0ed9926e404036c97fd0b3cec895"
+    },
+    {
+      "path": "reports/petrify-magic-restored-render-137.log",
+      "sha256": "3b5ae470d1e17da4a8eee327fd973ded9b565d33575ff46262492e705088558d"
+    },
+    {
+      "path": "reports/petrify-magic-resumed-30-137-before.ffs",
+      "sha256": "32aee1ee8800b65a6a95b96ba812eab9881d6485ea08d0ff3a5e15c8076254ea"
+    },
+    {
+      "path": "reports/petrify-magic-resumed-30-137-blink.ffs",
+      "sha256": "8943e65b443252c84a1960089ded321ff74a6bb4a92f7a9322630e8002f29d79"
+    },
+    {
+      "path": "reports/petrify-magic-resumed-30-137-return.ffs",
+      "sha256": "bcc7f9612a8c865748951737666f6db63b9888c5c1d56acb076a27b652e9a593"
+    },
+    {
+      "path": "reports/petrify-magic-resumed-6-137-before.ffs",
+      "sha256": "c59e8128dd630849744937e1239cac8107a634d849960799246e10ec1873c7a0"
+    },
+    {
+      "path": "reports/petrify-magic-resumed-6-137-blink.ffs",
+      "sha256": "816daa3806c01566030e4bb837c1f9f435afee8d0a170d7174ff930a12d9e16a"
+    },
+    {
+      "path": "reports/petrify-magic-resumed-6-137-return.ffs",
+      "sha256": "cb766142a69378df8d85887cb34756e60c28a62b56cdd50b10da4876b088766e"
+    },
+    {
+      "path": "reports/petrify-magic-retail-records-137.json",
+      "sha256": "662b0eeeb0c5b9fed60d239df426c80e1ed205f2169f53923786e357d7924ba4"
+    },
+    {
+      "path": "reports/petrify-magic-runtime-cleanup-137.json",
+      "sha256": "5c2aa5df1a00e12aa62014d5270486fbd3073e8460ddc7b331c7c5eb715b3df5"
+    },
+    {
+      "path": "reports/petrify-magic-smoke-137.log",
+      "sha256": "51d2b5a78c415fc082a93da03825aad65057f8e268aa34e61eefd20a20abd41c"
+    },
+    {
+      "path": "reports/petrify-magic-validation-137.json",
+      "sha256": "7afbe7245b2411795a019ecba7bea4ad63efff76e9f2e46038d3c81473b3c9ba"
+    },
+    {
+      "path": "reports/petrify-magic-victory-before-137.ffs",
+      "sha256": "14adf6fe61f6c77721ab23b6a37ba1bfe67fed1de0b8019934b23d9fa3632cc8"
+    },
+    {
+      "path": "reports/petrify-magic-weapon-records-137.cmd",
+      "sha256": "5aeaf81ffea75ff20bb370b6b704caad6a6edd78a4f7677bf4658d6e77b5b2e5"
+    },
+    {
+      "path": "reports/petrify-magic-weapon-records-137.cpp",
+      "sha256": "31a5714676124fe9e87a4e2f6e9e47bde5637f6fe8fc2891f2c2b200fd09fe3a"
+    },
+    {
+      "path": "reports/petrify-native-test-137.log",
+      "sha256": "9e68b20d51eaa45ddf3a66ef54fa9c7899dea16392aeb3ef4affb2b36f2de559"
+    },
+    {
+      "path": "reports/petrify-palette-admission-build-137.log",
+      "sha256": "06f6bd61824c1e3e243e8a44fe5327447593dff182fe3c9c3ff577d7c55391de"
+    },
+    {
+      "path": "reports/petrify-palette-arm.json",
+      "sha256": "c4db99ec60dc7c27bbd00a52e70691df0d92361057be998d5f05d2a577f3583b"
+    },
+    {
+      "path": "reports/petrify-palette-export-137.log",
+      "sha256": "c4db99ec60dc7c27bbd00a52e70691df0d92361057be998d5f05d2a577f3583b"
+    },
+    {
+      "path": "reports/petrify-palette-native-test-137.log",
+      "sha256": "590de9fd23b24b5719f28e9b4f089090fbf7b0234c5c794670e915fa001a3207"
+    },
+    {
+      "path": "reports/petrify-palette-regeneration-137.log",
+      "sha256": "c4db99ec60dc7c27bbd00a52e70691df0d92361057be998d5f05d2a577f3583b"
+    },
+    {
+      "path": "reports/petrify-records-137.log",
+      "sha256": "142d36507bf65c32672370b7babb9a1968226b3453a8a2822a3301b3a532cb21"
+    },
+    {
+      "path": "reports/petrify-records-build-137.log",
+      "sha256": "260405a27ecf6044219dd46da12c1173938c701fef39686525c415215160ead1"
+    },
+    {
+      "path": "reports/petrify-regeneration-137.log",
+      "sha256": "763d1def98b7666c386fa392f4571cd0776fc6bc0e092bef2dde3c628c12d9fe"
+    },
+    {
+      "path": "reports/petrify-runtime-final-137.log",
+      "sha256": "f834c387e82e795d07452def18a0e92e59e797cdec0e574d41897e80b3663e50"
+    },
+    {
+      "path": "reports/petrify-runtime-initial-137.log",
+      "sha256": "05721089d90e981ca0d5d82a963387559eaeff4f37fd532439262cc51d4c1d3b"
+    },
+    {
+      "path": "reports/petrify-runtime-probe-build-137.log",
+      "sha256": "678137c183af63b3d7decc0624c54ec705daa71760b3ad54a06f9a7547229638"
+    },
+    {
+      "path": "reports/petrify-weapon-records-137.log",
+      "sha256": "43c0f422c3cc57028c154a6fc47abd8cccf51cd555f09738ae1be5b4382369dd"
+    },
+    {
+      "path": "reports/petrify-weapon-records-build-137.log",
+      "sha256": "4308a1d0307ddacdcd393c52860da4c5bf944a0c9dbd6da7c5e9dbe170dc4fd8"
+    },
+    {
+      "path": "reports/upstream-review-0.1.137.json",
+      "sha256": "9b3452d2d2d45f6c5df9ab51da0ae584cc4f9cbec89f0f4c60500aba20e513f1"
+    },
+    {
+      "path": "tests/battle_petrify_live_helpers.h",
+      "sha256": "11ba620aa87a02e4b5e690e665cb832831ec7f9ee13b96d47cf456e076dc0b22"
+    },
+    {
+      "path": "tests/fixtures/petrify_arm.txt",
+      "sha256": "6c6a315e9fd5b28cf6e53b6188d76a8150bfd22eb01a0fc7566b7d6a3af40535"
+    },
+    {
+      "path": "tests/fixtures/petrify_draw_arm.txt",
+      "sha256": "cb27483a458612fc6c9e7586c86a8cf4f9a667c10003d846a7fe9e1b712a5dbb"
+    },
+    {
+      "path": "tests/fixtures/petrify_magic_arm.txt",
+      "sha256": "7c993285876af73a0eb3f67da887dae65b99d199847b70fb85ff562b3f8c0275"
+    },
+    {
+      "path": "tests/fixtures/petrify_palette_arm.txt",
+      "sha256": "8c797b0e89cda59229734fa4305a8ed35741519eef359c3d46a5ed65964e3c46"
+    },
+    {
+      "path": "tools/export_petrify_arm.py",
+      "sha256": "6850370e6840f33f4d74615cdc59dd88a0b13aebd98b16e843b4c88375a75ed4"
+    },
+    {
+      "path": "tools/export_petrify_draw_arm.py",
+      "sha256": "0975e722d10b22556281a31e8fe79428c637b930589029d77318a9f4044d0351"
+    },
+    {
+      "path": "tools/export_petrify_magic_arm.py",
+      "sha256": "5c8101fedb677ced8d8f6309f70dcd9275b9ffce33fe05ff085eb520e069b28d"
+    },
+    {
+      "path": "tools/export_petrify_palette_arm.py",
+      "sha256": "5f3e6880b394cff0c1b57ba2187019c6ab3c35d5629bdd9879ee5db4cd84f245"
+    },
+    {
+      "path": "tools/inspect_petrify_magic_effects.py",
+      "sha256": "45e8a1734f3ba0036db74eb0676fd9f833cfc1543c784764a90a090b148d3ab0"
+    },
+    {
+      "path": "tools/petrify_icon_probe.cpp",
+      "sha256": "87a6e262e7251a192438fb7f5e83b633823e95aab2587ba09e1548fa77ab542b"
+    },
+    {
+      "path": "tools/petrify_magic_effect_probe.cpp",
+      "sha256": "87ab2db014d1f46c6fa1b3e5b244632b93fab5fae4efcad8dd15497683f1f124"
+    }
+  ]
+}

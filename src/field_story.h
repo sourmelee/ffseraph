@@ -182,6 +182,9 @@ private:
     void moveView();
     void setBattleTimedStatus(unsigned,unsigned,int);
     bool checkAutomaticPlayerCommand(unsigned);
+    bool advanceGradualStone(unsigned,int);
+    void transformEnemy(unsigned,bool);
+    void stepEnemyTransformation(unsigned);
     void killBattleActor(unsigned,bool);
     void reviveBattleActor(unsigned);
 };

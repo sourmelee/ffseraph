@@ -36,7 +36,7 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
             throw Unsupported("before CheckChrStatusInterval factor status work");
         for(unsigned timer:{0x1e0U,0x1e4U,0x1e8U}) if(a.i32(timer)>0)
             throw Unsupported("before CheckChrStatusInterval timed magic status work");
-        if((a.u32(0xb4)&0x100U)||((a.u32(0xb4)&0x1800U)&&(!intervalRandom||!waitAnimation)))
+        if(((a.u32(0xb4)&0x100U)&&!control.gradualStone)||((a.u32(0xb4)&0x1800U)&&(!intervalRandom||!waitAnimation)))
             throw Unsupported("before CheckChrStatusInterval ailment work");
     }
     // Validate periodic death/display dependencies on a value copy before any
@@ -77,6 +77,13 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
         for(unsigned type:{1U,3U,4U,5U,8U,10U,17U}){
             const int result=type==4?checkBattleRegenInterval(b,slot):(type==3||type==5||type==17)?checkBattleControlInterval(b,slot,type,statusServices):int(checkBattleFactorMagicStatusInterval(b,slot,type));
             if(result==3){queued=true;v.put8(0x7db3,1);}else if(result==2){queued=true;changed=true;}else if(result==1)changed=true;
+        }
+        if(!(a.u32(0xb8)&2U)&&(a.u32(0xb4)&0x100U)){
+            a.put32(0x1f4,s32(std::int64_t(a.i32(0x1f4))-a.i32(0x138)));
+            if(a.i32(0x1f4)<1){
+                if(control.gradualStone(slot,1)){queued|=a.i32(0x14)==1&&a.u8(0x504);waitAnimation(slot);continue;}
+                changed=true;
+            }
         }
         if(intervalRandom)changed=checkBattleIncapacitationInterval(b,*intervalRandom,slot)||changed;
         if(!(a.u32(0xb8)&2U)&&(a.u32(0xb4)&3U)){

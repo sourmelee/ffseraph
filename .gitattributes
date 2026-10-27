@@ -394,3 +394,22 @@ reports/auto-command-broader-survey-136.json -text whitespace=cr-at-eol
 reports/auto-command-effect-probe-136.json -text whitespace=cr-at-eol
 reports/auto-command-icon-probe-136.json -text whitespace=cr-at-eol
 reports/auto-command-live-136.json -text whitespace=cr-at-eol
+
+tests/fixtures/petrify*_arm.txt text eol=lf
+tests/battle_petrify_live_helpers.h text eol=lf
+tools/export_petrify*_arm.py text eol=lf
+tools/inspect_petrify_magic_effects.py text eol=lf
+tools/petrify*probe.cpp text eol=lf
+docs/BATTLE_PETRIFICATION.md text eol=lf
+reports/petrify*.json text eol=lf
+reports/petrify*.log text eol=lf
+reports/petrify*.md text eol=lf
+reports/petrify*.ffs -text
+reports/petrify*.cpp text eol=lf
+reports/petrify*.cmd text eol=lf
+reports/upstream-review-0.1.137.json text eol=lf
+reports/commit-0.1.137.txt text eol=lf
+reports/petrify-magic-live-137.json -text whitespace=cr-at-eol
+reports/petrify-magic-effect-probe-137.json -text whitespace=cr-at-eol
+reports/petrify-magic-broader-survey-137.json -text whitespace=cr-at-eol
+reports/petrify-icon-probe-137.json -text whitespace=cr-at-eol

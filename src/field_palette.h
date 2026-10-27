@@ -54,6 +54,7 @@ public:
     void setStatusSapRotate(int id);
     void setStatusStopColor(int id);
     void setStatusStoneColor(int id);
+    void setStatusGradualStoneColor(int id,int count);
     void setStatusAilmentFade(int id,std::uint32_t rgba);
     bool changing(int id) const;
     std::int32_t time(int id) const;

@@ -103,6 +103,17 @@ void PaletteControllers::setStatusStoneColor(int id){
     c.eventStart.add={154.f/255,154.f/255,154.f/255,1};
     textures_[i].color=c.eventStart;textures_[i].color.blend=0xbe2;textures_[i].color.eventBlend=true;c.statusColor=true;
 }
+void PaletteControllers::setStatusGradualStoneColor(int id,int count){
+    const auto word=[](std::int64_t n){const auto u=std::uint32_t(n);return int(u<=INT32_MAX?std::int64_t(u):std::int64_t(u)-0x100000000LL);};
+    const int shade=word(std::int64_t(count)*96)/20;
+    const int add=word(std::int64_t(shade)*154+0x2680)/255;
+    const int mul=word(std::int64_t(word(191LL-shade))*143)/255+112;
+    const auto pack=[](int value){const auto u=std::uint32_t(value);return (u<<24)|(u<<16)|(u<<8)|255U;};
+    const auto i=paletteId(id);if(!textures_[i].valid)return;auto& c=controllers_[i];
+    c.eventEnd.blend=0xbe2;const auto m=pack(mul),a=pack(add);
+    for(unsigned k=0;k<4;++k){c.eventStart.multiply[k]=float((m>>(24-8*k))&255U)/255.f;c.eventStart.add[k]=float((a>>(24-8*k))&255U)/255.f;}
+    textures_[i].color=c.eventStart;textures_[i].color.blend=0xbe2;textures_[i].color.eventBlend=true;c.statusColor=true;
+}
 void PaletteControllers::setStatusAilmentFade(int id,std::uint32_t rgba){
     const auto i=paletteId(id);auto& texture=textures_[i];if(!texture.valid)return;
     const float remaining=float(64)/-255.f+1.f;texture.color.blend=0xbe2;texture.color.eventBlend=true;

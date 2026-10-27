@@ -74,8 +74,8 @@ void palettes() {
     a.put32(0xb4,128);setBattleStatusPalette(model,a,p);require(p.texture(14).color.blend==0x2100,"Stone original FlushPalette behavior differs");
     a.put32(0xb4,64);setBattleStatusPalette(model,a,p);
     require(p.texture(14).color.multiply[0]==112.f/255&&p.texture(14).color.add[0]==154.f/255&&p.controller(14).statusColor,"Stone palette uses original multiply/add colors");
-    a.put32(0xb4,0x100);bool stopped=false;try {setBattleStatusPalette(model,a,p);} catch(const Unsupported&) {stopped=true;}
-    require(stopped,"Gradual-stone presentation retains its owner");
+    a.put32(0xb4,0x100);setBattleStatusPalette(model,a,p);
+    require(p.texture(14).color.multiply[0]==219.f/255&&p.texture(14).color.add[0]==38.f/255&&p.controller(14).statusColor,"Fresh gradual Stone uses original count-zero grayscale");
 }
 void actualPlayer(const std::filesystem::path& root) {
     const auto boot=Bytes::load(root/"boot_data.dat");const auto tables=battleMemberTables(boot);BattlePersistentState game;loadBattleTables(game,boot);

@@ -32,17 +32,19 @@ void copyController(BattlePlayerModel& destination,const BattlePlayerModel& sour
     destination.clock=source.clock;destination.visible=true;destination.singleImage=source.singleImage;
     destination.sharedSizes=source.sharedSizes;destination.box=source.box;
     destination.animationPriority=source.animationPriority;destination.objectPriority=source.objectPriority;
+    destination.visible=source.visible;destination.presentation.color=source.presentation.color;
     // CopyAnimeData preserves destination flag18, allocates an independent
     // image binding list and shares immutable animation parent data.
     destination.calls.push_back("MtxAnmCtrl.CopyAnimeData");
 }
 }
+void copyBattleEnemyController(BattlePlayerModel& destination,const BattlePlayerModel& source){copyController(destination,source);}
 bool setBattleMagicFloatStatus(BattleImageView a) {
     if((a.u32(0x98)&1U) || (a.u8(0x95)&32U))return false;
     a.put32(0xb4,a.u32(0xb4)|0x2000U);return true;
 }
 void setBattleEnemyModel(BattleEnemyModelWork& work,BattleImageView a,int image,int palette,
-    bool alternate,FieldEffects& effects,FieldResources& resources,const BattleAnimationLoader& load) {
+    bool alternate,FieldEffects& effects,FieldResources& resources,const BattleAnimationLoader& load,const BattlePlayerModel* currentObject) {
     const int current=a.i32(0x830);
     if(current<0 || current>1) throw Unsupported("Enemy controller index outside the original two owners");
     const auto bank=unsigned(alternate?1-current:current);const auto slot=a.i32(4);
@@ -76,7 +78,11 @@ void setBattleEnemyModel(BattleEnemyModelWork& work,BattleImageView a,int image,
     if(!model.textures.empty()) model.textures[0]=slot*2+9+int(bank);
     a.put32(base+0x30,model.textures.size());model.calls.push_back("MtxAnmCtrl.SetImageList");
     model.objectPriority=model.animationPriority=1;a.put32(base+0x98,1);
-    if(alternate) throw Unsupported("Enemy alternate controller requires current object color/visibility transfer");
+    if(alternate){
+        if(!currentObject)throw Unsupported("Enemy alternate controller requires current object color/visibility transfer");
+        model.visible=currentObject->visible;model.presentation.color=currentObject->presentation.color;
+        a.put8(base+0x1e,currentObject->visible);a.put32(base+0x60,currentObject->presentation.color);
+    }
 }
 void setBattleEnemy(BattleEnemyObject& record,BattleEnemyModelWork& work,BattlePlayerModel& objectModel,
     BattleState& battle,unsigned slot,int id,int x,int y,int flags,

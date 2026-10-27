@@ -21,7 +21,7 @@ struct BattleActionServices {
     std::function<void(unsigned,bool)> setVisible;
     std::function<void(int)> reserveSecondarySE;
     std::function<void()> stopSecondarySE;
-    std::function<void(unsigned)> spellAction;
+    std::function<void(unsigned)> spellAction,enemyTransform;
 };
 void setBattleStartAction(BattleState&,const BattlePersistentState&,unsigned,int,const BattleActionServices&,bool keepStatus=false);
 void setBattlePlayAction(BattleState&,const BattlePersistentState&,unsigned,int,const BattleActionServices&);
