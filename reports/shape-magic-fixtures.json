@@ -1,0 +1,390 @@
+{
+  "runtime": "0.1.135",
+  "baseline_commit": "1f5a7a272f942203dc0a7a18625a6b925860a18c",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "original_arm_invocations": 3456,
+  "release_ctest_targets": 194,
+  "previous_frozen_artifacts": 1165,
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_SHAPES.md",
+      "sha256": "12116deecbc3812012f4617280451504024f686e4e279117ce7478390eaba97c"
+    },
+    {
+      "path": "reports/commit-0.1.135.txt",
+      "sha256": "d28d16bebd808c3ef0b5591b06e5e517485d92742acdfe978eb8eb1b2d2b734a"
+    },
+    {
+      "path": "reports/shape-magic-0.1.135.md",
+      "sha256": "3787aa654b43895e1816c962ed3e5dff03b474d5dc8df3cb0c8e723d045745c0"
+    },
+    {
+      "path": "reports/shape-magic-arm.json",
+      "sha256": "6bbd7edfae7e9b55de1d1091294f6dde16cf5d4d40314e2e28789d64f24918af"
+    },
+    {
+      "path": "reports/shape-magic-break-135-0-before.ffs",
+      "sha256": "000f8ae26b34453e35b1e8a48a10b01a87ffa22ce2330007ea536595ccfeaba2"
+    },
+    {
+      "path": "reports/shape-magic-break-135-0-effect.ffs",
+      "sha256": "0f752b97d7b118b911a93b3384c45b034b552711338301c5bc5c6ac93c2ce98d"
+    },
+    {
+      "path": "reports/shape-magic-break-135-0-palette.ffs",
+      "sha256": "0f752b97d7b118b911a93b3384c45b034b552711338301c5bc5c6ac93c2ce98d"
+    },
+    {
+      "path": "reports/shape-magic-break-135-0-return.ffs",
+      "sha256": "ed4583951c2eb5332cae9dd31fc17bd6748bf60867c970fb534beca79c923ae7"
+    },
+    {
+      "path": "reports/shape-magic-configure-135.log",
+      "sha256": "040cc9973dd779e94159b175afcdf2cf785fac0d03e8602decac727e7c37348c"
+    },
+    {
+      "path": "reports/shape-magic-contracts-135.log",
+      "sha256": "ece461d04c04861d7d04b5a7daf319cf56b7f12022b664df820f9a16157084b1"
+    },
+    {
+      "path": "reports/shape-magic-core-build-135.log",
+      "sha256": "a40dd83d5ea7274ba3c7e13fbfbbb848d4d9e3f41acebf328e4c4e44fc5d2a31"
+    },
+    {
+      "path": "reports/shape-magic-ctest-135.log",
+      "sha256": "c24303048b3fe371936e474d15f2fbbff770e01b1fc6302c3bcfa7551fecf46b"
+    },
+    {
+      "path": "reports/shape-magic-effect-assets-135.json",
+      "sha256": "6d2874ce41b60cbccffe48c061c490d5d4eb30f75fdae0d3a5bff40a3082affa"
+    },
+    {
+      "path": "reports/shape-magic-effect-probe-135.json",
+      "sha256": "5ff9c1adc10cdae995aa70522560d0ecb598f345ef2e711bbb3db449f99290ca"
+    },
+    {
+      "path": "reports/shape-magic-effects-135.log",
+      "sha256": "51692286d2378c242ef7d3edf25d9501c559b911a4c0725cdf9d32f4f18a964c"
+    },
+    {
+      "path": "reports/shape-magic-esuna-135-return.ffs",
+      "sha256": "68e51127489d293dfc410e1794d198a4499810d9c096d3a3bc4fdcf2e2344af3"
+    },
+    {
+      "path": "reports/shape-magic-esuna-stone-135-0-return.ffs",
+      "sha256": "346b4371b2123c0d940036b6cce80cf115ca59cc81dc04e7ba3e629b94494983"
+    },
+    {
+      "path": "reports/shape-magic-field-135.png",
+      "sha256": "bd64c0a175989a0595ac829b5fd3e0f0c6c1e3f713aa1f575e45ab05356cc3a7"
+    },
+    {
+      "path": "reports/shape-magic-field-handoff-135.ffs",
+      "sha256": "d6f27c0c63676331663b846d61b66d04ca901faee986a606b62d58f787383b5c"
+    },
+    {
+      "path": "reports/shape-magic-field-ready-135.ffs",
+      "sha256": "262f7e5fa8d77b38ba27c89778c33684fc855ef9a1fd4466c9b6694acafef355"
+    },
+    {
+      "path": "reports/shape-magic-field-render-135.log",
+      "sha256": "067d15a88049901b51e0ead7ef8c8a32c4013ae11c8cecad110c2929043f3b40"
+    },
+    {
+      "path": "reports/shape-magic-final-build-135.log",
+      "sha256": "5623b84ccdebb33d57accc75800aa81c1aa1a22031e5516377bec227dfc8890f"
+    },
+    {
+      "path": "reports/shape-magic-focused-build-135.log",
+      "sha256": "23543647302846635c3f3568508d21daffb484f27a9a68523b25a072e6747959"
+    },
+    {
+      "path": "reports/shape-magic-frog-135.png",
+      "sha256": "361550c1165b2b9a62cdf51018ccfc8b22b84b65bcebdd2b88cd2395fcb6d4ef"
+    },
+    {
+      "path": "reports/shape-magic-frog-render-135.log",
+      "sha256": "7714f7af8be6e10b82bf3c8cb6c0fc5cc2a080b98c3168c9de54bf9ba96febfd"
+    },
+    {
+      "path": "reports/shape-magic-full-ctest-detail-135.log",
+      "sha256": "cda82906a4dc6e1265d1589866af83e900055fc12295a5ad7f179596c6c6fe13"
+    },
+    {
+      "path": "reports/shape-magic-kiss-135-before.ffs",
+      "sha256": "034b278eb65270a06710d38feda63483d9d80aed3bc8510f25346152d11feabf"
+    },
+    {
+      "path": "reports/shape-magic-kiss-135-effect.ffs",
+      "sha256": "2f4427ae1b2615e3c676dce25895f7738ea50f4cb849eb3cc0b065bcb1797dde"
+    },
+    {
+      "path": "reports/shape-magic-kiss-135-palette.ffs",
+      "sha256": "2f4427ae1b2615e3c676dce25895f7738ea50f4cb849eb3cc0b065bcb1797dde"
+    },
+    {
+      "path": "reports/shape-magic-kiss-135-return.ffs",
+      "sha256": "69fc1fa6024c4634861c35b60d875c84c7c41869af71c72e7a26dcdbdbb8d79c"
+    },
+    {
+      "path": "reports/shape-magic-legacy-build-135.log",
+      "sha256": "214cfac4f73234e98362f391ebe219b00bd153a44a2986c27283fcd76d1ffcc3"
+    },
+    {
+      "path": "reports/shape-magic-legacy-capture-135.log",
+      "sha256": "dbd7cc8f693ad4a6838d65141b1a3105125b0cce9ec6b167253abb24188832a8"
+    },
+    {
+      "path": "reports/shape-magic-live-135.json",
+      "sha256": "e8503332b6f43b4462a0b4791ef3f1e8647170fd8d8618d89440a514f69580c7"
+    },
+    {
+      "path": "reports/shape-magic-mallet-135-before.ffs",
+      "sha256": "eb386de12ac3b99c656250afa3ffd39ac98198f9c7bd7074e1dbfaf7cd50e589"
+    },
+    {
+      "path": "reports/shape-magic-mallet-135-effect.ffs",
+      "sha256": "f23095509e44adf4c057ab678af21fc46b520cfe63d67646db6ebb49f3207bc4"
+    },
+    {
+      "path": "reports/shape-magic-mallet-135-palette.ffs",
+      "sha256": "f23095509e44adf4c057ab678af21fc46b520cfe63d67646db6ebb49f3207bc4"
+    },
+    {
+      "path": "reports/shape-magic-mallet-135-return.ffs",
+      "sha256": "ea7885aaad703eabce6adb78ab36bc430a44bfbb114ccc5974400bc2d116e812"
+    },
+    {
+      "path": "reports/shape-magic-mini-135-0-before.ffs",
+      "sha256": "d43d729712304723d536fd9396562cbfa35725850dcd5499e1cd5a35917f8789"
+    },
+    {
+      "path": "reports/shape-magic-mini-135-0-effect.ffs",
+      "sha256": "0564d65a9fe41b2cf05a8df2c2c1a479d24bf28440485a5f18a6e170a88898ed"
+    },
+    {
+      "path": "reports/shape-magic-mini-135-0-palette.ffs",
+      "sha256": "0564d65a9fe41b2cf05a8df2c2c1a479d24bf28440485a5f18a6e170a88898ed"
+    },
+    {
+      "path": "reports/shape-magic-mini-135-0-return.ffs",
+      "sha256": "eb386de12ac3b99c656250afa3ffd39ac98198f9c7bd7074e1dbfaf7cd50e589"
+    },
+    {
+      "path": "reports/shape-magic-mini-135.png",
+      "sha256": "828fbeebfd66a2a60ebe2f84f1c4410708b1d8750dd9e11e6d47795fc3befe3d"
+    },
+    {
+      "path": "reports/shape-magic-mini-render-135.log",
+      "sha256": "145e67e77fe0e6983cbd70c6119730e0ba8eb3fe579d658cf16df24f03b8902c"
+    },
+    {
+      "path": "reports/shape-magic-mini-toggle-off-135-0-return.ffs",
+      "sha256": "000f8ae26b34453e35b1e8a48a10b01a87ffa22ce2330007ea536595ccfeaba2"
+    },
+    {
+      "path": "reports/shape-magic-mini-toggle-on-135-0-return.ffs",
+      "sha256": "b29aebedcc44cdca0f1a85177d49bad9a06a987fec2d798c0e1d1a238f5badbb"
+    },
+    {
+      "path": "reports/shape-magic-native-source-135.json",
+      "sha256": "413d46810a0747777c8fd3895645c6dc7ea0ad148cb286e39b27d9feafca4e19"
+    },
+    {
+      "path": "reports/shape-magic-needle-135-before.ffs",
+      "sha256": "ed4583951c2eb5332cae9dd31fc17bd6748bf60867c970fb534beca79c923ae7"
+    },
+    {
+      "path": "reports/shape-magic-needle-135-effect.ffs",
+      "sha256": "84cb0f0c9b95a6ca46e0cdb6fea6ec02cd99696bd3d171529c566e139fcb0c17"
+    },
+    {
+      "path": "reports/shape-magic-needle-135-palette.ffs",
+      "sha256": "84cb0f0c9b95a6ca46e0cdb6fea6ec02cd99696bd3d171529c566e139fcb0c17"
+    },
+    {
+      "path": "reports/shape-magic-needle-135-return.ffs",
+      "sha256": "60723def7139811a4761ffbebd30c950d6613423d1839163ece3f2930b5e3a32"
+    },
+    {
+      "path": "reports/shape-magic-needle-empty-135-before.ffs",
+      "sha256": "68e51127489d293dfc410e1794d198a4499810d9c096d3a3bc4fdcf2e2344af3"
+    },
+    {
+      "path": "reports/shape-magic-needle-empty-135-effect.ffs",
+      "sha256": "4273fd24289ce22d426f46b79199de23f63dfd7797bf409aba3a7739faeb5699"
+    },
+    {
+      "path": "reports/shape-magic-needle-empty-135-palette.ffs",
+      "sha256": "4273fd24289ce22d426f46b79199de23f63dfd7797bf409aba3a7739faeb5699"
+    },
+    {
+      "path": "reports/shape-magic-needle-empty-135-return.ffs",
+      "sha256": "f16a80da30a2dc6cfe2529d9c6367afd6699fb1223e747d4da2dd77b124a5800"
+    },
+    {
+      "path": "reports/shape-magic-original-before-135.ffs",
+      "sha256": "c7746f301a7531bb332d53614fb304514bb5ae9222895ba26a6e7c1312f7ab1a"
+    },
+    {
+      "path": "reports/shape-magic-original-capture-135.cmd",
+      "sha256": "188bec47d381e50ea04be0946de625f3b49123e80f12b067ca1b031debd8967f"
+    },
+    {
+      "path": "reports/shape-magic-original-capture-135.json",
+      "sha256": "7ee3904756d0c39a0215115b70789d55365822c9848b08dc8aeea4fec187ff32"
+    },
+    {
+      "path": "reports/shape-magic-original-driver-135.cpp",
+      "sha256": "b719bf90ffc4cccaef440a8a1def74562f2b5765ab7fe466360f32369fd71f09"
+    },
+    {
+      "path": "reports/shape-magic-original-stop-135.ffs",
+      "sha256": "83f44a08f1e8d957679718d2e9a6d7485facf5979a39129c4bdf2e95b221d789"
+    },
+    {
+      "path": "reports/shape-magic-preservation-135.json",
+      "sha256": "2e55d2496e7755a1c48014028cabf36887d51e558dbf829d15897f7a36fcc190"
+    },
+    {
+      "path": "reports/shape-magic-regeneration-135.json",
+      "sha256": "f9b0223b962b5a68580bdfe54a1818f6149d182d7f3e66a64b0cd9fd89afc4e2"
+    },
+    {
+      "path": "reports/shape-magic-regeneration-135.log",
+      "sha256": "6bbd7edfae7e9b55de1d1091294f6dde16cf5d4d40314e2e28789d64f24918af"
+    },
+    {
+      "path": "reports/shape-magic-remedy-135-before.ffs",
+      "sha256": "e17f7f02d018c295eb5a681bbc117032a7d01d3d6e9146cbcecdfa1460d94cb8"
+    },
+    {
+      "path": "reports/shape-magic-remedy-135-effect.ffs",
+      "sha256": "0f20e97724541bc276d4f65d1c4dd9ee39082b081c8b4fba762d38a17a6b1df2"
+    },
+    {
+      "path": "reports/shape-magic-remedy-135-palette.ffs",
+      "sha256": "0f20e97724541bc276d4f65d1c4dd9ee39082b081c8b4fba762d38a17a6b1df2"
+    },
+    {
+      "path": "reports/shape-magic-remedy-135-return.ffs",
+      "sha256": "66208910b97384614d011c206ca5e5c72958e44ee6a791c573c73e7456acd45e"
+    },
+    {
+      "path": "reports/shape-magic-remedy-mini-135-0-return.ffs",
+      "sha256": "714b4547c3e2494e2ca5a9773234e476a316b322b0893a604bdb03727da2b82a"
+    },
+    {
+      "path": "reports/shape-magic-remedy-toad-135-0-return.ffs",
+      "sha256": "e17f7f02d018c295eb5a681bbc117032a7d01d3d6e9146cbcecdfa1460d94cb8"
+    },
+    {
+      "path": "reports/shape-magic-render-checkpoints-135.json",
+      "sha256": "7f2b6ad4f7f8d10b9283ea0d6e4cb37543b5d56c8e5870d0eabf4970e820acf0"
+    },
+    {
+      "path": "reports/shape-magic-restored-135.png",
+      "sha256": "71203ddbba5e7750bffc0da67fb150e9e1c2e48ae15417dc1677a8b39005a0d9"
+    },
+    {
+      "path": "reports/shape-magic-restored-render-135.log",
+      "sha256": "98492db7c0dc583fa6c1f93f0acfde2afd0360bab4e727e634ebb26ac151e67c"
+    },
+    {
+      "path": "reports/shape-magic-smoke-135.log",
+      "sha256": "e937296645c2a8b6267a75492ab7082bb39b9cb0e34cc79e815e1a04056de106"
+    },
+    {
+      "path": "reports/shape-magic-stone-135.png",
+      "sha256": "502d3fb0fe944e54ac613c62014794e1c54aadf36583f56dd5590ea44b67bf54"
+    },
+    {
+      "path": "reports/shape-magic-stone-render-135.log",
+      "sha256": "453a5792e6ebfa559c9c148e054c61e7c5e27af4dbd6568d3fe581d57db706e4"
+    },
+    {
+      "path": "reports/shape-magic-story-build-135.log",
+      "sha256": "0c1e920c1a8c0223f625ab3c3815a5309f686f352a03716c354528dea7abbde7"
+    },
+    {
+      "path": "reports/shape-magic-survey-135.json",
+      "sha256": "951a1cb91cd00485aaa77a440d5c6d1b399a00d96c75d01501117e800e1c5598"
+    },
+    {
+      "path": "reports/shape-magic-toad-135-0-before.ffs",
+      "sha256": "ea7885aaad703eabce6adb78ab36bc430a44bfbb114ccc5974400bc2d116e812"
+    },
+    {
+      "path": "reports/shape-magic-toad-135-0-effect.ffs",
+      "sha256": "3a01072771a54d0345fe29eb6a0e30b245886ac2e2e1abb79736bf979807a84b"
+    },
+    {
+      "path": "reports/shape-magic-toad-135-0-palette.ffs",
+      "sha256": "3a01072771a54d0345fe29eb6a0e30b245886ac2e2e1abb79736bf979807a84b"
+    },
+    {
+      "path": "reports/shape-magic-toad-135-0-return.ffs",
+      "sha256": "034b278eb65270a06710d38feda63483d9d80aed3bc8510f25346152d11feabf"
+    },
+    {
+      "path": "reports/shape-magic-validation-135.json",
+      "sha256": "7ded6de348b8625630d2dff3b203545be47556a8fab8c45f3fa5979e40884e32"
+    },
+    {
+      "path": "reports/shape-magic-victory-before-135.ffs",
+      "sha256": "f16a80da30a2dc6cfe2529d9c6367afd6699fb1223e747d4da2dd77b124a5800"
+    },
+    {
+      "path": "reports/shape-status-arm.json",
+      "sha256": "e2af41ebe0617a224d895b02ac9fde5539146edb90b60152293d74b6eaccd39e"
+    },
+    {
+      "path": "reports/shape-status-build-135.log",
+      "sha256": "721a532247e0da1fb3f144f5c3302cae4d3aaec7847e7f34e8ed46ec1f2a97d0"
+    },
+    {
+      "path": "reports/shape-status-contracts-135.log",
+      "sha256": "7c7357c58cfd7f42f596080dc5e1465fa7c9962b2d30ec7b2747234d565cfb52"
+    },
+    {
+      "path": "reports/shape-status-regeneration-135.log",
+      "sha256": "e2af41ebe0617a224d895b02ac9fde5539146edb90b60152293d74b6eaccd39e"
+    },
+    {
+      "path": "reports/upstream-review-0.1.135.json",
+      "sha256": "0144dd9c0095dd1417526678912997e912bb30981fbbf0676c9b61a51493e552"
+    },
+    {
+      "path": "tests/battle_shape_magic_live_helpers.h",
+      "sha256": "770302691ed3b914ead6599b97d46f545903bbb1f67cafeb820b5269b8a6091b"
+    },
+    {
+      "path": "tests/fixtures/shape_magic_arm.txt",
+      "sha256": "51c64d2c4597f1ba1235f986a708b5d3d08f2e6710eb1b5eb83f33c77a040824"
+    },
+    {
+      "path": "tests/fixtures/shape_status_arm.txt",
+      "sha256": "7a20c4008625c897fe71a89320e76c6b306f3a03320d0d44012a39a74390b26d"
+    },
+    {
+      "path": "tools/export_shape_magic_arm.py",
+      "sha256": "900c5e57cb7f85556db618a26a110876e6ab04be865c7ec417ac3acecb2bdb5b"
+    },
+    {
+      "path": "tools/export_shape_status_arm.py",
+      "sha256": "319f1ac3413b90d6fbfabdd3cfee1a1f10c6db8e66bfc58a87e2801f468d0ca6"
+    },
+    {
+      "path": "tools/inspect_shape_magic_effects.py",
+      "sha256": "7f760a6d577995bf31d59008739b245f192c3049549140441986606a67cd8a8e"
+    },
+    {
+      "path": "tools/shape_magic_effect_probe.cpp",
+      "sha256": "0f6283792eae5c290266d0126241d944455588612ea277534799d3891809f73c"
+    }
+  ]
+}

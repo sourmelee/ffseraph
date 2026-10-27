@@ -53,6 +53,7 @@ public:
     void setStatusRegenRotate(int id);
     void setStatusSapRotate(int id);
     void setStatusStopColor(int id);
+    void setStatusStoneColor(int id);
     void setStatusAilmentFade(int id,std::uint32_t rgba);
     bool changing(int id) const;
     std::int32_t time(int id) const;

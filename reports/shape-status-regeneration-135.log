@@ -1,0 +1,20 @@
+{
+  "profiles": {
+    "A": 512,
+    "C": 512,
+    "T": 128,
+    "L": 128
+  },
+  "original_top_level_invocations": 1280,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "exporter_sha256": "319f1ac3413b90d6fbfabdd3cfee1a1f10c6db8e66bfc58a87e2801f468d0ca6",
+  "fixture_sha256": "7a20c4008625c897fe71a89320e76c6b306f3a03320d0d44012a39a74390b26d",
+  "scope": "Original AddStatus/ClsStatus full images with Stone/shape priority, form toggles, signed cure masks, actual-bit intersection, command/ready-ring cleanup, SetPlayerTransform and Stone palette service requests.",
+  "seams": [
+    "Native ClsDeadChrStatus, ClsChrGuard and ClearCommand run unchanged. Auto-status, wait-effect, sound and model services are recorded; live runtime adapters cover the real model/images.",
+    "Palette cases compare original SetStatusPal requests and full battle images; C++ palette adapters validate resulting channels. No original GPU/pixel or gradual-stone addition/interval claim."
+  ]
+}

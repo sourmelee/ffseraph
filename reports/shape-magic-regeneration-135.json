@@ -1,0 +1,12 @@
+[
+  {
+    "fixture": "tests/fixtures/shape_status_arm.txt",
+    "sha256": "7a20c4008625c897fe71a89320e76c6b306f3a03320d0d44012a39a74390b26d",
+    "byte_identical": true
+  },
+  {
+    "fixture": "tests/fixtures/shape_magic_arm.txt",
+    "sha256": "51c64d2c4597f1ba1235f986a708b5d3d08f2e6710eb1b5eb83f33c77a040824",
+    "byte_identical": true
+  }
+]

@@ -97,6 +97,12 @@ void PaletteControllers::setStatusStopColor(int id){
     c.eventEnd.blend=0xbe2;c.eventStart.multiply={1,1,1,1};c.eventStart.add={128.f/255,128.f/255,128.f/255,1};
     textures_[i].color=c.eventStart;textures_[i].color.blend=0xbe2;textures_[i].color.eventBlend=true;c.statusColor=true;
 }
+void PaletteControllers::setStatusStoneColor(int id){
+    const auto i=paletteId(id);if(!textures_[i].valid)return;auto& c=controllers_[i];
+    c.eventEnd.blend=0xbe2;c.eventStart.multiply={112.f/255,112.f/255,112.f/255,1};
+    c.eventStart.add={154.f/255,154.f/255,154.f/255,1};
+    textures_[i].color=c.eventStart;textures_[i].color.blend=0xbe2;textures_[i].color.eventBlend=true;c.statusColor=true;
+}
 void PaletteControllers::setStatusAilmentFade(int id,std::uint32_t rgba){
     const auto i=paletteId(id);auto& texture=textures_[i];if(!texture.valid)return;
     const float remaining=float(64)/-255.f+1.f;texture.color.blend=0xbe2;texture.color.eventBlend=true;

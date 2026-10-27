@@ -1,0 +1,15 @@
+CAST 6 target=1 frame=7758 MP=111->105 palettes=1
+ITEM 429 magic=307 target=1 frame=8016 stock=99->98 MP=105->105
+CAST 30 target=1 frame=8323 MP=105->97 palettes=1
+ITEM 428 magic=306 target=1 frame=8556 stock=99->98 MP=97->97
+CAST 6 target=1 frame=8905 MP=97->91 palettes=1
+CAST 6 target=1 frame=9164 MP=91->85 palettes=1
+CAST 35 target=1 frame=9539 MP=85->67 palettes=1
+ITEM 427 magic=305 target=1 frame=9760 stock=99->98 MP=67->67
+CAST 6 target=1 frame=10069 MP=67->61 palettes=1
+CAST 30 target=1 frame=10376 MP=61->53 palettes=1
+ITEM 434 magic=313 target=1 frame=10661 stock=99->98 MP=53->53
+CAST 35 target=1 frame=11013 MP=53->35 palettes=1
+CAST 20 target=1 frame=11332 MP=35->20 palettes=1
+ITEM 427 magic=305 target=1 frame=11615 stock=98->97 MP=20->20
+SHAPES items=5 spells=9 field=11936 files=41 unique_replays=0

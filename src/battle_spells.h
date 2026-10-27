@@ -34,6 +34,7 @@ bool battleRegenMagicFamily(ConstBattleImageView magic);
 bool battleControlMagicFamily(ConstBattleImageView magic);
 bool battleAilmentMagicFamily(ConstBattleImageView magic);
 bool battleIncapacitationMagicFamily(ConstBattleImageView magic);
+bool battleShapeMagicFamily(ConstBattleImageView magic);
 // Raise/Arise: pure KO removal, with the original optional full-HP special.
 bool battleRevivalMagicFamily(ConstBattleImageView magic);
 bool battleConsumableMagicFamily(ConstBattleImageView magic);
@@ -59,6 +60,7 @@ struct BattleSpellServices {
     bool retainSharedFamilyBoundary=false;
     bool retainAilmentFamilyBoundary=false;
     bool retainIncapacitationFamilyBoundary=false;
+    bool retainShapeFamilyBoundary=false;
     bool retainRevivalFamilyBoundary=false;
     bool retainConsumableBoundary=false;
     std::function<int(int)> itemCount;

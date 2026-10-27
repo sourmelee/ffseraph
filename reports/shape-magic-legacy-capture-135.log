@@ -1,0 +1,19 @@
+MAGIC 6 category=1 formula=2 mode=1 mask=16 effect=271
+MAGIC 20 category=1 formula=2 mode=2 mask=24447 effect=27
+MAGIC 30 category=2 formula=1 mode=1 mask=32 effect=287
+MAGIC 35 category=2 formula=1 mode=1 mask=64 effect=21
+MAGIC 190 category=16 formula=0 mode=2 mask=24447 effect=0
+MAGIC 305 category=0 formula=1 mode=2 mask=320 effect=27
+MAGIC 306 category=0 formula=1 mode=2 mask=32 effect=27
+MAGIC 307 category=0 formula=1 mode=2 mask=16 effect=27
+MAGIC 313 category=0 formula=1 mode=2 mask=57215 effect=27
+MAGIC 332 category=17 formula=1 mode=2 mask=65535 effect=0
+MAGIC 333 category=17 formula=1 mode=2 mask=65535 effect=0
+MAGIC 359 category=17 formula=0 mode=1 mask=256 effect=1
+MAGIC 365 category=17 formula=0 mode=1 mask=256 effect=21
+MAGIC 388 category=17 formula=1 mode=2 mask=65535 effect=0
+ITEM 427 magic=305 name=Golden Needle
+ITEM 428 magic=306 name=Maiden's Kiss
+ITEM 429 magic=307 name=Mallet
+BOUNDARY BattleScene retained Spell 6 execution requires its native family owner: formation 1 from Map 1
+FRAME 7661 MP 111

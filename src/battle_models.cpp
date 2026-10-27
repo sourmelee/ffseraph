@@ -68,7 +68,7 @@ void setBattleStatusPalette(BattlePlayerModel& model,BattleImageView a,PaletteCo
         model.calls.push_back("Status.ResetPaletteEvent");model.calls.push_back("Status.SetOriginalPalette");
         const auto status=a.u32(0xb4),state=a.u32(0xb8),act=a.u32(0xc0);
         if(!(status&128)) {
-            if(status&0x40) throw Unsupported("SetStatusPal requires stopped/invisible/zombie palette color");
+            if(status&0x40){palettes.setStatusStoneColor(texture);model.calls.push_back("Status.SetPaletteColor");continue;}
             if(state&2U){palettes.setStatusStopColor(texture);model.calls.push_back("Status.SetPaletteColor");model.calls.push_back("Status.FlushPalette");continue;}
             if(status&0x100) throw Unsupported("SetStatusPal requires stopped/invisible/zombie palette color");
             if(a.i32(0x14)!=0&&!a.u8(0x628)&&(status&0xffffdfcfU)){

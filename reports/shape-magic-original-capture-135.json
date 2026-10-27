@@ -1,0 +1,20 @@
+{
+  "baseline_commit": "1f5a7a272f942203dc0a7a18625a6b925860a18c",
+  "baseline_runtime": "0.1.134",
+  "capture": "Actual Mini/White Magic input on Nacht against unchanged baseline134 core/header/helper. No live gameplay state injection.",
+  "source": "reports/hp-magic-survey-before-actions-124.ffs",
+  "source_sha256": "210a725926527b1bd05963c822dcb15c2a90c7b00098e4136e6d106181610273",
+  "library_sha256": "63f4f4e07da49e8f26dff08a32a97fbd692bd4b8402d8e128f999d5d56dd0f62",
+  "header_sha256": "440a9ad1a41e3ab14a2f1beb8cefd88ed8aa593083342275e25561bd577c49b0",
+  "helper_sha256": "b9622b70ce83fd6d59f43f01b232d1f5b8821018b786850af24e7a4d1f94e213",
+  "before_sha256": "c7746f301a7531bb332d53614fb304514bb5ae9222895ba26a6e7c1312f7ab1a",
+  "failed_sha256": "83f44a08f1e8d957679718d2e9a6d7485facf5979a39129c4bdf2e95b221d789",
+  "before_state": 16093925202414551624,
+  "failed_state": 1870985775752204679,
+  "frame": 7661,
+  "map": 1,
+  "generation": 14,
+  "MP": 111,
+  "shape-magic-original-driver-135.cpp": "b719bf90ffc4cccaef440a8a1def74562f2b5765ab7fe466360f32369fd71f09",
+  "shape-magic-original-capture-135.cmd": "188bec47d381e50ea04be0946de625f3b49123e80f12b067ca1b031debd8967f"
+}

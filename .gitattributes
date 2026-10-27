@@ -358,3 +358,18 @@ reports/cure-item*.cpp text eol=lf
 reports/cure-item*.cmd text eol=lf
 reports/upstream-review-0.1.134.json text eol=lf
 reports/commit-0.1.134.txt text eol=lf
+
+tests/fixtures/shape_*_arm.txt text eol=lf
+tests/battle_shape_magic_live_helpers.h text eol=lf
+tools/export_shape_*_arm.py text eol=lf
+tools/inspect_shape_magic_effects.py text eol=lf
+tools/shape_magic_effect_probe.cpp text eol=lf
+docs/BATTLE_SHAPES.md text eol=lf
+reports/shape-*.json text eol=lf
+reports/shape-*.log text eol=lf
+reports/shape-magic*.md text eol=lf
+reports/shape-magic*.ffs -text
+reports/shape-magic*.cpp text eol=lf
+reports/shape-magic*.cmd text eol=lf
+reports/upstream-review-0.1.135.json text eol=lf
+reports/commit-0.1.135.txt text eol=lf

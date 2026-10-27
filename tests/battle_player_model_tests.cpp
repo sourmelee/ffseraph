@@ -72,8 +72,10 @@ void palettes() {
     require(!a.u8(0x62a) && p.texture(14).valid && p.texture(14).references==3 && p.texture(14).color.multiply==std::array<float,4>{1,1,1,1} && !p.controller(14).flags && p.controller(14).duration==0,"Neutral live player palette did not restore original work");
     require(model.calls==std::vector<std::string>{"Status.ResetPaletteEvent","Status.SetOriginalPalette","Status.FlushPalette"},"Original neutral palette call order differs");
     a.put32(0xb4,128);setBattleStatusPalette(model,a,p);require(p.texture(14).color.blend==0x2100,"Stone original FlushPalette behavior differs");
-    a.put32(0xb4,64);bool stopped=false;try {setBattleStatusPalette(model,a,p);} catch(const Unsupported&) {stopped=true;}
-    require(stopped,"Non-neutral palette was acknowledged as neutral");
+    a.put32(0xb4,64);setBattleStatusPalette(model,a,p);
+    require(p.texture(14).color.multiply[0]==112.f/255&&p.texture(14).color.add[0]==154.f/255&&p.controller(14).statusColor,"Stone palette uses original multiply/add colors");
+    a.put32(0xb4,0x100);bool stopped=false;try {setBattleStatusPalette(model,a,p);} catch(const Unsupported&) {stopped=true;}
+    require(stopped,"Gradual-stone presentation retains its owner");
 }
 void actualPlayer(const std::filesystem::path& root) {
     const auto boot=Bytes::load(root/"boot_data.dat");const auto tables=battleMemberTables(boot);BattlePersistentState game;loadBattleTables(game,boot);

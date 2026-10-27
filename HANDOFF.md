@@ -1,6 +1,68 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.134: Common battle status cures
+## Current 0.1.135: Stone, Mini and Frog recovery
+
+Started clean at `1f5a7a272f942203dc0a7a18625a6b925860a18c` (0.1.134).
+Mini 6, Toad 30 and Break 35 now have bounded native application. Golden
+Needle 427, Maiden's Kiss 428 and Mallet 429 enter the original item action.
+Mini/Frog use native XOR toggles when cast and bit removal when cured.
+The existing sprite selector loads image 4/animation 0 for Mini and image 2/
+animation 3 for Frog; recovery restores the original job appearance through
+the same scene object. Native sound 45 and the model-change flag are preserved.
+
+Stone application reuses original dead-status and command cleanup while
+preserving HP on party members. Its gray palette uses native colors 0x707070ff
+and 0x9a9a9aff. Stone clearing also clears gradual petrification, preserves
+its counter words, and follows the original ATB/action recovery branch.
+The clear owner accepts actual removed bits within 0x597f. Remedy and Esuna
+reuse it; actual Confuse/Berserk and other unowned removals retain a boundary
+before partial clearing. No new persisted fields or save format.
+
+Real input routes apply Mini, Frog and Stone to Nacht and cure each with its
+corresponding item. A second Mini toggles Mini off. Remedy clears both form
+bits; Esuna clears a second real Stone. Healthy Golden Needle still consumes
+once. Five item uses spend one each and no caster MP; nine spell casts keep
+their native costs. No live HP/status/RNG/action/inventory state is injected.
+Nacht then attacks, finishes victory/results at 11920 and reaches a fully
+restored, controllable field at 11936, Map 1/generation 15.
+
+The unchanged old 134 core/header/helper independently captured Mini's failure
+1870985775752204679 at 7661, Map 1/generation 14, MP 111. Its whole failed image
+verifies before rebuilding prefix 16093925202414551624; altered captures reject.
+Old frozen inputs and expected outputs are preserved. Legacy status migration
+checks only the first failing actual owned request, with mixed/unowned bits
+still guarded.
+
+All 194 Release CTest targets pass (0 failures, 2350.87s, four workers).
+New fixtures compare 3,456 original ARM calls with zero NULL hits and
+byte-identical regeneration. All 41 new saved files are checked, and 25
+unique complete files are fully replayed. The broader 211-spell survey has
+36 admitted player IDs / 175 explicit family boundaries; real menus expose 111.
+New live replay verification checks every file/checksum and replays each
+byte-identical complete file once. Deduplication includes its entire input
+journal; distinct journals are always replayed. This changes only the private
+new helper, leaving all earlier frozen helpers untouched.
+
+All 1165 prior artifacts/26 manifests and all four actual player slots are
+preserved. Slot 3 stays runtime 0.1.128, frame 13360, Map 1/generation 19,
+state 3246270881843632667. Slot 4 remains the level 30 Sol/Nacht lab.
+Oracle 0.32.0 `f2b061fcabb7b15fe212040406983e415ed1e5f7` and Smith
+`02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc` remain unchanged and untouched.
+No newer code/fixture update is adopted. Gameplay 0.13.0, presentation 0.19.0
+and menu pins remain exact. Native binary/decompile/harness and new evidence
+have exact hashes in the source review and manifest.
+
+Enemy form-model changes and gradual-petrification application/progression
+remain separate owners. Friendly physical mode 0, enemy resurrection action 22,
+Confuse/Berserk, other spell/item families and known story stops stay bounded.
+Next choices: Confuse/Berserk command behavior; enemy forms/gradual Stone; or
+separately pinned field presentation and story progression. Local commit only;
+never push. Preserve normal Slot 3 and the Slot 4 lab.
+
+See `docs/BATTLE_SHAPES.md`, `reports/shape-magic-0.1.135.md`,
+`reports/shape-magic-fixtures.json` and `reports/commit-0.1.135.txt`.
+
+## Historical 0.1.134: Common battle status cures
 
 Started clean at `c94e70970e92da351656f910127d6b6c3efc0ab9` (0.1.133).
 Echo Grass 430, Eye Drops 431, Antidote 432, Sacred Candle 433 and Remedy 434 now

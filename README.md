@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.134**.
+Started 2026-09-19. Native reconstruction version **0.1.135**.
 Current checkpoint notes updated 2026-10-27.
+
+**Stone, Mini and Frog recovery** now follows real battle input: Mallet,
+Maiden's Kiss and Golden Needle restore party forms/turns; Remedy and Esuna
+share the same cure owner. Original models, palettes and field return are
+verified. See [battle shape scope](docs/BATTLE_SHAPES.md).
 
 **Common battle cures** now include Echo Grass, Eye Drops, Antidote, Sacred
 Candle and Remedy for supported ailments. Actual removal controls the cure;

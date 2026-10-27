@@ -69,6 +69,6 @@ int main(int argc,char** argv){try{
     check(counts['A']==448&&counts['U']==384&&counts['E']==256,"Complete original consumable phase matrix");
     BattleMagicImage image;auto m=image.view();m.put16(0x28,1);m.put8(0x3e,2);m.put16(0x40,8);m.put16(0x42,4);check(battleConsumableMagicFamily(m),"Echo Grass family");
     m.put16(0x40,0xdf7f);check(battleConsumableMagicFamily(m),"Remedy family checks actual removed bits separately");
-    for(unsigned mask:{0x140U,0x10U,0x20U}){m.put16(0x40,mask);check(!battleConsumableMagicFamily(m),"Stone/Mini/Frog item families retain their model owner");}
+    for(unsigned mask:{0x200U,0x400U,0x2000U}){m.put16(0x40,mask);check(!battleConsumableMagicFamily(m),"Other pure status families retain their owner");}
     std::cout<<"1088 original cure item phases; complete battle images, RNG, stock/consume order and guards matched\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

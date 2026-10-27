@@ -46,7 +46,7 @@ using BattleAnimationLoader=std::function<std::shared_ptr<const BattleAnimation>
 void releaseBattleModelAnimation(BattlePlayerModel&);
 void setBattlePlayerModel(BattlePlayerModel&,BattleImageView,const MemberStatusImage&,
     const BattleMemberTables&,unsigned partySlots,FieldEffects&,FieldResources&,const BattleAnimationLoader&);
-// Neutral, basic ailments, Sleep/Paralysis and owned timed palettes. Other
+// Neutral, Stone, basic ailments, Sleep/Paralysis and owned timed palettes. Other
 // original status effects retain their explicit presentation boundaries.
 void setBattleStatusPalette(BattlePlayerModel&,BattleImageView,PaletteControllers&);
 void finishBattlePlayer(BattlePlayerModel&,BattlePlayerObject&,BattleState&,BattlePersistentState&);

@@ -1,4 +1,5 @@
 #include "battle_ailments.h"
+#include "battle_shapes.h"
 #include "battle_incapacitation.h"
 #include "battle_revival.h"
 #include "battle_spells.h"
@@ -855,6 +856,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             spell.retainSharedFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainAilmentFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainIncapacitationFamilyBoundary=spell.retainHPFamilyBoundary;
+                            spell.retainShapeFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainRevivalFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainConsumableBoundary=legacyBoundaryValidation_.rfind("BattleScene retained Item-borne magic requires its native consumption owner: formation ",0)==0;
                             spell.itemCount=[this](int id){if(!banks.inventory||id<1||id>=640)throw Unsupported("Consumable requires its original bag");return banks.inventory->counts.at(banks.inventory->activeBag).at(id);};
@@ -907,6 +909,16 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     };
                     services.reflectionDamage=[this,&services] {
                         BattleDamageApplyServices apply;apply.waitAnimation=services.waitAnimation;
+                        BattleDeathServices shape;
+                        shape.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Transformation requires the owned persistent wait-effect release");};
+                        shape.clearGuard=[this,&shape](unsigned k){clearBattleGuard(battle,k,shape);};
+                        shape.setMagicStatus=[this](unsigned k,unsigned type,int time){setBattleTimedStatus(k,type,time);};
+                        apply.clearGuard=shape.clearGuard;
+                        apply.initATBWait=[this,&apply,&shape](unsigned k){BattleATBServices atb;atb.clearWaitEffect=shape.clearWaitEffect;atb.startAction=apply.startAction;BattleATBWaitWork work;initBattleATBWait(work,battle,k,atb);};
+                        apply.reserveSE=[this](int id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
+                        apply.setPlayerModel=[this](unsigned k){const auto a=battle.actor(k);const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
+                            setBattlePlayerModel(battleModels[k],a,battlePersistent.members.at(a.i32(0x10)),memberTables,5,*scene.effects,resources,animation);};
+                        apply.setPlayerTransform=[this,&apply](unsigned k){setBattlePlayerTransform(battle,k,apply.setPlayerModel,apply.reserveSE);};
                         apply.setMagicStatus=[this](unsigned slot,unsigned type,int time) {
                             setBattleTimedStatus(slot,type,time);
                         };
@@ -917,11 +929,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         apply.deadCharacter=[this](unsigned slot,bool checkHook) {
                             killBattleActor(slot,checkHook);
                         };
-                        apply.addStatus=[this](unsigned slot){
+                        apply.addStatus=[this,&shape](unsigned slot){
                             if(legacyBoundaryValidation_.rfind("BattleScene retained ReflectionDamage requires AddStatus: formation ",0)==0)
                                 throw Unsupported("ReflectionDamage requires AddStatus");
                             const auto pending=battle.actor(slot).u32(0xe4);
                             if(legacyBoundaryValidation_.rfind("BattleScene retained AddStatus requires the original non-poison status owner: formation ",0)==0)return addBattlePoisonStatus(battle,slot);
+                            if((pending&0x70U)&&!(pending&~0x187fU))return addBattleShapeStatus(battle,slot,shape);
                             if((pending&0x1800U)&&!(pending&~0x180fU)){
                                 if((battle.actor(slot).u32(0xb8)&0x200000U)&&battle.actor(slot).u64(0x188))throw Unsupported("Incapacitation requires the owned persistent wait-effect release");
                                 return addBattleIncapacitation(battle,slot,[](unsigned){});
@@ -935,6 +948,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         apply.clearStatus=[this](unsigned slot){const auto removed=battle.actor(slot).u32(0xdc)&battle.actor(slot).u32(0xb4);
                             if(legacyBoundaryValidation_.rfind("BattleScene retained ClsStatus requires its native non-poison owner: formation ",0)==0){clearBattlePoisonStatus(battle,slot);return;}
                             if(removed&0x80U){const auto a=battle.actor(slot);if(a.i32(0x14)!=0)throw Unsupported("Enemy revival requires its original appearance action 22");if(a.u64(0x188))throw Unsupported("Revival requires the owned persistent wait-effect release");clearBattleKOStatus(battle,battlePersistent.random,slot);}
+                            else if((removed&0x170U)&&!(removed&~0x597fU))clearBattleShapeStatus(battle,slot);
                             else if((removed&0x4000U)&&!(removed&~0x580fU))clearBattleCureAilments(battle,slot);
                             else if((removed&0x1800U)&&!(removed&~0x180fU))clearBattleIncapacitation(battle,slot);
                             else if((removed&0xcU)&&!(removed&~0xfU))clearBattleBasicAilments(battle,slot);else clearBattlePoisonStatus(battle,slot);};
