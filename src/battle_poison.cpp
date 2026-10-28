@@ -7,6 +7,7 @@
 #include "battle_regen.h"
 #include "battle_incapacitation.h"
 #include "battle_utility.h"
+#include "battle_attack_factor.h"
 #include <algorithm>
 namespace seraph {
 namespace {
@@ -29,9 +30,9 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
         const auto a=b.actor(slot);
         if(!a.u8(0) || (a.u8(0xb4)&0xc0U) || (a.u8(0xb9)&0xcU)) continue;
         controlWork|=(a.u32(0xb8)&0x43U)||(a.u32(0x9c)&0x20028U);
-        if(a.u32(0x9c)&(0x3fffeU&~(0x2053eU|(control.utilityStatuses?0x3000U:0U))))
+        if(a.u32(0x9c)&(0x3fffeU&~(0x2053eU|(control.utilityStatuses?0x3000U:0U)|(control.attackFactor?0x40U:0U))))
             throw Unsupported("before CheckChrStatusInterval active magic status work");
-        if(a.i32(0x1b8)>0||a.i32(0x140)!=32 ||
+        if((control.attackFactor?(a.i32(0x140)!=32&&a.i32(0x140)!=40):(a.i32(0x1b8)>0||a.i32(0x140)!=32)) ||
            (a.i32(0x138)!=8&&a.i32(0x138)!=16&&a.i32(0x138)!=24) ||
            (a.i32(0x144)!=24&&a.i32(0x144)!=32) || (a.i32(0x14c)!=24&&a.i32(0x14c)!=32))
             throw Unsupported("before CheckChrStatusInterval factor status work");
@@ -58,6 +59,7 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
             for(unsigned type:{1U,2U,8U,10U})if(a.u32(0x9c)&(1U<<type))setBattleFactorMagicStatus(probe,slot,type,10);
             if(control.utilityStatuses){for(unsigned type:{12U,13U})if(a.u32(0x9c)&(1U<<type))setBattleUtilityMagicStatus(probe,slot,type,10);
                 if(checkBattleUtilityMagicInterval(probe,slot,13))throw Unsupported("Utility status expiry requires SetChrWaitAnim ownership");}
+            if(control.attackFactor){if(a.u32(0x9c)&0x40U)setBattleAttackFactor(probe,slot,10);if(checkBattleAttackFactorInterval(probe,slot))throw Unsupported("CheckChrStatusInterval factor expiry requires SetChrWaitAnim ownership");}
             for(unsigned type:{1U,8U,10U})if(checkBattleFactorMagicStatusInterval(probe,slot,type))
                 throw Unsupported("CheckChrStatusInterval factor expiry requires SetChrWaitAnim ownership");
         }
@@ -74,11 +76,12 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
         if(!a.u8(0)||(a.u8(0xb4)&0xc0U)||(a.u8(0xb9)&0xcU))continue;
         applyBattlePeriodicStats(b,slot,hpTick,mpTick,waitAnimation);
         if(a.u32(0x9c)&1U)setBattleMagicFloatStatus(a);
-        for(unsigned type:{1U,2U,3U,4U,5U,8U,10U,12U,13U,17U})if(a.u32(0x9c)&(1U<<type)){
-            if(type==12||type==13)setBattleUtilityMagicStatus(b,slot,type,10);else if(type==4)setBattleRegenStatus(b,slot,10);else if(type==3||type==5||type==17)setBattleControlStatus(b,slot,type,10,statusServices);else setBattleFactorMagicStatus(b,slot,type,10);}
+        for(unsigned type:{1U,2U,3U,4U,5U,6U,8U,10U,12U,13U,17U})if((type!=6||control.attackFactor)&&(a.u32(0x9c)&(1U<<type))){
+            if(type==6)setBattleAttackFactor(b,slot,10);else if(type==12||type==13)setBattleUtilityMagicStatus(b,slot,type,10);else if(type==4)setBattleRegenStatus(b,slot,10);else if(type==3||type==5||type==17)setBattleControlStatus(b,slot,type,10,statusServices);else setBattleFactorMagicStatus(b,slot,type,10);}
         bool changed=false;
-        for(unsigned type:{1U,3U,4U,5U,8U,10U,13U,17U}){
-            const int result=type==13?int(checkBattleUtilityMagicInterval(b,slot,type)):type==4?checkBattleRegenInterval(b,slot):(type==3||type==5||type==17)?checkBattleControlInterval(b,slot,type,statusServices):int(checkBattleFactorMagicStatusInterval(b,slot,type));
+        for(unsigned type:{1U,3U,4U,5U,6U,8U,10U,13U,17U}){
+            if(type==6&&!control.attackFactor)continue;
+            const int result=type==6?int(checkBattleAttackFactorInterval(b,slot)):type==13?int(checkBattleUtilityMagicInterval(b,slot,type)):type==4?checkBattleRegenInterval(b,slot):(type==3||type==5||type==17)?checkBattleControlInterval(b,slot,type,statusServices):int(checkBattleFactorMagicStatusInterval(b,slot,type));
             if(result==3){queued=true;v.put8(0x7db3,1);}else if(result==2){queued=true;changed=true;}else if(result==1)changed=true;
         }
         if(!(a.u32(0xb8)&2U)&&(a.u32(0xb4)&0x100U)){

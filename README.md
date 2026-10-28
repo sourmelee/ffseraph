@@ -2,11 +2,15 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.141**.
+Started 2026-09-19. Native reconstruction version **0.1.142**.
 Current checkpoint notes updated 2026-10-28.
 
+**Support F-Abilities** now heal both battle sides, apply and expire mixed
+buffs, remove ailments and dispel enemy buffs through real menu routes. See
+[Support F-Abilities](docs/BATTLE_F_ABILITY_SUPPORT.md).
+
 **Offensive F-Abilities** now connects nine retail spells to the existing HP,
-Sap and shared/per-target effect owners. Each original stop resumes through
+Stop and shared/per-target effect owners. Each original stop resumes through
 results and field return. See [F-Abilities](docs/BATTLE_BLUE_MAGIC.md).
 
 **Tornado and White Wind** now use native remaining-HP and current-HP

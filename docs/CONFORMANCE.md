@@ -1,6 +1,49 @@
 # FFOracle native conformance
 
-## Current 0.1.141: offensive F-Ability families
+## Current 0.1.142: support F-Abilities
+
+Started clean at `10da7d592d52041904348191454e83bcd2865043` (0.1.141).
+Lively Lied, Aura, Hastega, Mighty Wall, Esunaga and Dispelga now enter
+bounded support owners. Lively Lied uses native mode 8, healing both sides
+in slot order. All-party/enemy support groups also follow native slot order,
+independent of model coordinates. Aura/Mighty Wall add timed attack-up kind 6 (factor 40/32),
+its native queue/refresh/expiry and cyan palette, with Haste taking priority.
+Existing healing, Haste/Protect/Shell, status removal, Dispel, shared effects,
+target palettes and screen tint owners are reused. Attack-down, mixed Full
+Cure, scripted Mega Raise and other special/script families stay guarded.
+
+All six original 141 failures verify completely before prefix reconstruction;
+altered states reject and every cast pays MP once. Input-only routes heal
+an injured party member and enemy, refresh Aura, expire all support factors,
+remove real Silence/Mini, clear enemy Shell/Reflect and complete results
+and controllable field return. Each real Dry Ether consumes one stock.
+No live HP/status/RNG/stock injection or real-slot writes.
+
+All 225 Release CTest targets pass in the full run (2315.14s, eight
+workers). The final native group-order correction also passes focused spell
+and live-story reruns (854.70s). All 95 saved files are read/checksummed;
+all 60 distinct complete files fully replay under the final owner.
+Native fixtures compare 6,696 calls, zero NULL hits, and regenerate exactly;
+72 palette profiles include 4,176 complete controller/texture frames. The
+211-spell survey has 60 admitted player IDs and 151 explicit family boundaries,
+with 111 actual menu entries. Ten retail probes and eight inspected renders pass.
+
+All 1,942 earlier artifacts/33 manifests and all four actual saves retain
+their original hashes. Slot 4 remains the level 30 Sol/Nacht lab, World Map
+catalog-only. Gameplay 0.13.0, presentation 0.19.0 and menu pins stay exact.
+Oracle's reviewed 0.32.0 commit and Smith HEAD are unchanged. Oracle was
+already dirty; only immutable Git blobs and the private hash-pinned native
+harness are read. Neither sibling is modified. No save-format change,
+original GPU parity or live enemy F-Ability-cast claim.
+
+Next choices: (1) special/scripted F-Ability families; (2) separately pinned
+field presentation/story; (3) Memorandom. Choose before implementing the next
+batch. One verified milestone per local commit; never push.
+
+See `docs/BATTLE_F_ABILITY_SUPPORT.md`, `reports/support-magic-0.1.142.md`,
+`reports/support-magic-fixtures.json` and `reports/commit-0.1.142.txt`.
+
+## Historical 0.1.141: offensive F-Ability families
 
 Started clean at `1db1ee4e6b631a2ce61243b194bd82c68cd10470` (0.1.140).
 Nine offensive F-Ability records now use established HP math, source attribution,

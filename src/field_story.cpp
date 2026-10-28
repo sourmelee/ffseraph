@@ -13,6 +13,7 @@
 #include "battle_victory.h"
 #include "battle_poison.h"
 #include "battle_magic_factors.h"
+#include "battle_attack_factor.h"
 #include "battle_regen.h"
 #include "battle_target_order.h"
 #include "battle_disappearance.h"
@@ -660,7 +661,8 @@ void FieldStoryRuntime::checkBattleActivateParameters(bool){
 }
 void FieldStoryRuntime::setBattleTimedStatus(unsigned slot,unsigned type,int time){
     if((type==12||type==13)&&legacyBoundaryValidation_.find("ReflectionDamage SetMagicStatus requires its native non-Float status owner")!=std::string::npos)throw Unsupported("ReflectionDamage SetMagicStatus requires its native non-Float status owner");
-    if(type==1||type==2||type==8||type==10)setBattleFactorMagicStatus(battle,slot,type,time);
+    if(type==6)setBattleAttackFactor(battle,slot,time);
+    else if(type==1||type==2||type==8||type==10)setBattleFactorMagicStatus(battle,slot,type,time);
     else if(type==4)setBattleRegenStatus(battle,slot,time);
     else if(type==12||type==13)setBattleUtilityMagicStatus(battle,slot,type,time);
     else if(type==3||type==5||type==17){BattleControlServices services;services.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Control status requires the owned persistent wait-effect release");};setBattleControlStatus(battle,slot,type,time,services);}
@@ -1119,6 +1121,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         main.setWaitAnim=services.waitAnimation;
                         if(legacyBoundaryValidation_.find("before CheckChrStatusInterval ailment work")==std::string::npos)
                             main.controlStatus.gradualStone=[this](unsigned k,int step){return advanceGradualStone(k,step);};
+                        main.controlStatus.attackFactor=legacyBoundaryValidation_.find("before CheckChrStatusInterval factor status work")==std::string::npos&&legacyBoundaryValidation_.find("before CheckChrStatusInterval active magic status work")==std::string::npos;
                         main.controlStatus.utilityStatuses=legacyBoundaryValidation_.find("before CheckChrStatusInterval timed magic status work")==std::string::npos&&legacyBoundaryValidation_.find("before CheckChrStatusInterval active magic status work")==std::string::npos;
                         main.controlStatus.deadCharacter=[this](unsigned k,bool hook){killBattleActor(k,hook);};
                         main.controlStatus.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Control status requires the owned persistent wait-effect release");};

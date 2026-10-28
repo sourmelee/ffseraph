@@ -1,0 +1,9 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 225: support_live_story
+    Start 221: support_magic_contracts
+1/2 Test #221: support_magic_contracts ..........   Passed    1.93 sec
+2/2 Test #225: support_live_story ...............   Passed  854.68 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) = 854.70 sec

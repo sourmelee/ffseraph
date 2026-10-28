@@ -1,0 +1,69 @@
+{
+  "scope": "Read-only support effects, buffs, mixed ailments, cure, Dispel and field snapshots matched to complete fully replayed files. No original GPU parity claim.",
+  "cases": [
+    {
+      "replay": "reports/support-magic-live-166-both-side-recovery-142-return.ffs",
+      "replay_sha256": "ec3a0e6408a53bf7f5422a289295285d4d6c52b727cce815a53fc67a0e0e20ac",
+      "image": "reports/support-magic-healing-142.png",
+      "image_sha256": "a2fff4098a287ae27f4002947756b1bb61df8bd4238f85018051d37b0b5f6fd6",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/support-magic-live-167-aura-active-142.ffs",
+      "replay_sha256": "4f4398bad4b20b796fa3849f1e3ce0a32d89f0885e8bb1ba922df40941eca4cd",
+      "image": "reports/support-magic-aura-142.png",
+      "image_sha256": "65d02c30131a2571b166791cc2b6810c6cfd6436568029e1c6fdd64f29ffabdb",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/support-magic-live-182-mighty-wall-active-142.ffs",
+      "replay_sha256": "9948b3f69ae6bd4ac780db6238a8df511dc637fd757f02d168ab101656d07a2d",
+      "image": "reports/support-magic-mighty-wall-142.png",
+      "image_sha256": "b1503516b63b9d7dc5aae92c79f23c7d5e8f4de101e3e207a9daa337eea83862",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/support-magic-live-190-curable-party-142.ffs",
+      "replay_sha256": "05470f92f82ba70f1457f7f161dd76ddeb66d2d3c9ecd39ae1515f33d24b1a37",
+      "image": "reports/support-magic-ailments-142.png",
+      "image_sha256": "6521b3194bc4ab83e04beee575598805ddf0b12665307154ecd0eb6a4d5a5d50",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/support-magic-live-190-esunaga-cure-142-return.ffs",
+      "replay_sha256": "5e738100957fdc6b986dc55ec51378a8dbf7221feef81af04ae5a62086658c03",
+      "image": "reports/support-magic-esunaga-142.png",
+      "image_sha256": "ca5794492e25b080984d41760cf405291a229bfd1c19f6505ba88ec39d104d16",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/support-magic-live-191-buffed-enemy-142.ffs",
+      "replay_sha256": "5db98d7ece65ca63ced9d15b9b42758e1ad0cea6c3de14a9e0fa3b148e74d805",
+      "image": "reports/support-magic-enemy-buffs-142.png",
+      "image_sha256": "309ab9418dd6cf847de4099e2d5e4e51fa951cb5aa91c5ed725a87cd96af347c",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/support-magic-live-191-dispelga-buffs-142-return.ffs",
+      "replay_sha256": "dce3196f6804aa37958fe15a2becd436e626bb643533338036ed781c127c5e09",
+      "image": "reports/support-magic-dispelga-142.png",
+      "image_sha256": "26a789bb9f91e09ef83cf0e1d59f406bdffbe1287a5ee7968cd4ac7fac85ea2e",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/support-magic-live-191-field-ready-142.ffs",
+      "replay_sha256": "2a41bc73729d26b1f284fb05469197557fa87f94d0cb07439276d1668a89f452",
+      "image": "reports/support-magic-field-142.png",
+      "image_sha256": "ac661df016ec9e7c6d2df70858c8ae02b627f178da69b00d0142a0612d6deeb0",
+      "fully_replayed": true,
+      "visually_inspected": true
+    }
+  ]
+}

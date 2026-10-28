@@ -1,0 +1,15 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 151: status_magic_contracts
+1/5 Test #151: status_magic_contracts ...........   Passed    0.43 sec
+    Start 153: magic_factors_contracts
+2/5 Test #153: magic_factors_contracts ..........   Passed    0.42 sec
+    Start 221: support_magic_contracts
+3/5 Test #221: support_magic_contracts ..........   Passed    1.60 sec
+    Start 222: attack_factor_contracts
+4/5 Test #222: attack_factor_contracts ..........   Passed    0.72 sec
+    Start 223: support_magic_effect_assets
+5/5 Test #223: support_magic_effect_assets ......   Passed   14.51 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =  17.85 sec

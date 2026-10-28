@@ -1,0 +1,40 @@
+{
+  "scope": "Additional exploratory original ARM target-order diagnostic; canonical support matrix independently covers varied actor coordinates after correction.",
+  "cases": 16,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "initial_log": "reports/support-order-probe-142.log",
+  "final_log": "reports/support-order-probe-final-142.log",
+  "source_paths": "Captured commands use the original build/ paths. Restore archived sources to those paths to repeat the auxiliary diagnostic.",
+  "artifacts": [
+    {
+      "source": "build/run_support_order_native_142.py",
+      "source_sha256": "487c323ba4de87c6db684624ce7112021934cd7ecc24573ec6599b38920cc65c",
+      "path": "reports/support-magic-order-exporter-142.py",
+      "sha256": "487c323ba4de87c6db684624ce7112021934cd7ecc24573ec6599b38920cc65c",
+      "normalization": "UTF-8 LF archive"
+    },
+    {
+      "source": "build/support_order_probe_142.cpp",
+      "source_sha256": "4a28f6ad111bd7f193190f7b48bbb6254ab79f5b395ba945e2e6c63820fd689c",
+      "path": "reports/support-magic-order-probe-142.cpp",
+      "sha256": "4a28f6ad111bd7f193190f7b48bbb6254ab79f5b395ba945e2e6c63820fd689c",
+      "normalization": "UTF-8 LF archive"
+    },
+    {
+      "source": "build/support_order_probe_142.cmd",
+      "source_sha256": "dcf6dd0ef106961aaa0a21e9570c3d9031edc707c9cde273b647a13f7f9e5bf9",
+      "path": "reports/support-magic-order-probe-142.cmd",
+      "sha256": "dcf6dd0ef106961aaa0a21e9570c3d9031edc707c9cde273b647a13f7f9e5bf9",
+      "normalization": "UTF-8 LF archive"
+    },
+    {
+      "source": "build/support-order-probe-142.txt",
+      "source_sha256": "e3d5bac05cdcc9726dfeddc6412eeeb1707818af9996e19f3be51017a7a6b7f4",
+      "path": "reports/support-magic-order-fixture-142.txt",
+      "sha256": "e3d5bac05cdcc9726dfeddc6412eeeb1707818af9996e19f3be51017a7a6b7f4",
+      "normalization": "UTF-8 LF archive"
+    }
+  ]
+}

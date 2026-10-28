@@ -67,7 +67,8 @@ int main(int argc,char** argv){try{
         a.put32(0x46c,8);a.put32(0x508,2);a.put32(0x38,100);m.put8(0x10,1);m.put16(0x28,2);m.put32(0x38,0x100);
         if(field==0x10)m.put8(field,16);else if(field==0x28)m.put16(field,8);else if(field==0x38)m.put32(field,0x2000);
         else if(field==0x42)m.put16(field,0x40);else if(field==0x52||field==0x53)m.put8(field,28);else if(field==0x54)m.put8(field,3);else m.put8(field,1);
-        const auto before=hash(state.view().bytes());bool stopped=false;try{execBattleSpellAction(state,data,5,0,{},{});}catch(const Unsupported&){stopped=true;}
+        const auto before=hash(state.view().bytes());bool stopped=false;BattleSpellServices retained;retained.retainHPFamilyBoundary=field==0x10;
+        try{execBattleSpellAction(state,data,5,0,{},retained);}catch(const Unsupported&){stopped=true;}
         check(stopped&&hash(state.view().bytes())==before&&!data.random.used(),"Unowned factor-status family preflight");
     }
     BattleState old;BattlePersistentState data;auto a=old.actor(0),m=data.magic[8].view();a.put32(0x46c,8);a.put32(0x508,2);a.put32(0x38,100);m.put8(0x10,1);m.put16(0x28,2);m.put32(0x38,0x100);

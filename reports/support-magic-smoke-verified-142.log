@@ -1,0 +1,19 @@
+CAST 166 target=-6 frame=7789 MP=111->88 palettes=0
+CAST 39 target=5 frame=8111 MP=88->38 palettes=0
+CAST 25 target=1 frame=8404 MP=38->33 palettes=1
+CAST 166 target=-6 frame=8694 MP=33->10 palettes=0
+CAST 167 target=1 frame=7720 MP=111->95 palettes=1
+CAST 167 target=1 frame=7955 MP=95->79 palettes=1
+CAST 179 target=-2 frame=7842 MP=111->47 palettes=2
+CAST 182 target=-2 frame=7834 MP=111->15 palettes=0
+CAST 190 target=-2 frame=7782 MP=111->29 palettes=2
+CAST 5 target=1 frame=8054 MP=29->24 palettes=0
+CAST 6 target=1 frame=8359 MP=24->18 palettes=1
+ITEM 424 magic=302 target=0 frame=8581 stock=99->98 MP=18->111
+CAST 190 target=-2 frame=8954 MP=111->29 palettes=2
+CAST 191 target=-4 frame=7754 MP=111->54 palettes=2
+CAST 15 target=5 frame=8083 MP=54->44 palettes=0
+CAST 21 target=5 frame=8407 MP=44->22 palettes=0
+ITEM 424 magic=302 target=0 frame=8641 stock=99->98 MP=22->111
+CAST 191 target=-4 frame=8954 MP=111->54 palettes=2
+SUPPORT files=95 full_replays=0 completed_returns=6

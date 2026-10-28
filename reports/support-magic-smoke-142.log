@@ -1,0 +1,4 @@
+CAST 166 target=-6 frame=7789 MP=111->88 palettes=0
+CAST 26 target=5 frame=8093 MP=88->83 palettes=1
+TARGET desired=5 owner=0 mode=4 flags=143 rows=6,-4, enemies=5:0:128,6:21:0,7:0:0,8:0:0,9:0:0,10:0:0,11:0:0,12:0:0,
+FAIL Requested native target row unavailable

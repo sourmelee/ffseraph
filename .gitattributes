@@ -485,3 +485,31 @@ reports/commit-0.1.141.txt text eol=lf
 reports/blue-magic-live-141.json -text whitespace=cr-at-eol
 reports/blue-magic-effect-probe-141.json -text whitespace=cr-at-eol
 reports/blue-magic-broader-survey-141.json -text whitespace=cr-at-eol
+
+tests/fixtures/support*_arm.txt text eol=lf
+tests/fixtures/attack_factor_arm.txt text eol=lf
+tests/fixtures/attack_palette_arm.txt text eol=lf
+tests/battle_support_live_helpers.h text eol=lf
+tools/export_support*_arm.py text eol=lf
+tools/export_attack_factor_arm.py text eol=lf
+tools/export_attack_palette_arm.py text eol=lf
+tools/inspect_support_magic_effects.py text eol=lf
+tools/support_magic_effect_probe.cpp text eol=lf
+docs/BATTLE_F_ABILITY_SUPPORT.md text eol=lf
+reports/support*.json text eol=lf
+reports/support*.log text eol=lf
+reports/support*.md text eol=lf
+reports/support*.ffs -text
+reports/support*.cpp text eol=lf
+reports/support*.cmd text eol=lf
+reports/attack-factor-arm.json text eol=lf
+reports/attack-palette-arm.json text eol=lf
+reports/attack-*-142.log text eol=lf
+reports/upstream-review-0.1.142.json text eol=lf
+reports/commit-0.1.142.txt text eol=lf
+reports/support-magic-live-142.json -text whitespace=cr-at-eol
+reports/support-magic-effect-probe-142.json -text whitespace=cr-at-eol
+reports/support-magic-broader-survey-142.json -text whitespace=cr-at-eol
+
+reports/support*.py text eol=lf
+reports/support*.txt text eol=lf
