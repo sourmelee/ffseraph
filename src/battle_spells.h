@@ -39,6 +39,8 @@ bool battleShapeMagicFamily(ConstBattleImageView magic);
 bool battleAutoMagicFamily(ConstBattleImageView magic);
 bool battlePetrificationMagicFamily(ConstBattleImageView magic);
 bool battleUtilityMagicFamily(ConstBattleImageView magic);
+bool battleFormulaMagicFamily(ConstBattleImageView magic);
+void calcBattleFormulaHPDamage(BattleState&,BattlePersistentState&,unsigned caster,unsigned target);
 bool battleDrainMagicFamily(ConstBattleImageView magic);
 void calcBattleTransferMagicDamage(BattleState&,BattlePersistentState&,unsigned caster,unsigned target);
 void applyBattleSpellTargetDamage(BattleState&,BattlePersistentState&,unsigned caster,unsigned target);

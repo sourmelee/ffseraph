@@ -1,0 +1,9 @@
+CAST 39 target=1 frame=7809 MP=111->61 palettes=0
+ITEM 420 magic=298 target=1 frame=8035 stock=99->98 MP=61->61
+CAST 173 target=-2 frame=8380 MP=61->16 palettes=2
+CAST 173 target=-2 frame=7798 MP=111->66 palettes=2
+CAST 14 target=0 frame=8155 MP=66->59 palettes=0
+CAST 39 target=0 frame=8470 MP=59->9 palettes=0
+ITEM 423 magic=301 target=0 frame=8677 stock=99->98 MP=9->59
+CAST 173 target=-2 frame=8994 MP=59->14 palettes=2
+FORMULAS files=33 full_replays=0 handoff=9253 field=9269

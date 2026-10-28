@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.139**.
+Started 2026-09-19. Native reconstruction version **0.1.140**.
 Current checkpoint notes updated 2026-10-28.
+
+**Tornado and White Wind** now use native remaining-HP and current-HP
+calculations. Real Black/Blue menu input verifies exact HP markers, all-party
+healing, items and field return. See [HP-based formulas](docs/BATTLE_HP_FORMULAS.md).
 
 **Drain and Osmose** now transfer HP/MP through their original damage owners.
 Real commands verify recovery, donor depletion, empty-resource costs and

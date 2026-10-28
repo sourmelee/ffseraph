@@ -1,0 +1,356 @@
+{
+  "runtime": "0.1.140",
+  "baseline_commit": "c3565b074f7e531ef617f4a0ab4b67a961fbae4b",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "scope": "Immutable 140 evidence. Earlier artifacts stay exact; evolving production and C++ test sources are tracked by the milestone commit.",
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_HP_FORMULAS.md",
+      "sha256": "d8c8b227245faf3dda6d2d80c4ed462674a76c9b5d7a82f3376ad38abdd3abb4"
+    },
+    {
+      "path": "reports/commit-0.1.140.txt",
+      "sha256": "8cb6dcb7f907dfe27ad1f5e7f6b0c52d6a27eb11d431a12a35f8135a8802f9f2"
+    },
+    {
+      "path": "reports/formula-arm.json",
+      "sha256": "e1ca686a7bcad50f56675c12fbf7d34f1989b5e7b310a0589b75bd58aa6ba18a"
+    },
+    {
+      "path": "reports/formula-build-140.log",
+      "sha256": "31b82956fa0314b969fb091562e728ca6e6006c43a321f219698572ffdd6809f"
+    },
+    {
+      "path": "reports/formula-build-all-140.log",
+      "sha256": "cf6e0bd8bd951c238f91c7c0d2103dd420d312b2956df39f27842304a2f9ab41"
+    },
+    {
+      "path": "reports/formula-compatibility-140.log",
+      "sha256": "6a26c3a027e7d8fb2cd10bf2932c30a5e66a33cf91f873578f59b697db70f15a"
+    },
+    {
+      "path": "reports/formula-ctest-140.log",
+      "sha256": "2e97a3288edb764f8be036d7daab04696fc6c32e2ed11251ef97ddf6b29add10"
+    },
+    {
+      "path": "reports/formula-export-140.log",
+      "sha256": "e1ca686a7bcad50f56675c12fbf7d34f1989b5e7b310a0589b75bd58aa6ba18a"
+    },
+    {
+      "path": "reports/formula-legacy-build-140.log",
+      "sha256": "3b58019bdce3bda5462f963eeea94f975303dfc227d36c363cb35c6b98de8f68"
+    },
+    {
+      "path": "reports/formula-legacy-capture-140.log",
+      "sha256": "e27858d305e97c53371952c0ead14decd9bfaf047a633f72cc594738d4450d73"
+    },
+    {
+      "path": "reports/formula-magic-0.1.140.md",
+      "sha256": "3f1373e86ebb64c7561a2d820fe5c58d4d645fa1fec9ed2c8c023e835733be17"
+    },
+    {
+      "path": "reports/formula-magic-baseline-headers-139.json",
+      "sha256": "90ef68aec71dd244b12e5c88931646a187bee435f6d13f92204b1bb1ff2ac823"
+    },
+    {
+      "path": "reports/formula-magic-blink-140-before.ffs",
+      "sha256": "0d988fa052223abcd734ea4df723f22095c75cf7faf9a3f227610b333d5618ed"
+    },
+    {
+      "path": "reports/formula-magic-blink-140-effect.ffs",
+      "sha256": "793e09edde9fe7b06c8ef8befa3db745d6aaf358cc2e2960d58e53bc6536c889"
+    },
+    {
+      "path": "reports/formula-magic-blink-140-return.ffs",
+      "sha256": "feae56580af985ed74549a244c29bffe61ca9a6f9d7f58930a1b599fa01adddf"
+    },
+    {
+      "path": "reports/formula-magic-broader-survey-140.json",
+      "sha256": "91bb9ab96b8acb767ac9cdb11e689ac5393db639013566d1bcb6c555d730778e"
+    },
+    {
+      "path": "reports/formula-magic-current-140.png",
+      "sha256": "4243b6dc2b17418c8c13a9cb3d981952c4cd25032310a8d8018f5498dca8aa39"
+    },
+    {
+      "path": "reports/formula-magic-current-hp-heal-140-before.ffs",
+      "sha256": "3828a93e904dfef116fb33d09adc9245c8311a109969bccd42fe4ede552da3f0"
+    },
+    {
+      "path": "reports/formula-magic-current-hp-heal-140-effect.ffs",
+      "sha256": "73b22e79bef22c16375cea3a080bb30ee3aa316397e963611380e8f4dff6286d"
+    },
+    {
+      "path": "reports/formula-magic-current-hp-heal-140-palette.ffs",
+      "sha256": "73b22e79bef22c16375cea3a080bb30ee3aa316397e963611380e8f4dff6286d"
+    },
+    {
+      "path": "reports/formula-magic-current-hp-heal-140-return.ffs",
+      "sha256": "9f9e01e063a3590bdbd3f7d3724012b03c2fe6b0c670eb06f557d6a1aca6299c"
+    },
+    {
+      "path": "reports/formula-magic-current-render-140.log",
+      "sha256": "69aa60cde04b43fe4ec2581e29e1343edc5d37323a2649d81c71f2ef76c235f1"
+    },
+    {
+      "path": "reports/formula-magic-effect-assets-140.json",
+      "sha256": "25b112fa8268c34691c428a831279a2646a1fca9d1367169ee4a20eec9654bf9"
+    },
+    {
+      "path": "reports/formula-magic-effect-probe-140.json",
+      "sha256": "851681fefccbe6ac800062daee3a80bb742bc2634f68c60dc4af6309a2241260"
+    },
+    {
+      "path": "reports/formula-magic-ether-140-before.ffs",
+      "sha256": "a832ac313fda475ce0be7f295d550bb7a1db94549e9fbe9558d93ed2e762bc80"
+    },
+    {
+      "path": "reports/formula-magic-ether-140-effect.ffs",
+      "sha256": "e9d18172c71219a10379de9bbbeb21529bfecab4711090448879b0d79634fbb1"
+    },
+    {
+      "path": "reports/formula-magic-ether-140-palette.ffs",
+      "sha256": "e9d18172c71219a10379de9bbbeb21529bfecab4711090448879b0d79634fbb1"
+    },
+    {
+      "path": "reports/formula-magic-ether-140-return.ffs",
+      "sha256": "3828a93e904dfef116fb33d09adc9245c8311a109969bccd42fe4ede552da3f0"
+    },
+    {
+      "path": "reports/formula-magic-field-140.png",
+      "sha256": "0101d37f3ad8c3ee16d9ab0e5d1b3eee6217f0a81dd2abc5699884fba3e657e7"
+    },
+    {
+      "path": "reports/formula-magic-field-handoff-140.ffs",
+      "sha256": "e1897b35c70557de7297e910df04a03a896cf637cf1361bd8e92d267424b2b90"
+    },
+    {
+      "path": "reports/formula-magic-field-ready-140.ffs",
+      "sha256": "056d2351194b0375a688ee134ed1a2235da01f0199df00c112355cdd5251016b"
+    },
+    {
+      "path": "reports/formula-magic-field-render-140.log",
+      "sha256": "25f11d9c0500205fdccf8339ed43a20b038c24843bc612971f34b68d9bba06a1"
+    },
+    {
+      "path": "reports/formula-magic-legacy-capture-140.cmd",
+      "sha256": "bdf2eda8ae26fd28603554423d7d516799750ed38425334e20e9deab910f9854"
+    },
+    {
+      "path": "reports/formula-magic-legacy-capture-140.cpp",
+      "sha256": "73221193181daaf619a1d39e6efd5fb51246b74e71feba015e18dff4671286a6"
+    },
+    {
+      "path": "reports/formula-magic-live-140.json",
+      "sha256": "ab97451c069ff32d3648565556a7d4db76b135f24a7f562c02d8f232de1f495c"
+    },
+    {
+      "path": "reports/formula-magic-low-140.png",
+      "sha256": "7e78ef232c033353e2ffc4be1522ee10ce0e57e0b738b18549f3ae31cc595bb6"
+    },
+    {
+      "path": "reports/formula-magic-low-render-140.log",
+      "sha256": "0c78bc7a625fb86008bf5499a3c34c1d3721001b62be26e9c4e4fdf7c23995ff"
+    },
+    {
+      "path": "reports/formula-magic-original-173-before-140.ffs",
+      "sha256": "5752014f6abf5de586a524511577f97e415185aa6e6ecca2bb8db4e4c5090d98"
+    },
+    {
+      "path": "reports/formula-magic-original-173-stop-140.ffs",
+      "sha256": "182ed009ddc5f4e4382fc5714c056bbcd19033bed1878285cd979515e713af0e"
+    },
+    {
+      "path": "reports/formula-magic-original-39-before-140.ffs",
+      "sha256": "665674126b3f3f2546e1c07c6c988f88ffa862f0dc09afff2f7b45e11a03a4b4"
+    },
+    {
+      "path": "reports/formula-magic-original-39-stop-140.ffs",
+      "sha256": "dafd7b16839433b3c3b760faa32e9e8e8404183c5809d500e8b3ceb53d0ccfe5"
+    },
+    {
+      "path": "reports/formula-magic-original-capture-140.json",
+      "sha256": "aaccf9d89932665bdc23fbb50d52518f70aaed3b088b8fe7808f8080dc955064"
+    },
+    {
+      "path": "reports/formula-magic-original-source-140.log",
+      "sha256": "63a03f14bf9d47166c1fd4ceb09d6096a32cefe85a6705749409df00e1306c70"
+    },
+    {
+      "path": "reports/formula-magic-party-140.png",
+      "sha256": "6b095f1a3c5e868ddbb7146d8bb71a0de8c0f0da5240c3eb293a402b8f30f707"
+    },
+    {
+      "path": "reports/formula-magic-party-recovery-140-before.ffs",
+      "sha256": "473f6d1f3cb7cdf13f97fd746bde65180f15a1008d52e85acf7be8af8c438872"
+    },
+    {
+      "path": "reports/formula-magic-party-recovery-140-effect.ffs",
+      "sha256": "4846c4442c63c97d20cdbd550676cb6c7ae06d72c3f6ca78368f5c1cd1f0c763"
+    },
+    {
+      "path": "reports/formula-magic-party-recovery-140-palette.ffs",
+      "sha256": "4846c4442c63c97d20cdbd550676cb6c7ae06d72c3f6ca78368f5c1cd1f0c763"
+    },
+    {
+      "path": "reports/formula-magic-party-recovery-140-return.ffs",
+      "sha256": "9ee519d728ede57e4f6989b0aaeed1903a1266223392817f05dea52702af00ea"
+    },
+    {
+      "path": "reports/formula-magic-party-render-140.log",
+      "sha256": "2607f3d4c6ae3c9181c194bbe203904318322d47051c0fd91823e8b735b1688f"
+    },
+    {
+      "path": "reports/formula-magic-player-slot3-140.log",
+      "sha256": "a8779e65619cbb3a981d0057d7caeae9e5dddbbf12053c42fc0d4b5141512802"
+    },
+    {
+      "path": "reports/formula-magic-preservation-140.json",
+      "sha256": "a59f051953b367c53416472632818ed02dfba142e52e606d4406d6720903dfd6"
+    },
+    {
+      "path": "reports/formula-magic-records-140.cmd",
+      "sha256": "3323e354a445c6cd5445390d3db1d94a06f841f36edb42a5403dee2e6dd73c4f"
+    },
+    {
+      "path": "reports/formula-magic-records-140.cpp",
+      "sha256": "0be825fc89b943bc387117df518dfa267cc1debfdffb4394762d03a8312c6dc0"
+    },
+    {
+      "path": "reports/formula-magic-remaining-hp-140.ffs",
+      "sha256": "3b8b891713e3bb981f00a2afc03852ac061ded60d684431a0fc37956075cca6a"
+    },
+    {
+      "path": "reports/formula-magic-render-checkpoints-140.json",
+      "sha256": "0fa47cb2a73d44003aa5f701e60dfd5290a7cf568bb4c31f7b1a15f391100b39"
+    },
+    {
+      "path": "reports/formula-magic-resumed-173-140-before.ffs",
+      "sha256": "d1ccb5f156274e29105e8ab101a084999644cbf3ef5fa52a47345e5ca515009a"
+    },
+    {
+      "path": "reports/formula-magic-resumed-173-140-effect.ffs",
+      "sha256": "d9486cc30673f343229af376f36aec19ae119971feec158d3bf18e60c6bc9ac1"
+    },
+    {
+      "path": "reports/formula-magic-resumed-173-140-palette.ffs",
+      "sha256": "d9486cc30673f343229af376f36aec19ae119971feec158d3bf18e60c6bc9ac1"
+    },
+    {
+      "path": "reports/formula-magic-resumed-173-140-return.ffs",
+      "sha256": "0d988fa052223abcd734ea4df723f22095c75cf7faf9a3f227610b333d5618ed"
+    },
+    {
+      "path": "reports/formula-magic-resumed-39-140-before.ffs",
+      "sha256": "048ab22f9f28167f9e4c81a13f7c9d4e45e04428358238315d8ea1554678ce53"
+    },
+    {
+      "path": "reports/formula-magic-resumed-39-140-effect.ffs",
+      "sha256": "37f46613219077261a915e0a76159fe93ac92d7173f3a570f0bfbba47f9354f1"
+    },
+    {
+      "path": "reports/formula-magic-resumed-39-140-return.ffs",
+      "sha256": "3b8b891713e3bb981f00a2afc03852ac061ded60d684431a0fc37956075cca6a"
+    },
+    {
+      "path": "reports/formula-magic-retail-records-140.json",
+      "sha256": "173fc30b2b01e41ed67f50eddff83226b6c04c6c99eb6adaf5afd7a3d2accfbc"
+    },
+    {
+      "path": "reports/formula-magic-safety-potion-140-before.ffs",
+      "sha256": "3b8b891713e3bb981f00a2afc03852ac061ded60d684431a0fc37956075cca6a"
+    },
+    {
+      "path": "reports/formula-magic-safety-potion-140-effect.ffs",
+      "sha256": "107be7cbaf3fa00a41a2b0d965969cdd290aa7b1cb3634e26e84dc22da5e5830"
+    },
+    {
+      "path": "reports/formula-magic-safety-potion-140-palette.ffs",
+      "sha256": "107be7cbaf3fa00a41a2b0d965969cdd290aa7b1cb3634e26e84dc22da5e5830"
+    },
+    {
+      "path": "reports/formula-magic-safety-potion-140-return.ffs",
+      "sha256": "473f6d1f3cb7cdf13f97fd746bde65180f15a1008d52e85acf7be8af8c438872"
+    },
+    {
+      "path": "reports/formula-magic-self-tornado-140-before.ffs",
+      "sha256": "feae56580af985ed74549a244c29bffe61ca9a6f9d7f58930a1b599fa01adddf"
+    },
+    {
+      "path": "reports/formula-magic-self-tornado-140-effect.ffs",
+      "sha256": "2bf479ec636bf75262bcf906b2de94ae26ba2a8ff06c5861377278d35dc3d776"
+    },
+    {
+      "path": "reports/formula-magic-self-tornado-140-return.ffs",
+      "sha256": "a832ac313fda475ce0be7f295d550bb7a1db94549e9fbe9558d93ed2e762bc80"
+    },
+    {
+      "path": "reports/formula-magic-smoke-140.log",
+      "sha256": "466fef452097741ff8584e3f03e5303156ea6e63749cec9c1306a4a9f3b50e01"
+    },
+    {
+      "path": "reports/formula-magic-tornado-140.png",
+      "sha256": "8778b95df9a33d70e7f48f4318ae08a1375b4355cd01f78259c250a872373087"
+    },
+    {
+      "path": "reports/formula-magic-tornado-render-140.log",
+      "sha256": "cd8927512da2007143d82f91fe62794addb1a09f847ce8d9769ac78ed5d45f20"
+    },
+    {
+      "path": "reports/formula-magic-validation-140.json",
+      "sha256": "536306dda32af44a5552a73441746b490d190cfe4b16632b9a304298c96f0c80"
+    },
+    {
+      "path": "reports/formula-magic-victory-before-140.ffs",
+      "sha256": "9f9e01e063a3590bdbd3f7d3724012b03c2fe6b0c670eb06f557d6a1aca6299c"
+    },
+    {
+      "path": "reports/formula-native-140.log",
+      "sha256": "ffac95581774951af8221e43d2da976eb655636a380df1eb9d3883e497445031"
+    },
+    {
+      "path": "reports/formula-preservation-audit-140.log",
+      "sha256": "40a8295792653fde67b12bb422e7c87d0c3020dd670bd7013d42f6f8dba4264c"
+    },
+    {
+      "path": "reports/formula-records-140.log",
+      "sha256": "7c828993a33342dec2b012980e1ce20b30bd74692b56e806d4409b8652880312"
+    },
+    {
+      "path": "reports/formula-records-build-140.log",
+      "sha256": "42348de5290a934cbb45b42450528e20cd9541651fe8c1f9c4dfba0d2570a82b"
+    },
+    {
+      "path": "reports/formula-regeneration-140.log",
+      "sha256": "e1ca686a7bcad50f56675c12fbf7d34f1989b5e7b310a0589b75bd58aa6ba18a"
+    },
+    {
+      "path": "reports/upstream-review-0.1.140.json",
+      "sha256": "7b2615d912e56a478cb4d8b2743084314afabbef1c7abca5522a35a705a1c01e"
+    },
+    {
+      "path": "tests/battle_formula_live_helpers.h",
+      "sha256": "903b24583c9f6a3e9cb2414ce73c9dd87bd463a75969f86cc4e632fd0d97f5c3"
+    },
+    {
+      "path": "tests/fixtures/formula_arm.txt",
+      "sha256": "45b8dd561756000adf2a33e8303dd7009c30a6bf83475e2413a71033854ecfd6"
+    },
+    {
+      "path": "tools/export_formula_arm.py",
+      "sha256": "cf39d5220272e48778f95a34d70d9c912c6de67dfe17344092a41bc421f0941c"
+    },
+    {
+      "path": "tools/formula_magic_effect_probe.cpp",
+      "sha256": "9a1531296ba6e38b4fef2ed7a9374190afc78dc9b78282ce732dc2657e6ac27c"
+    },
+    {
+      "path": "tools/inspect_formula_magic_effects.py",
+      "sha256": "f9d0dc8e9ead22adf2f8779f7e66b5af8aa4b52c631c62e0d7e9166f76ef2bc6"
+    }
+  ]
+}

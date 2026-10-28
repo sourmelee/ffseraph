@@ -1,0 +1,2 @@
+All 110 original headers and the unchanged helper match baseline source after CRLF/LF normalization. Original captured byte hashes, library, driver and command match metadata.
+Only line-ending differences from raw Git blobs: ['src/battle_main_tail.h', 'src/battle_scene.h', 'src/battle_scheduler_start.h', 'src/effect_runtime.h', 'src/effect_sine_table.h', 'src/field_actor_commands.h', 'src/field_actors.h', 'src/field_modes.h', 'src/field_motor.h', 'src/field_resources.h', 'src/field_runtime.h', 'src/field_screen.h', 'src/field_view.h']

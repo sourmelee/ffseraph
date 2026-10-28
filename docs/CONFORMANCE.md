@@ -1,6 +1,53 @@
 # FFOracle native conformance
 
-## Current 0.1.139: Drain and Osmose
+## Current 0.1.140: HP-based formulas, Tornado and White Wind
+
+Started clean at `c3565b074f7e531ef617f4a0ab4b67a961fbae4b` (0.1.139).
+Original formulas 3/4/5/7 now calculate max-HP, current-HP, missing-HP and
+bounded-random values, including source selection, native spread/RNG,
+defense/halving, scaling and original remaining-HP markers. Existing formula
+1/2/6/8 paths and frozen expectations stay unchanged. Only bounded Black/Blue
+HP records are newly admitted: retail Tornado 39 and White Wind 173.
+Pill/song categories, Full Cure's mixed behavior and Mega Raise's script
+retain boundaries. No newer upstream update is adopted.
+
+Both independently captured original 139 failures verify completely before
+successful-prefix reconstruction; altered states reject. Both stops precede
+MP payment, and each resumed cast pays once. Actual Tornado leaves Nacht at
+8 HP and Sol at 5 HP. Actual White Wind heals from the caster's current HP,
+including exactly 5 HP to each member in the low-HP route. Real Blink, Potion
+and Ether keep this route usable; each item consumes one stock. Victory/results
+handoff is 9253; controllable field return is 9269, Map 1/generation 15.
+No live HP/status/RNG/stock/command injection or real-slot writes.
+
+All 217 Release CTest targets pass (0 failures, 1765.99s, eight workers).
+New fixtures compare 5,248 original ARM calls, zero NULL hits, and regenerate
+byte-identically. All 33 saved files are read/checksummed; all 20 distinct
+complete files are fully replayed. The 211-spell survey now has 45 admitted
+player IDs and 166 family boundaries; actual menus expose 111. Five inspected
+renders match fully replayed checkpoint bytes.
+
+All 1,687 earlier artifacts/31 manifests and all four real slots are preserved.
+Slot 3 remains runtime 128/frame 13360/Map 1/gen 19/state 3246270881843632667;
+Slot 4 remains the level 30 Sol/Nacht lab. Gameplay 0.13.0, presentation 0.19.0
+and menu pins stay exact. Oracle was already dirty; only immutable committed
+blobs and the pinned binary/copied harness are consumed. No sibling writes.
+
+Native evidence covers scalar math, remaining-HP flags, shared effects and
+isolated reversal/alias/edge cases. Live evidence covers Black/Blue menu
+casts, both party targets, marker consumption, low-current-HP healing and
+field return. No original GPU parity or live enemy-cast claim. Unknown
+scripts, command/loadout families, Runic/refunds, field-magic activation,
+general Auto-battle, Memorandom and story stops remain explicit.
+
+Next choices: (1) offensive Blue Magic families; (2) separately pinned field
+presentation/story; (3) Memorandom. Choose the next batch before implementation.
+One verified milestone per local commit; never push. Preserve all four slots.
+
+See `docs/BATTLE_HP_FORMULAS.md`, `reports/formula-magic-0.1.140.md`,
+`reports/formula-magic-fixtures.json` and `reports/commit-0.1.140.txt`.
+
+## Historical 0.1.139: Drain and Osmose
 
 Started clean at `460d154c5ad8efc70b62a124df6471a4758def94` (0.1.138).
 Drain 34 and Osmose 37 now use the original HP/MP transfer owner: available
