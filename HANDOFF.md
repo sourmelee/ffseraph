@@ -1,6 +1,52 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.137: Enemy forms and gradual petrification
+## Current 0.1.138: Blink, Reflect and Dispel
+
+Started clean at `836ad858a31e93b0354cb6b253846d386b5a9696` (0.1.137).
+Blink 14 now grants the original two physical-hit charges. Reflect 21 now
+bounces eligible spells once to an original random opposite-side target,
+plays the shield and destination effects, shows the original green palette
+and expires through the native timer. Retail Dispel 22 is unreflectable;
+it removes Reflect, Blink, Berserk and the original selective factor/timer
+state. Preserve native reapplication, zero/negative timer and buffer quirks.
+
+Independently captured original 137 failures verify their complete old states
+before prefix reconstruction. Altered states reject. All three stops precede
+MP payment; continuation pays each original cost once. Real inputs consume
+both Blink charges, bounce Cure with native caster attribution, wait for
+Reflect expiry at 9931, clear Reflect directly with Dispel, then clear actual
+Haste/Blink. Victory/results handoff is 9100; controllable field return is
+9116, Map 1/generation 15. No live state or inventory injection.
+
+All 211 Release CTest targets pass (0 failures, 1725.41s, eight workers).
+New fixtures compare 14,128 original ARM calls, zero NULL hits, and regenerate
+byte-identically. All 40 saved files are read/checksummed; all 26 distinct
+complete files are fully replayed. The 211-spell survey now has 41 admitted
+player IDs and 170 family boundaries; actual menus expose 111. Five inspected
+renders match fully replayed checkpoint bytes.
+
+All 1,486 earlier artifacts/29 manifests and all four real player slots are
+preserved. Slot 3 remains runtime 128/frame 13360/Map 1/generation 19/state
+3246270881843632667. Slot 4 remains the level 30 Sol/Nacht lab. Gameplay
+0.13.0, presentation 0.19.0 and menu pins are unchanged. Only immutable
+Oracle commits, the pinned native binary and copied harness are consumed;
+neither Oracle nor Smith is written. No newer upstream update is adopted.
+
+Runic interception/refunds, field-magic activation, enemy revival action 22,
+Curse addition/presentation, general Auto-battle, Memorandom's discrepancy
+and remaining spell/story boundaries stay explicit. Native isolated tests
+cover both bounce directions and edge cases; the live route covers party
+Reflect bouncing Cure to a monster. No original GPU parity claim.
+
+Next choices: (1) battle HP/MP transfer spells, starting with Drain/Osmose;
+(2) separately pinned field presentation/story; (3) Memorandom. Choose the
+next batch before implementation. One verified milestone per local commit;
+never push. Preserve all four real slots.
+
+See `docs/BATTLE_UTILITIES.md`, `reports/utility-magic-0.1.138.md`,
+`reports/utility-magic-fixtures.json` and `reports/commit-0.1.138.txt`.
+
+## Historical 0.1.137: Enemy forms and gradual petrification
 
 Started clean at `bbd18e334addf3b45b40b96a08d04f0e490bb720` (0.1.136).
 Enemy Mini/Frog changes now load the original alternate controller and run

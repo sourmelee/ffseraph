@@ -52,6 +52,7 @@ public:
     void setStatusFactorRotate(int id,std::uint32_t rgba);
     void setStatusRegenRotate(int id);
     void setStatusSapRotate(int id);
+    void setStatusReflectRotate(int id);
     void setStatusStopColor(int id);
     void setStatusStoneColor(int id);
     void setStatusGradualStoneColor(int id,int count);

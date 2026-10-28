@@ -5,6 +5,7 @@ struct BattleControlServices {
     std::function<void(unsigned)> waitAnimation,clearWaitEffect;
     std::function<void(unsigned,bool)> deadCharacter;
     std::function<bool(unsigned,int)> gradualStone;
+    bool utilityStatuses=false;
 };
 bool setBattleControlStatus(BattleState&,unsigned slot,unsigned type,int duration,const BattleControlServices& = {});
 // Native results: 0 idle, 1 expired, 2 death requested.

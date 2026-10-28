@@ -3,6 +3,7 @@
 #include "battle_auto_command.h"
 #include "battle_petrification.h"
 #include "battle_enemy_transform.h"
+#include "battle_utility.h"
 #include "battle_incapacitation.h"
 #include "battle_revival.h"
 #include "battle_spells.h"
@@ -654,9 +655,14 @@ void FieldStoryRuntime::requestFieldMenu(bool items,bool magic,bool equipment,bo
     fieldItemsRequested_=items;fieldMagicRequested_=magic;fieldEquipmentRequested_=equipment;fieldEquipmentAutoRequested_=automatic;
     scene.eventMode->next=0x30000;scene.eventMode->nextParameter=0;
 }
+void FieldStoryRuntime::checkBattleActivateParameters(bool){
+    if(battle.view().i32(0x7db8)>0)throw Unsupported("CalcActivateParam requires active field-magic palette ownership");
+}
 void FieldStoryRuntime::setBattleTimedStatus(unsigned slot,unsigned type,int time){
+    if((type==12||type==13)&&legacyBoundaryValidation_.find("ReflectionDamage SetMagicStatus requires its native non-Float status owner")!=std::string::npos)throw Unsupported("ReflectionDamage SetMagicStatus requires its native non-Float status owner");
     if(type==1||type==2||type==8||type==10)setBattleFactorMagicStatus(battle,slot,type,time);
     else if(type==4)setBattleRegenStatus(battle,slot,time);
+    else if(type==12||type==13)setBattleUtilityMagicStatus(battle,slot,type,time);
     else if(type==3||type==5||type==17){BattleControlServices services;services.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Control status requires the owned persistent wait-effect release");};setBattleControlStatus(battle,slot,type,time,services);}
     else if(type)throw Unsupported("ReflectionDamage SetMagicStatus requires its native non-Float status owner");
     else setBattleMagicFloatStatus(battle.actor(slot));
@@ -887,6 +893,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         };
                         action.spellAction=[this,&action](unsigned slot) {
                             BattleSpellServices spell;
+                            spell.activateParameters=[this](bool wait){checkBattleActivateParameters(wait);};
+                            spell.retainReflectionBoundary=legacyBoundaryValidation_.find("Spell Reflect requires its native bounce owner")!=std::string::npos||
+                                legacyBoundaryValidation_.find("Spell reflected effect requires its native owner")!=std::string::npos;
                             spell.retainHPFamilyBoundary=legacyBoundaryValidation_.rfind("BattleScene retained Spell ",0)==0&&
                                 legacyBoundaryValidation_.find(" execution requires its native family owner: formation ")!=std::string::npos;
                             spell.retainGroupFamilyBoundary=spell.retainHPFamilyBoundary;
@@ -999,9 +1008,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             apply.setEnemyTransform=[this](unsigned k,bool animated){transformEnemy(k,animated);};
                         apply.reviveCharacter=[this](unsigned slot){reviveBattleActor(slot);};
                         apply.calcFieldParam=[this] {calcBattleFieldParam(battle,battlePersistent);};
-                        apply.calcActivateParam=[this](bool) {
-                            if(battle.view().i32(0x7db8)>0) throw Unsupported("CalcActivateParam requires active field-magic palette ownership");
-                        };
+                        apply.calcActivateParam=[this](bool wait){checkBattleActivateParameters(wait);};
                         return reflectBattleDamage(battle,battlePersistent,apply);
                     };
                     services.executeScript=[this] {
@@ -1112,6 +1119,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         main.setWaitAnim=services.waitAnimation;
                         if(legacyBoundaryValidation_.find("before CheckChrStatusInterval ailment work")==std::string::npos)
                             main.controlStatus.gradualStone=[this](unsigned k,int step){return advanceGradualStone(k,step);};
+                        main.controlStatus.utilityStatuses=legacyBoundaryValidation_.find("before CheckChrStatusInterval timed magic status work")==std::string::npos&&legacyBoundaryValidation_.find("before CheckChrStatusInterval active magic status work")==std::string::npos;
                         main.controlStatus.deadCharacter=[this](unsigned k,bool hook){killBattleActor(k,hook);};
                         main.controlStatus.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Control status requires the owned persistent wait-effect release");};
                         main.checkEnd=services.checkEnd;

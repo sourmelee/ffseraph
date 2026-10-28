@@ -66,13 +66,13 @@ int main(int argc,char** argv){try{
     check(counts['Q']==0&&counts['A']==384&&counts['U']==384&&counts['E']==512,"Complete original factor-status evidence");
     for(unsigned mode=0;mode<3;++mode){BattleState state;BattlePersistentState data;auto m=data.magic[8].view();m.put8(0x10,2);m.put16(0x22,1);m.put16(0x24,1);m.put16(0x28,1);m.put16(0x48,1);m.put16(0x4a,1);auto a=state.actor(0);a.put32(0x46c,8);a.put32(0x508,12);a.put32(0x510,1);state.view().put32(0x7e9c,1);state.view().put64(0x7ea0,battleActorHandle(5));
         if(mode==0)m.put16(0x34,97);if(mode==1)state.actor(5).put32(0xbc,4);if(mode==2)m.put8(0x10,8);
-        const auto before=state.words;bool rejected=false;unsigned effects=0;BattleSpellServices callbacks;callbacks.effect=[&](int,int,int,int,int,int,int,bool){++effects;};
+        const auto before=state.words;bool rejected=false;unsigned effects=0;BattleSpellServices callbacks;callbacks.retainReflectionBoundary=true;callbacks.effect=[&](int,int,int,int,int,int,int,bool){++effects;};
         try{execBattleSpellAction(state,data,5,0,{},callbacks);}catch(const Unsupported&){rejected=true;}
         check(rejected&&state.words==before&&!effects&&data.random.used()==0,"Script/Reflect/unowned category guard before mutation or allocation");
     }
     for(bool shared:{false,true}){BattleState state;BattlePersistentState data;auto m=data.magic[25].view();m.put8(0x10,2);m.put16(0x22,1);m.put16(0x24,1);m.put16(0x28,1);m.put16(0x46,1);if(shared)m.put16(0x4a,1);
         auto a=state.actor(0);a.put32(0x46c,25);a.put32(0x508,12);a.put32(0x510,1);state.view().put32(0x7e9c,2);state.view().put64(0x7ea0,battleActorHandle(5));state.view().put64(0x7ea8,battleActorHandle(6));state.actor(5).put32(0xbc,0x101);state.actor(6).put32(0xbc,4);
-        const auto before=state.words;unsigned calls=0;bool rejected=false;BattleSpellServices callbacks;callbacks.effect=[&](int,int,int,int,int,int,int,bool){++calls;};
+        const auto before=state.words;unsigned calls=0;bool rejected=false;BattleSpellServices callbacks;callbacks.retainReflectionBoundary=true;callbacks.effect=[&](int,int,int,int,int,int,int,bool){++calls;};
         try{execBattleSpellAction(state,data,5,0,{},callbacks);}catch(const Unsupported&){rejected=true;}
         check(rejected&&state.words==before&&calls==(shared?0U:1U),"Old per-target partial Reflect boundary preserved; new shared preflight rejects before allocation");
     }

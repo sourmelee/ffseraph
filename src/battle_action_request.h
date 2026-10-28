@@ -9,6 +9,8 @@ namespace seraph {
 void setBattleActionTargetBuffer(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned mode,std::uint64_t chosen=0,
     const std::function<std::optional<unsigned>()>& enemyFallback={},bool retainEnemyFallback=false,bool retainTargetModes=false);
 void setBattleScriptRandomPartyTarget(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned mode);
+// Standalone SetRandomTarget preserves the action/alternate buffers and mask.
+bool setBattleRandomTarget(BattleState&,BattlePersistentState&,unsigned partySlots,int side,unsigned mask);
 bool requestBattleScriptEnemyCommand(BattleState&,const BattlePersistentState&,int type,int id,
     const std::function<void()>& checkEnemyPosition,bool retainLegacyMagicBoundary=false);
 }

@@ -91,7 +91,8 @@ int main(int argc,char** argv){try{
         t.put8(0,1);t.put32(4,5);t.put32(0x14,1);t.put32(0x30,700);t.put64(0x648,6);
         m.put8(0x10,2);m.put16(0x22,1);m.put16(0x24,1);m.put16(0x28,1);m.put16(0x42,0x205);
         if(kind==0)t.put32(0xb8,0x20);else if(kind==1)t.put32(0xb8,0x10000000);else t.put32(0xc0,0x100000);
-        std::string reason;try{execBattleSpellAction(state,data,5,0,{},{});}catch(const Unsupported& e){reason=e.what();}
+        BattleSpellServices compatibility;compatibility.retainReflectionBoundary=true;
+        std::string reason;try{execBattleSpellAction(state,data,5,0,{},compatibility);}catch(const Unsupported& e){reason=e.what();}
         const std::string expected=kind==0?"Spell Reflect requires its native bounce owner":kind==1?"Spell Runic interception requires its native effect/refund owner":"Spell Runic chant interruption requires its native refund owner";
         check(reason==expected&&a.i32(0x38)==100&&t.i32(0x30)==700&&!t.i32(0xc8)&&!t.i32(0x1a4)&&data.random.used()==0,"Active Reflect/Runic/refund dependencies retain their explicit boundary");
     }

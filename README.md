@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.137**.
-Current checkpoint notes updated 2026-10-27.
+Started 2026-09-19. Native reconstruction version **0.1.138**.
+Current checkpoint notes updated 2026-10-28.
+
+**Blink, Reflect and Dispel** now run through original charge, bounce,
+timer, palette and selective removal owners. Real casts verify both Blink
+charges, reflected Cure, natural Reflect expiry and Dispel before victory
+and field return. See [battle utilities](docs/BATTLE_UTILITIES.md).
 
 **Enemy Mini and Frog** now switch original model banks, blink and restore
 the monster appearance through real spells/cures. Gradual petrification now

@@ -1,0 +1,15 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 145: hp_magic_contracts
+1/5 Test #145: hp_magic_contracts ...............   Passed    0.65 sec
+    Start 163: shared_magic_contracts
+2/5 Test #163: shared_magic_contracts ...........   Passed    0.71 sec
+    Start 207: utility_contracts
+3/5 Test #207: utility_contracts ................   Passed    3.18 sec
+    Start 208: utility_palette_contracts
+4/5 Test #208: utility_palette_contracts ........   Passed    0.90 sec
+    Start 209: utility_magic_contracts
+5/5 Test #209: utility_magic_contracts ..........   Passed    1.58 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   7.56 sec

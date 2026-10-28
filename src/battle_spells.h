@@ -38,6 +38,9 @@ bool battleShapeMagicFamily(ConstBattleImageView magic);
 // Pure Confuse/Berserk additions; scripted/special variants remain bounded.
 bool battleAutoMagicFamily(ConstBattleImageView magic);
 bool battlePetrificationMagicFamily(ConstBattleImageView magic);
+bool battleUtilityMagicFamily(ConstBattleImageView magic);
+void applyBattleSpellTargetDamage(BattleState&,BattlePersistentState&,unsigned caster,unsigned target);
+void setBattleMagicHits(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned caster,bool retainReflection=false);
 // Raise/Arise: pure KO removal, with the original optional full-HP special.
 bool battleRevivalMagicFamily(ConstBattleImageView magic);
 bool battleConsumableMagicFamily(ConstBattleImageView magic);
@@ -68,6 +71,8 @@ struct BattleSpellServices {
     bool retainConsumableBoundary=false;
     std::function<int(int)> itemCount;
     std::function<void(int)> consumeItem;
+    bool retainReflectionBoundary=false;
+    std::function<void(bool)> activateParameters;
 };
 void execBattleSpellAction(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned slot,
     const BattleActionServices&,const BattleSpellServices&);
