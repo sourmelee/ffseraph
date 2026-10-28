@@ -1,6 +1,47 @@
 # FFOracle native conformance
 
-## Current 0.1.140: HP-based formulas, Tornado and White Wind
+## Current 0.1.141: offensive F-Ability families
+
+Started clean at `1db1ee4e6b631a2ce61243b194bd82c68cd10470` (0.1.140).
+Nine offensive F-Ability records now use established HP math, source attribution,
+Stop and per-target/shared effect owners: Magic Missile, Magic Bomb/2/3,
+Aqua Breath, Dark, Deep Freeze, Tempest and Dark Star. Aqua Breath uses its
+original screen tint; Dark Star restores foreground priority and shared
+effects. Deep Freeze combines direct HP damage with the original Stop timer.
+No scalar formula, save layout, texture/resource owner or newer upstream
+update is added. Scripted and other mixed F-Abilities retain explicit boundaries.
+
+All nine independently captured original 140 failures verify before prefix
+reconstruction; altered states reject and each continuation pays MP once.
+Actual menu routes test each resumed spell through results and controllable
+field return. A separate real Shell/Reflect/Deep Freeze route checks Stop on a living
+party member, frozen ATB and expiry. No HP/status/stock/RNG injection
+or real player-slot writes.
+
+All 220 Release CTest targets pass: 219 in the full run, followed by the
+corrected survey's successful rerun (2178.96s combined; full run eight workers).
+New evidence compares 4,176 original ARM calls, zero NULL hits, and regenerates
+byte-identically. All 85 saved files are read/checksummed; all 63 distinct
+complete files are fully replayed. The 211-spell survey now has 54 admitted
+player IDs and 157 family boundaries; actual menus expose 111. Six inspected
+renders match complete fully replayed checkpoint bytes.
+
+All 1,773 earlier artifacts/32 manifests and all four actual saves are
+preserved. Slot 3 remains runtime 128/frame 13360/Map 1/generation 19;
+Slot 4 remains the level 30 Sol/Nacht lab with World Map catalog-only.
+Gameplay 0.13.0, presentation 0.19.0 and menu pins remain exact. Oracle's
+reviewed 0.32.0 commit and Smith HEAD are unchanged; Oracle remains dirty.
+Only immutable Git blobs and the copied hash-pinned ARM harness are read.
+Neither sibling is modified. No live enemy-cast or original GPU parity claim.
+
+Next choices: (1) support F-Abilities; (2) separately pinned field
+presentation/story; (3) Memorandom. Choose before the next implementation.
+One verified milestone per local commit; never push. Preserve all four saves.
+
+See `docs/BATTLE_BLUE_MAGIC.md`, `reports/blue-magic-0.1.141.md`,
+`reports/blue-magic-fixtures.json` and `reports/commit-0.1.141.txt`.
+
+## Historical 0.1.140: HP-based formulas, Tornado and White Wind
 
 Started clean at `c3565b074f7e531ef617f4a0ab4b67a961fbae4b` (0.1.139).
 Original formulas 3/4/5/7 now calculate max-HP, current-HP, missing-HP and

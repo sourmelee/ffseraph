@@ -1,0 +1,4 @@
+CAST 15 target=-2 frame=7784 MP=111->101 palettes=0
+CAST 21 target=5 frame=8107 MP=101->79 palettes=0
+CAST 174 target=5 frame=8554 MP=79->41 palettes=1
+BLUE files=17 full_replays=0 completed_returns=1 stop_expiry=8831

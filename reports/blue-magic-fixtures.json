@@ -1,0 +1,688 @@
+{
+  "runtime": "0.1.141",
+  "baseline_commit": "1db1ee4e6b631a2ce61243b194bd82c68cd10470",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "scope": "Immutable141 offensive F-Ability evidence, historical internal Blue identifiers. Earlier artifacts remain exact; evolving production/C++ test sources are tracked by the milestone commit.",
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_BLUE_MAGIC.md",
+      "sha256": "1259197913413c3f9a66f6b7591079515d6ba30ae02f89576b3f8582dd280f5f"
+    },
+    {
+      "path": "reports/blue-arm.json",
+      "sha256": "09b12897b15bdcb4fcffdf6057012bf27ef2d7a493e4ab82fab1566838cab024"
+    },
+    {
+      "path": "reports/blue-build-141.log",
+      "sha256": "31bc51b6dfa0986e968c12ca73edcb576f5f0afe8aad70531c76728317fe668d"
+    },
+    {
+      "path": "reports/blue-build-all-141.log",
+      "sha256": "c270fed7a8d86856b08e18e2f9641c7c624cb64da71a194caeb325398dd7f2fd"
+    },
+    {
+      "path": "reports/blue-build-live-141.log",
+      "sha256": "3bc7f2efcb612f707e2b2eef319acc3a92a3bbd3a5f63da0038bc5d26f156e54"
+    },
+    {
+      "path": "reports/blue-build-stop-141.log",
+      "sha256": "c83d580dc05bbb245a45433e236d37187cdf6a6a197ae47665e36dce9baae45e"
+    },
+    {
+      "path": "reports/blue-ctest-141.log",
+      "sha256": "3a42852cc347ef0affea42a13b2f2386ac9bcfb732bb1ba6cd9f7c9ef5af43cc"
+    },
+    {
+      "path": "reports/blue-export-141.log",
+      "sha256": "09b12897b15bdcb4fcffdf6057012bf27ef2d7a493e4ab82fab1566838cab024"
+    },
+    {
+      "path": "reports/blue-final-native-141.log",
+      "sha256": "5d1e4b13cda3351d132aa8a1805d1567a8bc926995a6ffea919d4918a2740b63"
+    },
+    {
+      "path": "reports/blue-legacy-build-141.log",
+      "sha256": "7d6c22a8ea5fb87aa042280f9a246f352092067877c467ee9d219d78ad8c8096"
+    },
+    {
+      "path": "reports/blue-legacy-capture-141.log",
+      "sha256": "68f848202c2eb4cf3f3bf060c409e647f30e8cc1f68708f5e2bd701cba4114b6"
+    },
+    {
+      "path": "reports/blue-legacy-capture-initial-141.log",
+      "sha256": "acfb6d4b67fee75665966d8b4ce67212adb510c2a13f223627a26aac2b5e9f4d"
+    },
+    {
+      "path": "reports/blue-magic-0.1.141.md",
+      "sha256": "c780c6955440a9655fcc916a93d1df5b7275fabecf9f455b66a1e07ec86457b8"
+    },
+    {
+      "path": "reports/blue-magic-aqua-141.png",
+      "sha256": "b3700dfab997621a5e153f0f3123b9552275585b002b103ecf86ef2c2ecae16d"
+    },
+    {
+      "path": "reports/blue-magic-aqua-render-141.log",
+      "sha256": "eb5dbde7ea5f42618a9470a1c063a45c0e3a03ba05ac0471abae80a38ce70bd7"
+    },
+    {
+      "path": "reports/blue-magic-baseline-headers-140.json",
+      "sha256": "8edeb2490728b7f69e2d6026ed8f3fb86990211c2a6872a808607a44011df63c"
+    },
+    {
+      "path": "reports/blue-magic-broader-survey-141.json",
+      "sha256": "48b5ccc5f3ac745d3930024ba8ebd074485accd6f8e05ca62629e8c5e87c47b2"
+    },
+    {
+      "path": "reports/blue-magic-checkpoints-141.json",
+      "sha256": "46d9a2d6e072676e6ddebb6bd7224afe56d83690a567e07f4c7935af27a683cd"
+    },
+    {
+      "path": "reports/blue-magic-dark-star-141.png",
+      "sha256": "fb0aa188aadd3cad0059aa0f873dcac3fb29d3281ec9403987b04824c4df286c"
+    },
+    {
+      "path": "reports/blue-magic-dark-star-render-141.log",
+      "sha256": "22fac67d430ea627ea1a304791d61be105f05650683f0a5d021d14ce5c2bd82d"
+    },
+    {
+      "path": "reports/blue-magic-effect-assets-141.json",
+      "sha256": "8bfdf239a48c793bd86b9457800f96c7e7e86527a28fba9519c1686f129a177f"
+    },
+    {
+      "path": "reports/blue-magic-effect-probe-141.json",
+      "sha256": "5fb1a1f20265a8b574df337fa69d358ed5e592d0d21981b852c896d6f9e14abb"
+    },
+    {
+      "path": "reports/blue-magic-field-141.png",
+      "sha256": "a74b70006a5a2a77a179f6d6c404fd9b96cc94adcc25d1034505e743d29983e1"
+    },
+    {
+      "path": "reports/blue-magic-field-render-141.log",
+      "sha256": "fcc9c18137db4dbb1d21deae9ed86160e9aa4670b96a316b03887140173c77c5"
+    },
+    {
+      "path": "reports/blue-magic-legacy-capture-141.cmd",
+      "sha256": "50128a2fb9088b89d6421bcae9bba50ee67561cf92b5186e72b91d71310b68a0"
+    },
+    {
+      "path": "reports/blue-magic-legacy-capture-141.cpp",
+      "sha256": "8c57fa6eb063e9ec39beddf00644d596de67d12ef2452fbba196e542d46240b3"
+    },
+    {
+      "path": "reports/blue-magic-live-141.json",
+      "sha256": "98ff24bed498fb282ae0026da9f92f79e0235848bf8be9bf4a800f3da50cb99b"
+    },
+    {
+      "path": "reports/blue-magic-live-155-field-handoff-141.ffs",
+      "sha256": "6032c3d2150c48c3a2b0caa9e3e7b44c30f4e1bfc45855136a3992f27536dab8"
+    },
+    {
+      "path": "reports/blue-magic-live-155-field-ready-141.ffs",
+      "sha256": "431c5e88311bbb329be7f786fb7324e9471055bacd9b6aeb4a06b7b25128b75b"
+    },
+    {
+      "path": "reports/blue-magic-live-155-resumed-155-141-before.ffs",
+      "sha256": "1c633def09cddb2428d4b24e1d16ec6338814fb9da76d4c21bad596a9e280672"
+    },
+    {
+      "path": "reports/blue-magic-live-155-resumed-155-141-effect.ffs",
+      "sha256": "56662d00ec7d342ede761df5ccaddf57cb751bea385658ff70cf0f1e681fa343"
+    },
+    {
+      "path": "reports/blue-magic-live-155-resumed-155-141-palette.ffs",
+      "sha256": "56662d00ec7d342ede761df5ccaddf57cb751bea385658ff70cf0f1e681fa343"
+    },
+    {
+      "path": "reports/blue-magic-live-155-resumed-155-141-return.ffs",
+      "sha256": "834f937c9b9062abe34149ab3f685fa3502c62a7cebd0205c7434df58b628f79"
+    },
+    {
+      "path": "reports/blue-magic-live-155-victory-before-141.ffs",
+      "sha256": "834f937c9b9062abe34149ab3f685fa3502c62a7cebd0205c7434df58b628f79"
+    },
+    {
+      "path": "reports/blue-magic-live-156-field-handoff-141.ffs",
+      "sha256": "a2e65076353e4314ce97ea64e9376f82d1e455c2d8db40f80eac4b90e1b1f89d"
+    },
+    {
+      "path": "reports/blue-magic-live-156-field-ready-141.ffs",
+      "sha256": "97bd38df3d3451204d2f17051750538eeb68ded1db048526dad72558a458820c"
+    },
+    {
+      "path": "reports/blue-magic-live-156-resumed-156-141-before.ffs",
+      "sha256": "36c7f9733e4660776288a64be09e553a1f22df0b3194158aeecaacd27e32f6ca"
+    },
+    {
+      "path": "reports/blue-magic-live-156-resumed-156-141-effect.ffs",
+      "sha256": "ee6c0fcd4ddfa55bd44169b427adaa432f0dc28da81df59cfbcf5118cc23fe52"
+    },
+    {
+      "path": "reports/blue-magic-live-156-resumed-156-141-fade.ffs",
+      "sha256": "486efaa08a89bb4be4e40d21e2a1e9051b46e4d183c96e09746aeebae46b5b21"
+    },
+    {
+      "path": "reports/blue-magic-live-156-resumed-156-141-palette.ffs",
+      "sha256": "ee6c0fcd4ddfa55bd44169b427adaa432f0dc28da81df59cfbcf5118cc23fe52"
+    },
+    {
+      "path": "reports/blue-magic-live-156-resumed-156-141-return.ffs",
+      "sha256": "603917fbfd518e03493b47b365d8f9ca3710e7415d71eba9cc0338a06f3e2054"
+    },
+    {
+      "path": "reports/blue-magic-live-156-victory-before-141.ffs",
+      "sha256": "603917fbfd518e03493b47b365d8f9ca3710e7415d71eba9cc0338a06f3e2054"
+    },
+    {
+      "path": "reports/blue-magic-live-160-field-handoff-141.ffs",
+      "sha256": "3c35acaa20def3ab11d9e900b1f095aee0cb50f8000f91eec40f1c9f2668312a"
+    },
+    {
+      "path": "reports/blue-magic-live-160-field-ready-141.ffs",
+      "sha256": "98ba0d59f0b8a3923319653d82f3e68d4eb0d921a374d49ae590c03cc7a579f5"
+    },
+    {
+      "path": "reports/blue-magic-live-160-resumed-160-141-before.ffs",
+      "sha256": "e7b4aaf088e6a12f0be05eb3870f055ee41f1cfa12e401282a5b2ff4225cfffe"
+    },
+    {
+      "path": "reports/blue-magic-live-160-resumed-160-141-effect.ffs",
+      "sha256": "db0024840cf10538c4351ab44dcdf37896911fd9f947fc622ce4d25ec62f84cc"
+    },
+    {
+      "path": "reports/blue-magic-live-160-resumed-160-141-fade.ffs",
+      "sha256": "986502c9dcfebea946616b72f14089b7c5464d129772d7915ddecf3bac46362e"
+    },
+    {
+      "path": "reports/blue-magic-live-160-resumed-160-141-palette.ffs",
+      "sha256": "db0024840cf10538c4351ab44dcdf37896911fd9f947fc622ce4d25ec62f84cc"
+    },
+    {
+      "path": "reports/blue-magic-live-160-resumed-160-141-return.ffs",
+      "sha256": "bcf525b12e537594bf4eaa292ab323d75f4da012ea2b51e2eb786fd1ccfff603"
+    },
+    {
+      "path": "reports/blue-magic-live-160-victory-before-141.ffs",
+      "sha256": "bcf525b12e537594bf4eaa292ab323d75f4da012ea2b51e2eb786fd1ccfff603"
+    },
+    {
+      "path": "reports/blue-magic-live-163-field-handoff-141.ffs",
+      "sha256": "c368746b84e8740e9406348abf2905370ec504cad415af128607553ee7be3a88"
+    },
+    {
+      "path": "reports/blue-magic-live-163-field-ready-141.ffs",
+      "sha256": "9cb257011e20cab2fbd7f9602c329f862c0f44ecadc1975627222c5e177a2443"
+    },
+    {
+      "path": "reports/blue-magic-live-163-resumed-163-141-before.ffs",
+      "sha256": "bf78f6d41754f2bc3c780c9bdb7f8f1e5c5f5b735c4d1a63fc1ba7d6041e21a5"
+    },
+    {
+      "path": "reports/blue-magic-live-163-resumed-163-141-effect.ffs",
+      "sha256": "34b4da3513d2683b84ea3f912a5ce7f770ba1748570b50f6b29a528bd5108e66"
+    },
+    {
+      "path": "reports/blue-magic-live-163-resumed-163-141-palette.ffs",
+      "sha256": "34b4da3513d2683b84ea3f912a5ce7f770ba1748570b50f6b29a528bd5108e66"
+    },
+    {
+      "path": "reports/blue-magic-live-163-resumed-163-141-return.ffs",
+      "sha256": "41e7e200f23975cd30defef3b6551a4aaeef1b836f579f723da458ccec2cfab9"
+    },
+    {
+      "path": "reports/blue-magic-live-163-victory-before-141.ffs",
+      "sha256": "41e7e200f23975cd30defef3b6551a4aaeef1b836f579f723da458ccec2cfab9"
+    },
+    {
+      "path": "reports/blue-magic-live-170-field-handoff-141.ffs",
+      "sha256": "9d82755334c2b9a12811204d1f35ab59165af80c678a565bbad2e6103377a968"
+    },
+    {
+      "path": "reports/blue-magic-live-170-field-ready-141.ffs",
+      "sha256": "99f011dfa16d73d315ee41d2154d2d1a5276f272a93f5bc01b9587be7bf2993b"
+    },
+    {
+      "path": "reports/blue-magic-live-170-resumed-170-141-before.ffs",
+      "sha256": "222cb32cfe8968f8569e4a2b9f108e467afa2bdef1f05a4a855fe2a0e76e17a0"
+    },
+    {
+      "path": "reports/blue-magic-live-170-resumed-170-141-effect.ffs",
+      "sha256": "34b950b04781ab0f8764a2307a30f98d7bcf7abf39f99af9221702892008dff4"
+    },
+    {
+      "path": "reports/blue-magic-live-170-resumed-170-141-fade.ffs",
+      "sha256": "5e28ffe1b9ec6b31f34313a42777daf0d6c48908be1a68928ff16269514b051c"
+    },
+    {
+      "path": "reports/blue-magic-live-170-resumed-170-141-palette.ffs",
+      "sha256": "34b950b04781ab0f8764a2307a30f98d7bcf7abf39f99af9221702892008dff4"
+    },
+    {
+      "path": "reports/blue-magic-live-170-resumed-170-141-return.ffs",
+      "sha256": "17b7449cb9f27a6842f8c6521598466da6f62787e4b79d85efd26e6eccf505e7"
+    },
+    {
+      "path": "reports/blue-magic-live-170-victory-before-141.ffs",
+      "sha256": "17b7449cb9f27a6842f8c6521598466da6f62787e4b79d85efd26e6eccf505e7"
+    },
+    {
+      "path": "reports/blue-magic-live-174-field-handoff-141.ffs",
+      "sha256": "d14da1a2d417511ee1e246a19c6af8bb75ab4ec5556f0559d803be95fae575a1"
+    },
+    {
+      "path": "reports/blue-magic-live-174-field-ready-141.ffs",
+      "sha256": "0f2357b25bb6c35957bedcb16f9726fbde45b0744faf5d9d0fa81686e615f21e"
+    },
+    {
+      "path": "reports/blue-magic-live-174-resumed-174-141-before.ffs",
+      "sha256": "95f9226a52ba8216652e71bc02489da6498ad9758b28c5037c62db48201c7668"
+    },
+    {
+      "path": "reports/blue-magic-live-174-resumed-174-141-effect.ffs",
+      "sha256": "4bd0abc1680583334fb103dcf174e70b6892738efb8080d96611ca0eac9b0686"
+    },
+    {
+      "path": "reports/blue-magic-live-174-resumed-174-141-fade.ffs",
+      "sha256": "4977a52da71d07a944ec7ff51b293e609116cfb41364c926ffac1eab284228d9"
+    },
+    {
+      "path": "reports/blue-magic-live-174-resumed-174-141-palette.ffs",
+      "sha256": "4bd0abc1680583334fb103dcf174e70b6892738efb8080d96611ca0eac9b0686"
+    },
+    {
+      "path": "reports/blue-magic-live-174-resumed-174-141-return.ffs",
+      "sha256": "da0c97ae02ce0286f66f53b82d9a16f64a1128c6a30448622666c26ad1f54ab7"
+    },
+    {
+      "path": "reports/blue-magic-live-174-victory-before-141.ffs",
+      "sha256": "da0c97ae02ce0286f66f53b82d9a16f64a1128c6a30448622666c26ad1f54ab7"
+    },
+    {
+      "path": "reports/blue-magic-live-187-field-handoff-141.ffs",
+      "sha256": "1042382d0e8d14a184140bf6c5e15e14f67eb3a0eec309993b84857005c8fa53"
+    },
+    {
+      "path": "reports/blue-magic-live-187-field-ready-141.ffs",
+      "sha256": "fe79cade9bb647c168f87973c33cc8be05aa745c22cda83ee98a1af05b75d769"
+    },
+    {
+      "path": "reports/blue-magic-live-187-resumed-187-141-before.ffs",
+      "sha256": "3c1a78ae812aa8a540b42c2acb608e9b0666a8d494fd5199fa695388e71b5783"
+    },
+    {
+      "path": "reports/blue-magic-live-187-resumed-187-141-effect.ffs",
+      "sha256": "1023922cf115035eaf951d3812bd60b25cfdac6b9aca35549175e0ba682fea92"
+    },
+    {
+      "path": "reports/blue-magic-live-187-resumed-187-141-palette.ffs",
+      "sha256": "1023922cf115035eaf951d3812bd60b25cfdac6b9aca35549175e0ba682fea92"
+    },
+    {
+      "path": "reports/blue-magic-live-187-resumed-187-141-return.ffs",
+      "sha256": "7aa0599c53bc9ff8ef2618c10f4198dc247ae80f5b10730b96c1db827d37d574"
+    },
+    {
+      "path": "reports/blue-magic-live-187-victory-before-141.ffs",
+      "sha256": "7aa0599c53bc9ff8ef2618c10f4198dc247ae80f5b10730b96c1db827d37d574"
+    },
+    {
+      "path": "reports/blue-magic-live-189-field-handoff-141.ffs",
+      "sha256": "6a5346af95c563eacc66f42d98cd39d63f8b211e48c6b4c2e9bea1edd4084561"
+    },
+    {
+      "path": "reports/blue-magic-live-189-field-ready-141.ffs",
+      "sha256": "933958df85c71cd983653fef2fc44aa8c5746f21ce31b7bd911b6606e12d7db3"
+    },
+    {
+      "path": "reports/blue-magic-live-189-resumed-189-141-before.ffs",
+      "sha256": "83a3f4a09da8b8a856e272e53429aa96dd37eb94e49791815d806d81d016e719"
+    },
+    {
+      "path": "reports/blue-magic-live-189-resumed-189-141-effect.ffs",
+      "sha256": "48aea904c383fade24cec1219e1a611bf19ebcbf511344b01b40599b42d3061f"
+    },
+    {
+      "path": "reports/blue-magic-live-189-resumed-189-141-fade.ffs",
+      "sha256": "b89ee9e1602d7687d1fed658a27ae01c5f921be0811cf707fd533fe9f153c5e0"
+    },
+    {
+      "path": "reports/blue-magic-live-189-resumed-189-141-palette.ffs",
+      "sha256": "48aea904c383fade24cec1219e1a611bf19ebcbf511344b01b40599b42d3061f"
+    },
+    {
+      "path": "reports/blue-magic-live-189-resumed-189-141-return.ffs",
+      "sha256": "88d4cfefe8d7e14ac7b022255dcdd380ddfba884bf5c3634e46ed9af5b489a92"
+    },
+    {
+      "path": "reports/blue-magic-live-189-victory-before-141.ffs",
+      "sha256": "88d4cfefe8d7e14ac7b022255dcdd380ddfba884bf5c3634e46ed9af5b489a92"
+    },
+    {
+      "path": "reports/blue-magic-live-199-field-handoff-141.ffs",
+      "sha256": "40ff61a4189c6db4bce3b6338e4da799bee99fc22154bc1252779a772c4d9296"
+    },
+    {
+      "path": "reports/blue-magic-live-199-field-ready-141.ffs",
+      "sha256": "06c0e74c69ce6f3f13f2c6034a28457c98c939f8094a8cedc58ccc0a3e120d93"
+    },
+    {
+      "path": "reports/blue-magic-live-199-resumed-199-141-before.ffs",
+      "sha256": "ae9199cc70a28b2b401949366981bd44fce297ea28d27fed983db36627509053"
+    },
+    {
+      "path": "reports/blue-magic-live-199-resumed-199-141-effect.ffs",
+      "sha256": "cd84737c65e77e651da893c0c02dddc700f707cea079903a79a60be83bb026c8"
+    },
+    {
+      "path": "reports/blue-magic-live-199-resumed-199-141-palette.ffs",
+      "sha256": "cd84737c65e77e651da893c0c02dddc700f707cea079903a79a60be83bb026c8"
+    },
+    {
+      "path": "reports/blue-magic-live-199-resumed-199-141-return.ffs",
+      "sha256": "7c036b5458de023af02437c14f396b41cd1ea0324f4be38123be1bc87415a618"
+    },
+    {
+      "path": "reports/blue-magic-live-199-victory-before-141.ffs",
+      "sha256": "7c036b5458de023af02437c14f396b41cd1ea0324f4be38123be1bc87415a618"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-deep-freeze-reflected-141-before.ffs",
+      "sha256": "1f83522c500e636469add7ba4cd32a1c8650907177ddffcc54180802b3a6d2b3"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-deep-freeze-reflected-141-effect.ffs",
+      "sha256": "60f5179b5b174e34df55a486928644df8593575714c7c877bb8413cf1e8298ac"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-deep-freeze-reflected-141-fade.ffs",
+      "sha256": "622e5fc6bcc61dee72b041ceb2059c5b3631c577cf72044daf74263c4ad289d0"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-deep-freeze-reflected-141-palette.ffs",
+      "sha256": "467b824d517838e47f8489aeff5738276433ee6ef2bf6a16718d366a8c72a46d"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-deep-freeze-reflected-141-return.ffs",
+      "sha256": "09998e0819e91c17d6031e79da6f49b84fdffdfaffc03d461561e9d78d8cff67"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-enemy-reflect-141-before.ffs",
+      "sha256": "0aa6836c3152bb9dda14d627e895eab7acfec9f3fee4e42d9f3696743e08a0d7"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-enemy-reflect-141-effect.ffs",
+      "sha256": "3c2d7136f04647b9787beb93a6fe159ad6327aee227027d97fd3e8e6c85ce0f4"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-enemy-reflect-141-return.ffs",
+      "sha256": "1f83522c500e636469add7ba4cd32a1c8650907177ddffcc54180802b3a6d2b3"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-field-handoff-141.ffs",
+      "sha256": "bb9bc99eb4855d38b0f9ea26e261a2c3968e794a2587ef157e3aa58f1f26c0d3"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-field-ready-141.ffs",
+      "sha256": "e823875562c16ad246fc7bef5dac451c29fd2a21cc7be07911e028b88fb5234e"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-shell-141-before.ffs",
+      "sha256": "f82fc0d996113fd7702e2fb642fedb934247ff43ebaf7c033942b43ebac46b13"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-shell-141-effect.ffs",
+      "sha256": "e219530d10d4fcf9a1b8e969bf8bd1eef1fbdf5123eedfa7b20db6a5c9f35010"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-shell-141-return.ffs",
+      "sha256": "0aa6836c3152bb9dda14d627e895eab7acfec9f3fee4e42d9f3696743e08a0d7"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-stop-active-141.ffs",
+      "sha256": "09998e0819e91c17d6031e79da6f49b84fdffdfaffc03d461561e9d78d8cff67"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-stop-expired-141.ffs",
+      "sha256": "661daa45e4fd05bddb7d9437b34a22cc2cd8aef8ef9c22631761b7cca738af65"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-stop-frozen-141.ffs",
+      "sha256": "2b5171367ed694cee5188e5c0167cb11c645baa633888d1ca98d6528b5f8443c"
+    },
+    {
+      "path": "reports/blue-magic-live-stop-victory-before-141.ffs",
+      "sha256": "661daa45e4fd05bddb7d9437b34a22cc2cd8aef8ef9c22631761b7cca738af65"
+    },
+    {
+      "path": "reports/blue-magic-missile-141.png",
+      "sha256": "e0ce507bc9f1220562f013d6d7249924a56d7b6eba54fd3171ed6b673f997999"
+    },
+    {
+      "path": "reports/blue-magic-missile-render-141.log",
+      "sha256": "6b131e523134120f0a16d4e753759adf71a1e42a22eaf4e9091d429b3316da51"
+    },
+    {
+      "path": "reports/blue-magic-names-141.cmd",
+      "sha256": "6a27229d0f2db0ac72d543a9509b7f29a4a03e7905722bb85ad7cd2a93ce7d29"
+    },
+    {
+      "path": "reports/blue-magic-names-141.cpp",
+      "sha256": "0dfdd0b4517d14dbfe169e1161e903dcf3606811bfaf270a1fbe4ddafebe2667"
+    },
+    {
+      "path": "reports/blue-magic-original-155-before-141.ffs",
+      "sha256": "563f023235df4bc44798a13a50585cdb92a625cc5cd96a20cc18c590c1bf99ba"
+    },
+    {
+      "path": "reports/blue-magic-original-155-stop-141.ffs",
+      "sha256": "d089e2e411292f1bdf45f256795f67f81ab1e1845e82a71d51efa3fe7869190d"
+    },
+    {
+      "path": "reports/blue-magic-original-156-before-141.ffs",
+      "sha256": "46961630dd86ba0c2895f2cf80cfe8396c3e7ef7fc4e5ae9ca3d0640ae027628"
+    },
+    {
+      "path": "reports/blue-magic-original-156-stop-141.ffs",
+      "sha256": "646ca7799f53c9d38d9ce4110b23d84b36c6db6a0351984dd650e3b73c8dc9a8"
+    },
+    {
+      "path": "reports/blue-magic-original-160-before-141.ffs",
+      "sha256": "7fcdf095fbea60756f23fa25797e46469323b1c1b8cf7ad5ddea768cacaee2b5"
+    },
+    {
+      "path": "reports/blue-magic-original-160-stop-141.ffs",
+      "sha256": "006a33e7e01e52227fdd77675b5364ee8a8ea4f9f6e23b67150001d1b541fdf4"
+    },
+    {
+      "path": "reports/blue-magic-original-163-before-141.ffs",
+      "sha256": "3edebea7bacdeb45ab2e1f3939d3e20c1e3df7050c507c49acce7d881aaf17d1"
+    },
+    {
+      "path": "reports/blue-magic-original-163-stop-141.ffs",
+      "sha256": "c234d3e5eca3a3d3d22880bf17edf9ad6e74b9bf615f94509533418f2d039da7"
+    },
+    {
+      "path": "reports/blue-magic-original-170-before-141.ffs",
+      "sha256": "a407febc2f1f5af984c89c73bef59e7f8f430256130b078074526756867b5225"
+    },
+    {
+      "path": "reports/blue-magic-original-170-stop-141.ffs",
+      "sha256": "197190490f5f7f13b29f80f205d2abe9d37ed416f193848efd563b52f99a2f49"
+    },
+    {
+      "path": "reports/blue-magic-original-174-before-141.ffs",
+      "sha256": "e6fedfe7f59a69538f7bdf6b5eda6c5bf44e0682c80ef52dedab81a5c7308ddd"
+    },
+    {
+      "path": "reports/blue-magic-original-174-stop-141.ffs",
+      "sha256": "16200f417d0b3533b41b47cd1a00f45c557bec6afa7c31454678240cf02a8d43"
+    },
+    {
+      "path": "reports/blue-magic-original-187-before-141.ffs",
+      "sha256": "f060cb3cb97fc3b58b4e3899dcae6a51722620aae7f94e4666f3aea5313f897d"
+    },
+    {
+      "path": "reports/blue-magic-original-187-stop-141.ffs",
+      "sha256": "c40ffba56c2c6c1135ab16f624a9ddd3f960070e427c95756ec58042ed9db43a"
+    },
+    {
+      "path": "reports/blue-magic-original-189-before-141.ffs",
+      "sha256": "54cb9001fb69700cfb9f2e4cde21a6afde77fd5c7f6eb02ac007ef5e9c5b5e38"
+    },
+    {
+      "path": "reports/blue-magic-original-189-stop-141.ffs",
+      "sha256": "deb95103dcc9aae79a70842b1df29fb02ca13ca7a0b6592012eab4963d7c1c07"
+    },
+    {
+      "path": "reports/blue-magic-original-199-before-141.ffs",
+      "sha256": "4658ba647434265b61798953ee4fa3d304cb9546a1268fd697b7d54b75e46127"
+    },
+    {
+      "path": "reports/blue-magic-original-199-stop-141.ffs",
+      "sha256": "2fe84d7e248709d24b16bbcf9f03ef1f1e3c32a40ffc6fb651dec5d2b34cd8f2"
+    },
+    {
+      "path": "reports/blue-magic-original-capture-141.json",
+      "sha256": "bfd8125417b55ed21c2ba1e87bf698c98abb870e7af571d20b4eab7b59d8d992"
+    },
+    {
+      "path": "reports/blue-magic-original-source-141.log",
+      "sha256": "63a03f14bf9d47166c1fd4ceb09d6096a32cefe85a6705749409df00e1306c70"
+    },
+    {
+      "path": "reports/blue-magic-player-slot3-141.log",
+      "sha256": "a8779e65619cbb3a981d0057d7caeae9e5dddbbf12053c42fc0d4b5141512802"
+    },
+    {
+      "path": "reports/blue-magic-preservation-141.json",
+      "sha256": "8e0305b25df3e7af8135ae74739fed4f7494cfe252ee66dcac0c5ebd330d097e"
+    },
+    {
+      "path": "reports/blue-magic-records-141.cmd",
+      "sha256": "a5bff1c5ec9ee029efb5657c02a016470abb253dd8fa6986303a047edac42b58"
+    },
+    {
+      "path": "reports/blue-magic-records-141.cpp",
+      "sha256": "e511046ca18c5379aafaf2c6f48381f419558f5d81a8df2968357b1aacd78968"
+    },
+    {
+      "path": "reports/blue-magic-reflect-smoke-141.log",
+      "sha256": "87526e91fbbd4e4e5573d0889e0764046e93710e0880436105a9b93abd7a3e5c"
+    },
+    {
+      "path": "reports/blue-magic-reflect-verified-smoke-141.log",
+      "sha256": "bceac77be00a65615440a9af6d8c7e2227641b5c7709ba702a548da202504ce5"
+    },
+    {
+      "path": "reports/blue-magic-reflected-141.png",
+      "sha256": "6596868d9aabe3b443970e668466655d60f14ed1e1366f97376363cd9d75ea7c"
+    },
+    {
+      "path": "reports/blue-magic-reflected-render-141.log",
+      "sha256": "901a78e83519ff835e2ec3aaf44b53f44cad0edd2be20aae57c990e77c640eb3"
+    },
+    {
+      "path": "reports/blue-magic-render-checkpoints-141.json",
+      "sha256": "10622662969bd79003be30ab1640f7b5108e3a01b2bcf31512682f9671877dd8"
+    },
+    {
+      "path": "reports/blue-magic-retail-records-141.json",
+      "sha256": "954adfda138adae6f8e07ce3ca73c95f325535f8a6331a94450b3b4d4966c45c"
+    },
+    {
+      "path": "reports/blue-magic-sap-smoke-141.log",
+      "sha256": "3466e193792ccf6de61d285df193571301fd240a4aaa84a89992430ddc4451f9"
+    },
+    {
+      "path": "reports/blue-magic-smoke-141.log",
+      "sha256": "04fe176311d4cf7952085b27d84d15149bc95e9834a711ff90552cde4e95b7ad"
+    },
+    {
+      "path": "reports/blue-magic-stop-141.png",
+      "sha256": "e983fe45dc09d64c2ca6b38762c99b3cf58b56bb6071d736bcee304315cfe0c2"
+    },
+    {
+      "path": "reports/blue-magic-stop-render-141.log",
+      "sha256": "5bc5df7585c8d141b484ac3bd57be06f54fb0d0e22042240f2eeb80c2f738f66"
+    },
+    {
+      "path": "reports/blue-magic-stop-smoke-141.log",
+      "sha256": "bac1f64bc82f1c44ea399de1b3f45f0093468f9540f86d9add9504f6b1fb7fb8"
+    },
+    {
+      "path": "reports/blue-magic-validation-141.json",
+      "sha256": "2c952aa7c76e0141dd0d00afd7fc9ba00e66f254f049ff2a2c4c5ab12be34413"
+    },
+    {
+      "path": "reports/blue-names-141.log",
+      "sha256": "779e9678c54c7a736ebf8dcb425bfe1872dee959b2ecdd5db0b7d9d61c7cff81"
+    },
+    {
+      "path": "reports/blue-names-build-141.log",
+      "sha256": "86b4abb96c8702b1a9b0b8d32b8e96caa2639d7e39eabbf82e430c1e6ba0581b"
+    },
+    {
+      "path": "reports/blue-native-141.log",
+      "sha256": "7a333c45ce2f8a0cf8c10bd775e85a0f7d8973212badd657a1e92e4f7eb5f4ce"
+    },
+    {
+      "path": "reports/blue-preservation-audit-141.log",
+      "sha256": "6582f3bfae0b6bf909fd17a15191e117f327f703bf17a2ab389d738885ebcd14"
+    },
+    {
+      "path": "reports/blue-read-141.log",
+      "sha256": "63394abcc1d4bcf492094d4fecbe13fbe8041ba855869bf0829a4d16d6106b8e"
+    },
+    {
+      "path": "reports/blue-records-141.log",
+      "sha256": "440963b32ad8e1736fbd4759ce357337f800773fb6b82b2bd8ed5009c14e5cfb"
+    },
+    {
+      "path": "reports/blue-records-build-141.log",
+      "sha256": "3074511777560752a61aa7b7d36bbfc7569556f5ceb99af740c0f5ad53871471"
+    },
+    {
+      "path": "reports/blue-regeneration-141.log",
+      "sha256": "09b12897b15bdcb4fcffdf6057012bf27ef2d7a493e4ab82fab1566838cab024"
+    },
+    {
+      "path": "reports/blue-sweep-build-141.log",
+      "sha256": "4ef31f04da1c427893f522bbf40089133081e92dc00e3b427ebe45a2fcb6ab92"
+    },
+    {
+      "path": "reports/blue-sweep-ctest-141.log",
+      "sha256": "f559fb978276746664bd297c997591a6ea310435b8db758cb843599dfde49a0b"
+    },
+    {
+      "path": "reports/commit-0.1.141.txt",
+      "sha256": "3ac5c0ad30140b63bc2f321442051aaa6225fde6f08de6c77c7224e13be338af"
+    },
+    {
+      "path": "reports/upstream-review-0.1.141.json",
+      "sha256": "3f97118791179bf198d52a64a6448639b23a1f5770854006bb848ac673c57692"
+    },
+    {
+      "path": "tests/battle_blue_live_helpers.h",
+      "sha256": "cfd11ff799cf33dade5597bb3e71cc9f7062ff2e7bb107247a0fee44225eef13"
+    },
+    {
+      "path": "tests/fixtures/blue_arm.txt",
+      "sha256": "c2bac1f620cd6bceff2272aa23077f9b377ab77217ff16fb0e536261597197a4"
+    },
+    {
+      "path": "tools/blue_magic_effect_probe.cpp",
+      "sha256": "41e73aa35d2ea74e0fc5e225d4ccdbe0aa8725c3573f6e49b39967457797efae"
+    },
+    {
+      "path": "tools/export_blue_arm.py",
+      "sha256": "d64f8150c2a4fa04aaf8d504b2017032f130c99f22b26fedf9db40e5e0338635"
+    },
+    {
+      "path": "tools/inspect_blue_magic_effects.py",
+      "sha256": "566180128c37b6e338c16f332ed3f3e2ea146af5a71c08af8907d176fe8bd259"
+    }
+  ]
+}

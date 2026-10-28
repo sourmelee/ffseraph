@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.140**.
+Started 2026-09-19. Native reconstruction version **0.1.141**.
 Current checkpoint notes updated 2026-10-28.
+
+**Offensive F-Abilities** now connects nine retail spells to the existing HP,
+Sap and shared/per-target effect owners. Each original stop resumes through
+results and field return. See [F-Abilities](docs/BATTLE_BLUE_MAGIC.md).
 
 **Tornado and White Wind** now use native remaining-HP and current-HP
 calculations. Real Black/Blue menu input verifies exact HP markers, all-party

@@ -1,0 +1,4 @@
+CAST 15 target=-2 frame=7784 MP=111->101 palettes=0
+CAST 21 target=5 frame=8107 MP=101->79 palettes=0
+CAST 174 target=5 frame=8554 MP=79->41 palettes=1
+FAIL Deep Freeze applies HP damage and actual Sap timer to a living party target

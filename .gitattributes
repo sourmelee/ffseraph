@@ -467,3 +467,21 @@ reports/commit-0.1.140.txt text eol=lf
 reports/formula-magic-live-140.json -text whitespace=cr-at-eol
 reports/formula-magic-effect-probe-140.json -text whitespace=cr-at-eol
 reports/formula-magic-broader-survey-140.json -text whitespace=cr-at-eol
+
+tests/fixtures/blue*_arm.txt text eol=lf
+tests/battle_blue_live_helpers.h text eol=lf
+tools/export_blue*_arm.py text eol=lf
+tools/inspect_blue_magic_effects.py text eol=lf
+tools/blue_magic_effect_probe.cpp text eol=lf
+docs/BATTLE_BLUE_MAGIC.md text eol=lf
+reports/blue*.json text eol=lf
+reports/blue*.log text eol=lf
+reports/blue*.md text eol=lf
+reports/blue*.ffs -text
+reports/blue*.cpp text eol=lf
+reports/blue*.cmd text eol=lf
+reports/upstream-review-0.1.141.json text eol=lf
+reports/commit-0.1.141.txt text eol=lf
+reports/blue-magic-live-141.json -text whitespace=cr-at-eol
+reports/blue-magic-effect-probe-141.json -text whitespace=cr-at-eol
+reports/blue-magic-broader-survey-141.json -text whitespace=cr-at-eol
