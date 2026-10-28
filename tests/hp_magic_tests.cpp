@@ -70,7 +70,8 @@ int main(int argc,char** argv){try{
         else if(field==0x56)m.put8(field,2); // Bit0 black prelude is owned; bit1 priority/shared effect is not.
         else if(field==0x48||field==0x4a)m.put16(field,0x8000);else m.put8(field,1);
         const auto before=hash(state.view().bytes());bool stopped=false;
-        try{execBattleSpellAction(state,persistent,5,0,{},{});}catch(const Unsupported&){stopped=true;}
+        BattleSpellServices compatibility;compatibility.retainHPFamilyBoundary=field==0x42;
+        try{execBattleSpellAction(state,persistent,5,0,{},compatibility);}catch(const Unsupported&){stopped=true;}
         check(stopped&&hash(state.view().bytes())==before&&persistent.random.used()==0,"Unowned HP spell dependency preflight");
     }
     // A newly enabled record retains the exact old family gate on the final

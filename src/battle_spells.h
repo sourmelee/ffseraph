@@ -39,6 +39,8 @@ bool battleShapeMagicFamily(ConstBattleImageView magic);
 bool battleAutoMagicFamily(ConstBattleImageView magic);
 bool battlePetrificationMagicFamily(ConstBattleImageView magic);
 bool battleUtilityMagicFamily(ConstBattleImageView magic);
+bool battleDrainMagicFamily(ConstBattleImageView magic);
+void calcBattleTransferMagicDamage(BattleState&,BattlePersistentState&,unsigned caster,unsigned target);
 void applyBattleSpellTargetDamage(BattleState&,BattlePersistentState&,unsigned caster,unsigned target);
 void setBattleMagicHits(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned caster,bool retainReflection=false);
 // Raise/Arise: pure KO removal, with the original optional full-HP special.

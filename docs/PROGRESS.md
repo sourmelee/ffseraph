@@ -1,6 +1,54 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.138: Blink, Reflect and Dispel
+## Current 0.1.139: Drain and Osmose
+
+Started clean at `460d154c5ad8efc70b62a124df6471a4758def94` (0.1.138).
+Drain 34 and Osmose 37 now use the original HP/MP transfer owner: available
+resources include native delayed deltas, undead targets reverse donor and
+recipient, and both pending-delta/result/draw flags preserve native order.
+The MP helper deliberately clamps pending HP (C8), not pending MP (D0).
+Retail Drain is reflectable; retail Osmose is not. Mixed and unowned records
+retain their original boundaries. No new upstream code or fixture is adopted.
+
+Independently captured original 138 failures verify their complete old states
+before successful-prefix reconstruction. Altered states reject. Both stops
+precede payment; each continuation pays once. Real Fire injures Sol to 906 HP,
+then Drain restores him to 1010 while damaging Nacht. Actual Osmose restores
+MP from 95 to 104 after paying 1, depletes a Goblin from 2 MP to 0, then gives
+no recovery on the empty pool while still paying 1. Enemy Drain, victory and
+results complete at 9700; controllable field return is 9716, Map 1/gen 15.
+No live HP/status/RNG/stock/command injection and no real-slot writes.
+
+All 214 Release CTest targets pass (0 failures, 1721.22s, eight workers).
+New fixtures compare 4,224 original ARM calls, zero NULL hits, and regenerate
+byte-identically. All 39 saved files are read/checksummed; all 22 distinct
+complete files are fully replayed. The 211-spell survey now has 43 admitted
+player IDs and 168 family boundaries; actual menus expose 111. Five inspected
+renders match fully replayed checkpoint bytes.
+
+All 1,593 earlier artifacts/30 manifests and all four real slots are preserved.
+Normal Slot 3 remains runtime 128/frame 13360/Map 1/gen 19/state
+3246270881843632667. Slot 4 remains the level 30 Sol/Nacht lab. Runtime
+gameplay 0.13.0, presentation 0.19.0 and menu pins remain exact. Oracle was
+already dirty; only immutable committed blobs and the pinned binary/copied
+harness are consumed. Neither Oracle nor Smith is written.
+
+Live evidence covers ordinary party/enemy drains, actual HP/MP recovery and
+empty resources. Undead reversal, self-targeting, pending-delta/clamp quirks
+and reflected action phases have isolated original-native coverage; no live
+undead or reflected Drain encounter is claimed. Runic/refunds, field-magic
+activation, other formulas, general Auto-battle, Memorandom and known story
+boundaries remain explicit. No original GPU parity claim.
+
+Next choices: (1) remaining damage formulas, starting with Tornado;
+(2) separately pinned field presentation/story; (3) Memorandom. Choose the
+next batch before implementation. One verified milestone per local commit;
+never push. Preserve all four real slots.
+
+See `docs/BATTLE_DRAIN_MAGIC.md`, `reports/drain-magic-0.1.139.md`,
+`reports/drain-magic-fixtures.json` and `reports/commit-0.1.139.txt`.
+
+## Historical 0.1.138: Blink, Reflect and Dispel
 
 Started clean at `836ad858a31e93b0354cb6b253846d386b5a9696` (0.1.137).
 Blink 14 now grants the original two physical-hit charges. Reflect 21 now

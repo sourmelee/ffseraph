@@ -1,0 +1,45 @@
+{
+  "scope": "Read-only desktop renders of real injury, HP/MP recovery, empty MP and field return; matched to fully replayed complete checkpoint files. No original GPU parity claim.",
+  "cases": [
+    {
+      "replay": "reports/drain-magic-fire-self-139-return.ffs",
+      "replay_sha256": "41f36c93ff7030a55d0720ef23ace42fca8487e0b7b6ed349b7a9461ee18f994",
+      "image": "reports/drain-magic-injured-139.png",
+      "image_sha256": "a5952fe8948d3cef7fcf712b6e9b3bd0595fe24e950995e40eed37f07f3e5446",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/drain-magic-hp-recovery-139-return.ffs",
+      "replay_sha256": "bd4a7103e96a414e76686ceda4fd2296c82fcd253ae0e8e48663eaf207e8ea30",
+      "image": "reports/drain-magic-hp-139.png",
+      "image_sha256": "fefc4fae93e5eb4ca7da8381c86508f19c7a6bc21cdcc903fb617b627f78b512",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/drain-magic-mp-recovery-139-return.ffs",
+      "replay_sha256": "67e342902bf5a342bb0c24c9c8f71aacea923c6d5f69c6804a0f2c4225ccef6a",
+      "image": "reports/drain-magic-mp-139.png",
+      "image_sha256": "233f31005a8cd7d0527af448fc309b107794cc5378df5d1e9fe57d9a515bd969",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/drain-magic-empty-mp-139-return.ffs",
+      "replay_sha256": "153b9447192f716eb85f2ff96c125ab9e8afcdb5c85a841720498d79b540c262",
+      "image": "reports/drain-magic-empty-139.png",
+      "image_sha256": "05a3e4faf92dccba72ca827ec5f5327f896f28507e97182a63477b6a4bc1478a",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/drain-magic-field-ready-139.ffs",
+      "replay_sha256": "536bfb4a7ca7923e575a5b6afacb27eca30cfdc891ba743b4d4c633755cb3ef8",
+      "image": "reports/drain-magic-field-139.png",
+      "image_sha256": "2209c4c4597be20337034e10f9728c240c4011a18605c346bbe4023c191ee917",
+      "fully_replayed": true,
+      "visually_inspected": true
+    }
+  ]
+}

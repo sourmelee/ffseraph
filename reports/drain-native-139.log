@@ -1,0 +1,9 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 212: drain_contracts
+1/2 Test #212: drain_contracts ..................   Passed    1.83 sec
+    Start 213: drain_magic_effect_assets
+2/2 Test #213: drain_magic_effect_assets ........   Passed   10.71 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =  12.62 sec

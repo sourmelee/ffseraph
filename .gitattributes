@@ -431,3 +431,21 @@ reports/commit-0.1.138.txt text eol=lf
 reports/utility-magic-live-138.json -text whitespace=cr-at-eol
 reports/utility-magic-effect-probe-138.json -text whitespace=cr-at-eol
 reports/utility-magic-broader-survey-138.json -text whitespace=cr-at-eol
+
+tests/fixtures/drain*_arm.txt text eol=lf
+tests/battle_drain_live_helpers.h text eol=lf
+tools/export_drain*_arm.py text eol=lf
+tools/inspect_drain_magic_effects.py text eol=lf
+tools/drain_magic_effect_probe.cpp text eol=lf
+docs/BATTLE_DRAIN_MAGIC.md text eol=lf
+reports/drain*.json text eol=lf
+reports/drain*.log text eol=lf
+reports/drain*.md text eol=lf
+reports/drain*.ffs -text
+reports/drain*.cpp text eol=lf
+reports/drain*.cmd text eol=lf
+reports/upstream-review-0.1.139.json text eol=lf
+reports/commit-0.1.139.txt text eol=lf
+reports/drain-magic-live-139.json -text whitespace=cr-at-eol
+reports/drain-magic-effect-probe-139.json -text whitespace=cr-at-eol
+reports/drain-magic-broader-survey-139.json -text whitespace=cr-at-eol

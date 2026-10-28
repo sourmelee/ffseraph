@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.138**.
+Started 2026-09-19. Native reconstruction version **0.1.139**.
 Current checkpoint notes updated 2026-10-28.
+
+**Drain and Osmose** now transfer HP/MP through their original damage owners.
+Real commands verify recovery, donor depletion, empty-resource costs and
+results/field return. See [battle drains](docs/BATTLE_DRAIN_MAGIC.md).
 
 **Blink, Reflect and Dispel** now run through original charge, bounce,
 timer, palette and selective removal owners. Real casts verify both Blink

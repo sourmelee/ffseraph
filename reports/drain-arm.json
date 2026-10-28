@@ -1,0 +1,24 @@
+{
+  "profiles": {
+    "D": 512,
+    "H": 512,
+    "M": 512,
+    "T": 512,
+    "A": 896,
+    "U": 768,
+    "E": 512
+  },
+  "original_top_level_invocations": 4224,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "exporter_sha256": "a6bb1adb6de871001d1b9027aff47a3b15f40d462a4f69b5e7497db18ebdf598",
+  "fixture_sha256": "eb684f0d1b13efb585455e53dee3b1be8c86fd05336301b30c8b57c459237651",
+  "scope": "Complete normalized images, RNG and ordered services for native magic math, HP/MP drain including undead reversal, available-resource limits, same-actor and pending-delta/clamp quirks, and full cast/use/effect phases.",
+  "seams": [
+    "Original-layout isolated data records; original ARM produces every expected value. No PC-derived goldens.",
+    "Zero-texture effects and recorded external services are distinct from retail adapter probes and actual live input replays.",
+    "No original GPU parity claim."
+  ]
+}
