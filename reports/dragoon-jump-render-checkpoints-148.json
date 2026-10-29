@@ -1,0 +1,75 @@
+{
+  "scope": "Read-only desktop snapshots from complete journals; no original GPU parity claim.",
+  "cases": [
+    {
+      "name": "menu",
+      "source": "reports/dragoon-jump-menu-148.ffs",
+      "source_sha256": "03fc7fb964bc6787c90c118769af5fbbd90fdf82adbfabcf1e2d0c390eedba6c",
+      "path": "reports/dragoon-jump-menu-148.png",
+      "sha256": "1ac35e1b538259d3233a7a8bc0e253accf0e49c1636d13a6e2da5e7bcb9a23c6",
+      "saved_frame": 7775,
+      "additional_ticks": 0,
+      "visually_inspected": true
+    },
+    {
+      "name": "takeoff",
+      "source": "reports/dragoon-jump-live-complete-dragoon-first-148-takeoff.ffs",
+      "source_sha256": "c0f115bc11b1f459452db38baf0297d8465d6c04c43e33e8a4141431d82ea3df",
+      "path": "reports/dragoon-jump-takeoff-148.png",
+      "sha256": "025be6bb3dafbade957f89033cebc9ed38666f33d8a0e7d7f9f0944935d38fab",
+      "saved_frame": 7816,
+      "additional_ticks": 0,
+      "visually_inspected": true
+    },
+    {
+      "name": "airborne",
+      "source": "reports/dragoon-jump-live-complete-dragoon-first-148-charging.ffs",
+      "source_sha256": "980d4b329ea88320af4206af2b0fece084bb30e3ba4878483de96867c5afa9c8",
+      "path": "reports/dragoon-jump-airborne-148.png",
+      "sha256": "13cbb2f358302a4c88446a0eb048022b3e1f9c7295bfa8ef412aa4d24ffb4a7e",
+      "saved_frame": 7850,
+      "additional_ticks": 0,
+      "visually_inspected": true
+    },
+    {
+      "name": "landing",
+      "source": "reports/dragoon-jump-live-complete-dragoon-first-148-landing.ffs",
+      "source_sha256": "3d9031d8b5bb91096ec156dc2035e2d9fef8783b0b17bcb652c8df22e8fb6710",
+      "path": "reports/dragoon-jump-landing-148.png",
+      "sha256": "53e13b803ce13383a3bfc16c57a6dd37f2fe91efd8147dfc305595e95a2f1888",
+      "saved_frame": 7948,
+      "additional_ticks": 0,
+      "visually_inspected": true
+    },
+    {
+      "name": "standing",
+      "source": "reports/dragoon-jump-live-complete-dragoon-repeat-148-return.ffs",
+      "source_sha256": "ac9fa8ff7363da025a3cc4f40034c7d553d3b681b06b12f49be92d1a5111fad8",
+      "path": "reports/dragoon-jump-standing-148.png",
+      "sha256": "b73511ff0dfa6a99993650a3b8c41ef1c1ac22e4f7d0c1b45f07974fecabf71c",
+      "saved_frame": 8401,
+      "additional_ticks": 0,
+      "visually_inspected": true
+    },
+    {
+      "name": "results",
+      "source": "reports/dragoon-jump-live-complete-dragoon-results-148.ffs",
+      "source_sha256": "14d92679034c4c1323b9acbf322f980d159432164d0602762d8ed5bc33b122f1",
+      "path": "reports/dragoon-jump-results-148.png",
+      "sha256": "27cd7908acfdc9c23edcac8fae6820d574015f3c4c77c2ef900675719f694bc5",
+      "saved_frame": 8421,
+      "additional_ticks": 0,
+      "visually_inspected": true
+    },
+    {
+      "name": "field",
+      "source": "reports/dragoon-jump-live-complete-dragoon-field-ready-148.ffs",
+      "source_sha256": "46d4dd8b7d2c6f9bf61f125ac57f91c3bf69f721e87b2727258ed9a6c604fcc1",
+      "path": "reports/dragoon-jump-field-148.png",
+      "sha256": "fd5c820025bb43b96d23a52d8fbfdfd5222b6f39d54aeb1a7a92640ee5c1313c",
+      "saved_frame": 8464,
+      "additional_ticks": 0,
+      "visually_inspected": true
+    }
+  ]
+}

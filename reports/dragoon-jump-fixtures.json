@@ -1,0 +1,599 @@
+{
+  "runtime": "0.1.148",
+  "baseline_commit": "dcd8d680154c809a9f03bd9cba433b3a9511ab5b",
+  "starting_tree": "clean",
+  "scope": "Immutable ordinary Dragoon Jump evidence. Current implementation C++/headers, CMake, README and progress files evolve under their Git commits. Earlier artifacts and expected outputs stay exact.",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "source_pins": [
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/bsc_exec.py",
+      "git_blob": "2c85dc3e4559afb22ae31ebf4a965444012aeef1",
+      "sha256": "7c29f4612b8fb6c976f17c04e435be8a15387cbd088a55f33a5a6b6217a08ecf"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/script_attack.py",
+      "git_blob": "f1eb5fa297323dda5a2a276a2f81a7980d5a114f",
+      "sha256": "db01b55fb0be91697d231d53a732b40e02297f04c1f4704d6e3726457afa34ef"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/auto.py",
+      "git_blob": "9062393aa7d85693041947269adadeb3c028f2a9",
+      "sha256": "fbeedd4c9e0578e06fca4b907301d2ca0057610ab77c5a9dc236aec5aad436df"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/action.py",
+      "git_blob": "d8452df9c36c09474c07b2f83532b2b328883ee0",
+      "sha256": "764a5b1e406ef9c1e069b145ae3e8e8711b47c30db665b1553f16c5c595ca61e"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/magic.py",
+      "git_blob": "889bc4b2d51398a9a66d8291ce0a77133c41768b",
+      "sha256": "a93276cd281bf51e17f05c5f7121877ac6c340e60ad765b2291a0caaba3e9d45"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/physical.py",
+      "git_blob": "32fbb255a10dc27ac540eb3f6e3f2111c3fbbb51",
+      "sha256": "0f620f92d0769d917a2528aa5bb6545f51bb8a4b73a8aa25aa2ab98a970730d9"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/status.py",
+      "git_blob": "9028e4bb311b42ceb92f525f456889e590e0a993",
+      "sha256": "0ef7de40efb9efb9be9ba787581c7f3c5b79c0e0c76d08c0dd1af085a46e384b"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/scheduler.py",
+      "git_blob": "f84da3cf3cb0d40c6cc66e7eda44f3d1c9ca9cc1",
+      "sha256": "9ed627e9827a481553586d8f0d31c1cb8c0ee86aa018f302e93c23832f652762"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "docs/formats/battle_scripts.md",
+      "git_blob": "c2ab8e8eb203a1d89720158e71b8baa80ca06ae4",
+      "sha256": "8e9dcccbad519e99e0f1b80078c51afca1531aba21a7fcdeed8ffa23a6d3e517"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/bsc_exec.py",
+      "git_blob": "2c85dc3e4559afb22ae31ebf4a965444012aeef1",
+      "sha256": "7c29f4612b8fb6c976f17c04e435be8a15387cbd088a55f33a5a6b6217a08ecf"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/script_attack.py",
+      "git_blob": "f1eb5fa297323dda5a2a276a2f81a7980d5a114f",
+      "sha256": "db01b55fb0be91697d231d53a732b40e02297f04c1f4704d6e3726457afa34ef"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/auto.py",
+      "git_blob": "eb66747f90e99bfee234814af9d83be8441a0709",
+      "sha256": "2b88fe7653f248647bbbd6dff3df739c5b68da3b7531cb79d030af2053e785bd"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/action.py",
+      "git_blob": "d8452df9c36c09474c07b2f83532b2b328883ee0",
+      "sha256": "764a5b1e406ef9c1e069b145ae3e8e8711b47c30db665b1553f16c5c595ca61e"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/magic.py",
+      "git_blob": "889bc4b2d51398a9a66d8291ce0a77133c41768b",
+      "sha256": "a93276cd281bf51e17f05c5f7121877ac6c340e60ad765b2291a0caaba3e9d45"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/physical.py",
+      "git_blob": "32fbb255a10dc27ac540eb3f6e3f2111c3fbbb51",
+      "sha256": "0f620f92d0769d917a2528aa5bb6545f51bb8a4b73a8aa25aa2ab98a970730d9"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/status.py",
+      "git_blob": "9028e4bb311b42ceb92f525f456889e590e0a993",
+      "sha256": "0ef7de40efb9efb9be9ba787581c7f3c5b79c0e0c76d08c0dd1af085a46e384b"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/scheduler.py",
+      "git_blob": "f84da3cf3cb0d40c6cc66e7eda44f3d1c9ca9cc1",
+      "sha256": "9ed627e9827a481553586d8f0d31c1cb8c0ee86aa018f302e93c23832f652762"
+    },
+    {
+      "repository": "FFOracle",
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "docs/formats/battle_scripts.md",
+      "git_blob": "b2d7aecabb382f48d26dfa36f10d32a098ad0b66",
+      "sha256": "4e4f72789b80e42b69d921d45fff2ed3278c778fd6445fa9d4dbb41c4f29ed62"
+    }
+  ],
+  "native": {
+    "profiles": {
+      "P": 256,
+      "C": 512
+    },
+    "original_top_level_invocations": 768,
+    "null_hits": 0,
+    "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+    "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+    "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "exporter_sha256": "2cc1e2d750fdff3db986c79e20eac1b395de3ef8ceaf3ad4f4624d748fc2de63",
+    "fixture_sha256": "70fad28ba2501bc0915a059c54c8a1bd0254096d772ed0f240f2f3aaf0215760",
+    "scope": "Original200%-power/status5 landing attacks and complete COMMAND23 transfer with action-stack flush, native timer, charge queue and frame retirement. Whole normalized battle images/RNG/ordered services.",
+    "seams": [
+      "Original-layout actors, exact retail command23 and allocated pending/action/ring owners. SetCommand, CalcMyTimer, ResetAction and queue math run natively. ClsWaitEffect is recorded with no persistent effect handle; actual nonzero payloads retain their runtime guard. No live/GPU claim."
+    ]
+  },
+  "validation": {
+    "runtime": "0.1.148",
+    "baseline_commit": "dcd8d680154c809a9f03bd9cba433b3a9511ab5b",
+    "commands": [
+      22,
+      23
+    ],
+    "script_records": [
+      822,
+      823
+    ],
+    "adopted_newer_updates": [],
+    "original_arm_invocations": 768,
+    "null_hits": 0,
+    "fixture_regeneration": "byte-identical",
+    "saved_checkpoint_files": 26,
+    "full_checkpoint_replays": 20,
+    "original_checkpoint_replays": 6,
+    "rendered_battle_frames": 976,
+    "live": {
+      "runtime": "0.1.148",
+      "smoke_only": false,
+      "original_partial_verified": true,
+      "tampered_old_state_rejected": true,
+      "saved_checkpoint_files": 26,
+      "full_checkpoint_replays": 20,
+      "rendered_battle_frames": 976,
+      "returns": [
+        [
+          8145,
+          8161
+        ],
+        [
+          8448,
+          8464
+        ]
+      ],
+      "jumps": [
+        {
+          "target": 5,
+          "begin": 7840,
+          "queued_frame": 7841,
+          "landing_frame": 7943,
+          "return_frame": 8018,
+          "mp_before": 101,
+          "mp_after": 101,
+          "hp_before": 21,
+          "hp_after": 0,
+          "pending": -485,
+          "charge_total": 1440,
+          "airborne_frames": 142,
+          "takeoff_packets": 2,
+          "landing_packets": 7,
+          "takeoff_effects": 0,
+          "landing_effects": 1,
+          "standing": true
+        },
+        {
+          "target": 5,
+          "begin": 7775,
+          "queued_frame": 7841,
+          "landing_frame": 7943,
+          "return_frame": 8018,
+          "mp_before": 101,
+          "mp_after": 101,
+          "hp_before": 21,
+          "hp_after": 0,
+          "pending": -485,
+          "charge_total": 1440,
+          "airborne_frames": 142,
+          "takeoff_packets": 4,
+          "landing_packets": 7,
+          "takeoff_effects": 1,
+          "landing_effects": 1,
+          "standing": true
+        },
+        {
+          "target": 6,
+          "begin": 8018,
+          "queued_frame": 8220,
+          "landing_frame": 8326,
+          "return_frame": 8401,
+          "mp_before": 101,
+          "mp_after": 101,
+          "hp_before": 21,
+          "hp_after": 0,
+          "pending": -451,
+          "charge_total": 1440,
+          "airborne_frames": 146,
+          "takeoff_packets": 4,
+          "landing_packets": 7,
+          "takeoff_effects": 1,
+          "landing_effects": 1,
+          "standing": true
+        }
+      ]
+    },
+    "release_ctest_targets": 251,
+    "release_ctest_passed": 251,
+    "full_suite_seconds": 1176.89,
+    "full_suite_workers": 8,
+    "previous_frozen_artifacts": 2650,
+    "previous_manifests": 39,
+    "player_save_writes": 0,
+    "limits": "Original failure uses unchanged committed combat library with two archived setup-only translation units. No unchanged-whole-executable, live-state injection or original GPU parity claim. Command47, nonzero persistent wait-effect release, newer field and Memorandom changes remain bounded."
+  },
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_DRAGOON_JUMP.md",
+      "sha256": "1fb5d7aa1a46be8f12c07b0a34079a36f9793014872149f7ec10a3667a8e0815"
+    },
+    {
+      "path": "reports/commit-0.1.148.txt",
+      "sha256": "e598f3f2e915ceaeefc4957b1a262b65aa8ef821c7faa364ecbf0f08e67a86b5"
+    },
+    {
+      "path": "reports/dragoon-jump-0.1.148.md",
+      "sha256": "033794b5986005ba23b421266aa6156419a107cbaac62f8f62c202f5e035b72c"
+    },
+    {
+      "path": "reports/dragoon-jump-airborne-148.png",
+      "sha256": "13cbb2f358302a4c88446a0eb048022b3e1f9c7295bfa8ef412aa4d24ffb4a7e"
+    },
+    {
+      "path": "reports/dragoon-jump-airborne-render-148.log",
+      "sha256": "db840d82d6af8c64c899826d56c3b9778003d618f84500566903159c4a712c5d"
+    },
+    {
+      "path": "reports/dragoon-jump-arm-final-148.log",
+      "sha256": "1d8b5231b5133a654a77677e0edef1c77d5686c05c2245c3f4a4b3b0cc41c9fe"
+    },
+    {
+      "path": "reports/dragoon-jump-arm-regeneration-148.log",
+      "sha256": "1d8b5231b5133a654a77677e0edef1c77d5686c05c2245c3f4a4b3b0cc41c9fe"
+    },
+    {
+      "path": "reports/dragoon-jump-arm.json",
+      "sha256": "1d8b5231b5133a654a77677e0edef1c77d5686c05c2245c3f4a4b3b0cc41c9fe"
+    },
+    {
+      "path": "reports/dragoon-jump-baseline-148.json",
+      "sha256": "ed7234a1b0abe303783b0dc9ec53ce665f01d41a01c41d785738662f9b850b1f"
+    },
+    {
+      "path": "reports/dragoon-jump-baseline-build-148.log",
+      "sha256": "e2047c0d5131d742a1b76171cc27e0c7170eb84bb17eacff0fec7c5a4e57b52c"
+    },
+    {
+      "path": "reports/dragoon-jump-broader-survey-148.json",
+      "sha256": "3e305d75dba4c052d1cb471272e25320a6e00339e5002ca7014e2b1e54aedf5d"
+    },
+    {
+      "path": "reports/dragoon-jump-build-all-148.log",
+      "sha256": "f60526f65a59b829116176115ddb2d2b3904fbfbf710814acccd0b9d2f5b2aa9"
+    },
+    {
+      "path": "reports/dragoon-jump-build-final-148.log",
+      "sha256": "a486c4c41200f0396c53e323def4605c240a96ce77226eed055877accb91678a"
+    },
+    {
+      "path": "reports/dragoon-jump-checkpoints-148.json",
+      "sha256": "027b4962701cd526d56f072ea46ea2272b3add7cc4355c5981cf5ec099beedb5"
+    },
+    {
+      "path": "reports/dragoon-jump-ctest-148.log",
+      "sha256": "556959ba53035ca2180baf8128635985b7efe438c5c58a7099f667159a124f68"
+    },
+    {
+      "path": "reports/dragoon-jump-effect-assets-148.json",
+      "sha256": "7f75b9d3d3fac6dd6d2b0c9efa8b6ba9b610e658b6477fbd4f306e29433f10a8"
+    },
+    {
+      "path": "reports/dragoon-jump-effect-probe-148.json",
+      "sha256": "bf34e817a59a09c8d4fbecd8df334a07d56c9222ceb7030de8e66b8781afcaab"
+    },
+    {
+      "path": "reports/dragoon-jump-encounter-148.ffs",
+      "sha256": "a98640720962aa1235cbf1dfc566ab0dba49650de69f51e2fe5c2b44c452438b"
+    },
+    {
+      "path": "reports/dragoon-jump-equipped-148.ffs",
+      "sha256": "4d4d0b647a553657f9424723e846fcee29c049e60042f4aded1e4563e802eb03"
+    },
+    {
+      "path": "reports/dragoon-jump-field-148.png",
+      "sha256": "fd5c820025bb43b96d23a52d8fbfdfd5222b6f39d54aeb1a7a92640ee5c1313c"
+    },
+    {
+      "path": "reports/dragoon-jump-field-render-148.log",
+      "sha256": "cc4b81f4f4e4850690b744e14c38ef10c780e36c212e20d8a87a29955594a83c"
+    },
+    {
+      "path": "reports/dragoon-jump-landing-148.png",
+      "sha256": "53e13b803ce13383a3bfc16c57a6dd37f2fe91efd8147dfc305595e95a2f1888"
+    },
+    {
+      "path": "reports/dragoon-jump-landing-render-148.log",
+      "sha256": "7759e6a6e4355970001d6703cc1d49103b84e137fa5423aaa8e805b5311881ab"
+    },
+    {
+      "path": "reports/dragoon-jump-legacy-build-148.log",
+      "sha256": "a88d334f505cf2e9fd07ad7425a77f008b283893902a1883162ab533ea0a7237"
+    },
+    {
+      "path": "reports/dragoon-jump-legacy-capture-148.cmd",
+      "sha256": "45686acd80951c7213d9c7296fc478278ecb5534f87dad7dbdaf3d00a57906c9"
+    },
+    {
+      "path": "reports/dragoon-jump-legacy-capture-148.cpp",
+      "sha256": "06903838b997d857490c0bb298d819a6c98a192c83b00923d9029df326026500"
+    },
+    {
+      "path": "reports/dragoon-jump-legacy-capture-148.log",
+      "sha256": "fcb7954dc243e2f956f5f682f905900adf146ceb9db95f005262ed9724bcdfc4"
+    },
+    {
+      "path": "reports/dragoon-jump-live-148.json",
+      "sha256": "2e23b0d599e15cb4312593b1b32ee2e86c9e53804f441b878166f5ae72a5e1be"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-field-handoff-148.ffs",
+      "sha256": "25409e7afcadb49e9c7158bf96e9125fd586796305881aa49706dfb55a9f8bf1"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-field-ready-148.ffs",
+      "sha256": "46d4dd8b7d2c6f9bf61f125ac57f91c3bf69f721e87b2727258ed9a6c604fcc1"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-before.ffs",
+      "sha256": "b84b5b35bc04434d46207526188b7bcd5405bfefa72609c90bc6effbb15b6b35"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-charging.ffs",
+      "sha256": "980d4b329ea88320af4206af2b0fece084bb30e3ba4878483de96867c5afa9c8"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-damage.ffs",
+      "sha256": "1be0db1cad96684ce21c9a7c2addd8ac8d7d9852d1bac941f5248ef1a8860893"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-landing.ffs",
+      "sha256": "3d9031d8b5bb91096ec156dc2035e2d9fef8783b0b17bcb652c8df22e8fb6710"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-queued.ffs",
+      "sha256": "72f5a1ea7518d21d0e5d79370efefada8046de559a4b8c4bc19272c09a2966eb"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-return.ffs",
+      "sha256": "0a5247205d1b2f82cd60929d532a0eb97c7665652e1514575b66eb55e056e600"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-takeoff.ffs",
+      "sha256": "c0f115bc11b1f459452db38baf0297d8465d6c04c43e33e8a4141431d82ea3df"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-before.ffs",
+      "sha256": "0a5247205d1b2f82cd60929d532a0eb97c7665652e1514575b66eb55e056e600"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-charging.ffs",
+      "sha256": "3abd1d6bbe12b6ea2f43df3a33eddb509f8c99cedc27a4576905c25d13ed524e"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-damage.ffs",
+      "sha256": "9873537bfde7e5a07eb141778048e1f3515b9963a8a8de5786a8c4264212542e"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-landing.ffs",
+      "sha256": "945c8a72c8d4e260ab4a98ba1d83b844b5ec40ec500e5512ed3e58553cd9200f"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-queued.ffs",
+      "sha256": "c27645b14e1e6fb48aacae3a92c15bcea41bcf288893d7110ac28704dbc50272"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-return.ffs",
+      "sha256": "ac9fa8ff7363da025a3cc4f40034c7d553d3b681b06b12f49be92d1a5111fad8"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-takeoff.ffs",
+      "sha256": "b78b87b65379eaee1ffdfbde75b97c556d731d3f22bb86042bae6f0c2dee93c6"
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-results-148.ffs",
+      "sha256": "14d92679034c4c1323b9acbf322f980d159432164d0602762d8ed5bc33b122f1"
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-field-handoff-148.ffs",
+      "sha256": "96d0f2d03b70efbb865e6599cf3a0a05aeb9b99b82541cef4398123c250cc48b"
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-field-ready-148.ffs",
+      "sha256": "8680a69f46921b29a16688f47b06dd395fb9b647fb8484ef3b418e1fa4e255ef"
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-results-148.ffs",
+      "sha256": "59dd0402d8e4f01a3a96c4b4a8f43f56d3e0ccd469ca6dc08c19a92f34ed0a67"
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-resumed-148-before.ffs",
+      "sha256": "fd2131aefa8b5fccad4b46f9be60db2a3ff62cbf1b5309c1e2513c93ac385fd2"
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-resumed-148-charging.ffs",
+      "sha256": "980d4b329ea88320af4206af2b0fece084bb30e3ba4878483de96867c5afa9c8"
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-resumed-148-damage.ffs",
+      "sha256": "1be0db1cad96684ce21c9a7c2addd8ac8d7d9852d1bac941f5248ef1a8860893"
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-resumed-148-landing.ffs",
+      "sha256": "3d9031d8b5bb91096ec156dc2035e2d9fef8783b0b17bcb652c8df22e8fb6710"
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-resumed-148-queued.ffs",
+      "sha256": "72f5a1ea7518d21d0e5d79370efefada8046de559a4b8c4bc19272c09a2966eb"
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-resumed-148-return.ffs",
+      "sha256": "0a5247205d1b2f82cd60929d532a0eb97c7665652e1514575b66eb55e056e600"
+    },
+    {
+      "path": "reports/dragoon-jump-menu-148.ffs",
+      "sha256": "03fc7fb964bc6787c90c118769af5fbbd90fdf82adbfabcf1e2d0c390eedba6c"
+    },
+    {
+      "path": "reports/dragoon-jump-menu-148.png",
+      "sha256": "1ac35e1b538259d3233a7a8bc0e253accf0e49c1636d13a6e2da5e7bcb9a23c6"
+    },
+    {
+      "path": "reports/dragoon-jump-menu-render-148.log",
+      "sha256": "a26267f904096b810fd2df12d3c7f6f4ad3e0f236ae5e6cf2a88082ac36e142f"
+    },
+    {
+      "path": "reports/dragoon-jump-native-final-148.log",
+      "sha256": "b12b7da46e25b1fd1af2a0db548538584b040c7b5dcf9e3fb94d26ff2d9183ae"
+    },
+    {
+      "path": "reports/dragoon-jump-original-before-148.ffs",
+      "sha256": "9b6838e30eb0e4e1138e727c743a3fe3c0aa3aff511779e3ffff0759b030aea1"
+    },
+    {
+      "path": "reports/dragoon-jump-original-stop-148.ffs",
+      "sha256": "fd390a838f13fd14c5539525cf47f46063c0d37d06455d912413a8e067357762"
+    },
+    {
+      "path": "reports/dragoon-jump-prepared-148.ffs",
+      "sha256": "d907e1785fbbb7e1cc8b0bb964d69eb146b822a2f6ddde1852ec810979263352"
+    },
+    {
+      "path": "reports/dragoon-jump-preservation-148.json",
+      "sha256": "c89a09e445253301f1d309a2d2511718c1ed57fb1e710d58c47a595d3d195545"
+    },
+    {
+      "path": "reports/dragoon-jump-render-checkpoints-148.json",
+      "sha256": "2511b462a0517fb688865cee9e5ae7ca18b642726e54663c6c8ca65e4149dab3"
+    },
+    {
+      "path": "reports/dragoon-jump-results-148.png",
+      "sha256": "27cd7908acfdc9c23edcac8fae6820d574015f3c4c77c2ef900675719f694bc5"
+    },
+    {
+      "path": "reports/dragoon-jump-results-render-148.log",
+      "sha256": "9c0eafca67412825483a4f066048ba31ee29a140483e8e823301470dcc252a1a"
+    },
+    {
+      "path": "reports/dragoon-jump-retail-records-148.json",
+      "sha256": "914e8b07b06cb74d653d08ef874c4438655f5659cbca7e42381ee1fb9942b579"
+    },
+    {
+      "path": "reports/dragoon-jump-setup-battle_dragoon_jump_live_helpers.h.148.txt",
+      "sha256": "efd3bb362929cd97831c17604694c6dcd95196bb046717b689d52fa1cb09e618"
+    },
+    {
+      "path": "reports/dragoon-jump-setup-debug_profile.cpp.148.txt",
+      "sha256": "8114b2372524ab8abf8aaf89095a910c68c4c6197dbd3db57a8d7409c57811ea"
+    },
+    {
+      "path": "reports/dragoon-jump-setup-debug_profile.h.148.txt",
+      "sha256": "a10ebbb98490d701194ec0a529dcf8d6e0a297682d8989b239f08fb75bb9dbd6"
+    },
+    {
+      "path": "reports/dragoon-jump-setup-story_save.cpp.148.txt",
+      "sha256": "71bb0fbf2bb20b6e4daabe6cd481603118838729016f8228c515efac66fccccc"
+    },
+    {
+      "path": "reports/dragoon-jump-setup-story_save.h.148.txt",
+      "sha256": "04ab8fc2c5554386fde750b32f4db2323bcb80141aface278e84d149b138ed46"
+    },
+    {
+      "path": "reports/dragoon-jump-smoke-complete-148.log",
+      "sha256": "a58088bc5f25a57be0860cf3cbf12724f32c4434338fd595f0297fba1cbdc29c"
+    },
+    {
+      "path": "reports/dragoon-jump-standing-148.png",
+      "sha256": "b73511ff0dfa6a99993650a3b8c41ef1c1ac22e4f7d0c1b45f07974fecabf71c"
+    },
+    {
+      "path": "reports/dragoon-jump-standing-render-148.log",
+      "sha256": "b81af0cced5c14dba303ae05b9f88560087bb664d2fcd93556e8323c4a05aaf4"
+    },
+    {
+      "path": "reports/dragoon-jump-takeoff-148.png",
+      "sha256": "025be6bb3dafbade957f89033cebc9ed38666f33d8a0e7d7f9f0944935d38fab"
+    },
+    {
+      "path": "reports/dragoon-jump-takeoff-render-148.log",
+      "sha256": "eb7f293a0692cdde42d7c64740153739b591770f73ba94274379995287784823"
+    },
+    {
+      "path": "reports/dragoon-jump-tested-build-148.json",
+      "sha256": "8f724cde5bfe9c5a9a3c270c2d5b5ac33e00bea0d6abcd620b914f4738ebc538"
+    },
+    {
+      "path": "reports/dragoon-jump-validation-148.json",
+      "sha256": "e65ee3f454af49c83a734afb9b011d4074f3b5b384161908871af2cf31633013"
+    },
+    {
+      "path": "reports/upstream-review-0.1.148.json",
+      "sha256": "26ba99334d41909379ad6b9cc358cf3fbb2eb58156102de51c440809ea8befc4"
+    },
+    {
+      "path": "tests/fixtures/dragoon_jump_arm.txt",
+      "sha256": "70fad28ba2501bc0915a059c54c8a1bd0254096d772ed0f240f2f3aaf0215760"
+    },
+    {
+      "path": "tools/export_dragoon_jump_arm.py",
+      "sha256": "2cc1e2d750fdff3db986c79e20eac1b395de3ef8ceaf3ad4f4624d748fc2de63"
+    },
+    {
+      "path": "tools/inspect_dragoon_jump.py",
+      "sha256": "cee58b24109d610eddc69fd4a0cc7c80ffef9cac02d9aad028a8140809977c1d"
+    },
+    {
+      "path": "tools/inspect_dragoon_jump_effects.py",
+      "sha256": "e29c35b3ea9050142ee832d82a66fad05d7c6392349187cc13fa8a20ec06253f"
+    },
+    {
+      "path": "tools/verify_dragoon_jump_evidence.py",
+      "sha256": "c2bd8d8800270f441969227e4a9008abfccd38d26d4e11ec49dfd3976bea573c"
+    }
+  ]
+}

@@ -1,6 +1,55 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.147: Boost Jump and its dedicated landing command
+## Current 0.1.148: ordinary Dragoon Jump
+
+Started clean at `dcd8d680154c809a9f03bd9cba433b3a9511ab5b`, preserving
+the display controls, world-map scaling and pixel font work committed after 0.1.147.
+The user selected ordinary Jump commands 22/23. Exact retail scripts 822/823
+now execute takeoff, the native airborne charge, 200% physical landing, damage
+and standing return. Ordinary Jump spends no MP. Boost Jump magic 162/command
+45 remains separate; command 47 and unrelated script families stay bounded.
+
+New services bind only inside exact bank 1/mode 4 records 822/823. Transfer
+flushes owned pending actions, uses original command/timer/queue owners and
+writes BC's forced-charge bits. Stack depth 8 and nonzero persistent wait-effect
+release reject before mutation. Existing orientation matrices are additionally
+scoped to EFD 1:2/3 and the actor executing ordinary Jump. Older expected outputs
+and other actor/effect guards remain unchanged.
+
+A separate recorded lab loadout uses mastered Dragoon job 9/innate Jump 62.
+Actual Equipment input removes automatic-status gear and equips Spear 115 from
+stock, then ordinary collision-safe walking enters formation 1. The original
+failure at frame 7840/PC 142862 uses the unchanged committed combat library with
+two archived setup-only translation units. It is not an unchanged whole
+executable. Full failed state verifies before prefix reconstruction; altered
+state rejects. No live battle-state injection or actual player-slot write.
+
+All 251 Release CTest targets pass (1176.89s, eight workers). All 26 new
+saved files are read/checksummed; all 20 distinct complete journals replay.
+All six original setup/failure checkpoints verify. Three Jump continuations,
+including two fresh real menu selections, preserve 101 MP. They render all
+976 continuation battle frames. Both routes complete results and controllable
+field return, at frames 8161 and 8464. Seven exact-frame captures are inspected.
+Native evidence compares 768 original ARM calls, zero NULL hits, with byte-
+identical fixture/metadata regeneration. Both complete retail effect probes
+restore their original resource counts. The spell survey stays at 67 admitted
+IDs/144 family boundaries and 111 actual menu entries among 211 learned spells.
+
+All 2,652 prior artifact entries (2,650 distinct files)/39 manifests and all four
+actual saves remain exact. Gameplay 0.13.0, presentation 0.19.0 and menu pins
+stay unchanged. FFOracle/FFSmith stay read-only; only immutable source blobs and
+the private hash-pinned ARM harness are consumed. Newer field presentation and
+Memorandom corrections remain review-only. The entire display-controls commit
+is retained and included in the successful full regression run.
+
+Next choices: a separate review of command 47 and its dependencies; separately
+pinned field presentation/story; or Memorandom. The user chooses before the
+next implementation. One verified milestone per local commit; never push.
+
+See `docs/BATTLE_DRAGOON_JUMP.md`, `reports/dragoon-jump-0.1.148.md`,
+`reports/dragoon-jump-fixtures.json` and `reports/commit-0.1.148.txt`.
+
+## Historical 0.1.147: Boost Jump and its dedicated landing command
 
 Started clean at `da44c8886f89e7da8d3b88a4ad57a293cb4964f1` (0.1.146).
 The user selected Boost Jump and its Jump command. Retail magic 162 runs its

@@ -1,0 +1,219 @@
+{
+  "runtime": "0.1.148",
+  "previous_frozen_artifacts": 2650,
+  "previous_frozen_artifact_entries": 2652,
+  "previous_manifests": 39,
+  "all_previous_artifacts_match": true,
+  "manifests": [
+    {
+      "path": "reports/field-menu-fixtures.json",
+      "sha256": "71371390196d97183dd3d2bb9b0f3d9ff7e49fa92dcffdf74b5d2c1d99a3a9d5"
+    },
+    {
+      "path": "reports/automatic-capture-fixtures.json",
+      "sha256": "4afd1dce5edb7380c9c647d18e3ab8a80507dd5850831ad1351323f5baa1c436"
+    },
+    {
+      "path": "reports/battle-hud-fixtures.json",
+      "sha256": "51c19a69857c57a8d5c11e219a8aaff1a48e65331ada022451c9f61bc8caaff3"
+    },
+    {
+      "path": "reports/command-actions-fixtures.json",
+      "sha256": "18aa90028fd908c8aa12231b23369e1f2b8a59a33adc58191e9d306694281070"
+    },
+    {
+      "path": "reports/battle-equipment-fixtures.json",
+      "sha256": "f593a0cc81b1aa54b78314ee5463452653eb19516b7eabf9bb76e2c7317165dd"
+    },
+    {
+      "path": "reports/battle-spells-fixtures.json",
+      "sha256": "858aac952fa7393eac33bb75d3af5f177a30d30da6860d95d571ceef2d12aaf2"
+    },
+    {
+      "path": "reports/field-queries-fixtures.json",
+      "sha256": "0c5848a920b0f0569a05c14469c3852e0f1ba2a8320b7c56195f0baa8c53cf13"
+    },
+    {
+      "path": "reports/walking-poison-fixtures.json",
+      "sha256": "662d891a89aaa7340e372e0b6e44db521108b6dc4dc77baf081bda7e87a71141"
+    },
+    {
+      "path": "reports/actor-appearance-fixtures.json",
+      "sha256": "48cccde074ea0876d5d686ae160882c95518f5a1181bb51e4da95eb44b13284b"
+    },
+    {
+      "path": "reports/queued-jumps-fixtures.json",
+      "sha256": "f4433ecd5dc291ededf6203300941c38724f3eb4229e59c0e3f67c70df8f4597"
+    },
+    {
+      "path": "reports/field-items-fixtures.json",
+      "sha256": "5f11de21362163a510b5676acf8fdf008196b11e9c7f7c2c0a9245235c5d1730"
+    },
+    {
+      "path": "reports/field-magic-fixtures.json",
+      "sha256": "89ee95cc004fbd39384b322dba48486f38227e35686569553f772de2ad76e120"
+    },
+    {
+      "path": "reports/field-equipment-fixtures.json",
+      "sha256": "f0110ed4755a506929a7d63da29a17ad7da6f32168610dfebf706880bd52a7a0"
+    },
+    {
+      "path": "reports/debug-equipment-fixtures.json",
+      "sha256": "4558713881996c6fef6dbf46786e3aaf68a892656335ae1ab195266b61b68087"
+    },
+    {
+      "path": "reports/battle-execution-fixtures.json",
+      "sha256": "ded44d4869de2cbca2a67eb961767bff78bbbda9a270e059a2834e406cb1669f"
+    },
+    {
+      "path": "reports/hp-magic-fixtures.json",
+      "sha256": "238e888987be11e37375daf2836c14d649d28f87feed21b03942fbbdbc58c394"
+    },
+    {
+      "path": "reports/group-magic-fixtures.json",
+      "sha256": "c753392b144ee7c248eca64c8a3b1c431ba76e7338e02390520a475a88eb6f16"
+    },
+    {
+      "path": "reports/status-magic-fixtures.json",
+      "sha256": "fd1970ce724bb91727825c7187338e4d52d3ee05c094dbe4a1dc24cd10c87706"
+    },
+    {
+      "path": "reports/regen-magic-fixtures.json",
+      "sha256": "cc63d03ea0dd21b36b1a24f24a00b706022f0d7176e16d70bf77e68245e435d7"
+    },
+    {
+      "path": "reports/control-magic-fixtures.json",
+      "sha256": "2ac927b31d6948258b6beec08369c7e92adfceed48cf38639455fabde4ff1add"
+    },
+    {
+      "path": "reports/shared-magic-fixtures.json",
+      "sha256": "b771fe784780af91385f1b644b6b52f903f74b35d76500967c8edb1638b7b015"
+    },
+    {
+      "path": "reports/ailment-magic-fixtures.json",
+      "sha256": "7dc808e225c39d5962305c70a15c6e9792de2a67222392cf5dd050e8800d6f5c"
+    },
+    {
+      "path": "reports/sleep-magic-fixtures.json",
+      "sha256": "b95e40e3fe5208198b087ac079a653d4efbc4c5fa0a7de83f3300d6ad3014958"
+    },
+    {
+      "path": "reports/revival-magic-fixtures.json",
+      "sha256": "40572eedc0d65837637a00ed85ff94f453517a3fe85130a1f447ccff064d8ce4"
+    },
+    {
+      "path": "reports/consumable-magic-fixtures.json",
+      "sha256": "834113bff2d21388f61d330c6fb7d79aecac7e25b01cc819b9378ec6ad7d3173"
+    },
+    {
+      "path": "reports/cure-item-fixtures.json",
+      "sha256": "218e223b0ca4033e8e55fdeeadd6ab8057a464fb5340fe5988298d8177351a06"
+    },
+    {
+      "path": "reports/shape-magic-fixtures.json",
+      "sha256": "dae886faa0d47155ee8dbd8c8fbb3058e41ebc7b087ee1b8c2b344bd9df224c8"
+    },
+    {
+      "path": "reports/auto-command-fixtures.json",
+      "sha256": "eacb7f33c70ebf104d1a77dfae2af0a10c3e4fd04c43bfb629d52540ca3d5b56"
+    },
+    {
+      "path": "reports/petrify-magic-fixtures.json",
+      "sha256": "1ce06ece351e8087fa31dbc52fd8d3ba1d7512e67422b1b13a30c6023831205f"
+    },
+    {
+      "path": "reports/utility-magic-fixtures.json",
+      "sha256": "7905f96b982965e8523fd46fc02319855e23d09033c0a25a6348af453382a34a"
+    },
+    {
+      "path": "reports/drain-magic-fixtures.json",
+      "sha256": "3b5a88d45c12020cf9dc04b1ac9817f0e30a6bb3f8917cb2c7266bd10f65fc4e"
+    },
+    {
+      "path": "reports/formula-magic-fixtures.json",
+      "sha256": "bf952ae809519d3e6273f7ee5da1418199121b9f7159f8656da020e858c7ea7e"
+    },
+    {
+      "path": "reports/blue-magic-fixtures.json",
+      "sha256": "bb3bb31b9cdf3fe87b348c3ac1d580a56ee53be0fe1e083559736d27eca463ac"
+    },
+    {
+      "path": "reports/support-magic-fixtures.json",
+      "sha256": "157626943111b0f228278255b4dd588cc2ec60154a5ea9a1705a10b311da2296"
+    },
+    {
+      "path": "reports/full-cure-fixtures.json",
+      "sha256": "ef67ac4171f3aedec852bf3400351c1fede98c90e23707915b331fc7746af40a"
+    },
+    {
+      "path": "reports/mega-raise-fixtures.json",
+      "sha256": "21686b56c0499a9b8944a6bb26b9ca4983be5d45b29a9a1a511fee660eef25df"
+    },
+    {
+      "path": "reports/scripted-physical-fixtures.json",
+      "sha256": "45594ee052b5f020eac3fb0f1b03e69a64514ca34f44a29c80dc8829bb1b4936"
+    },
+    {
+      "path": "reports/scripted-strikes-fixtures.json",
+      "sha256": "ebdea5cd2216789df11809a6c510532151ea6126a21760da6bcba559fab530cb"
+    },
+    {
+      "path": "reports/boost-jump-fixtures.json",
+      "sha256": "7430e2d0166c29c445dfad9d8d4a2c547d71a1199d94b75913d58a2b0d40a8e4"
+    }
+  ],
+  "player_slots": [
+    {
+      "slot": 1,
+      "path": "build/Release/saves/slot-1.ffs",
+      "sha256": "64faa14b77803c0c7db285279378190697297224cada26721b8ae762a21d7f8e",
+      "runtime": "0.1.112",
+      "frame": 5024,
+      "map": 300,
+      "generation": 10,
+      "state": 1672285979195916491,
+      "after_sha256": "64faa14b77803c0c7db285279378190697297224cada26721b8ae762a21d7f8e",
+      "unchanged": true
+    },
+    {
+      "slot": 2,
+      "path": "build/Release/saves/slot-2.ffs",
+      "sha256": "e6abb5bcb1af20f5e4d55bc7c802b8fb37ee9dbfa1525604b11390f769204374",
+      "runtime": "0.1.98",
+      "frame": 4394,
+      "map": 300,
+      "generation": 10,
+      "state": 5136262845832690312,
+      "after_sha256": "e6abb5bcb1af20f5e4d55bc7c802b8fb37ee9dbfa1525604b11390f769204374",
+      "unchanged": true
+    },
+    {
+      "slot": 3,
+      "path": "build/Release/saves/slot-3.ffs",
+      "sha256": "6ad117dcde3f8b91261e505e7c4f8f98e9b9e5a242e8deb05fc21b5c973bde5f",
+      "runtime": "0.1.128",
+      "frame": 13360,
+      "map": 1,
+      "generation": 19,
+      "state": 3246270881843632667,
+      "after_sha256": "6ad117dcde3f8b91261e505e7c4f8f98e9b9e5a242e8deb05fc21b5c973bde5f",
+      "unchanged": true
+    },
+    {
+      "slot": 4,
+      "path": "build/Release/saves/slot-4.ffs",
+      "sha256": "e7a790a8ad630269effa7b349e222a95717b6b2631f32ce53e6b523d8487ec6b",
+      "runtime": "0.1.122",
+      "frame": 6348,
+      "map": 1,
+      "generation": 13,
+      "state": 2977690449839480914,
+      "after_sha256": "e7a790a8ad630269effa7b349e222a95717b6b2631f32ce53e6b523d8487ec6b",
+      "unchanged": true
+    }
+  ],
+  "player_save_writes": 0,
+  "sibling_writes": 0,
+  "moving_worktree_consumed": false,
+  "raw_git_blob_audit": true
+}

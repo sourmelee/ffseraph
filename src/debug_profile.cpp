@@ -20,6 +20,18 @@ std::vector<int> debugPlayableJobs(const BattleMemberTables& tables,unsigned sid
     std::vector<int> out;for(unsigned id=1;id<std::min<std::size_t>(20,tables.jobs.size());++id)
         if((tables.jobs[id].flags&2)&&(tables.jobs[id].sideMask&side))out.push_back(int(id));return out;
 }
+void applyDragoonDebugLoadout(FieldStoryRuntime& s){
+    if(s.debugProfile!=solNachtDebugProfile||!s.canOpenFieldMenu())
+        throw Unsupported("Dragoon loadout requires the idle Sol/Nacht lab");
+    auto member=s.battlePersistent.members.at(0);auto m=member.view();
+    const auto& tables=s.memberTables;
+    if(tables.jobs.at(9).base.innateAbilities[1]!=62||tables.initial.passives.at(62).body[6]!=22||m.i8(0xc4+9)!=20)
+        throw Unsupported("Dragoon loadout requires the original mastered job and Jump ability");
+    m.put8(0x34,9);initMemberAbilitySlots(member,tables,s.battlePersistent.sharedAbilities.at(s.battlePersistent.bagSide),true);
+    refreshBattleMember(s.battlePersistent,member,tables);
+    m.put32(0x118,std::min(m.i32(0x118),m.i32(0x1f0)));m.put32(0x11c,std::min(m.i32(0x11c),m.i32(0x1f4)));
+    s.battlePersistent.members.at(0)=member;s.debugProfile=2;
+}
 void applySolNachtDebugProfile(FieldStoryRuntime& s){
     if(s.debugProfile||!s.canOpenFieldMenu()||!s.scene.partyTable||!s.banks.inventory)
         throw Unsupported("Debug preparation requires a fresh, idle controllable field");

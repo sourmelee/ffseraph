@@ -18,6 +18,16 @@
   line layout and clip their contents to the interior. Preserve save replay widths.
 
 
+## 0.1.148 — 2026-10-29: ordinary Dragoon Jump
+
+- Execute original commands 22/23 and scripts 822/823, including airborne ATB
+  charge, 200% physical landing, real effects, standing return and no MP cost.
+- Add a separately recorded Dragoon lab loadout and real Spear equipment route.
+  Verify the complete original transfer failure before safe continuation.
+- Pass all 251 Release CTests, 768 original ARM comparisons, 20 distinct complete
+  replays from 26 saved files and 976 rendered battle frames. Preserve all four
+  saves, older frozen evidence, the display-controls commit and other boundaries.
+
 ## 0.1.93 — 2026-10-20: background music and saved soundtrack options
 
 - Move music reads/decoding to a cancellable worker with 96-MiB LRU PCM cache,

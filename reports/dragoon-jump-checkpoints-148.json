@@ -1,0 +1,163 @@
+{
+  "saved_checkpoint_files": 26,
+  "globally_unique_complete_files": 20,
+  "full_checkpoint_replays": 20,
+  "cases": [
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-field-handoff-148.ffs",
+      "source": "complete/dragoon-field-handoff-148.ffs",
+      "sha256": "25409e7afcadb49e9c7158bf96e9125fd586796305881aa49706dfb55a9f8bf1",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-field-ready-148.ffs",
+      "source": "complete/dragoon-field-ready-148.ffs",
+      "sha256": "46d4dd8b7d2c6f9bf61f125ac57f91c3bf69f721e87b2727258ed9a6c604fcc1",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-before.ffs",
+      "source": "complete/dragoon-first-148-before.ffs",
+      "sha256": "b84b5b35bc04434d46207526188b7bcd5405bfefa72609c90bc6effbb15b6b35",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-charging.ffs",
+      "source": "complete/dragoon-first-148-charging.ffs",
+      "sha256": "980d4b329ea88320af4206af2b0fece084bb30e3ba4878483de96867c5afa9c8",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-damage.ffs",
+      "source": "complete/dragoon-first-148-damage.ffs",
+      "sha256": "1be0db1cad96684ce21c9a7c2addd8ac8d7d9852d1bac941f5248ef1a8860893",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-landing.ffs",
+      "source": "complete/dragoon-first-148-landing.ffs",
+      "sha256": "3d9031d8b5bb91096ec156dc2035e2d9fef8783b0b17bcb652c8df22e8fb6710",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-queued.ffs",
+      "source": "complete/dragoon-first-148-queued.ffs",
+      "sha256": "72f5a1ea7518d21d0e5d79370efefada8046de559a4b8c4bc19272c09a2966eb",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-return.ffs",
+      "source": "complete/dragoon-first-148-return.ffs",
+      "sha256": "0a5247205d1b2f82cd60929d532a0eb97c7665652e1514575b66eb55e056e600",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-first-148-takeoff.ffs",
+      "source": "complete/dragoon-first-148-takeoff.ffs",
+      "sha256": "c0f115bc11b1f459452db38baf0297d8465d6c04c43e33e8a4141431d82ea3df",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-before.ffs",
+      "source": "complete/dragoon-repeat-148-before.ffs",
+      "sha256": "0a5247205d1b2f82cd60929d532a0eb97c7665652e1514575b66eb55e056e600",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-charging.ffs",
+      "source": "complete/dragoon-repeat-148-charging.ffs",
+      "sha256": "3abd1d6bbe12b6ea2f43df3a33eddb509f8c99cedc27a4576905c25d13ed524e",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-damage.ffs",
+      "source": "complete/dragoon-repeat-148-damage.ffs",
+      "sha256": "9873537bfde7e5a07eb141778048e1f3515b9963a8a8de5786a8c4264212542e",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-landing.ffs",
+      "source": "complete/dragoon-repeat-148-landing.ffs",
+      "sha256": "945c8a72c8d4e260ab4a98ba1d83b844b5ec40ec500e5512ed3e58553cd9200f",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-queued.ffs",
+      "source": "complete/dragoon-repeat-148-queued.ffs",
+      "sha256": "c27645b14e1e6fb48aacae3a92c15bcea41bcf288893d7110ac28704dbc50272",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-return.ffs",
+      "source": "complete/dragoon-repeat-148-return.ffs",
+      "sha256": "ac9fa8ff7363da025a3cc4f40034c7d553d3b681b06b12f49be92d1a5111fad8",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-repeat-148-takeoff.ffs",
+      "source": "complete/dragoon-repeat-148-takeoff.ffs",
+      "sha256": "b78b87b65379eaee1ffdfbde75b97c556d731d3f22bb86042bae6f0c2dee93c6",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-complete-dragoon-results-148.ffs",
+      "source": "complete/dragoon-results-148.ffs",
+      "sha256": "14d92679034c4c1323b9acbf322f980d159432164d0602762d8ed5bc33b122f1",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-field-handoff-148.ffs",
+      "source": "resumed/dragoon-field-handoff-148.ffs",
+      "sha256": "96d0f2d03b70efbb865e6599cf3a0a05aeb9b99b82541cef4398123c250cc48b",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-field-ready-148.ffs",
+      "source": "resumed/dragoon-field-ready-148.ffs",
+      "sha256": "8680a69f46921b29a16688f47b06dd395fb9b647fb8484ef3b418e1fa4e255ef",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-results-148.ffs",
+      "source": "resumed/dragoon-results-148.ffs",
+      "sha256": "59dd0402d8e4f01a3a96c4b4a8f43f56d3e0ccd469ca6dc08c19a92f34ed0a67",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-resumed-148-before.ffs",
+      "source": "resumed/dragoon-resumed-148-before.ffs",
+      "sha256": "fd2131aefa8b5fccad4b46f9be60db2a3ff62cbf1b5309c1e2513c93ac385fd2",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-resumed-148-charging.ffs",
+      "source": "resumed/dragoon-resumed-148-charging.ffs",
+      "sha256": "980d4b329ea88320af4206af2b0fece084bb30e3ba4878483de96867c5afa9c8",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-resumed-148-damage.ffs",
+      "source": "resumed/dragoon-resumed-148-damage.ffs",
+      "sha256": "1be0db1cad96684ce21c9a7c2addd8ac8d7d9852d1bac941f5248ef1a8860893",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-resumed-148-landing.ffs",
+      "source": "resumed/dragoon-resumed-148-landing.ffs",
+      "sha256": "3d9031d8b5bb91096ec156dc2035e2d9fef8783b0b17bcb652c8df22e8fb6710",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-resumed-148-queued.ffs",
+      "source": "resumed/dragoon-resumed-148-queued.ffs",
+      "sha256": "72f5a1ea7518d21d0e5d79370efefada8046de559a4b8c4bc19272c09a2966eb",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/dragoon-jump-live-resumed-dragoon-resumed-148-return.ffs",
+      "source": "resumed/dragoon-resumed-148-return.ffs",
+      "sha256": "0a5247205d1b2f82cd60929d532a0eb97c7665652e1514575b66eb55e056e600",
+      "fully_replayed": true
+    }
+  ]
+}

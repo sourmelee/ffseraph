@@ -1,0 +1,120 @@
+{
+  "scope": "Working source and binary hashes after complete Release build and final test-only incremental build; before full regression.",
+  "baseline_commit": "dcd8d680154c809a9f03bd9cba433b3a9511ab5b",
+  "sources": [
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "0d35ee488745d725e6e094a4f0d3a734a5de2283530d0550fa6bb3a993fabd9f"
+    },
+    {
+      "path": "src/battle_dragoon_jump.cpp",
+      "sha256": "026af8c51a3a6999cf11a96ad70c809a3785a75614df80cd8ef18b91860cd869"
+    },
+    {
+      "path": "src/battle_effects.cpp",
+      "sha256": "a6380ffeb766d430c93f3d8a4b41d880ffe47b5826b0064ab61e9e4219e4abf0"
+    },
+    {
+      "path": "src/battle_render.cpp",
+      "sha256": "4572c3d8c772d44d1aa6a6d3ff9b8b20d8f8f33da352b5ae0d19c9ee1d86fc5d"
+    },
+    {
+      "path": "src/battle_script_physical.h",
+      "sha256": "3e14940596c2970937de4c0ef1379d446a51b6a66a792b2ce2d8674cc45e1908"
+    },
+    {
+      "path": "src/battle_script_runtime.cpp",
+      "sha256": "db3ac35b9d022b8fd927ea6276037d08fa00c96118dbc500af82b993d781fc88"
+    },
+    {
+      "path": "src/battle_script_runtime.h",
+      "sha256": "f726325f732bd5546e062fc3907bac7300a2311f132df74bbccb284c14f24398"
+    },
+    {
+      "path": "src/debug_profile.cpp",
+      "sha256": "8114b2372524ab8abf8aaf89095a910c68c4c6197dbd3db57a8d7409c57811ea"
+    },
+    {
+      "path": "src/debug_profile.h",
+      "sha256": "a10ebbb98490d701194ec0a529dcf8d6e0a297682d8989b239f08fb75bb9dbd6"
+    },
+    {
+      "path": "src/field_story.cpp",
+      "sha256": "74c1f1b83a3bc836ea48b98172bb35f24f184534cef419bc67ddf85bef8c790d"
+    },
+    {
+      "path": "src/narration_preview.cpp",
+      "sha256": "e3f7dfee0933f2c421b43dd1c2251ba6434f0b171d394c1c38b7cea24272425d"
+    },
+    {
+      "path": "src/story_save.cpp",
+      "sha256": "bd26d2943c51439a260d65ee8cbb2aa72e0abfc01823e009103a8e2719ea2915"
+    },
+    {
+      "path": "src/story_save.h",
+      "sha256": "318e5d1997ba317e5f8886cac753db51597279586840359a8e7eabefcf71597b"
+    },
+    {
+      "path": "tests/battle_dragoon_jump_live_helpers.h",
+      "sha256": "eb67f5e7c1f31ee811de883660b281902404da68152fdf7f46e051539b23ba06"
+    },
+    {
+      "path": "tests/dragoon_jump_story_tests.cpp",
+      "sha256": "edba5c17bedc81812162bcbb3d174d04c023643f9931734862a81c87cdca8678"
+    },
+    {
+      "path": "tests/dragoon_jump_tests.cpp",
+      "sha256": "b28235c47438baec3a1bbffcc96fd972eb06a90e9aad386ccd8558bc2cf80868"
+    },
+    {
+      "path": "tests/fixtures/dragoon_jump_arm.txt",
+      "sha256": "70fad28ba2501bc0915a059c54c8a1bd0254096d772ed0f240f2f3aaf0215760"
+    },
+    {
+      "path": "tools/dragoon_jump_effect_probe.cpp",
+      "sha256": "bc3ea49fbea4df6cce8933260aec0ee44c037964303a737e83cb2a5d96a19021"
+    },
+    {
+      "path": "tools/export_dragoon_jump_arm.py",
+      "sha256": "2cc1e2d750fdff3db986c79e20eac1b395de3ef8ceaf3ad4f4624d748fc2de63"
+    },
+    {
+      "path": "tools/inspect_dragoon_jump.py",
+      "sha256": "cee58b24109d610eddc69fd4a0cc7c80ffef9cac02d9aad028a8140809977c1d"
+    },
+    {
+      "path": "tools/inspect_dragoon_jump_effects.py",
+      "sha256": "e29c35b3ea9050142ee832d82a66fad05d7c6392349187cc13fa8a20ec06253f"
+    },
+    {
+      "path": "tools/verify_dragoon_jump_evidence.py",
+      "sha256": "c2bd8d8800270f441969227e4a9008abfccd38d26d4e11ec49dfd3976bea573c"
+    }
+  ],
+  "local_binaries": [
+    {
+      "path": "build/Release/seraph_core.lib",
+      "sha256": "f16429841f5bfe66efb3d7c74796c4e4e236db3a2bd33808ef653c5b1e319bfb"
+    },
+    {
+      "path": "build/Release/ffseraph.exe",
+      "sha256": "464f856310db826d3400c23a1cc472188f604599695549d4d9c35da8319f8c0b"
+    },
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "37002fcf2c7b7c0fdc2c0bcd1fb690574bebc2b7aeac520d80da6b6295e09750"
+    },
+    {
+      "path": "build/Release/seraph_dragoon_jump_tests.exe",
+      "sha256": "ee41c63fdb1c051713c82c8b9d61e8e5979747d5e4a6e0caf680eee5cb24d4ed"
+    },
+    {
+      "path": "build/Release/seraph_dragoon_jump_effect_probe.exe",
+      "sha256": "6d49f7b2374c49a827836c0da223d99af8e9e0257da3985f1c6f88097e96cac8"
+    },
+    {
+      "path": "build/Release/seraph_dragoon_jump_story_tests.exe",
+      "sha256": "7e1d02aa07600e67c36779fb0c08367addcd6156a39551eed5c1310c1ea46b41"
+    }
+  ]
+}

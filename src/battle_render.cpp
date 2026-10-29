@@ -238,7 +238,7 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         const auto& model=s.battleModels[entry.slot];
         const auto facing=model.presentation.valid?model.presentation.flip:
             s.battleAppearance.completed?model.placement.flip:std::uint32_t((a.u32(0xbc)&0x8000)!=0);
-        const bool boostOrientation=a.i32(0x474)==45||(a.i32(0x474)==5&&a.i32(0x47c)==162);
+        const bool boostOrientation=a.i32(0x474)==22||a.i32(0x474)==23||a.i32(0x474)==45||(a.i32(0x474)==5&&a.i32(0x47c)==162);
         auto commands=battleModelDraw(s.battleModels[entry.slot],anchor,facing,boostOrientation);
         bool drawn=false;
         for(auto& cmd:commands) {

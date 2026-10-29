@@ -6,5 +6,7 @@ namespace seraph {
 inline constexpr unsigned solNachtDebugProfile=1;
 std::vector<int> debugPlayableJobs(const BattleMemberTables&,unsigned side);
 void applySolNachtDebugProfile(FieldStoryRuntime&);
+// Separate recorded lab loadout; the original profile and real slots stay exact.
+void applyDragoonDebugLoadout(FieldStoryRuntime&);
 void labelDebugMenuCatalog(FieldMenu&);
 }

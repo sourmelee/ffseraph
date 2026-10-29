@@ -1,0 +1,7 @@
+FFSeraph 0.1.148: implement ordinary Dragoon Jump
+
+Execute original commands 22/23 and scripts 822/823: retail takeoff, native airborne charge, 200% physical landing, damage and standing return, with no MP cost. Keep Boost Jump and command 47 separate; scope the existing orientation matrices to the two ordinary Jump effects and actor.
+
+Add a separate recorded Dragoon lab loadout and actual Spear equipment route. Archive the original transfer failure using the unchanged committed combat library with two setup-only translation units. Verify the complete old failed state and reject tampering before continuation.
+
+Validation: 251/251 Release CTests; 768 original ARM calls, zero NULL hits and identical regeneration; 26 saved files/20 distinct complete replays; 976 rendered battle frames; two complete retail effect probes and seven inspected captures. Preserve 2,650 distinct previous frozen files, 39 manifests, all four saves and the display-controls commit. Upstream pins unchanged; FFOracle/FFSmith read-only. Never push.

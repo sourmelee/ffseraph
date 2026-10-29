@@ -624,3 +624,13 @@ reports/boost-jump-effect-probe-147.json -text whitespace=cr-at-eol
 reports/boost-jump-broader-survey-147.json -text whitespace=cr-at-eol
 reports/upstream-review-0.1.147.json text eol=lf
 reports/commit-0.1.147.txt text eol=lf
+
+src/battle_dragoon_jump.cpp text eol=lf
+tests/battle_dragoon_jump_live_helpers.h text eol=lf
+tests/dragoon_jump*.cpp text eol=lf
+tools/*dragoon_jump*.py text eol=lf
+tools/dragoon_jump_effect_probe.cpp text eol=lf
+docs/BATTLE_DRAGOON_JUMP.md text eol=lf
+reports/dragoon-jump* -text whitespace=cr-at-eol
+reports/upstream-review-0.1.148.json text eol=lf
+reports/commit-0.1.148.txt text eol=lf

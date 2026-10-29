@@ -1,0 +1,17 @@
+{
+  "profiles": {
+    "P": 256,
+    "C": 512
+  },
+  "original_top_level_invocations": 768,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "exporter_sha256": "2cc1e2d750fdff3db986c79e20eac1b395de3ef8ceaf3ad4f4624d748fc2de63",
+  "fixture_sha256": "70fad28ba2501bc0915a059c54c8a1bd0254096d772ed0f240f2f3aaf0215760",
+  "scope": "Original200%-power/status5 landing attacks and complete COMMAND23 transfer with action-stack flush, native timer, charge queue and frame retirement. Whole normalized battle images/RNG/ordered services.",
+  "seams": [
+    "Original-layout actors, exact retail command23 and allocated pending/action/ring owners. SetCommand, CalcMyTimer, ResetAction and queue math run natively. ClsWaitEffect is recorded with no persistent effect handle; actual nonzero payloads retain their runtime guard. No live/GPU claim."
+  ]
+}

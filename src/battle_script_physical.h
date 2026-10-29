@@ -5,6 +5,8 @@ namespace seraph {
 int battlePhysicalScriptFrame(const BattleState&,const BattleScriptBuffer&);
 int battleStrikeScriptFrame(const BattleState&,const BattleScriptBuffer&);
 int battleBoostJumpScriptFrame(const BattleState&,const BattleScriptBuffer&);
+int battleDragoonJumpScriptFrame(const BattleState&,const BattleScriptBuffer&);
+bool transferBattleDragoonJumpCommand(BattleState&,BattlePersistentState&,int selected,unsigned command,const BattleCommandCommitServices&);
 bool transferBattleBoostJumpCommand(BattleState&,BattlePersistentState&,int selected,unsigned command,const BattleCommandCommitServices&);
 void setBattleScriptShake(BattleState&,bool active,unsigned x,unsigned y,unsigned frequency);
 void applyBattleScriptPhysicalAttack(BattleState&,BattlePersistentState&,int selected,int power,unsigned element,unsigned race,int status,bool heal);

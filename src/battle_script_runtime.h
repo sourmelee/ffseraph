@@ -27,6 +27,7 @@ void setBattleScriptActorFlag(BattleState&,int selected,int key,bool);
 std::optional<std::int32_t> battleScriptActorParameter(const BattleState&,int selected,std::uint32_t key);
 void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,std::int32_t);
 struct BattleScriptVisualServices {
+    int dragoonJump=0; // Exact ordinary Jump takeoff822 and landing823 frames.
     int boostJump=0; // Exact retail takeoff162 and landing845 frames.
     std::function<bool(int,unsigned)> commandChange;
     int scriptedStrikes=0; // Exact bank1/script161 or164 frames only.

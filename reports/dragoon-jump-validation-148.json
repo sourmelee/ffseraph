@@ -1,0 +1,106 @@
+{
+  "runtime": "0.1.148",
+  "baseline_commit": "dcd8d680154c809a9f03bd9cba433b3a9511ab5b",
+  "commands": [
+    22,
+    23
+  ],
+  "script_records": [
+    822,
+    823
+  ],
+  "adopted_newer_updates": [],
+  "original_arm_invocations": 768,
+  "null_hits": 0,
+  "fixture_regeneration": "byte-identical",
+  "saved_checkpoint_files": 26,
+  "full_checkpoint_replays": 20,
+  "original_checkpoint_replays": 6,
+  "rendered_battle_frames": 976,
+  "live": {
+    "runtime": "0.1.148",
+    "smoke_only": false,
+    "original_partial_verified": true,
+    "tampered_old_state_rejected": true,
+    "saved_checkpoint_files": 26,
+    "full_checkpoint_replays": 20,
+    "rendered_battle_frames": 976,
+    "returns": [
+      [
+        8145,
+        8161
+      ],
+      [
+        8448,
+        8464
+      ]
+    ],
+    "jumps": [
+      {
+        "target": 5,
+        "begin": 7840,
+        "queued_frame": 7841,
+        "landing_frame": 7943,
+        "return_frame": 8018,
+        "mp_before": 101,
+        "mp_after": 101,
+        "hp_before": 21,
+        "hp_after": 0,
+        "pending": -485,
+        "charge_total": 1440,
+        "airborne_frames": 142,
+        "takeoff_packets": 2,
+        "landing_packets": 7,
+        "takeoff_effects": 0,
+        "landing_effects": 1,
+        "standing": true
+      },
+      {
+        "target": 5,
+        "begin": 7775,
+        "queued_frame": 7841,
+        "landing_frame": 7943,
+        "return_frame": 8018,
+        "mp_before": 101,
+        "mp_after": 101,
+        "hp_before": 21,
+        "hp_after": 0,
+        "pending": -485,
+        "charge_total": 1440,
+        "airborne_frames": 142,
+        "takeoff_packets": 4,
+        "landing_packets": 7,
+        "takeoff_effects": 1,
+        "landing_effects": 1,
+        "standing": true
+      },
+      {
+        "target": 6,
+        "begin": 8018,
+        "queued_frame": 8220,
+        "landing_frame": 8326,
+        "return_frame": 8401,
+        "mp_before": 101,
+        "mp_after": 101,
+        "hp_before": 21,
+        "hp_after": 0,
+        "pending": -451,
+        "charge_total": 1440,
+        "airborne_frames": 146,
+        "takeoff_packets": 4,
+        "landing_packets": 7,
+        "takeoff_effects": 1,
+        "landing_effects": 1,
+        "standing": true
+      }
+    ]
+  },
+  "release_ctest_targets": 251,
+  "release_ctest_passed": 251,
+  "full_suite_seconds": 1176.89,
+  "full_suite_workers": 8,
+  "previous_frozen_artifacts": 2650,
+  "previous_manifests": 39,
+  "player_save_writes": 0,
+  "limits": "Original failure uses unchanged committed combat library with two archived setup-only translation units. No unchanged-whole-executable, live-state injection or original GPU parity claim. Command47, nonzero persistent wait-effect release, newer field and Memorandom changes remain bounded."
+}
