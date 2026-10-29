@@ -642,3 +642,10 @@ docs/BATTLE_MEMORANDOM.md text eol=lf
 reports/memorandom* -text whitespace=cr-at-eol
 reports/upstream-review-0.1.149.json text eol=lf
 reports/commit-0.1.149.txt text eol=lf
+
+tools/inspect_command47.py text eol=lf
+tools/command47_review_probe.cpp text eol=lf
+tools/verify_command47_review.py text eol=lf
+docs/COMMAND47_REVIEW.md text eol=lf
+reports/command47-review* -text whitespace=cr-at-eol
+reports/commit-command47-review.txt text eol=lf

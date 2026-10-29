@@ -1,0 +1,105 @@
+{
+  "baseline_commit": "84009662d36f8d61cb097d24ae73a82e417ea93e",
+  "scope": "Read-only review. Exact committed references, no dirty imports and no runtime update adoption.",
+  "source_pins": [
+    {
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/action.py",
+      "git_blob": "d8452df9c36c09474c07b2f83532b2b328883ee0",
+      "sha256": "764a5b1e406ef9c1e069b145ae3e8e8711b47c30db665b1553f16c5c595ca61e"
+    },
+    {
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/bsc_exec.py",
+      "git_blob": "2c85dc3e4559afb22ae31ebf4a965444012aeef1",
+      "sha256": "7c29f4612b8fb6c976f17c04e435be8a15387cbd088a55f33a5a6b6217a08ecf"
+    },
+    {
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/commands.py",
+      "git_blob": "a71310468171c815748beab9dbd57d3e616930ad",
+      "sha256": "c224884ec16f1d896edf90b04784e555a2fd4ce4bb6f209aba8773e7d9549471"
+    },
+    {
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/battle/magic.py",
+      "git_blob": "889bc4b2d51398a9a66d8291ce0a77133c41768b",
+      "sha256": "a93276cd281bf51e17f05c5f7121877ac6c340e60ad765b2291a0caaba3e9d45"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/bsc/container.py",
+      "git_blob": "df6d154b3cd084d3168840f633555bde48bbdb0e",
+      "sha256": "952bf6465f0c3c5bd8cbb56114c583b623a920c0b942d82800bc27ca3d7da067"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/bsc/disasm.py",
+      "git_blob": "2c5f2a7f6da725ceda00a96bf8ef368410784739",
+      "sha256": "7608a32e08ba6fb77ddaef01fcc84cfba873dff113b290036c4815f4b0caa845"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/bsc/opcodes.py",
+      "git_blob": "1d235405efb2333ac967be368e18416d3f7a85f8",
+      "sha256": "7feefb1aedacafc111e7180d8e919a3ad791200fa3662dd44905cf7b57a0b58f"
+    }
+  ],
+  "assets": {
+    "boot_sha256": "000631b91f5461ce61eb3faad41881b07b995ee334b4fc523ca05582059a6b1d",
+    "bsc_sha256": "2c6265f4b71421f0d5ee0a8df45253ea88e4991a76ec73e02c9af8c545c2e8b1",
+    "effect_archive_sha256": "334662ec415dd07dfc2d8e6010c680f25f38a868898cc4828d5512f468e73d6c",
+    "animation_archive_sha256": "0b9dbcf49dc76934e35f9f3efcf2fc574c70f51473488ab79e2ec143298ce388"
+  },
+  "original_binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "siblings": [
+    {
+      "name": "FFOracle",
+      "head": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "status": [
+        " M CHANGELOG.md",
+        " M README.md",
+        " M docs/README.md",
+        " M docs/architecture/toolkit_status.md",
+        " M docs/development/arm_oracle.md",
+        " M docs/development/conformance_vectors.md",
+        " M docs/development/jvm_oracle.md",
+        " M docs/formats/maps.md",
+        " M docs/formats/mobile_graphics.md",
+        " M docs/reverse_engineering/confidence_matrix.md",
+        " M docs/reverse_engineering/discoveries.md",
+        " M ffd/__init__.py",
+        " M ffd/images/graphics3d.py",
+        " M ffd/mobile/draw_queue.py",
+        " M ffd/mobile/field_frame.py",
+        " M ffd/mobile/screen_vectors.py",
+        " M ffd/tools_view/catalog.py",
+        " M tests/fixtures/mobile_screen_vectors.json",
+        " M tests/test_mobile_screen.py",
+        " M tests/test_tools_view.py",
+        " M tools/arm_harness.py",
+        " M tools/mobile_screen_oracle.py",
+        " M tools/mutation_check.py",
+        "?? docs/formats/text_layout.md",
+        "?? ffd/mobile/field_text.py",
+        "?? ffd/mobile/text_layout.py",
+        "?? ffd/text/field_text.py",
+        "?? ffd/text/font.py",
+        "?? ffd/text/layout.py",
+        "?? ffd/text/vectors.py",
+        "?? tests/fixtures/text_vectors.json",
+        "?? tests/test_text_layout.py",
+        "?? tools/text_oracle.py"
+      ]
+    },
+    {
+      "name": "FFSmith",
+      "head": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+      "status": []
+    }
+  ],
+  "sibling_heads_and_statuses_unchanged": true,
+  "sibling_writes": 0,
+  "adopted_runtime_updates": []
+}

@@ -18,6 +18,17 @@
   line layout and clip their contents to the interior. Preserve save replay widths.
 
 
+## Review — 2026-10-30: command 47 dependencies
+
+- Inventory all 840 distinct battle-script records, command/passive bindings and
+  spell-script bindings from exact retail assets and committed reference decoders.
+- Keep command 47 unsupported: no natural entry point was found. Identify its
+  separate zero-power/status-1, byte-630 and F5/F6 contracts; verify the first
+  existing guard and the 30-frame borrowed-actor effect in an isolated probe.
+- Preserve runtime 0.1.149, all four saves and earlier frozen evidence. Two
+  focused native-contract tests pass; no new full-suite or live-command claim.
+- [Review](docs/COMMAND47_REVIEW.md).
+
 ## 0.1.149 — 2026-10-29: Memorandom command memory
 
 - Keep the original cleared memory after a Memorandom pick; retain ordinary

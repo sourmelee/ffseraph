@@ -1,0 +1,7 @@
+FFSeraph: review command 47 dependencies
+
+Trace exact retail command 47/script 847 and its effect using committed decoders. Scan 840 distinct records/23,768 reachable instructions, all 113 passive abilities and magic-script bindings. No natural entry point is established, so retain the unsupported boundary and runtime 0.1.149.
+
+Document TARGET FB, the 30-frame borrowed-actor EFD1:86, airborne/byte-630 flags, zero-power/status-1 physical results and separate F5/F6 lifecycle. The unchanged adapter stops at the first target packet; the isolated effect probe renders all 30 scene frames and restores all resource pools. No live command, native numeric conformance or GPU parity claim.
+
+Validation: byte-identical inventory regeneration; 2/2 focused native-contract CTests; exact unchanged runtime source/binary hashes. Retain the prior 253/253 full Release checkpoint without claiming a new full run. Preserve 2,807 previous frozen files, 41 manifests, early controls authority and all four saves. FFOracle/FFSmith remain read-only. Archive the review and next prerequisites in the handoff. Never push.

@@ -1,5 +1,43 @@
 # FFSeraph next-session handoff
 
+## Command 47 review — 2026-10-30 (runtime remains 0.1.149)
+
+Started clean at `84009662d36f8d61cb097d24ae73a82e417ea93e`.
+The user selected the command-47 dependency review. Command 47 remains bounded;
+no runtime source, CMake, existing test or binary changes. This is a verified
+review milestone, not a new implemented runtime version.
+
+Exact committed decoding inventories all 840 distinct retail BSC records and
+23,768 reachable instructions. No COMMAND 47 or command-type ACTION reference
+is found; none of 113 passive abilities binds it and no magic script field
+selects 847. This is evidence that a normal entry point is not established,
+not proof that the original engine can never reach it dynamically.
+
+Script 847 has ten reachable packets, separate TARGET FB, EFD 1:86, airborne
+clear, byte-630 clear, zero-power/status-1 physical result, F5/F6, byte-630 set
+and FF. The second trailing FF is unreachable. The unchanged adapter stops at
+the first TARGET, PC 145942, before any packet completes. An isolated explicit
+EFD probe borrows the base actor, renders all 30 scene frames and restores all
+resource pools; no new graphics primitive was needed for that sample. Neither
+probe is a real menu route, native numeric matrix or Android GPU parity claim.
+
+Two existing native-contract targets pass and the decoder inventory regenerates
+byte-identically. The 253/253 full Release result remains the implemented 0.1.149
+checkpoint; the full suite is not rerun for unchanged runtime sources/binaries.
+All 2,807 prior frozen files, 41 manifests, early control authority and all four
+actual saves remain exact, including raw Git artifact bytes. Seven exact source
+pins are recorded. FFOracle/FFSmith stay read-only; no runtime update is adopted.
+
+Next practical targets: field presentation/story progression or remembered-target
+cursor support. Command 47 first needs a genuine entry point, then separately
+verified zero-power/status-1, byte-630 and F5/F6 lifecycle contracts. The user
+chooses before implementation. One verified milestone per local commit; never push.
+
+See `docs/COMMAND47_REVIEW.md`, `reports/command47-review-fixtures.json` and
+`reports/commit-command47-review.txt`. Future preservation chains must use
+`reports/command47-review-preservation.json` plus the new review manifest,
+which extends the 0.1.149 frozen evidence without changing its runtime version.
+
 ## Current 0.1.149: Memorandom remembered-command correction
 
 Started clean at `7337847d829a2256edfb4d1e7e65af1edfc22d4d` (0.1.148).
