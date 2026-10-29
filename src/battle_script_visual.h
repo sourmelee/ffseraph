@@ -2,6 +2,8 @@
 #include "battle_appearance.h"
 
 namespace seraph {
+void setBattleScriptPaletteEffect(BattleState&,int selected,unsigned who,unsigned kind,unsigned color,
+    const std::array<BattlePlayerModel,13>&,const FieldEffects&,PaletteControllers&);
 void setBattleScriptAnimation(BattleState&,unsigned slot,unsigned sequence,bool reverse,
     BattlePlayerModel&,FieldEffects&,PaletteControllers&);
 void setBattleScriptPaletteFade(const BattleState&,int selected,unsigned mode,unsigned color,unsigned strength,unsigned duration,bool reverse,

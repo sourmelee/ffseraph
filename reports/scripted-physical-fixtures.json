@@ -1,0 +1,432 @@
+{
+  "runtime": "0.1.145",
+  "baseline_commit": "bf649d9b34b7afddd34dd2f378009b1302fb5eac",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "scope": "Immutable145 scripted attack and actor-rotation evidence. Previous artifacts stay exact; evolving production and C++ tests are tracked by this milestone commit.",
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_SCRIPTED_ATTACKS.md",
+      "sha256": "2229b0f3ac6a53751f4a70f11d278f594f447e63b7e0a43a29efebc3e3585687"
+    },
+    {
+      "path": "reports/actor-rotation-arm.json",
+      "sha256": "76cc55899a84750a1380f2b7eef442526cf213cb723692b9d666864cb1787769"
+    },
+    {
+      "path": "reports/actor-rotation-regeneration-145.log",
+      "sha256": "76cc55899a84750a1380f2b7eef442526cf213cb723692b9d666864cb1787769"
+    },
+    {
+      "path": "reports/commit-0.1.145.txt",
+      "sha256": "5d38a7bd96281196aee5d3a2d3279fe849860458b07ba15e7a66c5f878543f4e"
+    },
+    {
+      "path": "reports/scripted-attack-palette-arm-export-145.log",
+      "sha256": "fc31f128c5b5f2a1493526d4f88b906c97c43c07f31e537f5b1f1e2a5652a558"
+    },
+    {
+      "path": "reports/scripted-attack-palette-arm.json",
+      "sha256": "fc31f128c5b5f2a1493526d4f88b906c97c43c07f31e537f5b1f1e2a5652a558"
+    },
+    {
+      "path": "reports/scripted-attack-palette-regeneration-145.log",
+      "sha256": "fc31f128c5b5f2a1493526d4f88b906c97c43c07f31e537f5b1f1e2a5652a558"
+    },
+    {
+      "path": "reports/scripted-cast-arm-export-145.log",
+      "sha256": "d45e050c31cacb3d160ba20f07c75b139ae9acec6fdc9afce7eff40fbcc3fae2"
+    },
+    {
+      "path": "reports/scripted-cast-arm.json",
+      "sha256": "d45e050c31cacb3d160ba20f07c75b139ae9acec6fdc9afce7eff40fbcc3fae2"
+    },
+    {
+      "path": "reports/scripted-cast-regeneration-145.log",
+      "sha256": "d45e050c31cacb3d160ba20f07c75b139ae9acec6fdc9afce7eff40fbcc3fae2"
+    },
+    {
+      "path": "reports/scripted-palette-native-final-145.log",
+      "sha256": "783715b4b0056f4451c056b3c580451100e0a7ca1fbc5daa403f12e33fd1eb9b"
+    },
+    {
+      "path": "reports/scripted-physical-0.1.145.md",
+      "sha256": "68cb18ab69319d36a9d177295083987c49f82f751ce3188a1efd42302f99a28f"
+    },
+    {
+      "path": "reports/scripted-physical-arm-export-145.log",
+      "sha256": "3455a027e834df95009c3789887e862b6d3f5e4d83f7666b2297bd6bd4d0f5cc"
+    },
+    {
+      "path": "reports/scripted-physical-arm.json",
+      "sha256": "3455a027e834df95009c3789887e862b6d3f5e4d83f7666b2297bd6bd4d0f5cc"
+    },
+    {
+      "path": "reports/scripted-physical-assets-initial-145.log",
+      "sha256": "2278b03b33df47b00463ff7c6484ac0f525b37dc0aae7703fb8db9de27c4d617"
+    },
+    {
+      "path": "reports/scripted-physical-assets-verified-145.log",
+      "sha256": "85e471586158ada28bd4c595baa93b2dfae4eef4eb7fc8d268114d3a86c0ca9a"
+    },
+    {
+      "path": "reports/scripted-physical-baseline-headers-144.json",
+      "sha256": "ef78896111697467ea94054d7b83c1664dc7a1486cce41f07cd82e5525e3ca88"
+    },
+    {
+      "path": "reports/scripted-physical-broader-survey-145.json",
+      "sha256": "c9812799544fc513d3ec9dd2039db4e511074a182aa816afc8ba4467c366de41"
+    },
+    {
+      "path": "reports/scripted-physical-build-all-145.log",
+      "sha256": "6aca70c2c415a15aa2e742b0350347071dc4a379ba4e84c2b1fb2b7aaf5e626b"
+    },
+    {
+      "path": "reports/scripted-physical-build-final-145.log",
+      "sha256": "e8cad1a25cad4890e70a8f5f37f58665fa705cc191c81a60604e21559cde331f"
+    },
+    {
+      "path": "reports/scripted-physical-checkpoints-145.json",
+      "sha256": "314ccf8f68846cd6c8ed10cb4c4b1b05bc6ed5f44ab62e8735184d5bd8c18a54"
+    },
+    {
+      "path": "reports/scripted-physical-contract-build-145.log",
+      "sha256": "c8c9b15e408b2ddcc20df5346754bd25333f64b62d00a4b4eea2369d3384ce24"
+    },
+    {
+      "path": "reports/scripted-physical-contract-build-final-145.log",
+      "sha256": "dbed77e36951f13857490a53bac8f9d9606f62de1a90e684f54eb0a965224dff"
+    },
+    {
+      "path": "reports/scripted-physical-ctest-145.log",
+      "sha256": "300edcb56de4549a87c574780530fef98dd29a1cde320f725d76a3fd34edd4ce"
+    },
+    {
+      "path": "reports/scripted-physical-ctest-initial-aborted-145.log",
+      "sha256": "4c082de87261ddb91e4388fb7bcd422b90c6b94f3092ad83beac04873b035690"
+    },
+    {
+      "path": "reports/scripted-physical-effect-assets-145.json",
+      "sha256": "202ce297f751db9b7bcb09324d0e848a8c2b3f9c3b979f722ff2b55d44c96067"
+    },
+    {
+      "path": "reports/scripted-physical-effect-inventory-145.log",
+      "sha256": "4fc2274856698f803365a108d1296d62acdb7a5c47f8adf3bd4829b1de7dcee6"
+    },
+    {
+      "path": "reports/scripted-physical-effect-probe-145.json",
+      "sha256": "1f9b75b91e160dfe3f99960129a7af44bf9ce1ffb607b7f4a6f633251b53dda1"
+    },
+    {
+      "path": "reports/scripted-physical-field-145.png",
+      "sha256": "e3539bdf5ad165e772a6a4e37f0601f89580fa0f0b319df0bbf36470c2e696ec"
+    },
+    {
+      "path": "reports/scripted-physical-field-render-145.log",
+      "sha256": "2522290d705345481f737ac2a8375a0e0f9eb1c2e6bff642677eac0e63fe5de7"
+    },
+    {
+      "path": "reports/scripted-physical-legacy-build-145.log",
+      "sha256": "e346acf4d4a5993d6d6439c9a8fe5d81f99983c41d5424a17229ed472157e708"
+    },
+    {
+      "path": "reports/scripted-physical-legacy-capture-145.cmd",
+      "sha256": "e1280fadab242a93c3a9776ed65663e2c407c00d4fce1f1b843a886150e0a3b5"
+    },
+    {
+      "path": "reports/scripted-physical-legacy-capture-145.cpp",
+      "sha256": "41fa4b0444af934ac2b510fade43aedf9bb8525b78f31f667acfbc5877951335"
+    },
+    {
+      "path": "reports/scripted-physical-legacy-capture-145.log",
+      "sha256": "375536aba4ecc5c6d98127832b181402627f841de5459f55da39cbd8153dfb07"
+    },
+    {
+      "path": "reports/scripted-physical-lightning-145.png",
+      "sha256": "b58fd7b0817909a091ef80e82fb3e4dc25f5f422e206a5d4c66b099fb61d64a1"
+    },
+    {
+      "path": "reports/scripted-physical-lightning-render-145.log",
+      "sha256": "c77f348323a407d4b045b160803dc71c47290d37e7ef8fc912dcb9b2b6e6f138"
+    },
+    {
+      "path": "reports/scripted-physical-live-145.json",
+      "sha256": "57b98ef86c4edbea96cdb38e6354e379f15da7923c5a89171d39e0567798ea2e"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-field-handoff-145.ffs",
+      "sha256": "d2bbcff1da5bba86b17bc75a6859c17b23005dbafe3ec998d85e10c84093278c"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-field-ready-145.ffs",
+      "sha256": "b14f8241c9452e9bc03674083a6fe2972b524e9eac19343eedac0b04e42b8cd6"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-gale-single-145-before.ffs",
+      "sha256": "f754702c77cdc787d17672348e08c8ffe76ab74942dcf0cfbba80b976f8f9d9d"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-gale-single-145-effect.ffs",
+      "sha256": "2eb91f7caeb5cb95cccfd9b7224e11194adde3f74272baab10080516a5af4013"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-gale-single-145-palette.ffs",
+      "sha256": "9a27a21fcb41d90b6de3c2d093044743f6ec21912e81b2f49d6fb1e48703ea4d"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-gale-single-145-return.ffs",
+      "sha256": "ca8233b10a681534641700338cfd776877fea04e1fa1fb4a3aa40fedb7c37742"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-results-145.ffs",
+      "sha256": "a3695232a90d5579482c9f61880495f4c08e4719cb3f07aefbb9b653a1c5721d"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-resumed-145-before.ffs",
+      "sha256": "f7c187c388ecb2c8ef852d343f750906ccc4a07e32d38488030da129dea842a8"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-resumed-145-effect.ffs",
+      "sha256": "25a0737c6b98b5f85555ba62650ddc7e2bdc38fb2e049cd078649d4d4fc17fb4"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-resumed-145-magic.ffs",
+      "sha256": "193e0c362d55579b0d8124c268cc5acbb795daddcb9ba8068e959586b6eb1dde"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-resumed-145-palette.ffs",
+      "sha256": "193e0c362d55579b0d8124c268cc5acbb795daddcb9ba8068e959586b6eb1dde"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-resumed-145-return.ffs",
+      "sha256": "f754702c77cdc787d17672348e08c8ffe76ab74942dcf0cfbba80b976f8f9d9d"
+    },
+    {
+      "path": "reports/scripted-physical-live-158-resumed-145-weapon-child.ffs",
+      "sha256": "193e0c362d55579b0d8124c268cc5acbb795daddcb9ba8068e959586b6eb1dde"
+    },
+    {
+      "path": "reports/scripted-physical-live-159-field-handoff-145.ffs",
+      "sha256": "74a1bd9de4bb36371f1fe797c56c7034a42bfb5de18edc9049e37605c9bbafd6"
+    },
+    {
+      "path": "reports/scripted-physical-live-159-field-ready-145.ffs",
+      "sha256": "d04c6fe5ca16fb07cf64af4fac2a156aa0d108bbb978b9a4c0258bd284d10e17"
+    },
+    {
+      "path": "reports/scripted-physical-live-159-results-145.ffs",
+      "sha256": "d9552d1af0467cebf7d1fc9b79c0707156aa9bf32dfba84d68e2291f4610b81f"
+    },
+    {
+      "path": "reports/scripted-physical-live-159-resumed-145-before.ffs",
+      "sha256": "c69b1fb087f8da4ae2400bcbb862bd309f08da9caf353d42a53b169fa5cbbfc1"
+    },
+    {
+      "path": "reports/scripted-physical-live-159-resumed-145-effect.ffs",
+      "sha256": "18b57c2b8e9290ad3f2e559ea68e5e98cf0f80b24cd712a58eecfbd77860cd76"
+    },
+    {
+      "path": "reports/scripted-physical-live-159-resumed-145-palette.ffs",
+      "sha256": "288d89ed8f381d3c5c44d4581ac409cb39a23c1b0cca6f37163be33133fc8462"
+    },
+    {
+      "path": "reports/scripted-physical-live-159-resumed-145-return.ffs",
+      "sha256": "2961708108e76face2eaf9265e25443e6f16e9bc3e0996fd986babb31f2d77e9"
+    },
+    {
+      "path": "reports/scripted-physical-live-build-final-145.log",
+      "sha256": "7f6d3710edda52334b6c4581fcfdd096871c388e7c9464525c2f31d634ebaee6"
+    },
+    {
+      "path": "reports/scripted-physical-native-initial-145.log",
+      "sha256": "4d485ed9eb9161d4fe719af1ce09e19c0f9881ac5b172eef78daf0decf9d0ca0"
+    },
+    {
+      "path": "reports/scripted-physical-next-candidates-145.log",
+      "sha256": "4bebfdd44c435d07eefcb7aafbacbeb3da85976e71a53dcb8947c92dcc8ad4da"
+    },
+    {
+      "path": "reports/scripted-physical-original-158-before-145.ffs",
+      "sha256": "232a81238bd3ab86bc2684b281eece2cdb51b8a5118fa59d4cd1e4281eb79062"
+    },
+    {
+      "path": "reports/scripted-physical-original-158-source-145.ffs",
+      "sha256": "7d1643daf566bf95f7ebfc7645f112ed9d6e02afd604dabb2106ff5ea44563a3"
+    },
+    {
+      "path": "reports/scripted-physical-original-158-stop-145.ffs",
+      "sha256": "d5a3457eaaecaf0266dcbb46cf7ceb7ce5e4b5579664bbf5ee34b0ad036d3bc1"
+    },
+    {
+      "path": "reports/scripted-physical-original-159-before-145.ffs",
+      "sha256": "f0bc554d25a02b4a434b534e256ebb664f91193ef259ad7d86c7cfdaee26ca38"
+    },
+    {
+      "path": "reports/scripted-physical-original-159-source-145.ffs",
+      "sha256": "7d1643daf566bf95f7ebfc7645f112ed9d6e02afd604dabb2106ff5ea44563a3"
+    },
+    {
+      "path": "reports/scripted-physical-original-159-stop-145.ffs",
+      "sha256": "484780e15f68b72a29f7badbeefaf02a5e5a02669a4f5f8d8f424bd5ab6efde1"
+    },
+    {
+      "path": "reports/scripted-physical-original-capture-145.json",
+      "sha256": "f3e154c2d6f6e7171e4d2b3cbc5720a95169ae4e9089eb8d7014bebd6168ae0c"
+    },
+    {
+      "path": "reports/scripted-physical-original-source-145.log",
+      "sha256": "d2585134b98becb584be45ee5674f02ce3b173d6bcaab79bd2af876656aea9f7"
+    },
+    {
+      "path": "reports/scripted-physical-palette-145.png",
+      "sha256": "4e60234124236220b308700c69b3ca5d7fe72545a54ad47655950673278b57a0"
+    },
+    {
+      "path": "reports/scripted-physical-palette-render-145.log",
+      "sha256": "8b9abd696ceece0c8b9b3e20cb3bba859986361e3076f42349c0eff3fb721cf3"
+    },
+    {
+      "path": "reports/scripted-physical-player-slot3-145.log",
+      "sha256": "a8779e65619cbb3a981d0057d7caeae9e5dddbbf12053c42fc0d4b5141512802"
+    },
+    {
+      "path": "reports/scripted-physical-preservation-145.json",
+      "sha256": "c115089afdb8ce1a06da326ec80ddeb2960a88e590c3bdc3ba411015c984180c"
+    },
+    {
+      "path": "reports/scripted-physical-preservation-audit-145.log",
+      "sha256": "51df1f3e89080fad7b2ee5c50d5329426d22dd009aa6ddedf89db306dd3cf9fd"
+    },
+    {
+      "path": "reports/scripted-physical-previous-git-bytes-145.log",
+      "sha256": "f50746b1548a1e385c974f3eb3308358e8252ec0aa72b7bd892ca86cafef0b42"
+    },
+    {
+      "path": "reports/scripted-physical-regeneration-145.log",
+      "sha256": "3455a027e834df95009c3789887e862b6d3f5e4d83f7666b2297bd6bd4d0f5cc"
+    },
+    {
+      "path": "reports/scripted-physical-render-checkpoints-145.json",
+      "sha256": "66575fdc73efffb5e7f2fb4d9449cfa7d851f5dbe399e283fcc12b5a1a73905f"
+    },
+    {
+      "path": "reports/scripted-physical-results-145.png",
+      "sha256": "11ade9192a6305c0aca725b590f01e22ec06932825349fd77f91dac3e479395d"
+    },
+    {
+      "path": "reports/scripted-physical-results-render-145.log",
+      "sha256": "25b1a5bd9fd3097f67daaac6136dc8b4b2c0a394e32919ca2c0ec9ddba5fc936"
+    },
+    {
+      "path": "reports/scripted-physical-retail-records-145.json",
+      "sha256": "a2ab9d85d67bce05f376ae596680121f26d8851700c12ecab6f539d0a2e5ab39"
+    },
+    {
+      "path": "reports/scripted-physical-rotation-build-145.log",
+      "sha256": "2cbbbeea542e587bb6563f767f84cd35026a596630d8d9f7a1ff209652e57124"
+    },
+    {
+      "path": "reports/scripted-physical-rotation-native-145.log",
+      "sha256": "b2dbb2e364d446f18e4dc1a617e58886b8cfb4dbd9ece173302899a0dc3efdde"
+    },
+    {
+      "path": "reports/scripted-physical-script-inventory-145.json",
+      "sha256": "8ba1cbf188a6a85e534995ed2b6cee64b865cec7eb8c404b6e5d733651b4aac3"
+    },
+    {
+      "path": "reports/scripted-physical-smoke-rendered-145.log",
+      "sha256": "beb471fbe9e3f505baee9acce50e3f6ef2498e8305187c75714ed3b3949d3ead"
+    },
+    {
+      "path": "reports/scripted-physical-spin-inspection-145.json",
+      "sha256": "bdc5348e3dae4ad70c7736163941247e46444d7ede8b71dceac6da59ecb9c23c"
+    },
+    {
+      "path": "reports/scripted-physical-spin-inspection-145.log",
+      "sha256": "53f3d7fa69a0417c5e82fd301ea02db5bdf465f0997c53a27445c14e5f06a726"
+    },
+    {
+      "path": "reports/scripted-physical-spin-inspection-145.png",
+      "sha256": "ab846cb4d019416daa15765b3cc97ecaaccea8f4d2d5dff8d1026b245a3a5823"
+    },
+    {
+      "path": "reports/scripted-physical-tested-build-145.json",
+      "sha256": "7e7b622cc458b66211736a96a2a7cb6ebb5816455fe1d36539945497b8b449bb"
+    },
+    {
+      "path": "reports/scripted-physical-validation-145.json",
+      "sha256": "0f76f52d0731edbc29ea1cc1b4386e585a582a9832bfee5b93e8bec761c7819e"
+    },
+    {
+      "path": "reports/scripted-physical-weapon-145.png",
+      "sha256": "5edb773ce62d64903c3525c9d05e703933636fd9994cc94764f7eec0db7caadf"
+    },
+    {
+      "path": "reports/scripted-physical-weapon-render-145.log",
+      "sha256": "afc0a9b9612b6278a05e7366fef74bf64917266815a14a33ef606c859c1f9c62"
+    },
+    {
+      "path": "reports/scripted-physical-wind-145.png",
+      "sha256": "556c0cbe41896184647e40747d6528c8ec8985ac89a923d85439ad26d5afc384"
+    },
+    {
+      "path": "reports/scripted-physical-wind-render-145.log",
+      "sha256": "13b61459d750411fc6680af0d918f161270934a16960847b14061088b8075e32"
+    },
+    {
+      "path": "reports/upstream-review-0.1.145.json",
+      "sha256": "81e822aa27fd8bfbc087e20fcc06a2e62780224c662cddcc26241de2e76a0cec"
+    },
+    {
+      "path": "tests/battle_scripted_physical_live_helpers.h",
+      "sha256": "e1e040bb2ae5785ece36be41ef9c65f6f1194c2d945bc255d820f5b3a137be02"
+    },
+    {
+      "path": "tests/fixtures/actor_rotation_arm.txt",
+      "sha256": "714196b9b1bde0fe3ebfc5d6861b693ec1821ca740b4a37bf0d99fb9a9a52aed"
+    },
+    {
+      "path": "tests/fixtures/scripted_attack_palette_arm.txt",
+      "sha256": "beebee7a8d5f055abd0ab745a92e56535ac1b4533694d180a45e391d751ad7c0"
+    },
+    {
+      "path": "tests/fixtures/scripted_cast_arm.txt",
+      "sha256": "46152e619194ecbbda1b11236bb63885077a0976b23028d4af80b064a74eada6"
+    },
+    {
+      "path": "tests/fixtures/scripted_physical_arm.txt",
+      "sha256": "6c2afa81a05a90fe64fca93518d4b5e1e52ace6ff9dd99aaad0ceb1f6d811438"
+    },
+    {
+      "path": "tools/export_actor_rotation_arm.py",
+      "sha256": "6763a80c5f61c31f2eb5384e3354e14114fda0f3fa4fcaf4039195cb189085ab"
+    },
+    {
+      "path": "tools/export_scripted_attack_palette_arm.py",
+      "sha256": "13b2df8d1051d4256fbef14b4e771566a2a63d54f793676fdca81311e862ac02"
+    },
+    {
+      "path": "tools/export_scripted_cast_arm.py",
+      "sha256": "65084447906005159f930bec52ccd99229a416c1e28ac94021801831ba6e0326"
+    },
+    {
+      "path": "tools/export_scripted_physical_arm.py",
+      "sha256": "5f10e1413e43a123bed1703c053d71d22e3de81056365fef3b1bde207921eae0"
+    },
+    {
+      "path": "tools/inspect_scripted_physical_effects.py",
+      "sha256": "34302975a12c3406d181b8568cdbb2bec198f658110e19cc46082a2f1d104b8b"
+    },
+    {
+      "path": "tools/inspect_scripted_physical_scripts.py",
+      "sha256": "3eee03f69971d8d3194c0c9abdd35077e9cf8f4ffad70657526f18619ae59158"
+    },
+    {
+      "path": "tools/scripted_physical_effect_probe.cpp",
+      "sha256": "a824843baeb7a77c69e9c378e7ee21c76efce9e3344123a6d8dbbd25db9d7e3a"
+    }
+  ]
+}

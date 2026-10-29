@@ -1,0 +1,13 @@
+{
+  "scope": "Additional read-only visual inspection, separate from the six canonical saved-checkpoint captures. Fully load the before checkpoint, then advance35 ordinary zero-key ticks. No intermediate state or input injection. No complete final checkpoint replay or original GPU parity claim.",
+  "source": "reports/scripted-physical-live-159-resumed-145-before.ffs",
+  "source_sha256": "c69b1fb087f8da4ae2400bcbb862bd309f08da9caf353d42a53b169fa5cbbfc1",
+  "advance_zero_key_ticks": 35,
+  "final_frame": 7673,
+  "image": "reports/scripted-physical-spin-inspection-145.png",
+  "image_sha256": "ab846cb4d019416daa15765b3cc97ecaaccea8f4d2d5dff8d1026b245a3a5823",
+  "visually_inspected": true,
+  "battle_art_rendered_without_fallback": true,
+  "source_runtime": "0.1.145",
+  "renderer_sha256": "77d6c45f7a986285eab3963e8f7f7e286b7751d2c432ff1ed548948d335d1087"
+}

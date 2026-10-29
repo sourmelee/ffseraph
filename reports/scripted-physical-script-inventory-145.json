@@ -1,0 +1,435 @@
+{
+  "scope": "Read-only exact retail packets decoded by immutable reference decoder; no execution claim.",
+  "source_pins": [
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/bsc/opcodes.py",
+      "sha256": "7feefb1aedacafc111e7180d8e919a3ad791200fa3662dd44905cf7b57a0b58f"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/bsc/disasm.py",
+      "sha256": "7608a32e08ba6fb77ddaef01fcc84cfba873dff113b290036c4815f4b0caa845"
+    }
+  ],
+  "records": [
+    {
+      "id": 158,
+      "instructions": [
+        {
+          "pc": 121696,
+          "next": 121698,
+          "opcode": 10,
+          "name": "TARGET",
+          "args": {
+            "mode": 251
+          },
+          "raw": "0afb",
+          "target": null
+        },
+        {
+          "pc": 121698,
+          "next": 121703,
+          "opcode": 102,
+          "name": "EVENT_PARAM",
+          "args": {
+            "p1": 3,
+            "value": 51,
+            "p4": 0
+          },
+          "raw": "6603003300",
+          "target": null
+        },
+        {
+          "pc": 121703,
+          "next": 121712,
+          "opcode": 110,
+          "name": "ATK_CAST",
+          "args": {
+            "sub": 3,
+            "flag": 0,
+            "p3": 0,
+            "indirect": 0,
+            "power": 80,
+            "magic": 27
+          },
+          "raw": "6e030000000050001b",
+          "target": null
+        },
+        {
+          "pc": 121712,
+          "next": 121716,
+          "opcode": 111,
+          "name": "POWER",
+          "args": {
+            "indirect": 0,
+            "percent": 100
+          },
+          "raw": "6f000064",
+          "target": null
+        },
+        {
+          "pc": 121716,
+          "next": 121721,
+          "opcode": 113,
+          "name": "ATTACK_MODS",
+          "args": {
+            "element": 0,
+            "race": 0,
+            "status": 2048
+          },
+          "raw": "7100000800",
+          "target": null
+        },
+        {
+          "pc": 121721,
+          "next": 121725,
+          "opcode": 22,
+          "name": "PAL_FX",
+          "args": {
+            "who": 1,
+            "kind": 1,
+            "color": 5
+          },
+          "raw": "16010105",
+          "target": null
+        },
+        {
+          "pc": 121725,
+          "next": 121729,
+          "opcode": 100,
+          "name": "ACTION",
+          "args": {
+            "type": 0,
+            "id": 1
+          },
+          "raw": "64000001",
+          "target": null
+        },
+        {
+          "pc": 121729,
+          "next": 121730,
+          "opcode": 28,
+          "name": "EFFECT_WAIT",
+          "args": {},
+          "raw": "1c",
+          "target": null
+        },
+        {
+          "pc": 121730,
+          "next": 121732,
+          "opcode": 23,
+          "name": "PAL_RESET",
+          "args": {
+            "who": 3
+          },
+          "raw": "1703",
+          "target": null
+        },
+        {
+          "pc": 121732,
+          "next": 121733,
+          "opcode": 103,
+          "name": "EVENT_PARAM_CLEAR",
+          "args": {},
+          "raw": "67",
+          "target": null
+        },
+        {
+          "pc": 121733,
+          "next": 121734,
+          "opcode": 112,
+          "name": "POWER_RESET",
+          "args": {},
+          "raw": "70",
+          "target": null
+        },
+        {
+          "pc": 121734,
+          "next": 121735,
+          "opcode": 114,
+          "name": "ATTACK_MODS_CLEAR",
+          "args": {},
+          "raw": "72",
+          "target": null
+        },
+        {
+          "pc": 121735,
+          "next": 121736,
+          "opcode": 245,
+          "name": "DAMAGE_PHASE",
+          "args": {},
+          "raw": "f5",
+          "target": null
+        },
+        {
+          "pc": 121736,
+          "next": 121737,
+          "opcode": 246,
+          "name": "APPLY",
+          "args": {},
+          "raw": "f6",
+          "target": null
+        },
+        {
+          "pc": 121737,
+          "next": 121738,
+          "opcode": 255,
+          "name": "END_ACTION",
+          "args": {},
+          "raw": "ff",
+          "target": null
+        }
+      ]
+    },
+    {
+      "id": 159,
+      "instructions": [
+        {
+          "pc": 121746,
+          "next": 121758,
+          "opcode": 8,
+          "name": "CALC",
+          "args": {
+            "dst_bank": 3,
+            "dst_key": 0,
+            "calc": 0,
+            "src_bank": 0,
+            "src_key": 0
+          },
+          "raw": "080300000000000000000000",
+          "target": null
+        },
+        {
+          "pc": 121758,
+          "next": 121760,
+          "opcode": 10,
+          "name": "TARGET",
+          "args": {
+            "mode": 251
+          },
+          "raw": "0afb",
+          "target": null
+        },
+        {
+          "pc": 121760,
+          "next": 121772,
+          "opcode": 8,
+          "name": "CALC",
+          "args": {
+            "dst_bank": 3,
+            "dst_key": 0,
+            "calc": 0,
+            "src_bank": 0,
+            "src_key": 145
+          },
+          "raw": "080300000000000000000091",
+          "target": null
+        },
+        {
+          "pc": 121772,
+          "next": 121784,
+          "opcode": 8,
+          "name": "CALC",
+          "args": {
+            "dst_bank": 3,
+            "dst_key": 0,
+            "calc": 4,
+            "src_bank": 6,
+            "src_key": 101
+          },
+          "raw": "080300000000040600000065",
+          "target": null
+        },
+        {
+          "pc": 121784,
+          "next": 121799,
+          "opcode": 9,
+          "name": "IF_CMP",
+          "args": {
+            "sub": 1,
+            "a_bank": 3,
+            "a_key": 0,
+            "cmp": 4,
+            "b_bank": 0,
+            "b_key": 72,
+            "rel": 14
+          },
+          "raw": "09010300000000040000000048000e",
+          "target": 121811
+        },
+        {
+          "pc": 121799,
+          "next": 121811,
+          "opcode": 8,
+          "name": "CALC",
+          "args": {
+            "dst_bank": 3,
+            "dst_key": 0,
+            "calc": 0,
+            "src_bank": 0,
+            "src_key": 72
+          },
+          "raw": "080300000000000000000048",
+          "target": null
+        },
+        {
+          "pc": 121811,
+          "next": 121816,
+          "opcode": 113,
+          "name": "ATTACK_MODS",
+          "args": {
+            "element": 0,
+            "race": 0,
+            "status": 2048
+          },
+          "raw": "7100000800",
+          "target": null
+        },
+        {
+          "pc": 121816,
+          "next": 121827,
+          "opcode": 110,
+          "name": "ATK_PHYSICAL",
+          "args": {
+            "sub": 0,
+            "flag": 0,
+            "p3": 0,
+            "indirect": 1,
+            "power": 0,
+            "element": 32,
+            "race": 0,
+            "status": 4
+          },
+          "raw": "6e00000001000020000004",
+          "target": null
+        },
+        {
+          "pc": 121827,
+          "next": 121835,
+          "opcode": 27,
+          "name": "EFFECT",
+          "args": {
+            "spread": 1,
+            "hit_only": 0,
+            "kind": 0,
+            "effect": 24,
+            "p6": 0,
+            "p7": 255
+          },
+          "raw": "1b010000001800ff",
+          "target": null
+        },
+        {
+          "pc": 121835,
+          "next": 121837,
+          "opcode": 2,
+          "name": "WAIT",
+          "args": {
+            "frames": 45
+          },
+          "raw": "022d",
+          "target": null
+        },
+        {
+          "pc": 121837,
+          "next": 121845,
+          "opcode": 27,
+          "name": "EFFECT",
+          "args": {
+            "spread": 1,
+            "hit_only": 1,
+            "kind": 3,
+            "effect": 130,
+            "p6": 0,
+            "p7": 255
+          },
+          "raw": "1b010103008200ff",
+          "target": null
+        },
+        {
+          "pc": 121845,
+          "next": 121847,
+          "opcode": 2,
+          "name": "WAIT",
+          "args": {
+            "frames": 12
+          },
+          "raw": "020c",
+          "target": null
+        },
+        {
+          "pc": 121847,
+          "next": 121851,
+          "opcode": 22,
+          "name": "PAL_FX",
+          "args": {
+            "who": 1,
+            "kind": 0,
+            "color": 3
+          },
+          "raw": "16010003",
+          "target": null
+        },
+        {
+          "pc": 121851,
+          "next": 121853,
+          "opcode": 2,
+          "name": "WAIT",
+          "args": {
+            "frames": 14
+          },
+          "raw": "020e",
+          "target": null
+        },
+        {
+          "pc": 121853,
+          "next": 121855,
+          "opcode": 23,
+          "name": "PAL_RESET",
+          "args": {
+            "who": 3
+          },
+          "raw": "1703",
+          "target": null
+        },
+        {
+          "pc": 121855,
+          "next": 121856,
+          "opcode": 28,
+          "name": "EFFECT_WAIT",
+          "args": {},
+          "raw": "1c",
+          "target": null
+        },
+        {
+          "pc": 121856,
+          "next": 121857,
+          "opcode": 245,
+          "name": "DAMAGE_PHASE",
+          "args": {},
+          "raw": "f5",
+          "target": null
+        },
+        {
+          "pc": 121857,
+          "next": 121858,
+          "opcode": 246,
+          "name": "APPLY",
+          "args": {},
+          "raw": "f6",
+          "target": null
+        },
+        {
+          "pc": 121858,
+          "next": 121859,
+          "opcode": 255,
+          "name": "END_ACTION",
+          "args": {},
+          "raw": "ff",
+          "target": null
+        }
+      ]
+    }
+  ]
+}

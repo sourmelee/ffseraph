@@ -1,0 +1,17 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 233: scripted_physical_contracts
+1/3 Test #233: scripted_physical_contracts .........   Passed    1.02 sec
+    Start 234: scripted_cast_contracts
+2/3 Test #234: scripted_cast_contracts .............   Passed    0.39 sec
+    Start 235: scripted_attack_palette_contracts
+3/3 Test #235: scripted_attack_palette_contracts ...***Failed    0.06 sec
+FAIL Native object handle
+
+
+67% tests passed, 1 tests failed out of 3
+
+Total Test time (real) =   1.58 sec
+
+The following tests FAILED:
+	235 - scripted_attack_palette_contracts (Failed)
+Errors while running CTest

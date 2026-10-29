@@ -1,0 +1,53 @@
+{
+  "scope": "Read-only weapon child request, lightning, wind, green palette, results and controllable field snapshots. Every source journal fully replayed. The live test renders every one of608 battle frames, including intermediate rotation. No original GPU parity claim.",
+  "cases": [
+    {
+      "replay": "reports/scripted-physical-live-158-resumed-145-weapon-child.ffs",
+      "replay_sha256": "193e0c362d55579b0d8124c268cc5acbb795daddcb9ba8068e959586b6eb1dde",
+      "image": "reports/scripted-physical-weapon-145.png",
+      "image_sha256": "5edb773ce62d64903c3525c9d05e703933636fd9994cc94764f7eec0db7caadf",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/scripted-physical-live-158-resumed-145-effect.ffs",
+      "replay_sha256": "25a0737c6b98b5f85555ba62650ddc7e2bdc38fb2e049cd078649d4d4fc17fb4",
+      "image": "reports/scripted-physical-lightning-145.png",
+      "image_sha256": "b58fd7b0817909a091ef80e82fb3e4dc25f5f422e206a5d4c66b099fb61d64a1",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/scripted-physical-live-159-resumed-145-effect.ffs",
+      "replay_sha256": "18b57c2b8e9290ad3f2e559ea68e5e98cf0f80b24cd712a58eecfbd77860cd76",
+      "image": "reports/scripted-physical-wind-145.png",
+      "image_sha256": "556c0cbe41896184647e40747d6528c8ec8985ac89a923d85439ad26d5afc384",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/scripted-physical-live-159-resumed-145-palette.ffs",
+      "replay_sha256": "288d89ed8f381d3c5c44d4581ac409cb39a23c1b0cca6f37163be33133fc8462",
+      "image": "reports/scripted-physical-palette-145.png",
+      "image_sha256": "4e60234124236220b308700c69b3ca5d7fe72545a54ad47655950673278b57a0",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/scripted-physical-live-159-results-145.ffs",
+      "replay_sha256": "d9552d1af0467cebf7d1fc9b79c0707156aa9bf32dfba84d68e2291f4610b81f",
+      "image": "reports/scripted-physical-results-145.png",
+      "image_sha256": "11ade9192a6305c0aca725b590f01e22ec06932825349fd77f91dac3e479395d",
+      "fully_replayed": true,
+      "visually_inspected": true
+    },
+    {
+      "replay": "reports/scripted-physical-live-159-field-ready-145.ffs",
+      "replay_sha256": "d04c6fe5ca16fb07cf64af4fac2a156aa0d108bbb978b9a4c0258bd284d10e17",
+      "image": "reports/scripted-physical-field-145.png",
+      "image_sha256": "e3539bdf5ad165e772a6a4e37f0601f89580fa0f0b319df0bbf36470c2e696ec",
+      "fully_replayed": true,
+      "visually_inspected": true
+    }
+  ]
+}

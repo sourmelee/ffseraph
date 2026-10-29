@@ -27,6 +27,8 @@ void setBattleScriptActorFlag(BattleState&,int selected,int key,bool);
 std::optional<std::int32_t> battleScriptActorParameter(const BattleState&,int selected,std::uint32_t key);
 void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,std::int32_t);
 struct BattleScriptVisualServices {
+    int scriptedPhysical=0; // Only exact bank1/script158 or159 frames in live play.
+    std::function<void(int,unsigned,unsigned,unsigned)> paletteEffect;
     bool scriptedRevival=false; // Explicitly enabled only for the admitted bank1/script202 frame.
     std::function<void(unsigned)> waitAnimation;
     bool actorFields=false; // Explicit live owner for the newly integrated raw fields/flag family.

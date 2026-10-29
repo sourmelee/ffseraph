@@ -1,0 +1,89 @@
+# Thunder Slash and Gale Crescent — 0.1.145
+
+Thunder Slash (magic 158, F-Ability category 16, base 9 MP) executes bank 1,
+script 158, record [121688,121738), entry 121696. It resolves the original
+chosen target, installs impact override EFD 4:51, invokes direct Thundara 27
+at power 80, sets physical power 100 and its element override, rotates the
+target palette yellow, then requests the original command 1 weapon action.
+The parent action survives while the physical child runs. After the actual
+effect wait it restores the palette, clears the impact-active byte, resets
+power and modifiers, yields through F5/F6 and ends. Stale impact parameter
+words remain as in the original. The sole 9 MP payment belongs to the parent.
+
+Gale Crescent (magic 159, category 16, base 7 MP) executes bank 1/script 159,
+record [121738,121859), entry 121746. Its original resolved target count feeds
+integer 145/count and a maximum power of 72 (not a minimum). Division by zero
+follows the original zero result. The script applies wind element 32 and the
+ignore-row flag, invokes physical ATTACK sub-operation 0, plays actor motion
+EFD 1:24, waits 45 frames, plays hit-only wind impact 4:130, waits 12 frames,
+sets a green target fade, waits 14 frames, restores the palette and finishes
+through the original effect wait/F5/F6/END. Its global modifier remains until
+the next script start, as the record contains no clear-modifier packet.
+There is no fabricated weapon child or second MP payment for Gale Crescent.
+
+Only these exact retail family shapes and live bank 1/mode 4 record ranges
+receive new physical, impact, power, target-palette and party-Attack services.
+The direct magic service admits exact Thundara 27 here; the earlier Mega Raise
+path stays separate. Direct physical damage uses original weapon parameters,
+resolved/reflected targets, source attribution, hit/damage/status owners and
+native override cleanup. Party BSC Attack requires an actual pending parent,
+valid action depth/pass and explicit original target. Other commands, default
+target selection, ATTACK steal/sub-operations and unrelated scripts stay guarded.
+
+Gale's borrowed actor motion leaves Sol at native rotation 360°. The actor
+raster now supports unit-scale model rotation using original Translate/Flip/
+RotateRad order and the pinned 721-word sine table. Native Android geometry
+checks 336 profiles across the real spin/falloff, mirror facings and angle
+edge cases. Matrix basis/anchors compare exactly; translated sprite corners
+allow at most 0.000062 canvas pixels of float accumulation difference.
+Nearest texel sampling, clipping, alpha and palette math share the existing
+desktop raster. Whole turns use the old flat path without resetting native
+state. Per-part rotation, non-unit scale and quarter-turn facings remain
+boundaries. This does not assert original GPU or texture-filtering parity.
+
+Four independently regenerated original ARM fixture sets exercise 5,856
+top-level calls with zero NULL hits: 1,024 direct physical/Thundara/override/
+power/party-child/count-prefix profiles; 704 cost/casting profiles; 96 palette
+profiles with 4,800 complete controller/texture frames; and 336 actor geometry
+profiles. Whole normalized battle images, RNG use and ordered services compare
+where applicable. Casting fixtures record the external StartBattleScript
+request, and palette fixtures use allocated original-layout image lists with
+GetTexture as the resolver. Geometry records glLoadMatrixf while all matrix
+arithmetic executes natively. Debug _sprintf is a recorded seam. Real input
+separately proves script-stack entry, parent/child scheduling and continuation.
+Synthetic fixture calls are not claimed as full live or GPU execution.
+
+Before implementation, the unchanged 144 library, 112 headers and unchanged
+frozen helper captured both original failures at frame 7638, before payment
+with 111 MP. Complete failed-state fingerprints verify before rebuilding a
+successful prefix; tampered states reject. Real menu continuation spends
+111→102 MP on Thunder Slash, then 102→95 on single-target Gale; the separate
+two-target Gale route spends 111→104 MP. Thunder executes 15 script packets,
+single-target Gale 19, and two-target Gale 18. Damage is applied to real HP,
+parents and script frames retire, results complete and the field becomes
+controllable at frames 8066 and 7852. All battle frames of these continuations,
+including the visible spin and results, must render without field fallback.
+Every saved checkpoint file is read/checksummed; only identical entire files
+are deduplicated before complete journal replay. No HP, RNG, inventory or
+party injection supplies these live outcomes. Three retail effect probes run
+every active frame and return object, animation and controller counts to their
+baseline. Six inspected snapshots show weapon child, lightning, wind, palette,
+results and field return.
+
+The initial visual inspection caught the unsupported actor-rotation fallback
+after a successful Gale cast. The incomplete regression run was stopped;
+the corrected build is validated by a fresh complete run. Early palette
+fixture setup used the wrong local object-pool start, and an effect probe
+sampled too sparsely; the tests were corrected to use the original object
+handle and every active effect frame. No original expected output was edited.
+
+All 2,346 earlier artifacts and 36 manifests preserve working and raw Git
+bytes. The four actual save files stay unchanged, including normal Slot 3
+(frame 13360, Map 1/generation 19) and the level-30 Sol/Nacht lab in Slot 4
+with World Map catalog-only. FFOracle commit f2b061fcabb7b15fe212040406983e415ed1e5f7
+and Smith commit 02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc stay read-only.
+Gameplay/presentation/menu pins remain exact. The newer committed field
+camera/backdrop/screen work and Memorandom correction remain opportunities
+for separately verified milestones. No moving worktree supplies code or
+expected data. Other F-Abilities, field use, Runic/refunds and Auto-battle
+remain bounded. Final counts and hashes are in the report and manifest.

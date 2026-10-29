@@ -21,6 +21,7 @@
 #include "debug_profile.h"
 #include "battle_script_visual.h"
 #include "battle_script_revival.h"
+#include "battle_script_physical.h"
 #include "battle_tables.h"
 #include "battle_actors.h"
 #include "battle_initiative.h"
@@ -1015,7 +1016,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         return reflectBattleDamage(battle,battlePersistent,apply);
                     };
                     services.executeScript=[this] {
-                        BattleScriptVisualServices visuals;visuals.actorFields=true;visuals.scriptedRevival=isMegaRaiseScriptFrame(battle,battleScene.script);
+                        BattleScriptVisualServices visuals;visuals.actorFields=true;visuals.scriptedRevival=isMegaRaiseScriptFrame(battle,battleScene.script);visuals.scriptedPhysical=battlePhysicalScriptFrame(battle,battleScene.script);
+                        visuals.paletteEffect=[this](int k,unsigned who,unsigned kind,unsigned color){setBattleScriptPaletteEffect(battle,k,who,kind,color,battleModels,*scene.effects,resources.palette.controllers);};
                         visuals.waitAnimation=[this](unsigned slot){setBattleWaitAnimation(battle,battle.actor(slot),battleModels.at(slot),resources.palette.controllers);};
                         visuals.retainEnemyMagicRequestBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos;
                         visuals.animation=[this](int slot,unsigned sequence,bool reverse){

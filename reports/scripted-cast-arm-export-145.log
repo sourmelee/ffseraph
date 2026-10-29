@@ -1,0 +1,44 @@
+{
+  "profiles": {
+    "P": 256,
+    "A": 448
+  },
+  "original_top_level_invocations": 704,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "exporter_sha256": "65084447906005159f930bec52ccd99229a416c1e28ac94021801831ba6e0326",
+  "fixture_sha256": "46152e619194ecbbda1b11236bb63885077a0976b23028d4af80b064a74eada6",
+  "retail_records": [
+    {
+      "id": 158,
+      "name": "Thunder Slash",
+      "raw_hex": "00000000000000000000000000000000100000000000000001096400000064000a0000000000000000000000000000000000000000009e000000000000000000000000008400000000000000000000000000000000000000",
+      "raw_sha256": "b2d896c11bd25b601cbdfd640240b5a3d2d0992e4cb1a8033875948ddfdd8596",
+      "bank": 1,
+      "script": 158,
+      "record_start": 121688,
+      "record_end": 121738,
+      "record_sha256": "3e6f9d1d4686b71e17e8cdd063cd02278e7520105acaa3c90521f188b20a8f1a",
+      "record_hex": "ffffffffffffffff0afb66030033006e030000000050001b6f000064710000080016010105640000011c1703677072f5f6ff"
+    },
+    {
+      "id": 159,
+      "name": "Gale Crescent",
+      "raw_hex": "00000000000000000000000000000000100000000000000001076400000064000a0000000000000000000000000000000000000000009f000000000000000000000000008800000000000000000000000000000000000000",
+      "raw_sha256": "306aaa1eefbf79ddcea63cbb93e3eb78404880335bcdaf033c6590744a936c5f",
+      "bank": 1,
+      "script": 159,
+      "record_start": 121738,
+      "record_end": 121859,
+      "record_sha256": "dc98c34f9bb9a507aed6830e47764d775fc3f8aad25489ccb5ea574f60866e7c",
+      "record_hex": "ffffffffffffffff0803000000000000000000000afb08030000000000000000009108030000000004060000006509010300000000040000000048000e08030000000000000000004871000008006e000000010000200000041b010000001800ff022d1b010103008200ff020c16010003020e17031cf5f6ff"
+    }
+  ],
+  "scope": "Two retail scripted attacks: MP costs and complete cast phases through the exact StartBattleScript service. Whole images, RNG and ordered external requests.",
+  "seams": [
+    "Original-layout synthetic actors, exact retail Thunder Slash/Gale Crescent records, bounded empty spell/MP messages and external animation/effect services.",
+    "The original script debug _sprintf is observed but has no modeled gameplay state. StartBattleScript is recorded as an external service and returns true without mutating a native stack here. Script packets have separate original ARM evidence; actual live input verifies the full runtime handoff."
+  ]
+}

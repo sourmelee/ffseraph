@@ -1,6 +1,51 @@
 # FFOracle native conformance
 
-## Current 0.1.144: Mega Raise
+## Current 0.1.145: Thunder Slash and Gale Crescent
+
+Started clean at `bf649d9b34b7afddd34dd2f378009b1302fb5eac` (0.1.144).
+Thunder Slash and Gale Crescent now execute their exact retail battle scripts.
+Thunder Slash combines an 80%-power Thundara with a real weapon-action child,
+the original lightning impact override and yellow target palette. Gale Crescent
+uses wind physical damage, original target-count scaling with a power cap of
+72, its actor spin, wind impact and green target palette. Base MP costs are
+9 and 7 respectively, charged once. Nested attacks do not consume extra MP.
+
+New script services bind only within exact live bank 1/mode 4 records 158/159.
+Other physical scripts, ATTACK sub-operations, party commands, scale transforms
+and per-part rotations retain explicit boundaries. Gale's actual 90°/360° actor
+motion now draws through the original sine-table geometry; its final native
+360° state is preserved. Flat actors retain the existing drawing path.
+
+The unchanged 144 library, all 112 source headers and frozen helper capture
+both original pre-payment stops. Whole failed states verify before successful
+prefix reconstruction, and altered states reject. Actual menu routes complete
+Thunder Slash, single-target Gale after Thunder, and two-target Gale, then
+results and controllable field return. No live state injection or real save
+slot write supplies these results.
+
+All 238 Release CTest targets pass (2431.50s, eight workers), including
+the complete old replay suite and new native/effect/live checks. All 20 saved
+files are read/checksummed; all 17 distinct complete files fully replay.
+All 608 live continuation battle frames render, including spin and results.
+Original ARM evidence compares 5,856 calls, zero NULL hits, with byte-identical
+fixture/manifest regeneration. Three complete retail effect probes and six
+inspected captures pass. The 211-spell survey has 64 admitted IDs and 147
+explicit family boundaries, with 111 actual menu entries.
+
+All 2,346 older artifacts/36 manifests and all four actual saves remain exact.
+Gameplay 0.13.0, presentation 0.19.0 and menu pins remain unchanged. Oracle
+0.32.0's committed field presentation and Memorandom correction stay review-only.
+Native evidence uses the pinned original binary and private harness. FFOracle
+and FFSmith remain read-only; no moving dirty tree is consumed or update adopted.
+
+Next choices: (1) Smash and Piercing Blast; (2) separately
+pinned field presentation/story; (3) Memorandom. User chooses first.
+One verified milestone per local commit; never push.
+
+See `docs/BATTLE_SCRIPTED_ATTACKS.md`, `reports/scripted-physical-0.1.145.md`,
+`reports/scripted-physical-fixtures.json` and `reports/commit-0.1.145.txt`.
+
+## Historical 0.1.144: Mega Raise
 
 Started clean at `1e8cbb69b58d53b00f08ef1b042a07f0a7141869` (0.1.143).
 Mega Raise now runs its original bank 1/script 202, rather than treating it

@@ -42,6 +42,14 @@ void setBattleScriptPaletteNormal(BattleState& b,int selected,unsigned mode,unsi
     for(auto slot:slots)if(b.actor(slot).u8(0))owner(b.actor(slot),models[slot],effects);
     for(auto slot:slots)if(b.actor(slot).u8(0))setBattleStatusPalette(models[slot],b.actor(slot),palettes);
 }
+void setBattleScriptPaletteEffect(BattleState& b,int selected,unsigned who,unsigned kind,unsigned color,
+    const std::array<BattlePlayerModel,13>& models,const FieldEffects& effects,PaletteControllers& palettes){
+    if(kind>1||who>1||(who==0&&std::uint32_t(selected)>=13))return;if(color>=colors.size())throw Unsupported("Script palette effect requires its original color");
+    std::vector<unsigned> slots;if(who==0)slots.push_back(unsigned(selected));else {const auto n=b.view().u32(0x7e9c);if(n>13)throw Unsupported("Script palette effect target count exceeds its owner");
+      for(unsigned i=0;i<n;++i){const auto k=battleActorSlot(b.view().u64(0x7ea0+8*i));if(!k||*k<0||*k>=13)throw Unsupported("Script palette effect requires its real target");const auto a=b.actor(unsigned(*k));if(kind?bool(a.u32(0xbc)&0x3f0U):bool(a.u32(0xbc)&1U))slots.push_back(unsigned(*k));}}
+    for(unsigned k:slots)if(!models[k].textures.empty()){owner(b.actor(k),models[k],effects);for(int texture:models[k].textures)if(texture<0||texture>=512)throw Unsupported("Script palette effect requires its native texture");}
+    for(unsigned k:slots)for(int texture:models[k].textures){if(kind)palettes.setMagicTargetRotate(texture,colors[color]);else palettes.setScriptTargetFade(texture,colors[color]);b.actor(k).put8(0x62a,1);}
+}
 void dispatchBattleScriptEffect(BattleState& b,const BattlePersistentState& game,int base,int target,unsigned mode,bool hitOnly,
     unsigned kind,int entry,unsigned variant,unsigned priority,
     const std::function<void(unsigned,int,int,int,unsigned,unsigned,int,bool)>& play){

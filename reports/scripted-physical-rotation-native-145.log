@@ -1,0 +1,13 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 233: scripted_physical_contracts
+1/4 Test #233: scripted_physical_contracts .........   Passed    1.08 sec
+    Start 234: scripted_cast_contracts
+2/4 Test #234: scripted_cast_contracts .............   Passed    0.43 sec
+    Start 235: scripted_attack_palette_contracts
+3/4 Test #235: scripted_attack_palette_contracts ...   Passed    0.83 sec
+    Start 238: actor_rotation_contracts
+4/4 Test #238: actor_rotation_contracts ............   Passed    0.05 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   2.71 sec

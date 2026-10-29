@@ -1,10 +1,24 @@
 #include "battle_render.h"
 #include "battle_disappearance.h"
 #include "battle_control_draw.h"
+#include "effect_sine_table.h"
 #include <algorithm>
 #include <cmath>
 
 namespace seraph {
+std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::array<float,2> anchor) {
+    if(!std::isfinite(degrees)||std::abs(degrees)>1000000)throw Unsupported("Battle actor rotation outside supported source range");
+    if(facing>7)facing=0;
+    if(facing>=4)throw Unsupported("Battle actor raster requires quarter-turn facing");
+    // MtxAnmCtrl::Draw: Translate, Flip, RotateRad about the original Z axis.
+    // matrix44::RotateRad quantizes both sine and cosine through the retail table.
+    const float radians=degrees*0.017453292f,angle=radians*57.29578f;
+    const auto sine=[](float value){int n=int(value*8.f)%2880;if(n<0)n+=2880;
+        if(n<=1440)return originalEffectSineTable[std::size_t(n<=720?n:1440-n)];
+        return -originalEffectSineTable[std::size_t(n<2160?n-1440:2880-n)];};
+    const float s=sine(angle),c=sine(90.f-angle),fx=facing&1?-1.f:1.f,fy=facing&2?-1.f:1.f;
+    return {fx*c,fy*s,-fx*s,fy*c,anchor[0],anchor[1]};
+}
 BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,std::array<int,2> shake) {
     if(width<=0 || height<=0 || width>32767 || height>32767 || timer<0 || timer>32767)
         throw Unsupported("Battle background extent/timer outside supported source range");
@@ -33,14 +47,22 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
     if(disappearance)for(unsigned k=0;k<4;++k)if(!std::isfinite(palette.multiply[k])||!std::isfinite(palette.add[k])||palette.multiply[k]<0||palette.multiply[k]>1||palette.add[k]<0||palette.add[k]>1)
         throw Unsupported("Disappearance palette is outside its verified color range");
     if(palette.blend!=0x2100 && !flash && !disappearance) throw Unsupported("Battle raster requires an unported palette blend mode");
-    const int left=std::max(0,int(std::ceil(x-0.5f))),top=std::max(0,int(std::ceil(y-0.5f)));
-    const int right=std::min(dst.width,int(std::ceil(x+w-0.5f))),bottom=std::min(dst.height,int(std::ceil(y+h-0.5f)));
+    double minx=x,miny=y,maxx=x+w,maxy=y+h,det=1;
+    if(c.transform){const auto& m=*c.transform;for(float n:m)if(!std::isfinite(n)||std::abs(n)>1000000)throw Unsupported("Battle actor affine transform outside supported range");
+        det=double(m[0])*m[3]-double(m[1])*m[2];if(std::abs(det)<1e-12)throw Unsupported("Battle actor affine transform is singular");
+        minx=miny=1e30;maxx=maxy=-1e30;
+        for(float px:{x,x+w})for(float py:{y,y+h}){const double xx=double(m[0])*px+double(m[2])*py+m[4],yy=double(m[1])*px+double(m[3])*py+m[5];minx=std::min(minx,xx);maxx=std::max(maxx,xx);miny=std::min(miny,yy);maxy=std::max(maxy,yy);}}
+    const int left=int(std::clamp(std::ceil(minx-0.5),0.,double(dst.width))),top=int(std::clamp(std::ceil(miny-0.5),0.,double(dst.height)));
+    const int right=int(std::clamp(std::ceil(maxx-0.5),0.,double(dst.width))),bottom=int(std::clamp(std::ceil(maxy-0.5),0.,double(dst.height)));
     for(int row=top;row<bottom;++row) for(int column=left;column<right;++column) {
+        float localx=float(column)+0.5f,localy=float(row)+0.5f;
+        if(c.transform){const auto& m=*c.transform;const double dx=localx-m[4],dy=localy-m[5];localx=float((m[3]*dx-m[2]*dy)/det);localy=float((-m[1]*dx+m[0]*dy)/det);
+            if(localx<x||localy<y||localx>=x+w||localy>=y+h)continue;}
         int u,v;
-        if(c.sourceUV){const auto& uv=*c.sourceUV;float px=(float(column)+0.5f-x)*uv[2]/w,py=(float(row)+0.5f-y)*uv[3]/h;
+        if(c.sourceUV){const auto& uv=*c.sourceUV;float px=(localx-x)*uv[2]/w,py=(localy-y)*uv[3]/h;
             if(c.flip&1)px=uv[2]-px;if(c.flip&2)py=uv[3]-py;
             u=std::clamp(int(uv[0]+px),0,src.width-1);v=std::clamp(int(uv[1]+py),0,src.height-1);
-        }else{u=std::clamp(int((float(column)+0.5f-x)*float(sw)/w),0,sw-1);v=std::clamp(int((float(row)+0.5f-y)*float(sh)/h),0,sh-1);
+        }else{u=std::clamp(int((localx-x)*float(sw)/w),0,sw-1);v=std::clamp(int((localy-y)*float(sh)/h),0,sh-1);
             if(c.flip&1)u=sw-1-u;if(c.flip&2)v=sh-1-v;u+=sx;v+=sy;}
         const auto from=(std::size_t(v)*src.width+u)*4,to=(std::size_t(row)*dst.width+column)*4;
         const unsigned alpha=unsigned(std::clamp(float(src.rgba[from+3])*palette.multiply[3],0.0f,255.0f))*(c.color&255U)/255;
@@ -69,8 +91,10 @@ std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,st
     // Original Flip transforms only1..7. Effect-facing8/9 are identity.
     if(facing>7) facing=0;
     if(facing>=4) throw Unsupported("Battle actor raster requires quarter-turn facing");
-    if(model.presentation.rotation!=0 || model.presentation.scale!=std::array<float,3>{1,1,1})
+    if(model.presentation.scale!=std::array<float,3>{1,1,1})
         throw Unsupported("Battle actor raster needs the evaluated rotation/scale transform");
+    const auto transform=battleActorTransform(model.presentation.rotation,facing,anchor);
+    const bool rotated=transform[0]!=(facing&1?-1.f:1.f)||transform[1]!=0||transform[2]!=0||transform[3]!=(facing&2?-1.f:1.f);
     const auto multiply=[&](std::uint32_t color) {
         std::uint32_t result=0;
         for(unsigned shift:{24U,16U,8U,0U}) result|=((color>>shift&255U)*(model.presentation.color>>shift&255U)/255U)<<shift;
@@ -83,6 +107,7 @@ std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,st
         const int w=int(model.box[0]),h=int(model.box[1]);
         out.push_back({model.textures[0],-1,model.objectPriority,int(facing),{0,0,w,h},
             {anchor[0]-model.box[0]*0.5f,anchor[1]-model.box[1]*0.5f,model.box[0],model.box[1]},model.presentation.color});
+        if(rotated){auto& c=out.back();c.destination[0]=-model.box[0]*.5f;c.destination[1]=-model.box[1]*.5f;c.flip=0;c.transform=transform;}
         return out;
     }
     if(!model.data || model.clock.sequence<0 || std::size_t(model.clock.sequence)>=model.data->sequences.size()) return out;
@@ -100,6 +125,7 @@ std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,st
         out.push_back({model.textures[r.texture],-1,model.objectPriority,part.flip^int(facing),
             {int(r.x),int(r.y),int(r.width),int(r.height)},
             {anchor[0]+x,anchor[1]+y,float(r.width),float(r.height)},multiply(part.color)});
+        if(rotated){auto& c=out.back();c.destination[0]=float(part.x);c.destination[1]=float(part.y);c.flip=part.flip;c.transform=transform;}
     }
     return out;
 }
@@ -215,7 +241,7 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         bool drawn=false;
         for(auto& cmd:commands) {
             cmd.actor=int(entry.slot);
-            if(s.battle.view().u32(0x7de8)&4) {cmd.destination[0]=490-cmd.destination[0]-cmd.destination[2];cmd.flip^=1;}
+            if(s.battle.view().u32(0x7de8)&4) {if(cmd.transform){auto& m=*cmd.transform;m[0]=-m[0];m[2]=-m[2];m[4]=490-m[4];}else{cmd.destination[0]=490-cmd.destination[0]-cmd.destination[2];cmd.flip^=1;}}
             const FieldImage* image=nullptr;
             if(cmd.texture>=14 && cmd.texture<19) {const auto& p=s.resources.battleCharacters()[std::size_t(cmd.texture-14)];if(p) image=&*p;}
             else if(cmd.texture>=19 && cmd.texture<35) {const auto& p=s.resources.battleEnemies()[std::size_t(cmd.texture-19)];if(p) image=&*p;}

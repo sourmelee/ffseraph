@@ -1,0 +1,127 @@
+{
+  "saved_checkpoint_files": 20,
+  "globally_unique_complete_files": 17,
+  "full_checkpoint_replays": 17,
+  "cases": [
+    {
+      "source": "158/scripted-physical-field-handoff-145.ffs",
+      "path": "reports/scripted-physical-live-158-field-handoff-145.ffs",
+      "sha256": "d2bbcff1da5bba86b17bc75a6859c17b23005dbafe3ec998d85e10c84093278c",
+      "fully_replayed": true
+    },
+    {
+      "source": "158/scripted-physical-field-ready-145.ffs",
+      "path": "reports/scripted-physical-live-158-field-ready-145.ffs",
+      "sha256": "b14f8241c9452e9bc03674083a6fe2972b524e9eac19343eedac0b04e42b8cd6",
+      "fully_replayed": true
+    },
+    {
+      "source": "158/scripted-physical-gale-single-145-before.ffs",
+      "path": "reports/scripted-physical-live-158-gale-single-145-before.ffs",
+      "sha256": "f754702c77cdc787d17672348e08c8ffe76ab74942dcf0cfbba80b976f8f9d9d",
+      "fully_replayed": true
+    },
+    {
+      "source": "158/scripted-physical-gale-single-145-effect.ffs",
+      "path": "reports/scripted-physical-live-158-gale-single-145-effect.ffs",
+      "sha256": "2eb91f7caeb5cb95cccfd9b7224e11194adde3f74272baab10080516a5af4013",
+      "fully_replayed": true
+    },
+    {
+      "source": "158/scripted-physical-gale-single-145-palette.ffs",
+      "path": "reports/scripted-physical-live-158-gale-single-145-palette.ffs",
+      "sha256": "9a27a21fcb41d90b6de3c2d093044743f6ec21912e81b2f49d6fb1e48703ea4d",
+      "fully_replayed": true
+    },
+    {
+      "source": "158/scripted-physical-gale-single-145-return.ffs",
+      "path": "reports/scripted-physical-live-158-gale-single-145-return.ffs",
+      "sha256": "ca8233b10a681534641700338cfd776877fea04e1fa1fb4a3aa40fedb7c37742",
+      "fully_replayed": true
+    },
+    {
+      "source": "158/scripted-physical-results-145.ffs",
+      "path": "reports/scripted-physical-live-158-results-145.ffs",
+      "sha256": "a3695232a90d5579482c9f61880495f4c08e4719cb3f07aefbb9b653a1c5721d",
+      "fully_replayed": true
+    },
+    {
+      "source": "158/scripted-physical-resumed-145-before.ffs",
+      "path": "reports/scripted-physical-live-158-resumed-145-before.ffs",
+      "sha256": "f7c187c388ecb2c8ef852d343f750906ccc4a07e32d38488030da129dea842a8",
+      "fully_replayed": true
+    },
+    {
+      "source": "158/scripted-physical-resumed-145-effect.ffs",
+      "path": "reports/scripted-physical-live-158-resumed-145-effect.ffs",
+      "sha256": "25a0737c6b98b5f85555ba62650ddc7e2bdc38fb2e049cd078649d4d4fc17fb4",
+      "fully_replayed": true
+    },
+    {
+      "source": "158/scripted-physical-resumed-145-magic.ffs",
+      "path": "reports/scripted-physical-live-158-resumed-145-magic.ffs",
+      "sha256": "193e0c362d55579b0d8124c268cc5acbb795daddcb9ba8068e959586b6eb1dde",
+      "fully_replayed": true
+    },
+    {
+      "source": "158/scripted-physical-resumed-145-palette.ffs",
+      "path": "reports/scripted-physical-live-158-resumed-145-palette.ffs",
+      "sha256": "193e0c362d55579b0d8124c268cc5acbb795daddcb9ba8068e959586b6eb1dde",
+      "fully_replayed": true
+    },
+    {
+      "source": "158/scripted-physical-resumed-145-return.ffs",
+      "path": "reports/scripted-physical-live-158-resumed-145-return.ffs",
+      "sha256": "f754702c77cdc787d17672348e08c8ffe76ab74942dcf0cfbba80b976f8f9d9d",
+      "fully_replayed": true
+    },
+    {
+      "source": "158/scripted-physical-resumed-145-weapon-child.ffs",
+      "path": "reports/scripted-physical-live-158-resumed-145-weapon-child.ffs",
+      "sha256": "193e0c362d55579b0d8124c268cc5acbb795daddcb9ba8068e959586b6eb1dde",
+      "fully_replayed": true
+    },
+    {
+      "source": "159/scripted-physical-field-handoff-145.ffs",
+      "path": "reports/scripted-physical-live-159-field-handoff-145.ffs",
+      "sha256": "74a1bd9de4bb36371f1fe797c56c7034a42bfb5de18edc9049e37605c9bbafd6",
+      "fully_replayed": true
+    },
+    {
+      "source": "159/scripted-physical-field-ready-145.ffs",
+      "path": "reports/scripted-physical-live-159-field-ready-145.ffs",
+      "sha256": "d04c6fe5ca16fb07cf64af4fac2a156aa0d108bbb978b9a4c0258bd284d10e17",
+      "fully_replayed": true
+    },
+    {
+      "source": "159/scripted-physical-results-145.ffs",
+      "path": "reports/scripted-physical-live-159-results-145.ffs",
+      "sha256": "d9552d1af0467cebf7d1fc9b79c0707156aa9bf32dfba84d68e2291f4610b81f",
+      "fully_replayed": true
+    },
+    {
+      "source": "159/scripted-physical-resumed-145-before.ffs",
+      "path": "reports/scripted-physical-live-159-resumed-145-before.ffs",
+      "sha256": "c69b1fb087f8da4ae2400bcbb862bd309f08da9caf353d42a53b169fa5cbbfc1",
+      "fully_replayed": true
+    },
+    {
+      "source": "159/scripted-physical-resumed-145-effect.ffs",
+      "path": "reports/scripted-physical-live-159-resumed-145-effect.ffs",
+      "sha256": "18b57c2b8e9290ad3f2e559ea68e5e98cf0f80b24cd712a58eecfbd77860cd76",
+      "fully_replayed": true
+    },
+    {
+      "source": "159/scripted-physical-resumed-145-palette.ffs",
+      "path": "reports/scripted-physical-live-159-resumed-145-palette.ffs",
+      "sha256": "288d89ed8f381d3c5c44d4581ac409cb39a23c1b0cca6f37163be33133fc8462",
+      "fully_replayed": true
+    },
+    {
+      "source": "159/scripted-physical-resumed-145-return.ffs",
+      "path": "reports/scripted-physical-live-159-resumed-145-return.ffs",
+      "sha256": "2961708108e76face2eaf9265e25443e6f16e9bc3e0996fd986babb31f2d77e9",
+      "fully_replayed": true
+    }
+  ]
+}

@@ -265,6 +265,10 @@ struct State {
     std::function<void(int,unsigned,unsigned,int)> attackModifiers;
     std::function<void(int)> clearAttackModifiers;
     std::function<void(int,int,int)> scriptMagicAttack;
+    std::function<void(int,int,unsigned,unsigned,int,bool)> scriptPhysicalAttack;
+    std::function<void(bool,unsigned,int,unsigned)> scriptImpact;
+    std::function<void(int,int)> scriptPower;
+    std::function<void(int,unsigned,unsigned,unsigned)> paletteEffect;
     std::function<void()> scriptDamagePhase,scriptApplyPhase;
     int scriptMode=100;
     bool actionQueued=false;

@@ -85,6 +85,10 @@ void PaletteControllers::setStatusFactorRotate(int id,std::uint32_t rgba){
     setEventFade(id,rgba,160,6,false,0);auto& c=controllers_[paletteId(id)];
     c.eventMode=2;c.scriptFade=false;c.statusRotate=true;
 }
+void PaletteControllers::setScriptTargetFade(int id,std::uint32_t rgba){
+    const auto i=paletteId(id);auto& t=textures_[i];if(!t.valid)return;const float remaining=float(128)/-255.f+1.f;
+    t.color.blend=0xbe2;t.color.eventBlend=true;for(unsigned k=0;k<4;++k){const float channel=float((rgba>>(24-8*k))&255U)/255.f;t.color.multiply[k]=std::fma(1.f-channel,remaining,channel);}controllers_[i].statusColor=true;
+}
 void PaletteControllers::setStatusRegenRotate(int id){
     setEventFade(id,0xff0000ffU,96,6,false,0);auto& c=controllers_[paletteId(id)];
     c.eventMode=2;c.scriptFade=false;c.statusRotate=true;

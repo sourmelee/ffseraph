@@ -219,6 +219,9 @@ Step ScriptMachine::step(State& s) {
         if(!s.paletteFade)throw Unsupported("Opcode 210 has not been reconstructed");
         require(p,6);s.paletteFade(s.selectedSlot,bytes_.u8(p+1),bytes_.u8(p+2),bytes_.u8(p+3),bytes_.u8(p+4),bytes_.u8(p+5)!=0);
         out.next=p+6;out.detail="original actor/group palette fade";break;
+    case 0x16:
+        if(!s.paletteEffect)throw Unsupported("Opcode 22 has not been reconstructed");
+        require(p,4);s.paletteEffect(s.selectedSlot,bytes_.u8(p+1),bytes_.u8(p+2),bytes_.u8(p+3));out.next=p+4;out.detail="original target palette effect";break;
     case 0x17:
         if(!s.paletteNormal)throw Unsupported("Opcode 23 has not been reconstructed");
         require(p,2);s.paletteNormal(s.selectedSlot,bytes_.u8(p+1));out.next=p+2;out.detail="restored original actor/group status palette";break;
@@ -240,12 +243,21 @@ Step ScriptMachine::step(State& s) {
     case 0x72:
         if(!s.clearAttackModifiers)throw Unsupported("Opcode 114 has not been reconstructed");
         s.clearAttackModifiers(s.selectedSlot);out.detail="native attack modifier reset";break;
-    case 0x6e:
-        if(!s.scriptMagicAttack)throw Unsupported("Opcode 110 has not been reconstructed");
-        require(p,7);if(bytes_.u8(p+1)!=3)throw Unsupported("Battle script ATTACK sub-operation requires its native owner");
-        require(p,9);{const int power=bytes_.u8(p+4)==1?value(s,3,std::uint32_t(bytes_.sbe16(p+5))):bytes_.sbe16(p+5);const int id=bytes_.sbe16(p+7);
-            if(std::uint32_t(s.selectedSlot)<13&&id>0)s.scriptMagicAttack(s.selectedSlot,id,power);}
-        out.next=p+9;out.detail="native direct Raise attack without another MP payment";break;
+    case 0x66: case 0x67:
+        if(!s.scriptImpact)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
+        if(op==0x66){require(p,5);s.scriptImpact(true,bytes_.u8(p+1),bytes_.sbe16(p+2),bytes_.u8(p+4));out.next=p+5;}else s.scriptImpact(false,0,0,0);
+        out.detail="original impact effect override";break;
+    case 0x6f: case 0x70:
+        if(!s.scriptPower)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
+        if(op==0x6f){require(p,4);s.scriptPower(s.selectedSlot,bytes_.u8(p+1)==1?value(s,3,std::uint32_t(bytes_.sbe16(p+2))):bytes_.sbe16(p+2));out.next=p+4;}else s.scriptPower(s.selectedSlot,100);
+        out.detail="original selected attack power";break;
+    case 0x6e:{
+        if(!s.scriptMagicAttack&&!s.scriptPhysicalAttack)throw Unsupported("Opcode 110 has not been reconstructed");
+        require(p,7);const auto sub=bytes_.u8(p+1);const int power=bytes_.u8(p+4)==1?value(s,3,std::uint32_t(bytes_.sbe16(p+5))):bytes_.sbe16(p+5);
+        if(sub==0&&s.scriptPhysicalAttack){require(p,11);if(std::uint32_t(s.selectedSlot)<13)s.scriptPhysicalAttack(s.selectedSlot,power,bytes_.u8(p+7),bytes_.u8(p+8),bytes_.sbe16(p+9),bytes_.u8(p+2)!=0);out.next=p+11;}
+        else if(sub==3&&s.scriptMagicAttack){require(p,9);const int id=bytes_.sbe16(p+7);if(std::uint32_t(s.selectedSlot)<13&&id>0)s.scriptMagicAttack(s.selectedSlot,id,power);out.next=p+9;}
+        else throw Unsupported("Battle script ATTACK sub-operation requires its native owner");
+        out.detail="native scripted attack without another MP payment";break;}
     case 0xf5: case 0xf6:
         if(op==0xf5?!s.scriptDamagePhase:!s.scriptApplyPhase)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
         if(op==0xf5)s.scriptDamagePhase();else s.scriptApplyPhase();out.outcome=Outcome::yielded;out.detail="native damage/apply phase yield";break;

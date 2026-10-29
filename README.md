@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.144**.
+Started 2026-09-19. Native reconstruction version **0.1.145**.
 Current checkpoint notes updated 2026-10-29.
+
+**Thunder Slash and Gale Crescent** now run their original scripts, including
+magic plus weapon damage, wind group damage, actor spin, results and field
+return. See [scripted attacks](docs/BATTLE_SCRIPTED_ATTACKS.md).
 
 **Mega Raise** now revives knocked-out allies through its original script,
 restores half maximum HP and completes results/field return. See
