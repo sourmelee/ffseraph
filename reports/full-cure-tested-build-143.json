@@ -1,0 +1,68 @@
+{
+  "scope": "Current source and local binary hashes after successful complete Release build and final Full Cure replay-test build. Full regression is running; final validation is recorded separately.",
+  "baseline_commit": "cc3c962d22382ee52932c95945483101ec30a78a",
+  "sources": [
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "e712e9c8ccfd172c0d1ebe0891dd51a52d2560bf98d28b3e6c2a64526ab707a8"
+    },
+    {
+      "path": "src/battle_spells.cpp",
+      "sha256": "77bb6c523c5365bd7299544ac9450a7965ce17da8b13c327a1c5409291b74de3"
+    },
+    {
+      "path": "src/battle_spells.h",
+      "sha256": "cae8b1b5436e13a3b536a2be6924ff399134adf8da0d6453883b63a528842732"
+    },
+    {
+      "path": "src/story_save.cpp",
+      "sha256": "79401c61823e7181713a1f3eaea40dee50251fdffeb3ecc09e6256172d77cd56"
+    },
+    {
+      "path": "src/story_save.h",
+      "sha256": "445b5108c8bc67e63a9d87cdec082edac865ded1d70e5798db1a939b9c5445c0"
+    },
+    {
+      "path": "src/narration_preview.cpp",
+      "sha256": "66a6b35b4066f375f8d35bb02f589e64fcee86b34c8da10d4896840655883dba"
+    },
+    {
+      "path": "tests/full_cure_tests.cpp",
+      "sha256": "8fef20e91f53daca3facef4aaa99c28ab94e1139f5b687ceff75725f499f5910"
+    },
+    {
+      "path": "tests/full_cure_story_tests.cpp",
+      "sha256": "62d5a8977cb3ba5bbe8d85ca992ff2d3e03014573f8902e297c5be7095f9151e"
+    },
+    {
+      "path": "tests/battle_full_cure_live_helpers.h",
+      "sha256": "446dd84bd132f954a2deea2e30decc93be1f1ab787eaf64619c4c1441f3afed3"
+    },
+    {
+      "path": "tools/full_cure_effect_probe.cpp",
+      "sha256": "16c73446835cacc4488e9047bf9b1033897577dad77f00d0b3e0e2c22b32961d"
+    }
+  ],
+  "local_binaries": [
+    {
+      "path": "build/Release/seraph_core.lib",
+      "sha256": "da71a38be780d9d0a153c7bc3d64289434b46234fe3da0611b9612c6cf2193e1"
+    },
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "08d733effaf41160bb22a6c49c2edfea11acbb4eae0cb1805c334b36a74ec450"
+    },
+    {
+      "path": "build/Release/seraph_full_cure_tests.exe",
+      "sha256": "fd79bc2dcb4f0d03697599c9a1cc36325e0e4a49ddcbb9f18f33bacf390c7c15"
+    },
+    {
+      "path": "build/Release/seraph_full_cure_story_tests.exe",
+      "sha256": "7a9b0700665681c64a13a9a1def218bdc858175219d33ec03ab93532bfc4dfb6"
+    },
+    {
+      "path": "build/Release/seraph_full_cure_effect_probe.exe",
+      "sha256": "08f47f4fc66681ac8776ee7125addb7b708550dec2f028e0490ac9105101d68d"
+    }
+  ]
+}

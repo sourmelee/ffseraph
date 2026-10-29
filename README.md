@@ -2,8 +2,11 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.142**.
-Current checkpoint notes updated 2026-10-28.
+Started 2026-09-19. Native reconstruction version **0.1.143**.
+Current checkpoint notes updated 2026-10-29.
+
+**Full Cure** now heals and removes ailments together, preserving active
+buffs and completing results/field return. See [Full Cure](docs/BATTLE_FULL_CURE.md).
 
 **Support F-Abilities** now heal both battle sides, apply and expire mixed
 buffs, remove ailments and dispel enemy buffs through real menu routes. See

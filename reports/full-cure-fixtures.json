@@ -1,0 +1,500 @@
+{
+  "runtime": "0.1.143",
+  "baseline_commit": "cc3c962d22382ee52932c95945483101ec30a78a",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "adopted_newer_updates": [],
+  "scope": "Immutable143 Full Cure evidence. Previous artifacts remain exact; evolving production and C++ tests are tracked by this milestone commit.",
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_FULL_CURE.md",
+      "sha256": "5f18ba5b6fb2db35f5dd568d00b516e937c55c9b17be602e6e84df5d45b57c87"
+    },
+    {
+      "path": "reports/commit-0.1.143.txt",
+      "sha256": "072e157ca7413dba8a2e848d23ac0700d370db07f48e4143fdcf4ea06b61b483"
+    },
+    {
+      "path": "reports/full-cure-0.1.143.md",
+      "sha256": "3f775abe03cb4f07003c4ac46f5c3baa4a23618d3931a0ac1d669da1ed37d6d5"
+    },
+    {
+      "path": "reports/full-cure-arm.json",
+      "sha256": "a7bb7afad271febc52dda29ccc8f51a34dbc9c6a8f881d9d45efe6d5327c0120"
+    },
+    {
+      "path": "reports/full-cure-assets-143.log",
+      "sha256": "8b84a4de79d1f6fc80433a9dcf3dd93738211d0f891e3c23f3de56971a5c7534"
+    },
+    {
+      "path": "reports/full-cure-baseline-headers-142.json",
+      "sha256": "b7074c9c4c10b0f91101c064a4961e60e4d84b204c81f1b944c06be6f2ae1d2b"
+    },
+    {
+      "path": "reports/full-cure-broader-survey-143.json",
+      "sha256": "5e6b4937da236b90fcfc22d90c4e05a225529b280a5c9d5c53a47e12e681d022"
+    },
+    {
+      "path": "reports/full-cure-build-all-143.log",
+      "sha256": "91729e1dfa40a16e772b8f7012c6f59f74c675b3bb3c214df171142da863fd2d"
+    },
+    {
+      "path": "reports/full-cure-build-final-143.log",
+      "sha256": "ea127003b5d2fd2ec9221e24fdf6aaae1874ff74bd1734f6e2d6c8491f1e4bc1"
+    },
+    {
+      "path": "reports/full-cure-catalog-143.cmd",
+      "sha256": "f34d1f3e3eb93a7d4b90905dcf46ed023af27bed8e0ef2036ec5de98f59b594b"
+    },
+    {
+      "path": "reports/full-cure-catalog-143.cpp",
+      "sha256": "da9607f5d1bf522b0b241656e89edfbe28f645884f803d1703104f035c94dae1"
+    },
+    {
+      "path": "reports/full-cure-catalog-143.log",
+      "sha256": "6ef696543b83246d39dec95eac7c864f094408dd0b61959d58e4b7cce1155b12"
+    },
+    {
+      "path": "reports/full-cure-catalog-build-143.log",
+      "sha256": "1aa12bd7bd2e0709f48921e0b4fd350f9631fde61bdb3f540a0a56914ee61d1f"
+    },
+    {
+      "path": "reports/full-cure-catalog-provenance-143.json",
+      "sha256": "f3b6db4778857dac8fe61710873986249e08375f323003a177b19db7ccb12367"
+    },
+    {
+      "path": "reports/full-cure-checkpoints-143.json",
+      "sha256": "5ed89b922e68ca020d1788906e32862260294a6225a50b95f7e0675c2453f89b"
+    },
+    {
+      "path": "reports/full-cure-ctest-143.log",
+      "sha256": "7daf67a043309b017446d05670cccb1451c22bff1b0305663c60539d75b6566f"
+    },
+    {
+      "path": "reports/full-cure-effect-143.png",
+      "sha256": "236af2d91dec706647e9c90c4a0d6df2e69185bf56585adf15341b1979b70df5"
+    },
+    {
+      "path": "reports/full-cure-effect-assets-143.json",
+      "sha256": "b5ff837a3fd8eb59f9223cb3de381212d46c10109af0f6c8ef7dba4be76452e2"
+    },
+    {
+      "path": "reports/full-cure-effect-inventory-143.log",
+      "sha256": "8420c2423fa25371623da7363965ab955dd83fd9d17e7acca4d5028c7ef5c845"
+    },
+    {
+      "path": "reports/full-cure-effect-probe-143.json",
+      "sha256": "1552209b1a94ed55da6c7bd633652d8368651b5b60fdb9104dacbaf9015bfd39"
+    },
+    {
+      "path": "reports/full-cure-effect-render-143.log",
+      "sha256": "66c33d6cffac2f13ed93c3b5e4cc4acd3a9ee3df7c126e836014197a22698087"
+    },
+    {
+      "path": "reports/full-cure-export-143.log",
+      "sha256": "a7bb7afad271febc52dda29ccc8f51a34dbc9c6a8f881d9d45efe6d5327c0120"
+    },
+    {
+      "path": "reports/full-cure-field-143.png",
+      "sha256": "09912d62e5e133637fe79eb0e09c21ace232841a9919c7084399c16d0cc212ce"
+    },
+    {
+      "path": "reports/full-cure-field-render-143.log",
+      "sha256": "10ba3522a1e30b6891852b282308cda83e83306b213315c1246c3bc0cf02ddc8"
+    },
+    {
+      "path": "reports/full-cure-legacy-build-143.log",
+      "sha256": "6508b20f092442e729f81d6d90d943bd4827b2755b63a89068079096eb949cfb"
+    },
+    {
+      "path": "reports/full-cure-legacy-capture-143.cmd",
+      "sha256": "589a028185f0695578870b60016b27a8098fea0a6aa8a59446a60411fc7de421"
+    },
+    {
+      "path": "reports/full-cure-legacy-capture-143.cpp",
+      "sha256": "fb104371a4743140c1b047c3628758846fd5a715a7f184464318879eaefa439e"
+    },
+    {
+      "path": "reports/full-cure-legacy-capture-143.log",
+      "sha256": "fdacfdf5a3740a75e480ff7a26e5ecd10e1cf75eb4bb0a3059f6e26f5362cb90"
+    },
+    {
+      "path": "reports/full-cure-live-0-aura-party-143-before.ffs",
+      "sha256": "0cbd8f8a493c2ad00aa10bb2edf03d025bd0ae7b6c04cbe6b62727d70ea2d03c"
+    },
+    {
+      "path": "reports/full-cure-live-0-aura-party-143-effect.ffs",
+      "sha256": "cb403ee3c7b365adfa298f5af6c4ab236e579fff147c4fcaffb3598889c6a610"
+    },
+    {
+      "path": "reports/full-cure-live-0-aura-party-143-palette.ffs",
+      "sha256": "cb403ee3c7b365adfa298f5af6c4ab236e579fff147c4fcaffb3598889c6a610"
+    },
+    {
+      "path": "reports/full-cure-live-0-aura-party-143-return.ffs",
+      "sha256": "0243e683e55a56ef58e389a3cdeeb7c78494f174d1e441ca79ac2dc2a8a376fc"
+    },
+    {
+      "path": "reports/full-cure-live-0-field-handoff-143.ffs",
+      "sha256": "bd5df845706c9df98543552e21c857a435746c21f75e04d3ff6df4be9c6fdae0"
+    },
+    {
+      "path": "reports/full-cure-live-0-field-ready-143.ffs",
+      "sha256": "2066fd4df5660b777126567a928a58b703c16ed158056f912ef3864a3ce02dc9"
+    },
+    {
+      "path": "reports/full-cure-live-0-mini-party-143-before.ffs",
+      "sha256": "6566e82db74ca11fd525f49ad6033e123bc3cea7051ba9db3f91626318031fd8"
+    },
+    {
+      "path": "reports/full-cure-live-0-mini-party-143-effect.ffs",
+      "sha256": "785eee46697c51b60c7e8a8c3fd255dfc9506f0b11d3ae076e48dc3c441a11e4"
+    },
+    {
+      "path": "reports/full-cure-live-0-mini-party-143-palette.ffs",
+      "sha256": "785eee46697c51b60c7e8a8c3fd255dfc9506f0b11d3ae076e48dc3c441a11e4"
+    },
+    {
+      "path": "reports/full-cure-live-0-mini-party-143-return.ffs",
+      "sha256": "0cbd8f8a493c2ad00aa10bb2edf03d025bd0ae7b6c04cbe6b62727d70ea2d03c"
+    },
+    {
+      "path": "reports/full-cure-live-0-mixed-ailments-143.ffs",
+      "sha256": "485b226aa2585e0be9a178794b41233aea60d6c2c5a6b31f07087d6c990a7f44"
+    },
+    {
+      "path": "reports/full-cure-live-0-recovered-143.ffs",
+      "sha256": "858a490092d7cd7c795cf55d04cf9b2505b362526194d7d8fb2d6a9079312a43"
+    },
+    {
+      "path": "reports/full-cure-live-0-recovery-143-before.ffs",
+      "sha256": "485b226aa2585e0be9a178794b41233aea60d6c2c5a6b31f07087d6c990a7f44"
+    },
+    {
+      "path": "reports/full-cure-live-0-recovery-143-effect.ffs",
+      "sha256": "83156235d753b179dfb96eb0228d67f35d3eb57ac9c7265540c646ea03f1642c"
+    },
+    {
+      "path": "reports/full-cure-live-0-recovery-143-fade.ffs",
+      "sha256": "90295dc2aab3f860580bfa4444898b0ea09c903eaa148b6962748c55043621c2"
+    },
+    {
+      "path": "reports/full-cure-live-0-recovery-143-palette.ffs",
+      "sha256": "83156235d753b179dfb96eb0228d67f35d3eb57ac9c7265540c646ea03f1642c"
+    },
+    {
+      "path": "reports/full-cure-live-0-recovery-143-return.ffs",
+      "sha256": "858a490092d7cd7c795cf55d04cf9b2505b362526194d7d8fb2d6a9079312a43"
+    },
+    {
+      "path": "reports/full-cure-live-0-reflect-party-143-before.ffs",
+      "sha256": "0243e683e55a56ef58e389a3cdeeb7c78494f174d1e441ca79ac2dc2a8a376fc"
+    },
+    {
+      "path": "reports/full-cure-live-0-reflect-party-143-effect.ffs",
+      "sha256": "721314cd4c03bf8a1d9f006cf2b895c05305c93c473d5f2d2fc84cca8ca3bd10"
+    },
+    {
+      "path": "reports/full-cure-live-0-reflect-party-143-return.ffs",
+      "sha256": "485b226aa2585e0be9a178794b41233aea60d6c2c5a6b31f07087d6c990a7f44"
+    },
+    {
+      "path": "reports/full-cure-live-0-resumed-143-before.ffs",
+      "sha256": "9349df1b2f6d8f3d9804d2a68f7526240bba0cacc15ff14546201291fbe2d2ef"
+    },
+    {
+      "path": "reports/full-cure-live-0-resumed-143-effect.ffs",
+      "sha256": "129a3c32290fff00196c4a8be562221edad0b86ef57ac3db330256057acb3b77"
+    },
+    {
+      "path": "reports/full-cure-live-0-resumed-143-fade.ffs",
+      "sha256": "e2bc000832d4bb63026d9ff2b4932c4e439e3ca65a2f8df298e5e601d24f778a"
+    },
+    {
+      "path": "reports/full-cure-live-0-resumed-143-palette.ffs",
+      "sha256": "129a3c32290fff00196c4a8be562221edad0b86ef57ac3db330256057acb3b77"
+    },
+    {
+      "path": "reports/full-cure-live-0-resumed-143-return.ffs",
+      "sha256": "95b1290c5cbe1cde747638e44bd392b1ac5c5b41464b05a706d542071aefe349"
+    },
+    {
+      "path": "reports/full-cure-live-0-silence-party-143-before.ffs",
+      "sha256": "bda6d378417ac21fe7c61ec98ca0d5f8ac7c1eb5da1d8957e9afdb5ec56dd17f"
+    },
+    {
+      "path": "reports/full-cure-live-0-silence-party-143-effect.ffs",
+      "sha256": "d57a81b83290064e22462ea68bbe9cdfc8b08269136790064b9859b632975051"
+    },
+    {
+      "path": "reports/full-cure-live-0-silence-party-143-return.ffs",
+      "sha256": "6566e82db74ca11fd525f49ad6033e123bc3cea7051ba9db3f91626318031fd8"
+    },
+    {
+      "path": "reports/full-cure-live-0-tornado-party-143-before.ffs",
+      "sha256": "95b1290c5cbe1cde747638e44bd392b1ac5c5b41464b05a706d542071aefe349"
+    },
+    {
+      "path": "reports/full-cure-live-0-tornado-party-143-effect.ffs",
+      "sha256": "a3a6518ccd82d31d9b5e4b143583de1a5bee87be5da71ec43a50672db2a55f71"
+    },
+    {
+      "path": "reports/full-cure-live-0-tornado-party-143-return.ffs",
+      "sha256": "bda6d378417ac21fe7c61ec98ca0d5f8ac7c1eb5da1d8957e9afdb5ec56dd17f"
+    },
+    {
+      "path": "reports/full-cure-live-0-victory-before-143.ffs",
+      "sha256": "858a490092d7cd7c795cf55d04cf9b2505b362526194d7d8fb2d6a9079312a43"
+    },
+    {
+      "path": "reports/full-cure-live-1-field-handoff-143.ffs",
+      "sha256": "d19f99b3fe4a300c475d930c9dbfa12d00d62773cffb7440bb93294016dcb56a"
+    },
+    {
+      "path": "reports/full-cure-live-1-field-ready-143.ffs",
+      "sha256": "de3433a30d200dba4d352460204d3fa798f6541a95d7eef4ce7aa511dce148e8"
+    },
+    {
+      "path": "reports/full-cure-live-1-recovered-143.ffs",
+      "sha256": "0a8b42e2edf35f2719a2fcbeba4395ff2aeb6f5f94946c7204a9d3de16a0ac28"
+    },
+    {
+      "path": "reports/full-cure-live-1-recovery-143-before.ffs",
+      "sha256": "f4efcbf986a6603a34be6bb984e09fbbf0b1baf442fb2acc3bf79dae85253712"
+    },
+    {
+      "path": "reports/full-cure-live-1-recovery-143-effect.ffs",
+      "sha256": "def699ec3b9fbdd0a1b623d831a36082ab3a9fb3fe89f77fe245071790c8ed3c"
+    },
+    {
+      "path": "reports/full-cure-live-1-recovery-143-fade.ffs",
+      "sha256": "b1848562a8f3c20f09d2a52499ce0c13f524b5559b07431c0b6e20cd26a16543"
+    },
+    {
+      "path": "reports/full-cure-live-1-recovery-143-palette.ffs",
+      "sha256": "def699ec3b9fbdd0a1b623d831a36082ab3a9fb3fe89f77fe245071790c8ed3c"
+    },
+    {
+      "path": "reports/full-cure-live-1-recovery-143-return.ffs",
+      "sha256": "0a8b42e2edf35f2719a2fcbeba4395ff2aeb6f5f94946c7204a9d3de16a0ac28"
+    },
+    {
+      "path": "reports/full-cure-live-1-resumed-143-before.ffs",
+      "sha256": "9349df1b2f6d8f3d9804d2a68f7526240bba0cacc15ff14546201291fbe2d2ef"
+    },
+    {
+      "path": "reports/full-cure-live-1-resumed-143-effect.ffs",
+      "sha256": "129a3c32290fff00196c4a8be562221edad0b86ef57ac3db330256057acb3b77"
+    },
+    {
+      "path": "reports/full-cure-live-1-resumed-143-fade.ffs",
+      "sha256": "e2bc000832d4bb63026d9ff2b4932c4e439e3ca65a2f8df298e5e601d24f778a"
+    },
+    {
+      "path": "reports/full-cure-live-1-resumed-143-palette.ffs",
+      "sha256": "129a3c32290fff00196c4a8be562221edad0b86ef57ac3db330256057acb3b77"
+    },
+    {
+      "path": "reports/full-cure-live-1-resumed-143-return.ffs",
+      "sha256": "95b1290c5cbe1cde747638e44bd392b1ac5c5b41464b05a706d542071aefe349"
+    },
+    {
+      "path": "reports/full-cure-live-1-stone-injury-143.ffs",
+      "sha256": "f4efcbf986a6603a34be6bb984e09fbbf0b1baf442fb2acc3bf79dae85253712"
+    },
+    {
+      "path": "reports/full-cure-live-1-stone-party-143-before.ffs",
+      "sha256": "bda6d378417ac21fe7c61ec98ca0d5f8ac7c1eb5da1d8957e9afdb5ec56dd17f"
+    },
+    {
+      "path": "reports/full-cure-live-1-stone-party-143-effect.ffs",
+      "sha256": "fc5dd699cdf4fa01838873a2ad9c44f0aa52365971c24dac2312b5e3f5125daa"
+    },
+    {
+      "path": "reports/full-cure-live-1-stone-party-143-palette.ffs",
+      "sha256": "fc5dd699cdf4fa01838873a2ad9c44f0aa52365971c24dac2312b5e3f5125daa"
+    },
+    {
+      "path": "reports/full-cure-live-1-stone-party-143-return.ffs",
+      "sha256": "f4efcbf986a6603a34be6bb984e09fbbf0b1baf442fb2acc3bf79dae85253712"
+    },
+    {
+      "path": "reports/full-cure-live-1-tornado-party-143-before.ffs",
+      "sha256": "95b1290c5cbe1cde747638e44bd392b1ac5c5b41464b05a706d542071aefe349"
+    },
+    {
+      "path": "reports/full-cure-live-1-tornado-party-143-effect.ffs",
+      "sha256": "a3a6518ccd82d31d9b5e4b143583de1a5bee87be5da71ec43a50672db2a55f71"
+    },
+    {
+      "path": "reports/full-cure-live-1-tornado-party-143-return.ffs",
+      "sha256": "bda6d378417ac21fe7c61ec98ca0d5f8ac7c1eb5da1d8957e9afdb5ec56dd17f"
+    },
+    {
+      "path": "reports/full-cure-live-1-victory-before-143.ffs",
+      "sha256": "0a8b42e2edf35f2719a2fcbeba4395ff2aeb6f5f94946c7204a9d3de16a0ac28"
+    },
+    {
+      "path": "reports/full-cure-live-143.json",
+      "sha256": "53c5e72b74f0497719db7e0f59d6184da41a627f60200030adff42db3f6c9e35"
+    },
+    {
+      "path": "reports/full-cure-live-build-143.log",
+      "sha256": "0491df950bf5963f3f411a55b3b3f7d85de41d3e939f481013171bf3d83cea69"
+    },
+    {
+      "path": "reports/full-cure-mixed-143.png",
+      "sha256": "5452a9f5ba104b5f83749fefd79a0d0450430421176a88d36fa74c0351a29e79"
+    },
+    {
+      "path": "reports/full-cure-mixed-render-143.log",
+      "sha256": "36a40fabf831c57cf96214bf027658ea9274aed4d606ff27907cd87b3b96d740"
+    },
+    {
+      "path": "reports/full-cure-native-143.log",
+      "sha256": "4a98f4cd4bb9bca48ec1b47c6b4bccf2433cdb547d471f531c63502fc253d7e0"
+    },
+    {
+      "path": "reports/full-cure-native-build-143.log",
+      "sha256": "c085281b2fe51f550df903705603ddfd40c1c857416133a3d2165b9e916862e3"
+    },
+    {
+      "path": "reports/full-cure-native-build-final-143.log",
+      "sha256": "b36d25263dfe6c0ac4bb8c2a7a93992cc313ce1d5016e8767b63b21af270b591"
+    },
+    {
+      "path": "reports/full-cure-native-final-143.log",
+      "sha256": "29f867ff1b47413f8dd60a97502f03cc08c2a1183c8d6536e416d5812d08d5e9"
+    },
+    {
+      "path": "reports/full-cure-native-initial-143.log",
+      "sha256": "4a98f4cd4bb9bca48ec1b47c6b4bccf2433cdb547d471f531c63502fc253d7e0"
+    },
+    {
+      "path": "reports/full-cure-original-before-143.ffs",
+      "sha256": "53957979eb9d3911d857a967fdc647c6d9eab4bb8af4b00b60541c0968e2fd21"
+    },
+    {
+      "path": "reports/full-cure-original-before-actions-143.ffs",
+      "sha256": "5ad78d803cb4d98435b26e2a4a58258ab5cc9d04b24d0055c6c213812a7bc93f"
+    },
+    {
+      "path": "reports/full-cure-original-capture-143.json",
+      "sha256": "b15e0d02e7176d27ef1ec0eff1848a7b3e37875d78b043161e46c787067ef10a"
+    },
+    {
+      "path": "reports/full-cure-original-encounter-143.ffs",
+      "sha256": "c7e73b8a38f8acf231459bb1508469c26423d2bf4fe0aa81fd39fd222f111777"
+    },
+    {
+      "path": "reports/full-cure-original-equipped-143.ffs",
+      "sha256": "99ac3f1545a0837aa00d6aaee86e88c568226f58a00ec7ae01a952d8db05336a"
+    },
+    {
+      "path": "reports/full-cure-original-restored-143.ffs",
+      "sha256": "7f908f5a82fca3a2b884fd773daebcaec84dd8ccb3b553dcc95a72e28d2999f5"
+    },
+    {
+      "path": "reports/full-cure-original-source-143.log",
+      "sha256": "eb919dea6973bf554e7c6bbeefb8d00b52d93a0b43826b8240f6218b0008e772"
+    },
+    {
+      "path": "reports/full-cure-original-stop-143.ffs",
+      "sha256": "f7bf5d565b61324c08e5c9764dbdd81d20b9d86da831d477e9dfcb427ecb2d77"
+    },
+    {
+      "path": "reports/full-cure-player-slot3-143.log",
+      "sha256": "a8779e65619cbb3a981d0057d7caeae9e5dddbbf12053c42fc0d4b5141512802"
+    },
+    {
+      "path": "reports/full-cure-preservation-143.json",
+      "sha256": "a6311bfd6301d4fad4e3ece11059192568b70286b78f0170802f494daeb14f48"
+    },
+    {
+      "path": "reports/full-cure-preservation-audit-143.log",
+      "sha256": "d3c0935b7cda6363dc69248fb62642409406a08abcba0d421d9721bff277de6e"
+    },
+    {
+      "path": "reports/full-cure-recovered-143.png",
+      "sha256": "be71842e9d1f31ed62ad89d5aa574a3ec99d6fea12d0e7efc3be6682cbcd25e2"
+    },
+    {
+      "path": "reports/full-cure-recovered-render-143.log",
+      "sha256": "d2161ec1d4302f5e28363488955642c5388a7152f2008588f1e35ad56fdf602d"
+    },
+    {
+      "path": "reports/full-cure-regeneration-143.log",
+      "sha256": "a7bb7afad271febc52dda29ccc8f51a34dbc9c6a8f881d9d45efe6d5327c0120"
+    },
+    {
+      "path": "reports/full-cure-render-checkpoints-143.json",
+      "sha256": "3e9870374fa10e576d29033877ab76f7a2f199fc94a0f44dccb4257e6d5b390b"
+    },
+    {
+      "path": "reports/full-cure-retail-record-143.json",
+      "sha256": "be8132900962419371a7d447ece2c4957ac0a01c0181c850b70b642242a507fb"
+    },
+    {
+      "path": "reports/full-cure-smoke-build-final-143.log",
+      "sha256": "ea127003b5d2fd2ec9221e24fdf6aaae1874ff74bd1734f6e2d6c8491f1e4bc1"
+    },
+    {
+      "path": "reports/full-cure-smoke-initial-143.log",
+      "sha256": "9e5ea7e6fcf16e755b4e1bf17a1d836e1b92d2a7c4f184bca8143e11bf1306a6"
+    },
+    {
+      "path": "reports/full-cure-smoke-verified-143.log",
+      "sha256": "01a3cd0bc465893fc0d20ccf196ae1bd2f836b0c72db53f28048860406009a6b"
+    },
+    {
+      "path": "reports/full-cure-stone-143.png",
+      "sha256": "3ff8f4e9d466207c1db3b59e9f7355506f994bbcbff0b8a3cf733e0a9a56f408"
+    },
+    {
+      "path": "reports/full-cure-stone-recovered-143.png",
+      "sha256": "e0462ff23b2149cf3df1e306a75f513efdfd392019a965b24f7d3470c5081831"
+    },
+    {
+      "path": "reports/full-cure-stone-recovered-render-143.log",
+      "sha256": "be064a2be33f4ecb9c65cb52822de081b4297ca9d9b2ebb72a2d0a69da86bfe5"
+    },
+    {
+      "path": "reports/full-cure-stone-render-143.log",
+      "sha256": "9290fb6a9493cbd2fe92ea56961b46154467a8b2e9fc0659219a7e4d3e3ef743"
+    },
+    {
+      "path": "reports/full-cure-tested-build-143.json",
+      "sha256": "6e887ad3effd30eb0bc1a81d096bd4186596527a4c3fc663f97211232b7d9776"
+    },
+    {
+      "path": "reports/full-cure-validation-143.json",
+      "sha256": "597349b65aacf187b487d6880464683c5892a0806541722589651041bb886e07"
+    },
+    {
+      "path": "reports/upstream-review-0.1.143.json",
+      "sha256": "ab2954953c41a047986a9e98da2bfe78001bc8b206dbc15bdd70488897c6b89c"
+    },
+    {
+      "path": "tests/battle_full_cure_live_helpers.h",
+      "sha256": "446dd84bd132f954a2deea2e30decc93be1f1ab787eaf64619c4c1441f3afed3"
+    },
+    {
+      "path": "tests/fixtures/full_cure_arm.txt",
+      "sha256": "3bb4f17a065ecd9378b1d9f869ca5eacde8b83126e6402f417d7d5d0398eafd2"
+    },
+    {
+      "path": "tools/export_full_cure_arm.py",
+      "sha256": "d13e723cca15801f393a726578277666ddc430e89460bedc73dd53961a8d24d8"
+    },
+    {
+      "path": "tools/full_cure_effect_probe.cpp",
+      "sha256": "16c73446835cacc4488e9047bf9b1033897577dad77f00d0b3e0e2c22b32961d"
+    },
+    {
+      "path": "tools/inspect_full_cure_effects.py",
+      "sha256": "ab04312d91992989619c0a27a802af4bd21c89e6ba1171d107924cee91c99aad"
+    }
+  ]
+}

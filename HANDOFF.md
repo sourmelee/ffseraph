@@ -1,6 +1,48 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.142: support F-Abilities
+## Current 0.1.143: Full Cure
+
+Started clean at `cc3c962d22382ee52932c95945483101ec30a78a` (0.1.142).
+Full Cure now combines its original special-1 pending-HP initialization,
+target-max-HP formula, curable status mask, shared effect and target palettes.
+It costs 150 MP under the existing modifier rules. Healing and ailment cure
+use the existing owners; Aura/Reflect are preserved. The new family keeps the
+old support predicate and all earlier fixture expectations unchanged. Its
+native signed-minimum pending-HP edge is isolated from earlier clamp contracts.
+Mega Raise and other special/script families remain guarded.
+
+The unchanged 142 library, all 111 headers and unchanged frozen 142 helper
+independently capture the original stop at frame 8186 before MP payment.
+A separate lab journal equips retail debug accessory 639 and uses one Elixir
+through real field menus, reaching 649 MP. Ordinary walking enters formation 1.
+The four actual saves and the level-30 profile definition are untouched.
+Whole original failed states verify before prefix reconstruction; altered
+states reject. Real Tornado/ailment inputs exercise combined healing/cure,
+buff preservation, resource cleanup, results and controllable field return.
+
+All 228 Release CTest targets pass (2466.34s, eight workers), including
+the full old replay suite and the new native/effect/live checks. All 54 saved
+files are read/checksummed; all 26 distinct complete files fully replay.
+Native evidence compares 1,424 calls, zero NULL hits, with byte-identical fixture
+and manifest regeneration. Two complete retail effect probes and six inspected
+renders pass. The 211-spell survey has 61 admitted IDs and 150 explicit family
+boundaries, with 111 actual menu entries.
+
+All 2,132 earlier artifacts/34 manifests retain exact working/raw Git bytes.
+Gameplay 0.13.0, presentation 0.19.0 and menu pins stay exact. Oracle's reviewed
+0.32.0 commit and Smith HEAD are unchanged; no newer update is adopted. Oracle
+remains dirty. Only immutable Git blobs and the private hash-pinned ARM harness
+are consumed. No sibling write, live HP/status/RNG/stock injection, new save
+format, new resource primitive, original GPU parity or live enemy-cast claim.
+
+Next choices: (1) scripted F-Abilities, starting with Mega Raise; (2) separately
+pinned field presentation/story; (3) Memorandom. Choose before implementation.
+One verified milestone per local commit; never push.
+
+See `docs/BATTLE_FULL_CURE.md`, `reports/full-cure-0.1.143.md`,
+`reports/full-cure-fixtures.json` and `reports/commit-0.1.143.txt`.
+
+## Historical 0.1.142: support F-Abilities
 
 Started clean at `10da7d592d52041904348191454e83bcd2865043` (0.1.141).
 Lively Lied, Aura, Hastega, Mighty Wall, Esunaga and Dispelga now enter

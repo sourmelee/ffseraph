@@ -18,11 +18,12 @@ void flag(BattleImageView v,unsigned p,unsigned bits){v.put32(p,v.u32(p)|bits);}
 void wait(BattleState& b,unsigned f){flag(b.view(),0x7df4,f);}
 ConstBattleImageView member(const BattlePersistentState& g,ConstBattleImageView a){if(!a.u64(8))throw Unsupported("Spell requires its persistent member");return g.members.at(int(a.u64(8)-1)).view();}
 ConstBattleImageView magic(const BattlePersistentState& g,ConstBattleImageView a){return g.magic.at(a.i32(0x46c)).view();}
-bool plainContext(ConstBattleImageView a,ConstBattleImageView m){const int id=a.i32(0x46c);return id!=1&&id!=2&&id!=3&&(battlePlainHPMagicFamily(m)||battleGroupHPMagicFamily(m)||battleSharedHPMagicFamily(m)||battleBlueHPMagicFamily(m)||(battleSupportFAbilityFamily(m)&&m.u16(0x22)==1));}
+bool supportContext(ConstBattleImageView m){return battleSupportFAbilityFamily(m)||battleFullCureMagicFamily(m);}
+bool plainContext(ConstBattleImageView a,ConstBattleImageView m){const int id=a.i32(0x46c);return id!=1&&id!=2&&id!=3&&(battlePlainHPMagicFamily(m)||battleGroupHPMagicFamily(m)||battleSharedHPMagicFamily(m)||battleBlueHPMagicFamily(m)||(supportContext(m)&&m.u16(0x22)==1));}
 bool statusContext(ConstBattleImageView a,ConstBattleImageView m){const int id=a.i32(0x46c);return id!=1&&id!=2&&id!=3&&battleStatusMagicFamily(m);}
 bool ailmentContext(ConstBattleImageView a,ConstBattleImageView m){return a.i32(0x46c)!=1&&a.i32(0x46c)!=2&&a.i32(0x46c)!=3&&battleAilmentMagicFamily(m);}
 bool incapacitationContext(ConstBattleImageView a,ConstBattleImageView m){return a.i32(0x46c)!=1&&a.i32(0x46c)!=2&&a.i32(0x46c)!=3&&battleIncapacitationMagicFamily(m);}
-bool ownedContext(ConstBattleImageView a,ConstBattleImageView m){return plainContext(a,m)||statusContext(a,m)||battleRegenMagicFamily(m)||battleControlMagicFamily(m)||ailmentContext(a,m)||incapacitationContext(a,m)||battleRevivalMagicFamily(m)||battleShapeMagicFamily(m)||battleAutoMagicFamily(m)||battlePetrificationMagicFamily(m)||battleUtilityMagicFamily(m)||battleDrainMagicFamily(m)||battleFormulaMagicFamily(m)||battleSupportFAbilityFamily(m)||(a.i32(0x468)==2&&battleConsumableMagicFamily(m));}
+bool ownedContext(ConstBattleImageView a,ConstBattleImageView m){return plainContext(a,m)||statusContext(a,m)||battleRegenMagicFamily(m)||battleControlMagicFamily(m)||ailmentContext(a,m)||incapacitationContext(a,m)||battleRevivalMagicFamily(m)||battleShapeMagicFamily(m)||battleAutoMagicFamily(m)||battlePetrificationMagicFamily(m)||battleUtilityMagicFamily(m)||battleDrainMagicFamily(m)||battleFormulaMagicFamily(m)||supportContext(m)||(a.i32(0x468)==2&&battleConsumableMagicFamily(m));}
 template<class F,class... A> void call(const F& f,const char* name,A... a){if(!f)throw Unsupported(std::string("Spell requires ")+name);f(a...);}
 void clearResolved(BattleImageView v){v.put32(0x7e9c,0);for(unsigned p=0x7ea0;p<=0x7f00;p+=8)v.put64(p,0);}
 void copyTargets(BattleState& b){auto v=b.view();clearResolved(v);v.put32(0x7e9c,v.u32(0x7f08));for(unsigned i=0;i<v.u32(0x7f08);++i)v.put64(0x7ea0+8*i,v.u64(0x7f10+8*i));}
@@ -40,7 +41,7 @@ void targets(BattleState& b,BattlePersistentState& g,unsigned partySlots,unsigne
     for(unsigned p=0x7f80;p<=0x7fe0;p+=8)v.put64(p,0);clearResolved(v);v.put32(0x7f04,0);v.put32(0x7f08,0);
     for(unsigned p=0x7f10;p<=0x7f68;p+=8)v.put64(p,0);v.put64(0x7f6c,0);v.put64(0x7f74,0);
     const auto add=[&](unsigned i){const auto t=b.actor(i);if(!t.u8(0)||(t.u32(0xb8)&0x20400U)||(t.i32(0x14)==0&&(t.u32(0xb8)&0x800U))||(!(mask&2)&&(t.u32(0xb4)&0x40U))||(!(mask&4)&&(t.u32(0xb4)&0x80U)))return;const auto n=v.u32(0x7f08);v.put64(0x7f10+8*n,battleActorHandle(int(i)));v.put32(0x7f08,n+1);};
-    if(battleSupportFAbilityFamily(m)&&(mode==1||mode==5||mode==8)){
+    if(supportContext(m)&&(mode==1||mode==5||mode==8)){
         const unsigned first=mode==5?5:0,last=mode==1?partySlots:13;
         for(unsigned i=first;i<last;++i)add(i);
     }
@@ -64,9 +65,9 @@ void targetDamage(BattleState& b,BattlePersistentState& g,unsigned k,unsigned n)
     flag(t,0x1a4,owned&&m.u8(0x10)==3?6:2);const int side=owned?a.i32(0x14):t.i32(0x14);
     if(side==0||side==1)flag(t,0x1a4,side==0?0x80:0x100);t.put32(0x1a8,m.u8(0x3d));
     if(m.u16(0x56)&0x400U)flag(t,0xbc,0x200);
-    if((battleUtilityMagicFamily(m)||battleSupportFAbilityFamily(m))&&m.i16(0x34)==4)applyBattleDispel(b,n);
+    if((battleUtilityMagicFamily(m)||supportContext(m))&&m.i16(0x34)==4)applyBattleDispel(b,n);
     if(battleConsumableMagicFamily(m)&&m.i16(0x34)==3){t.put32(0xc8,9999);t.put32(0xd0,999);flag(t,0xbc,0x39);}
-    if(battleRevivalMagicFamily(m)&&m.i16(0x34)==1){t.put32(0xc8,9999);flag(t,0xbc,0x19);}
+    if((battleRevivalMagicFamily(m)||battleFullCureMagicFamily(m))&&m.i16(0x34)==1){t.put32(0xc8,9999);flag(t,0xbc,0x19);}
     if(battleConsumableMagicFamily(m)&&m.u16(0x22)){
         int d=calcBattleMagicDamage(b,g,k,n);if(!(t.u32(0x84)&0x80U))d=word(-std::int64_t(d));
         if(m.u16(0x22)==1){t.put32(0xc8,clampBattleHPDelta(b,word(std::int64_t(t.i32(0xc8))+d)));flag(t,0xbc,0x19);}
@@ -86,7 +87,7 @@ void targetDamage(BattleState& b,BattlePersistentState& g,unsigned k,unsigned n)
         if(!(t.u32(0xb8)&0x10000U)&&mask){flag(t,0xe0,mask);flag(t,0xbc,0x81);}else flag(t,0xbc,2);
     }else if(m.u8(0x3e))throw Unsupported("Spell status addition requires its native owner");
     if(m.u32(0x38)){
-        if(!statusContext(a,m)&&!battleRegenMagicFamily(m)&&!battleControlMagicFamily(m)&&!battleUtilityMagicFamily(m)&&!battleBlueHPMagicFamily(m)&&!battleSupportFAbilityFamily(m))throw Unsupported("Spell timed statuses require their native owners");
+        if(!statusContext(a,m)&&!battleRegenMagicFamily(m)&&!battleControlMagicFamily(m)&&!battleUtilityMagicFamily(m)&&!battleBlueHPMagicFamily(m)&&!supportContext(m))throw Unsupported("Spell timed statuses require their native owners");
         unsigned count=1;if(!(m.u16(0x42)&0x100U)){count=0;for(unsigned j=0;j<v.u32(0x7f08);++j){const auto candidate=b.actor(slotOf(v.u64(0x7f10+8*j)));if(!(candidate.u32(0xb4)&0xc0U)&&!(candidate.u32(0xb8)&0xc00U))++count;}}
         for(unsigned kind=0;kind<18;++kind)if(m.u32(0x38)&(1U<<kind)){
             if(kind==6?queueBattleAttackFactor(b,n,m.i16(0x32),count):(kind==12||kind==13)?calcBattleUtilityMagicStatus(b,n,kind,m.i16(0x32),count):(kind==3||kind==5||kind==17)?calcBattleControlMagicStatus(b,n,kind,m.i16(0x32),count):kind==4?calcBattleRegenMagicStatus(b,n,m.i16(0x32),count):calcBattleFactorMagicStatus(b,n,kind,m.i16(0x32),count))t.put32(0xbc,(t.u32(0xbc)&~2U)|0x101U);
@@ -103,9 +104,9 @@ void hitAndDamage(BattleState& b,BattlePersistentState& g,unsigned party,unsigne
 }
 void effect(BattleState& b,const BattlePersistentState& g,unsigned k,const BattleSpellServices& s,bool casting){
     const auto a=b.actor(k);const auto m=magic(g,a);if(casting){call(s.effect,"PlayMagicStartEffect",3,int(m.u8(0x10))-1,int(k),-1,-1,7,a.i32(0x17c),a.u8(0x83c)!=0);return;}
-    const bool shared=battleSharedHPMagicFamily(m)||(battleSupportFAbilityFamily(m)&&(m.i16(0x48)>0||m.i16(0x4a)>0))||(battleBlueHPMagicFamily(m)&&(m.i16(0x48)>0||m.i16(0x4a)>0))||(battleFormulaMagicFamily(m)&&(m.i16(0x48)>0||m.i16(0x4a)>0));const unsigned flags=m.u16(0x56);
+    const bool shared=battleSharedHPMagicFamily(m)||(supportContext(m)&&(m.i16(0x48)>0||m.i16(0x4a)>0))||(battleBlueHPMagicFamily(m)&&(m.i16(0x48)>0||m.i16(0x4a)>0))||(battleFormulaMagicFamily(m)&&(m.i16(0x48)>0||m.i16(0x4a)>0));const unsigned flags=m.u16(0x56);
     if((!ownedContext(a,m)&&(m.u8(0x52)||m.u8(0x53)||m.u8(0x54)||m.u8(0x55)))||
-       (flags&(shared?0U:(battleControlMagicFamily(m)||ailmentContext(a,m)||incapacitationContext(a,m)||battleShapeMagicFamily(m)||battleAutoMagicFamily(m)||battlePetrificationMagicFamily(m)||battleUtilityMagicFamily(m)||battleDrainMagicFamily(m)||battleFormulaMagicFamily(m)||battleBlueHPMagicFamily(m)||battleSupportFAbilityFamily(m))?0x202U:(battleGroupHPMagicFamily(m)||battleRegenMagicFamily(m)||battleRevivalMagicFamily(m))?0x20aU:0x20bU))||
+       (flags&(shared?0U:(battleControlMagicFamily(m)||ailmentContext(a,m)||incapacitationContext(a,m)||battleShapeMagicFamily(m)||battleAutoMagicFamily(m)||battlePetrificationMagicFamily(m)||battleUtilityMagicFamily(m)||battleDrainMagicFamily(m)||battleFormulaMagicFamily(m)||battleBlueHPMagicFamily(m)||supportContext(m))?0x202U:(battleGroupHPMagicFamily(m)||battleRegenMagicFamily(m)||battleRevivalMagicFamily(m))?0x20aU:0x20bU))||
        (!shared&&(m.i16(0x48)||m.i16(0x4a))))throw Unsupported("Spell group/palette/shake effects require their native owners");
     const auto v=b.view();const auto count=v.u32(0x7e9c);
     if(s.retainReflectionBoundary&&shared)for(unsigned i=0;i<count;++i)if(b.actor(slotOf(v.u64(0x7ea0+8*i))).u32(0xbc)&4U)throw Unsupported("Spell reflected effect requires its native owner");
@@ -123,7 +124,7 @@ void effect(BattleState& b,const BattlePersistentState& g,unsigned k,const Battl
         if(b.actor(target).u32(0xbc)&4U){const auto mirror=g.magic.at(21).view();const auto f=mirror.u16(0x56);
             call(s.effect,"Reflect target effect",4,mirror.i16(0x46)-1,int(k),int(target),int(mirror.u8(0x4e)),(f&2U)?0:7,a.i32(0x17c),a.u8(0x83c)||((b.actor(target).i32(0x14)==0)&&!(f&4U))||((v.u32(0x7de8)&4U)&&(f&4U)));continue;}
         if(perTarget&&m.i16(0x46)>0){call(s.effect,"PlayTargetMagicEffect",4,m.i16(0x46)-1,int(k),int(target),int(m.u8(0x4e)),(flags&2U)?0:7,a.i32(0x17c),a.u8(0x83c)||((b.actor(target).i32(0x14)==0)&&!(flags&4U))||((v.u32(0x7de8)&4U)&&(flags&4U)));
-            const int delay=stagger;if((shared||battleControlMagicFamily(m)||ailmentContext(a,m)||incapacitationContext(a,m)||battleUtilityMagicFamily(m)||battleDrainMagicFamily(m)||battleFormulaMagicFamily(m)||battleBlueHPMagicFamily(m)||battleSupportFAbilityFamily(m))&&(flags&8U)){call(s.effectDelay,"staggered target effect elapsed",stagger);stagger+=3;}
+            const int delay=stagger;if((shared||battleControlMagicFamily(m)||ailmentContext(a,m)||incapacitationContext(a,m)||battleUtilityMagicFamily(m)||battleDrainMagicFamily(m)||battleFormulaMagicFamily(m)||battleBlueHPMagicFamily(m)||supportContext(m))&&(flags&8U)){call(s.effectDelay,"staggered target effect elapsed",stagger);stagger+=3;}
             if(ownedContext(a,m)&&m.u8(0x52)&&(b.actor(target).u32(0xbc)&0x3f0U))call(s.targetPalette,"target palette rotation",target,unsigned(m.u8(0x52)-1),delay);
         }
     }
@@ -264,6 +265,13 @@ bool battleSupportFAbilityFamily(ConstBattleImageView m){
         m.i16(0x46)>=0&&m.i16(0x48)>=0&&m.i16(0x4a)>=0&&!(m.u16(0x56)&~0x40dU)&&
         m.u8(0x52)<=27&&m.u8(0x53)<=27&&m.u8(0x54)<=2;
 }
+bool battleFullCureMagicFamily(ConstBattleImageView m){
+    return m.u8(0x10)==16&&m.u16(0x22)==1&&m.u16(0x24)==2&&m.u16(0x26)==2&&m.i16(0x28)==3&&
+        m.i16(0x2a)==100&&!m.i16(0x2c)&&m.i16(0x34)==1&&!m.i16(0x36)&&!m.u32(0x38)&&
+        m.u8(0x3e)==2&&m.u16(0x40)==0x5f7f&&!(m.u16(0x42)&~0x7bdU)&&!m.i16(0x4c)&&
+        m.i16(0x46)>=0&&m.i16(0x48)>=0&&m.i16(0x4a)>=0&&!(m.u16(0x56)&~0x40dU)&&
+        m.u8(0x52)<=27&&m.u8(0x53)<=27&&m.u8(0x54)<=2;
+}
 bool battleStatusMagicFamily(ConstBattleImageView m){
     return (m.u8(0x10)==1||m.u8(0x10)==2)&&!m.u16(0x22)&&!m.u16(0x24)&&
         (m.i16(0x28)==1||m.i16(0x28)==2)&&!(m.u16(0x42)&~0x7bdU)&&
@@ -396,10 +404,13 @@ bool calcBattleFactorMagicStatus(BattleState& b,unsigned target,unsigned kind,in
     t.put32(0xe8,t.u32(0xe8)|bit);t.put32(0xec+4*kind,liveTargets>=2?duration/2:duration);return true;
 }
 void calcBattlePlainMagicHPDamage(BattleState& b,BattlePersistentState& g,unsigned attacker,unsigned target){
-    const auto a=b.actor(attacker);const auto m=magic(g,a);if(!battlePlainHPMagicFamily(m)&&!battleGroupHPMagicFamily(m)&&!battleSharedHPMagicFamily(m)&&!battleBlueHPMagicFamily(m)&&!(battleSupportFAbilityFamily(m)&&m.u16(0x22)==1)&&!(battleControlMagicFamily(m)&&m.u16(0x22)==1))throw Unsupported("Plain magic HP requires its native White/Black family owner");
+    const auto a=b.actor(attacker);const auto m=magic(g,a);if(!battlePlainHPMagicFamily(m)&&!battleGroupHPMagicFamily(m)&&!battleSharedHPMagicFamily(m)&&!battleBlueHPMagicFamily(m)&&!(supportContext(m)&&m.u16(0x22)==1)&&!(battleControlMagicFamily(m)&&m.u16(0x22)==1))throw Unsupported("Plain magic HP requires its native White/Black family owner");
     const int delta=calcBattleMagicDamage(b,g,attacker,target);auto t=b.actor(target);
     const auto signedDelta=m.u16(0x24)==2&&!(t.u32(0x84)&0x80U)?-std::int64_t(delta):std::int64_t(delta);
-    t.put32(0xc8,clampBattleHPDelta(b,word(std::int64_t(t.i32(0xc8))+signedDelta)));flag(t,0xbc,0x19);
+    const int pending=word(std::int64_t(t.i32(0xc8))+signedDelta);
+    // Native MATH_ABS keeps INT_MIN; preserve this newly verified Full Cure
+    // case without changing the retained clamp contracts of earlier families.
+    t.put32(0xc8,battleFullCureMagicFamily(m)&&pending==INT32_MIN?pending:clampBattleHPDelta(b,pending));flag(t,0xbc,0x19);
     if(!a.u8(0x630))flag(t,0xbc,0x20000000);
 }
 void calcBattlePhysicalMagicHPDamage(BattleState& b,BattlePersistentState& g,unsigned attacker,unsigned target){
@@ -419,7 +430,7 @@ void execBattleSpellAction(BattleState& b,BattlePersistentState& g,unsigned part
     if(mid<1){resetBattleAction(b,k);return;}const auto m=consumable?g.magic.at(item->view().u16(0x1c)).view():magic(g,a);
     // The archived early spells and the fully owned physical-backed HP family
     // share this sequence. Reject every other family before payment or RNG.
-    if(mid!=1&&mid!=2&&mid!=3&&!battlePhysicalMagicFamily(m)&&(!battlePlainHPMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleGroupHPMagicFamily(m)||p.retainGroupFamilyBoundary)&&(!battleStatusMagicFamily(m)||p.retainStatusFamilyBoundary)&&(!battleRegenMagicFamily(m)||p.retainRegenFamilyBoundary)&&(!battleControlMagicFamily(m)||p.retainControlFamilyBoundary)&&(!battleSharedHPMagicFamily(m)||p.retainSharedFamilyBoundary)&&(!battleAilmentMagicFamily(m)||p.retainAilmentFamilyBoundary)&&(!battleIncapacitationMagicFamily(m)||p.retainIncapacitationFamilyBoundary)&&(!battleShapeMagicFamily(m)||p.retainShapeFamilyBoundary)&&(!battleAutoMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battlePetrificationMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleUtilityMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleDrainMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleFormulaMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleBlueHPMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleSupportFAbilityFamily(m)||p.retainHPFamilyBoundary)&&(!battleRevivalMagicFamily(m)||p.retainRevivalFamilyBoundary)&&(!battleConsumableMagicFamily(m)||legacy||a.i32(0x468)!=2||(rawItem&&!consumable)))throw Unsupported("Spell "+std::to_string(mid)+" execution requires its native family owner");
+    if(mid!=1&&mid!=2&&mid!=3&&!battlePhysicalMagicFamily(m)&&(!battlePlainHPMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleGroupHPMagicFamily(m)||p.retainGroupFamilyBoundary)&&(!battleStatusMagicFamily(m)||p.retainStatusFamilyBoundary)&&(!battleRegenMagicFamily(m)||p.retainRegenFamilyBoundary)&&(!battleControlMagicFamily(m)||p.retainControlFamilyBoundary)&&(!battleSharedHPMagicFamily(m)||p.retainSharedFamilyBoundary)&&(!battleAilmentMagicFamily(m)||p.retainAilmentFamilyBoundary)&&(!battleIncapacitationMagicFamily(m)||p.retainIncapacitationFamilyBoundary)&&(!battleShapeMagicFamily(m)||p.retainShapeFamilyBoundary)&&(!battleAutoMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battlePetrificationMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleUtilityMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleDrainMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleFormulaMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleBlueHPMagicFamily(m)||p.retainHPFamilyBoundary)&&(!supportContext(m)||p.retainHPFamilyBoundary)&&(!battleRevivalMagicFamily(m)||p.retainRevivalFamilyBoundary)&&(!battleConsumableMagicFamily(m)||legacy||a.i32(0x468)!=2||(rawItem&&!consumable)))throw Unsupported("Spell "+std::to_string(mid)+" execution requires its native family owner");
     if(action==2){
         if(step==0||step==1){if(a.i32(0x468)!=1&&!consumable)throw Unsupported("Item-borne magic requires its native consumption owner");
             if(step==0){a.put32(r+8,1);if(!a.u8(0x628)){call(s.flashPalette,"StartFlushPalette",k);v.put32(0x7df8,std::max(6,v.i32(0x7df8)));wait(b,2);return;}}else if(!a.u8(0x628))call(s.restoreStatusPalette,"SetStatusPal",k);
@@ -452,7 +463,7 @@ void execBattleSpellAction(BattleState& b,BattlePersistentState& g,unsigned part
         if(step==201){allWait(b,s);resetBattleAction(b,k);if(v.u32(0x7df0)&0x20000U)v.put8(0x7c6c,0);}return;
     }
     if(action==12){if(step==0){if(a.i32(0xb8)<0){resetBattleAction(b,k);return;}
-            if(battleGroupHPMagicFamily(m)||((battleRegenMagicFamily(m)||battleControlMagicFamily(m)||battleSharedHPMagicFamily(m)||ailmentContext(a,m)||incapacitationContext(a,m)||battleRevivalMagicFamily(m)||battleUtilityMagicFamily(m)||battleDrainMagicFamily(m)||battleFormulaMagicFamily(m)||battleBlueHPMagicFamily(m)||battleSupportFAbilityFamily(m))&&(m.u16(0x56)&1U))){
+            if(battleGroupHPMagicFamily(m)||((battleRegenMagicFamily(m)||battleControlMagicFamily(m)||battleSharedHPMagicFamily(m)||ailmentContext(a,m)||incapacitationContext(a,m)||battleRevivalMagicFamily(m)||battleUtilityMagicFamily(m)||battleDrainMagicFamily(m)||battleFormulaMagicFamily(m)||battleBlueHPMagicFamily(m)||supportContext(m))&&(m.u16(0x56)&1U))){
                 v.put32(0x64,5);v.put32(0x68,5);v.put32(0x5c,0);v.put32(0x60,0x80);v.put32(0x54,0);v.put32(0x58,0);
                 v.put32(0x50,(v.u32(0x50)&0xfffffff0U)|3U);wait(b,0x10);
             }

@@ -513,3 +513,21 @@ reports/support-magic-broader-survey-142.json -text whitespace=cr-at-eol
 
 reports/support*.py text eol=lf
 reports/support*.txt text eol=lf
+
+tests/fixtures/full_cure_arm.txt text eol=lf
+tests/battle_full_cure_live_helpers.h text eol=lf
+tools/export_full_cure_arm.py text eol=lf
+tools/inspect_full_cure_effects.py text eol=lf
+tools/full_cure_effect_probe.cpp text eol=lf
+docs/BATTLE_FULL_CURE.md text eol=lf
+reports/full-cure*.json text eol=lf
+reports/full-cure*.log text eol=lf
+reports/full-cure*.md text eol=lf
+reports/full-cure*.ffs -text
+reports/full-cure*.cpp text eol=lf
+reports/full-cure*.cmd text eol=lf
+reports/commit-0.1.143.txt text eol=lf
+reports/upstream-review-0.1.143.json text eol=lf
+reports/full-cure-live-143.json -text whitespace=cr-at-eol
+reports/full-cure-effect-probe-143.json -text whitespace=cr-at-eol
+reports/full-cure-broader-survey-143.json -text whitespace=cr-at-eol

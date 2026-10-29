@@ -1,0 +1,7 @@
+FFSeraph 0.1.143: implement Full Cure
+
+Full Cure previously stopped at its native-family boundary. Connect its special-1 HP initialization, target max-HP healing, curable status mask, shared retail effect and palettes. Preserve original operation order, group targeting and 150MP cost. Isolate the native signed-minimum pending-HP quirk while keeping earlier support predicates and damage-clamp contracts unchanged. Other special/scripted abilities remain guarded.
+
+Capture the original 142 failure before implementation with unchanged library, 111 headers and frozen 142 helper. Prepare a separate level 30 lab through real Equipment 639/Elixir 425 menus to reach 649MP, then ordinary walking. Fully verify the old failed state before prefix reconstruction; reject altered states. Real Tornado leaves Nacht at 3 HP. Full Cure restores 3→1010, removes Silence/Mini while preserving Aura/Reflect, and separately cures Stone after Break. Four casts each spend 150MP once. Both routes complete results and controllable field return. All 4 real saves and the profile definition remain untouched.
+
+Validation: 228/228 Release checks; 1,424 original ARM image/RNG/cost/service comparisons, zero NULL hits and exact regeneration; 54 saved files and 26 complete input replays; 2 retail effect probes and 6 inspected renders. Survey grows 60→61 admitted spells, with 150 explicit boundaries. Preserve 2,132 earlier artifacts and 34 manifests; exact upstream pins, no sibling edits and no push.

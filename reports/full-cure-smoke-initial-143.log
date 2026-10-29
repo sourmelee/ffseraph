@@ -1,0 +1,11 @@
+CAST 201 target=-2 frame=8330 MP=649->499 palettes=2
+CAST 39 target=1 frame=8574 MP=499->449 palettes=0
+CAST 5 target=1 frame=8771 MP=449->444 palettes=0
+CAST 6 target=1 frame=8968 MP=444->438 palettes=1
+CAST 167 target=1 frame=9129 MP=438->422 palettes=1
+CAST 21 target=1 frame=9341 MP=422->400 palettes=0
+CAST 201 target=-2 frame=9651 MP=400->250 palettes=2
+CAST 201 target=-2 frame=8330 MP=649->499 palettes=2
+CAST 39 target=1 frame=8574 MP=499->449 palettes=0
+CAST 10 target=1 frame=8771 MP=449->439 palettes=0
+FAIL Real Stone on injured Nacht
