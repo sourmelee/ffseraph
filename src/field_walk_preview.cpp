@@ -4,6 +4,7 @@
 #include "field_walk.h"
 #include "preview_buffer.h"
 #include "preview_scale.h"
+#include "preview_display.h"
 #include <algorithm>
 #include <iostream>
 #include <memory>
@@ -12,13 +13,15 @@ namespace {
 constexpr int width=960,height=704;
 std::unique_ptr<seraph::FieldWalkPreview> world;
 seraph::PreviewBuffer buffer;
+seraph::PreviewDisplay display;
+int renderWidth=640,renderHeight=384;
 std::array<bool,256> keys{};
 std::vector<std::uint8_t> pixels;
 std::unique_ptr<Gdiplus::Bitmap> scene;
 bool paused=false;
 std::wstring problem;
 void refresh() {
-    auto rgba=world->render();
+    auto rgba=world->render(renderWidth,renderHeight);
     scene.reset();pixels=std::move(rgba.rgba);
     for(std::size_t i=0;i<pixels.size();i+=4) std::swap(pixels[i],pixels[i+2]);
     scene=std::make_unique<Gdiplus::Bitmap>(rgba.width,rgba.height,rgba.width*4,PixelFormat32bppARGB,pixels.data());
@@ -30,12 +33,15 @@ std::uint32_t heldKeys() {
         ((keys[VK_LEFT] || keys['A'])?0x10000U:0U) | ((keys[VK_RIGHT] || keys['D'])?0x40000U:0U);
 }
 void draw(HDC dc,int w,int h) {
-    Gdiplus::Graphics g(dc);g.Clear(Gdiplus::Color(255,12,18,27));
+    Gdiplus::Graphics g(dc);g.Clear(Gdiplus::Color(255,0,0,0));
     if(w<=0 || h<=0) return;
     const float scale=std::min(float(w)/width,float(h)/height);
     g.TranslateTransform((w-width*scale)/2,(h-height*scale)/2);g.ScaleTransform(scale,scale);
-    const auto saved=g.Save();seraph::integerPreviewTransform(g,seraph::integerPreviewViewport(w,h,height));
-    g.DrawImage(scene.get(),Gdiplus::Rect(0,0,640,384),0,0,640,384,Gdiplus::UnitPixel);g.Restore(saved);
+    const auto viewport=display.viewport(w,h,height);const auto area=seraph::expandedPreviewArea(viewport,display.expanded);
+    if(area.width!=renderWidth || area.height!=renderHeight){renderWidth=area.width;renderHeight=area.height;refresh();}
+    const auto saved=g.Save();seraph::expandedPreviewTransform(g,viewport);
+    g.DrawImage(scene.get(),Gdiplus::Rect(area.x,area.y,area.width,area.height),0,0,area.width,area.height,Gdiplus::UnitPixel);g.Restore(saved);
+    if(!display.debug)return;
     Gdiplus::SolidBrush white(Gdiplus::Color(255,234,240,248)),muted(Gdiplus::Color(255,157,181,201));
     Gdiplus::Font title(L"Segoe UI",18,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",15,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     g.DrawString(world->hasNpc()?L"FFSERAPH  /  NPC inspection":L"FFSERAPH  /  Field walking preview",-1,&title,Gdiplus::PointF(20,13),&white);
@@ -53,11 +59,12 @@ LRESULT CALLBACK proc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_PAINT) {seraph::paintPreview(window,buffer,draw);return 0;}
         if(message==WM_ERASEBKGND) return 1;
         if(message==WM_SIZE) {InvalidateRect(window,nullptr,FALSE);return 0;}
-        if(message==WM_GETMINMAXINFO) {seraph::minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),height);return 0;}
+        if(message==WM_GETMINMAXINFO) {seraph::minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),display.debug?height:576);return 0;}
         if(message==WM_DPICHANGED) {seraph::resizePreviewForDpi(window,*reinterpret_cast<RECT*>(lp));return 0;}
         if(message==WM_KILLFOCUS) {keys.fill(false);return 0;}
         if(message==WM_KEYUP) {if(wp<keys.size()) keys[wp]=false;return 0;}
         if(message==WM_KEYDOWN) {
+            if(!(lp&(1LL<<30)) && display.key(window,wp)){keys.fill(false);return 0;}
             if(wp==VK_ESCAPE) {DestroyWindow(window);return 0;}
             if(wp<keys.size()) keys[wp]=true;
             if(!(lp&(1LL<<30))) {
@@ -148,7 +155,7 @@ int wmain(int argc,wchar_t** argv) {
                 CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Field timer creation failed");}
-            ShowWindow(window,SW_SHOW);UpdateWindow(window);
+            display.interactive();ShowWindow(window,SW_SHOW);display.applyFullscreen(window);UpdateWindow(window);
             MSG message;BOOL status;
             while((status=GetMessageW(&message,nullptr,0,0))>0) {TranslateMessage(&message);DispatchMessageW(&message);}
             if(status<0) throw std::runtime_error("Field message loop failed");

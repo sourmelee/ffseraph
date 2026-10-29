@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — 2026-10-29: display controls and pixel text
+
+- Fix expanded-view slowdown: explicitly optimize MSVC Release runtime/preview
+  targets even when cached Release flags are empty, and avoid general palette
+  arithmetic for unmodified map tiles. Add repeatable snapshot paint benchmarks.
+
+- Add independent F8 expanded map views, F9 debug-panel visibility and F11
+  borderless full screen, with shared display preferences outside save files.
+- Fit the fixed view across the whole client area when debug panels are hidden;
+  preserve aspect ratio, whole device-pixel scales and black borders.
+- Render extra field/world-map scenery without advancing gameplay, changing
+  camera owners or reframing scripted scenes. Keep overlays centered and battles
+  at 640×384. Quantize the desktop world view's internal zoom to integer scales.
+- Embed openly licensed PixelMplus12 for sharp dialogue and in-game menus; keep
+  desktop diagnostics unchanged. Match dialogue boxes to the original 600-pixel
+  line layout and clip their contents to the interior. Preserve save replay widths.
+
+
 ## 0.1.93 — 2026-10-20: background music and saved soundtrack options
 
 - Move music reads/decoding to a cancellable worker with 96-MiB LRU PCM cache,

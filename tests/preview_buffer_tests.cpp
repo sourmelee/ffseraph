@@ -1,5 +1,6 @@
 #include "preview_buffer.h"
 #include "preview_scale.h"
+#include "preview_display.h"
 #include "preview_ui.h"
 #include <cstdint>
 #include <vector>
@@ -29,6 +30,19 @@ void integerPixels() {
     Gdiplus::GdiplusStartupInput startup;ULONG_PTR token=0;
     if(Gdiplus::GdiplusStartup(&token,&startup,nullptr)!=Gdiplus::Ok)throw std::runtime_error("Test GDI+ unavailable");
     struct Shutdown {ULONG_PTR token;~Shutdown(){Gdiplus::GdiplusShutdown(token);}} shutdown{token};
+    {
+        seraph::PreviewDisplay display;display.debug=false;
+        const auto v=display.viewport(1919,1081,736);const auto a=seraph::expandedPreviewArea(v,true);
+        check(v.scale==2 && a.width==959 && a.height==540,"Expanded odd-size window keeps fixed-view scale with subpixel strips black");
+        HWND window=CreateWindowW(L"STATIC",L"Display contract",WS_OVERLAPPEDWINDOW,100,100,960,736,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+        if(!window)throw std::runtime_error("Test window unavailable");
+        RECT before{},after{};GetWindowRect(window,&before);const auto style=GetWindowLongPtrW(window,GWL_STYLE);
+        display.key(window,VK_F11);check(display.fullscreen && !display.debug && !(GetWindowLongPtrW(window,GWL_STYLE)&WS_CAPTION),"Fullscreen removes frame independently of debug visibility");
+        display.key(window,VK_F9);check(display.debug && display.fullscreen,"Debug toggle leaves fullscreen active");
+        display.key(window,VK_F11);GetWindowRect(window,&after);
+        check(EqualRect(&before,&after) && GetWindowLongPtrW(window,GWL_STYLE)==style,"Leaving fullscreen restores original window frame and bounds");
+        DestroyWindow(window);
+    }
     {
         Surface a(640,384),b(640,384);
         const auto draw=[&](Surface& surface,Gdiplus::Color background){Gdiplus::Graphics g(surface.dc);g.Clear(background);seraph::previewWindow(g,110,276,420,100);seraph::previewSelection(g,120,294,396,32);g.Flush(Gdiplus::FlushIntentionSync);};

@@ -5,6 +5,18 @@ engine, with Mobile Java, FFOracle and FFSmith as supporting references.
 Started 2026-09-19. Native reconstruction version **0.1.147**.
 Current checkpoint notes updated 2026-10-29.
 
+Opening Preview now supports **F8** expanded map rendering (debug/testing),
+**F9** show/hide debug panels, and **F11** borderless full screen. The toggles
+are independent and remembered between launches. Expanded maps reveal more
+scenery at the same integer pixel scale; menus, dialogue and HUD stay in the
+centered 640×384 area. Battles retain their normal framing. Walk/NPC Preview
+also supports expanded maps; all previews support F9/F11.
+
+World-map presentation now snaps its internal zoom to whole-number enlargement.
+Dialogue and in-game menus use an embedded crisp pixel font, and dialogue boxes
+match the original 600-pixel text width. Existing saves keep their original
+replay layout and remain compatible. See [display controls](docs/INTEGER_SCALING.md).
+
 **Boost Jump** now runs its original takeoff, airborne charge and 230% landing,
 including palettes, impact, shake, rewards and field return. See
 [Boost Jump](docs/BATTLE_BOOST_JUMP.md).

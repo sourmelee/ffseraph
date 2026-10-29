@@ -45,8 +45,8 @@ int FieldEffectPlayer::playEncounter(int bank,int entry) {
     FieldEffectCommand c;c.bank=bank;c.entry=entry;prepare_(c);
     return runtime->playControlled(bank,entry);
 }
-void FieldEffectPlayer::draw(ImagePixels& out) const {
-    if(out.width!=640 || out.height!=384 || out.rgba.size()!=640*384*4) throw Unsupported("Opening effect canvas must be640x384");
+void FieldEffectPlayer::draw(ImagePixels& out,int originX,int originY) const {
+    if(out.width<1 || out.height<1 || out.rgba.size()!=std::size_t(out.width)*out.height*4) throw Unsupported("Invalid opening effect canvas");
     // Execute the native draw stream. This renderer deliberately supports only
     // the integer transforms and unit scales used by the opening logo.
     struct Transform {int x=320,y=192,sx=1,sy=1;};
@@ -61,7 +61,7 @@ void FieldEffectPlayer::draw(ImagePixels& out) const {
         if(found==prepared_->end()) throw Unsupported("Effect controller lacks prepared resources");
         const auto& prepared=**found;
         for(std::size_t i=0;i<dc.bound.size();++i) dc.bound[i]=c.animations[i]>=0 || prepared.bindings.at(i).image.has_value();
-        std::vector<Transform> stack;Transform m;int blend=1;
+        std::vector<Transform> stack;Transform m;m.x-=originX;m.y-=originY;int blend=1;
         for(const auto& op:effectDrawOps(*c.data,c.keys,dc)) {
             const auto& a=op.args;
             if(op.name=="push") stack.push_back(m);

@@ -7,12 +7,30 @@ namespace {
 using A=FieldActor;
 constexpr std::uint32_t terrainFlags[]{0,1,2,8,4,64,128,16,32,1280,256,512,0,0,1024,0,2048,4096,8192};
 int floorTile(int n) {return n>=0?n/32:-int((-std::int64_t(n)+31)/32);}
-int repeat(int n,int period) {return (n+period)%period;} // Original signed remainder.
+int repeat(int n,int period) {const int r=n%period;return r<0?r+period:r;}
 void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int x,int y,
           int flip,const PaletteColor& color,std::uint32_t tint=0xffffffffU,unsigned opacity=255) {
     if(src.width==0 || src.height==0) return; // Original absent texture draws nothing.
     if(sx<0 || sy<0 || w<0 || h<0 || sx>src.width-w || sy>src.height-h || flip<0 || flip>3)
         throw Unsupported("Live field presentation rectangle exceeds owned texture");
+    const int left=std::max(0,-x),right=std::min(w,dst.width-x);
+    const int top=std::max(0,-y),bottom=std::min(h,dst.height-y);
+    if(left>=right || top>=bottom)return;
+    // Ordinary map tiles need no palette arithmetic. Preserve the general
+    // blend below for fades/tints, and copy opaque pixels without float work.
+    if(tint==0xffffffffU && opacity==255 && color.multiply==std::array<float,4>{1,1,1,1} &&
+       color.add[0]==0 && color.add[1]==0 && color.add[2]==0){
+        for(int j=top;j<bottom;++j){
+            const auto* row=src.rgba.data()+(std::size_t(sy+((flip&2)?h-1-j:j))*src.width+sx)*4;
+            auto* out=dst.rgba.data()+(std::size_t(y+j)*dst.width+x+left)*4;
+            for(int i=left;i<right;++i,out+=4){
+                const auto* pixel=row+((flip&1)?w-1-i:i)*4;const unsigned alpha=pixel[3];
+                if(alpha==255){out[0]=pixel[0];out[1]=pixel[1];out[2]=pixel[2];}
+                else if(alpha)for(unsigned k=0;k<3;++k)out[k]=std::uint8_t((pixel[k]*alpha+out[k]*(255-alpha)+127)/255);
+            }
+        }
+        return;
+    }
     for(int j=std::max(0,-y);j<std::min(h,dst.height-y);++j)
         for(int i=std::max(0,-x);i<std::min(w,dst.width-x);++i) {
             const auto at=(std::size_t(sy+((flip&2)?h-1-j:j))*src.width+sx+((flip&1)?w-1-i:i))*4;
@@ -64,7 +82,7 @@ std::uint32_t terrain(const FieldStoryRuntime& s,const A& a) {
 bool shaken(const FieldStoryRuntime& s,unsigned slot) {
     return (s.work.shake[2]&2)!=0 || (std::uint32_t(s.work.shake[13+slot/32])&(1U<<(slot%32)))!=0;
 }
-void actor(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsigned slot) {
+void actor(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsigned slot,FieldRenderArea area) {
     const auto& a=s.actors->at(slot);if(a[A::image]<0) return;
     const auto& plane=s.map.layers.at(std::size_t(a[A::layer]));const auto& scroll=s.scroll.at(std::size_t(a[A::layer])).presented;
     const int shakeX=shaken(s,slot)?s.work.shake[6]:0,shakeY=shaken(s,slot)?s.work.shake[7]:0;
@@ -72,13 +90,23 @@ void actor(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsign
     if(plane.wrapX) x=repeat(x,s.map.start.width*32);
     if(plane.wrapY) ground=repeat(ground,s.map.start.height*32);
     const unsigned alpha=c.u8(0x58)?unsigned(std::clamp(a[A::alpha]*255/int(c.u8(0x58)),0,255)):0;
-    if(a[A::flags]&8) animation(out.pixels,s,s.shadows[slot],x,ground,alpha/2);
-    if(animation(out.pixels,s,s.characterAnimations[slot],x,ground+a[A::offsetY]-a[A::z],alpha)) out.actors.push_back(slot);
+    const int periodX=s.map.start.width*32,periodY=s.map.start.height*32;
+    const int firstX=plane.wrapX?int(std::floor(double(area.x-x-128)/periodX)):0;
+    const int lastX=plane.wrapX?int(std::ceil(double(area.x+area.width-x+128)/periodX)):0;
+    const int firstY=plane.wrapY?int(std::floor(double(area.y-ground-128)/periodY)):0;
+    const int lastY=plane.wrapY?int(std::ceil(double(area.y+area.height-ground+128)/periodY)):0;
+    bool drawn=false;
+    for(int iy=firstY;iy<=lastY;++iy)for(int ix=firstX;ix<=lastX;++ix){
+        const int dx=x+ix*periodX-area.x,dy=ground+iy*periodY-area.y;
+        if(a[A::flags]&8) animation(out.pixels,s,s.shadows[slot],dx,dy,alpha/2);
+        drawn|=animation(out.pixels,s,s.characterAnimations[slot],dx,dy+a[A::offsetY]-a[A::z],alpha);
+    }
+    if(drawn)out.actors.push_back(slot);
 }
-void layer(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsigned index) {
+void layer(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsigned index,FieldRenderArea area) {
     const auto& plane=s.map.layers.at(index);const auto& scroll=s.scroll.at(index).presented;
-    for(int y=floorTile(scroll[1]);y<=floorTile(scroll[1]+383);++y)
-        for(int x=floorTile(scroll[0]);x<=floorTile(scroll[0]+639);++x) {
+    for(int y=floorTile(scroll[1]+area.y);y<=floorTile(scroll[1]+area.y+area.height-1);++y)
+        for(int x=floorTile(scroll[0]+area.x);x<=floorTile(scroll[0]+area.x+area.width-1);++x) {
             const int tx=plane.wrapX?repeat(x,s.map.start.width):x,ty=plane.wrapY?repeat(y,s.map.start.height):y;
             const bool inside=tx>=0 && ty>=0 && tx<s.map.start.width && ty<s.map.start.height;
             const unsigned tile=inside?plane.tiles.at(std::size_t(ty)*s.map.start.width+tx):index==0?unsigned(s.map.outsideTile):0U;
@@ -87,24 +115,31 @@ void layer(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsign
             const int frame=fieldChipFrame(chip,int(tile),s.modeWork.mainFrames,c);
             if(frame<0 || unsigned(frame)>>8!=tile>>8) throw Unsupported("Live field animated chip crossed its sheet");
             const auto* image=texture(s,108+(frame>>8));if(!image) continue;
-            blit(out.pixels,*image,(frame&15)*32,((frame&255)>>4)*32,32,32,x*32-scroll[0],y*32-scroll[1],0,
+            const int dx=x*32-scroll[0],dy=y*32-scroll[1];
+            // Keep the native frame identical, including its original outside
+            // tile. Extra scenery beyond finite map edges stays black.
+            const int left=inside?0:std::max(0,-dx),top=inside?0:std::max(0,-dy);
+            const int right=inside?32:std::min(32,640-dx),bottom=inside?32:std::min(32,384-dy);
+            if(right<=left || bottom<=top)continue;
+            blit(out.pixels,*image,(frame&15)*32+left,((frame&255)>>4)*32+top,right-left,bottom-top,dx+left-area.x,dy+top-area.y,0,
                  s.resources.palette.controllers.texture(108+(frame>>8)).color);
         }
     out.layers.push_back(index);
 }
-void far(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c) {
+void far(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area) {
     if(!s.map.images.farEnabled) return;
     const auto& first=s.farAnimations[0];if(!first || !first->data) throw Unsupported("Live far drawing has no owned controller");
-    animation(out.pixels,s,*first,0,0);++out.farBindings;
+    animation(out.pixels,s,*first,-area.x,-area.y);++out.farBindings;
     const int width=s.work.farWork[4],height=s.work.farWork[5];int factor=int(first->data->sequences.size())*c.u8(0x98);
     for(unsigned i=1;i<first->data->sequences.size();++i) {
         factor/=2;const auto& binding=s.farAnimations.at(i);if(!binding || !binding->data) throw Unsupported("Live far foreground binding missing");
         if(width==0 || height==0) continue;
         const int dx=repeat(factor?s.work.farWork[6+i]/factor:0,width);
         const int dy=repeat(factor?s.work.farWork[9+i]/(factor*2):0,height);
-        for(int row=-1;row<=1;++row) for(int column=0;column<3;++column) {
+        for(int row=int(std::floor(double(area.y+dy)/height))-1;row<=int(std::ceil(double(area.y+area.height+dy)/height));++row)
+          for(int column=int(std::floor(double(area.x+dx)/width))-1;column<=int(std::ceil(double(area.x+area.width+dx)/width));++column) {
             const int x=-dx+column*width,y=dy+row*height;
-            if(x+width>=0 && x<width*2 && y+height>=0 && y<height*2) animation(out.pixels,s,*binding,x,y);
+            if(x+width>=area.x && x<area.x+area.width && y+height>=area.y && y<area.y+area.height) animation(out.pixels,s,*binding,x-area.x,y-area.y);
         }
         ++out.farBindings;
     }
@@ -116,6 +151,10 @@ void overlay(ImagePixels& dst,std::uint32_t rgba,unsigned alpha) {
 }
 }
 FieldStoryImage renderFieldStory(const FieldStoryRuntime& s,const Bytes& c) {
+    return renderFieldStoryArea(s,c,{});
+}
+FieldStoryImage renderFieldStoryArea(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area) {
+    if(area.width<1 || area.height<1 || area.width>16384 || area.height>16384)throw Unsupported("Invalid field presentation area");
     if(s.fieldSceneReleased && s.battleGame.current==3) {
         FieldStoryImage out;out.pixels={640,384,std::vector<std::uint8_t>(640*384*4)};
         for(std::size_t i=3;i<out.pixels.rgba.size();i+=4) out.pixels.rgba[i]=255;
@@ -123,7 +162,7 @@ FieldStoryImage renderFieldStory(const FieldStoryRuntime& s,const Bytes& c) {
     }
     if(s.battleOpeningStage) return *s.battleOpeningStage;
     try {
-    FieldStoryImage out;out.pixels={640,384,std::vector<std::uint8_t>(640*384*4)};
+    FieldStoryImage out;out.pixels={area.width,area.height,std::vector<std::uint8_t>(std::size_t(area.width)*area.height*4)};
     // LoadMapInfo converts serialized ARGB through GameClass::GetColor.
     // Composite its fill over the PC viewport's black clear colour.
     const unsigned alpha=s.map.images.farEnabled?0U:s.map.color>>24;
@@ -132,7 +171,7 @@ FieldStoryImage renderFieldStory(const FieldStoryRuntime& s,const Bytes& c) {
         out.pixels.rgba[i+2]=std::uint8_t((s.map.color&255U)*alpha/255);out.pixels.rgba[i+3]=255;
     }
     if(s.map.layers.size()!=s.scroll.size()) throw Unsupported("Live field drawing has mismatched map/scroll owners");
-    far(out,s,c);
+    far(out,s,c,area);
     if(s.background && s.background->data) throw Unsupported("Live field background animation drawing is not connected");
     struct Entry {int key;unsigned index;bool character;};std::vector<Entry> entries;
     const int count=int(s.map.layers.size());
@@ -152,8 +191,8 @@ FieldStoryImage renderFieldStory(const FieldStoryRuntime& s,const Bytes& c) {
     // Original IndexSort compares every later entry and swaps on equality.
     for(std::size_t i=0;i<entries.size();++i) for(std::size_t j=i+1;j<entries.size();++j)
         if(entries[i].key>=entries[j].key) std::swap(entries[i],entries[j]);
-    for(const auto& e:entries) {if(e.character) actor(out,s,c,e.index);else layer(out,s,c,e.index);}
-    s.effectPlayer.draw(out.pixels);
+    for(const auto& e:entries) {if(e.character) actor(out,s,c,e.index,area);else layer(out,s,c,e.index,area);}
+    s.effectPlayer.draw(out.pixels,area.x,area.y);
     return out;
     } catch(const std::exception& e) {throw Unsupported("Field presentation frame "+std::to_string(s.frame)+" Map "+std::to_string(s.mapId)+": "+e.what());}
 }
@@ -175,9 +214,27 @@ ImagePixels fieldZoomPixels(const ImagePixels& in,int zoom) {
     return out;
 }
 FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c) {
-    auto out=renderFieldStory(s,c);
-    if(s.work.miniMapMode==1 && !s.fieldSceneReleased && !s.battleOpeningStage)
-        out.pixels=fieldZoomPixels(out.pixels,int(s.work.selection[17]));
+    return renderFieldView(s,c,{});
+}
+FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area) {
+    auto out=renderFieldStoryArea(s,c,area);
+    if(s.work.miniMapMode==1 && !s.fieldSceneReleased && !s.battleOpeningStage) {
+        // Desktop world-map presentation uses the closest whole-pixel zoom.
+        // Preserve the original controller/camera values in the live owners.
+        const int zoom=int(s.work.selection[17]);
+        if(zoom<=0)throw Unsupported("World-map zoom must be positive");
+        const int scale=std::max(1,int(std::lround(4096.0/zoom)));
+        if(scale>1){
+            auto source=out.pixels;
+            for(int y=0;y<out.pixels.height;++y)for(int x=0;x<out.pixels.width;++x){
+                const int sx=int(std::floor(double(x+area.x-320)/scale))+320-area.x;
+                const int sy=int(std::floor(double(y+area.y-192)/scale))+192-area.y;
+                const auto to=(std::size_t(y)*out.pixels.width+x)*4;
+                if(sx>=0 && sy>=0 && sx<source.width && sy<source.height)
+                    std::copy_n(source.rgba.begin()+(std::size_t(sy)*source.width+sx)*4,4,out.pixels.rgba.begin()+to);
+            }
+        }
+    }
     return out;
 }
 void drawFieldFade(ImagePixels& out,const FieldFade& fade,const Bytes& c) {

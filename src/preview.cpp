@@ -4,6 +4,7 @@
 #include "seraph.h"
 #include "preview_buffer.h"
 #include "preview_scale.h"
+#include "preview_display.h"
 #include <iostream>
 #include <memory>
 #include <algorithm>
@@ -20,6 +21,7 @@ std::array<int,2> enemyAnchor{};
 std::int32_t tick=0;
 bool paused=false;
 seraph::PreviewBuffer windowBuffer;
+seraph::PreviewDisplay display;
 void advance() { if(tick<std::numeric_limits<std::int32_t>::max()) ++tick; else paused=true; }
 bool drawable(const seraph::SpriteRect& f) {
     return f.texture==0 && f.width && f.height && std::uint64_t(f.x)+f.width<=actor->GetWidth()
@@ -28,13 +30,13 @@ bool drawable(const seraph::SpriteRect& f) {
 std::wstring facts;
 void draw(HDC dc,int w,int h) {
     Gdiplus::Graphics g(dc);
-    g.Clear(Gdiplus::Color(255,12,18,27));
+    g.Clear(Gdiplus::Color(255,0,0,0));
     if(w<=0 || h<=0) return;
     float scale=std::min(float(w)/width,float(h)/height);
     g.TranslateTransform((w-width*scale)/2,(h-height*scale)/2);
     g.ScaleTransform(scale,scale);
     auto sceneState=g.Save();
-    seraph::integerPreviewTransform(g,seraph::integerPreviewViewport(w,h,height));
+    seraph::integerPreviewTransform(g,display.viewport(w,h,height));
     const auto bg=seraph::battleBackgroundRect(int(background->GetWidth()),int(background->GetHeight()));
     g.DrawImage(background.get(),Gdiplus::Rect(bg[0],bg[1],bg[2],bg[3]),0,0,
         int(background->GetWidth()),int(background->GetHeight()),Gdiplus::UnitPixel);
@@ -56,6 +58,7 @@ void draw(HDC dc,int w,int h) {
         g.DrawImage(actor.get(),points,3,int(frame.x),int(frame.y),int(frame.width),int(frame.height),Gdiplus::UnitPixel);
     }
     g.Restore(sceneState);
+    if(!display.debug)return;
     Gdiplus::SolidBrush white(Gdiplus::Color(255,234,240,248));
     Gdiplus::SolidBrush muted(Gdiplus::Color(255,157,181,201));
     Gdiplus::Font title(L"Segoe UI",18,Gdiplus::FontStyleBold,Gdiplus::UnitPixel);
@@ -76,9 +79,10 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         return 0;
     }
     if(message==WM_SIZE) { InvalidateRect(window,nullptr,FALSE); return 0; }
-    if(message==WM_GETMINMAXINFO) {seraph::minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),height);return 0;}
+    if(message==WM_GETMINMAXINFO) {seraph::minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),display.debug?height:576);return 0;}
     if(message==WM_DPICHANGED) {seraph::resizePreviewForDpi(window,*reinterpret_cast<RECT*>(lp));return 0;}
     if(message==WM_ERASEBKGND) return 1;
+    if(message==WM_KEYDOWN && !(lp&(1LL<<30)) && display.key(window,wp))return 0;
     if(message==WM_TIMER && wp==1) { if(!paused) { advance(); InvalidateRect(window,nullptr,FALSE); } return 0; }
     if(message==WM_KEYDOWN && wp==VK_ESCAPE) { DestroyWindow(window); return 0; }
     if(message==WM_KEYDOWN && (wp==VK_LEFT || wp==VK_RIGHT)) {
@@ -172,7 +176,7 @@ int wmain(int argc,wchar_t** argv) {
                 CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) { DestroyWindow(window); throw std::runtime_error("Preview timer creation failed"); }
-            ShowWindow(window,SW_SHOW); UpdateWindow(window);
+            display.interactive();ShowWindow(window,SW_SHOW);display.applyFullscreen(window);UpdateWindow(window);
             MSG message; BOOL status;
             while((status=GetMessageW(&message,nullptr,0,0))>0) { TranslateMessage(&message); DispatchMessageW(&message); }
             if(status<0) throw std::runtime_error("Window message loop failed");

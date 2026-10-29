@@ -15,6 +15,7 @@
 #include "battle_victory.h"
 #include "preview_buffer.h"
 #include "preview_scale.h"
+#include "preview_display.h"
 #include "preview_ui.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
@@ -45,6 +46,10 @@ bool audioOptionsOpen=false;
 FieldSceneServices* scene=nullptr;
 StoryMessages messages;
 std::unique_ptr<Gdiplus::Font> font;
+// Keep historical replay measurements stable: changing them invalidates saves.
+std::unique_ptr<Gdiplus::Font> layoutFont;
+std::unique_ptr<Gdiplus::PrivateFontCollection> pixelFonts;
+std::unique_ptr<Gdiplus::FontFamily> pixelFamily;
 std::unique_ptr<Gdiplus::Bitmap> measuringImage;
 std::unique_ptr<Gdiplus::Graphics> measuring;
 std::unique_ptr<Gdiplus::StringFormat> format;
@@ -57,6 +62,7 @@ std::array<bool,256> heldKeys{};
 std::string stopped;
 Bytes fieldConstants;
 PreviewBuffer windowBuffer;
+PreviewDisplay display;
 TitleMenu front;
 StoryJournal journal;
 std::unique_ptr<StoryCapture> automaticCapture;
@@ -94,7 +100,7 @@ int measure(const std::string& text) {
     int width=0;
     for(char c:text) if(c!='\n') {
         wchar_t wc=wchar_t(static_cast<unsigned char>(c));Gdiplus::RectF bounds;
-        if(measuring->MeasureString(&wc,1,font.get(),Gdiplus::PointF(0,0),format.get(),&bounds)!=Gdiplus::Ok)
+        if(measuring->MeasureString(&wc,1,layoutFont.get(),Gdiplus::PointF(0,0),format.get(),&bounds)!=Gdiplus::Ok)
             throw std::runtime_error("Windows glyph measurement failed");
         width+=int(bounds.Width);
     }
@@ -428,26 +434,31 @@ void menuKey(HWND window,WPARAM key) {
     }
 }
 void draw(HDC dc,int w,int h) {
-    Gdiplus::Graphics g(dc);g.Clear(Gdiplus::Color(255,12,18,27));if(w<=0 || h<=0) return;
+    Gdiplus::Graphics g(dc);g.Clear(Gdiplus::Color(255,0,0,0));if(w<=0 || h<=0) return;
     const float scale=std::min(float(w)/canvasWidth,float(h)/canvasHeight);
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
+    if(display.debug) {
     g.DrawString(L"FFSeraph 0.1.147",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
     g.DrawString(style.c_str(),-1,&body,Gdiplus::PointF(760,28),&muted);
+    }
     if(!front.playing()){drawFront(g);return;}
     const bool showingBattleArt=story->battleGame.current==4 && battleArt && battleArtAssets.has_value();
-    Gdiplus::Bitmap gameImage(640,384,PixelFormat32bppARGB);
+    const auto viewport=display.viewport(w,h,canvasHeight);
+    const auto area=expandedPreviewArea(viewport,display.expanded && story->battleGame.current==3 && !story->battleOpeningStage && !story->fieldSceneReleased);
+    Gdiplus::Bitmap gameImage(area.width,area.height,PixelFormat32bppARGB);
     {
-    Gdiplus::Graphics g(&gameImage);g.Clear(Gdiplus::Color(255,12,18,27));
+    Gdiplus::Graphics g(&gameImage);g.Clear(Gdiplus::Color(255,0,0,0));g.TranslateTransform(float(-area.x),float(-area.y));
+    g.SetTextRenderingHint(Gdiplus::TextRenderingHintSingleBitPerPixelGridFit);
     try {
     {
         auto image=showingBattleArt?renderBattleStory(*story,*battleArtAssets,
                 story->battle.view().i32(0x6de8)==0?BattleRenderMode::sceneVisibility:BattleRenderMode::setupInspection).pixels
-            :renderFieldView(*story,fieldConstants).pixels;
+            :renderFieldView(*story,fieldConstants,{area.x,area.y,area.width,area.height}).pixels;
         if(showingBattleArt&&!story->battleEnd.completed){
             if(!battleHudAssets)battleHudAssets=prepareBattleHudAssets(root);
             for(unsigned slot=0;slot<13;++slot){const auto a=story->battle.actor(slot);const auto& model=story->battleModels[slot];const auto handle=a.u64(0x648);
@@ -463,10 +474,11 @@ void draw(HDC dc,int w,int h) {
             }
         }
         for(std::size_t p=0;p<image.rgba.size();p+=4) std::swap(image.rgba[p],image.rgba[p+2]);
-        Gdiplus::Bitmap bitmap(640,384,640*4,PixelFormat32bppARGB,image.rgba.data());
+        Gdiplus::Bitmap bitmap(image.width,image.height,image.width*4,PixelFormat32bppARGB,image.rgba.data());
         g.SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
-        g.DrawImage(&bitmap,0,0,640,384);
+        g.DrawImage(&bitmap,area.x,area.y,image.width,image.height);
     }
+    g.SetClip(Gdiplus::Rect(0,0,640,384));
     const auto drawIcon=[&](int icon,int x,int y){
         if(!battleHudAssets)battleHudAssets=prepareBattleHudAssets(root);
         BattleHudDraw d;d.kind=BattleHudKind::icon;d.value=icon;d.rect={x,y,0,0};auto cmd=battleHudIcon(*battleHudAssets,d);const auto position=cmd.destination;cmd.destination[0]=cmd.destination[1]=0;
@@ -481,7 +493,7 @@ void draw(HDC dc,int w,int h) {
             [&](int id){const auto m=story->battlePersistent.members.at(id).view();std::string name;for(unsigned i=0;i<0x30&&m.u8(i);++i)name+=char(m.u8(i));return name;},
             [&](int id){return story->battleSystemMessage(id);},story->battleControls.language);
         if(!targets){auto enemies=battleEnemyHud(story->battle,[&](int id){return story->battleControls.enemies.at(id);});commands.insert(commands.end(),enemies.begin(),enemies.end());}
-        Gdiplus::Font hudFont(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font hudFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         for(const auto& d:commands){const auto& r=d.rect;
             if(d.kind==BattleHudKind::window){previewWindow(g,r[0],r[1],r[2],r[3]);continue;}
             if(d.kind==BattleHudKind::border){if(d.value==2)previewSelection(g,r[0],r[1],r[2],r[3]);continue;}
@@ -513,7 +525,7 @@ void draw(HDC dc,int w,int h) {
         const auto& rows=story->battleControls.rows.at(index);const auto& list=*story->battleScene.subLists.at(index);
         if(!list.buttons.empty()) {
             Gdiplus::SolidBrush ink(Gdiplus::Color(255,245,248,255)),disabled(Gdiplus::Color(255,133,154,186)),accent(Gdiplus::Color(255,255,232,169));
-            Gdiplus::Font menuFont(L"Segoe UI",float(rows.fontSize),Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+            Gdiplus::Font menuFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
             Gdiplus::StringFormat middle;middle.SetLineAlignment(Gdiplus::StringAlignmentCenter);middle.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);middle.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
             previewWindow(g,500,8,136,40);g.DrawString(wide(rows.heading).c_str(),-1,&menuFont,Gdiplus::RectF(510,8,116,40),&middle,&ink);
             previewWindow(g,list.rect[0],list.rect[1],list.rect[2],list.rect[3]);
@@ -572,7 +584,7 @@ void draw(HDC dc,int w,int h) {
     if(showingBattleArt && !story->battleEnd.completed) if(const auto result=battleVictoryPresentation(story->battle,5,
         [&](int id){return story->battleSystemMessage(id);},[&](unsigned slot){return story->battleResultMemberText(slot);})) {
         for(const auto& r:result->windows)previewWindow(g,r[0],r[1],r[2],r[3]);
-        Gdiplus::Font resultFont(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font resultFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         for(const auto& t:result->text){Gdiplus::SolidBrush ink(Gdiplus::Color(t.color&255U,t.color>>24,(t.color>>16)&255U,(t.color>>8)&255U));
             Gdiplus::StringFormat align;align.SetAlignment(t.flags==0x14?Gdiplus::StringAlignmentFar:Gdiplus::StringAlignmentNear);align.SetLineAlignment(Gdiplus::StringAlignmentCenter);
             g.DrawString(wide(t.text).c_str(),-1,&resultFont,Gdiplus::RectF(float(t.x-(t.flags==0x14?140:0)),float(t.y-10),140,20),&align,&ink);
@@ -603,13 +615,13 @@ void draw(HDC dc,int w,int h) {
         const auto& slot=scene->sentences.slots()[std::size_t(i)];if(slot.state==0) continue;
         const auto clip=g.Save();const auto& c=slot.command;g.SetClip(Gdiplus::Rect(c.x,c.y,c.width,c.height));
         for(const auto& line:scene->sentences.drawLines(i)) {
-            int x=line.anchorX;const auto width=measure(line.text);
+            int x=line.anchorX;const auto width=int(line.text.size())*6;
             if(line.alignment==0) x-=width/2;else if(line.alignment==2) x-=width;
             Gdiplus::SolidBrush brush(Gdiplus::Color(255,(line.rgb>>16)&255,(line.rgb>>8)&255,line.rgb&255));
             for(char letter:line.text) if(letter!='\n') {
                 wchar_t wc=wchar_t(static_cast<unsigned char>(letter));
                 g.DrawString(&wc,1,font.get(),Gdiplus::PointF(float(x),float(line.y)),format.get(),&brush);
-                x+=measure(std::string(1,letter));
+                x+=6;
             }
         }
         g.Restore(clip);
@@ -623,14 +635,17 @@ void draw(HDC dc,int w,int h) {
         if(!scene->messageConstants || state[FieldMessage::style]!=scene->messageConstants->u8(0x6e)) throw Unsupported("Inspection message drawing requires the retail paged style");
         const int pageSize=scene->messageConstants->u8(0x70);
         Gdiplus::SolidBrush ink(Gdiplus::Color(255,240,245,255));
-        previewWindow(g,110,276,420,100);
-        if(m.nameShown && !m.speaker.empty()) g.DrawString(wide(m.speaker).c_str(),-1,font.get(),Gdiplus::PointF(120,279),format.get(),&ink);
+        // The original layout wraps to 600 pixels. The former 400-pixel skin
+        // drew those longer lines outside its right edge.
+        previewWindow(g,10,276,620,100);
+        const auto messageClip=g.Save();g.SetClip(Gdiplus::Rect(20,280,600,84),Gdiplus::CombineModeIntersect);
+        if(m.nameShown && !m.speaker.empty()) g.DrawString(wide(m.speaker).c_str(),-1,font.get(),Gdiplus::PointF(20,280),format.get(),&ink);
         const auto first=state[FieldMessage::page]*pageSize;
         for(int i=0;i<std::min(pageSize,state[FieldMessage::shown]);++i) {
             const auto index=first+i;if(index<0 || std::size_t(index)>=m.lines.size()) continue;
-            g.DrawString(wide(m.lines[std::size_t(index)]).c_str(),-1,font.get(),Gdiplus::PointF(120,float(298+i*22)),format.get(),&ink);
+            g.DrawString(wide(m.lines[std::size_t(index)]).c_str(),-1,font.get(),Gdiplus::PointF(20,float(298+i*22)),format.get(),&ink);
         }
-        previewContinue(g,514,365);
+        g.Restore(messageClip);previewContinue(g,614,365);
     }
     if(scene->helpInput.active) {
         const auto& help=scene->helpInput;const auto& catalog=scene->helpCatalog;
@@ -674,7 +689,7 @@ void draw(HDC dc,int w,int h) {
         for(const auto& r:menu.selections)previewSelection(g,r[0],r[1],r[2],r[3]);
         auto pixels=menu.sprites.rgba;for(std::size_t i=0;i<pixels.size();i+=4)std::swap(pixels[i],pixels[i+2]);
         Gdiplus::Bitmap bitmap(640,384,640*4,PixelFormat32bppARGB,pixels.data());g.DrawImage(&bitmap,0,0,640,384);
-        Gdiplus::Font menuFont(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel),compactFont(L"Segoe UI",12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::Font menuFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel),compactFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         for(const auto& t:menu.text){Gdiplus::SolidBrush ink(Gdiplus::Color(t.color&255,t.color>>24,(t.color>>16)&255,(t.color>>8)&255));
             Gdiplus::StringFormat alignment;alignment.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
             int x=t.x,y=t.y,width=t.width;
@@ -691,8 +706,9 @@ void draw(HDC dc,int w,int h) {
         if(changed) {std::cerr<<stopped<<'\n';retainStopReport(StoryStopKind::display);}
     }
     }
-    const auto saved=g.Save();integerPreviewTransform(g,integerPreviewViewport(w,h,canvasHeight));
-    g.DrawImage(&gameImage,Gdiplus::Rect(0,0,640,384),0,0,640,384,Gdiplus::UnitPixel);g.Restore(saved);
+    const auto saved=g.Save();expandedPreviewTransform(g,viewport);
+    g.DrawImage(&gameImage,Gdiplus::Rect(area.x,area.y,area.width,area.height),0,0,area.width,area.height,Gdiplus::UnitPixel);g.Restore(saved);
+    if(display.debug) {
     std::wstring status=L"Opening story running";
     if(scene->sentences.awaitingInput()) status=L"Press Enter or Space to continue";
     if(!scene->effects->active.empty()) status=L"Original opening effect playing";
@@ -726,6 +742,8 @@ void draw(HDC dc,int w,int h) {
         :fieldInput?L"Arrows move   Enter/Space interact   P pause   F5 save   Esc menu/back   F10 pause  |  F3 audio   M mute   +/- volume"
         :L"Enter/Space continue   P pause   N step   F5 save   Esc menu/back   F10 pause  |  F3 audio   M mute   +/- volume";
     g.DrawString(controls,-1,&body,Gdiplus::PointF(20,710),&muted);
+    g.DrawString(L"F8 expanded map   F9 debug panels   F11 full screen",-1,&body,Gdiplus::PointF(20,689),&muted);
+    }
     if(audioOptionsOpen) {
         Gdiplus::SolidBrush shade(Gdiplus::Color(220,0,0,0)),panel(Gdiplus::Color(255,20,30,44)),accent(Gdiplus::Color(255,155,210,245));
         g.FillRectangle(&shade,0,48,960,576);previewWindow(g,170,145,620,400);
@@ -758,7 +776,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
     try {
         if(message==WM_PAINT) {paintPreview(window,windowBuffer,draw);return 0;}
         if(message==WM_SIZE) {InvalidateRect(window,nullptr,FALSE);return 0;}
-        if(message==WM_GETMINMAXINFO) {minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),canvasHeight);return 0;}
+        if(message==WM_GETMINMAXINFO) {minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),display.debug?canvasHeight:576);return 0;}
         if(message==WM_DPICHANGED) {resizePreviewForDpi(window,*reinterpret_cast<RECT*>(lp));return 0;}
         if(message==WM_ERASEBKGND) return 1;
         if(message==WM_KEYUP) {if(wp<heldKeys.size()) heldKeys[wp]=false;return 0;}
@@ -795,6 +813,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             return 0;
         }
         if(message==WM_KEYDOWN && !(lp&(1L<<30))) {
+            if(display.key(window,wp)){heldKeys.fill(false);return 0;}
             if(!front.playing()){menuKey(window,wp);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_F3) {audioOptionsOpen=!audioOptionsOpen;heldKeys.fill(false);updateAudioPause();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(audioOptionsOpen) {
@@ -842,6 +861,11 @@ void frontendTest(HWND window,const std::filesystem::path& directory) {
     const auto check=[](bool ok,const char* why){if(!ok)throw std::runtime_error(why);};
     const auto key=[&](WPARAM code){SendMessageW(window,WM_KEYDOWN,code,0);SendMessageW(window,WM_KEYUP,code,0);};
     const auto tick=[&]{SendMessageW(window,WM_TIMER,1,0);};
+    display.file=directory/"display.cfg";
+    key(VK_F8);key(VK_F9);key(VK_F11);
+    PreviewDisplay displayPreferences;displayPreferences.file=display.file;displayPreferences.load();
+    check(displayPreferences.expanded && !displayPreferences.debug && displayPreferences.fullscreen,"Display preferences did not persist independently");
+    key(VK_F11);key(VK_F9);key(VK_F8);
     check(!story && front.page==FrontPage::title,"Interactive startup did not remain at title");
     for(int i=0;i<5;++i)tick();check(!story,"Title timer started a game");
     snapshot(directory/"title.png",960,736);snapshot(directory/"title-large.png",1280,1000);
@@ -922,10 +946,14 @@ int wmain(int argc,wchar_t** argv) {
     int result=0;
     try {
         root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory,stateReport,debugSource,debugOutput;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
-        int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;
+        int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;unsigned benchmarkFrames=0;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
             const std::wstring option=argv[i];
+            if(option==L"--expanded-view" || option==L"--debug-panels"){
+                const std::wstring value=argv[i+1];if(value!=L"0" && value!=L"1")throw std::runtime_error("Display flag must be 0 or 1");
+                (option==L"--expanded-view"?display.expanded:display.debug)=value==L"1";continue;
+            }
             if(option==L"--capture-directory"){captureDirectory=argv[i+1];continue;}
             if(option==L"--debug-source"){debugSource=argv[i+1];continue;}
             if(option==L"--create-debug-save"){debugOutput=argv[i+1];continue;}
@@ -939,7 +967,8 @@ int wmain(int argc,wchar_t** argv) {
             if(option==L"--soundtrack") {const std::wstring value=argv[i+1];if(value!=L"original" && value!=L"chiptune")throw std::runtime_error("Unknown soundtrack");requestedSoundtrack=value==L"chiptune"?Soundtrack::chiptune:Soundtrack::original;continue;}
             std::size_t used=0;const std::wstring number=argv[i+1];const auto n=std::stoll(number,&used);
             if(used!=number.size() || n<0 || n>100000) throw std::runtime_error("Invalid preview tick");
-            if(option==L"--capture-interval"){if(n<1)throw std::runtime_error("Capture interval must be positive");captureInterval=unsigned(n);}
+            if(option==L"--benchmark-frames"){if(n<1 || n>1000)throw std::runtime_error("Benchmark frames must be 1..1000");benchmarkFrames=unsigned(n);}
+            else if(option==L"--capture-interval"){if(n<1)throw std::runtime_error("Capture interval must be positive");captureInterval=unsigned(n);}
             else if(option==L"--tick") ticks=unsigned(n);else if(option==L"--confirm-tick") confirmTick=unsigned(n);else if(option==L"--key-tick") keyTicks.push_back(unsigned(n));
             else if(option==L"--right-tick") rightTicks.push_back(unsigned(n));
             else if(option==L"--down-tick") downTicks.push_back(unsigned(n));
@@ -956,12 +985,20 @@ int wmain(int argc,wchar_t** argv) {
             else if(option==L"--show-audio-options") {if(n>1)throw std::runtime_error("Audio options must be 0 or 1");showAudioOptions=n!=0;}
             else throw std::runtime_error("Unknown preview option");
         }
-        font=std::make_unique<Gdiplus::Font>(L"Segoe UI",16.0f,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
-        if(font->GetLastStatus()!=Gdiplus::Ok) throw std::runtime_error("Windows presentation font unavailable");
+        layoutFont=std::make_unique<Gdiplus::Font>(L"Segoe UI",16.0f,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        if(layoutFont->GetLastStatus()!=Gdiplus::Ok) throw std::runtime_error("Windows replay font unavailable");
+        const auto module=GetModuleHandleW(nullptr);const auto resource=FindResourceW(module,MAKEINTRESOURCEW(101),MAKEINTRESOURCEW(10));
+        if(!resource)throw std::runtime_error("Embedded pixel font unavailable");
+        const auto data=LoadResource(module,resource);pixelFonts=std::make_unique<Gdiplus::PrivateFontCollection>();
+        if(pixelFonts->AddMemoryFont(LockResource(data),int(SizeofResource(module,resource)))!=Gdiplus::Ok)throw std::runtime_error("Cannot load pixel font");
+        pixelFamily=std::make_unique<Gdiplus::FontFamily>();int families=0;pixelFonts->GetFamilies(1,pixelFamily.get(),&families);
+        if(families!=1)throw std::runtime_error("Pixel font family unavailable");
+        font=std::make_unique<Gdiplus::Font>(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         measuringImage=std::make_unique<Gdiplus::Bitmap>(1,1,PixelFormat32bppARGB);measuring=std::make_unique<Gdiplus::Graphics>(measuringImage.get());
         format=std::make_unique<Gdiplus::StringFormat>(Gdiplus::StringFormat::GenericTypographic());
         format->SetFormatFlags(format->GetFormatFlags()|Gdiplus::StringFormatFlagsMeasureTrailingSpaces);
         if(!output && !frontendDirectory) {
+            display.interactive();
             wchar_t executable[32768];const auto count=GetModuleFileNameW(nullptr,executable,32768);
             if(count && count<32768) {audioSettingsFile=std::filesystem::path(executable).parent_path()/"opening-audio.cfg";saveDirectory=std::filesystem::path(executable).parent_path()/"saves";
                 const auto preferences=loadAudioPreferences(audioSettingsFile);audioMuted=preferences.muted;audioVolume=preferences.volume;audioSoundtrack=preferences.soundtrack;}
@@ -983,7 +1020,7 @@ int wmain(int argc,wchar_t** argv) {
             c.savedAt=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
             StoryReplay verify(c,c.assets,c.layout,root,configureStory);while(!verify.step()){}auto verified=verify.take();if(!verified->debugProfile||storyStateFingerprint(*verified)!=c.state)throw std::runtime_error("Debug preparation did not reproduce");
             writeStoryCheckpoint(*debugOutput,c);std::cout<<"DEBUG_SAVE Sol0 Nacht4 level30 frame="<<c.frame<<" map="<<c.map<<" generation="<<c.generation<<" layout="<<c.layout<<" state="<<c.state<<'\n';
-            format.reset();measuring.reset();measuringImage.reset();font.reset();Gdiplus::GdiplusShutdown(token);return 0;
+            format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();Gdiplus::GdiplusShutdown(token);return 0;
         }
         if(!output && !frontendDirectory && !captureDirectory){wchar_t executable[32768];const auto n=GetModuleFileNameW(nullptr,executable,32768);
             if(n && n<32768)captureDirectory=std::filesystem::path(executable).parent_path()/"reports"/"automatic-stops";}
@@ -1019,7 +1056,16 @@ int wmain(int argc,wchar_t** argv) {
                 else if(frontSnapshot=="options")front.open(FrontPage::options);
                 else throw std::runtime_error("Unknown title snapshot screen");
             }
-            audioOptionsOpen=showAudioOptions;snapshot(*output,outputWidth,outputHeight);
+            audioOptionsOpen=showAudioOptions;
+            if(benchmarkFrames){
+                Gdiplus::Bitmap target(outputWidth,outputHeight,PixelFormat32bppARGB);Gdiplus::Graphics graphics(&target);const auto dc=graphics.GetHDC();
+                PreviewBuffer buffer;buffer.present(dc,outputWidth,outputHeight,draw);
+                const auto start=std::chrono::steady_clock::now();
+                for(unsigned i=0;i<benchmarkFrames;++i)buffer.present(dc,outputWidth,outputHeight,draw);
+                const auto ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count()/benchmarkFrames;
+                graphics.ReleaseHDC(dc);std::cout<<"PAINT_BENCHMARK frames="<<benchmarkFrames<<" ms_per_frame="<<ms<<" expanded="<<display.expanded<<" debug="<<display.debug<<" size="<<outputWidth<<'x'<<outputHeight<<'\n';
+            }
+            snapshot(*output,outputWidth,outputHeight);
             if(stateReport){std::ofstream out(*stateReport);if(!out)throw std::runtime_error("Cannot write snapshot state report");writeStopReport(out);}
             if(story){
             std::cout<<"frame="<<frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration<<" awaiting_input="<<(scene->sentences.awaitingInput() || scene->message.active() || scene->nameInput.active)<<" awaiting_key="<<story->loop->awaitingKey()<<" sentence_enabled="<<scene->sentences.enabled()<<" message_mode="<<scene->message.words[FieldMessage::mode]<<" name_menu="<<scene->nameInput.active<<'\n';
@@ -1028,7 +1074,7 @@ int wmain(int argc,wchar_t** argv) {
         } else {
             if(stateReport)throw std::runtime_error("State report requires a developer snapshot");
             if(confirmTick || !keyTicks.empty() || !rightTicks.empty() || !downTicks.empty() || !upTicks.empty() || !leftTicks.empty() || !backTicks.empty() || !menuTicks.empty()) throw std::runtime_error("Input ticks are snapshot/test inputs; interactive mode uses key presses");
-            if(outputSize)throw std::runtime_error("Snapshot dimensions require --snapshot");
+            if(outputSize || benchmarkFrames)throw std::runtime_error("Snapshot dimensions/benchmark require --snapshot");
             const auto instance=GetModuleHandleW(nullptr);WNDCLASSW type{};type.lpfnWndProc=windowProc;type.hInstance=instance;
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
@@ -1037,11 +1083,11 @@ int wmain(int argc,wchar_t** argv) {
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}
-            else {ShowWindow(window,SW_SHOW);UpdateWindow(window);MSG msg;BOOL status;
+            else {ShowWindow(window,SW_SHOW);display.applyFullscreen(window);UpdateWindow(window);MSG msg;BOOL status;
             while((status=GetMessageW(&msg,nullptr,0,0))>0) {TranslateMessage(&msg);DispatchMessageW(&msg);}
             if(status<0) throw std::runtime_error("Window loop failed");
             }
         }
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';result=1;}
-    automaticCapture.reset();audio.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();Gdiplus::GdiplusShutdown(token);return result;
+    automaticCapture.reset();audio.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();Gdiplus::GdiplusShutdown(token);return result;
 }

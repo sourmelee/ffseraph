@@ -47,6 +47,21 @@ void live(const std::filesystem::path& root) {
         require(s.frame==frame && s.mapGeneration==generation && s.randomDraws==draws && s.battle.words==battle && s.loop.get()==loop && s.scene.nextFrameTriggers.size()==triggers.size(),"Drawing advanced live game ownership");
         for(unsigned i=0;i<64;++i) require(s.actors->at(i).words==actors[i].words && s.characterAnimations[i].clock.phase==phases[i],"Drawing mutated actors/animation phase");
         if(maps.insert(s.mapId).second) {
+            if(s.mapId==1){
+                const auto expanded=renderFieldStoryArea(s,c,{-160,-96,960,576}).pixels;
+                require(expanded.width==960 && expanded.height==576,"Expanded map dimensions");
+                for(int y=0;y<384;++y)for(int x=0;x<640;++x)for(int k=0;k<4;++k)
+                    require(expanded.rgba[((y+96)*960+x+160)*4+k]==image.pixels.rgba[(y*640+x)*4+k],"Expanding map changed the central view");
+                const auto mode=s.work.miniMapMode;const auto zoom=s.work.selection[17];
+                s.work.miniMapMode=1;s.work.selection[17]=3000;
+                require(renderFieldView(s,c).pixels.rgba==image.pixels.rgba,"Fractional world zoom did not snap to 1x");
+                s.work.selection[17]=1800;const auto enlarged=renderFieldView(s,c).pixels;
+                for(int y=0;y<384;++y)for(int x=0;x<640;++x)for(int k=0;k<4;++k)
+                    require(enlarged.rgba[(y*640+x)*4+k]==image.pixels.rgba[((y/2+96)*640+x/2+160)*4+k],"World pixels are not exact 2x blocks");
+                require(s.work.selection[17]==1800,"Presentation mutated original zoom owner");
+                s.work.miniMapMode=mode;s.work.selection[17]=zoom;
+                std::cout<<"Expanded Map1 central crop and integer world zoom pass\n";
+            }
             std::cout<<"RENDER frame="<<s.frame<<" map="<<s.mapId<<" layers="<<image.layers.size()<<" actors="<<image.actors.size()<<" far="<<image.farBindings<<'\n';
         }
         ++renders;

@@ -1,8 +1,12 @@
 # Native rendering preview (0.1.16)
 
-Current0.1.96: all preview game images use centered integer-only 1×/2×/3×
+All preview game images use centered integer-only 1×/2×/3×
 nearest-neighbor scaling with borders. Per-Monitor V2 awareness prevents Windows
 from applying a fractional bitmap stretch. [Policy and resize verification](INTEGER_SCALING.md).
+
+F8 expands map views for testing, F9 hides/shows debug panels and F11 toggles
+borderless full screen. Display preferences persist independently of saves.
+Opening Preview's dialogue and in-game menus use embedded pixel text.
 
 FFSeraph has a native Win32/GDI+ preview using the original background and enemy
 48 assets. It is separate from the console battle-script harness. No Android

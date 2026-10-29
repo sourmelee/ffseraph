@@ -1,5 +1,58 @@
 # Integer-only game presentation
 
+## Display controls (2026-10-29)
+
+- **F8:** toggle expanded map rendering for debug/testing. Keep the integer scale
+  of the fixed view and render additional scenery into the unused space. This
+  also works between visible debug panels. Scripts continue without automatically
+  returning to fixed framing. Camera/gameplay owners remain unchanged.
+- **F9:** show/hide desktop debug panels. With panels hidden, the game uses the
+  complete client area and clears unused borders to black.
+- **F11:** toggle borderless full screen on the current monitor. Restore the
+  previous window placement and frame on exit. This does not change F8/F9.
+
+The three preferences are stored in `preview-display.cfg` beside the executables,
+shared by the previews. Defaults are fixed view, debug panels visible, windowed.
+Menus, dialogue and HUD stay in the centered native 640×384 area; battles remain
+fixed. At sizes that cannot divide into complete scaled pixels, subpixel-width
+remainders are black. Finite map edges are not invented or stretched; existing
+wrapping layers repeat. The native camera still obeys its original limits.
+
+Opening Preview and Walk/NPC Preview support expanded maps. The standalone
+battle preview supports F9/F11, with F8 remembered for map previews.
+
+The desktop world's flat-view adapter now rounds inverse zoom to the nearest
+integer, with a minimum of 1×. The original zoom/camera controller values stay
+unchanged for gameplay/replay. `fieldZoomPixels` retains its historical sampler
+for original-contract tests; `renderFieldView` applies the PC presentation policy.
+Perspective, oblique projection and fog remain existing limitations.
+
+Opening Preview's dialogue and in-game menus use embedded PixelMplus12 Regular,
+at its native 12-pixel size with single-bit glyphs. Nearest-neighbor integer
+enlargement preserves the grid. No font installation is needed. This is a PC
+stylistic choice, not the original Android Java font rasterizer. Source and
+license: [PixelMplus](https://github.com/itouhiro/PixelMplus),
+[bundled attribution](../third_party/pixelmplus/README.md).
+
+Dialogue boxes now provide the 600-pixel interior used by the original wrapping
+callback, rather than a 400-pixel interior. Original line breaks and paging are
+retained. Historical Segoe UI measurements remain exclusively in replay layout
+callbacks so saved journals keep their fingerprints and timing; displayed glyphs
+use the new pixel font. Desktop headings/debug information retain their font.
+
+Developer snapshots ignore saved display preferences. Use `--expanded-view 0|1`
+and `--debug-panels 0|1` with `--snapshot`, `--snapshot-width` and
+`--snapshot-height` for reproducible captures.
+
+Add `--benchmark-frames N` (1..1000) to time repeated paints of that same snapshot
+without advancing gameplay or including PNG encoding. The benchmark includes
+scene rasterization, UI composition, integer enlargement and buffered blitting.
+MSVC Release runtime and preview targets explicitly enable optimization so an
+empty local `CMAKE_CXX_FLAGS_RELEASE` cannot disable it. Unmodified tiles use an
+integer copy/blend path; active palette changes retain the general renderer.
+
+## Original fixed-view policy
+
 Opening Preview, Walk/NPC Preview and the standalone battle preview fit the
 native 640×384 game image at 1×, 2×, 3× or another whole-number multiplier.
 The largest fitting multiplier is used, with an integer origin and centered
