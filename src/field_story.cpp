@@ -1275,6 +1275,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 };
                 menu.clearWaitEffect=commit.clearWaitEffect;
                 commit.releaseMenuList=[this](unsigned i){releaseBattleControlList(battleControls,battleScene,i);};
+                commit.retainMemorandomBoundary=legacyBoundaryValidation_=="EndBattleMenu Memorandom memory source/model discrepancy";
                 menu.endMenu=[&](bool accepted){endBattleMenu(battle,battlePersistent,accepted,commit);record("BattleMenuExec.EndBattleMenu");};
                 stepBattleCommandMenu(battle,battlePersistent,memberTables.initial.passives,menu);
                 execBattleTopMessageTimer(battle,input.up,gates.reserveSE);record("BattleMain.TopMessageExec");

@@ -1,0 +1,334 @@
+#include "battle_ailments.h"
+#include "battle_shapes.h"
+#include "battle_auto_command.h"
+#include "battle_petrification.h"
+#include "battle_incapacitation.h"
+#include "battle_spells.h"
+#include "battle_script_physical.h"
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#endif
+#include "story_save.h"
+#include "debug_profile.h"
+#include <algorithm>
+#include <chrono>
+#include <cstring>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
+
+namespace seraph {
+namespace {
+constexpr unsigned maxTicks=1000000,maxRecords=100000;
+constexpr std::uintmax_t maxFile=8*1024*1024;
+// A portable corruption/compatibility checksum, not an authentication primitive.
+struct Fingerprint {
+    std::uint64_t value=14695981039346656037ULL;
+    void byte(unsigned char c){value=(value^c)*1099511628211ULL;}
+    void number(std::uint64_t n){for(unsigned i=0;i<8;++i){byte(n&255U);n>>=8;}}
+    void text(const std::string& s){number(s.size());for(unsigned char c:s)byte(c);}
+    template<class T>void words(const T& a){for(const auto n:a)number(std::uint64_t(n));}
+};
+void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
+void validate(const StoryInput& a) {
+    require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
+    const int kind=int(a.kind);require(kind>=0 && kind<=11,"Unknown checkpoint input");
+    require((a.keys&~0x7f0e80U)==0,"Unknown checkpoint key");
+    require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
+    if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
+    else require(a.repeat==1 && !a.keys && !a.confirm,"Invalid checkpoint edit");
+    if(a.kind==StoryInput::Kind::debugDragoonLoadout)require(a.text.empty(),"Invalid Dragoon loadout input");
+    if(a.kind==StoryInput::Kind::debugMemorandomLoadout)require(a.text.empty(),"Invalid Memorandom loadout input");
+    if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
+    else require(a.amount>=-10000 && a.amount<=10000 && a.text.empty(),"Invalid checkpoint scroll");
+    if((a.kind==StoryInput::Kind::restore || a.kind==StoryInput::Kind::fieldMenu || a.kind==StoryInput::Kind::fieldMenuItems || a.kind==StoryInput::Kind::fieldMenuMagic || a.kind==StoryInput::Kind::fieldMenuEquipment || a.kind==StoryInput::Kind::debugProfileSolNacht || a.kind==StoryInput::Kind::fieldMenuEquipmentAuto))require(a.text.empty(),"Invalid checkpoint restore");
+}
+}
+void StoryJournal::append(const StoryInput& a) {
+    validate(a);require(a.repeat==1,"Append one live input at a time");
+    require(ticks<maxTicks && inputs.size()<maxRecords,"This checkpoint has reached its session length limit");
+    if(a.kind==StoryInput::Kind::tick){++ticks;
+        if(!inputs.empty()){auto& last=inputs.back();if(last.kind==a.kind && last.keys==a.keys && last.confirm==a.confirm){++last.repeat;return;}}
+    }
+    inputs.push_back(a);
+}
+FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
+    switch(a.kind) {
+    case StoryInput::Kind::tick:return s.tick(a.keys,a.confirm);
+    case StoryInput::Kind::fieldMenu:s.requestFieldMenu(false,false,false,false);break;
+    case StoryInput::Kind::fieldMenuItems:s.requestFieldMenu(true,false,false,false);break;
+    case StoryInput::Kind::fieldMenuMagic:s.requestFieldMenu(true,true,false,false);break;
+    case StoryInput::Kind::fieldMenuEquipment:s.requestFieldMenu(true,true,true,false);break;
+    case StoryInput::Kind::fieldMenuEquipmentAuto:s.requestFieldMenu(true,true,true,true);break;
+    case StoryInput::Kind::debugProfileSolNacht:applySolNachtDebugProfile(s);break;
+    case StoryInput::Kind::debugDragoonLoadout:applyDragoonDebugLoadout(s);break;
+    case StoryInput::Kind::debugMemorandomLoadout:applyMemorandomDebugLoadout(s);break;
+    case StoryInput::Kind::name:
+        require(s.scene.nameInput.active && s.scene.nameInput.stage==1,"Checkpoint name entry is out of sequence");s.scene.nameInput.edit(a.text);break;
+    case StoryInput::Kind::restore:
+        require(s.scene.nameInput.active,"Checkpoint name restore is out of sequence");s.scene.nameAction=FieldNameAction::restore;break;
+    case StoryInput::Kind::scroll:
+        require(s.scene.helpInput.active && s.scene.helpInput.stage==1,"Checkpoint Help scroll is out of sequence");s.scene.helpInput.scrollBy(a.amount,s.scene.helpCatalog);break;
+    }
+    return {};
+}
+static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=false) {
+    Fingerprint h;h.number(s.frame);
+    if(s.debugProfile){h.text("DebugProfile122");h.number(s.debugProfile);h.number(s.battlePersistent.learnedJobs);}
+    if(s.debugProfile==3){h.text("Memorandom149");h.number(s.battlePersistent.configCommandMemory);}
+    if(!legacy){h.number(s.fieldScene.fbd0);h.number(s.playerControl.keyActive);h.number(s.playerControl.moveEnded);h.number(s.playerControl.idleTicks);}
+    h.number(s.mapId);h.number(s.mapGeneration);h.number(s.randomDraws);
+    h.number(s.battleGame.current);h.number(s.battleGame.requested);h.number(s.battlePersistent.random.used());h.words(s.battle.words);
+    for(const auto& [id,m]:s.battlePersistent.members){h.number(id);h.words(m.words);}
+    for(unsigned bank=0;bank<5;++bank) {
+        constexpr int flags[]{128,512,96,512,32},vars[]{128,80,512,24,8};
+        for(int i=0;i<flags[bank];++i)h.number(s.banks.flag(bank,i));
+        for(int i=0;i<vars[bank];++i)h.number(s.banks.variable(bank,i));
+    }
+    if(s.actors)for(unsigned i=0;i<64;++i)h.words(s.actors->at(i).words);
+    if(s.scene.partyMembers)h.words(s.scene.partyMembers->ids());
+    if(s.banks.inventory){h.number(s.banks.inventory->activeBag);for(const auto& a:s.banks.inventory->counts)h.words(a);for(const auto& a:s.banks.inventory->slots)h.words(a);}
+    if(s.scene.money){h.words(s.scene.money->wallets);h.number(s.scene.money->side);}
+    for(const auto& name:s.names.members)h.text(name);
+    h.text(s.scene.nameInput.text);h.number(s.scene.nameInput.stage);h.number(s.scene.nameInput.active);
+    h.number(s.scene.helpInput.active);h.number(s.scene.helpInput.stage);h.number(s.scene.helpInput.scroll);
+    h.number(s.lifecycle.size());h.number(s.loop?s.loop->rootCount():0);
+    if(s.loop)for(const auto& t:s.loop->trace()){h.number(t.event);h.number(t.block);h.number(t.sourceOffset);}
+    if(s.fieldMenu.active()){h.text("FieldMenu109");h.words(s.fieldMenu.state.words);h.number(s.fieldMenu.previousKeys);h.text(s.fieldMenu.notice);}
+    if(s.fieldMenu.active()&&s.fieldMenu.itemsEnabled)h.text("FieldItems119.enabled");
+    if(s.fieldItemsPending())h.text("FieldItems119.pending");
+    if(s.fieldMagicPending())h.text("FieldMagic120.pending");
+    if(s.fieldEquipmentAutoPending())h.text("FieldEquipmentAuto122.pending");
+    if(s.fieldMenu.active()&&s.fieldMenu.equipmentAutoEnabled)h.text("FieldEquipmentAuto122.enabled");
+    if(s.fieldEquipmentPending())h.text("FieldEquipment121.pending");
+    if(s.fieldMenu.active()&&s.fieldMenu.equipmentEnabled){const auto& e=s.fieldMenu.equipment;h.text("FieldEquipment121.enabled");h.number(e.ids.size());h.words(e.ids);h.number(e.keys.size());h.words(e.keys);h.number(e.cursor);}
+    if(s.fieldMenu.active()&&s.fieldMenu.magicEnabled){const auto& m=s.fieldMenu.magic;h.text("FieldMagic120.enabled");h.number(m.commands.size());h.words(m.commands);h.number(m.commandEnabled.size());h.words(m.commandEnabled);h.number(m.spells.size());h.words(m.spells);h.words(m.icons);h.words(m.selectable);h.number(m.columns);h.number(m.cursor);}
+
+    // The new event2 owner is explicit, while all pre124 palette profiles keep
+    // their historical fingerprint shape. Float bits include active color work.
+    for(int id=0;id<512;++id)if(s.resources.palette.controllers.controller(id).magicRotate||s.resources.palette.controllers.controller(id).statusRotate||s.resources.palette.controllers.controller(id).statusColor){
+        const auto& c=s.resources.palette.controllers.controller(id);const auto& t=s.resources.palette.controllers.texture(id);
+        h.text(c.statusColor?"BattleStatusColor128":c.statusRotate?"BattleStatusPalette126":"BattleMagicPalette124");h.number(id);h.number(c.flags);h.number(c.elapsed);h.number(c.duration);h.number(c.loops);h.number(c.reverse);
+        h.number(c.eventMode);h.number(c.eventLoops);h.number(c.staticAttackFlash);h.number(c.staticDisappearance);h.number(c.scriptFade);
+        const auto color=[&](const PaletteColor& p){h.number(p.blend);h.number(p.staticDisappearance);h.number(p.eventBlend);
+            for(const auto& array:{p.multiply,p.add})for(float n:array){std::uint32_t bits;std::memcpy(&bits,&n,sizeof(bits));h.number(bits);}};
+        color(c.target);color(c.eventStart);color(c.eventEnd);h.number(t.valid);h.number(t.references);color(t.color);
+    }
+    if(s.battleGame.current==4&&battleStrikeScriptFrame(s.battle,s.battleScene.script)==161){
+        h.text("ScriptedStrikeOrder146");for(const auto& model:s.battleModels)h.number(model.objectPriority);
+    }
+    return h.value;
+}
+std::uint64_t storyStateFingerprint(const FieldStoryRuntime& s){return stateFingerprint(s);}
+std::uint64_t storyAssetFingerprint(const std::filesystem::path& root) {
+    std::vector<std::filesystem::path> files;
+    for(const auto& e:std::filesystem::recursive_directory_iterator(root))if(e.is_regular_file())files.push_back(e.path());
+    std::sort(files.begin(),files.end());Fingerprint h;
+    for(const auto& p:files){h.text(p.lexically_relative(root).generic_string());h.number(std::filesystem::file_size(p));
+        std::ifstream in(p,std::ios::binary);require(bool(in),"Cannot check game data for saves");char buf[65536];
+        while(in){in.read(buf,sizeof(buf));for(std::streamsize i=0;i<in.gcount();++i)h.byte(static_cast<unsigned char>(buf[i]));}
+        require(in.eof(),"Game data could not be read");
+    }
+    require(!files.empty(),"No game data found");return h.value;
+}
+StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
+    require(std::filesystem::file_size(path)<=maxFile,"Save file is too large");std::ifstream in(path,std::ios::binary);
+    std::string bytes((std::istreambuf_iterator<char>(in)),{});require(bool(in),"Save could not be read");
+    const auto end=bytes.rfind("\nchecksum ");require(end!=std::string::npos,"Save file is incomplete");
+    Fingerprint hash;const auto payload=bytes.substr(0,end+1);hash.text(payload);std::istringstream checksum(bytes.substr(end+10));std::uint64_t expected=0;std::string extra;
+    require(bool(checksum>>expected) && !(checksum>>extra) && hash.value==expected,"Save file is damaged");
+    std::istringstream data(payload);std::string magic;unsigned format=0,count=0;StoryCheckpoint c;
+    require(bool(data>>magic>>format>>std::quoted(c.runtime)) && magic=="FFSERAPH_CHECKPOINT" && format==1,"Save format is not supported");
+    require(c.runtime==checkpointRuntime || c.runtime=="0.1.147" || c.runtime=="0.1.97" || c.runtime=="0.1.98" || c.runtime=="0.1.99" || c.runtime=="0.1.100" || c.runtime=="0.1.101" || c.runtime=="0.1.102" || c.runtime=="0.1.103" || c.runtime=="0.1.104" || c.runtime=="0.1.105" || c.runtime=="0.1.106" || c.runtime=="0.1.107" || c.runtime=="0.1.108" || c.runtime=="0.1.109" || c.runtime=="0.1.110" || c.runtime=="0.1.111" || c.runtime=="0.1.112" || c.runtime=="0.1.113" || c.runtime=="0.1.114" || c.runtime=="0.1.115" || c.runtime=="0.1.116" || c.runtime=="0.1.117" || c.runtime=="0.1.118" || c.runtime=="0.1.119" || c.runtime=="0.1.120" || c.runtime=="0.1.121" || c.runtime=="0.1.122" || c.runtime=="0.1.123" || c.runtime=="0.1.124" || c.runtime=="0.1.125" || c.runtime=="0.1.126" || c.runtime=="0.1.146" || c.runtime=="0.1.145" || c.runtime=="0.1.144" || c.runtime=="0.1.143" || c.runtime=="0.1.142" || c.runtime=="0.1.141" || c.runtime=="0.1.140" || c.runtime=="0.1.139" || c.runtime=="0.1.138" || c.runtime=="0.1.137" || c.runtime=="0.1.136" || c.runtime=="0.1.135" || c.runtime=="0.1.134" || c.runtime=="0.1.133" || c.runtime=="0.1.132" || c.runtime=="0.1.131" || c.runtime=="0.1.130" || c.runtime=="0.1.129" || c.runtime=="0.1.128" || c.runtime=="0.1.127","Save belongs to a different FFSeraph version");
+    require(bool(data>>c.assets>>c.layout>>c.state>>c.savedAt>>c.seed>>c.frame>>c.map>>c.generation>>std::quoted(c.boundary)>>count),"Save file is incomplete");
+    require(c.boundary.size()<=2048 && count<=maxRecords,"Save file has invalid metadata");
+    for(unsigned i=0;i<count;++i){StoryInput a;int kind=0,confirm=0;
+        require(bool(data>>kind>>a.repeat>>a.keys>>confirm>>a.amount>>std::quoted(a.text)) && (confirm==0 || confirm==1),"Save input is incomplete");
+        a.kind=StoryInput::Kind(kind);a.confirm=confirm!=0;validate(a);
+        if(a.kind==StoryInput::Kind::tick){require(c.journal.ticks<=maxTicks-a.repeat,"Save session is too long");c.journal.ticks+=a.repeat;}
+        c.journal.inputs.push_back(std::move(a));
+    }
+    require(!(data>>extra),"Unexpected data in save");return c;
+}
+void writeStoryCheckpoint(const std::filesystem::path& path,const StoryCheckpoint& c) {
+    std::ostringstream data;data<<"FFSERAPH_CHECKPOINT 1 "<<std::quoted(c.runtime)<<'\n'<<c.assets<<' '<<c.layout<<' '<<c.state<<' '<<c.savedAt<<' '<<c.seed<<' '<<c.frame<<' '<<c.map<<' '<<c.generation<<' '<<std::quoted(c.boundary)<<' '<<c.journal.inputs.size()<<'\n';
+    require(c.journal.inputs.size()<=maxRecords && c.journal.ticks<=maxTicks,"Save session is too long");
+    for(const auto& a:c.journal.inputs){validate(a);data<<int(a.kind)<<' '<<a.repeat<<' '<<a.keys<<' '<<a.confirm<<' '<<a.amount<<' '<<std::quoted(a.text)<<'\n';}
+    const auto payload=data.str();require(payload.size()<maxFile-64,"Save file is too large");Fingerprint hash;hash.text(payload);
+    std::filesystem::create_directories(path.parent_path());auto temporary=path;temporary+=L".tmp-"+std::to_wstring(std::chrono::steady_clock::now().time_since_epoch().count());
+    try {
+        {std::ofstream out(temporary,std::ios::binary|std::ios::trunc);out<<payload<<"checksum "<<hash.value<<'\n';out.close();require(bool(out),"Save could not be written");}
+#ifdef _WIN32
+        require(MoveFileExW(temporary.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)!=0,"Save could not be replaced");
+#else
+        std::filesystem::rename(temporary,path);
+#endif
+    }catch(...){std::error_code ignored;std::filesystem::remove(temporary,ignored);throw;}
+}
+StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t layout,const std::filesystem::path& root,
+    const std::function<void(FieldStoryRuntime&)>& configure):checkpoint_(std::move(c)),root_(root),configure_(configure) {
+    legacy_=checkpoint_.runtime=="0.1.97";versionUpgrade_=checkpoint_.runtime!=checkpointRuntime;
+    require((checkpoint_.runtime==checkpointRuntime || checkpoint_.runtime=="0.1.147" || legacy_ || checkpoint_.runtime=="0.1.98" || checkpoint_.runtime=="0.1.99" || checkpoint_.runtime=="0.1.100" || checkpoint_.runtime=="0.1.101" || checkpoint_.runtime=="0.1.102" || checkpoint_.runtime=="0.1.103" || checkpoint_.runtime=="0.1.104" || checkpoint_.runtime=="0.1.105" || checkpoint_.runtime=="0.1.106" || checkpoint_.runtime=="0.1.107" || checkpoint_.runtime=="0.1.108" || checkpoint_.runtime=="0.1.109" || checkpoint_.runtime=="0.1.110" || checkpoint_.runtime=="0.1.111" || checkpoint_.runtime=="0.1.112" || checkpoint_.runtime=="0.1.113" || checkpoint_.runtime=="0.1.114" || checkpoint_.runtime=="0.1.115" || checkpoint_.runtime=="0.1.116" || checkpoint_.runtime=="0.1.117" || checkpoint_.runtime=="0.1.118" || checkpoint_.runtime=="0.1.119" || checkpoint_.runtime=="0.1.120" || checkpoint_.runtime=="0.1.121" || checkpoint_.runtime=="0.1.122" || checkpoint_.runtime=="0.1.123" || checkpoint_.runtime=="0.1.124" || checkpoint_.runtime=="0.1.125" || checkpoint_.runtime=="0.1.126" || checkpoint_.runtime=="0.1.146" || checkpoint_.runtime=="0.1.145" || checkpoint_.runtime=="0.1.144" || checkpoint_.runtime=="0.1.143" || checkpoint_.runtime=="0.1.142" || checkpoint_.runtime=="0.1.141" || checkpoint_.runtime=="0.1.140" || checkpoint_.runtime=="0.1.139" || checkpoint_.runtime=="0.1.138" || checkpoint_.runtime=="0.1.137" || checkpoint_.runtime=="0.1.136" || checkpoint_.runtime=="0.1.135" || checkpoint_.runtime=="0.1.134" || checkpoint_.runtime=="0.1.133" || checkpoint_.runtime=="0.1.132" || checkpoint_.runtime=="0.1.131" || checkpoint_.runtime=="0.1.130" || checkpoint_.runtime=="0.1.129" || checkpoint_.runtime=="0.1.128" || checkpoint_.runtime=="0.1.127") && checkpoint_.assets==assets && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
+    if(legacy_ && checkpoint_.boundary=="Live player input movement is not integrated") {
+        require(!checkpoint_.journal.inputs.empty(),"Legacy input boundary has no input");
+        const auto& last=checkpoint_.journal.inputs.back();
+        require(last.kind==StoryInput::Kind::tick && last.repeat==1 && !last.confirm && (last.keys&0xf0000U) &&
+            checkpoint_.map==1 && checkpoint_.generation==12 && (checkpoint_.frame==7866 || checkpoint_.frame==8226),"Legacy walking boundary cannot be upgraded");
+        // Verify the exact old failed tick, including its event-loop mutations,
+        // before rebuilding the prefix without that failed input.
+        legacyInputBoundary_=true;
+    }
+    if(checkpoint_.runtime=="0.1.98" && (checkpoint_.boundary=="StartSelectCommand requires StartBattleMenuSkill" ||
+        checkpoint_.boundary=="Field reference target 15 requires an unimplemented service at event 262 block 34 offset 3920")) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy Item boundary has no input");legacyInputBoundary_=true;
+    }
+    if(checkpoint_.runtime=="0.1.99" && checkpoint_.boundary=="Field reference target 18 requires an unimplemented service at event 262 block 68 offset 4469") {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy encounter boundary has no input");legacyInputBoundary_=true;
+    }
+    if(checkpoint_.runtime=="0.1.100" && checkpoint_.boundary=="BattleScene retained Native battle action requires static enemy attack palette: formation 4 from Map 1") {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy attack boundary has no input");legacyInputBoundary_=true;
+    }
+    if(checkpoint_.runtime=="0.1.101" && checkpoint_.boundary=="BattleScene retained ReflectionDamage requires DeadBtlCharacter: formation 4 from Map 1") {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy death boundary has no input");legacyInputBoundary_=true;
+    }
+    if(checkpoint_.runtime=="0.1.102" && checkpoint_.boundary.rfind("BattleScene retained ChrActionExec action 24 step 0 requires its native handler: formation ",0)==0) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy disappearance boundary has no input");legacyInputBoundary_=true;
+    }
+    if(checkpoint_.runtime=="0.1.103" && checkpoint_.boundary.rfind("BattleScene retained SetAtkTargetBuf requires original enemy fallback selection: formation ",0)==0) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy target fallback boundary has no input");legacyInputBoundary_=true;
+    }
+    if(checkpoint_.runtime=="0.1.104" && checkpoint_.boundary.rfind("BattleScene retained ReflectionDamage requires AddStatus: formation ",0)==0) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy status boundary has no input");legacyInputBoundary_=true;
+    }
+    if(checkpoint_.runtime=="0.1.105" && checkpoint_.boundary=="BattleScene retained CheckBattleEnd retained before EndBattleMenu victory/defeat ownership: formation 4 from Map 1") {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy victory boundary has no input");legacyInputBoundary_=true;
+    }
+    if(checkpoint_.runtime=="0.1.106" && checkpoint_.boundary=="BattleScene retained BattleScaduleWin phase 1 requires victory-pose and reward ownership: formation 4 from Map 1") {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy reward boundary has no input");legacyInputBoundary_=true;
+    }
+    if(checkpoint_.runtime=="0.1.107" && checkpoint_.boundary=="BattleScene retained BattleScaduleWin phase 2 requires EXP/AP distribution and result ownership: formation 4 from Map 1") {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy EXP boundary has no input");legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && (checkpoint_.boundary.rfind("BattleScene retained ChrActionExec action 4 step ",0)==0 ||
+        (checkpoint_.boundary.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0 && checkpoint_.boundary.find(" opcode=21 ")!=std::string::npos))){
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy command/animation boundary has no failed tick");legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && (checkpoint_.boundary=="Battle item Equip header requires equipment-change ownership" || checkpoint_.boundary=="Remembered battle item requires equipment-change ownership")) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy equipment boundary has no failed input");legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && checkpoint_.boundary=="Battle spell/category lists are not integrated") {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy spell boundary has no failed input");legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && checkpoint_.boundary.rfind("Field event reference requires owned actor/root state: target=",0)==0 && checkpoint_.boundary.find(" type=4 ")==std::string::npos) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy event query has no failed input");legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && checkpoint_.boundary=="Live walking poison damage is not integrated") {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy Poison boundary has no failed input");legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && checkpoint_.boundary.rfind("Unimplemented field opcode 90 at event ",0)==0) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy appearance boundary has no failed input");legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && checkpoint_.boundary=="Jump destination needs native moving/turning queue evaluation") {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy jump boundary has no failed input");legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && checkpoint_.boundary.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0 &&
+        checkpoint_.boundary.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos){
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy enemy request has no failed tick");legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_&&checkpoint_.boundary.find("pc=142862 opcode=104 ")!=std::string::npos){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy Dragoon transfer has no failed tick");legacyInputBoundary_=true;}
+    bool newHPBoundary=false;
+    for(int id:{7,13,19,25,26,27,31,32,33,46})newHPBoundary|=checkpoint_.boundary.rfind(
+        "BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    if(versionUpgrade_ && newHPBoundary){
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy spell family has no failed tick");legacyInputBoundary_=true;
+    }
+    bool newBlackFadeBoundary=false;
+    for(int id:{23,40,41,42,272,273,274})newBlackFadeBoundary|=checkpoint_.boundary.rfind(
+        "BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    if(versionUpgrade_&&newBlackFadeBoundary){
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy black-fade spell has no failed tick");legacyInputBoundary_=true;
+    }
+    bool newStatusBoundary=false;
+    for(int id:{4,8,15,18})newStatusBoundary|=checkpoint_.boundary.rfind(
+        "BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    if(versionUpgrade_&&newStatusBoundary){
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy status spell has no failed tick");legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_&&checkpoint_.boundary.rfind("BattleScene retained Spell 17 execution requires its native family owner: formation ",0)==0){
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy Regen spell has no failed tick");legacyInputBoundary_=true;
+    }
+    bool controlBoundary=false;
+    for(int id:{36,38,334,400,426,485,492})controlBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    if(versionUpgrade_&&controlBoundary){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy control spell has no failed tick");legacyInputBoundary_=true;}
+    bool sharedBoundary=false;
+    for(int id:{43,45,252,317,320,324,325,329,399,405,420,430,439,440,443,456,487,490})sharedBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    if(versionUpgrade_&&sharedBoundary){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy shared spell has no failed tick");legacyInputBoundary_=true;}
+    bool ailmentBoundary=false;
+    for(int id:{5,20,28,374,429})ailmentBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    if(versionUpgrade_&&ailmentBoundary){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy ailment spell has no failed tick");legacyInputBoundary_=true;}
+    consumableCompatibility_=versionUpgrade_&&checkpoint_.boundary.rfind("BattleScene retained Item-borne magic requires its native consumption owner: formation ",0)==0;
+    for(int id:{420,421,422,423,424,425,426,427,428,429,430,431,432,433,434,504})consumableCompatibility_|=versionUpgrade_&&checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    if(consumableCompatibility_)require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy consumable has no failed tick");
+    bool revivalBoundary=false;
+    for(int id:{9,24})revivalBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    if(versionUpgrade_&&revivalBoundary){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy revival spell has no failed tick");legacyInputBoundary_=true;}
+    if(versionUpgrade_&&checkpoint_.boundary.rfind("BattleScene retained ReflectionDamage requires SetEnemyTransformStatus: formation ",0)==0){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy enemy form has no failed tick");legacyInputBoundary_=true;}
+    bool shapeBoundary=false;
+    for(int id:{6,11,14,16,21,22,30,34,35,37,39,155,156,160,163,170,173,174,187,189,199,166,167,179,182,190,191,201,202,158,159,161,164,162,359,365,393})shapeBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    if(versionUpgrade_&&shapeBoundary){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy shape spell has no failed tick");legacyInputBoundary_=true;}
+    bool incapacitationBoundary=false;
+    for(int id:{10,29,343,356,373})incapacitationBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    if(versionUpgrade_&&incapacitationBoundary){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy incapacitation spell has no failed tick");legacyInputBoundary_=true;}
+    autoTargetCompatibility_=versionUpgrade_&&checkpoint_.boundary.rfind("BattleScene retained Native SetAtkTargetBuf mode 0 is not integrated: formation ",0)==0;
+    autoCommandCompatibility_=versionUpgrade_&&(checkpoint_.boundary.find("before CheckPlayerAutoCommand confused/berserk ownership")!=std::string::npos||checkpoint_.boundary.find("before CheckEnemyAutoAction confused/berserk ownership")!=std::string::npos);
+    if(autoTargetCompatibility_||autoCommandCompatibility_)require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy automatic-command stop has no failed tick");
+    sleepIntervalCompatibility_=versionUpgrade_&&checkpoint_.boundary.rfind("BattleScene retained before CheckChrStatusInterval ailment work: formation ",0)==0;
+    if(sleepIntervalCompatibility_)require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy incapacitation interval has no failed tick");
+    basicStatusCompatibility_=versionUpgrade_&&(checkpoint_.boundary.rfind("BattleScene retained AddStatus requires the original non-poison status owner: formation ",0)==0||checkpoint_.boundary.rfind("BattleScene retained ClsStatus requires its native non-poison owner: formation ",0)==0);
+    if(basicStatusCompatibility_)require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy ailment status stop has no failed tick");
+    candidate_=std::make_unique<FieldStoryRuntime>(root,checkpoint_.seed);configure(*candidate_);
+}
+bool StoryReplay::step(unsigned budget) {
+    if(ready_)return true;const auto until=std::chrono::steady_clock::now()+std::chrono::milliseconds(8);
+    while(index_<checkpoint_.journal.inputs.size() && budget--) {
+        const auto& a=checkpoint_.journal.inputs[index_];require(boundary_.empty(),"Save continues past an unfinished gameplay step");
+        const bool finalLegacyInput=(legacyInputBoundary_||basicStatusCompatibility_||sleepIntervalCompatibility_||consumableCompatibility_||autoTargetCompatibility_||autoCommandCompatibility_) && index_+1==checkpoint_.journal.inputs.size() && repetition_+1==a.repeat;
+        candidate_->legacyWalkingValidation_=legacy_ && finalLegacyInput;
+        candidate_->legacyBoundaryValidation_=finalLegacyInput?checkpoint_.boundary:std::string{};
+        try{const auto result=applyStoryInput(*candidate_,a);if(result.service)throw std::runtime_error("Save reached an unhandled field service");}
+        catch(const Unsupported& e){boundary_=e.what();}
+        if(a.kind==StoryInput::Kind::tick)++completed_;
+        if(++repetition_==a.repeat){++index_;repetition_=0;}
+        if(std::chrono::steady_clock::now()>=until)break;
+    }
+    if(index_!=checkpoint_.journal.inputs.size())return false;
+    require(candidate_->frame==checkpoint_.frame && candidate_->mapId==checkpoint_.map && candidate_->mapGeneration==checkpoint_.generation,"Save could not reproduce its location");
+    if(!rebuildingPrefix_)
+        require(boundary_==checkpoint_.boundary && stateFingerprint(*candidate_,legacy_)==checkpoint_.state,"Save could not reproduce its checkpoint");
+    else require(boundary_.empty(),"Verified legacy prefix reached an unfinished step");
+    if(consumableCompatibility_){legacyInputBoundary_=battleConsumableLegacyOwned(candidate_->battle,candidate_->battlePersistent);consumableCompatibility_=false;}
+    if(basicStatusCompatibility_){
+        const bool clearing=checkpoint_.boundary.rfind("BattleScene retained ClsStatus ",0)==0;
+        legacyInputBoundary_=basicAilmentLegacyStepOwned(candidate_->battle,clearing)||incapacitationLegacyStepOwned(candidate_->battle,clearing)||(clearing&&cureAilmentLegacyStepOwned(candidate_->battle))||shapeStatusLegacyStepOwned(candidate_->battle,clearing)||autoStatusLegacyStepOwned(candidate_->battle,clearing)||(!clearing&&petrificationLegacyStepOwned(candidate_->battle,false));basicStatusCompatibility_=false;
+    }
+    if(autoTargetCompatibility_){const auto slot=battleActorSlot(candidate_->battle.view().u64(0x6d70));
+        if(slot&&*slot>=0&&*slot<13){const auto a=candidate_->battle.actor(unsigned(*slot));const int depth=a.i32(0x608),pass=a.i32(0x41c);
+            if(depth>=0&&depth<25&&pass>=0&&pass<2){const auto off=0x508+32*unsigned(depth);legacyInputBoundary_=a.i32(off)==1&&a.i32(off+8)<=1&&a.u32(0x434+4*unsigned(pass))==0;}}
+        autoTargetCompatibility_=false;
+    }
+    if(autoCommandCompatibility_){const auto& work=candidate_->battleSchedulerMain;const unsigned k=work.stage==23?work.nextActor:work.queuedActor;
+        legacyInputBoundary_=(work.stage==23||work.stage==17)&&k<13&&(candidate_->battle.actor(k).u32(0xb4)&0x600U);autoCommandCompatibility_=false;}
+    if(sleepIntervalCompatibility_){legacyInputBoundary_=incapacitationLegacyIntervalOwned(candidate_->battle)||petrificationLegacyStepOwned(candidate_->battle,true);sleepIntervalCompatibility_=false;}
+    if(legacyInputBoundary_) {
+        // The complete archived fingerprint matched. Resume from its independently
+        // replayed successful prefix, never from a partially executed old tick.
+        if(--checkpoint_.journal.inputs.back().repeat==0)checkpoint_.journal.inputs.pop_back();--checkpoint_.journal.ticks;
+        legacyInputBoundary_=false;rebuildingPrefix_=true;boundary_.clear();index_=0;repetition_=completed_=0;
+        candidate_=std::make_unique<FieldStoryRuntime>(root_,checkpoint_.seed);configure_(*candidate_);return false;
+    }
+    if(versionUpgrade_){checkpoint_.runtime=checkpointRuntime;checkpoint_.boundary=boundary_;checkpoint_.state=storyStateFingerprint(*candidate_);}
+    ready_=true;return true;
+}
+std::unique_ptr<FieldStoryRuntime> StoryReplay::take(){require(ready_,"Save is still loading");return std::move(candidate_);}
+}

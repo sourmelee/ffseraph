@@ -1,0 +1,96 @@
+{
+  "scope": "Working source/binary hashes after complete Release and final test-only incremental builds, before complete regression.",
+  "baseline_commit": "7337847d829a2256edfb4d1e7e65af1edfc22d4d",
+  "sources": [
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "42469ffdb4b28068f345bdebaffbc6c4e7705847ffb880ee41e205567ac19149"
+    },
+    {
+      "path": "src/battle_command_commit.cpp",
+      "sha256": "8309e7daf50178bf78ff162c71c3d75e18cc0e348149359327b9dfff0db271e5"
+    },
+    {
+      "path": "src/battle_command_commit.h",
+      "sha256": "6527e9bdfa3bfc69483f2d460f27ad85b8958b54a4f71b6c48500027e10a3996"
+    },
+    {
+      "path": "src/debug_profile.cpp",
+      "sha256": "5abb873ee2507b55dc4ed1c32adfec10192a88dba3c8f1b959bc68c492ac9ec5"
+    },
+    {
+      "path": "src/debug_profile.h",
+      "sha256": "03c66a7df8c17895eac1509b70fa8ed7f1af2eaed1dbd6de8f3621277feaf109"
+    },
+    {
+      "path": "src/field_story.cpp",
+      "sha256": "b84f6e53c398c1abf6c9cbb36756a9edc1d2b7b22d0335a19cf631c10c40f997"
+    },
+    {
+      "path": "src/narration_preview.cpp",
+      "sha256": "bfe9e3acf4d3aee976c016574a1d16a0207eb3483d653331336a705bfee2e9c6"
+    },
+    {
+      "path": "src/story_save.cpp",
+      "sha256": "4e25a27f21e3f171f4e2f9b19269fc421b517597ad3d32b275e3df4022e9e327"
+    },
+    {
+      "path": "src/story_save.h",
+      "sha256": "9898624c0f1a84184c9615f05329495de248941daf61b7d9ca85a7d06ab83f4e"
+    },
+    {
+      "path": "tests/battle_controls_tests.cpp",
+      "sha256": "931afc9dab55fac76ebd65310d5e83288206902dfde96f758674e21fd5e1b920"
+    },
+    {
+      "path": "tests/battle_memorandom_live_helpers.h",
+      "sha256": "b051f1f0c0c076bf7b00b92a803e4502c73177362ac2955631992559125d4b36"
+    },
+    {
+      "path": "tests/fixtures/memorandom_arm.txt",
+      "sha256": "9b5ea191568aca88d0ef61950bdfa734cd7d8e5777226788dc7aef3fee901609"
+    },
+    {
+      "path": "tests/memorandom_story_tests.cpp",
+      "sha256": "1fccc2db17d7b26f2c6354ff2d976fa80ecd76b67239314ebb8b5b6bf979bf1b"
+    },
+    {
+      "path": "tests/memorandom_tests.cpp",
+      "sha256": "982847ce8650e310506b6c53ce490b313a9f54c3fb97987bc80cc55a5ea22351"
+    },
+    {
+      "path": "tools/export_memorandom_arm.py",
+      "sha256": "a750e6ca4168ea9abef1ebd811de88cd2696b54881b41b6bfde631eb0476cf74"
+    },
+    {
+      "path": "tools/inspect_memorandom_authority.py",
+      "sha256": "0578bf47ca77c2102278971aff5e100a892f595e95e59dfc695bc5494bd5a9b6"
+    },
+    {
+      "path": "tools/verify_memorandom_evidence.py",
+      "sha256": "d2b44df4a16b8ea8cc030176ff57430cb45a2d55bd16e283f818e77f1a69c8b4"
+    }
+  ],
+  "local_binaries": [
+    {
+      "path": "build/Release/seraph_core.lib",
+      "sha256": "a78830bf2b0045867ab065011d64e62b81e11b6b9468f3cc3d1dd4177e8bdbf8"
+    },
+    {
+      "path": "build/Release/ffseraph.exe",
+      "sha256": "9fa0d41c6ec9ea9e2b6537b907a8d2620c3c00c34fc0046bdfcfe5c2e451cdb6"
+    },
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "37cac85e08cb37adaf9581aed1210c0aa527e7c001e3dda3144213347f5b69cd"
+    },
+    {
+      "path": "build/Release/seraph_memorandom_tests.exe",
+      "sha256": "d335354f56d9caaf218c5787770d4c6370350a9c54be8eabd0437214b7ce478c"
+    },
+    {
+      "path": "build/Release/seraph_memorandom_story_tests.exe",
+      "sha256": "992e37b89e58751940ca25f9923da69760ef26dac0b81c50d106aab29576454b"
+    }
+  ]
+}

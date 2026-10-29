@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.148**.
+Started 2026-09-19. Native reconstruction version **0.1.149**.
 Current checkpoint notes updated 2026-10-29.
 
 Opening Preview now supports **F8** expanded map rendering (debug/testing),
@@ -16,6 +16,10 @@ World-map presentation now snaps its internal zoom to whole-number enlargement.
 Dialogue and in-game menus use an embedded crisp pixel font, and dialogue boxes
 match the original 600-pixel text width. Existing saves keep their original
 replay layout and remain compatible. See [display controls](docs/INTEGER_SCALING.md).
+
+**Memorandom** now keeps command memory cleared after a random pick when memory
+is enabled. Ordinary commands still remember their choices normally. Both real
+menu routes complete results and field return. See [Memorandom](docs/BATTLE_MEMORANDOM.md).
 
 **Ordinary Dragoon Jump** now uses its original takeoff, airborne charge and
 200% landing through commands 22/23, with no MP cost. A separate recorded lab

@@ -8,5 +8,6 @@ std::vector<int> debugPlayableJobs(const BattleMemberTables&,unsigned side);
 void applySolNachtDebugProfile(FieldStoryRuntime&);
 // Separate recorded lab loadout; the original profile and real slots stay exact.
 void applyDragoonDebugLoadout(FieldStoryRuntime&);
+void applyMemorandomDebugLoadout(FieldStoryRuntime&);
 void labelDebugMenuCatalog(FieldMenu&);
 }

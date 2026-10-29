@@ -76,7 +76,9 @@ void menuCommitOwnership() {
     require(order==std::vector<unsigned>{0,1,2,3,4,5} && !v.u8(0x7c4c) && v.u32(0x7dec)==0xabc0ffff,"Original EndBattleMenu release order/mask");
     require(m.i16(0x494)==1 && m.i32(0x49c)==1 && m.i32(0x498)==2 && m.i16(0x4a0)==7 && m.u8(0x4a8)==1 && m.i16(0x4ac)==4 && m.i16(0x4b4)==5 && m.i16(0x4bc)==5,"Remembered command/pass/target state");
     b=state();b.actor(0).put32(0xc0,0x40000000);const auto words=b.words;
-    unsupported([&]{endBattleMenu(b,g,true,s);});require(b.words==words,"Unresolved Memorandom memory branch must retain before mutation");
+    s.retainMemorandomBoundary=true;
+    unsupported([&]{endBattleMenu(b,g,true,s);});require(b.words==words,"Historical Memorandom stop must retain before mutation");
+    s.retainMemorandomBoundary=false;
     b=state();b.view().put64(0x6e20,0);const auto command=b.actor(0).u32(0x474);order.clear();
     endBattleMenu(b,g,false,s);require(!b.view().u8(0x6e0d) && order.size()==6 && b.actor(0).u32(0x474)==command,"Null-owner cancellation must release menu without a command");
 }

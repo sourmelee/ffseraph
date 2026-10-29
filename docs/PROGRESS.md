@@ -1,6 +1,57 @@
 # FFSeraph progress and prototype outlook
 
-## Current 0.1.148: ordinary Dragoon Jump
+## Current 0.1.149: Memorandom remembered-command correction
+
+Started clean at `7337847d829a2256edfb4d1e7e65af1edfc22d4d` (0.1.148).
+The user selected Memorandom after ordinary Dragoon Jump completed. Confirming
+a Memorandom pick with command memory exactly 1 now keeps the original cleared
+record, including command -1. Ordinary commands still write their command/pass/
+target data; cancellation and other memory settings keep their original behavior.
+The native reset preserves hand bytes, padding and entry IDs. No new RNG draw.
+
+Only this correction is adopted from exact FFOracle commit
+`f2b061fcabb7b15fe212040406983e415ed1e5f7`. Four committed source/fixture blobs
+are hash-pinned; the 918-case menu fixture (44 EndBattleMenu cases) is reviewed
+authority, not an executed 918-case FFSeraph claim. The independent native matrix
+executes 768 original EndBattleMenu calls, including real SetCommand, timer and
+queue work, with whole battle/member images, ordered external services, zero
+NULL hits and byte-identical fixture/metadata regeneration. Gameplay 0.13.0,
+presentation 0.19.0 and menu pins retain all their other owners.
+
+A separate recorded lab input (kind 11/profile 3) equips Sol's compatible mastered
+Light-side Memorist job 13 and command memory 1. Real Equipment input removes
+automatic-status gear; collision-safe walking reaches formation 1. The original
+148 failure at frame 8097 preserves remembered Defend 3 and flags 0x60000000.
+It uses the unchanged committed combat library plus two archived setup-only
+translation units, not an unchanged whole executable. Complete failed state
+verifies before prefix reconstruction; altered state rejects.
+
+All 253 Release CTests pass (1071.91s, eight workers). All eight original
+checkpoints verify. All 17 new saved files are read/checksummed and all 17 distinct
+complete journals replay. Resumed and fresh real menu routes clear the record,
+complete Change, reach the next menu without a stale cursor, then remember an
+ordinary Defend normally. MP stays 111 during Memorandom/Change. Actual battle
+results and controllable field return complete at 8769/8770. All 1,626 continuation
+battle frames render; seven exact-frame captures are inspected. The broader
+survey stays at 211 learned spells, 111 actual menu entries, 67 admitted IDs and
+144 explicit family boundaries.
+
+All 2,736 prior artifact entries (2,734 distinct files)/40 manifests and all
+four actual saves remain exact. FFOracle/FFSmith remain read-only; no dirty module
+or fixture is imported. Display controls and both Jump milestones remain intact.
+General Auto-battle, remembered-target cursor selection, persistent wait-effect
+release and command 47 retain their boundaries. Newer field presentation remains
+review-only. The old Memorandom guard exists only for archived failure validation.
+
+Next choices: separately pinned field presentation/story; a review of command 47
+and its dependencies; or separately scoped remembered-target cursor/Auto-battle
+work. The user chooses before implementation. One verified milestone per local
+commit; never push.
+
+See `docs/BATTLE_MEMORANDOM.md`, `reports/memorandom-0.1.149.md`,
+`reports/memorandom-fixtures.json` and `reports/commit-0.1.149.txt`.
+
+## Historical 0.1.148: ordinary Dragoon Jump
 
 Started clean at `dcd8d680154c809a9f03bd9cba433b3a9511ab5b`, preserving
 the display controls, world-map scaling and pixel font work committed after 0.1.147.

@@ -634,3 +634,11 @@ docs/BATTLE_DRAGOON_JUMP.md text eol=lf
 reports/dragoon-jump* -text whitespace=cr-at-eol
 reports/upstream-review-0.1.148.json text eol=lf
 reports/commit-0.1.148.txt text eol=lf
+
+tests/battle_memorandom_live_helpers.h text eol=lf
+tests/memorandom*.cpp text eol=lf
+tools/*memorandom*.py text eol=lf
+docs/BATTLE_MEMORANDOM.md text eol=lf
+reports/memorandom* -text whitespace=cr-at-eol
+reports/upstream-review-0.1.149.json text eol=lf
+reports/commit-0.1.149.txt text eol=lf

@@ -54,9 +54,8 @@ void endBattleMenu(BattleState& b,BattlePersistentState& game,bool confirmed,con
     // Cancellation also closes a menu whose actor pointer has become null.
     // Only a confirmed command dereferences that owner in the source.
     const unsigned slot=confirmed?actor(v.u64(0x6e20)):0U;auto a=b.actor(slot);
-    // Frozen record_last_command and source disagree for Memorandom bit30.
-    // That path is deliberately retained until the narrow discrepancy is resolved.
-    if(confirmed && game.configCommandMemory==1 && (a.u32(0xc0)&0x40000000U))
+    // Replay an archived old failure before reconstructing its successful prefix.
+    if(s.retainMemorandomBoundary && confirmed && game.configCommandMemory==1 && (a.u32(0xc0)&0x40000000U))
         throw Unsupported("EndBattleMenu Memorandom memory source/model discrepancy");
     v.put8(0x7c4c,0);v.put8(0x6e0d,0);v.put32(0x6e14,0);
     if(confirmed) {
@@ -65,12 +64,14 @@ void endBattleMenu(BattleState& b,BattlePersistentState& game,bool confirmed,con
             if(!a.u64(8)) throw Unsupported("EndBattleMenu persistent member owner");
             auto m=game.members.at(int(a.u64(8)-1)).view();m.put16(0x494,0xffff);m.put64(0x498,0);
             for(unsigned p:{0x4a0U,0x4acU,0x4b4U}) m.put64(p,UINT64_MAX);
+            if(!(a.u32(0xc0)&0x40000000U)) {
             m.put32(0x49c,a.u32(0x478));m.put16(0x494,v.u32(0x6e28));m.put32(0x498,a.u32(0x4d0));
             const int passes=a.i32(0x478);if(passes>4) throw Unsupported("EndBattleMenu memory pass count");
             for(int i=0;i<passes;++i) {
                 m.put16(0x4a0+2*i,a.u32(0x47c+4*i));m.put8(0x4a8+i,a.u8(0x48c+i));
                 m.put16(0x4ac+2*i,a.u32(0x490+4*i));m.put16(0x4bc+2*i,a.u32(0x4c0+4*i));
                 if(a.u64(0x4a0+8*i)) m.put16(0x4b4+2*i,b.actor(actor(a.u64(0x4a0+8*i))).u32(4));
+            }
             }
         }
     }

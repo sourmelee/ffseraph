@@ -32,6 +32,17 @@ void applyDragoonDebugLoadout(FieldStoryRuntime& s){
     m.put32(0x118,std::min(m.i32(0x118),m.i32(0x1f0)));m.put32(0x11c,std::min(m.i32(0x11c),m.i32(0x1f4)));
     s.battlePersistent.members.at(0)=member;s.debugProfile=2;
 }
+void applyMemorandomDebugLoadout(FieldStoryRuntime& s){
+    if(s.debugProfile!=solNachtDebugProfile||!s.canOpenFieldMenu())
+        throw Unsupported("Memorandom loadout requires the idle Sol/Nacht lab");
+    auto member=s.battlePersistent.members.at(0);auto m=member.view();const auto& tables=s.memberTables;
+    if(tables.jobs.at(13).base.innateAbilities[0]!=64||tables.initial.passives.at(64).body[6]!=34||m.i8(0xc4+13)!=20||!(tables.jobs.at(13).sideMask&m.u8(0x32)))
+        throw Unsupported("Memorandom loadout requires its original mastered Light-side job");
+    m.put8(0x34,13);initMemberAbilitySlots(member,tables,s.battlePersistent.sharedAbilities.at(s.battlePersistent.bagSide),true);
+    refreshBattleMember(s.battlePersistent,member,tables);
+    m.put32(0x118,std::min(m.i32(0x118),m.i32(0x1f0)));m.put32(0x11c,std::min(m.i32(0x11c),m.i32(0x1f4)));
+    s.battlePersistent.members.at(0)=member;s.battlePersistent.configCommandMemory=1;s.debugProfile=3;
+}
 void applySolNachtDebugProfile(FieldStoryRuntime& s){
     if(s.debugProfile||!s.canOpenFieldMenu()||!s.scene.partyTable||!s.banks.inventory)
         throw Unsupported("Debug preparation requires a fresh, idle controllable field");

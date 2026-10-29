@@ -1,0 +1,75 @@
+{
+  "scope": "Exact saved-frame read-only desktop snapshots; no Android GPU parity claim.",
+  "cases": [
+    {
+      "name": "ordinary-menu",
+      "source": "reports/memorandom-menu-149.ffs",
+      "source_sha256": "956d5c56fdebcbbc616585e6c622c9304da1aeefdc26360adab8296c9d5ca5fb",
+      "saved_frame": 7769,
+      "additional_ticks": 0,
+      "path": "reports/memorandom-ordinary-menu-149.png",
+      "sha256": "2f053cdce439643c9a01874d68bf9a8b94e8c11db6aeb3c35da432004be80c80",
+      "visually_inspected": true
+    },
+    {
+      "name": "random-menu",
+      "source": "reports/memorandom-random-menu-149.ffs",
+      "source_sha256": "2e0b1a420988f3bf2304c6eabd80c0e8e013698a13691cbbc8dc0cee0bbd4e5b",
+      "saved_frame": 8091,
+      "additional_ticks": 0,
+      "path": "reports/memorandom-random-menu-149.png",
+      "sha256": "3d831321553ca68bf999628cc6f4873fd9d4ad58f84c37d67b864d68f3da844a",
+      "visually_inspected": true
+    },
+    {
+      "name": "cleared",
+      "source": "reports/memorandom-live-resumed-memorandom-cleared-149.ffs",
+      "source_sha256": "7f7e9a9b0260cdfa9eb00490247d86412a0e87ad452a0c4caf566ce7a7c92418",
+      "saved_frame": 8098,
+      "additional_ticks": 0,
+      "path": "reports/memorandom-cleared-149.png",
+      "sha256": "93d460bc1ebd3a96804b090807729bc4aebf82a1db764479b5d3619edf1fde8b",
+      "visually_inspected": true
+    },
+    {
+      "name": "next-menu",
+      "source": "reports/memorandom-live-resumed-memorandom-next-menu-149.ffs",
+      "source_sha256": "44b2f33d5e1cc68c235b420597674511b68c876baab451990a545e670ebda4b2",
+      "saved_frame": 8381,
+      "additional_ticks": 0,
+      "path": "reports/memorandom-next-menu-149.png",
+      "sha256": "d900f63e2a77e03a62d8daf2f14bb50cb396c354301751a7f34dd0168ab70b0d",
+      "visually_inspected": true
+    },
+    {
+      "name": "ordinary-after",
+      "source": "reports/memorandom-live-resumed-memorandom-ordinary-after-149.ffs",
+      "source_sha256": "6f1362ed444a004cd1aa53ae1b3657bfa96b1efc2fb1d52286af2220db8eb63e",
+      "saved_frame": 8394,
+      "additional_ticks": 0,
+      "path": "reports/memorandom-ordinary-after-149.png",
+      "sha256": "5d2b66cea54f8faa5cd561eebe000c5c9a2aec265161bfe16eaa68bb39fe710c",
+      "visually_inspected": true
+    },
+    {
+      "name": "results",
+      "source": "reports/memorandom-live-resumed-memorandom-results-149.ffs",
+      "source_sha256": "9922c9bf303c3d97c6f21d0b942a22771bd7f6039ef092372fd29add1287a994",
+      "saved_frame": 8725,
+      "additional_ticks": 0,
+      "path": "reports/memorandom-results-149.png",
+      "sha256": "6ab300520ed3e1fbd72175b0ca16fbeffb5863593a7c6604c6ab0592bef9f336",
+      "visually_inspected": true
+    },
+    {
+      "name": "field",
+      "source": "reports/memorandom-live-resumed-memorandom-field-ready-149.ffs",
+      "source_sha256": "2f3c5c038320ce94107018bf4221f26f4aab4667d2db2eca2576303eb03ebf8f",
+      "saved_frame": 8769,
+      "additional_ticks": 0,
+      "path": "reports/memorandom-field-149.png",
+      "sha256": "51a79c6692fcec38635973dec0c6cd5772d5e317158975e1e67b2d5c5893cce7",
+      "visually_inspected": true
+    }
+  ]
+}

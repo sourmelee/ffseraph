@@ -18,6 +18,16 @@
   line layout and clip their contents to the interior. Preserve save replay widths.
 
 
+## 0.1.149 — 2026-10-29: Memorandom command memory
+
+- Keep the original cleared memory after a Memorandom pick; retain ordinary
+  command memory and native untouched bytes. Pin only this newer correction.
+- Verify the complete archived failure, fresh real menu selection, next menu,
+  subsequent ordinary command, results and field return with a separate lab profile.
+- Pass all 253 Release CTests, 768 original ARM comparisons, 17 complete journals
+  and 1,626 rendered battle frames. Preserve all four saves, older frozen evidence,
+  display controls, both Jump milestones and other unsupported boundaries.
+
 ## 0.1.148 — 2026-10-29: ordinary Dragoon Jump
 
 - Execute original commands 22/23 and scripts 822/823, including airborne ATB
