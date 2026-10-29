@@ -1,0 +1,109 @@
+{
+  "saved_checkpoint_files": 17,
+  "globally_unique_complete_files": 16,
+  "full_checkpoint_replays": 16,
+  "cases": [
+    {
+      "source": "161/scripted-strikes-field-handoff-146.ffs",
+      "path": "reports/scripted-strikes-live-161-field-handoff-146.ffs",
+      "sha256": "aa746fc44525ff1c832437f8e98355026a245b9603cf76415b81d3f0dd8b022f",
+      "fully_replayed": true
+    },
+    {
+      "source": "161/scripted-strikes-field-ready-146.ffs",
+      "path": "reports/scripted-strikes-live-161-field-ready-146.ffs",
+      "sha256": "bf26cd75faa8d2aae2eaa12c1ebcd4c33484aa3b2ce9d0cd42d52b9a882f2e68",
+      "fully_replayed": true
+    },
+    {
+      "source": "161/scripted-strikes-results-146.ffs",
+      "path": "reports/scripted-strikes-live-161-results-146.ffs",
+      "sha256": "7b64c4d054fa5942e12728e626c36f11ec79506e8cd0ad76cd8d39843d136adb",
+      "fully_replayed": true
+    },
+    {
+      "source": "161/scripted-strikes-resumed-146-before.ffs",
+      "path": "reports/scripted-strikes-live-161-resumed-146-before.ffs",
+      "sha256": "df8c9e6a5b8a85b96d9f6a5dc08602c4ec1d2df824a13ff3f6803946fa9c24a6",
+      "fully_replayed": true
+    },
+    {
+      "source": "161/scripted-strikes-resumed-146-effect.ffs",
+      "path": "reports/scripted-strikes-live-161-resumed-146-effect.ffs",
+      "sha256": "31a5df435a6d645f64030a3719ebb8ce6fc0e70afb764ae3cdaa72cd95b8741e",
+      "fully_replayed": true
+    },
+    {
+      "source": "161/scripted-strikes-resumed-146-magic.ffs",
+      "path": "reports/scripted-strikes-live-161-resumed-146-magic.ffs",
+      "sha256": "b84eb43d4cf06384460a5a9bc5083de71721558272daa55bd0381eaf5caca224",
+      "fully_replayed": true
+    },
+    {
+      "source": "161/scripted-strikes-resumed-146-order.ffs",
+      "path": "reports/scripted-strikes-live-161-resumed-146-order.ffs",
+      "sha256": "b84eb43d4cf06384460a5a9bc5083de71721558272daa55bd0381eaf5caca224",
+      "fully_replayed": true
+    },
+    {
+      "source": "161/scripted-strikes-resumed-146-palette.ffs",
+      "path": "reports/scripted-strikes-live-161-resumed-146-palette.ffs",
+      "sha256": "5a7cb80468df2b312577413709da47c4ada9c12f76d56f91566c68baf9c6875f",
+      "fully_replayed": true
+    },
+    {
+      "source": "161/scripted-strikes-resumed-146-return.ffs",
+      "path": "reports/scripted-strikes-live-161-resumed-146-return.ffs",
+      "sha256": "0e900d874e26625ce16469818d7b832de78123077f37cf4605c9fcc62a053d56",
+      "fully_replayed": true
+    },
+    {
+      "source": "164/scripted-strikes-field-handoff-146.ffs",
+      "path": "reports/scripted-strikes-live-164-field-handoff-146.ffs",
+      "sha256": "9b49adc29be45ae4173018c39976723c57b68106d9cbdd631d941913e233468f",
+      "fully_replayed": true
+    },
+    {
+      "source": "164/scripted-strikes-field-ready-146.ffs",
+      "path": "reports/scripted-strikes-live-164-field-ready-146.ffs",
+      "sha256": "1e465903f1214a3b6a8dc0cd7133267c1a8b8c67e834048246d9ed1bb090d871",
+      "fully_replayed": true
+    },
+    {
+      "source": "164/scripted-strikes-results-146.ffs",
+      "path": "reports/scripted-strikes-live-164-results-146.ffs",
+      "sha256": "fe3bf4d73428b0ae5e35e96a37641036e830d9e7bf79b9ef5a3a349f67f2fbee",
+      "fully_replayed": true
+    },
+    {
+      "source": "164/scripted-strikes-resumed-146-before.ffs",
+      "path": "reports/scripted-strikes-live-164-resumed-146-before.ffs",
+      "sha256": "c4384d06e315256a637a13536bf89400faf242fe93d7f2e395d1c14525047d62",
+      "fully_replayed": true
+    },
+    {
+      "source": "164/scripted-strikes-resumed-146-effect.ffs",
+      "path": "reports/scripted-strikes-live-164-resumed-146-effect.ffs",
+      "sha256": "e0bf51c99f011e9d8605a3adea43ce865dc9b748b0bdcab220b70ffefd1748e6",
+      "fully_replayed": true
+    },
+    {
+      "source": "164/scripted-strikes-resumed-146-palette.ffs",
+      "path": "reports/scripted-strikes-live-164-resumed-146-palette.ffs",
+      "sha256": "4a7aea76f0f9ed41a3450648e630c00269ad297c8f56be9fad149db9631425cd",
+      "fully_replayed": true
+    },
+    {
+      "source": "164/scripted-strikes-resumed-146-return.ffs",
+      "path": "reports/scripted-strikes-live-164-resumed-146-return.ffs",
+      "sha256": "841c2582c2e58bba4474ff5642e8b08fabc44281167216825de4d6be475cfd6a",
+      "fully_replayed": true
+    },
+    {
+      "source": "164/scripted-strikes-resumed-146-weapon-child.ffs",
+      "path": "reports/scripted-strikes-live-164-resumed-146-weapon-child.ffs",
+      "sha256": "2f1a8da78e3b7c38d6087b99187ef8d4d904415f6a9c519738a0e2a088caf4dc",
+      "fully_replayed": true
+    }
+  ]
+}

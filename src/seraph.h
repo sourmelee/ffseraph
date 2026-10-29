@@ -256,6 +256,7 @@ struct State {
     // their actual actor word. An empty result keeps the existing fallback.
     std::function<std::optional<std::int32_t>(int,std::uint32_t)> actorParameterRead;
     std::function<void(int,std::uint32_t,std::int32_t)> actorParameterWrite;
+    std::function<void(int,unsigned)> actorOrder;
     std::function<void(int,unsigned,bool)> actorAnimation;
     std::function<void(int,unsigned,unsigned,unsigned,unsigned,bool)> paletteFade;
     std::function<void(int,unsigned)> paletteNormal;

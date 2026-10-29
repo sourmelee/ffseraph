@@ -1,6 +1,52 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.145: Thunder Slash and Gale Crescent
+## Current 0.1.146: Smash and Piercing Blast
+
+Started clean at `b3d5cc0f37d8770c3de5e0d9e738d0adbd63245c` (0.1.145).
+Piercing Blast executes its original direct spell attack, strength-based
+formula, front draw order, retail motion and color-17 target palette. The
+original order is restored before damage/apply yields and script retirement.
+Smash executes a real weapon-action child at 175% power, impact override
+EFD 1:31, reversed target fade, effect wait and original power/override reset.
+Base MP costs are 18 and 10 respectively, charged once. Nested attacks are free.
+
+Only exact live bank 1/mode 4 records 161/164 receive the new services.
+The earlier family predicates and scripts stay separate. ACTOR_ORDER 0xE6
+has a native-verified object owner; other party commands, unrelated scripts,
+Runic/refunds, field use and existing rendering boundaries remain guarded.
+Active script-161 priorities enter checkpoint fingerprints with a scoped tag;
+earlier checkpoint fingerprints retain their historical shape.
+
+The unchanged 145 library, 113 headers and frozen helper capture both original
+stops before payment. Complete failed states verify before prefix rebuilding;
+altered states reject. Both real menu routes complete damage, original script
+retirement, results and controllable field return. No live state injection or
+actual save-slot write supplies a result.
+
+All 243 Release CTest targets pass (2641.33s, eight workers), including
+the complete older replay suite and new native/effect/live checks. All 17
+saved files are read/checksummed; all 16 distinct complete journals replay.
+All 602 continuation battle frames render, including motion and results.
+Original ARM evidence compares 4,384 calls, zero NULL hits, with byte-identical
+fixture/manifest regeneration. Two complete retail effect probes and six
+canonical inspected captures pass, plus a later Piercing motion inspection.
+The 211-spell survey has 66 admitted IDs and 145 explicit family boundaries,
+with 111 actual menu entries.
+
+All 2,451 prior artifacts/37 manifests and all four actual saves remain exact.
+Gameplay 0.13.0, presentation 0.19.0 and menu pins stay unchanged. FFOracle has
+no newer commit than reviewed 0.32.0; its dirty tree is never imported. The
+committed field presentation and Memorandom correction stay review-only.
+FFOracle and FFSmith remain read-only. No newer update is adopted.
+
+Next choices: (1) Boost Jump with its original jump-command owner;
+(2) separately pinned field presentation/story; (3) Memorandom.
+User chooses first. One verified milestone per local commit; never push.
+
+See `docs/BATTLE_SCRIPTED_STRIKES.md`, `reports/scripted-strikes-0.1.146.md`,
+`reports/scripted-strikes-fixtures.json` and `reports/commit-0.1.146.txt`.
+
+## Historical 0.1.145: Thunder Slash and Gale Crescent
 
 Started clean at `bf649d9b34b7afddd34dd2f378009b1302fb5eac` (0.1.144).
 Thunder Slash and Gale Crescent now execute their exact retail battle scripts.

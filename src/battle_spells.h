@@ -4,6 +4,9 @@
 #include "battle_members.h"
 
 namespace seraph {
+bool battleScriptedStrikeFamily(ConstBattleImageView);
+bool battlePiercingBlastFamily(ConstBattleImageView);
+void applyBattleScriptPiercingAttack(BattleState&,BattlePersistentState&,unsigned caster,int magic,int power);
 // Category lists and resource rules are shared by all spell commands. Execution
 // below retains explicit owners for spell families beyond early White Magic.
 std::vector<int> battleSpellCommandList(const BattlePersistentState&,const BattleMemberTables&,int member,int command,

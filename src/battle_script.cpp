@@ -215,6 +215,9 @@ Step ScriptMachine::step(State& s) {
         if(std::uint32_t(s.selectedSlot)>12){out.outcome=Outcome::finished;break;}
         s.actorAnimation(s.selectedSlot,bytes_.u8(p+1),bytes_.u8(p+2)!=0);
         out.next=p+3;out.detail="selected original actor animation/facing";break;
+    case 0xe6:
+        if(!s.actorOrder)throw Unsupported("Opcode 230 has not been reconstructed");
+        require(p,2);s.actorOrder(s.selectedSlot,bytes_.u8(p+1));out.next=p+2;out.detail="original actor draw order";break;
     case 0xd2:
         if(!s.paletteFade)throw Unsupported("Opcode 210 has not been reconstructed");
         require(p,6);s.paletteFade(s.selectedSlot,bytes_.u8(p+1),bytes_.u8(p+2),bytes_.u8(p+3),bytes_.u8(p+4),bytes_.u8(p+5)!=0);

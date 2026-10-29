@@ -4,6 +4,11 @@
 #include "battle_actors.h"
 #include "battle_physical.h"
 namespace seraph {
+int battleStrikeScriptFrame(const BattleState& b,const BattleScriptBuffer& script){
+ const auto v=b.view();const int top=v.i32(0x81c0);if(top<0||top>=32||!script.references||script.bytes.data.empty())return 0;
+ const unsigned at=0x81cc+0x2c*unsigned(top);if(v.u32(at)!=1||v.i32(at+4)!=4)return 0;
+ const auto pc=v.u32(at+0x14);for(int id:{161,164})if(pc>=mainEntry(script.bytes,1,id).record+8&&pc<mainEntry(script.bytes,1,id+1).record)return id;return 0;
+}
 int battlePhysicalScriptFrame(const BattleState& b,const BattleScriptBuffer& script){
  const auto v=b.view();const int top=v.i32(0x81c0);if(top<0||top>=32||!script.references||script.bytes.data.empty())return 0;
  const unsigned at=0x81cc+0x2c*unsigned(top);if(v.u32(at)!=1||v.i32(at+4)!=4)return 0;

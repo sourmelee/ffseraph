@@ -23,6 +23,14 @@ std::vector<unsigned> group(const BattleState& b,int selected,unsigned mode,unsi
     return slots;
 }
 }
+void setBattleScriptActorOrder(const BattleState& b,int selected,unsigned order,unsigned partySlots,
+    std::array<BattlePlayerModel,13>& models,const FieldEffects& effects){
+    if(std::uint32_t(selected)>=13)return;
+    if(partySlots>5||order>255)throw Unsupported("Battle script order exceeds its native owner");
+    const auto a=b.actor(unsigned(selected));owner(a,models[unsigned(selected)],effects);
+    if(order==255){const auto index=a.u32(4);order=a.i32(0x14)==0&&index<partySlots?index+2:1;}
+    models[unsigned(selected)].objectPriority=int(order);
+}
 void setBattleScriptAnimation(BattleState& b,unsigned slot,unsigned sequence,bool reverse,BattlePlayerModel& model,FieldEffects& effects,PaletteControllers& palettes){
     auto a=b.actor(slot);owner(a,model,effects);
     if(sequence==255)setBattleWaitAnimation(b,a,model,palettes);

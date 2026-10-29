@@ -1,0 +1,44 @@
+{
+  "profiles": {
+    "P": 256,
+    "A": 448
+  },
+  "original_top_level_invocations": 704,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "exporter_sha256": "ebd29b7a6773f862cbd69795d754f5e2e89808c15412c0e2bf74b36e938ddd6d",
+  "fixture_sha256": "7028c2e5c01c376306fdd8cb11dcdd6c83316d210359bcda24760296d3502ea7",
+  "retail_records": [
+    {
+      "id": 161,
+      "name": "Piercing Blast",
+      "raw_hex": "00000000000000000000000000000000100000000000000001126400180064000a0001000100000001002b0000000000000000000000a1000000000000000000000000008400000000000000000000000000000000000000",
+      "raw_sha256": "436b03c757effa41f9e73f58b531043fe88199bbe838b03270f3507e3ac88780",
+      "bank": 1,
+      "script": 161,
+      "record_start": 121859,
+      "record_end": 121903,
+      "record_sha256": "afe4a04a3ad8a02d69e10976036515664ab9e33df1eb307d8190c92ab777a878",
+      "record_hex": "ffffffffffffffff0afb6e03000000006400a1e6071b010000002a00ff0208160101111c1703e6fff5f6ffff"
+    },
+    {
+      "id": 164,
+      "name": "Smash",
+      "raw_hex": "000000000000000000000000000000001000000000000000010a64000000c8000a000000000000000100000000000000000000000000a4000000000000000000000000008400000000000000000000000000000000000000",
+      "raw_sha256": "4a16a419c6a26b9688bbb0e8dc25031ba7fc04ac51d50b01d319456425e2f012",
+      "bank": 1,
+      "script": 164,
+      "record_start": 122125,
+      "record_end": 122163,
+      "record_sha256": "06fbab72e8bf30e2f0d58daf3b862bfcae7600fbd40f9f095aae4fe3eecfcb2e",
+      "record_hex": "ffffffffffffffff0afb6600001f006f0000af64000001d20300800301020317031c7067ffff"
+    }
+  ],
+  "scope": "Two retail scripted attacks: MP costs and complete cast phases through the exact StartBattleScript service. Whole images, RNG and ordered external requests.",
+  "seams": [
+    "Original-layout synthetic actors, exact retail Piercing Blast/Smash records, bounded empty spell/MP messages and external animation/effect services.",
+    "The original script debug _sprintf is observed but has no modeled gameplay state. StartBattleScript is recorded as an external service and returns true without mutating a native stack here. Script packets have separate original ARM evidence; actual live input verifies the full runtime handoff."
+  ]
+}

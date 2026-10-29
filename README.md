@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.145**.
+Started 2026-09-19. Native reconstruction version **0.1.146**.
 Current checkpoint notes updated 2026-10-29.
+
+**Smash and Piercing Blast** now run their original scripts, including the
+175% weapon strike, strength-based direct attack, actor draw order, palettes,
+results and field return. See [scripted strikes](docs/BATTLE_SCRIPTED_STRIKES.md).
 
 **Thunder Slash and Gale Crescent** now run their original scripts, including
 magic plus weapon damage, wind group damage, actor spin, results and field

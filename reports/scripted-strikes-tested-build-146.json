@@ -1,0 +1,120 @@
+{
+  "scope": "Source/local binary hashes after successful complete Release build. Final regression evidence is recorded separately.",
+  "baseline_commit": "b3d5cc0f37d8770c3de5e0d9e738d0adbd63245c",
+  "sources": [
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "bcaaf52702da1eff92e64c1f56cd48e0fa8acc6b5b1a297f6b5ea87a646798ae"
+    },
+    {
+      "path": "src/battle_script.cpp",
+      "sha256": "cbf81110a55557c6073bdb9c432c5da5dd99a69560a388223492b0e76afc550f"
+    },
+    {
+      "path": "src/battle_script_physical.cpp",
+      "sha256": "2111161d1c2905d195c3ed996989699b09ebf9f727ca57b4c2a151afb51a944e"
+    },
+    {
+      "path": "src/battle_script_physical.h",
+      "sha256": "3b503bb3b3f1bc553ac6b1353b520558b8598f4a916cd49db63005958d351662"
+    },
+    {
+      "path": "src/battle_script_runtime.cpp",
+      "sha256": "91f608b58d0cb595335fc22285cf624b93d51ebb1ba8e6f2d3812dda4b309daf"
+    },
+    {
+      "path": "src/battle_script_runtime.h",
+      "sha256": "6e9c123f8c14098706e1e390b2004af1edf16dac45711c7f6c53017348fbea05"
+    },
+    {
+      "path": "src/battle_script_visual.cpp",
+      "sha256": "b978af9f7f8c9dcb35d1d9cd287ea546d7767574f0269b2799f10906460257c5"
+    },
+    {
+      "path": "src/battle_script_visual.h",
+      "sha256": "b44117bdc60a836adb6591ca0f3752b2ae8456fad4594ad5cd2d64d1d968fc38"
+    },
+    {
+      "path": "src/battle_spells.cpp",
+      "sha256": "f7fa1d6b6f0cb70f491757a60b313aa9e2f8c995debf20b0d755e211b554a334"
+    },
+    {
+      "path": "src/battle_spells.h",
+      "sha256": "6ca114d793bac2b617832464cce1f037fcc759089d69125e3c0c270ceb7a201b"
+    },
+    {
+      "path": "src/field_story.cpp",
+      "sha256": "011c7e9a9f4e4a3e152add01417cbc0784eb097d4055a856dbe1507b814e8ca6"
+    },
+    {
+      "path": "src/narration_preview.cpp",
+      "sha256": "7687fa248fc0b2b72b8ce0a873b6a8e7510ebb5a9c1080b084499ffd83b175f2"
+    },
+    {
+      "path": "src/seraph.h",
+      "sha256": "cd341519ba4cd472e96d2d1879629300a26b6912d04ef932de6094ce6e2660ec"
+    },
+    {
+      "path": "src/story_save.cpp",
+      "sha256": "8c989c6bce2accdd8d486c4188c22c95babc31bd2ece434bdc82bda12ec90ca7"
+    },
+    {
+      "path": "src/story_save.h",
+      "sha256": "e576ca2d503d26231c457fe27b64936995a776ad8f63dd92d5654bcf8ea7754a"
+    },
+    {
+      "path": "tests/battle_scripted_strikes_live_helpers.h",
+      "sha256": "2356a9c7b3f4999f6ca29bca350d433704b0df5080fa8194ff7a7110ae5b8f02"
+    },
+    {
+      "path": "tests/scripted_strikes_story_tests.cpp",
+      "sha256": "e487354f5963cc3c7e5e16c279f4e6123b57aa805cb8696398c8e8473535cbb9"
+    },
+    {
+      "path": "tests/strike_attack_tests.cpp",
+      "sha256": "42674a0e7ec7650b34777341a2d39959a0e380364e7bfd3c041d6074e3da3193"
+    },
+    {
+      "path": "tests/strike_cast_tests.cpp",
+      "sha256": "959be266eac961327e3bd6a36d84334e306b24523c2f25202e698ee8ed763d75"
+    },
+    {
+      "path": "tests/strike_palette_tests.cpp",
+      "sha256": "03a61f6aac166bae03fe352309c805f68d9569d93545ecd68be79be141527394"
+    },
+    {
+      "path": "tools/scripted_strikes_effect_probe.cpp",
+      "sha256": "fc88d93df4610b03f9d935868d3992ab217a8ccddd15e1821432a834f087157d"
+    }
+  ],
+  "local_binaries": [
+    {
+      "path": "build/Release/seraph_core.lib",
+      "sha256": "d4ae20484e44c2e4b28b518e6277da8afe0841618f8cbf2e6fd00bef55564764"
+    },
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "2f10742b6d5bf1b9fdc25e4fd879da62769be4cf85a6fb6b8e352f44850dc8bb"
+    },
+    {
+      "path": "build/Release/seraph_strike_attack_tests.exe",
+      "sha256": "0651f74c9991dd058814c7cde3acef01875977591c1e269169d18c20f1c1edd8"
+    },
+    {
+      "path": "build/Release/seraph_strike_cast_tests.exe",
+      "sha256": "cb15119ab6163aa9177c14f76847df84fb79b4c8f8172c768e408631ce99d174"
+    },
+    {
+      "path": "build/Release/seraph_strike_palette_tests.exe",
+      "sha256": "5827985c96ba53069b2de6488cb7d4bc950e161740ce0dab3d22d5b97ececafd"
+    },
+    {
+      "path": "build/Release/seraph_scripted_strikes_story_tests.exe",
+      "sha256": "853356f856cfbf035b69cd1f5d0c692aeae7671e3f90d726bb0c2d8caa619071"
+    },
+    {
+      "path": "build/Release/seraph_scripted_strikes_effect_probe.exe",
+      "sha256": "25ca2c6acfb76c4548d86de58515bd7ab24da41780b3c4363ac78f25b7fb8563"
+    }
+  ]
+}

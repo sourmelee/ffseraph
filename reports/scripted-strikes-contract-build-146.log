@@ -1,0 +1,260 @@
+CMake is re-running because D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/CMakeFiles/generate.stamp is out-of-date.
+  the file 'D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/CMakeLists.txt'
+  is newer than 'D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/CMakeFiles/generate.stamp.depend'
+  result='-1'
+-- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26200.
+-- Configuring done (0.5s)
+-- Generating done (6.3s)
+-- Build files have been written to: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  ability_slots.cpp
+  actor.cpp
+  assets.cpp
+  battle_action_exec.cpp
+  battle_action_request.cpp
+  battle_actors.cpp
+  battle_ailment_draw.cpp
+  battle_ailments.cpp
+  battle_appearance.cpp
+  battle_attack_factor.cpp
+  battle_auto_command.cpp
+  battle_cleanup.cpp
+  battle_command_commit.cpp
+  battle_commands.cpp
+  battle_control.cpp
+  battle_control_draw.cpp
+  battle_controls.cpp
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_controls.cpp(161,43): warning C4100: 'c': unreferenced parameter [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+  battle_counter.cpp
+  battle_damage.cpp
+  battle_damage_apply.cpp
+  Generating Code...
+  Compiling...
+  battle_death.cpp
+  battle_disappearance.cpp
+  battle_effects.cpp
+  battle_end.cpp
+  battle_enemy.cpp
+  battle_enemy_transform.cpp
+  battle_equipment.cpp
+  battle_fade.cpp
+  battle_field_param.cpp
+  battle_fusion.cpp
+  battle_hud.cpp
+  battle_incapacitation.cpp
+  battle_init.cpp
+  battle_initiative.cpp
+  battle_magic_factors.cpp
+  battle_magic_visual.cpp
+  battle_main.cpp
+  battle_main_tail.cpp
+  battle_member_equipment.cpp
+  battle_members.cpp
+  Generating Code...
+  Compiling...
+  battle_menu.cpp
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_menu.cpp(110,56): warning C4457: declaration of 'id' hides function parameter [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_menu.cpp(102,87):
+      see declaration of 'id'
+
+  battle_message.cpp
+  battle_models.cpp
+  battle_petrification.cpp
+  battle_physical.cpp
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_physical.cpp(51,42): warning C4245: 'argument': conversion from 'int' to 'uint64_t', signed/unsigned mismatch [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+  battle_poison.cpp
+  battle_presentation.cpp
+  battle_regen.cpp
+  battle_render.cpp
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244: '=': conversion from 'const _Ty' to 'unsigned char', possible loss of data [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244:         with [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244:         [ [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244:             _Ty=int [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244:         ] [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+  (compiling source file '../src/battle_render.cpp')
+      C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24):
+      the template instantiation context (the oldest one first) is
+          D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_render.cpp(172,14):
+          see reference to function template instantiation 'void std::fill<std::_Vector_iterator<std::_Vector_val<std::_Simple_types<_Ty>>>,int>(const _FwdIt,const _FwdIt,const int &)' being compiled
+          with
+          [
+              _Ty=uint8_t,
+              _FwdIt=std::_Vector_iterator<std::_Vector_val<std::_Simple_types<uint8_t>>>
+          ]
+
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5264,37): warning C4244: 'initializing': conversion from 'const _Ty' to 'unsigned char', possible loss of data [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5264,37): warning C4244:         with [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5264,37): warning C4244:         [ [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5264,37): warning C4244:             _Ty=int [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5264,37): warning C4244:         ] [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+  (compiling source file '../src/battle_render.cpp')
+      C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5264,37):
+      the template instantiation context (the oldest one first) is
+          D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_render.cpp(172,14):
+          see reference to function template instantiation 'void std::fill<std::_Vector_iterator<std::_Vector_val<std::_Simple_types<_Ty>>>,int>(const _FwdIt,const _FwdIt,const int &)' being compiled
+          with
+          [
+              _Ty=uint8_t,
+              _FwdIt=std::_Vector_iterator<std::_Vector_val<std::_Simple_types<uint8_t>>>
+          ]
+          C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5299,22):
+          see reference to function template instantiation 'void std::_Fill_memset<unsigned char*,_Ty>(_CtgIt,const _Ty,const size_t)' being compiled
+          with
+          [
+              _Ty=int,
+              _CtgIt=unsigned char *
+          ]
+
+  battle_return.cpp
+  battle_revival.cpp
+  battle_scene.cpp
+  battle_scheduler_main.cpp
+  battle_scheduler_start.cpp
+  battle_screen.cpp
+  battle_script.cpp
+  battle_script_physical.cpp
+  battle_script_revival.cpp
+  battle_script_runtime.cpp
+  battle_script_visual.cpp
+  Generating Code...
+  Compiling...
+  battle_shapes.cpp
+  battle_spells.cpp
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_spells.cpp(41,18): warning C4457: declaration of 'p' hides function parameter [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_spells.cpp(33,142):
+      see declaration of 'p'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_spells.cpp(42,18): warning C4457: declaration of 'p' hides function parameter [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\battle_spells.cpp(33,142):
+      see declaration of 'p'
+
+  battle_startup.cpp
+  battle_state.cpp
+  battle_tables.cpp
+  battle_target_order.cpp
+  battle_timing.cpp
+  battle_utility.cpp
+  battle_victory.cpp
+  debug_profile.cpp
+  effect_keyframe.cpp
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244: '=': conversion from 'const _Ty' to '_Ty', possible loss of data [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244:         with [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244:         [ [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244:             _Ty=int [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244:         ] [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244:         and [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244:         [ [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244:             _Ty=uint8_t [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24): warning C4244:         ] [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+  (compiling source file '../src/effect_keyframe.cpp')
+      C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5310,24):
+      the template instantiation context (the oldest one first) is
+          D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\effect_keyframe.cpp(51,14):
+          see reference to function template instantiation 'void std::fill<std::_Array_iterator<_Ty,180>,int>(const _FwdIt,const _FwdIt,const int &)' being compiled
+          with
+          [
+              _Ty=uint8_t,
+              _FwdIt=std::_Array_iterator<uint8_t,180>
+          ]
+
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5264,37): warning C4244: 'initializing': conversion from 'const _Ty' to 'unsigned char', possible loss of data [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5264,37): warning C4244:         with [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5264,37): warning C4244:         [ [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5264,37): warning C4244:             _Ty=int [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5264,37): warning C4244:         ] [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_core.vcxproj]
+  (compiling source file '../src/effect_keyframe.cpp')
+      C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5264,37):
+      the template instantiation context (the oldest one first) is
+          D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\src\effect_keyframe.cpp(51,14):
+          see reference to function template instantiation 'void std::fill<std::_Array_iterator<_Ty,180>,int>(const _FwdIt,const _FwdIt,const int &)' being compiled
+          with
+          [
+              _Ty=uint8_t,
+              _FwdIt=std::_Array_iterator<uint8_t,180>
+          ]
+          C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.44.35207\include\xutility(5299,22):
+          see reference to function template instantiation 'void std::_Fill_memset<unsigned char*,_Ty>(_CtgIt,const _Ty,const size_t)' being compiled
+          with
+          [
+              _Ty=int,
+              _CtgIt=unsigned char *
+          ]
+
+  effect_runtime.cpp
+  end_phase.cpp
+  equipment.cpp
+  field_actor_appearance.cpp
+  field_actor_commands.cpp
+  field_actors.cpp
+  field_assets.cpp
+  field_battle.cpp
+  field_camera.cpp
+  Generating Code...
+  Compiling...
+  field_collision.cpp
+  field_control.cpp
+  field_effect.cpp
+  field_effect_player.cpp
+  field_equipment.cpp
+  field_equipment_auto.cpp
+  field_event_reference.cpp
+  field_help.cpp
+  field_items.cpp
+  field_magic.cpp
+  field_member_reference.cpp
+  field_menu.cpp
+  field_message.cpp
+  field_modes.cpp
+  field_motor.cpp
+  field_name.cpp
+  field_palette.cpp
+  field_party_ops.cpp
+  field_party_reference.cpp
+  field_poison.cpp
+  Generating Code...
+  Compiling...
+  field_resources.cpp
+  field_runtime.cpp
+  field_scene_ownership.cpp
+  field_screen.cpp
+  field_sentence.cpp
+  field_story.cpp
+  field_story_render.cpp
+  field_view.cpp
+  field_walk.cpp
+  image_assets.cpp
+  initial_state.cpp
+  magic_knowledge.cpp
+  particle_runtime.cpp
+  passives.cpp
+  player_stats.cpp
+  scenario_start.cpp
+  start_data.cpp
+  story_capture.cpp
+  story_save.cpp
+  Generating Code...
+  seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
+  Building Custom Rule D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/CMakeLists.txt
+  CMake is re-running because D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/CMakeFiles/generate.stamp is out-of-date.
+    the file 'D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/CMakeLists.txt'
+    is newer than 'D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build/CMakeFiles/generate.stamp.depend'
+    result='-1'
+  -- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26200.
+  -- Configuring done (0.5s)
+  -- Generating done (4.7s)
+  -- Build files have been written to: D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+  strike_attack_tests.cpp
+  seraph_strike_attack_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_strike_attack_tests.exe
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
+  Building Custom Rule D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/CMakeLists.txt
+  strike_cast_tests.cpp
+  seraph_strike_cast_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_strike_cast_tests.exe
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
+  Building Custom Rule D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/CMakeLists.txt
+  strike_palette_tests.cpp
+  seraph_strike_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_strike_palette_tests.exe
