@@ -1,0 +1,18 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 244: boost_flow_contracts
+1/3 Test #244: boost_flow_contracts .............***Failed    0.51 sec
+IMAGE actual=10599030035684510053 expected=5426878017703590853 profile 514 C
+FAIL Whole original scripted-revival battle image profile 514 C
+
+    Start 245: boost_cast_contracts
+2/3 Test #245: boost_cast_contracts .............   Passed    0.20 sec
+    Start 246: boost_palette_contracts
+3/3 Test #246: boost_palette_contracts ..........   Passed    0.77 sec
+
+67% tests passed, 1 tests failed out of 3
+
+Total Test time (real) =   1.55 sec
+
+The following tests FAILED:
+	244 - boost_flow_contracts (Failed)
+Errors while running CTest

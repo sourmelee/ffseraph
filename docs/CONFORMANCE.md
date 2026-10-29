@@ -1,6 +1,54 @@
 # FFOracle native conformance
 
-## Current 0.1.146: Smash and Piercing Blast
+## Current 0.1.147: Boost Jump and its dedicated landing command
+
+Started clean at `da44c8886f89e7da8d3b88a4ad57a293cb4964f1` (0.1.146).
+The user selected Boost Jump and its Jump command. Retail magic 162 runs its
+original takeoff, self palette and airborne flag, then transfers to command
+45/script 845. The existing native ATB queue supplies the airborne wait.
+Landing uses the original 230% physical attack, reversed self fade, impact,
+background shake, flag cleanup and damage scheduling. Boost costs 10 MP once.
+Normal Dragoon Jump commands 22/23 and the separate command 47 stay bounded.
+
+Services bind only inside exact bank 1/mode 4 records 162 and 845. The command
+handoff flushes real pending actions, writes the native command-result word
+and retires the takeoff frame. It preflights the owned eight-record stack;
+older generic action APIs and all historical expected outputs stay unchanged.
+Boost effects and the borrowed caster use original orientation matrices.
+The additional range is scoped to EFD 1:29/30 and the actor executing Boost.
+Other effect and actor orientation boundaries remain in place.
+
+The unchanged 146 library, 113 headers and frozen helper capture the original
+stop at frame 7713 before payment (111 MP). The full failed state verifies
+before prefix reconstruction; altered state rejects. No live state injection
+or real save-slot write supplies a result.
+
+All 248 Release CTest targets pass (2472.52s, eight workers). All 19
+saved files are read/checksummed; all 18 distinct complete journals replay.
+All 887 continuation battle frames render. Two actual casts spend
+111→101→91 MP, each with seven takeoff and 13 landing packets, real airborne
+charge, damage, shake cleanup and restored standing pose. Results return to
+the field at 8601, controllable at 8617.
+Original ARM evidence compares 4,272 calls, zero NULL hits and byte-identical
+regeneration of four fixture/metadata pairs. Both complete retail effect
+probes and seven canonical visually inspected captures pass. The 211-spell
+survey has 67 admitted IDs, 144 family boundaries and 111 actual menu entries.
+
+All 2,542 prior artifacts/38 manifests and all four real saves remain exact.
+Gameplay 0.13.0, presentation 0.19.0 and menu pins stay unchanged. Oracle HEAD
+remains the reviewed 0.32.0 commit. Newer committed field presentation and
+Memorandom corrections remain review-only. Discovery reads of two unchanged
+paths were verified byte-identical to immutable Git blobs before use; no
+dirty module or fixture was imported. FFOracle/FFSmith remain read-only.
+
+Next choices: (1) ordinary Dragoon Jump commands 22/23 with a separate loadout
+and replay; (2) separately pinned field presentation/story; (3) Memorandom.
+User chooses first. One verified milestone per local commit; never push.
+
+See `docs/BATTLE_BOOST_JUMP.md`, `reports/boost-jump-0.1.147.md`,
+`reports/boost-jump-fixtures.json` and `reports/commit-0.1.147.txt`.
+
+## Historical 0.1.146: Smash and Piercing Blast
 
 Started clean at `b3d5cc0f37d8770c3de5e0d9e738d0adbd63245c` (0.1.145).
 Piercing Blast executes its original direct spell attack, strength-based

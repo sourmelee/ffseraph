@@ -1,0 +1,15 @@
+{
+  "profiles": 96,
+  "original_top_level_invocations": 2784,
+  "complete_controller_texture_frames": 4800,
+  "null_hits": 0,
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+  "exporter_sha256": "9a94fab7fe2f0cf2fa4cc8506f730b11f9dc6ea6eca040321d3e6c3b89b3b2c3",
+  "fixture_sha256": "9a3751cf66fe8ba5d948e1e1e03a4f4408749b4572e3f9d9d79feda0ed10b584",
+  "scope": "Original Boost takeoff/landing self fades, color0,128/3/forward and255/8/reverse, hit-result eligibility, zero/one/two images, valid/invalid textures, complete25frames and neutral restoration.",
+  "seams": [
+    "Original-layout object/image lists; GetTexture resolves allocated textures14/19. Native palette setup, float arithmetic and all frames execute unchanged. Object pointer normalizes to handle1. No live or GPU parity claim."
+  ]
+}

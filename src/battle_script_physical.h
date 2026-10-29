@@ -1,8 +1,12 @@
 #pragma once
 #include "battle_script_runtime.h"
+#include "battle_command_commit.h"
 namespace seraph {
 int battlePhysicalScriptFrame(const BattleState&,const BattleScriptBuffer&);
 int battleStrikeScriptFrame(const BattleState&,const BattleScriptBuffer&);
+int battleBoostJumpScriptFrame(const BattleState&,const BattleScriptBuffer&);
+bool transferBattleBoostJumpCommand(BattleState&,BattlePersistentState&,int selected,unsigned command,const BattleCommandCommitServices&);
+void setBattleScriptShake(BattleState&,bool active,unsigned x,unsigned y,unsigned frequency);
 void applyBattleScriptPhysicalAttack(BattleState&,BattlePersistentState&,int selected,int power,unsigned element,unsigned race,int status,bool heal);
 void setBattleScriptImpact(BattleState&,bool active,unsigned kind,int entry,unsigned variant);
 void setBattleScriptPower(BattleState&,int selected,int power);

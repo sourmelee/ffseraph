@@ -1,0 +1,365 @@
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  battle_script_physical.cpp
+  seraph_preview_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_preview_tests.exe
+  seraph_core.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_core.lib
+  seraph_audio.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_audio.lib
+  seraph_party_reference_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_party_reference_tests.exe
+  ffseraph.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph.exe
+  seraph_actor_offset_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_actor_offset_tests.exe
+  seraph_ailment_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_ailment_palette_tests.exe
+  seraph_ailment_magic_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_ailment_magic_story_tests.exe
+  seraph_battle_item_menu_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_item_menu_tests.exe
+  seraph_battle_controls_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_controls_story_tests.exe
+  seraph_modes_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_modes_tests.exe
+  seraph_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_tests.exe
+  ffseraph_preview.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_preview.exe
+  seraph_auto_command_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_auto_command_tests.exe
+  seraph_battle_equipment_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_equipment_story_tests.exe
+  seraph_battle_finish_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_finish_tests.exe
+  seraph_effect_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_effect_tests.exe
+  seraph_strike_cast_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_strike_cast_tests.exe
+  seraph_control_magic_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_control_magic_story_tests.exe
+  seraph_actor_pose_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_actor_pose_tests.exe
+  seraph_money_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_money_tests.exe
+  seraph_view_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_view_tests.exe
+  seraph_victory_rewards_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_victory_rewards_tests.exe
+  ffseraph_walk.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_walk.exe
+  seraph_victory_entry_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_victory_entry_tests.exe
+  seraph_member_reference_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_member_reference_tests.exe
+  seraph_support_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_support_tests.exe
+  seraph_ailment_draw_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_ailment_draw_tests.exe
+  seraph_battle_actor_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_actor_tests.exe
+  seraph_actor_position_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_actor_position_tests.exe
+  seraph_utility_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_utility_magic_effect_probe.exe
+  seraph_view_tail_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_view_tail_tests.exe
+  seraph_zoom_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_zoom_tests.exe
+  seraph_support_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_support_story_tests.exe
+  seraph_handover_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_handover_tests.exe
+  seraph_actor_commands_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_actor_commands_tests.exe
+  seraph_battle_action_exec_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_action_exec_tests.exe
+  seraph_story_presentation_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_story_presentation_tests.exe
+  seraph_battle_member_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_member_tests.exe
+  seraph_story_render_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_story_render_tests.exe
+  seraph_attack_factor_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_attack_factor_tests.exe
+  seraph_actor_jump_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_actor_jump_tests.exe
+  seraph_story_capture_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_story_capture_tests.exe
+  seraph_battle_counter_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_counter_tests.exe
+  seraph_ailment_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_ailment_magic_effect_probe.exe
+  seraph_sleep_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_sleep_magic_tests.exe
+  seraph_battle_physical_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_physical_tests.exe
+  seraph_actor_wait_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_actor_wait_tests.exe
+  seraph_sleep_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_sleep_palette_tests.exe
+  seraph_auto_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_auto_palette_tests.exe
+  seraph_auto_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_auto_magic_effect_probe.exe
+  seraph_battle_spells_save_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_spells_save_tests.exe
+  seraph_sleep_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_sleep_magic_effect_probe.exe
+  seraph_battle_timing_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_timing_tests.exe
+  seraph_battle_message_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_message_tests.exe
+  seraph_shared_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_shared_magic_effect_probe.exe
+  seraph_battle_controls_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_controls_tests.exe
+  seraph_battle_init_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_init_tests.exe
+  seraph_shared_magic_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_shared_magic_story_tests.exe
+  seraph_bgm_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_bgm_tests.exe
+  seraph_shape_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_shape_magic_tests.exe
+  seraph_oracle_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_oracle_tests.exe
+  seraph_battle_player_action_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_player_action_tests.exe
+  seraph_status_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_status_magic_tests.exe
+  seraph_battle_scheduler_start_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_scheduler_start_tests.exe
+  seraph_battle_appearance_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_appearance_tests.exe
+  seraph_scripted_physical_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_scripted_physical_tests.exe
+  seraph_battle_end_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_end_story_tests.exe
+  seraph_scripted_physical_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_scripted_physical_effect_probe.exe
+  seraph_shared_shake_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_shared_shake_tests.exe
+  seraph_scripted_strikes_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_scripted_strikes_effect_probe.exe
+  seraph_boost_jump_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_boost_jump_effect_probe.exe
+  seraph_revival_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_revival_magic_tests.exe
+  seraph_battle_fade_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_fade_tests.exe
+  seraph_petrify_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_petrify_magic_tests.exe
+  seraph_battle_spells_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_spells_tests.exe
+  seraph_shape_magic_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_shape_magic_story_tests.exe
+  seraph_battle_damage_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_damage_tests.exe
+  seraph_regen_magic_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_regen_magic_story_tests.exe
+  boost_flow_tests.cpp
+  seraph_consumable_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_consumable_magic_effect_probe.exe
+  seraph_motor_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_motor_tests.exe
+  seraph_consumable_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_consumable_magic_tests.exe
+  seraph_scripted_cast_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_scripted_cast_tests.exe
+  seraph_blue_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_blue_story_tests.exe
+  seraph_random_encounter_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_random_encounter_story_tests.exe
+  seraph_battle_enemy_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_enemy_tests.exe
+  seraph_physical_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_physical_magic_tests.exe
+  seraph_control_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_control_tests.exe
+  seraph_map_select_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_map_select_tests.exe
+  seraph_petrify_draw_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_petrify_draw_tests.exe
+  seraph_battle_menu_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_menu_tests.exe
+  seraph_disappearance_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_disappearance_tests.exe
+  seraph_map_camera_flag_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_map_camera_flag_tests.exe
+  seraph_revival_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_revival_magic_effect_probe.exe
+  seraph_petrify_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_petrify_story_tests.exe
+  seraph_consumable_magic_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_consumable_magic_story_tests.exe
+  seraph_control_interval_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_control_interval_tests.exe
+  seraph_formula_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_formula_magic_effect_probe.exe
+  seraph_field_actor_appearance_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_actor_appearance_tests.exe
+  seraph_boost_flow_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_boost_flow_tests.exe
+  seraph_field_actor_appearance_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_actor_appearance_story_tests.exe
+  seraph_queued_jumps_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_queued_jumps_tests.exe
+  seraph_cure_item_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_cure_item_tests.exe
+  seraph_mega_raise_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_mega_raise_effect_probe.exe
+  seraph_cure_item_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_cure_item_story_tests.exe
+  seraph_field_poison_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_poison_story_tests.exe
+  seraph_field_event_reference_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_event_reference_tests.exe
+  seraph_key_wait_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_key_wait_tests.exe
+  seraph_full_cure_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_full_cure_tests.exe
+  seraph_field_items_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_items_tests.exe
+  seraph_drain_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_drain_story_tests.exe
+  seraph_drain_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_drain_magic_effect_probe.exe
+  seraph_enemy_magic_live_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_enemy_magic_live_tests.exe
+  seraph_petrify_runtime_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_petrify_runtime_tests.exe
+  seraph_incapacitation_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_incapacitation_tests.exe
+  seraph_drain_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_drain_tests.exe
+  seraph_cure_ailment_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_cure_ailment_tests.exe
+  seraph_field_menu_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_menu_story_tests.exe
+  seraph_group_magic_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_group_magic_story_tests.exe
+  seraph_group_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_group_magic_tests.exe
+  seraph_map_images_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_map_images_tests.exe
+  seraph_map_change_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_map_change_tests.exe
+  seraph_field_scene_ownership_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_scene_ownership_tests.exe
+  seraph_field_magic_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_magic_story_tests.exe
+  seraph_magic_factors_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_magic_factors_tests.exe
+  seraph_command_actions_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_command_actions_tests.exe
+  seraph_cure_item_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_cure_item_effect_probe.exe
+  seraph_formula_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_formula_story_tests.exe
+  boost_jump_story_tests.cpp
+  seraph_player_walking_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_player_walking_story_tests.exe
+  seraph_mega_raise_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_mega_raise_tests.exe
+  seraph_field_poison_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_poison_tests.exe
+  seraph_control_draw_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_control_draw_tests.exe
+  seraph_battle_scene_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_scene_tests.exe
+  seraph_hp_magic_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_hp_magic_story_tests.exe
+  seraph_regen_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_regen_magic_tests.exe
+  seraph_full_cure_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_full_cure_story_tests.exe
+  seraph_name_text_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_name_text_tests.exe
+  seraph_camera_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_camera_tests.exe
+  seraph_field_queries_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_queries_story_tests.exe
+  seraph_screen_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_screen_tests.exe
+  seraph_field_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_magic_tests.exe
+  seraph_battle_player_model_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_player_model_tests.exe
+  seraph_full_cure_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_full_cure_effect_probe.exe
+  seraph_hp_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_hp_magic_tests.exe
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(5,8): error C2011: '`anonymous-namespace'::Cast': 'struct' type redefinition [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(6,6): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(6,173): error C2079: 'r' uses undefined struct '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,69): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,94): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,125): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,158): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,191): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,217): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,247): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,272): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,297): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,327): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,357): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,385): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,418): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,458): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,501): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,544): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,585): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,624): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,655): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,687): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(35,724): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(39,19): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(39,92): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(39,156): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\boost_jump_story_tests.cpp(39,230): error C2027: use of undefined type '`anonymous-namespace'::Cast' [D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\seraph_boost_jump_story_tests.vcxproj]
+      D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\tests\battle_boost_jump_live_helpers.h(88,8):
+      see declaration of '`anonymous-namespace'::Cast'
+
+  seraph_formula_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_formula_tests.exe
+  seraph_field_equipment_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_equipment_tests.exe
+  seraph_field_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_tests.exe
+  seraph_petrify_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_petrify_palette_tests.exe
+  seraph_blue_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_blue_magic_effect_probe.exe
+  seraph_scripted_revival_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_scripted_revival_tests.exe
+  seraph_battle_menu_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_menu_story_tests.exe
+  seraph_magic_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_magic_palette_tests.exe
+  seraph_enemy_magic_request_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_enemy_magic_request_tests.exe
+  seraph_map_lifecycle_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_map_lifecycle_tests.exe
+  seraph_field_menu_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_menu_tests.exe
+  seraph_queued_jumps_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_queued_jumps_story_tests.exe
+  seraph_battle_startup_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_startup_tests.exe
+  seraph_shared_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_shared_palette_tests.exe
+  seraph_mega_raise_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_mega_raise_story_tests.exe
+  seraph_battle_damage_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_damage_story_tests.exe
+  seraph_status_magic_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_status_magic_story_tests.exe
+  seraph_field_items_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_items_story_tests.exe
+  seraph_petrify_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_petrify_magic_effect_probe.exe
+  seraph_debug_party_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_debug_party_tests.exe
+  seraph_revival_magic_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_revival_magic_story_tests.exe
+  seraph_battle_render_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_render_tests.exe
+  seraph_petrify_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_petrify_tests.exe
+  seraph_field_equipment_auto_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_equipment_auto_tests.exe
+  seraph_collision_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_collision_tests.exe
+  seraph_regen_interval_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_regen_interval_tests.exe
+  seraph_poison_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_poison_tests.exe
+  seraph_strike_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_strike_palette_tests.exe
+  seraph_event_active_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_event_active_tests.exe
+  seraph_revival_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_revival_tests.exe
+  seraph_regen_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_regen_palette_tests.exe
+  seraph_blue_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_blue_tests.exe
+  seraph_battle_attack_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_attack_story_tests.exe
+  seraph_scripted_physical_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_scripted_physical_story_tests.exe
+  seraph_battle_miss_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_miss_story_tests.exe
+  seraph_utility_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_utility_story_tests.exe
+  seraph_disabled_layer_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_disabled_layer_tests.exe
+  seraph_auto_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_auto_magic_tests.exe
+  seraph_shape_status_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_shape_status_tests.exe
+  seraph_battle_main_tail_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_main_tail_tests.exe
+  seraph_scripted_attack_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_scripted_attack_palette_tests.exe
+  seraph_control_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_control_magic_tests.exe
+  seraph_boost_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_boost_palette_tests.exe
+  seraph_scripted_strikes_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_scripted_strikes_story_tests.exe
+  seraph_battle_script_runtime_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_script_runtime_tests.exe
+  seraph_battle_table_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_table_tests.exe
+  seraph_battle_screen_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_screen_tests.exe
+  seraph_shared_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_shared_magic_tests.exe
+  seraph_battle_state_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_state_tests.exe
+  seraph_command_actions_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_command_actions_story_tests.exe
+  seraph_sleep_magic_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_sleep_magic_story_tests.exe
+  seraph_shape_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_shape_magic_effect_probe.exe
+  seraph_battle_initiative_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_initiative_tests.exe
+  seraph_battle_end_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_end_tests.exe
+  seraph_static_attack_flash_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_static_attack_flash_tests.exe
+  seraph_boost_cast_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_boost_cast_tests.exe
+  seraph_battle_return_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_return_tests.exe
+  seraph_story_save_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_story_save_tests.exe
+  seraph_sleep_draw_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_sleep_draw_tests.exe
+  seraph_battle_background_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_background_tests.exe
+  seraph_target_fallback_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_target_fallback_tests.exe
+  seraph_battle_spell_menu_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_spell_menu_tests.exe
+  seraph_status_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_status_palette_tests.exe
+  seraph_strike_attack_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_strike_attack_tests.exe
+  seraph_battle_player_action_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_player_action_story_tests.exe
+  seraph_battle_spells_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_spells_story_tests.exe
+  seraph_item_stock_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_item_stock_tests.exe
+  seraph_scene_effect_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_scene_effect_tests.exe
+  seraph_utility_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_utility_tests.exe
+  seraph_utility_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_utility_magic_tests.exe
+  seraph_name_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_name_tests.exe
+  seraph_support_magic_effect_probe.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_support_magic_effect_probe.exe
+  seraph_battle_scheduler_turn_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_scheduler_turn_tests.exe
+  seraph_field_encounter_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_encounter_tests.exe
+  seraph_walk_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_walk_tests.exe
+  seraph_battle_main_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_main_tests.exe
+  seraph_message_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_message_tests.exe
+  seraph_utility_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_utility_palette_tests.exe
+  seraph_control_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_control_palette_tests.exe
+  seraph_battle_release_managers_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_release_managers_tests.exe
+  seraph_full_heal_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_full_heal_tests.exe
+  seraph_help_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_help_tests.exe
+  seraph_battle_field_param_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_field_param_tests.exe
+  seraph_battle_scheduler_main_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_scheduler_main_tests.exe
+  seraph_battle_hud_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_hud_tests.exe
+  seraph_field_equipment_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_field_equipment_story_tests.exe
+  seraph_battle_action_request_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_action_request_tests.exe
+  seraph_attack_palette_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_attack_palette_tests.exe
+  seraph_battle_effects_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_effects_tests.exe
+  seraph_battle_equipment_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_equipment_tests.exe
+  seraph_audio_loading_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_audio_loading_tests.exe
+  seraph_battle_presentation_move_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_presentation_move_tests.exe
+  seraph_auto_command_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_auto_command_story_tests.exe
+  seraph_actor_visibility_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_actor_visibility_tests.exe
+  seraph_audio_story_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_audio_story_tests.exe
+  seraph_audio_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_audio_tests.exe
+  seraph_actor_elevated_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_actor_elevated_tests.exe
+  seraph_basic_ailments_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_basic_ailments_tests.exe
+  seraph_actor_rotation_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_actor_rotation_tests.exe
+  ffseraph_narration.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_narration.exe
+  seraph_party_join_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_party_join_tests.exe
+  seraph_event_oracle_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_event_oracle_tests.exe
+  seraph_actor_collision_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_actor_collision_tests.exe
+  seraph_ailment_magic_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_ailment_magic_tests.exe
+  seraph_battle_death_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_battle_death_tests.exe
+  seraph_actor_tests.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\seraph_actor_tests.exe
+  ffseraph_battle_sweep.vcxproj -> D:\FFD\cowork\Java Analysis Final Fantasy Legemensions\FFSeraph\build\Release\ffseraph_battle_sweep.exe

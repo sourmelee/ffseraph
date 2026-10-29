@@ -4,6 +4,7 @@
 #include "battle_members.h"
 
 namespace seraph {
+bool battleBoostJumpMagicFamily(ConstBattleImageView);
 bool battleScriptedStrikeFamily(ConstBattleImageView);
 bool battlePiercingBlastFamily(ConstBattleImageView);
 void applyBattleScriptPiercingAttack(BattleState&,BattlePersistentState&,unsigned caster,int magic,int power);

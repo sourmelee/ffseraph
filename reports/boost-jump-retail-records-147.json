@@ -1,0 +1,56 @@
+{
+  "boot_sha256": "000631b91f5461ce61eb3faad41881b07b995ee334b4fc523ca05582059a6b1d",
+  "bsc_sha256": "2c6265f4b71421f0d5ee0a8df45253ea88e4991a76ec73e02c9af8c545c2e8b1",
+  "decoder_source": "tools/export_scripted_revival_arm.py",
+  "decoder_sha256": "6a3c1174a72571dd4bcff539fa7bb0a6b9197796d00ecc0d0cfdbfe9e114a51e",
+  "commands": [
+    {
+      "id": 1,
+      "body_hex": "00000000640218c00000850000000000007041010000000000",
+      "body_sha256": "6824f08b0d7f2dd7ceb2bb2a50a6046783722fa8e1a6b987f6c0e4be896fa4b8",
+      "strings_hex": [
+        "82bd82bd82a982a4",
+        ""
+      ],
+      "action": 1,
+      "script": -1
+    },
+    {
+      "id": 45,
+      "body_hex": "0064020064001ee0000000000000000000000200034e000000",
+      "body_sha256": "722cb0c3deae947bb2aaa09b333fd8c3a13147e65348977e6f287baf2ffba8bd",
+      "strings_hex": [
+        "8375815b835883678357838383938376",
+        ""
+      ],
+      "action": 0,
+      "script": 845
+    }
+  ],
+  "records": [
+    {
+      "id": 162,
+      "name": "Boost Jump",
+      "raw_hex": "000000000000000000000000000000001000000000000000010a64004b0064000a000000000000000100000000000000000000000000a2000000000000000000000000008400000000000000000000000000000000000000",
+      "raw_sha256": "a4f359d2d259e99d91c349b8ee05d40c046fac5355c64b3187ce01edb7a2dfa2",
+      "bank": 1,
+      "script": 162,
+      "record_start": 121903,
+      "record_end": 121938,
+      "record_sha256": "419de832186f33edc54a2ed97e379ca52e42664a102dee429e342a80f6f4d8df",
+      "record_hex": "ffffffffffffffff0afbd200008003001b000000001e00ff1c17000701100a00682dff"
+    },
+    {
+      "id": 845,
+      "name": "Jump command script",
+      "raw_hex": "",
+      "raw_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bank": 1,
+      "script": 845,
+      "record_start": 145813,
+      "record_end": 145867,
+      "record_sha256": "e6cade178556bb4ec07d296b4bd326b5e32e07fb2c60cd42284ee9a43ec66e16",
+      "record_hex": "ffffffffffffffff0afb6e0000000000e600000005d20000ff08011b010000001d00ff0205320101010205331c17000701100a01f5ff"
+    }
+  ]
+}

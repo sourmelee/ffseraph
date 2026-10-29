@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.146**.
+Started 2026-09-19. Native reconstruction version **0.1.147**.
 Current checkpoint notes updated 2026-10-29.
+
+**Boost Jump** now runs its original takeoff, airborne charge and 230% landing,
+including palettes, impact, shake, rewards and field return. See
+[Boost Jump](docs/BATTLE_BOOST_JUMP.md).
 
 **Smash and Piercing Blast** now run their original scripts, including the
 175% weapon strike, strength-based direct attack, actor draw order, palettes,

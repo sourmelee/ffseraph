@@ -1,0 +1,277 @@
+{
+  "scope": "Read-only exact retail packets decoded by immutable reference decoder; no execution claim.",
+  "source_pins": [
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/bsc/opcodes.py",
+      "sha256": "7feefb1aedacafc111e7180d8e919a3ad791200fa3662dd44905cf7b57a0b58f"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/bsc/disasm.py",
+      "sha256": "7608a32e08ba6fb77ddaef01fcc84cfba873dff113b290036c4815f4b0caa845"
+    }
+  ],
+  "records": [
+    {
+      "id": 162,
+      "instructions": [
+        {
+          "pc": 121911,
+          "next": 121913,
+          "opcode": 10,
+          "name": "TARGET",
+          "args": {
+            "mode": 251
+          },
+          "raw": "0afb",
+          "target": null
+        },
+        {
+          "pc": 121913,
+          "next": 121919,
+          "opcode": 210,
+          "name": "PAL_FADE",
+          "args": {
+            "who": 0,
+            "color": 0,
+            "p3": 128,
+            "p4": 3,
+            "p5": 0
+          },
+          "raw": "d20000800300",
+          "target": null
+        },
+        {
+          "pc": 121919,
+          "next": 121927,
+          "opcode": 27,
+          "name": "EFFECT",
+          "args": {
+            "spread": 0,
+            "hit_only": 0,
+            "kind": 0,
+            "effect": 30,
+            "p6": 0,
+            "p7": 255
+          },
+          "raw": "1b000000001e00ff",
+          "target": null
+        },
+        {
+          "pc": 121927,
+          "next": 121928,
+          "opcode": 28,
+          "name": "EFFECT_WAIT",
+          "args": {},
+          "raw": "1c",
+          "target": null
+        },
+        {
+          "pc": 121928,
+          "next": 121930,
+          "opcode": 23,
+          "name": "PAL_RESET",
+          "args": {
+            "who": 0
+          },
+          "raw": "1700",
+          "target": null
+        },
+        {
+          "pc": 121930,
+          "next": 121935,
+          "opcode": 7,
+          "name": "FLAG",
+          "args": {
+            "bank": 1,
+            "key": 4106,
+            "mode": 0
+          },
+          "raw": "0701100a00",
+          "target": null
+        },
+        {
+          "pc": 121935,
+          "next": 121937,
+          "opcode": 104,
+          "name": "COMMAND",
+          "args": {
+            "command": 45
+          },
+          "raw": "682d",
+          "target": null
+        },
+        {
+          "pc": 121937,
+          "next": 121938,
+          "opcode": 255,
+          "name": "END_ACTION",
+          "args": {},
+          "raw": "ff",
+          "target": null
+        }
+      ]
+    },
+    {
+      "id": 845,
+      "instructions": [
+        {
+          "pc": 145821,
+          "next": 145823,
+          "opcode": 10,
+          "name": "TARGET",
+          "args": {
+            "mode": 251
+          },
+          "raw": "0afb",
+          "target": null
+        },
+        {
+          "pc": 145823,
+          "next": 145834,
+          "opcode": 110,
+          "name": "ATK_PHYSICAL",
+          "args": {
+            "sub": 0,
+            "flag": 0,
+            "p3": 0,
+            "indirect": 0,
+            "power": 230,
+            "element": 0,
+            "race": 0,
+            "status": 5
+          },
+          "raw": "6e0000000000e600000005",
+          "target": null
+        },
+        {
+          "pc": 145834,
+          "next": 145840,
+          "opcode": 210,
+          "name": "PAL_FADE",
+          "args": {
+            "who": 0,
+            "color": 0,
+            "p3": 255,
+            "p4": 8,
+            "p5": 1
+          },
+          "raw": "d20000ff0801",
+          "target": null
+        },
+        {
+          "pc": 145840,
+          "next": 145848,
+          "opcode": 27,
+          "name": "EFFECT",
+          "args": {
+            "spread": 1,
+            "hit_only": 0,
+            "kind": 0,
+            "effect": 29,
+            "p6": 0,
+            "p7": 255
+          },
+          "raw": "1b010000001d00ff",
+          "target": null
+        },
+        {
+          "pc": 145848,
+          "next": 145850,
+          "opcode": 2,
+          "name": "WAIT",
+          "args": {
+            "frames": 5
+          },
+          "raw": "0205",
+          "target": null
+        },
+        {
+          "pc": 145850,
+          "next": 145854,
+          "opcode": 50,
+          "name": "SHAKE",
+          "args": {
+            "p1": 1,
+            "p2": 1,
+            "p3": 1
+          },
+          "raw": "32010101",
+          "target": null
+        },
+        {
+          "pc": 145854,
+          "next": 145856,
+          "opcode": 2,
+          "name": "WAIT",
+          "args": {
+            "frames": 5
+          },
+          "raw": "0205",
+          "target": null
+        },
+        {
+          "pc": 145856,
+          "next": 145857,
+          "opcode": 51,
+          "name": "SHAKE_STOP",
+          "args": {},
+          "raw": "33",
+          "target": null
+        },
+        {
+          "pc": 145857,
+          "next": 145858,
+          "opcode": 28,
+          "name": "EFFECT_WAIT",
+          "args": {},
+          "raw": "1c",
+          "target": null
+        },
+        {
+          "pc": 145858,
+          "next": 145860,
+          "opcode": 23,
+          "name": "PAL_RESET",
+          "args": {
+            "who": 0
+          },
+          "raw": "1700",
+          "target": null
+        },
+        {
+          "pc": 145860,
+          "next": 145865,
+          "opcode": 7,
+          "name": "FLAG",
+          "args": {
+            "bank": 1,
+            "key": 4106,
+            "mode": 1
+          },
+          "raw": "0701100a01",
+          "target": null
+        },
+        {
+          "pc": 145865,
+          "next": 145866,
+          "opcode": 245,
+          "name": "DAMAGE_PHASE",
+          "args": {},
+          "raw": "f5",
+          "target": null
+        },
+        {
+          "pc": 145866,
+          "next": 145867,
+          "opcode": 255,
+          "name": "END_ACTION",
+          "args": {},
+          "raw": "ff",
+          "target": null
+        }
+      ]
+    }
+  ]
+}

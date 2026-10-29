@@ -1,0 +1,132 @@
+{
+  "scope": "Source/local binary hashes after successful complete Release build. Final regression evidence is separate.",
+  "baseline_commit": "da44c8886f89e7da8d3b88a4ad57a293cb4964f1",
+  "sources": [
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "69f6ac51ae03866b9c816f73f40798facd2390973482319a9a5e18f09f7a2ca0"
+    },
+    {
+      "path": "src/battle_effects.cpp",
+      "sha256": "e448257ab0395e2059522690fbb65f25be1ad4aaeabb2935bd9056bcb73cadd4"
+    },
+    {
+      "path": "src/battle_effects.h",
+      "sha256": "bdeaeaaed71db04eafa7fe806a966463ac78e025f3d18bc799e0eaeb62a5f248"
+    },
+    {
+      "path": "src/battle_render.cpp",
+      "sha256": "95448270cd02357c3bd558e067ff25cd5ff91c8b90f193e86f04276f01d25960"
+    },
+    {
+      "path": "src/battle_render.h",
+      "sha256": "0dd8f56be9a01a1a2ace9f59e0ffad861fa4bf1d2444a2317b9f865c044c0a57"
+    },
+    {
+      "path": "src/battle_script.cpp",
+      "sha256": "a8b3292beabd5d7ce835cc7be1e7d1c3d61b59514f5e06415dba444b556efbb0"
+    },
+    {
+      "path": "src/battle_script_physical.cpp",
+      "sha256": "c735b1d17d19f13c58765c31bbe2e1ddb0a93252515c69a782ba266045bd74bb"
+    },
+    {
+      "path": "src/battle_script_physical.h",
+      "sha256": "1a92791315aba82356e82c4649011a2c931a32f550d44912351c8fbcf977029c"
+    },
+    {
+      "path": "src/battle_script_runtime.cpp",
+      "sha256": "7c65cefcd3ba8429129c4994bf0d8efa31cdbb4c7a3865eaea1aded79bf516e0"
+    },
+    {
+      "path": "src/battle_script_runtime.h",
+      "sha256": "efa8bd4bb10c124ff1551899d7fe6e66a92c7ced60befb78ac8a988697968367"
+    },
+    {
+      "path": "src/battle_spells.cpp",
+      "sha256": "3be31f4051adfc65132a050302cef709efba2b589b91e60c844875eecdcb5afa"
+    },
+    {
+      "path": "src/battle_spells.h",
+      "sha256": "f8b8ea5d532872899dc7af1c4256ccfdf44547a1e159b576a3774f18f87c3ee6"
+    },
+    {
+      "path": "src/field_story.cpp",
+      "sha256": "d66189ad0d718ef1e6079d6942972402c2ff9eb01080f25646e5f26edd96e573"
+    },
+    {
+      "path": "src/narration_preview.cpp",
+      "sha256": "96407e05d0c4ac9404f6247b955d322610382d1a75d0509ce87f42da77ee0245"
+    },
+    {
+      "path": "src/seraph.h",
+      "sha256": "b63de0a4a875ebab531890ccd8f9f0c8c66e0260528bb8e1c739ea192a515565"
+    },
+    {
+      "path": "src/story_save.cpp",
+      "sha256": "4701214f9ed7da1fe25e9d117539173e971eead28db4e3ea772f788519c7a74a"
+    },
+    {
+      "path": "src/story_save.h",
+      "sha256": "bedeb508e94366391f3e90be4511c93029677bc102e1aab5e494ef0f970c51d6"
+    },
+    {
+      "path": "tests/battle_boost_jump_live_helpers.h",
+      "sha256": "d961ad1621523c3f6fd726f28c5d876a3218cb6fecbc9d415ce45ec496bc4d7e"
+    },
+    {
+      "path": "tests/boost_cast_tests.cpp",
+      "sha256": "cf6e278c998880af98ef0b12fbf964f54a3e6e9885f69fdb4acb1630ae8cf465"
+    },
+    {
+      "path": "tests/boost_flow_tests.cpp",
+      "sha256": "7a3e5e843616cb284996133cb7a33f10c535ffe40a8007ea46a5b27bbc63bd0a"
+    },
+    {
+      "path": "tests/boost_jump_story_tests.cpp",
+      "sha256": "7a12d64a5d79dd5597a09bc62004be48c1de5d334088a57d9a46413402b1fe09"
+    },
+    {
+      "path": "tests/boost_palette_tests.cpp",
+      "sha256": "30aa2d6638f9b3c2c1bf2be0cb3bfbcd4a193e9b9bbc203fe60262b98b876e59"
+    },
+    {
+      "path": "tools/boost_jump_effect_probe.cpp",
+      "sha256": "dda0dab46e55544faac89804ed7b34c03a1f06f24aca60dd2889afea6a7166aa"
+    }
+  ],
+  "local_binaries": [
+    {
+      "path": "build/Release/seraph_core.lib",
+      "sha256": "bebd5201a8df4ff0fabb62ad162f7e45fe9e18514d771d736352a88826b4abd8"
+    },
+    {
+      "path": "build/Release/ffseraph.exe",
+      "sha256": "df991c01536d15f45e14a522224071e205fa13de1733e63ec685ac2c446556ab"
+    },
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "9d683461c6843130148235433e9a8416c6f3fdb4163d9bac5861c82a076e8b64"
+    },
+    {
+      "path": "build/Release/seraph_boost_flow_tests.exe",
+      "sha256": "0004027046e42d8129baec01c61fea120458d3f0d26c4d9b2d3c87ccca2b4df8"
+    },
+    {
+      "path": "build/Release/seraph_boost_cast_tests.exe",
+      "sha256": "269e08a74b160a0fd84136e0d230715ce0687b5b4b730c59a6ea6e4f2d41e461"
+    },
+    {
+      "path": "build/Release/seraph_boost_palette_tests.exe",
+      "sha256": "acc895ab0ca6ffade5c4f037d6d780d66ba075ed31e99c1e8e6ebb8e4059801f"
+    },
+    {
+      "path": "build/Release/seraph_boost_jump_story_tests.exe",
+      "sha256": "8af835d09b4d9174316d0f2d6aa8db2c697c4fbdb781a82f09040820772df2d1"
+    },
+    {
+      "path": "build/Release/seraph_boost_jump_effect_probe.exe",
+      "sha256": "05424b7ecbc52bd18ccd9a72faf07b851ac0d4f9b0ef38956e74de2f2194082d"
+    }
+  ]
+}

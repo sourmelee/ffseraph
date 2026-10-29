@@ -1,0 +1,101 @@
+{
+  "runtime": "0.1.147",
+  "new_player_spell_ids": [
+    162
+  ],
+  "dedicated_landing_command": 45,
+  "learned_player_spells": 211,
+  "actual_menu_entries": 111,
+  "execution_admitted_player_spells": 67,
+  "explicit_player_family_boundaries": 144,
+  "original_arm_invocations": 4272,
+  "native_profiles": [
+    {
+      "P": 256,
+      "B": 128,
+      "X": 128,
+      "C": 512
+    },
+    {
+      "P": 128,
+      "A": 224
+    },
+    96,
+    56
+  ],
+  "null_hits": 0,
+  "fixture_regeneration": "byte-identical",
+  "saved_checkpoint_files": 19,
+  "globally_unique_complete_files": 18,
+  "full_checkpoint_replays": 18,
+  "rendered_battle_frames": 887,
+  "live": {
+    "runtime": "0.1.147",
+    "smoke_only": false,
+    "original_partial_verified": true,
+    "tampered_old_state_rejected": true,
+    "saved_checkpoint_files": 19,
+    "full_checkpoint_replays": 18,
+    "rendered_battle_frames": 887,
+    "handoff_frame": 8601,
+    "field_ready_frame": 8617,
+    "casts": [
+      {
+        "target": 5,
+        "begin": 7713,
+        "queued_frame": 7776,
+        "landing_frame": 7972,
+        "return_frame": 8043,
+        "mp_before": 111,
+        "mp_after": 101,
+        "paid": 10,
+        "charges": 1,
+        "hp_before": 21,
+        "hp_after": 0,
+        "pending": -239,
+        "charge_total": 1440,
+        "airborne_frames": 232,
+        "takeoff_packets": 7,
+        "landing_packets": 13,
+        "takeoff_plays": 1,
+        "landing_plays": 1,
+        "shake": true,
+        "shake_stopped": true,
+        "normal_pose": true
+      },
+      {
+        "target": 6,
+        "begin": 8043,
+        "queued_frame": 8332,
+        "landing_frame": 8483,
+        "return_frame": 8554,
+        "mp_before": 101,
+        "mp_after": 91,
+        "paid": 10,
+        "charges": 1,
+        "hp_before": 21,
+        "hp_after": 0,
+        "pending": -246,
+        "charge_total": 1440,
+        "airborne_frames": 187,
+        "takeoff_packets": 7,
+        "landing_packets": 13,
+        "takeoff_plays": 1,
+        "landing_plays": 1,
+        "shake": true,
+        "shake_stopped": true,
+        "normal_pose": true
+      }
+    ]
+  },
+  "release_ctest_targets": 248,
+  "release_ctest_passed": 248,
+  "full_suite_seconds": 2472.52,
+  "full_suite_workers": 8,
+  "previous_frozen_artifacts": 2542,
+  "previous_manifests": 38,
+  "player_save_writes": 0,
+  "broader_survey_saved_checkpoints": 21,
+  "broader_survey_unique_full_replays": 15,
+  "limits": "Actual input proves two single-target Boost casts through real ATB charge, airborne protection,230% damage,full scripts/effects,standing return,rewards and controllable field. Native modifier/zero-charge/mirror variations are isolated evidence. Ordinary Jump22/23/47,other scripts,field use,Runic/refunds,Auto-battle and original GPU parity remain bounded."
+}

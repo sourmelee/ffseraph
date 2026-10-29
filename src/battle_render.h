@@ -10,7 +10,7 @@ struct BattleDrawCommand {
     std::optional<std::array<float,4>> sourceUV; // Native particle strips can have fractional source edges.
     std::optional<std::array<float,6>> transform; // Local rectangle to canvas: a,b,c,d,x,y.
 };
-std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::array<float,2> anchor);
+std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::array<float,2> anchor,bool boostOrientation=false);
 // DrawBtlBg geometry/color only. Does not run its screen/effect producers.
 BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,
     std::array<int,2> shake={});
@@ -19,7 +19,7 @@ BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,
 void drawBattleRectangle(ImagePixels&,const ImagePixels&,const BattleDrawCommand&,const PaletteColor& = {});
 std::optional<BattleDrawCommand> battleParticleDraw(const ParticleImage&);
 std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel&,
-    std::array<float,2> anchor,std::uint32_t facing=0);
+    std::array<float,2> anchor,std::uint32_t facing=0,bool boostOrientation=false);
 struct BattleRenderAssets {
     int background=-1,palette=-1;
     FieldImage image;

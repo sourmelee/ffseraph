@@ -6,10 +6,10 @@
 #include <cmath>
 
 namespace seraph {
-std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::array<float,2> anchor) {
+std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::array<float,2> anchor,bool boostOrientation) {
     if(!std::isfinite(degrees)||std::abs(degrees)>1000000)throw Unsupported("Battle actor rotation outside supported source range");
     if(facing>7)facing=0;
-    if(facing>=4)throw Unsupported("Battle actor raster requires quarter-turn facing");
+    if(facing>=4&&!boostOrientation)throw Unsupported("Battle actor raster requires quarter-turn facing");
     // MtxAnmCtrl::Draw: Translate, Flip, RotateRad about the original Z axis.
     // matrix44::RotateRad quantizes both sine and cosine through the retail table.
     const float radians=degrees*0.017453292f,angle=radians*57.29578f;
@@ -17,7 +17,8 @@ std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::arra
         if(n<=1440)return originalEffectSineTable[std::size_t(n<=720?n:1440-n)];
         return -originalEffectSineTable[std::size_t(n<2160?n-1440:2880-n)];};
     const float s=sine(angle),c=sine(90.f-angle),fx=facing&1?-1.f:1.f,fy=facing&2?-1.f:1.f;
-    return {fx*c,fy*s,-fx*s,fy*c,anchor[0],anchor[1]};
+    if(facing<4)return {fx*c,fy*s,-fx*s,fy*c,anchor[0],anchor[1]};
+    const auto f=battleBoostEffectOrientation(int(facing));return {float(f[0])*c+float(f[2])*s,float(f[1])*c+float(f[3])*s,-float(f[0])*s+float(f[2])*c,-float(f[1])*s+float(f[3])*c,anchor[0],anchor[1]};
 }
 BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,std::array<int,2> shake) {
     if(width<=0 || height<=0 || width>32767 || height>32767 || timer<0 || timer>32767)
@@ -86,14 +87,14 @@ std::optional<BattleDrawCommand> battleParticleDraw(const ParticleImage& image){
     BattleDrawCommand command{int(texture-1),-1,0,0,{}, {particleReal(p,0x24)-width*0.5f,particleReal(p,0x3c)-height*0.5f,width,height},color};
     command.sourceUV=std::array<float,4>{particleReal(p,0x1b8),particleReal(p,0x1bc),particleReal(p,0x1b0),particleReal(p,0x1b4)};return command;
 }
-std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,std::array<float,2> anchor,std::uint32_t facing) {
+std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,std::array<float,2> anchor,std::uint32_t facing,bool boostOrientation) {
     std::vector<BattleDrawCommand> out;if(!model.visible) return out;
     // Original Flip transforms only1..7. Effect-facing8/9 are identity.
     if(facing>7) facing=0;
-    if(facing>=4) throw Unsupported("Battle actor raster requires quarter-turn facing");
+    if(facing>=4&&!boostOrientation) throw Unsupported("Battle actor raster requires quarter-turn facing");
     if(model.presentation.scale!=std::array<float,3>{1,1,1})
         throw Unsupported("Battle actor raster needs the evaluated rotation/scale transform");
-    const auto transform=battleActorTransform(model.presentation.rotation,facing,anchor);
+    const auto transform=battleActorTransform(model.presentation.rotation,facing,anchor,boostOrientation);
     const bool rotated=transform[0]!=(facing&1?-1.f:1.f)||transform[1]!=0||transform[2]!=0||transform[3]!=(facing&2?-1.f:1.f);
     const auto multiply=[&](std::uint32_t color) {
         std::uint32_t result=0;
@@ -237,7 +238,8 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         const auto& model=s.battleModels[entry.slot];
         const auto facing=model.presentation.valid?model.presentation.flip:
             s.battleAppearance.completed?model.placement.flip:std::uint32_t((a.u32(0xbc)&0x8000)!=0);
-        auto commands=battleModelDraw(s.battleModels[entry.slot],anchor,facing);
+        const bool boostOrientation=a.i32(0x474)==45||(a.i32(0x474)==5&&a.i32(0x47c)==162);
+        auto commands=battleModelDraw(s.battleModels[entry.slot],anchor,facing,boostOrientation);
         bool drawn=false;
         for(auto& cmd:commands) {
             cmd.actor=int(entry.slot);

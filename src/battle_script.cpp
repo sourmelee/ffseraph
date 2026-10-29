@@ -261,6 +261,14 @@ Step ScriptMachine::step(State& s) {
         else if(sub==3&&s.scriptMagicAttack){require(p,9);const int id=bytes_.sbe16(p+7);if(std::uint32_t(s.selectedSlot)<13&&id>0)s.scriptMagicAttack(s.selectedSlot,id,power);out.next=p+9;}
         else throw Unsupported("Battle script ATTACK sub-operation requires its native owner");
         out.detail="native scripted attack without another MP payment";break;}
+    case 0x68:
+        if(!s.commandChange)throw Unsupported("Opcode 104 has not been reconstructed");
+        require(p,2);out.next=p+2;if(s.commandChange(s.selectedSlot,bytes_.u8(p+1)))out.outcome=Outcome::finished;
+        out.detail="original command transfer and frame retirement";break;
+    case 0x32: case 0x33:
+        if(!s.scriptShake)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
+        if(op==0x32){require(p,4);s.scriptShake(true,bytes_.u8(p+1),bytes_.u8(p+2),bytes_.u8(p+3));out.next=p+4;}else s.scriptShake(false,0,0,0);
+        out.detail="original battle background shake";break;
     case 0xf5: case 0xf6:
         if(op==0xf5?!s.scriptDamagePhase:!s.scriptApplyPhase)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
         if(op==0xf5)s.scriptDamagePhase();else s.scriptApplyPhase();out.outcome=Outcome::yielded;out.detail="native damage/apply phase yield";break;

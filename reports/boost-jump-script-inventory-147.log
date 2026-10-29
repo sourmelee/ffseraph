@@ -1,0 +1,25 @@
+
+ 162 Boost Jump
+121911 TARGET {'mode': 251}
+121913 PAL_FADE {'who': 0, 'color': 0, 'p3': 128, 'p4': 3, 'p5': 0}
+121919 EFFECT {'spread': 0, 'hit_only': 0, 'kind': 0, 'effect': 30, 'p6': 0, 'p7': 255}
+121927 EFFECT_WAIT {}
+121928 PAL_RESET {'who': 0}
+121930 FLAG {'bank': 1, 'key': 4106, 'mode': 0}
+121935 COMMAND {'command': 45}
+121937 END_ACTION {}
+
+ 845 Jump command script
+145821 TARGET {'mode': 251}
+145823 ATK_PHYSICAL {'sub': 0, 'flag': 0, 'p3': 0, 'indirect': 0, 'power': 230, 'element': 0, 'race': 0, 'status': 5}
+145834 PAL_FADE {'who': 0, 'color': 0, 'p3': 255, 'p4': 8, 'p5': 1}
+145840 EFFECT {'spread': 1, 'hit_only': 0, 'kind': 0, 'effect': 29, 'p6': 0, 'p7': 255}
+145848 WAIT {'frames': 5}
+145850 SHAKE {'p1': 1, 'p2': 1, 'p3': 1}
+145854 WAIT {'frames': 5}
+145856 SHAKE_STOP {}
+145857 EFFECT_WAIT {}
+145858 PAL_RESET {'who': 0}
+145860 FLAG {'bank': 1, 'key': 4106, 'mode': 1}
+145865 DAMAGE_PHASE {}
+145866 END_ACTION {}

@@ -1,0 +1,121 @@
+{
+  "saved_checkpoint_files": 19,
+  "globally_unique_complete_files": 18,
+  "full_checkpoint_replays": 18,
+  "cases": [
+    {
+      "source": "boost-jump-field-handoff-147.ffs",
+      "path": "reports/boost-jump-live-field-handoff-147.ffs",
+      "sha256": "b9829b9f0a5475934204a203a25fbad395f6addcbf92b229f38b7953b6502bbc",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-field-ready-147.ffs",
+      "path": "reports/boost-jump-live-field-ready-147.ffs",
+      "sha256": "d38000c2dd0b6a3564357249fb70403c13113f2b9bb58662341723081083223c",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-repeat-147-before.ffs",
+      "path": "reports/boost-jump-live-repeat-147-before.ffs",
+      "sha256": "115d319409053827ba07a3723e6f8955ced7fa11950c2ae1555592fea2fa824e",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-repeat-147-charging.ffs",
+      "path": "reports/boost-jump-live-repeat-147-charging.ffs",
+      "sha256": "59e4880211487a58464a7e5d0f7e426a799b10bcf0204fd10aa9a1dcec3a5c55",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-repeat-147-damage.ffs",
+      "path": "reports/boost-jump-live-repeat-147-damage.ffs",
+      "sha256": "cd7da43256187be1ef3b87cfde36f7676d052c1beb6582518874c884cd781d9e",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-repeat-147-landing.ffs",
+      "path": "reports/boost-jump-live-repeat-147-landing.ffs",
+      "sha256": "4cea7027453257e6fd25cfe8a8cc84f597aaeac8064646a87d93eb9e35411afd",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-repeat-147-queued.ffs",
+      "path": "reports/boost-jump-live-repeat-147-queued.ffs",
+      "sha256": "68e639ed8b993800234fb171f4c2417eafdbd6a8e32086d824d9195af137604d",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-repeat-147-return.ffs",
+      "path": "reports/boost-jump-live-repeat-147-return.ffs",
+      "sha256": "858643d11e6f7e52da6f0a6d66ff290f3ddec47469a3c82143df2ff3e5134683",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-repeat-147-shake.ffs",
+      "path": "reports/boost-jump-live-repeat-147-shake.ffs",
+      "sha256": "4f3e61f8d4d5b62d16ab1371e30139630e217c69970b5498c3ffb732945c5ff5",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-repeat-147-takeoff.ffs",
+      "path": "reports/boost-jump-live-repeat-147-takeoff.ffs",
+      "sha256": "ba3b19e494ac5f1db13cb3780ccc776dc330317aeee2956cc6833bda43d0f5e4",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-results-147.ffs",
+      "path": "reports/boost-jump-live-results-147.ffs",
+      "sha256": "749005621769fdced6c5b8062018e484888ef26e3d7db0f19d5c286c16b0e5bb",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-resumed-147-before.ffs",
+      "path": "reports/boost-jump-live-resumed-147-before.ffs",
+      "sha256": "ad50aff4ba42c60567f1be38dc9189ef008bd64f27b39a55d72de7098996da0f",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-resumed-147-charging.ffs",
+      "path": "reports/boost-jump-live-resumed-147-charging.ffs",
+      "sha256": "f05351cbf1d491aa3b9715fe59b301cec618f622a6d58248e14b9b6ed86ff852",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-resumed-147-damage.ffs",
+      "path": "reports/boost-jump-live-resumed-147-damage.ffs",
+      "sha256": "35e9862d605f2578cca572ca60c0fd33d6186a69926c3785ecbc8fb849dfb963",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-resumed-147-landing.ffs",
+      "path": "reports/boost-jump-live-resumed-147-landing.ffs",
+      "sha256": "5374bc37f9dd164b2e57f138ab23bb99053b5590c85d573196dd56f721fc30dc",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-resumed-147-queued.ffs",
+      "path": "reports/boost-jump-live-resumed-147-queued.ffs",
+      "sha256": "7dd73e148ee858d08a27e87154b734bc498612e7d8b2d6d0abf799ebb7d628f3",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-resumed-147-return.ffs",
+      "path": "reports/boost-jump-live-resumed-147-return.ffs",
+      "sha256": "115d319409053827ba07a3723e6f8955ced7fa11950c2ae1555592fea2fa824e",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-resumed-147-shake.ffs",
+      "path": "reports/boost-jump-live-resumed-147-shake.ffs",
+      "sha256": "c5d773e52d86e60b8d20be2a568a259aee24adbd7025a33b2c9db3f1c5d150f8",
+      "fully_replayed": true
+    },
+    {
+      "source": "boost-jump-resumed-147-takeoff.ffs",
+      "path": "reports/boost-jump-live-resumed-147-takeoff.ffs",
+      "sha256": "3c52008af51a937cf1a1e11304c3a91f043b89c82b75b61c33dd01c7d3f68c64",
+      "fully_replayed": true
+    }
+  ]
+}

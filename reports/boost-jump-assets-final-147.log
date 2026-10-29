@@ -1,0 +1,14 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 247: boost_jump_effect_assets
+1/1 Test #247: boost_jump_effect_assets .........***Failed   14.27 sec
+EFD spell=162 entry=30 frames=60 rasters=59 pixels=187911 effects=1 owners restored
+FAIL Effect animation flip
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =  14.55 sec
+
+The following tests FAILED:
+	247 - boost_jump_effect_assets (Failed)
+Errors while running CTest
