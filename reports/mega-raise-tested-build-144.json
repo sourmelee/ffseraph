@@ -1,0 +1,104 @@
+{
+  "scope": "Source/local binary hashes after complete Release build. Full regression is running; final validation is recorded separately.",
+  "baseline_commit": "1e8cbb69b58d53b00f08ef1b042a07f0a7141869",
+  "sources": [
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "c3e269e44ba0c86e6d841eed8762a7ad2c117fce38f0109e621db84632b800f2"
+    },
+    {
+      "path": "src/battle_script.cpp",
+      "sha256": "28f09593feec108cfec242ce0097f7b64b34354129393d4a717e84fda3988188"
+    },
+    {
+      "path": "src/battle_script_revival.cpp",
+      "sha256": "1ff2d629976a7fb137276d4a4ce63acdbed37769979e7d9d98c1d43a264b82eb"
+    },
+    {
+      "path": "src/battle_script_revival.h",
+      "sha256": "53fe794d14b3bbc37d12aa311324f28c290af6c8858ebfe6aea4e28ed73ac8c4"
+    },
+    {
+      "path": "src/battle_script_runtime.cpp",
+      "sha256": "d43eaa35f8c4f6bf61f2160265be540d63d4e5f490d85a5a57b44704a5f5fb38"
+    },
+    {
+      "path": "src/battle_script_runtime.h",
+      "sha256": "f5c290f7d08c9257586331dfea4836bdd5301feeb80009bdded4026454164636"
+    },
+    {
+      "path": "src/battle_spells.cpp",
+      "sha256": "17040103c0fcb5e929f35248921e30b6e1218f2f9a7224660dec2de0f7aef7ef"
+    },
+    {
+      "path": "src/battle_spells.h",
+      "sha256": "cede28f1014e67aaa8bd7e0ac0bfe7b0361f6503da0385986d286b48f3573f45"
+    },
+    {
+      "path": "src/field_story.cpp",
+      "sha256": "c60743dd3b469795dfa95949724de931cde8db01c04c336193c49d3ff3c54bb7"
+    },
+    {
+      "path": "src/narration_preview.cpp",
+      "sha256": "81e706fe5d48b2a420de67c59e43c5f507953d42b7876c6b19a90eb37fffdbdf"
+    },
+    {
+      "path": "src/seraph.h",
+      "sha256": "6dd82c3ed4c8c2f7233a8c69d5f65639739e8548c4ca70e96ed0f396b4e36db7"
+    },
+    {
+      "path": "src/story_save.cpp",
+      "sha256": "445a5c793dfc2b5e8903a73099c3807384d1d59c6d80a4aadb11cc60e1d163ac"
+    },
+    {
+      "path": "src/story_save.h",
+      "sha256": "e9ef3bfd6e82d1aad0538bece88f0c5deddb9bd3759bb660e224ef2b07ca9fde"
+    },
+    {
+      "path": "tests/battle_mega_raise_live_helpers.h",
+      "sha256": "ce154c75af44e00255c25cf318445a06494611e47ef4f2ba63ab6af6f3ba8e05"
+    },
+    {
+      "path": "tests/mega_raise_story_tests.cpp",
+      "sha256": "02cf94793bb0f8f6abfffb6e6cb1abd488589b9c36599b0f7bd2a8825537b336"
+    },
+    {
+      "path": "tests/mega_raise_tests.cpp",
+      "sha256": "6aeac58dc6aa1152b5632fcdd618b5642fcfb7a6876162ea4295742001457f85"
+    },
+    {
+      "path": "tests/scripted_revival_tests.cpp",
+      "sha256": "5c2036fbec4d18ded3647ffc93333ba2507ee86f92a280277d902e15c7b75d07"
+    },
+    {
+      "path": "tools/mega_raise_effect_probe.cpp",
+      "sha256": "99358cfbc3fc5f4824df37eae7d3801edfc6bebae1cac8ba8c2a2f2abf6f2d11"
+    }
+  ],
+  "local_binaries": [
+    {
+      "path": "build/Release/seraph_core.lib",
+      "sha256": "cff745a3ef33e9a1aa46e96439fc7de3e420471c7879f1e02c4e2fc789ec2a8a"
+    },
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "edb11f48d7e00645fe5b1355f9f1f07c77341bce78a5f30a93eb872a2ef8b6bb"
+    },
+    {
+      "path": "build/Release/seraph_mega_raise_tests.exe",
+      "sha256": "de492de7f466301a2ccd802a7d6ca23902ade11b9d2457d813076d6347d607ba"
+    },
+    {
+      "path": "build/Release/seraph_scripted_revival_tests.exe",
+      "sha256": "c8c0561b1e6496c29d277d3cbc13b6d9d71f684ed917b8e616fe3e96a5a00d7f"
+    },
+    {
+      "path": "build/Release/seraph_mega_raise_story_tests.exe",
+      "sha256": "3ea8a479ec508b02636d1dbfd3eeec2013798e1dcbabf26b81194c86ca615f18"
+    },
+    {
+      "path": "build/Release/seraph_mega_raise_effect_probe.exe",
+      "sha256": "d7aa43d745f801cd4ea9596c627d0c3f064ca980f5bd6b7862f42c364435f626"
+    }
+  ]
+}

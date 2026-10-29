@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.143 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.144 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -953,3 +953,21 @@ add_executable(seraph_full_cure_story_tests tests/full_cure_story_tests.cpp)
 target_link_libraries(seraph_full_cure_story_tests PRIVATE seraph_core)
 add_test(NAME full_cure_live_story COMMAND seraph_full_cure_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/full-cure-live")
 set_tests_properties(full_cure_live_story PROPERTIES COST 1500)
+
+target_sources(seraph_core PRIVATE src/battle_script_revival.cpp)
+
+add_executable(seraph_scripted_revival_tests tests/scripted_revival_tests.cpp)
+target_link_libraries(seraph_scripted_revival_tests PRIVATE seraph_core)
+add_test(NAME scripted_revival_contracts COMMAND seraph_scripted_revival_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scripted_revival_arm.txt")
+
+add_executable(seraph_mega_raise_tests tests/mega_raise_tests.cpp)
+target_link_libraries(seraph_mega_raise_tests PRIVATE seraph_core)
+add_test(NAME mega_raise_contracts COMMAND seraph_mega_raise_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mega_raise_arm.txt")
+
+add_executable(seraph_mega_raise_effect_probe tools/mega_raise_effect_probe.cpp)
+target_link_libraries(seraph_mega_raise_effect_probe PRIVATE seraph_core)
+add_test(NAME mega_raise_effect_assets COMMAND seraph_mega_raise_effect_probe "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports/mega-raise-original-1-before-144.ffs" "${CMAKE_CURRENT_BINARY_DIR}/mega-raise-effect-probe-144.json")
+add_executable(seraph_mega_raise_story_tests tests/mega_raise_story_tests.cpp)
+target_link_libraries(seraph_mega_raise_story_tests PRIVATE seraph_core)
+add_test(NAME mega_raise_live_story COMMAND seraph_mega_raise_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports" "${CMAKE_CURRENT_BINARY_DIR}/mega-raise-live")
+set_tests_properties(mega_raise_live_story PROPERTIES COST 1500)

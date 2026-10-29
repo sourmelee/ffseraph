@@ -1,6 +1,47 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.143: Full Cure
+## Current 0.1.144: Mega Raise
+
+Started clean at `1e8cbb69b58d53b00f08ef1b042a07f0a7141869` (0.1.143).
+Mega Raise now runs its original bank 1/script 202, rather than treating it
+as an ordinary healing spell. Target save/load, direct Raise, damage/apply
+yields, attack modifiers and the half-max-HP loop connect to existing native
+battle owners. Its base 99 MP cost is paid once; the nested Raise pays no MP.
+The shared retail effect and revived character model use existing resources.
+All other scripts and unsupported ATTACK sub-operations remain bounded.
+
+The unchanged 143 library, all 111 headers and unchanged frozen 143 helper
+capture two original stops before payment: a living party and Nacht knocked
+out by real Comet input. Whole failed states verify before prefix rebuilding;
+altered states reject. Live continuation leaves living Nacht at 1010 HP and
+revives KO Nacht to 505/1010. Nacht attacks, then both routes complete results
+and controllable field return (frames 8119 and 8694). No live state injection
+or actual save-slot write supplies these results.
+
+All 232 Release CTest targets pass (2433.25s, eight workers), including
+the complete old replay suite and the new native/effect/live checks. All 18
+saved files are read/checksummed; all 14 distinct complete files fully replay.
+Original ARM evidence compares 2,208 calls, zero NULL hits, with byte-identical
+fixture/manifest regeneration. Two complete retail effect probes and six
+inspected renders pass. The 211-spell survey has 62 admitted IDs and 149
+explicit family boundaries, with 111 actual menu entries.
+
+All 2,254 earlier artifacts/35 manifests retain exact working/raw Git bytes.
+All four actual saves retain their original hashes. Gameplay 0.13.0,
+presentation 0.19.0 and menu pins stay exact. Oracle's reviewed 0.32.0 commit
+and Smith HEAD stay unchanged; no newer update is adopted. Only immutable
+Git blobs and the private hash-pinned ARM harness are consumed. No sibling
+write, save-format change, new resource primitive or original GPU parity claim.
+
+Next choices: (1) physical scripted F-Abilities, starting with Thunder Slash
+and Gale Crescent; (2) separately pinned field presentation/story;
+(3) Memorandom. Choose before implementation. One verified milestone per
+local commit; never push.
+
+See `docs/BATTLE_MEGA_RAISE.md`, `reports/mega-raise-0.1.144.md`,
+`reports/mega-raise-fixtures.json` and `reports/commit-0.1.144.txt`.
+
+## Historical 0.1.143: Full Cure
 
 Started clean at `cc3c962d22382ee52932c95945483101ec30a78a` (0.1.142).
 Full Cure now combines its original special-1 pending-HP initialization,

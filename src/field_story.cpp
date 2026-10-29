@@ -20,6 +20,7 @@
 #include "field_story.h"
 #include "debug_profile.h"
 #include "battle_script_visual.h"
+#include "battle_script_revival.h"
 #include "battle_tables.h"
 #include "battle_actors.h"
 #include "battle_initiative.h"
@@ -1014,7 +1015,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         return reflectBattleDamage(battle,battlePersistent,apply);
                     };
                     services.executeScript=[this] {
-                        BattleScriptVisualServices visuals;visuals.actorFields=true;
+                        BattleScriptVisualServices visuals;visuals.actorFields=true;visuals.scriptedRevival=isMegaRaiseScriptFrame(battle,battleScene.script);
+                        visuals.waitAnimation=[this](unsigned slot){setBattleWaitAnimation(battle,battle.actor(slot),battleModels.at(slot),resources.palette.controllers);};
                         visuals.retainEnemyMagicRequestBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos;
                         visuals.animation=[this](int slot,unsigned sequence,bool reverse){
                             if(legacyBoundaryValidation_.find(" opcode=21 ")!=std::string::npos)

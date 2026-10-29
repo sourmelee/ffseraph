@@ -27,6 +27,8 @@ void setBattleScriptActorFlag(BattleState&,int selected,int key,bool);
 std::optional<std::int32_t> battleScriptActorParameter(const BattleState&,int selected,std::uint32_t key);
 void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,std::int32_t);
 struct BattleScriptVisualServices {
+    bool scriptedRevival=false; // Explicitly enabled only for the admitted bank1/script202 frame.
+    std::function<void(unsigned)> waitAnimation;
     bool actorFields=false; // Explicit live owner for the newly integrated raw fields/flag family.
     bool retainEnemyMagicRequestBoundary=false;
     std::function<void(int,unsigned,bool)> animation;

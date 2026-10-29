@@ -531,3 +531,26 @@ reports/upstream-review-0.1.143.json text eol=lf
 reports/full-cure-live-143.json -text whitespace=cr-at-eol
 reports/full-cure-effect-probe-143.json -text whitespace=cr-at-eol
 reports/full-cure-broader-survey-143.json -text whitespace=cr-at-eol
+
+src/battle_script_revival.* text eol=lf
+tests/battle_mega_raise_live_helpers.h text eol=lf
+tests/fixtures/mega_raise_arm.txt text eol=lf
+tests/fixtures/scripted_revival_arm.txt text eol=lf
+tools/export_mega_raise_arm.py text eol=lf
+tools/export_scripted_revival_arm.py text eol=lf
+tools/inspect_mega_raise_effects.py text eol=lf
+tools/mega_raise_effect_probe.cpp text eol=lf
+docs/BATTLE_MEGA_RAISE.md text eol=lf
+reports/mega-raise*.json text eol=lf
+reports/mega-raise*.log text eol=lf
+reports/mega-raise*.md text eol=lf
+reports/mega-raise*.ffs -text
+reports/mega-raise*.cpp text eol=lf
+reports/mega-raise*.cmd text eol=lf
+reports/scripted-revival*.json text eol=lf
+reports/scripted-revival*.log text eol=lf
+reports/commit-0.1.144.txt text eol=lf
+reports/upstream-review-0.1.144.json text eol=lf
+reports/mega-raise-live-144.json -text whitespace=cr-at-eol
+reports/mega-raise-effect-probe-144.json -text whitespace=cr-at-eol
+reports/mega-raise-broader-survey-144.json -text whitespace=cr-at-eol

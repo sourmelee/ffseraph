@@ -1,0 +1,134 @@
+{
+  "runtime": "0.1.144",
+  "new_player_spell_ids": [
+    202
+  ],
+  "learned_player_spells": 211,
+  "actual_menu_entries": 111,
+  "execution_admitted_player_spells": 62,
+  "explicit_player_family_boundaries": 149,
+  "original_arm_invocations": 2208,
+  "native_profiles": [
+    {
+      "P": 128,
+      "A": 224
+    },
+    {
+      "T": 192,
+      "S": 256,
+      "L": 256,
+      "H": 256,
+      "M": 256,
+      "C": 128,
+      "D": 128,
+      "F": 128,
+      "A": 256
+    }
+  ],
+  "null_hits": 0,
+  "fixture_regeneration": "byte-identical",
+  "saved_checkpoint_files": 18,
+  "globally_unique_complete_files": 14,
+  "full_checkpoint_replays": 14,
+  "replay_deduplication": "Every saved file read/checksummed; only identical entire files deduplicated. Every distinct complete input journal fully replays.",
+  "live": {
+    "runtime": "0.1.144",
+    "smoke_only": false,
+    "original_partial_verified": true,
+    "tampered_old_state_rejected": true,
+    "saved_checkpoint_files": 18,
+    "full_checkpoint_replays": 14,
+    "returns": [
+      {
+        "scenario": 0,
+        "handoff_frame": 8103,
+        "field_ready_frame": 8119,
+        "nacht_attacks": true
+      },
+      {
+        "scenario": 1,
+        "handoff_frame": 8678,
+        "field_ready_frame": 8694,
+        "nacht_attacks": true
+      }
+    ],
+    "casts": [
+      {
+        "scenario": 0,
+        "begin": 7706,
+        "return_frame": 7802,
+        "mp_before": 111,
+        "mp_after": 12,
+        "cost": 99,
+        "charges": 1,
+        "paid": 99,
+        "hp_before": 1010,
+        "hp_after": 1010,
+        "max_hp": 1010,
+        "revival_frame": 0,
+        "half_hp_frame": 0,
+        "shared_effect_plays": 1,
+        "instructions": 20,
+        "opcodes": [
+          8,
+          9,
+          10,
+          27,
+          28,
+          71,
+          72,
+          110,
+          113,
+          114,
+          245,
+          246,
+          255
+        ]
+      },
+      {
+        "scenario": 1,
+        "begin": 8319,
+        "return_frame": 8419,
+        "mp_before": 111,
+        "mp_after": 12,
+        "cost": 99,
+        "charges": 1,
+        "paid": 99,
+        "hp_before": 0,
+        "hp_after": 505,
+        "max_hp": 1010,
+        "revival_frame": 8406,
+        "half_hp_frame": 8410,
+        "shared_effect_plays": 1,
+        "instructions": 32,
+        "opcodes": [
+          1,
+          8,
+          9,
+          10,
+          11,
+          27,
+          28,
+          71,
+          72,
+          110,
+          113,
+          114,
+          245,
+          246,
+          255
+        ]
+      }
+    ]
+  },
+  "release_ctest_targets": 232,
+  "release_ctest_passed": 232,
+  "full_suite_seconds": 2433.25,
+  "full_suite_workers": 8,
+  "previous_frozen_artifacts": 2254,
+  "previous_manifests": 35,
+  "player_save_writes": 0,
+  "broader_survey_saved_checkpoints": 21,
+  "broader_survey_unique_full_replays": 15,
+  "limits": "Live input verifies a living party and a real Comet KO, one99MP charge each, 505/1010 revival, actual Nacht Attack, results and field return. Multi-target, reflected/overflow and MP variations are isolated native evidence. Only exact script202 frames gain new services. Physical/other magic ATTACK sub-operations, other scripts, field use, Runic/refunds, Auto-battle and original GPU parity remain bounded."
+}

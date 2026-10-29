@@ -1,0 +1,115 @@
+{
+  "saved_checkpoint_files": 18,
+  "globally_unique_complete_files": 14,
+  "full_checkpoint_replays": 14,
+  "cases": [
+    {
+      "source": "0/mega-raise-144-field-handoff.ffs",
+      "path": "reports/mega-raise-live-0-144-field-handoff.ffs",
+      "sha256": "8476d375b1acfbf2420a1fd1ac1862334ba06369eb946c4763adebba64532129",
+      "fully_replayed": true
+    },
+    {
+      "source": "0/mega-raise-144-field-ready.ffs",
+      "path": "reports/mega-raise-live-0-144-field-ready.ffs",
+      "sha256": "821af9a075f4b79c2eefd887040ef1961e56f62d2be7a51f37a10f3e3095facc",
+      "fully_replayed": true
+    },
+    {
+      "source": "0/mega-raise-144-results.ffs",
+      "path": "reports/mega-raise-live-0-144-results.ffs",
+      "sha256": "44a3453c917cd8047f8e7de0bc616f1feb9ede1a661a7b7a0183154e9374a937",
+      "fully_replayed": true
+    },
+    {
+      "source": "0/mega-raise-144-victory-before.ffs",
+      "path": "reports/mega-raise-live-0-144-victory-before.ffs",
+      "sha256": "b48c117777ef620a40496fd5aa2a129dc33378fea092d7320ee2cc4941744faf",
+      "fully_replayed": true
+    },
+    {
+      "source": "0/mega-raise-resumed-144-before.ffs",
+      "path": "reports/mega-raise-live-0-resumed-144-before.ffs",
+      "sha256": "312c94f6c3704c1def44b4607a6c3359e9a8cd971282922e1898d271d879328b",
+      "fully_replayed": true
+    },
+    {
+      "source": "0/mega-raise-resumed-144-effect.ffs",
+      "path": "reports/mega-raise-live-0-resumed-144-effect.ffs",
+      "sha256": "3ef1cc2c72441df790b2aa86f09a4ccf4a6a34f51efd5ab6c6d2d3d6c0241891",
+      "fully_replayed": true
+    },
+    {
+      "source": "0/mega-raise-resumed-144-return.ffs",
+      "path": "reports/mega-raise-live-0-resumed-144-return.ffs",
+      "sha256": "b48c117777ef620a40496fd5aa2a129dc33378fea092d7320ee2cc4941744faf",
+      "fully_replayed": true
+    },
+    {
+      "source": "0/mega-raise-resumed-144-script.ffs",
+      "path": "reports/mega-raise-live-0-resumed-144-script.ffs",
+      "sha256": "3ef1cc2c72441df790b2aa86f09a4ccf4a6a34f51efd5ab6c6d2d3d6c0241891",
+      "fully_replayed": true
+    },
+    {
+      "source": "1/mega-raise-144-field-handoff.ffs",
+      "path": "reports/mega-raise-live-1-144-field-handoff.ffs",
+      "sha256": "f10643b5b73b8813310f8b042efb2ec79d0b157c7091fb2cf09126b7c1b627f1",
+      "fully_replayed": true
+    },
+    {
+      "source": "1/mega-raise-144-field-ready.ffs",
+      "path": "reports/mega-raise-live-1-144-field-ready.ffs",
+      "sha256": "b439f97a7323f0c663fcbab4e80b4a989e7a354a81393d7d9a1eb9d9e6cd169a",
+      "fully_replayed": true
+    },
+    {
+      "source": "1/mega-raise-144-results.ffs",
+      "path": "reports/mega-raise-live-1-144-results.ffs",
+      "sha256": "f3cc4f14363e6500eade9a80d381b4f0523772721c15bdcdf2413072379eb598",
+      "fully_replayed": true
+    },
+    {
+      "source": "1/mega-raise-144-victory-before.ffs",
+      "path": "reports/mega-raise-live-1-144-victory-before.ffs",
+      "sha256": "5cec470fe507634fc575fb81d308e3bae7480559bf04caacf2f046cbd297f461",
+      "fully_replayed": true
+    },
+    {
+      "source": "1/mega-raise-resumed-144-before.ffs",
+      "path": "reports/mega-raise-live-1-resumed-144-before.ffs",
+      "sha256": "da1ef2480f8b61e3105c7a740a97cbf324c9a8c079865841ad883d4e1de39c6f",
+      "fully_replayed": true
+    },
+    {
+      "source": "1/mega-raise-resumed-144-effect.ffs",
+      "path": "reports/mega-raise-live-1-resumed-144-effect.ffs",
+      "sha256": "a9e9d4785efe27335d7efdb0c250609d350a5d57fc1c1e3985d80167faba6371",
+      "fully_replayed": true
+    },
+    {
+      "source": "1/mega-raise-resumed-144-half-hp.ffs",
+      "path": "reports/mega-raise-live-1-resumed-144-half-hp.ffs",
+      "sha256": "daa8da0aca945006cce9aa4886a46fb1029b0904ac44b43604ab05cd7f657bab",
+      "fully_replayed": true
+    },
+    {
+      "source": "1/mega-raise-resumed-144-return.ffs",
+      "path": "reports/mega-raise-live-1-resumed-144-return.ffs",
+      "sha256": "5cec470fe507634fc575fb81d308e3bae7480559bf04caacf2f046cbd297f461",
+      "fully_replayed": true
+    },
+    {
+      "source": "1/mega-raise-resumed-144-revived.ffs",
+      "path": "reports/mega-raise-live-1-resumed-144-revived.ffs",
+      "sha256": "7f518ddd17f10c8d5097d148af8030f8fe50092698e758c58debfb1f389b21cd",
+      "fully_replayed": true
+    },
+    {
+      "source": "1/mega-raise-resumed-144-script.ffs",
+      "path": "reports/mega-raise-live-1-resumed-144-script.ffs",
+      "sha256": "a9e9d4785efe27335d7efdb0c250609d350a5d57fc1c1e3985d80167faba6371",
+      "fully_replayed": true
+    }
+  ]
+}

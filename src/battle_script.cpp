@@ -69,6 +69,7 @@ std::int32_t ScriptMachine::value(State& s, unsigned type, std::uint32_t key) co
         auto lo=key>>16,hi=key&0xffffU;
         return std::int32_t(hi<lo ? lo : lo+randomBelow(s,hi-lo+1));
     }
+    if(s.externalValueRead)if(const auto v=s.externalValueRead(type,key))return *v;
     throw Unsupported("BSC_GetValue type " + std::to_string(type) + " key " + std::to_string(key));
 }
 int ScriptMachine::findActor(const State& s, unsigned kind, int id) const {
@@ -230,6 +231,24 @@ Step ScriptMachine::step(State& s) {
     case 0x1c:
         if(!s.actorEffect)throw Unsupported("Opcode 28 has not been reconstructed");
         s.pending|=8;out.outcome=Outcome::yielded;out.detail="original effect wait";break;
+    case 0x47: case 0x48:
+        if(op==0x47?!s.targetSave:!s.targetLoad)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
+        require(p,2);if(op==0x47)s.targetSave(bytes_.u8(p+1));else s.targetLoad(bytes_.u8(p+1));out.next=p+2;out.detail="native target list save/load";break;
+    case 0x71:
+        if(!s.attackModifiers)throw Unsupported("Opcode 113 has not been reconstructed");
+        require(p,5);s.attackModifiers(s.selectedSlot,bytes_.u8(p+1),bytes_.u8(p+2),bytes_.sbe16(p+3));out.next=p+5;out.detail="native attack modifiers";break;
+    case 0x72:
+        if(!s.clearAttackModifiers)throw Unsupported("Opcode 114 has not been reconstructed");
+        s.clearAttackModifiers(s.selectedSlot);out.detail="native attack modifier reset";break;
+    case 0x6e:
+        if(!s.scriptMagicAttack)throw Unsupported("Opcode 110 has not been reconstructed");
+        require(p,7);if(bytes_.u8(p+1)!=3)throw Unsupported("Battle script ATTACK sub-operation requires its native owner");
+        require(p,9);{const int power=bytes_.u8(p+4)==1?value(s,3,std::uint32_t(bytes_.sbe16(p+5))):bytes_.sbe16(p+5);const int id=bytes_.sbe16(p+7);
+            if(std::uint32_t(s.selectedSlot)<13&&id>0)s.scriptMagicAttack(s.selectedSlot,id,power);}
+        out.next=p+9;out.detail="native direct Raise attack without another MP payment";break;
+    case 0xf5: case 0xf6:
+        if(op==0xf5?!s.scriptDamagePhase:!s.scriptApplyPhase)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
+        if(op==0xf5)s.scriptDamagePhase();else s.scriptApplyPhase();out.outcome=Outcome::yielded;out.detail="native damage/apply phase yield";break;
     case 0x52:
         s.pending |= 4; out.outcome=Outcome::yielded; out.detail="battle action wait requested"; break;
     case 0x64: case 0x65: {

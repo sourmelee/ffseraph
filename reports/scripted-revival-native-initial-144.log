@@ -1,0 +1,13 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 229: scripted_revival_contracts
+1/1 Test #229: scripted_revival_contracts .......***Failed    0.17 sec
+FAIL Profile 135 T: SetAtkTargetBuf requires original enemy fallback selection
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.23 sec
+
+The following tests FAILED:
+	229 - scripted_revival_contracts (Failed)
+Errors while running CTest

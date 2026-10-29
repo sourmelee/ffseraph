@@ -41,6 +41,8 @@ bool battlePetrificationMagicFamily(ConstBattleImageView magic);
 bool battleUtilityMagicFamily(ConstBattleImageView magic);
 bool battleSupportFAbilityFamily(ConstBattleImageView magic);
 bool battleFullCureMagicFamily(ConstBattleImageView magic);
+bool battleMegaRaiseMagicFamily(ConstBattleImageView magic);
+void applyBattleScriptRaiseAttack(BattleState&,BattlePersistentState&,unsigned caster,int magic,int power);
 bool battleBlueHPMagicFamily(ConstBattleImageView magic);
 bool battleFormulaMagicFamily(ConstBattleImageView magic);
 void calcBattleFormulaHPDamage(BattleState&,BattlePersistentState&,unsigned caster,unsigned target);

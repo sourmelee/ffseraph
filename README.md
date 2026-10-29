@@ -2,8 +2,12 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.143**.
+Started 2026-09-19. Native reconstruction version **0.1.144**.
 Current checkpoint notes updated 2026-10-29.
+
+**Mega Raise** now revives knocked-out allies through its original script,
+restores half maximum HP and completes results/field return. See
+[Mega Raise](docs/BATTLE_MEGA_RAISE.md).
 
 **Full Cure** now heals and removes ailments together, preserving active
 buffs and completing results/field return. See [Full Cure](docs/BATTLE_FULL_CURE.md).
