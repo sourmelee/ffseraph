@@ -649,3 +649,12 @@ tools/verify_command47_review.py text eol=lf
 docs/COMMAND47_REVIEW.md text eol=lf
 reports/command47-review* -text whitespace=cr-at-eol
 reports/commit-command47-review.txt text eol=lf
+
+src/field_map_name.* text eol=lf
+tests/map_name*.cpp text eol=lf
+tests/fixtures/map_name_arm.txt -text
+tools/*map_name*.py text eol=lf
+docs/FIELD_MAP_NAME.md text eol=lf
+reports/map-name* -text whitespace=cr-at-eol
+reports/upstream-review-0.1.150.json text eol=lf
+reports/commit-0.1.150.txt text eol=lf

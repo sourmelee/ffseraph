@@ -53,6 +53,7 @@ struct FieldInitWork {
     bool screenFilter=false,messageEnabled=false;
     bool mapNameEnabled=false,headerMapNameEnabled=false,noEventStart=false,autoSavePending=false;
     int mapNameId=0;
+    bool mapNameScripted=false; // New event owner enters fingerprints only after ShowMapName.
     int miniMapMode=0,nextMiniMapMode=0,previousMap=-1;
 };
 struct FieldLifecycleEvidence {
@@ -97,6 +98,7 @@ public:
     FieldMenu fieldMenu;
     FieldControlState playerControl; // Original fc20/fc21/fc24 keyboard state.
     FieldNames names;
+    std::vector<std::string> mapNames;
     BattleEncounter battle;
     BattlePersistentState battlePersistent;
     BattleMemberTables memberTables;

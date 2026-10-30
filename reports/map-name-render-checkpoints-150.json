@@ -1,0 +1,60 @@
+{
+  "scope": "Exact saved-frame read-only desktop snapshots; existing PC skin/pixel font, no Android GPU parity claim.",
+  "cases": [
+    {
+      "name": "visible",
+      "source": "reports/map-name-live-resumed-map-name-visible-150.ffs",
+      "source_sha256": "a81cec66c5239852f14fcaaccc24be6688bd463d91fcb75052947e7652423f86",
+      "saved_frame": 13420,
+      "additional_ticks": 0,
+      "expanded": false,
+      "path": "reports/map-name-visible-150.png",
+      "sha256": "891f685926f771411849b37b873d5fa4cc3a58a3d32f0573a8a1fe852afd37c1",
+      "visually_inspected": true
+    },
+    {
+      "name": "held",
+      "source": "reports/map-name-live-resumed-map-name-held-150.ffs",
+      "source_sha256": "66bb5cc88a3c6a559ed9cc8e3bb85d3c7c0949793d7f6169a7b5443883c95cfc",
+      "saved_frame": 13421,
+      "additional_ticks": 0,
+      "expanded": false,
+      "path": "reports/map-name-held-150.png",
+      "sha256": "4c2aa86334a50ce539bcd15ca2027bd9b9891d773b2eeb1fbd5164dc72b8559f",
+      "visually_inspected": true
+    },
+    {
+      "name": "expanded",
+      "source": "reports/map-name-live-resumed-map-name-visible-150.ffs",
+      "source_sha256": "a81cec66c5239852f14fcaaccc24be6688bd463d91fcb75052947e7652423f86",
+      "saved_frame": 13420,
+      "additional_ticks": 0,
+      "expanded": true,
+      "path": "reports/map-name-expanded-150.png",
+      "sha256": "28c62e3a4b160f02067f88fc6a2c678ef53414d08d180687276dae62d338d0da",
+      "visually_inspected": true
+    },
+    {
+      "name": "dismissed",
+      "source": "reports/map-name-live-resumed-map-name-dismissed-150.ffs",
+      "source_sha256": "fa8f80265dd3557e4337da073398a319bc782aa687686be0ff4c907a732bc96f",
+      "saved_frame": 13422,
+      "additional_ticks": 0,
+      "expanded": false,
+      "path": "reports/map-name-dismissed-150.png",
+      "sha256": "b258f580326dc86a009b6c31fffe5d9871e5ff412eaa0a579f4ec47659c78799",
+      "visually_inspected": true
+    },
+    {
+      "name": "walking",
+      "source": "reports/map-name-live-resumed-map-name-walking-150.ffs",
+      "source_sha256": "3d3e3ebbdfcd6be4333e380346bc768f1339289ae5282b340b5c696d4765622a",
+      "saved_frame": 13424,
+      "additional_ticks": 0,
+      "expanded": false,
+      "path": "reports/map-name-walking-150.png",
+      "sha256": "9e6f4b123b1d56e2c7ff5001c8ca858e1c3a5a0f27c1f41d807d9147df39728f",
+      "visually_inspected": true
+    }
+  ]
+}

@@ -9,6 +9,7 @@
 #include "battle_spells.h"
 #include "battle_magic_visual.h"
 #include "field_poison.h"
+#include "field_map_name.h"
 #include "field_actor_appearance.h"
 #include "battle_victory.h"
 #include "battle_poison.h"
@@ -95,6 +96,8 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     banks.inventory=std::make_shared<FieldItemInventory>(newGameFieldItems(start(root),boot));
     names.defaults=fieldMemberNames(Bytes::load(root/"system_message.msd"),1);names.members=names.defaults;scene.names=&names;
     scene.helpCatalog=fieldHelpCatalog(Bytes::load(root/"system_message.msd"),1);
+    for(const auto& row:battleLocalizedSection(Bytes::load(root/"system_message.msd"),0x2c,1,1))mapNames.push_back(row.at(0));
+    scene.showMapName=[this](bool replace,int id){fieldShowMapName(work.mapNameEnabled,work.mapNameId,replace,id);work.mapNameScripted=true;};
     if(names.members.size()!=starting_.characters.size()) throw Unsupported("Localized member-name/start-data inventory mismatch");
     memberTables=battleMemberTables(boot);
     initializeNewGameMembers(battlePersistent,memberTables,starting_,start(root),names.members);
@@ -1506,6 +1509,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         result={FieldOutcome::transition,{}};
     };
     modes.main=[this,confirm,menuPressed,&result] {
+        scene.retainMapNameBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 2 at event ",0)==0;
+        scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};
         const auto& player=actors->at(0);
         const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
         const bool selectPressed=confirm || (menuPressed&0x100020U)!=0;

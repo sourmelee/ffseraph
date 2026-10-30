@@ -1,0 +1,24 @@
+VERIFIED frame=13360 map=1 generation=19 player=68,69 layout=3088041598417776957
+ENTRANCE event=6 distance=62 cell=93,32
+ENTRANCE event=7 distance=85 cell=107,23
+ENTRANCE event=8 distance=75 cell=96,22
+ENTRANCE event=9 distance=41 cell=40,82
+ENTRANCE event=10 distance=41 cell=35,77
+ENTRANCE event=11 distance=16 cell=72,57
+ENTRANCE event=12 distance=4 cell=67,66
+ENTRANCE event=13 distance=135 cell=1,1
+ENTRANCE event=14 distance=133 cell=3,1
+ENTRANCE event=15 distance=81 cell=107,27
+ENTRANCE event=17 distance=2 cell=67,68
+ENTRANCE event=18 distance=136 cell=0,1
+ENTRANCE event=20 distance=25 cell=62,88
+ENTRANCE event=21 distance=39 cell=78,40
+ENTRANCE event=22 distance=46 cell=82,37
+EVENT 12 block=0 offset=45635 packet=6b 2 9 0 0 0 0 2 58 0 1 0 0 0 0 0 2 0 0 0 17 0 3 0 0 0 3b 0 4 0 0 0 0 0 5 0 0 0 0 0 6 0 0 0 0 0 7 0 0 0 1 0 8 0 0 0 0
+EVENT 12 block=1 offset=45693 packet=66 1 0 1 4 0 0
+EVENT 17 block=0 offset=46510 packet=6b 2 9 0 0 0 0 1 f4 0 1 0 0 0 0 0 2 0 0 0 21 0 3 0 0 0 21 0 4 0 0 0 0 0 5 0 0 0 0 0 6 0 0 0 0 0 7 0 0 0 1 0 8 0 0 0 0
+EVENT 17 block=1 offset=46568 packet=66 1 0 1 4 0 0
+MAP_ENTER 600 frame=13407
+ORIGINAL frame=13407 map=600 generation=20 boundary=Unimplemented field opcode 2 at event 30 block 0 at event 30 block 0 offset 27980
+MAP600 block=0 offset=27980 bytes=2 0 0 0
+MAP600 block=1 offset=27985 bytes=4 0 0 1 0 0 0 1

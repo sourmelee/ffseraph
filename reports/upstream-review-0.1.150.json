@@ -1,0 +1,128 @@
+{
+  "baseline_commit": "f82db3e6f4153319f7c873514792b2404aa45e61",
+  "starting_tree": "clean",
+  "gameplay_pin": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+  "presentation_pin": "c0cc6681b255aace4c8695688b418df374d21897",
+  "menu_pin": "b17a6a6af50daa34eaa3e5d0b1f527d9ee625b6b",
+  "memorandom_memory_pin": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+  "map_name_scope": "Only ShowMapName02, MoveMapName visibility and DrawMapName presentation plan; wider field models stay bounded.",
+  "source_pins": [
+    {
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/field/dialog_ops.py",
+      "git_blob": "51748902b8cc10320580912ae0dafbb9c28929de",
+      "sha256": "833cfeb4c8885e337c8baeecc29491977474518e0e2a1b65c12378007d849da6"
+    },
+    {
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "ffd/field/frame.py",
+      "git_blob": "851d8ed1eb0ac4d60f4a8ca580bc0874c5ac4351",
+      "sha256": "06dfb0ac9acb2531ac7bcd83a9908ff5da9fb2ffee8c66cd60b23d5ceca96667"
+    },
+    {
+      "commit": "35d1207868f7ef3b072d0d529b5b08a56b4bdb96",
+      "path": "tests/fixtures/field_dialog_vectors.json",
+      "git_blob": "e8992dffd478599b3bbd89c6642045d6558e646c",
+      "sha256": "c09a85bd183b3788e21feb45189d3e38499d595c16cd9b5b6e69bddcfe54cad5"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/events/opcodes.py",
+      "git_blob": "efe8dc78a2095f36659531ae889c962f41d952e0",
+      "sha256": "5942c35925a1b9f5a0a4e23ab1fef78df2d25052a469005ac6580edf74383849"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/field/field_frame.py",
+      "git_blob": "208bed6d331c8712a4fbd9e3a40b3f7c2840ce75",
+      "sha256": "30ff72d58dd47f2ec0526eef21bf35ebab1cf857d7bf33acf3d417a13000880b"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "docs/formats/events.md",
+      "git_blob": "ed08a51da6cfa9c69e00c23f894264b228898894",
+      "sha256": "c05b4611ad09f16a46206036495ffc3536d22d82c9cca9342a83848e5c10c926"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "docs/formats/maps.md",
+      "git_blob": "2e0e52633c99ffb0a6a42125e3448f2ed5449472",
+      "sha256": "3e4da3c4d699eb5a8bbf8557193005072703cf609808ee0eec19ea23f301c247"
+    }
+  ],
+  "adopted_newer_updates": [
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "scope": "Scoped map-name opcode identity, draw-order/specification reference. No full camera/backdrop/screen-filter adoption; original ARM defines the new stores/close/draw plan."
+    }
+  ],
+  "committed_dialog_fixture_cases": 250,
+  "reviewed_map_name_case_indices": [
+    17,
+    58,
+    65,
+    85,
+    99,
+    100,
+    103,
+    107,
+    108,
+    126,
+    134,
+    150,
+    184,
+    189,
+    237,
+    242
+  ],
+  "fixture_review_only": true,
+  "siblings": [
+    {
+      "name": "FFOracle",
+      "head": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "status": [
+        " M CHANGELOG.md",
+        " M README.md",
+        " M docs/README.md",
+        " M docs/architecture/toolkit_status.md",
+        " M docs/development/arm_oracle.md",
+        " M docs/development/conformance_vectors.md",
+        " M docs/development/jvm_oracle.md",
+        " M docs/formats/maps.md",
+        " M docs/formats/mobile_graphics.md",
+        " M docs/reverse_engineering/confidence_matrix.md",
+        " M docs/reverse_engineering/discoveries.md",
+        " M ffd/__init__.py",
+        " M ffd/images/graphics3d.py",
+        " M ffd/mobile/draw_queue.py",
+        " M ffd/mobile/field_frame.py",
+        " M ffd/mobile/screen_vectors.py",
+        " M ffd/tools_view/catalog.py",
+        " M tests/fixtures/mobile_screen_vectors.json",
+        " M tests/test_mobile_screen.py",
+        " M tests/test_tools_view.py",
+        " M tools/arm_harness.py",
+        " M tools/mobile_screen_oracle.py",
+        " M tools/mutation_check.py",
+        "?? docs/formats/text_layout.md",
+        "?? ffd/mobile/field_text.py",
+        "?? ffd/mobile/text_layout.py",
+        "?? ffd/text/field_text.py",
+        "?? ffd/text/font.py",
+        "?? ffd/text/layout.py",
+        "?? ffd/text/vectors.py",
+        "?? tests/fixtures/text_vectors.json",
+        "?? tests/test_text_layout.py",
+        "?? tools/text_oracle.py"
+      ]
+    },
+    {
+      "name": "FFSmith",
+      "head": "02eb9f47b5329a8fe9dfa7415cf3f2f616d9f7cc",
+      "status": []
+    }
+  ],
+  "sibling_writes": 0,
+  "moving_worktree_consumed": false,
+  "sibling_heads_and_statuses_unchanged": true
+}

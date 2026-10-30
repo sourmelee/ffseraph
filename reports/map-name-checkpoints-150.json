@@ -1,0 +1,79 @@
+{
+  "saved_files": 12,
+  "globally_unique_complete_files": 5,
+  "full_checkpoint_replays": 5,
+  "cases": [
+    {
+      "path": "reports/map-name-live-fresh-map-name-dismissed-150.ffs",
+      "source": "fresh/map-name-dismissed-150.ffs",
+      "sha256": "fa8f80265dd3557e4337da073398a319bc782aa687686be0ff4c907a732bc96f",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/map-name-live-fresh-map-name-held-150.ffs",
+      "source": "fresh/map-name-held-150.ffs",
+      "sha256": "66bb5cc88a3c6a559ed9cc8e3bb85d3c7c0949793d7f6169a7b5443883c95cfc",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/map-name-live-fresh-map-name-ready-150.ffs",
+      "source": "fresh/map-name-ready-150.ffs",
+      "sha256": "fa8f80265dd3557e4337da073398a319bc782aa687686be0ff4c907a732bc96f",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/map-name-live-fresh-map-name-shown-150.ffs",
+      "source": "fresh/map-name-shown-150.ffs",
+      "sha256": "5590755d6012ae842c2280f1fc8adbcd7a7c9a98e8c94065c0380a22ea979026",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/map-name-live-fresh-map-name-visible-150.ffs",
+      "source": "fresh/map-name-visible-150.ffs",
+      "sha256": "a81cec66c5239852f14fcaaccc24be6688bd463d91fcb75052947e7652423f86",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/map-name-live-fresh-map-name-walking-150.ffs",
+      "source": "fresh/map-name-walking-150.ffs",
+      "sha256": "3d3e3ebbdfcd6be4333e380346bc768f1339289ae5282b340b5c696d4765622a",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/map-name-live-resumed-map-name-dismissed-150.ffs",
+      "source": "resumed/map-name-dismissed-150.ffs",
+      "sha256": "fa8f80265dd3557e4337da073398a319bc782aa687686be0ff4c907a732bc96f",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/map-name-live-resumed-map-name-held-150.ffs",
+      "source": "resumed/map-name-held-150.ffs",
+      "sha256": "66bb5cc88a3c6a559ed9cc8e3bb85d3c7c0949793d7f6169a7b5443883c95cfc",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/map-name-live-resumed-map-name-ready-150.ffs",
+      "source": "resumed/map-name-ready-150.ffs",
+      "sha256": "fa8f80265dd3557e4337da073398a319bc782aa687686be0ff4c907a732bc96f",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/map-name-live-resumed-map-name-shown-150.ffs",
+      "source": "resumed/map-name-shown-150.ffs",
+      "sha256": "5590755d6012ae842c2280f1fc8adbcd7a7c9a98e8c94065c0380a22ea979026",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/map-name-live-resumed-map-name-visible-150.ffs",
+      "source": "resumed/map-name-visible-150.ffs",
+      "sha256": "a81cec66c5239852f14fcaaccc24be6688bd463d91fcb75052947e7652423f86",
+      "fully_replayed": true
+    },
+    {
+      "path": "reports/map-name-live-resumed-map-name-walking-150.ffs",
+      "source": "resumed/map-name-walking-150.ffs",
+      "sha256": "3d3e3ebbdfcd6be4333e380346bc768f1339289ae5282b340b5c696d4765622a",
+      "fully_replayed": true
+    }
+  ]
+}

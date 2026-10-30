@@ -7,6 +7,7 @@
 #include "field_effect_player.h"
 #include "field_story.h"
 #include "field_story_render.h"
+#include "field_map_name.h"
 #include "battle_render.h"
 #include "battle_hud.h"
 #include "battle_ailment_draw.h"
@@ -166,7 +167,7 @@ void prepareBattleArt() {
 }
 void writeStopReport(std::ostream& out) {
     if(!story)return;
-    out<<"FFSeraph 0.1.149\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.150\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -440,7 +441,7 @@ void draw(HDC dc,int w,int h) {
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
     if(display.debug) {
-    g.DrawString(L"FFSeraph 0.1.149",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.150",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -611,6 +612,13 @@ void draw(HDC dc,int w,int h) {
         g.FillRectangle(&fade,0,0,640,384);
     }
     if(!showingBattleArt) {
+    if(const auto name=fieldMapNamePresentation(story->work.mapNameEnabled,story->work.mapNameId,[&](int id){return id>0&&std::size_t(id)<story->mapNames.size()?story->mapNames[std::size_t(id)]:std::string{};})) {
+        Gdiplus::Bitmap window(640,36,PixelFormat32bppARGB);Gdiplus::Graphics skin(&window);previewWindow(skin,0,0,640,36);
+        Gdiplus::ColorMatrix opacity{{{1,0,0,0,0},{0,1,0,0,0},{0,0,1,0,0},{0,0,0,float(name->alpha)/255,0},{0,0,0,0,1}}};Gdiplus::ImageAttributes attributes;attributes.SetColorMatrix(&opacity);
+        g.DrawImage(&window,Gdiplus::Rect(0,8,640,36),0,0,640,36,Gdiplus::UnitPixel,&attributes);
+        Gdiplus::StringFormat centered;centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,255,255));
+        g.DrawString(wide(name->text).c_str(),-1,font.get(),Gdiplus::RectF(0,8,640,36),&centered,&ink);
+    }
     for(int i=0;i<16;++i) {
         const auto& slot=scene->sentences.slots()[std::size_t(i)];if(slot.state==0) continue;
         const auto clip=g.Save();const auto& c=slot.command;g.SetClip(Gdiplus::Rect(c.x,c.y,c.width,c.height));
@@ -1079,7 +1087,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.149",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.150",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}

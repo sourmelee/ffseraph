@@ -1,0 +1,88 @@
+{
+  "scope": "Exact final sources and local Release binaries before full255-target regression.",
+  "baseline_commit": "f82db3e6f4153319f7c873514792b2404aa45e61",
+  "sources": [
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "c4487cfcab956290a8e359567ad825fcb5b7eb4a237f2ed2d3360ca7d2421a95"
+    },
+    {
+      "path": "src/field_map_name.cpp",
+      "sha256": "3c6c117dd7eab9daeee0fb3bab211c26396cde6e560c49fcba47f3113febac03"
+    },
+    {
+      "path": "src/field_map_name.h",
+      "sha256": "0feb8c1f3f180eb67bb1ab83e403258c5f0bd0ac07f4547d3382d86a47d31476"
+    },
+    {
+      "path": "src/field_runtime.cpp",
+      "sha256": "abb9df1b2c07a19baf7083930242b9ff419a49fe65a4ea2eee81f718ba58ad44"
+    },
+    {
+      "path": "src/field_runtime.h",
+      "sha256": "c060d134580504a3faf441646e6d31f182fba4b08b76acb9a706e774919fa2d6"
+    },
+    {
+      "path": "src/field_story.cpp",
+      "sha256": "7dd8d6ba200d8478b03aeeda00a4faee724001dd911935f05a8991e2147cffc9"
+    },
+    {
+      "path": "src/field_story.h",
+      "sha256": "59d6e54d0f5dbd5ddb6bf0afe59b6d3ffe24f18280bf287d7c7040d31ba8f089"
+    },
+    {
+      "path": "src/narration_preview.cpp",
+      "sha256": "10b90e2ac8959976c1ad31c8a9e1b1092fb6583f00c659da724d4718e9ace51a"
+    },
+    {
+      "path": "src/story_save.cpp",
+      "sha256": "3676d688abc7a5be2fd2f6fa11b7df9b2538ec56d2f4fa0d4d12456fa0b462b6"
+    },
+    {
+      "path": "src/story_save.h",
+      "sha256": "a8050db480d48d7e55222eecc6fc89d0cdedef5185655c8f61680c15741e4d93"
+    },
+    {
+      "path": "tests/fixtures/map_name_arm.txt",
+      "sha256": "4f11d9340a59df8c4182c56c41556f01835413069e2089208efa8b67f807d728"
+    },
+    {
+      "path": "tests/map_name_story_tests.cpp",
+      "sha256": "37278ee7664790ebb58a3d13409ce127ce7deb2c611dbcae6d32652e846c312f"
+    },
+    {
+      "path": "tests/map_name_tests.cpp",
+      "sha256": "a7616548aac92eb38c44b13d34394a7a446fa2af1381ae3ed3e043d80186a4f3"
+    },
+    {
+      "path": "tools/export_map_name_arm.py",
+      "sha256": "4fed49721d74d53fe3e9e49395ddcc1890c29e38fe9d2edc6dd1e030028f4f50"
+    },
+    {
+      "path": "tools/verify_map_name_evidence.py",
+      "sha256": "bfd72bc573ae5aaf84c85e5a751ed6a47d5baee0d04f30a51e2909b2b4e51e6c"
+    }
+  ],
+  "local_binaries": [
+    {
+      "path": "build/Release/seraph_core.lib",
+      "sha256": "4c0689b188759138448cf857549b141d83daaa1d7dcc2a3069b6728e1fa9364c"
+    },
+    {
+      "path": "build/Release/ffseraph.exe",
+      "sha256": "5ddf314fdf337e25a27a2e2faca336df62b9bb456f5bffec01e707bf53124a1d"
+    },
+    {
+      "path": "build/Release/ffseraph_narration.exe",
+      "sha256": "46f1c00b5f41226f995340bc371d2e63c58fef3002b09487a13e479735d41fab"
+    },
+    {
+      "path": "build/Release/seraph_map_name_tests.exe",
+      "sha256": "e6e5f8e65335c7301e5f7ccc3ae928e7a029ae299684a269ff5de58ed55caeb3"
+    },
+    {
+      "path": "build/Release/seraph_map_name_story_tests.exe",
+      "sha256": "c14b9b955e32be21ae9bee24f72019a2dd8c5e80342ce32ca99cfa38bd927bba"
+    }
+  ]
+}

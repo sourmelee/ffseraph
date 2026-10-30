@@ -317,7 +317,7 @@ std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
     const auto& f=stack_.empty()?completedRecord_:stack_.at(index);
     return {f.event,f.block};
 }
-FieldOutcome FieldMachine::step(FieldBanks& state) {
+FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary) {
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
@@ -330,6 +330,9 @@ FieldOutcome FieldMachine::step(FieldBanks& state) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x02:
+        if(retainMapNameBoundary)throw Unsupported("Unimplemented field opcode 2 at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
+        b.require(0,4);return request({b.u8(1),b.sbe16(2)});
     case 0x5a: {
         b.require(0,9);scriptWork_.fill(0);std::vector<std::int32_t> args{b.u8(1),b.u8(2)};
         for(unsigned i=0;i<5;i++){scriptWork_[i]=indirect(b.u8(4+i),(b.u8(3)&(1U<<i))!=0);args.push_back(scriptWork_[i]);}
@@ -718,6 +721,7 @@ void FieldSceneServices::finishFrame(bool sentenceConfirm,const std::function<vo
     if(messageConstants) message.advance(*messageConstants,messageInput,nextFrameTriggers);
     else if(message.active()) throw Unsupported("Message tail requires original field constants");
     if(sentences.advance(sentenceConfirm) && nextFrameTriggers.size()<32) nextFrameTriggers.push_back({10,0});
+    if(moveMapName)moveMapName();
     if(shake) fieldMoveShake(*shake,nextFrameTriggers,shakeHelpers);
     if(viewTail) viewTail();
     fade.advance(nextFrameTriggers);
@@ -760,6 +764,7 @@ void FieldMachine::applyMapChangeService(FieldMapChange& change,FieldEventMode& 
     ++stack_.back().block;service_.reset();
 }
 bool FieldSceneServices::apply(const FieldService& request) {
+    if(request.opcode==0x02){if(!showMapName)return false;showMapName(request.arguments.at(0)!=0,request.arguments.at(1));return true;}
     if(request.opcode==0x36 || request.opcode==0x38) {
         soundEffectReservation=FieldSoundEffectReservation{request.arguments.at(0),2,true,false};return true;
     }
@@ -868,7 +873,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             }
             trace_.push_back(vm.location());FieldOutcome outcome;
             executingRoot_=i;
-            try {outcome=vm.step(banks);} catch(const Unsupported& e) {
+            try {outcome=vm.step(banks,services.retainMapNameBoundary);} catch(const Unsupported& e) {
                 executingRoot_.reset();
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }

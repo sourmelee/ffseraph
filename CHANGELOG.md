@@ -18,6 +18,16 @@
   line layout and clip their contents to the interior. Preserve save replay widths.
 
 
+## 0.1.150 — 2026-10-30: Castle Lux entry and map names
+
+- Continue the real Castle Lux entry through ShowMapName, with native ID/flag
+  stores, key/step dismissal and the original localized banner geometry.
+- Verify the complete original failure and fresh ordinary walking route, active
+  banner saves, arrival fade, dismissal and controllable field movement.
+- Pass 255 Release CTests and 640 original ARM cases; replay five distinct complete
+  journals from 12 outputs and inspect five exact-frame captures. Preserve all four
+  saves, older frozen evidence, display controls and other unsupported boundaries.
+
 ## Review — 2026-10-30: command 47 dependencies
 
 - Inventory all 840 distinct battle-script records, command/passive bindings and

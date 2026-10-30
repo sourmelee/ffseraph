@@ -133,7 +133,7 @@ class FieldMachine {
 public:
     FieldMachine(std::vector<FieldEvent> localAndCommon,int eventId,int block=0);
     FieldLocation location() const;
-    FieldOutcome step(FieldBanks&);
+    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
     bool tickWait(const PaletteControllers* palettes=nullptr,std::vector<FieldTrigger>* triggers=nullptr,
         FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr,const FieldActors* actors=nullptr);
@@ -242,6 +242,9 @@ struct FieldSceneServices {
     const Bytes* messageConstants=nullptr;
     std::function<FieldMessageContent(int,int,int)> messageLayout; // bank, id, original wrap width.
     FieldMessageInput messageInput;
+    std::function<void(bool,int)> showMapName;
+    std::function<void()> moveMapName;
+    bool retainMapNameBoundary=false; // Archived failed-state validation only.
     FieldNames* names=nullptr;
     FieldNameInput nameInput;
     FieldHelpCatalog helpCatalog;

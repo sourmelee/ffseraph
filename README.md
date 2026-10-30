@@ -2,8 +2,8 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.149**.
-Current checkpoint notes updated 2026-10-29.
+Started 2026-09-19. Native reconstruction version **0.1.150**.
+Current checkpoint notes updated 2026-10-30.
 
 Opening Preview now supports **F8** expanded map rendering (debug/testing),
 **F9** show/hide debug panels, and **F11** borderless full screen. The toggles
@@ -16,6 +16,10 @@ World-map presentation now snaps its internal zoom to whole-number enlargement.
 Dialogue and in-game menus use an embedded crisp pixel font, and dialogue boxes
 match the original 600-pixel text width. Existing saves keep their original
 replay layout and remain compatible. See [display controls](docs/INTEGER_SCALING.md).
+
+**Castle Lux entry** now continues through the former map-name stop. The native
+name banner appears, dismisses normally and leaves the player free to walk.
+See [field map names](docs/FIELD_MAP_NAME.md).
 
 **Memorandom** now keeps command memory cleared after a random pick when memory
 is enabled. Ordinary commands still remember their choices normally. Both real

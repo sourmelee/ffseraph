@@ -1,0 +1,7 @@
+FFSeraph 0.1.150: continue Castle Lux with native map names
+
+Execute ShowMapName (opcode 0x02) with the original signed-ID/Boolean stores, key/step dismissal and localized first-line banner. Keep the native 640×36 window, alpha 200 and centered text plan, using the existing PC skin/pixel font and original UI footprint in expanded view.
+
+Reproduce the actual Slot 3 route to map 600/event 30/block 0 with the unchanged 149 library and 114 committed headers, without setup overlays or state injection. Verify the complete original failed state before prefix reconstruction; reject tampering. Both resumed and fresh walking routes show Castle Lux, hold through the fade, dismiss and resume control/walking.
+
+Validation: 255/255 Release CTests (1140.95s); 640 original ARM calls, zero NULL hits and byte-identical regeneration; 4 original files/3 distinct original journals; 12 output files/5 distinct complete replays; 40 read-only renders/plans; 5 inspected exact-frame captures. Preserve 2,821 previous frozen files, 42 manifests, early controls authority and all four saves. FFOracle/FFSmith remain read-only. Wider field models and other unsupported boundaries remain scoped. Never push.

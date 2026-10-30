@@ -1,6 +1,54 @@
 # FFSeraph progress and prototype outlook
 
-## Command 47 review — 2026-10-30 (runtime remains 0.1.149)
+## Current 0.1.150: Castle Lux entry and field map names
+
+Started clean at `f82db3e6f4153319f7c873514792b2404aa45e61`, after the
+command-47 review. The user selected field presentation/story progression.
+The saved diagnostic identifies map 600/event 30/block 0/payload 27980/opcode 0x02.
+ShowMapName now executes its native stores, closes on the original key/step
+predicate and draws the localized first-line banner through the existing PC
+skin/pixel font. Wider camera, backdrop, screen-filter and other story owners
+remain separate. No whole field-frame or Android GPU parity claim.
+
+Actual Slot 3's 0.1.128 journal verifies at 13360/map 1/generation 19, tile (68,69).
+The unchanged 149 library and 114 exact committed headers reproduce the old stop
+at 13407/map 600/generation 20 through real collision-safe walking into world
+event 12. No setup overlay, state injection or player-slot write. Four original
+files (three distinct complete journals) verify; the full failed state matches
+before prefix reconstruction, and altered state rejects. Original desktop
+metrics are pinned for replay; display still uses the embedded pixel font.
+
+Both resumed and fresh walking routes show retail name 307, Castle Lux, at 13408.
+The banner remains through the arrival fade at 13420, dismisses at 13422 and
+normal walking resumes at 13424. All 12 output files are read/checksummed; all
+five distinct complete journals replay. Forty read-only field renders/banner
+plans and five visually inspected exact-frame captures pass, including expanded
+map display. Complete-file byte identity alone supplies deduplication.
+
+All 255 Release CTests pass (1140.95s, eight workers). Native evidence
+compares 640 original ARM calls: 256 event stores, 256 close predicates and 128
+draw plans, zero NULL hits, byte-identical fixture/metadata regeneration.
+KeyTrigger/GetMapName run natively; step/reference, text/font/window services
+are recorded seams. The reviewed 250-case portable dialog fixture is not counted
+as 250 new executed cases. Seven committed model/spec/fixture pins are archived.
+
+All 2,823 prior artifact entries (2,821 distinct files)/42 manifests,
+early frozen control authority and all four actual saves remain exact. The
+command 47 review is included in preservation. FFOracle/FFSmith stay read-only;
+no dirty source or moving fixture is imported. Existing gameplay, presentation,
+menu and Memorandom owners retain their pins; the map-name intake is scoped.
+General Auto-battle, remembered-target cursor, command 47, wait-effect release,
+0x96's 22-byte filter and other unsupported branches remain bounded.
+
+Next choices: continue the Castle Lux story; separately adopt the 0x96 screen
+filter and its full-screen drawing; or remembered-target cursor support.
+The user chooses before implementation. One verified milestone per local
+commit; never push.
+
+See `docs/FIELD_MAP_NAME.md`, `reports/map-name-0.1.150.md`,
+`reports/map-name-fixtures.json` and `reports/commit-0.1.150.txt`.
+
+## Historical command 47 review — 2026-10-30 (runtime remains 0.1.149)
 
 Started clean at `84009662d36f8d61cb097d24ae73a82e417ea93e`.
 The user selected the command-47 dependency review. Command 47 remains bounded;
@@ -38,7 +86,7 @@ See `docs/COMMAND47_REVIEW.md`, `reports/command47-review-fixtures.json` and
 `reports/command47-review-preservation.json` plus the new review manifest,
 which extends the 0.1.149 frozen evidence without changing its runtime version.
 
-## Current 0.1.149: Memorandom remembered-command correction
+## Historical 0.1.149: Memorandom remembered-command correction
 
 Started clean at `7337847d829a2256edfb4d1e7e65af1edfc22d4d` (0.1.148).
 The user selected Memorandom after ordinary Dragoon Jump completed. Confirming
