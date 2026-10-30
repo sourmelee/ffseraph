@@ -5,6 +5,11 @@ engine, with Mobile Java, FFOracle and FFSmith as supporting references.
 Started 2026-09-19. Native reconstruction version **0.1.150**.
 Current checkpoint notes updated 2026-10-30.
 
+Development now uses **whole-corpus capability batches**, with retail abilities
+as conformance specimens. The first review inventories all magic/command/BSC
+records and recommends generic targeting before another story checkpoint.
+Runtime remains 0.1.150. See the [coverage review](reports/coverage-strategy-first-milestone.md).
+
 Opening Preview now supports **F8** expanded map rendering (debug/testing),
 **F9** show/hide debug panels, and **F11** borderless full screen. The toggles
 are independent and remembered between launches. Expanded maps reveal more

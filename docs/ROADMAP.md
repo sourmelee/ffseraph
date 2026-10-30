@@ -1,6 +1,25 @@
 # FFSeraph development roadmap
 
-## Current agreed direction: subsystem batches
+## Current agreed direction: corpus-driven capability batches — 2026-10-30
+
+Use the whole retail corpus to classify unsupported boundaries, rank generic
+capabilities, implement the original abstraction, rerun the corpus and admit
+every sibling that now passes full conformance. Retail spells are specimens,
+not the implementation queue. Retain historical pins, deterministic replay,
+deep representative proofs and separate presentation adoption.
+
+The first strategy review stops before gameplay implementation. Its recommended
+next batch is generic BSC targeting/saved-target ownership, followed immediately
+by Castle Lux story exploration. See
+[the full review](../reports/coverage-strategy-first-milestone.md) and
+[ranked capabilities](../reports/battle-capability-priorities.md).
+
+Track admitted/unsupported retail records, capability classes and completed
+families, live story/map boundaries, naturally exercised battles, active menus /
+progression / saves, consumed Oracle contracts and genuine original-behavior
+blockers. Never invent an overall whole-game completion percentage.
+
+## Historical agreed direction: subsystem batches (2026-10-23)
 
 As of2026-10-23, the user chose bounded automatic capture first, followed by a
 combined battle-command batch: equipment, Change and spell selection. The next

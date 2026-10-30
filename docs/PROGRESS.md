@@ -1,5 +1,31 @@
 # FFSeraph progress and prototype outlook
 
+## Current strategy review — 2026-10-30 (runtime 0.1.150)
+
+Coverage-driven subsystem integration now governs planning. Retail spells are
+conformance specimens and regressions. The first review audits 29 Oracle
+subsystems and 83 immutable model/spec/vector pins, inventories 512 magic
+records / 50 commands / 840 distinct BSC records, and runs 4,580 isolated entry
+contexts. No gameplay or admission changes: 67 learned IDs admitted, 144 bounded,
+111 menu entries. Entry/service success is not full-action conformance.
+
+Recommend generic BSC targeting/saved-target ownership: 266 observed script
+frontiers, including 125 bank0 scripts; 72 blocked learned records depend on it.
+Full admissions remain conditional on later owners and conformance. Oracle's
+committed battle authority mostly predates the gameplay pin; missing Seraph
+handlers are IMPLEMENTATION GAP, not NEEDS_RE. Dirty 0.33.0 work is excluded.
+
+Existing Castle Lux route replays to13424/map600/generation20 during walking,
+without a retained boundary. Nine observed map IDs / four formations / no
+natural magic use in that journal. After one targeting milestone, resume story
+exploration immediately; keep major presentation adoption separately pinned.
+
+See [the first milestone report](../reports/coverage-strategy-first-milestone.md),
+[census](../reports/battle-capability-census.md),
+[authority audit](../reports/oracle-adoption-audit.md) and
+[ranked capabilities](../reports/battle-capability-priorities.md). Historical
+evidence, original saves, runtime and existing expected outputs remain intact.
+
 ## Current 0.1.150: Castle Lux entry and field map names
 
 Started clean at `f82db3e6f4153319f7c873514792b2404aa45e61`, after the

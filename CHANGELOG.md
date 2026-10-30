@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — 2026-10-30: coverage strategy review (runtime unchanged)
+
+- Add a committed-Oracle subsystem adoption audit, whole magic/command/BSC
+  entry-boundary census, reproducible isolated native probes and capability
+  ranking. Preserve the distinction between entry coverage and full conformance.
+- Recommend generic targeting/saved-target ownership, then Castle Lux story
+  progression. Replace spell-by-spell planning in current handoff/roadmap notes.
+  No runtime, admission, expected-output or pin changes.
+
 ## Unreleased — 2026-10-29: display controls and pixel text
 
 - Fix expanded-view slowdown: explicitly optimize MSVC Release runtime/preview

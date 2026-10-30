@@ -1,0 +1,351 @@
+"""Coverage census; immutable Oracle decoders + unchanged Seraph diagnostic probes.
+
+Run with the configured build Python. No retail packets, names/descriptions from
+boot tables, binary images, or expected outputs are exported. English ability
+labels come from the existing metadata-only survey. Does not change admission.
+"""
+from pathlib import Path
+import argparse
+import ast
+from collections import Counter, defaultdict
+import hashlib
+import json
+import os
+import re
+import struct
+import subprocess
+import sys
+import types
+
+R = Path(__file__).resolve().parents[1]
+ORACLE = 'f2b061fcabb7b15fe212040406983e415ed1e5f7'
+SERAPH = '136285d6b87239b1cb78cb08eed0616bee9773d7'
+
+def git(repo, *args):
+    return subprocess.check_output(['git', '--no-optional-locks', '-c', 'core.safecrlf=false', '-C', str(repo), *args])
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def load(path):
+    return json.loads(path.read_bytes())
+
+def write(path, data):
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=True) + '\n', encoding='utf-8', newline='\n')
+
+def sibling_state():
+    result = {}
+    for folder in ('Python', 'Engine'):
+        repo = R.parent / folder
+        dirty = git(repo, 'status', '--porcelain').decode().splitlines()
+        result[folder] = dict(head=git(repo, 'rev-parse', 'HEAD').decode().strip(),
+            status=dirty, diff_sha256=sha(git(repo, 'diff', '--binary', 'HEAD')),
+            untracked={p: sha((repo / p).read_bytes()) for p in
+                       git(repo, 'ls-files', '--others', '--exclude-standard').decode().splitlines()
+                       if (repo / p).is_file()})
+    return result
+
+def preserve():
+    prior = load(R / 'reports/map-name-preservation-150.json')
+    manifests = prior['manifests'] + [dict(path='reports/map-name-fixtures.json', sha256=sha((R / 'reports/map-name-fixtures.json').read_bytes()))]
+    files = {}
+    for row in manifests:
+        assert sha((R / row['path']).read_bytes()) == row['sha256'], row['path']
+        files[row['path']] = row['sha256']
+        for a in load(R / row['path'])['artifacts']:
+            assert a['path'] not in files or files[a['path']] == a['sha256']
+            files[a['path']] = a['sha256']
+    for a in prior['player_slots']:
+        files[a['path']] = a['sha256']
+    for a in prior['historical_controls_authority']['frozen_fixtures'] + prior['historical_controls_authority']['models']:
+        files[a['path']] = a['sha256']
+    for folder, digest in prior['historical_controls_authority']['import_manifests'].items():
+        files['build/' + folder + '/manifest.json'] = digest
+    for path, digest in files.items():
+        assert sha((R / path).read_bytes()) == digest, path
+    return dict(files=files, manifests=len(manifests), player_slots=prior['player_slots'], siblings=sibling_state())
+
+def pinned_decoders():
+    env, pins = {}, []
+    for path in ('ffd/bsc/container.py', 'ffd/bsc/opcodes.py', 'ffd/bsc/disasm.py'):
+        raw = git(R.parent / 'Python', 'show', ORACLE + ':' + path)
+        pins.append(dict(commit=ORACLE, path=path, git_blob=git(R.parent / 'Python', 'rev-parse', ORACLE + ':' + path).decode().strip(), sha256=sha(raw)))
+        tree = ast.parse(raw)
+        tree.body = [n for n in tree.body if not isinstance(n, ast.ImportFrom) or n.level == 0]
+        name = '_capability_pinned_' + Path(path).stem
+        module = types.ModuleType(name)
+        module.__dict__.update(env)
+        module.__name__ = name
+        sys.modules[name] = module
+        exec(compile(tree, path, 'exec'), module.__dict__)
+        env.update(module.__dict__)
+    return env, pins
+
+def table(boot, header, width):
+    p = struct.unpack_from('<I', boot, header)[0]
+    n = struct.unpack_from('>H', boot, p)[0]
+    p += 2
+    rows = []
+    for _ in range(n):
+        for _ in range(2):
+            p += 1 + boot[p]
+        rows.append(boot[p:p + width])
+        p += width
+    return rows
+
+def semantic_class(m):
+    cat, hp, script = m['category'], m['hp_mode'], m['script']
+    if script:
+        return 'scripted-action-owner'
+    if cat in (10, 11):
+        return 'sustained-song-dance-field-parameters'
+    if hp == 4:
+        return 'elemental-resistance-status'
+    if hp == 5:
+        return 'weapon-element-enchantment'
+    if m['special']:
+        return 'special-death-or-result-flow'
+    if m['status_mode'] or m['timed_status']:
+        return 'status-application-family'
+    if hp:
+        return 'direct-resolution-family-integration'
+    return 'ambiguous-needs-inspection'
+
+def boundary_class(p):
+    r = p['reason'].split(': ', 1)[-1]
+    if p['status'] == 'scene-dependency':
+        return 'scene-dependency-unmeasured'
+    if p['status'] == 'context-error':
+        return 'diagnostic-context-error'
+    if p['status'] == 'yielded-needs-scene':
+        return 'scheduler-continuation-unmeasured'
+    if p['status'] in ('returned-in-context', 'absent-hook'):
+        return p['status']
+    for text, label in [('SetTarget', 'target-selection'), ('default target selection', 'target-selection'), ('actor flag', 'actor-status-flags'),
+        ('flag bank', 'actor-status-flags'), ('condition', 'status-or-battle-condition'),
+        ('BSC_GetValue', 'actor-or-external-parameters'), ('BSC_SetValue', 'actor-or-external-parameters'),
+        ('Actor parameter', 'actor-or-external-parameters'),
+        ('parameter', 'actor-or-external-parameters'), ('value type', 'actor-or-external-parameters'),
+        ('SetAction', 'command-child-action'), ('ATTACK', 'bsc-attack-suboperation'),
+        ('attack', 'bsc-attack-suboperation'), ('Attack', 'bsc-attack-suboperation'),
+        ('opcode', 'bsc-service-or-opcode'), ('Opcode', 'bsc-service-or-opcode')]:
+        if text in r:
+            return label
+    return 'other-native-boundary'
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, default=R / 'reports')
+    parser.add_argument('--work', type=Path, default=R / 'build/battle-capability-census')
+    parser.add_argument('--no-build', action='store_true')
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    args.work.mkdir(parents=True, exist_ok=True)
+    assert git(R, 'rev-parse', 'HEAD').decode().strip() == SERAPH, 'Review baseline before using a new HEAD'
+    assert git(R.parent / 'Python', 'rev-parse', 'HEAD').decode().strip() == ORACLE
+    # Refuse runtime changes or an unrelated library. New tooling/docs need no
+    # gameplay version bump, and do not regenerate old reports or CTest outputs.
+    assert not git(R, 'diff', 'HEAD', '--', 'src', 'CMakeLists.txt', 'tests').strip()
+    baseline = preserve()
+    boot = (R.parent / 'Android/proper_obb/boot_data.dat').read_bytes()
+    data = (R.parent / 'Android/proper_obb/bsc.dat').read_bytes()
+    assert sha(boot) == '000631b91f5461ce61eb3faad41881b07b995ee334b4fc523ca05582059a6b1d'
+    assert sha(data) == '2c6265f4b71421f0d5ee0a8df45253ea88e4991a76ec73e02c9af8c545c2e8b1'
+    env, pins = pinned_decoders()
+    bsc = env['parse_bsc'](data)
+    survey = load(R / 'reports/map-name-broader-survey-150.json')
+    learned = {row['id']: row for row in survey['spells']}
+    spells, scripts, requests = [], [], []
+    implemented_opcodes = {int(s, 0) for s in re.findall(r'case\s+(0x[0-9a-fA-F]+|[0-9]+)\s*:', (R / 'src/battle_script.cpp').read_text())}
+    for ident, raw in enumerate(table(boot, 8, 54)):
+        u16 = lambda p: struct.unpack_from('>H', raw, p)[0]
+        row = dict(id=ident, name=learned.get(ident, {}).get('name', 'magic-' + str(ident)),
+            learned_survey=ident in learned, category=raw[0], hp_mode=raw[15], damage_mode=raw[16],
+            formula=raw[18], special=raw[27], script=u16(28), timed_status=struct.unpack_from('>I', raw, 22)[0],
+            status_mode=raw[32], status_mask=u16(33), base_cost=raw[7])
+        # Native table fields, not source offsets, are used for classification.
+        if ident in learned:
+            for key in ('category', 'hp_mode', 'damage_mode', 'formula', 'script'):
+                assert row[key] == learned[ident][key], (ident, key)
+        row['capability'] = semantic_class(row)
+        spells.append(row)
+        requests.append(f'spell -1 {ident} 1 0')
+        if ident not in learned:
+            requests.append(f'spell -1 {ident} 2 0')
+    for bank in range(len(bsc.bank_offsets)):
+        for record in bsc.distinct_records(bank):
+            rec, entries, decoded = env['disassemble_script'](bsc, bank, record.script_id)
+            opcounts = Counter(i.name for i in decoded.values())
+            attacks = Counter(str(i.args['sub']) for i in decoded.values() if i.op == 0x6e)
+            row = dict(bank=bank, id=record.script_id, aliases=list(record.shared_ids),
+                record_sha256=sha(data[rec.offset:rec.end]), entries=entries,
+                reachable_instructions=len(decoded), operations=dict(sorted(opcounts.items())), attack_modes=dict(attacks),
+                command_references=[], magic_references=[])
+            row['static_unimplemented_opcodes'] = [dict(opcode=op, operations=sorted({i.name for i in decoded.values() if i.op==op}))
+                for op in sorted({i.op for i in decoded.values()} - implemented_opcodes)]
+            row['target_modes'] = sorted({i.args['mode'] for i in decoded.values() if i.op==0x0a})
+            row['capability_dependencies'] = []
+            for present, label in [(row['target_modes'], 'generic-bsc-target-owner'),
+                (row['static_unimplemented_opcodes'], 'unimplemented-vm-services'),
+                (attacks, 'generic-bsc-attack-owner'),
+                (opcounts.keys() & {'ACTION','ACTION_RANDOM'}, 'nested-command-action-owner'),
+                (opcounts.keys() & {'TARGET_SAVE','TARGET_LOAD'}, 'saved-target-owner'),
+                (opcounts.keys() & {'PAL_FX','PAL_FADE','FADE','ACTOR_ORDER'}, 'palette-fade-order-owner'),
+                (opcounts.keys() & {'ENEMY_MODEL','JOIN_PARTY'}, 'roster-model-transform-owner')]:
+                if present:
+                    row['capability_dependencies'].append(label)
+            # IDs/operation categories/PCs are evidence; retail packet bytes and
+            # complete decoded instruction streams stay private in the assets.
+            for i in decoded.values():
+                if i.op in (0x68, 0x64, 0x6e, 0x0a, 0x65) or i.name in ('JOIN_PARTY', 'ENEMY_MODEL'):
+                    row.setdefault('dependency_sites', []).append(dict(pc=i.pc, operation=i.name,
+                        **{k: v for k, v in i.args.items() if k in ('mode', 'type', 'id', 'command', 'sub', 'magic')}))
+            scripts.append(row)
+            for mode in [4] + ([100] if bank == 0 and record.script_id >= 1000 else []) + [k for k, h in enumerate(rec.hooks) if h >= 0]:
+                for profile in range(3):
+                    requests.append(f'script {bank} {record.script_id} {mode} {profile}')
+    commands = []
+    for ident, raw in enumerate(table(boot, 0x10, 25)):
+        script = struct.unpack_from('>H', raw, 20)[0] - 1
+        commands.append(dict(id=ident, action=raw[19], script=script))
+        requests.append(f'command 1 {ident} 3 0')
+        for row in scripts:
+            if row['bank'] == 1 and script in [row['id']] + row['aliases']:
+                row['command_references'].append(ident)
+    for m in spells:
+        if m['script']:
+            for row in scripts:
+                if row['bank'] == 1 and m['script'] in [row['id']] + row['aliases']:
+                    row['magic_references'].append(m['id'])
+    request_file = args.work / 'requests.txt'
+    request_file.write_text('\n'.join(requests) + '\n', encoding='ascii')
+    exe = args.work / 'probe.exe'
+    library = R / 'build/Release/seraph_core.lib'
+    library_hash = sha(library.read_bytes())
+    tested = load(R / 'reports/map-name-tested-build-150.json')
+    assert library_hash == next(x['sha256'] for x in tested['local_binaries'] if x['path']=='build/Release/seraph_core.lib'), 'Library differs from tested 0.1.150 build'
+    if not args.no_build:
+        cmd = args.work / 'build.cmd'
+        cmd.write_text('@call "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat" > nul\n'
+            f'@cl /nologo /std:c++17 /EHsc /O2 /MD /I src tools/battle_capability_probe.cpp build/Release/seraph_core.lib /Fe:"{exe}" /Fo:"{args.work / "probe.obj"}" /link gdiplus.lib ole32.lib\n', encoding='utf-8')
+        envvars = {k.upper(): v for k, v in os.environ.items()}
+        built = subprocess.run(['cmd', '/c', str(cmd)], cwd=R, env=envvars, capture_output=True)
+        (args.work / 'build.log').write_bytes(built.stdout + built.stderr)
+        if built.returncode:
+            raise RuntimeError(built.stdout.decode(errors='replace') + built.stderr.decode(errors='replace'))
+    raw_output = args.work / 'probes.jsonl'
+    checkpoint = R / 'reports/hp-magic-survey-before-actions-124.ffs'
+    story_checkpoint = R / 'reports/map-name-live-fresh-map-name-walking-150.ffs'
+    story_widths = R / 'reports/map-name-desktop-widths-150.txt'
+    ran = subprocess.run([str(exe), str(R.parent / 'Android/proper_obb'), str(checkpoint), str(request_file), str(raw_output), str(story_checkpoint), str(story_widths)], cwd=R, capture_output=True)
+    (args.work / 'run.log').write_bytes(ran.stdout + ran.stderr)
+    if ran.returncode:
+        raise RuntimeError(ran.stderr.decode(errors='replace'))
+    probes = [json.loads(s) for s in raw_output.read_text(encoding='utf-8').splitlines()]
+    assert len(probes) == len(requests)
+    assert len({(p['kind'], p['bank'], p['id'], p['mode'], p['profile']) for p in probes}) == len(probes)
+    byspell = {(p['id'], p['mode']): p for p in probes if p['kind'] == 'spell'}
+    byscript = defaultdict(list)
+    for p in probes:
+        if p['kind'] == 'script':
+            p['boundary_class'] = boundary_class(p)
+            byscript[p['bank'], p['id']].append(p)
+    for m in spells:
+        m['probe'] = byspell[m['id'], 1]
+        if (m['id'], 2) in byspell:
+            m['item_context_probe'] = byspell[m['id'], 2]
+        m['admitted_learned'] = m['learned_survey'] and m['probe']['status'] != 'unsupported'
+        if m['learned_survey']:
+            old = learned[m['id']]['isolated_leaf_preflight']
+            assert (old['classification'] == 'entered-native-family-service') == m['admitted_learned'], m['id']
+        if m['probe']['status'] == 'unsupported' and 'requires its native family owner' in m['probe']['reason']:
+            assert m['probe']['unchanged'], m['id']
+        m['diagnosis'] = 'IMPLEMENTATION GAP' if m['probe']['status'] == 'unsupported' else 'NO_ADMISSION_CHANGE'
+    for s in scripts:
+        s['probes'] = byscript[s['bank'], s['id']]
+        s['observed_boundaries'] = sorted({p['boundary_class'] for p in s['probes']})
+        s['diagnosis'] = 'IMPLEMENTATION GAP' if any(p['status'] == 'unsupported' for p in s['probes']) else 'INCOMPLETE_MEASUREMENT'
+    for m in spells:
+        owners = [s for s in scripts if m['id'] in s['magic_references']]
+        m['script_dependencies'] = sorted({dep for s in owners for dep in s['capability_dependencies']})
+    for cmd in commands:
+        owners = [s for s in scripts if cmd['id'] in s['command_references']]
+        cmd['script_owners'] = [s['id'] for s in owners]
+        cmd['dispatch_probe'] = next(p for p in probes if p['kind']=='command' and p['id']==cmd['id'])
+        cmd['coverage'] = 'isolated-dispatch-and-script-entry' if owners else 'isolated-native-dispatch'
+    all_failure_groups = {label: [m['id'] for m in spells if m['probe']['status']=='unsupported' and m['capability']==label]
+        for label in sorted({m['capability'] for m in spells if m['probe']['status']=='unsupported'})}
+    learned_fail = [m for m in spells if m['learned_survey'] and not m['admitted_learned']]
+    groups = {}
+    for label in sorted({m['capability'] for m in learned_fail}):
+        rows = [m for m in learned_fail if m['capability'] == label]
+        groups[label] = dict(count=len(rows), ids=[m['id'] for m in rows], names=[m['name'] for m in rows])
+    after = preserve()
+    assert baseline == after, 'Preservation/sibling drift during census'
+    assert sha(library.read_bytes()) == library_hash
+    result = dict(schema='ffseraph.battle-capability-census/1', date='2026-10-30',
+        baseline=dict(seraph_commit=SERAPH, runtime='0.1.150', oracle_commit=ORACLE, oracle_version='0.32.0'),
+        scope='Complete retail magic table + command table + both BSC banks, all distinct records and available hooks. Synthetic contexts; not whole-corpus live conformance or automatic admission.',
+        limits=['Three fixed actor/HP/status contexts do not exhaust branches or RNG.',
+            'Stop at first unavailable native owner, scene callback or scheduler yield; do not fake continuations.',
+            'Returned scripts are context returns, not action/payment/render/field-return conformance.',
+            'Semantic capability behind the family guard is a dependency classification, not an executed deeper failure.',
+            'Alias slots are deduplicated by original record identity. Cross-surface records are not added into a misleading unique total.'],
+        source_pins=pins, assets=dict(boot_sha256=sha(boot), bsc_sha256=sha(data)),
+        probe_build=dict(library_sha256=library_hash, executable_sha256=sha(exe.read_bytes()),
+            source_sha256=sha((R / 'tools/battle_capability_probe.cpp').read_bytes()), checkpoint_sha256=sha(checkpoint.read_bytes()),
+            requests_sha256=sha(request_file.read_bytes()), raw_results_sha256=sha(raw_output.read_bytes())),
+        metrics=dict(magic_records=len(spells), command_records=len(commands), bsc_distinct_records=len(scripts),
+            bsc_slots=sum(len(x) for x in bsc.records.values()), reachable_instructions=sum(s['reachable_instructions'] for s in scripts),
+            probe_contexts=len(probes), learned_records=len(learned), admitted_learned=len(learned)-len(learned_fail), unsupported_learned=len(learned_fail),
+            actual_menu_entries=survey['actual_menu_exposed_count'], magic_probe_outcomes=dict(Counter(m['probe']['status'] for m in spells)),
+            script_probe_outcomes=dict(Counter(p['status'] for p in probes if p['kind']=='script')),
+            command_dispatch_outcomes=dict(Counter(p['status'] for p in probes if p['kind']=='command')),
+            script_boundary_classes=dict(Counter(p['boundary_class'] for p in probes if p['kind']=='script')),
+            script_boundary_record_counts=dict(Counter(label for s in scripts for label in s['observed_boundaries'])),
+            distinct_scripts_with_observed_unsupported=sum(any(p['status']=='unsupported' for p in s['probes']) for s in scripts),
+            distinct_scripts_with_target_boundary=sum(any(p['boundary_class']=='target-selection' for p in s['probes']) for s in scripts),
+            new_admissions=0, genuine_re_blockers_demonstrated=0),
+        failure_groups=groups, all_magic_failure_groups=all_failure_groups,
+        static_script_dependency_counts=dict(Counter(dep for s in scripts for dep in s['capability_dependencies'])),
+        story_route=dict(checkpoint=story_checkpoint.relative_to(R).as_posix(), checkpoint_sha256=sha(story_checkpoint.read_bytes()),
+            metrics_sha256=sha(story_widths.read_bytes()), **load(args.work/'story-metrics.json')),
+        failure_boundary_policy='Unsupported observed in-context is an implementation boundary; scene/yield/absent-hook is not full success. Static opcode/dependency findings are separate, not fabricated execution.',
+        magic=spells, commands=commands, scripts=scripts,
+        preservation=dict(files_checked=len(after['files']), manifests=after['manifests'], player_saves=len(after['player_slots']),
+            all_match=True, sibling_states_unchanged=True, original_library_unchanged=True))
+    write(args.output / 'battle-capability-census.json', result)
+    write(args.work / 'preservation.json', after)
+    lines = ['# Battle capability census — 2026-10-30', '',
+        'Runtime remains 0.1.150. No predicates, gameplay, expected outputs or admissions changed.', '',
+        '## Coverage and evidence tiers', '',
+        '| Metric | Count |', '|---|---:|']
+    for k, v in result['metrics'].items():
+        if isinstance(v, int):
+            lines.append(f'| {k} | {v} |')
+    lines += ['', '## Learned-record implementation gaps', '',
+        'All 144 stop at the existing family guard before payment/RNG. Categories below describe decoded dependencies behind that guard, not deeper executed failures.', '',
+        '| Capability | Records | IDs |', '|---|---:|---|']
+    for label, row in groups.items():
+        lines.append(f'| {label} | {row["count"]} | ' + ', '.join(map(str, row['ids'])) + ' |')
+    for title, counts in [(f'Magic entry probes (all {len(spells)} records, spell context)', result['metrics']['magic_probe_outcomes']),
+                          ('Command dispatch probes (all 50 commands; no full-command completion claim)', result['metrics']['command_dispatch_outcomes']),
+                          ('BSC first boundary across entry contexts', result['metrics']['script_boundary_classes'])]:
+        lines += ['', '## ' + title, '', '| Outcome | Contexts |', '|---|---:|']
+        lines += [f'| {k} | {v} |' for k, v in sorted(counts.items())]
+    lines += ['', '## Limits', ''] + ['- ' + s for s in result['limits']]
+    lines += ['', '## All magic-table failures (spell context; includes enemy/command records)', '', '| Capability | Records | IDs |', '|---|---:|---|']
+    for label, ids in all_failure_groups.items():
+        lines.append(f'| {label} | {len(ids)} | ' + ', '.join(map(str,ids)) + ' |')
+    route=result['story_route']
+    lines += ['', '## Replayed live route', '', f'Exact existing Castle Lux journal: frame {route["frame"]}, map {route["map"]}, generation {route["generation"]}; player motion action {route["player_motion_action"]}. Field menu available at this exact frame: {route["field_menu_available_at_exact_frame"]} (the saved frame is during walking). Retained boundary: {route["retained_boundary"]!r}.', '',
+        f'Observed maps: {route["field_maps"]}; battle formations: {route["battle_formations"]}; active command IDs: {route["observed_active_command_ids"]}; active magic IDs: {route["observed_active_magic_ids"]}. These are observations in this journal, not proof of all branches of those families.', '',
+        'Every magic, command and distinct script record, its references, dependency sites and individual observed first boundaries are in `battle-capability-census.json`.', '',
+        '## Reproduction', '',
+        'Run `tools/battle_capability_census.py` with the Python recorded in `build/CMakeCache.txt`. Requires the existing Release library, local retail archives and the original Visual Studio compiler. Use `--output build/census-repeat --no-build` for an independent rerun; compare the JSON byte-for-byte. The baseline HEAD assertions intentionally require review when HEAD changes.', '',
+        f'Preservation: {len(after["files"])} file hashes, {after["manifests"]} manifests and four real player saves verified; sibling HEADs, dirty diffs and untracked-file hashes unchanged.', '']
+    (args.output / 'battle-capability-census.md').write_text('\n'.join(lines), encoding='utf-8', newline='\n')
+    print(json.dumps(result['metrics'], indent=2))
+
+if __name__ == '__main__':
+    main()

@@ -1,5 +1,43 @@
 # FFSeraph next-session handoff
 
+## Current strategy review — 2026-10-30 (runtime remains 0.1.150)
+
+The user replaced spell-by-spell planning with coverage-driven subsystem work.
+This first milestone stops at authority audit, full entry census and one ranked
+recommendation. No gameplay batch is implemented and no admission changes.
+Baseline HEAD is `136285d6b87239b1cb78cb08eed0616bee9773d7`.
+
+Read `reports/coverage-strategy-first-milestone.md`,
+`reports/oracle-adoption-audit.md`, `reports/battle-capability-census.md` and
+`reports/battle-capability-priorities.md` plus their JSON companions. Oracle
+committed HEAD is f2b061f / 0.32.0; its dirty 0.33.0 tree is excluded. Existing
+gameplay/presentation/menu and scoped Memorandom/map-name pins stay intact.
+
+Census covers 512 magic records, all 50 command dispatches, 840 distinct BSC
+records / both banks / 23,768 reachable instructions and 4,580 isolated contexts.
+It preserves the distinction between entry service, actual unsupported owner,
+scene dependency, scheduler yield and whole-action conformance. Learned survey
+remains 67 admitted / 144 bounded / 211 IDs and 111 actual menu entries.
+
+Recommended next batch: generic BSC targeting and saved-target ownership.
+Target boundaries affect 266 scripts (125 bank0 / 141 bank1), with 136 linked
+magic records and 72 blocked learned dependencies. These are affected records,
+not guaranteed admissions: later family guards and child/ATTACK/effect owners
+remain. Use existing Oracle target/AI/VM contracts; no new RE blocker is shown.
+Implement only after this review is reported. One bounded battle milestone,
+then return immediately to Castle Lux story exploration.
+
+The existing live journal replays to frame13424/map600/generation20 during
+walking, with no retained boundary. Nine map IDs and four formations are
+observed; no magic is used naturally in that journal. Do not make the all-spells
+lab the project plan. Preserve one deep proof per capability plus broad sibling
+census; do not broaden predicates to count entries as full conformance.
+
+FFOracle/FFSmith, all prior frozen evidence and four real saves remain exact.
+New tooling is under `tools/battle_capability_*`, `tools/audit_oracle_adoption.py`
+and `tools/rank_battle_capabilities.py`. Reproduction intentionally checks the
+reviewed baseline HEAD before running. No runtime version bump; never push.
+
 ## Current 0.1.150: Castle Lux entry and field map names
 
 Started clean at `f82db3e6f4153319f7c873514792b2404aa45e61`, after the
