@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.152 — 2026-11-04: generic NPC automatic movement
+
+- Integrate shared actor pass masks, NPC selection, current-parameter waits,
+  event-active movement and passive hits through existing field owners.
+- Add4,024 original conformance observations and a complete retail NPC census:
+  264 isolated passes/108 wrap gaps across372 records; preserve geometry guards.
+- Verify the complete historical failure before resuming Castle Lux through the
+  gate dialogue to restored field control at13579. Preserve real player saves.
+- Pass all257 Release tests; retain identical battle-census outcomes and all
+  prior artifacts. No broad presentation/menu pin changes or new RE blocker.
+
 ## NPC contract review — 2026-11-04 (runtime remains0.1.151)
 
 - Reconcile existing collision/actor evidence with immutable Oracle wander

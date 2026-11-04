@@ -1,5 +1,40 @@
 # FFSeraph next-session handoff
 
+## Current0.1.152 — NPC auto-wander and playable Castle Lux gate
+
+The generic flat cardinal GetPassFlags/MoveCharaAuto batch is complete after
+the contract review9acd6eb. Read `docs/FIELD_AUTO.md`,
+`reports/npc-wander-0.1.152.md` and its census/validation/fixture manifests.
+All257 Release CTests pass. Commit every completed milestone locally; never push.
+
+The census scans1,679 map records and finds372 wander NPC records:370 pattern2
+plus two pattern3 (chapters1/2, map1203/event3). There are264 isolated owner
+passes and108 retained motor-wrap gaps. Four400-tick raw-choice streams repeat
+per passing record;2,328 contexts include repeats. These are isolated contexts,
+not264 whole-map admissions. Original conformance has4,024 cases, including384
+coupled native geometry/collision/command/hit/motor chains and saturated queues.
+
+The complete old automatic-movement failure verifies before rebuilding its
+successful prefix. Ordinary inputs then reach13579/map600/generation20/player
+23,39, finish Biggs's gate dialogue and restore field control for16 neutral
+frames. One NPC moves naturally on42 pixel-changing ticks. No runtime boundary
+remains there; castle access is not claimed. Independent full journals agree,
+active/before/after states replay and tampering rejects. Active/next exact-frame
+renders are inspected. New resume/active/before/next checkpoints are in reports;
+all real player slots remain unchanged. Continue actual courtyard/story
+exploration from this checkpoint before another battle batch.
+
+Battle census remains67 admitted/144 bounded learned IDs,111 menu entries and
+the same4,580 entry-context outcomes. Whole-route observations remain nine maps
+and four formations, with no new natural magic use. Scoped NPC authority is
+Oraclea966923; broader gameplay/menu/presentation pins do not move. No new RE
+blocker is demonstrated. Keep wrap/attribute-plane/layer-transition guards,
+state1 return and reference-type4 integration separately scoped.
+
+All2,963 prior hashes/four real saves verify. The original151 library and116
+headers remain cached for preservation. An independently appearing untracked
+`Opening Preview - Mobile.cmd` was left untouched; do not accidentally stage it.
+
 ## NPC contract reconciliation complete — 2026-11-04 (runtime0.1.151)
 
 Step #1 of the requested sequence is complete; step #2 is not implemented.

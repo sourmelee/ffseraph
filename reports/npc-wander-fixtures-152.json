@@ -1,0 +1,71 @@
+{
+  "runtime": "0.1.152",
+  "baseline_commit": "9acd6ebc48425f86c5ea198fa5e562b9d1165af2",
+  "previous_manifest": "reports/npc-wander-review-fixtures-151.json",
+  "artifacts": [
+    {
+      "path": "docs/FIELD_AUTO.md",
+      "sha256": "6707289b8a4452ae632c4a8cca86e06e960f4b08965a1f252a5736e1649dd628"
+    },
+    {
+      "path": "reports/npc-wander-0.1.152.md",
+      "sha256": "f8f03cf7deed821bec5476cfa318470871bd9f00496f2d7628ba659ac2ed857d"
+    },
+    {
+      "path": "reports/field-auto-arm-152.json",
+      "sha256": "76d2a740a0a3df3e371930a54742bafc794fc56fca0f46d92d265aa27da39da9"
+    },
+    {
+      "path": "tests/fixtures/field_auto_arm.txt",
+      "sha256": "10d426cfc02c2c2264e7cd18af6dffc4c57292635b9da34a8b2965c41e6b7072"
+    },
+    {
+      "path": "reports/npc-wander-census-152.json",
+      "sha256": "de7f5d5cfa6faf893c43bf720ac41f1f3ece70b2cce270954f66a874456d880f"
+    },
+    {
+      "path": "reports/npc-wander-census-152.md",
+      "sha256": "744a19fda1cd177ad0a4f68a583ab81cf063a4a8218d92de98d6afd6b9837eba"
+    },
+    {
+      "path": "reports/npc-wander-battle-census-152.json",
+      "sha256": "079d332f034a4733b2eb2ab7875914bca7dd39f6b240d9abfba620feedad382c"
+    },
+    {
+      "path": "reports/npc-wander-battle-census-152.md",
+      "sha256": "c0d4fdda67e70be69233072ed202b0bed312e69584d5eafd1cf127479341fdca"
+    },
+    {
+      "path": "reports/npc-wander-contract-tests-152.log",
+      "sha256": "d44827aaee5f4f2eb3f8802fae8b0472712d3024b2296dfa6c4bd6a769ff6639"
+    },
+    {
+      "path": "reports/npc-wander-ctest-152.log",
+      "sha256": "7ede92a4aa981ba05a8be37c804ceb8e1be2ee323a1bfe899b497c36011c5810"
+    },
+    {
+      "path": "reports/npc-wander-validation-152.json",
+      "sha256": "c78933922ecf29382ee8a2f9adece366c13416162b5ca3d0ca552a8f8daa1594"
+    },
+    {
+      "path": "reports/npc-wander-story-152.json",
+      "sha256": "e5c46f8e94f2bb418ba3f2957b0294970a47d6d9b11ca020c709763ca07caa8b"
+    },
+    {
+      "path": "reports/npc-wander-resume-152.ffs",
+      "sha256": "13ca9f953e1cb57925e3f80412d3e884d2ce86ff91d735dd3e8178369e96b0e3"
+    },
+    {
+      "path": "reports/npc-wander-active-152.ffs",
+      "sha256": "a32320ab06af32341424b426104eb97279f6fc1c72892ddae63c449794492369"
+    },
+    {
+      "path": "reports/npc-wander-before-152.ffs",
+      "sha256": "45fd8470a4dd033549ef396ec4a11b38f96deb5dcef39785911c62ea9dfb5bd8"
+    },
+    {
+      "path": "reports/npc-wander-next-152.ffs",
+      "sha256": "c5ea5bf8f3641ec332fdc4618261d88b5bf6f4388d16d13611537db902799167"
+    }
+  ]
+}

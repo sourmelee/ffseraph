@@ -1,5 +1,26 @@
 # FFSeraph progress and prototype outlook
 
+## Current0.1.152 — generic NPC owner and gate dialogue
+
+The shared GetPassFlags/MoveCharaAuto family now binds existing collision,
+commands, controllers, RNG and passive-hit delivery. It keeps the NPC selector
+separate from keyboard suppression and scopes current-parameter waits to the
+new owner. No retail-ID handler or admission-predicate expansion is introduced.
+See [the milestone](../reports/npc-wander-0.1.152.md).
+
+Across1,679 retail map records, the fresh census finds372 wander NPCs:264
+isolated owner passes and108 motor-wrap gaps. Four choice streams repeat across
+2,328 contexts; the native conformance matrix has4,024 cases. Passing isolated
+contexts do not imply whole-map admission. All257 Release CTests pass;2,963
+historical hashes/four actual saves verify.
+
+The real route reaches13579/map600/generation20/player23,39 after Biggs's gate
+dialogue, with16 neutral frames of restored control and no retained runtime
+boundary. One NPC moves naturally. Independent complete journals agree and
+tamper/replay/render checks pass. Next is courtyard/story exploration, retaining
+the108 known wrap gaps for a separately verified motor batch when relevant.
+Battle admission stays67 learned IDs; wider authority pins remain intact.
+
 ## NPC contract review — 2026-11-04, runtime0.1.151
 
 Step #1 reconciles the current Oracle wander specification with native actor,

@@ -144,7 +144,8 @@ def main():
     parser.add_argument('--output', type=Path, default=R / 'reports')
     parser.add_argument('--work', type=Path, default=R / 'build/battle-capability-census')
     parser.add_argument('--no-build', action='store_true')
-    parser.add_argument('--implementation', action='store_true', help='Measure the reviewed 0.1.151 implementation; requires a separate output folder')
+    parser.add_argument('--implementation', action='store_true', help='Measure a reviewed implementation; requires a separate output folder')
+    parser.add_argument('--implementation-runtime', choices=['0.1.151', '0.1.152'], default='0.1.151', help='Explicit reviewed runtime; historical reproduction defaults to 0.1.151')
     parser.add_argument('--expected-seraph-head', default='7b3b382969978880ea30f5435aba0a69d947686f', help='Explicit reviewed implementation HEAD, including committed milestone reproduction')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -153,7 +154,7 @@ def main():
     if args.implementation:
         assert args.output.resolve() != (R/'reports').resolve(), 'Never overwrite frozen census evidence'
         assert implementation_head==args.expected_seraph_head, 'Review implementation baseline'
-        assert 'checkpointRuntime="0.1.151"' in (R/'src/story_save.h').read_text()
+        assert 'checkpointRuntime="'+args.implementation_runtime+'"' in (R/'src/story_save.h').read_text()
     else:
         assert implementation_head == SERAPH, 'Review baseline before using a new HEAD'
         assert git(R.parent / 'Python', 'rev-parse', 'HEAD').decode().strip() == ORACLE
@@ -317,7 +318,7 @@ def main():
         assert baseline == after, 'Preservation/sibling drift during census'
     assert sha(library.read_bytes()) == library_hash
     result = dict(schema='ffseraph.battle-capability-census/1', date='2026-10-30',
-        baseline=dict(seraph_commit=implementation_head if args.implementation else SERAPH, runtime='0.1.151' if args.implementation else '0.1.150', oracle_commit=ORACLE, oracle_version='0.32.0'),
+        baseline=dict(seraph_commit=implementation_head if args.implementation else SERAPH, runtime=args.implementation_runtime if args.implementation else '0.1.150', oracle_commit=ORACLE, oracle_version='0.32.0'),
         scope='Complete retail magic table + command table + both BSC banks, all distinct records and available hooks. Synthetic contexts; not whole-corpus live conformance or automatic admission.',
         limits=['Three fixed actor/HP/status contexts do not exhaust branches or RNG.',
             'Stop at first unavailable native owner, scene callback or scheduler yield; do not fake continuations.',
@@ -360,7 +361,7 @@ def main():
     write(args.output / 'battle-capability-census.json', result)
     write(args.work / 'preservation.json', after)
     lines = ['# Battle capability census — '+result['date'], '',
-        'Runtime 0.1.151: generic BSC target owner enabled; admission predicates and historical outputs unchanged.' if args.implementation else 'Runtime remains 0.1.150. No predicates, gameplay, expected outputs or admissions changed.', '',
+        'Runtime '+args.implementation_runtime+': generic BSC target owner enabled; admission predicates and historical outputs unchanged.' if args.implementation else 'Runtime remains 0.1.150. No predicates, gameplay, expected outputs or admissions changed.', '',
         '## Coverage and evidence tiers', '',
         '| Metric | Count |', '|---|---:|']
     for k, v in result['metrics'].items():

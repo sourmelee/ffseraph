@@ -2,14 +2,15 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.151**.
+Started 2026-09-19. Native reconstruction version **0.1.152**.
 Current checkpoint notes updated 2026-11-04.
 
-The **generic BSC target owner** now handles original selector modes and shared
-saved lists across script families. The full census advances past the earlier
-TARGET boundaries; spell admission remains 67 learned IDs. Story exploration
-has resumed at Castle Lux and reached its automatic NPC movement boundary.
-See [BSC targeting](docs/BSC_TARGET_OWNER.md).
+The **generic NPC automatic-movement owner** now carries the live route past
+the Castle Lux wandering boundary, through the gate dialogue and back to normal
+field control. The complete NPC census records264 isolated owner passes and108
+motor-wrap gaps across372 records. All257 Release tests pass. Battle admission
+remains67 learned IDs, with unchanged full-corpus entry outcomes.
+See [NPC movement](docs/FIELD_AUTO.md) and [the milestone](reports/npc-wander-0.1.152.md).
 
 Development now uses **whole-corpus capability batches**, with retail abilities
 as conformance specimens. The first review inventories all magic/command/BSC

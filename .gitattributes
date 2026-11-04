@@ -665,3 +665,11 @@ tools/verify_npc_wander_review.py text eol=lf
 reports/npc-*.json text eol=lf
 reports/npc-*.md text eol=lf
 reports/npc-*.log text eol=lf
+reports/npc-*.ffs -text
+reports/field-auto-*.json text eol=lf
+tools/npc_wander* text eol=lf
+tools/export_npc_wander_arm.py text eol=lf
+src/field_auto.* text eol=lf
+tests/field_auto_tests.cpp text eol=lf
+docs/FIELD_AUTO.md text eol=lf
+tools/battle_capability_census.py text eol=lf

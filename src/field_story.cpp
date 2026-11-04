@@ -10,6 +10,7 @@
 #include "battle_magic_visual.h"
 #include "field_poison.h"
 #include "field_map_name.h"
+#include "field_auto.h"
 #include "field_actor_appearance.h"
 #include "battle_victory.h"
 #include "battle_poison.h"
@@ -584,6 +585,45 @@ void FieldStoryRuntime::finishPlayerInput(bool selectPressed) {
         if(hit.look){auto& actor=actors->at(hit.look->actor);actor[A::previousLook]=int(hit.look->previous);actor[A::look]=int(hit.look->direction);}
     }
 }
+void FieldStoryRuntime::moveAutomatic(unsigned slot) {
+    auto& owner=actors->at(slot);auto a=owner;auto clock=characterAnimations.at(slot).clock;
+    const int maximumFrequency=int(constants_.u8(0x40))-1;
+    if(legacyBoundaryValidation_==fieldAutoLegacyBoundary && !loop->eventActive(a[A::id]) && fieldAutoSelectsDirection(a,maximumFrequency))
+        throw Unsupported(fieldAutoLegacyBoundary);
+    const auto collision=[&] {
+        auto snapshot=actors->collision(map,chipAttributes);auto& current=snapshot.at(slot);
+        current.cell={a[A::layer],a[A::x],a[A::y]};current.flags=std::uint32_t(a[A::flags]);
+        current.action=a[A::action];current.elapsed=a[A::elapsed];current.duration=a[A::duration];
+        current.facing=unsigned(a[A::facing]);current.lookDirection=unsigned(a[A::look]);
+        current.after=fieldActorDestination(a,map,chipAttributes);return snapshot;
+    };
+    FieldAutoServices services;
+    services.eventActive=[this](int id){return loop->eventActive(id);};
+    services.passFlags=[&] {
+        std::optional<FieldActorRect> rectangle;
+        if(a[A::pattern]==2) {
+            if(a[A::eventIndex]<0 || std::size_t(a[A::eventIndex])>=local.size()) throw Unsupported("Automatic actor has no event-index rectangle");
+            const auto& h=local[std::size_t(a[A::eventIndex])].header;
+            rectangle=FieldActorRect{h[2],h[3],h[4],h[5]};
+        }
+        const auto snapshot=collision();
+        const auto events=[&](FieldCell cell){return fieldAppearingEventAt(local,snapshot,cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});};
+        return fieldActorPassFlags(map,a,{a[A::layer],a[A::x],a[A::y]},15,rectangle,[&](unsigned d){return fieldMovePass(map,chipAttributes,snapshot,slot,0,d,events);});
+    };
+    services.random=[this](unsigned bound){if(!bound)throw Unsupported("Automatic actor requires nonzero RNG bound");++randomDraws;return int((random_()&0x7fffffffU)%bound);};
+    services.command=[&](int command){fieldAutoActorCommand(a,clock,command,constants_,types_);};
+    services.passiveHit=[&](unsigned direction) {
+        const auto snapshot=collision();
+        const auto events=[&](FieldCell cell){return fieldAppearingEventAt(local,snapshot,cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});};
+        if(const auto hit=fieldPassiveHit(map,chipAttributes,snapshot,slot,0,direction,events)) {
+            if(scene.nextFrameTriggers.size()<32)scene.nextFrameTriggers.push_back(*hit);
+            else record("SetTriggerPassiveHit.full");
+        }
+    };
+    services.motor=[&]{fieldActorMotor(a,clock,map,chipAttributes,types_);};
+    fieldAutoStep(a,maximumFrequency,services);
+    owner=a;characterAnimations[slot].clock=clock;
+}
 void FieldStoryRuntime::moveActors() {
     playerControl.moveEnded=false;if(scene.mapChange)scene.mapChange->continueSource=false;
     const auto command=[&](A& a,FieldActorAnimationState& clock,int cmd) {
@@ -603,6 +643,7 @@ void FieldStoryRuntime::moveActors() {
                 throw Unsupported("Live player input movement is not integrated");
             movePlayer(i);continue;
         }
+        if(owner[A::state]==2 && (owner[A::pattern]&~1)==2) {moveAutomatic(i);continue;}
         auto a=owner;auto clock=characterAnimations[i].clock;
         switch(a[A::state]) {
         case 1:
@@ -613,8 +654,6 @@ void FieldStoryRuntime::moveActors() {
             const bool moving=a[A::action]>=0 && a[A::action]<9 && ((1U<<a[A::action])&0x196)!=0;
             if(active) {if(!(moving && a[A::elapsed]<a[A::duration])) command(a,clock,0x90);}
             else if(a[A::elapsed]>=a[A::duration]) {
-                if((a[A::pattern]&~1)==2 && (!moving || a[A::frequency]==int(constants_.u8(0x40))-1))
-                    throw Unsupported("Automatic actor movement needs its pass-flag/RNG service");
                 command(a,clock,a[A::pattern]==1?0x45:0xb);
             }
             break;

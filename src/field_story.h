@@ -179,6 +179,7 @@ private:
     void loadFar(int entry,int palette);
     void transition();
     void moveActors();
+    void moveAutomatic(unsigned slot);
     void movePlayer(unsigned slot);
     void finishPlayerInput(bool selectPressed);
     void moveView();
