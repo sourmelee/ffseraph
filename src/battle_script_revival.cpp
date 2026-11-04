@@ -37,15 +37,6 @@ void setBattleRevivalScriptTarget(BattleState& b,BattlePersistentState& game,uns
  clearResolved(v);const auto n=v.u32(0x7f08);v.put32(0x7e9c,n);for(unsigned i=0;i<n;++i)v.put64(0x7ea0+8*i,v.u64(0x7f10+8*i));
  const auto target=n?battleActorSlot(v.u64(0x7ea0)):std::nullopt;v.put32(at+0x24,mode);v.put32(at+0x28,target?*target:UINT32_MAX);
 }
-void saveBattleScriptTargets(BattleState& b,unsigned index){
- if(index>=9)return;auto v=b.view();const int n=v.i32(0x7e9c);if(n>13)throw Unsupported("BSC target save exceeds native target capacity");v.put32(0x8b6c+4*index,std::uint32_t(n));
- for(int i=0;i<n;++i){const auto h=v.u64(0x7ea0+8*unsigned(i));const auto k=h?battleActorSlot(h):std::nullopt;if(h&&!k)throw Unsupported("BSC target save requires native actor handles");v.put32(0x89cc+52*index+4*unsigned(i),k?*k:UINT32_MAX);}
-}
-void loadBattleScriptTargets(BattleState& b,unsigned index){
- if(index>=9)return;auto v=b.view();const int n=v.i32(0x8b6c+4*index);if(n>13)throw Unsupported("BSC target load exceeds native target capacity");
- for(int i=0;i<n;++i){const int k=v.i32(0x89cc+52*index+4*unsigned(i));if(k>=13)throw Unsupported("BSC target load requires native actor slots");}
- v.put32(0x7e9c,std::uint32_t(n));for(int i=0;i<n;++i){const int k=v.i32(0x89cc+52*index+4*unsigned(i));v.put64(0x7ea0+8*unsigned(i),k<0?0:battleActorHandle(k));}
-}
 void setBattleScriptAttackModifiers(BattleState& b,int selected,unsigned element,unsigned race,int status){if(std::uint32_t(selected)>=13)return;auto a=b.actor(unsigned(selected));a.put32(0xac,element);a.put32(0xb0,race);attackStatus(a,status);b.view().put32(0x81c8,std::uint32_t(status));}
 void clearBattleScriptAttackModifiers(BattleState& b,int selected){if(std::uint32_t(selected)<13){auto a=b.actor(unsigned(selected));a.put32(0xac,0);a.put32(0xb0,0);a.put32(0xb8,a.u32(0xb8)&0xffff1fffU);a.put32(0xc0,a.u32(0xc0)&0xfffb071fU);}b.view().put32(0x81c8,0);}
 void setBattleScriptRevivalHP(BattleState& b,int selected,int value,const std::function<void(unsigned)>& waitAnimation){

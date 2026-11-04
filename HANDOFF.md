@@ -1,5 +1,45 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.151: generic BSC target owner — 2026-11-04
+
+The audit/census is committed at7b3b382969978880ea30f5435aba0a69d947686f.
+The user explicitly requests a local commit for every completed milestone from
+now on; continue without asking again. Never push.
+
+Live scripts now bind original generic target selectors and shared saved lists.
+No spell-family predicate changes. The 4,580-context whole-corpus rerun keeps
+67 admitted /144 bounded learned IDs. Observed unsupported script contexts fall
+938→676 raw exceptions, distinct scripts367→248. The676 include24 original
+NULL preconditions; actual implementation gaps are652 contexts in238 scripts.
+Earlier BSC_SetTarget mode guards are replaced;17 default ACTION-target
+contexts remain a separate command-owner gap.
+Scene dependencies/returns/yields are not promoted to full conformance.
+
+Read `docs/BSC_TARGET_OWNER.md`, `reports/bsc-target-0.1.151.md`, the new
+`reports/bsc-target-census-151.json/.md` and `reports/bsc-target-validation-151.json`.
+The new target matrix has1,008 pinned-model cases plus saved-list/native VM
+checks;16 original portable vectors replay separately on Python models. No new
+ARM calls are claimed. All256 Release CTests pass in1616.45s/eight workers.
+All2,936 prior file hashes/43 manifests/four actual saves verify; prior audit
+tool hashes verify from Git. Full-suite and preservation evidence belong to the
+milestone validation report. Historical expected outputs remain intact.
+
+Oracle independently advanced to0.37.0 and a preliminary0.38.0 during the
+interrupted work. Exact pinned battle models remain unchanged; dirty field/menu
+work is excluded. Preserve the scoped gameplay/presentation/menu pins. Original
+review-tool source hashes come from committed audit blobs when current tools
+evolve. Record external sibling progress honestly; do not claim that a changed
+upstream HEAD remained stationary.
+
+After this one battle batch, resume the live Castle Lux route. Ordinary north
+walking reaches13440/map600/generation20/tile23,56, then automatic actor4,
+pattern2 retains `Automatic actor movement needs its pass-flag/RNG service`.
+Source/before/complete-failure replay and altered-state rejection pass. This is
+the next field integration priority; do not queue another battle ability.
+The separate story-boundary evidence milestone records it after the target
+commit. Existing committed Oracle `events.md` describes the generic wander
+selection/wait rules; no original-behavior contradiction is demonstrated.
+
 ## Current strategy review — 2026-10-30 (runtime remains 0.1.150)
 
 The user replaced spell-by-spell planning with coverage-driven subsystem work.

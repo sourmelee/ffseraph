@@ -16,6 +16,7 @@ import struct
 import subprocess
 import sys
 import types
+from concurrent.futures import ThreadPoolExecutor
 
 R = Path(__file__).resolve().parents[1]
 ORACLE = 'f2b061fcabb7b15fe212040406983e415ed1e5f7'
@@ -61,8 +62,11 @@ def preserve():
         files[a['path']] = a['sha256']
     for folder, digest in prior['historical_controls_authority']['import_manifests'].items():
         files['build/' + folder + '/manifest.json'] = digest
-    for path, digest in files.items():
-        assert sha((R / path).read_bytes()) == digest, path
+    def verify_file(row):
+        path,digest=row
+        assert sha((R/path).read_bytes())==digest,path
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(verify_file,files.items()))
     return dict(files=files, manifests=len(manifests), player_slots=prior['player_slots'], siblings=sibling_state())
 
 def pinned_decoders():
@@ -113,6 +117,8 @@ def semantic_class(m):
 
 def boundary_class(p):
     r = p['reason'].split(': ', 1)[-1]
+    if p['status']=='original-null-precondition':
+        return 'original-null-precondition'
     if p['status'] == 'scene-dependency':
         return 'scene-dependency-unmeasured'
     if p['status'] == 'context-error':
@@ -138,15 +144,26 @@ def main():
     parser.add_argument('--output', type=Path, default=R / 'reports')
     parser.add_argument('--work', type=Path, default=R / 'build/battle-capability-census')
     parser.add_argument('--no-build', action='store_true')
+    parser.add_argument('--implementation', action='store_true', help='Measure the reviewed 0.1.151 implementation; requires a separate output folder')
+    parser.add_argument('--expected-seraph-head', default='7b3b382969978880ea30f5435aba0a69d947686f', help='Explicit reviewed implementation HEAD, including committed milestone reproduction')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     args.work.mkdir(parents=True, exist_ok=True)
-    assert git(R, 'rev-parse', 'HEAD').decode().strip() == SERAPH, 'Review baseline before using a new HEAD'
-    assert git(R.parent / 'Python', 'rev-parse', 'HEAD').decode().strip() == ORACLE
+    implementation_head=git(R,'rev-parse','HEAD').decode().strip()
+    if args.implementation:
+        assert args.output.resolve() != (R/'reports').resolve(), 'Never overwrite frozen census evidence'
+        assert implementation_head==args.expected_seraph_head, 'Review implementation baseline'
+        assert 'checkpointRuntime="0.1.151"' in (R/'src/story_save.h').read_text()
+    else:
+        assert implementation_head == SERAPH, 'Review baseline before using a new HEAD'
+        assert git(R.parent / 'Python', 'rev-parse', 'HEAD').decode().strip() == ORACLE
     # Refuse runtime changes or an unrelated library. New tooling/docs need no
     # gameplay version bump, and do not regenerate old reports or CTest outputs.
-    assert not git(R, 'diff', 'HEAD', '--', 'src', 'CMakeLists.txt', 'tests').strip()
+    if not args.implementation:
+        assert not git(R, 'diff', 'HEAD', '--', 'src', 'CMakeLists.txt', 'tests').strip()
+    print('Verifying preserved evidence and sibling state',flush=True)
     baseline = preserve()
+    print('Preservation verified; decoding complete retail corpus',flush=True)
     boot = (R.parent / 'Android/proper_obb/boot_data.dat').read_bytes()
     data = (R.parent / 'Android/proper_obb/bsc.dat').read_bytes()
     assert sha(boot) == '000631b91f5461ce61eb3faad41881b07b995ee334b4fc523ca05582059a6b1d'
@@ -223,8 +240,10 @@ def main():
     library = R / 'build/Release/seraph_core.lib'
     library_hash = sha(library.read_bytes())
     tested = load(R / 'reports/map-name-tested-build-150.json')
-    assert library_hash == next(x['sha256'] for x in tested['local_binaries'] if x['path']=='build/Release/seraph_core.lib'), 'Library differs from tested 0.1.150 build'
+    if not args.implementation:
+        assert library_hash == next(x['sha256'] for x in tested['local_binaries'] if x['path']=='build/Release/seraph_core.lib'), 'Library differs from tested 0.1.150 build'
     if not args.no_build:
+        print('Building census probe against the current native library',flush=True)
         cmd = args.work / 'build.cmd'
         cmd.write_text('@call "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat" > nul\n'
             f'@cl /nologo /std:c++17 /EHsc /O2 /MD /I src tools/battle_capability_probe.cpp build/Release/seraph_core.lib /Fe:"{exe}" /Fo:"{args.work / "probe.obj"}" /link gdiplus.lib ole32.lib\n', encoding='utf-8')
@@ -237,7 +256,10 @@ def main():
     checkpoint = R / 'reports/hp-magic-survey-before-actions-124.ffs'
     story_checkpoint = R / 'reports/map-name-live-fresh-map-name-walking-150.ffs'
     story_widths = R / 'reports/map-name-desktop-widths-150.txt'
-    ran = subprocess.run([str(exe), str(R.parent / 'Android/proper_obb'), str(checkpoint), str(request_file), str(raw_output), str(story_checkpoint), str(story_widths)], cwd=R, capture_output=True)
+    command=[str(exe), str(R.parent / 'Android/proper_obb'), str(checkpoint), str(request_file), str(raw_output), str(story_checkpoint), str(story_widths)]
+    if args.implementation:command.append('generic-targets')
+    print('Running isolated native corpus probes and exact story replay',flush=True)
+    ran = subprocess.run(command, cwd=R, capture_output=True)
     (args.work / 'run.log').write_bytes(ran.stdout + ran.stderr)
     if ran.returncode:
         raise RuntimeError(ran.stderr.decode(errors='replace'))
@@ -263,6 +285,12 @@ def main():
         m['diagnosis'] = 'IMPLEMENTATION GAP' if m['probe']['status'] == 'unsupported' else 'NO_ADMISSION_CHANGE'
     for s in scripts:
         s['probes'] = byscript[s['bank'], s['id']]
+        if args.implementation:
+            for p in s['probes']:
+                if p['reason'].split(': ',1)[-1]=='BSC target requires a nonnull original actor handle':
+                    assert any(site['pc']==p['pc'] and site.get('mode') in (250,253) for site in s.get('dependency_sites',[])), 'Review original NULL provenance'
+                    p['native_status']=p['status'];p['status']='original-null-precondition';p['boundary_class']=boundary_class(p)
+                    p['diagnosis']='ORIGINAL_NULL_PRECONDITION'
         s['observed_boundaries'] = sorted({p['boundary_class'] for p in s['probes']})
         s['diagnosis'] = 'IMPLEMENTATION GAP' if any(p['status'] == 'unsupported' for p in s['probes']) else 'INCOMPLETE_MEASUREMENT'
     for m in spells:
@@ -280,11 +308,16 @@ def main():
     for label in sorted({m['capability'] for m in learned_fail}):
         rows = [m for m in learned_fail if m['capability'] == label]
         groups[label] = dict(count=len(rows), ids=[m['id'] for m in rows], names=[m['name'] for m in rows])
+    print('Verifying preservation again after all probes',flush=True)
     after = preserve()
-    assert baseline == after, 'Preservation/sibling drift during census'
+    if args.implementation:
+        assert baseline['files']==after['files'] and baseline['player_slots']==after['player_slots'], 'Frozen evidence drift during census'
+        write(args.output/'preservation-observation.json',dict(before=baseline['siblings'],after=after['siblings']))
+    else:
+        assert baseline == after, 'Preservation/sibling drift during census'
     assert sha(library.read_bytes()) == library_hash
     result = dict(schema='ffseraph.battle-capability-census/1', date='2026-10-30',
-        baseline=dict(seraph_commit=SERAPH, runtime='0.1.150', oracle_commit=ORACLE, oracle_version='0.32.0'),
+        baseline=dict(seraph_commit=implementation_head if args.implementation else SERAPH, runtime='0.1.151' if args.implementation else '0.1.150', oracle_commit=ORACLE, oracle_version='0.32.0'),
         scope='Complete retail magic table + command table + both BSC banks, all distinct records and available hooks. Synthetic contexts; not whole-corpus live conformance or automatic admission.',
         limits=['Three fixed actor/HP/status contexts do not exhaust branches or RNG.',
             'Stop at first unavailable native owner, scene callback or scheduler yield; do not fake continuations.',
@@ -313,11 +346,21 @@ def main():
         failure_boundary_policy='Unsupported observed in-context is an implementation boundary; scene/yield/absent-hook is not full success. Static opcode/dependency findings are separate, not fabricated execution.',
         magic=spells, commands=commands, scripts=scripts,
         preservation=dict(files_checked=len(after['files']), manifests=after['manifests'], player_saves=len(after['player_slots']),
-            all_match=True, sibling_states_unchanged=True, original_library_unchanged=True))
+            all_match=True, sibling_states_unchanged=None if args.implementation else True, original_library_unchanged=True))
+    if args.implementation:
+        result['date']='2026-11-04'
+        result['metrics']['raw_unsupported_script_contexts']=sum((p.get('native_status') or p['status'])=='unsupported' for s in scripts for p in s['probes'])
+        result['metrics']['original_null_precondition_contexts']=sum(p['status']=='original-null-precondition' for s in scripts for p in s['probes'])
+        original=load(R/'reports/battle-capability-census.json')
+        old={(s['bank'],s['id']):s for s in original['scripts']}
+        frontier=[s for s in scripts if 'target-selection' in old[s['bank'],s['id']]['observed_boundaries']]
+        result['target_owner_delta']=dict(previous_target_frontier_scripts=len(frontier),
+            scripts_with_target_frontier_remaining=sum('target-selection' in s['observed_boundaries'] for s in frontier),
+            newly_admitted_learned=[m['id'] for m in spells if m['learned_survey'] and m['admitted_learned'] and not original['magic'][m['id']]['admitted_learned']])
     write(args.output / 'battle-capability-census.json', result)
     write(args.work / 'preservation.json', after)
-    lines = ['# Battle capability census — 2026-10-30', '',
-        'Runtime remains 0.1.150. No predicates, gameplay, expected outputs or admissions changed.', '',
+    lines = ['# Battle capability census — '+result['date'], '',
+        'Runtime 0.1.151: generic BSC target owner enabled; admission predicates and historical outputs unchanged.' if args.implementation else 'Runtime remains 0.1.150. No predicates, gameplay, expected outputs or admissions changed.', '',
         '## Coverage and evidence tiers', '',
         '| Metric | Count |', '|---|---:|']
     for k, v in result['metrics'].items():
@@ -343,7 +386,7 @@ def main():
         'Every magic, command and distinct script record, its references, dependency sites and individual observed first boundaries are in `battle-capability-census.json`.', '',
         '## Reproduction', '',
         'Run `tools/battle_capability_census.py` with the Python recorded in `build/CMakeCache.txt`. Requires the existing Release library, local retail archives and the original Visual Studio compiler. Use `--output build/census-repeat --no-build` for an independent rerun; compare the JSON byte-for-byte. The baseline HEAD assertions intentionally require review when HEAD changes.', '',
-        f'Preservation: {len(after["files"])} file hashes, {after["manifests"]} manifests and four real player saves verified; sibling HEADs, dirty diffs and untracked-file hashes unchanged.', '']
+        f'Preservation: {len(after["files"])} file hashes, {after["manifests"]} manifests and four real player saves verified. '+('External sibling observations are recorded separately in preservation-observation.json; immutable Oracle blobs are consumed.' if args.implementation else 'Sibling HEADs, dirty diffs and untracked-file hashes unchanged.'), '']
     (args.output / 'battle-capability-census.md').write_text('\n'.join(lines), encoding='utf-8', newline='\n')
     print(json.dumps(result['metrics'], indent=2))
 

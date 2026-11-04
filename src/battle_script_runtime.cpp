@@ -198,12 +198,17 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             if(!visuals.boostJump&&!visuals.dragoonJump)work.state.scriptApplyPhase=[&b]{requestBattleScriptApplyPhase(b);};
         }
         work.state.randomWord=[&persistent]{return persistent.random.word();};
+        if(visuals.genericTargets){
+            work.state.targetSave=[&b](unsigned index){saveBattleScriptTargets(b,index);};
+            work.state.targetLoad=[&b,&work](unsigned index){loadBattleScriptTargets(b,index);work.state.targetSlots=std::vector<int>{};const auto image=b.view();for(int i=0;i<image.i32(0x7e9c);++i){const auto h=image.u64(0x7ea0+8*unsigned(i));work.state.targetSlots->push_back(h?*battleActorSlot(h):-1);}};
+        }
         work.state.endAction=[&b,at,initATBWait](unsigned opcode) {endAction(b,at,opcode,initATBWait);};
-        work.state.selectTargets=[&b,&persistent,partySlots,&work,scripted=visuals.scriptedRevival||visuals.scriptedPhysical||visuals.scriptedStrikes||visuals.boostJump||visuals.dragoonJump](unsigned mode) {
-            if(scripted)setBattleRevivalScriptTarget(b,persistent,partySlots,mode);else setBattleScriptRandomPartyTarget(b,persistent,partySlots,mode);
+        work.state.selectTargets=[&b,&persistent,partySlots,&work,generic=visuals.genericTargets,cursor=visuals.cursorEnemyTarget,scripted=visuals.scriptedRevival||visuals.scriptedPhysical||visuals.scriptedStrikes||visuals.boostJump||visuals.dragoonJump](unsigned mode) {
+            if(generic)setBattleScriptTarget(b,persistent,partySlots,mode,cursor);
+            else if(scripted)setBattleRevivalScriptTarget(b,persistent,partySlots,mode);else setBattleScriptRandomPartyTarget(b,persistent,partySlots,mode);
             work.state.targetSlots=std::vector<int>{};const auto image=b.view();
             for(unsigned k=0;k<image.u32(0x7e9c);++k)
-                work.state.targetSlots->push_back(*battleActorSlot(image.u64(0x7ea0+8*k)));
+                work.state.targetSlots->push_back(image.u64(0x7ea0+8*k)?*battleActorSlot(image.u64(0x7ea0+8*k)):-1);
         };
         work.state.queueAction=[&b,&persistent,checkEnemyPosition,physical=visuals.scriptedPhysical,strikes=visuals.scriptedStrikes,retain=visuals.retainEnemyMagicRequestBoundary](int type,int id) {
             if(physical==158||strikes==164){if(type!=0||id!=1)throw Unsupported("Scripted strike requires its native Attack child");return requestBattleScriptPartyAttack(b,persistent,checkEnemyPosition);}

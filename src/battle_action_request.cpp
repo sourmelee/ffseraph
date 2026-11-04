@@ -23,14 +23,15 @@ bool equipped(const BattlePersistentState& game,ConstBattleImageView a) {
     return false;
 }
 }
-bool setBattleRandomTarget(BattleState& b,BattlePersistentState& game,unsigned partySlots,int side,unsigned mask){
+bool setBattleRandomTarget(BattleState& b,BattlePersistentState& game,unsigned partySlots,int side,unsigned mask,std::optional<unsigned> exclude){
     if(partySlots>5)throw Unsupported("SetRandomTarget party partition exceeds five slots");
     auto v=b.view();clearResolved(v);int weight=0;std::optional<unsigned> winner;
     for(unsigned k=side?5:0;k<(side?13:partySlots);++k){const auto a=b.actor(k);
         if(!a.u8(0)||(a.u32(0xb8)&0x20400U)||(!(mask&2U)&&(a.u32(0xb4)&0x40U))||
             (!(mask&4U)&&(a.u32(0xb4)&0x80U))||(a.i32(0x14)==1&&(a.u32(0xb4)&0x80U))||
             (a.i32(0x14)==0&&(a.u32(0xb8)&0x800U)))continue;
-        if((mask&8U)&&v.u64(0x7e90)){const auto selected=battleActorSlot(v.u64(0x7e90));if(!selected||*selected<0||*selected>=13)throw Unsupported("SetRandomTarget exclusion requires its actor owner");if(b.actor(unsigned(*selected)).i32(4)==a.i32(4))continue;}
+        if(mask&8U){if(exclude){if(*exclude>=13)throw Unsupported("SetRandomTarget exclusion requires its actor owner");if(b.actor(*exclude).i32(4)==a.i32(4))continue;}
+            else if(v.u64(0x7e90)){const auto selected=battleActorSlot(v.u64(0x7e90));if(!selected||*selected<0||*selected>=13)throw Unsupported("SetRandomTarget exclusion requires its actor owner");if(b.actor(unsigned(*selected)).i32(4)==a.i32(4))continue;}}
         bool duplicate=false;for(unsigned j=0;j<v.u32(0x7e9c);++j){const auto k2=battleActorSlot(v.u64(0x7ea0+8*j));if(!k2||*k2<0||*k2>=13)throw Unsupported("SetRandomTarget list requires its actor owner");if(b.actor(unsigned(*k2)).i32(4)==a.i32(4)){duplicate=true;break;}}
         if(duplicate)continue;const auto n=v.u32(0x7e9c);v.put64(0x7ea0+8*n,battleActorHandle(int(k)));v.put32(0x7e9c,n+1);
         if((a.u32(0xb8)&0x2000000U)&&!(a.u32(0xb4)&0x1ec0U)&&!(a.u32(0xb8)&0xc02U)){winner=k;break;}

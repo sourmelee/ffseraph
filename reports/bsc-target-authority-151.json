@@ -1,0 +1,82 @@
+{
+  "oracle_commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+  "source_pins": [
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/action.py",
+      "sha256": "764a5b1e406ef9c1e069b145ae3e8e8711b47c30db665b1553f16c5c595ca61e",
+      "git_blob": "d8452df9c36c09474c07b2f83532b2b328883ee0"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/physical.py",
+      "sha256": "0f620f92d0769d917a2528aa5bb6545f51bb8a4b73a8aa25aa2ab98a970730d9",
+      "git_blob": "32fbb255a10dc27ac540eb3f6e3f2111c3fbbb51"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/auto.py",
+      "sha256": "2b88fe7653f248647bbbd6dff3df739c5b68da3b7531cb79d030af2053e785bd",
+      "git_blob": "eb66747f90e99bfee234814af9d83be8441a0709"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/actor.py",
+      "sha256": "253f0446a707789df73b0f52fccebe193023c67450ab14935e0c817deb10edc3",
+      "git_blob": "3526a87677e0feefea2d4c600dcc36f2a84e4626"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/bsc_exec.py",
+      "sha256": "7c29f4612b8fb6c976f17c04e435be8a15387cbd088a55f33a5a6b6217a08ecf",
+      "git_blob": "2c85dc3e4559afb22ae31ebf4a965444012aeef1"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/battle/vectors.py",
+      "sha256": "decf2ee734566d7d3031def49c3dc122029c0a797bc362889ea4edf72a2165ed",
+      "git_blob": "e3121030a56093f52f0c6a7b133342ca42db1ec2"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "ffd/bsc/vm.py",
+      "sha256": "6c191ced23137101a8b1963ba7f30136018ccd044486e018d5a5742f9a3b683b",
+      "git_blob": "4ea338f6fe0be03de4aaeb4c32a4d7e3643b0d21"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "tests/fixtures/battle_oracle_vectors.json",
+      "sha256": "110ecec1b9354f9f135f8e462fff848668a112ce884fd52f5de4e87fecb166ae",
+      "git_blob": "a6b6db6486b62e97bf7e5457bf245a2f32d171c3"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "tests/fixtures/action_oracle_ai_vectors.json",
+      "sha256": "28d36ef4bcc68fa3d4e53be22a432bfc1a5b6b57440ce807b009ae24cb7155f9",
+      "git_blob": "756a30506bdc9048f2b86819dbacb10563b68b82"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "tests/fixtures/bsc_vm_vectors.json",
+      "sha256": "5fdd2f50a5589b358afbc63b059d37783fbbcc85443a39d8ed0dfc837a0107c4",
+      "git_blob": "d24e5cf08b6491af40bfc5c96dd1e5194802d382"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "docs/formats/battle_scripts.md",
+      "sha256": "4e4f72789b80e42b69d921d45fff2ed3278c778fd6445fa9d4dbb41c4f29ed62",
+      "git_blob": "b2d7aecabb382f48d26dfa36f10d32a098ad0b66"
+    },
+    {
+      "commit": "f2b061fcabb7b15fe212040406983e415ed1e5f7",
+      "path": "docs/development/contract_ffseraph_battle_core.md",
+      "sha256": "212e9d2043644a4080c5ea019b2fe2b1f7e7dd75d37ed3afc9484ff83c1e4d4e",
+      "git_blob": "d0e7f914f4671dab5d3f91ce4782d6a2b6dd30b9"
+    }
+  ],
+  "original_binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "original_portable_target_vectors_replayed": 16,
+  "model_cases": 1008,
+  "json_sha256": "dd8ab9740b09ddca4d56a5e39042d60c4eca31fdbff9fa51a15f5c37b9895b2e",
+  "fov_sha256": "5fbceb4091cdd6a2ebbbe9eeb988a9863238df463f57d07a9d392880f36bc3bb"
+}

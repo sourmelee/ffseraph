@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.151 — 2026-11-04: generic BSC target ownership
+
+- Bind one original target-selector owner across live BSC frames: modes0–12,
+  last attacker, preset, self, previous and copied-action targets, with original
+  filters, cursor fallback and RNG. Share nine saved target lists without
+  altering existing revival/strike/Jump/admission predicates.
+- Add 1,008 immutable-Oracle model target cases, native VM save/restore checks,
+  full-corpus before/after measurement and separate milestone validation.
+- Keep prior adapter/failure evidence and compatible0.1.150 saves reproducible.
+  Commit the earlier coverage review; record the user's instruction to commit
+  every completed milestone locally. Never push.
+
 ## Unreleased — 2026-10-30: coverage strategy review (runtime unchanged)
 
 - Add a committed-Oracle subsystem adoption audit, whole magic/command/BSC

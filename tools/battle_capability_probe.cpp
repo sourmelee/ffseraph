@@ -22,7 +22,8 @@ void configure(FieldStoryRuntime& s,const std::filesystem::path& root){
 }
 }
 int main(int argc,char** argv){try{
- if(argc!=5&&argc!=7)throw std::runtime_error("Expected assets, menu checkpoint, requests, JSONL output; optional story checkpoint and metrics");
+ if(argc!=5&&argc!=7&&argc!=8)throw std::runtime_error("Expected assets, menu checkpoint, requests, JSONL output; optional story checkpoint, metrics and generic-targets");
+ const bool genericTargets=argc==8&&std::string(argv[7])=="generic-targets";
  const std::filesystem::path root=argv[1];const auto c=readStoryCheckpoint(argv[2]);
  if(storyAssetFingerprint(root)!=c.assets)throw std::runtime_error("complete retail asset fingerprint mismatch");
  StoryReplay replay(c,c.assets,c.layout,root,[&](auto& s){configure(s,root);});while(!replay.step()){}auto source=replay.take();
@@ -63,7 +64,8 @@ int main(int argc,char** argv){try{
    const unsigned owner=bank==0?5:0;auto a=b.actor(owner);a.put32(0x41c,0);a.put32(0x434,bank==0?0:4);a.put64(0x448,battleActorHandle(bank==0?0:5));
    if(profile==1){a.put32(0x30,1);a.put32(0x19c,5);b.actor(1).put32(0xb4,b.actor(1).u32(0xb4)|0x80U);b.actor(1).put32(0x30,0);}
    if(profile==2){a.put32(0x19c,20);a.put32(0x1a4,0x182);a.put32(0xb4,a.u32(0xb4)|0x400U);}
-   BattleScriptRuntimeWork work;BattleScriptVisualServices v;v.actorFields=true;
+   BattleScriptRuntimeWork work;BattleScriptVisualServices v;v.actorFields=true;v.genericTargets=genericTargets;
+   v.cursorEnemyTarget=[&]()->std::optional<unsigned>{const auto ids=battleTargetIDs(b,5,4,4,source->battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};
    // Bind the same exact frame predicates as field_story.cpp. Scene services
    // stop explicitly at the first dependency; they are never silently mocked.
    try{
@@ -84,7 +86,7 @@ int main(int argc,char** argv){try{
  }
  if(!requests.eof()||!out)throw std::runtime_error("census request/output error");
  if(storyStateFingerprint(*source)!=sourceFingerprint)throw std::runtime_error("isolated probes changed source");
- if(argc==7){
+ if(argc>=7){
   std::ifstream metrics(argv[6]);std::uint64_t layout;metrics>>layout;replayWidths.resize(256);for(auto& w:replayWidths)metrics>>w;
   const auto story=readStoryCheckpoint(argv[5]);if(!metrics||layout!=story.layout)throw std::runtime_error("story replay metrics");
   FieldStoryRuntime* current=nullptr;StoryReplay route(story,story.assets,story.layout,root,[&](auto& s){configure(s,root);current=&s;});

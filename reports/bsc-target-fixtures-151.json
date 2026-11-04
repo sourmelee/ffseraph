@@ -1,0 +1,69 @@
+{
+  "runtime": "0.1.151",
+  "baseline_commit": "7b3b382969978880ea30f5435aba0a69d947686f",
+  "prior_preservation": "reports/map-name-preservation-150.json",
+  "prior_additional_manifest": "reports/map-name-fixtures.json",
+  "historical_tool_commit": "7b3b382969978880ea30f5435aba0a69d947686f",
+  "artifacts": [
+    {
+      "path": "reports/bsc-target-census-151.json",
+      "sha256": "b816ee04936f62f11b3998bb5b2c3c1a6abf8c29533d28c0196134fa0a0d8fa8"
+    },
+    {
+      "path": "reports/bsc-target-census-151.md",
+      "sha256": "382d30a6ddcded41b59f7c53c664f6e748d74db705c39c82c317abdf58ce84fe"
+    },
+    {
+      "path": "reports/bsc-target-authority-151.json",
+      "sha256": "b224101180deca4f93f8f43c19d5f8d6263824f52627d58323c8b97866fe0449"
+    },
+    {
+      "path": "reports/bsc-target-validation-151.json",
+      "sha256": "a59a0b0aaf5d377f661d71a8eeb1664260cbe184a274ec9c3f3a4e74a286ce69"
+    },
+    {
+      "path": "reports/bsc-target-ctest-151.log",
+      "sha256": "6ff8c1fa407a585b401081d8255910a7b1f03008a53781596127941c5e5dff56"
+    },
+    {
+      "path": "reports/bsc-target-0.1.151.md",
+      "sha256": "7a55a4e20f1d4e6b03d7f45d61061dd882dc19e4260fc84b7d874a8d16043910"
+    },
+    {
+      "path": "tests/fixtures/bsc_target_model.fov",
+      "sha256": "5fbceb4091cdd6a2ebbbe9eeb988a9863238df463f57d07a9d392880f36bc3bb"
+    },
+    {
+      "path": "reports/battle-capability-review-validation.json",
+      "sha256": "d4fab651860ec63ee2cbc17179b3950c9dccdb874ea37d3c8afdf3562ae27a77"
+    },
+    {
+      "path": "reports/battle-capability-census.json",
+      "sha256": "230c269320370fdee9d286870fde5908f2ad94cb5f8e4699b64784a86afdddf5"
+    },
+    {
+      "path": "reports/battle-capability-census.md",
+      "sha256": "9be9da4f8a6d8f83fee64bb7ab9e8d90db268169283fe8551fcd5d5e3fd0b10b"
+    },
+    {
+      "path": "reports/oracle-adoption-audit.json",
+      "sha256": "0079d792ff386574709cf0e31428048b08361eac8b560d8997093212fd9e06e5"
+    },
+    {
+      "path": "reports/oracle-adoption-audit.md",
+      "sha256": "db37538af8522e5f59572708b8bb887f405c8955e21d98a5ec214a64ecf99152"
+    },
+    {
+      "path": "reports/battle-capability-priorities.json",
+      "sha256": "7e5e732ca6e93dfb4895ee5bdd69f52ed45589af481fccdc7cc916b5d38c1f25"
+    },
+    {
+      "path": "reports/battle-capability-priorities.md",
+      "sha256": "f8b48da15390225041bb071a7c4e0aeb0a5768d948ff613e995bb6525275e10f"
+    },
+    {
+      "path": "reports/coverage-strategy-first-milestone.md",
+      "sha256": "3da2cb4ce21824175da9843ce9de4f6af46de66dc7970efb5b7466c2ab345d8d"
+    }
+  ]
+}

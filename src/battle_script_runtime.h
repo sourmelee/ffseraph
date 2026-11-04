@@ -27,6 +27,8 @@ void setBattleScriptActorFlag(BattleState&,int selected,int key,bool);
 std::optional<std::int32_t> battleScriptActorParameter(const BattleState&,int selected,std::uint32_t key);
 void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,std::int32_t);
 struct BattleScriptVisualServices {
+    bool genericTargets=false; // Explicit contract owner; false retains the archived adapter.
+    std::function<std::optional<unsigned>()> cursorEnemyTarget;
     int dragoonJump=0; // Exact ordinary Jump takeoff822 and landing823 frames.
     int boostJump=0; // Exact retail takeoff162 and landing845 frames.
     std::function<bool(int,unsigned)> commandChange;

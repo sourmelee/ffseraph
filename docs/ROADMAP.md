@@ -8,9 +8,11 @@ every sibling that now passes full conformance. Retail spells are specimens,
 not the implementation queue. Retain historical pins, deterministic replay,
 deep representative proofs and separate presentation adoption.
 
-The first strategy review stops before gameplay implementation. Its recommended
-next batch is generic BSC targeting/saved-target ownership, followed immediately
-by Castle Lux story exploration. See
+The first strategy review is committed, and0.1.151 implements its generic BSC
+targeting/saved-target owner batch. Castle Lux story exploration resumes and
+reaches automatic NPC movement at13440/map600/tile23,56. The next priority is
+that shared field motor service. Commit every completed milestone locally at
+the user's request; never push. See
 [the full review](../reports/coverage-strategy-first-milestone.md) and
 [ranked capabilities](../reports/battle-capability-priorities.md).
 

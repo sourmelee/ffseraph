@@ -1021,6 +1021,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     services.executeScript=[this] {
                         BattleScriptVisualServices visuals;visuals.actorFields=true;visuals.scriptedRevival=isMegaRaiseScriptFrame(battle,battleScene.script);visuals.scriptedPhysical=battlePhysicalScriptFrame(battle,battleScene.script);visuals.scriptedStrikes=battleStrikeScriptFrame(battle,battleScene.script);visuals.boostJump=battleBoostJumpScriptFrame(battle,battleScene.script);
                         visuals.dragoonJump=battleDragoonJumpScriptFrame(battle,battleScene.script);
+                        visuals.genericTargets=legacyBoundaryValidation_.find("Native BSC_SetTarget mode ")==std::string::npos;
+                        visuals.cursorEnemyTarget=[this]()->std::optional<unsigned>{const auto ids=battleTargetIDs(battle,5,4,4,battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};
                         if(legacyBoundaryValidation_.find("pc=142862 opcode=104 ")!=std::string::npos)visuals.dragoonJump=0;
                         visuals.commandChange=[this,dragoon=visuals.dragoonJump](int k,unsigned command){BattleCommandCommitServices commit;
                             commit.clearWaitEffect=[this](unsigned slot){if(battle.actor(slot).u64(0x188))throw Unsupported("Boost Jump requires owned persistent wait-effect release");};

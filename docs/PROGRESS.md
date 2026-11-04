@@ -1,5 +1,27 @@
 # FFSeraph progress and prototype outlook
 
+## Current 0.1.151 — generic BSC targeting, 2026-11-04
+
+One capability batch now owns original BSC target selectors and saved lists.
+The complete retail census remains512 magic/50 commands/840 scripts and4,580
+entry contexts. Raw script exceptions decrease938→676 contexts and367→248
+distinct scripts. After separating24 original NULL preconditions, implementation
+gaps are652 contexts in238 scripts. Earlier TARGET-mode guards are replaced; default ACTION
+targeting remains separate. Admission stays67 learned IDs; no guard broadening.
+
+The1,008-case pinned-model matrix and native saved-list/VM checks complement
+the existing deep action/replay/render tests. All256 Release CTests pass; prior
+evidence and four real saves remain exact. See
+[the milestone](../reports/bsc-target-0.1.151.md) and its separate validation and
+census reports. No new original ARM-call total or whole-action sibling pass is
+inferred from entry coverage.
+
+Story resumes immediately: Castle Lux northbound walking reaches13440/map600/
+generation20/tile23,56 and identifies automatic actor4/pattern2's pass-flag/RNG
+service as the next field boundary. No additional map or battle family is
+claimed from these16 successful ticks. Every completed milestone is committed
+locally at the user's explicit request; never push.
+
 ## Current strategy review — 2026-10-30 (runtime 0.1.150)
 
 Coverage-driven subsystem integration now governs planning. Retail spells are

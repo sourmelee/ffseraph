@@ -2,13 +2,19 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.150**.
-Current checkpoint notes updated 2026-10-30.
+Started 2026-09-19. Native reconstruction version **0.1.151**.
+Current checkpoint notes updated 2026-11-04.
+
+The **generic BSC target owner** now handles original selector modes and shared
+saved lists across script families. The full census advances past the earlier
+TARGET boundaries; spell admission remains 67 learned IDs. Story exploration
+has resumed at Castle Lux and reached its automatic NPC movement boundary.
+See [BSC targeting](docs/BSC_TARGET_OWNER.md).
 
 Development now uses **whole-corpus capability batches**, with retail abilities
 as conformance specimens. The first review inventories all magic/command/BSC
 records and recommends generic targeting before another story checkpoint.
-Runtime remains 0.1.150. See the [coverage review](reports/coverage-strategy-first-milestone.md).
+See the [original coverage review](reports/coverage-strategy-first-milestone.md).
 
 Opening Preview now supports **F8** expanded map rendering (debug/testing),
 **F9** show/hide debug panels, and **F11** borderless full screen. The toggles
