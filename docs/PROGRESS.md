@@ -1,5 +1,20 @@
 # FFSeraph progress and prototype outlook
 
+## Current live route — 2026-11-04, runtime0.1.151
+
+After the generic targeting commit5851e90, actual Castle Lux walking reaches
+13440/map600/generation20/tile23,56 and the automatic NPC pass-flag/RNG service
+for actor slot4/pattern2. This evidence milestone introduces no runtime change.
+Complete source/before/failure replay, altered-state rejection, independent
+byte-identical journals and two inspected read-only renders pass. All2,952
+prior file hashes/four real saves verify; the unchanged runtime retains its256
+passing Release tests. See [the story boundary](../reports/castle-lux-boundary-151.md).
+
+Prioritize the generic NPC motor family next. Oracle already documents the
+original wander rules; retain any actual contract seam explicitly rather than
+labelling a missing native service NEEDS_RE. The story gains no new map or battle
+family in these16 successful ticks. Commit every completed milestone locally.
+
 ## Current 0.1.151 — generic BSC targeting, 2026-11-04
 
 One capability batch now owns original BSC target selectors and saved lists.

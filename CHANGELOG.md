@@ -1,5 +1,12 @@
 # Changelog
 
+## Story evidence — 2026-11-04 (runtime remains 0.1.151)
+
+- Resume ordinary Castle Lux walking after the targeting milestone and archive
+  the next automatic NPC movement boundary, including complete failed-state
+  replay, tamper rejection, independent journals and read-only render metadata.
+- Set generic NPC wandering as the next field/story integration priority.
+
 ## 0.1.151 — 2026-11-04: generic BSC target ownership
 
 - Bind one original target-selector owner across live BSC frames: modes0–12,

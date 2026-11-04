@@ -1,0 +1,54 @@
+{
+  "runtime": "0.1.151",
+  "runtime_commit": "5851e90f42be9e6dd385a442b9c93212ed8b6bfb",
+  "date": "2026-11-04",
+  "scope": "Story boundary evidence; no new runtime behavior",
+  "source_checkpoint": "reports/map-name-live-fresh-map-name-walking-150.ffs",
+  "source_sha256": "3d3e3ebbdfcd6be4333e380346bc768f1339289ae5282b340b5c696d4765622a",
+  "source_replayed": true,
+  "before_and_complete_failure_replayed": true,
+  "tampered_failure_rejected": true,
+  "independent_full_journals_byte_identical": true,
+  "prior_file_hashes_verified": 2952,
+  "player_saves_unchanged": 4,
+  "reused_full_ctests": 256,
+  "new_full_suite_run": false,
+  "library_sha256": "1b8188f960aed473b24be5bda9caba57454c4bde3198cd1bbba4275d2f3d44a5",
+  "tool_source_sha256": "b738761b6f2429b100ed8f4269183b9cea392d26fa504d1485f6d1be0e7afb32",
+  "tool_git_blob": "515f1e60574c6eddb7c474631910940dbbd60ac5",
+  "native_probe_executable_sha256": "b41866a758340614ddb60529369189506e7a50abe075720cfb253decfce85b49",
+  "source_pins": [
+    {
+      "commit": "a966923aae670491b05fa6e6eec4a02ac998b168",
+      "path": "docs/formats/events.md",
+      "sha256": "eac52b73c4ed6c135020daa146cf0a93bf5b2eadc080ec3aeeb3a16ba1f228f7"
+    },
+    {
+      "commit": "a966923aae670491b05fa6e6eec4a02ac998b168",
+      "path": "docs/development/contract_ffseraph_event_vm.md",
+      "sha256": "8000143d32d5510fa6b70c087f5fb7c5be91090a8c1958b4743dd58877420b1f"
+    },
+    {
+      "commit": "a966923aae670491b05fa6e6eec4a02ac998b168",
+      "path": "docs/reverse_engineering/unresolved_questions.md",
+      "sha256": "bd5e33aa617afaa6b275fb9866398d79f7214883b55b8979e5a533ef582db8f7"
+    }
+  ],
+  "read_only_renders": [
+    {
+      "checkpoint": "reports/castle-lux-before-151.ffs",
+      "output": "build/castle-lux-before-151.png",
+      "sha256": "56f9ed7b55b65e65c3940fb179f0081807ed78b5ee9e27b1532f026a3789d274",
+      "additional_ticks": 0,
+      "visually_inspected": true
+    },
+    {
+      "checkpoint": "reports/castle-lux-stop-151.ffs",
+      "output": "build/castle-lux-stop-151.png",
+      "sha256": "7d59a79343744e2cfaed5a8aad4bd98fccf31858eaa4fe45c3c1ad04ce0d40b0",
+      "additional_ticks": 0,
+      "visually_inspected": true
+    }
+  ],
+  "diagnosis": "IMPLEMENTATION GAP: generic automatic actor pass flags / RNG service; no original-behavior contradiction demonstrated"
+}

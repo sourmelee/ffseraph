@@ -1,5 +1,32 @@
 # FFSeraph next-session handoff
 
+## Current live story boundary — 2026-11-04 (runtime stays 0.1.151)
+
+Generic BSC targeting is committed at5851e90f42be9e6dd385a442b9c93212ed8b6bfb;
+all256 Release tests pass. The user requests a commit for every completed
+milestone. The next completed milestone separately preserves actual story
+progression and its next boundary; no additional runtime version or battle
+batch is introduced.
+
+Read `reports/castle-lux-boundary-151.md`, its validation/fixture manifests and
+`tools/castle_lux_story_probe.cpp`. From the exact Castle Lux13424 source,
+ordinary collision-safe north inputs reach13440/map600/generation20/tile23,56.
+The seventeenth input retains the automatic actor slot4/pattern2 pass-flag/RNG
+service. Before and failed states share a frame number but have distinct full
+journals/fingerprints. Three complete states replay; altered failure rejects;
+independent complete before/failure files agree byte-for-byte. Two read-only
+exact-frame renders are inspected. All2,952 prior hashes and four real saves
+verify. The native library is unchanged from the256-test targeting commit.
+
+Next is the generic NPC auto-wander / GetPassFlags service, using current
+committed Oracle authority and existing native collision/actor command owners.
+The committed spec already describes candidate selection, rectangle/wrap
+constraints, walk/face and post-walk waits. Reconcile its documented residual
+face-duration/flag gates with current Seraph evidence; no new original-game
+contradiction is demonstrated. Do not replace this live field priority with
+another unsupported spell. Keep newer presentation/menu adoption separately
+pinned. Commit each completed milestone locally; never push.
+
 ## Current 0.1.151: generic BSC target owner — 2026-11-04
 
 The audit/census is committed at7b3b382969978880ea30f5435aba0a69d947686f.
