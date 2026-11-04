@@ -658,3 +658,10 @@ docs/FIELD_MAP_NAME.md text eol=lf
 reports/map-name* -text whitespace=cr-at-eol
 reports/upstream-review-0.1.150.json text eol=lf
 reports/commit-0.1.150.txt text eol=lf
+
+# NPC contract-review evidence must retain its recorded bytes on checkout.
+tools/review_npc_command_arm.py text eol=lf
+tools/verify_npc_wander_review.py text eol=lf
+reports/npc-*.json text eol=lf
+reports/npc-*.md text eol=lf
+reports/npc-*.log text eol=lf

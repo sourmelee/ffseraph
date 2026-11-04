@@ -1,5 +1,21 @@
 # FFSeraph progress and prototype outlook
 
+## NPC contract review — 2026-11-04, runtime0.1.151
+
+Step #1 reconciles the current Oracle wander specification with native actor,
+collision, command, RNG and replay owners. Original collision evidence already
+settles the0xc40 gate. New scoped ARM captures settle face duration0, ordinary
+command mode and automatic dispatch ordering. NPC blocked same-facing selection
+differs from keyboard suppression and requires its own generic selector.
+See [the review](../reports/npc-wander-contract-review-151.md).
+
+Two independent1,320-command/1,444-dispatch captures match; all eight focused
+Release tests pass, and2,958 old hashes/four real saves verify. No runtime,
+version, admission, story boundary or global authority pin changes. No genuine
+RE blocker is demonstrated for the next flat cardinal batch. Step #2 implements
+that family, censuses actual NPC eligibility and resumes Castle Lux; wrapped
+motor adoption stays separately scoped. Commit the completed review locally.
+
 ## Current live route — 2026-11-04, runtime0.1.151
 
 After the generic targeting commit5851e90, actual Castle Lux walking reaches

@@ -1,0 +1,23 @@
+{
+  "runtime": "0.1.151",
+  "baseline_commit": "027b4f4ede74d605c1da11d41f20466b971706ff",
+  "previous_manifest": "reports/castle-lux-boundary-fixtures-151.json",
+  "artifacts": [
+    {
+      "path": "reports/npc-wander-contract-review-151.md",
+      "sha256": "7308679d3d59bc65dfcd37107fd130f881d30330904c2615d2142d2a80f356c6"
+    },
+    {
+      "path": "reports/npc-wander-contract-review-151.json",
+      "sha256": "d9ef52a1673084d91f9b16d19e6470a4726190a9aee0ed95e60fd4322cc0348d"
+    },
+    {
+      "path": "reports/npc-command-review-arm-vectors-151.json",
+      "sha256": "7b2f1efc786019c06c3c1f168e27e70e70a3809b226327c65aec95ce3aeb7b5a"
+    },
+    {
+      "path": "reports/npc-wander-review-ctest-151.log",
+      "sha256": "595528be43077031a66b741ecb4ce8bc60f4a897294eb7f2448fb5cc3d4848de"
+    }
+  ]
+}

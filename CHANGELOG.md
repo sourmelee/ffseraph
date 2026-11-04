@@ -1,5 +1,14 @@
 # Changelog
 
+## NPC contract review — 2026-11-04 (runtime remains0.1.151)
+
+- Reconcile existing collision/actor evidence with immutable Oracle wander
+  authority and scope the next generic flat NPC/GetPassFlags implementation.
+- Settle face timing and automatic command ordering with reproducible original
+  binary captures; record selector/current-parameter/replay integration seams.
+- Preserve runtime, admissions, story position, prior artifacts and real saves.
+  Step #2 is not implemented; eight focused Release tests pass.
+
 ## Story evidence — 2026-11-04 (runtime remains 0.1.151)
 
 - Resume ordinary Castle Lux walking after the targeting milestone and archive

@@ -1,5 +1,37 @@
 # FFSeraph next-session handoff
 
+## NPC contract reconciliation complete — 2026-11-04 (runtime0.1.151)
+
+Step #1 of the requested sequence is complete; step #2 is not implemented.
+Read `reports/npc-wander-contract-review-151.md/.json` and the new fixture
+manifest. Baseline is027b4f4. Immutable Oracle authority remains a966923;
+no global gameplay/presentation/menu pin moves or sibling edits occur.
+
+Existing768-case original collision evidence already settles the0xc40 gate
+within its flat scope. New original-binary evidence settles the documented
+face-duration residue: action1/duration0. There are1,320 native command cases
+without service substitutions, plus1,444 native automatic-dispatch traces with
+explicit active/pass-mask/command/hit/motor/RNG seams. Two final captures agree
+byte-for-byte. The dispatcher uses ordinary command mode, one draw even for a
+single candidate, command→passive-hit→motor ordering, and a blocked same-facing
+face command. Do not reuse the keyboard selector's -1 suppression for NPCs.
+
+Next batch: generic flat cardinal GetPassFlags/NPC automatic-step integration.
+Reuse collision, commands, animation clocks and the field RNG. Scope waits to
+the current-parameter hook without changing the appearance helper's historic
+default. Preserve the complete13440 automatic-movement failure through named
+replay compatibility before resuming its successful prefix. Run a fresh retail
+NPC eligibility census; upstream370 type2 wanderers are affected content, not
+guaranteed admissions. Keep wrap/attribute-plane/layer-transition motor guards.
+Event-reference type4 and state1 wait-return remain separate unless encountered.
+No genuine RE blocker is demonstrated for the flat batch. Continue Castle Lux
+story immediately afterward; do not select another battle family first.
+
+All eight focused Release CTests pass. The unchanged runtime/library retains
+the prior256-test baseline;2,958 historical hashes and four real saves verify.
+Story remains13440/map600/generation20/player23,56, actor4/pattern2. Admission
+remains67 learned IDs. Commit every completed milestone locally; never push.
+
 ## Current live story boundary — 2026-11-04 (runtime stays 0.1.151)
 
 Generic BSC targeting is committed at5851e90f42be9e6dd385a442b9c93212ed8b6bfb;
