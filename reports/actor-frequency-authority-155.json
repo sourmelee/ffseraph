@@ -1,0 +1,123 @@
+{
+  "oracle_head": "10d02645de06db1880a7a95488c8aeeff42ece88",
+  "adoption": "Source-delegated ordinary actor frequency command family; no global pin move",
+  "authority": [
+    {
+      "path": "tools/arm_harness.py",
+      "commit": "10d02645de06db1880a7a95488c8aeeff42ece88",
+      "sha256": "89395405591dfd001fe858cf9e58e0f7cbc63f66290ff40de86bc88d5daab251"
+    },
+    {
+      "path": "docs/development/contract_ffseraph_event_vm.md",
+      "commit": "10d02645de06db1880a7a95488c8aeeff42ece88",
+      "sha256": "8000143d32d5510fa6b70c087f5fb7c5be91090a8c1958b4743dd58877420b1f"
+    },
+    {
+      "path": "docs/formats/events.md",
+      "commit": "10d02645de06db1880a7a95488c8aeeff42ece88",
+      "sha256": "eac52b73c4ed6c135020daa146cf0a93bf5b2eadc080ec3aeeb3a16ba1f228f7"
+    },
+    {
+      "path": "docs/formats/field_constant.md",
+      "commit": "10d02645de06db1880a7a95488c8aeeff42ece88",
+      "sha256": "d1ce9cf6c4ce12062b97ec71371746fa7c63c1b294be6eb854c28088114d68c9"
+    },
+    {
+      "path": "ffd/field/chara_draw.py",
+      "commit": "10d02645de06db1880a7a95488c8aeeff42ece88",
+      "sha256": "5a1c3cd2260c9dffab5b77be13011e216af5e6d4d2833b662e7179a2d06b088c"
+    }
+  ],
+  "original_binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "decoded_source": {
+    "path": "../Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12"
+  },
+  "named_native_functions": [
+    "FieldClass::CommandToFrequency",
+    "FieldClass::CommandToAlpha",
+    "FieldClass::SetCharaCommand",
+    "FieldClass::MoveCharaEvent"
+  ],
+  "cases": {
+    "O": 1600,
+    "Q": 128,
+    "V": 125,
+    "H": 9
+  },
+  "recorded_top_level_original_calls_per_export": 1871,
+  "prior_audit_top_level_original_calls": 30,
+  "fixture_sha256": "6c84e652ce81fc4799a91333273708ffe823e658369ad870acbc802687ea5b9e",
+  "retail_constants_sha256": "c83fb334b8fa09bd81b331d1034c5802ed67c759712e9fe068f24e7341009595",
+  "retail_frequency_min": 0,
+  "retail_frequency_levels": 5,
+  "documentation_contradiction": {
+    "path": "docs/formats/events.md",
+    "line": 48,
+    "claim": "0x20..0x24 alpha / 0x2a..0x2d animation frequency",
+    "observed": "0x20..0x24 movement frequency; 0x2a..0x2d alpha; original source and named native calls agree",
+    "synthetic_cross_checks": [
+      {
+        "command": 32,
+        "frequency": 3,
+        "alpha": 2
+      },
+      {
+        "command": 33,
+        "frequency": 1,
+        "alpha": 2
+      },
+      {
+        "command": 34,
+        "frequency": 4,
+        "alpha": 2
+      },
+      {
+        "command": 35,
+        "frequency": 0,
+        "alpha": 2
+      },
+      {
+        "command": 36,
+        "frequency": 1,
+        "alpha": 2
+      },
+      {
+        "command": 42,
+        "frequency": 2,
+        "alpha": 3
+      },
+      {
+        "command": 43,
+        "frequency": 2,
+        "alpha": 1
+      },
+      {
+        "command": 44,
+        "frequency": 2,
+        "alpha": 5
+      },
+      {
+        "command": 45,
+        "frequency": 2,
+        "alpha": 0
+      }
+    ],
+    "original_behavior_uncertain": false,
+    "oracle_modified": false
+  },
+  "null_hits": 0,
+  "prescribed_services": [],
+  "controller_initial": {
+    "sequence": 2,
+    "phase": 7.25,
+    "rate": 1.5,
+    "enabled": true
+  },
+  "scope": "Mode0 queued commands; complete50-word direct states, one MoveCharaEvent pass/chain, controller scalars and retail scalar-domain matrix",
+  "limits": [
+    "No whole-scene admission from a property-subsequence pass",
+    "Queue completion RNG and other command families remain separate"
+  ],
+  "genuine_re_blockers": []
+}

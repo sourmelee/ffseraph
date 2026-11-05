@@ -1,5 +1,25 @@
 # FFSeraph progress and prototype outlook
 
+## Current0.1.155 — actor movement frequency and playable Lux
+
+The original shared0x20–0x24 owner now passes317 retail property subsequences
+in3,170 contexts;231 prescribed literal queues complete and86 retain classified
+implementation gaps. Original calls resolve the previous alpha-label error.
+Two sealed exports retain1,862 recorded cases and1,871 top-level calls each.
+All260 Release tests pass, and whole-battle outcome arrays/metrics are unchanged.
+
+Lux's arrival completes309 frames/eight dialogue records later, at15181/map500,
+generation22/player33,31, with player control. A separate12-frame walk out/back,
+menu entry and exact upgraded replay are verified. The journal records the old
+wait profile and new adoption as explicit zero-time compatibility epochs after
+strict archived-failure verification. No gameplay-state injection or weakened
+checksum is used. Ten reached maps/four natural formation IDs remain coverage.
+
+Next: playable town/story, menu/progression integration and the next retail map
+transition. No new menu/save owner or learned battle admission is claimed.
+All3,023 baseline hashes/four current real saves and read-only siblings verify.
+See [the milestone](../reports/actor-frequency-milestone-155.md).
+
 ## Current0.1.154 — generic flash owner and Lux continuation
 
 Field0x2b setup and shared wait now reuse existing countdown/trigger/draw owners.

@@ -1,6 +1,7 @@
 // Ordinary-input route exploration. No script dispatch, actor edits or slot writes.
 #include "story_save.h"
 #include "field_dialog_control.h"
+#include "field_actor_commands.h"
 #include "field_collision.h"
 #include <fstream>
 #include <iostream>
@@ -41,7 +42,7 @@ struct Route {
     std::vector<unsigned> flashStarts;
     Route(const std::filesystem::path& assets,const std::filesystem::path& checkpoint,const std::filesystem::path& metrics,const std::filesystem::path& output):root(assets),out(output),source(readStoryCheckpoint(checkpoint)){
         std::ifstream in(metrics);std::uint64_t layout;in>>layout;for(auto& w:widths)in>>w;check(bool(in)&&layout==source.layout,"original text metrics");check(storyAssetFingerprint(root)==source.assets,"complete original asset fingerprint");
-        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0||archived.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
+        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0||archived.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0||archived.boundary.rfind("Actor queue command 32 is not implemented for actor ",0)==0){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
     }
     StoryCheckpoint save()const{auto c=source;c.runtime=checkpointRuntime;c.savedAt=0;c.frame=s->frame;c.map=s->mapId;c.generation=s->mapGeneration;c.state=storyStateFingerprint(*s);c.journal=journal;c.boundary=s->retainedBoundary.value_or("");return c;}
     bool ready()const{return s->canOpenFieldMenu()&&!moving(s->actors->at(0))&&!s->scene.message.active()&&!s->scene.sentences.awaitingInput()&&!s->loop->awaitingKey();}
@@ -117,10 +118,19 @@ struct Route {
         auto sourceReplay=replay(source,root),beforeReplay=replay(before,root),afterReplay=replay(after,root);
         auto altered=after;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"altered final fingerprint must reject");
         std::ofstream json(out/"route.json");const auto& p=s->actors->at(0);
-        json<<"{\"runtime\":"<<quote(checkpointRuntime)<<",\"source_frame\":"<<source.frame<<",\"before_frame\":"<<before.frame<<",\"frame\":"<<after.frame<<",\"map\":"<<after.map<<",\"generation\":"<<after.generation<<",\"player_x\":"<<p[A::x]<<",\"player_y\":"<<p[A::y]<<",\"attempted_inputs\":"<<attempts<<",\"field_control_restored\":"<<(ready()?"true":"false")<<",\"retained_boundary\":"<<(boundary?"true":"false")<<",\"reason\":"<<quote(after.boundary)<<",\"navigation_stop\":"<<quote(navigation)<<",\"source_before_final_replayed\":true,\"tamper_rejected\":true,\"state_injection\":false,\"player_save_writes\":false,\"flash_starts\":"<<flashStarts.size()<<",\"flash_active_ticks\":"<<flashActiveTicks<<",\"flash_completion_triggers\":"<<flashCompletions<<",\"automatic_actor_ticks\":"<<automaticTicks<<",\"automatic_actor_pixel_ticks\":"<<movedTicks<<",\"automatic_actors\":[";bool comma=false;for(const auto& id:automaticActors){if(comma)json<<',';comma=true;json<<'['<<id.first<<','<<id.second<<']';}json<<"],\"moved_automatic_actors\":[";comma=false;for(const auto& id:movedActors){if(comma)json<<',';comma=true;json<<'['<<id.first<<','<<id.second<<']';}json<<"],\"maps_observed\":[";comma=false;for(int map:maps){if(comma)json<<',';comma=true;json<<map;}json<<"],\"messages_observed\":[";comma=false;for(const auto& m:messages){if(comma)json<<',';comma=true;json<<"{\"frame\":"<<m.frame<<",\"map\":"<<m.map<<",\"bank\":"<<m.bank<<",\"id\":"<<m.id<<'}';}json<<"]}\n";check(bool(json),"route metadata");inspect();
+        json<<"{\"runtime\":"<<quote(checkpointRuntime)<<",\"source_frame\":"<<source.frame<<",\"before_frame\":"<<before.frame<<",\"frame\":"<<after.frame<<",\"map\":"<<after.map<<",\"generation\":"<<after.generation<<",\"player_x\":"<<p[A::x]<<",\"player_y\":"<<p[A::y]<<",\"attempted_inputs\":"<<attempts<<",\"field_control_restored\":"<<(ready()?"true":"false")<<",\"retained_boundary\":"<<(boundary?"true":"false")<<",\"reason\":"<<quote(after.boundary)<<",\"navigation_stop\":"<<quote(navigation)<<",\"source_before_final_replayed\":true,\"tamper_rejected\":true,\"compatibility_profile_markers\":"<<std::count_if(journal.inputs.begin(),journal.inputs.end(),[](const StoryInput& a){return int(a.kind)==12;})<<",\"state_injection\":false,\"player_save_writes\":false,\"flash_starts\":"<<flashStarts.size()<<",\"flash_active_ticks\":"<<flashActiveTicks<<",\"flash_completion_triggers\":"<<flashCompletions<<",\"automatic_actor_ticks\":"<<automaticTicks<<",\"automatic_actor_pixel_ticks\":"<<movedTicks<<",\"automatic_actors\":[";bool comma=false;for(const auto& id:automaticActors){if(comma)json<<',';comma=true;json<<'['<<id.first<<','<<id.second<<']';}json<<"],\"moved_automatic_actors\":[";comma=false;for(const auto& id:movedActors){if(comma)json<<',';comma=true;json<<'['<<id.first<<','<<id.second<<']';}json<<"],\"maps_observed\":[";comma=false;for(int map:maps){if(comma)json<<',';comma=true;json<<map;}json<<"],\"messages_observed\":[";comma=false;for(const auto& m:messages){if(comma)json<<',';comma=true;json<<"{\"frame\":"<<m.frame<<",\"map\":"<<m.map<<",\"bank\":"<<m.bank<<",\"id\":"<<m.id<<'}';}json<<"]}\n";check(bool(json),"route metadata");inspect();
     }
 };
-void census(const std::filesystem::path& root,const std::filesystem::path& output,bool exercise=false,bool flash=false,const std::filesystem::path& fixture={}){
+void census(const std::filesystem::path& root,const std::filesystem::path& output,bool exercise=false,bool flash=false,const std::filesystem::path& fixture={},bool frequency=false){
+    std::map<std::array<int,3>,int> frequencyModels;unsigned propertyPass=0,propertyContexts=0,propertyPassContexts=0,propertyFailed=0,frequencyOccurrences=0;
+    std::map<std::string,unsigned> fullOutcomes;
+    const auto constants=frequency?Bytes::load(root/"field_constant.dat"):Bytes{};Bytes actorTypes;
+    if(frequency){
+        std::ifstream in(fixture);std::string line;std::getline(in,line);check(line=="SERAPH_ACTOR_FREQUENCY_ARM_V1","Frequency census fixture");
+        while(std::getline(in,line)){std::istringstream row(line);char kind;row>>kind;if(kind!='V')continue;int old,base,cmd,value;row>>old>>base>>cmd>>value;check(bool(row),"Original scalar row");frequencyModels[{old,base,cmd}]=value;}
+        check(frequencyModels.size()==125&&constants.u8(0x3f)==0&&constants.u8(0x40)==5,"Reviewed retail frequency domain");
+        const auto boot=Bytes::load(root/"boot_data.dat");const auto begin=boot.le32(0x38),end=boot.le32(0x3c);boot.require(begin,end-begin);actorTypes.data.assign(boot.data.begin()+begin,boot.data.begin()+end);
+    }
     std::map<std::array<int,3>,std::pair<int,std::uint64_t>> flashModels;
     if(flash){std::ifstream in(fixture);std::string line;std::getline(in,line);check(line=="SERAPH_FIELD_FLASH_MODEL_V1","Flash census fixture");while(std::getline(in,line)){std::istringstream row(line);char kind;row>>kind;if(kind!='L')continue;int operand,fade,capacity,ticks;std::uint64_t hash;row>>operand>>fade>>capacity>>ticks>>hash;check(bool(row),"Complete model digest");flashModels[{operand,fade,capacity}]={ticks,hash};}check(flashModels.size()==2304,"Complete signed-duration model matrix");}
     unsigned nonpositive=0,alphaQueues=0;std::map<unsigned,unsigned> alphaCommands;std::set<std::pair<int,int>> alphaMaps;std::map<unsigned,unsigned> opcodeSites;std::map<unsigned,std::set<std::pair<int,int>>> opcodeMaps;
@@ -139,6 +149,26 @@ void census(const std::filesystem::path& root,const std::filesystem::path& outpu
                         for(unsigned j=0;j<count;++j){const auto code=packet.u8(5+j);if(code>=0x20&&code<=0x24){++alphaCommands[code];alpha=true;}}
                         if(alpha){++alphaQueues;alphaMaps.emplace(chapter,entry.mapId);}
                     }
+                }
+                if(frequency){
+                    if(command.bytes.empty()||command.bytes[0]!=0x68)continue;
+                    const Bytes packet{command.bytes};packet.require(0,5);const auto count=packet.u8(4);packet.require(5,count);
+                    std::vector<int> all,properties;for(unsigned j=0;j<count;++j){const int code=packet.u8(5+j);all.push_back(code);if(code>=0x20&&code<=0x24)properties.push_back(code);}
+                    if(properties.empty())continue;frequencyOccurrences+=unsigned(properties.size());affectedMaps.emplace(chapter,entry.mapId);
+                    const auto run=[&](bool full,int old,int base){
+                        FieldResources resources([](const auto&,int,int)->FieldImage{throw Unsupported("Projection unexpectedly requested images");});FieldActors actors(constants,resources,{});FieldTileMap map;map.start.width=map.start.height=64;map.layers.resize(1);map.layers[0].enabled=true;map.layers[0].tiles.assign(4096,0);std::array<std::vector<FieldChip>,2> chips;chips[0]={{15,0}};
+                        auto& a=actors.at(1);a[A::id]=8;a[A::slot]=1;a[A::image]=0;a[A::layer]=0;a[A::x]=a[A::y]=32;a[A::pixelX]=a[A::pixelY]=1040;a[A::z]=0;a[A::flags]=0x4c02;a[A::state]=2;a[A::action]=0;a[A::speed]=a[A::baseSpeed]=a[A::normalSpeed]=3;a[A::frequency]=old;a[A::baseFrequency]=base;a[A::look]=a[A::previousLook]=a[A::facing]=0;a[A::alpha]=constants.u8(0x59);a[A::animeType]=0;a[A::idleAnime]=1;a[A::origin]=0x2020;
+                        const int alpha=a[A::alpha];FieldActorAnimationState clock{2,7.25f,1.5f,true};unsigned draws=0;
+                        FieldActorCommands owner{actors,constants,actorTypes,map,chips,[&](std::size_t)->FieldActorAnimationState&{return clock;},[](FieldCell)->std::optional<FieldContactEvent>{return {};},[&](int){++draws;return 0;}};
+                        owner.start(8,event.id(),full?packet.u8(2):old,full?unsigned((packet.u8(3)&3)<<12):0,full?all:properties);
+                        if(!full){int expected=old;for(int code:properties)expected=frequencyModels.at({expected,base,code});check(a[A::frequency]==expected&&a[A::alpha]==alpha&&a[A::commandIndex]==int(properties.size())&&a[A::commandCount]==int(properties.size())&&a[A::eventOwner]==event.id()&&draws==0,"Retail property subsequence differs from original scalar chain");return std::string{};}
+                        for(unsigned tick=0;tick<4096;++tick){if(a[A::state]!=4)return std::string{};owner.tick(1);}return std::string("Projection tick budget exceeded");
+                    };
+                    std::string propertyReason;for(int old:{0,4})for(int base=0;base<5;++base){++propertyContexts;try{run(false,old,base);++propertyPassContexts;}catch(const std::exception& e){propertyReason=e.what();}}
+                    propertyPass+=propertyReason.empty();propertyFailed+=!propertyReason.empty();
+                    std::string fullReason;try{fullReason=run(true,0,0);}catch(const std::exception& e){fullReason=e.what();}
+                    const std::string status=fullReason.empty()?"completed-prescribed-queue":fullReason=="Projection tick budget exceeded"?"bounded-projection":"implementation-or-projection-boundary";++fullOutcomes[status];
+                    if(comma)json<<',';comma=true;json<<"{\"chapter\":"<<chapter<<",\"map\":"<<entry.mapId<<",\"event\":"<<event.id()<<",\"block\":"<<i<<",\"payload_offset\":"<<command.sourceOffset<<",\"frequency_occurrences\":"<<properties.size()<<",\"property_pass\":"<<(propertyReason.empty()?"true":"false")<<",\"property_reason\":"<<quote(propertyReason)<<",\"full_projection_status\":"<<quote(status)<<",\"full_projection_reason\":"<<quote(fullReason)<<'}';continue;
                 }
                 if(exercise&&!command.bytes.empty()&&command.bytes[0]==0x2b){++backgroundColorSites;backgroundColorMaps.emplace(chapter,entry.mapId);}
                 if(command.bytes.empty()||(flash?command.bytes[0]!=0x2b:(command.bytes[0]!=0x30&&command.bytes[0]!=0x31)))continue;
@@ -176,14 +206,16 @@ void census(const std::filesystem::path& root,const std::filesystem::path& outpu
         }
     }
     json<<']';
+    if(frequency){json<<",\"runtime\":"<<quote(checkpointRuntime)<<",\"scope_result\":\"ISOLATED_FREQUENCY_SUBSEQUENCES_AND_PRESCRIBED_FULL_QUEUES\",\"property_pass_sites\":"<<propertyPass<<",\"property_failed_sites\":"<<propertyFailed<<",\"property_contexts\":"<<propertyContexts<<",\"property_pass_contexts\":"<<propertyPassContexts<<",\"frequency_occurrences\":"<<frequencyOccurrences<<",\"full_projection_outcomes\":{";bool comma=false;for(const auto& [key,n]:fullOutcomes){if(comma)json<<',';comma=true;json<<quote(key)<<':'<<n;}json<<"},\"full_projection_policy\":\"One literal queue on a prescribed64x64 flat noncollidable actor; not an actual-map admission. Targets remapped to a synthetic actor; actual command bytes, frequency argument and flags retained.\"";}
     if(flash){json<<",\"retail_opcode_counts\":[";bool comma=false;for(const auto& [opcode,count]:opcodeSites){if(comma)json<<',';comma=true;json<<"{\"opcode\":"<<opcode<<",\"sites\":"<<count<<",\"indexed_map_records\":"<<opcodeMaps.at(opcode).size()<<'}';}json<<']';}
     if(flash){json<<",\"next_actor_alpha_family\":{\"queue_sites\":"<<alphaQueues<<",\"indexed_map_records\":"<<alphaMaps.size()<<",\"command_occurrences\":[";bool comma=false;for(const auto& [code,count]:alphaCommands){if(comma)json<<',';comma=true;json<<"{\"command\":"<<code<<",\"count\":"<<count<<'}';}json<<"]}";}
     if(flash)json<<",\"scope_result\":\"PASS_MODEL_COUPLED_FLASH_OWNER\",\"owner_pass_sites\":"<<passed<<",\"owner_contexts\":"<<contexts<<",\"nonpositive_duration_sites\":"<<nonpositive;
-    else if(exercise)json<<",\"scope_result\":\"PASS_ISOLATED_CONTROL_OWNER\",\"owner_pass_sites\":"<<passed<<",\"owner_contexts\":"<<contexts<<",\"background_color_0x2b_sites\":"<<backgroundColorSites<<",\"background_color_affected_map_records\":"<<backgroundColorMaps.size();
-    json<<",\"map_records\":"<<maps<<",\"command_sites_scanned\":"<<commands<<",\"skip_mode_0x30_sites\":"<<skip<<",\"dialog_reset_0x31_sites\":"<<reset<<",\"affected_map_records\":"<<affectedMaps.size()<<"}\n";check(bool(json),"census output");if(flash)std::cout<<"Flash owner: "<<passed<<" sites / "<<contexts<<" contexts across "<<affectedMaps.size()<<" map records\n";else std::cout<<"Dialog controls: "<<skip<<" skip-mode / "<<reset<<" reset sites across "<<affectedMaps.size()<<" map records\n";
+    else if(exercise&&!frequency)json<<",\"scope_result\":\"PASS_ISOLATED_CONTROL_OWNER\",\"owner_pass_sites\":"<<passed<<",\"owner_contexts\":"<<contexts<<",\"background_color_0x2b_sites\":"<<backgroundColorSites<<",\"background_color_affected_map_records\":"<<backgroundColorMaps.size();
+    json<<",\"map_records\":"<<maps<<",\"command_sites_scanned\":"<<commands<<",\"skip_mode_0x30_sites\":"<<skip<<",\"dialog_reset_0x31_sites\":"<<reset<<",\"affected_map_records\":"<<affectedMaps.size()<<"}\n";check(bool(json),"census output");if(frequency)std::cout<<"Frequency owner: "<<propertyPass<<" subsequences / "<<propertyContexts<<" contexts across "<<affectedMaps.size()<<" map records\n";else if(flash)std::cout<<"Flash owner: "<<passed<<" sites / "<<contexts<<" contexts across "<<affectedMaps.size()<<" map records\n";else std::cout<<"Dialog controls: "<<skip<<" skip-mode / "<<reset<<" reset sites across "<<affectedMaps.size()<<" map records\n";
 }
 }
 int main(int argc,char** argv){try{
+    if(argc==5&&std::string(argv[1])=="frequency-census"){census(argv[2],argv[3],true,false,argv[4],true);return 0;}
     if(argc==5&&std::string(argv[1])=="flash-census"){census(argv[2],argv[3],true,true,argv[4]);return 0;}
     if(argc==4&&(std::string(argv[1])=="census"||std::string(argv[1])=="census-owners")){census(argv[2],argv[3],std::string(argv[1])=="census-owners");return 0;}
     check(argc==7,"Expected inspect/run assets/checkpoint/metrics/route-file/output");Route r(argv[2],argv[3],argv[4],argv[6]);if(std::string(argv[1])=="inspect"){r.inspect();return 0;}

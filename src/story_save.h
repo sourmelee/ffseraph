@@ -5,11 +5,11 @@
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.1.154";
+inline constexpr const char* checkpointRuntime="0.1.155";
 struct StoryInput {
     // Menu kinds retain their historical capabilities. New openings explicitly
     // record functional Items, Magic and Equipment, even in older journals.
-    enum class Kind {tick,name,restore,scroll,fieldMenu,fieldMenuItems,fieldMenuMagic,fieldMenuEquipment,debugProfileSolNacht,fieldMenuEquipmentAuto,debugDragoonLoadout,debugMemorandomLoadout};
+    enum class Kind {tick,name,restore,scroll,fieldMenu,fieldMenuItems,fieldMenuMagic,fieldMenuEquipment,debugProfileSolNacht,fieldMenuEquipmentAuto,debugDragoonLoadout,debugMemorandomLoadout,actorFrequencyWaitProfile};
     Kind kind=Kind::tick;
     std::uint32_t keys=0;
     bool confirm=false;
@@ -49,6 +49,7 @@ class StoryReplay {
     bool ready_=false;
     bool autoTargetCompatibility_=false,autoCommandCompatibility_=false;
     bool legacy_=false,legacyInputBoundary_=false,rebuildingPrefix_=false,versionUpgrade_=false,consumableCompatibility_=false,basicStatusCompatibility_=false,sleepIntervalCompatibility_=false;
+    bool legacyFrequencyJournal_=false;
     std::filesystem::path root_;
     std::function<void(FieldStoryRuntime&)> configure_;
 public:

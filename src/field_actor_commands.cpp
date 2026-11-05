@@ -5,23 +5,50 @@ namespace seraph {
 namespace {
 using A=FieldActor;
 bool movement(int action) {return action>=0 && action<9 && ((1U<<action)&0x196)!=0;}
-bool newStationaryQueue(const std::array<std::int32_t,32>& queue,int count) {
+bool newStationaryQueue(const std::array<std::int32_t,32>& queue,int count,bool frequency=true) {
     // Scope the measured wait correction to newly adopted queue forms. Existing
     // paired/nonjump journals retain their previously frozen restoration seam.
     if(count<0 || count>32)throw Unsupported("Actor queue outside original 32-word storage");
+    // Newly admitted frequency queues must wait with their current parameters.
+    // The original CommandToFrequency family is0x20..0x24, despite the old table label.
+    if(frequency)for(int i=0;i<count;i++)if(queue[i]>=0x20&&queue[i]<=0x24)return true;
     for(int i=0;i<count;i++)if(queue[i]==0x30 || queue[i]==0x32)
         if(i+1==count || (queue[i+1]!=0x31 && queue[i+1]!=0x33))return true;
     return false;
 }
 }
+bool FieldActorCommands::currentParameters(const std::array<std::int32_t,32>& queue,int count) {
+    const bool old=newStationaryQueue(queue,count,false);
+    if(retainLegacyFrequencyWaits){
+        for(int i=0;i<count;++i)if(queue[i]>=0x20&&queue[i]<=0x24)legacyFrequencyWaitsEncountered=true;
+        return old;
+    }
+    return old||newStationaryQueue(queue,count,true);
+}
+bool fieldActorFrequencyLegacyBoundary(const std::string& reason) {
+    for(int cmd=0x20;cmd<=0x24;++cmd)if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
+    return false;
+}
+int fieldActorQueueFrequency(int current,int base,int command,const Bytes& c) {
+    switch(command){
+    case 0x20:return std::min(fieldCalculate(current,1,1),int(c.u8(0x40))-1);
+    case 0x21:return std::max(fieldCalculate(current,2,1),int(c.u8(0x3f)));
+    case 0x22:return int(c.u8(0x40))-1;
+    case 0x23:return c.u8(0x3f);
+    case 0x24:return base;
+    default:throw Unsupported("Unsupported actor frequency command");
+    }
+}
 void fieldActorStateCommand(A& a,FieldActorAnimationState& clock,int cmd,const Bytes& c,const Bytes& types) {
     const bool endJump=cmd==0x31 || cmd==0x33;
     const bool pose=cmd>=0x40 && cmd<=0x44;
     const bool speed=cmd>=0x25 && cmd<=0x29;
-    if(!pose && !speed && !endJump && (cmd<0x80 || cmd>0x8d)) throw Unsupported("Unsupported actor state command");
+    const bool frequency=cmd>=0x20 && cmd<=0x24;
+    if(!pose && !speed && !frequency && !endJump && (cmd<0x80 || cmd>0x8d)) throw Unsupported("Unsupported actor state command");
     A next=a;auto animation=clock;
     if(std::uint32_t(next[A::speed])>=0xfffffffeU) next[A::speed]=next[A::normalSpeed];
-    if(speed) {
+    if(frequency)next[A::frequency]=fieldActorQueueFrequency(a[A::frequency],a[A::baseFrequency],cmd,c);
+    else if(speed) {
         switch(cmd) {
         case 0x25:next[A::speed]=std::min(fieldCalculate(next[A::speed],1,1),int(c.u8(0x33))-1);break;
         case 0x26:next[A::speed]=std::max(fieldCalculate(next[A::speed],2,1),int(c.u8(0x32)));break;
@@ -64,6 +91,10 @@ bool fieldActorActionActive(const FieldActors& actors,int owner) {
     });
 }
 void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,const std::array<std::int32_t,32>* queue,bool nativeWait) {
+    if(cmd>=0x20 && cmd<=0x24){
+        if(retainLegacyFrequencyBoundary||retainLegacyFrequencyWaits){legacyFrequencyBoundaryEncountered=true;throw Unsupported("Actor queue command "+std::to_string(cmd)+" is not implemented for actor "+std::to_string(a[A::id])+" slot "+std::to_string(a[A::slot])+" owner "+std::to_string(a[A::eventOwner])+" index "+std::to_string(a[A::commandIndex]-1));}
+        fieldActorStateCommand(a,clock,cmd,constants,animationTypes);return;
+    }
     if(cmd==0x30 || cmd==0x32) {
         if(!queue) throw Unsupported("Jump start requires original actor queue");
         if(retainLegacyJumpBoundary && (a[A::commandIndex]<0 || a[A::commandIndex]>=a[A::commandCount] || a[A::commandCount]>32 ||
@@ -83,11 +114,13 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
     std::vector<FieldTrigger>& triggers) {
     if(a[A::commandIndex]<0 || a[A::commandCount]<0 || a[A::commandCount]>32)
         throw Unsupported("Actor queue outside original 32-word storage");
-    const bool nativeWait=newStationaryQueue(queue,a[A::commandCount]);
+    const bool nativeWait=currentParameters(queue,a[A::commandCount]);
     while(a[A::commandIndex]<a[A::commandCount]) {
         const auto cmd=queue.at(std::size_t(a[A::commandIndex]));
         if(a[A::action]==4) {
-            const bool property=cmd==0x31 || cmd==0x33 || (cmd>=0x25 && cmd<=0x29) || (cmd>=0x80 && cmd<=0x8d);
+            // The original table marks frequency0x20..0x24 as action0 properties.
+            if(retainLegacyFrequencyWaits&&cmd>=0x20&&cmd<=0x24){legacyFrequencyBoundaryEncountered=true;throw Unsupported("Jump continuation needs the next command's original action kind");}
+            const bool property=cmd==0x31 || cmd==0x33 || (cmd>=0x20 && cmd<=0x29) || (cmd>=0x80 && cmd<=0x8d);
             const bool known=property || (cmd>=0 && cmd<=3) || (cmd>=16 && cmd<=19) || cmd==0x30 || cmd==0x32 ||
                 (cmd>=0x40 && cmd<=0x45) || cmd==0xb || cmd==0x90 || cmd==0x91;
             if(!known) throw Unsupported("Jump continuation needs the next command's original action kind");
@@ -137,7 +170,7 @@ bool FieldActorCommands::start(int target,int owner,int frequency,unsigned flags
 std::optional<FieldTrigger> FieldActorCommands::tick(std::size_t slot) {
     A a=actors.at(slot);if(a[A::state]!=4) throw Unsupported("MoveCharaEvent requires event state");
     auto clock=animation(slot);std::vector<FieldTrigger> triggers;
-    const bool nativeWait=newStationaryQueue(actors.commands(slot),a[A::commandCount]);
+    const bool nativeWait=currentParameters(actors.commands(slot),a[A::commandCount]);
     if(a[A::elapsed]>=a[A::duration]) {
         if(a[A::commandIndex]<a[A::commandCount]) next(a,clock,actors.commands(slot),triggers);
         else {

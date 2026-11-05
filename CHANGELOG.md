@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.155 — 2026-11-05: actor movement frequency and playable Lux
+
+- Implement the shared0x20–0x24 frequency family at the original command level;
+  named original calls resolve the prior frequency/alpha table-label error.
+- Pass317 retail property subsequences in3,170 contexts; automatically complete
+  231 prescribed literal queues, with86 classified remaining boundaries.
+- Verify archived timing/checksums before an explicit zero-time replay profile
+  transition; retain exact old evidence and deterministic upgraded journals.
+- Finish Lux's arrival309 frames/eight dialogue records later, at15181/map500
+  with player control. Verify walking and existing menu entry after arrival.
+- Pass260 Release tests, retain identical whole-battle outcomes, and preserve
+  all3,023 baseline hashes/four current real saves. Oracle/Smith stay read-only.
+
 ## 0.1.154 — 2026-11-05: generic flash setup and wait
 
 - Integrate field0x2b color/signed-duration stores and unconditional shared wait;

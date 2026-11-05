@@ -1,5 +1,24 @@
 # FFOracle native conformance
 
+## Current0.1.155 — actor movement frequency and replay epochs
+
+Named original calls verify1,600 full50-word actor states,128 queue passes,
+125 retail scalar combinations and9 frequency/alpha cross-checks. They resolve
+the wrong0x20–0x24 alpha label; the new owner changes frequency and preserves
+opacity. Two exports match exactly, with1,871 top-level original calls per
+export, no NULL hits and no prescribed native services. Normal, signed-boundary,
+airborne, queue/controller/RNG and historical-profile cases are retained.
+
+All317 retail subsequences pass3,170 contexts. Prescribed full queues improve
+0→231 completions;86 other capability boundaries remain explicit. These do not
+admit whole scenes. Complete archived checksums verify before a zero-time replay
+profile transition; old/current tampering rejects. Independent Lux journals
+match and finish with player control; walking and menu entry are checked.
+All260 Release tests pass. Whole-battle arrays/metrics remain unchanged across
+4,580 contexts. All3,023 baseline hashes and four real saves remain exact.
+See [the owner](ACTOR_FREQUENCY.md) and
+[milestone](../reports/actor-frequency-milestone-155.md).
+
 ## Current0.1.154 — generic flash setup/shared wait
 
 Fifteen upstream original setup vectors plus2,304 coupled lifecycle cases,

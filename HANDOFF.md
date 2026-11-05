@@ -1,5 +1,46 @@
 # FFSeraph next-session handoff
 
+## Current0.1.155 — movement frequency complete; playable Lux
+
+Read `reports/actor-frequency-milestone-155.md`, `docs/ACTOR_FREQUENCY.md` and
+the155 census/delta/authority/validation/fixture manifest. Baseline HEAD:
+579a011407f40850a1a778442d29f40b02146d1d. Actor commands0x20–0x24 are movement
+frequency, not alpha. Original named calls and decoded source resolve a wrong
+label in Oracle events.md:48; true alpha is0x2a–0x2d. Old154 evidence is intact.
+Scoped Oracle authority is10d02645de06db1880a7a95488c8aeeff42ece88; its new work
+concerns map/tileset reconstruction and conversion tooling. Actor contracts
+are unchanged. Broader gameplay/presentation/menu pins do not move.
+
+The live arrival scene completes at `reports/actor-frequency-arrival-155.ffs`,
+15181/map500/generation22/player33,31, with idle player control. Normal inputs
+advance309 frames through dialogue156–163. Two complete journals match exactly.
+An active specimen is at14873. `actor-frequency-control-155.ffs` separately
+walks out/back to15193 with control intact. Existing menu entry is verified.
+
+Historical Lux replay used an earlier wait profile. The loader verifies the
+complete old failure and checksum before reconstructing its successful prefix.
+Upgraded journals explicitly record zero-time kind12 profile epochs:1 before
+old inputs,0 at adoption. No actor/bank/resource/position injection, checksum
+weakening or old input-kind renumbering occurs. Preserve these epochs in future
+replay tools; keep a terminal failed tick last when upgrading another boundary.
+
+All317 frequency-bearing property sequences pass3,170 contexts across73 map
+records/617 occurrences. Prescribed full queues improve0→231 completions, with
+86 remaining gaps:40 queued-jump destination evaluation,30 fade actions,15
+direction0x1a,1 diagonal0x06. These are scoped queue results, not whole maps.
+All260 Release tests pass. Battle4,580-context arrays/metrics are unchanged:
+67 admitted learned/144 bounded/111 menu entries;652 real script gaps plus24
+original NULL preconditions. Ten reached maps/natural formations1,2,5,150 remain.
+
+Next: continue playable Lux story and menu/progression integration from the
+arrival checkpoint, then follow the next ordinary retail map/story transition.
+Do not choose another actor/battle family only by count while town control is
+available. No genuine RE blocker is demonstrated. Current real saves stay exact
+at all four slots; Slot1's prior Mobile update remains retained and documented.
+All3,023 baseline hashes, frozen154 library/118 headers and clean sibling states
+verify. Leave unrelated `Opening Preview - Mobile.cmd` untouched. Commit each
+completed milestone locally and do not push.
+
 ## Current0.1.154 — flash owner complete; next actor-alpha contract adoption
 
 Read `reports/field-flash-milestone-154.md`, `docs/FIELD_FLASH.md` and the154

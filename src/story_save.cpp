@@ -11,6 +11,7 @@
 #endif
 #include "story_save.h"
 #include "field_auto.h"
+#include "field_actor_commands.h"
 #include "debug_profile.h"
 #include <algorithm>
 #include <chrono>
@@ -34,14 +35,15 @@ struct Fingerprint {
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void validate(const StoryInput& a) {
     require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
-    const int kind=int(a.kind);require(kind>=0 && kind<=11,"Unknown checkpoint input");
+    const int kind=int(a.kind);require(kind>=0 && kind<=12,"Unknown checkpoint input");
     require((a.keys&~0x7f0e80U)==0,"Unknown checkpoint key");
     require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
     if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
     else require(a.repeat==1 && !a.keys && !a.confirm,"Invalid checkpoint edit");
     if(a.kind==StoryInput::Kind::debugDragoonLoadout)require(a.text.empty(),"Invalid Dragoon loadout input");
     if(a.kind==StoryInput::Kind::debugMemorandomLoadout)require(a.text.empty(),"Invalid Memorandom loadout input");
-    if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
+    if(a.kind==StoryInput::Kind::actorFrequencyWaitProfile)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid actor frequency replay profile");
+    else if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
     else require(a.amount>=-10000 && a.amount<=10000 && a.text.empty(),"Invalid checkpoint scroll");
     if((a.kind==StoryInput::Kind::restore || a.kind==StoryInput::Kind::fieldMenu || a.kind==StoryInput::Kind::fieldMenuItems || a.kind==StoryInput::Kind::fieldMenuMagic || a.kind==StoryInput::Kind::fieldMenuEquipment || a.kind==StoryInput::Kind::debugProfileSolNacht || a.kind==StoryInput::Kind::fieldMenuEquipmentAuto))require(a.text.empty(),"Invalid checkpoint restore");
 }
@@ -56,6 +58,7 @@ void StoryJournal::append(const StoryInput& a) {
 }
 FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
     switch(a.kind) {
+    case StoryInput::Kind::actorFrequencyWaitProfile:s.useLegacyActorFrequencyWaits(a.amount!=0);break;
     case StoryInput::Kind::tick:return s.tick(a.keys,a.confirm);
     case StoryInput::Kind::fieldMenu:s.requestFieldMenu(false,false,false,false);break;
     case StoryInput::Kind::fieldMenuItems:s.requestFieldMenu(true,false,false,false);break;
@@ -156,7 +159,7 @@ StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
     require(bool(checksum>>expected) && !(checksum>>extra) && hash.value==expected,"Save file is damaged");
     std::istringstream data(payload);std::string magic;unsigned format=0,count=0;StoryCheckpoint c;
     require(bool(data>>magic>>format>>std::quoted(c.runtime)) && magic=="FFSERAPH_CHECKPOINT" && format==1,"Save format is not supported");
-    require(c.runtime==checkpointRuntime || c.runtime=="0.1.153" || c.runtime=="0.1.152" || c.runtime=="0.1.151" || c.runtime=="0.1.150" || c.runtime=="0.1.149" || c.runtime=="0.1.148" || c.runtime=="0.1.147" || c.runtime=="0.1.97" || c.runtime=="0.1.98" || c.runtime=="0.1.99" || c.runtime=="0.1.100" || c.runtime=="0.1.101" || c.runtime=="0.1.102" || c.runtime=="0.1.103" || c.runtime=="0.1.104" || c.runtime=="0.1.105" || c.runtime=="0.1.106" || c.runtime=="0.1.107" || c.runtime=="0.1.108" || c.runtime=="0.1.109" || c.runtime=="0.1.110" || c.runtime=="0.1.111" || c.runtime=="0.1.112" || c.runtime=="0.1.113" || c.runtime=="0.1.114" || c.runtime=="0.1.115" || c.runtime=="0.1.116" || c.runtime=="0.1.117" || c.runtime=="0.1.118" || c.runtime=="0.1.119" || c.runtime=="0.1.120" || c.runtime=="0.1.121" || c.runtime=="0.1.122" || c.runtime=="0.1.123" || c.runtime=="0.1.124" || c.runtime=="0.1.125" || c.runtime=="0.1.126" || c.runtime=="0.1.146" || c.runtime=="0.1.145" || c.runtime=="0.1.144" || c.runtime=="0.1.143" || c.runtime=="0.1.142" || c.runtime=="0.1.141" || c.runtime=="0.1.140" || c.runtime=="0.1.139" || c.runtime=="0.1.138" || c.runtime=="0.1.137" || c.runtime=="0.1.136" || c.runtime=="0.1.135" || c.runtime=="0.1.134" || c.runtime=="0.1.133" || c.runtime=="0.1.132" || c.runtime=="0.1.131" || c.runtime=="0.1.130" || c.runtime=="0.1.129" || c.runtime=="0.1.128" || c.runtime=="0.1.127","Save belongs to a different FFSeraph version");
+    require(c.runtime==checkpointRuntime || c.runtime=="0.1.154" || c.runtime=="0.1.153" || c.runtime=="0.1.152" || c.runtime=="0.1.151" || c.runtime=="0.1.150" || c.runtime=="0.1.149" || c.runtime=="0.1.148" || c.runtime=="0.1.147" || c.runtime=="0.1.97" || c.runtime=="0.1.98" || c.runtime=="0.1.99" || c.runtime=="0.1.100" || c.runtime=="0.1.101" || c.runtime=="0.1.102" || c.runtime=="0.1.103" || c.runtime=="0.1.104" || c.runtime=="0.1.105" || c.runtime=="0.1.106" || c.runtime=="0.1.107" || c.runtime=="0.1.108" || c.runtime=="0.1.109" || c.runtime=="0.1.110" || c.runtime=="0.1.111" || c.runtime=="0.1.112" || c.runtime=="0.1.113" || c.runtime=="0.1.114" || c.runtime=="0.1.115" || c.runtime=="0.1.116" || c.runtime=="0.1.117" || c.runtime=="0.1.118" || c.runtime=="0.1.119" || c.runtime=="0.1.120" || c.runtime=="0.1.121" || c.runtime=="0.1.122" || c.runtime=="0.1.123" || c.runtime=="0.1.124" || c.runtime=="0.1.125" || c.runtime=="0.1.126" || c.runtime=="0.1.146" || c.runtime=="0.1.145" || c.runtime=="0.1.144" || c.runtime=="0.1.143" || c.runtime=="0.1.142" || c.runtime=="0.1.141" || c.runtime=="0.1.140" || c.runtime=="0.1.139" || c.runtime=="0.1.138" || c.runtime=="0.1.137" || c.runtime=="0.1.136" || c.runtime=="0.1.135" || c.runtime=="0.1.134" || c.runtime=="0.1.133" || c.runtime=="0.1.132" || c.runtime=="0.1.131" || c.runtime=="0.1.130" || c.runtime=="0.1.129" || c.runtime=="0.1.128" || c.runtime=="0.1.127","Save belongs to a different FFSeraph version");
     require(bool(data>>c.assets>>c.layout>>c.state>>c.savedAt>>c.seed>>c.frame>>c.map>>c.generation>>std::quoted(c.boundary)>>count),"Save file is incomplete");
     require(c.boundary.size()<=2048 && count<=maxRecords,"Save file has invalid metadata");
     for(unsigned i=0;i<count;++i){StoryInput a;int kind=0,confirm=0;
@@ -185,7 +188,7 @@ void writeStoryCheckpoint(const std::filesystem::path& path,const StoryCheckpoin
 StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t layout,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure):checkpoint_(std::move(c)),root_(root),configure_(configure) {
     legacy_=checkpoint_.runtime=="0.1.97";versionUpgrade_=checkpoint_.runtime!=checkpointRuntime;
-    require((checkpoint_.runtime==checkpointRuntime || checkpoint_.runtime=="0.1.153" || checkpoint_.runtime=="0.1.152" || checkpoint_.runtime=="0.1.151" || checkpoint_.runtime=="0.1.150" || checkpoint_.runtime=="0.1.149" || checkpoint_.runtime=="0.1.148" || checkpoint_.runtime=="0.1.147" || legacy_ || checkpoint_.runtime=="0.1.98" || checkpoint_.runtime=="0.1.99" || checkpoint_.runtime=="0.1.100" || checkpoint_.runtime=="0.1.101" || checkpoint_.runtime=="0.1.102" || checkpoint_.runtime=="0.1.103" || checkpoint_.runtime=="0.1.104" || checkpoint_.runtime=="0.1.105" || checkpoint_.runtime=="0.1.106" || checkpoint_.runtime=="0.1.107" || checkpoint_.runtime=="0.1.108" || checkpoint_.runtime=="0.1.109" || checkpoint_.runtime=="0.1.110" || checkpoint_.runtime=="0.1.111" || checkpoint_.runtime=="0.1.112" || checkpoint_.runtime=="0.1.113" || checkpoint_.runtime=="0.1.114" || checkpoint_.runtime=="0.1.115" || checkpoint_.runtime=="0.1.116" || checkpoint_.runtime=="0.1.117" || checkpoint_.runtime=="0.1.118" || checkpoint_.runtime=="0.1.119" || checkpoint_.runtime=="0.1.120" || checkpoint_.runtime=="0.1.121" || checkpoint_.runtime=="0.1.122" || checkpoint_.runtime=="0.1.123" || checkpoint_.runtime=="0.1.124" || checkpoint_.runtime=="0.1.125" || checkpoint_.runtime=="0.1.126" || checkpoint_.runtime=="0.1.146" || checkpoint_.runtime=="0.1.145" || checkpoint_.runtime=="0.1.144" || checkpoint_.runtime=="0.1.143" || checkpoint_.runtime=="0.1.142" || checkpoint_.runtime=="0.1.141" || checkpoint_.runtime=="0.1.140" || checkpoint_.runtime=="0.1.139" || checkpoint_.runtime=="0.1.138" || checkpoint_.runtime=="0.1.137" || checkpoint_.runtime=="0.1.136" || checkpoint_.runtime=="0.1.135" || checkpoint_.runtime=="0.1.134" || checkpoint_.runtime=="0.1.133" || checkpoint_.runtime=="0.1.132" || checkpoint_.runtime=="0.1.131" || checkpoint_.runtime=="0.1.130" || checkpoint_.runtime=="0.1.129" || checkpoint_.runtime=="0.1.128" || checkpoint_.runtime=="0.1.127") && checkpoint_.assets==assets && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
+    require((checkpoint_.runtime==checkpointRuntime || checkpoint_.runtime=="0.1.154" || checkpoint_.runtime=="0.1.153" || checkpoint_.runtime=="0.1.152" || checkpoint_.runtime=="0.1.151" || checkpoint_.runtime=="0.1.150" || checkpoint_.runtime=="0.1.149" || checkpoint_.runtime=="0.1.148" || checkpoint_.runtime=="0.1.147" || legacy_ || checkpoint_.runtime=="0.1.98" || checkpoint_.runtime=="0.1.99" || checkpoint_.runtime=="0.1.100" || checkpoint_.runtime=="0.1.101" || checkpoint_.runtime=="0.1.102" || checkpoint_.runtime=="0.1.103" || checkpoint_.runtime=="0.1.104" || checkpoint_.runtime=="0.1.105" || checkpoint_.runtime=="0.1.106" || checkpoint_.runtime=="0.1.107" || checkpoint_.runtime=="0.1.108" || checkpoint_.runtime=="0.1.109" || checkpoint_.runtime=="0.1.110" || checkpoint_.runtime=="0.1.111" || checkpoint_.runtime=="0.1.112" || checkpoint_.runtime=="0.1.113" || checkpoint_.runtime=="0.1.114" || checkpoint_.runtime=="0.1.115" || checkpoint_.runtime=="0.1.116" || checkpoint_.runtime=="0.1.117" || checkpoint_.runtime=="0.1.118" || checkpoint_.runtime=="0.1.119" || checkpoint_.runtime=="0.1.120" || checkpoint_.runtime=="0.1.121" || checkpoint_.runtime=="0.1.122" || checkpoint_.runtime=="0.1.123" || checkpoint_.runtime=="0.1.124" || checkpoint_.runtime=="0.1.125" || checkpoint_.runtime=="0.1.126" || checkpoint_.runtime=="0.1.146" || checkpoint_.runtime=="0.1.145" || checkpoint_.runtime=="0.1.144" || checkpoint_.runtime=="0.1.143" || checkpoint_.runtime=="0.1.142" || checkpoint_.runtime=="0.1.141" || checkpoint_.runtime=="0.1.140" || checkpoint_.runtime=="0.1.139" || checkpoint_.runtime=="0.1.138" || checkpoint_.runtime=="0.1.137" || checkpoint_.runtime=="0.1.136" || checkpoint_.runtime=="0.1.135" || checkpoint_.runtime=="0.1.134" || checkpoint_.runtime=="0.1.133" || checkpoint_.runtime=="0.1.132" || checkpoint_.runtime=="0.1.131" || checkpoint_.runtime=="0.1.130" || checkpoint_.runtime=="0.1.129" || checkpoint_.runtime=="0.1.128" || checkpoint_.runtime=="0.1.127") && checkpoint_.assets==assets && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
     if(legacy_ && checkpoint_.boundary=="Live player input movement is not integrated") {
         require(!checkpoint_.journal.inputs.empty(),"Legacy input boundary has no input");
         const auto& last=checkpoint_.journal.inputs.back();
@@ -256,6 +259,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     if(versionUpgrade_&&checkpoint_.boundary=="EndBattleMenu Memorandom memory source/model discrepancy"){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy Memorandom failure has no input");legacyInputBoundary_=true;}
     if(versionUpgrade_&&(checkpoint_.boundary.rfind("Unimplemented field opcode 48 at event ",0)==0||checkpoint_.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0)){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy dialogue-control failure has no input");legacyInputBoundary_=true;}
     if(versionUpgrade_&&checkpoint_.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy flash failure has no input");legacyInputBoundary_=true;}
+    if(versionUpgrade_&&fieldActorFrequencyLegacyBoundary(checkpoint_.boundary)){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy actor frequency failure has no input");legacyInputBoundary_=true;}
     if(versionUpgrade_&&checkpoint_.boundary.rfind("Unimplemented field opcode 2 at event ",0)==0){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy map-name failure has no input");legacyInputBoundary_=true;}
     if(versionUpgrade_ && checkpoint_.boundary==fieldAutoLegacyBoundary) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy automatic-actor failure has no input");
@@ -311,7 +315,8 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     if(sleepIntervalCompatibility_)require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy incapacitation interval has no failed tick");
     basicStatusCompatibility_=versionUpgrade_&&(checkpoint_.boundary.rfind("BattleScene retained AddStatus requires the original non-poison status owner: formation ",0)==0||checkpoint_.boundary.rfind("BattleScene retained ClsStatus requires its native non-poison owner: formation ",0)==0);
     if(basicStatusCompatibility_)require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy ailment status stop has no failed tick");
-    candidate_=std::make_unique<FieldStoryRuntime>(root,checkpoint_.seed);configure(*candidate_);
+    legacyFrequencyJournal_=std::stoi(checkpoint_.runtime.substr(4))<155;
+    candidate_=std::make_unique<FieldStoryRuntime>(root,checkpoint_.seed);candidate_->useLegacyActorFrequencyWaits(legacyFrequencyJournal_);configure(*candidate_);
 }
 bool StoryReplay::step(unsigned budget) {
     if(ready_)return true;const auto until=std::chrono::steady_clock::now()+std::chrono::milliseconds(8);
@@ -331,6 +336,7 @@ bool StoryReplay::step(unsigned budget) {
     if(!rebuildingPrefix_)
         require(boundary_==checkpoint_.boundary && stateFingerprint(*candidate_,legacy_)==checkpoint_.state,"Save could not reproduce its checkpoint");
     else require(boundary_.empty(),"Verified legacy prefix reached an unfinished step");
+    if(versionUpgrade_&&checkpoint_.boundary=="Jump continuation needs the next command's original action kind"&&candidate_->legacyActorFrequencyBoundaryEncountered())legacyInputBoundary_=true;
     if(consumableCompatibility_){legacyInputBoundary_=battleConsumableLegacyOwned(candidate_->battle,candidate_->battlePersistent);consumableCompatibility_=false;}
     if(basicStatusCompatibility_){
         const bool clearing=checkpoint_.boundary.rfind("BattleScene retained ClsStatus ",0)==0;
@@ -349,7 +355,20 @@ bool StoryReplay::step(unsigned budget) {
         // replayed successful prefix, never from a partially executed old tick.
         if(--checkpoint_.journal.inputs.back().repeat==0)checkpoint_.journal.inputs.pop_back();--checkpoint_.journal.ticks;
         legacyInputBoundary_=false;rebuildingPrefix_=true;boundary_.clear();index_=0;repetition_=completed_=0;
-        candidate_=std::make_unique<FieldStoryRuntime>(root_,checkpoint_.seed);configure_(*candidate_);return false;
+        candidate_=std::make_unique<FieldStoryRuntime>(root_,checkpoint_.seed);candidate_->useLegacyActorFrequencyWaits(legacyFrequencyJournal_);configure_(*candidate_);return false;
+    }
+    // Record a profile epoch only when the old successful prefix used this seam.
+    // The prefix marker precedes all game inputs, so terminal journals still end
+    // with their actual failed tick and remain upgradeable by future owners.
+    if(legacyFrequencyJournal_&&candidate_->legacyActorFrequencyWaitsEncountered()){
+        StoryInput old;old.kind=StoryInput::Kind::actorFrequencyWaitProfile;old.amount=1;
+        checkpoint_.journal.inputs.insert(checkpoint_.journal.inputs.begin(),old);
+    }
+    if(boundary_.empty()&&candidate_->legacyActorFrequencyWaits()){
+        if(candidate_->legacyActorFrequencyWaitsEncountered()){
+            StoryInput adopt;adopt.kind=StoryInput::Kind::actorFrequencyWaitProfile;
+            checkpoint_.journal.append(adopt);applyStoryInput(*candidate_,adopt);
+        }else candidate_->useLegacyActorFrequencyWaits(false);
     }
     if(versionUpgrade_){checkpoint_.runtime=checkpointRuntime;checkpoint_.boundary=boundary_;checkpoint_.state=storyStateFingerprint(*candidate_);}
     ready_=true;return true;

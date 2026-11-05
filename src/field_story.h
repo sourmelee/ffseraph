@@ -150,6 +150,10 @@ public:
     bool fieldEquipmentPending()const{return fieldEquipmentRequested_;}
     bool fieldEquipmentAutoPending()const{return fieldEquipmentAutoRequested_;}
     std::string fieldCurrencyText() const;
+    void useLegacyActorFrequencyWaits(bool);
+    bool legacyActorFrequencyWaits() const;
+    bool legacyActorFrequencyWaitsEncountered() const;
+    bool legacyActorFrequencyBoundaryEncountered() const;
     const std::string& battleSystemMessage(int id) const {return battleMessages_.at(std::size_t(id));}
     std::array<std::string,3> battleResultMemberText(unsigned slot) const;
 private:

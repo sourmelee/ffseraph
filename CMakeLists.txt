@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.154 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.155 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -1079,3 +1079,6 @@ add_test(NAME dialogue_control_contracts COMMAND seraph_dialog_control_tests "${
 add_executable(seraph_field_flash_tests tests/field_flash_tests.cpp)
 target_link_libraries(seraph_field_flash_tests PRIVATE seraph_core)
 add_test(NAME field_flash_contracts COMMAND seraph_field_flash_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_flash_model.txt")
+add_executable(seraph_actor_frequency_tests tests/actor_frequency_tests.cpp)
+target_link_libraries(seraph_actor_frequency_tests PRIVATE seraph_core)
+add_test(NAME actor_frequency_contracts COMMAND seraph_actor_frequency_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/actor_frequency_arm_155.txt")

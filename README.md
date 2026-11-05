@@ -2,19 +2,20 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.154**.
+Started 2026-09-19. Native reconstruction version **0.1.155**.
 Current checkpoint notes updated 2026-11-05.
 
-The **generic flash owner** now handles field0x2b setup and shared wait through
-the existing controller and drawing path. All207 retail sites pass1,863 coupled
-contexts, and all259 Release tests pass. The complete battle census is unchanged
-at67 admitted learned IDs/111 menu entries.
+The **generic actor movement-frequency owner** now handles commands0x20–0x24.
+All317 retail frequency subsequences pass3,170 contexts;231 prescribed literal
+queues now complete. Original calls correct the earlier alpha label. All260
+Release tests pass; whole-battle outcomes remain67 admitted learned IDs/111
+menu entries.
 
-Lux advances249 more frames through three dialogue records to actor-alpha queue
-command0x20 at14872/map500. Town control is still pending. Next is the shared
-actor-alpha family after its exact command-contract review, followed by immediate
-story continuation. See [the milestone](reports/field-flash-milestone-154.md) and
-[owner/reproduction notes](docs/FIELD_FLASH.md).
+**Lux's arrival scene now finishes with player control.** The route advances309
+frames through eight dialogue records to15181/map500. Walking, replay and menu
+entry are verified after arrival. Next is playable town/story and progression
+integration. See [the milestone](reports/actor-frequency-milestone-155.md) and
+[owner/reproduction notes](docs/ACTOR_FREQUENCY.md).
 
 Development now uses **whole-corpus capability batches**, with retail abilities
 as conformance specimens. The first review inventories all magic/command/BSC
