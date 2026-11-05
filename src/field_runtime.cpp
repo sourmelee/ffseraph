@@ -317,7 +317,7 @@ std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
     const auto& f=stack_.empty()?completedRecord_:stack_.at(index);
     return {f.event,f.block};
 }
-FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary) {
+FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary) {
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
@@ -330,6 +330,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x2b: {
+        if(retainFlashBoundary)throw Unsupported("Unimplemented field opcode 43 at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
+        b.require(0,5);const int frames=b.u8(4)<128?b.u8(4):int(b.u8(4))-256;
+        return request({b.u8(1),b.u8(2),b.u8(3),frames});
+    }
     case 0x30:case 0x31:
         if(retainDialogueControlBoundary)throw Unsupported("Unimplemented field opcode "+std::to_string(opcode)+" at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
         if(opcode==0x30){b.require(0,2);return request({b.u8(1)});}
@@ -533,6 +538,11 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0xf;})) shakeWait_=false;
         return shakeWait_;
     }
+    if(flashWait_) {
+        if(!triggers)throw Unsupported("Flash wait requires field completion triggers");
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0xd;}))flashWait_=false;
+        return flashWait_;
+    }
     if(fadeWait_) {
         if(!triggers) throw Unsupported("Fade wait requires field completion triggers");
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==4;})) fadeWait_=false;
@@ -576,6 +586,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x27) throw Unsupported("Palette completion requires target controller and wait state");
     if(service_->opcode==0x2c) throw Unsupported("Shake completion requires persistent screen work");
     if(service_->opcode==0x2a) throw Unsupported("Fade completion requires its controller and wait state");
+    if(service_->opcode==0x2b) throw Unsupported("Flash completion requires its controller and unconditional wait state");
     if(service_->opcode==0x01) throw Unsupported("Narration completion requires font layout and sentence state");
     if(service_->opcode==0x25) throw Unsupported("Effect completion requires original actor/controller ownership, playback and wait state");
     if(service_->opcode==0x26) throw Unsupported("Effect removal requires original controller ownership");
@@ -663,7 +674,7 @@ void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
     completedRecord_=stack_.front();
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
-    fadeWait_=shakeWait_=mapZoomWait_=sentenceWait_=messageWait_=menuWait_=battleWait_=false;service_.reset();
+    fadeWait_=shakeWait_=flashWait_=mapZoomWait_=sentenceWait_=messageWait_=menuWait_=battleWait_=false;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
     if(!service_ || service_->opcode!=0x27) throw std::runtime_error("No palette request to service");
@@ -691,6 +702,13 @@ void FieldMachine::applyFadeService(FieldFade& fade) {
     const auto& a=service_->arguments;
     const auto color=(std::uint32_t(a.at(2))<<24)|(std::uint32_t(a.at(3))<<16)|(std::uint32_t(a.at(4))<<8)|std::uint32_t(a.at(5));
     fade.set(a.at(0),a.at(1),color,a.at(6));fadeWait_=a.at(7)!=0;
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyFlashService(FieldFade& fade) {
+    if(!service_||service_->opcode!=0x2b)throw std::runtime_error("No flash request to service");
+    const auto& a=service_->arguments;
+    fade.flashColor=(std::uint32_t(a.at(0))<<24)|(std::uint32_t(a.at(1))<<16)|(std::uint32_t(a.at(2))<<8)|255U;
+    fade.flashCount=a.at(3)*2;flashWait_=true;
     ++stack_.back().block;service_.reset();
 }
 FieldSceneServices::FieldSceneServices(const Bytes& constants):controlEventId(constants.u8(11)) {}
@@ -878,7 +896,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             }
             trace_.push_back(vm.location());FieldOutcome outcome;
             executingRoot_=i;
-            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary);} catch(const Unsupported& e) {
+            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary);} catch(const Unsupported& e) {
                 executingRoot_.reset();
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }
@@ -983,6 +1001,10 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
                 }
+                if(vm.service()->opcode==0x2b) {
+                    vm.applyFlashService(services.fade);services.scriptFlashOwned=true;
+                    requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;
+                }
                 if(vm.service()->opcode==0x27 && palette) {
                     const auto& a=vm.service()->arguments;
                     if(services.effects && !services.effects->textureReferences.empty() && a.at(6)==0 && (a.at(7)&4))
@@ -1041,6 +1063,9 @@ bool FieldEventLoop::rootWaiting(int index) const {
 }
 std::size_t FieldEventLoop::rootCount() const {
     return std::size_t(std::count_if(roots_.begin(),roots_.end(),[](const auto& r){return bool(r);}));
+}
+std::vector<int> FieldEventLoop::flashWaitingRoots() const {
+    std::vector<int> out;for(std::size_t i=0;i<roots_.size();++i)if(roots_[i]&&roots_[i]->flashWaiting())out.push_back(int(i));return out;
 }
 void FieldEventLoop::release() {
     roots_.clear();dormantRecords_.clear();events_.clear();trace_.clear();frameTriggers_.clear();executingRoot_.reset();appearanceObservers_=0;

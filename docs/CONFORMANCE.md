@@ -1,5 +1,18 @@
 # FFOracle native conformance
 
+## Current0.1.154 — generic flash setup/shared wait
+
+Fifteen upstream original setup vectors plus2,304 coupled lifecycle cases,
+72 trigger mappings and72 named draw projections verify the new0x2b owner.
+The exhaustive duration/fade/queue matrix covers153,216 frames. Nested/parallel
+roots, mode handoff, discard, malformed input and raster order are explicit.
+All207 retail sites pass1,863 model-matched contexts. Complete before/failed
+journals and active flash replay, and independent whole runs match exactly.
+All259 Release tests pass; battle-census record outcomes stay unchanged.
+Preservation explicitly records one live Mobile save update and3,005 unchanged
+baseline hashes. No new original calls or whole-renderer claim. See
+[the owner](FIELD_FLASH.md) and [milestone](../reports/field-flash-milestone-154.md).
+
 ## Current0.1.153 — generic dialogue/display controls
 
 The shared0x30/0x31 owner consumes20 upstream ARM-derived opcode cases plus108

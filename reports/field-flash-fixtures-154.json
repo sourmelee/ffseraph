@@ -1,0 +1,71 @@
+{
+  "runtime": "0.1.154",
+  "baseline_commit": "1fa807ff10a4a4305e257d6ddfe1eafecbc0391b",
+  "previous_manifest": "reports/dialog-control-fixtures-153.json",
+  "artifacts": [
+    {
+      "path": "docs/FIELD_FLASH.md",
+      "sha256": "211ad508418e28e490ca2bfa3af18c8e962eafab63bd9afbd972b04bbd605b90"
+    },
+    {
+      "path": "tests/fixtures/field_flash_model.txt",
+      "sha256": "c95338ac404c103646040f7925b050f740deed6ce7d8e353ec72b623196b92d8"
+    },
+    {
+      "path": "reports/field-flash-active-154.ffs",
+      "sha256": "e40b305f06925fa2cc8446a3d3f55c5fc18f2955b31c3b2abe3882d281ca1a2f"
+    },
+    {
+      "path": "reports/field-flash-active-input-154.txt",
+      "sha256": "60b6d146e983bca0e142ee3bb72a8cbf9d1bbeb5ffbc7afaea43194129826f1b"
+    },
+    {
+      "path": "reports/field-flash-authority-154.json",
+      "sha256": "57d91844878d12da8b278900e78e8bf09e3c6fb4121a59e9fd77ed69aee5789a"
+    },
+    {
+      "path": "reports/field-flash-battle-census-154.json",
+      "sha256": "e43a693cfce80748a3f307741f72e2cc483413a9da46c89f48eadd868a2c4139"
+    },
+    {
+      "path": "reports/field-flash-before-154.ffs",
+      "sha256": "044d00d734217c408126130c094455bb49d6d15ba856e55c474bd1a7eea6b6c8"
+    },
+    {
+      "path": "reports/field-flash-census-154.json",
+      "sha256": "9696a91e2a2f3f6843f50dc4661360735c07cecb0405b703abfff88f49d924d8"
+    },
+    {
+      "path": "reports/field-flash-contract-tests-154.log",
+      "sha256": "bdf558ddfce12cb645ef2aca4c0fdd4910f39dc1ee4baae1cd16a2622e4cf797"
+    },
+    {
+      "path": "reports/field-flash-ctest-154.log",
+      "sha256": "4212735f042ffaabad130fd87fb8ea2d6f3d2e7b6ff6428dd4f810be81d70e28"
+    },
+    {
+      "path": "reports/field-flash-milestone-154.md",
+      "sha256": "471cc5492781421466bc962d7b15e3f3410de118e01a5570a568460233f65d6d"
+    },
+    {
+      "path": "reports/field-flash-player-save-observation-154.json",
+      "sha256": "3c37a7db668587d56f0d7ff78018fcca86d563a914117d6cff95091159ad432b"
+    },
+    {
+      "path": "reports/field-flash-route-input-154.txt",
+      "sha256": "10fcd4f08b427c3c3c45402146af0b36252d33ccd314554cd8b57b7768c0a2bc"
+    },
+    {
+      "path": "reports/field-flash-stop-154.ffs",
+      "sha256": "7865f8092a04ba01fbd669e8fd7107d2318824da416790074d6f1b33c27c096b"
+    },
+    {
+      "path": "reports/field-flash-story-154.json",
+      "sha256": "50cb2b9072545b16b0c9e5e3f93c4bbc36b6b68acd9bf4021adc492bc541d542"
+    },
+    {
+      "path": "reports/field-flash-validation-154.json",
+      "sha256": "ed15ae9eaa0895c3f685fce45c6d8873131838b1ff444ba5df2a66563c89b1fa"
+    }
+  ]
+}

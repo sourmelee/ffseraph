@@ -133,7 +133,7 @@ class FieldMachine {
 public:
     FieldMachine(std::vector<FieldEvent> localAndCommon,int eventId,int block=0);
     FieldLocation location() const;
-    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false);
+    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
     bool tickWait(const PaletteControllers* palettes=nullptr,std::vector<FieldTrigger>* triggers=nullptr,
         FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr,const FieldActors* actors=nullptr);
@@ -159,6 +159,7 @@ public:
     void dropTopRecord(); // Pinned MoveEvent(i,false) pops/discards a synchronous record.
     void applyPaletteService(FieldPaletteScene&);
     void applyFadeService(FieldFade&);
+    void applyFlashService(FieldFade&);
     void applyShakeService(std::array<int,16>&,const FieldActors*);
     void applyMapZoomService(std::array<std::uint32_t,22>&,const Bytes&);
     void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
@@ -172,8 +173,9 @@ public:
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
     std::array<std::size_t,2> record(std::size_t index) const;
-    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || mapZoomWait_ || sentenceWait_ || messageWait_ || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || flashWait_ || mapZoomWait_ || sentenceWait_ || messageWait_ || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
     bool battleWaiting() const {return battleWait_;}
+    bool flashWaiting() const {return flashWait_;}
     std::array<int,2> effectScriptWait() const {return effectWait_ ? std::array<int,2>{15,*effectWait_} : wait_ ? std::array<int,2>{1,*wait_} : std::array<int,2>{0,0};}
     std::optional<int> paletteWaitController() const { return paletteWait_; }
 private:
@@ -187,7 +189,7 @@ private:
     std::optional<std::uint32_t> keyWait_;
     std::optional<std::int32_t> bgmWait_;
     std::optional<int> actorWait_;
-    bool fadeWait_=false,shakeWait_=false;
+    bool fadeWait_=false,shakeWait_=false,flashWait_=false;
     bool mapZoomWait_=false;
     bool sentenceWait_=false;
     bool messageWait_=false;
@@ -235,6 +237,8 @@ struct FieldSceneServices {
     FieldPaletteScene* actorPalette=nullptr;
     FieldPaletteScene* paletteState() {return actorPalette ? actorPalette : palette ? &*palette : nullptr;}
     FieldFade fade;
+    bool scriptFlashOwned=false; // Adoption marker; historical fingerprints remain exact before0x2b.
+    bool retainFlashBoundary=false; // Archived complete-failure verification only.
     std::array<int,16>* shake=nullptr; // Borrow original InitShakeInfo work for the scene lifetime.
     FieldShakeHelpers shakeHelpers;
     FieldSentences sentences;
@@ -300,6 +304,7 @@ public:
     std::int32_t eventReference(const FieldBanks&,int id,int type,int index,int controlId,const FieldResources*) const;
     std::int32_t recordReference(std::size_t event,int index) const;
     bool rootWaiting(int index) const;
+    std::vector<int> flashWaitingRoots() const;
     void release(); // ReleaseEvent: roots/call stacks, then local dispatch data.
     std::size_t rootCount() const;
     std::size_t eventCount() const {return events_.size();}

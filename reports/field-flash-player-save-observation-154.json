@@ -1,0 +1,26 @@
+{
+  "schema": "ffseraph.external-player-save-observation/1",
+  "baseline_commit": "1fa807ff10a4a4305e257d6ddfe1eafecbc0391b",
+  "entries": [
+    {
+      "path": "build/Release/saves/slot-1.ffs",
+      "original_sha256": "64faa14b77803c0c7db285279378190697297224cada26721b8ae762a21d7f8e",
+      "observed_sha256": "886d69985643053553390f583e1b7225839762bf607b79336ed314b80e596d27",
+      "snapshot": "build/field-flash-save-observations-154/slot-1-886d69985643053553390f583e1b7225839762bf607b79336ed314b80e596d27.ffs",
+      "classification": "LIVE_PLAYER_SAVE_UPDATE",
+      "evidence": "Runtime0.1.154 save at8270/map1; Mobile launcher uses proper_obb_mobile and its distinct asset fingerprint. No milestone tool writes real player slots."
+    }
+  ],
+  "verification": {
+    "original_slot_restored": false,
+    "player_slots_written_by_milestone": false,
+    "current_snapshot_replayed": true,
+    "asset_root": "../Android/proper_obb_mobile",
+    "frame": 8270,
+    "map": 1,
+    "generation": 15,
+    "additional_ticks": 0,
+    "log_sha256": "885d513e1a97d2903f5c5b51593a965f90f7413c4fc40a498ea555b234fb701d",
+    "original_android_proof_assets_unchanged": true
+  }
+}

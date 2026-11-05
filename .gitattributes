@@ -690,3 +690,13 @@ reports/dialog-control-*.json text eol=lf
 reports/dialog-control-*.md text eol=lf
 reports/dialog-control-*.log text eol=lf
 reports/dialog-control-*.txt text eol=lf
+
+tests/field_flash_tests.cpp text eol=lf
+tests/fixtures/field_flash_model.txt text eol=lf
+tools/field_flash* text eol=lf
+docs/FIELD_FLASH.md text eol=lf
+reports/field-flash-*.ffs -text
+reports/field-flash-*.json text eol=lf
+reports/field-flash-*.md text eol=lf
+reports/field-flash-*.log text eol=lf
+reports/field-flash-*.txt text eol=lf

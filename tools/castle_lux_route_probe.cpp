@@ -37,18 +37,25 @@ struct Route {
     std::string navigation;
     std::set<int> maps;
     std::set<std::pair<int,int>> automaticActors,movedActors;
-    unsigned automaticTicks=0,movedTicks=0;
+    unsigned automaticTicks=0,movedTicks=0,flashActiveTicks=0,flashCompletions=0;
+    std::vector<unsigned> flashStarts;
     Route(const std::filesystem::path& assets,const std::filesystem::path& checkpoint,const std::filesystem::path& metrics,const std::filesystem::path& output):root(assets),out(output),source(readStoryCheckpoint(checkpoint)){
         std::ifstream in(metrics);std::uint64_t layout;in>>layout;for(auto& w:widths)in>>w;check(bool(in)&&layout==source.layout,"original text metrics");check(storyAssetFingerprint(root)==source.assets,"complete original asset fingerprint");
-        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
+        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0||archived.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
     }
     StoryCheckpoint save()const{auto c=source;c.runtime=checkpointRuntime;c.savedAt=0;c.frame=s->frame;c.map=s->mapId;c.generation=s->mapGeneration;c.state=storyStateFingerprint(*s);c.journal=journal;c.boundary=s->retainedBoundary.value_or("");return c;}
     bool ready()const{return s->canOpenFieldMenu()&&!moving(s->actors->at(0))&&!s->scene.message.active()&&!s->scene.sentences.awaitingInput()&&!s->loop->awaitingKey();}
     void tick(unsigned keys=0,bool confirm=false){
+        const int oldFlash=s->scene.fade.flashCount;const bool oldFlashOwned=s->scene.scriptFlashOwned;
         const int oldMap=s->mapId;std::array<A,64> oldActors;for(unsigned i=0;i<64;++i)oldActors[i]=s->actors->at(i);
         before=save();StoryInput input;input.keys=keys|(confirm?0x100000U:0U);input.confirm=confirm;journal.append(input);++attempts;
         try{check(!applyStoryInput(*s,input).service,"unowned field service");}catch(const Unsupported&){boundary=true;after=save();maps.insert(s->mapId);throw;}
         after=save();maps.insert(s->mapId);
+        if(s->scene.scriptFlashOwned){
+            flashActiveTicks+=s->scene.fade.flashCount>0;
+            if(!oldFlashOwned||s->scene.fade.flashCount>oldFlash)flashStarts.push_back(s->frame);
+            for(const auto& t:s->scene.nextFrameTriggers)flashCompletions+=t.type==13;
+        }
         if(s->mapId==oldMap)for(unsigned i=0;i<64;++i){const auto& a=s->actors->at(i);const auto& old=oldActors[i];
             if(a[A::id]==-1||a[A::id]!=old[A::id]||a[A::state]!=2||old[A::state]!=2||(a[A::pattern]&~1)!=2||a.words==old.words)continue;
             automaticActors.emplace(s->mapId,a[A::id]);++automaticTicks;
@@ -99,6 +106,7 @@ struct Route {
     }
     void inspect(){
         const auto& p=s->actors->at(0);std::cout<<"STATE "<<s->frame<<" map "<<s->mapId<<" generation "<<s->mapGeneration<<" player "<<p[A::x]<<','<<p[A::y]<<" layer "<<p[A::layer]<<" flags "<<p[A::flags]<<" ready "<<ready()<<'\n';
+        std::cout<<"FLASH owned "<<s->scene.scriptFlashOwned<<" count "<<s->scene.fade.flashCount<<" color "<<s->scene.fade.flashColor<<" waiters "<<s->loop->flashWaitingRoots().size()<<'\n';
         std::cout<<"CONTROL battle "<<s->battleGame.current<<" field_menu "<<s->fieldMenu.active()<<" message "<<s->scene.message.active()<<" key_wait "<<s->loop->awaitingKey()<<" name "<<s->scene.nameInput.active<<" help "<<s->scene.helpInput.active<<" fade "<<s->scene.fade.state<<" system5 "<<s->banks.system5.value_or(-99)<<" sync "<<s->loop->synchronousActive()<<" mode "<<s->scene.eventMode->current<<" next "<<s->scene.eventMode->next<<" action "<<p[A::action]<<" elapsed "<<p[A::elapsed]<<" duration "<<p[A::duration]<<'\n';
         for(unsigned i=0;i<64;++i){const auto& a=s->actors->at(i);if(a[A::id]==-1)continue;std::cout<<"ACTOR "<<i<<" id "<<a[A::id]<<" cell "<<a[A::x]<<','<<a[A::y]<<" layer "<<a[A::layer]<<" state "<<a[A::state]<<" pattern "<<a[A::pattern]<<" flags "<<a[A::flags]<<" event_active "<<s->loop->eventActive(a[A::id])<<'\n';}
         for(const auto& e:s->local)std::cout<<"EVENT "<<e.id()<<" type "<<unsigned(e.header[7])<<" boot "<<unsigned(e.header[8])<<" rect "<<unsigned(e.header[2])<<','<<unsigned(e.header[3])<<'+'<<unsigned(e.header[4])<<','<<unsigned(e.header[5])<<" appears "<<fieldEventAppears(e,s->banks)<<'\n';
@@ -109,10 +117,15 @@ struct Route {
         auto sourceReplay=replay(source,root),beforeReplay=replay(before,root),afterReplay=replay(after,root);
         auto altered=after;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"altered final fingerprint must reject");
         std::ofstream json(out/"route.json");const auto& p=s->actors->at(0);
-        json<<"{\"runtime\":"<<quote(checkpointRuntime)<<",\"source_frame\":"<<source.frame<<",\"before_frame\":"<<before.frame<<",\"frame\":"<<after.frame<<",\"map\":"<<after.map<<",\"generation\":"<<after.generation<<",\"player_x\":"<<p[A::x]<<",\"player_y\":"<<p[A::y]<<",\"attempted_inputs\":"<<attempts<<",\"retained_boundary\":"<<(boundary?"true":"false")<<",\"reason\":"<<quote(after.boundary)<<",\"navigation_stop\":"<<quote(navigation)<<",\"source_before_final_replayed\":true,\"tamper_rejected\":true,\"state_injection\":false,\"player_save_writes\":false,\"automatic_actor_ticks\":"<<automaticTicks<<",\"automatic_actor_pixel_ticks\":"<<movedTicks<<",\"automatic_actors\":[";bool comma=false;for(const auto& id:automaticActors){if(comma)json<<',';comma=true;json<<'['<<id.first<<','<<id.second<<']';}json<<"],\"moved_automatic_actors\":[";comma=false;for(const auto& id:movedActors){if(comma)json<<',';comma=true;json<<'['<<id.first<<','<<id.second<<']';}json<<"],\"maps_observed\":[";comma=false;for(int map:maps){if(comma)json<<',';comma=true;json<<map;}json<<"],\"messages_observed\":[";comma=false;for(const auto& m:messages){if(comma)json<<',';comma=true;json<<"{\"frame\":"<<m.frame<<",\"map\":"<<m.map<<",\"bank\":"<<m.bank<<",\"id\":"<<m.id<<'}';}json<<"]}\n";check(bool(json),"route metadata");inspect();
+        json<<"{\"runtime\":"<<quote(checkpointRuntime)<<",\"source_frame\":"<<source.frame<<",\"before_frame\":"<<before.frame<<",\"frame\":"<<after.frame<<",\"map\":"<<after.map<<",\"generation\":"<<after.generation<<",\"player_x\":"<<p[A::x]<<",\"player_y\":"<<p[A::y]<<",\"attempted_inputs\":"<<attempts<<",\"field_control_restored\":"<<(ready()?"true":"false")<<",\"retained_boundary\":"<<(boundary?"true":"false")<<",\"reason\":"<<quote(after.boundary)<<",\"navigation_stop\":"<<quote(navigation)<<",\"source_before_final_replayed\":true,\"tamper_rejected\":true,\"state_injection\":false,\"player_save_writes\":false,\"flash_starts\":"<<flashStarts.size()<<",\"flash_active_ticks\":"<<flashActiveTicks<<",\"flash_completion_triggers\":"<<flashCompletions<<",\"automatic_actor_ticks\":"<<automaticTicks<<",\"automatic_actor_pixel_ticks\":"<<movedTicks<<",\"automatic_actors\":[";bool comma=false;for(const auto& id:automaticActors){if(comma)json<<',';comma=true;json<<'['<<id.first<<','<<id.second<<']';}json<<"],\"moved_automatic_actors\":[";comma=false;for(const auto& id:movedActors){if(comma)json<<',';comma=true;json<<'['<<id.first<<','<<id.second<<']';}json<<"],\"maps_observed\":[";comma=false;for(int map:maps){if(comma)json<<',';comma=true;json<<map;}json<<"],\"messages_observed\":[";comma=false;for(const auto& m:messages){if(comma)json<<',';comma=true;json<<"{\"frame\":"<<m.frame<<",\"map\":"<<m.map<<",\"bank\":"<<m.bank<<",\"id\":"<<m.id<<'}';}json<<"]}\n";check(bool(json),"route metadata");inspect();
     }
 };
-void census(const std::filesystem::path& root,const std::filesystem::path& output,bool exercise=false){
+void census(const std::filesystem::path& root,const std::filesystem::path& output,bool exercise=false,bool flash=false,const std::filesystem::path& fixture={}){
+    std::map<std::array<int,3>,std::pair<int,std::uint64_t>> flashModels;
+    if(flash){std::ifstream in(fixture);std::string line;std::getline(in,line);check(line=="SERAPH_FIELD_FLASH_MODEL_V1","Flash census fixture");while(std::getline(in,line)){std::istringstream row(line);char kind;row>>kind;if(kind!='L')continue;int operand,fade,capacity,ticks;std::uint64_t hash;row>>operand>>fade>>capacity>>ticks>>hash;check(bool(row),"Complete model digest");flashModels[{operand,fade,capacity}]={ticks,hash};}check(flashModels.size()==2304,"Complete signed-duration model matrix");}
+    unsigned nonpositive=0,alphaQueues=0;std::map<unsigned,unsigned> alphaCommands;std::set<std::pair<int,int>> alphaMaps;std::map<unsigned,unsigned> opcodeSites;std::map<unsigned,std::set<std::pair<int,int>>> opcodeMaps;
+    const auto digest=[](std::uint64_t& h,std::uint32_t n){for(int i=0;i<4;++i){h=(h^(n&255))*1099511628211ULL;n>>=8;}};
+
     unsigned passed=0,contexts=0,backgroundColorSites=0;std::set<std::pair<int,int>> backgroundColorMaps;
     unsigned maps=0,commands=0,skip=0,reset=0;std::set<std::pair<int,int>> affectedMaps;
     std::ofstream json(output);json<<"{\"scope\":\"Static retail command sites across all indexed chapter/map records; affected sites are not guaranteed unlocks\",\"sites\":[";bool comma=false;
@@ -120,9 +133,32 @@ void census(const std::filesystem::path& root,const std::filesystem::path& outpu
         for(const auto& entry:mapPackIndex(Bytes::load(indexPath))){++maps;if(!packs.count(entry.pack))packs[entry.pack]=Bytes::load(root/("mpk"+std::to_string(chapter)+"_"+std::to_string(entry.pack)+".dat"));
             const auto events=fieldEvents(mapPackChunk(packs.at(entry.pack),entry));
             for(const auto& event:events)for(std::size_t i=0;i<event.commands.size();++i){++commands;const auto& command=event.commands[i];
+                if(flash&&!command.bytes.empty()){
+                    ++opcodeSites[command.bytes[0]];opcodeMaps[command.bytes[0]].emplace(chapter,entry.mapId);
+                    if(command.bytes[0]==0x68){const Bytes packet{command.bytes};packet.require(0,5);const auto count=packet.u8(4);packet.require(5,count);bool alpha=false;
+                        for(unsigned j=0;j<count;++j){const auto code=packet.u8(5+j);if(code>=0x20&&code<=0x24){++alphaCommands[code];alpha=true;}}
+                        if(alpha){++alphaQueues;alphaMaps.emplace(chapter,entry.mapId);}
+                    }
+                }
                 if(exercise&&!command.bytes.empty()&&command.bytes[0]==0x2b){++backgroundColorSites;backgroundColorMaps.emplace(chapter,entry.mapId);}
-                if(command.bytes.empty()||(command.bytes[0]!=0x30&&command.bytes[0]!=0x31))continue;
-                if(exercise){
+                if(command.bytes.empty()||(flash?command.bytes[0]!=0x2b:(command.bytes[0]!=0x30&&command.bytes[0]!=0x31)))continue;
+                if(flash){
+                    const int operand=command.bytes.at(4);nonpositive+=operand==0||operand>=128;
+                    for(int fade:{0,1,2})for(int capacity:{0,31,32}){
+                        FieldEvent e{};e.header[1]=event.header[1];e.commands={command};FieldMachine vm({e},e.id());FieldBanks banks(0);FieldFade f;
+                        if(fade)f.set(fade==1?1:0,0,fade==1?0x112233ff:0x223344ff,1);
+                        check(vm.step(banks)==FieldOutcome::service,"Retail flash decode");vm.applyFlashService(f);
+                        const auto& bytes=command.bytes;const auto expectedColor=(unsigned(bytes[1])<<24)|(unsigned(bytes[2])<<16)|(unsigned(bytes[3])<<8)|255U;
+                        check(f.flashColor==expectedColor&&f.flashCount==(operand<128?operand:operand-256)*2&&vm.flashWaiting()&&vm.location().block==1,"Retail setup/wait");
+                        const auto [ticks,expected]=flashModels.at({operand,fade,capacity});std::uint64_t h=14695981039346656037ULL;unsigned prints=0;
+                        std::vector<FieldTrigger> queue(std::size_t(capacity),{6,7});bool waiting=true;
+                        for(int tick=0;tick<ticks;++tick){if(tick){waiting=vm.tickWait(nullptr,&queue);queue.assign(std::size_t(capacity),{6,7});}f.advance(queue,&prints);
+                            digest(h,unsigned(waiting));for(auto w:{unsigned(f.state),unsigned(f.nextState),unsigned(f.mode),unsigned(f.type),f.color,unsigned(f.progress),unsigned(f.duration),f.flashColor?0x6789abffU:0U,unsigned(f.flashCount)})digest(h,w);
+                            digest(h,unsigned(queue.size()));for(const auto& t:queue){digest(h,unsigned(t.type));digest(h,unsigned(t.parameter));}digest(h,prints);
+                        }
+                        check(h==expected,"Retail flash coupled trace differs from immutable model family");++contexts;
+                    }++passed;
+                }else if(exercise){
                     for(int mode:{0,2,3})for(bool oldSkip:{false,true}){
                         FieldEvent e{};e.header[1]=event.header[1];e.commands={command};FieldBanks banks(0);
                         FieldMachine vm({e},e.id());Bytes constants{std::vector<std::uint8_t>(256)};FieldSceneServices scene(constants);
@@ -140,11 +176,15 @@ void census(const std::filesystem::path& root,const std::filesystem::path& outpu
         }
     }
     json<<']';
-    if(exercise)json<<",\"scope_result\":\"PASS_ISOLATED_CONTROL_OWNER\",\"owner_pass_sites\":"<<passed<<",\"owner_contexts\":"<<contexts<<",\"background_color_0x2b_sites\":"<<backgroundColorSites<<",\"background_color_affected_map_records\":"<<backgroundColorMaps.size();
-    json<<",\"map_records\":"<<maps<<",\"command_sites_scanned\":"<<commands<<",\"skip_mode_0x30_sites\":"<<skip<<",\"dialog_reset_0x31_sites\":"<<reset<<",\"affected_map_records\":"<<affectedMaps.size()<<"}\n";check(bool(json),"census output");std::cout<<"Dialog controls: "<<skip<<" skip-mode / "<<reset<<" reset sites across "<<affectedMaps.size()<<" map records\n";
+    if(flash){json<<",\"retail_opcode_counts\":[";bool comma=false;for(const auto& [opcode,count]:opcodeSites){if(comma)json<<',';comma=true;json<<"{\"opcode\":"<<opcode<<",\"sites\":"<<count<<",\"indexed_map_records\":"<<opcodeMaps.at(opcode).size()<<'}';}json<<']';}
+    if(flash){json<<",\"next_actor_alpha_family\":{\"queue_sites\":"<<alphaQueues<<",\"indexed_map_records\":"<<alphaMaps.size()<<",\"command_occurrences\":[";bool comma=false;for(const auto& [code,count]:alphaCommands){if(comma)json<<',';comma=true;json<<"{\"command\":"<<code<<",\"count\":"<<count<<'}';}json<<"]}";}
+    if(flash)json<<",\"scope_result\":\"PASS_MODEL_COUPLED_FLASH_OWNER\",\"owner_pass_sites\":"<<passed<<",\"owner_contexts\":"<<contexts<<",\"nonpositive_duration_sites\":"<<nonpositive;
+    else if(exercise)json<<",\"scope_result\":\"PASS_ISOLATED_CONTROL_OWNER\",\"owner_pass_sites\":"<<passed<<",\"owner_contexts\":"<<contexts<<",\"background_color_0x2b_sites\":"<<backgroundColorSites<<",\"background_color_affected_map_records\":"<<backgroundColorMaps.size();
+    json<<",\"map_records\":"<<maps<<",\"command_sites_scanned\":"<<commands<<",\"skip_mode_0x30_sites\":"<<skip<<",\"dialog_reset_0x31_sites\":"<<reset<<",\"affected_map_records\":"<<affectedMaps.size()<<"}\n";check(bool(json),"census output");if(flash)std::cout<<"Flash owner: "<<passed<<" sites / "<<contexts<<" contexts across "<<affectedMaps.size()<<" map records\n";else std::cout<<"Dialog controls: "<<skip<<" skip-mode / "<<reset<<" reset sites across "<<affectedMaps.size()<<" map records\n";
 }
 }
 int main(int argc,char** argv){try{
+    if(argc==5&&std::string(argv[1])=="flash-census"){census(argv[2],argv[3],true,true,argv[4]);return 0;}
     if(argc==4&&(std::string(argv[1])=="census"||std::string(argv[1])=="census-owners")){census(argv[2],argv[3],std::string(argv[1])=="census-owners");return 0;}
     check(argc==7,"Expected inspect/run assets/checkpoint/metrics/route-file/output");Route r(argv[2],argv[3],argv[4],argv[6]);if(std::string(argv[1])=="inspect"){r.inspect();return 0;}
     check(std::string(argv[1])=="run","route mode");std::ifstream file(argv[5]);check(bool(file),"route input file");observe=true;std::string line;

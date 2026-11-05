@@ -1,5 +1,45 @@
 # FFSeraph next-session handoff
 
+## Current0.1.154 — flash owner complete; next actor-alpha contract adoption
+
+Read `reports/field-flash-milestone-154.md`, `docs/FIELD_FLASH.md` and the154
+census/authority/validation/fixture manifest. Baseline before this milestone:
+1fa807ff10a4a4305e257d6ddfe1eafecbc0391b. Field0x2b now owns original color/
+signed-duration stores and unconditional shared flash wait. Existing countdown,
+completion trigger and drawing are reused; no ID handler or global pin shift.
+
+New source: `reports/field-flash-stop-154.ffs`, frame14872/map500/generation22/
+player33,31. Exact failure: `Actor queue command 32 is not implemented for actor
+11 slot 8 owner 10 index 2`. This is actor queue0x20, not field VM0x20. Before
+and complete failure share a frame but differ as complete states. Archived old
+flash failure verifies before prefix reconstruction; tampering rejects. Independent
+full routes match. `field-flash-active-154.ffs` retains the natural flash at14624.
+Lux advanced249 successful frames through dialogue IDs153–155. Town control is
+still pending. Ten maps/natural formations1,2,5,150 remain route metrics.
+
+Next recommended batch: generic actor alpha0x20..0x24. First consume/review the
+exact original numeric command contract; the table identifies the family but
+its names alone do not prove step/clamp/restoration behavior. Static coverage:
+317 queues/617 occurrences/73 indexed maps. It directly blocks the live route.
+Classify the native absence as IMPLEMENTATION GAP. No genuine RE blocker has
+been demonstrated. Keep actor fade0x0c/0x0d separate until contract scope is known.
+Resume Lux immediately after the next capability milestone.
+
+All259 Release tests pass.207 flash sites pass1,863 coupled contexts;2,463 new
+model/vector cases cover153,216 coupled frames. The4,580-context battle rerun
+has identical record outcomes:67 admitted learned/144 bounded/111 menu entries,
+652 real gaps plus24 original NULL preconditions. No new natural battle/menu/
+progression/save owner is claimed. No new original-binary calls.
+
+Preservation:3,005 of3,006 baseline file hashes unchanged. Slot1 was updated
+through live Mobile play and independently replays at8270/map1 using its distinct
+Mobile asset set. A separate ignored snapshot is retained. Do not restore the
+old Slot1. Three other real slots are exact; no milestone tool writes player slots.
+The explicit save-observation option verifies original/current hashes and the
+snapshot while historical defaults stay strict. Both siblings remain read only;
+record external working-tree changes separately. Leave the unrelated Mobile
+launcher alone. Commit completed milestones locally; never push.
+
 ## Current0.1.153 — dialogue controls complete; next Lux flash handoff
 
 Read `reports/dialog-control-milestone-153.md`, `docs/FIELD_DIALOG_CONTROL.md`

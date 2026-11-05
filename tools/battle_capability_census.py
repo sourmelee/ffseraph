@@ -46,7 +46,7 @@ def sibling_state():
                        if (repo / p).is_file()})
     return result
 
-def preserve():
+def preserve(player_observation=None):
     prior = load(R / 'reports/map-name-preservation-150.json')
     manifests = prior['manifests'] + [dict(path='reports/map-name-fixtures.json', sha256=sha((R / 'reports/map-name-fixtures.json').read_bytes()))]
     files = {}
@@ -56,7 +56,20 @@ def preserve():
         for a in load(R / row['path'])['artifacts']:
             assert a['path'] not in files or files[a['path']] == a['sha256']
             files[a['path']] = a['sha256']
-    for a in prior['player_slots']:
+    player_slots=[dict(a) for a in prior['player_slots']]
+    updates=[]
+    if player_observation is not None:
+        assert player_observation['schema']=='ffseraph.external-player-save-observation/1'
+        entries=player_observation['entries'];assert len({e['path'] for e in entries})==len(entries)
+        old={a['path']:a for a in player_slots}
+        for e in entries:
+            assert e['path'] in old and e['original_sha256']==old[e['path']]['sha256'], 'Only an explicitly observed real player slot can differ'
+            snapshot=(R/e['snapshot']).resolve();assert snapshot.is_relative_to((R/'build').resolve())
+            assert sha(snapshot.read_bytes())==e['observed_sha256'], 'External save snapshot differs'
+            old[e['path']]['sha256']=e['observed_sha256']
+            if 'bytes' in old[e['path']]:old[e['path']]['bytes']=(R/e['path']).stat().st_size
+            updates.append(e)
+    for a in player_slots:
         files[a['path']] = a['sha256']
     for a in prior['historical_controls_authority']['frozen_fixtures'] + prior['historical_controls_authority']['models']:
         files[a['path']] = a['sha256']
@@ -67,7 +80,9 @@ def preserve():
         assert sha((R/path).read_bytes())==digest,path
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(verify_file,files.items()))
-    return dict(files=files, manifests=len(manifests), player_slots=prior['player_slots'], siblings=sibling_state())
+    result=dict(files=files, manifests=len(manifests), player_slots=player_slots, siblings=sibling_state())
+    if player_observation is not None:result['player_save_updates']=updates
+    return result
 
 def pinned_decoders():
     env, pins = {}, []
@@ -145,8 +160,9 @@ def main():
     parser.add_argument('--work', type=Path, default=R / 'build/battle-capability-census')
     parser.add_argument('--no-build', action='store_true')
     parser.add_argument('--implementation', action='store_true', help='Measure a reviewed implementation; requires a separate output folder')
-    parser.add_argument('--implementation-runtime', choices=['0.1.151', '0.1.152', '0.1.153'], default='0.1.151', help='Explicit reviewed runtime; historical reproduction defaults to 0.1.151')
+    parser.add_argument('--implementation-runtime', choices=['0.1.151', '0.1.152', '0.1.153', '0.1.154'], default='0.1.151', help='Explicit reviewed runtime; historical reproduction defaults to 0.1.151')
     parser.add_argument('--implementation-date', default='2026-11-04', help='Recorded milestone date; preserve the historical default for reproduction')
+    parser.add_argument('--player-save-observation', type=Path, help='Explicit original/current hashes and retained snapshot for an externally updated real save; historical defaults stay strict')
     parser.add_argument('--expected-seraph-head', default='7b3b382969978880ea30f5435aba0a69d947686f', help='Explicit reviewed implementation HEAD, including committed milestone reproduction')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -164,7 +180,9 @@ def main():
     if not args.implementation:
         assert not git(R, 'diff', 'HEAD', '--', 'src', 'CMakeLists.txt', 'tests').strip()
     print('Verifying preserved evidence and sibling state',flush=True)
-    baseline = preserve()
+    player_observation=load(args.player_save_observation) if args.player_save_observation else None
+    assert player_observation is None or args.implementation, 'External observations require an explicit implementation run'
+    baseline = preserve(player_observation)
     print('Preservation verified; decoding complete retail corpus',flush=True)
     boot = (R.parent / 'Android/proper_obb/boot_data.dat').read_bytes()
     data = (R.parent / 'Android/proper_obb/bsc.dat').read_bytes()
@@ -311,7 +329,7 @@ def main():
         rows = [m for m in learned_fail if m['capability'] == label]
         groups[label] = dict(count=len(rows), ids=[m['id'] for m in rows], names=[m['name'] for m in rows])
     print('Verifying preservation again after all probes',flush=True)
-    after = preserve()
+    after = preserve(player_observation)
     if args.implementation:
         assert baseline['files']==after['files'] and baseline['player_slots']==after['player_slots'], 'Frozen evidence drift during census'
         write(args.output/'preservation-observation.json',dict(before=baseline['siblings'],after=after['siblings']))
@@ -348,7 +366,9 @@ def main():
         failure_boundary_policy='Unsupported observed in-context is an implementation boundary; scene/yield/absent-hook is not full success. Static opcode/dependency findings are separate, not fabricated execution.',
         magic=spells, commands=commands, scripts=scripts,
         preservation=dict(files_checked=len(after['files']), manifests=after['manifests'], player_saves=len(after['player_slots']),
-            all_match=True, sibling_states_unchanged=None if args.implementation else True, original_library_unchanged=True))
+            all_match=not bool(after.get('player_save_updates')), observed_files_match=True,
+            external_player_save_updates=after.get('player_save_updates',[]),
+            sibling_states_unchanged=None if args.implementation else True, original_library_unchanged=True))
     if args.implementation:
         result['date']=args.implementation_date
         result['metrics']['raw_unsupported_script_contexts']=sum((p.get('native_status') or p['status'])=='unsupported' for s in scripts for p in s['probes'])

@@ -2,20 +2,19 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.153**.
+Started 2026-09-19. Native reconstruction version **0.1.154**.
 Current checkpoint notes updated 2026-11-05.
 
-The **generic dialogue/display-control owner** handles0x30/0x31 through shared
-VM, message and display gates. All481 retail sites pass2,886 isolated contexts;
-all258 Release tests pass. The whole battle census remains identical at67
-admitted learned IDs/111 menu entries.
+The **generic flash owner** now handles field0x2b setup and shared wait through
+the existing controller and drawing path. All207 retail sites pass1,863 coupled
+contexts, and all259 Release tests pass. The complete battle census is unchanged
+at67 admitted learned IDs/111 menu entries.
 
-Lux's arrival scene advances788 more frames through13 dialogue records to the
-confirmed0x2b flash-handoff gap at14623/map500/event10/block95. Ten distinct maps
-are reached; playable town control is still pending. The next priority is the
-generic flash setup/wait family, then immediate story continuation. See
-[the milestone](reports/dialog-control-milestone-153.md) and
-[owner/reproduction notes](docs/FIELD_DIALOG_CONTROL.md).
+Lux advances249 more frames through three dialogue records to actor-alpha queue
+command0x20 at14872/map500. Town control is still pending. Next is the shared
+actor-alpha family after its exact command-contract review, followed by immediate
+story continuation. See [the milestone](reports/field-flash-milestone-154.md) and
+[owner/reproduction notes](docs/FIELD_FLASH.md).
 
 Development now uses **whole-corpus capability batches**, with retail abilities
 as conformance specimens. The first review inventories all magic/command/BSC

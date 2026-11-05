@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.154 — 2026-11-05: generic flash setup and wait
+
+- Integrate field0x2b color/signed-duration stores and unconditional shared wait;
+  reuse the existing flash controller, completion trigger and drawing path.
+- Pass207 retail sites in1,863 contexts and2,463 model/vector cases, including
+  exhaustive signed durations, full queues, nested/parallel roots and rendering.
+- Resume Lux249 frames through three dialogue records to the generic actor-alpha
+  queue boundary at14872/map500/actor11/owner10/index2/command0x20.
+- Pass259 Release tests and retain identical whole-battle census outcomes.
+  Preserve3,005 historical hashes and explicitly retain one live Mobile Slot1
+  update; no player slot is written or restored by the milestone.
+
 ## 0.1.153 — 2026-11-05: generic dialogue/display controls
 
 - Implement shared0x30/0x31 mode/reset ownership, deferred message closure and

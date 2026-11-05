@@ -1,5 +1,25 @@
 # FFSeraph progress and prototype outlook
 
+## Current0.1.154 — generic flash owner and Lux continuation
+
+Field0x2b setup and shared wait now reuse existing countdown/trigger/draw owners.
+All207 retail sites across104 indexed maps pass1,863 coupled contexts. The new
+2,463 model/vector cases include153,216 lifecycle frames. All259 Release tests
+pass; whole-battle4,580-context record outcomes remain identical (67 admitted
+learned/144 bounded/111 menu entries). This completes one generic family.
+
+Lux advances249 successful frames and three dialogue records to14872/map500,
+actor11/slot8/owner10/queue index2/command0x20. Town control remains pending.
+Ten distinct maps and formations1,2,5,150 remain route coverage; no new natural
+battle or menu/progression/save owner. Next: consume the exact actor-alpha
+command contract, implement the shared0x20..0x24 family, then resume Lux.
+The scan finds317 queues/617 command occurrences across73 indexed maps.
+
+Of3,006 baseline hashes,3,005 stay exact. Live Mobile play updated Slot1; its new
+snapshot independently replays at8270/map1 and is preserved without restoration.
+The other three real saves are unchanged. No RE blocker is demonstrated.
+See [the milestone](../reports/field-flash-milestone-154.md).
+
 ## Current0.1.153 — generic dialogue controls and Lux continuation
 
 The shared0x30/0x31 owner now passes all481 retail sites across296 indexed map
