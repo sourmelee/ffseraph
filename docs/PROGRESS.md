@@ -1,5 +1,25 @@
 # FFSeraph progress and prototype outlook
 
+## Live route — Lux arrival, 2026-11-05 (runtime0.1.152)
+
+Ordinary inputs advance from the Castle Lux courtyard through map1 to the town
+arrival at13835/map500/generation22/player33,33, adding a tenth distinct map.
+Eight NPC records exercise the automatic owner naturally; three move in pixels.
+The arrival scene reaches the generic0x31 ResetMessageMode implementation gap.
+Source/before/complete-failure replay, tamper rejection and independent full
+journals pass; inspected renders preserve the exact states. See
+[the route milestone](../reports/castle-lux-route-152.md).
+
+Oracle's mature dialog/message/text contracts support the next generic
+dialogue/display-control batch0x30/0x31. There are387 reset and94 mode-store
+sites across296 indexed map records, with20 original vectors replayed on the
+pinned model. No new RE blocker is demonstrated. Wider presentation, wrapped
+motor work and battle families remain separate from this live story priority.
+
+Runtime/admission remain0.1.152/67 learned IDs. Five focused tests pass; the
+unchanged257-test build is reused. All2,980 prior hashes/four actual saves
+verify. Town scene completion and playable control there are not yet claimed.
+
 ## Current0.1.152 — generic NPC owner and gate dialogue
 
 The shared GetPassFlags/MoveCharaAuto family now binds existing collision,

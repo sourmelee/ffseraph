@@ -8,11 +8,13 @@ every sibling that now passes full conformance. Retail spells are specimens,
 not the implementation queue. Retain historical pins, deterministic replay,
 deep representative proofs and separate presentation adoption.
 
-The first strategy review is committed, and0.1.151 implements its generic BSC
-targeting/saved-target owner batch. Castle Lux story exploration resumes and
-reaches automatic NPC movement at13440/map600/tile23,56. The next priority is
-that shared field motor service. Commit every completed milestone locally at
-the user's request; never push. See
+The first strategy review is committed;0.1.151 implements generic BSC targeting
+and0.1.152 integrates flat NPC automatic movement. The live route now reaches
+13835/map500/tile33,33 in Lux's arrival scene, its tenth distinct map. The next
+priority is the generic dialogue/display-control family0x30/0x31, consuming
+confirmed Oracle stores/message/text contracts. See
+[the live route](../reports/castle-lux-route-152.md). Commit every completed
+milestone locally at the user's request; never push. See
 [the full review](../reports/coverage-strategy-first-milestone.md) and
 [ranked capabilities](../reports/battle-capability-priorities.md).
 

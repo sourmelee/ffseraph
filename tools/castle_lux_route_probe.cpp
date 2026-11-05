@@ -1,0 +1,145 @@
+// Ordinary-input route exploration. No script dispatch, actor edits or slot writes.
+#include "story_save.h"
+#include "field_collision.h"
+#include <fstream>
+#include <iostream>
+#include <queue>
+#include <set>
+#include <sstream>
+using namespace seraph;
+namespace {
+using A=FieldActor;
+std::array<int,256> widths{};
+bool observe=false;
+struct Message {unsigned frame;int map,bank,id;};
+std::vector<Message> messages;
+void check(bool value,const char* why){if(!value)throw std::runtime_error(why);}
+std::string quote(const std::string& s){std::string out="\"";for(unsigned char c:s){if(c=='\\'||c=='\"')out+='\\';if(c=='\n'){out+="\\n";continue;}if(c=='\r'){out+="\\r";continue;}out+=char(c);}return out+'\"';}
+void configure(FieldStoryRuntime& s,const std::filesystem::path& root){
+    auto text=std::make_shared<StoryMessages>(storyMessages(Bytes::load(root/"msg0.msd"),1));
+    const auto width=[](const std::string& str){int n=0;for(unsigned char c:str)if(c!='\n')n+=widths[c];return n;};s.fieldStringWidth=width;
+    s.scene.sentenceLayout=[&s,text,width](int id,int w){if(observe){messages.push_back({s.frame,s.mapId,0,id});std::cout<<"SENTENCE "<<s.frame<<" map "<<s.mapId<<" id "<<id<<": "<<text->records.at(id).text<<'\n';}return sentenceLines(fieldNameText(text->records.at(id).text,s.names),w,width);};
+    s.scene.messageLayout=[&s,text,width](int bank,int id,int w){check(bank==0,"message bank");const auto& m=text->records.at(id);if(observe){messages.push_back({s.frame,s.mapId,bank,id});std::cout<<"MESSAGE "<<s.frame<<" map "<<s.mapId<<" id "<<id<<" ["<<m.speaker<<"] "<<m.text<<'\n';}return FieldMessageContent{sentenceLines(fieldNameText(m.text,s.names),w,width),fieldNameText(m.speaker,s.names)};};
+}
+std::unique_ptr<FieldStoryRuntime> replay(const StoryCheckpoint& c,const std::filesystem::path& root){
+    StoryReplay load(c,c.assets,c.layout,root,[&](auto& s){configure(s,root);});while(!load.step()){}auto s=load.take();check(storyStateFingerprint(*s)==c.state,"complete checkpoint fingerprint");return s;
+}
+bool moving(const A& a){return a[A::action]>=0&&a[A::action]<9&&((1U<<a[A::action])&0x196U)&&a[A::elapsed]<a[A::duration];}
+struct NavigationStop:std::runtime_error{using std::runtime_error::runtime_error;};
+struct Route {
+    std::filesystem::path root,out;
+    StoryCheckpoint source,before,after;
+    StoryJournal journal;
+    std::unique_ptr<FieldStoryRuntime> s;
+    unsigned attempts=0;
+    bool boundary=false;
+    std::string navigation;
+    std::set<int> maps;
+    std::set<std::pair<int,int>> automaticActors,movedActors;
+    unsigned automaticTicks=0,movedTicks=0;
+    Route(const std::filesystem::path& assets,const std::filesystem::path& checkpoint,const std::filesystem::path& metrics,const std::filesystem::path& output):root(assets),out(output),source(readStoryCheckpoint(checkpoint)){
+        std::ifstream in(metrics);std::uint64_t layout;in>>layout;for(auto& w:widths)in>>w;check(bool(in)&&layout==source.layout,"original text metrics");check(storyAssetFingerprint(root)==source.assets,"complete original asset fingerprint");
+        observe=false;s=replay(source,root);journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
+    }
+    StoryCheckpoint save()const{auto c=source;c.runtime=checkpointRuntime;c.savedAt=0;c.frame=s->frame;c.map=s->mapId;c.generation=s->mapGeneration;c.state=storyStateFingerprint(*s);c.journal=journal;c.boundary=s->retainedBoundary.value_or("");return c;}
+    bool ready()const{return s->canOpenFieldMenu()&&!moving(s->actors->at(0))&&!s->scene.message.active()&&!s->scene.sentences.awaitingInput()&&!s->loop->awaitingKey();}
+    void tick(unsigned keys=0,bool confirm=false){
+        const int oldMap=s->mapId;std::array<A,64> oldActors;for(unsigned i=0;i<64;++i)oldActors[i]=s->actors->at(i);
+        before=save();StoryInput input;input.keys=keys|(confirm?0x100000U:0U);input.confirm=confirm;journal.append(input);++attempts;
+        try{check(!applyStoryInput(*s,input).service,"unowned field service");}catch(const Unsupported&){boundary=true;after=save();maps.insert(s->mapId);throw;}
+        after=save();maps.insert(s->mapId);
+        if(s->mapId==oldMap)for(unsigned i=0;i<64;++i){const auto& a=s->actors->at(i);const auto& old=oldActors[i];
+            if(a[A::id]==-1||a[A::id]!=old[A::id]||a[A::state]!=2||old[A::state]!=2||(a[A::pattern]&~1)!=2||a.words==old.words)continue;
+            automaticActors.emplace(s->mapId,a[A::id]);++automaticTicks;
+            if(a[A::pixelX]!=old[A::pixelX]||a[A::pixelY]!=old[A::pixelY]){movedActors.emplace(s->mapId,a[A::id]);++movedTicks;}
+        }
+    }
+    void settle(unsigned stable=1){
+        unsigned held=0;
+        for(unsigned i=0;i<10000;++i){if(ready()){if(++held>=stable)return;}else held=0;
+            const bool input=s->scene.message.active()||s->scene.sentences.awaitingInput()||s->loop->awaitingKey();tick(0,input&&(attempts%8)==0);
+        }
+        throw NavigationStop("Field control did not return within the route budget");
+    }
+    FieldEventAt events(const std::vector<FieldCollisionActor>& actors){return [&,actors](FieldCell cell){return fieldAppearingEventAt(s->local,actors,cell,[&](const auto& e){return fieldEventAppears(e,s->banks);});};}
+    std::vector<unsigned> path(int gx,int gy){
+        const auto& player=s->actors->at(0);const int width=s->map.start.width,height=s->map.start.height;
+        if(gx<0||gy<0||gx>=width||gy>=height)throw NavigationStop("Route goal outside current map");
+        const int start=player[A::y]*width+player[A::x],goal=gy*width+gx;std::vector<int> previous(std::size_t(width)*height,-1),dirs(previous.size(),-1);std::queue<int> pending;previous.at(std::size_t(start))=start;pending.push(start);
+        auto actors=s->actors->collision(s->map,s->chipAttributes);const auto at=events(actors);constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};
+        while(!pending.empty()&&previous[std::size_t(goal)]<0){const int from=pending.front();pending.pop();const int x=from%width,y=from/width;actors[0].cell={player[A::layer],x,y};
+            for(unsigned d=0;d<4;++d){const int nx=x+dx[d],ny=y+dy[d];if(nx<0||ny<0||nx>=width||ny>=height)continue;const int next=ny*width+nx;if(previous[std::size_t(next)]>=0)continue;
+                if(fieldMovePass(s->map,s->chipAttributes,actors,0,0,d,at)!=FieldPass::open)continue;
+                previous[std::size_t(next)]=from;dirs[std::size_t(next)]=int(d);pending.push(next);
+            }
+        }
+        if(previous[std::size_t(goal)]<0)throw NavigationStop("No currently collision-open route to goal");
+        std::vector<unsigned> result;for(int n=goal;n!=start;n=previous[std::size_t(n)])result.push_back(unsigned(dirs[std::size_t(n)]));std::reverse(result.begin(),result.end());return result;
+    }
+    void go(int x,int y){
+        const int map=s->mapId;unsigned stalled=0;constexpr unsigned keys[]{0x20000,0x80000,0x10000,0x40000};
+        for(unsigned i=0;i<800;++i){settle();if(s->mapId!=map)return;const auto& p=s->actors->at(0);if(p[A::x]==x&&p[A::y]==y)return;
+            const auto plan=path(x,y);check(!plan.empty(),"path direction");const int px=p[A::x],py=p[A::y];tick(keys[plan.front()]);settle();
+            if(s->mapId!=map)return;const auto& next=s->actors->at(0);stalled=next[A::x]==px&&next[A::y]==py?stalled+1:0;
+            if(stalled>=8)throw NavigationStop("Native control did not advance along planned route");
+        }
+        throw NavigationStop("Route movement budget exhausted");
+    }
+    void talk(int id){
+        settle();std::optional<std::size_t> slot=s->actors->find(id);if(!slot)throw NavigationStop("Requested actor is not present");
+        const auto actor=s->actors->at(*slot);constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};std::size_t length=std::size_t(-1);int bestX=0,bestY=0;
+        for(unsigned d=0;d<4;++d){const int x=actor[A::x]+dx[d],y=actor[A::y]+dy[d];try{const auto plan=path(x,y);if(plan.size()<length){length=plan.size();bestX=x;bestY=y;}}catch(const NavigationStop&) {}}
+        if(length==std::size_t(-1))throw NavigationStop("No reachable tile beside actor");go(bestX,bestY);settle();
+        const auto& target=s->actors->at(*slot);const auto& player=s->actors->at(0);int d=-1;
+        for(unsigned j=0;j<4;++j)if(player[A::x]+dx[j]==target[A::x]&&player[A::y]+dy[j]==target[A::y])d=int(j);
+        if(d<0)throw NavigationStop("Actor moved away before interaction");
+        const auto snapshot=s->actors->collision(s->map,s->chipAttributes);if(fieldMovePass(s->map,s->chipAttributes,snapshot,0,0,unsigned(d),events(snapshot))==FieldPass::open)throw NavigationStop("Actor is nonblocking; choose a normal-input interaction position explicitly");
+        constexpr unsigned keys[]{0x20000,0x80000,0x10000,0x40000};tick(keys[d]);settle();tick(0,true);tick();settle(16);
+    }
+    void inspect(){
+        const auto& p=s->actors->at(0);std::cout<<"STATE "<<s->frame<<" map "<<s->mapId<<" generation "<<s->mapGeneration<<" player "<<p[A::x]<<','<<p[A::y]<<" layer "<<p[A::layer]<<" flags "<<p[A::flags]<<" ready "<<ready()<<'\n';
+        std::cout<<"CONTROL battle "<<s->battleGame.current<<" field_menu "<<s->fieldMenu.active()<<" message "<<s->scene.message.active()<<" key_wait "<<s->loop->awaitingKey()<<" name "<<s->scene.nameInput.active<<" help "<<s->scene.helpInput.active<<" fade "<<s->scene.fade.state<<" system5 "<<s->banks.system5.value_or(-99)<<" sync "<<s->loop->synchronousActive()<<" mode "<<s->scene.eventMode->current<<" next "<<s->scene.eventMode->next<<" action "<<p[A::action]<<" elapsed "<<p[A::elapsed]<<" duration "<<p[A::duration]<<'\n';
+        for(unsigned i=0;i<64;++i){const auto& a=s->actors->at(i);if(a[A::id]==-1)continue;std::cout<<"ACTOR "<<i<<" id "<<a[A::id]<<" cell "<<a[A::x]<<','<<a[A::y]<<" layer "<<a[A::layer]<<" state "<<a[A::state]<<" pattern "<<a[A::pattern]<<" flags "<<a[A::flags]<<" event_active "<<s->loop->eventActive(a[A::id])<<'\n';}
+        for(const auto& e:s->local)std::cout<<"EVENT "<<e.id()<<" type "<<unsigned(e.header[7])<<" boot "<<unsigned(e.header[8])<<" rect "<<unsigned(e.header[2])<<','<<unsigned(e.header[3])<<'+'<<unsigned(e.header[4])<<','<<unsigned(e.header[5])<<" appears "<<fieldEventAppears(e,s->banks)<<'\n';
+        for(std::size_t i=s->loop->trace().size()>12?s->loop->trace().size()-12:0;i<s->loop->trace().size();++i){const auto& l=s->loop->trace()[i];std::cout<<"TRACE event "<<l.event<<" block "<<l.block<<" source "<<l.sourceOffset<<'\n';}
+    }
+    void finish(){
+        observe=false;writeStoryCheckpoint(out/"route-before.ffs",before);writeStoryCheckpoint(out/"route-next.ffs",after);
+        auto sourceReplay=replay(source,root),beforeReplay=replay(before,root),afterReplay=replay(after,root);
+        auto altered=after;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"altered final fingerprint must reject");
+        std::ofstream json(out/"route.json");const auto& p=s->actors->at(0);
+        json<<"{\"runtime\":"<<quote(checkpointRuntime)<<",\"source_frame\":"<<source.frame<<",\"before_frame\":"<<before.frame<<",\"frame\":"<<after.frame<<",\"map\":"<<after.map<<",\"generation\":"<<after.generation<<",\"player_x\":"<<p[A::x]<<",\"player_y\":"<<p[A::y]<<",\"attempted_inputs\":"<<attempts<<",\"retained_boundary\":"<<(boundary?"true":"false")<<",\"reason\":"<<quote(after.boundary)<<",\"navigation_stop\":"<<quote(navigation)<<",\"source_before_final_replayed\":true,\"tamper_rejected\":true,\"state_injection\":false,\"player_save_writes\":false,\"automatic_actor_ticks\":"<<automaticTicks<<",\"automatic_actor_pixel_ticks\":"<<movedTicks<<",\"automatic_actors\":[";bool comma=false;for(const auto& id:automaticActors){if(comma)json<<',';comma=true;json<<'['<<id.first<<','<<id.second<<']';}json<<"],\"moved_automatic_actors\":[";comma=false;for(const auto& id:movedActors){if(comma)json<<',';comma=true;json<<'['<<id.first<<','<<id.second<<']';}json<<"],\"maps_observed\":[";comma=false;for(int map:maps){if(comma)json<<',';comma=true;json<<map;}json<<"],\"messages_observed\":[";comma=false;for(const auto& m:messages){if(comma)json<<',';comma=true;json<<"{\"frame\":"<<m.frame<<",\"map\":"<<m.map<<",\"bank\":"<<m.bank<<",\"id\":"<<m.id<<'}';}json<<"]}\n";check(bool(json),"route metadata");inspect();
+    }
+};
+void census(const std::filesystem::path& root,const std::filesystem::path& output){
+    unsigned maps=0,commands=0,skip=0,reset=0;std::set<std::pair<int,int>> affectedMaps;
+    std::ofstream json(output);json<<"{\"scope\":\"Static retail command sites across all indexed chapter/map records; affected sites are not guaranteed unlocks\",\"sites\":[";bool comma=false;
+    for(int chapter=0;chapter<=15;++chapter){const auto indexPath=root/("mpkh"+std::to_string(chapter)+".dat");if(!std::filesystem::exists(indexPath))continue;std::map<unsigned,Bytes> packs;
+        for(const auto& entry:mapPackIndex(Bytes::load(indexPath))){++maps;if(!packs.count(entry.pack))packs[entry.pack]=Bytes::load(root/("mpk"+std::to_string(chapter)+"_"+std::to_string(entry.pack)+".dat"));
+            const auto events=fieldEvents(mapPackChunk(packs.at(entry.pack),entry));
+            for(const auto& event:events)for(std::size_t i=0;i<event.commands.size();++i){++commands;const auto& command=event.commands[i];if(command.bytes.empty()||(command.bytes[0]!=0x30&&command.bytes[0]!=0x31))continue;
+                const auto opcode=command.bytes[0];skip+=opcode==0x30;reset+=opcode==0x31;affectedMaps.emplace(chapter,entry.mapId);if(comma)json<<',';comma=true;
+                json<<"{\"chapter\":"<<chapter<<",\"map\":"<<entry.mapId<<",\"event\":"<<event.id()<<",\"block\":"<<i<<",\"payload_offset\":"<<command.sourceOffset<<",\"opcode\":"<<unsigned(opcode)<<'}';
+            }
+        }
+    }
+    json<<"],\"map_records\":"<<maps<<",\"command_sites_scanned\":"<<commands<<",\"skip_mode_0x30_sites\":"<<skip<<",\"dialog_reset_0x31_sites\":"<<reset<<",\"affected_map_records\":"<<affectedMaps.size()<<"}\n";check(bool(json),"census output");std::cout<<"Dialog controls: "<<skip<<" skip-mode / "<<reset<<" reset sites across "<<affectedMaps.size()<<" map records\n";
+}
+}
+int main(int argc,char** argv){try{
+    if(argc==4&&std::string(argv[1])=="census"){census(argv[2],argv[3]);return 0;}
+    check(argc==7,"Expected inspect/run assets/checkpoint/metrics/route-file/output");Route r(argv[2],argv[3],argv[4],argv[6]);if(std::string(argv[1])=="inspect"){r.inspect();return 0;}
+    check(std::string(argv[1])=="run","route mode");std::ifstream file(argv[5]);check(bool(file),"route input file");observe=true;std::string line;
+    try{while(std::getline(file,line)){std::istringstream row(line);std::string command;row>>command;if(command.empty()||command[0]=='#')continue;std::cout<<"ROUTE "<<line<<'\n';
+        if(command=="map"){int id;row>>id;if(r.s->mapId!=id)throw NavigationStop("Route expected another map");}
+        else if(command=="go"){int x,y;row>>x>>y;r.go(x,y);}
+        else if(command=="talk"){int id;row>>id;r.talk(id);}
+        else if(command=="step"){unsigned d;row>>d;check(d<4,"cardinal route step");constexpr unsigned keys[]{0x20000,0x80000,0x10000,0x40000};r.settle();r.tick(keys[d]);r.settle();}
+        else if(command=="confirm"){r.tick(0,true);r.tick();r.settle(16);}
+        else if(command=="wait"){unsigned count;row>>count;for(unsigned i=0;i<count;++i)r.tick();}
+        else if(command=="settle")r.settle(16);
+        else if(command=="inspect")r.inspect();else throw std::runtime_error("Unknown route instruction");check(bool(row),"truncated route instruction");
+    }}catch(const Unsupported& e){if(!r.boundary)r.navigation=std::string("Planning boundary: ")+e.what();std::cout<<"STOP "<<e.what()<<'\n';}
+    catch(const NavigationStop& e){r.navigation=e.what();std::cout<<"NAVIGATION "<<e.what()<<'\n';}
+    r.finish();return 0;
+}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

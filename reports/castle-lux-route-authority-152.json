@@ -1,0 +1,67 @@
+{
+  "date": "2026-11-05",
+  "oracle_commit": "a966923aae670491b05fa6e6eec4a02ac998b168",
+  "pins": [
+    {
+      "commit": "a966923aae670491b05fa6e6eec4a02ac998b168",
+      "path": "docs/formats/events.md",
+      "sha256": "eac52b73c4ed6c135020daa146cf0a93bf5b2eadc080ec3aeeb3a16ba1f228f7"
+    },
+    {
+      "commit": "a966923aae670491b05fa6e6eec4a02ac998b168",
+      "path": "docs/development/contract_ffseraph_event_vm.md",
+      "sha256": "8000143d32d5510fa6b70c087f5fb7c5be91090a8c1958b4743dd58877420b1f"
+    },
+    {
+      "commit": "a966923aae670491b05fa6e6eec4a02ac998b168",
+      "path": "ffd/field/vm_vars.py",
+      "sha256": "2ffc03bd30b4e2bea0ea550c8d9b9bf68be57831d6db97419c1dc051ebc0aa63"
+    },
+    {
+      "commit": "a966923aae670491b05fa6e6eec4a02ac998b168",
+      "path": "ffd/field/dialog_ops.py",
+      "sha256": "833cfeb4c8885e337c8baeecc29491977474518e0e2a1b65c12378007d849da6"
+    },
+    {
+      "commit": "a966923aae670491b05fa6e6eec4a02ac998b168",
+      "path": "ffd/field/message.py",
+      "sha256": "560721abef59af7eb637612deefaf3c97e3157de40182e24903b0f90ca21e80d"
+    },
+    {
+      "commit": "a966923aae670491b05fa6e6eec4a02ac998b168",
+      "path": "ffd/field/map_load.py",
+      "sha256": "ee363dbb9beea0103ec33a07fabf0a10056237bdacddac169407d82e1e9ebae0"
+    },
+    {
+      "commit": "a966923aae670491b05fa6e6eec4a02ac998b168",
+      "path": "ffd/text/field_text.py",
+      "sha256": "2bbae72cc412abf1dc7329a317bb027d8d246bbe01f12a431fa54e2c157abf70"
+    },
+    {
+      "commit": "a966923aae670491b05fa6e6eec4a02ac998b168",
+      "path": "tests/fixtures/field_dialog_vectors.json",
+      "sha256": "c09a85bd183b3788e21feb45189d3e38499d595c16cd9b5b6e69bddcfe54cad5"
+    }
+  ],
+  "portable_schema": "fforacle.field.vm/1",
+  "original_binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "selected_original_vectors_replayed": {
+    "0x31": 12,
+    "0x30": 8
+  },
+  "new_original_calls": 0,
+  "classification": "IMPLEMENTATION GAP",
+  "genuine_re_blockers": [],
+  "adoption": {
+    "opcode_controls": "ADOPT NOW: exact stores and SetMessageNextMode(0) hook",
+    "message_lifecycle": "ALREADY OWNED: reuse existing message next-mode/advance behavior",
+    "display_gate": "ADOPT NOW as a separately scoped text-contract subset: suppress speaker name/show money when byte5b0 is set",
+    "wider_presentation": "REVIEW ONLY: not needed for the dialogue-control batch"
+  },
+  "next_batch": "Generic dialogue/display controls: SetSkipMode0x30 and ResetMessageMode0x31",
+  "limits": [
+    "Portable dialog vectors cover VM stores/frame/hook arguments, not the whole message/draw lifecycle.",
+    "No new ARM executions or whole-field GPU claim.",
+    "The text model clarifies byte5b0 controls speaker/money windows; do not implement it as guessed fast-forward behavior."
+  ]
+}

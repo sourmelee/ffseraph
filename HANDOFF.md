@@ -1,5 +1,37 @@
 # FFSeraph next-session handoff
 
+## Live story boundary — Lux arrival, 2026-11-05 (runtime0.1.152)
+
+The ordinary-input route now reaches13835/map500/generation22/player33,33.
+Read `reports/castle-lux-route-152.md` and the route/authority/census/validation
+manifests. Source is the committed NPC13579 courtyard checkpoint. Wedge's
+current branch remains a gate denial; the route returns via map1 and enters
+Lux. The arrival scene stops at event10/block15/payload14792/opcode0x31:
+`Unimplemented field opcode 49 at event 10 block 15 at event 10 block 15 offset 14792`.
+Before/failure share a frame number but differ as complete states and journals.
+
+This is IMPLEMENTATION GAP. Oraclea966923 already specifies ResetMessageMode:
+clear5b0/5b1 and SetMessageNextMode(0). Its related0x30 mode flag also controls
+speaker/money windows in the newer text contract. Recommend one generic
+dialogue/display-control batch0x30/0x31, then resume Lux's arrival scene.
+The static scan has387 reset/94 mode-store sites across296 indexed map records;
+these are potential affected sites, not full-scene unlocks. Twelve reset/eight
+mode-store upstream original vectors replay on the pinned model. No new RE
+blocker or broad presentation adoption is needed.
+
+The complete route adds map500 as the tenth reached map. Eight NPC records
+show natural automatic-owner updates and three show pixel movement. Independent
+full journals agree; source/before/failure replay and altered failure rejects.
+Before/stop exact-frame renders are inspected. Runtime and admission remain
+unchanged; five focused tests pass and the existing257-test build is reused.
+All2,980 historical hashes/four real saves verify. No old evidence is rewritten.
+
+The probe sends the frontend's Enter key bit as well as confirm; omitting the
+raw key leaves the script key wait pending and is not a runtime defect. Native
+game controls/collision remain authoritative. No script/event/flag/party state
+injection occurs. Keep the unrelated Mobile launcher untracked. Commit every
+completed milestone locally; never push.
+
 ## Current0.1.152 — NPC auto-wander and playable Castle Lux gate
 
 The generic flat cardinal GetPassFlags/MoveCharaAuto batch is complete after

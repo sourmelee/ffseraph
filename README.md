@@ -3,7 +3,7 @@
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
 Started 2026-09-19. Native reconstruction version **0.1.152**.
-Current checkpoint notes updated 2026-11-04.
+Current checkpoint notes updated 2026-11-05.
 
 The **generic NPC automatic-movement owner** now carries the live route past
 the Castle Lux wandering boundary, through the gate dialogue and back to normal
@@ -11,6 +11,10 @@ field control. The complete NPC census records264 isolated owner passes and108
 motor-wrap gaps across372 records. All257 Release tests pass. Battle admission
 remains67 learned IDs, with unchanged full-corpus entry outcomes.
 See [NPC movement](docs/FIELD_AUTO.md) and [the milestone](reports/npc-wander-0.1.152.md).
+
+The live route has since reached Lux's arrival scene on map500, the tenth
+distinct map, and its generic dialogue-reset boundary. The next priority is the
+shared dialogue/display controls. See [the live route](reports/castle-lux-route-152.md).
 
 Development now uses **whole-corpus capability batches**, with retail abilities
 as conformance specimens. The first review inventories all magic/command/BSC

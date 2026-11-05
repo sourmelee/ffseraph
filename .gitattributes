@@ -673,3 +673,9 @@ src/field_auto.* text eol=lf
 tests/field_auto_tests.cpp text eol=lf
 docs/FIELD_AUTO.md text eol=lf
 tools/battle_capability_census.py text eol=lf
+tools/castle_lux_route* text eol=lf
+reports/castle-lux-route-*.ffs -text
+reports/castle-lux-route-*.json text eol=lf
+reports/castle-lux-route-*.md text eol=lf
+reports/castle-lux-route-*.txt text eol=lf
+reports/castle-lux-route-*.log text eol=lf

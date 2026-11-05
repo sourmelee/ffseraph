@@ -1,0 +1,11 @@
+map 600
+talk 5
+go 23 47
+settle
+go 23 60
+settle
+map 1
+go 67 68
+settle
+map 500
+inspect

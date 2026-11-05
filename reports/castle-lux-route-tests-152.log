@@ -1,0 +1,15 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start   2: field_auto_contracts
+1/5 Test   #2: field_auto_contracts ..............   Passed    0.24 sec
+    Start  89: field_key_wait_contracts
+2/5 Test  #89: field_key_wait_contracts ..........   Passed    0.08 sec
+    Start  91: field_map_change_contracts
+3/5 Test  #91: field_map_change_contracts ........   Passed    0.06 sec
+    Start 126: field_pause_mode_contracts
+4/5 Test #126: field_pause_mode_contracts ........   Passed    1.30 sec
+    Start 134: field_event_reference_contracts
+5/5 Test #134: field_event_reference_contracts ...   Passed    0.18 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   2.03 sec

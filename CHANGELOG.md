@@ -1,5 +1,14 @@
 # Changelog
 
+## Story evidence — 2026-11-05 (runtime remains0.1.152)
+
+- Resume the Castle Lux route through the world map to Lux's arrival scene;
+  preserve the exact0x31 dialogue-reset boundary and independent full journals.
+- Record the tenth reached map, eight naturally exercised NPC records, a
+  complete metadata-only control-family census and pinned Oracle authority.
+- Keep runtime, admission, real saves and historical artifacts intact. Recommend
+  the generic0x30/0x31 dialogue/display controls as the next story capability.
+
 ## 0.1.152 — 2026-11-04: generic NPC automatic movement
 
 - Integrate shared actor pass masks, NPC selection, current-parameter waits,
