@@ -14,6 +14,7 @@
 #include "field_auto.h"
 #include "field_actor_appearance.h"
 #include "battle_victory.h"
+#include "battle_item_result.h"
 #include "battle_poison.h"
 #include "battle_magic_factors.h"
 #include "battle_attack_factor.h"
@@ -1169,6 +1170,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             if(legacyBoundaryValidation_=="BattleScene retained BattleScaduleWin phase 2 requires EXP/AP distribution and result ownership: formation 4 from Map 1")
                                 throw Unsupported("BattleScaduleWin phase 2 requires EXP/AP distribution and result ownership");
                             BattleVictoryContinuationServices end;end.activePartyCount=5;
+                            end.retainItemResultBoundary=battleItemResultLegacyBoundary(legacyBoundaryValidation_);
                             end.addExp=[this](int slot,int amount){addBattleMemberExp(battlePersistent,party_,memberTables,slot,amount);record("BattleScaduleWin.AddExp");};
                             end.levelUp=[this](int slot){const bool up=levelUpBattleMember(battlePersistent,party_,memberTables,slot,[this](auto& m){refreshBattleMember(battlePersistent,m,memberTables);});record("BattleScaduleWin.LevelUp");return up;};
                             end.topMessage=[this](int id){startBattleTopMessage(battle,fieldNameText(battleMessages_.at(id),names),-1);};
@@ -1358,6 +1360,27 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     resources.palette.controllers,battlePersistent.random,[this](const char* phase) {record(phase);},
                     [this] {battleEffects.checkAnimations(*scene.effects);},
                     [this] {battleEffects.exec(*scene.effects,resources,battle,battleModels,[this](int id) {scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};});});
+            } else if(sceneState==3) {
+                const auto pressed=keys&~previousBattleKeys_;previousBattleKeys_=keys;
+                BattleMainInput input;input.confirm=confirm || (pressed&0x100000U)!=0;
+                BattleMainGateServices gates;
+                gates.objectsMoving=[this]{return battleMainObjectsMoving(battle,*scene.effects,battleModels,battleInit,battleEnemies);};
+                gates.effectsPlaying=[this]{return battleMainEffectsPlaying(*scene.effects);};
+                gates.reserveSE=[this](int id){scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
+                if(!pollBattleMainWait(battle,input,gates)) {
+                    // Validate the complete bag update before publishing it, so
+                    // a missing later resource retains a recoverable boundary.
+                    std::optional<FieldItemInventory> next;
+                    if(battle.view().i32(0x6df4)==0) {
+                        if(!banks.inventory)throw Unsupported("BattleResult requires original inventory");
+                        next=*banks.inventory;
+                    }
+                    stepBattleItemResult(battle,[&](int id,int count){addEquipmentInventoryItem(*next,battlePersistent,id,count);});
+                    if(next)*banks.inventory=std::move(*next);
+                    record("BattleResult");
+                }
+                // State3 deliberately omits BattleMain, the scheduler, message
+                // timers and the effect/screen tail (Oracle scene contract).
             } else if(sceneState==4) {
                 BattleEndServices ending;
                 ending.record=[this](const char* phase){record(phase);};

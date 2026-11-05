@@ -2,18 +2,19 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.156**.
+Started 2026-09-19. Native reconstruction version **0.1.157**.
 Current checkpoint notes updated 2026-11-05.
 
-**Config, Quick Save and Save now work from the party menu.** Config exposes
-seven gameplay/audio controls. Quick Save uses a dedicated file and title
-continuation; Save keeps the original location restrictions and existing slot
-protections. All262 Release tests pass, with unchanged whole-battle outcomes.
-See [the milestone](reports/menu-system-milestone-156.md) and
-[controls and save behavior](docs/MENU_SYSTEM.md).
+**Config, Quick Save and Save work from the party menu, and the retained
+item-reward battle stop is fixed.** The shared result screen grants drops once,
+waits for confirmation and returns to the field. Its captured Android fight now
+finishes with one Potion. All639 positive retail item ids pass76,680 result-entry
+contexts; whole-battle admissions remain unchanged. See
+[the item-result milestone](reports/item-result-milestone-157.md) and
+[menu controls and save behavior](docs/MENU_SYSTEM.md).
 
-Lux's arrival is complete, with player control at15181/map500. Story advancement
-is on hold while menus and the retained battle item-reward stop are addressed.
+Lux's arrival remains complete, with player control at15181/map500. This menu/
+battle-recovery work does not advance the story.
 The preceding [frequency milestone](reports/actor-frequency-milestone-155.md)
 verifies317 retail subsequences and231 completed prescribed queues.
 

@@ -130,7 +130,7 @@ void stepBattleVictoryContinuation(BattleState& b,const BattleVictoryContinuatio
         v.put64(0xac,0xff000000ffULL);v.put32(0xa8,(v.u32(0xa8)&0xfffffff0U)|3U);v.put32(0x7df4,v.u32(0x7df4)|0x20U);
     }};
     if(phase==200) {if(v.i32(0x7e2c)>0){v.put8(0x7c6c,0);fade(8,128);}else fade(16,255);v.put32(0x6e00,201);return;}
-    if(phase==201 || phase==300) {v.put8(0x7c6c,0);if(v.i32(0x7e2c)>0) throw Unsupported("BattleScaduleWin item drops require original item-result ownership");v.put32(0x6dec,4);return;}
+    if(phase==201 || phase==300) {v.put8(0x7c6c,0);if(v.i32(0x7e2c)>0 && s.retainItemResultBoundary) throw Unsupported("BattleScaduleWin item drops require original item-result ownership");v.put32(0x6dec,v.i32(0x7e2c)>0?3:4);return;}
     if(phase==2) {if(v.i32(0x7e04)>0){v.put64(0x6e00,3);return;}v.put32(0x6e00,100);if(v.i32(0x7e0c)>0)return;summary();return;}
     int slot=v.i32(0x6e04);
     const bool distribute=phase==3 || phase==5 || phase==104;

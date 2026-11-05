@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.156 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.157 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -52,6 +52,7 @@ target_sources(seraph_core PRIVATE src/battle_action_request.cpp src/battle_phys
 target_sources(seraph_core PRIVATE src/battle_damage.cpp src/battle_damage_apply.cpp)
 target_sources(seraph_core PRIVATE src/battle_death.cpp)
 target_sources(seraph_core PRIVATE src/battle_victory.cpp)
+target_sources(seraph_core PRIVATE src/battle_item_result.cpp)
 target_sources(seraph_core PRIVATE src/particle_runtime.cpp src/battle_disappearance.cpp src/battle_target_order.cpp src/battle_poison.cpp)
 target_sources(seraph_core PRIVATE src/battle_counter.cpp src/battle_menu.cpp)
 target_sources(seraph_core PRIVATE src/battle_controls.cpp src/battle_command_commit.cpp)
@@ -1086,6 +1087,19 @@ add_test(NAME actor_frequency_contracts COMMAND seraph_actor_frequency_tests "${
 add_executable(seraph_menu_system_tests tests/menu_system_tests.cpp)
 target_link_libraries(seraph_menu_system_tests PRIVATE seraph_core seraph_audio)
 add_test(NAME menu_system_contracts COMMAND seraph_menu_system_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/menu_system_arm_156.txt" "${CMAKE_BINARY_DIR}/menu-system-contracts")
+add_executable(seraph_item_result_tests tests/item_result_tests.cpp)
+target_link_libraries(seraph_item_result_tests PRIVATE seraph_core)
+add_test(NAME battle_item_result_contracts COMMAND seraph_item_result_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/item_result_oracle_157.fov")
+add_executable(seraph_item_result_story_probe tools/item_result_story_probe.cpp)
+target_link_libraries(seraph_item_result_story_probe PRIVATE seraph_core)
+add_executable(seraph_item_result_census tools/item_result_census.cpp)
+target_link_libraries(seraph_item_result_census PRIVATE seraph_core)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb/boot_data.dat")
+    add_test(NAME battle_item_result_retail COMMAND seraph_item_result_census "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_BINARY_DIR}/item-result-retail-157.json")
+    add_test(NAME battle_item_result_live_story COMMAND seraph_item_result_story_probe run "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb"
+        "${CMAKE_CURRENT_SOURCE_DIR}/reports/item-result-original-stop-151.ffs" "${CMAKE_CURRENT_SOURCE_DIR}/reports/item-result-original-before-151.ffs"
+        "${CMAKE_CURRENT_SOURCE_DIR}/reports/map-name-desktop-widths-150.txt" "${CMAKE_BINARY_DIR}/item-result-ctest-157")
+endif()
 if(TARGET ffseraph_narration AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb/boot_data.dat")
     add_test(NAME system_menu_frontend COMMAND ffseraph_narration "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb"
         --system-menu-test "${CMAKE_BINARY_DIR}/menu-system-frontend-156"

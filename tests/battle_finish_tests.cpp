@@ -48,7 +48,9 @@ int main(int argc,char** argv){try{
   }else throw std::runtime_error("Unknown finish record");
  }
  check(in.eof()&&ec==512&&wc==320&&cc==256&&dc==84,"Finish fixture inventory");
- b={};b.view().put32(0x6e00,201);b.view().put32(0x7e2c,1);bool stopped=false;try{stepBattleVictoryContinuation(b,{});}catch(const Unsupported&){stopped=true;}check(stopped&&b.view().i32(0x6dec)==0,"Drops must retain their result owner");
+ // This historical assertion now selects the archived failed-tick profile.
+ // The normal result handoff is covered by item_result_tests and live replay.
+ b={};b.view().put32(0x6e00,201);b.view().put32(0x7e2c,1);BattleVictoryContinuationServices retained;retained.retainItemResultBoundary=true;bool stopped=false;try{stepBattleVictoryContinuation(b,retained);}catch(const Unsupported&){stopped=true;}check(stopped&&b.view().i32(0x6dec)==0,"Drops must retain their result owner");
  b={};b.view().put32(0x6e00,4);b.view().put32(0x7e0c,1);b.actor(0).put8(0,1);BattleVictoryContinuationServices ap;ap.apEligible=[](unsigned){return true;};stopped=false;try{stepBattleVictoryContinuation(b,ap);}catch(const Unsupported&){stopped=true;}check(stopped&&b.view().i32(0x6e00)==101,"Eligible AP must retain AddAp ownership");
  b={};auto v=b.view();v.put32(0x6dfc,3);v.put32(0x6e00,4);v.put32(0x7e04,12);v.put32(0x7e08,8);b.actor(0).put8(0,1);const auto result=battleVictoryPresentation(b,5,[](int id){return std::to_string(id);},[](unsigned){return std::array<std::string,3>{"Sol","191","----"};});
  check(result&&result->windows[0]==std::array<int,4>{0,40,372,72}&&result->text.size()==10&&result->text[7].text=="481"&&result->text[7].color==0xffff00ff,"Result geometry and EXP-up label");

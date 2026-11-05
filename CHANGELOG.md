@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.157 — 2026-11-05: generic battle item results
+
+- Complete both victory handoffs to the shared result scene: grant drops once,
+  preserve the original wait/fade, display item results and return to the field.
+- Consume existing original result/scene and verified text contracts directly;
+  retain stack caps, key-item handling, slot order and inactive-bag isolation.
+- Verify the complete archived Android stop before safe-prefix recovery. The
+  captured formation1 fight returns field control with one Potion and no extra RNG.
+- Cover639 retail item records in76,680 result-boundary contexts, four deterministic
+  checkpoints and265 covered Release checks; whole-battle admissions unchanged.
+- Keep player saves/historical evidence intact and story progression on hold.
+
 ## 0.1.156 — 2026-11-05: Config, Quick Save and Save
 
 - Add seven Config controls backed by original gameplay values and real audio

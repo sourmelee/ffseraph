@@ -1,0 +1,75 @@
+{
+  "runtime": "0.1.157",
+  "baseline_commit": "68b2b4eb09a8a397af72ab9973fca9c6b336da3e",
+  "previous_manifest": "reports/menu-system-fixtures-156.json",
+  "artifacts": [
+    {
+      "path": "docs/BATTLE_ITEM_RESULT.md",
+      "sha256": "7bbcc4767cd13265a94a4cc8de7b397b1a1616668a257e0f29726d14ad986ed8"
+    },
+    {
+      "path": "tests/fixtures/item_result_oracle_157.fov",
+      "sha256": "16ac425615c0d8698601f1552f155fa3e5bafaa8f909af7245049bbc72c97260"
+    },
+    {
+      "path": "reports/item-result-authority-157.json",
+      "sha256": "03eb9dbe94b163493b21f237ad88c78838390594a6f74d293740b8976f30cc9b"
+    },
+    {
+      "path": "reports/item-result-baseline-156.json",
+      "sha256": "3a449ea73f7dea294652ecc0b8ff7ef0be62c195065f8ceb3952926e0c2c75c3"
+    },
+    {
+      "path": "reports/item-result-battle-census-157.json",
+      "sha256": "0c2120c8aba7ca280ad4083bba4faf059879bc3dfdb9dc936fef5d1bbec90f48"
+    },
+    {
+      "path": "reports/item-result-before-157.ffs",
+      "sha256": "ae010788a4f1a48d6349f56945578725c1d11d7e3351a9894aec40540fd82388"
+    },
+    {
+      "path": "reports/item-result-ctest-157.log",
+      "sha256": "da2d69668d51741b5d4d41eac242103f8e309113ead6c7d037b901a1e29f08ba"
+    },
+    {
+      "path": "reports/item-result-dismissed-157.ffs",
+      "sha256": "0e9ffd46ca5ce52f8666168e8d5dc891df8de60f74b7703aa73307e081a56388"
+    },
+    {
+      "path": "reports/item-result-entry-157.ffs",
+      "sha256": "f5b23f842a5aaaeb06cba0bbb2a0769111e2cd032f35ba7dbf18540c0a51abc0"
+    },
+    {
+      "path": "reports/item-result-focused-rerun-157.log",
+      "sha256": "45cb3228d14692dee496ec5346f94357bda81e29ec8d41d4ba44f396aef61148"
+    },
+    {
+      "path": "reports/item-result-milestone-157.md",
+      "sha256": "93c0c42f8a6a8cde613709971c3fc322f5aedebde9594a7eedf3c1381dac4a09"
+    },
+    {
+      "path": "reports/item-result-original-before-151.ffs",
+      "sha256": "111cba6c1416209425b7c64e4f47bc7762850f277828b424532e46837c6b30c1"
+    },
+    {
+      "path": "reports/item-result-original-stop-151.ffs",
+      "sha256": "48fc4be70fb9dcc7fee8cbc562b384b53a05a0397c54aaa9c430cbf256011f06"
+    },
+    {
+      "path": "reports/item-result-retail-census-157.json",
+      "sha256": "5389dc892ce4635fb38bc259c4a23e338507c36cd8b92ac2762c1adcb8984b9a"
+    },
+    {
+      "path": "reports/item-result-returned-157.ffs",
+      "sha256": "757e6b8b9e45be1457bce384987291cbaafcd85142b7e459bd4fb0096e4692ca"
+    },
+    {
+      "path": "reports/item-result-story-157.json",
+      "sha256": "c91b4836066b85d924bf0b52ac148d637603c8ea158ebcde3b7fe66de935883e"
+    },
+    {
+      "path": "reports/item-result-validation-157.json",
+      "sha256": "26ca69b6d27fa9398a40fbca4cfe7dc5d9aee20c23d4932e8b0dbf9ad965b2d4"
+    }
+  ]
+}

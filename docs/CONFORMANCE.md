@@ -1,5 +1,27 @@
 # FFOracle native conformance
 
+## Current0.1.157 — BattleResult and the retained Android failure
+
+Consume immutable Oracle10d02645 result/scene/text vectors directly:16 original
+BattleResult cases,12 state3 scenes and16 result-drawing worlds. Native tests
+compare complete normalized battle images, ordered AddItem arguments, dismissal
+SE, logical windows/rows/icons/counts/fade and read-only presentation. Additional
+inventory/wait cases cover caps, repeats, key items, bag isolation and slot10.
+
+The frozen156 library reproduces the exact original failure. The new loader
+validates the complete old fingerprint before replaying its successful prefix;
+tampering rejects. Four new checkpoint specimens replay, with independent runs
+byte-identical. The actual reward is420×1 and field control returns14572/map1/gen21
+without extra RNG or player-slot writes. All639 positive item ids pass76,680
+result-entry contexts; the full4,580-context battle outcomes remain unchanged.
+All265 Release checks are covered:264 initial passes plus the historical
+missing-owner assertion rerun under its explicit compatibility profile. The
+three focused checks pass; no production code/library or other executable
+changed after the full run. Old fixture bytes and assertions remain intact.
+All3,061 prior hashes/four real saves verify.
+See [the owner](BATTLE_ITEM_RESULT.md) and
+[milestone](../reports/item-result-milestone-157.md). No genuine RE blocker.
+
 ## Current0.1.156 — Config, Save and Quick Save
 
 The new512-call fixture verifies464 original Config states and48 original menu

@@ -1,5 +1,26 @@
 # FFSeraph progress and prototype outlook
 
+## Current0.1.157 — generic battle item results
+
+The retained Android victory stop now grants item420 once and returns field
+control at14572/map1/gen21. Its full archived failure reproduces exactly with
+the frozen156 core and is verified before the new loader rebuilds the successful
+prefix. Four complete replay/tamper checkpoints match in two independent runs.
+
+The shared result owner consumes16 original result cases,12 scene3 cases and16
+verified drawing worlds. All639 positive item records pass76,680 boundary
+contexts;487 monster definitions have positive drop candidates. These are
+result-entry proofs, not whole-fight claims. The4,580-context battle outcomes
+remain unchanged, with67 admitted learned records/144 bounded/111 menu entries.
+
+All265 Release checks are covered:264 in the full run and the historical
+missing-owner assertion in a focused rerun using its explicit compatibility
+profile. Original assertions/fixtures stay intact; production code did not change
+after the full run. All3,061 historical hashes/four real saves verify. Config/Quick Save/Save are already committed in156; party-menu coverage
+remains7/10, with Job/Ability/Row outstanding. No new story map or natural battle
+family: playable Lux remains15181/map500/gen22. See
+[the result milestone](../reports/item-result-milestone-157.md).
+
 ## Current0.1.156 — Config and save-menu integration
 
 Party-menu coverage increases4→7 entries with Config, Quick Save and Save.

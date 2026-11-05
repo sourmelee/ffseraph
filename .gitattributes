@@ -721,3 +721,13 @@ reports/menu-system-*.json text eol=lf
 reports/menu-system-*.md text eol=lf
 reports/menu-system-*.log text eol=lf
 reports/menu-system-*.txt text eol=lf
+
+src/battle_item_result.* text eol=lf
+tests/item_result* text eol=lf
+tests/fixtures/item_result_oracle_157.fov -text
+tools/item_result* text eol=lf
+docs/BATTLE_ITEM_RESULT.md text eol=lf
+reports/item-result-*.ffs -text
+reports/item-result-*.json text eol=lf
+reports/item-result-*.md text eol=lf
+reports/item-result-*.log text eol=lf

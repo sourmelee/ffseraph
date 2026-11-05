@@ -1,0 +1,70 @@
+{
+  "oracle_commit": "10d02645de06db1880a7a95488c8aeeff42ece88",
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "evidence": [
+    {
+      "path": "ffd/battle/victory.py",
+      "git_sha256": "975dc917d06af631a0d20aac432fd2e92b536e7b51d16e0b3baf5775750c700c"
+    },
+    {
+      "path": "ffd/battle/actor.py",
+      "git_sha256": "253f0446a707789df73b0f52fccebe193023c67450ab14935e0c817deb10edc3"
+    },
+    {
+      "path": "ffd/battle/vectors.py",
+      "git_sha256": "decf2ee734566d7d3031def49c3dc122029c0a797bc362889ea4edf72a2165ed"
+    },
+    {
+      "path": "ffd/battle/escape.py",
+      "git_sha256": "eed03c2703a934ed61c776132ceae231d1ec2f4aa24029d00232d2f6c160b6d1"
+    },
+    {
+      "path": "ffd/battle/text.py",
+      "git_sha256": "9f4cd58d4a146d30768974664400c21e3b74b0b2aa4943489c1b24111002b53f"
+    },
+    {
+      "path": "ffd/battle/text_vectors.py",
+      "git_sha256": "c5e8bd66d6f097f3431d2dc8228c9477c49e401164373df0a89a1e4cbb916b61"
+    },
+    {
+      "path": "ffd/shops/model.py",
+      "git_sha256": "b40ae72504e402b457c13140cb5ca9b0ab8fc5ac0bd70440708d76eba6ef1720"
+    },
+    {
+      "path": "tests/fixtures/battle_oracle_vectors.json",
+      "git_sha256": "110ecec1b9354f9f135f8e462fff848668a112ce884fd52f5de4e87fecb166ae"
+    },
+    {
+      "path": "tests/fixtures/battle_text_vectors.json",
+      "git_sha256": "5962e4d8f1495aecba26b73d5d34b33d2589f56481d15cf5b49b0c00cb604ec4"
+    },
+    {
+      "path": "docs/formats/battle_resolution.md",
+      "git_sha256": "a4a84037f44e60f2136c487240fb8fc94f93d492c55e61855c867a195f8e5bf5"
+    },
+    {
+      "path": "docs/formats/battle_text.md",
+      "git_sha256": "423a84e9eb01930a585e0eb2699a5d1b484f12be5dbc249ddf983b963865629c"
+    }
+  ],
+  "fixture_sha256": "16ac425615c0d8698601f1552f155fa3e5bafaa8f909af7245049bbc72c97260",
+  "result_cases": 16,
+  "scene3_cases": 12,
+  "result_draw_vectors": 16,
+  "existing_original_vectors_consumed": true,
+  "new_original_executions": 0,
+  "presentation_dispatch_source": {
+    "path": "../Decomp/Functions/libjniproxy_c.c",
+    "sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
+    "function": "BattleClass::BattleSceneDraw(MtxGraphics3D*)",
+    "observation": "Scene3 draws BattleDraw first, then BattleResultDraw; supplements the result-text contract at the frontend boundary"
+  },
+  "prescribed_services": [
+    "Result vectors record AddItem arguments; bag behavior is checked separately against the existing AddItem owner",
+    "Scene3 manager movement/effect queries return false, matching the existing vectors; SE1 is recorded",
+    "ReserveSoft is consumed by the existing scene caller; font raster/window skin remain existing PC seams"
+  ],
+  "scope": "Existing ARM expectations projected to scene scalars/ordered AddItem/SE; complete normalized BC image unchanged outside them. ResultDraw logical windows/rows/icons/counts/fade consume the verified text model; font raster remains a PC seam.",
+  "global_pins_moved": false,
+  "genuine_re_blockers": []
+}

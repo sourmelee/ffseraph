@@ -1,5 +1,37 @@
 # FFSeraph next-session handoff
 
+## Current0.1.157 — item-reward stop recovered; requested menus complete
+
+Config, Quick Save and Save are committed in68b2b4eb09a8a397af72ab9973fca9c6b336da3e
+(156). Read docs/BATTLE_ITEM_RESULT.md and reports/item-result-milestone-157.md
+plus the157 authority/census/story/validation/fixture manifest. The shared
+BattleResult owner resolves the retained Android formation1 stop. The frozen156
+core still reproduces the original14535/map1/gen20 fingerprint; the new loader
+verifies that full failure before rebuilding its successful prefix. Four new
+checkpoints replay and reject tampering; two independent runs match exactly.
+
+Actual field control returns14572/map1/gen21, with item420 once0→1 and RNG
+1092 unchanged. Result waits exclude BattleMain/scheduler/screen tail. The
+newer Oracle battle-text contract covers the result presentation despite an
+older battle_resolution presentation-residue note. Scoped Oracle10d02645;
+global pins unchanged. No additional original captures or genuine RE blocker.
+
+All639 positive retail item records pass76,680 result-entry contexts;487 monster
+definitions have positive drop candidates. These are boundary proofs, not all
+fights completed. The existing4,580-context battle outcomes/admission predicates
+remain unchanged (67/144/111). All265 Release checks are covered:264 passed the full run; the historical
+missing-drop-owner test now explicitly selects its compatibility profile and
+passes a three-test focused rerun. Assertions/old fixtures are unchanged. The
+production library and all other executables stayed exact after the full run.
+All3,061 prior hashes, four real saves,119 frozen headers/library and siblings
+verify. No real save writes, story advancement or push. Preserve every
+original item-stop file and the unrelated Mobile launcher.
+
+The user's current menu priorities and reported item stop are addressed by156
+and157. Live story remains playable Lux15181/map500/gen22, ten reached maps.
+Job, Ability and Row are the remaining party-menu families. Do not resume story
+within this fix; select subsequent subsystem/story work as a new milestone.
+
 ## Current0.1.156 — system menus; item rewards next; story on hold
 
 The user prioritized Config, Quick Save and Save before any more story work.

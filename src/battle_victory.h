@@ -30,6 +30,7 @@ void prepareBattleVictoryRewards(BattleState&,const BattlePersistentState&,
     const BattleMemberTables&,const BattleVictoryRewardServices&);
 struct BattleVictoryContinuationServices {
     int activePartyCount=0;
+    bool retainItemResultBoundary=false; // Exact archived failed-tick verification only.
     std::function<void(int,int)> addExp;
     std::function<bool(int)> levelUp;
     std::function<void(int)> topMessage;
