@@ -1,5 +1,22 @@
 # FFOracle native conformance
 
+## Current0.1.156 — Config, Save and Quick Save
+
+The new512-call fixture verifies464 original Config states and48 original menu
+selection contexts, with callback seams explicitly inventoried. Independent
+exports match. The original save common runs in the real VM, including its
+side effects and the known map-load default for special variable5:6. Rendering
+remains read-only. Original binary/dependency hashes and scoped authority are
+retained without moving global pins or rewriting old evidence.
+
+Actual Win32 input proves seven controls, both Save outcomes, confirmation,
+overwrite cancellation, dedicated Quick Save, cancelled load, failed-write
+recovery, numbered-slot protection and field return. Four complete checkpoints
+replay and reject tampering; independent journals/metadata match exactly.
+All262 Release CTests pass. Battle outcomes remain identical across4,580 contexts,
+and all3,046 baseline hashes/four real saves verify. See
+[the owner](MENU_SYSTEM.md) and [milestone](../reports/menu-system-milestone-156.md).
+
 ## Current0.1.155 — actor movement frequency and replay epochs
 
 Named original calls verify1,600 full50-word actor states,128 queue passes,

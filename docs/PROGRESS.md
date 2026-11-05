@@ -1,5 +1,24 @@
 # FFSeraph progress and prototype outlook
 
+## Current0.1.156 — Config and save-menu integration
+
+Party-menu coverage increases4→7 entries with Config, Quick Save and Save.
+Seven PC Config controls reach actual gameplay/audio owners. Save consumes the
+real VM gate; the required map-load default for special variable5:6 is adopted
+from existing ARM authority. Quick Save has a separate file and title resume.
+Old journals, named-slot protections and the read-only renderer remain intact.
+
+All512 original scalar/selection cases, independent frontend journals, four
+complete replay/tamper specimens and262 Release tests pass. The full battle
+outcome arrays stay identical over4,580 contexts. All3,046 historical hashes and
+four real saves remain exact; tests use isolated storage/diagnostics.
+
+Story stays at playable Lux15181/map500/gen22, with ten reached maps/four natural
+formation IDs. The user requested menus first and reported an item-reward stop.
+Its matching14535/map1/gen20/formation1 capture is preserved. Next is the generic
+battle item-result owner; story remains on hold. See
+[the milestone](../reports/menu-system-milestone-156.md).
+
 ## Current0.1.155 — actor movement frequency and playable Lux
 
 The original shared0x20–0x24 owner now passes317 retail property subsequences

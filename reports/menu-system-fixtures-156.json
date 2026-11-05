@@ -1,0 +1,63 @@
+{
+  "runtime": "0.1.156",
+  "baseline_commit": "c01d19c8634f5eaea27457bdbaecaa5546aeeef8",
+  "previous_manifest": "reports/actor-frequency-fixtures-155.json",
+  "artifacts": [
+    {
+      "path": "docs/MENU_SYSTEM.md",
+      "sha256": "b02c8383ad835d9e307ffaf6d42673121d94b955555b04086ed170ca3a181576"
+    },
+    {
+      "path": "tests/fixtures/menu_system_arm_156.txt",
+      "sha256": "b681677fdac7e7945b23d2768fe30e2f49c2dd67ff003ca19630489a07998973"
+    },
+    {
+      "path": "reports/menu-system-authority-156.json",
+      "sha256": "a30cbe7b6358808486f060c88fecc71adcad5cc45e8addd89cf0e409f085178c"
+    },
+    {
+      "path": "reports/menu-system-battle-census-156.json",
+      "sha256": "231e6003bfba34bacef89e2f5eb6ff07f4db34f027878a8ef8c01d672975ac38"
+    },
+    {
+      "path": "reports/menu-system-census-156.json",
+      "sha256": "8e08fa589ab3ff441eea56ddd1faa3772aa105edaf060f2489427a7cda6c5733"
+    },
+    {
+      "path": "reports/menu-system-config-156.ffs",
+      "sha256": "ee44b8be2534109de925c3e21ee8b6e5277e1e392e964db2afbd3cc354a1548f"
+    },
+    {
+      "path": "reports/menu-system-ctest-156.log",
+      "sha256": "62fb7d1cd304c805043271337980f07128702cff30d0b0391f1acb844af4cc40"
+    },
+    {
+      "path": "reports/menu-system-focused-156.log",
+      "sha256": "19d9aa49c0940ada5d0bc81abf8e640d3ad59e2cfe3f721d2f0869738bf24e43"
+    },
+    {
+      "path": "reports/menu-system-frontend-156.json",
+      "sha256": "d2cf1d3907c77a15f7a951f9114dd45567a1a0cd51668874f82c96d478eb4224"
+    },
+    {
+      "path": "reports/menu-system-manual-save-156.ffs",
+      "sha256": "a1a5d24067bdbe84531d02ba0c9dd9cb090f86bf63d59206112f772eec9edd6a"
+    },
+    {
+      "path": "reports/menu-system-milestone-156.md",
+      "sha256": "1cc7faea2d090f86718f9f7512c6db795ffb2d27d11ac0044885118bb336f91b"
+    },
+    {
+      "path": "reports/menu-system-quick-resumed-156.ffs",
+      "sha256": "f3b49291d704f329cd09d8fa048206cd64b10cde1e129122316ecb843db29070"
+    },
+    {
+      "path": "reports/menu-system-returned-field-156.ffs",
+      "sha256": "2b06554c3465e7de5be01d358b117f5617277e6c90d4d69ec2a278a6e0e4ac01"
+    },
+    {
+      "path": "reports/menu-system-validation-156.json",
+      "sha256": "78d56b887e5fcac4a0adcf9ef357aa9134ef4a570d01c03cf7bffa791e769d96"
+    }
+  ]
+}

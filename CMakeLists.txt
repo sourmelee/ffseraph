@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.155 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.156 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -22,6 +22,7 @@ target_sources(seraph_core PRIVATE src/field_story.cpp src/field_view.cpp src/fi
 target_sources(seraph_core PRIVATE src/field_modes.cpp)
 target_sources(seraph_core PRIVATE src/field_map_name.cpp src/field_dialog_control.cpp)
 target_sources(seraph_core PRIVATE src/field_menu.cpp src/field_items.cpp src/field_magic.cpp src/field_equipment.cpp src/debug_profile.cpp src/field_equipment_auto.cpp)
+target_sources(seraph_core PRIVATE src/field_config.cpp)
 target_sources(seraph_core PRIVATE src/field_event_reference.cpp)
 target_sources(seraph_core PRIVATE src/field_poison.cpp)
 target_sources(seraph_core PRIVATE src/field_actor_appearance.cpp)
@@ -1082,3 +1083,12 @@ add_test(NAME field_flash_contracts COMMAND seraph_field_flash_tests "${CMAKE_CU
 add_executable(seraph_actor_frequency_tests tests/actor_frequency_tests.cpp)
 target_link_libraries(seraph_actor_frequency_tests PRIVATE seraph_core)
 add_test(NAME actor_frequency_contracts COMMAND seraph_actor_frequency_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/actor_frequency_arm_155.txt")
+add_executable(seraph_menu_system_tests tests/menu_system_tests.cpp)
+target_link_libraries(seraph_menu_system_tests PRIVATE seraph_core seraph_audio)
+add_test(NAME menu_system_contracts COMMAND seraph_menu_system_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/menu_system_arm_156.txt" "${CMAKE_BINARY_DIR}/menu-system-contracts")
+if(TARGET ffseraph_narration AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb/boot_data.dat")
+    add_test(NAME system_menu_frontend COMMAND ffseraph_narration "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb"
+        --system-menu-test "${CMAKE_BINARY_DIR}/menu-system-frontend-156"
+        --menu-town-source "${CMAKE_CURRENT_SOURCE_DIR}/reports/actor-frequency-arrival-155.ffs"
+        --menu-world-source "${CMAKE_CURRENT_SOURCE_DIR}/reports/map-name-world-150.ffs")
+endif()

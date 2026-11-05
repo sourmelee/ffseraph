@@ -710,3 +710,14 @@ reports/actor-frequency-*.json text eol=lf
 reports/actor-frequency-*.md text eol=lf
 reports/actor-frequency-*.log text eol=lf
 reports/actor-frequency-*.txt text eol=lf
+
+src/field_config.* text eol=lf
+tests/menu_system* text eol=lf
+tests/fixtures/menu_system_arm_156.txt text eol=lf
+tools/menu_system* text eol=lf
+docs/MENU_SYSTEM.md text eol=lf
+reports/menu-system-*.ffs -text
+reports/menu-system-*.json text eol=lf
+reports/menu-system-*.md text eol=lf
+reports/menu-system-*.log text eol=lf
+reports/menu-system-*.txt text eol=lf

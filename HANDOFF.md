@@ -1,5 +1,49 @@
 # FFSeraph next-session handoff
 
+## Current0.1.156 — system menus; item rewards next; story on hold
+
+The user prioritized Config, Quick Save and Save before any more story work.
+Read `docs/MENU_SYSTEM.md`, `reports/menu-system-milestone-156.md` and the156
+authority/census/frontend/validation/fixture manifest. Baseline:
+c01d19c8634f5eaea27457bdbaecaa5546aeeef8. Scoped Oracle10d02645de06db1880a7a95488c8aeeff42ece88;
+broader pins unchanged; Oracle and Smith remain read-only.
+
+Config has BGM/SE, Wait/Active, Return/Remember, six battle/message speeds and
+the existing soundtrack adapter. Save runs actual common271 through the VM,
+requires result1, and opens the existing protected slot UI. The missing native
+map default is now consumed: special variable5:6 / FC byte0xdc36 =1 on every
+map load. Quick Save defaults to No, closes normally, writes a separate
+`quick-save.ffs` and returns to title; Continue Quick Save reloads it. A failed
+write preserves the old file and live game. Normal slot/debug policies persist.
+
+Input kinds13/14/15 append the extended menu, host acknowledgement and explicit
+soundtrack preference. They add no game ticks. New hashed fields are adoption-
+gated; old profiles remain reproducible. Physical I/O stays outside replay.
+The archived world source already has its old menu open: ordinary Escape must
+close it before entering the new profile. Test diagnostics are isolated, and
+the prior user last-stop is restored from its identical retained capture.
+
+All262 Release tests pass. The512 original cases use explicit callback seams;
+independent exports, frontend journals and metadata match. All3,046 prior hashes,
+four current saves, the155 library/118 headers and sibling states verify. Battle
+outcomes remain67 learned admissions/144 bounded/111 entries across4,580 contexts.
+Party-menu coverage is7/10 entries; Job, Ability and Row remain separate gaps.
+Live story remains playable Lux15181/map500/gen22; no new map or natural battle.
+
+Next: generic battle item rewards/result owner. The user remembers an item-
+related victory stop in Opening Preview with Android assets. We found a matching
+0.1.151 automatic capture:14535/map1/gen20/formation1. Exact reason:
+`BattleScene retained BattleScaduleWin item drops require original item-result ownership: formation 1 from Map 1`.
+Its before/full/meta/text copies are retained at
+`build/menu-system-retained-item-stop-151/stop-05*` and pinned in validation.
+Original remains under `build/Release/reports/automatic-stops`. Do not overwrite.
+Consume Oracle `ffd/battle/victory.py::battle_result` and battle_resolution.md
+§8.18; this is IMPLEMENTATION GAP, not NEEDS_RE. Positive rewards go into the
+bag at item-window entry, in ten-slot order, using original AddItem semantics.
+Preserve wait/fade ordering, one-time payment, result presentation and field
+return. Keep story progression on hold. Commit each completed milestone locally;
+never push. Leave unrelated `Opening Preview - Mobile.cmd` untouched.
+
 ## Current0.1.155 — movement frequency complete; playable Lux
 
 Read `reports/actor-frequency-milestone-155.md`, `docs/ACTOR_FREQUENCY.md` and

@@ -5,6 +5,7 @@
 #include "field_items.h"
 #include "field_magic.h"
 #include "field_equipment.h"
+#include "field_config.h"
 
 namespace seraph {
 struct FieldMenuLayout {int type=0,value=0,x=0,y=0,width=0,height=0,flags=0;};
@@ -29,6 +30,8 @@ struct FieldMenu {
     bool magicEnabled=false;
     bool equipmentEnabled=false;
     bool equipmentAutoEnabled=false;
+    bool systemEnabled=false,saveAllowed=false;
+    int configRow=0,configSoundtrackDisplay=0,confirmSelection=1;
     FieldMagicList magic;
     FieldEquipmentList equipment;
     std::array<BattlePlayerModel,8> models;
@@ -45,7 +48,8 @@ struct FieldMenu {
     // Abstract native trigger/repeat masks. The PC key mapping is outside this model.
     void step(std::uint32_t trigger,std::uint32_t repeat,const std::array<int,8>&,
         const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
-        const std::function<ConstBattleImageView(int)>& member={},FieldItemServices* items=nullptr,const BattleMemberTables* magicTables=nullptr);
+        const std::function<ConstBattleImageView(int)>& member={},FieldItemServices* items=nullptr,const BattleMemberTables* magicTables=nullptr,
+        FieldSystemMenuServices* system=nullptr);
     FieldMenuPresentation presentation(const std::array<int,8>&,const BattlePersistentState&,
         const BattleMemberTables&,int money,const std::function<std::string(int)>&,const FieldItemInventory* bag=nullptr)const;
 };

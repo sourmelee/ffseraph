@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.156 — 2026-11-05: Config, Quick Save and Save
+
+- Add seven Config controls backed by original gameplay values and real audio
+  category gains; retain existing host master/mute and soundtrack behavior.
+- Connect original-gated Save to protected checkpoint slots. Add dedicated
+  Quick Save, confirmation, title continuation and recoverable write/load failures.
+- Consume the original map-load default needed by the save-eligibility common;
+  preserve the VM query's side effects and keep rasterization read-only.
+- Verify512 original scalar/selection cases, independent full journals, four
+  replay/tamper specimens and262 Release tests. Retain unchanged battle outcomes,
+  all3,046 baseline hashes and four current real saves.
+- Keep story progression on hold; retain the captured item-reward boundary for
+  the next generic battle-result batch.
+
 ## 0.1.155 — 2026-11-05: actor movement frequency and playable Lux
 
 - Implement the shared0x20–0x24 frequency family at the original command level;

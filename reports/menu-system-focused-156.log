@@ -1,0 +1,9 @@
+Test project D:/FFD/cowork/Java Analysis Final Fantasy Legemensions/FFSeraph/build
+    Start 262: system_menu_frontend
+    Start 261: menu_system_contracts
+1/2 Test #261: menu_system_contracts ............   Passed    0.03 sec
+2/2 Test #262: system_menu_frontend .............   Passed   52.26 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =  52.31 sec

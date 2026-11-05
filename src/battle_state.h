@@ -97,6 +97,9 @@ struct BattlePersistentState {
     std::int32_t configActive=0; // GameClass +0x1a14c
     std::int32_t configBattleSpeed=2,configMessageSpeed=2; // +0x1a150/+0x1a154, original New Game defaults.
     std::int32_t configCommandMemory=0; // +0x1a158; New Game default0, setting1 preserves last command.
+    std::int32_t configBgmVolume=100,configSeVolume=100; // +0x1a138/+0x1a13c.
+    std::int32_t configMovement=0,configCursor=1,configFixScreen=0; // Original mobile preferences.
+    std::int32_t configSoundtrack=-1; // Desktop: -1 inherits the existing host preference; 0/1 is an explicit choice.
     std::array<std::array<std::uint8_t,16>,2> sharedAbilities{}; // +0x214f4, indexed by current bag side.
     std::array<std::array<std::uint8_t,32>,2> sharedMagic{};
     unsigned bagSide=0;

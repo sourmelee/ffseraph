@@ -30,8 +30,8 @@ void AudioRuntime::request(unsigned channel,int kind,int id,bool restart) {
     if(channel==0 && kind==state.kind && id==state.id && !restart)return;
     // Decode before changing the live channel so a missing file cannot discard its owner.
     const auto clip=catalog_.load(kind,id);const bool loop=catalog_.loops(kind,id);
-    output_->play(channel,clip,loop);output_->gain(channel,1);
-    state.kind=kind;state.id=id;state.loop=loop;state.gain=1;++state.starts;
+    output_->play(channel,clip,loop);const float gain=float(seVolume_)/100;output_->gain(channel,gain);
+    state.kind=kind;state.id=id;state.loop=loop;state.gain=gain;++state.starts;
 }
 bool AudioRuntime::requestMusic(int kind,int id,bool restart) {
     warning_.clear();
@@ -46,8 +46,8 @@ bool AudioRuntime::pump(FieldSceneServices* playbackOwner) {
     if(result.state==MusicLoadState::waiting)return false;
     if(result.state==MusicLoadState::failed){warning_=result.error;pendingMusic_.reset();return true;}
     const auto ready=*pendingMusic_;const bool loop=catalog_.loops(ready.kind,ready.id);
-    output_->play(0,result.clip,loop);output_->gain(0,musicGain_);
-    auto& state=channels_[0];state.kind=ready.kind;state.id=ready.id;state.file=ready.file;state.loop=loop;state.gain=musicGain_;++state.starts;
+    const float gain=musicGain_*(float(bgmVolume_)/100);output_->play(0,result.clip,loop);output_->gain(0,gain);
+    auto& state=channels_[0];state.kind=ready.kind;state.id=ready.id;state.file=ready.file;state.loop=loop;state.gain=gain;++state.starts;
     if(playbackOwner)playbackOwner->playingBgm=ready.kind==0?ready.id:0;
     pendingMusic_.reset();
     const auto other=catalog_.path(ready.kind,ready.id,soundtrack_==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original);
@@ -79,10 +79,15 @@ void AudioRuntime::synchronize(FieldSceneServices& scene) {
     scene.playingBgm=channels_[0].kind==0?channels_[0].id:0;
     if(scene.bgmFade) {
         const auto step=advanceAudioFade(*scene.bgmFade);
-        if(step.gain) {musicGain_=*step.gain;output_->gain(0,*step.gain);channels_[0].gain=*step.gain;}
+        if(step.gain) {musicGain_=*step.gain;const float gain=musicGain_*(float(bgmVolume_)/100);output_->gain(0,gain);channels_[0].gain=gain;}
         if(step.stop)fadeStop_=true; // Original fade reserves a stop for the next sound update.
     }
 }
 void AudioRuntime::setMuted(bool value){muted_=value;output_->master(muted_?0:float(volume_)/100);}
 void AudioRuntime::setVolume(int value){volume_=std::clamp(value,0,100);output_->master(muted_?0:float(volume_)/100);}
+void AudioRuntime::setCategoryVolumes(int bgm,int se){
+    bgm=std::clamp(bgm,0,100);se=std::clamp(se,0,100);if(bgm==bgmVolume_&&se==seVolume_)return;
+    bgmVolume_=bgm;seVolume_=se;channels_[0].gain=musicGain_*(float(bgm)/100);output_->gain(0,channels_[0].gain);
+    for(unsigned i=1;i<3;++i){channels_[i].gain=float(se)/100;output_->gain(i,channels_[i].gain);}
+}
 }

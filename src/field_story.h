@@ -75,6 +75,8 @@ class FieldStoryRuntime {
     friend class StoryReplay;
     std::string legacyBoundaryValidation_;
     bool fieldItemsRequested_=false,fieldMagicRequested_=false,fieldEquipmentRequested_=false,fieldEquipmentAutoRequested_=false;
+    bool fieldSystemRequested_=false;
+    int fieldSystemSoundtrack_=0;
     bool legacyWalkingValidation_=false; // Exact 0.1.97 failed-input verification only.
 public:
     explicit FieldStoryRuntime(const std::filesystem::path&,std::uint32_t randomSeed=0x53455241);
@@ -97,6 +99,8 @@ public:
     FieldInitWork work;
     FieldModeWork modeWork;
     FieldMenu fieldMenu;
+    bool systemMenusAdopted=false;
+    FieldMenuHostAction menuHostAction=FieldMenuHostAction::none;
     FieldControlState playerControl; // Original fc20/fc21/fc24 keyboard state.
     FieldNames names;
     std::vector<std::string> mapNames;
@@ -145,6 +149,11 @@ public:
     bool canOpenFieldMenu()const;
     const std::filesystem::path& assetsRoot()const{return root_;}
     void requestFieldMenu(bool items=true,bool magic=true,bool equipment=true,bool automatic=true);
+    void requestFieldSystemMenu(int soundtrack);
+    bool fieldSystemMenuPending()const{return fieldSystemRequested_;}
+    int fieldSystemSoundtrack()const{return fieldSystemSoundtrack_;}
+    bool menuHostReady()const;
+    void acknowledgeMenuHostAction(FieldMenuHostAction);
     bool fieldItemsPending()const{return fieldItemsRequested_;}
     bool fieldMagicPending()const{return fieldMagicRequested_;}
     bool fieldEquipmentPending()const{return fieldEquipmentRequested_;}

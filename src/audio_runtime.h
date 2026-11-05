@@ -28,6 +28,7 @@ class AudioRuntime {
     std::array<AudioChannel,3> channels_{};
     bool fadeStop_=false,muted_=false;
     int volume_=50;
+    int bgmVolume_=100,seVolume_=100;
     Soundtrack soundtrack_=Soundtrack::original;
     std::string warning_;
     float musicGain_=1;
@@ -41,6 +42,7 @@ public:
     void pause(bool value){output_->pause(value);}
     void setMuted(bool);
     void setVolume(int);
+    void setCategoryVolumes(int bgm,int se);
     bool muted() const{return muted_;}
     int volume() const{return volume_;}
     Soundtrack soundtrack() const{return soundtrack_;}

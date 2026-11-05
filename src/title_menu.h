@@ -11,9 +11,10 @@ struct TitleMenu {
     FrontPage optionsParent=FrontPage::title;
     int optionsRow=0;
     bool hasGame=false;
+    bool hasQuickSave=false;
     int row=0,slot=0;
     int rows()const {
-        switch(page){case FrontPage::title:return hasGame?5:4;case FrontPage::pause:return 6;
+        switch(page){case FrontPage::title:return (hasGame?5:4)+int(hasQuickSave);case FrontPage::pause:return 6;
         case FrontPage::load:case FrontPage::save:return totalSaveSlots+1;
         case FrontPage::options:return 4;
         case FrontPage::overwrite:return 2;default:return 0;}

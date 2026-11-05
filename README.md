@@ -2,20 +2,20 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.155**.
+Started 2026-09-19. Native reconstruction version **0.1.156**.
 Current checkpoint notes updated 2026-11-05.
 
-The **generic actor movement-frequency owner** now handles commands0x20–0x24.
-All317 retail frequency subsequences pass3,170 contexts;231 prescribed literal
-queues now complete. Original calls correct the earlier alpha label. All260
-Release tests pass; whole-battle outcomes remain67 admitted learned IDs/111
-menu entries.
+**Config, Quick Save and Save now work from the party menu.** Config exposes
+seven gameplay/audio controls. Quick Save uses a dedicated file and title
+continuation; Save keeps the original location restrictions and existing slot
+protections. All262 Release tests pass, with unchanged whole-battle outcomes.
+See [the milestone](reports/menu-system-milestone-156.md) and
+[controls and save behavior](docs/MENU_SYSTEM.md).
 
-**Lux's arrival scene now finishes with player control.** The route advances309
-frames through eight dialogue records to15181/map500. Walking, replay and menu
-entry are verified after arrival. Next is playable town/story and progression
-integration. See [the milestone](reports/actor-frequency-milestone-155.md) and
-[owner/reproduction notes](docs/ACTOR_FREQUENCY.md).
+Lux's arrival is complete, with player control at15181/map500. Story advancement
+is on hold while menus and the retained battle item-reward stop are addressed.
+The preceding [frequency milestone](reports/actor-frequency-milestone-155.md)
+verifies317 retail subsequences and231 completed prescribed queues.
 
 Development now uses **whole-corpus capability batches**, with retail abilities
 as conformance specimens. The first review inventories all magic/command/BSC

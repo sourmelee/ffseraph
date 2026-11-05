@@ -78,7 +78,8 @@ void FieldMenu::reloadModels(const std::filesystem::path& root,const std::array<
 }
 void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int,8>& ids,
     const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
-    const std::function<ConstBattleImageView(int)>& member,FieldItemServices* itemServices,const BattleMemberTables* magicTables) {
+    const std::function<ConstBattleImageView(int)>& member,FieldItemServices* itemServices,const BattleMemberTables* magicTables,
+    FieldSystemMenuServices* system) {
     auto v=state.view();if(!active())throw Unsupported("MenuFunc requires its active owner");v.put8(2,0);
     if(v.i32(0x14)!=v.i32(0x10)){
         v.put32(0x10,v.u32(0x14));v.put32(0x18,0);v.put32(0x40,0);
@@ -91,6 +92,9 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
         else if(v.i32(0x10)==5&&equipmentEnabled&&magicTables&&itemServices){
             const int id=ids.at(v.i32(0x38));itemServices->equipment(id);v.put32(0x28,0);v.put32(0x2d4,0);setFieldEquipmentStats(v,itemServices->game.members.at(id).view());for(unsigned i=0;i<13;++i)v.put32(0x308+4*i,v.u32(0x33c+4*i));
         }
+        else if(v.i32(0x10)==8&&systemEnabled&&system){v.put32(0x24,0);v.put32(0x28,0);configRow=0;}
+        else if(v.i32(0x10)==9&&systemEnabled&&system){v.put32(0x34,1);confirmSelection=1;}
+        else if(v.i32(0x10)==10&&systemEnabled&&system){v.put32(0x14,0);system->request(FieldMenuHostAction::save);}
         else if(v.i32(0x10)!=0)throw Unsupported("Menu mode requires its native functional screen");
     }
     const auto se=[&](int id){if(sound)sound(id);};
@@ -101,7 +105,9 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             if(v.i32(0x40)==0){
                 if(key&0x100020){const auto selected=v.u32(0x20);
                     // Availability is an explicit PC seam, independent of the original enable mask.
-                    if((selected!=5 && !(selected==2&&itemServices) && !(selected==3&&magicTables&&itemServices) && !(selected==4&&equipmentEnabled&&magicTables&&itemServices)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
+                    if((selected!=5 && !(selected==2&&itemServices) && !(selected==3&&magicTables&&itemServices) && !(selected==4&&equipmentEnabled&&magicTables&&itemServices) && !(systemEnabled&&system&&selected>=7&&selected<=9)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
+                    else if(selected==9&&!system->saveEnabled()){notice="Save is available on the world map and at save points. Quick Save is available here.";se(3);}
+                    else if(selected>=7){notice.clear();se(1);v.put32(0x14,selected+1);}
                     else if(selected==2){notice.clear();se(1);v.put32(0x14,3);}
                     else if(std::all_of(ids.begin(),ids.end(),[](int id){return id==-1;})){notice="No party members.";se(3);}
                     else{notice.clear();se(1);v.put32(0x40,1);v.put32(0x38,fieldMenuNextMember(ids,0,1));}
@@ -178,6 +184,29 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                 if(optimal||ok)se(ok?1:3);notice=ok?(optimal?"Equipment optimized.":"Equipment removed."):"There is no room for the returned equipment.";
                 setFieldEquipmentStats(v,itemServices->game.members.at(id).view());for(unsigned i=0;i<13;++i)v.put32(0x308+4*i,v.u32(0x33c+4*i));v.put32(0x40,0);stepFieldEquipment(v,equipment,*itemServices,*magicTables,0,0,notice);
             }else stepFieldEquipment(v,equipment,*itemServices,*magicTables,key,repeat,notice);
+        }else if(v.i32(0x10)==8&&systemEnabled&&system){
+            if(key&0x400000){se(1);v.put32(0x14,0);}
+            else if(repeat&0xa0000){configRow=(configRow+((repeat&0x20000)?6:1))%7;se(1);}
+            else if(key&0x150070){
+                auto& g=system->game;const int delta=(key&0x10010)?-1:1;
+                const auto next=[&](int value,int count){return (value+delta+count)%count;};
+                if(configRow==0)fieldConfigVolumes(g,std::clamp(g.configBgmVolume+10*delta,0,100),g.configSeVolume);
+                else if(configRow==1)fieldConfigVolumes(g,g.configBgmVolume,std::clamp(g.configSeVolume+10*delta,0,100));
+                else if(configRow==2)fieldConfigChoice(g,0x1b9+next(g.configActive,2));
+                else if(configRow==3)fieldConfigChoice(g,0x1bb+next(g.configCommandMemory,2));
+                else if(configRow==4)fieldConfigChoice(g,0x1bd+next(g.configBattleSpeed,6));
+                else if(configRow==5)fieldConfigChoice(g,0x1c3+next(g.configMessageSpeed,6));
+                else {configSoundtrackDisplay=next(g.configSoundtrack<0?configSoundtrackDisplay:g.configSoundtrack,2);fieldConfigChoice(g,0x1cf+configSoundtrackDisplay);}
+                se(1);
+            }
+        }else if(v.i32(0x10)==9&&systemEnabled&&system){
+            if(v.i32(0x40)==0){v.put32(0x40,1);confirmSelection=1;}
+            else if(key&0x400000){se(1);v.put32(0x14,0);}
+            else if(repeat&0xf0000){confirmSelection^=1;se(1);}
+            else if(key&0x100020){
+                if(confirmSelection){se(1);v.put32(0x14,0);}
+                else {se(2);system->request(FieldMenuHostAction::quickSave);v.put64(4,2);}
+            }
         }else if(v.i32(0x10)==6){
             if(!(key&0x100020)){
                 if(key&0x400000){se(1);v.put32(0x14,0);}
@@ -194,6 +223,9 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
         }
     }
     v.put32(0x18,v.u32(0x18)+1);v.put32(8,v.u32(8)+1);
+    // IsSaveEnabled is a real VM call in DrawMainMenu. Execute its logical draw
+    // query here, once per menu frame; rasterization remains read-only.
+    if(systemEnabled&&system&&v.i32(0x10)==0)saveAllowed=(v.u32(0x1c)&(1U<<10))&&system->saveEnabled();
     for(auto& model:models)if(model.data)model.clock.phase=float(v.i32(0x18));
 }
 FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const BattlePersistentState& game,
@@ -213,7 +245,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         p.windows={{{0,0,375,336}},{{375,0,265,279}},{{375,279,265,57}},{{0,336,640,48}}};
         for(unsigned i=0;i<10;++i){const auto r=fieldMenuLayout(layout,0x33+i);
             if(v.u32(0x20)==i && v.i32(0x40)==0)p.selections.push_back({r.x,r.y,r.width,r.height});
-            text(message(23+i),r.x+14,r.y,r.width-14,0x10,(i==5||(i==2&&itemsEnabled)||(i==3&&magicEnabled)||(i==4&&equipmentEnabled)) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
+            text(message(23+i),r.x+14,r.y,r.width-14,0x10,(i==5||(i==2&&itemsEnabled)||(i==3&&magicEnabled)||(i==4&&equipmentEnabled)||(systemEnabled&&(i==7||i==8||(i==9&&saveAllowed)))) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
         }
         for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int y=slot*66;
             if(v.i32(0x40)==1 && v.i32(0x38)==slot)p.selections.push_back({4,y+2,367,64});
@@ -224,7 +256,23 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             else if(status&0x80)text("KO",68,y+43,0,0,0xff6868ff);
         }
         text(message(0x74),392,291);text(std::to_string(money),620,291,0,4);
-        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":equipmentEnabled?"Choose a command. Items, Magic, Equipment and Status are available.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
+        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":systemEnabled?"Choose a command. Config and Quick Save are available.":equipmentEnabled?"Choose a command. Items, Magic, Equipment and Status are available.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
+    }else if(v.i32(0x10)==8&&systemEnabled){
+        p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(30),14,5);
+        static constexpr int labels[]{0x1a7,0x1a8,0x1ab,0x1ac,0x1ad,0x1ae,0x1b0};
+        const std::array<std::string,7> values{std::to_string(game.configBgmVolume)+"%",std::to_string(game.configSeVolume)+"%",
+            message(169+game.configActive),message(173+game.configCommandMemory),std::to_string(game.configBattleSpeed+1),std::to_string(game.configMessageSpeed+1),
+            (game.configSoundtrack<0?configSoundtrackDisplay:game.configSoundtrack)?"Chiptune":"Original"};
+        for(int row=0;row<7;++row){const int y=43+row*36;const auto r=fieldMenuLayout(layout,labels[row]);
+            if(configRow==row)p.selections.push_back({8,y-3,624,32});text(message(r.value),24,y);text("<  "+values[row]+"  >",614,y,0,4);
+        }
+        text("Up/Down: select    Left/Right: change    Esc/Backspace: back",14,326);
+        text("Settings are retained in your saved game.",14,350);
+    }else if(v.i32(0x10)==9&&systemEnabled){
+        p.windows={{{0,0,640,384}},{{64,92,512,200}}};text(message(31),20,16);
+        text("Create a Quick Save and return to the title?",84,118);
+        text("Your numbered save slots will be kept.",84,150);
+        for(int row=0;row<2;++row){const int y=192+row*36;if(confirmSelection==row)p.selections.push_back({84,y-3,472,32});text(row?"No":"Yes",104,y);}
     }else if(v.i32(0x10)==3&&bag){
         const auto& slots=bag->slots.at(bag->activeBag);const int cursor=v.i32(0x28),id=slots.at(cursor),phase=v.i32(0x40);const bool targets=phase==5||phase==10;
         p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(25),14,5);text("Esc/Backspace: back",626,5,0,4);
