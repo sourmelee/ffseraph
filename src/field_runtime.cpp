@@ -317,7 +317,7 @@ std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
     const auto& f=stack_.empty()?completedRecord_:stack_.at(index);
     return {f.event,f.block};
 }
-FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary) {
+FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary) {
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
@@ -330,6 +330,10 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary) {
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x30:case 0x31:
+        if(retainDialogueControlBoundary)throw Unsupported("Unimplemented field opcode "+std::to_string(opcode)+" at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
+        if(opcode==0x30){b.require(0,2);return request({b.u8(1)});}
+        return request({});
     case 0x02:
         if(retainMapNameBoundary)throw Unsupported("Unimplemented field opcode 2 at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
         b.require(0,4);return request({b.u8(1),b.sbe16(2)});
@@ -764,6 +768,7 @@ void FieldMachine::applyMapChangeService(FieldMapChange& change,FieldEventMode& 
     ++stack_.back().block;service_.reset();
 }
 bool FieldSceneServices::apply(const FieldService& request) {
+    if(request.opcode==0x30||request.opcode==0x31){if(!dialogueControl)return false;dialogueControl(request.opcode,request.opcode==0x30?request.arguments.at(0):0);return true;}
     if(request.opcode==0x02){if(!showMapName)return false;showMapName(request.arguments.at(0)!=0,request.arguments.at(1));return true;}
     if(request.opcode==0x36 || request.opcode==0x38) {
         soundEffectReservation=FieldSoundEffectReservation{request.arguments.at(0),2,true,false};return true;
@@ -873,7 +878,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             }
             trace_.push_back(vm.location());FieldOutcome outcome;
             executingRoot_=i;
-            try {outcome=vm.step(banks,services.retainMapNameBoundary);} catch(const Unsupported& e) {
+            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary);} catch(const Unsupported& e) {
                 executingRoot_.reset();
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }

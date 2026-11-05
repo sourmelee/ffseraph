@@ -145,7 +145,8 @@ def main():
     parser.add_argument('--work', type=Path, default=R / 'build/battle-capability-census')
     parser.add_argument('--no-build', action='store_true')
     parser.add_argument('--implementation', action='store_true', help='Measure a reviewed implementation; requires a separate output folder')
-    parser.add_argument('--implementation-runtime', choices=['0.1.151', '0.1.152'], default='0.1.151', help='Explicit reviewed runtime; historical reproduction defaults to 0.1.151')
+    parser.add_argument('--implementation-runtime', choices=['0.1.151', '0.1.152', '0.1.153'], default='0.1.151', help='Explicit reviewed runtime; historical reproduction defaults to 0.1.151')
+    parser.add_argument('--implementation-date', default='2026-11-04', help='Recorded milestone date; preserve the historical default for reproduction')
     parser.add_argument('--expected-seraph-head', default='7b3b382969978880ea30f5435aba0a69d947686f', help='Explicit reviewed implementation HEAD, including committed milestone reproduction')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -349,7 +350,7 @@ def main():
         preservation=dict(files_checked=len(after['files']), manifests=after['manifests'], player_saves=len(after['player_slots']),
             all_match=True, sibling_states_unchanged=None if args.implementation else True, original_library_unchanged=True))
     if args.implementation:
-        result['date']='2026-11-04'
+        result['date']=args.implementation_date
         result['metrics']['raw_unsupported_script_contexts']=sum((p.get('native_status') or p['status'])=='unsupported' for s in scripts for p in s['probes'])
         result['metrics']['original_null_precondition_contexts']=sum(p['status']=='original-null-precondition' for s in scripts for p in s['probes'])
         original=load(R/'reports/battle-capability-census.json')

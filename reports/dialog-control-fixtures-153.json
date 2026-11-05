@@ -1,0 +1,67 @@
+{
+  "runtime": "0.1.153",
+  "baseline_commit": "1a91a5848fb3623fb2b54468188c274ae0b2e1ee",
+  "previous_manifest": "reports/castle-lux-route-fixtures-152.json",
+  "artifacts": [
+    {
+      "path": "docs/FIELD_DIALOG_CONTROL.md",
+      "sha256": "819fcd061b8dd71e0a027a18eec2445fabcf1a4dc58246c9d737ee78195d4e84"
+    },
+    {
+      "path": "tests/fixtures/dialog_control_model.txt",
+      "sha256": "41f79bbf53f7814469b168bf65f9bc1210d0cb3c0a48e0f1158e949c4a14837a"
+    },
+    {
+      "path": "reports/dialog-control-authority-153.json",
+      "sha256": "483bb2dee7537dddc7645807f531178f6485b7d15573dbe267ac0e26f01950a3"
+    },
+    {
+      "path": "reports/dialog-control-battle-census-153.json",
+      "sha256": "d6adee9e72e1ce2185e038e2bb1b51c711ca5e4eec348b7837a4940776f2cc88"
+    },
+    {
+      "path": "reports/dialog-control-before-153.ffs",
+      "sha256": "5e68518c579ab4e2a2d6221bdc5438dfb4fa3d35146d5310ad747d6f934d8644"
+    },
+    {
+      "path": "reports/dialog-control-census-153.json",
+      "sha256": "d8a35c07d3c6ad4ae1d83011126ab13d89d2091c7c62b0b9a0f4513aef252a19"
+    },
+    {
+      "path": "reports/dialog-control-contract-tests-153.log",
+      "sha256": "7180c1501c8469d37d3eb878d6ec1ed0c57bc71f2c3bb0b97ac1b86501a0d9c5"
+    },
+    {
+      "path": "reports/dialog-control-ctest-153.log",
+      "sha256": "3c83de8bd3a741247454327b606883b43a58d51e44dd5b6e143faa960b45e14a"
+    },
+    {
+      "path": "reports/dialog-control-input-153.txt",
+      "sha256": "10fcd4f08b427c3c3c45402146af0b36252d33ccd314554cd8b57b7768c0a2bc"
+    },
+    {
+      "path": "reports/dialog-control-message-153.ffs",
+      "sha256": "d008356d47b7253f8a000ac2724c279d7d03e6cf9ef1150d099b6ff1ddb38e0b"
+    },
+    {
+      "path": "reports/dialog-control-message-input-153.txt",
+      "sha256": "bb3d679a67d8dd4d41b7bfdf211fb86f6a544adae922bda0300ac616a74f622a"
+    },
+    {
+      "path": "reports/dialog-control-milestone-153.md",
+      "sha256": "9f5da62355f2aa2b3a823c2e94aa511c9c4f8aedc811704324e39c92b187a04f"
+    },
+    {
+      "path": "reports/dialog-control-stop-153.ffs",
+      "sha256": "8ae5dc63bd004ece5fd7501f37aed98a0dac157b815b732b9d056fd1d51506bd"
+    },
+    {
+      "path": "reports/dialog-control-story-153.json",
+      "sha256": "af6ba44256ca9e035586c33411c5e1d4df12a8599341bc56f07f32dfd17143f0"
+    },
+    {
+      "path": "reports/dialog-control-validation-153.json",
+      "sha256": "2fe51b4b6729f8af1de6e157d1682c1e0a963008f8aedbc87279edf51ab2be8c"
+    }
+  ]
+}

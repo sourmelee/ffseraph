@@ -8,6 +8,7 @@
 #include "field_story.h"
 #include "field_story_render.h"
 #include "field_map_name.h"
+#include "field_dialog_control.h"
 #include "battle_render.h"
 #include "battle_hud.h"
 #include "battle_ailment_draw.h"
@@ -167,7 +168,7 @@ void prepareBattleArt() {
 }
 void writeStopReport(std::ostream& out) {
     if(!story)return;
-    out<<"FFSeraph 0.1.152\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.153\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(audioSoundtrack==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -441,7 +442,7 @@ void draw(HDC dc,int w,int h) {
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
     if(display.debug) {
-    g.DrawString(L"FFSeraph 0.1.152",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.153",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(audioSoundtrack==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -645,15 +646,26 @@ void draw(HDC dc,int w,int h) {
         Gdiplus::SolidBrush ink(Gdiplus::Color(255,240,245,255));
         // The original layout wraps to 600 pixels. The former 400-pixel skin
         // drew those longer lines outside its right edge.
-        previewWindow(g,10,276,620,100);
-        const auto messageClip=g.Save();g.SetClip(Gdiplus::Rect(20,280,600,84),Gdiplus::CombineModeIntersect);
-        if(m.nameShown && !m.speaker.empty()) g.DrawString(wide(m.speaker).c_str(),-1,font.get(),Gdiplus::PointF(20,280),format.get(),&ink);
+        // Keep the historical PC skin; apply the adopted position/gate separately.
+        const int messageY=story->work.dialogueControlsScripted?(fieldMessageWindowY(m)==292?276:0):276;
+        previewWindow(g,10,messageY,620,100);
+        const auto messageClip=g.Save();g.SetClip(Gdiplus::Rect(20,messageY+4,600,84),Gdiplus::CombineModeIntersect);
+        if(story->work.dialogueControlsScripted?fieldMessageSpeakerVisible(story->work.messageSkipMode,m):(m.nameShown && !m.speaker.empty())) g.DrawString(wide(m.speaker).c_str(),-1,font.get(),Gdiplus::PointF(20,float(messageY+4)),format.get(),&ink);
         const auto first=state[FieldMessage::page]*pageSize;
         for(int i=0;i<std::min(pageSize,state[FieldMessage::shown]);++i) {
             const auto index=first+i;if(index<0 || std::size_t(index)>=m.lines.size()) continue;
-            g.DrawString(wide(m.lines[std::size_t(index)]).c_str(),-1,font.get(),Gdiplus::PointF(20,float(298+i*22)),format.get(),&ink);
+            g.DrawString(wide(m.lines[std::size_t(index)]).c_str(),-1,font.get(),Gdiplus::PointF(20,float(messageY+22+i*22)),format.get(),&ink);
         }
-        g.Restore(messageClip);previewContinue(g,614,365);
+        g.Restore(messageClip);previewContinue(g,614,messageY+89);
+    }
+    if(story->work.dialogueControlsScripted && story->work.messageSkipMode) {
+        if(!scene->money)throw Unsupported("Message money drawing requires its persistent wallet");
+        const auto p=fieldMessageMoneyPresentation(true,scene->message.windowPosition(),scene->money->wallets.at(scene->money->side),[&](int){return story->fieldCurrencyText();});
+        // Original geometry. The message box itself retains the existing PC skin.
+        previewWindow(g,p->window[0],p->window[1],p->window[2],p->window[3]);
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,255,255));Gdiplus::StringFormat right;
+        right.SetAlignment(Gdiplus::StringAlignmentFar);right.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+        g.DrawString(wide(p->text).c_str(),-1,font.get(),Gdiplus::PointF(float(p->x),float(p->y)),&right,&ink);
     }
     if(scene->helpInput.active) {
         const auto& help=scene->helpInput;const auto& catalog=scene->helpCatalog;
@@ -1087,7 +1099,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.152",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.153",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){frontendTest(window,*frontendDirectory);DestroyWindow(window);}

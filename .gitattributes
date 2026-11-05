@@ -679,3 +679,14 @@ reports/castle-lux-route-*.json text eol=lf
 reports/castle-lux-route-*.md text eol=lf
 reports/castle-lux-route-*.txt text eol=lf
 reports/castle-lux-route-*.log text eol=lf
+
+src/field_dialog_control.* text eol=lf
+tests/dialog_control*.cpp text eol=lf
+tests/fixtures/dialog_control_model.txt text eol=lf
+tools/dialog_control* text eol=lf
+docs/FIELD_DIALOG_CONTROL.md text eol=lf
+reports/dialog-control-*.ffs -text
+reports/dialog-control-*.json text eol=lf
+reports/dialog-control-*.md text eol=lf
+reports/dialog-control-*.log text eol=lf
+reports/dialog-control-*.txt text eol=lf

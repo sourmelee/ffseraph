@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.153 — 2026-11-05: generic dialogue/display controls
+
+- Implement shared0x30/0x31 mode/reset ownership, deferred message closure and
+  separately scoped speaker/money gates from immutable Oracle contracts.
+- Pass481 retail control sites in2,886 isolated contexts; retain20 original
+  opcode cases plus204 lifecycle/text projections and event-loop checks.
+- Validate the complete old failure and advance Lux788 frames through13 dialogue
+  records to the generic0x2b flash boundary at14623/map500/event10/block95.
+- Pass258 Release tests, retain identical whole-battle census outcomes and
+  preserve2,990 historical hashes/four real saves. See the153 milestone report.
+
 ## Story evidence — 2026-11-05 (runtime remains0.1.152)
 
 - Resume the Castle Lux route through the world map to Lux's arrival scene;

@@ -1,5 +1,18 @@
 # FFOracle native conformance
 
+## Current0.1.153 — generic dialogue/display controls
+
+The shared0x30/0x31 owner consumes20 upstream ARM-derived opcode cases plus108
+reset/lifecycle and96 text projections, with explicit VM/service, frame-tail,
+queue, archived-failure and tamper checks. Every481 retail site executes in six
+isolated contexts. The Lux route continues788 frames through13 dialogue records
+to the confirmed0x2b implementation gap. Independent complete journals match.
+All258 Release CTests pass;2,990 prior hashes/four saves verify. No new original
+calls, whole-field GPU parity or whole-scene admission is claimed. Battle record
+outcomes remain identical across the full4,580-context rerun. Read
+[the owner and evidence scope](FIELD_DIALOG_CONTROL.md) and
+[the milestone](../reports/dialog-control-milestone-153.md).
+
 ## Current 0.1.150: Castle Lux entry and field map names
 
 Started clean at `f82db3e6f4153319f7c873514792b2404aa45e61`, after the

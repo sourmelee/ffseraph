@@ -50,10 +50,11 @@ struct FieldInitWork {
     std::array<int,16> shake{}; // da70..daaf
     std::array<int,12> farWork{}; // db18..db47
     std::array<int,8> background{}; // db68..db87
-    bool screenFilter=false,messageEnabled=false;
+    bool screenFilter=false,messageSkipMode=false;
     bool mapNameEnabled=false,headerMapNameEnabled=false,noEventStart=false,autoSavePending=false;
     int mapNameId=0;
     bool mapNameScripted=false; // New event owner enters fingerprints only after ShowMapName.
+    bool dialogueControlsScripted=false; // Preserve pre-adoption replay fingerprints.
     int miniMapMode=0,nextMiniMapMode=0,previousMap=-1;
 };
 struct FieldLifecycleEvidence {
@@ -148,6 +149,7 @@ public:
     bool fieldMagicPending()const{return fieldMagicRequested_;}
     bool fieldEquipmentPending()const{return fieldEquipmentRequested_;}
     bool fieldEquipmentAutoPending()const{return fieldEquipmentAutoRequested_;}
+    std::string fieldCurrencyText() const;
     const std::string& battleSystemMessage(int id) const {return battleMessages_.at(std::size_t(id));}
     std::array<std::string,3> battleResultMemberText(unsigned slot) const;
 private:

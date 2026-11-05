@@ -1,5 +1,26 @@
 # FFSeraph progress and prototype outlook
 
+## Current0.1.153 — generic dialogue controls and Lux continuation
+
+The shared0x30/0x31 owner now passes all481 retail sites across296 indexed map
+records in2,886 isolated contexts. Speaker/money gates consume a scoped Oracle
+text contract; the existing PC skin/font remain approximations. This completes
+one control family, with no whole-scene admissions or battle-predicate changes.
+The full4,580-context battle rerun has identical record outcomes:67 admitted
+learned/144 bounded/111 menu entries.
+
+The verified old failure resumes to14623/map500/generation22/player33,31,
+event10/block95/payload15295/opcode0x2b SetBGColor. Lux advances788 successful
+frames through13 dialogue records; town control is still pending. Ten maps and
+natural formations1,2,5,150 remain the route metrics. No new menu/progression/save
+owner or natural battle is claimed. All258 Release tests pass;2,990 historical
+hashes and four saves remain exact. No new RE blocker is demonstrated.
+
+Next: generic flash setup/wait handoff, then resume Lux immediately. It has207
+static sites across104 indexed map records, mature Oracle flow/screen contracts
+and existing native countdown/trigger/draw owners. Read
+[the milestone](../reports/dialog-control-milestone-153.md).
+
 ## Live route — Lux arrival, 2026-11-05 (runtime0.1.152)
 
 Ordinary inputs advance from the Castle Lux courtyard through map1 to the town

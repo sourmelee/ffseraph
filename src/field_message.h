@@ -10,7 +10,9 @@ struct FieldMessage {
     std::vector<std::string> lines;
     std::string speaker;
     std::uint32_t alignment=0;
-    int nameShown=0;
+    int nameShown=0; // Historical name: original +0x368 is the window-position argument.
+    int windowPosition() const {return nameShown;}
+    void setNextMode(int value){words[next]=value;}
     // Original SetMessage arguments after the bank/id lookup and font layout seam.
     void set(std::vector<std::string>,std::string,int autoClose,int typingStyle,
         std::uint32_t align,int messageFlags,bool defaultStyle,bool append,int showName,const Bytes&);

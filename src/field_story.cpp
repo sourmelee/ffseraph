@@ -10,6 +10,7 @@
 #include "battle_magic_visual.h"
 #include "field_poison.h"
 #include "field_map_name.h"
+#include "field_dialog_control.h"
 #include "field_auto.h"
 #include "field_actor_appearance.h"
 #include "battle_victory.h"
@@ -41,6 +42,10 @@
 #include <limits>
 
 namespace seraph {
+std::string FieldStoryRuntime::fieldCurrencyText() const {
+    if(!banks.language)throw Unsupported("Field currency needs its persistent language selector");
+    return battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language).at(0xcb);
+}
 std::array<std::string,3> FieldStoryRuntime::battleResultMemberText(unsigned slot) const {
     const auto a=battle.actor(slot);const auto h=a.u64(8);
     if(!h || !battlePersistent.members.count(int(h-1)))throw Unsupported("Victory result drawing requires its persistent member");
@@ -99,6 +104,11 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     scene.helpCatalog=fieldHelpCatalog(Bytes::load(root/"system_message.msd"),1);
     for(const auto& row:battleLocalizedSection(Bytes::load(root/"system_message.msd"),0x2c,1,1))mapNames.push_back(row.at(0));
     scene.showMapName=[this](bool replace,int id){fieldShowMapName(work.mapNameEnabled,work.mapNameId,replace,id);work.mapNameScripted=true;};
+    scene.dialogueControl=[this](unsigned opcode,int operand){
+        if(opcode==0x30)fieldSetMessageSkipMode(work.messageSkipMode,unsigned(operand));
+        else fieldResetMessageMode(work.messageSkipMode,work.mapNameEnabled,scene.message);
+        work.dialogueControlsScripted=true;
+    };
     if(names.members.size()!=starting_.characters.size()) throw Unsupported("Localized member-name/start-data inventory mismatch");
     memberTables=battleMemberTables(boot);
     initializeNewGameMembers(battlePersistent,memberTables,starting_,start(root),names.members);
@@ -400,7 +410,7 @@ void FieldStoryRuntime::initInit() {
     // allocates the destination's array later during LoadMap.
     if(!map.layers.empty()) throw std::logic_error("InitScrollInfo after ReleaseMap");record("InitScrollInfo");
     work.screenFilter=false;record("InitScreenFilter");
-    work.messageEnabled=false;work.dialogue.fill(0);work.dialogue[3]=6;
+    work.messageSkipMode=false;work.dialogue.fill(0);work.dialogue[3]=6;
     work.select={};record("InitSelectInfo");
     scene.sentences={};record("InitSentence");record("InitSentenceInfo");
     scene.effects->resetForFieldInit();record("InitEffect");
@@ -1551,6 +1561,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     };
     modes.main=[this,confirm,menuPressed,&result] {
         scene.retainMapNameBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 2 at event ",0)==0;
+        scene.retainDialogueControlBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 48 at event ",0)==0||legacyBoundaryValidation_.rfind("Unimplemented field opcode 49 at event ",0)==0;
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};
         const auto& player=actors->at(0);
         const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});

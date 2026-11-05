@@ -1,5 +1,38 @@
 # FFSeraph next-session handoff
 
+## Current0.1.153 — dialogue controls complete; next Lux flash handoff
+
+Read `reports/dialog-control-milestone-153.md`, `docs/FIELD_DIALOG_CONTROL.md`
+and the153 authority/census/validation/fixture manifest. Baseline before this
+milestone was1a91a5848fb3623fb2b54468188c274ae0b2e1ee. Shared0x30/0x31 ownership,
+scoped speaker/money gates and archived full-failure upgrade are implemented.
+The PC skin/font limitation remains explicit. No ID handler, battle predicate
+broadening or global pin update was introduced.
+
+New source: `reports/dialog-control-stop-153.ffs`, at14623/map500/generation22/
+player33,31/event10/block95/payload15295/opcode0x2b (43):
+`Unimplemented field opcode 43 at event 10 block 95 at event 10 block 95 offset 15295`.
+Before/failure share a frame but differ as complete states. Independent routes
+match byte-for-byte; old/new complete failures verify and tampering rejects.
+`dialog-control-message-153.ffs` retains active message140 at13946 for rendering.
+Town control and arrival-scene completion are still pending.
+
+Recommend generic SetBGColor0x2b / flash-wait handoff, then continue Lux. It has207
+retail sites across104 indexed map records. Oraclea966923's flow/screen models
+specify the behavior. Seraph owns countdown/trigger production and blink/color
+drawing; VM setup/wait integration and exact old-failure compatibility are
+missing. IMPLEMENTATION GAP; no genuine RE blocker identified. Keep this live
+story priority ahead of unrelated battle families.
+
+All258 Release tests pass. The control census passes481 sites/2,886 contexts.
+The whole-battle4,580-context rerun has identical record outcomes:67 admitted
+learned/144 bounded/111 menu entries;652 actual implementation-gap contexts plus
+24 original NULL preconditions. Ten maps/natural formations1,2,5,150 remain the
+route coverage; no new menu/progression/save owner. All2,990 prior hashes/four
+real saves and the unrelated launcher remain intact. Oracle dirty seam/map work
+changed externally; immutable imports exclude it. Both sibling repositories
+remain read-only. Commit each completed milestone locally; never push.
+
 ## Live story boundary — Lux arrival, 2026-11-05 (runtime0.1.152)
 
 The ordinary-input route now reaches13835/map500/generation22/player33,33.

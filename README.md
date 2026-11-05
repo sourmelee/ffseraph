@@ -2,19 +2,20 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.152**.
+Started 2026-09-19. Native reconstruction version **0.1.153**.
 Current checkpoint notes updated 2026-11-05.
 
-The **generic NPC automatic-movement owner** now carries the live route past
-the Castle Lux wandering boundary, through the gate dialogue and back to normal
-field control. The complete NPC census records264 isolated owner passes and108
-motor-wrap gaps across372 records. All257 Release tests pass. Battle admission
-remains67 learned IDs, with unchanged full-corpus entry outcomes.
-See [NPC movement](docs/FIELD_AUTO.md) and [the milestone](reports/npc-wander-0.1.152.md).
+The **generic dialogue/display-control owner** handles0x30/0x31 through shared
+VM, message and display gates. All481 retail sites pass2,886 isolated contexts;
+all258 Release tests pass. The whole battle census remains identical at67
+admitted learned IDs/111 menu entries.
 
-The live route has since reached Lux's arrival scene on map500, the tenth
-distinct map, and its generic dialogue-reset boundary. The next priority is the
-shared dialogue/display controls. See [the live route](reports/castle-lux-route-152.md).
+Lux's arrival scene advances788 more frames through13 dialogue records to the
+confirmed0x2b flash-handoff gap at14623/map500/event10/block95. Ten distinct maps
+are reached; playable town control is still pending. The next priority is the
+generic flash setup/wait family, then immediate story continuation. See
+[the milestone](reports/dialog-control-milestone-153.md) and
+[owner/reproduction notes](docs/FIELD_DIALOG_CONTROL.md).
 
 Development now uses **whole-corpus capability batches**, with retail abilities
 as conformance specimens. The first review inventories all magic/command/BSC
