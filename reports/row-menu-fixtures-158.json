@@ -1,0 +1,87 @@
+{
+  "runtime": "0.1.158",
+  "baseline_commit": "226410f0da697c829f65f680661f15ac4c72b015",
+  "previous_manifest": "reports/item-result-fixtures-157.json",
+  "artifacts": [
+    {
+      "path": "docs/FIELD_FORMATION.md",
+      "sha256": "dbbcf981964315fbcb317080c6dd3c712950a64a9127743a9255483ba3f73a5d"
+    },
+    {
+      "path": "tests/fixtures/row_menu_oracle_158.fov",
+      "sha256": "47a1786f11686d85cb0681bc26609892f1d46b37876404ecd7e31ca2e73fd111"
+    },
+    {
+      "path": "reports/row-menu-authority-158.json",
+      "sha256": "02e5c7f95f4f1cbcea8914222647189afc9906bda45aa80079b0ab5607b26ca3"
+    },
+    {
+      "path": "reports/row-menu-battle-census-158.json",
+      "sha256": "0b9074246dd5be9aa74266e6ba0c41e3b1a31c49ad12d2b89a929656e982050d"
+    },
+    {
+      "path": "reports/row-menu-census-158.json",
+      "sha256": "a2024634748aff9d6e2b9c175a1ed83f7c3297144798ea538bb3c5f5afc16fbc"
+    },
+    {
+      "path": "reports/row-menu-ctest-158.log",
+      "sha256": "456edaf956ff4a7cd509bf1e2fac725ff59002b4e784e6276447434419ee7ad4"
+    },
+    {
+      "path": "reports/row-menu-encounter-158.ffs",
+      "sha256": "e6263bb84d52a7c13104d17ae79affa48bafd01bd9bd5f432308d2ab63e0246b"
+    },
+    {
+      "path": "reports/row-menu-encounter-158.json",
+      "sha256": "86e9fcdccfd0ca90982aaac2f9bbab7fa4271f831ed102057446eae1415776c7"
+    },
+    {
+      "path": "reports/row-menu-focused-158.log",
+      "sha256": "c216e07121b2bfc67760525b87968e01bce4612777f5ef5805e53e61cf98815b"
+    },
+    {
+      "path": "reports/row-menu-frontend-158.json",
+      "sha256": "f9d27155468a96d514924879d37d6847653c7dd97f98d6caa8e1ec5bc54b40b7"
+    },
+    {
+      "path": "reports/row-menu-gap-158.ffs",
+      "sha256": "d260aabd2c0b84caac848c2e1913dab0828dbbe273ca40be9b697c324e3db3c8"
+    },
+    {
+      "path": "reports/row-menu-milestone-158.md",
+      "sha256": "777d37989d8bae1a22742c12b4cc0ae284ac1904f44b25e35fdfe6a6d4381085"
+    },
+    {
+      "path": "reports/row-menu-party-order-158.ffs",
+      "sha256": "621454fb7316572eda791929abc051042bd91d8d58f19c49091a83f06c5f699c"
+    },
+    {
+      "path": "reports/row-menu-picked-158.ffs",
+      "sha256": "1755ca10b22658500b2055333d16e8aa27ebd3cd8984c9d6a368438e375cec8f"
+    },
+    {
+      "path": "reports/row-menu-priority-158.json",
+      "sha256": "2fe142b1821660fc9e95acc1a6504a5e5f0aa9ec74ea42254fb891f673e56699"
+    },
+    {
+      "path": "reports/row-menu-returned-158.ffs",
+      "sha256": "1e31ef58c60ba30af0028796e4307994b8dd8150409a80583e0853614dfc6a23"
+    },
+    {
+      "path": "reports/row-menu-row-back-158.ffs",
+      "sha256": "df22279df359fed3a65f9cf53a02a99ecd2ace928ed053535623d66e05585b23"
+    },
+    {
+      "path": "reports/row-menu-swapped-158.ffs",
+      "sha256": "d6c35fcc27c61b9110974d8bc515264026ec475dc17bb52d0d9b936eb3613062"
+    },
+    {
+      "path": "reports/row-menu-town-returned-158.ffs",
+      "sha256": "2311d7c00b6539f0c60ea141ac513f5066d94b5639885a511b82b7a1fcd6190e"
+    },
+    {
+      "path": "reports/row-menu-validation-158.json",
+      "sha256": "175e96fd05cc6cb6a4bb80e341be69753992da4f26942ebc9fbef5a8efb6a6fc"
+    }
+  ]
+}

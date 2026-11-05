@@ -1,0 +1,28 @@
+{
+  "frame": 13657,
+  "map": 1,
+  "generation": 19,
+  "formation": 5,
+  "walk_inputs": 28,
+  "members": [
+    7,
+    -1,
+    1,
+    0,
+    6
+  ],
+  "rows": [
+    0,
+    -1,
+    0,
+    1,
+    1
+  ],
+  "replay_verified": true,
+  "state_injection": false,
+  "player_save_writes": false,
+  "source": "reports/row-menu-returned-158.ffs",
+  "independent_journal_byte_identical": true,
+  "existing_live_formation_family": true,
+  "scope": "Battle initialization from ordinary world-map walking; no battle commands issued"
+}

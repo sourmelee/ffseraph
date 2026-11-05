@@ -1,0 +1,53 @@
+{
+  "oracle_commit": "10d02645de06db1880a7a95488c8aeeff42ece88",
+  "evidence": [
+    {
+      "path": "ffd/menus/ability.py",
+      "git_sha256": "a550a27629d6a5080daff7ede15fc595a11d59aaefb75adc1e58eb80ca63babf"
+    },
+    {
+      "path": "ffd/menus/ability_vectors.py",
+      "git_sha256": "afa8ba86019e8d8847b6f62b238f35e06e8b891fefa495e9bd585c4a536c5502"
+    },
+    {
+      "path": "ffd/menus/equip.py",
+      "git_sha256": "64b752ab12af1be38e91fa719a13c4d0afaf04b7a856fa62e020e0b835a502be"
+    },
+    {
+      "path": "ffd/menus/use_vectors.py",
+      "git_sha256": "1deb576dab7ef1ee9f4ec3e263bfeb8416451f58f130fcce33c0157937f1b61c"
+    },
+    {
+      "path": "tests/fixtures/menu_ability_vectors.json",
+      "git_sha256": "25fe8006f5e0ca3c93fac361120854ddbde4a44828a30fa016e37a62c2deaec8"
+    },
+    {
+      "path": "docs/formats/ability_job.md",
+      "git_sha256": "7b626051e6aa80fe8ab2a93e0c28f1d085bc3877f8913dc54864bd98f5d97644"
+    },
+    {
+      "path": "docs/development/contract_ability_job.md",
+      "git_sha256": "21eb1dcd89007337bf71b52a1293d19cc62160949cb758ae331e01aa954c4912"
+    }
+  ],
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "original_formation_cases": 34,
+  "original_open_cases": 10,
+  "model_sweep_contexts": 1024,
+  "fixture_sha256": "47a1786f11686d85cb0681bc26609892f1d46b37876404ecd7e31ca2e73fd111",
+  "new_original_executions": 0,
+  "scoped_adoption": "FormationFunc, InitMenuMode(7), SetPartyMember and SwapPartyMember; existing original vectors consumed directly",
+  "pc_seams": [
+    "Five playable positions; the original eight-cell table is internal",
+    "Enter chooses the cursor row as prescribed by the engine contract",
+    "PC window/font and immediate list rearrangement; original model/animation metadata retained",
+    "Touch dragging excluded; the existing Oracle model explicitly does not implement it"
+  ],
+  "quirks": [
+    "Two empty picks buzz and retain the current pick",
+    "Raw Swap resets rows; FormationFunc restores them",
+    "No PartyMemberAway healing during formation"
+  ],
+  "global_pins_moved": false,
+  "genuine_re_blockers_for_keyboard_scope": []
+}

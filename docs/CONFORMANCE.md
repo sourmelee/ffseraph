@@ -1,5 +1,25 @@
 # FFOracle native conformance
 
+## Current0.1.158 — original formation and five playable positions
+
+Consume scoped Oracle10d02645 directly.34 FormationFunc and10 InitMenuMode(7)
+original cases compare complete projected MenuClass/member bytes, party
+images, widget marks and ordered service calls. The executable model sweeps
+1,024 additional combinations across the original internal table. The
+keyboard adapter independently enforces five playable positions.
+
+Seven live checkpoints use ordinary Win32 keys. World-map swaps preserve
+rows and gaps, refresh the field leader and survive disk save/reload. Sol's
+Lux specimen verifies five-position wrap, both directions, same-slot toggle
+and two-empty-pick rejection. Old replay kinds are frozen. Formation leaves
+HP and status alone and suspends field actor/RNG work; drawing stays read-only.
+All267 Release checks and3,079 prior hashes verify. See
+[the owner](FIELD_FORMATION.md).
+
+The isolated world walking replay verifies the same five positions and member
+rows in native formation5 setup, before any action input. The gap is retained
+in the battle actor table. Two encounter journals match byte-for-byte.
+
 ## Current0.1.157 — BattleResult and the retained Android failure
 
 Consume immutable Oracle10d02645 result/scene/text vectors directly:16 original

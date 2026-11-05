@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.158 — 2026-11-06: five-position Row menu
+
+- Add front/back row controls, picking, swaps and gaps for the five playable
+  party positions; refresh the field leader and keep each member's row.
+- Keep the original internal party table and shared low-level setters. Do
+  not run the event wrapper's healing during formation changes.
+- Record the new menu profile separately so historical checkpoints replay
+  exactly. Cover44 original cases,1,024 model contexts and seven live replay
+  specimens, with isolated save/reload and unchanged whole-battle outcomes.
+- Keep live story progression paused at Lux. Job and Ability remain separate.
+
 ## 0.1.157 — 2026-11-05: generic battle item results
 
 - Complete both victory handoffs to the shared result scene: grant drops once,

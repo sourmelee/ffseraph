@@ -1,5 +1,37 @@
 # FFSeraph next-session handoff
 
+## Current0.1.158 — five-position Row menu
+
+Row is available from the party menu, bringing coverage7→8 of10. The user
+clarified the party maximum is five: the PC screen and keyboard wrap expose
+exactly five positions. The eight-cell original party image remains internal
+for conformance and compatibility. No reserve slots in the interface.
+
+Scoped Oracle10d02645de06db1880a7a95488c8aeeff42ece88: FormationFunc,
+InitMenuMode(7), SetPartyMember and SwapPartyMember. Use docs/FIELD_FORMATION.md
+and reports/row-menu-milestone-158.md plus authority/census/validation/fixtures.
+Swap preserves member rows, gaps, original control refresh and model ownership;
+no PartyMemberAway healing. Original drag/touch presentation is separate.
+
+Input16 opens the extended profile with a soundtrack seed and no added ticks.
+Historical kinds0–15 and fingerprints are unchanged. Old saved menus can be
+closed and reopened for Row. Frontend proof uses world roster0,6,1,7 and current
+Lux roster0; seven deterministic replay/tamper specimens, isolated save/reload,
+read-only rendering, row toggle, five-position wrap and empty-pick behavior.
+The existing route probe's `row-battle` mode also reaches a natural formation5
+encounter at13657/map1/gen19 after28 movement inputs. The five initialized
+slots keep members7/empty/1/0/6 and rows0/empty/0/1/1; independent journals match.
+
+44 original cases,1,024 internal contexts and unchanged4,580 battle outcomes
+(67/144/111). All267 Release checks pass. Exact3,079 prior hashes/four real
+saves,120 frozen headers/library and siblings verify. Keep retained
+item-stop captures and unrelated Mobile launcher intact. No push.
+
+Story remains playable Lux15181/map500/gen22 (ten maps, formations1,2,5,150).
+Job and Ability are the remaining menu families. Next: audit remaining ability
+cells/list lifecycle against Oracle, reusing existing Set/Add placement, then
+integrate the Job→Ability handoff. Do not advance the live story in this batch.
+
 ## Current0.1.157 — item-reward stop recovered; requested menus complete
 
 Config, Quick Save and Save are committed in68b2b4eb09a8a397af72ab9973fca9c6b336da3e

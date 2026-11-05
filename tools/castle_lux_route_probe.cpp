@@ -213,8 +213,42 @@ void census(const std::filesystem::path& root,const std::filesystem::path& outpu
     else if(exercise&&!frequency)json<<",\"scope_result\":\"PASS_ISOLATED_CONTROL_OWNER\",\"owner_pass_sites\":"<<passed<<",\"owner_contexts\":"<<contexts<<",\"background_color_0x2b_sites\":"<<backgroundColorSites<<",\"background_color_affected_map_records\":"<<backgroundColorMaps.size();
     json<<",\"map_records\":"<<maps<<",\"command_sites_scanned\":"<<commands<<",\"skip_mode_0x30_sites\":"<<skip<<",\"dialog_reset_0x31_sites\":"<<reset<<",\"affected_map_records\":"<<affectedMaps.size()<<"}\n";check(bool(json),"census output");if(frequency)std::cout<<"Frequency owner: "<<propertyPass<<" subsequences / "<<propertyContexts<<" contexts across "<<affectedMaps.size()<<" map records\n";else if(flash)std::cout<<"Flash owner: "<<passed<<" sites / "<<contexts<<" contexts across "<<affectedMaps.size()<<" map records\n";else std::cout<<"Dialog controls: "<<skip<<" skip-mode / "<<reset<<" reset sites across "<<affectedMaps.size()<<" map records\n";
 }
+// An ordinary world-map encounter verifies that a saved Row edit reaches the
+// existing battle initializer. Stop before any battle commands are issued.
+void rowBattleProof(Route& r){
+    auto& s=*r.s;check(r.ready()&&s.mapId==1&&s.formationMenusAdopted,"Expected a returned world-map Row checkpoint");
+    const auto ids=s.scene.partyMembers->ids();const std::array<int,8> expected{7,-1,1,0,6,-1,-1,-1};check(ids==expected,"Expected reordered party with a retained active gap");
+    std::array<int,5> rows{};for(unsigned k=0;k<5;++k)rows[k]=ids[k]<0?-1:s.battlePersistent.members.at(ids[k]).view().i32(0x134);
+    const auto& player=s.actors->at(0);const FieldCell home{player[A::layer],player[A::x],player[A::y]};
+    const auto actors=s.actors->collision(s.map,s.chipAttributes);const auto events=r.events(actors);
+    constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};constexpr unsigned keys[]{0x20000,0x80000,0x10000,0x40000};
+    int direction=-1;FieldCell away;
+    for(unsigned d=0;d<4;++d){const FieldCell to{home.layer,home.x+dx[d],home.y+dy[d]};if(events(home)||events(to))continue;
+        auto back=actors;back[0].cell=to;
+        if(fieldMovePass(s.map,s.chipAttributes,actors,0,0,d,events)==FieldPass::open&&fieldMovePass(s.map,s.chipAttributes,back,0,0,d^1U,events)==FieldPass::open){direction=int(d);away=to;break;}}
+    check(direction>=0,"No safe pair of ordinary world-map walking cells");
+    const auto tick=[&](unsigned key=0){StoryInput a;a.keys=key;r.journal.append(a);check(!applyStoryInput(s,a).service,"Unexpected route service");};
+    unsigned steps=0;
+    for(unsigned i=0;i<2400&&s.battleGame.current!=4;++i){check(s.mapId==1,"Formation proof left the world map");
+        if(r.ready()){const bool atHome=player[A::x]==home.x&&player[A::y]==home.y;check(atHome||(player[A::x]==away.x&&player[A::y]==away.y),"Formation proof left its walking cells");
+            tick(keys[unsigned(atHome?direction:direction^1)]);++steps;
+        }else tick();}
+    check(s.battleGame.current==4,"Ordinary walking did not roll an encounter");
+    for(unsigned i=0;i<64&&!s.battleInit.partyCompleted;++i)tick();
+    check(s.battleInit.partyCompleted,"Battle did not initialize the actual party");
+    for(unsigned k=0;k<5;++k){const auto a=s.battle.actor(k);const auto& o=s.battleInit.object(k);
+        if(ids[k]<0)check(!a.u8(0)&&!o,"Empty formation position was compacted in battle");
+        else check(a.u8(0)&&o&&o->memberId==ids[k]&&a.u64(8)==std::uint64_t(ids[k])+1&&a.i32(0xa0)==rows[k],"Battle slot did not consume its member/row");}
+    const auto cp=r.save();writeStoryCheckpoint(r.out/"row-battle.ffs",cp);auto again=replay(cp,r.root);check(storyStateFingerprint(*again)==cp.state,"Formation battle handoff replay");
+    std::ofstream out(r.out/"row-battle.json");out<<"{\"frame\":"<<s.frame<<",\"map\":"<<s.mapId<<",\"generation\":"<<s.mapGeneration
+        <<",\"formation\":"<<s.battle.view().i32(0x7dc4)<<",\"walk_inputs\":"<<steps<<",\"members\":[";
+    for(unsigned k=0;k<5;++k){if(k)out<<',';out<<ids[k];}out<<"],\"rows\":[";for(unsigned k=0;k<5;++k){if(k)out<<',';out<<rows[k];}
+    out<<"],\"replay_verified\":true,\"state_injection\":false,\"player_save_writes\":false}\n";
+    check(bool(out),"Formation battle report write");std::cout<<"Row battle handoff: five positions and rows verified after "<<steps<<" walk inputs\n";
+}
 }
 int main(int argc,char** argv){try{
+    if(argc==6&&std::string(argv[1])=="row-battle"){Route r(argv[2],argv[3],argv[4],argv[5]);rowBattleProof(r);return 0;}
     if(argc==5&&std::string(argv[1])=="frequency-census"){census(argv[2],argv[3],true,false,argv[4],true);return 0;}
     if(argc==5&&std::string(argv[1])=="flash-census"){census(argv[2],argv[3],true,true,argv[4]);return 0;}
     if(argc==4&&(std::string(argv[1])=="census"||std::string(argv[1])=="census-owners")){census(argv[2],argv[3],std::string(argv[1])=="census-owners");return 0;}

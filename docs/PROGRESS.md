@@ -1,5 +1,21 @@
 # FFSeraph progress and prototype outlook
 
+## Current0.1.158 — five-position Row
+
+The party menu adds Row (8/10 entries now implemented). Five playable
+positions, front/back rows, swaps, preserved gaps and native leader refresh
+use the original shared formation owner. The original eight-cell table is
+internal; the PC cursor and display never expose positions outside five.
+
+34 original formation cases,10 openings and1,024 internal contexts pass.
+The actual world and Lux rosters exercise different paths; seven checkpoints
+cover replay/tamper, renderer isolation and disk save/reload. Full battle
+outcomes remain unchanged across4,580 contexts (67/144/111). All267 Release
+checks pass, with3,079 evidence hashes and four real saves unchanged.
+
+No live story advancement. Playable Lux stays15181/map500/gen22, ten maps.
+Job and Ability remain; see [the Row milestone](../reports/row-menu-milestone-158.md).
+
 ## Current0.1.157 — generic battle item results
 
 The retained Android victory stop now grants item420 once and returns field

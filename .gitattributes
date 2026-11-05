@@ -731,3 +731,13 @@ reports/item-result-*.ffs -text
 reports/item-result-*.json text eol=lf
 reports/item-result-*.md text eol=lf
 reports/item-result-*.log text eol=lf
+
+src/field_formation.* text eol=lf
+tests/row_menu* text eol=lf
+tests/fixtures/row_menu_oracle_158.fov -text
+tools/row_menu* text eol=lf
+docs/FIELD_FORMATION.md text eol=lf
+reports/row-menu-*.ffs -text
+reports/row-menu-*.json text eol=lf
+reports/row-menu-*.md text eol=lf
+reports/row-menu-*.log text eol=lf

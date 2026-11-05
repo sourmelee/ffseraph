@@ -2,6 +2,26 @@
 #include <algorithm>
 
 namespace seraph {
+void fieldSetPartyMember(FieldPartyTable& party,int slot,int id,int row) {
+    if(!party.slots || !party.member || !party.setControlMember)
+        throw Unsupported("Party mutation requires persistent table/member/control ownership");
+    auto& slots=party.slots();
+    if(slot<0 || slot>=8 || (id!=-1 && std::find(slots.begin(),slots.end(),id)!=slots.end()))return;
+    auto* member=id==-1?nullptr:party.member(id);
+    slots[unsigned(slot)]=id;if(member)member->view().put32(0x134,row);
+    const auto first=std::find_if(slots.begin(),slots.end(),[](int c){return c!=-1;});
+    const int control=first==slots.end()?0:int(first-slots.begin());
+    if(slot<=control)party.setControlMember(control);
+}
+void fieldSwapPartyMember(FieldPartyTable& party,int first,int second) {
+    if(first<0 || first>=8 || second<0 || second>=8)return;
+    if(!party.slots || !party.member || !party.setControlMember)
+        throw Unsupported("Party swap requires persistent table/member/control ownership");
+    auto& slots=party.slots();const int a=slots[unsigned(first)],b=slots[unsigned(second)];
+    if(a!=-1)party.member(a);if(b!=-1)party.member(b); // Validate both incoming owners first.
+    fieldSetPartyMember(party,first,-1,0);fieldSetPartyMember(party,second,-1,0);
+    fieldSetPartyMember(party,first,b,0);fieldSetPartyMember(party,second,a,0);
+}
 void fieldPartyMember(FieldPartyTable& party,unsigned flags,const std::array<std::int32_t,4>& operands) {
     if(!party.slots || !party.member || !party.setControlMember)
         throw Unsupported("Party mutation requires persistent table/member/control ownership");
@@ -12,15 +32,7 @@ void fieldPartyMember(FieldPartyTable& party,unsigned flags,const std::array<std
     };
     const auto empty=[&] {const auto it=std::find(slots.begin(),slots.end(),-1);return it==slots.end()?-1:int(it-slots.begin());};
     const auto set=[&](int slot,int id,int value) {
-        if(slot<0 || slot>=8 || position(id)!=-1) return;
-        // Resolve the incoming owner before committing the table entry. A
-        // missing production owner must not turn a retry into a duplicate no-op.
-        auto* member=id==-1?nullptr:party.member(id);
-        slots[unsigned(slot)]=id;
-        if(member) member->view().put32(0x134,value);
-        const auto first=std::find_if(slots.begin(),slots.end(),[](int c){return c!=-1;});
-        const int control=first==slots.end()?0:int(first-slots.begin());
-        if(slot<=control) party.setControlMember(control);
+        fieldSetPartyMember(party,slot,id,value);
     };
     const int character=operands[0],on=operands[1];int value=operands[2],slot=operands[3];
     if(!(flags&1)) {

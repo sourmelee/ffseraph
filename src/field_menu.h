@@ -6,6 +6,7 @@
 #include "field_magic.h"
 #include "field_equipment.h"
 #include "field_config.h"
+#include "field_formation.h"
 
 namespace seraph {
 struct FieldMenuLayout {int type=0,value=0,x=0,y=0,width=0,height=0,flags=0;};
@@ -31,6 +32,8 @@ struct FieldMenu {
     bool equipmentEnabled=false;
     bool equipmentAutoEnabled=false;
     bool systemEnabled=false,saveAllowed=false;
+    bool formationEnabled=false;
+    FieldFormationWidget formationWidget;
     int configRow=0,configSoundtrackDisplay=0,confirmSelection=1;
     FieldMagicList magic;
     FieldEquipmentList equipment;
@@ -49,7 +52,7 @@ struct FieldMenu {
     void step(std::uint32_t trigger,std::uint32_t repeat,const std::array<int,8>&,
         const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
         const std::function<ConstBattleImageView(int)>& member={},FieldItemServices* items=nullptr,const BattleMemberTables* magicTables=nullptr,
-        FieldSystemMenuServices* system=nullptr);
+        FieldSystemMenuServices* system=nullptr,FieldFormationServices* formation=nullptr);
     FieldMenuPresentation presentation(const std::array<int,8>&,const BattlePersistentState&,
         const BattleMemberTables&,int money,const std::function<std::string(int)>&,const FieldItemInventory* bag=nullptr)const;
 };

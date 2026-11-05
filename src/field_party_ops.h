@@ -16,4 +16,9 @@ struct FieldPartyTable {
     unsigned diagnostics=0;
 };
 void fieldPartyMember(FieldPartyTable&,unsigned flags,const std::array<std::int32_t,4>& operands);
+// Original low-level setters. Unlike the event's PartyMemberAway wrapper,
+// these never heal or clear status. Raw Swap resets the incoming rows to0;
+// FormationFunc restores each member's row after the ordered four stores.
+void fieldSetPartyMember(FieldPartyTable&,int slot,int character,int row);
+void fieldSwapPartyMember(FieldPartyTable&,int first,int second);
 }

@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.157**.
-Current checkpoint notes updated 2026-11-05.
+Started 2026-09-19. Native reconstruction version **0.1.158**.
+Current checkpoint notes updated 2026-11-06.
+
+**Row is available in the party menu.** Change front/back rows and swap members
+among the five positions. Rows stay with members and the field leader updates
+with the order. See [Row controls](docs/FIELD_FORMATION.md) and
+[the milestone](reports/row-menu-milestone-158.md).
 
 **Config, Quick Save and Save work from the party menu, and the retained
 item-reward battle stop is fixed.** The shared result screen grants drops once,

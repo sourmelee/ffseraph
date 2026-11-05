@@ -1,0 +1,52 @@
+{
+  "runtime": "0.1.158",
+  "menu_entries_implemented": 8,
+  "party_slots": 5,
+  "five_slot_keyboard_wrap": true,
+  "same_slot_toggles_row": true,
+  "replay_and_tamper_proofs": 7,
+  "slot_swap": true,
+  "row_preserved_with_member": true,
+  "gap_preserved": true,
+  "empty_pair_pick_retained": true,
+  "field_leader_refreshed": true,
+  "no_formation_healing": true,
+  "actor_and_rng_suspension": true,
+  "rendering_read_only": true,
+  "isolated_disk_save_reload": true,
+  "player_save_writes": false,
+  "story_advancement": false,
+  "independent_journals_and_renders_byte_identical": true,
+  "inspected_run": "build/row-menu-five-slot-frontend-158/run-31080978346600",
+  "regression_run": "build/row-menu-frontend-158/run-32337341105400",
+  "world_party_before": [
+    0,
+    6,
+    1,
+    7,
+    -1,
+    -1,
+    -1,
+    -1
+  ],
+  "world_party_after": [
+    7,
+    -1,
+    1,
+    0,
+    6,
+    -1,
+    -1,
+    -1
+  ],
+  "town_party": [
+    0,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+  ]
+}

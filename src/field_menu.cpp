@@ -79,7 +79,7 @@ void FieldMenu::reloadModels(const std::filesystem::path& root,const std::array<
 void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int,8>& ids,
     const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
     const std::function<ConstBattleImageView(int)>& member,FieldItemServices* itemServices,const BattleMemberTables* magicTables,
-    FieldSystemMenuServices* system) {
+    FieldSystemMenuServices* system,FieldFormationServices* formation) {
     auto v=state.view();if(!active())throw Unsupported("MenuFunc requires its active owner");v.put8(2,0);
     if(v.i32(0x14)!=v.i32(0x10)){
         v.put32(0x10,v.u32(0x14));v.put32(0x18,0);v.put32(0x40,0);
@@ -92,6 +92,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
         else if(v.i32(0x10)==5&&equipmentEnabled&&magicTables&&itemServices){
             const int id=ids.at(v.i32(0x38));itemServices->equipment(id);v.put32(0x28,0);v.put32(0x2d4,0);setFieldEquipmentStats(v,itemServices->game.members.at(id).view());for(unsigned i=0;i<13;++i)v.put32(0x308+4*i,v.u32(0x33c+4*i));
         }
+        else if(v.i32(0x10)==7&&formationEnabled&&formation){if(!itemServices||!itemServices->models)throw Unsupported("Formation requires its menu model reload owner");itemServices->models();openFieldFormation(v,*formation,false,false,fieldFormationPartySize);formationWidget={};}
         else if(v.i32(0x10)==8&&systemEnabled&&system){v.put32(0x24,0);v.put32(0x28,0);configRow=0;}
         else if(v.i32(0x10)==9&&systemEnabled&&system){v.put32(0x34,1);confirmSelection=1;}
         else if(v.i32(0x10)==10&&systemEnabled&&system){v.put32(0x14,0);system->request(FieldMenuHostAction::save);}
@@ -105,9 +106,9 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             if(v.i32(0x40)==0){
                 if(key&0x100020){const auto selected=v.u32(0x20);
                     // Availability is an explicit PC seam, independent of the original enable mask.
-                    if((selected!=5 && !(selected==2&&itemServices) && !(selected==3&&magicTables&&itemServices) && !(selected==4&&equipmentEnabled&&magicTables&&itemServices) && !(systemEnabled&&system&&selected>=7&&selected<=9)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
+                    if((selected!=5 && !(selected==2&&itemServices) && !(selected==3&&magicTables&&itemServices) && !(selected==4&&equipmentEnabled&&magicTables&&itemServices) && !(selected==6&&formationEnabled&&formation) && !(systemEnabled&&system&&selected>=7&&selected<=9)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
                     else if(selected==9&&!system->saveEnabled()){notice="Save is available on the world map and at save points. Quick Save is available here.";se(3);}
-                    else if(selected>=7){notice.clear();se(1);v.put32(0x14,selected+1);}
+                    else if(selected>=6){notice.clear();se(1);v.put32(0x14,selected+1);}
                     else if(selected==2){notice.clear();se(1);v.put32(0x14,3);}
                     else if(std::all_of(ids.begin(),ids.end(),[](int id){return id==-1;})){notice="No party members.";se(3);}
                     else{notice.clear();se(1);v.put32(0x40,1);v.put32(0x38,fieldMenuNextMember(ids,0,1));}
@@ -120,6 +121,9 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                 else if(repeat&0x20004)v.put32(0x38,fieldMenuNextMember(ids,v.i32(0x38)-1,-1));
                 else if(repeat&0x80100)v.put32(0x38,fieldMenuNextMember(ids,v.i32(0x38)+1,1));
             }
+        }else if(v.i32(0x10)==7&&formationEnabled&&formation){
+            formationWidget.active=(key&0x100020U)?1:0;formationWidget.selected=v.i32(0x24);
+            stepFieldFormation(v,*formation,key,repeat,&formationWidget,fieldFormationPartySize);formationWidget.active=0;
         }else if(v.i32(0x10)==3&&itemServices){
             const auto& slots=itemServices->bag.slots.at(itemServices->bag.activeBag);const int cursor=v.i32(0x28);const int id=slots.at(cursor);
             const int phase=v.i32(0x40);
@@ -233,9 +237,9 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
     FieldMenuPresentation p;p.sprites={640,384,std::vector<std::uint8_t>(640*384*4)};const auto v=state.view();
     auto text=[&](std::string s,int x,int y,int w=0,int flags=0,std::uint32_t color=0xffffffff,int height=20){p.text.push_back({std::move(s),x,y,w,height,flags,color});};
     auto memberText=[&](int slot,int kind){return fieldMenuMemberText(game.members.at(ids.at(slot)).view(),tables,kind,jobs,message);};
-    auto sprite=[&](int slot,int x,int y){auto model=models.at(slot);const auto m=game.members.at(ids.at(slot)).view();
+    auto sprite=[&](int slot,int x,int y){const auto physical=formationEnabled?v.u32(0x54+4*unsigned(slot)):unsigned(slot);auto model=models.at(physical);const auto m=game.members.at(ids.at(slot)).view();
         model.clock.sequence=(m.i32(0x118)==0 || m.i8(0x120)<0)?9:m.i32(0x118)<=m.i32(0x1f0)/8?3:0;
-        for(const auto& cmd:battleModelDraw(model,{float(x),float(y)},0))drawBattleRectangle(p.sprites,images.at(slot).pixels,cmd);
+        for(const auto& cmd:battleModelDraw(model,{float(x),float(y)},0))drawBattleRectangle(p.sprites,images.at(physical).pixels,cmd);
     };
     auto layoutText=[&](unsigned id,int slot){const auto r=fieldMenuLayout(layout,id);std::string value;
         if(r.type==1)value=message(r.value);else if(r.type==5)value=memberText(slot,r.value);else return;
@@ -245,7 +249,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         p.windows={{{0,0,375,336}},{{375,0,265,279}},{{375,279,265,57}},{{0,336,640,48}}};
         for(unsigned i=0;i<10;++i){const auto r=fieldMenuLayout(layout,0x33+i);
             if(v.u32(0x20)==i && v.i32(0x40)==0)p.selections.push_back({r.x,r.y,r.width,r.height});
-            text(message(23+i),r.x+14,r.y,r.width-14,0x10,(i==5||(i==2&&itemsEnabled)||(i==3&&magicEnabled)||(i==4&&equipmentEnabled)||(systemEnabled&&(i==7||i==8||(i==9&&saveAllowed)))) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
+            text(message(23+i),r.x+14,r.y,r.width-14,0x10,(i==5||(i==2&&itemsEnabled)||(i==3&&magicEnabled)||(i==4&&equipmentEnabled)||(i==6&&formationEnabled)||(systemEnabled&&(i==7||i==8||(i==9&&saveAllowed)))) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
         }
         for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int y=slot*66;
             if(v.i32(0x40)==1 && v.i32(0x38)==slot)p.selections.push_back({4,y+2,367,64});
@@ -256,7 +260,20 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             else if(status&0x80)text("KO",68,y+43,0,0,0xff6868ff);
         }
         text(message(0x74),392,291);text(std::to_string(money),620,291,0,4);
-        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":systemEnabled?"Choose a command. Config and Quick Save are available.":equipmentEnabled?"Choose a command. Items, Magic, Equipment and Status are available.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
+        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":formationEnabled?"Choose a command. Row, Config and Quick Save are available.":systemEnabled?"Choose a command. Config and Quick Save are available.":equipmentEnabled?"Choose a command. Items, Magic, Equipment and Status are available.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
+    }else if(v.i32(0x10)==7&&formationEnabled){
+        p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(29),14,5);
+        for(int slot=0;slot<int(fieldFormationPartySize);++slot){const int y=42+slot*52;const bool picked=v.i32(0x40)==1&&v.i32(0x28)==slot;
+            if(v.i32(0x24)==slot)p.selections.push_back({4,y,632,50});
+            text(std::to_string(slot+1)+(picked?" >":""),12,y+15,0,0,picked?0xffdf88ff:0xffffffff);
+            if(ids[slot]==-1){text("Empty",105,y+15,0,0,0x8295b2ff);continue;}
+            const auto m=game.members.at(ids[slot]).view();const int row=m.i32(0x134);
+            sprite(slot,48+(row?16:0),y+25);text(memberText(slot,0),105,y+15);text(memberText(slot,1),245,y+15);
+            text("HP "+memberText(slot,4)+" / "+memberText(slot,5),390,y+15);
+            text(row?"Back":"Front",620,y+15,0,4);
+        }
+        text(v.i32(0x40)==1?"Enter: swap here; same slot: change row. Esc: cancel pick.":"Enter: pick a slot. Left/Right: front/back. Esc: return.",14,321,612);
+        text("Up/Down: choose slot. Rows stay with members when swapping.",14,347,612,0,0xa9bcd4ff);
     }else if(v.i32(0x10)==8&&systemEnabled){
         p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(30),14,5);
         static constexpr int labels[]{0x1a7,0x1a8,0x1ab,0x1ac,0x1ad,0x1ae,0x1b0};
