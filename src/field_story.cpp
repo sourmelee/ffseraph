@@ -725,6 +725,9 @@ void FieldStoryRuntime::requestFieldFormationMenu(int soundtrack) {
 void FieldStoryRuntime::requestFieldAbilityMenu(int soundtrack) {
     requestFieldFormationMenu(soundtrack);abilityMenuAdopted=true;fieldAbilityRequested_=true;
 }
+void FieldStoryRuntime::requestFieldJobMenu(int soundtrack) {
+    requestFieldAbilityMenu(soundtrack);jobMenuAdopted=true;fieldJobRequested_=true;
+}
 bool FieldStoryRuntime::menuHostReady()const {
     if(menuHostAction==FieldMenuHostAction::save)return fieldMenu.active()&&fieldMenu.state.view().i32(0x10)==10;
     return menuHostAction==FieldMenuHostAction::quickSave&&canOpenFieldMenu();
@@ -826,8 +829,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     const bool ability=fieldMenu.active()&&fieldMenu.abilityEnabled&&fm.i32(0x10)==2;
     const bool abilitySort=ability&&(fm.i32(0x40)==0||fm.i32(0x40)==1||fm.i32(0x40)==0x14||fm.i32(0x40)==0x15);
     const bool abilityMember=ability&&(fm.i32(0x40)==0||fm.i32(0x40)==0x14);
+    const bool jobMember=fieldMenu.active()&&fieldMenu.jobEnabled&&fm.i32(0x10)==1&&fm.i32(0x40)<=1;
     if((keys&0x200000U)&&!abilitySort&&!(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==2||fm.i32(0x40)==10||fm.i32(0x40)==11)))throw Unsupported("Sort key requires the active Equipment screen");
-    if((keys&0x280U)&&!abilityMember&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
+    if((keys&0x280U)&&!jobMember&&!abilityMember&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
     actorCommands_->retainLegacyJumpBoundary=legacyBoundaryValidation_=="Jump destination needs native moving/turning queue evaluation";
     actorCommands_->retainLegacyFrequencyBoundary=fieldActorFrequencyLegacyBoundary(legacyBoundaryValidation_);
     if(pendingService) return {FieldOutcome::service,pendingService};
@@ -839,10 +843,20 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             // map to those masks here; the scalar model retains native masks.
             auto repeat=pressed;if(fieldMenu.state.view().i32(0x10)==6){if(pressed&0x20000)repeat|=0x82;if(pressed&0x80000)repeat|=0x208;}
             FieldItemServices itemServices{battlePersistent,*banks.inventory,scene.partyMembers->ids(),
-                [this](int id){if((fieldMenu.magicEnabled&&fieldMenu.state.view().i32(0x10)==4)||(fieldMenu.equipmentEnabled&&fieldMenu.state.view().i32(0x10)==5))refreshFieldMagicMember(battlePersistent,memberTables,id);else refreshBattleMemberEquipment(battlePersistent,battlePersistent.members.at(id),memberTables);},
+                [this](int id){
+                    const int mode=fieldMenu.state.view().i32(0x10);
+                    if((fieldMenu.magicEnabled&&mode==4)||(fieldMenu.equipmentEnabled&&mode==5)||
+                       (fieldMenu.jobEnabled&&mode==1)||(fieldMenu.jobFollow&&mode==2))
+                        refreshFieldMagicMember(battlePersistent,memberTables,id);
+                    else refreshBattleMemberEquipment(battlePersistent,battlePersistent.members.at(id),memberTables);
+                },
                 [this](int id){refreshBattleMember(battlePersistent,battlePersistent.members.at(id),memberTables);},
                 [this](int id,bool secondary){auto r=FieldSoundEffectReservation{id,2,true,false};if(secondary)scene.secondarySoundEffectReservation=r;else scene.soundEffectReservation=r;},
-                [this]{fieldMenu.reloadModels(root_,scene.partyMembers->ids(),battlePersistent,memberTables);}};
+                [this]{fieldMenu.reloadModels(root_,scene.partyMembers->ids(),battlePersistent,memberTables);},
+                [this](int position,int job){
+                    const int id=scene.partyMembers->ids().at(position);
+                    fieldMenu.loadJobModel(root_,position,battlePersistent.members.at(id),memberTables,job);
+                }};
             FieldSystemMenuServices system{battlePersistent,
                 [this]{return loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;},
                 [this](FieldMenuHostAction action){if(menuHostAction!=FieldMenuHostAction::none)throw Unsupported("Menu already has a host request");menuHostAction=action;}};
@@ -1581,7 +1595,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     modes.call=[this](const std::string& name,const std::vector<int>& args) {
         if(name=="FieldClass::UpdateSoftkey") return 0; // PC presentation has no Android soft-key widgets.
         if(name=="MenuClass::MenuInit") {
-            if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldMenu.systemEnabled=fieldSystemRequested_;fieldMenu.formationEnabled=fieldFormationRequested_;fieldFormationRequested_=false;fieldMenu.abilityEnabled=fieldAbilityRequested_;fieldAbilityRequested_=false;fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;fieldSystemRequested_=false;if(fieldMenu.systemEnabled)fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
+            if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldMenu.systemEnabled=fieldSystemRequested_;fieldMenu.formationEnabled=fieldFormationRequested_;fieldFormationRequested_=false;fieldMenu.abilityEnabled=fieldAbilityRequested_;fieldAbilityRequested_=false;fieldMenu.jobEnabled=fieldJobRequested_;fieldJobRequested_=false;fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;fieldSystemRequested_=false;if(fieldMenu.systemEnabled)fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
             if(args.at(0)==11) {scene.helpInput.open();record("HelpMenu.open");return 0;}
             if(args.at(0)!=15) throw Unsupported("Live menu kind requires its native owner");
             scene.nameInput.open();return 0;

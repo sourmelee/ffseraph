@@ -78,6 +78,7 @@ class FieldStoryRuntime {
     bool fieldSystemRequested_=false;
     bool fieldFormationRequested_=false;
     bool fieldAbilityRequested_=false;
+    bool fieldJobRequested_=false;
     int fieldSystemSoundtrack_=0;
     bool legacyWalkingValidation_=false; // Exact 0.1.97 failed-input verification only.
 public:
@@ -104,6 +105,7 @@ public:
     bool systemMenusAdopted=false;
     bool formationMenusAdopted=false;
     bool abilityMenuAdopted=false;
+    bool jobMenuAdopted=false;
     FieldMenuHostAction menuHostAction=FieldMenuHostAction::none;
     FieldControlState playerControl; // Original fc20/fc21/fc24 keyboard state.
     FieldNames names;
@@ -156,6 +158,8 @@ public:
     void requestFieldSystemMenu(int soundtrack);
     void requestFieldFormationMenu(int soundtrack);
     void requestFieldAbilityMenu(int soundtrack);
+    void requestFieldJobMenu(int soundtrack);
+    bool fieldJobMenuPending()const{return fieldJobRequested_;}
     bool fieldAbilityMenuPending()const{return fieldAbilityRequested_;}
     bool fieldFormationMenuPending()const{return fieldFormationRequested_;}
     bool fieldSystemMenuPending()const{return fieldSystemRequested_;}

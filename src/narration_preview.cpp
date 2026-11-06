@@ -183,7 +183,7 @@ void prepareBattleArt() {
 }
 void writeStopReport(std::ostream& out) {
     if(!story)return;
-    out<<"FFSeraph 0.1.159\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.160\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(effectiveSoundtrack()==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -286,9 +286,11 @@ void advance(bool confirm=false) {
         if(story->fieldMenu.active()&&story->fieldMenu.equipmentEnabled&&story->fieldMenu.state.view().i32(0x10)==5) *scene->heldKeys|=heldKeys['S']?0x200000U:0U;
         if(story->fieldMenu.active()&&story->fieldMenu.abilityEnabled&&story->fieldMenu.state.view().i32(0x10)==2){
             const int phase=story->fieldMenu.state.view().i32(0x40);
-            if(phase==0||phase==0x14)*scene->heldKeys|=(heldKeys['Q']?0x80U:0U)|(heldKeys['E']?0x200U:0U);
+            if(!story->fieldMenu.jobFollow&&(phase==0||phase==0x14))*scene->heldKeys|=(heldKeys['Q']?0x80U:0U)|(heldKeys['E']?0x200U:0U);
             *scene->heldKeys|=heldKeys['S']?0x200000U:0U;
         }
+        if(story->fieldMenu.active()&&story->fieldMenu.jobEnabled&&story->fieldMenu.state.view().i32(0x10)==1&&story->fieldMenu.state.view().i32(0x40)<=1)
+            *scene->heldKeys|=(heldKeys['Q']?0x80U:0U)|(heldKeys['E']?0x200U:0U);
         if(story->fieldMenu.active()&&story->fieldMenu.equipmentAutoEnabled&&story->fieldMenu.state.view().i32(0x10)==5&&(story->fieldMenu.state.view().i32(0x40)==1||story->fieldMenu.state.view().i32(0x40)==10))
             *scene->heldKeys|=(heldKeys['O']?0x400U:0U)|(heldKeys['R']?0x800U:0U);
         StoryInput input;input.keys=*scene->heldKeys;input.confirm=confirm;
@@ -484,7 +486,7 @@ void draw(HDC dc,int w,int h) {
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
     if(display.debug) {
-    g.DrawString(L"FFSeraph 0.1.159",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.160",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(effectiveSoundtrack()==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -909,7 +911,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             if(wp==VK_F10){openMenu(FrontPage::pause);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_ESCAPE){
                 if(story->fieldMenu.active()){heldKeys[VK_ESCAPE]=true;advance();}
-                else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuAbility;a.amount=int(effectiveSoundtrack());recordedInput(a);heldKeys.fill(false);advance();}
+                else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuJob;a.amount=int(effectiveSoundtrack());recordedInput(a);heldKeys.fill(false);advance();}
                 else openMenu(FrontPage::pause);
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
@@ -1020,6 +1022,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory) {
 #include "../tests/menu_system_frontend_smoke.h"
 #include "../tests/row_menu_frontend_smoke.h"
 #include "../tests/ability_menu_frontend_smoke.h"
+#include "../tests/job_menu_frontend_smoke.h"
 
 }
 int wmain(int argc,wchar_t** argv) {
@@ -1029,7 +1032,7 @@ int wmain(int argc,wchar_t** argv) {
     int result=0;
     try {
         root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory,stateReport,debugSource,debugOutput;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
-        bool systemMenuSmoke=false,rowMenuSmoke=false,abilityMenuSmoke=false;std::filesystem::path menuTownSource,menuWorldSource;int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;unsigned benchmarkFrames=0;
+        bool systemMenuSmoke=false,rowMenuSmoke=false,abilityMenuSmoke=false,jobMenuSmoke=false;std::filesystem::path menuTownSource,menuWorldSource;int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;unsigned benchmarkFrames=0;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
             const std::wstring option=argv[i];
@@ -1046,6 +1049,7 @@ int wmain(int argc,wchar_t** argv) {
             if(option==L"--system-menu-test") {frontendDirectory=argv[i+1];systemMenuSmoke=true;continue;}
             if(option==L"--row-menu-test") {frontendDirectory=argv[i+1];rowMenuSmoke=true;continue;}
             if(option==L"--ability-menu-test") {frontendDirectory=argv[i+1];abilityMenuSmoke=true;continue;}
+            if(option==L"--job-menu-test") {frontendDirectory=argv[i+1];jobMenuSmoke=true;continue;}
             if(option==L"--menu-town-source") {menuTownSource=argv[i+1];continue;}
             if(option==L"--menu-world-source") {menuWorldSource=argv[i+1];continue;}
             if(option==L"--test-checkpoint") {testCheckpoint=argv[i+1];continue;}
@@ -1130,7 +1134,7 @@ int wmain(int argc,wchar_t** argv) {
         }
         if(output) {
             for(unsigned i=0;story && i<ticks && stopped.empty();++i) {
-                if(std::find(menuTicks.begin(),menuTicks.end(),i)!=menuTicks.end()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuAbility;a.amount=int(effectiveSoundtrack());recordedInput(a);}
+                if(std::find(menuTicks.begin(),menuTicks.end(),i)!=menuTicks.end()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuJob;a.amount=int(effectiveSoundtrack());recordedInput(a);}
                 heldKeys[VK_RIGHT]=std::find(rightTicks.begin(),rightTicks.end(),i)!=rightTicks.end();
                 heldKeys[VK_DOWN]=std::find(downTicks.begin(),downTicks.end(),i)!=downTicks.end();
                 heldKeys[VK_UP]=std::find(upTicks.begin(),upTicks.end(),i)!=upTicks.end();
@@ -1167,10 +1171,10 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.159",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.160",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
-            if(frontendDirectory){if(abilityMenuSmoke)abilityMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(rowMenuSmoke)rowMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(systemMenuSmoke)systemMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else frontendTest(window,*frontendDirectory);DestroyWindow(window);}
+            if(frontendDirectory){if(jobMenuSmoke)jobMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(abilityMenuSmoke)abilityMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(rowMenuSmoke)rowMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(systemMenuSmoke)systemMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else frontendTest(window,*frontendDirectory);DestroyWindow(window);}
             else {ShowWindow(window,SW_SHOW);display.applyFullscreen(window);UpdateWindow(window);MSG msg;BOOL status;
             while((status=GetMessageW(&msg,nullptr,0,0))>0) {TranslateMessage(&msg);DispatchMessageW(&msg);}
             if(status<0) throw std::runtime_error("Window loop failed");

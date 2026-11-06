@@ -13,5 +13,5 @@ void markFieldAbilities(FieldAbilityList&,const BattlePersistentState&,ConstBatt
 bool canChangeFieldAbilities(ConstBattleImageView);
 void openFieldAbility(BattleImageView,FieldAbilityList&,FieldItemServices&,const BattleMemberTables&);
 void stepFieldAbility(BattleImageView,FieldAbilityList&,FieldItemServices&,const BattleMemberTables&,
-    unsigned trigger,unsigned repeat,std::string& notice);
+    unsigned trigger,unsigned repeat,std::string& notice,bool afterJob=false);
 }

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.159 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.160 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -53,7 +53,7 @@ target_sources(seraph_core PRIVATE src/battle_damage.cpp src/battle_damage_apply
 target_sources(seraph_core PRIVATE src/battle_death.cpp)
 target_sources(seraph_core PRIVATE src/battle_victory.cpp)
 target_sources(seraph_core PRIVATE src/battle_item_result.cpp)
-target_sources(seraph_core PRIVATE src/field_formation.cpp src/field_ability.cpp)
+target_sources(seraph_core PRIVATE src/field_formation.cpp src/field_ability.cpp src/field_job.cpp)
 target_sources(seraph_core PRIVATE src/particle_runtime.cpp src/battle_disappearance.cpp src/battle_target_order.cpp src/battle_poison.cpp)
 target_sources(seraph_core PRIVATE src/battle_counter.cpp src/battle_menu.cpp)
 target_sources(seraph_core PRIVATE src/battle_controls.cpp src/battle_command_commit.cpp)
@@ -1094,6 +1094,9 @@ add_test(NAME row_menu_contracts COMMAND seraph_row_menu_tests "${CMAKE_CURRENT_
 add_executable(seraph_field_ability_tests tests/field_ability_tests.cpp)
 target_link_libraries(seraph_field_ability_tests PRIVATE seraph_core)
 add_test(NAME field_ability_contracts COMMAND seraph_field_ability_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/ability_menu_oracle_159.fov")
+add_executable(seraph_field_job_tests tests/field_job_tests.cpp)
+target_link_libraries(seraph_field_job_tests PRIVATE seraph_core)
+add_test(NAME field_job_contracts COMMAND seraph_field_job_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/job_menu_oracle_160.fov")
 add_executable(seraph_item_result_tests tests/item_result_tests.cpp)
 target_link_libraries(seraph_item_result_tests PRIVATE seraph_core)
 add_test(NAME battle_item_result_contracts COMMAND seraph_item_result_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/item_result_oracle_157.fov")
@@ -1108,6 +1111,10 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb/boot_data.dat")
         "${CMAKE_CURRENT_SOURCE_DIR}/reports/map-name-desktop-widths-150.txt" "${CMAKE_BINARY_DIR}/item-result-ctest-157")
 endif()
 if(TARGET ffseraph_narration AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb/boot_data.dat")
+    add_test(NAME job_menu_frontend COMMAND ffseraph_narration "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb"
+        --job-menu-test "${CMAKE_BINARY_DIR}/job-menu-frontend-160"
+        --menu-town-source "${CMAKE_CURRENT_SOURCE_DIR}/reports/actor-frequency-arrival-155.ffs"
+        --menu-world-source "${CMAKE_CURRENT_SOURCE_DIR}/reports/ability-menu-moved-up-159.ffs")
     add_test(NAME ability_menu_frontend COMMAND ffseraph_narration "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb"
         --ability-menu-test "${CMAKE_BINARY_DIR}/ability-menu-frontend-159"
         --menu-town-source "${CMAKE_CURRENT_SOURCE_DIR}/reports/actor-frequency-arrival-155.ffs"

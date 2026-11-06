@@ -106,12 +106,12 @@ void openFieldAbility(BattleImageView menu,FieldAbilityList& list,FieldItemServi
 }
 
 void stepFieldAbility(BattleImageView menu,FieldAbilityList& list,FieldItemServices& s,const BattleMemberTables& tables,
-    unsigned trigger,unsigned repeat,std::string& notice) {
+    unsigned trigger,unsigned repeat,std::string& notice,bool afterJob) {
     const int phase=menu.i32(0x40);
     if(phase==0x14 || phase==0x15) {
         if(!(trigger&0x7f03fe))return;
         menu.put32(0x40,phase-0x14);
-        stepFieldAbility(menu,list,s,tables,trigger,repeat,notice);
+        stepFieldAbility(menu,list,s,tables,trigger,repeat,notice,afterJob);
         return;
     }
     const int position=menu.i32(0x38),id=s.party.at(position);
@@ -141,7 +141,16 @@ void stepFieldAbility(BattleImageView menu,FieldAbilityList& list,FieldItemServi
             return;
         }
         const bool back=trigger&backKey;
-        const int direction=repeat&prevKey?-1:repeat&nextKey?1:0;
+        if(afterJob&&back){
+            if(removeAllFieldEquipment(s,position)){
+                menu.put32(0x14,5);
+                menu.put32(0x44,3);
+                notice.clear();
+                sound(s,1);
+            }else buzz("There is no room for the returned equipment.");
+            return;
+        }
+        const int direction=afterJob?0:repeat&prevKey?-1:repeat&nextKey?1:0;
         int next=position;
         if(!back && direction) {
             do{next=(next+direction+int(fieldFormationPartySize))%int(fieldFormationPartySize);}while(s.party.at(next)==-1);

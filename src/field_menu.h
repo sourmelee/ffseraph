@@ -8,6 +8,7 @@
 #include "field_config.h"
 #include "field_formation.h"
 #include "field_ability.h"
+#include "field_job.h"
 
 namespace seraph {
 struct FieldMenuLayout {int type=0,value=0,x=0,y=0,width=0,height=0,flags=0;};
@@ -35,6 +36,7 @@ struct FieldMenu {
     bool systemEnabled=false,saveAllowed=false;
     bool formationEnabled=false;
     bool abilityEnabled=false;
+    bool jobEnabled=false,jobFollow=false;
     FieldFormationWidget formationWidget;
     FieldAbilityList ability;
     int configRow=0,configSoundtrackDisplay=0,confirmSelection=1;
@@ -42,6 +44,8 @@ struct FieldMenu {
     FieldEquipmentList equipment;
     std::array<BattlePlayerModel,8> models;
     std::array<FieldImage,8> images;
+    BattlePlayerModel jobPreviewModel;
+    FieldImage jobPreviewImage;
     BattleAnimation systemAnimation;
     std::array<FieldImage,4> systemImages;
     Bytes layout;
@@ -51,6 +55,7 @@ struct FieldMenu {
     void open(const std::filesystem::path&,const std::array<int,8>&,const BattlePersistentState&,const BattleMemberTables&);
     void close();
     void reloadModels(const std::filesystem::path&,const std::array<int,8>&,const BattlePersistentState&,const BattleMemberTables&);
+    void loadJobModel(const std::filesystem::path&,int position,const MemberStatusImage&,const BattleMemberTables&,int previewJob);
     // Abstract native trigger/repeat masks. The PC key mapping is outside this model.
     void step(std::uint32_t trigger,std::uint32_t repeat,const std::array<int,8>&,
         const std::function<void(int)>& refresh,const std::function<void(int)>& sound,

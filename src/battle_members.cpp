@@ -11,9 +11,9 @@ void clear(BattleImageView v,unsigned first,unsigned count) {for(unsigned i=0;i<
 std::array<std::uint8_t,16> abilities(ConstBattleImageView v) {
     std::array<std::uint8_t,16> out{};for(unsigned i=0;i<out.size();++i) out[i]=v.u8(0x9c+i);return out;
 }
-std::vector<bool> knowledge(ConstBattleImageView v,const BattleMemberTables& tables) {
+std::vector<bool> knowledge(ConstBattleImageView v,const BattleMemberTables& tables,const std::array<std::uint8_t,32>& shared={}) {
     std::array<std::uint8_t,32> bits{};for(unsigned i=0;i<bits.size();++i) bits[i]=v.u8(0x5c+i);
-    return resolvedMagicKnowledge(tables.initial.categories,tables.initial.links,{},bits);
+    return resolvedMagicKnowledge(tables.initial.categories,tables.initial.links,shared,bits);
 }
 void commands(MemberStatusImage& m,const std::vector<PassiveRecord>& defs) {
     auto v=m.view();clear(v,0x412,0x82);unsigned count=0;
@@ -29,7 +29,7 @@ BattleMemberTables battleMemberTables(const Bytes& boot) {
     auto require=[&](std::size_t at,std::size_t n){if(at>end || n>end-at) throw std::runtime_error("Truncated full job record");boot.require(at,n);};
     for(const auto& base:out.initial.jobs) {
         for(unsigned j=0;j<2;++j) {require(p,1);const auto len=boot.u8(p++);require(p,len);p+=len;}
-        require(p,126);BattleJobDefinition job;job.base=base;job.flags=boot.u8(p+125);job.sideMask=boot.u8(p);job.equipClass=boot.u8(p+16);
+        require(p,126);BattleJobDefinition job;job.base=base;job.flags=boot.u8(p+125);job.sideMask=boot.u8(p);job.equipClass=boot.u8(p+16);job.menuOrder=boot.u8(p+124);
         for(unsigned sex=0;sex<2;++sex) {job.images[sex]=boot.u8(p+1+2*sex);job.animations[sex]=boot.u8(p+2+2*sex);}
         for(unsigned j=0;j<20;++j) job.learn[j]={boot.sbe16(p+24+5*j),boot.u8(p+26+5*j),boot.sbe16(p+27+5*j)};
         out.jobs.push_back(job);p+=126;
@@ -91,7 +91,8 @@ void setBattleMemberName(MemberStatusImage& m,const std::string& name) {
     if(name.size()>=0x30 || name.find('\0')!=std::string::npos) throw Unsupported("Member name outside original buffer");
     auto v=m.view();for(unsigned i=0;i<name.size();++i) v.put8(i,std::uint8_t(name[i]));v.put8(name.size(),0);
 }
-void setMemberJobStatus(MemberStatusImage& m,const BattleMemberTables& tables,const std::function<void()>& equipStatus,const std::function<void()>& initializeSlots) {
+void setMemberJobStatus(MemberStatusImage& m,const BattleMemberTables& tables,const std::function<void()>& equipStatus,
+    const std::function<void()>& initializeSlots,const std::function<void()>& regrant) {
     if(tables.initial.levels.size()!=99 || !equipStatus) throw Unsupported("SetJobStatus requires level table and equipment owner");
     auto v=m.view();const auto& job=tables.jobs.at(v.u8(0x34));unsigned level=0;
     while(level<98 && v.i32(0x38)>=tables.initial.levels[level+1].experience) ++level;
@@ -108,12 +109,52 @@ void setMemberJobStatus(MemberStatusImage& m,const BattleMemberTables& tables,co
         const int cap=i==0?9999:i==1?999:255;
         v.put32(0x1b8+4*i,std::clamp(sar8(plain),1,cap));v.put32(0x1d4+4*i,std::clamp(sar8(final),1,cap));
     }
+    if(regrant)regrant();
     equipStatus();
 }
 void initMemberAbilitySlots(MemberStatusImage& m,const BattleMemberTables& tables,const std::array<std::uint8_t,16>& shared,bool reset) {
     auto v=m.view();const auto innate=innateJobAbilities(tables.jobs.at(v.u8(0x34)).base,tables.initial.passives,shared,abilities(v));
     clear(v,0x2f4,14);v.put16(0x2f4,innate.size());for(unsigned i=0;i<innate.size();++i) v.put16(0x2f6+2*i,innate[i]);
     if(reset) clear(v,0x304,12);
+}
+void initializeBattleMemberJob(BattlePersistentState& game,MemberStatusImage& member,const BattleMemberTables& tables,
+    const std::function<void()>& equipStatus) {
+    auto m=member.view();
+    const auto& sharedAbilities=game.sharedAbilities.at(game.bagSide);
+    const auto& sharedMagic=game.sharedMagic.at(game.bagSide);
+    const auto equip=[&]{
+        if(equipStatus){equipStatus();return;}
+        refreshBattleMemberEquipment(game,member,tables);
+        setMemberMagicStatus(member,tables,knowledge(m,tables,sharedMagic));
+    };
+    const auto regrant=[&]{
+        const auto count=std::min<std::size_t>(20,tables.jobs.size());
+        for(unsigned id=0;id<count;++id){
+            const auto& job=tables.jobs[id];
+            if(!(game.learnedJobs&(1U<<id)) || !(job.flags&1))continue;
+            const int level=m.i8(0xc4+id);
+            if(level>20)throw Unsupported("Job level exceeds original learn table");
+            for(int i=0;i<level;++i){
+                const auto& entry=job.learn[i];
+                const int learned=entry.id;
+                if(entry.kind==2 && learned>=0 && learned<256){
+                    const auto known=knowledge(m,tables,sharedMagic);
+                    if(std::size_t(learned)>=known.size())throw Unsupported("Job spell is outside the original magic table");
+                    if(!known[learned]){
+                        const unsigned off=0x5c+learned/8;
+                        m.put8(off,m.u8(off)|(1U<<(learned&7)));
+                    }
+                }else if(entry.kind==1 && learned>=0 && learned<128){
+                    const unsigned index=learned/8,off=0x9c+index,bit=1U<<(learned&7);
+                    if((m.u8(off)|sharedAbilities[index])&bit)continue;
+                    m.put8(off,m.u8(off)|bit);
+                    initMemberAbilitySlots(member,tables,sharedAbilities,false);
+                    setMemberJobStatus(member,tables,equip);
+                }
+            }
+        }
+    };
+    setMemberJobStatus(member,tables,equip,[&]{initMemberAbilitySlots(member,tables,sharedAbilities,true);},regrant);
 }
 void setMemberPassiveStatus(MemberStatusImage& m,const BattleMemberTables& tables,const std::vector<int>& itemAbilities,
     const std::vector<bool>& known,const std::array<std::uint8_t,16>& shared) {

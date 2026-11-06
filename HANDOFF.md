@@ -1,5 +1,25 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.160 — Job menu
+
+All ten party menu entries have working keyboard paths. Job supports learned
+jobs by side, stat and job-level previews, JP cap changes, and the
+Job → Ability → Equip sequence. The scoped authority is FFOracle
+`10d02645de06db1880a7a95488c8aeeff42ece88`. See docs/FIELD_JOB.md and
+reports/job-menu-milestone-160.md. Job entry uses replay input 18. Keep earlier
+input kinds and open-menu fingerprints exact, including Ability input 17.
+
+Preview calls the original job change twice with gear removed from the
+temporary member, restores the loadout, and retains the confirmed knowledge
+regrant and hidden item-zero inventory effect. The menu keeps the party
+maximum at five and locks the two follow-up screens to the changed member.
+
+The live source is reports/actor-frequency-arrival-155.ffs, with control at
+Lux frame 15181, map 500, generation 22, position (33, 31). The Job milestone
+exercises that menu and returns to the same map. Next, resume the ordinary
+retail route from that source. Keep lab job changes and any exploratory
+checkpoints separate from the player's saves.
+
 ## Current 0.1.159 — Ability menu
 
 Ability works from the party menu, now nine of ten entries. The five-position

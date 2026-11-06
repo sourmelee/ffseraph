@@ -76,6 +76,25 @@ void FieldMenu::reloadModels(const std::filesystem::path& root,const std::array<
     FieldMenu next;next.open(root,ids,game,tables);models=std::move(next.models);images=std::move(next.images);
     auto v=state.view();for(unsigned i=0;i<8;++i)if(ids[i]!=-1){v.put32(0x808+4*i,next.state.view().u32(0x808+4*i));v.put32(0x54+4*i,i);}
 }
+void FieldMenu::loadJobModel(const std::filesystem::path& root,int position,const MemberStatusImage& member,
+    const BattleMemberTables& tables,int previewJob){
+    auto costume=member;
+    if(previewJob>=0)costume.view().put8(0x34,previewJob);
+    auto appearance=battlePlayerAppearance(costume,tables,previewJob>=0?0:costume.view().u32(0x120)&0x80,true,true);
+    appearance.animation=9;
+    const auto path=root/("fldchr"+std::to_string(appearance.image)+"_"+std::to_string(appearance.palette)+"_1.png");
+    auto image=decodeFieldImage(Bytes::load(path));image.source=path;
+    auto v=state.view();
+    const unsigned physical=v.u32(0x54+4*position);
+    auto model=models.at(physical);
+    model.clock.sequence=0;
+    if(previewJob>=0){jobPreviewModel=std::move(model);jobPreviewImage=std::move(image);}
+    else{
+        models.at(physical)=std::move(model);
+        images.at(physical)=std::move(image);
+        v.put32(0x808+4*position,appearance.packed());
+    }
+}
 void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int,8>& ids,
     const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
     const std::function<ConstBattleImageView(int)>& member,FieldItemServices* itemServices,const BattleMemberTables* magicTables,
@@ -90,14 +109,32 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             fieldMagicSpells(magic,itemServices->game,*magicTables,id,magic.commands.empty()?0:magic.commands[0],itemServices->bag);v.put32(0xbe8,magic.commands.size());v.put32(0xbfc,magic.columns);
         }
         else if(v.i32(0x10)==5&&equipmentEnabled&&magicTables&&itemServices){
-            const int id=ids.at(v.i32(0x38));itemServices->equipment(id);v.put32(0x28,0);v.put32(0x2d4,0);setFieldEquipmentStats(v,itemServices->game.members.at(id).view());for(unsigned i=0;i<13;++i)v.put32(0x308+4*i,v.u32(0x33c+4*i));
+            const int id=ids.at(v.i32(0x38));
+            if(jobFollow&&v.i32(0x44)==3){
+                const bool optimized=optimizeFieldEquipment(*itemServices,*magicTables,id);
+                notice=optimized?"Equipment optimized for the new job.":"There is no room for the returned equipment.";
+                v.put32(0x44,0);
+            }
+            itemServices->equipment(id);v.put32(0x28,0);v.put32(0x2d4,0);setFieldEquipmentStats(v,itemServices->game.members.at(id).view());for(unsigned i=0;i<13;++i)v.put32(0x308+4*i,v.u32(0x33c+4*i));
         }
-        else if(v.i32(0x10)==2&&abilityEnabled&&magicTables&&itemServices)openFieldAbility(v,ability,*itemServices,*magicTables);
+        else if(v.i32(0x10)==1&&jobEnabled&&magicTables&&itemServices)openFieldJob(v,*itemServices,*magicTables);
+        else if(v.i32(0x10)==2&&abilityEnabled&&magicTables&&itemServices){
+            if(jobEnabled&&v.i32(0x44)==2){
+                commitFieldJob(v,*itemServices,*magicTables);
+                jobFollow=true;
+                if(itemServices->jobModel)itemServices->jobModel(v.i32(0x38),-1);
+                notice="Job changed. Set abilities, then press Esc to equip.";
+                jobPreviewModel={};
+                jobPreviewImage={};
+            }
+            openFieldAbility(v,ability,*itemServices,*magicTables);
+        }
         else if(v.i32(0x10)==7&&formationEnabled&&formation){if(!itemServices||!itemServices->models)throw Unsupported("Formation requires its menu model reload owner");itemServices->models();openFieldFormation(v,*formation,false,false,fieldFormationPartySize);formationWidget={};}
         else if(v.i32(0x10)==8&&systemEnabled&&system){v.put32(0x24,0);v.put32(0x28,0);configRow=0;}
         else if(v.i32(0x10)==9&&systemEnabled&&system){v.put32(0x34,1);confirmSelection=1;}
         else if(v.i32(0x10)==10&&systemEnabled&&system){v.put32(0x14,0);system->request(FieldMenuHostAction::save);}
-        else if(v.i32(0x10)!=0)throw Unsupported("Menu mode requires its native functional screen");
+        else if(v.i32(0x10)==0)jobFollow=false;
+        else throw Unsupported("Menu mode requires its native functional screen");
     }
     const auto se=[&](int id){if(sound)sound(id);};
     if(v.i32(4)==2){if(v.i32(8)>4)v.put8(2,1);}
@@ -105,12 +142,12 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
     else if(v.i32(4)==1){
         if(v.i32(0x10)==0){
             auto choices=ids;
-            if(abilityEnabled&&v.u32(0x20)==1)
+            if((jobEnabled&&v.u32(0x20)==0)||(abilityEnabled&&v.u32(0x20)==1))
                 std::fill(choices.begin()+fieldFormationPartySize,choices.end(),-1);
             if(v.i32(0x40)==0){
                 if(key&0x100020){const auto selected=v.u32(0x20);
                     // Availability is an explicit PC seam, independent of the original enable mask.
-                    if((selected!=5 && !(selected==1&&abilityEnabled&&itemServices&&magicTables) && !(selected==2&&itemServices) && !(selected==3&&magicTables&&itemServices) && !(selected==4&&equipmentEnabled&&magicTables&&itemServices) && !(selected==6&&formationEnabled&&formation) && !(systemEnabled&&system&&selected>=7&&selected<=9)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
+                    if((selected!=5 && !(selected==0&&jobEnabled&&itemServices&&magicTables) && !(selected==1&&abilityEnabled&&itemServices&&magicTables) && !(selected==2&&itemServices) && !(selected==3&&magicTables&&itemServices) && !(selected==4&&equipmentEnabled&&magicTables&&itemServices) && !(selected==6&&formationEnabled&&formation) && !(systemEnabled&&system&&selected>=7&&selected<=9)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
                     else if(selected==9&&!system->saveEnabled()){notice="Save is available on the world map and at save points. Quick Save is available here.";se(3);}
                     else if(selected>=6){notice.clear();se(1);v.put32(0x14,selected+1);}
                     else if(selected==2){notice.clear();se(1);v.put32(0x14,3);}
@@ -129,8 +166,12 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                 else if(repeat&0x20004)v.put32(0x38,fieldMenuNextMember(choices,v.i32(0x38)-1,-1));
                 else if(repeat&0x80100)v.put32(0x38,fieldMenuNextMember(choices,v.i32(0x38)+1,1));
             }
+        }else if(v.i32(0x10)==1&&jobEnabled&&magicTables&&itemServices){
+            const int prior=v.i32(0x40);
+            stepFieldJob(v,*itemServices,*magicTables,key,repeat,notice);
+            if(prior!=2&&v.i32(0x40)==2&&itemServices->jobModel)itemServices->jobModel(v.i32(0x38),fieldJobChoice(v));
         }else if(v.i32(0x10)==2&&abilityEnabled&&magicTables&&itemServices){
-            stepFieldAbility(v,ability,*itemServices,*magicTables,key,repeat,notice);
+            stepFieldAbility(v,ability,*itemServices,*magicTables,key,repeat,notice,jobFollow);
         }else if(v.i32(0x10)==7&&formationEnabled&&formation){
             formationWidget.active=(key&0x100020U)?1:0;formationWidget.selected=v.i32(0x24);
             stepFieldFormation(v,*formation,key,repeat,&formationWidget,fieldFormationPartySize);formationWidget.active=0;
@@ -197,7 +238,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                 const bool optimal=key&0x400;const int id=ids.at(v.i32(0x38));const bool ok=optimal?optimizeFieldEquipment(*itemServices,*magicTables,id):removeAllFieldEquipment(*itemServices,v.i32(0x38));
                 if(optimal||ok)se(ok?1:3);notice=ok?(optimal?"Equipment optimized.":"Equipment removed."):"There is no room for the returned equipment.";
                 setFieldEquipmentStats(v,itemServices->game.members.at(id).view());for(unsigned i=0;i<13;++i)v.put32(0x308+4*i,v.u32(0x33c+4*i));v.put32(0x40,0);stepFieldEquipment(v,equipment,*itemServices,*magicTables,0,0,notice);
-            }else stepFieldEquipment(v,equipment,*itemServices,*magicTables,key,repeat,notice);
+            }else stepFieldEquipment(v,equipment,*itemServices,*magicTables,key,jobFollow?repeat&~0x28aU:repeat,notice);
         }else if(v.i32(0x10)==8&&systemEnabled&&system){
             if(key&0x400000){se(1);v.put32(0x14,0);}
             else if(repeat&0xa0000){configRow=(configRow+((repeat&0x20000)?6:1))%7;se(1);}
@@ -259,7 +300,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         p.windows={{{0,0,375,336}},{{375,0,265,279}},{{375,279,265,57}},{{0,336,640,48}}};
         for(unsigned i=0;i<10;++i){const auto r=fieldMenuLayout(layout,0x33+i);
             if(v.u32(0x20)==i && v.i32(0x40)==0)p.selections.push_back({r.x,r.y,r.width,r.height});
-            text(message(23+i),r.x+14,r.y,r.width-14,0x10,(i==5||(i==1&&abilityEnabled)||(i==2&&itemsEnabled)||(i==3&&magicEnabled)||(i==4&&equipmentEnabled)||(i==6&&formationEnabled)||(systemEnabled&&(i==7||i==8||(i==9&&saveAllowed)))) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
+            text(message(23+i),r.x+14,r.y,r.width-14,0x10,((i==0&&jobEnabled)||i==5||(i==1&&abilityEnabled)||(i==2&&itemsEnabled)||(i==3&&magicEnabled)||(i==4&&equipmentEnabled)||(i==6&&formationEnabled)||(systemEnabled&&(i==7||i==8||(i==9&&saveAllowed)))) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
         }
         for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int y=slot*66;
             if(v.i32(0x40)==1 && v.i32(0x38)==slot)p.selections.push_back({4,y+2,367,64});
@@ -271,6 +312,72 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         }
         text(message(0x74),392,291);text(std::to_string(money),620,291,0,4);
         text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":abilityEnabled?"Choose a command.":formationEnabled?"Choose a command. Row, Config and Quick Save are available.":systemEnabled?"Choose a command. Config and Quick Save are available.":equipmentEnabled?"Choose a command. Items, Magic, Equipment and Status are available.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
+    }else if(v.i32(0x10)==1&&jobEnabled){
+        const int position=v.i32(0x38),phase=v.i32(0x40),job=fieldJobChoice(v);
+        const auto m=game.members.at(ids.at(position)).view();
+        const auto catalogName=[](const auto& catalog,int id,const char* fallback){
+            if(id>=0&&std::size_t(id)<catalog.size()&&!catalog[id].empty()&&!catalog[id][0].empty())return catalog[id][0];
+            return std::string(fallback)+std::to_string(id);
+        };
+        const auto jobName=[&](int id){return catalogName(jobs,id,"Job #");};
+        const auto level=[&](int id){return int(m.i8(0xc4+id));};
+        const auto cap=[&](int id){return int(m.i8(0xd8+id));};
+        p.windows={{{0,0,640,51}},{{0,51,640,41}},{{0,92,640,240}},{{0,332,640,52}}};
+        sprite(position,31,26);
+        text(memberText(position,0),59,6);
+        text(jobName(m.u8(0x34)),59,27);
+        text("JP  "+std::to_string(m.i32(0xc0)),510,16);
+        if(phase==0)p.selections.push_back({10+310*v.i32(0x24),58,310,25});
+        text("Change Job",23,62);
+        text("Raise Job Level Cap",333,62);
+        if(phase==2){
+            if(jobPreviewModel.data){
+                for(const auto& cmd:battleModelDraw(jobPreviewModel,{32.0f,121.0f},0))
+                    drawBattleRectangle(p.sprites,jobPreviewImage.pixels,cmd);
+            }
+            text(jobName(job),58,112);
+            if(job>=2)text("Lv "+std::to_string(level(job))+" / "+std::to_string(cap(job)),263,112);
+            if(v.i32(0x2c)==0){
+                text("Now",293,140);text("Preview",450,140);
+                const std::array<const char*,7> labels{"Max HP","Max MP","Strength","Agility","Vitality","Intellect","Mind"};
+                for(unsigned i=0;i<labels.size();++i){
+                    const int y=158+22*i,now=v.i32(0x308+4*i),after=v.i32(0x33c+4*i);
+                    text(labels[i],72,y);text(std::to_string(now),293,y);
+                    text(std::to_string(after),450,y,100,0,after==now?0xffffffff:after>now?0x8de8bbff:0xf6a49bff);
+                }
+            }else{
+                text("Party best  "+std::to_string(v.i32(0x6c8)),469,112);
+                for(int i=0;i<20;++i){
+                    const auto& entry=tables.jobs.at(job).learn[i];
+                    std::string reward;
+                    if(entry.kind==1)reward=catalogName(abilities,entry.id,"Ability #");
+                    else if(entry.kind==2)reward=catalogName(spells,entry.id,"Spell #");
+                    else if(entry.kind==3&&entry.id==1)reward="Ability cell";
+                    else if(entry.kind==3&&entry.id==2)reward="Job mastered";
+                    if(reward.empty())continue;
+                    text("Lv "+std::to_string(i+1)+"   "+reward,18+313*(i/10),148+18*(i%10),295,0,
+                        i<level(job)?0xffffffff:0x8295b2ff);
+                }
+            }
+        }else if(phase==10){
+            p.windows.push_back({139,157,362,105});
+            text("Spend 1 JP to raise "+jobName(job)+"'s cap?",153,170,335);
+            p.selections.push_back({164+156*v.i32(0x34),209,146,32});
+            text("Yes",178,214);text("No",334,214);
+        }else{
+            for(int i=0;i<v.i32(0x3c0);++i){
+                const int id=v.i32(0x370+4*i),x=10+157*(i%4),y=105+42*(i/4);
+                if(phase!=0&&v.i32(0x28)==i)p.selections.push_back({x,y,151,39});
+                text(jobName(id),x+8,y+1,138);
+                text((m.u8(0x34)==id?"Current  ":"")+std::string(id>=2?"Lv "+std::to_string(level(id))+"/"+std::to_string(cap(id)):""),x+8,y+18,138,0,0xa9bcd4ff);
+            }
+            if(!v.i32(0x3c0))text("No jobs available for this member.",23,111);
+        }
+        const char* controls=phase==0?"Left / Right  Mode    Q / E  Member    Enter  Choose    Esc  Back":
+            phase==1?"Arrows  Job    Q / E  Member    Enter  Choose    Esc  Back":
+            phase==2?"Left / Right  Job levels    Enter  Change job    Esc  Back":
+            "Arrows  Yes or No    Enter  Confirm    Esc  Cancel";
+        text(notice.empty()?controls:notice,14,347);
     }else if(v.i32(0x10)==2&&abilityEnabled){
         const int position=v.i32(0x38);
         const auto m=game.members.at(ids.at(position)).view();
@@ -307,7 +414,9 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
                 }
             }
         }else text("Choose a cell to set or remove an ability.",314,59,312);
-        text(notice.empty()?(picking?"Enter  Set or remove     S  Sort     Esc  Back":"Enter  Edit cell     Q / E  Member     S  Sort     Esc  Back"):notice,14,347);
+        text(notice.empty()?(picking?"Enter  Set or remove     S  Sort     Esc  Back":
+            jobFollow?"Enter  Edit cell     S  Sort     Esc  Optimize equipment":
+            "Enter  Edit cell     Q / E  Member     S  Sort     Esc  Back"):notice,14,347);
     }else if(v.i32(0x10)==7&&formationEnabled){
         p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(29),14,5);
         for(int slot=0;slot<int(fieldFormationPartySize);++slot){const int y=42+slot*52;const bool picked=v.i32(0x40)==1&&v.i32(0x28)==slot;
@@ -396,7 +505,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         p.windows={{{0,0,640,32}},{{0,32,640,60}},{{0,92,360,220}},{{360,92,280,220}},{{0,312,640,72}}};text(message(27),14,5);if(equipmentAutoEnabled&&!choosing)text("O: Optimize   R: Remove All",240,5,240);text("Esc/Backspace: back",626,5,0,4);
         sprite(slot,35,63);text(memberText(slot,0),65,42);text(memberText(slot,1),220,42);text("HP "+memberText(slot,4)+" / "+memberText(slot,5),620,42,0,4);text("MP "+memberText(slot,6)+" / "+memberText(slot,7),620,65,0,4);
         const std::string sortName=sort==2?"Type":part<2?(sort==0?"Attack":"Shields first"):(sort==0?"Defense":"Magic defense");
-        text((choosing?"S: sort (":"Q/E: member   S: sort (")+sortName+")",65,65,400,0,0xa9bcd4ff);
+        text((choosing||jobFollow?"S: sort (":"Q/E: member   S: sort (")+sortName+")",65,65,400,0,0xa9bcd4ff);
         if(choosing){const int first=(equipment.cursor/8)*8;for(int i=first;i<std::min(first+8,int(equipment.ids.size()));++i){const int id=equipment.ids[i],y=100+25*(i-first);if(i==equipment.cursor)p.selections.push_back({4,y-1,352,24});
                 const bool enabled=id?bag->counts.at(bag->activeBag).at(id)>0:m.i16(0x4e+2*part)!=0;const auto color=enabled?0xffffffff:0x8295b2ff;
                 text(id?items.at(id)[0]:"Remove",20,y,288,0,color);if(id)text(std::to_string(bag->counts.at(bag->activeBag).at(id)),340,y,0,4,color);

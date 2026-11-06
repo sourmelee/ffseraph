@@ -747,3 +747,9 @@ reports/ability-menu-*.ffs -text
 reports/ability-menu-*.json text eol=lf
 reports/ability-menu-*.md text eol=lf
 reports/ability-menu-*.log text eol=lf
+tests/fixtures/job_menu_oracle_160.fov -text
+docs/FIELD_JOB.md text eol=lf
+reports/job-menu-*.ffs -text
+reports/job-menu-*.json text eol=lf
+reports/job-menu-*.md text eol=lf
+reports/job-menu-*.log text eol=lf

@@ -9,6 +9,7 @@ struct BattleJobDefinition {
     unsigned flags=0; // Job runtime+0x91, distinct from base.flags (equipment mask).
     unsigned sideMask=0; // Boot body0; original Light/Dark job availability.
     unsigned equipClass=0; // Runtime+0x1c, boot body16; job-specific item mask selector.
+    unsigned menuOrder=0; // Runtime+0x90, boot body124.
     std::array<std::uint8_t,2> images{},animations{}; // Runtime+11/+12 and+14/+15, boot body1..4.
 };
 struct BattleMemberTables {
@@ -27,7 +28,10 @@ void setBattleMemberName(MemberStatusImage&,const std::string&);
 // Numeric SetJobStatus plus its original downstream call seam. Tests supply the
 // same isolated callee as FFOracle; production connects real equipment ownership.
 void setMemberJobStatus(MemberStatusImage&,const BattleMemberTables&,
-    const std::function<void()>& equipStatus,const std::function<void()>& initializeSlots={});
+    const std::function<void()>& equipStatus,const std::function<void()>& initializeSlots={},
+    const std::function<void()>& regrant={});
+void initializeBattleMemberJob(BattlePersistentState&,MemberStatusImage&,const BattleMemberTables&,
+    const std::function<void()>& equipStatus={});
 void initMemberAbilitySlots(MemberStatusImage&,const BattleMemberTables&,
     const std::array<std::uint8_t,16>& shared,bool clearEquipped);
 void setMemberPassiveStatus(MemberStatusImage&,const BattleMemberTables&,

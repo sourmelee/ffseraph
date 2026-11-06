@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.159**.
+Started 2026-09-19. Native reconstruction version **0.1.160**.
 Current checkpoint notes updated 2026-11-06.
+
+**Job completes the ten-entry party menu.** Preview jobs, raise level caps,
+and change jobs through the original Ability and Equip sequence.
+See [Job controls](docs/FIELD_JOB.md) and
+[the milestone](reports/job-menu-milestone-160.md).
 
 **Ability is available in the party menu.** Set, remove, and sort learned
 abilities. Equipment abilities refresh the member and open Equip when needed.

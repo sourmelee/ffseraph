@@ -1,5 +1,12 @@
 # FFSeraph progress and prototype outlook
 
+## Current 0.1.160 — Job
+
+All ten party menu entries work through the keyboard. Job supports stat and
+learned-reward previews, JP cap raises, and the Ability and Equip follow-up
+after changing a job. The live route is ready to resume at Lux, map 500.
+See [the milestone](../reports/job-menu-milestone-160.md).
+
 ## Current 0.1.159 — Ability
 
 Nine of ten party-menu entries work. Ability displays innate abilities and
