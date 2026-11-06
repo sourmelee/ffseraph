@@ -61,4 +61,21 @@ void FieldMessage::advance(const Bytes& c,FieldMessageInput& input,std::vector<F
     if(w[shown]==n || wrap(std::int64_t(w[shown])+std::int64_t(w[page])*n)>=w[count]) w[next]=3;
     w[chars]=0;
 }
+void FieldYesNo::open(std::array<std::string,2> text,int defaultRow,bool cancel,int position,const SentenceMeasure& measure) {
+    const int width=std::max({80,measure(text[0])+60,measure(text[1])+60});
+    constexpr int height=100;
+    labels=std::move(text);rect={std::max(8,600-width),position==0?92:292-height,width+4,height};
+    cursor=defaultRow;allowCancel=cancel;result=-1;active=true;
+}
+bool FieldYesNo::advance(std::uint32_t pressed,bool confirm,FieldMessage& message,std::vector<FieldTrigger>& queue) {
+    if(!active)return false;
+    if(bool(pressed&0x20000U)!=bool(pressed&0x80000U))cursor^=1;
+    if(pressed&0x400000U) {
+        if(!allowCancel)return false;
+        result=2;
+    }else if(confirm||(pressed&0x100000U))result=cursor;
+    else return false;
+    if(queue.size()<32)queue.push_back({7,result});
+    message.setNextMode(0);active=false;return true;
+}
 }

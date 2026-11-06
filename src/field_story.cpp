@@ -52,6 +52,7 @@ bool FieldStoryRuntime::legacyActorRelativeWaitsEncountered() const {return acto
 bool FieldStoryRuntime::legacyActorFrequencyBoundaryEncountered() const {return actorCommands_->legacyFrequencyBoundaryEncountered;}
 void FieldStoryRuntime::setFieldTextLayout(SentenceMeasure measure) {
     fieldStringWidth=std::move(measure);
+    scene.choiceMeasure=[this](const std::string& text){return fieldStringWidth(text);};
     scene.sentenceLayout=[this](int id,int width) {
         if(id<0||std::size_t(id)>=storyMessages_.records.size())throw Unsupported("Story message outside loaded table");
         return sentenceLines(fieldNameText(storyMessages_.records[std::size_t(id)].text,names),width,fieldStringWidth);
@@ -326,6 +327,7 @@ void FieldStoryRuntime::releaseProcess() {
     work.screenFilter=false;record("ReleaseScreenFilter");
     work.dialogueLines.clear();work.dialogueWidths.clear();work.dialogue.fill(0);work.dialogue[3]=6;record("ReleaseMessage");
     scene.message={};scene.message.words[FieldMessage::flags]=6;
+    scene.yesNo={};
     scene.sentences={};record("ReleaseSentence");
     scroll.clear();
     // List4 also owns the scroll array; immutable common definitions,
@@ -1685,6 +1687,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.retainMapNameBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 2 at event ",0)==0;
         scene.retainFlashBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 43 at event ",0)==0;
         scene.retainDialogueControlBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 48 at event ",0)==0||legacyBoundaryValidation_.rfind("Unimplemented field opcode 49 at event ",0)==0;
+        scene.retainYesNoBoundary=legacyBoundaryValidation_.rfind(fieldYesNoLegacyPrefix,0)==0;
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};
         const auto& player=actors->at(0);
         const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
@@ -1705,6 +1708,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         // view mode. Deferred view changes are committed later by SceneMain.
         if(work.miniMapMode==1) fieldMoveMapZoom(work.selection,scene.nextFrameTriggers);
         auto& mode=*scene.eventMode;
+        if(mode.current==0x20101 && scene.yesNo.advance(menuPressed,confirm,scene.message,scene.nextFrameTriggers)) {
+            mode.next=0x20000;mode.nextParameter=0;
+        }
         if(mode.current==0x20100 && (std::uint32_t(mode.next)^std::uint32_t(mode.current))<65536 && !loop->rootWaiting(mode.currentParameter)) {mode.next=0x20000;mode.nextParameter=0;}
         modeWork.mainFrames=fieldCalculate(modeWork.mainFrames,1,1);
         fieldScene.fbd0+=1;

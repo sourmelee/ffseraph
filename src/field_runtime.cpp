@@ -317,7 +317,7 @@ std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
     const auto& f=stack_.empty()?completedRecord_:stack_.at(index);
     return {f.event,f.block};
 }
-FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary) {
+FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary) {
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
@@ -369,6 +369,9 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         return request({scriptWork_[0],scriptWork_[1]});
     }
     case 0x78:b.require(0,2);return request({b.u8(1)});
+    case 0x3b:
+        if(retainYesNoBoundary)throw Unsupported(fieldYesNoLegacyPrefix+std::to_string(e.id())+" block "+std::to_string(frame.block));
+        b.require(0,6);return request({b.sbe16(1),b.u8(3),b.sbe16(4)});
     case 0x13:b.require(0,2);return request({b.u8(1)<128?int(b.u8(1)):int(b.u8(1))-256});
     case 0x18: {
         b.require(0,7);std::vector<std::int32_t> args{b.u8(1)};
@@ -484,6 +487,17 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     return wait_ ? FieldOutcome::waiting : FieldOutcome::running;
 }
 bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<FieldTrigger>* triggers,FieldBanks* banks,std::uint32_t* heldKeys,const FieldActors* actors) {
+    if(choiceNoBlock_) {
+        if(!triggers)throw Unsupported("Yes/no wait needs the field trigger queue");
+        const auto choice=std::find_if(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==7;});
+        if(choice==triggers->end())return true;
+        if(unsigned(choice->parameter)>2)throw Unsupported("Yes/no result outside the original branch table");
+        if(choice->parameter!=0) {
+            validateBlock(stack_.back().event,*choiceNoBlock_);
+            stack_.back().block=std::size_t(*choiceNoBlock_);
+        }
+        choiceNoBlock_.reset();return false;
+    }
     if(battleWait_) {
         if(!triggers) throw Unsupported("Battle wait requires the shared trigger queue");
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==8;})) battleWait_=false;
@@ -577,6 +591,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x50) throw Unsupported("Battle completion requires encounter, formation and mode ownership");
     if(service_->opcode==0) throw Unsupported("Message completion requires text, layout and message ownership");
     if(service_->opcode==0x78) throw Unsupported("WaitMessage requires its live message owner");
+    if(service_->opcode==0x3b) throw Unsupported("Yes/no requires the live choice owner");
     if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
     if(service_->opcode==0x76) throw Unsupported("Help dialog requires catalog, menu and mode ownership");
     if(service_->opcode==0x72) throw Unsupported("Map zoom requires field tween and wait ownership");
@@ -691,7 +706,7 @@ void FieldMachine::dropTopRecord() {
     completedRecord_=stack_.front();
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
     fadeWait_=shakeWait_=flashWait_=mapZoomWait_=sentenceWait_=menuWait_=battleWait_=false;
-    messageWaitTrigger_=0;service_.reset();
+    choiceNoBlock_.reset();messageWaitTrigger_=0;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
     if(!service_ || service_->opcode!=0x27) throw std::runtime_error("No palette request to service");
@@ -760,6 +775,22 @@ void FieldMachine::applyMessageWaitService(const FieldMessage& message,FieldEven
     }
     ++stack_.back().block;service_.reset();
 }
+void FieldMachine::applyYesNoService(FieldMessage& message,FieldYesNo& choice,const Bytes& constants,
+    const SentenceMeasure& measure,const std::function<FieldMessageContent(int,int,int)>& layout) {
+    if(!service_||service_->opcode!=0x3b)throw std::runtime_error("No yes/no request to service");
+    if(!layout||!measure)throw Unsupported("Yes/no needs localized text and its font measure");
+    const auto& a=service_->arguments;const unsigned flags=unsigned(a.at(1));
+    auto prompt=layout(flags&1,a.at(0),396);
+    std::array<std::string,2> labels;
+    for(int i=0;i<2;++i) {
+        auto label=layout(1,i+1,-1);
+        if(label.lines.size()!=1)throw Unsupported("Yes/no label must fit one line");
+        labels[i]=std::move(label.lines.front());
+    }
+    FieldMessage next;next.set(std::move(prompt.lines),std::move(prompt.speaker),0,constants.u8(0x6e),0x11,14,true,false,(flags>>2)&1,constants);
+    choice.open(std::move(labels),(flags>>1)&1,(flags&8)!=0,next.windowPosition(),measure);
+    message=std::move(next);choiceNoBlock_=a.at(2);++stack_.back().block;service_.reset();
+}
 void FieldMachine::applySentenceService(FieldSentences& sentences,const std::function<std::vector<std::string>(int,int)>& layout) {
     if(!service_ || !service_->sentence || !layout) throw std::runtime_error("No sentence request/layout to service");
     const auto c=*service_->sentence;
@@ -816,6 +847,9 @@ void FieldMachine::applyMapChangeService(FieldMapChange& change,FieldEventMode& 
     ++stack_.back().block;service_.reset();
 }
 bool FieldSceneServices::apply(const FieldService& request) {
+    if(request.opcode==0x75) {
+        soundReservation=FieldSoundReservation{request.arguments.at(0),1,false,true};return true;
+    }
     if(request.opcode==0x30||request.opcode==0x31){if(!dialogueControl)return false;dialogueControl(request.opcode,request.opcode==0x30?request.arguments.at(0):0);return true;}
     if(request.opcode==0x02){if(!showMapName)return false;showMapName(request.arguments.at(0)!=0,request.arguments.at(1));return true;}
     if(request.opcode==0x36 || request.opcode==0x38) {
@@ -926,7 +960,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             }
             trace_.push_back(vm.location());FieldOutcome outcome;
             executingRoot_=i;
-            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary);} catch(const Unsupported& e) {
+            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary);} catch(const Unsupported& e) {
                 executingRoot_.reset();
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }
@@ -977,6 +1011,12 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     services.scriptMessageOwned=true;
                     if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
+                }
+                if(vm.service()->opcode==0x3b && services.messageConstants && services.messageLayout && services.choiceMeasure && services.eventMode) {
+                    vm.applyYesNoService(services.message,services.yesNo,*services.messageConstants,services.choiceMeasure,services.messageLayout);
+                    services.scriptMessageOwned=true;
+                    services.eventMode->next=0x20101;services.eventMode->nextParameter=int(i);
+                    anyWait=true;permitSync=parallel&&permitSync;stopped=true;break;
                 }
                 if(vm.service()->opcode==0x07 && services.money) {vm.applyMoneyService(*services.money);continue;}
                 if(vm.service()->opcode==0x08 && services.addItem) {
@@ -1114,6 +1154,12 @@ std::vector<std::array<int,2>> FieldEventLoop::messageWaitingRoots() const {
     std::vector<std::array<int,2>> out;
     for(std::size_t i=0;i<roots_.size();++i)
         if(roots_[i]&&roots_[i]->messageWaitTrigger())out.push_back({int(i),roots_[i]->messageWaitTrigger()});
+    return out;
+}
+std::vector<std::array<int,2>> FieldEventLoop::choiceWaitingRoots() const {
+    std::vector<std::array<int,2>> out;
+    for(std::size_t i=0;i<roots_.size();++i)
+        if(roots_[i])if(auto block=roots_[i]->choiceNoBlock())out.push_back({int(i),*block});
     return out;
 }
 void FieldEventLoop::release() {

@@ -49,7 +49,7 @@ struct Route {
     std::vector<unsigned> flashStarts;
     Route(const std::filesystem::path& assets,const std::filesystem::path& checkpoint,const std::filesystem::path& metrics,const std::filesystem::path& output):root(assets),out(output),source(readStoryCheckpoint(checkpoint)){
         std::ifstream in(metrics);std::uint64_t layout;in>>layout;for(auto& w:widths)in>>w;check(bool(in)&&layout==source.layout,"original text metrics");check(storyAssetFingerprint(root)==source.assets,"complete original asset fingerprint");
-        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0||archived.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0||archived.boundary.rfind("Actor queue command 32 is not implemented for actor ",0)==0||fieldActorRelativeLegacyBoundary(archived.boundary)||archived.boundary==fieldSystemMessageLegacyBoundary){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
+        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0||archived.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0||archived.boundary.rfind("Actor queue command 32 is not implemented for actor ",0)==0||fieldActorRelativeLegacyBoundary(archived.boundary)||archived.boundary==fieldSystemMessageLegacyBoundary||archived.boundary.rfind(fieldYesNoLegacyPrefix,0)==0){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
     }
     StoryCheckpoint save()const{auto c=source;c.runtime=checkpointRuntime;c.savedAt=0;c.frame=s->frame;c.map=s->mapId;c.generation=s->mapGeneration;c.state=storyStateFingerprint(*s);c.journal=journal;c.boundary=s->retainedBoundary.value_or("");return c;}
     bool ready()const{return s->canOpenFieldMenu()&&!moving(s->actors->at(0))&&!s->scene.message.active()&&!s->scene.sentences.awaitingInput()&&!s->loop->awaitingKey();}
@@ -115,6 +115,9 @@ struct Route {
     void inspect(){
         const auto& p=s->actors->at(0);std::cout<<"STATE "<<s->frame<<" map "<<s->mapId<<" generation "<<s->mapGeneration<<" player "<<p[A::x]<<','<<p[A::y]<<" layer "<<p[A::layer]<<" flags "<<p[A::flags]<<" ready "<<ready()<<'\n';
         std::cout<<"FLASH owned "<<s->scene.scriptFlashOwned<<" count "<<s->scene.fade.flashCount<<" color "<<s->scene.fade.flashColor<<" waiters "<<s->loop->flashWaitingRoots().size()<<'\n';
+        const auto& choice=s->scene.yesNo;
+        if(s->scene.money)std::cout<<"WALLET "<<s->scene.money->wallets.at(s->scene.money->side)<<'\n';
+        if(choice.active||choice.result>=0)std::cout<<"YES_NO "<<choice.active<<" cursor "<<choice.cursor<<" cancel "<<choice.allowCancel<<" result "<<choice.result<<'\n';
         std::cout<<"CONTROL battle "<<s->battleGame.current<<" field_menu "<<s->fieldMenu.active()<<" message "<<s->scene.message.active()<<" key_wait "<<s->loop->awaitingKey()<<" name "<<s->scene.nameInput.active<<" help "<<s->scene.helpInput.active<<" fade "<<s->scene.fade.state<<" system5 "<<s->banks.system5.value_or(-99)<<" sync "<<s->loop->synchronousActive()<<" mode "<<s->scene.eventMode->current<<" next "<<s->scene.eventMode->next<<" action "<<p[A::action]<<" elapsed "<<p[A::elapsed]<<" duration "<<p[A::duration]<<'\n';
         for(unsigned i=0;i<64;++i){const auto& a=s->actors->at(i);if(a[A::id]==-1)continue;std::cout<<"ACTOR "<<i<<" id "<<a[A::id]<<" cell "<<a[A::x]<<','<<a[A::y]<<" layer "<<a[A::layer]<<" state "<<a[A::state]<<" pattern "<<a[A::pattern]<<" flags "<<a[A::flags]<<" event_active "<<s->loop->eventActive(a[A::id])<<'\n';}
         for(const auto& e:s->local)std::cout<<"EVENT "<<e.id()<<" type "<<unsigned(e.header[7])<<" boot "<<unsigned(e.header[8])<<" rect "<<unsigned(e.header[2])<<','<<unsigned(e.header[3])<<'+'<<unsigned(e.header[4])<<','<<unsigned(e.header[5])<<" appears "<<fieldEventAppears(e,s->banks)<<'\n';
@@ -284,6 +287,14 @@ int main(int argc,char** argv){try{
             int id,expected;row>>id>>expected;
             check(bool(row)&&r.s->banks.inventory->stock(id)==expected,"Expected persistent item count");
             std::cout<<"STOCK "<<id<<' '<<expected<<'\n';
+        }
+        else if(command=="wallet"){
+            int expected;row>>expected;
+            check(bool(row)&&r.s->scene.money&&r.s->scene.money->wallets.at(r.s->scene.money->side)==expected,"Expected active wallet");
+        }
+        else if(command=="yes-no"){
+            int cursor,cancel;row>>cursor>>cancel;const auto& box=r.s->scene.yesNo;
+            check(bool(row)&&box.active&&box.cursor==cursor&&int(box.allowCancel)==cancel,"Expected active yes/no prompt");
         }
         else if(command=="system-message"){
             int id,item;row>>id>>item;const auto& box=r.s->scene.message;

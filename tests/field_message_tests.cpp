@@ -33,15 +33,44 @@ int setup(const std::filesystem::path& path) {
 }
 int projections(const std::filesystem::path& flow,const std::filesystem::path& dialog) {
     const auto flowData=oracle::load(flow),dialogData=oracle::load(dialog);
-    int count=0;for(const auto& v:flowData.at("document").at("vectors").array) {
-        const auto& s=v.at("state");auto op=message_test::unhex(s.at("op").string());if(op[0]!=0x36 && op[0]!=0x38) continue;
+    int count=0,jingles=0;for(const auto& v:flowData.at("document").at("vectors").array) {
+        const auto& s=v.at("state");auto op=message_test::unhex(s.at("op").string());if(op[0]!=0x36 && op[0]!=0x38 && op[0]!=0x75) continue;
         FieldBanks banks(0);const auto& bank=s.at("bank2").array;for(std::size_t i=0;i<bank.size();++i) banks.setVariable(2,int(i),message_test::word(bank[i].number()));
         FieldMachine vm({event(op)},10);require(vm.step(banks)==FieldOutcome::service,"portable SE decode");Bytes c{std::vector<std::uint8_t>(512)};FieldSceneServices scene(c);require(scene.apply(*vm.service()),"portable SE ownership");
-        const auto& hooks=v.at("expect").at("hooks").array;require(hooks.size()==1 && hooks[0].at(0).string()=="SoundCtrlClass::ReserveSE" && scene.soundEffectReservation->id==message_test::word(hooks[0].at(1).number()),"portable sound hook mismatch");vm.completeService();++count;
+        const auto& hooks=v.at("expect").at("hooks").array;require(hooks.size()==1,"portable sound hook count");
+        const auto id=message_test::word(hooks[0].at(1).number());
+        if(op[0]==0x75) {
+            require(hooks[0].at(0).string()=="SoundCtrlClass::ReserveJINGLE"&&scene.soundReservation&&
+                scene.soundReservation->id==id&&scene.soundReservation->mode==1&&scene.soundReservation->pending,"portable jingle reservation");++jingles;
+        }else {
+            require(hooks[0].at(0).string()=="SoundCtrlClass::ReserveSE"&&scene.soundEffectReservation->id==id,"portable sound hook mismatch");++count;
+        }
+        vm.completeService();
     }
-    require(count==42,"SE portable projection inventory");int messages=0,waits=0;
+    require(count==42&&jingles==17,"sound portable projection inventory");int messages=0,waits=0,choices=0;
     for(const auto& v:dialogData.at("document").at("vectors").array) {
         const auto& s=v.at("state");auto op=message_test::unhex(s.at("op").string());
+        if(op[0]==0x3b) {
+            const auto& expectation=v.at("expect");const auto& hooks=expectation.at("hooks").array;
+            const auto& frame=expectation.at("frame").array;
+            require(frame.at(12).integer==4&&frame.at(15).integer==0x20101&&frame.at(16).integer==1,"portable yes/no wait shape");
+            FieldBanks banks(0);FieldMachine vm({event(op)},10);
+            require(vm.step(banks)==FieldOutcome::service,"portable yes/no decode");
+            const auto& call=hooks.at(0).array;const auto& info=hooks.at(1).array;
+            FieldMessage message;FieldYesNo choice;Bytes constants{std::vector<std::uint8_t>(512)};constants.data[0x70]=3;
+            int lookups=0;
+            vm.applyYesNoService(message,choice,constants,[](const std::string& text){return int(text.size())*10;},
+                [&](int bank,int id,int width) {
+                    if(lookups++==0)require(bank==call.at(1).integer&&id==call.at(2).integer&&width==396,"portable yes/no prompt lookup");
+                    else require(bank==1&&id==lookups-1&&width==-1,"localized yes/no label lookup");
+                    return FieldMessageContent{{"Test"},{}};
+                });
+            require(lookups==3&&message.windowPosition()==call.at(3).integer&&message.alignment==0x11&&message.words[FieldMessage::flags]==14,
+                "portable yes/no message setup");
+            require(choice.active&&choice.cursor==info.at(2).integer&&choice.allowCancel==bool(info.at(4).integer)&&vm.waiting()&&
+                vm.choiceNoBlock()==hooks.at(3).at(3).integer&&vm.choiceNoBlock()==hooks.at(4).at(3).integer,"portable yes/no branch setup");
+            ++choices;continue;
+        }
         if(op[0]==0x78) {
             const auto& frame=v.at("expect").at("frame").array;
             const bool active=s.at("active").number()!=0;
@@ -72,7 +101,7 @@ int projections(const std::filesystem::path& flow,const std::filesystem::path& d
         for(unsigned i=0;i<9;++i) require(vm.service()->arguments[i]==message_test::word(hooks[0].at(i+1).number()),"portable SetMessage argument mismatch");
         require(vm.service()->arguments[9]==int((op[6]&64)!=0),"portable message wait bit");++messages;
     }
-    require(messages==30&&waits==12,"dialog message projection inventory");return count+messages+waits;
+    require(messages==30&&waits==12&&choices==22,"dialog message projection inventory");return count+jingles+messages+waits+choices;
 }
 void waitTiming() {
     Bytes c{std::vector<std::uint8_t>(512)};c.data[0x6c]=2;c.data[0x6d]=12;c.data[0x70]=3;FieldSceneServices scene(c);scene.messageConstants=&c;scene.eventMode=FieldEventMode{0x20000,0x20000};
@@ -88,12 +117,31 @@ void waitTiming() {
     FieldMessage m;const auto before=m;bool refused=false;try {m.set({"new"},"",0,0,17,6,true,true,0,c);} catch(const Unsupported&) {refused=true;}
     require(refused && m.words==before.words && m.lines==before.lines,"unverified append mutated message");
 }
+void choiceTiming() {
+    for(int answer:{0,1,2}) {
+        Bytes c{std::vector<std::uint8_t>(512)};c.data[0x70]=3;FieldSceneServices scene(c);scene.messageConstants=&c;
+        scene.eventMode=FieldEventMode{0x20000,0x20000};scene.choiceMeasure=[](const std::string&){return 30;};
+        scene.messageLayout=[](int,int,int){return FieldMessageContent{{"Test"},{}};};
+        auto e=event({0x3b,0,0,std::uint8_t(answer==2?8:0),0,2});
+        e.commands.insert(e.commands.begin()+1,{150,{0x07,0,0,0,0,7}});scene.money=FieldMoney{};
+        FieldBanks banks(0);FieldEventLoop loop({e});
+        require(!loop.tick(banks,{},scene).service&&scene.eventMode->next==0x20101&&loop.rootWaiting(0),"Yes/no did not enter main_select");
+        scene.finishFrame();
+        require(scene.yesNo.rect==std::array<int,4>{510,92,94,100},"Yes/no widget rectangle");
+        if(answer!=2)require(!scene.yesNo.advance(0x400000,false,scene.message,scene.nextFrameTriggers),"Disabled cancel resolved");
+        if(answer==1)require(!scene.yesNo.advance(0x80000,false,scene.message,scene.nextFrameTriggers),"Cursor movement resolved");
+        require(scene.yesNo.advance(answer==2?0x400000:0,answer!=2,scene.message,scene.nextFrameTriggers)&&
+            scene.yesNo.result==answer&&scene.message.words[FieldMessage::next]==0,"Choice result or message close differs");
+        require(scene.money->wallets[0]==0,"Choice resumed before the trigger pass");
+        require(!loop.tick(banks,{},scene).service&&!loop.rootWaiting(0)&&scene.money->wallets[0]==(answer==0?7:0),"Choice branched to the wrong block");
+    }
+}
 }
 int main(int argc,char** argv) {
     int pass=0,fail=0;try {
         require(argc==6,"Expected message/flow/dialog transports and sound/setup ARM fixtures");
         pass+=message_test::replay(oracle::load(argv[1]).at("document"));pass+=projections(argv[2],argv[3]);
-        pass+=soundArm(argv[4]);pass+=setup(argv[5]);waitTiming();++pass;
+        pass+=soundArm(argv[4]);pass+=setup(argv[5]);waitTiming();choiceTiming();pass+=2;
     } catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
-    std::cout<<pass<<" message/sound checks, "<<fail<<" failures (300 MoveMessage vectors; 84 operand/wait projections)\n";return fail?1:0;
+    std::cout<<pass<<" message/sound checks, "<<fail<<" failures (300 MoveMessage vectors; 123 operand/wait projections)\n";return fail?1:0;
 }

@@ -133,7 +133,7 @@ class FieldMachine {
 public:
     FieldMachine(std::vector<FieldEvent> localAndCommon,int eventId,int block=0);
     FieldLocation location() const;
-    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false);
+    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
     bool tickWait(const PaletteControllers* palettes=nullptr,std::vector<FieldTrigger>* triggers=nullptr,
         FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr,const FieldActors* actors=nullptr);
@@ -166,6 +166,8 @@ public:
     void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
     void applyMessageService(FieldMessage&,const Bytes&,const std::function<FieldMessageContent(int,int,int)>&);
     void applyMessageWaitService(const FieldMessage&,FieldEventMode*,int root,bool parallel);
+    void applyYesNoService(FieldMessage&,FieldYesNo&,const Bytes&,const SentenceMeasure&,
+        const std::function<FieldMessageContent(int,int,int)>&);
     void applyEffectService(FieldEffects&);
     void applyKeyService(FieldEventMode&,int rootIndex,bool parallel);
     void applyBgmFadeService(FieldBgmFade&);
@@ -175,7 +177,8 @@ public:
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
     std::array<std::size_t,2> record(std::size_t index) const;
-    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || flashWait_ || mapZoomWait_ || sentenceWait_ || messageWaitTrigger_ || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || flashWait_ || mapZoomWait_ || sentenceWait_ || messageWaitTrigger_ || choiceNoBlock_.has_value() || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    std::optional<int> choiceNoBlock() const {return choiceNoBlock_;}
     int messageWaitTrigger() const {return messageWaitTrigger_;}
     bool battleWaiting() const {return battleWait_;}
     bool flashWaiting() const {return flashWait_;}
@@ -192,6 +195,7 @@ private:
     std::optional<std::uint32_t> keyWait_;
     std::optional<std::int32_t> bgmWait_;
     std::optional<int> actorWait_;
+    std::optional<int> choiceNoBlock_;
     bool fadeWait_=false,shakeWait_=false,flashWait_=false;
     bool mapZoomWait_=false;
     bool sentenceWait_=false;
@@ -247,6 +251,9 @@ struct FieldSceneServices {
     FieldShakeHelpers shakeHelpers;
     FieldSentences sentences;
     FieldMessage message;
+    FieldYesNo yesNo;
+    SentenceMeasure choiceMeasure;
+    bool retainYesNoBoundary=false;
     bool scriptMessageOwned=false;
     const Bytes* messageConstants=nullptr;
     std::function<FieldMessageContent(int,int,int)> messageLayout; // bank, id, original wrap width.
@@ -311,6 +318,7 @@ public:
     bool rootWaiting(int index) const;
     std::vector<int> flashWaitingRoots() const;
     std::vector<std::array<int,2>> messageWaitingRoots() const;
+    std::vector<std::array<int,2>> choiceWaitingRoots() const;
     void release(); // ReleaseEvent: roots/call stacks, then local dispatch data.
     std::size_t rootCount() const;
     std::size_t eventCount() const {return events_.size();}

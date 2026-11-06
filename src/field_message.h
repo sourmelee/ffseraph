@@ -2,6 +2,7 @@
 #include "field_sentence.h"
 namespace seraph {
 struct FieldTrigger;
+inline constexpr char fieldYesNoLegacyPrefix[]="Unimplemented field opcode 59 at event ";
 inline constexpr char fieldSystemMessageLegacyBoundary[]="Message outside the loaded story table";
 struct FieldMessageContent {std::vector<std::string> lines;std::string speaker;};
 struct FieldMessageInput {bool key=false;int released=0,pressed=0,tapped=0;std::uint32_t keys=0;};
@@ -20,5 +21,14 @@ struct FieldMessage {
     void advance(const Bytes&,FieldMessageInput&,std::vector<FieldTrigger>&);
     bool active() const {return words[mode]!=0;}
     bool scriptActive() const {return (std::uint32_t(words[mode])&~4U)!=0;}
+};
+struct FieldYesNo {
+    std::array<std::string,2> labels;
+    std::array<int,4> rect{};
+    int cursor=0, result=-1;
+    bool active=false,allowCancel=false;
+    void open(std::array<std::string,2>,int defaultRow,bool cancel,int position,const SentenceMeasure&);
+    // The original widget receives touch input. This maps desktop key edges to its indices.
+    bool advance(std::uint32_t pressed,bool confirm,FieldMessage&,std::vector<FieldTrigger>&);
 };
 }

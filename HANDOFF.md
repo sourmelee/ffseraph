@@ -1,5 +1,19 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.163 — inn yes/no prompt
+
+The Mobile capture at frame 12579, map 506, generation 20 now opens
+common event 264's inn choice. No and Back return control with the wallet
+intact. Yes deducts the quoted 10 gil and starts the rest sequence. Its
+next stop is the stationary-jump collision check at frame 12770, map 506,
+position (12, 4). The paired checkpoints are in
+build/field-choice-163/accept/route-before.ffs and route-next.ffs.
+See reports/lux-inn-choice-milestone-163.md.
+
+The paid rest sequence needs the shared stationary-jump collision owner.
+The separate Castle Lux route still needs FillMapRect `0x2F` and retains
+its 0.1.161 source pair.
+
 ## Current 0.1.162 — hidden items in Diana's house
 
 Opening Preview's retained stop on map 501 at frame 32016 came from
