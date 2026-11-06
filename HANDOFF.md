@@ -1,5 +1,32 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.159 — Ability menu
+
+Ability works from the party menu, now nine of ten entries. The five-position
+member picker, learned-list sorting, multi-cell edits, equipped rank checks
+and Equip handoff run through the existing member and inventory owners.
+See docs/FIELD_ABILITY.md and reports/ability-menu-milestone-159.md.
+
+The scoped authority is FFOracle `10d02645de06db1880a7a95488c8aeeff42ece88`.
+The 163 ARM projections include cell/list routines and direct Ability frames.
+The Win32 specimens use the live Sol-only Lux checkpoint and the recorded
+Sol/Nacht lab for White Magic Lv. 8, Summon Lv. 8 and Dual Wield. Input 17
+opens this menu profile. Retain input 16 and prior fingerprints for old
+journals, including saves made in the menu.
+
+Story is at Lux, frame 15181, map 500, generation 22. Ten maps and natural
+formations 1, 2, 5 and 150 have been reached. The battle census still measures
+4,580 contexts and 67 admitted learned records, 144 bounded learned records
+and 111 battle menu entries. The retained battle item-result recovery and
+real saves remain covered by regression checks.
+
+Job is the remaining party-menu implementation gap. Next, use Oracle's
+learned-job list and preview contracts, complete the nonzero-level
+`SetJobStatus(true)` regrant, and bind the job commit and cap dialogs to the
+existing Ability and Equip owners. Verify that previews leave the party and
+bag intact and that confirming a job performs the original Ability handoff.
+Then check the live story boundary with the completed menu path.
+
 ## Current0.1.158 — five-position Row menu
 
 Row is available from the party menu, bringing coverage7→8 of10. The user

@@ -722,6 +722,9 @@ void FieldStoryRuntime::requestFieldSystemMenu(int soundtrack) {
 void FieldStoryRuntime::requestFieldFormationMenu(int soundtrack) {
     requestFieldSystemMenu(soundtrack);formationMenusAdopted=true;fieldFormationRequested_=true;
 }
+void FieldStoryRuntime::requestFieldAbilityMenu(int soundtrack) {
+    requestFieldFormationMenu(soundtrack);abilityMenuAdopted=true;fieldAbilityRequested_=true;
+}
 bool FieldStoryRuntime::menuHostReady()const {
     if(menuHostAction==FieldMenuHostAction::save)return fieldMenu.active()&&fieldMenu.state.view().i32(0x10)==10;
     return menuHostAction==FieldMenuHostAction::quickSave&&canOpenFieldMenu();
@@ -820,8 +823,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     const auto fm=fieldMenu.state.view();
     if((keys&0xc00U)&&!(fieldMenu.active()&&fieldMenu.equipmentAutoEnabled&&fm.i32(0x10)==5&&(fm.i32(0x40)==1||fm.i32(0x40)==10)))throw Unsupported("Automatic equipment keys require its active slot screen");
     const bool equip=fieldMenu.active()&&fieldMenu.equipmentEnabled&&fm.i32(0x10)==5;
-    if((keys&0x200000U)&&!(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==2||fm.i32(0x40)==10||fm.i32(0x40)==11)))throw Unsupported("Sort key requires the active Equipment screen");
-    if((keys&0x280U)&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
+    const bool ability=fieldMenu.active()&&fieldMenu.abilityEnabled&&fm.i32(0x10)==2;
+    const bool abilitySort=ability&&(fm.i32(0x40)==0||fm.i32(0x40)==1||fm.i32(0x40)==0x14||fm.i32(0x40)==0x15);
+    const bool abilityMember=ability&&(fm.i32(0x40)==0||fm.i32(0x40)==0x14);
+    if((keys&0x200000U)&&!abilitySort&&!(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==2||fm.i32(0x40)==10||fm.i32(0x40)==11)))throw Unsupported("Sort key requires the active Equipment screen");
+    if((keys&0x280U)&&!abilityMember&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
     actorCommands_->retainLegacyJumpBoundary=legacyBoundaryValidation_=="Jump destination needs native moving/turning queue evaluation";
     actorCommands_->retainLegacyFrequencyBoundary=fieldActorFrequencyLegacyBoundary(legacyBoundaryValidation_);
     if(pendingService) return {FieldOutcome::service,pendingService};
@@ -1575,7 +1581,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     modes.call=[this](const std::string& name,const std::vector<int>& args) {
         if(name=="FieldClass::UpdateSoftkey") return 0; // PC presentation has no Android soft-key widgets.
         if(name=="MenuClass::MenuInit") {
-            if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldMenu.systemEnabled=fieldSystemRequested_;fieldMenu.formationEnabled=fieldFormationRequested_;fieldFormationRequested_=false;fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;fieldSystemRequested_=false;if(fieldMenu.systemEnabled)fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
+            if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldMenu.systemEnabled=fieldSystemRequested_;fieldMenu.formationEnabled=fieldFormationRequested_;fieldFormationRequested_=false;fieldMenu.abilityEnabled=fieldAbilityRequested_;fieldAbilityRequested_=false;fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;fieldSystemRequested_=false;if(fieldMenu.systemEnabled)fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
             if(args.at(0)==11) {scene.helpInput.open();record("HelpMenu.open");return 0;}
             if(args.at(0)!=15) throw Unsupported("Live menu kind requires its native owner");
             scene.nameInput.open();return 0;

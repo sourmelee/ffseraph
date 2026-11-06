@@ -1,0 +1,124 @@
+{
+  "before_implemented_entries": 8,
+  "after_implemented_entries": 9,
+  "new_entries": [
+    1
+  ],
+  "remaining_entries": [
+    0
+  ],
+  "party_positions": 5,
+  "live_story": {
+    "frame": 15181,
+    "map": 500,
+    "generation": 22,
+    "maps_reached": 10,
+    "natural_formations": [
+      1,
+      2,
+      5,
+      150
+    ]
+  },
+  "capability_families_completed": [
+    "Direct field Ability"
+  ],
+  "entries": [
+    {
+      "id": 0,
+      "label": "Job",
+      "before": "IMPLEMENTATION GAP",
+      "after": "IMPLEMENTATION GAP",
+      "original_gate": "menu enable mask",
+      "specimens": []
+    },
+    {
+      "id": 1,
+      "label": "Ability",
+      "before": "IMPLEMENTATION GAP",
+      "after": "IMPLEMENTED",
+      "original_gate": "menu enable mask",
+      "specimens": [
+        "Live Lux",
+        "Sol/Nacht lab"
+      ]
+    },
+    {
+      "id": 2,
+      "label": "Item",
+      "before": "IMPLEMENTED",
+      "after": "IMPLEMENTED",
+      "original_gate": "menu enable mask",
+      "specimens": []
+    },
+    {
+      "id": 3,
+      "label": "Magic/Skills",
+      "before": "IMPLEMENTED",
+      "after": "IMPLEMENTED",
+      "original_gate": "menu enable mask",
+      "specimens": []
+    },
+    {
+      "id": 4,
+      "label": "Equipment",
+      "before": "IMPLEMENTED",
+      "after": "IMPLEMENTED",
+      "original_gate": "menu enable mask",
+      "specimens": []
+    },
+    {
+      "id": 5,
+      "label": "Status",
+      "before": "IMPLEMENTED",
+      "after": "IMPLEMENTED",
+      "original_gate": "menu enable mask",
+      "specimens": []
+    },
+    {
+      "id": 6,
+      "label": "Row",
+      "before": "IMPLEMENTED",
+      "after": "IMPLEMENTED",
+      "original_gate": "menu enable mask",
+      "specimens": [
+        "World map",
+        "Lux arrival"
+      ]
+    },
+    {
+      "id": 7,
+      "label": "Config",
+      "before": "IMPLEMENTED",
+      "after": "IMPLEMENTED",
+      "original_gate": "menu enable mask",
+      "specimens": [
+        "Lux arrival",
+        "World map"
+      ]
+    },
+    {
+      "id": 8,
+      "label": "Quick Save",
+      "before": "IMPLEMENTED",
+      "after": "IMPLEMENTED",
+      "original_gate": "menu enable mask",
+      "specimens": [
+        "Lux arrival",
+        "World map"
+      ]
+    },
+    {
+      "id": 9,
+      "label": "Save",
+      "before": "IMPLEMENTED",
+      "after": "IMPLEMENTED",
+      "original_gate": "field common (constant word0x0c OR byte0x1d) must return exactly1",
+      "specimens": [
+        "Lux arrival",
+        "World map"
+      ]
+    }
+  ],
+  "genuine_re_blockers_for_keyboard_scope": []
+}

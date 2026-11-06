@@ -92,6 +92,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
         else if(v.i32(0x10)==5&&equipmentEnabled&&magicTables&&itemServices){
             const int id=ids.at(v.i32(0x38));itemServices->equipment(id);v.put32(0x28,0);v.put32(0x2d4,0);setFieldEquipmentStats(v,itemServices->game.members.at(id).view());for(unsigned i=0;i<13;++i)v.put32(0x308+4*i,v.u32(0x33c+4*i));
         }
+        else if(v.i32(0x10)==2&&abilityEnabled&&magicTables&&itemServices)openFieldAbility(v,ability,*itemServices,*magicTables);
         else if(v.i32(0x10)==7&&formationEnabled&&formation){if(!itemServices||!itemServices->models)throw Unsupported("Formation requires its menu model reload owner");itemServices->models();openFieldFormation(v,*formation,false,false,fieldFormationPartySize);formationWidget={};}
         else if(v.i32(0x10)==8&&systemEnabled&&system){v.put32(0x24,0);v.put32(0x28,0);configRow=0;}
         else if(v.i32(0x10)==9&&systemEnabled&&system){v.put32(0x34,1);confirmSelection=1;}
@@ -103,24 +104,33 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
     else if(v.i32(4)==0){if(v.i32(8)>4){v.put32(4,1);v.put32(8,v.u32(8)+1);}}
     else if(v.i32(4)==1){
         if(v.i32(0x10)==0){
+            auto choices=ids;
+            if(abilityEnabled&&v.u32(0x20)==1)
+                std::fill(choices.begin()+fieldFormationPartySize,choices.end(),-1);
             if(v.i32(0x40)==0){
                 if(key&0x100020){const auto selected=v.u32(0x20);
                     // Availability is an explicit PC seam, independent of the original enable mask.
-                    if((selected!=5 && !(selected==2&&itemServices) && !(selected==3&&magicTables&&itemServices) && !(selected==4&&equipmentEnabled&&magicTables&&itemServices) && !(selected==6&&formationEnabled&&formation) && !(systemEnabled&&system&&selected>=7&&selected<=9)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
+                    if((selected!=5 && !(selected==1&&abilityEnabled&&itemServices&&magicTables) && !(selected==2&&itemServices) && !(selected==3&&magicTables&&itemServices) && !(selected==4&&equipmentEnabled&&magicTables&&itemServices) && !(selected==6&&formationEnabled&&formation) && !(systemEnabled&&system&&selected>=7&&selected<=9)) || !(v.u32(0x1c)&(1U<<((selected+1)&31)))){notice="This screen is not available yet.";se(3);}
                     else if(selected==9&&!system->saveEnabled()){notice="Save is available on the world map and at save points. Quick Save is available here.";se(3);}
                     else if(selected>=6){notice.clear();se(1);v.put32(0x14,selected+1);}
                     else if(selected==2){notice.clear();se(1);v.put32(0x14,3);}
-                    else if(std::all_of(ids.begin(),ids.end(),[](int id){return id==-1;})){notice="No party members.";se(3);}
-                    else{notice.clear();se(1);v.put32(0x40,1);v.put32(0x38,fieldMenuNextMember(ids,0,1));}
+                    else if(std::all_of(choices.begin(),choices.end(),[](int id){return id==-1;})){notice="No party members.";se(3);}
+                    else{notice.clear();se(1);v.put32(0x40,1);v.put32(0x38,fieldMenuNextMember(choices,0,1));}
                 }else if(key&0x400000){se(1);v.put64(4,2);}
                 else if(repeat&0x20004){notice.clear();se(1);v.put32(0x20,(v.u32(0x20)+9)%10);}
                 else if(repeat&0x80100){notice.clear();se(1);v.put32(0x20,(v.u32(0x20)+1)%10);}
             }else if(v.i32(0x40)==1){
-                if(key&0x100020){se(1);v.put32(0x14,v.u32(0x20)+1);}
+                if(key&0x100020){
+                    if(abilityEnabled&&v.u32(0x20)==1&&!canChangeFieldAbilities(itemServices->game.members.at(ids.at(v.i32(0x38))).view())){
+                        notice="This member has no editable abilities.";se(3);
+                    }else{if(abilityEnabled&&v.u32(0x20)==1)notice.clear();se(1);v.put32(0x14,v.u32(0x20)+1);}
+                }
                 else if(key&0x400000){se(1);v.put32(0x40,0);}
-                else if(repeat&0x20004)v.put32(0x38,fieldMenuNextMember(ids,v.i32(0x38)-1,-1));
-                else if(repeat&0x80100)v.put32(0x38,fieldMenuNextMember(ids,v.i32(0x38)+1,1));
+                else if(repeat&0x20004)v.put32(0x38,fieldMenuNextMember(choices,v.i32(0x38)-1,-1));
+                else if(repeat&0x80100)v.put32(0x38,fieldMenuNextMember(choices,v.i32(0x38)+1,1));
             }
+        }else if(v.i32(0x10)==2&&abilityEnabled&&magicTables&&itemServices){
+            stepFieldAbility(v,ability,*itemServices,*magicTables,key,repeat,notice);
         }else if(v.i32(0x10)==7&&formationEnabled&&formation){
             formationWidget.active=(key&0x100020U)?1:0;formationWidget.selected=v.i32(0x24);
             stepFieldFormation(v,*formation,key,repeat,&formationWidget,fieldFormationPartySize);formationWidget.active=0;
@@ -249,7 +259,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         p.windows={{{0,0,375,336}},{{375,0,265,279}},{{375,279,265,57}},{{0,336,640,48}}};
         for(unsigned i=0;i<10;++i){const auto r=fieldMenuLayout(layout,0x33+i);
             if(v.u32(0x20)==i && v.i32(0x40)==0)p.selections.push_back({r.x,r.y,r.width,r.height});
-            text(message(23+i),r.x+14,r.y,r.width-14,0x10,(i==5||(i==2&&itemsEnabled)||(i==3&&magicEnabled)||(i==4&&equipmentEnabled)||(i==6&&formationEnabled)||(systemEnabled&&(i==7||i==8||(i==9&&saveAllowed)))) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
+            text(message(23+i),r.x+14,r.y,r.width-14,0x10,(i==5||(i==1&&abilityEnabled)||(i==2&&itemsEnabled)||(i==3&&magicEnabled)||(i==4&&equipmentEnabled)||(i==6&&formationEnabled)||(systemEnabled&&(i==7||i==8||(i==9&&saveAllowed)))) && (v.u32(0x1c)&(1U<<(i+1)))?0xffffffff:0x8295b2ff,r.height);
         }
         for(int slot=0;slot<8;++slot)if(ids[slot]!=-1){const int y=slot*66;
             if(v.i32(0x40)==1 && v.i32(0x38)==slot)p.selections.push_back({4,y+2,367,64});
@@ -260,7 +270,44 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             else if(status&0x80)text("KO",68,y+43,0,0,0xff6868ff);
         }
         text(message(0x74),392,291);text(std::to_string(money),620,291,0,4);
-        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":formationEnabled?"Choose a command. Row, Config and Quick Save are available.":systemEnabled?"Choose a command. Config and Quick Save are available.":equipmentEnabled?"Choose a command. Items, Magic, Equipment and Status are available.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
+        text(notice.empty()?(v.i32(0x40)==1?"Choose a party member.":abilityEnabled?"Choose a command.":formationEnabled?"Choose a command. Row, Config and Quick Save are available.":systemEnabled?"Choose a command. Config and Quick Save are available.":equipmentEnabled?"Choose a command. Items, Magic, Equipment and Status are available.":magicEnabled?"Choose a command. Items, Magic and Status are available.":itemsEnabled?"Choose a command. Items and Status are available.":"Choose a command. Status is available."):notice,14,348);
+    }else if(v.i32(0x10)==2&&abilityEnabled){
+        const int position=v.i32(0x38);
+        const auto m=game.members.at(ids.at(position)).view();
+        const int innate=m.i16(0x2f4);
+        const auto slots=readAbilitySlots(m);
+        const bool picking=v.i32(0x40)==1||v.i32(0x40)==0x15;
+        const auto label=[&](int id){
+            if(std::size_t(id)<abilities.size()&&!abilities[id].empty()&&!abilities[id][0].empty())return abilities[id][0];
+            return "Ability #"+std::to_string(id);
+        };
+        p.windows={{{0,0,640,48}},{{0,48,300,284}},{{300,48,340,284}},{{0,332,640,52}}};
+        sprite(position,32,26);
+        text(memberText(position,0),58,5);
+        text(memberText(position,1),58,25);
+        text(message(24),315,12);
+        for(int row=0;row<innate+int(slots.capacity);++row){
+            const int id=row<innate?m.i16(0x2f6+2*row):slots.cells.at(row-innate);
+            const int y=57+row*22;
+            if(v.i32(0x28)==row)p.selections.push_back({7,y-1,284,22});
+            const auto name=id>0?label(id):id<0?"  Continued":"Empty";
+            text(name,15,y,200,0,id>0?0xffffffff:0x8295b2ff);
+            if(row<innate)text("Innate",229,y,65,0,0xa9bcd4ff);
+        }
+        if(!innate&&!slots.capacity)text("No abilities or cells.",15,57);
+        if(picking){
+            const int top=v.i32(0xbe4)/24;
+            for(int row=top;row<=game.selectAbilityCount&&row<top+11;++row){
+                const int y=58+24*(row-top),id=row?game.selectAbilities.at(row-1):0;
+                if(v.i32(0x2c)==row)p.selections.push_back({306,y-2,326,24});
+                text(id?label(id):"Remove",316,y,235,0,ability.covered(id)?0x8295b2ff:0xffffffff);
+                if(id){
+                    const int cost=tables.initial.passives.at(id).body[0];
+                    text(std::to_string(cost)+(cost==1?" cell":" cells"),562,y,62);
+                }
+            }
+        }else text("Choose a cell to set or remove an ability.",314,59,312);
+        text(notice.empty()?(picking?"Enter  Set or remove     S  Sort     Esc  Back":"Enter  Edit cell     Q / E  Member     S  Sort     Esc  Back"):notice,14,347);
     }else if(v.i32(0x10)==7&&formationEnabled){
         p.windows={{{0,0,640,32}},{{0,32,640,280}},{{0,312,640,72}}};text(message(29),14,5);
         for(int slot=0;slot<int(fieldFormationPartySize);++slot){const int y=42+slot*52;const bool picked=v.i32(0x40)==1&&v.i32(0x28)==slot;

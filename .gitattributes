@@ -741,3 +741,9 @@ reports/row-menu-*.ffs -text
 reports/row-menu-*.json text eol=lf
 reports/row-menu-*.md text eol=lf
 reports/row-menu-*.log text eol=lf
+tests/fixtures/ability_menu_oracle_159.fov -text
+docs/FIELD_ABILITY.md text eol=lf
+reports/ability-menu-*.ffs -text
+reports/ability-menu-*.json text eol=lf
+reports/ability-menu-*.md text eol=lf
+reports/ability-menu-*.log text eol=lf

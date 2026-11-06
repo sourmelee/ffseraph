@@ -1,0 +1,63 @@
+{
+  "runtime": "0.1.159",
+  "baseline_commit": "25d48871caeb7b1f7e8d7fd9b31f38622a6328e8",
+  "previous_manifest": "reports/row-menu-fixtures-158.json",
+  "artifacts": [
+    {
+      "path": "docs/FIELD_ABILITY.md",
+      "sha256": "51ec7c09f9821a993f34f0eb9890588d905df49a47c0bc8e5a816a0f33ac7654"
+    },
+    {
+      "path": "tests/fixtures/ability_menu_oracle_159.fov",
+      "sha256": "262aba32684711607cded3f686a7504ae04afc9d2e0030d740c074c7bdc16fb5"
+    },
+    {
+      "path": "reports/ability-menu-authority-159.json",
+      "sha256": "89dffdb12208a813dc3a72d9e41548539300a9337b861bcfce3b7bd1a5ce45f5"
+    },
+    {
+      "path": "reports/ability-menu-battle-census-159.json",
+      "sha256": "7ca36e66c67c895e45b09dd5c6275af541c9c103f764d3d3f63abbea910de78a"
+    },
+    {
+      "path": "reports/ability-menu-census-159.json",
+      "sha256": "d716979103c5e74ced7164823f2bee5296b59f672ad5bdd48305fa8b86c0aad6"
+    },
+    {
+      "path": "reports/ability-menu-ctest-159.log",
+      "sha256": "657f76f5215eb0014796c70dc057db76c67b5408e6e872e1486091f9972adf63"
+    },
+    {
+      "path": "reports/ability-menu-duplicate-refused-159.ffs",
+      "sha256": "ac3be8277d1649f56b0e161631954576106fee15040bcf0bd4c7047a3fe3592c"
+    },
+    {
+      "path": "reports/ability-menu-equipment-handoff-159.ffs",
+      "sha256": "1ccee73a687773bbc90d559641e1aa7e58a17335d7267d7e762d5535aa39acd6"
+    },
+    {
+      "path": "reports/ability-menu-frontend-159.json",
+      "sha256": "231e96dd2790cf1bc6985f3c744e7741ab07677e3ccc016c4114fd88a93c5022"
+    },
+    {
+      "path": "reports/ability-menu-lux-ability-159.ffs",
+      "sha256": "e5c058493640574ddfc496c2e49d87aa091f5e6ba8c07ded603ef7b5967d453d"
+    },
+    {
+      "path": "reports/ability-menu-milestone-159.md",
+      "sha256": "97e8d6fabd3411a6f998519557369c9c6b8b200b9d15dbf768fc2224cac85e67"
+    },
+    {
+      "path": "reports/ability-menu-moved-up-159.ffs",
+      "sha256": "21d57ee7a3948a3c62f0c4d7c7ec35b544b072c8b1d7bf327931d876d7ce23f1"
+    },
+    {
+      "path": "reports/ability-menu-returned-159.ffs",
+      "sha256": "a19d0ef097eb7cd13ead0074d7f297984e3519c7907a20b06e8a75527a73a342"
+    },
+    {
+      "path": "reports/ability-menu-validation-159.json",
+      "sha256": "2a7e30eb20fd23ca3272c0facdeacdc378e69f463befdfd8c301cf540ee186d5"
+    }
+  ]
+}

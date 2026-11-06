@@ -1,5 +1,17 @@
 # FFSeraph progress and prototype outlook
 
+## Current 0.1.159 — Ability
+
+Nine of ten party-menu entries work. Ability displays innate abilities and
+learned choices, edits the equipped cells, and hands off to Equip when the
+equipment ability mask changes. The keyboard moves among the five playable
+positions and skips empty positions and continuation cells.
+
+The scoped ARM evidence, direct keyboard regression, save/replay proof,
+and current battle census are linked in
+[the milestone report](../reports/ability-menu-milestone-159.md). Job is the
+remaining party menu. The live route remains at Lux, map 500, generation 22.
+
 ## Current0.1.158 — five-position Row
 
 The party menu adds Row (8/10 entries now implemented). Five playable

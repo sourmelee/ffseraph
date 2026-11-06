@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.158**.
+Started 2026-09-19. Native reconstruction version **0.1.159**.
 Current checkpoint notes updated 2026-11-06.
+
+**Ability is available in the party menu.** Set, remove, and sort learned
+abilities. Equipment abilities refresh the member and open Equip when needed.
+See [Ability controls](docs/FIELD_ABILITY.md) and
+[the milestone](reports/ability-menu-milestone-159.md).
 
 **Row is available in the party menu.** Change front/back rows and swap members
 among the five positions. Rows stay with members and the field leader updates

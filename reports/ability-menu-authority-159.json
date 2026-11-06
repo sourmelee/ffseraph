@@ -1,0 +1,62 @@
+{
+  "oracle_commit": "10d02645de06db1880a7a95488c8aeeff42ece88",
+  "evidence": [
+    {
+      "path": "tests/fixtures/menu_ability_vectors.json",
+      "git_sha256": "25fe8006f5e0ca3c93fac361120854ddbde4a44828a30fa016e37a62c2deaec8"
+    },
+    {
+      "path": "ffd/menus/ability.py",
+      "git_sha256": "a550a27629d6a5080daff7ede15fc595a11d59aaefb75adc1e58eb80ca63babf"
+    },
+    {
+      "path": "ffd/menus/ability_vectors.py",
+      "git_sha256": "afa8ba86019e8d8847b6f62b238f35e06e8b891fefa495e9bd585c4a536c5502"
+    },
+    {
+      "path": "ffd/menus/equip.py",
+      "git_sha256": "64b752ab12af1be38e91fa719a13c4d0afaf04b7a856fa62e020e0b835a502be"
+    },
+    {
+      "path": "ffd/menus/use.py",
+      "git_sha256": "d146c233fc1296bc72df63efbf537e00c162234bd136a36483c3ba3c6ef5425c"
+    },
+    {
+      "path": "docs/formats/ability_job.md",
+      "git_sha256": "7b626051e6aa80fe8ab2a93e0c28f1d085bc3877f8913dc54864bd98f5d97644"
+    },
+    {
+      "path": "docs/development/contract_ability_job.md",
+      "git_sha256": "21eb1dcd89007337bf71b52a1293d19cc62160949cb758ae331e01aa954c4912"
+    },
+    {
+      "path": "docs/formats/job_progression.md",
+      "git_sha256": "1fbdacd8a6e1d1068d7b2dc1a463c47117e77069678346d57db4e39b74a0f0be"
+    }
+  ],
+  "source_binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "projected_cases": {
+    "setslot": 10,
+    "addslot": 20,
+    "release": 16,
+    "fits": 4,
+    "upper": 23,
+    "initslot": 8,
+    "sellist": 8,
+    "sortlist": 12,
+    "setcheck": 8,
+    "menulist": 8,
+    "abilityfunc": 45,
+    "open": 1
+  },
+  "projection_exclusions": {
+    "release outside active cells": 2,
+    "upper outside active cells": 1,
+    "abilityfunc outside direct keyboard scope": 91,
+    "open outside direct keyboard scope": 8
+  },
+  "fixture_sha256": "262aba32684711607cded3f686a7504ae04afc9d2e0030d740c074c7bdc16fb5",
+  "new_original_executions": 0,
+  "global_pins_moved": false,
+  "genuine_re_blockers_for_keyboard_scope": []
+}

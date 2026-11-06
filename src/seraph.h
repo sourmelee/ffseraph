@@ -159,6 +159,9 @@ std::vector<PassiveRecord> passiveRecords(const Bytes&);
 struct AbilitySlots { std::array<std::int16_t,6> cells{}; unsigned capacity=0; };
 bool setAbilitySlot(AbilitySlots&,int position,int ability,const std::vector<PassiveRecord>&);
 bool addAbilitySlot(AbilitySlots&,int ability,const std::vector<PassiveRecord>&);
+void releaseAbilitySlot(AbilitySlots&,int position);
+bool abilitySlotFits(const AbilitySlots&,int position,int ability,const std::vector<PassiveRecord>&);
+int findUpperAbilitySlot(AbilitySlots&,int position,int ability,const std::vector<PassiveRecord>&);
 std::vector<int> innateJobAbilities(const JobDefinition&,const std::vector<PassiveRecord>&,
     const std::array<std::uint8_t,16>& shared,const std::array<std::uint8_t,16>& personal);
 std::vector<std::uint32_t> commandCategoryMasks(const Bytes&);
