@@ -1,0 +1,15 @@
+map 600
+tile 0 12 42 128
+flag 1 153 0
+input 0 0
+settle
+map 600
+tile 0 12 42 331
+tile 1 12 41 0
+tile 1 12 40 0
+tile 0 13 42 146
+tile 0 11 42 128
+tile 1 11 41 156
+tile 1 11 40 140
+flag 1 153 1
+party 0 6 -1 7 -1 -1 -1 -1

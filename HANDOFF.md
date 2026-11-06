@@ -1,5 +1,19 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.165 — Castle Lux passage
+
+Castle Lux's shared FillMapRect owner now applies scripted tile and
+terrain writes to the live map. Both archived runs finish the scene and
+return control. On Mobile, walk left from (13, 42) into the stairs to
+reach map 700. The continued run stops there at frame 14996, generation
+26, event 0 block 3, payload offset 3340, when opcode `0x25` requests a
+character-attached effect.
+
+The verified Mobile passage stop and before-state are in
+`build/castle-rect-165/passage`. Use FFOracle's `contract_opcode_0x25.md`
+and the existing effect owner for the next adoption. See
+[the Castle Lux milestone](reports/castle-lux-map-rect-milestone-165.md).
+
 ## Current 0.1.164 — paid rest at the Lux inn
 
 The retained Mobile stop at frame 12770 resumes the paid inn scene. The

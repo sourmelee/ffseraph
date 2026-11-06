@@ -61,6 +61,33 @@ FieldTileMap fieldTileMap(const Bytes& b) {
     }
     return out;
 }
+void fieldFillMapRect(FieldTileMap& map,unsigned width,unsigned height,int selector,int x,int y,int value) {
+    if(!width || !height || selector<0) return;
+    const auto index=std::size_t(selector%3);
+    if(index>=map.layers.size()) return;
+    auto& layer=map.layers[index];
+
+    const auto fill=[&](auto& cells,auto cell) {
+        const auto stride=map.start.width;
+        // The original addresses each row by y*stride+x, without clipping or wrapping.
+        const auto first=std::int64_t(y)*stride+x;
+        const auto last=first+std::int64_t(height-1)*stride+width-1;
+        if(stride<=0 || first<0 || last>=std::int64_t(cells.size()))
+            throw Unsupported("FillMapRect exceeds live map plane");
+        for(unsigned row=0;row<height;++row) {
+            auto begin=cells.begin()+std::ptrdiff_t(first+std::int64_t(row)*stride);
+            for(auto i=begin;i!=begin+width;++i) {
+                if(*i!=cell) map.scriptRectChanged=true;
+                *i=cell;
+            }
+        }
+    };
+    if(selector<3) {
+        if(layer.enabled) fill(layer.tiles,std::uint16_t(value));
+    } else if(!layer.effects.empty()) {
+        fill(layer.effects,std::uint8_t(value));
+    }
+}
 std::vector<FieldChip> fieldChipAttributes(const Bytes& b,unsigned image) {
     const auto count=b.le32(0);
     if(image>=count) throw Unsupported("Chip attribute image outside archive");

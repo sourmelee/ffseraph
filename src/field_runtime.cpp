@@ -317,7 +317,7 @@ std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
     const auto& f=stack_.empty()?completedRecord_:stack_.at(index);
     return {f.event,f.block};
 }
-FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary) {
+FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary) {
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
@@ -330,6 +330,18 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         service_=FieldService{location(),opcode,std::move(args)};return FieldOutcome::service;
     };
     switch(opcode) {
+    case 0x2f: {
+        if(retainFillRectBoundary)throw Unsupported(fieldFillRectLegacyPrefix+std::to_string(e.id())+" block "+std::to_string(frame.block));
+        b.require(0,13);
+        const auto mask=b.u8(4);
+        scriptWork_.fill(0);
+        std::vector<std::int32_t> args{b.u8(1),b.u8(2)};
+        for(unsigned i=0;i<4;++i) {
+            scriptWork_[i]=indirect(b.sbe16(5+2*i),(mask&(1U<<i))!=0);
+            args.push_back(scriptWork_[i]);
+        }
+        return request(std::move(args));
+    }
     case 0x2b: {
         if(retainFlashBoundary)throw Unsupported("Unimplemented field opcode 43 at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
         b.require(0,5);const int frames=b.u8(4)<128?b.u8(4):int(b.u8(4))-256;
@@ -960,7 +972,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             }
             trace_.push_back(vm.location());FieldOutcome outcome;
             executingRoot_=i;
-            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary);} catch(const Unsupported& e) {
+            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary);} catch(const Unsupported& e) {
                 executingRoot_.reset();
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }

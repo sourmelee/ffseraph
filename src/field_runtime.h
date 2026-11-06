@@ -16,6 +16,7 @@
 #include <memory>
 
 namespace seraph {
+inline constexpr char fieldFillRectLegacyPrefix[]="Unimplemented field opcode 47 at event ";
 struct FieldMoney;
 // InitGameData clears three640-word count arrays followed by three slot arrays.
 // These are persistent game owners; map selection/release must preserve them.
@@ -133,7 +134,7 @@ class FieldMachine {
 public:
     FieldMachine(std::vector<FieldEvent> localAndCommon,int eventId,int block=0);
     FieldLocation location() const;
-    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false);
+    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
     bool tickWait(const PaletteControllers* palettes=nullptr,std::vector<FieldTrigger>* triggers=nullptr,
         FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr,const FieldActors* actors=nullptr);
@@ -261,6 +262,7 @@ struct FieldSceneServices {
     std::function<void(bool,int)> showMapName;
     std::function<void()> moveMapName;
     bool retainMapNameBoundary=false; // Archived failed-state validation only.
+    bool retainFillRectBoundary=false;
     std::function<void(unsigned,int)> dialogueControl;
     bool retainDialogueControlBoundary=false; // Archived failed-state validation only.
     FieldNames* names=nullptr;

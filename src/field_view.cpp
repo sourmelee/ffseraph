@@ -55,6 +55,11 @@ bool FieldViewServices::apply(const FieldService& request) const {
         auto& work=*selectionWork;work[13]=work[12];work[14]=target;
         work[15]=0;work[16]=0;work[12]=target;return true;
     }
+    if(request.opcode==0x2f) {
+        if(!map) return false;
+        fieldFillMapRect(*map,unsigned(a.at(0)),unsigned(a.at(1)),a.at(2),a.at(3),a.at(4),a.at(5));
+        return true;
+    }
     if(request.opcode==0x64) {
         if(!map) return false;
         const auto selectors=std::uint32_t(a.at(0))&0x3ffU;

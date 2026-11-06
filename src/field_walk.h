@@ -25,8 +25,10 @@ struct FieldTileMap {
     bool optionDc33=false;
     bool optionDc34=false;
     std::vector<FieldTileLayer> layers;
+    bool scriptRectChanged=false;
 };
 FieldTileMap fieldTileMap(const Bytes&);
+void fieldFillMapRect(FieldTileMap&,unsigned width,unsigned height,int selector,int x,int y,int value);
 struct FieldChip {std::uint32_t a=0,b=0;};
 // GetReferenceMapPosition's chip/floor leaves. Event lookup retains its live owner.
 std::int32_t fieldMapPositionReference(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,int type,std::uint32_t packed);
