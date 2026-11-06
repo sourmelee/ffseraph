@@ -109,17 +109,10 @@ bool fieldActorActionActive(const FieldActors& actors,int owner) {
         return (a[A::flags]&0x800) && a[A::eventOwner]==owner && a[A::state]==4;
     });
 }
-void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,const std::array<std::int32_t,32>* queue,bool nativeWait) {
+void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,bool nativeWait) {
     if(cmd>=0x20 && cmd<=0x24){
         if(retainLegacyFrequencyBoundary||retainLegacyFrequencyWaits){legacyFrequencyBoundaryEncountered=true;throw Unsupported("Actor queue command "+std::to_string(cmd)+" is not implemented for actor "+std::to_string(a[A::id])+" slot "+std::to_string(a[A::slot])+" owner "+std::to_string(a[A::eventOwner])+" index "+std::to_string(a[A::commandIndex]-1));}
         fieldActorStateCommand(a,clock,cmd,constants,animationTypes);return;
-    }
-    if(cmd==0x30 || cmd==0x32) {
-        if(!queue) throw Unsupported("Jump start requires original actor queue");
-        if(retainLegacyJumpBoundary && (a[A::commandIndex]<0 || a[A::commandIndex]>=a[A::commandCount] || a[A::commandCount]>32 ||
-            ((*queue).at(std::size_t(a[A::commandIndex]))!=0x31 && (*queue).at(std::size_t(a[A::commandIndex]))!=0x33)))
-            throw Unsupported("Jump destination needs native moving/turning queue evaluation");
-        fieldActorJumpCommand(a,clock,cmd,*queue,constants,animationTypes);return;
     }
     if(relativeCommand(cmd)&&!retainLegacyRelativeBoundary) {
         const int resolved=int(relativeDirection(a,cmd,a[A::look]));
@@ -149,12 +142,30 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
             if(!known) throw Unsupported("Jump continuation needs the next command's original action kind");
             if(!property) {++a[A::commandIndex];continue;} // Original skips nonzero action rows while leaving jump4.
         }
-        if((cmd==0x30 || cmd==0x32) && (a[A::flags]&0xc40)==0xc40)
-            throw Unsupported("Stationary jump collision requires native destination-delta pass check");
+        const bool jump=cmd==0x30||cmd==0x32;
+        const bool checkJump=jump&&(a[A::flags]&0xc40)==0xc40;
+        if(checkJump&&retainLegacyStationaryCollision)throw Unsupported(fieldStationaryJumpLegacyBoundary);
         if(movement(a[A::action]) && a[A::frequency]!=int(constants.u8(0x40))-1) {
             if(relative&&!nativeWait&&retainLegacyRelativeWaits)legacyRelativeWaitsEncountered=true;
-            command(a,clock,0xb,nullptr,nativeWait||(relative&&!retainLegacyRelativeWaits));
+            command(a,clock,0xb,nativeWait||(relative&&!retainLegacyRelativeWaits));
             return;
+        }
+        if(jump) {
+            const int cursor=a[A::commandIndex]+1;
+            if(retainLegacyJumpBoundary&&(cursor>=a[A::commandCount]||(queue.at(cursor)!=0x31&&queue.at(cursor)!=0x33)))
+                throw Unsupported("Jump destination needs native moving/turning queue evaluation");
+            const auto destination=fieldJumpDestination(a,queue,cursor,map,chips);
+            if(checkJump) {
+                auto collision=actors.collision(map,chips);
+                const auto slot=std::size_t(a[A::slot]);
+                collision.at(slot).cell=cellOf(a);
+                collision[slot].flags=std::uint32_t(a[A::flags]);
+                if(fieldDestinationMovePass(map,chips,collision,slot,controlSlot,destination,eventAt)!=FieldPass::open) {
+                    if(!(a[A::flags]&0x2000)) {command(a,clock,0xb,true);return;}
+                    ++a[A::commandIndex];continue;
+                }
+            }
+            a[A::commandIndex]=cursor;fieldActorJumpCommand(a,clock,cmd,destination,constants,animationTypes);return;
         }
         if((cmd>=0 && cmd<=3) || (relative&&relativeWalk(cmd))) {
             const unsigned dir=relative?relativeDirection(a,cmd,a[A::facing]):unsigned(cmd);
@@ -172,14 +183,14 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
             collision[slot].flags=std::uint32_t(a[A::flags]);
             const auto pass=coincident?FieldPass::terrain:fieldMovePass(map,chips,collision,slot,controlSlot,dir,eventAt);
             if(pass!=FieldPass::open) {
-                command(a,clock,int(dir)+16,nullptr,nativeWait||relative);
+                command(a,clock,int(dir)+16,nativeWait||relative);
                 const auto hitDir=relative?relativeDirection(a,cmd,a[A::facing]):dir;
                 if(const auto hit=fieldPassiveHit(map,chips,collision,slot,controlSlot,hitDir,eventAt)) triggers.push_back(*hit);
-                if(!(a[A::flags]&0x2000)) {command(a,clock,0xb,nullptr,nativeWait||relative);return;}
+                if(!(a[A::flags]&0x2000)) {command(a,clock,0xb,nativeWait||relative);return;}
                 ++a[A::commandIndex];continue;
             }
         }
-        ++a[A::commandIndex];command(a,clock,cmd,&queue,nativeWait||relative);
+        ++a[A::commandIndex];command(a,clock,cmd,nativeWait||relative);
         if(a[A::action]!=0) return; // Original executes consecutive property commands in one call.
     }
 }
@@ -207,7 +218,7 @@ std::optional<FieldTrigger> FieldActorCommands::tick(std::size_t slot) {
         else {
             a[A::eventOwner]=-1;a[A::commandIndex]=a[A::commandCount]=0;
             a[A::state]=slot==controlSlot?3:2;
-            command(a,clock,slot==controlSlot?0x90:a[A::pattern]==1?0x45:0xb,nullptr,nativeWait);
+            command(a,clock,slot==controlSlot?0x90:a[A::pattern]==1?0x45:0xb,nativeWait);
             if(slot!=controlSlot) {
                 if(!random) throw Unsupported("Actor queue completion requires explicit RNG");
                 a[A::elapsed]=random(a[A::duration]);

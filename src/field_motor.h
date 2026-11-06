@@ -19,9 +19,11 @@ bool fieldActorMotor(FieldActor&,FieldActorAnimationState&,const FieldTileMap&,
     const std::array<std::vector<FieldChip>,2>&,const Bytes& animationTypes);
 // Original GameClass::GetParabolaY signed32 arithmetic, not a synthetic table.
 int fieldParabola(int amplitude,int tick,int duration);
-// Stationary lookahead through0x31/0x33 or queue end; displacement/turn providers remain explicit.
-void fieldActorJumpCommand(FieldActor&,FieldActorAnimationState&,int command,
-    const std::array<std::int32_t,32>& queue,const Bytes&,const Bytes& animationTypes);
+// Flat cardinal lookahead through 0x31/0x33 or queue end.
+FieldCell fieldJumpDestination(const FieldActor&,const std::array<std::int32_t,32>&,int cursor,
+    const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&);
+void fieldActorJumpCommand(FieldActor&,FieldActorAnimationState&,int command,FieldCell destination,
+    const Bytes&,const Bytes& animationTypes);
 void fieldActorKeyboardCommand(FieldActor&,FieldActorAnimationState&,int command,
     const Bytes& constants,const Bytes& animationTypes);
 }

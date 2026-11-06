@@ -21,6 +21,8 @@ unsigned fieldDirectionToward(FieldCell from,FieldCell target);
 std::optional<std::size_t> fieldActorAt(const std::vector<FieldCollisionActor>&,FieldCell);
 FieldPass fieldMovePass(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,
     const std::vector<FieldCollisionActor>&,std::size_t mover,std::size_t player,unsigned direction,const FieldEventAt&);
+FieldPass fieldDestinationMovePass(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,
+    const std::vector<FieldCollisionActor>&,std::size_t mover,std::size_t player,FieldCell destination,const FieldEventAt&);
 std::optional<FieldTrigger> fieldActiveHit(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,
     const std::vector<FieldCollisionActor>&,std::size_t mover,std::size_t player,const FieldEventAt&);
 std::optional<FieldTrigger> fieldPassiveHit(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,

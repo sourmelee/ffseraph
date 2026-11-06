@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.163 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.164 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -355,6 +355,7 @@ add_executable(seraph_actor_commands_tests tests/field_actor_commands_tests.cpp)
 target_link_libraries(seraph_actor_commands_tests PRIVATE seraph_core)
 add_test(NAME field_actor_commands_contracts COMMAND seraph_actor_commands_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_actor_commands_arm.txt")
 add_test(NAME relative_actor_contracts COMMAND seraph_actor_commands_tests --relative "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/relative_actor_arm_161.txt")
+add_test(NAME field_jump_collision_contracts COMMAND seraph_actor_commands_tests --jump-collision "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_jump_collision_arm_164.txt")
 add_executable(seraph_lux_reunion_probe tools/castle_lux_route_probe.cpp)
 target_link_libraries(seraph_lux_reunion_probe PRIVATE seraph_core)
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb/boot_data.dat")
@@ -382,6 +383,12 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb/boot_data.dat")
         "${CMAKE_CURRENT_SOURCE_DIR}/reports/map-name-desktop-widths-150.txt"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/lux_inn_choice_route_163.txt"
         "${CMAKE_BINARY_DIR}/lux-inn-choice-ctest-163")
+    add_test(NAME lux_inn_rest_live_story COMMAND seraph_lux_reunion_probe strict-run
+        "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb"
+        "${CMAKE_CURRENT_SOURCE_DIR}/reports/actor-frequency-arrival-155.ffs"
+        "${CMAKE_CURRENT_SOURCE_DIR}/reports/map-name-desktop-widths-150.txt"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/lux_inn_rest_route_164.txt"
+        "${CMAKE_BINARY_DIR}/lux-inn-rest-ctest-164")
 endif()
 add_executable(seraph_actor_pose_tests tests/field_actor_pose_tests.cpp)
 target_link_libraries(seraph_actor_pose_tests PRIVATE seraph_core)

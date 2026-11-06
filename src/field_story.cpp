@@ -877,6 +877,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if((keys&0x200000U)&&!abilitySort&&!(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==2||fm.i32(0x40)==10||fm.i32(0x40)==11)))throw Unsupported("Sort key requires the active Equipment screen");
     if((keys&0x280U)&&!jobMember&&!abilityMember&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
     actorCommands_->retainLegacyJumpBoundary=legacyBoundaryValidation_=="Jump destination needs native moving/turning queue evaluation";
+    actorCommands_->retainLegacyStationaryCollision=legacyBoundaryValidation_==fieldStationaryJumpLegacyBoundary;
     actorCommands_->retainLegacyFrequencyBoundary=fieldActorFrequencyLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyRelativeBoundary=fieldActorRelativeLegacyBoundary(legacyBoundaryValidation_);
     if(pendingService) return {FieldOutcome::service,pendingService};

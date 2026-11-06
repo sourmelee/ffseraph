@@ -49,7 +49,7 @@ struct Route {
     std::vector<unsigned> flashStarts;
     Route(const std::filesystem::path& assets,const std::filesystem::path& checkpoint,const std::filesystem::path& metrics,const std::filesystem::path& output):root(assets),out(output),source(readStoryCheckpoint(checkpoint)){
         std::ifstream in(metrics);std::uint64_t layout;in>>layout;for(auto& w:widths)in>>w;check(bool(in)&&layout==source.layout,"original text metrics");check(storyAssetFingerprint(root)==source.assets,"complete original asset fingerprint");
-        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0||archived.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0||archived.boundary.rfind("Actor queue command 32 is not implemented for actor ",0)==0||fieldActorRelativeLegacyBoundary(archived.boundary)||archived.boundary==fieldSystemMessageLegacyBoundary||archived.boundary.rfind(fieldYesNoLegacyPrefix,0)==0){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
+        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0||archived.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0||archived.boundary.rfind("Actor queue command 32 is not implemented for actor ",0)==0||fieldActorRelativeLegacyBoundary(archived.boundary)||archived.boundary==fieldSystemMessageLegacyBoundary||archived.boundary.rfind(fieldYesNoLegacyPrefix,0)==0||archived.boundary==fieldStationaryJumpLegacyBoundary){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
     }
     StoryCheckpoint save()const{auto c=source;c.runtime=checkpointRuntime;c.savedAt=0;c.frame=s->frame;c.map=s->mapId;c.generation=s->mapGeneration;c.state=storyStateFingerprint(*s);c.journal=journal;c.boundary=s->retainedBoundary.value_or("");return c;}
     bool ready()const{return s->canOpenFieldMenu()&&!moving(s->actors->at(0))&&!s->scene.message.active()&&!s->scene.sentences.awaitingInput()&&!s->loop->awaitingKey();}
@@ -291,6 +291,18 @@ int main(int argc,char** argv){try{
         else if(command=="wallet"){
             int expected;row>>expected;
             check(bool(row)&&r.s->scene.money&&r.s->scene.money->wallets.at(r.s->scene.money->side)==expected,"Expected active wallet");
+        }
+        else if(command=="healed"){
+            const auto& party=r.s->scene.partyMembers;
+            check(bool(party),"Expected live party");
+            bool found=false;
+            for(unsigned slot=0;slot<party->ids().size();++slot) {
+                const auto* member=party->member(slot);if(!member)continue;
+                const auto v=member->view();found=true;
+                check(v.i32(0x118)==std::min(9999,v.i32(0x1f0))&&v.i32(0x11c)==std::min(999,v.i32(0x1f4)),
+                    "Expected full party HP and MP");
+            }
+            check(found,"Expected at least one healed party member");
         }
         else if(command=="yes-no"){
             int cursor,cancel;row>>cursor>>cancel;const auto& box=r.s->scene.yesNo;

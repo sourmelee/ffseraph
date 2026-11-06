@@ -47,16 +47,25 @@ std::optional<std::size_t> fieldActorAt(const std::vector<FieldCollisionActor>& 
         if((actors[i].flags&0x800) && same(actors[i].cell,cell)) return i;
     return {};
 }
-FieldPass fieldMovePass(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
-    const std::vector<FieldCollisionActor>& actors,std::size_t mover,std::size_t player,unsigned direction,const FieldEventAt& events) {
+namespace {
+FieldPass movePass(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
+    const std::vector<FieldCollisionActor>& actors,std::size_t mover,std::size_t player,unsigned direction,
+    const std::optional<FieldCell>& landing,const FieldEventAt& events) {
     inventory(actors);if(player>=actors.size()) throw Unsupported("Missing controlled field actor");
     const auto& a=actors.at(mover);
     if((a.flags&0xc40)!=0xc40) return FieldPass::open; // Original bypass precedes bounds/map lookup.
-    const auto target=adjacent(a.cell,direction);
+    const auto target=landing?*landing:adjacent(a.cell,direction);
     if(target.x<0 || target.y<0 || target.x>=map.start.width || target.y>=map.start.height) return FieldPass::terrain;
-    if(a.cell.layer<0) throw Unsupported("Negative field collision layer");
-    bool blocked=!fieldMapPass(map,chips,unsigned(a.cell.layer),a.cell.x,a.cell.y,direction);
+    if(target.layer<0)throw Unsupported("Negative field collision layer");
+    if(target.layer!=a.cell.layer)throw Unsupported("Field collision requires the same owned layer");
+    bool blocked=false;
+    if(!landing)blocked=!fieldMapPass(map,chips,unsigned(a.cell.layer),a.cell.x,a.cell.y,direction);
     const auto destination=fieldCellCollision(map,chips,unsigned(target.layer),target.x,target.y);
+    if(landing) {
+        if(same(a.cell,target))blocked=(destination.effects&3)==1; // Zero delta bypasses the direction masks.
+        else blocked=!fieldDirectionalPass(fieldCellCollision(map,chips,unsigned(target.layer),a.cell.x,a.cell.y),
+            destination,fieldDirectionToward(a.cell,target));
+    }
     if(!(destination.effects&3)) {
         const auto event=eventAt(events,target);
         if(event && event->id!=a.eventId && event->type!=0 && (event->flags&1)) blocked=true;
@@ -70,6 +79,15 @@ FieldPass fieldMovePass(const FieldTileMap& map,const std::array<std::vector<Fie
         if(hit) return FieldPass::actor;
     }
     return FieldPass::open;
+}
+}
+FieldPass fieldMovePass(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
+    const std::vector<FieldCollisionActor>& actors,std::size_t mover,std::size_t player,unsigned direction,const FieldEventAt& events) {
+    return movePass(map,chips,actors,mover,player,direction,std::nullopt,events);
+}
+FieldPass fieldDestinationMovePass(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
+    const std::vector<FieldCollisionActor>& actors,std::size_t mover,std::size_t player,FieldCell destination,const FieldEventAt& events) {
+    return movePass(map,chips,actors,mover,player,0,destination,events);
 }
 std::optional<FieldTrigger> fieldActiveHit(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
     const std::vector<FieldCollisionActor>& actors,std::size_t mover,std::size_t player,const FieldEventAt& events) {

@@ -1,5 +1,23 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.164 — paid rest at the Lux inn
+
+The retained Mobile stop at frame 12770 resumes the paid inn scene. The
+party is ready to move in the inn at frame 12884 and can walk back into
+Lux at frame 13017. The party has full HP and MP and the wallet remains
+at 302 gil after the single 10 gil charge. The Android regression also
+enters the inn from Lux, rests, and walks out.
+
+Shared actor queues resolve same-layer cardinal jump displacement,
+reserve the landing tile, and check terrain, events and other actors.
+The exact 0.1.163 failure remains verifiable when loading the old stop.
+See [the inn rest milestone](reports/lux-inn-rest-milestone-164.md).
+
+Continuing that same Mobile run through the Lux reunion reaches Castle
+Lux at frame 14784, map 600, generation 25, and stops at FillMapRect
+`0x2F`. The verified Mobile pair is in `build/inn-rest-164/post-inn-castle`.
+The historical 0.1.161 Android pair remains available in `reports/`.
+
 ## Current 0.1.163 — inn yes/no prompt
 
 The Mobile capture at frame 12579, map 506, generation 20 now opens

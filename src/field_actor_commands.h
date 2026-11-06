@@ -2,6 +2,7 @@
 #include "field_motor.h"
 
 namespace seraph {
+inline constexpr char fieldStationaryJumpLegacyBoundary[]="Stationary jump collision requires native destination-delta pass check";
 // Borrows the actor's existing controller. Command storage stays in FieldActors.
 struct FieldActorCommands {
     FieldActors& actors;
@@ -19,13 +20,14 @@ struct FieldActorCommands {
     bool legacyFrequencyBoundaryEncountered=false;
     bool retainLegacyRelativeBoundary=false;
     bool retainLegacyRelativeWaits=false,legacyRelativeWaitsEncountered=false;
+    bool retainLegacyStationaryCollision=false;
     bool start(int target,int owner,int frequency,unsigned flags,const std::vector<std::int32_t>& commands);
     // MoveCharaEvent only; returns its optional actor_move_end trigger.
     std::optional<FieldTrigger> tick(std::size_t slot);
 private:
     bool currentParameters(const std::array<std::int32_t,32>&,int count,int cursor);
     unsigned relativeDirection(const FieldActor&,int command,int priorDirection)const;
-    void command(FieldActor&,FieldActorAnimationState&,int,const std::array<std::int32_t,32>* queue=nullptr,bool nativeWait=false);
+    void command(FieldActor&,FieldActorAnimationState&,int,bool nativeWait=false);
     void next(FieldActor&,FieldActorAnimationState&,const std::array<std::int32_t,32>&,
         std::vector<FieldTrigger>&);
 };

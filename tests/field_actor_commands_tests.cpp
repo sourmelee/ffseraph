@@ -142,11 +142,62 @@ int relative(const char* path) {
     std::cout<<cases<<" original relative actor queue cases passed\n";
     return 0;
 }
+int jumpCollision(const char* path) {
+    std::ifstream in(path);std::string line;std::getline(in,line);
+    require(line=="SERAPH_FIELD_JUMP_COLLISION_ARM_V1","field jump collision fixture version");
+    const auto readBytes=[&]{
+        std::getline(in,line);std::istringstream row(line);Bytes bytes;
+        for(int n;row>>n;)bytes.data.push_back(std::uint8_t(n));
+        return bytes;
+    };
+    const auto constants=readBytes(),types=readBytes();
+    int count=0;std::array<int,3> outcomes{};
+    while(std::getline(in,line)) {
+        std::istringstream row(line);int directions,effects,contact,player,cmd,ticks,pass,x,y,moves,seq;
+        float phase,rate;A actor,occupant,expected;
+        row>>directions>>effects>>contact>>player>>cmd>>ticks>>pass>>x>>y>>moves;
+        require(bool(row)&&moves>=0&&moves<=29,"field jump fixture queue length");
+        std::vector<std::int32_t> queue{cmd};
+        for(int i=0,move;i<moves;++i){row>>move;queue.push_back(move);}
+        queue.push_back(0x31);queue.push_back(0x40);
+        for(auto* a:{&actor,&occupant,&expected})for(auto& word:a->words)row>>word;
+        row>>seq>>phase>>rate;require(bool(row),"truncated field jump fixture");
+        World w(constants,types);w.chips[0][0]={std::uint32_t(directions),std::uint32_t(effects)};
+        w.actors.at(0)=occupant;w.actors.at(7)=actor;w.commands.controlSlot=player;
+        w.clocks[7]={2,7.25f,1.5f,true};
+        w.commands.eventAt=[contact,x,y](FieldCell cell)->std::optional<FieldContactEvent>{
+            if(contact&&cell.layer==0&&cell.x==x&&cell.y==y)return FieldContactEvent{contact==2?8:9,1,1};
+            return {};
+        };
+        const auto actual=fieldDestinationMovePass(w.map,w.chips,w.actors.collision(w.map,w.chips),7,player,{0,x,y},w.commands.eventAt);
+        require(int(actual)==pass,"jump landing tile or occupancy result differs from ARM");++outcomes.at(pass);
+        require(w.commands.start(8,10,4,0,queue),"field jump queue owner missing");
+        for(int i=0;i<ticks;++i)require(!w.commands.tick(7),"field jump produced an early contact");
+        if(w.actors.at(7).words!=expected.words){
+            std::cerr<<"Field jump row "<<count<<':';
+            for(unsigned i=0;i<50;++i)if(w.actors.at(7).words[i]!=expected.words[i])
+                std::cerr<<" word "<<i<<" expected "<<expected.words[i]<<" got "<<w.actors.at(7).words[i];
+            std::cerr<<'\n';return 1;
+        }
+        if(w.actors.at(7)[A::action]==4){
+            const auto reserved=fieldActorDestination(w.actors.at(7),w.map,w.chips);
+            require(reserved.layer==0&&reserved.x==x&&reserved.y==y,"field jump must reserve its landing tile");
+        }
+        require(w.actors.at(0).words==occupant.words,"jump collision mutated the other actor");
+        const auto& clock=w.clocks[7];
+        require(clock.sequence==seq&&clock.phase==phase&&clock.rate==rate,"field jump controller differs from ARM");
+        ++count;
+    }
+    require(count==624&&outcomes==std::array<int,3>{264,248,112},"field jump ARM fixture inventory");
+    std::cout<<count<<" original field jump and collision cases passed\n";
+    return 0;
+}
 }
 int main(int argc,char** argv) {
     int pass=0,fail=0;
     try {
         if(argc==3 && std::string(argv[1])=="--relative")return relative(argv[2]);
+        if(argc==3 && std::string(argv[1])=="--jump-collision")return jumpCollision(argv[2]);
         require(argc==2,"Expected actor command fixture");std::ifstream in(argv[1]);std::string line;
         std::getline(in,line);require(line=="SERAPH_ACTOR_COMMANDS_ARM_V1","command fixture version");
         const auto bytes=[&] {std::getline(in,line);std::istringstream row(line);Bytes b;int n;while(row>>n) b.data.push_back(std::uint8_t(n));return b;};

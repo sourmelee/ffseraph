@@ -124,6 +124,10 @@ bool fieldMapPass(const FieldTileMap& map,const std::array<std::vector<FieldChip
     const int nx=x+dx[direction],ny=y+dy[direction];
     if(nx<0 || ny<0 || nx>=map.start.width || ny>=map.start.height) return false;
     const auto b=fieldCellCollision(map,chips,index,nx,ny);
+    return fieldDirectionalPass(a,b,direction);
+}
+bool fieldDirectionalPass(FieldCellCollision a,FieldCellCollision b,unsigned direction) {
+    directionCheck(direction);
     // Counter32 and NPC restriction512 do not change the map-only directional test.
     // CheckMovePass tests only force-pass/blocked here; terrain metadata in
     // the remaining bits belongs to other services (or the motor layer check).

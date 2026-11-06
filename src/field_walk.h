@@ -31,6 +31,7 @@ struct FieldChip {std::uint32_t a=0,b=0;};
 // GetReferenceMapPosition's chip/floor leaves. Event lookup retains its live owner.
 std::int32_t fieldMapPositionReference(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,int type,std::uint32_t packed);
 struct FieldCellCollision {std::uint32_t directions=0,effects=1;};
+bool fieldDirectionalPass(FieldCellCollision from,FieldCellCollision to,unsigned direction);
 FieldCellCollision fieldCellCollision(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,
                                       unsigned layer,int x,int y);
 std::vector<FieldChip> fieldChipAttributes(const Bytes&,unsigned image);
