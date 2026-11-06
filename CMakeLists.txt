@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.160 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.161 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -354,6 +354,23 @@ add_test(NAME field_actor_offset_contracts COMMAND seraph_actor_offset_tests "${
 add_executable(seraph_actor_commands_tests tests/field_actor_commands_tests.cpp)
 target_link_libraries(seraph_actor_commands_tests PRIVATE seraph_core)
 add_test(NAME field_actor_commands_contracts COMMAND seraph_actor_commands_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_actor_commands_arm.txt")
+add_test(NAME relative_actor_contracts COMMAND seraph_actor_commands_tests --relative "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/relative_actor_arm_161.txt")
+add_executable(seraph_lux_reunion_probe tools/castle_lux_route_probe.cpp)
+target_link_libraries(seraph_lux_reunion_probe PRIVATE seraph_core)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb/boot_data.dat")
+    add_test(NAME lux_reunion_live_story COMMAND seraph_lux_reunion_probe strict-run
+        "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb"
+        "${CMAKE_CURRENT_SOURCE_DIR}/reports/actor-frequency-arrival-155.ffs"
+        "${CMAKE_CURRENT_SOURCE_DIR}/reports/map-name-desktop-widths-150.txt"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/lux_reunion_route_161.txt"
+        "${CMAKE_BINARY_DIR}/lux-reunion-story-ctest-161")
+    add_test(NAME lux_reunion_legacy_recovery COMMAND seraph_lux_reunion_probe strict-run
+        "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb"
+        "${CMAKE_CURRENT_SOURCE_DIR}/reports/lux-reunion-original-stop-160.ffs"
+        "${CMAKE_CURRENT_SOURCE_DIR}/reports/map-name-desktop-widths-150.txt"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/lux_reunion_recovery_161.txt"
+        "${CMAKE_BINARY_DIR}/lux-reunion-recovery-ctest-161")
+endif()
 add_executable(seraph_actor_pose_tests tests/field_actor_pose_tests.cpp)
 target_link_libraries(seraph_actor_pose_tests PRIVATE seraph_core)
 add_test(NAME field_actor_pose_contracts COMMAND seraph_actor_pose_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_actor_pose_arm.txt")

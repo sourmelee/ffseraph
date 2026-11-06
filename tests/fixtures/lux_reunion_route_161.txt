@@ -1,0 +1,14 @@
+map 500
+go 37 27
+settle
+map 501
+talk 2
+flag 1 51 1
+go 6 12
+settle
+map 500
+talk 16
+settle
+party 0 6 -1 7 -1 -1 -1 -1
+flag 1 51 0
+flag 1 61 1

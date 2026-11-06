@@ -42,7 +42,7 @@ struct Route {
     std::vector<unsigned> flashStarts;
     Route(const std::filesystem::path& assets,const std::filesystem::path& checkpoint,const std::filesystem::path& metrics,const std::filesystem::path& output):root(assets),out(output),source(readStoryCheckpoint(checkpoint)){
         std::ifstream in(metrics);std::uint64_t layout;in>>layout;for(auto& w:widths)in>>w;check(bool(in)&&layout==source.layout,"original text metrics");check(storyAssetFingerprint(root)==source.assets,"complete original asset fingerprint");
-        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0||archived.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0||archived.boundary.rfind("Actor queue command 32 is not implemented for actor ",0)==0){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
+        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0||archived.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0||archived.boundary.rfind("Actor queue command 32 is not implemented for actor ",0)==0||fieldActorRelativeLegacyBoundary(archived.boundary)){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
     }
     StoryCheckpoint save()const{auto c=source;c.runtime=checkpointRuntime;c.savedAt=0;c.frame=s->frame;c.map=s->mapId;c.generation=s->mapGeneration;c.state=storyStateFingerprint(*s);c.journal=journal;c.boundary=s->retainedBoundary.value_or("");return c;}
     bool ready()const{return s->canOpenFieldMenu()&&!moving(s->actors->at(0))&&!s->scene.message.active()&&!s->scene.sentences.awaitingInput()&&!s->loop->awaitingKey();}
@@ -253,7 +253,8 @@ int main(int argc,char** argv){try{
     if(argc==5&&std::string(argv[1])=="flash-census"){census(argv[2],argv[3],true,true,argv[4]);return 0;}
     if(argc==4&&(std::string(argv[1])=="census"||std::string(argv[1])=="census-owners")){census(argv[2],argv[3],std::string(argv[1])=="census-owners");return 0;}
     check(argc==7,"Expected inspect/run assets/checkpoint/metrics/route-file/output");Route r(argv[2],argv[3],argv[4],argv[6]);if(std::string(argv[1])=="inspect"){r.inspect();return 0;}
-    check(std::string(argv[1])=="run","route mode");std::ifstream file(argv[5]);check(bool(file),"route input file");observe=true;std::string line;
+    const bool strict=std::string(argv[1])=="strict-run";
+    check(strict||std::string(argv[1])=="run","route mode");std::ifstream file(argv[5]);check(bool(file),"route input file");observe=true;std::string line;
     try{while(std::getline(file,line)){std::istringstream row(line);std::string command;row>>command;if(command.empty()||command[0]=='#')continue;std::cout<<"ROUTE "<<line<<'\n';
         if(command=="map"){int id;row>>id;if(r.s->mapId!=id)throw NavigationStop("Route expected another map");}
         else if(command=="go"){int x,y;row>>x>>y;r.go(x,y);}
@@ -262,9 +263,19 @@ int main(int argc,char** argv){try{
         else if(command=="confirm"){r.tick(0,true);r.tick();r.settle(16);}
         else if(command=="wait"){unsigned count;row>>count;for(unsigned i=0;i<count;++i)r.tick();}
         else if(command=="input"){unsigned keys;int confirm;row>>keys>>confirm;check(confirm==0||confirm==1,"Boolean confirmation input");r.tick(keys,confirm!=0);}
+        else if(command=="party"){
+            std::array<int,8> expected{};
+            for(auto& id:expected)row>>id;
+            check(bool(row)&&r.ready()&&r.s->scene.partyMembers->ids()==expected,"Expected controllable party order");
+            std::cout<<"PARTY";for(int id:expected)std::cout<<' '<<id;std::cout<<'\n';
+        }else if(command=="flag"){
+            int bank,id,value;row>>bank>>id>>value;
+            check(bool(row)&&(value==0||value==1)&&r.s->banks.flag(bank,id)==(value!=0),"Expected story flag");
+            std::cout<<"FLAG "<<bank<<' '<<id<<' '<<value<<'\n';
+        }
         else if(command=="settle")r.settle(16);
         else if(command=="inspect")r.inspect();else throw std::runtime_error("Unknown route instruction");check(bool(row),"truncated route instruction");
-    }}catch(const Unsupported& e){if(!r.boundary)r.navigation=std::string("Planning boundary: ")+e.what();std::cout<<"STOP "<<e.what()<<'\n';}
-    catch(const NavigationStop& e){r.navigation=e.what();std::cout<<"NAVIGATION "<<e.what()<<'\n';}
+    }}catch(const Unsupported& e){if(strict)throw;if(!r.boundary)r.navigation=std::string("Planning boundary: ")+e.what();std::cout<<"STOP "<<e.what()<<'\n';}
+    catch(const NavigationStop& e){if(strict)throw;r.navigation=e.what();std::cout<<"NAVIGATION "<<e.what()<<'\n';}
     r.finish();return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

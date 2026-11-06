@@ -35,6 +35,12 @@ FieldCell selectionCell(const FieldTileMap& map,const std::array<std::vector<Fie
     return p;
 }
 }
+unsigned fieldDirectionToward(FieldCell from,FieldCell target) {
+    const auto dx=std::int64_t(target.x)-from.x,dy=std::int64_t(target.y)-from.y;
+    const auto absX=dx<0?-dx:dx,absY=dy<0?-dy:dy;
+    // Original ties choose vertical, including identical positions -> Down.
+    return (dx==0 || (dy!=0 && absX<=absY)) ? (dy<0?0U:1U) : (dx<0?2U:3U);
+}
 std::optional<std::size_t> fieldActorAt(const std::vector<FieldCollisionActor>& actors,FieldCell cell) {
     inventory(actors);
     for(std::size_t i=0;i<actors.size();++i)
@@ -97,11 +103,7 @@ FieldEventSelection fieldSelectEvent(const FieldTileMap& map,const std::array<st
     result.trigger=FieldTrigger{0x1e,event->id};
     for(std::size_t i=0;i<actors.size();++i) if(actors[i].eventId==event->id) {
         const auto& a=actors[i];if(!(a.flags&1) || (a.flags&0x100)) return result;
-        const auto dx=std::int64_t(from.x)-a.cell.x,dy=std::int64_t(from.y)-a.cell.y;
-        const auto absX=dx<0?-dx:dx,absY=dy<0?-dy:dy;
-        // Original ties choose vertical, including identical positions -> Down.
-        const unsigned face=(dx==0 || (dy!=0 && absX<=absY)) ? (dy<0?0U:1U) : (dx<0?2U:3U);
-        result.look=FieldLookChange{i,face,a.lookDirection};return result;
+        result.look=FieldLookChange{i,fieldDirectionToward(a.cell,from),a.lookDirection};return result;
     }
     return result;
 }

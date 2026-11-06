@@ -1,0 +1,7 @@
+map 500
+input 0 0
+settle
+settle
+party 0 6 -1 7 -1 -1 -1 -1
+flag 1 51 0
+flag 1 61 1

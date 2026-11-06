@@ -1,5 +1,28 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.161 — Lux reunion and Castle Lux continuation
+
+The ordinary retail route visits Diana on map 501, returns to Lux, and
+reunites Sol, Diana, and Glaive. The stable playable source is
+reports/lux-reunion-playable-161.ffs at frame 15823, map 500, generation 24,
+position (37, 30). The five-position party preserves the empty slot between
+Diana and Glaive. See docs/FIELD_ACTOR_RELATIVE.md and
+reports/lux-reunion-milestone-161.md.
+
+The shared actor queue supports relative walk 0x08–0x0a and relative facing
+0x1c–0x1d. Older saved pre-dispatch waits retain their timing through replay
+profile 19 when needed. Retain the full 0.1.160 failure and the successful
+prefix as separate artifacts.
+
+The same route then reaches Castle Lux on ordinary inputs. Wedge's
+conversation sets the gate for event 7, whose scene stops at frame 17030,
+map 600, generation 26, event 7 block 46, offset 25187, opcode 0x2f.
+reports/lux-reunion-castle-before-161.ffs and the paired stop preserve the
+exact boundary. Next, adopt the shared FillMapRect owner for the mutable
+map layer used by drawing and collision. The Oracle event contract lists
+it as source-delegated, with 2,617 retail sites. Continue the Castle scene
+once the owner passes conformance.
+
 ## Current 0.1.160 — Job menu
 
 All ten party menu entries have working keyboard paths. Job supports learned

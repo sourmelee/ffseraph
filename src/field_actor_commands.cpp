@@ -5,6 +5,9 @@ namespace seraph {
 namespace {
 using A=FieldActor;
 bool movement(int action) {return action>=0 && action<9 && ((1U<<action)&0x196)!=0;}
+bool relativeWalk(int cmd) {return cmd>=0x08&&cmd<=0x0a;}
+bool relativeCommand(int cmd) {return relativeWalk(cmd)||cmd==0x1c||cmd==0x1d;}
+FieldCell cellOf(const A& actor) {return {actor[A::layer],actor[A::x],actor[A::y]};}
 bool newStationaryQueue(const std::array<std::int32_t,32>& queue,int count,bool frequency=true) {
     // Scope the measured wait correction to newly adopted queue forms. Existing
     // paired/nonjump journals retain their previously frozen restoration seam.
@@ -17,8 +20,11 @@ bool newStationaryQueue(const std::array<std::int32_t,32>& queue,int count,bool 
     return false;
 }
 }
-bool FieldActorCommands::currentParameters(const std::array<std::int32_t,32>& queue,int count) {
+bool FieldActorCommands::currentParameters(const std::array<std::int32_t,32>& queue,int count,int cursor) {
     const bool old=newStationaryQueue(queue,count,false);
+    // Earlier supported commands in an archived queue keep their old waits
+    // until the first newly supported command is actually reached.
+    for(int i=0;i<std::min(cursor,count);++i)if(relativeCommand(queue[i]))return true;
     if(retainLegacyFrequencyWaits){
         for(int i=0;i<count;++i)if(queue[i]>=0x20&&queue[i]<=0x24)legacyFrequencyWaitsEncountered=true;
         return old;
@@ -28,6 +34,19 @@ bool FieldActorCommands::currentParameters(const std::array<std::int32_t,32>& qu
 bool fieldActorFrequencyLegacyBoundary(const std::string& reason) {
     for(int cmd=0x20;cmd<=0x24;++cmd)if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
     return false;
+}
+bool fieldActorRelativeLegacyBoundary(const std::string& reason) {
+    for(int cmd:{0x08,0x09,0x0a,0x1c,0x1d})
+        if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
+    return false;
+}
+unsigned FieldActorCommands::relativeDirection(const A& actor,int cmd,int priorDirection)const {
+    if(cmd==0x0a) {
+        if(priorDirection<0||priorDirection>=4)throw Unsupported("Relative actor walk requires a cardinal direction");
+        return unsigned(priorDirection);
+    }
+    const auto toward=fieldDirectionToward(cellOf(actor),cellOf(actors.at(controlSlot)));
+    return (cmd==0x09||cmd==0x1d)?toward^1U:toward;
 }
 int fieldActorQueueFrequency(int current,int base,int command,const Bytes& c) {
     switch(command){
@@ -102,7 +121,10 @@ void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,co
             throw Unsupported("Jump destination needs native moving/turning queue evaluation");
         fieldActorJumpCommand(a,clock,cmd,*queue,constants,animationTypes);return;
     }
-    if((cmd>=0 && cmd<=3) || (cmd>=16 && cmd<=19) || cmd==0x90)
+    if(relativeCommand(cmd)&&!retainLegacyRelativeBoundary) {
+        const int resolved=int(relativeDirection(a,cmd,a[A::look]));
+        fieldActorKeyboardCommand(a,clock,relativeWalk(cmd)?resolved:0x10+resolved,constants,animationTypes);
+    }else if((cmd>=0 && cmd<=3) || (cmd>=16 && cmd<=19) || cmd==0x90)
         fieldActorKeyboardCommand(a,clock,cmd,constants,animationTypes);
     else if(cmd==0xb || cmd==0x45 || cmd==0x91)
         fieldAppearanceCommand(a,cmd,constants,animationTypes,[&](unsigned,int seq,unsigned rate,bool preserve) {clock.select(seq,rate,preserve);},nativeWait);
@@ -114,9 +136,10 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
     std::vector<FieldTrigger>& triggers) {
     if(a[A::commandIndex]<0 || a[A::commandCount]<0 || a[A::commandCount]>32)
         throw Unsupported("Actor queue outside original 32-word storage");
-    const bool nativeWait=currentParameters(queue,a[A::commandCount]);
     while(a[A::commandIndex]<a[A::commandCount]) {
         const auto cmd=queue.at(std::size_t(a[A::commandIndex]));
+        const bool relative=relativeCommand(cmd)&&!retainLegacyRelativeBoundary;
+        const bool nativeWait=currentParameters(queue,a[A::commandCount],a[A::commandIndex]);
         if(a[A::action]==4) {
             // The original table marks frequency0x20..0x24 as action0 properties.
             if(retainLegacyFrequencyWaits&&cmd>=0x20&&cmd<=0x24){legacyFrequencyBoundaryEncountered=true;throw Unsupported("Jump continuation needs the next command's original action kind");}
@@ -128,27 +151,35 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
         }
         if((cmd==0x30 || cmd==0x32) && (a[A::flags]&0xc40)==0xc40)
             throw Unsupported("Stationary jump collision requires native destination-delta pass check");
-        if(movement(a[A::action]) && a[A::frequency]!=int(constants.u8(0x40))-1) {command(a,clock,0xb,nullptr,nativeWait);return;}
-        if(cmd>=0 && cmd<=3) {
+        if(movement(a[A::action]) && a[A::frequency]!=int(constants.u8(0x40))-1) {
+            if(relative&&!nativeWait&&retainLegacyRelativeWaits)legacyRelativeWaitsEncountered=true;
+            command(a,clock,0xb,nullptr,nativeWait||(relative&&!retainLegacyRelativeWaits));
+            return;
+        }
+        if((cmd>=0 && cmd<=3) || (relative&&relativeWalk(cmd))) {
+            const unsigned dir=relative?relativeDirection(a,cmd,a[A::facing]):unsigned(cmd);
+            const auto& target=actors.at(controlSlot);
+            const bool coincident=cmd==0x08&&a[A::x]==target[A::x]&&a[A::y]==target[A::y];
             constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};
             // Original validates the clamped destination, not a cell beyond the map.
             // Keep the collidable edge case explicit until the delta-based check is ported.
-            const int x=a[A::x]+dx[cmd],y=a[A::y]+dy[cmd];
-            if((a[A::flags]&0xc40)==0xc40 && (x<0 || y<0 || x>=map.start.width || y>=map.start.height))
+            const int x=a[A::x]+dx[dir],y=a[A::y]+dy[dir];
+            if(!coincident&&(a[A::flags]&0xc40)==0xc40 && (x<0 || y<0 || x>=map.start.width || y>=map.start.height))
                 throw Unsupported("Actor queue clamped edge collision requires destination-delta service");
             auto collision=actors.collision(map,chips);
             const auto slot=std::size_t(a[A::slot]);
             collision.at(slot).cell={a[A::layer],a[A::x],a[A::y]};
             collision[slot].flags=std::uint32_t(a[A::flags]);
-            const auto pass=fieldMovePass(map,chips,collision,slot,controlSlot,unsigned(cmd),eventAt);
+            const auto pass=coincident?FieldPass::terrain:fieldMovePass(map,chips,collision,slot,controlSlot,dir,eventAt);
             if(pass!=FieldPass::open) {
-                command(a,clock,cmd+16,nullptr,nativeWait);
-                if(const auto hit=fieldPassiveHit(map,chips,collision,slot,controlSlot,unsigned(cmd),eventAt)) triggers.push_back(*hit);
-                if(!(a[A::flags]&0x2000)) {command(a,clock,0xb,nullptr,nativeWait);return;}
+                command(a,clock,int(dir)+16,nullptr,nativeWait||relative);
+                const auto hitDir=relative?relativeDirection(a,cmd,a[A::facing]):dir;
+                if(const auto hit=fieldPassiveHit(map,chips,collision,slot,controlSlot,hitDir,eventAt)) triggers.push_back(*hit);
+                if(!(a[A::flags]&0x2000)) {command(a,clock,0xb,nullptr,nativeWait||relative);return;}
                 ++a[A::commandIndex];continue;
             }
         }
-        ++a[A::commandIndex];command(a,clock,cmd,&queue,nativeWait);
+        ++a[A::commandIndex];command(a,clock,cmd,&queue,nativeWait||relative);
         if(a[A::action]!=0) return; // Original executes consecutive property commands in one call.
     }
 }
@@ -170,7 +201,7 @@ bool FieldActorCommands::start(int target,int owner,int frequency,unsigned flags
 std::optional<FieldTrigger> FieldActorCommands::tick(std::size_t slot) {
     A a=actors.at(slot);if(a[A::state]!=4) throw Unsupported("MoveCharaEvent requires event state");
     auto clock=animation(slot);std::vector<FieldTrigger> triggers;
-    const bool nativeWait=currentParameters(actors.commands(slot),a[A::commandCount]);
+    const bool nativeWait=currentParameters(actors.commands(slot),a[A::commandCount],a[A::commandIndex]);
     if(a[A::elapsed]>=a[A::duration]) {
         if(a[A::commandIndex]<a[A::commandCount]) next(a,clock,actors.commands(slot),triggers);
         else {

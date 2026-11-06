@@ -72,10 +72,81 @@ void malformed(const Bytes& c) {
     FieldSceneServices scene(c);auto e=event(packet);e.header[8]=4;FieldEventLoop loop({e});FieldBanks banks(0);
     const auto r=loop.tick(banks,{},scene);require(r.service && r.service->opcode==0x68 && r.service->location.block==0,"missing queue owner was acknowledged");
 }
+int relativeReplay(const std::string& line,const Bytes& c,const Bytes& types) {
+    std::istringstream row(line);
+    int px,py,frequency,ticks,command;
+    row>>px>>py>>frequency>>ticks>>command;
+    A actor,expected;
+    for(auto& value:actor.words)row>>value;
+    for(auto& value:expected.words)row>>value;
+    int seq;
+    float phase,rate;
+    row>>seq>>phase>>rate;
+    require(bool(row),"truncated relative command fixture");
+    World w(c,types);
+    const auto slot=std::size_t(actor[A::slot]);
+    auto& player=w.actors.at(0);
+    player.words.fill(0);
+    player[A::id]=125;
+    player[A::x]=px;player[A::y]=py;
+    player[A::pixelX]=px*32+16;player[A::pixelY]=py*32+16;
+    player[A::flags]=0xc40;
+    const auto playerBefore=player.words;
+    w.actors.at(slot)=actor;
+    w.clocks[slot]={2,7.25f,1.5f,true};
+    const std::vector<std::uint8_t> packet{0x68,8,std::uint8_t(frequency),0,6,std::uint8_t(command),0x25,0,0x29,0,0};
+    FieldBanks banks(0);
+    FieldMachine vm({event(packet)},10);
+    require(vm.step(banks)==FieldOutcome::service,"relative command must enter through opcode 0x68");
+    vm.applyActorCommandsService(w.commands);
+    for(int i=0;i<ticks;++i)require(!w.commands.tick(slot),"relative specimen finished its queue unexpectedly");
+    const auto& actual=w.actors.at(slot);
+    if(actual.words!=expected.words){
+        std::cerr<<"Command "<<command<<", control "<<px<<','<<py<<", flags "<<actor[A::flags]<<", ticks "<<ticks<<':';
+        for(unsigned i=0;i<50;++i)if(actual.words[i]!=expected.words[i])
+            std::cerr<<" word "<<i<<" expected "<<expected.words[i]<<" got "<<actual.words[i];
+        std::cerr<<'\n';
+        return 1;
+    }
+    require(w.clocks[slot].sequence==seq&&w.clocks[slot].phase==phase&&w.clocks[slot].rate==rate,"relative animation controller");
+    require(player.words==playerBefore,"relative action mutated the control actor");
+    if(command==8&&px==4&&py==4&&actor[A::flags]==0x4d02&&ticks==1){
+        World old(c,types);
+        old.actors.at(0)=player;
+        old.actors.at(slot)=actor;
+        old.commands.retainLegacyRelativeWaits=true;
+        require(old.commands.start(8,10,frequency,0,{8,0x25,0,0x29,0,0}),"legacy relative queue start");
+        const auto& waiting=old.actors.at(slot);
+        require(old.commands.legacyRelativeWaitsEncountered&&waiting[A::commandIndex]==0&&
+            waiting[A::frequency]==3&&waiting[A::duration]==12,"old journals retain the pre-dispatch wait");
+    }
+    return 0;
+}
+int relative(const char* path) {
+    std::ifstream in(path);
+    std::string line;
+    std::getline(in,line);
+    require(line=="SERAPH_RELATIVE_ACTOR_ARM_V1","relative fixture version");
+    const auto readBytes=[&]{
+        std::getline(in,line);
+        std::istringstream row(line);
+        Bytes b;
+        for(int n;row>>n;)b.data.push_back(std::uint8_t(n));
+        return b;
+    };
+    const auto c=readBytes(),types=readBytes();
+    int cases=0,failures=0;
+    while(std::getline(in,line)){failures+=relativeReplay(line,c,types);++cases;}
+    require(cases==400,"relative ARM fixture inventory");
+    if(failures){std::cerr<<failures<<" relative command differences\n";return 1;}
+    std::cout<<cases<<" original relative actor queue cases passed\n";
+    return 0;
+}
 }
 int main(int argc,char** argv) {
     int pass=0,fail=0;
     try {
+        if(argc==3 && std::string(argv[1])=="--relative")return relative(argv[2]);
         require(argc==2,"Expected actor command fixture");std::ifstream in(argv[1]);std::string line;
         std::getline(in,line);require(line=="SERAPH_ACTOR_COMMANDS_ARM_V1","command fixture version");
         const auto bytes=[&] {std::getline(in,line);std::istringstream row(line);Bytes b;int n;while(row>>n) b.data.push_back(std::uint8_t(n));return b;};

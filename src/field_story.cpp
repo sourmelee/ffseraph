@@ -46,6 +46,9 @@ namespace seraph {
 void FieldStoryRuntime::useLegacyActorFrequencyWaits(bool value){actorCommands_->retainLegacyFrequencyWaits=value;}
 bool FieldStoryRuntime::legacyActorFrequencyWaits() const {return actorCommands_->retainLegacyFrequencyWaits;}
 bool FieldStoryRuntime::legacyActorFrequencyWaitsEncountered() const {return actorCommands_->legacyFrequencyWaitsEncountered;}
+void FieldStoryRuntime::useLegacyActorRelativeWaits(bool value){actorCommands_->retainLegacyRelativeWaits=value;}
+bool FieldStoryRuntime::legacyActorRelativeWaits() const {return actorCommands_->retainLegacyRelativeWaits;}
+bool FieldStoryRuntime::legacyActorRelativeWaitsEncountered() const {return actorCommands_->legacyRelativeWaitsEncountered;}
 bool FieldStoryRuntime::legacyActorFrequencyBoundaryEncountered() const {return actorCommands_->legacyFrequencyBoundaryEncountered;}
 std::string FieldStoryRuntime::fieldCurrencyText() const {
     if(!banks.language)throw Unsupported("Field currency needs its persistent language selector");
@@ -834,6 +837,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if((keys&0x280U)&&!jobMember&&!abilityMember&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
     actorCommands_->retainLegacyJumpBoundary=legacyBoundaryValidation_=="Jump destination needs native moving/turning queue evaluation";
     actorCommands_->retainLegacyFrequencyBoundary=fieldActorFrequencyLegacyBoundary(legacyBoundaryValidation_);
+    actorCommands_->retainLegacyRelativeBoundary=fieldActorRelativeLegacyBoundary(legacyBoundaryValidation_);
     if(pendingService) return {FieldOutcome::service,pendingService};
     if(battleGame.requestFlag) throw Unsupported("Unapplied game scene request at frame entry");
     if(fieldMenu.active()){

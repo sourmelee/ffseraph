@@ -2,8 +2,13 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.160**.
+Started 2026-09-19. Native reconstruction version **0.1.161**.
 Current checkpoint notes updated 2026-11-06.
+
+**Lux's reunion is playable.** Visit Diana's house and return to town to
+reunite the party. The new relative actor commands complete the scene and
+return control. The route reaches Castle Lux's next map-edit step.
+See [the milestone](reports/lux-reunion-milestone-161.md).
 
 **Job completes the ten-entry party menu.** Preview jobs, raise level caps,
 and change jobs through the original Ability and Equip sequence.

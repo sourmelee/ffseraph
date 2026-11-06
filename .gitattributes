@@ -753,3 +753,11 @@ reports/job-menu-*.ffs -text
 reports/job-menu-*.json text eol=lf
 reports/job-menu-*.md text eol=lf
 reports/job-menu-*.log text eol=lf
+docs/FIELD_ACTOR_RELATIVE.md text eol=lf
+tests/fixtures/relative_actor_arm_161.txt text eol=lf
+tests/fixtures/lux_reunion_*_161.txt text eol=lf
+reports/lux-reunion-*.ffs -text
+reports/lux-reunion-*.json text eol=lf
+reports/lux-reunion-*.md text eol=lf
+reports/lux-reunion-*.txt text eol=lf
+reports/lux-reunion-*.log text eol=lf

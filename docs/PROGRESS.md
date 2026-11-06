@@ -1,5 +1,13 @@
 # FFSeraph progress and prototype outlook
 
+## Current 0.1.161 — Lux reunion
+
+The live story reaches Diana's house and completes the reunion in Lux.
+Diana and Glaive rejoin Sol through the original event. The playable
+checkpoint is Lux at frame 15823. A continuation reaches Castle Lux and
+stops at its first FillMapRect command. See
+[the milestone](../reports/lux-reunion-milestone-161.md).
+
 ## Current 0.1.160 — Job
 
 All ten party menu entries work through the keyboard. Job supports stat and
