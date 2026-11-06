@@ -10,6 +10,11 @@ struct FieldNames {
 // StrParseMessageOneLine / StrParseWords, for the owned member-name family.
 // Other original regular-name providers remain explicit unsupported boundaries.
 std::string fieldNameText(const std::string&,const FieldNames&);
+struct FieldSystemTextReferences {
+    std::function<std::int32_t(int)> temporary;
+    std::function<std::string(int)> item;
+};
+std::string fieldSystemText(const std::string&,const FieldNames&,const FieldSystemTextReferences&);
 enum class FieldNameAction {none,restore,accept};
 struct FieldNameInput {
     std::string text,backup,caption;

@@ -25,17 +25,38 @@ void arm(const std::string& line) {
     require(vm.location().block==1 && !vm.waiting(),"money must continue without wait");
 }
 int projections(const std::filesystem::path& path) {
-    const auto data=oracle::load(path);int count=0;
+    const auto data=oracle::load(path);int moneyCount=0,itemCount=0;
     for(const auto& v:data.at("document").at("vectors").array) {
-        const auto& s=v.at("state");const auto encoded=s.at("op").string();if(encoded.substr(0,2)!="07") continue;
+        const auto& s=v.at("state");const auto encoded=s.at("op").string();
+        const bool moneyOp=encoded.substr(0,2)=="07";
+        if(!moneyOp&&encoded.substr(0,2)!="08")continue;
         std::vector<std::uint8_t> op;for(std::size_t i=0;i<encoded.size();i+=2) op.push_back(std::uint8_t(std::stoul(encoded.substr(i,2),nullptr,16)));
         FieldBanks banks(0);const auto& work=s.at("bank2").array;for(std::size_t i=0;i<work.size();++i) banks.setVariable(2,int(i),word(work[i].integer));
-        FieldMachine vm({event(op)},10);require(vm.step(banks)==FieldOutcome::service,"portable money service missing");
+        FieldMachine vm({event(op)},10);require(vm.step(banks)==FieldOutcome::service,"portable inventory or wallet service missing");
         const auto& hooks=v.at("expect").at("hooks").array;
-        require(hooks.size()==1 && hooks[0].array[0].string()=="GameClass::AddMoney" && vm.service()->arguments==std::vector<std::int32_t>{word(hooks[0].array[1].integer)},"portable money operand differs");
-        FieldMoney money;vm.applyMoneyService(money);require(vm.location().block==1,"portable money did not continue");++count;
+        require(hooks.size()==1,"Expected one persistent state call");
+        if(moneyOp) {
+            require(hooks[0].array[0].string()=="GameClass::AddMoney" && vm.service()->arguments==std::vector<std::int32_t>{word(hooks[0].array[1].integer)},"portable money operand differs");
+            FieldMoney money;vm.applyMoneyService(money);++moneyCount;
+        }else {
+            const auto& hook=hooks[0].array;
+            require(hook[0].string()=="GameClass::AddItem","Expected the original AddItem owner");
+            const auto& scratch=v.at("expect").at("work").array;
+            require(scratch.size()==vm.scriptWork().size(),"Expected ten scratch words");
+            for(std::size_t i=0;i<scratch.size();++i)
+                require(vm.scriptWork()[i]==word(scratch[i].integer),"AddItem scratch differs from ARM");
+            bool refused=false;try{vm.completeService();}catch(const Unsupported&){refused=true;}
+            require(refused&&vm.location().block==0,"AddItem acknowledged without a bag");
+            int calls=0;vm.applyItemService([&](int item,int amount){
+                require(item==word(hook[1].integer)&&amount==word(hook[2].integer),"AddItem operands differ from ARM");
+                ++calls;
+            });
+            require(calls==1,"AddItem did not run once");++itemCount;
+        }
+        require(vm.location().block==1&&!vm.waiting(),"Persistent state call did not continue");
     }
-    require(count==15,"portable AddMoney projection inventory");return count;
+    require(moneyCount==15&&itemCount==19,"portable AddMoney and AddItem projection inventory");
+    return moneyCount+itemCount;
 }
 void ownership() {
     FieldMoney money{{3,7},2};const auto before=money.wallets;bool refused=false;try {money.add(300);} catch(const Unsupported&) {refused=true;}
@@ -52,5 +73,5 @@ int main(int argc,char** argv) {
         while(std::getline(file,line)) if(!line.empty()) {try {arm(line);++pass;} catch(const std::exception& e) {++fail;std::cout<<"FAIL ARM "<<rows<<": "<<e.what()<<'\n';}++rows;}
         require(rows==128,"money ARM inventory");pass+=projections(argv[2]);ownership();++pass;
     } catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
-    std::cout<<pass<<" field-money checks, "<<fail<<" failures (15 operand projections; full field-op family pending)\n";return fail?1:0;
+    std::cout<<pass<<" field wallet and item checks, "<<fail<<" failures (15 money and 19 item operand projections)\n";return fail?1:0;
 }

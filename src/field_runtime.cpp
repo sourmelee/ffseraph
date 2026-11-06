@@ -361,6 +361,14 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
             (b6>>3&4)|(b6&3),int(b3==0),(b6>>2)&1,(b6>>6)&1});
     }
     case 0x07:b.require(0,6);return request({indirect(signedWord(b.be32(2)),b.u8(1)!=0)});
+    case 0x08: {
+        b.require(0,6);scriptWork_.fill(0);
+        const unsigned mask=b.u8(1);
+        scriptWork_[0]=indirect(b.sbe16(2),mask&1);
+        scriptWork_[1]=indirect(b.sbe16(4),mask&2);
+        return request({scriptWork_[0],scriptWork_[1]});
+    }
+    case 0x78:b.require(0,2);return request({b.u8(1)});
     case 0x13:b.require(0,2);return request({b.u8(1)<128?int(b.u8(1)):int(b.u8(1))-256});
     case 0x18: {
         b.require(0,7);std::vector<std::int32_t> args{b.u8(1)};
@@ -481,10 +489,10 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==8;})) battleWait_=false;
         return battleWait_;
     }
-    if(messageWait_) {
+    if(messageWaitTrigger_) {
         if(!triggers) throw Unsupported("Message wait requires the shared trigger queue");
-        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==9;})) messageWait_=false;
-        return messageWait_;
+        if(std::any_of(triggers->begin(),triggers->end(),[this](const FieldTrigger& t){return t.type==messageWaitTrigger_;}))messageWaitTrigger_=0;
+        return messageWaitTrigger_!=0;
     }
     if(actorWait_) {
         if(!actors || !triggers) throw Unsupported("Actor wait requires persistent actors and the shared trigger queue");
@@ -568,10 +576,12 @@ void FieldMachine::completeService() {
     if(!service_) throw std::runtime_error("No field service to complete");
     if(service_->opcode==0x50) throw Unsupported("Battle completion requires encounter, formation and mode ownership");
     if(service_->opcode==0) throw Unsupported("Message completion requires text, layout and message ownership");
+    if(service_->opcode==0x78) throw Unsupported("WaitMessage requires its live message owner");
     if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
     if(service_->opcode==0x76) throw Unsupported("Help dialog requires catalog, menu and mode ownership");
     if(service_->opcode==0x72) throw Unsupported("Map zoom requires field tween and wait ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
+    if(service_->opcode==0x08) throw Unsupported("AddItem completion requires persistent bag ownership");
     if(service_->opcode==0x13) throw Unsupported("FullHeal completion requires persistent party ownership");
     if(service_->opcode==0x18) throw Unsupported("Party completion requires table/member/control ownership");
     if(service_->opcode==0x5e) throw Unsupported("Dungeon reset completion requires persistent game-state ownership");
@@ -643,6 +653,12 @@ void FieldMachine::applyMoneyService(FieldMoney& money) {
     if(!service_ || service_->opcode!=0x07) throw std::runtime_error("No money request to service");
     money.add(service_->arguments.at(0));++stack_.back().block;service_.reset();
 }
+void FieldMachine::applyItemService(const std::function<void(int,int)>& add) {
+    if(!service_ || service_->opcode!=0x08) throw std::runtime_error("No AddItem request to service");
+    if(!add)throw Unsupported("AddItem needs the persistent bag");
+    add(service_->arguments.at(0),service_->arguments.at(1));
+    ++stack_.back().block;service_.reset();
+}
 void FieldMachine::applyFullHealService(const FieldPartyMembers& party) {
     if(!service_ || service_->opcode!=0x13) throw std::runtime_error("No FullHeal request to service");
     fieldFullHeal(party,service_->arguments.at(0));++stack_.back().block;service_.reset();
@@ -674,7 +690,8 @@ void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
     completedRecord_=stack_.front();
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
-    fadeWait_=shakeWait_=flashWait_=mapZoomWait_=sentenceWait_=messageWait_=menuWait_=battleWait_=false;service_.reset();
+    fadeWait_=shakeWait_=flashWait_=mapZoomWait_=sentenceWait_=menuWait_=battleWait_=false;
+    messageWaitTrigger_=0;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
     if(!service_ || service_->opcode!=0x27) throw std::runtime_error("No palette request to service");
@@ -728,7 +745,20 @@ void FieldMachine::applyMessageService(FieldMessage& message,const Bytes& consta
     if(!service_ || service_->opcode!=0 || !layout) throw std::runtime_error("No message request/provider to service");
     const auto& a=service_->arguments;auto content=layout(a.at(0),a.at(1),396);
     auto next=message;next.set(std::move(content.lines),std::move(content.speaker),a.at(3),a.at(4),std::uint32_t(a.at(5)),a.at(6),a.at(7)!=0,a.at(8)!=0,a.at(2),constants);
-    message=std::move(next);messageWait_=a.at(9)!=0;++stack_.back().block;service_.reset();
+    message=std::move(next);messageWaitTrigger_=a.at(9)!=0?9:0;++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyMessageWaitService(const FieldMessage& message,FieldEventMode* mode,int root,bool parallel) {
+    if(!service_||service_->opcode!=0x78)throw std::runtime_error("No WaitMessage request to service");
+    if(message.scriptActive()) {
+        const bool scenePause=service_->arguments.at(0)!=0;
+        if(scenePause&&!mode)throw Unsupported("WaitMessage scene pause requires the field mode owner");
+        if(mode&&(scenePause||!parallel)) {
+            mode->next=scenePause?0x60001:0x20100;
+            mode->nextParameter=root;
+        }
+        messageWaitTrigger_=scenePause?0x22:9;
+    }
+    ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applySentenceService(FieldSentences& sentences,const std::function<std::vector<std::string>(int,int)>& layout) {
     if(!service_ || !service_->sentence || !layout) throw std::runtime_error("No sentence request/layout to service");
@@ -936,11 +966,24 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     return {FieldOutcome::waiting,{}}; // Family change stops the pass before later roots.
                 }
                 if(vm.service()->opcode==0 && services.messageConstants && services.messageLayout) {
+                    const bool system=vm.service()->arguments.at(0)!=0;
                     vm.applyMessageService(services.message,*services.messageConstants,services.messageLayout);
+                    services.scriptMessageOwned|=system;
                     if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
                 }
+                if(vm.service()->opcode==0x78 && services.messageConstants) {
+                    vm.applyMessageWaitService(services.message,services.eventMode?&*services.eventMode:nullptr,int(i),parallel);
+                    services.scriptMessageOwned=true;
+                    if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+                    continue;
+                }
                 if(vm.service()->opcode==0x07 && services.money) {vm.applyMoneyService(*services.money);continue;}
+                if(vm.service()->opcode==0x08 && services.addItem) {
+                    vm.applyItemService(services.addItem);
+                    if(actors_&&(appearanceObservers_&8))actors_->update(events_,banks);
+                    continue;
+                }
                 if(vm.service()->opcode==0x13 && services.partyMembers) {vm.applyFullHealService(*services.partyMembers);continue;}
                 if(vm.service()->opcode==0x18 && services.partyTable) {
                     vm.applyPartyMemberService(*services.partyTable,[&] {
@@ -1066,6 +1109,12 @@ std::size_t FieldEventLoop::rootCount() const {
 }
 std::vector<int> FieldEventLoop::flashWaitingRoots() const {
     std::vector<int> out;for(std::size_t i=0;i<roots_.size();++i)if(roots_[i]&&roots_[i]->flashWaiting())out.push_back(int(i));return out;
+}
+std::vector<std::array<int,2>> FieldEventLoop::messageWaitingRoots() const {
+    std::vector<std::array<int,2>> out;
+    for(std::size_t i=0;i<roots_.size();++i)
+        if(roots_[i]&&roots_[i]->messageWaitTrigger())out.push_back({int(i),roots_[i]->messageWaitTrigger()});
+    return out;
 }
 void FieldEventLoop::release() {
     roots_.clear();dormantRecords_.clear();events_.clear();trace_.clear();frameTriggers_.clear();executingRoot_.reset();appearanceObservers_=0;

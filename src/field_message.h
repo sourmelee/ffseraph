@@ -2,6 +2,7 @@
 #include "field_sentence.h"
 namespace seraph {
 struct FieldTrigger;
+inline constexpr char fieldSystemMessageLegacyBoundary[]="Message outside the loaded story table";
 struct FieldMessageContent {std::vector<std::string> lines;std::string speaker;};
 struct FieldMessageInput {bool key=false;int released=0,pressed=0,tapped=0;std::uint32_t keys=0;};
 struct FieldMessage {
@@ -18,5 +19,6 @@ struct FieldMessage {
         std::uint32_t align,int messageFlags,bool defaultStyle,bool append,int showName,const Bytes&);
     void advance(const Bytes&,FieldMessageInput&,std::vector<FieldTrigger>&);
     bool active() const {return words[mode]!=0;}
+    bool scriptActive() const {return (std::uint32_t(words[mode])&~4U)!=0;}
 };
 }

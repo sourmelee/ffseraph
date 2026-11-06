@@ -1,0 +1,19 @@
+map 500
+go 37 27
+settle
+map 501
+go 7 5
+step 0
+stock 428 0
+input 1048576 0
+wait 1
+system-message 351 428
+stock 428 0
+settle
+stock 428 1
+confirm
+stock 428 1
+go 6 12
+settle
+map 500
+stock 428 1

@@ -81,6 +81,7 @@ class FieldStoryRuntime {
     bool fieldJobRequested_=false;
     int fieldSystemSoundtrack_=0;
     bool legacyWalkingValidation_=false; // Exact 0.1.97 failed-input verification only.
+    bool legacySystemMessageBoundaryEncountered_=false;
 public:
     explicit FieldStoryRuntime(const std::filesystem::path&,std::uint32_t randomSeed=0x53455241);
     FieldStoryRuntime(const FieldStoryRuntime&)=delete;
@@ -152,6 +153,7 @@ public:
     unsigned debugProfile=0; // Explicit desktop test profile, never a story unlock.
     int mapId=-1,controlMember=-1,lookActorSlot=-1;
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
+    void setFieldTextLayout(SentenceMeasure);
     bool canOpenFieldMenu()const;
     const std::filesystem::path& assetsRoot()const{return root_;}
     void requestFieldMenu(bool items=true,bool magic=true,bool equipment=true,bool automatic=true);
@@ -188,6 +190,10 @@ private:
     InitialParty party_;
     std::vector<MapPackEntry> index_;
     std::vector<FieldEvent> common_;
+    StoryMessages storyMessages_;
+    int systemTextLanguage_=-1;
+    std::vector<std::string> fieldSystemMessages_;
+    std::vector<std::vector<std::string>> fieldItemText_;
     std::vector<std::string> battleMessages_;
     std::vector<std::shared_ptr<const BattleAnimation>> resourceParents_;
     std::mt19937 random_;
@@ -195,6 +201,7 @@ private:
     std::uint32_t previousBattleKeys_=0;
     std::unique_ptr<FieldActorCommands> actorCommands_;
     Bytes readMap(int id) const;
+    FieldMessageContent layoutFieldMessage(int bank,int id,int width);
     void record(const char* phase);
     void releaseProcess();
     void endFieldScene();

@@ -1,5 +1,23 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.162 — hidden items in Diana's house
+
+Opening Preview's retained stop on map 501 at frame 32016 came from
+common event 259, block 52. System message 351 reads the localized item
+name from temporary variable 0. The shared message owner now routes system
+text and the VM follows the original WaitMessage and AddItem commands.
+0.1.161 diagnostic recovery verifies the failed input before resuming its
+successful prefix. See reports/lux-hidden-item-milestone-162.md.
+
+The next story milestone remains Castle Lux's shared FillMapRect owner.
+Use the retained Castle pair from 0.1.161.
+
+A later Mobile preview session reached map 506, generation 20, frame
+12579. Its separate stop is common event 264, block 9, payload offset
+5878, at YesNoDialog `0x3B`. The rolling stop-05 pair was copied to the
+ignored build/lux-hidden-item-isolated-162/live-after-162 directory.
+The live slot and diagnostic files belong to that session.
+
 ## Current 0.1.161 — Lux reunion and Castle Lux continuation
 
 The ordinary retail route visits Diana on map 501, returns to Lux, and

@@ -25,6 +25,18 @@ void ownership() {
     }
     n.members[0]="Changed";require(fieldNameText("<cha0>",n)=="Changed","Text cached an old member name");
 }
+void systemText() {
+    FieldNames names{{"Sol"},{"Custom"}};
+    const std::array<int,2> values{7,-5};
+    const FieldSystemTextReferences refs{
+        [&](int index){return values.at(index);},
+        [](int id){require(id==7,"Nested temporary was not used as an item index");return std::string("Sample item");}
+    };
+    require(fieldSystemText("<cha0>: <tmp1> <ite<tmp0>> <temp1>!",names,refs)=="Custom: -5 Sample item !",
+        "System text lost signed values, nested item lookup or original unknown-tag behavior");
+    bool refused=false;try{fieldSystemText("<job0>",names,refs);}catch(const Unsupported&){refused=true;}
+    require(refused,"System text silently accepted a known tag with no provider");
+}
 }
 int main(int argc,char** argv) {
     int pass=0,fail=0;
@@ -40,7 +52,7 @@ int main(int argc,char** argv) {
                 require(names.members==before,"Text parser changed member records");++pass;
             } catch(const std::exception& e) {++fail;std::cout<<"FAIL row"<<rows<<": "<<e.what()<<'\n';}++rows;
         }
-        require(rows==192,"Original text fixture inventory");ownership();++pass;
+        require(rows==192,"Original text fixture inventory");ownership();systemText();pass+=2;
     } catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
     std::cout<<pass<<" member-name text cases, "<<fail<<" failures\n";return fail?1:0;
 }

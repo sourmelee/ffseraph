@@ -47,7 +47,6 @@ std::filesystem::path audioSettingsFile;
 std::string settingsError;
 bool audioOptionsOpen=false;
 FieldSceneServices* scene=nullptr;
-StoryMessages messages;
 std::unique_ptr<Gdiplus::Font> font;
 // Keep historical replay measurements stable: changing them invalidates saves.
 std::unique_ptr<Gdiplus::Font> layoutFont;
@@ -124,16 +123,7 @@ std::uint64_t layoutFingerprint() {
     return value;
 }
 void configureStory(FieldStoryRuntime& runtime) {
-    auto* owner=&runtime;runtime.fieldStringWidth=measure;
-    runtime.scene.sentenceLayout=[owner](int id,int width) {
-        if(id<0 || std::size_t(id)>=messages.records.size()) throw Unsupported("Story message outside loaded table");
-        return sentenceLines(fieldNameText(messages.records[std::size_t(id)].text,owner->names),width,measure);
-    };
-    runtime.scene.messageLayout=[owner](int bank,int id,int width) {
-        if(bank!=0 || id<0 || std::size_t(id)>=messages.records.size()) throw Unsupported("Message outside the loaded story table");
-        const auto& text=messages.records[std::size_t(id)];
-        return FieldMessageContent{sentenceLines(fieldNameText(text.text,owner->names),width,measure),fieldNameText(text.speaker,owner->names)};
-    };
+    runtime.setFieldTextLayout(measure);
 }
 void startAudio(bool restore=false) {
     audio.reset();audioError.clear();
@@ -183,7 +173,7 @@ void prepareBattleArt() {
 }
 void writeStopReport(std::ostream& out) {
     if(!story)return;
-    out<<"FFSeraph 0.1.161\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.162\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(effectiveSoundtrack()==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -486,7 +476,7 @@ void draw(HDC dc,int w,int h) {
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
     if(display.debug) {
-    g.DrawString(L"FFSeraph 0.1.161",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.162",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(effectiveSoundtrack()==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -1101,7 +1091,7 @@ int wmain(int argc,wchar_t** argv) {
         }
         if(requestedSoundtrack)audioSoundtrack=*requestedSoundtrack;
         audioEnabled=requestedAudio.value_or(!output.has_value() && !frontendDirectory);
-        fieldConstants=Bytes::load(root/"field_constant.dat");messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
+        fieldConstants=Bytes::load(root/"field_constant.dat");
         if(debugOutput){
             if(!debugSource)throw std::runtime_error("Debug creation needs an explicit verified source save");
             if(std::filesystem::exists(*debugOutput))throw std::runtime_error("Debug creation will not replace an existing save");
@@ -1122,9 +1112,9 @@ int wmain(int argc,wchar_t** argv) {
         if(!testCheckpoint.empty()) {
             if(!output || !frontSnapshot.empty())throw std::runtime_error("Test checkpoint requires a gameplay snapshot");
             const auto c=readStoryCheckpoint(testCheckpoint);if(c.layout!=10 && c.layout!=layoutFingerprint())throw std::runtime_error("Snapshot checkpoint needs compatible desktop or fixed-width10 text layout");
-            const auto configure=[&](FieldStoryRuntime& s){auto* owner=&s;const auto width=[](const std::string& text){return int(text.size())*10;};s.fieldStringWidth=width;
-                s.scene.sentenceLayout=[owner,width](int id,int w){return sentenceLines(fieldNameText(messages.records.at(id).text,owner->names),w,width);};
-                s.scene.messageLayout=[owner,width](int bank,int id,int w){if(bank!=0)throw Unsupported("Snapshot message bank");const auto& m=messages.records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,owner->names),w,width),fieldNameText(m.speaker,owner->names)};};};
+            const auto configure=[](FieldStoryRuntime& s) {
+                s.setFieldTextLayout([](const std::string& text){return int(text.size())*10;});
+            };
             const bool desktopLayout=c.layout==layoutFingerprint();
             const std::function<void(FieldStoryRuntime&)> replayLayout=desktopLayout?std::function<void(FieldStoryRuntime&)>(configureStory):configure;
             StoryReplay load(c,storyAssetFingerprint(root),desktopLayout?layoutFingerprint():10,root,replayLayout);while(!load.step()){}
@@ -1171,7 +1161,7 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.161",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.162",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){if(jobMenuSmoke)jobMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(abilityMenuSmoke)abilityMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(rowMenuSmoke)rowMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(systemMenuSmoke)systemMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else frontendTest(window,*frontendDirectory);DestroyWindow(window);}

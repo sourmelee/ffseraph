@@ -17,14 +17,21 @@ struct Message {unsigned frame;int map,bank,id;};
 std::vector<Message> messages;
 void check(bool value,const char* why){if(!value)throw std::runtime_error(why);}
 std::string quote(const std::string& s){std::string out="\"";for(unsigned char c:s){if(c=='\\'||c=='\"')out+='\\';if(c=='\n'){out+="\\n";continue;}if(c=='\r'){out+="\\r";continue;}out+=char(c);}return out+'\"';}
-void configure(FieldStoryRuntime& s,const std::filesystem::path& root){
-    auto text=std::make_shared<StoryMessages>(storyMessages(Bytes::load(root/"msg0.msd"),1));
-    const auto width=[](const std::string& str){int n=0;for(unsigned char c:str)if(c!='\n')n+=widths[c];return n;};s.fieldStringWidth=width;
-    s.scene.sentenceLayout=[&s,text,width](int id,int w){if(observe){messages.push_back({s.frame,s.mapId,0,id});std::cout<<"SENTENCE "<<s.frame<<" map "<<s.mapId<<" id "<<id<<": "<<text->records.at(id).text<<'\n';}return sentenceLines(fieldNameText(text->records.at(id).text,s.names),w,width);};
-    s.scene.messageLayout=[&s,text,width](int bank,int id,int w){check(bank==0,"message bank");const auto& m=text->records.at(id);if(observe){messages.push_back({s.frame,s.mapId,bank,id});std::cout<<"MESSAGE "<<s.frame<<" map "<<s.mapId<<" id "<<id<<" ["<<m.speaker<<"] "<<m.text<<'\n';}return FieldMessageContent{sentenceLines(fieldNameText(m.text,s.names),w,width),fieldNameText(m.speaker,s.names)};};
+void configure(FieldStoryRuntime& s){
+    s.setFieldTextLayout([](const std::string& str){int n=0;for(unsigned char c:str)if(c!='\n')n+=widths[c];return n;});
+    s.scene.sentenceLayout=[&s,layout=s.scene.sentenceLayout](int id,int w){
+        auto lines=layout(id,w);
+        if(observe){messages.push_back({s.frame,s.mapId,0,id});std::cout<<"SENTENCE "<<s.frame<<" map "<<s.mapId<<" id "<<id<<'\n';}
+        return lines;
+    };
+    s.scene.messageLayout=[&s,layout=s.scene.messageLayout](int bank,int id,int w){
+        auto content=layout(bank,id,w);
+        if(observe){messages.push_back({s.frame,s.mapId,bank,id});std::cout<<"MESSAGE "<<s.frame<<" map "<<s.mapId<<" bank "<<bank<<" id "<<id<<'\n';}
+        return content;
+    };
 }
 std::unique_ptr<FieldStoryRuntime> replay(const StoryCheckpoint& c,const std::filesystem::path& root,StoryCheckpoint* upgraded=nullptr){
-    StoryReplay load(c,c.assets,c.layout,root,[&](auto& s){configure(s,root);});while(!load.step()){}auto verified=load.checkpoint();auto s=load.take();check(storyStateFingerprint(*s)==verified.state,"complete checkpoint fingerprint");if(upgraded)*upgraded=verified;return s;
+    StoryReplay load(c,c.assets,c.layout,root,configure);while(!load.step()){}auto verified=load.checkpoint();auto s=load.take();check(storyStateFingerprint(*s)==verified.state,"complete checkpoint fingerprint");if(upgraded)*upgraded=verified;return s;
 }
 bool moving(const A& a){return a[A::action]>=0&&a[A::action]<9&&((1U<<a[A::action])&0x196U)&&a[A::elapsed]<a[A::duration];}
 struct NavigationStop:std::runtime_error{using std::runtime_error::runtime_error;};
@@ -42,7 +49,7 @@ struct Route {
     std::vector<unsigned> flashStarts;
     Route(const std::filesystem::path& assets,const std::filesystem::path& checkpoint,const std::filesystem::path& metrics,const std::filesystem::path& output):root(assets),out(output),source(readStoryCheckpoint(checkpoint)){
         std::ifstream in(metrics);std::uint64_t layout;in>>layout;for(auto& w:widths)in>>w;check(bool(in)&&layout==source.layout,"original text metrics");check(storyAssetFingerprint(root)==source.assets,"complete original asset fingerprint");
-        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0||archived.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0||archived.boundary.rfind("Actor queue command 32 is not implemented for actor ",0)==0||fieldActorRelativeLegacyBoundary(archived.boundary)){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
+        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0||archived.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0||archived.boundary.rfind("Actor queue command 32 is not implemented for actor ",0)==0||fieldActorRelativeLegacyBoundary(archived.boundary)||archived.boundary==fieldSystemMessageLegacyBoundary){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
     }
     StoryCheckpoint save()const{auto c=source;c.runtime=checkpointRuntime;c.savedAt=0;c.frame=s->frame;c.map=s->mapId;c.generation=s->mapGeneration;c.state=storyStateFingerprint(*s);c.journal=journal;c.boundary=s->retainedBoundary.value_or("");return c;}
     bool ready()const{return s->canOpenFieldMenu()&&!moving(s->actors->at(0))&&!s->scene.message.active()&&!s->scene.sentences.awaitingInput()&&!s->loop->awaitingKey();}
@@ -272,6 +279,20 @@ int main(int argc,char** argv){try{
             int bank,id,value;row>>bank>>id>>value;
             check(bool(row)&&(value==0||value==1)&&r.s->banks.flag(bank,id)==(value!=0),"Expected story flag");
             std::cout<<"FLAG "<<bank<<' '<<id<<' '<<value<<'\n';
+        }
+        else if(command=="stock"){
+            int id,expected;row>>id>>expected;
+            check(bool(row)&&r.s->banks.inventory->stock(id)==expected,"Expected persistent item count");
+            std::cout<<"STOCK "<<id<<' '<<expected<<'\n';
+        }
+        else if(command=="system-message"){
+            int id,item;row>>id>>item;const auto& box=r.s->scene.message;
+            check(bool(row)&&!messages.empty()&&messages.back().bank==1&&messages.back().id==id&&
+                box.active()&&box.speaker.empty()&&!box.lines.empty(),"Expected active system message with no speaker");
+            const auto catalog=battleLocalizedSection(Bytes::load(r.root/"system_message.msd"),0x1c,2,1);
+            std::string wrapped;for(const auto& line:box.lines)wrapped+=line;
+            check(wrapped.find(catalog.at(item).front())!=std::string::npos,"Expected localized item name in system message");
+            std::cout<<"SYSTEM_MESSAGE "<<id<<" item "<<item<<'\n';
         }
         else if(command=="settle")r.settle(16);
         else if(command=="inspect")r.inspect();else throw std::runtime_error("Unknown route instruction");check(bool(row),"truncated route instruction");

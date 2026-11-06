@@ -39,15 +39,40 @@ int projections(const std::filesystem::path& flow,const std::filesystem::path& d
         FieldMachine vm({event(op)},10);require(vm.step(banks)==FieldOutcome::service,"portable SE decode");Bytes c{std::vector<std::uint8_t>(512)};FieldSceneServices scene(c);require(scene.apply(*vm.service()),"portable SE ownership");
         const auto& hooks=v.at("expect").at("hooks").array;require(hooks.size()==1 && hooks[0].at(0).string()=="SoundCtrlClass::ReserveSE" && scene.soundEffectReservation->id==message_test::word(hooks[0].at(1).number()),"portable sound hook mismatch");vm.completeService();++count;
     }
-    require(count==42,"SE portable projection inventory");int messages=0;
+    require(count==42,"SE portable projection inventory");int messages=0,waits=0;
     for(const auto& v:dialogData.at("document").at("vectors").array) {
-        const auto& s=v.at("state");auto op=message_test::unhex(s.at("op").string());if(op[0]!=0) continue;
+        const auto& s=v.at("state");auto op=message_test::unhex(s.at("op").string());
+        if(op[0]==0x78) {
+            const auto& frame=v.at("expect").at("frame").array;
+            const bool active=s.at("active").number()!=0;
+            for(const bool parallel:{false,true}) {
+                FieldBanks banks(0);FieldMachine vm({event(op)},10);
+                require(vm.step(banks)==FieldOutcome::service,"portable WaitMessage decode");
+                FieldMessage message;message.words[FieldMessage::mode]=active?3:4;
+                FieldEventMode mode{0x20000,0x20000};
+                vm.applyMessageWaitService(message,&mode,7,parallel);
+                require(vm.location().block==1&&vm.waiting()==active,"WaitMessage advanced or waited at the wrong boundary");
+                if(active) {
+                    const auto kind=frame.at(12).integer,requested=frame.at(15).integer;
+                    const bool changesMode=!parallel||frame.at(16).integer==1;
+                    require(mode.next==(changesMode?requested:0x20000)&&mode.nextParameter==(changesMode?7:0),
+                        "WaitMessage mode/root projection differs from ARM");
+                    const int trigger=kind==8?9:0x22;
+                    std::vector<FieldTrigger> queue{{kind==8?0x22:9,0}};
+                    require(vm.messageWaitTrigger()==trigger&&vm.tickWait(nullptr,&queue),"Wrong trigger satisfied WaitMessage");
+                    queue.push_back({trigger,0});
+                    require(!vm.tickWait(nullptr,&queue),"Original trigger did not release WaitMessage");
+                }else require(mode.next==0x20000,"Inactive message requested a scene change");
+            }
+            ++waits;continue;
+        }
+        if(op[0]!=0) continue;
         FieldBanks banks(0);FieldMachine vm({event(op)},10);require(vm.step(banks)==FieldOutcome::service,"portable message decode");
         const auto& hooks=v.at("expect").at("hooks").array;require(hooks.size()==1 && hooks[0].at(0).string()=="FieldClass::SetMessage","portable message hook");
         for(unsigned i=0;i<9;++i) require(vm.service()->arguments[i]==message_test::word(hooks[0].at(i+1).number()),"portable SetMessage argument mismatch");
         require(vm.service()->arguments[9]==int((op[6]&64)!=0),"portable message wait bit");++messages;
     }
-    require(messages==30,"dialog message projection inventory");return count+messages;
+    require(messages==30&&waits==12,"dialog message projection inventory");return count+messages+waits;
 }
 void waitTiming() {
     Bytes c{std::vector<std::uint8_t>(512)};c.data[0x6c]=2;c.data[0x6d]=12;c.data[0x70]=3;FieldSceneServices scene(c);scene.messageConstants=&c;scene.eventMode=FieldEventMode{0x20000,0x20000};
@@ -70,5 +95,5 @@ int main(int argc,char** argv) {
         pass+=message_test::replay(oracle::load(argv[1]).at("document"));pass+=projections(argv[2],argv[3]);
         pass+=soundArm(argv[4]);pass+=setup(argv[5]);waitTiming();++pass;
     } catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
-    std::cout<<pass<<" message/sound checks, "<<fail<<" failures (300 complete MoveMessage vectors;72 isolated operand projections)\n";return fail?1:0;
+    std::cout<<pass<<" message/sound checks, "<<fail<<" failures (300 MoveMessage vectors; 84 operand/wait projections)\n";return fail?1:0;
 }

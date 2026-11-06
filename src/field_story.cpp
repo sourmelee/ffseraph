@@ -50,6 +50,41 @@ void FieldStoryRuntime::useLegacyActorRelativeWaits(bool value){actorCommands_->
 bool FieldStoryRuntime::legacyActorRelativeWaits() const {return actorCommands_->retainLegacyRelativeWaits;}
 bool FieldStoryRuntime::legacyActorRelativeWaitsEncountered() const {return actorCommands_->legacyRelativeWaitsEncountered;}
 bool FieldStoryRuntime::legacyActorFrequencyBoundaryEncountered() const {return actorCommands_->legacyFrequencyBoundaryEncountered;}
+void FieldStoryRuntime::setFieldTextLayout(SentenceMeasure measure) {
+    fieldStringWidth=std::move(measure);
+    scene.sentenceLayout=[this](int id,int width) {
+        if(id<0||std::size_t(id)>=storyMessages_.records.size())throw Unsupported("Story message outside loaded table");
+        return sentenceLines(fieldNameText(storyMessages_.records[std::size_t(id)].text,names),width,fieldStringWidth);
+    };
+    scene.messageLayout=[this](int bank,int id,int width){return layoutFieldMessage(bank,id,width);};
+}
+FieldMessageContent FieldStoryRuntime::layoutFieldMessage(int bank,int id,int width) {
+    if(bank==0) {
+        if(id<0||std::size_t(id)>=storyMessages_.records.size())throw Unsupported(fieldSystemMessageLegacyBoundary);
+        const auto& record=storyMessages_.records[std::size_t(id)];
+        return {sentenceLines(fieldNameText(record.text,names),width,fieldStringWidth),fieldNameText(record.speaker,names)};
+    }
+    if(legacyBoundaryValidation_==fieldSystemMessageLegacyBoundary) {
+        legacySystemMessageBoundaryEncountered_=true;
+        throw Unsupported(fieldSystemMessageLegacyBoundary);
+    }
+    if(!banks.language)throw Unsupported("Field system message needs the persistent language selector");
+    if(systemTextLanguage_!=*banks.language) {
+        const auto data=Bytes::load(root_/"system_message.msd");
+        fieldSystemMessages_=battleSystemMessages(data,*banks.language);
+        fieldItemText_=battleLocalizedSection(data,0x1c,2,*banks.language);
+        systemTextLanguage_=*banks.language;
+    }
+    if(id<0||std::size_t(id)>=fieldSystemMessages_.size())throw Unsupported("Field system message ID outside the localized table");
+    const FieldSystemTextReferences refs{
+        [this](int index){return banks.variable(2,index);},
+        [this](int index) {
+            if(index<0||std::size_t(index)>=fieldItemText_.size())throw Unsupported("Field item text ID outside the localized table");
+            return fieldItemText_[std::size_t(index)].front();
+        }
+    };
+    return {sentenceLines(fieldSystemText(fieldSystemMessages_[std::size_t(id)],names,refs),width,fieldStringWidth),{}};
+}
 std::string FieldStoryRuntime::fieldCurrencyText() const {
     if(!banks.language)throw Unsupported("Field currency needs its persistent language selector");
     return battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language).at(0xcb);
@@ -108,6 +143,10 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     banks.language=1;banks.story=0;scene.effects=effectPlayer.runtime;scene.actorPalette=&resources.palette;
     scene.money=FieldMoney{{0,0},start(root).beforeStory};
     banks.inventory=std::make_shared<FieldItemInventory>(newGameFieldItems(start(root),boot));
+    scene.addItem=[this](int item,int amount) {
+        if(!banks.inventory)throw Unsupported("Field AddItem needs the persistent bag");
+        addEquipmentInventoryItem(*banks.inventory,battlePersistent,item,amount);
+    };
     names.defaults=fieldMemberNames(Bytes::load(root/"system_message.msd"),1);names.members=names.defaults;scene.names=&names;
     scene.helpCatalog=fieldHelpCatalog(Bytes::load(root/"system_message.msd"),1);
     for(const auto& row:battleLocalizedSection(Bytes::load(root/"system_message.msd"),0x2c,1,1))mapNames.push_back(row.at(0));
@@ -176,10 +215,10 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         return int(fieldMapPositionReference(map,chipAttributes,type,packed));
     };
     names.memberChanged=[this](int id,const std::string& value){setBattleMemberName(battlePersistent.members.at(id),value);};
-    const auto texts=std::make_shared<StoryMessages>(storyMessages(Bytes::load(root/"msg0.msd"),1));
-    scene.nameText=[texts](int id,const FieldNames& owner) {
-        if(id<0 || std::size_t(id)>=texts->records.size()) throw Unsupported("Name text outside original story messages");
-        return fieldNameText(texts->records[std::size_t(id)].text,owner);
+    storyMessages_=storyMessages(Bytes::load(root/"msg0.msd"),1);
+    scene.nameText=[this](int id,const FieldNames& owner) {
+        if(id<0 || std::size_t(id)>=storyMessages_.records.size()) throw Unsupported("Name text outside original story messages");
+        return fieldNameText(storyMessages_.records[std::size_t(id)].text,owner);
     };
     scene.messageConstants=&constants_;scene.shake=&work.shake;
     scene.battle=&battle;banks.battleReferences=&battle;banks.battleConstants=&constants_;
@@ -1598,6 +1637,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     modes.controlPosition=member==group.end()?0:int(member-group.begin()); // GetControlMemberPos returns0 for an empty group too.
     modes.call=[this](const std::string& name,const std::vector<int>& args) {
         if(name=="FieldClass::UpdateSoftkey") return 0; // PC presentation has no Android soft-key widgets.
+        if(name=="FieldClass::IsMessageActive")return int(scene.message.scriptActive());
+        if(name=="FieldClass::MoveMessage") {
+            scene.message.advance(constants_,scene.messageInput,scene.nextFrameTriggers);
+            scene.heldKeys=scene.messageInput.keys;return 0;
+        }
         if(name=="MenuClass::MenuInit") {
             if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldMenu.systemEnabled=fieldSystemRequested_;fieldMenu.formationEnabled=fieldFormationRequested_;fieldFormationRequested_=false;fieldMenu.abilityEnabled=fieldAbilityRequested_;fieldAbilityRequested_=false;fieldMenu.jobEnabled=fieldJobRequested_;fieldJobRequested_=false;fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;fieldSystemRequested_=false;if(fieldMenu.systemEnabled)fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
             if(args.at(0)==11) {scene.helpInput.open();record("HelpMenu.open");return 0;}

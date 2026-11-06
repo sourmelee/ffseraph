@@ -148,6 +148,7 @@ public:
     void applySpeedService(FieldActors&,const Bytes&,std::optional<int>& playerAnimationDuration);
     void applyDungeonService(std::optional<std::array<std::int32_t,4>>&);
     void applyMoneyService(FieldMoney&);
+    void applyItemService(const std::function<void(int,int)>&);
     void applyFullHealService(const FieldPartyMembers&);
     void applyPartyMemberService(FieldPartyTable&,const std::function<void()>& afterMutation={});
     void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
@@ -164,6 +165,7 @@ public:
     void applyMapZoomService(std::array<std::uint32_t,22>&,const Bytes&);
     void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
     void applyMessageService(FieldMessage&,const Bytes&,const std::function<FieldMessageContent(int,int,int)>&);
+    void applyMessageWaitService(const FieldMessage&,FieldEventMode*,int root,bool parallel);
     void applyEffectService(FieldEffects&);
     void applyKeyService(FieldEventMode&,int rootIndex,bool parallel);
     void applyBgmFadeService(FieldBgmFade&);
@@ -173,7 +175,8 @@ public:
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
     std::array<std::size_t,2> record(std::size_t index) const;
-    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || flashWait_ || mapZoomWait_ || sentenceWait_ || messageWait_ || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || flashWait_ || mapZoomWait_ || sentenceWait_ || messageWaitTrigger_ || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    int messageWaitTrigger() const {return messageWaitTrigger_;}
     bool battleWaiting() const {return battleWait_;}
     bool flashWaiting() const {return flashWait_;}
     std::array<int,2> effectScriptWait() const {return effectWait_ ? std::array<int,2>{15,*effectWait_} : wait_ ? std::array<int,2>{1,*wait_} : std::array<int,2>{0,0};}
@@ -192,7 +195,7 @@ private:
     bool fadeWait_=false,shakeWait_=false,flashWait_=false;
     bool mapZoomWait_=false;
     bool sentenceWait_=false;
-    bool messageWait_=false;
+    std::uint8_t messageWaitTrigger_=0;
     bool menuWait_=false;
     bool battleWait_=false;
     std::optional<FieldService> service_;
@@ -228,6 +231,7 @@ struct FieldSceneServices {
     std::optional<int> playerAnimationDuration; // GameClass+169cc, set by player speed command.
     std::optional<std::array<std::int32_t,4>> dungeon; // GameClass+25348; persists across field loads.
     std::optional<FieldMoney> money;
+    std::function<void(int,int)> addItem;
     std::optional<FieldPartyMembers> partyMembers;
     std::optional<FieldPartyTable> partyTable;
     // Empty until native field resource ownership supplies a proven snapshot.
@@ -243,6 +247,7 @@ struct FieldSceneServices {
     FieldShakeHelpers shakeHelpers;
     FieldSentences sentences;
     FieldMessage message;
+    bool scriptMessageOwned=false;
     const Bytes* messageConstants=nullptr;
     std::function<FieldMessageContent(int,int,int)> messageLayout; // bank, id, original wrap width.
     FieldMessageInput messageInput;
@@ -305,6 +310,7 @@ public:
     std::int32_t recordReference(std::size_t event,int index) const;
     bool rootWaiting(int index) const;
     std::vector<int> flashWaitingRoots() const;
+    std::vector<std::array<int,2>> messageWaitingRoots() const;
     void release(); // ReleaseEvent: roots/call stacks, then local dispatch data.
     std::size_t rootCount() const;
     std::size_t eventCount() const {return events_.size();}
