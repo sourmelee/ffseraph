@@ -374,6 +374,29 @@ From this directory in PowerShell 7, with Visual Studio 2022 C++ tools and CMake
 ./build/Release/ffseraph.exe ../Android/proper_obb 150 --enemy-only-fixture --enemy-hp 12 --run-end-sequence
 ```
 
+The walking preview accepts `--map GROUP:PACK:ID` and an optional
+`--spawn X,Y` in zero-based tile coordinates. Without these options it opens
+the original map 501 fixture. The NPC inspection uses the default map and
+spawn. For the isolated stair comparison, open `MC17 Stair Preview.cmd` and
+choose map 606 or 2416, then choose the Android sheet, FFOracle Mobile port,
+or stair candidate. The launcher uses the dedicated `build/mc17-walk` build and
+the staged assets under `../Android/proper_obb_mc17_preview`.
+
+Open `Map Explorer.cmd` to search by map ID or by an exact `GROUP:PACK:ID`
+record. Choose artwork, then double-click a map to open an event-free preview.
+Arrows or WASD pan the camera through the tile layout, R resets it, and Esc
+closes that map. The picker stays open for side-by-side comparisons. It uses
+PowerShell 7 and the same dedicated walking build. From this directory, rebuild
+the preview with the local CMake and Visual Studio 2022 tools.
+
+```powershell
+cmake -S . -B build/mc17-walk -G "Visual Studio 17 2022" -A x64
+cmake --build build/mc17-walk --config Release --target ffseraph_walk
+```
+
+The explorer displays tile layers with a shared free camera. Story scripts,
+actors, encounters, and background or palette effects are inactive.
+
 Conformance tests use a Python3 interpreter to import unchanged sibling-repository
 fixtures. If needed, configure it once with `./build.ps1 -OraclePython 'C:/path/to/python.exe'`.
 Normal native executables do not use Python. The field trace intentionally exits2

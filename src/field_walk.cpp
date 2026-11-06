@@ -152,22 +152,53 @@ struct FieldWalkPreview::NpcState {
     explicit NpcState(const std::filesystem::path& root):resources([root](const std::string& p,int i,int v){return loadFieldImage(root,p,i,v);}) {}
 };
 FieldWalkPreview::~FieldWalkPreview()=default;
-FieldWalkPreview::FieldWalkPreview(const std::filesystem::path& root,bool npcFixture) {
-    const auto entries=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
-    const auto found=std::find_if(entries.begin(),entries.end(),[](const MapPackEntry& e){return e.mapId==501;});
-    if(found==entries.end()) throw std::runtime_error("Walking preview map501 missing");
-    const auto mapData=mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(found->pack)+".dat")),*found);
+FieldWalkPreview::FieldWalkPreview(const std::filesystem::path& root,bool npcFixture,const FieldWalkLocation& location) {
+    if(npcFixture && (location.pack || location.group!=0 || location.map!=501 || location.spawn || location.explore))
+        throw Unsupported("The NPC fixture requires the default map 501 and spawn");
+    if(location.tilesetOverlay && !std::filesystem::is_directory(*location.tilesetOverlay))
+        throw std::runtime_error("Tileset overlay directory does not exist");
+    const auto group=std::to_string(location.group);
+    const auto entries=mapPackIndex(Bytes::load(root/("mpkh"+group+".dat")));
+    const auto found=std::find_if(entries.begin(),entries.end(),[&](const MapPackEntry& entry){
+        return entry.mapId==location.map && (!location.pack || entry.pack==*location.pack);
+    });
+    if(found==entries.end()) throw std::runtime_error("Walking preview map missing from the selected index and pack");
+    const auto mapData=mapPackChunk(Bytes::load(root/("mpk"+group+"_"+std::to_string(found->pack)+".dat")),*found);
     map_=fieldTileMap(mapData);
-    if(map_.images.farEnabled || map_.images.backgroundAnimationEnabled || map_.start.layer>=map_.layers.size())
+    if(location.spawn) {
+        map_.start.x=(*location.spawn)[0];
+        map_.start.y=(*location.spawn)[1];
+    }
+    explore_=location.explore;
+    if(!explore_ && (map_.images.farEnabled || map_.images.backgroundAnimationEnabled || map_.start.layer>=map_.layers.size()))
         throw Unsupported("Walking fixture requires a flat map without far/background effects");
-    for(const auto& layer:map_.layers) if(layer.enabled && (layer.wrapX || layer.wrapY ||
+    for(const auto& layer:map_.layers) if(!explore_ && layer.enabled && (layer.wrapX || layer.wrapY ||
         !layer.attributes.empty()))
         throw Unsupported("Walking fixture does not support wrap/attribute planes");
     constants_=Bytes::load(root/"field_constant.dat");
     const auto capk=Bytes::load(root/"capk.dat");
     for(unsigned i=0;i<2;++i) if(map_.images.ids[i]>=0) {
         attributes_[i]=fieldChipAttributes(capk,unsigned(map_.images.ids[i]));
-        chips_[i]=loadFieldImage(root,"mc",map_.images.ids[i],map_.images.palettes[i]).pixels;
+        if(location.tilesetOverlay) {
+            const auto stem="mc"+std::to_string(map_.images.ids[i])+"_"+std::to_string(map_.images.palettes[i]);
+            for(const auto* ext:{".dat",".png"}) {
+                const auto path=*location.tilesetOverlay/(stem+ext);
+                if(!std::filesystem::is_regular_file(path)) continue;
+                chips_[i]=decodeFieldImage(Bytes::load(path)).pixels;
+                break;
+            }
+        }
+        if(chips_[i].rgba.empty())
+            chips_[i]=loadFieldImage(root,"mc",map_.images.ids[i],map_.images.palettes[i],explore_).pixels;
+    }
+    if(explore_) {
+        if(!location.spawn && (map_.start.x<0 || map_.start.y<0 || map_.start.x>=map_.start.width || map_.start.y>=map_.start.height)) {
+            map_.start.x=map_.start.width/2;
+            map_.start.y=map_.start.height/2;
+        }
+        duration_=4;
+        reset();
+        return;
     }
     // Explicit Sol appearance fixture from starting member0, not a constructed live party.
     const auto appearance=startingData(Bytes::load(root/"chara_set.dat")).characters.at(0).rawAppearance;
@@ -209,10 +240,11 @@ void FieldWalkPreview::select(bool walk) {
     if(s!=sequence_) {sequence_=s;animationTime16_=0;}
 }
 void FieldWalkPreview::reset() {
-    directionCheck(map_.start.direction);
-    px_=map_.start.x*32+16;py_=map_.start.y*32+16;
     if(map_.start.x<0 || map_.start.y<0 || map_.start.x>=map_.start.width || map_.start.y>=map_.start.height)
         throw Unsupported("Preview spawn outside map");
+    px_=map_.start.x*32+16;py_=map_.start.y*32+16;
+    if(explore_) {tick_=0;return;}
+    directionCheck(map_.start.direction);
     controlActor_={};controlActor_.facing=map_.start.direction;
     controlActor_.speed=constants_.u8(0x36);controlActor_.normalSpeed=controlActor_.speed;
     controlState_={};selectionDraws_=0;interactionChecks_=0;
@@ -257,6 +289,16 @@ void FieldWalkPreview::tick(std::optional<unsigned> direction) {
     tickKeys(direction ? keys[*direction] : 0);
 }
 void FieldWalkPreview::tickKeys(std::uint32_t originalKeys) {
+    if(explore_) {
+        constexpr std::uint32_t keys[]{0x20000,0x80000,0x10000,0x40000};
+        for(unsigned d=0;d<4;++d) if(originalKeys&keys[d]) {
+            px_=std::clamp(px_+8*dx[d],16,map_.start.width*32-16);
+            py_=std::clamp(py_+8*dy[d],16,map_.start.height*32-16);
+            break;
+        }
+        if(tick_<std::numeric_limits<int>::max()) ++tick_;
+        return;
+    }
     if(tick_==std::numeric_limits<int>::max() || animationTime16_>std::numeric_limits<int>::max()-animationRate16_)
         throw Unsupported("Walking preview clock exhausted; reset the preview");
     if(!walking()) blocked_=false;
@@ -325,6 +367,7 @@ void FieldWalkPreview::tickKeys(std::uint32_t originalKeys) {
     animationTime16_+=animationRate16_;++tick_;
 }
 std::array<int,2> FieldWalkPreview::camera(unsigned layer,int width,int height) const {
+    if(explore_) return {px_-width/2,py_-height/2};
     const auto& l=map_.layers.at(layer);
     return {fieldCameraPosition(map_.start.width,width,px_,0,l.scrollX,map_.clampCamera,false),
             fieldCameraPosition(map_.start.height,height,py_,0,l.scrollY,map_.clampCamera,false)};
@@ -366,6 +409,7 @@ ImagePixels FieldWalkPreview::render(int width,int height) const {
         }
         if(!npcFirst) drawNpc();
     };
+    const auto wrap=[](int value,int size){return (value%size+size)%size;};
     for(unsigned l=0;l<map_.layers.size();++l) {
         const auto& layer=map_.layers[l];
         const auto scroll=camera(l,width,height);const int cx=scroll[0],cy=scroll[1];
@@ -374,18 +418,29 @@ ImagePixels FieldWalkPreview::render(int width,int height) const {
         // upper layers leave it transparent. Negative scroll must include edge tiles.
         if(layer.enabled) for(int y=floorTile(cy);y<=floorTile(cy+height-1);++y)
             for(int x=floorTile(cx);x<=floorTile(cx+width-1);++x) {
-                const bool inside=x>=0 && y>=0 && x<map_.start.width && y<map_.start.height;
-                const unsigned tile=inside ? layer.tiles.at(std::size_t(y)*map_.start.width+x) : l==0 ? unsigned(map_.outsideTile) : 0U;
+                const int mx=explore_ && layer.wrapX ? wrap(x,map_.start.width) : x;
+                const int my=explore_ && layer.wrapY ? wrap(y,map_.start.height) : y;
+                const bool inside=mx>=0 && my>=0 && mx<map_.start.width && my<map_.start.height;
+                const unsigned tile=inside ? layer.tiles.at(std::size_t(my)*map_.start.width+mx) : l==0 ? unsigned(map_.outsideTile) : 0U;
                 if(!tile) continue;
+                const auto slot=tile>>8;
+                if(explore_ && (slot>=chips_.size() || (tile&255)>=attributes_[slot].size() ||
+                    chips_[slot].rgba.empty())) {
+                    static const ImagePixels gap{32,32,[]{std::vector<std::uint8_t> p(32*32*4,255);
+                        for(std::size_t i=0;i<p.size();i+=4) p[i+1]=0;
+                        return p;}()};
+                    blit(out,gap,0,0,32,32,x*32-cx,y*32-cy);
+                    continue;
+                }
                 const auto& c=chip(attributes_,tile);
-                if(c.b&0x800000) throw Unsupported("Animated chip palettes are not in the walking fixture");
+                if(!explore_ && (c.b&0x800000)) throw Unsupported("Animated chip palettes are not in the walking fixture");
                 const auto frame=fieldChipFrame(c,int(tile),tick_,constants_);
                 if(frame<0 || unsigned(frame)>>8!=tile>>8) throw Unsupported("Animated chip crossed its sheet");
                 blit(out,chips_.at(unsigned(frame)>>8),(frame&15)*32,((frame&255)>>4)*32,32,32,x*32-cx,y*32-cy);
             }
-        if(l==map_.overhead) actor();
+        if(!explore_ && l==map_.overhead) actor();
     }
-    if(map_.overhead>=map_.layers.size()) throw Unsupported("Overhead threshold outside preview layers");
+    if(!explore_ && map_.overhead>=map_.layers.size()) throw Unsupported("Overhead threshold outside preview layers");
     return out;
 }
 }

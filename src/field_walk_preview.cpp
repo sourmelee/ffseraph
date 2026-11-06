@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <iostream>
 #include <memory>
+#include <regex>
+#include <sstream>
 
 namespace {
 constexpr int width=960,height=704;
@@ -19,7 +21,9 @@ std::array<bool,256> keys{};
 std::vector<std::uint8_t> pixels;
 std::unique_ptr<Gdiplus::Bitmap> scene;
 bool paused=false;
+bool exploring=false;
 std::wstring problem;
+std::wstring mapLabel=L"Map 501";
 void refresh() {
     auto rgba=world->render(renderWidth,renderHeight);
     scene.reset();pixels=std::move(rgba.rgba);
@@ -44,15 +48,18 @@ void draw(HDC dc,int w,int h) {
     if(!display.debug)return;
     Gdiplus::SolidBrush white(Gdiplus::Color(255,234,240,248)),muted(Gdiplus::Color(255,157,181,201));
     Gdiplus::Font title(L"Segoe UI",18,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",15,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
-    g.DrawString(world->hasNpc()?L"FFSERAPH  /  NPC inspection":L"FFSERAPH  /  Field walking preview",-1,&title,Gdiplus::PointF(20,13),&white);
-    std::wstring status=L"Map 501  /  Sol     Tile "+std::to_wstring(world->x())+L", "+std::to_wstring(world->y())+
+    g.DrawString(exploring?L"FFSERAPH  /  Map explorer":world->hasNpc()?L"FFSERAPH  /  NPC inspection":L"FFSERAPH  /  Field walking preview",-1,&title,Gdiplus::PointF(20,13),&white);
+    std::wstring status=mapLabel+L"  /  Sol     Tile "+std::to_wstring(world->x())+L", "+std::to_wstring(world->y())+
         L"     "+(paused?L"Paused":world->blocked()?L"Blocked":world->walking()?L"Walking":L"Ready")+L"     |     Story events inactive";
     if(!problem.empty()) status=L"Stopped: "+problem;
+    else if(exploring) status=mapLabel+L"  /  Camera tile "+std::to_wstring(world->x())+L", "+std::to_wstring(world->y())+L"   |   Events inactive";
     else if(world->hasNpc()) status=L"NPC inspection  /  "+std::wstring(world->npcVisible()?L"NPC visible":L"NPC hidden")+
         (world->talkEvent()==2?L"  /  Talk selected (dialogue not connected)":L"  /  Opening not connected")+
         L"  /  Tile "+std::to_wstring(world->x())+L", "+std::to_wstring(world->y());
     g.DrawString(status.c_str(),-1,&body,Gdiplus::PointF(20,638),&white);
-    g.DrawString(world->hasNpc()?L"Arrows / WASD: walk   Space: interact   H: show / hide NPC   P: pause   R: reset   Esc: close":L"Arrows / WASD: walk     P: pause     R: reset     Esc: close",-1,&body,Gdiplus::PointF(20,671),&muted);
+    g.DrawString(exploring?L"Arrows / WASD: pan     P: pause     R: reset     Esc: close":
+        world->hasNpc()?L"Arrows / WASD: walk   Space: interact   H: show / hide NPC   P: pause   R: reset   Esc: close":
+        L"Arrows / WASD: walk     P: pause     R: reset     Esc: close",-1,&body,Gdiplus::PointF(20,671),&muted);
 }
 LRESULT CALLBACK proc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
     try {
@@ -104,10 +111,31 @@ void snapshot(const std::filesystem::path& path) {
     try {seraph::PreviewBuffer b;b.present(dc,width,height,draw);} catch(...) {g.ReleaseHDC(dc);throw;}
     g.ReleaseHDC(dc);save(bitmap,path);
 }
+void listMaps(const std::filesystem::path& assets) {
+    const std::regex indexName(R"(mpkh([0-9]+)\.dat)");
+    for(const auto& file:std::filesystem::directory_iterator(assets)) {
+        std::smatch match;
+        const auto filename=file.path().filename().string();
+        if(!file.is_regular_file() || !std::regex_match(filename,match,indexName)) continue;
+        const auto group=match[1].str();
+        for(const auto& entry:seraph::mapPackIndex(seraph::Bytes::load(file.path()))) {
+            const auto pack=assets/("mpk"+group+"_"+std::to_string(entry.pack)+".dat");
+            std::error_code ec;
+            const auto size=std::filesystem::file_size(pack,ec);
+            if(!ec && entry.size && entry.offset<=size && entry.size<=size-entry.offset)
+                std::cout<<group<<':'<<entry.pack<<':'<<entry.mapId<<'\n';
+        }
+    }
+}
 }
 int wmain(int argc,wchar_t** argv) {
+    if(argc==3 && std::wstring(argv[2])==L"--list-maps") {
+        try {listMaps(argv[1]);return 0;}
+        catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
+    }
     if(argc<2 || argc%2!=0) {
-        std::cout<<"Usage: ffseraph_walk <assets> [--npc on] [--interact yes] [--snapshot preview.png] [--scene scene.png] [--route UDLR] [--tick N]\n";
+        std::cout<<"Usage: ffseraph_walk <assets> [--map GROUP:PACK:ID] [--spawn X,Y] [--explore yes] [--tileset-overlay DIR] [--npc on] [--interact yes] [--snapshot preview.png] [--scene scene.png] [--route UDLR] [--tick N]\n"
+                 <<"       ffseraph_walk <assets> --list-maps\n";
         return argc==1?0:1;
     }
     ULONG_PTR token=0;Gdiplus::GdiplusStartupInput startup;
@@ -116,14 +144,32 @@ int wmain(int argc,wchar_t** argv) {
     try {
         std::optional<std::filesystem::path> output,raw;
         std::optional<std::wstring> route;std::optional<int> ticks;
+        seraph::FieldWalkLocation location;
         bool npc=false,interact=false;
         for(int i=2;i<argc;i+=2) {
             std::wstring option=argv[i],value=argv[i+1];
             if(option==L"--snapshot" && !output) output=value;
             else if(option==L"--npc" && value==L"on" && !npc) npc=true;
             else if(option==L"--interact" && value==L"yes" && !interact) interact=true;
+            else if(option==L"--explore" && value==L"yes" && !location.explore) location.explore=true;
+            else if(option==L"--tileset-overlay" && !location.tilesetOverlay) location.tilesetOverlay=value;
             else if(option==L"--scene" && !raw) raw=value;
-            else if(option==L"--route" && !route) {
+            else if(option==L"--map" && !location.pack) {
+                std::wistringstream input(value);
+                int group=0,pack=0,id=0;
+                wchar_t first=0,second=0;
+                if(!(input>>group>>first>>pack>>second>>id) || first!=L':' || second!=L':' ||
+                    input.peek()!=std::char_traits<wchar_t>::eof() || group<0 || pack<0)
+                    throw std::runtime_error("Map must be GROUP:PACK:ID with nonnegative group and pack");
+                location.group=unsigned(group);location.pack=unsigned(pack);location.map=id;
+            } else if(option==L"--spawn" && !location.spawn) {
+                std::wistringstream input(value);
+                int x=0,y=0;
+                wchar_t comma=0;
+                if(!(input>>x>>comma>>y) || comma!=L',' || input.peek()!=std::char_traits<wchar_t>::eof() || x<0 || y<0)
+                    throw std::runtime_error("Spawn must be a nonnegative X,Y tile coordinate");
+                location.spawn=std::array<int,2>{x,y};
+            } else if(option==L"--route" && !route) {
                 if(value.size()>10000 || value.find_first_not_of(L"UDLR")!=std::wstring::npos) throw std::runtime_error("Route must contain only U, D, L and R");
                 route=value;
             } else if(option==L"--tick" && !ticks) {
@@ -133,7 +179,10 @@ int wmain(int argc,wchar_t** argv) {
             } else throw std::runtime_error("Unknown/duplicate field preview option");
         }
         if(interact && !npc) throw std::runtime_error("Interaction requires --npc on");
-        world=std::make_unique<seraph::FieldWalkPreview>(std::filesystem::path(argv[1]),npc);
+        const std::filesystem::path assets(argv[1]);
+        world=std::make_unique<seraph::FieldWalkPreview>(assets,npc,location);
+        mapLabel=L"Map "+std::to_wstring(location.map);
+        exploring=location.explore;
         if(route) for(auto c:*route) {
             const unsigned d=c==L'U'?0:c==L'D'?1:c==L'L'?2:3;
             for(int t=0;t<world->duration();++t) world->tick(d);
@@ -141,7 +190,7 @@ int wmain(int argc,wchar_t** argv) {
         for(int i=0;i<ticks.value_or(0);++i) world->tick();
         if(interact) {world->interact();world->tick();}
         refresh();
-        std::cout<<"Field inspection fixture: map501, Sol, tile="<<world->x()<<','<<world->y()<<", pixel="<<world->pixelX()<<','<<world->pixelY()
+        std::cout<<"Field inspection fixture: map"<<location.map<<(exploring?", camera, tile=":", Sol, tile=")<<world->x()<<','<<world->y()<<", pixel="<<world->pixelX()<<','<<world->pixelY()
             <<", tick="<<world->clock()<<", sequence="<<world->sequence()<<", completed_steps="<<world->steps()<<", duration="<<world->duration()<<'\n';
         if(npc) std::cout<<"Explicit NPC fixture: event2, visible="<<world->npcVisible()<<", talk_event="<<world->talkEvent()<<"; retail dialogue/story not executed\n";
         if(raw) save(*scene,*raw);
@@ -151,7 +200,10 @@ int wmain(int argc,wchar_t** argv) {
             cls.lpfnWndProc=proc;cls.hInstance=instance;cls.lpszClassName=L"FFSeraphWalk";cls.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&cls)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,width,height};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(cls.lpszClassName,L"FFSeraph - Field walking preview",WS_OVERLAPPEDWINDOW,
+            const auto source=location.tilesetOverlay ? location.tilesetOverlay->filename() : assets.filename();
+            const auto title=location.pack ? L"FFSeraph - "+mapLabel+L" - "+source.wstring()
+                                           : L"FFSeraph - Field walking preview";
+            auto window=CreateWindowW(cls.lpszClassName,title.c_str(),WS_OVERLAPPEDWINDOW,
                 CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Field timer creation failed");}

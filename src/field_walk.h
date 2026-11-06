@@ -41,9 +41,18 @@ bool fieldMapPass(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>
 std::array<int,2> fieldWalkPosition(int x,int y,unsigned direction,int elapsed,int duration);
 
 // An explicit asset-inspection fixture, independent of the story FieldRuntime.
+struct FieldWalkLocation {
+    unsigned group=0;
+    int map=501;
+    std::optional<unsigned> pack;
+    std::optional<std::array<int,2>> spawn;
+    bool explore=false;
+    std::optional<std::filesystem::path> tilesetOverlay;
+};
 class FieldWalkPreview {
 public:
-    explicit FieldWalkPreview(const std::filesystem::path& root,bool npcFixture=false);
+    explicit FieldWalkPreview(const std::filesystem::path& root,bool npcFixture=false,
+                              const FieldWalkLocation& location={});
     ~FieldWalkPreview();
     void reset();
     void tick(std::optional<unsigned> direction={});
@@ -87,6 +96,7 @@ private:
     FieldControlActor controlActor_;
     FieldControlState controlState_;
     bool blocked_=false;
+    bool explore_=false;
     struct NpcState;
     std::unique_ptr<NpcState> npc_;
     void select(bool walk);
