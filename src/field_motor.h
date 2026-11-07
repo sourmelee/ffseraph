@@ -14,7 +14,7 @@ struct FieldActorAnimationState {
 };
 FieldCell fieldActorDestination(const FieldActor&,const FieldTileMap&,
     const std::array<std::vector<FieldChip>,2>&);
-// Supported flat MoveCharaAction, including UpdateCharaAnimeDir and Exec order.
+// Same-layer MoveCharaAction, including UpdateCharaAnimeDir and Exec order.
 bool fieldActorMotor(FieldActor&,FieldActorAnimationState&,const FieldTileMap&,
     const std::array<std::vector<FieldChip>,2>&,const Bytes& animationTypes);
 // Original GameClass::GetParabolaY signed32 arithmetic, not a synthetic table.

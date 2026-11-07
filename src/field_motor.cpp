@@ -7,11 +7,18 @@ namespace seraph {
 namespace {
 using A=FieldActor;
 constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};
-void flat(const FieldTileMap& map,int layer) {
+const FieldTileLayer& motorLayer(const FieldTileMap& map,int layer) {
     if(map.start.width<=0 || map.start.height<=0 || map.start.width>256 || map.start.height>256 ||
        layer<0 || std::size_t(layer)>=map.layers.size()) throw Unsupported("Invalid flat actor geometry");
     const auto& l=map.layers[std::size_t(layer)];
-    if(l.wrapX || l.wrapY || !l.attributes.empty()) throw Unsupported("Actor motor wrap/attribute planes not implemented");
+    if((map.retainLegacyWrapBoundary&&(l.wrapX || l.wrapY)) || !l.attributes.empty()) throw Unsupported(fieldWrapLegacyBoundary);
+    return l;
+}
+FieldCell walkDestination(const FieldTileMap& map,FieldCell cell,unsigned direction) {
+    auto next=fieldAdjacentCell(map,cell,direction);
+    next.x=std::clamp(next.x,0,map.start.width-1);
+    next.y=std::clamp(next.y,0,map.start.height-1);
+    return next;
 }
 void sameLayer(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,FieldCell c) {
     const auto flags=fieldCellCollision(map,chips,unsigned(c.layer),c.x,c.y).effects;
@@ -34,12 +41,11 @@ int FieldActorAnimationState::tick() const {
     return int(phase);
 }
 FieldCell fieldActorDestination(const A& a,const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips) {
-    flat(map,a[A::layer]);
+    motorLayer(map,a[A::layer]);
     FieldCell cell{a[A::layer],a[A::origin]&255,(a[A::origin]>>8)&255};
     if(a[A::action]==2) {
         direction(a[A::moveDirection]);
-        cell.x=std::clamp(cell.x+dx[a[A::moveDirection]],0,map.start.width-1);
-        cell.y=std::clamp(cell.y+dy[a[A::moveDirection]],0,map.start.height-1);
+        cell=walkDestination(map,cell,unsigned(a[A::moveDirection]));
         sameLayer(map,chips,cell);
     }
     if(a[A::action]==4) {
@@ -54,7 +60,7 @@ FieldCell fieldActorDestination(const A& a,const FieldTileMap& map,const std::ar
 }
 bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMap& map,
     const std::array<std::vector<FieldChip>,2>& chips,const Bytes& types) {
-    flat(map,a[A::layer]);
+    const auto& layer=motorLayer(map,a[A::layer]);
     if(a[A::action]<0 || a[A::action]>9 || a[A::action]==7 || a[A::action]==8)
         throw Unsupported("Non-flat actor action not implemented");
     if(a[A::elapsed]<0 || a[A::elapsed]==std::numeric_limits<int>::max() || a[A::duration]<0)
@@ -66,14 +72,16 @@ bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMa
         if(walking)direction(next[A::moveDirection]);
         const auto t=std::min(next[A::elapsed],next[A::duration]);
         const auto previous=std::min(std::max(t-1,0),next[A::duration]-1);
-        const auto axis=[&](int pixel,int move,int size) {
+        const auto axis=[&](int pixel,int move,int size,bool wrap) {
             const auto delta=[&](int time){return next[A::duration]?std::int64_t(time)*move*32/next[A::duration]:0;};
-            int out=int(std::clamp(std::int64_t(pixel)-delta(previous)+delta(t),std::int64_t(16),std::int64_t(size)*32-16));
+            const auto position=std::int64_t(pixel)-delta(previous)+delta(t);
+            const std::int64_t extent=size*32;
+            int out=int(wrap?(position+extent)%extent:std::clamp(position,std::int64_t(16),extent-16));
             if(t==next[A::duration]) out=(out&~31)|16;
             return out;
         };
-        next[A::pixelX]=axis(next[A::pixelX],walking?dx[next[A::moveDirection]]:next.words[35],map.start.width);
-        next[A::pixelY]=axis(next[A::pixelY],walking?dy[next[A::moveDirection]]:next.words[36],map.start.height);
+        next[A::pixelX]=axis(next[A::pixelX],walking?dx[next[A::moveDirection]]:next.words[35],map.start.width,layer.wrapX);
+        next[A::pixelY]=axis(next[A::pixelY],walking?dy[next[A::moveDirection]]:next.words[36],map.start.height,layer.wrapY);
     }
     if(next[A::action]==4) {
         const int t=std::min(next[A::elapsed],next[A::duration]),previous=std::min(std::max(t-1,0),next[A::duration]-1);
@@ -107,13 +115,12 @@ FieldCell fieldJumpDestination(const A& a,const std::array<std::int32_t,32>& que
     const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips) {
     if(cursor<0 || cursor>a[A::commandCount] || a[A::commandCount]>32)
         throw Unsupported("Jump destination needs native moving/turning queue evaluation");
-    flat(map,a[A::layer]);
+    motorLayer(map,a[A::layer]);
     FieldCell destination{a[A::layer],a[A::x],a[A::y]};
     for(int i=cursor;i<a[A::commandCount];++i){
         const auto next=queue.at(std::size_t(i));if(next==0x31 || next==0x33)break;
         if(next>=0&&next<=3) {
-            destination.x=std::clamp(destination.x+dx[next],0,map.start.width-1);
-            destination.y=std::clamp(destination.y+dy[next],0,map.start.height-1);
+            destination=walkDestination(map,destination,unsigned(next));
             sameLayer(map,chips,destination);
         }else if((next>=4 && next<=0xa) || next==0xc || next==0xd || (next>=0x14 && next<=0x1d))
             throw Unsupported("Jump destination needs native moving/turning queue evaluation");

@@ -171,11 +171,10 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
             const unsigned dir=relative?relativeDirection(a,cmd,a[A::facing]):unsigned(cmd);
             const auto& target=actors.at(controlSlot);
             const bool coincident=cmd==0x08&&a[A::x]==target[A::x]&&a[A::y]==target[A::y];
-            constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};
             // Original validates the clamped destination, not a cell beyond the map.
             // Keep the collidable edge case explicit until the delta-based check is ported.
-            const int x=a[A::x]+dx[dir],y=a[A::y]+dy[dir];
-            if(!coincident&&(a[A::flags]&0xc40)==0xc40 && (x<0 || y<0 || x>=map.start.width || y>=map.start.height))
+            const auto destination=fieldAdjacentCell(map,cellOf(a),dir);
+            if(!coincident&&(a[A::flags]&0xc40)==0xc40 && (destination.x<0 || destination.y<0 || destination.x>=map.start.width || destination.y>=map.start.height))
                 throw Unsupported("Actor queue clamped edge collision requires destination-delta service");
             auto collision=actors.collision(map,chips);
             const auto slot=std::size_t(a[A::slot]);

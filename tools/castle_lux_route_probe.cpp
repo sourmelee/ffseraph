@@ -90,9 +90,9 @@ struct Route {
         const auto& player=s->actors->at(0);const int width=s->map.start.width,height=s->map.start.height;
         if(gx<0||gy<0||gx>=width||gy>=height)throw NavigationStop("Route goal outside current map");
         const int start=player[A::y]*width+player[A::x],goal=gy*width+gx;std::vector<int> previous(std::size_t(width)*height,-1),dirs(previous.size(),-1);std::queue<int> pending;previous.at(std::size_t(start))=start;pending.push(start);
-        auto actors=s->actors->collision(s->map,s->chipAttributes);const auto at=events(actors);constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};
+        auto actors=s->actors->collision(s->map,s->chipAttributes);const auto at=events(actors);
         while(!pending.empty()&&previous[std::size_t(goal)]<0){const int from=pending.front();pending.pop();const int x=from%width,y=from/width;actors[0].cell={player[A::layer],x,y};
-            for(unsigned d=0;d<4;++d){const int nx=x+dx[d],ny=y+dy[d];if(nx<0||ny<0||nx>=width||ny>=height)continue;const int next=ny*width+nx;if(previous[std::size_t(next)]>=0)continue;
+            for(unsigned d=0;d<4;++d){const auto cell=fieldAdjacentCell(s->map,actors[0].cell,d);if(cell.x<0||cell.y<0||cell.x>=width||cell.y>=height)continue;const int next=cell.y*width+cell.x;if(previous[std::size_t(next)]>=0)continue;
                 if(fieldMovePass(s->map,s->chipAttributes,actors,0,0,d,at)!=FieldPass::open)continue;
                 previous[std::size_t(next)]=from;dirs[std::size_t(next)]=int(d);pending.push(next);
             }

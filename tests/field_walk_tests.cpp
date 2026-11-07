@@ -53,7 +53,9 @@ void synthetic() {
     check(fieldMapPass(map,chips,0,1,1,0),"effect table index2 is force-pass");
     map.layers[0].effects[1]=19;rejects([&]{fieldMapPass(map,chips,0,1,1,0);},"unknown effect index stops");
     map.layers[0].effects.clear();chips[0][1]={15,4};check(fieldMapPass(map,chips,0,1,1,0),"map-only collision ignores layer metadata; motor retains the layer-transition boundary");
-    map.layers[0].wrapX=true;rejects([&]{fieldMapPass(map,chips,0,1,1,3);},"unsupported wrap cannot silently clamp");
+    map.layers[0].wrapX=true;map.retainLegacyWrapBoundary=true;
+    rejects([&]{fieldMapPass(map,chips,0,1,1,3);},"legacy wrap stops before checking the tiles");
+    map.retainLegacyWrapBoundary=false;
     rejects([&]{fieldWalkPosition(0,0,4,1,6);},"diagonal command rejected");
     check(fieldWalkPosition(6,10,0,1,6)==std::array<int,2>{208,331} && fieldWalkPosition(6,10,0,5,6)==std::array<int,2>{208,310} && fieldWalkPosition(6,10,0,6,6)==std::array<int,2>{208,304},"upward walk uses signed truncation and exact sixth-tick center");
     check(fieldWalkPosition(6,10,1,1,6)==std::array<int,2>{208,341} && fieldWalkPosition(6,10,2,6,6)==std::array<int,2>{176,336} && fieldWalkPosition(6,10,3,6,6)==std::array<int,2>{240,336},"down/left/right end at neighboring cell centers");

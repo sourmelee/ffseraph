@@ -101,9 +101,10 @@ void retail(const std::filesystem::path& root) {
           fieldMovePass(m,chips,actors,0,0,actors[0].facing,lookup)==FieldPass::open,
           "hidden NPC snapshot and actual appearance flags remove occupancy and event selection");
 }
-void vectors(const char* path) {
+void vectors(const char* path,bool wrapped=false) {
     std::ifstream file(path);std::string line;
-    if(!std::getline(file,line) || line!="SERAPH_COLLISION_ARM_V1") throw std::runtime_error("Missing/invalid collision fixture");
+    const auto header=wrapped?"SERAPH_COLLISION_WRAP_ARM_V1":"SERAPH_COLLISION_ARM_V1";
+    if(!std::getline(file,line) || line!=header) throw std::runtime_error("Missing/invalid collision fixture");
     int count=0;
     while(std::getline(file,line)) {
         if(line.empty()) continue;
@@ -132,10 +133,13 @@ void vectors(const char* path) {
         if(d>=4 || m.start.width!=5 || m.start.height!=5) throw std::runtime_error("Unexpected fixture geometry");
         constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};
         const auto p=actors[0].cell;const FieldCell target{p.layer,p.x+dx[d],p.y+dy[d]};
+        const int tx=wrapped?(target.x+5)%5:target.x,ty=wrapped?(target.y+5)%5:target.y;
+        m.layers[0].wrapX=wrapped && d>=2;
+        m.layers[0].wrapY=wrapped && d<2;
         m.layers[0].effects.assign(25,0);auto& tiles=m.layers[0].tiles;auto& effects=m.layers[0].effects;
         tiles.at(p.y*5+p.x)=1;effects.at(p.y*5+p.x)=std::uint8_t(sourceEffect);
-        if(target.x>=0 && target.y>=0 && target.x<5 && target.y<5) {
-            tiles.at(target.y*5+target.x)=2;effects.at(target.y*5+target.x)=std::uint8_t(destinationEffect);
+        if(tx>=0 && ty>=0 && tx<5 && ty<5) {
+            tiles.at(ty*5+tx)=2;effects.at(ty*5+tx)=std::uint8_t(destinationEffect);
         }
         std::array<std::vector<FieldChip>,2> chips;chips[0]={{15,0},source,destination};
         const FieldEventAt lookup=[&](FieldCell q){return fieldAppearingEventAt(events,actors,q,[&](const FieldEvent& e){return appears.at(e.sourceOffset);});};
@@ -148,11 +152,14 @@ void vectors(const char* path) {
             (lookActor==-1 ? !talk.look : talk.look && int(talk.look->actor)==lookActor && int(talk.look->direction)==lookDir && int(talk.look->previous)==lookPrevious);
         check(ok,"original ARM collision/interaction vector "+std::to_string(++count),true);
     }
-    check(count==768,"all768 original collision/interaction cases replayed natively");
+    check(count==(wrapped?128:768),"complete original collision/interaction fixture replayed natively");
 }
 }
 int main(int argc,char** argv) {
-    try {synthetic();if(argc<2 || argc>3) throw std::runtime_error("Expected collision fixture path and optional assets");vectors(argv[1]);if(argc==3) retail(argv[2]);}
+    try {
+        if(argc==3 && std::string(argv[1])=="--wrap") vectors(argv[2],true);
+        else {synthetic();if(argc<2 || argc>3) throw std::runtime_error("Expected collision fixture path and optional assets");vectors(argv[1]);if(argc==3) retail(argv[2]);}
+    }
     catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
     std::cout<<checks<<" collision checks, "<<failures<<" failures\n";return failures?1:0;
 }

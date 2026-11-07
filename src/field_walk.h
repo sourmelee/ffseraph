@@ -26,7 +26,9 @@ struct FieldTileMap {
     std::vector<FieldTileLayer> layers;
     bool scriptRectChanged=false;
     bool scriptOverheadChanged=false;
+    bool retainLegacyWrapBoundary=false;
 };
+inline constexpr const char* fieldWrapLegacyBoundary="Actor motor wrap/attribute planes not implemented";
 FieldTileMap fieldTileMap(const Bytes&);
 void fieldFillMapRect(FieldTileMap&,unsigned width,unsigned height,int selector,int x,int y,int value);
 struct FieldChip {std::uint32_t a=0,b=0;};

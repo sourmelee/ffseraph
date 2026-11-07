@@ -1,5 +1,15 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.172 — wrapped field movement and Northern Cave 1F
+
+The same actor and collision owners now follow each layer's wrap flags.
+Both Northern Cave Entrance captures recover from the old movement stop.
+The Mobile story replay talks to the guard, walks through the opening, and
+reaches Northern Cave 1F, map 900, at frame 23915, generation 44. The next
+stop is `0x96 SetScreenFilter` at event 0, block 0. Continue from the
+retained pair in `build/field-wrap-172/guard` with FFOracle's screen-filter
+contract. See [the movement milestone](reports/field-wrap-milestone-172.md).
+
 ## Current 0.1.171 — Cover and the Northern Cave entrance
 
 The Mobile story route passes through Chocobo Forest and clears world-map

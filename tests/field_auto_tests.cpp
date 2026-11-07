@@ -88,8 +88,8 @@ int main(int argc,char** argv){try{
     }
     require(commands==660 && dispatch==1444 && geometry==1536 && coupled==384,"incomplete NPC matrix");
     require(hits>0 && fullQueues>0,"missing passive-hit/queue specimens");
-    World w(c);w.actors.at(1)[A::id]=8;w.actors.at(1)[A::pattern]=2;w.map.layers[0].wrapX=true;
+    World w(c);w.actors.at(1)[A::id]=8;w.actors.at(1)[A::pattern]=2;w.map.layers[0].wrapX=true;w.map.retainLegacyWrapBoundary=true;
     const auto before=w.actors.at(1).words;bool refused=false;try{w.step(c,types,false,0);}catch(const Unsupported&){refused=true;}
-    require(refused && w.draws==0 && w.actors.at(1).words==before,"wrapped motor must remain bounded before RNG/actor mutation");
+    require(refused && w.draws==0 && w.actors.at(1).words==before,"legacy wrap stop precedes RNG and actor mutation");
     std::cout<<count<<" original NPC cases: "<<commands<<" command, "<<dispatch<<" dispatch, "<<geometry<<" geometry, "<<coupled<<" coupled; "<<hits<<" passive hits / "<<fullQueues<<" saturated queues\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

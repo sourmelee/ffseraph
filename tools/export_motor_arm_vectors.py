@@ -1,7 +1,14 @@
-"""Flat actor motor, destination and persistent animation clock ARM contracts."""
+"""Actor motor, destination and animation clock ARM contracts.
+
+Pass --wrap-output PATH for the seam vectors. The flat export is separate.
+"""
+import argparse
 from pathlib import Path
 import hashlib,json,random,struct,sys
 project=Path(__file__).resolve().parents[1]
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--wrap-output',type=Path)
+wrap_output=parser.parse_args().wrap_output
 sys.path[:0]=[str(project/'build/arm-oracle-deps'),str(project.parent/'Python/tools')]
 from arm_harness import ArmHarness
 library=project.parent/'Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so'
@@ -28,6 +35,37 @@ def run(s,*args):
     assert not h.calls,h.call_names()
     assert not h.null_hits,h.null_hits
     return result
+if wrap_output:
+    for direction,(x,y) in enumerate(((4,0),(4,7),(0,4),(7,4))):
+        for size in (8,1):
+            width,height=(8,size) if direction<2 else (size,8)
+            h.w32(field+0xdc18,width);h.w32(field+0xdc1c,height)
+            wrap_x,wrap_y=int(direction>=2),int(direction<2)
+            h.w8(layer+3,wrap_x);h.w8(layer+4,wrap_y)
+            a=[0]*50
+            a[0],a[3],a[4],a[7]=125,x%width,y%height,2
+            a[11],a[12],a[18],a[26],a[29],a[30]=1,3,0xc43,6,3,1
+            a[21],a[22]=a[3]*32+16,a[4]*32+16
+            a[38],a[40],a[41],a[42],a[44],a[46]=a[3]|a[4]<<8,5,4,3,1,3
+            h.write(actor,struct.pack('<50i',*a));h.write(ctrl,bytes(0xf0))
+            h.w32(ctrl+0x84,2);h.write(ctrl+0x94,struct.pack('<f',0.5));h.w8(ctrl+0x1a,1)
+            run(COMMAND,actor,direction,0)
+            for _ in range(6):
+                before=struct.unpack('<50i',h.read(actor,200))
+                seq=h.r32(ctrl+0x84,True)
+                phase,=struct.unpack('<f',h.read(ctrl+0x88,4))
+                rate,=struct.unpack('<f',h.read(ctrl+0x94,4))
+                destination=run(AFTER,actor)
+                active=run(MOTOR,actor)&1
+                after=struct.unpack('<50i',h.read(actor,200))
+                seq_out=h.r32(ctrl+0x84,True)
+                phase_out,=struct.unpack('<f',h.read(ctrl+0x88,4))
+                rate_out,=struct.unpack('<f',h.read(ctrl+0x94,4))
+                rows.append([width,height,wrap_x,wrap_y,seq,phase,rate,*before,destination,active,*after,seq_out,phase_out,rate_out])
+    payload=('SERAPH_MOTOR_WRAP_ARM_V1\n'+'\n'.join(' '.join(map(str,r)) for r in rows)+'\n').encode()
+    wrap_output.write_bytes(payload)
+    print('Exported',len(rows),'wrapped ARM motor ticks',hashlib.sha256(payload).hexdigest())
+    sys.exit(0)
 for case in range(576):
     a=[0]*50;a[0]=125;a[1]=0;a[3]=case%8;a[4]=(case//8)%8;a[6]=case%4;a[7]=2
     a[11]=1;a[12]=rng.choice([-2,-1,0,3,6]);a[15]=0;a[16]=2;a[17]=case%13

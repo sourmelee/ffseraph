@@ -1,4 +1,5 @@
 """Run original collision/interaction chains with explicit appearance/destination seams."""
+import argparse
 from pathlib import Path
 import hashlib
 import json
@@ -7,6 +8,9 @@ import struct
 import sys
 
 project=Path(__file__).resolve().parents[1]
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--wrap-output',type=Path)
+wrap_output=parser.parse_args().wrap_output
 sys.path[:0]=[str(project/'build/arm-oracle-deps'),str(project.parent/'Python/tools')]
 from arm_harness import ArmHarness
 
@@ -34,11 +38,17 @@ h.w64(field+0xf3e0,event_table)
 for i,ptr in enumerate(event_data): h.w64(event_table+i*8,ptr)
 base=field+0xc68
 rng=random.Random(20260928);rows=[];totals={};outcomes=[0,0,0];active_count=passive_count=selected_count=talk_count=look_count=0
-for case in range(768):
+for case in range(128 if wrap_output else 768):
     d=case%4;dx,dy=[(0,-1),(0,1),(-1,0),(1,0)][d]
     x,y=(2,2) if case<512 else (rng.randrange(5),rng.randrange(5))
+    if wrap_output:
+        h.w8(layer+3,d>=2);h.w8(layer+4,d<2)
+        x,y=((2,0),(2,4),(0,2),(4,2))[d]
+        if case>=96:x,y=x-dx,y-dy  # Step past a counter at the seam.
     target=(x+dx,y+dy)
-    source_a=rng.choice([0,15,1<<d]);destination_a=rng.choice([0,15,1<<(d^1)])
+    terrain=(target[0]%5,target[1]%5) if wrap_output else target
+    pass_dir=d^1 if wrap_output and case<96 else d
+    source_a=rng.choice([0,15,1<<pass_dir]);destination_a=rng.choice([0,15,1<<(pass_dir^1)])
     source_b=rng.choice([0,2,32,512]);destination_b=rng.choice([0,0,1,2,3,32,512,514])
     source_effect=rng.choice([0,0,1,2,8,11]);destination_effect=rng.choice([0,0,1,2,8,11])
     n=rng.choice([1,2,3,4]);player=rng.randrange(n)
@@ -46,7 +56,7 @@ for case in range(768):
     for i in range(n):
         if i==0: cell=(0,x,y);flags=rng.choice([0xc40,0xc40,0xc40,0x840,0x440,0xc00]);action=1
         else:
-            cell=rng.choice([(0,*target),(0,*target),(0,x,y),(1,*target),(0,4,4)])
+            cell=rng.choice([(0,*terrain),(0,*terrain),(0,x,y),(1,*terrain),(0,4,4)])
             flags=rng.choice([0xc40,0xc40,0x800,0x840,0x440,0xc00,0]);action=rng.randrange(10)
         end=rng.choice([(0,max(0,min(4,target[0])),max(0,min(4,target[1]))),(0,1,1),(1,2,2)])
         if i==0: end=cell
@@ -55,14 +65,17 @@ for case in range(768):
     for i in range(rng.randrange(5)):
         kind=rng.randrange(2)
         event_id=rng.choice(actors)[0] if kind==0 else rng.choice([100,200+i])
-        ex,ey=rng.choice([target,(x+2*dx,y+2*dy),(x,y),(0,0)])
+        ex,ey=rng.choice([terrain,(x+2*dx,y+2*dy),(x,y),(0,0)])
         events.append([event_id,kind,rng.randrange(2),rng.choice([0,0,16,1]),max(0,ex),max(0,ey),rng.choice([1,2]),rng.choice([1,2]),rng.randrange(2)])
     # Ensure all branches are exercised on clear map data as well as mixed priorities.
-    if case<96:
+    if case<(32 if wrap_output else 96):
         source_a=destination_a=15;source_b=destination_b=source_effect=destination_effect=0
         n=2;player=case%2;events=[]
         actors=[[100,0xc40,0,x,y,0,x,y,d,1,0,3],
-                [101,0xc40,0,*target,0,*target,d,(case//2)%10,(case//20)%6,3]]
+                [101,0xc40,0,*terrain,0,*terrain,d,(case//2)%10,(case//20)%6,3]]
+    if wrap_output and case>=96:
+        destination_a,destination_b,destination_effect=15,32,0
+        events=[[200,1,0,0,(x+2*dx)%5,(y+2*dy)%5,1,1,1]]
     for i,a in enumerate(actors):
         # Talk-facing flags do not change collision eligibility.
         a[1]|=[0,1,0x101][(case+i)%3]
@@ -74,9 +87,9 @@ for case in range(768):
         for off,value in [(0,event_id),(0x48,flags),(8,al),(12,ax),(16,ay),(24,face),(0x5c,d),(0x60,face),(0x64,face^1),(0x78,action),(0x44,elapsed),(0x68,duration)]: h.w32(ptr+off,value)
     h.w64(field+0x9a68,base+player*200)
     cells=[0]*25;cells[y*5+x]=1
-    if 0<=target[0]<5 and 0<=target[1]<5: cells[target[1]*5+target[0]]=2
+    if 0<=terrain[0]<5 and 0<=terrain[1]<5: cells[terrain[1]*5+terrain[0]]=2
     h.write(tiles,struct.pack('<25H',*cells));effects=[0]*25;effects[y*5+x]=source_effect
-    if 0<=target[0]<5 and 0<=target[1]<5: effects[target[1]*5+target[0]]=destination_effect
+    if 0<=terrain[0]<5 and 0<=terrain[1]<5: effects[terrain[1]*5+terrain[0]]=destination_effect
     h.write(plane,bytes(effects))
     for ptr,a,b in zip(chip_data,[15,source_a,destination_a],[0,source_b,destination_b]): h.w32(ptr+4,a);h.w32(ptr+8,b)
     h.w32(field+0xf3d8,len(events))
@@ -126,6 +139,12 @@ for case in range(768):
     rows.append(['V',5,5,d,player,source_a,source_b,destination_a,destination_b,source_effect,destination_effect,len(actors),
                  *[v for a in actors for v in a],len(events),*[v for e in events for v in e],result,found_index,found_event,selected,*triggers,*talk,*look])
 
+if wrap_output:
+    assert all(outcomes) and talk_count>=32
+    payload=('SERAPH_COLLISION_WRAP_ARM_V1\n'+'\n'.join(' '.join(map(str,r)) for r in rows)+'\n').encode()
+    wrap_output.write_bytes(payload)
+    print('Exported',len(rows),'wrapped ARM collision cases',hashlib.sha256(payload).hexdigest())
+    sys.exit(0)
 assert all(outcomes) and active_count and passive_count and selected_count and talk_count and look_count
 payload=('SERAPH_COLLISION_ARM_V1\n'+'\n'.join(' '.join(map(str,r)) for r in rows)+'\n').encode()
 (project/'tests/fixtures/field_collision_arm.txt').write_bytes(payload)

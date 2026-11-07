@@ -31,9 +31,17 @@ std::optional<FieldContactEvent> eventAt(const FieldEventAt& service,FieldCell p
 FieldCell selectionCell(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,FieldCell from,unsigned direction) {
     auto p=adjacent(from,direction);
     if(p.layer<0) throw Unsupported("Negative interaction layer");
-    if(fieldCellCollision(map,chips,unsigned(p.layer),p.x,p.y).effects&32) p=adjacent(p,direction);
+    if(fieldCellCollision(map,chips,unsigned(p.layer),p.x,p.y).effects&32) p=fieldAdjacentCell(map,p,direction);
     return p;
 }
+}
+FieldCell fieldAdjacentCell(const FieldTileMap& map,FieldCell p,unsigned direction) {
+    p=adjacent(p,direction);
+    if(p.layer<0 || std::size_t(p.layer)>=map.layers.size())return p;
+    const auto& layer=map.layers[std::size_t(p.layer)];
+    if(layer.wrapX && map.start.width>0)p.x=int((std::int64_t(p.x)+map.start.width)%map.start.width);
+    if(layer.wrapY && map.start.height>0)p.y=int((std::int64_t(p.y)+map.start.height)%map.start.height);
+    return p;
 }
 unsigned fieldDirectionToward(FieldCell from,FieldCell target) {
     const auto dx=std::int64_t(target.x)-from.x,dy=std::int64_t(target.y)-from.y;
@@ -54,7 +62,7 @@ FieldPass movePass(const FieldTileMap& map,const std::array<std::vector<FieldChi
     inventory(actors);if(player>=actors.size()) throw Unsupported("Missing controlled field actor");
     const auto& a=actors.at(mover);
     if((a.flags&0xc40)!=0xc40) return FieldPass::open; // Original bypass precedes bounds/map lookup.
-    const auto target=landing?*landing:adjacent(a.cell,direction);
+    const auto target=landing?*landing:fieldAdjacentCell(map,a.cell,direction);
     if(target.x<0 || target.y<0 || target.x>=map.start.width || target.y>=map.start.height) return FieldPass::terrain;
     if(target.layer<0)throw Unsupported("Negative field collision layer");
     if(target.layer!=a.cell.layer)throw Unsupported("Field collision requires the same owned layer");

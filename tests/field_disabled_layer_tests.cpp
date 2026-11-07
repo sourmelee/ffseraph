@@ -67,8 +67,11 @@ void retainedUnsupportedGuards() {
     auto map=blankMap();Chips chips;chips[0]={{15,0}};const auto types=animationTypes();
     for(unsigned guard=0;guard<4;++guard) {
         map=blankMap();chips[0][0].b=0;
-        if(guard==0) map.layers[0].wrapX=true;
-        if(guard==1) map.layers[0].wrapY=true;
+        if(guard<2) {
+            map.retainLegacyWrapBoundary=true;
+            map.layers[0].wrapX=guard==0;
+            map.layers[0].wrapY=guard==1;
+        }
         if(guard==2) map.layers[0].attributes.assign(9,0);
         if(guard==3) chips[0][0].b=8;
         auto a=actor();a[A::action]=2;FieldActorAnimationState clock{7,2.25f,0.5f,true};const auto before=a;const auto beforeClock=clock;

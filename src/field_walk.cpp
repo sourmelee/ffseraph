@@ -134,7 +134,7 @@ FieldCellCollision fieldCellCollision(const FieldTileMap& map,const std::array<s
                                       unsigned index,int x,int y) {
     if(index>=map.layers.size()) throw Unsupported("Walking layer outside map");
     const auto& layer=map.layers[index];
-    if(layer.wrapX || layer.wrapY || !layer.attributes.empty())
+    if((map.retainLegacyWrapBoundary&&(layer.wrapX || layer.wrapY)) || !layer.attributes.empty())
         throw Unsupported("Walking requires a flat nonwrapping layer");
     if(x<0 || y<0 || x>=map.start.width || y>=map.start.height) return {};
     const auto at=std::size_t(y)*map.start.width+x;
@@ -148,10 +148,13 @@ bool fieldMapPass(const FieldTileMap& map,const std::array<std::vector<FieldChip
     directionCheck(direction);
     if(x<0 || y<0 || x>=map.start.width || y>=map.start.height) throw Unsupported("Walking origin outside map");
     const auto a=fieldCellCollision(map,chips,index,x,y);
-    const int nx=x+dx[direction],ny=y+dy[direction];
-    if(nx<0 || ny<0 || nx>=map.start.width || ny>=map.start.height) return false;
-    const auto b=fieldCellCollision(map,chips,index,nx,ny);
-    return fieldDirectionalPass(a,b,direction);
+    const FieldCell origin{int(index),x,y};
+    const auto target=fieldAdjacentCell(map,origin,direction);
+    if(target.x<0 || target.y<0 || target.x>=map.start.width || target.y>=map.start.height) return false;
+    const auto b=fieldCellCollision(map,chips,index,target.x,target.y);
+    if(target.x==x && target.y==y)return (b.effects&3)!=1;
+    // CheckMovePass derives the pass bits from the wrapped endpoint delta.
+    return fieldDirectionalPass(a,b,fieldDirectionToward(origin,target));
 }
 bool fieldDirectionalPass(FieldCellCollision a,FieldCellCollision b,unsigned direction) {
     directionCheck(direction);
