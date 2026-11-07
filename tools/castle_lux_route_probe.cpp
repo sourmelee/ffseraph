@@ -156,6 +156,14 @@ struct Route {
         std::cout<<"MAP_DRAW overhead "<<s->map.overhead<<" script "<<s->map.scriptOverheadChanged<<" flags "<<s->map.scriptFlags<<'\n';
         const auto& choice=s->scene.yesNo;
         if(s->scene.money)std::cout<<"WALLET "<<s->scene.money->wallets.at(s->scene.money->side)<<'\n';
+        if(s->fieldShopOpen()){
+            const auto& shop=*s->fieldShop;
+            std::cout<<"SHOP "<<shop.definition.title<<" phase "<<int(shop.phase)<<" cursor "<<shop.cursor
+                <<" quantity "<<shop.quantity<<" total "<<shop.total<<" notice "<<shop.notice<<'\n';
+            for(int id:shop.rows)std::cout<<"OFFER "<<id<<" count "<<s->banks.inventory->counts.at(s->banks.inventory->activeBag).at(id)
+                <<" price "<<(shop.definition.magic&&!shop.selling()?s->battlePersistent.magic.at(id).view().i32(0x14):
+                    shop.selling()?fieldShopSellPrice(s->battlePersistent.items.at(id).view()):s->battlePersistent.items.at(id).view().i32(0x14))<<'\n';
+        }
         if(choice.active||choice.result>=0)std::cout<<"YES_NO "<<choice.active<<" cursor "<<choice.cursor<<" cancel "<<choice.allowCancel<<" result "<<choice.result<<'\n';
         std::cout<<"CONTROL battle "<<s->battleGame.current<<" field_menu "<<s->fieldMenu.active()<<" message "<<s->scene.message.active()<<" key_wait "<<s->loop->awaitingKey()<<" name "<<s->scene.nameInput.active<<" help "<<s->scene.helpInput.active<<" fade "<<s->scene.fade.state<<" system5 "<<s->banks.system5.value_or(-99)<<" sync "<<s->loop->synchronousActive()<<" mode "<<s->scene.eventMode->current<<" next "<<s->scene.eventMode->next<<" action "<<p[A::action]<<" elapsed "<<p[A::elapsed]<<" duration "<<p[A::duration]<<'\n';
         if(s->battleGame.current==4)for(unsigned slot=0;slot<13;++slot){
@@ -335,6 +343,26 @@ int main(int argc,char** argv){try{
         else if(command=="wallet"){
             int expected;row>>expected;
             check(bool(row)&&r.s->scene.money&&r.s->scene.money->wallets.at(r.s->scene.money->side)==expected,"Expected active wallet");
+        }
+        else if(command=="shop"){
+            int title,phase,item,quantity,total;row>>title>>phase>>item>>quantity>>total;
+            check(bool(row)&&r.s->fieldShopOpen(),"Expected an open shop");
+            const auto& shop=*r.s->fieldShop;
+            check(shop.definition.title==title&&int(shop.phase)==phase&&!shop.rows.empty()&&
+                shop.rows.at(shop.cursor)==item&&shop.quantity==quantity&&shop.total==total,"Expected shop quote or selection");
+        }
+        else if(command=="shop-select"){
+            int item;row>>item;check(bool(row)&&r.s->fieldShopOpen(),"Expected an open shop");
+            const auto& shop=*r.s->fieldShop;
+            check(shop.phase==FieldShop::Phase::buy||shop.phase==FieldShop::Phase::sell,"Expected a shop list");
+            const auto at=std::find(shop.rows.begin(),shop.rows.end(),item);
+            check(at!=shop.rows.end(),"Item must be present in the live shop list");
+            const int destination=int(at-shop.rows.begin());
+            while(shop.cursor!=destination) {
+                const int old=shop.cursor;const bool forward=old<destination;
+                r.tick();r.tick(shop.selling()?(forward?0x40000:0x10000):(forward?0x80000:0x20000));
+                check(shop.cursor!=old,"Ordinary keys did not move the shop selection");
+            }
         }
         else if(command=="attached-effects"){
             int count;row>>count;

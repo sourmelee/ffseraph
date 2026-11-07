@@ -104,6 +104,9 @@ public:
     FieldInitWork work;
     FieldModeWork modeWork;
     FieldMenu fieldMenu;
+    std::optional<FieldShop> fieldShop;
+    bool shopMagicPurchased=false;
+    bool fieldShopOpen()const{return fieldShop&&fieldShop->active;}
     bool systemMenusAdopted=false;
     bool formationMenusAdopted=false;
     bool abilityMenuAdopted=false;

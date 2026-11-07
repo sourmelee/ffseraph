@@ -156,10 +156,38 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     types_={{boot.data.begin()+begin,boot.data.begin()+end}};
     banks.language=1;banks.story=0;scene.effects=effectPlayer.runtime;scene.actorPalette=&resources.palette;
     scene.money=FieldMoney{{0,0},start(root).beforeStory};
+    battlePersistent.bagSide=scene.money->side;
     banks.inventory=std::make_shared<FieldItemInventory>(newGameFieldItems(start(root),boot));
     scene.addItem=[this](int item,int amount) {
         if(!banks.inventory)throw Unsupported("Field AddItem needs the persistent bag");
         addEquipmentInventoryItem(*banks.inventory,battlePersistent,item,amount);
+    };
+    scene.prepareShop=[this](FieldShopDefinition definition) {
+        if(fieldShop||!banks.language||!scene.money||!banks.inventory)
+            throw Unsupported("Shop requires the active field, wallet and bag");
+        const int title=definition.title;
+        if(title<0||std::size_t(title)>=storyMessages_.records.size())
+            throw Unsupported("Shop title is outside the chapter message table");
+        FieldShop next;
+        next.definition=std::move(definition);
+        next.title=fieldNameText(storyMessages_.records[title].text,names);
+        const auto strings=Bytes::load(root_/"system_message.msd");
+        next.currency=battleSystemMessages(strings,*banks.language).at(0xcb);
+        next.itemNames=battleLocalizedSection(strings,0x1c,2,*banks.language);
+        if(next.definition.magic)next.magicNames=battleLocalizedSection(strings,0x24,2,*banks.language);
+        for(int id:next.definition.ids) {
+            const auto& table=next.definition.magic?next.magicNames:next.itemNames;
+            if(id<=0||std::size_t(id)>=table.size()||table[id].empty())
+                throw Unsupported("Shop offer is outside its localized catalog");
+            if(next.definition.magic) {
+                if(id>=256||!battlePersistent.magic.count(id)||battlePersistent.magic.at(id).view().i32(0x14)<0)
+                    throw Unsupported("Shop offer requires an original shared spell");
+            } else if(!battlePersistent.items.count(id)||battlePersistent.items.at(id).view().u8(0x10)==25||
+                battlePersistent.items.at(id).view().i32(0x14)<0) {
+                throw Unsupported("Shop offer requires an original bag item");
+            }
+        }
+        fieldShop=std::move(next);
     };
     names.defaults=fieldMemberNames(Bytes::load(root/"system_message.msd"),1);names.members=names.defaults;scene.names=&names;
     scene.helpCatalog=fieldHelpCatalog(Bytes::load(root/"system_message.msd"),1);
@@ -759,7 +787,7 @@ void FieldStoryRuntime::moveView() {
     if(background && background->data) throw Unsupported("Live background animation scroll is not integrated");
 }
 bool FieldStoryRuntime::canOpenFieldMenu()const {
-    if(retainedBoundary || pendingService || battleGame.current!=3 || !actors || !loop || !scene.eventMode || fieldMenu.active())return false;
+    if(retainedBoundary || pendingService || battleGame.current!=3 || !actors || !loop || !scene.eventMode || fieldMenu.active() || fieldShop)return false;
     const auto& mode=*scene.eventMode;const auto& player=actors->at(0);
     const bool moving=player[A::action]>=0 && player[A::action]<9 && ((1U<<player[A::action])&0x196)!=0;
     return mode.current==0x20000 && mode.next==mode.current && player[A::state]!=4 &&
@@ -882,6 +910,19 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     try {
     const bool desktopGrid=fieldMenu.active()&&(keys&fieldMenuGridInput);
     keys&=~fieldMenuGridInput;
+    if(fieldShop&&fieldShop->active) {
+        const auto pressed=(keys&~previousMessageKeys_)|(confirm?0x100000U:0U);
+        previousMessageKeys_=keys;
+        scene.heldKeys=keys;
+        if(fieldShop->step(pressed,pressed,*scene.money,*banks.inventory,battlePersistent,[this](int id){
+            scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};
+        })) {
+            fieldShop.reset();
+            record("FieldShop.end");
+        } else if(fieldShop->phase==FieldShop::Phase::boughtMagic)shopMagicPurchased=true;
+        ++frame;
+        return {FieldOutcome::waiting,{}};
+    }
     const auto fm=fieldMenu.state.view();
     if((keys&0xc00U)&&!(fieldMenu.active()&&fieldMenu.equipmentAutoEnabled&&fm.i32(0x10)==5&&(fm.i32(0x40)==1||fm.i32(0x40)==10)))throw Unsupported("Automatic equipment keys require its active slot screen");
     const bool equip=fieldMenu.active()&&fieldMenu.equipmentEnabled&&fm.i32(0x10)==5;
@@ -1663,6 +1704,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(name=="MenuClass::MenuInit") {
             if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldMenu.systemEnabled=fieldSystemRequested_;fieldMenu.formationEnabled=fieldFormationRequested_;fieldFormationRequested_=false;fieldMenu.abilityEnabled=fieldAbilityRequested_;fieldAbilityRequested_=false;fieldMenu.jobEnabled=fieldJobRequested_;fieldJobRequested_=false;fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;fieldSystemRequested_=false;if(fieldMenu.systemEnabled)fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
             if(args.at(0)==11) {scene.helpInput.open();record("HelpMenu.open");return 0;}
+            if(args.at(0)==13&&fieldShop) {fieldShop->open();record("FieldShop.open");return 0;}
             if(args.at(0)!=15) throw Unsupported("Live menu kind requires its native owner");
             scene.nameInput.open();return 0;
         }
@@ -1705,6 +1747,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.retainDialogueControlBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 48 at event ",0)==0||legacyBoundaryValidation_.rfind("Unimplemented field opcode 49 at event ",0)==0;
         scene.retainYesNoBoundary=legacyBoundaryValidation_.rfind(fieldYesNoLegacyPrefix,0)==0;
         scene.retainFillRectBoundary=legacyBoundaryValidation_.rfind(fieldFillRectLegacyPrefix,0)==0;
+        scene.retainShopBoundary=legacyBoundaryValidation_.rfind(fieldShopLegacyPrefix,0)==0;
         scene.view.retainLegacyOverheadBoundary=legacyBoundaryValidation_==fieldMapFlagsLegacyBoundary;
         scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};

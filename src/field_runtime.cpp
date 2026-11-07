@@ -317,7 +317,7 @@ std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
     const auto& f=stack_.empty()?completedRecord_:stack_.at(index);
     return {f.event,f.block};
 }
-FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary) {
+FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary,bool retainShopBoundary) {
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
@@ -381,6 +381,13 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         return request({scriptWork_[0],scriptWork_[1]});
     }
     case 0x78:b.require(0,2);return request({b.u8(1)});
+    case 0x4f: {
+        if(retainShopBoundary)throw Unsupported(fieldShopLegacyPrefix+std::to_string(e.id())+" block "+std::to_string(frame.block));
+        auto shop=fieldShopDefinition(b);
+        const auto outcome=request({});
+        service_->shop=std::move(shop);
+        return outcome;
+    }
     case 0x3b:
         if(retainYesNoBoundary)throw Unsupported(fieldYesNoLegacyPrefix+std::to_string(e.id())+" block "+std::to_string(frame.block));
         b.require(0,6);return request({b.sbe16(1),b.u8(3),b.sbe16(4)});
@@ -704,6 +711,11 @@ void FieldMachine::applyHelpService(FieldHelpInput& input,const FieldHelpCatalog
     const auto& args=service_->arguments;input.set(args.at(0),args.at(1),args.at(2)!=0,catalog);
     menuWait_=true;mode.next=0x30004;mode.nextParameter=0;++stack_.back().block;service_.reset();
 }
+void FieldMachine::applyShopService(const std::function<void(FieldShopDefinition)>& prepare,FieldEventMode& mode) {
+    if(!service_||service_->opcode!=0x4f||!service_->shop)throw std::runtime_error("No shop request to service");
+    prepare(*service_->shop);
+    menuWait_=true;mode.next=0x30002;mode.nextParameter=0;++stack_.back().block;service_.reset();
+}
 void FieldMachine::applyNameService(FieldNameInput& input,FieldNames& names,const std::function<std::string(int,const FieldNames&)>& parse,FieldEventMode& mode) {
     if(!service_ || service_->opcode!=0x6c) throw std::runtime_error("No name-input request to service");
     const auto& a=service_->arguments;input.set(a.at(0),a.at(1),a.at(2),a.at(3),names,parse);
@@ -972,7 +984,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             }
             trace_.push_back(vm.location());FieldOutcome outcome;
             executingRoot_=i;
-            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary);} catch(const Unsupported& e) {
+            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary,services.retainShopBoundary);} catch(const Unsupported& e) {
                 executingRoot_.reset();
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }
@@ -1005,6 +1017,10 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                 }
                 if(vm.service()->opcode==0x76 && !services.helpCatalog.columns.empty() && services.eventMode) {
                     vm.applyHelpService(services.helpInput,services.helpCatalog,*services.eventMode);
+                    return {FieldOutcome::waiting,{}};
+                }
+                if(vm.service()->opcode==0x4f&&services.prepareShop&&services.eventMode) {
+                    vm.applyShopService(services.prepareShop,*services.eventMode);
                     return {FieldOutcome::waiting,{}};
                 }
                 if(vm.service()->opcode==0x6c && services.names && services.nameText && services.eventMode) {

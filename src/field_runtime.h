@@ -13,6 +13,7 @@
 #include "field_member_reference.h"
 #include "field_party_ops.h"
 #include "field_battle.h"
+#include "field_shop.h"
 #include <memory>
 
 namespace seraph {
@@ -128,13 +129,14 @@ struct FieldService {
     std::vector<std::int32_t> arguments;
     std::optional<SentenceCommand> sentence;
     std::optional<FieldEffectCommand> effect;
+    std::optional<FieldShopDefinition> shop;
 };
 // A single original root/call stack. Cross-root arbitration is a separate boundary.
 class FieldMachine {
 public:
     FieldMachine(std::vector<FieldEvent> localAndCommon,int eventId,int block=0);
     FieldLocation location() const;
-    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false);
+    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false,bool retainShopBoundary=false);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
     bool tickWait(const PaletteControllers* palettes=nullptr,std::vector<FieldTrigger>* triggers=nullptr,
         FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr,const FieldActors* actors=nullptr);
@@ -154,6 +156,7 @@ public:
     void applyPartyMemberService(FieldPartyTable&,const std::function<void()>& afterMutation={});
     void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
     void applyHelpService(FieldHelpInput&,const FieldHelpCatalog&,FieldEventMode&);
+    void applyShopService(const std::function<void(FieldShopDefinition)>&,FieldEventMode&);
     void applyBattleService(BattleEncounter&,const FieldBanks&,const Bytes&,int bank,int partyCount,const FormationSource&,FieldEventMode&,int root);
     const std::array<std::int32_t,10>& scriptWork() const {return scriptWork_;}
     std::optional<int> actorWaitOwner() const {return actorWait_;}
@@ -263,6 +266,8 @@ struct FieldSceneServices {
     std::function<void()> moveMapName;
     bool retainMapNameBoundary=false; // Archived failed-state validation only.
     bool retainFillRectBoundary=false;
+    bool retainShopBoundary=false;
+    std::function<void(FieldShopDefinition)> prepareShop;
     std::function<void(unsigned,int)> dialogueControl;
     bool retainDialogueControlBoundary=false; // Archived failed-state validation only.
     FieldNames* names=nullptr;

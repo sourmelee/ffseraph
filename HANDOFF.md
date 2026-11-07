@@ -1,5 +1,19 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.170 — retail shops and departure from Castle Lux
+
+The shared shop owner handles field opcode `0x4f` with the live gil,
+bag and shared spell records. The two retained Mobile shops on map 503
+now reopen and return control after ordinary purchases. The armorer
+route also verifies a pending-quote replay and a completed sale.
+Tab switches between Buy and Sell.
+
+The main Mobile route leaves the throne room and walks through maps
+602, 601 and 600 to the world map. Continue from
+`build/lux-shops-170/castle-exit/route-next.ffs`, frame 20440,
+map 1, generation 36, at (67, 67).
+See [the shop milestone](reports/lux-shops-milestone-170.md).
+
 ## Current 0.1.169 — manual play and captured stops
 
 Opening Preview writes `stop-history.log` beside the automatic stop
