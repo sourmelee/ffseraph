@@ -1,5 +1,16 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.173 — screen filters and the Northern Cave stairs
+
+Field opcode `0x96` now owns the original side curtains, circular
+vignette and clear operation. The archived Mobile stop on Northern Cave
+1F recovers to field control at (15, 30), frame 23943. Walking toward the
+stairs reaches (17, 28), layer 1, frame 23967. The north step targets a
+tile whose effect selects layer 0, which the actor motor currently
+retains. Continue from `build/screen-filter-173/cave-route`. The next
+batch is terrain-driven actor layer changes in destination and motor
+ownership. See [the screen-filter milestone](reports/screen-filter-milestone-173.md).
+
 ## Current 0.1.172 — wrapped field movement and Northern Cave 1F
 
 The same actor and collision owners now follow each layer's wrap flags.

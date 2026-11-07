@@ -12,9 +12,8 @@ struct Transform {
     Point at(double a,double b) const {const auto p=linear(a,b);return {origin.x+p.x,origin.y+p.y};}
 };
 
-float rimSine(int step) {
-    // FillCircle advances by 22.5 degrees per vertex, regardless of count.
-    const auto angle=(step%16)*180;
+float effectSine(int index) {
+    const auto angle=(index%2880+2880)%2880;
     const auto half=angle%1440;
     return (angle<1440?1.f:-1.f)*originalEffectSineTable[std::min(half,1440-half)];
 }
@@ -22,20 +21,20 @@ float rimSine(int step) {
 double edge(Point a,Point b,Point p) {return (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);}
 bool covered(double e,Point a,Point b) {return e>0 || (e==0&&(b.y<a.y||(b.y==a.y&&b.x>a.x)));}
 
-void drawCircleFan(ImagePixels& out,const Transform& m,double radius,int count,std::uint32_t rim,std::uint32_t centre,int blend) {
-    if(count<3 || count>64 || !std::isfinite(radius) || radius<0) throw Unsupported("Invalid field effect circle geometry");
+template<class Vertex>
+void drawColorFan(ImagePixels& out,Point o,int count,std::uint32_t rim,std::uint32_t centre,int blend,
+                  const std::array<int,4>& clip,Vertex vertex) {
     const auto channel=[](std::uint32_t rgba,unsigned shift){return double((rgba>>shift)&255U)/255.0;};
     const auto render=[&](Point a,Point b) {
-        const auto o=m.origin;
         for(auto p:{a,b,o}) if(!std::isfinite(p.x)||!std::isfinite(p.y)||std::abs(p.x)>1000000||std::abs(p.y)>1000000)
             throw Unsupported("Field effect circle is outside the supported coordinate range");
         auto area=edge(o,a,b);
         if(area==0) return;
         if(area<0) {std::swap(a,b);area=-area;}
-        const int left=std::max(0,int(std::floor(std::min({a.x,b.x,o.x}))));
-        const int top=std::max(0,int(std::floor(std::min({a.y,b.y,o.y}))));
-        const int right=std::min(out.width,int(std::ceil(std::max({a.x,b.x,o.x}))));
-        const int bottom=std::min(out.height,int(std::ceil(std::max({a.y,b.y,o.y}))));
+        const int left=std::max(clip[0],int(std::floor(std::min({a.x,b.x,o.x}))));
+        const int top=std::max(clip[1],int(std::floor(std::min({a.y,b.y,o.y}))));
+        const int right=std::min(clip[2],int(std::ceil(std::max({a.x,b.x,o.x}))));
+        const int bottom=std::min(clip[3],int(std::ceil(std::max({a.y,b.y,o.y}))));
         for(int y=top;y<bottom;++y) for(int x=left;x<right;++x) {
             const Point pixel{x+0.5,y+0.5};
             const double e0=edge(a,b,pixel),e1=edge(b,o,pixel),e2=edge(o,a,pixel);
@@ -58,15 +57,45 @@ void drawCircleFan(ImagePixels& out,const Transform& m,double radius,int count,s
             }
         }
     };
-    const Point first=m.at(radius,0);
+    const Point first=vertex(0);
     Point previous=first;
     for(int i=1;i<count;++i) {
-        const auto next=m.at(radius*rimSine(i+4),radius*rimSine(i));
+        const auto next=vertex(i);
         render(previous,next);
         previous=next;
     }
     render(previous,first);
 }
+void drawCircleFan(ImagePixels& out,const Transform& m,double radius,int count,std::uint32_t rim,std::uint32_t centre,int blend) {
+    if(count<3 || count>64 || !std::isfinite(radius) || radius<0) throw Unsupported("Invalid field effect circle geometry");
+    drawColorFan(out,m.origin,count,rim,centre,blend,{0,0,out.width,out.height},[&](int i){
+        return i==0?m.at(radius,0):m.at(radius*effectSine((i+4)*180),radius*effectSine(i*180));
+    });
+}
+}
+
+const std::array<std::array<float,2>,16>& fieldVignetteRim() {
+    static const auto vertices=[] {
+        std::array<std::array<float,2>,16> rim{};
+        float angle=0;
+        for(auto& vertex:rim) {
+            const float sine=angle*57.29578f;
+            const float negativeCosineAngle=angle*-57.29578f;
+            const float cosine=negativeCosineAngle+90.0f;
+            vertex={std::fma(effectSine(int(cosine*8)),381.1809f,320.0f),
+                    std::fma(effectSine(int(sine*8)),381.1809f,192.0f)};
+            angle+=0.3926991f;
+        }
+        return rim;
+    }();
+    return vertices;
+}
+void drawFieldVignette(ImagePixels& out,int originX,int originY,std::uint32_t centre,std::uint32_t rim) {
+    const auto& vertices=fieldVignetteRim();
+    const std::array<int,4> clip{std::max(0,-originX),std::max(0,-originY),std::min(out.width,640-originX),std::min(out.height,384-originY)};
+    drawColorFan(out,{320.0-originX,192.0-originY},int(vertices.size()),rim,centre,1,clip,[&](int i){
+        return Point{double(vertices[i][0])-originX,double(vertices[i][1])-originY};
+    });
 }
 
 FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int language) {

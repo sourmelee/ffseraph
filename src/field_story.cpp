@@ -366,7 +366,7 @@ void FieldStoryRuntime::releaseProcess() {
     for(auto& a:characterAnimations) a.release();record("ReleaseCharacterAnimations");
     for(auto& f:farAnimations) f.reset();record("ReleaseFar");
     background.reset();record("ReleaseBGLayerAnime");
-    work.screenFilter=false;record("ReleaseScreenFilter");
+    if(scene.screenFilter)scene.screenFilter->kind=0;record("ReleaseScreenFilter");
     work.dialogueLines.clear();work.dialogueWidths.clear();work.dialogue.fill(0);work.dialogue[3]=6;record("ReleaseMessage");
     scene.message={};scene.message.words[FieldMessage::flags]=6;
     scene.yesNo={};
@@ -499,7 +499,7 @@ void FieldStoryRuntime::initInit() {
     // InitScrollInfo iterates the released layer count (zero). InitScroll
     // allocates the destination's array later during LoadMap.
     if(!map.layers.empty()) throw std::logic_error("InitScrollInfo after ReleaseMap");record("InitScrollInfo");
-    work.screenFilter=false;record("InitScreenFilter");
+    if(scene.screenFilter)scene.screenFilter->kind=0;record("InitScreenFilter");
     work.messageSkipMode=false;work.dialogue.fill(0);work.dialogue[3]=6;
     work.select={};record("InitSelectInfo");
     scene.sentences={};record("InitSentence");record("InitSentenceInfo");
@@ -1771,6 +1771,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.retainYesNoBoundary=legacyBoundaryValidation_.rfind(fieldYesNoLegacyPrefix,0)==0;
         scene.retainFillRectBoundary=legacyBoundaryValidation_.rfind(fieldFillRectLegacyPrefix,0)==0;
         scene.retainShopBoundary=legacyBoundaryValidation_.rfind(fieldShopLegacyPrefix,0)==0;
+        scene.retainScreenFilterBoundary=legacyBoundaryValidation_.rfind(fieldScreenFilterLegacyPrefix,0)==0;
         scene.view.retainLegacyOverheadBoundary=legacyBoundaryValidation_==fieldMapFlagsLegacyBoundary;
         scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};

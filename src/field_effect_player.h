@@ -1,6 +1,8 @@
 #pragma once
 #include "effect_runtime.h"
 namespace seraph {
+const std::array<std::array<float,2>,16>& fieldVignetteRim();
+void drawFieldVignette(ImagePixels&,int originX,int originY,std::uint32_t centre,std::uint32_t rim);
 // Scene asset bindings for screen effects and actor-attached primitives.
 class FieldEffectPlayer {
 public:

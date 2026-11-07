@@ -1,6 +1,7 @@
 #include "field_story_render.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace seraph {
 namespace {
@@ -162,10 +163,7 @@ void overlay(ImagePixels& dst,std::uint32_t rgba,unsigned alpha) {
         dst.rgba[i+k]=std::uint8_t((((rgba>>(24-8*k))&255U)*alpha+dst.rgba[i+k]*(255-alpha)+127)/255);
 }
 }
-FieldStoryImage renderFieldStory(const FieldStoryRuntime& s,const Bytes& c) {
-    return renderFieldStoryArea(s,c,{});
-}
-FieldStoryImage renderFieldStoryArea(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area) {
+static FieldStoryImage renderFieldMap(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area) {
     if(area.width<1 || area.height<1 || area.width>16384 || area.height>16384)throw Unsupported("Invalid field presentation area");
     if(s.fieldSceneReleased && s.battleGame.current==3) {
         FieldStoryImage out;out.pixels={640,384,std::vector<std::uint8_t>(640*384*4)};
@@ -216,6 +214,69 @@ FieldStoryImage renderFieldStoryArea(const FieldStoryRuntime& s,const Bytes& c,F
     return out;
     } catch(const std::exception& e) {throw Unsupported("Field presentation frame "+std::to_string(s.frame)+" Map "+std::to_string(s.mapId)+": "+e.what());}
 }
+std::vector<FieldFilterDraw> fieldScreenFilterDraws(const FieldScreenFilter& filter) {
+    std::vector<FieldFilterDraw> result;
+    if(filter.kind!=1 && filter.kind!=2)return result;
+    float strength=0;std::memcpy(&strength,&filter.strengthBits,sizeof(strength));
+    const float first=strength<1.0f?strength:1.0f;
+    const float remainder=strength-1.0f;
+    const float second=std::min(1.0f,remainder>0.0f?remainder:0.0f);
+    const auto trunc=[](float n) {
+        if(std::isnan(n))return 0;
+        if(double(n)>=INT32_MAX)return INT32_MAX;
+        if(double(n)<=INT32_MIN)return INT32_MIN;
+        return int(n);
+    };
+    const auto rgb=filter.color&0xffffff00U;
+    const float alpha=float(filter.color&255);
+    const int secondAlpha=trunc(second*alpha);
+    if(filter.kind==2) {
+        result.push_back({0,0,rgb,rgb|std::uint32_t(trunc(first*alpha))});
+        if(secondAlpha>0)result.push_back({0,0,rgb,rgb|std::uint32_t(secondAlpha)});
+    } else {
+        const int reach=trunc(first*320.0f);
+        const auto pair=[&](std::uint32_t color){
+            result.push_back({-1,fieldCalculate(reach,1,1),color,rgb});
+            result.push_back({fieldCalculate(639,2,reach),641,rgb,color});
+        };
+        pair(filter.color);
+        if(secondAlpha>0)pair(rgb|std::uint32_t(secondAlpha));
+    }
+    return result;
+}
+void drawFieldScreenFilter(ImagePixels& pixels,const FieldScreenFilter& filter,FieldRenderArea area) {
+    for(const auto& draw:fieldScreenFilterDraws(filter)) {
+        if(filter.kind==2) {
+            drawFieldVignette(pixels,area.x,area.y,draw.startColor,draw.endColor);
+            continue;
+        }
+        const int left=std::max({0,area.x,std::min(draw.x,draw.endX)});
+        const int right=std::min({640,area.x+pixels.width,std::max(draw.x,draw.endX)});
+        const int top=std::max(0,area.y),bottom=std::min(384,area.y+pixels.height);
+        const double width=double(draw.endX)-draw.x;
+        for(int x=left;x<right;++x) {
+            const double t=(double(x)+0.5-draw.x)/width;
+            const double alpha=(double(draw.startColor&255)*(1-t)+double(draw.endColor&255)*t)/255.0;
+            if(alpha<=0.01)continue;
+            for(int y=top;y<bottom;++y) {
+                const auto offset=(std::size_t(y-area.y)*pixels.width+x-area.x)*4;
+                for(unsigned c=0;c<3;++c) {
+                    const double source=(draw.startColor>>(24-8*c))&255U;
+                    pixels.rgba[offset+c]=std::uint8_t(std::lround(source*alpha+pixels.rgba[offset+c]*(1-alpha)));
+                }
+            }
+        }
+    }
+}
+FieldStoryImage renderFieldStory(const FieldStoryRuntime& s,const Bytes& c) {
+    return renderFieldStoryArea(s,c,{});
+}
+FieldStoryImage renderFieldStoryArea(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area) {
+    auto out=renderFieldMap(s,c,area);
+    if(s.scene.screenFilter && !s.fieldSceneReleased && !s.battleOpeningStage)
+        drawFieldScreenFilter(out.pixels,*s.scene.screenFilter,area);
+    return out;
+}
 ImagePixels fieldZoomPixels(const ImagePixels& in,int zoom) {
     if(zoom<=0 || in.width<=0 || in.height<=0 || in.rgba.size()!=std::size_t(in.width)*in.height*4)
         throw Unsupported("Field zoom drawing requires a positive owned image and zoom");
@@ -237,7 +298,7 @@ FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c) {
     return renderFieldView(s,c,{});
 }
 FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area) {
-    auto out=renderFieldStoryArea(s,c,area);
+    auto out=renderFieldMap(s,c,area);
     if(s.work.miniMapMode==1 && !s.fieldSceneReleased && !s.battleOpeningStage) {
         // Desktop world-map presentation uses the closest whole-pixel zoom.
         // Preserve the original controller/camera values in the live owners.
@@ -255,6 +316,8 @@ FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c,FieldR
             }
         }
     }
+    if(s.scene.screenFilter && !s.fieldSceneReleased && !s.battleOpeningStage)
+        drawFieldScreenFilter(out.pixels,*s.scene.screenFilter,area);
     return out;
 }
 void drawFieldFade(ImagePixels& out,const FieldFade& fade,const Bytes& c) {

@@ -50,7 +50,7 @@ struct FieldInitWork {
     std::array<int,16> shake{}; // da70..daaf
     std::array<int,12> farWork{}; // db18..db47
     std::array<int,8> background{}; // db68..db87
-    bool screenFilter=false,messageSkipMode=false;
+    bool messageSkipMode=false;
     bool mapNameEnabled=false,headerMapNameEnabled=false,noEventStart=false,autoSavePending=false;
     int mapNameId=0;
     bool mapNameScripted=false; // New event owner enters fingerprints only after ShowMapName.

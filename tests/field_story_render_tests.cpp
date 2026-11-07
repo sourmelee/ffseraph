@@ -1,10 +1,83 @@
 #include "field_story_render.h"
 #include <algorithm>
+#include <cstring>
+#include <fstream>
 #include <iostream>
 #include <set>
+#include <sstream>
 using namespace seraph;
 namespace {
 void require(bool ok,const char* message) {if(!ok) throw std::runtime_error(message);}
+void filterPackets(std::istream& row) {
+    std::string hex;row>>hex;
+    require(hex.size()==44,"Screen-filter packet length");
+    FieldEvent event{};
+    std::vector<std::uint8_t> packet;
+    for(std::size_t i=0;i<hex.size();i+=2)packet.push_back(std::uint8_t(std::stoi(hex.substr(i,2),nullptr,16)));
+    event.commands={{0,std::move(packet)},{0,{0x57}}};
+    Bytes constants;constants.data.resize(256);
+    FieldBanks banks(0);FieldSceneServices scene(constants);FieldMachine vm({event},0);
+    require(vm.step(banks)==FieldOutcome::service && vm.service() && scene.apply(*vm.service()),"Screen-filter service dispatch");
+    vm.completeService();
+    require(vm.location().block==1 && !vm.waiting() && vm.step(banks)==FieldOutcome::finished,"Screen filter continues in the same VM tick");
+    FieldScreenFilter expected;
+    row>>expected.kind>>expected.color>>expected.strengthBits>>expected.flags[0]>>expected.flags[1]>>expected.flags[2]>>expected.word>>expected.floatBits;
+    const auto& f=*scene.screenFilter;
+    require(f.kind==expected.kind && f.color==expected.color && f.strengthBits==expected.strengthBits && f.flags==expected.flags &&
+            f.word==expected.word && f.floatBits==expected.floatBits,"Screen-filter state differs from ARM");
+}
+void filterDraws(std::istream& row) {
+    FieldScreenFilter filter;std::size_t count=0;
+    row>>filter.kind>>filter.color>>filter.strengthBits>>count;
+    const auto draws=fieldScreenFilterDraws(filter);
+    require(draws.size()==count,"Screen-filter pass count differs from ARM");
+    for(const auto& d:draws) {
+        FieldFilterDraw expected;row>>expected.x>>expected.endX>>expected.startColor>>expected.endColor;
+        require(d.x==expected.x && d.endX==expected.endX && d.startColor==expected.startColor && d.endColor==expected.endColor,
+                "Screen-filter draw differs from ARM");
+    }
+}
+void filterFixture(const char* path) {
+    std::ifstream in(path);std::string line;
+    require(bool(std::getline(in,line)) && line=="SERAPH_SCREEN_FILTER_ARM_V1","Missing screen-filter fixture");
+    unsigned packets=0,draws=0,geometry=0;
+    while(std::getline(in,line)) {
+        std::istringstream row(line);char kind=0;row>>kind;
+        if(kind=='P') {filterPackets(row);++packets;}
+        else if(kind=='D') {filterDraws(row);++draws;}
+        else if(kind=='G') {
+            for(const auto& vertex:fieldVignetteRim()) for(float axis:vertex) {
+                std::uint32_t expected=0,bits=0;row>>expected;
+                std::memcpy(&bits,&axis,sizeof(bits));
+                require(bits==expected,"Screen-filter vignette vertex differs from ARM");
+            }
+            ++geometry;
+        } else throw std::runtime_error("Invalid screen-filter fixture row");
+        std::string suffix;require(bool(row) && !(row>>suffix),"Truncated screen-filter fixture or extra columns");
+    }
+    require(packets==18 && draws==100 && geometry==1,"Incomplete screen-filter fixture");
+    std::cout<<packets<<" ARM packet writes and "<<draws<<" ARM draw cases passed, including 16 exact rim vertices\n";
+}
+void filterPixels() {
+    const auto canvas=[](int width,int height){return ImagePixels{width,height,std::vector<std::uint8_t>(std::size_t(width)*height*4,255)};};
+    const auto shade=[](const ImagePixels& p,int x,int y){return p.rgba[(std::size_t(y)*p.width+x)*4];};
+    auto image=canvas(640,384);
+    FieldScreenFilter f{2,0xff,0x3f800000};
+    drawFieldScreenFilter(image,f,{});
+    require(shade(image,320,192)==255 && shade(image,10,10)<shade(image,160,192),"Vignette shades the edge and preserves its transparent center");
+    auto cropped=canvas(40,20);
+    drawFieldScreenFilter(cropped,f,{-20,-10,40,20});
+    require(shade(cropped,0,0)==255 && shade(cropped,39,19)==shade(image,19,9),"Vignette uses viewport coordinates and clips the debug surround");
+    f.kind=1;f.strengthBits=0x3f000000;
+    image=canvas(640,384);
+    drawFieldScreenFilter(image,f,{});
+    require(shade(image,319,192)==255 && shade(image,0,192)<shade(image,40,192) && shade(image,639,192)<shade(image,600,192),"Both curtains shade toward the screen edge");
+    const auto once=shade(image,0,192);
+    f.strengthBits=0x3fc00000;
+    image=canvas(640,384);
+    drawFieldScreenFilter(image,f,{});
+    require(shade(image,0,192)<=once && shade(image,100,192)<shade(image,220,192),"Curtain second pass and width follow the original strength");
+}
 void fade() {
     Bytes c;c.data.resize(0x100);c.data[0x69]=1;
     FieldFade f;f.state=2;f.type=0;f.color=0x000000ff;f.progress=5;f.duration=10;
@@ -84,6 +157,10 @@ void live(const std::filesystem::path& root) {
 }
 }
 int main(int argc,char** argv) {
-    try {require(argc==2,"Expected original assets");fade();background(argv[1]);live(argv[1]);std::cout<<"3 grouped presentation/live corridor cases, 0 failures\n";return 0;}
+    try {
+        if(argc==3 && std::string(argv[1])=="--filter") {filterFixture(argv[2]);filterPixels();return 0;}
+        require(argc==2,"Expected original assets");fade();background(argv[1]);live(argv[1]);
+        std::cout<<"3 grouped presentation/live corridor cases, 0 failures\n";return 0;
+    }
     catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

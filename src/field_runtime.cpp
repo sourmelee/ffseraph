@@ -317,7 +317,7 @@ std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
     const auto& f=stack_.empty()?completedRecord_:stack_.at(index);
     return {f.event,f.block};
 }
-FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary,bool retainShopBoundary) {
+FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary,bool retainShopBoundary,bool retainScreenFilterBoundary) {
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
@@ -494,6 +494,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     case 0x2a:
         b.require(0,10);return request({b.u8(1),b.u8(2),b.u8(3),b.u8(4),b.u8(5),b.u8(6),b.sbe16(7),int(b.u8(9)!=0)});
     case 0x74:b.require(0,4);return request({b.u8(1),b.sbe16(2)});
+    case 0x96:
+        if(retainScreenFilterBoundary)throw Unsupported(fieldScreenFilterLegacyPrefix+std::to_string(e.id())+" block "+std::to_string(frame.block));
+        b.require(0,22);
+        return request({b.u8(1),std::int32_t(b.be32(2)),std::int32_t(b.be32(6)),b.u8(10)!=0,b.u8(11)!=0,b.sbe16(12)!=0,
+            std::int32_t(b.be32(14)),std::int32_t(b.be32(18))});
     case 0xa1:b.require(0,2);return request({b.u8(1)});
     case 0x41: {
         b.require(0,12);std::vector<std::int32_t> args;
@@ -871,6 +876,12 @@ void FieldMachine::applyMapChangeService(FieldMapChange& change,FieldEventMode& 
     ++stack_.back().block;service_.reset();
 }
 bool FieldSceneServices::apply(const FieldService& request) {
+    if(request.opcode==0x96) {
+        const auto& a=request.arguments;
+        screenFilter=FieldScreenFilter{a.at(0),std::uint32_t(a.at(1)),std::uint32_t(a.at(2)),
+            {a.at(3)!=0,a.at(4)!=0,a.at(5)!=0},std::uint32_t(a.at(6)),std::uint32_t(a.at(7))};
+        return true;
+    }
     if(request.opcode==0x75) {
         soundReservation=FieldSoundReservation{request.arguments.at(0),1,false,true};return true;
     }
@@ -984,7 +995,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             }
             trace_.push_back(vm.location());FieldOutcome outcome;
             executingRoot_=i;
-            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary,services.retainShopBoundary);} catch(const Unsupported& e) {
+            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary,services.retainShopBoundary,services.retainScreenFilterBoundary);} catch(const Unsupported& e) {
                 executingRoot_.reset();
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }

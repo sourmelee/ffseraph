@@ -136,7 +136,7 @@ class FieldMachine {
 public:
     FieldMachine(std::vector<FieldEvent> localAndCommon,int eventId,int block=0);
     FieldLocation location() const;
-    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false,bool retainShopBoundary=false);
+    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false,bool retainShopBoundary=false,bool retainScreenFilterBoundary=false);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
     bool tickWait(const PaletteControllers* palettes=nullptr,std::vector<FieldTrigger>* triggers=nullptr,
         FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr,const FieldActors* actors=nullptr);
@@ -222,6 +222,13 @@ struct FieldSoundReservation {
 };
 struct FieldSoundEffectReservation {int id=0,kind=2;bool pending=true,reused=false;};
 struct FieldEncounterEffect {int kind=0,elapsed=0,duration=0,fadeStart=0,flags=0,fieldFba0=0;};
+struct FieldScreenFilter {
+    int kind=0;
+    std::uint32_t color=0,strengthBits=0;
+    std::array<bool,3> flags{};
+    std::uint32_t word=0,floatBits=0;
+};
+inline constexpr const char* fieldScreenFilterLegacyPrefix="Unimplemented field opcode 150 at event ";
 struct FieldMoney {
     std::array<std::int32_t,2> wallets{}; // GameClass+21488/+2148c, initialized by InitGameData.
     unsigned side=0; // GameClass+21730, from scenario BeforeStory.
@@ -249,6 +256,8 @@ struct FieldSceneServices {
     FieldPaletteScene* actorPalette=nullptr;
     FieldPaletteScene* paletteState() {return actorPalette ? actorPalette : palette ? &*palette : nullptr;}
     FieldFade fade;
+    std::optional<FieldScreenFilter> screenFilter;
+    bool retainScreenFilterBoundary=false;
     bool scriptFlashOwned=false; // Adoption marker; historical fingerprints remain exact before0x2b.
     bool retainFlashBoundary=false; // Archived complete-failure verification only.
     std::array<int,16>* shake=nullptr; // Borrow original InitShakeInfo work for the scene lifetime.
