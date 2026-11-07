@@ -153,6 +153,7 @@ struct Route {
     void inspect(){
         const auto& p=s->actors->at(0);std::cout<<"STATE "<<s->frame<<" map "<<s->mapId<<" generation "<<s->mapGeneration<<" player "<<p[A::x]<<','<<p[A::y]<<" layer "<<p[A::layer]<<" flags "<<p[A::flags]<<" ready "<<ready()<<'\n';
         std::cout<<"FLASH owned "<<s->scene.scriptFlashOwned<<" count "<<s->scene.fade.flashCount<<" color "<<s->scene.fade.flashColor<<" waiters "<<s->loop->flashWaitingRoots().size()<<'\n';
+        std::cout<<"MAP_DRAW overhead "<<s->map.overhead<<" script "<<s->map.scriptOverheadChanged<<" flags "<<s->map.scriptFlags<<'\n';
         const auto& choice=s->scene.yesNo;
         if(s->scene.money)std::cout<<"WALLET "<<s->scene.money->wallets.at(s->scene.money->side)<<'\n';
         if(choice.active||choice.result>=0)std::cout<<"YES_NO "<<choice.active<<" cursor "<<choice.cursor<<" cancel "<<choice.allowCancel<<" result "<<choice.result<<'\n';

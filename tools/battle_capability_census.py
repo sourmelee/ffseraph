@@ -160,7 +160,7 @@ def main():
     parser.add_argument('--work', type=Path, default=R / 'build/battle-capability-census')
     parser.add_argument('--no-build', action='store_true')
     parser.add_argument('--implementation', action='store_true', help='Measure a reviewed implementation; requires a separate output folder')
-    parser.add_argument('--implementation-runtime', choices=['0.1.151', '0.1.152', '0.1.153', '0.1.154', '0.1.155', '0.1.156', '0.1.157', '0.1.158', '0.1.159', '0.1.160', '0.1.161', '0.1.162', '0.1.163', '0.1.164', '0.1.165', '0.1.166', '0.1.167'], default='0.1.151', help='Explicit reviewed runtime; historical reproduction defaults to 0.1.151')
+    parser.add_argument('--implementation-runtime', choices=['0.1.151', '0.1.152', '0.1.153', '0.1.154', '0.1.155', '0.1.156', '0.1.157', '0.1.158', '0.1.159', '0.1.160', '0.1.161', '0.1.162', '0.1.163', '0.1.164', '0.1.165', '0.1.166', '0.1.167', '0.1.168'], default='0.1.151', help='Explicit reviewed runtime; historical reproduction defaults to 0.1.151')
     parser.add_argument('--implementation-date', default='2026-11-04', help='Recorded milestone date; preserve the historical default for reproduction')
     parser.add_argument('--player-save-observation', type=Path, help='Explicit original/current hashes and retained snapshot for an externally updated real save; historical defaults stay strict')
     parser.add_argument('--expected-seraph-head', default='7b3b382969978880ea30f5435aba0a69d947686f', help='Explicit reviewed implementation HEAD, including committed milestone reproduction')

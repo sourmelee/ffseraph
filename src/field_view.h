@@ -5,9 +5,9 @@ namespace seraph {
 class FieldActors;
 struct FieldTileMap;
 struct FieldService;
+inline constexpr char fieldMapFlagsLegacyBoundary[]="Map flag selection requires unsupported field owners";
 // Borrowed live owners. Camera selection is separate from control ownership.
-// Immediate oblique, deferred minimap toggle and map options0x200/0x1000 are supported;
-// timed view changes and other map flags retain their original boundaries.
+// Map options control the overhead layer threshold, minimap and camera offsets.
 struct FieldViewServices {
     FieldActors* actors=nullptr;
     FieldTileMap* map=nullptr;
@@ -16,7 +16,9 @@ struct FieldViewServices {
     const Bytes* constants=nullptr;
     int* currentMode=nullptr;
     int* nextMode=nullptr;
-    bool apply(const FieldService&) const;
+    bool retainLegacyOverheadBoundary=false;
+    bool legacyOverheadBoundaryEncountered=false;
+    bool apply(const FieldService&);
 };
 // MoveFarScroll: accumulate first-layer camera deltas, then original signed remainders.
 void fieldFarScroll(std::array<int,12>&,int sequences,unsigned factor,

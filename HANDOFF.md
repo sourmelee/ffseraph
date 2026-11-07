@@ -1,5 +1,14 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.168 — Castle Lux throne-room audience
+
+The Mobile route crosses 701, returns to Castle Lux on 602 and enters
+the throne room on 603. Event 2 now sets and restores the live overhead
+layer threshold. The full audience reaches story flag 1:154 and returns
+control at (7, 7), frame 19912, generation 32. The playable checkpoint is
+`build/below-lux-168/audience-resume/route-next.ffs`.
+See [the audience milestone](reports/castle-lux-audience-milestone-168.md).
+
 ## Current 0.1.167 — Below Castle Lux battle and north stairs
 
 The archived Mobile formation 28 now completes spell 372, applies Poison

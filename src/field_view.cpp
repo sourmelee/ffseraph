@@ -31,7 +31,7 @@ void fieldFarScroll(std::array<int,12>& work,int sequences,unsigned factor,
     }
     work=next;
 }
-bool FieldViewServices::apply(const FieldService& request) const {
+bool FieldViewServices::apply(const FieldService& request) {
     const auto& a=request.arguments;
     if(request.opcode==0x42) {
         if(!currentMode || !nextMode) return false;
@@ -63,7 +63,17 @@ bool FieldViewServices::apply(const FieldService& request) const {
     if(request.opcode==0x64) {
         if(!map) return false;
         const auto selectors=std::uint32_t(a.at(0))&0x3ffU;
-        if(selectors&~0x140U) throw Unsupported("Map flag selection requires unsupported field owners");
+        if(selectors&~0x141U) throw Unsupported(fieldMapFlagsLegacyBoundary);
+        if(selectors&1U) {
+            if(retainLegacyOverheadBoundary) {
+                legacyOverheadBoundaryEncountered=true;
+                throw Unsupported(fieldMapFlagsLegacyBoundary);
+            }
+            const auto value=std::uint32_t(a.at(1))&4U;
+            map->scriptFlags=(map->scriptFlags&~4U)|value;
+            map->overhead=value!=0;
+            map->scriptOverheadChanged=true;
+        }
         if(selectors&0x40U) {
             const auto value=std::uint32_t(a.at(1))&0x200U;
             map->scriptFlags=(map->scriptFlags&~0x200U)|value;
