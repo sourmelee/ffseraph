@@ -89,22 +89,35 @@ struct Route {
     std::vector<unsigned> path(int gx,int gy){
         const auto& player=s->actors->at(0);const int width=s->map.start.width,height=s->map.start.height;
         if(gx<0||gy<0||gx>=width||gy>=height)throw NavigationStop("Route goal outside current map");
-        const int start=player[A::y]*width+player[A::x],goal=gy*width+gx;std::vector<int> previous(std::size_t(width)*height,-1),dirs(previous.size(),-1);std::queue<int> pending;previous.at(std::size_t(start))=start;pending.push(start);
+        const int planeSize=width*height;
+        const auto index=[&](FieldCell cell){return cell.layer*planeSize+cell.y*width+cell.x;};
+        const int start=index({player[A::layer],player[A::x],player[A::y]});
+        std::vector<int> previous(s->map.layers.size()*planeSize,-1),dirs(previous.size(),-1);
+        std::queue<int> pending;previous.at(std::size_t(start))=start;pending.push(start);
         auto actors=s->actors->collision(s->map,s->chipAttributes);const auto at=events(actors);
-        while(!pending.empty()&&previous[std::size_t(goal)]<0){const int from=pending.front();pending.pop();const int x=from%width,y=from/width;actors[0].cell={player[A::layer],x,y};
-            for(unsigned d=0;d<4;++d){const auto cell=fieldAdjacentCell(s->map,actors[0].cell,d);if(cell.x<0||cell.y<0||cell.x>=width||cell.y>=height)continue;const int next=cell.y*width+cell.x;if(previous[std::size_t(next)]>=0)continue;
+        int goal=-1;
+        while(!pending.empty()){
+            const int from=pending.front();pending.pop();
+            const int x=from%width,y=from%planeSize/width;
+            if(x==gx && y==gy){goal=from;break;}
+            actors[0].cell={from/planeSize,x,y};
+            for(unsigned d=0;d<4;++d){
+                const auto cell=fieldAdjacentCell(s->map,actors[0].cell,d);
+                if(cell.x<0||cell.y<0||cell.x>=width||cell.y>=height)continue;
                 if(fieldMovePass(s->map,s->chipAttributes,actors,0,0,d,at)!=FieldPass::open)continue;
+                const int next=index(fieldWalkDestination(s->map,s->chipAttributes,actors[0].cell,d));
+                if(previous[std::size_t(next)]>=0)continue;
                 previous[std::size_t(next)]=from;dirs[std::size_t(next)]=int(d);pending.push(next);
             }
         }
-        if(previous[std::size_t(goal)]<0)throw NavigationStop("No currently collision-open route to goal");
+        if(goal<0)throw NavigationStop("No currently collision-open route to goal");
         std::vector<unsigned> result;for(int n=goal;n!=start;n=previous[std::size_t(n)])result.push_back(unsigned(dirs[std::size_t(n)]));std::reverse(result.begin(),result.end());return result;
     }
     void go(int x,int y,bool fightEncounters=false){
         const int map=s->mapId;unsigned stalled=0;constexpr unsigned keys[]{0x20000,0x80000,0x10000,0x40000};
         for(unsigned i=0;i<800;++i){settle(1,fightEncounters);if(s->mapId!=map)return;const auto& p=s->actors->at(0);if(p[A::x]==x&&p[A::y]==y)return;
-            const auto plan=path(x,y);check(!plan.empty(),"path direction");const int px=p[A::x],py=p[A::y];tick(keys[plan.front()]);settle(1,fightEncounters);
-            if(s->mapId!=map)return;const auto& next=s->actors->at(0);stalled=next[A::x]==px&&next[A::y]==py?stalled+1:0;
+            const auto plan=path(x,y);check(!plan.empty(),"path direction");const int px=p[A::x],py=p[A::y],layer=p[A::layer];tick(keys[plan.front()]);settle(1,fightEncounters);
+            if(s->mapId!=map)return;const auto& next=s->actors->at(0);stalled=next[A::x]==px&&next[A::y]==py&&next[A::layer]==layer?stalled+1:0;
             if(stalled>=8)throw NavigationStop("Native control did not advance along planned route");
         }
         throw NavigationStop("Route movement budget exhausted");

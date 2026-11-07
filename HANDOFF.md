@@ -1,5 +1,17 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.174 — terrain layer changes and the Android cave route
+
+The non-Mobile Opening Preview reproduces the user's map 900 stair
+stop from the automatic capture at frame 71660. Replaying the same
+inputs from a copy of Save 1 crosses from layer 1 to layer 0 and restores
+control at frame 71681. The continuing Android route reaches a later
+`0x7a SetCharaFlags` stop on Northern Cave 1F, event 8 block 0, frame
+72539. Continue from the retained pair in `build/field-layers-174/cave-route`.
+The earlier world-map stop in `build/lux-shops-170/manual-stop-intake`
+has the same opcode at common event 268. Use both cases for the next
+actor-flags batch. See [the layer transition milestone](reports/field-layers-milestone-174.md).
+
 ## Current 0.1.173 — screen filters and the Northern Cave stairs
 
 Field opcode `0x96` now owns the original side curtains, circular

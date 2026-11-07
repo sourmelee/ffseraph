@@ -73,7 +73,11 @@ void retainedUnsupportedGuards() {
             map.layers[0].wrapY=guard==1;
         }
         if(guard==2) map.layers[0].attributes.assign(9,0);
-        if(guard==3) chips[0][0].b=8;
+        if(guard==3) {
+            map.retainLegacyLayerBoundary=true;
+            map.layers.resize(2);
+            chips[0][0].b=8;
+        }
         auto a=actor();a[A::action]=2;FieldActorAnimationState clock{7,2.25f,0.5f,true};const auto before=a;const auto beforeClock=clock;
         rejects([&]{fieldActorMotor(a,clock,map,chips,types);},"Unsupported terrain silently passed through disabled-layer motor");
         require(a.words==before.words && sameClock(clock,beforeClock),"Unsupported terrain advanced actor or animation clock");
@@ -106,6 +110,40 @@ void retailMap301(const std::filesystem::path& root) {
     require(a.words==expected.words && clock.sequence==1 && clock.phase==1,"Retail blank Map301 idle actor did not progress without a fabricated tile plane");
 }
 struct ArmCounts {unsigned cells=0,motors=0;};
+void replayTransitions(const char* path) {
+    std::ifstream in(path);std::string line;
+    require(bool(std::getline(in,line)) && line=="SERAPH_LAYER_TRANSITION_ARM_V1","Invalid ARM layer transition fixture");
+    require(bool(std::getline(in,line)),"Missing ARM actor types");
+    std::istringstream typeRow(line);Bytes types;
+    for(int n;typeRow>>n;) {require(n>=0 && n<=255,"Invalid ARM actor type byte");types.data.push_back(std::uint8_t(n));}
+    require(types.data.size()==11,"Invalid ARM actor type table");
+    Chips chips;chips[0]={{15,0}};
+    unsigned rows=0,changes=0;
+    while(std::getline(in,line)) {
+        std::istringstream row(line);int source=0,wrap=0,tx=0,ty=0,effect=0;
+        FieldActorAnimationState clock;
+        row>>source>>wrap>>tx>>ty>>effect>>clock.sequence>>clock.phase>>clock.rate;
+        require(bool(row) && source>=0 && source<3 && tx>=0 && tx<3 && ty>=0 && ty<3 && effect>0 && effect<19,"Invalid ARM stair geometry");
+        FieldTileMap map;map.start.width=map.start.height=3;map.layers.resize(3);
+        for(auto& layer:map.layers) {layer.enabled=true;layer.tiles.assign(9,0);}
+        auto& from=map.layers[source];from.wrapX=wrap!=0;from.effects.assign(9,0);from.effects[ty*3+tx]=std::uint8_t(effect);
+        A a,expected;
+        for(auto& w:a.words)row>>w;
+        std::uint32_t packed=0;bool active=false;row>>packed>>active;
+        for(auto& w:expected.words)row>>w;
+        int seq=0;float phase=0,rate=0;row>>seq>>phase>>rate;
+        std::string tail;require(bool(row) && !(row>>tail),"Invalid ARM layer transition row");
+        const auto destination=fieldActorDestination(a,map,chips);
+        const auto actual=unsigned(destination.x)|(unsigned(destination.y)<<8)|(unsigned(destination.layer)<<20);
+        require(actual==packed,"Saved movement destination layer differs from ARM");
+        changes+=a[A::layer]!=expected[A::layer];
+        require(fieldActorMotor(a,clock,map,chips,types)==active && a.words==expected.words &&
+                clock.sequence==seq && clock.phase==phase && clock.rate==rate,"Layer transition motor or animation clock differs from ARM");
+        ++rows;
+    }
+    require(rows==24 && changes==4,"Incomplete ARM layer transition fixture");
+    std::cout<<rows<<" ARM stair ticks and "<<changes<<" exact layer changes passed\n";
+}
 ArmCounts replayArm(const std::filesystem::path& file) {
     std::ifstream in(file);std::string line;std::getline(in,line);require(line=="SERAPH_DISABLED_LAYER_ARM_V1","Invalid disabled-layer ARM fixture");
     const auto bytes=[&]{std::getline(in,line);std::istringstream row(line);int n;Bytes b;while(row>>n) {require(n>=0 && n<=255,"Invalid ARM fixture byte");b.data.push_back(std::uint8_t(n));}return b;};
@@ -125,17 +163,17 @@ ArmCounts replayArm(const std::filesystem::path& file) {
                 if(effectEnabled) plane.effects.assign(std::size_t(width)*height,std::uint8_t(effectId));
                 Chips chips;chips[0]={chip0,chip1};const auto cell=fieldCellCollision(map,chips,unsigned(layer),x,y);
                 require(expectedChip==0 && cell.directions==expectedDirections && cell.effects==expectedEffects,"Disabled cell lookup differs from original ARM");
-                // Layer-changing terrain remains unsupported. These cell rows prove
-                // its flags, while the native motor must stop before committing it.
                 auto a=actor();a[A::layer]=layer;a[A::x]=x;a[A::y]=y;a[A::pixelX]=x*32+16;a[A::pixelY]=y*32+16;
                 a[A::origin]=x|(y<<8)|(layer<<20);const auto before=a;FieldActorAnimationState clock{7,2.25f,0.5f,true};const auto beforeClock=clock;
                 if(expectedLayer!=layer) {
-                    rejects([&]{fieldActorMotor(a,clock,map,chips,types);},"ARM layer change was flattened by disabled-layer motor");
-                    require(a.words==before.words && sameClock(clock,beforeClock),"Unimplemented ARM layer change partially mutated native owner");
-                } else {
-                    auto wanted=a;wanted[A::elapsed]=1;fieldActorMotor(a,clock,map,chips,types);
-                    require(a.words==wanted.words && a[A::layer]==expectedLayer && clock.phase==2.75f,"Disabled ARM cell changed idle motor layer/state");
+                    map.retainLegacyLayerBoundary=true;
+                    rejects([&]{fieldActorMotor(a,clock,map,chips,types);},"Legacy layer stop did not reproduce");
+                    require(a.words==before.words && sameClock(clock,beforeClock),"Legacy layer stop partially mutated native owner");
+                    map.retainLegacyLayerBoundary=false;
                 }
+                auto wanted=a;wanted[A::elapsed]=1;wanted[A::layer]=expectedLayer;
+                fieldActorMotor(a,clock,map,chips,types);
+                require(a.words==wanted.words && clock.phase==2.75f,"Disabled ARM cell changed idle motor layer/state");
                 ++counts.cells;
             } else if(kind=='M') {
                 int width,height,layer,effectEnabled,effectId,command,enabled,active,sequence;FieldChip chip0;
@@ -158,6 +196,10 @@ ArmCounts replayArm(const std::filesystem::path& file) {
 }
 }
 int main(int argc,char** argv) {
+    if(argc==3 && std::string(argv[1])=="--transitions") {
+        try {replayTransitions(argv[2]);return 0;}
+        catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
+    }
     unsigned groups=0,failures=0;ArmCounts arm;
     const std::pair<const char*,void(*)()> tests[]{{"disabled tile fallback",disabledTileFallback},{"disabled effects precedence",disabledEffectsOverride},{"idle actor and clock",idleMotorAndClock},{"walk and saved destination",walkingMotorAndDestination},{"retained terrain guards",retainedUnsupportedGuards},{"chip0 pass flags",disabledMapPass}};
     for(const auto& test:tests) try{test.second();++groups;}catch(const std::exception& e){++failures;std::cout<<"FAIL "<<test.first<<": "<<e.what()<<'\n';}

@@ -14,16 +14,18 @@ const FieldTileLayer& motorLayer(const FieldTileMap& map,int layer) {
     if((map.retainLegacyWrapBoundary&&(l.wrapX || l.wrapY)) || !l.attributes.empty()) throw Unsupported(fieldWrapLegacyBoundary);
     return l;
 }
-FieldCell walkDestination(const FieldTileMap& map,FieldCell cell,unsigned direction) {
+FieldCell stepCell(const FieldTileMap& map,FieldCell cell,unsigned direction) {
     auto next=fieldAdjacentCell(map,cell,direction);
     next.x=std::clamp(next.x,0,map.start.width-1);
     next.y=std::clamp(next.y,0,map.start.height-1);
     return next;
 }
-void sameLayer(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,FieldCell c) {
+int terrainLayer(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,FieldCell c,bool permitChange) {
     const auto flags=fieldCellCollision(map,chips,unsigned(c.layer),c.x,c.y).effects;
     const int layer=(flags&4)?0:(flags&8)?1:(flags&0x800)?2:c.layer;
-    if(layer!=c.layer) throw Unsupported("Actor motor layer transition not implemented");
+    if(layer!=c.layer && (!permitChange || map.retainLegacyLayerBoundary))throw Unsupported(fieldLayerLegacyBoundary);
+    if(std::size_t(layer)>=map.layers.size())throw Unsupported("Terrain selects an absent actor layer");
+    return layer;
 }
 void direction(int d) {if(d<0 || d>=4) throw Unsupported("Actor motor requires cardinal direction");}
 }
@@ -40,21 +42,26 @@ int FieldActorAnimationState::tick() const {
         throw Unsupported("Field animation phase outside supported key range");
     return int(phase);
 }
+FieldCell fieldWalkDestination(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,FieldCell origin,unsigned direction) {
+    motorLayer(map,origin.layer);
+    auto destination=stepCell(map,origin,direction);
+    destination.layer=terrainLayer(map,chips,destination,true);
+    return destination;
+}
 FieldCell fieldActorDestination(const A& a,const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips) {
-    motorLayer(map,a[A::layer]);
     FieldCell cell{a[A::layer],a[A::origin]&255,(a[A::origin]>>8)&255};
     if(a[A::action]==2) {
         direction(a[A::moveDirection]);
-        cell=walkDestination(map,cell,unsigned(a[A::moveDirection]));
-        sameLayer(map,chips,cell);
+        return fieldWalkDestination(map,chips,cell,unsigned(a[A::moveDirection]));
     }
+    motorLayer(map,a[A::layer]);
     if(a[A::action]==4) {
         if(a.words[8]||a.words[37])throw Unsupported("Vertical/turning actor jump destination not implemented");
         const auto x=std::int64_t(cell.x)+a.words[35],y=std::int64_t(cell.y)+a.words[36];
         if(x<0 || y<0 || x>=map.start.width || y>=map.start.height)
             throw Unsupported("Actor jump destination outside map");
         cell.x=int(x);cell.y=int(y);
-        sameLayer(map,chips,cell);
+        terrainLayer(map,chips,cell,false);
     }
     return cell;
 }
@@ -89,7 +96,7 @@ bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMa
         if(t==next[A::duration])next[A::z]=(next[A::z]>=0?next[A::z]:fieldCalculate(next[A::z],1,31))&~31;
     }
     next[A::x]=next[A::pixelX]/32;next[A::y]=next[A::pixelY]/32;
-    sameLayer(map,chips,{next[A::layer],next[A::x],next[A::y]});
+    next[A::layer]=terrainLayer(map,chips,{next[A::layer],next[A::x],next[A::y]},next[A::action]!=4);
     if(next[A::previousLook]!=next[A::look]) {
         constexpr int kind[]{0,1,2,1,1,4,3,2,2,5};
         int offset=0;
@@ -120,8 +127,8 @@ FieldCell fieldJumpDestination(const A& a,const std::array<std::int32_t,32>& que
     for(int i=cursor;i<a[A::commandCount];++i){
         const auto next=queue.at(std::size_t(i));if(next==0x31 || next==0x33)break;
         if(next>=0&&next<=3) {
-            destination=walkDestination(map,destination,unsigned(next));
-            sameLayer(map,chips,destination);
+            destination=stepCell(map,destination,unsigned(next));
+            terrainLayer(map,chips,destination,false);
         }else if((next>=4 && next<=0xa) || next==0xc || next==0xd || (next>=0x14 && next<=0x1d))
             throw Unsupported("Jump destination needs native moving/turning queue evaluation");
     }

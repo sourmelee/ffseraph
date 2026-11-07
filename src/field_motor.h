@@ -14,7 +14,8 @@ struct FieldActorAnimationState {
 };
 FieldCell fieldActorDestination(const FieldActor&,const FieldTileMap&,
     const std::array<std::vector<FieldChip>,2>&);
-// Same-layer MoveCharaAction, including UpdateCharaAnimeDir and Exec order.
+FieldCell fieldWalkDestination(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,FieldCell,unsigned direction);
+// MoveCharaAction, including terrain layer selection before animation updates.
 bool fieldActorMotor(FieldActor&,FieldActorAnimationState&,const FieldTileMap&,
     const std::array<std::vector<FieldChip>,2>&,const Bytes& animationTypes);
 // Original GameClass::GetParabolaY signed32 arithmetic, not a synthetic table.

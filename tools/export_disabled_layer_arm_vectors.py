@@ -4,6 +4,7 @@ Reconstruct the helper from the frozen FFOracle commit into FFSeraph/build.
 No current sibling-tree implementation or fixture expectation is consumed.
 Run with Python -B; all exported states are synthetic.
 """
+import argparse
 from pathlib import Path
 import hashlib
 import json
@@ -13,6 +14,9 @@ import subprocess
 import sys
 
 project = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--transition-output', type=Path)
+transition_output = parser.parse_args().transition_output
 checkpoint = '35d1207868f7ef3b072d0d529b5b08a56b4bdb96'
 helper_sha = '8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104'
 binary_sha = '4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e'
@@ -121,6 +125,52 @@ def run(name, *args):
     assert not h.null_hits, (name, h.null_hits)
     direct_calls[name] = direct_calls.get(name, 0) + 1
     return result
+
+
+if transition_output:
+    for layer, x, y, direction, wrap_x, tx, ty, effect_id in (
+        (1, 1, 2, 0, 0, 1, 1, 4),
+        (0, 1, 1, 1, 0, 1, 2, 3),
+        (0, 1, 1, 3, 0, 2, 1, 16),
+        (2, 0, 1, 2, 1, 2, 1, 4),
+    ):
+        configure(3, 3, layer, 1, 1, 0, 15, 0)
+        h.write(tiles, bytes(18))
+        h.w8(layers + layer * 40 + 3, wrap_x)
+        h.w8(effects + 3 * ty + tx, effect_id)
+        for index in range(3):
+            h.w8(layers + index * 40, 1)
+            h.w64(layers + index * 40 + 0x10, tiles)
+        a = [0] * 50
+        a[0], a[2], a[3], a[4], a[7] = 125, layer, x, y, 2
+        a[11], a[12], a[18], a[26], a[29], a[30] = 1, 3, 0xc43, 6, 3, 1
+        a[21], a[22] = x * 32 + 16, y * 32 + 16
+        a[38], a[40], a[41], a[42], a[44], a[46] = x | y << 8 | layer << 20, 5, 4, 3, 1, 3
+        h.write(actor, struct.pack('<50i', *a))
+        h.write(controller, bytes(0xf0))
+        h.w32(controller + 0x84, 2)
+        h.write(controller + 0x94, struct.pack('<f', 0.5))
+        h.w8(controller + 0x1a, 1)
+        run(command, actor, direction, 0)
+        for _ in range(6):
+            initial = struct.unpack('<50i', h.read(actor, 200))
+            seq = h.r32(controller + 0x84, True)
+            phase, = struct.unpack('<f', h.read(controller + 0x88, 4))
+            rate, = struct.unpack('<f', h.read(controller + 0x94, 4))
+            destination = run(after, actor) & 0xffffffff
+            active = run(motor, actor) & 1
+            final = struct.unpack('<50i', h.read(actor, 200))
+            seq_out = h.r32(controller + 0x84, True)
+            phase_out, = struct.unpack('<f', h.read(controller + 0x88, 4))
+            rate_out, = struct.unpack('<f', h.read(controller + 0x94, 4))
+            rows.append([layer, wrap_x, tx, ty, effect_id, seq, phase, rate, *initial,
+                         destination, active, *final, seq_out, phase_out, rate_out])
+        assert final[2] != layer and final[3:5] == (tx, ty)
+    payload = ('SERAPH_LAYER_TRANSITION_ARM_V1\n' + ' '.join(map(str, t)) + '\n' +
+               '\n'.join(' '.join(map(str, row)) for row in rows) + '\n').encode('ascii')
+    transition_output.write_bytes(payload)
+    print('Exported', len(rows), 'layer-transition ARM motor ticks', hashlib.sha256(payload).hexdigest())
+    sys.exit(0)
 
 
 # C: width height layer x y tilePointerMode effectEnabled storedTile chip0A

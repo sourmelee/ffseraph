@@ -560,6 +560,7 @@ void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     if(reload && !previousReferences) throw Unsupported("Reload requires retained map reference owners");
     record("LoadMap.begin");mapBytes_=readMap(request[0]);map=fieldTileMap(mapBytes_);banks.map=fieldMapReferences(mapBytes_);
     map.retainLegacyWrapBoundary=legacyBoundaryValidation_==fieldWrapLegacyBoundary;
+    map.retainLegacyLayerBoundary=legacyBoundaryValidation_==fieldLayerLegacyBoundary;
     work.headerMapNameEnabled=mapBytes_.u8(5)!=0;work.mapNameId=mapBytes_.sbe16(6);
     if(!reload) work.mapNameEnabled=work.headerMapNameEnabled;
     if(reload) for(unsigned i:{0U,4U,5U}) banks.map->values[i]=previousReferences->values[i];
@@ -910,6 +911,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(menuHostReady())return {FieldOutcome::waiting,{}};
     try {
     map.retainLegacyWrapBoundary=legacyBoundaryValidation_==fieldWrapLegacyBoundary;
+    map.retainLegacyLayerBoundary=legacyBoundaryValidation_==fieldLayerLegacyBoundary;
     const bool desktopGrid=fieldMenu.active()&&(keys&fieldMenuGridInput);
     keys&=~fieldMenuGridInput;
     if(fieldShop&&fieldShop->active) {
