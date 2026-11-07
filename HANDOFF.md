@@ -1,5 +1,21 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.167 — Below Castle Lux battle and north stairs
+
+The archived Mobile formation 28 now completes spell 372, applies Poison
+to Diana, awards 21 gil on victory and returns to map 702. The shared
+weapon damage and status path admits 15 enemy spell records at the
+native entry probe. The learned survey has 67 admissions and 111 menu
+entries.
+
+The ordinary-input route clears formation 24, crosses the north stairs
+of map 702 and restores field control on map 701 at (10, 24), frame
+17414, generation 30. Continue from
+`build/weapon-status-167/exit/route-next.ffs`. The north stairs on map
+701 are at (5, 1). A separate run that lets formation 24 defeat the
+party retains at `BattleScaduleLose` on map 702.
+See [the weapon status milestone](reports/weapon-status-magic-milestone-167.md).
+
 ## Current 0.1.166 — Below Castle Lux effects and dungeon route
 
 The retained Mobile stop on map 700 now binds all six torch effects and

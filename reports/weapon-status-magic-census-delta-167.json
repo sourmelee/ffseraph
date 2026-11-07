@@ -1,0 +1,30 @@
+{
+  "runtime": "0.1.167",
+  "baseline_seraph": "691be3dbc986dcc398ff01f2da6a1b1026c0c661",
+  "oracle_authority": "10d02645de06db1880a7a95488c8aeeff42ece88",
+  "capability": "formula-8-hp-with-ordinary-status-or-slow-stop",
+  "probe_contexts": 4580,
+  "magic_records": 512,
+  "command_records": 50,
+  "distinct_bsc_records": 840,
+  "bsc_slots": 2050,
+  "before": {"entered-family-service": 133, "leaf-returned": 1, "unsupported": 378},
+  "after": {"entered-family-service": 148, "leaf-returned": 1, "unsupported": 363},
+  "enemy_spell_ids": {
+    "ordinary_status": [352, 369, 372, 377, 382, 383, 391, 427, 473],
+    "slow_stop": [345, 347, 349, 351, 404, 465]
+  },
+  "still_unsupported_atb_reset": [357, 428],
+  "learned_admitted": 67,
+  "learned_unsupported": 144,
+  "learned_menu_entries": 111,
+  "changed_command_records": 0,
+  "changed_bsc_records": 0,
+  "synthetic_arm_profiles": 84,
+  "retail_target_effects_exercised": 15,
+  "live_formation": 28,
+  "live_enemy_spell": 372,
+  "field_return_frame": 16636,
+  "story_checkpoint": {"frame": 17414, "map": 701, "generation": 30, "x": 10, "y": 24},
+  "genuine_re_blockers": 0
+}

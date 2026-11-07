@@ -13,7 +13,8 @@ void put(BattleImageView v,unsigned off,unsigned width,std::uint64_t value){
 }
 int main(int argc,char** argv){try{
     check(argc==2,"Expected original physical magic fixture");std::ifstream in(argv[1]);std::string line;std::getline(in,line);
-    check(line=="SERAPH_PHYSICAL_MAGIC_ARM_V1","Physical magic fixture version");
+    const bool weaponStatus=line=="SERAPH_WEAPON_STATUS_MAGIC_ARM_V1";
+    check(weaponStatus||line=="SERAPH_PHYSICAL_MAGIC_ARM_V1","Physical magic fixture version");
     BattleState b;BattlePersistentState game;char kind=0;unsigned attacker=0,target=0,profile=0;std::array<unsigned,256> counts{};
     std::vector<std::vector<std::int64_t>> calls;
     BattleActionServices action;BattleSpellServices spell;
@@ -47,13 +48,29 @@ int main(int argc,char** argv){try{
             std::int32_t actual=0;
             if(kind=='D')actual=calcBattleMagicDamage(b,game,attacker,target);
             else if(kind=='H')calcBattlePhysicalMagicHPDamage(b,game,attacker,target);
-            else execBattleSpellAction(b,game,5,attacker,action,spell);
+            else if(kind=='S'){
+                check(battleWeaponStatusMagicFamily(game.magic.at(336).view()),"Owned weapon and status profile");
+                applyBattleSpellTargetDamage(b,game,attacker,target);
+            }else execBattleSpellAction(b,game,5,attacker,action,spell);
             const auto where=" profile "+std::to_string(profile)+" "+kind;
             check(actual==result,"Original physical magic numeric result"+where);
             check(game.random.used()==draws,"Original physical magic RNG count"+where);
             if(hash(b.view().bytes())!=image){std::cerr<<"IMAGE actual="<<hash(b.view().bytes())<<" expected="<<image<<where<<'\n';throw std::runtime_error("Whole original physical magic battle image"+where);}
             check(calls==expected,"Original physical magic service order/arguments"+where);
         }else throw std::runtime_error("Unknown physical magic fixture row");
+    }
+    if(weaponStatus){
+        check(profile==84&&counts['S']==84,"Complete original weapon and status evidence");
+        BattlePersistentState persistent;
+        auto m=persistent.magic[336].view();
+        m.put8(0x10,17);m.put16(0x22,1);m.put16(0x24,1);m.put16(0x28,8);m.put32(0x38,0x10000);
+        BattleState state;state.actor(5).put32(0x46c,336);
+        const auto before=hash(state.view().bytes());
+        bool stopped=false;
+        try{execBattleSpellAction(state,persistent,5,5,{},{});}catch(const Unsupported&){stopped=true;}
+        check(stopped&&hash(state.view().bytes())==before&&persistent.random.used()==0,"ATB reset stays outside the weapon and status family");
+        std::cout<<"84 original ARM weapon and status profiles matched full battle images and RNG counts\n";
+        return 0;
     }
     check(counts['D']==128&&counts['H']==64&&counts['A']==40&&counts['U']==48&&counts['E']==32,"Complete original physical magic evidence");
     // Predicate boundaries reject unsupported dependencies before payment, RNG,

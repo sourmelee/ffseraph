@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.166 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.167 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -726,6 +726,7 @@ add_test(NAME enemy_magic_request_contracts COMMAND seraph_enemy_magic_request_t
 add_executable(seraph_physical_magic_tests tests/physical_magic_tests.cpp)
 target_link_libraries(seraph_physical_magic_tests PRIVATE seraph_core)
 add_test(NAME physical_magic_contracts COMMAND seraph_physical_magic_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/physical_magic_arm.txt")
+add_test(NAME weapon_status_magic_contracts COMMAND seraph_physical_magic_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/weapon_status_magic_arm_167.txt")
 
 add_executable(ffseraph_battle_sweep tools/battle_execution_sweep.cpp)
 target_sources(seraph_core PRIVATE src/battle_magic_visual.cpp)
@@ -845,6 +846,7 @@ set_tests_properties(ailment_magic_live_story PROPERTIES COST 1000)
 add_executable(seraph_ailment_magic_effect_probe tools/ailment_magic_effect_probe.cpp)
 target_link_libraries(seraph_ailment_magic_effect_probe PRIVATE seraph_core)
 add_test(NAME ailment_magic_effect_assets COMMAND seraph_ailment_magic_effect_probe "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports/hp-magic-survey-before-actions-124.ffs" "${CMAKE_CURRENT_BINARY_DIR}/ailment-magic-effect-probe-130.json")
+add_test(NAME weapon_status_magic_effect_assets COMMAND seraph_ailment_magic_effect_probe "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports/hp-magic-survey-before-actions-124.ffs" "${CMAKE_CURRENT_BINARY_DIR}/weapon-status-magic-effect-probe-167.json" weapon-status)
 
 target_sources(seraph_core PRIVATE src/battle_ailment_draw.cpp)
 add_executable(seraph_ailment_draw_tests tests/ailment_draw_tests.cpp)

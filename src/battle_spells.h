@@ -22,6 +22,7 @@ int calcBattleMagicDamage(BattleState&,BattlePersistentState&,unsigned attacker,
 // The plain physical-backed HP family has no script, status, drain or grouped
 // presentation owners. All other newly learned spells keep their family guard.
 bool battlePhysicalMagicFamily(ConstBattleImageView magic);
+bool battleWeaponStatusMagicFamily(ConstBattleImageView magic);
 void calcBattlePhysicalMagicHPDamage(BattleState&,BattlePersistentState&,unsigned attacker,unsigned target);
 // Plain White/Black healing and damage. Reflect/Runic interception, drain,
 // statuses, scripts, grouped effects and special formulas retain their owners.

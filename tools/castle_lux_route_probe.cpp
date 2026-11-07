@@ -49,7 +49,14 @@ struct Route {
     std::vector<unsigned> flashStarts;
     Route(const std::filesystem::path& assets,const std::filesystem::path& checkpoint,const std::filesystem::path& metrics,const std::filesystem::path& output):root(assets),out(output),source(readStoryCheckpoint(checkpoint)){
         std::ifstream in(metrics);std::uint64_t layout;in>>layout;for(auto& w:widths)in>>w;check(bool(in)&&layout==source.layout,"original text metrics");check(storyAssetFingerprint(root)==source.assets,"complete original asset fingerprint");
-        observe=false;const auto archived=source;s=replay(archived,root,&source);if(archived.boundary.rfind("Unimplemented field opcode 49 at event ",0)==0||archived.boundary.rfind("Unimplemented field opcode 43 at event ",0)==0||archived.boundary.rfind("Actor queue command 32 is not implemented for actor ",0)==0||fieldActorRelativeLegacyBoundary(archived.boundary)||archived.boundary==fieldSystemMessageLegacyBoundary||archived.boundary.rfind(fieldYesNoLegacyPrefix,0)==0||archived.boundary==fieldStationaryJumpLegacyBoundary||archived.boundary.rfind(fieldFillRectLegacyPrefix,0)==0||archived.boundary==fieldAttachedEffectLegacyBoundary){check(source.boundary.empty()&&source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");auto altered=archived;altered.state^=1;bool rejects=false;try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}check(rejects,"Tampered archived failure rejects before upgrade");}journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
+        observe=false;const auto archived=source;s=replay(archived,root,&source);
+        if(!archived.boundary.empty()&&source.boundary.empty()){
+            check(source.journal.ticks+1==archived.journal.ticks,"Verified archived failure resumes only its successful prefix");
+            auto altered=archived;altered.state^=1;bool rejects=false;
+            try{auto wrong=replay(altered,root);}catch(const std::exception&){rejects=true;}
+            check(rejects,"Tampered archived failure rejects before upgrade");
+        }
+        journal=source.journal;maps.insert(s->mapId);before=after=save();std::filesystem::create_directories(out);
     }
     StoryCheckpoint save()const{auto c=source;c.runtime=checkpointRuntime;c.savedAt=0;c.frame=s->frame;c.map=s->mapId;c.generation=s->mapGeneration;c.state=storyStateFingerprint(*s);c.journal=journal;c.boundary=s->retainedBoundary.value_or("");return c;}
     bool ready()const{return s->canOpenFieldMenu()&&!moving(s->actors->at(0))&&!s->scene.message.active()&&!s->scene.sentences.awaitingInput()&&!s->loop->awaitingKey();}
@@ -70,9 +77,10 @@ struct Route {
             if(a[A::pixelX]!=old[A::pixelX]||a[A::pixelY]!=old[A::pixelY]){movedActors.emplace(s->mapId,a[A::id]);++movedTicks;}
         }
     }
-    void settle(unsigned stable=1){
+    void settle(unsigned stable=1,bool fightEncounters=false){
         unsigned held=0;
         for(unsigned i=0;i<10000;++i){if(ready()){if(++held>=stable)return;}else held=0;
+            if(fightEncounters&&s->battleGame.current==4){fight(3200);continue;}
             const bool input=s->scene.message.active()||s->scene.sentences.awaitingInput()||s->loop->awaitingKey();tick(0,input&&(attempts%8)==0);
         }
         throw NavigationStop("Field control did not return within the route budget");
@@ -92,10 +100,10 @@ struct Route {
         if(previous[std::size_t(goal)]<0)throw NavigationStop("No currently collision-open route to goal");
         std::vector<unsigned> result;for(int n=goal;n!=start;n=previous[std::size_t(n)])result.push_back(unsigned(dirs[std::size_t(n)]));std::reverse(result.begin(),result.end());return result;
     }
-    void go(int x,int y){
+    void go(int x,int y,bool fightEncounters=false){
         const int map=s->mapId;unsigned stalled=0;constexpr unsigned keys[]{0x20000,0x80000,0x10000,0x40000};
-        for(unsigned i=0;i<800;++i){settle();if(s->mapId!=map)return;const auto& p=s->actors->at(0);if(p[A::x]==x&&p[A::y]==y)return;
-            const auto plan=path(x,y);check(!plan.empty(),"path direction");const int px=p[A::x],py=p[A::y];tick(keys[plan.front()]);settle();
+        for(unsigned i=0;i<800;++i){settle(1,fightEncounters);if(s->mapId!=map)return;const auto& p=s->actors->at(0);if(p[A::x]==x&&p[A::y]==y)return;
+            const auto plan=path(x,y);check(!plan.empty(),"path direction");const int px=p[A::x],py=p[A::y];tick(keys[plan.front()]);settle(1,fightEncounters);
             if(s->mapId!=map)return;const auto& next=s->actors->at(0);stalled=next[A::x]==px&&next[A::y]==py?stalled+1:0;
             if(stalled>=8)throw NavigationStop("Native control did not advance along planned route");
         }
@@ -112,6 +120,36 @@ struct Route {
         const auto snapshot=s->actors->collision(s->map,s->chipAttributes);if(fieldMovePass(s->map,s->chipAttributes,snapshot,0,0,unsigned(d),events(snapshot))==FieldPass::open)throw NavigationStop("Actor is nonblocking; choose a normal-input interaction position explicitly");
         constexpr unsigned keys[]{0x20000,0x80000,0x10000,0x40000};tick(keys[d]);settle();tick(0,true);tick();settle(16);
     }
+    void fight(unsigned budget){
+        check(s->battleGame.current==4,"Expected an active battle");
+        const auto toward=[](const BattleMenuRows& rows,int value){
+            const auto at=std::find(rows.values.begin(),rows.values.end(),value);
+            if(at==rows.values.end())return 0U;
+            const int wanted=int(at-rows.values.begin()),columns=std::max(1,rows.columns);
+            if(rows.cursor/columns!=wanted/columns)return rows.cursor/columns<wanted/columns?0x80000U:0x20000U;
+            if(rows.cursor%columns!=wanted%columns)return rows.cursor%columns<wanted%columns?0x40000U:0x10000U;
+            return 0x100000U;
+        };
+        for(unsigned frame=0;frame<budget;++frame){
+            if(ready())return;
+            unsigned key=0;
+            if(!(frame%2)){
+                const auto v=s->battle.view();
+                const auto owner=battleActorSlot(v.u64(0x6e20));
+                if(owner&&v.u8(0x7c4c)){
+                    const auto& rows=s->battleControls.rows.at(s->battle.actor(*owner).i32(0x478)+3);
+                    const auto enemy=std::find_if(rows.values.begin(),rows.values.end(),[&](int slot){
+                        return slot>=5&&slot<13&&s->battle.actor(slot).u8(0)&&!(s->battle.actor(slot).u32(0xb4)&0xc0U);
+                    });
+                    if(enemy!=rows.values.end())key=toward(rows,*enemy);
+                }else if(owner&&v.u8(0x6e0d)&&v.i32(0x6e18)==1&&v.i32(0x6e30)<=0&&v.u8(0x6f85)){
+                    key=toward(s->battleControls.rows[0],1);
+                }else if(!owner||s->battleGame.current!=4)key=0x100000U;
+            }
+            tick(key,key==0x100000U);
+        }
+        throw NavigationStop("Field control did not return within the battle input budget");
+    }
     void inspect(){
         const auto& p=s->actors->at(0);std::cout<<"STATE "<<s->frame<<" map "<<s->mapId<<" generation "<<s->mapGeneration<<" player "<<p[A::x]<<','<<p[A::y]<<" layer "<<p[A::layer]<<" flags "<<p[A::flags]<<" ready "<<ready()<<'\n';
         std::cout<<"FLASH owned "<<s->scene.scriptFlashOwned<<" count "<<s->scene.fade.flashCount<<" color "<<s->scene.fade.flashColor<<" waiters "<<s->loop->flashWaitingRoots().size()<<'\n';
@@ -119,6 +157,11 @@ struct Route {
         if(s->scene.money)std::cout<<"WALLET "<<s->scene.money->wallets.at(s->scene.money->side)<<'\n';
         if(choice.active||choice.result>=0)std::cout<<"YES_NO "<<choice.active<<" cursor "<<choice.cursor<<" cancel "<<choice.allowCancel<<" result "<<choice.result<<'\n';
         std::cout<<"CONTROL battle "<<s->battleGame.current<<" field_menu "<<s->fieldMenu.active()<<" message "<<s->scene.message.active()<<" key_wait "<<s->loop->awaitingKey()<<" name "<<s->scene.nameInput.active<<" help "<<s->scene.helpInput.active<<" fade "<<s->scene.fade.state<<" system5 "<<s->banks.system5.value_or(-99)<<" sync "<<s->loop->synchronousActive()<<" mode "<<s->scene.eventMode->current<<" next "<<s->scene.eventMode->next<<" action "<<p[A::action]<<" elapsed "<<p[A::elapsed]<<" duration "<<p[A::duration]<<'\n';
+        if(s->battleGame.current==4)for(unsigned slot=0;slot<13;++slot){
+            const auto a=s->battle.actor(slot);
+            if(a.u8(0))std::cout<<"BATTLER "<<slot<<" HP "<<a.i32(0x30)<<" MP "<<a.i32(0x38)
+                <<" status "<<a.u32(0xb4)<<" action "<<a.i32(0x508)<<" spell "<<a.i32(0x46c)<<'\n';
+        }
         for(unsigned i=0;i<64;++i){const auto& a=s->actors->at(i);if(a[A::id]==-1)continue;std::cout<<"ACTOR "<<i<<" id "<<a[A::id]<<" cell "<<a[A::x]<<','<<a[A::y]<<" layer "<<a[A::layer]<<" state "<<a[A::state]<<" pattern "<<a[A::pattern]<<" flags "<<a[A::flags]<<" event_active "<<s->loop->eventActive(a[A::id])<<'\n';}
         for(const auto& e:s->local)std::cout<<"EVENT "<<e.id()<<" type "<<unsigned(e.header[7])<<" boot "<<unsigned(e.header[8])<<" rect "<<unsigned(e.header[2])<<','<<unsigned(e.header[3])<<'+'<<unsigned(e.header[4])<<','<<unsigned(e.header[5])<<" appears "<<fieldEventAppears(e,s->banks)<<'\n';
         for(std::size_t i=s->loop->trace().size()>12?s->loop->trace().size()-12:0;i<s->loop->trace().size();++i){const auto& l=s->loop->trace()[i];std::cout<<"TRACE event "<<l.event<<" block "<<l.block<<" source "<<l.sourceOffset<<'\n';}
@@ -267,7 +310,7 @@ int main(int argc,char** argv){try{
     check(strict||std::string(argv[1])=="run","route mode");std::ifstream file(argv[5]);check(bool(file),"route input file");observe=true;std::string line;
     try{while(std::getline(file,line)){std::istringstream row(line);std::string command;row>>command;if(command.empty()||command[0]=='#')continue;std::cout<<"ROUTE "<<line<<'\n';
         if(command=="map"){int id;row>>id;if(r.s->mapId!=id)throw NavigationStop("Route expected another map");}
-        else if(command=="go"){int x,y;row>>x>>y;r.go(x,y);}
+        else if(command=="go"||command=="go-fight"){int x,y;row>>x>>y;check(bool(row),"Route destination");r.go(x,y,command=="go-fight");}
         else if(command=="talk"){int id;row>>id;r.talk(id);}
         else if(command=="step"){unsigned d;row>>d;check(d<4,"cardinal route step");constexpr unsigned keys[]{0x20000,0x80000,0x10000,0x40000};r.settle();r.tick(keys[d]);r.settle();}
         else if(command=="confirm"){r.tick(0,true);r.tick();r.settle(16);}
@@ -331,6 +374,7 @@ int main(int argc,char** argv){try{
             std::cout<<"SYSTEM_MESSAGE "<<id<<" item "<<item<<'\n';
         }
         else if(command=="settle")r.settle(16);
+        else if(command=="fight"){unsigned budget;row>>budget;check(bool(row)&&budget>0,"Battle input budget");r.fight(budget);}
         else if(command=="inspect")r.inspect();else throw std::runtime_error("Unknown route instruction");check(bool(row),"truncated route instruction");
     }}catch(const Unsupported& e){if(strict)throw;if(!r.boundary)r.navigation=std::string("Planning boundary: ")+e.what();std::cout<<"STOP "<<e.what()<<'\n';}
     catch(const NavigationStop& e){if(strict)throw;r.navigation=e.what();std::cout<<"NAVIGATION "<<e.what()<<'\n';}
