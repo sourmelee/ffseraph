@@ -53,6 +53,47 @@ void realPhysicalSwing() {
     execBattleCharacterActions(b,g,5,s);
     check(!a.u8(0x504) && b.view().u16(0x7db0)==0x101 && t.i32(0x30)==100,"Attack completion must request deferred damage phase");
 }
+void coverReaction(bool animated) {
+    auto b=state();BattlePersistentState g;BattleActionServices s;
+    auto covering=b.actor(2),target=b.actor(0);
+    covering.put8(0,1);target.put8(0,1);target.put32(0xa0,1);
+    covering.put64(0x4e0,battleActorHandle(5));covering.put64(0x4e8,battleActorHandle(0));
+    b.actor(5).put8(0x628,animated?1:0);
+    s.hideStatus=[](unsigned){};
+    std::vector<std::string> order;
+    s.coverPosition=[&](unsigned slot,bool home){
+        check(home?slot==2:slot==0,"Cover must read the covering actor's home and the protected actor's current position");
+        return home?std::array{425.75f,-17.75f}:std::array{412.5f,96.25f};
+    };
+    s.placeCover=[&](unsigned slot,std::array<float,2> p,int priority){
+        check(slot==2,"Cover must move the covering actor");
+        if(order.empty()) {
+            check(p==std::array{396.5f,96.25f} && priority==2 && covering.u32(0xa0)==1,"Cover step did not take the protected actor's position, draw order and row");
+            order.push_back("step in");
+        } else {
+            check(p==std::array{425.0f,-17.0f} && priority==4,"Cover return did not restore its truncated home position and natural order");
+            order.push_back("return");
+        }
+    };
+    s.setAnimation=[&](unsigned slot,int sequence){check(slot==2 && sequence==1,"Cover guard pose");order.push_back("pose");};
+    s.waitAnimation=[&](unsigned slot){
+        check(slot==2 && !covering.u8(0x504) && !covering.u64(0x4e0) && !covering.u64(0x4e8) && !covering.u32(0xa0),"Cover must clear both owners and restore row before wait pose");
+        order.push_back("wait pose");
+    };
+    setBattleStartAction(b,g,2,13,s);
+    b.view().put32(0x7df8,animated?7:3);
+    check(execBattleCharacterActions(b,g,5,s) && covering.u32(0x510)==(animated?2U:1U),"Cover chose the wrong continuation for its attacker");
+    check(b.view().i32(0x7df8)==(animated?7:15) && (b.view().u32(0x7df4)&2),"Cover must preserve a longer wait and schedule its frame gate");
+    if(animated) {
+        execBattleCharacterActions(b,g,5,s);
+        check(covering.u32(0x510)==2 && order.size()==2,"Cover returned before an animated attacker released it");
+        covering.put8(0x506,1);b.view().put32(0x6ce8,1);
+        execBattleCharacterActions(b,g,5,s);
+        check(covering.u32(0x510)==1 && order.size()==2,"Cover release must defer the return by one action tick");
+    }
+    execBattleCharacterActions(b,g,5,s);
+    check(order==std::vector<std::string>{"step in","pose","return","wait pose"} && !b.view().u32(0x8134) && !b.view().u32(0x6ce8),"Cover did not release its pending action and wait ownership");
 }
-int main() {try {stackAndParent();dependencyAndSequence();realPhysicalSwing();std::cout<<"3 grouped native action stack/dependency/physical pipeline contracts passed; isolated presentation hooks\n";return 0;}
+}
+int main() {try {stackAndParent();dependencyAndSequence();realPhysicalSwing();coverReaction(false);coverReaction(true);std::cout<<"5 grouped native action stack/dependency/physical/Cover contracts passed; isolated presentation hooks\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

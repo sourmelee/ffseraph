@@ -4,6 +4,7 @@
 #include "battle_physical.h"
 #include "battle_disappearance.h"
 #include <algorithm>
+#include <cmath>
 namespace seraph {
 namespace {
 template<class F,class... A> auto call(const F& f,const char* name,A... args) {
@@ -29,6 +30,52 @@ void flag(BattleImageView a,unsigned p,std::uint32_t bits) {a.put32(p,a.u32(p)|b
 void wait(BattleState& b,int n) {auto v=b.view();flag(v,0x7df4,2);v.put32(0x7df8,std::max(n,v.i32(0x7df8)));}
 void waitActor(BattleState& b,unsigned s) {
     auto a=b.actor(s);if(a.u8(0x504) && !a.u8(0x506)) {a.put8(0x506,1);b.view().put32(0x6ce8,b.view().u32(0x6ce8)+1);}
+}
+void cover(BattleState& b,unsigned slot,unsigned partySlots,const BattleActionServices& s) {
+    auto a=b.actor(slot);
+    const auto r=rec(a);
+    const auto priority=[&](ConstBattleImageView who){
+        const unsigned index=who.u32(4);
+        return who.i32(0x14)==0 && index<partySlots ? int(index)+2 : 1;
+    };
+    switch(a.i32(r+8)) {
+    case 0: {
+        const auto target=actor(a.u64(0x4e8));
+        const auto attacker=a.u64(0x4e0);
+        const bool animated=attacker && b.actor(actor(attacker)).u8(0x628);
+        const auto home=call(s.coverPosition,"Cover home position",slot,true);
+        auto position=call(s.coverPosition,"Cover target position",target,false);
+        const auto integer=[](float value){
+            if(std::isnan(value))return 0;
+            if(double(value)>=INT32_MAX)return INT32_MAX;
+            if(double(value)<=INT32_MIN)return INT32_MIN;
+            return int(value);
+        };
+        position[0]-=16.0f;
+        a.put32(r+12,std::uint32_t(integer(home[0])));
+        a.put32(r+16,std::uint32_t(integer(home[1])));
+        a.put32(r+20,a.u32(0xa0));
+        a.put32(0xa0,b.actor(target).u32(0xa0));
+        call(s.placeCover,"Cover actor placement",slot,position,priority(b.actor(target)));
+        call(s.setAnimation,"Cover pose",slot,1);
+        wait(b,animated?5:15);
+        a.put32(r+8,animated?2:1);
+        break;
+    }
+    case 1: {
+        const std::array<float,2> home{float(a.i32(r+12)),float(a.i32(r+16))};
+        call(s.placeCover,"Cover actor restoration",slot,home,priority(a));
+        a.put64(0x4e0,0);
+        a.put64(0x4e8,0);
+        a.put32(0xa0,a.u32(r+20));
+        resetBattleAction(b,slot);
+        call(s.waitAnimation,"SetChrWaitAnim",slot);
+        break;
+    }
+    case 2:
+        if(a.u8(0x506))a.put32(r+8,1);
+        break;
+    }
 }
 void endCommand(BattleState& b,unsigned slot,const BattleActionServices& services) {
     auto a=b.actor(slot);a.put32(0xb8,a.u32(0xb8)&0x3fff0bffU);a.put16(0x630,1);
@@ -312,6 +359,7 @@ bool execBattleCharacterActions(BattleState& b,BattlePersistentState& game,unsig
         } else if(action==1) attack(b,game,partySlots,slot,services);
         else if(action==10) actionStart(b,game,slot,services);
         else if(action==17) actionEnd(b,slot,services);
+        else if(action==13 && !services.retainCover) cover(b,slot,partySlots,services);
         else if(action==21&&services.enemyTransform)services.enemyTransform(slot);
         else if(action==24) execBattleEnemyDeathAction(b,slot,services);
         else if((action==2||action==11||action==12||action==14)&&services.spellAction) services.spellAction(slot);

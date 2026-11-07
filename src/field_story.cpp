@@ -1035,6 +1035,27 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         action.moveHome=[this](unsigned slot) {return moveBattleActorHome(battle,slot,battleModels[slot],*scene.effects,true);};
                         action.returnHome=[this](unsigned slot) {return moveBattleActorHome(battle,slot,battleModels[slot],*scene.effects,false);};
                         action.retainRowChange=legacyBoundaryValidation_.rfind("BattleScene retained ChrActionExec action 4 step ",0)==0;
+                        action.retainCover=legacyBoundaryValidation_.rfind("BattleScene retained ChrActionExec action 13 step 0 requires its native handler: formation ",0)==0;
+                        const auto coverObject=[this](unsigned slot)->EffectObjectView& {
+                            const auto handle=battle.actor(slot).u64(0x648);
+                            if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
+                               std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                                throw Unsupported("Cover requires the live actor object/model owner");
+                            return scene.effects->objects[handle-1];
+                        };
+                        action.coverPosition=[this,coverObject](unsigned slot,bool home) {
+                            coverObject(slot);
+                            const auto& p=battleModels[slot].placement;
+                            const auto& position=home?p.home:p.current;
+                            return std::array<float,2>{position[0],position[1]};
+                        };
+                        action.placeCover=[this,coverObject](unsigned slot,std::array<float,2> position,int priority) {
+                            auto& object=coverObject(slot);
+                            auto& model=battleModels[slot];
+                            model.placement.home=model.placement.current={position[0],position[1],0.0f};
+                            model.objectPriority=priority;
+                            object.x=position[0];object.y=position[1];
+                        };
                         action.changeRow=[this](unsigned slot) {
                             const auto handle=battle.actor(slot).u64(0x648);
                             if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||

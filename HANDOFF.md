@@ -1,5 +1,18 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.171 — Cover and the Northern Cave entrance
+
+The Mobile story route passes through Chocobo Forest and clears world-map
+formation 8 with Cover active. The old stop at frame 22037 can be loaded
+as its verified pre-stop prefix. The recovered battle returns to field
+control at frame 22561 and the route reaches Northern Cave Entrance,
+map 905, at frame 23795. Continue from the retained pair in
+`build/cover-171/cave`. The next implementation batch is horizontal field
+wrapping in the actor motor and collision path. Both asset sets have
+wrapping X on layers 0 and 1 there. The manual Android specimen of the
+same failure is in `build/lux-shops-170/manual-stop-intake/stop-02.ffs`.
+See [the Cover milestone](reports/cover-milestone-171.md).
+
 ## Current 0.1.170 — retail shops and departure from Castle Lux
 
 The shared shop owner handles field opcode `0x4f` with the live gil,
