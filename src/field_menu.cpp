@@ -16,6 +16,15 @@ FieldMenuLayout fieldMenuLayout(const Bytes& b,unsigned id) {
     const auto p=2+14*id;b.require(p,14);
     return {b.u8(p),b.be16(p+1),b.be16(p+3),b.be16(p+5),b.be16(p+9),b.be16(p+11),b.u8(p+13)};
 }
+int fieldMenuGridCursor(int current,int count,int columns,std::uint32_t repeat) {
+    if(current<0||current>=count||columns<1)return current;
+    const int column=current%columns;
+    if(repeat&0x20004U)return current>=columns?current-columns:current;
+    if(repeat&0x80100U)return current/columns<(count-1)/columns?std::min(current+columns,count-1):current;
+    if(repeat&0x10010U)return column?current-1:current;
+    if(repeat&0x40040U)return column+1<columns&&current+1<count?current+1:current;
+    return current;
+}
 int fieldMenuNextMember(const std::array<int,8>& ids,int start,int direction) {
     if(start < -8 || start>15 || (direction!=1 && direction!=-1))throw Unsupported("Menu member selection requires original party alias ownership");
     int slot=(start+8)%8;
@@ -98,7 +107,7 @@ void FieldMenu::loadJobModel(const std::filesystem::path& root,int position,cons
 void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int,8>& ids,
     const std::function<void(int)>& refresh,const std::function<void(int)>& sound,
     const std::function<ConstBattleImageView(int)>& member,FieldItemServices* itemServices,const BattleMemberTables* magicTables,
-    FieldSystemMenuServices* system,FieldFormationServices* formation) {
+    FieldSystemMenuServices* system,FieldFormationServices* formation,bool desktopGrid) {
     auto v=state.view();if(!active())throw Unsupported("MenuFunc requires its active owner");v.put8(2,0);
     if(v.i32(0x14)!=v.i32(0x10)){
         v.put32(0x10,v.u32(0x14));v.put32(0x18,0);v.put32(0x40,0);
@@ -154,6 +163,10 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                     else if(std::all_of(choices.begin(),choices.end(),[](int id){return id==-1;})){notice="No party members.";se(3);}
                     else{notice.clear();se(1);v.put32(0x40,1);v.put32(0x38,fieldMenuNextMember(choices,0,1));}
                 }else if(key&0x400000){se(1);v.put64(4,2);}
+                else if(desktopGrid){
+                    const int current=v.i32(0x20),next=fieldMenuGridCursor(current,10,2,repeat);
+                    if(next!=current){notice.clear();se(1);v.put32(0x20,next);}
+                }
                 else if(repeat&0x20004){notice.clear();se(1);v.put32(0x20,(v.u32(0x20)+9)%10);}
                 else if(repeat&0x80100){notice.clear();se(1);v.put32(0x20,(v.u32(0x20)+1)%10);}
             }else if(v.i32(0x40)==1){
@@ -168,7 +181,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             }
         }else if(v.i32(0x10)==1&&jobEnabled&&magicTables&&itemServices){
             const int prior=v.i32(0x40);
-            stepFieldJob(v,*itemServices,*magicTables,key,repeat,notice);
+            stepFieldJob(v,*itemServices,*magicTables,key,repeat,notice,desktopGrid);
             if(prior!=2&&v.i32(0x40)==2&&itemServices->jobModel)itemServices->jobModel(v.i32(0x38),fieldJobChoice(v));
         }else if(v.i32(0x10)==2&&abilityEnabled&&magicTables&&itemServices){
             stepFieldAbility(v,ability,*itemServices,*magicTables,key,repeat,notice,jobFollow);

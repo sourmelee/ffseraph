@@ -1,4 +1,5 @@
 #include "field_job.h"
+#include "field_menu.h"
 #include "oracle_data.h"
 #include <algorithm>
 #include <iostream>
@@ -7,6 +8,34 @@ using namespace seraph;
 using oracle::Node;
 namespace {
 void check(bool pass,const std::string& message){if(!pass)throw std::runtime_error(message);}
+void desktopNavigation(){
+    constexpr unsigned up=0x20000,down=0x80000,left=0x10000,right=0x40000;
+    FieldMenu menu;
+    auto v=menu.state.view();
+    v.put8(0,1);v.put32(4,1);v.put32(0x20,2);
+    std::array<int,8> party{0,-1,-1,-1,-1,-1,-1,-1};
+    auto root=[&](unsigned key,int next){
+        menu.step(key,key,party,{},{},{},nullptr,nullptr,nullptr,nullptr,true);
+        check(v.i32(0x20)==next,"Party menu should follow the two-column layout");
+    };
+    root(down,4);root(right,5);root(up,3);root(left,2);
+    root(up,0);root(up,0);root(left,0);
+    menu.step(down,down,party,{},{});check(v.i32(0x20)==1,"Archived menu keeps native sequential input");
+
+    BattlePersistentState game;
+    BattleMemberTables tables;
+    FieldItemInventory bag;
+    game.members[0];
+    FieldItemServices services{game,bag,party,{}, {}, [](int,bool){},{},{}};
+    v.put32(0x40,1);v.put32(0x38,0);v.put32(0x3c0,19);v.put32(0x28,3);
+    auto job=[&](unsigned key,int next){
+        std::string notice;
+        stepFieldJob(v,services,tables,key,key,notice,true);
+        check(v.i32(0x28)==next,"Job grid should reach its final partial row");
+    };
+    job(down,7);job(down,11);job(down,15);job(down,18);
+    job(down,18);job(right,18);job(left,17);job(up,13);
+}
 int number(const Node& n,const char* key){return int(n.at(key).number());}
 int value(const Node& n,std::size_t i){return int(n.at(i).number());}
 Bytes unhex(const std::string& text){
@@ -158,6 +187,7 @@ int main(int argc,char** argv){
             }
         }
         if(failures)return 1;
+        desktopNavigation();
         std::cout<<fixture.array.size()<<" original Job owner projections passed\n";
         return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

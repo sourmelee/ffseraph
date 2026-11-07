@@ -6,6 +6,10 @@
 #include <algorithm>
 
 namespace seraph {
+std::int32_t battleScriptVariable(const BattleState& b,int key) {
+    if(key<0||key>=128)throw Unsupported("Battle variable index out of bounds");
+    return b.view().i32(0x87cc+4*unsigned(key));
+}
 namespace {
 constexpr unsigned frameBase=0x81cc,frameSize=0x2c;
 constexpr std::array<unsigned,10> statusOffsets={0xb4,0xb8,0x70,0x74,0x78,0x7c,0x84,0x1a4,0x1a8,0x94};
@@ -37,7 +41,7 @@ State snapshot(BattleState& b,unsigned partySlots,int top,bool actorFields) {
     const auto v=b.view();const unsigned at=frameBase+frameSize*unsigned(top);State s;
     s.rosterKnown=true;s.partySize=partySlots;
     s.ownerSlot=v.i32(at+0xc);s.selectedSlot=v.i32(at+0x10);s.scriptMode=v.i32(at+4);
-    for(unsigned i=0;i<128;++i) {s.flags[i]=v.u8(0x874c+i);s.variables[i]=v.i32(0x87cc+4*i);}
+    for(unsigned i=0;i<128;++i) {s.flags[i]=v.u8(0x874c+i);s.variables[i]=battleScriptVariable(b,int(i));}
     s.pending=v.u32(0x7df4);s.waitAmount=v.i32(0x7df8);s.controlFlags=v.u32(0x7dec);
     s.battleByteFlags=std::array<std::uint8_t,4>{};
     for(unsigned i=0;i<byteFlagOffsets.size();++i) s.battleByteFlags->at(i)=v.u8(byteFlagOffsets[i]);

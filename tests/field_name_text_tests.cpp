@@ -36,6 +36,9 @@ void systemText() {
         "System text lost signed values, nested item lookup or original unknown-tag behavior");
     bool refused=false;try{fieldSystemText("<job0>",names,refs);}catch(const Unsupported&){refused=true;}
     require(refused,"System text silently accepted a known tag with no provider");
+    const BattleVariableText variables=[](int id){return std::array<int,2>{0,-37}.at(id);};
+    require(fieldBattleText("<cha<blv0>> <blv1>",names,variables)=="Custom -37",
+        "Battle text uses signed variables and nested member names");
 }
 }
 int main(int argc,char** argv) {

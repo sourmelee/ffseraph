@@ -28,13 +28,14 @@ int regularIndex(const std::string& word) {
         value=value*10+unsigned(word[i]-'0');
     return value<=0x7fffffffU?int(value):int(std::int64_t(value)-0x100000000LL);
 }
-std::string nameWord(const std::string& text,std::size_t start,const FieldNames& names,const FieldSystemTextReferences* refs) {
+std::string nameWord(const std::string& text,std::size_t start,const FieldNames& names,const FieldSystemTextReferences* refs,const BattleVariableText* battleVariable) {
     const auto end=tagEnd(text,start),nested=text.find('<',start);
     // StrParseWords keeps the prefix and first nested result, discarding any
     // suffix before the outer close. Returned names are not recursively parsed.
-    const auto word=nested<end ? text.substr(start,nested-start)+nameWord(text,nested+1,names,refs) : text.substr(start,end-start);
+    const auto word=nested<end ? text.substr(start,nested-start)+nameWord(text,nested+1,names,refs,battleVariable) : text.substr(start,end-start);
     constexpr std::array<const char*,12> types={"tmp","cha","par","ite","job","abc","abp","mag","blv","bsv","usv","usm"};
     int type=-1;for(unsigned i=0;i<types.size();++i) if(word.find(types[i])!=std::string::npos) {type=int(i);break;}
+    if(type==8&&battleVariable)return std::to_string((*battleVariable)(regularIndex(word)));
     if(refs) {
         if(type==-1)return {}; // StrRegularToType's unknown token resolves to empty.
         if(type==0)return std::to_string(refs->temporary(regularIndex(word)));
@@ -45,13 +46,13 @@ std::string nameWord(const std::string& text,std::size_t start,const FieldNames&
     if(index<0 || std::size_t(index)>=names.members.size()) throw Unsupported("Member-name text index outside owned status records");
     return names.members[std::size_t(index)];
 }
-std::string parseText(const std::string& text,const FieldNames& names,const FieldSystemTextReferences* refs) {
+std::string parseText(const std::string& text,const FieldNames& names,const FieldSystemTextReferences* refs,const BattleVariableText* battleVariable=nullptr) {
     if(text.find('\0')!=std::string::npos) throw Unsupported("Embedded NUL in member-name text");
     std::string result;std::size_t at=0;
     while(at<text.size()) {
         const auto begin=text.find('<',at);
         if(begin==std::string::npos) {result.append(text,at,std::string::npos);break;}
-        result.append(text,at,begin-at);result+=nameWord(text,begin+1,names,refs);at=tagEnd(text,begin+1)+1;
+        result.append(text,at,begin-at);result+=nameWord(text,begin+1,names,refs,battleVariable);at=tagEnd(text,begin+1)+1;
     }
     return result;
 }
@@ -61,6 +62,9 @@ std::string fieldNameText(const std::string& text,const FieldNames& names) {
 }
 std::string fieldSystemText(const std::string& text,const FieldNames& names,const FieldSystemTextReferences& refs) {
     return parseText(text,names,&refs);
+}
+std::string fieldBattleText(const std::string& text,const FieldNames& names,const BattleVariableText& battleVariable) {
+    return parseText(text,names,nullptr,&battleVariable);
 }
 std::vector<std::string> fieldMemberNames(const Bytes& b,int language) {
     if(language<0 || language>=6) throw Unsupported("Member name language outside original six slots");

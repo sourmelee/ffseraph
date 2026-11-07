@@ -32,7 +32,10 @@ int main(int argc,char** argv){try{
         check(newest==8,"Three rolling slots must retain latest sequence");
         for(int i=0;i<9;++i){const auto reason="reported-display-stop-"+std::to_string(i);capture.stopped(*s,journal,reason,StoryStopKind::display,std::string(70000,'x'));capture.flush();
             const auto status=capture.status();check(status.warning.empty(),"Stop capture warning");report=status.lastReport;check(read(report).size()<=65536,"Diagnostic size bound");
-            auto meta=report;meta.replace_extension(".meta");const auto saved=read(meta);capture.stopped(*s,journal,reason,StoryStopKind::display,"repeat paint");capture.flush();check(read(meta)==saved,"Repeated stop must not rotate evidence");}
+            auto meta=report;meta.replace_extension(".meta");const auto saved=read(meta),log=read(c.directory/"stop-history.log");
+            check(log.find(reason)!=std::string::npos&&log.find("bundle="+report.stem().string())!=std::string::npos,"Stop log links the committed bundle");
+            capture.stopped(*s,journal,reason,StoryStopKind::display,"repeat paint");capture.flush();
+            check(read(meta)==saved&&read(c.directory/"stop-history.log")==log,"Repeated stop must not rotate or log evidence");}
         check(files(c.directory).size()<=28,"Capture files must be bounded");
         const auto unchanged=files(c.directory);{StoryCapture other(c);other.startSession(*s,journal,old.seed);other.stopped(*s,journal,"other writer",StoryStopKind::host,"other");other.flush();check(!other.status().warning.empty(),"Concurrent directory writer must be refused");}
         check(files(c.directory)==unchanged,"Refused concurrent writer changed evidence");
@@ -43,6 +46,18 @@ int main(int argc,char** argv){try{
         auto p=capture.status().lastReport;p.replace_extension(".meta");check(metadata(p).sequence==18,"Retention sequence must survive restart");
         auto cp=p;cp.replace_filename(p.stem().string()+"-before.ffs");auto restored=restore(readStoryCheckpoint(cp));check(storyStateFingerprint(*restored)==before,"Display stop recovery prefix");
         check(files(c.directory).size()<=28,"Restart must not grow capture files");
+        const auto log=read(c.directory/"stop-history.log");
+        check(log.find("reported-display-stop-0")!=std::string::npos&&log.find("new process session")!=std::string::npos,"Stop history survives rotation and restart");
+    }
+    {
+        auto bounded=config("bounded-log");
+        StoryCapture capture(bounded);capture.startSession(*s,journal,old.seed);
+        for(int i=0;i<36;++i){
+            capture.stopped(*s,journal,"entry-"+std::to_string(i)+"\n"+std::string(2020,'x'),StoryStopKind::display,"");
+            capture.flush();
+        }
+        const auto log=read(bounded.directory/"stop-history.log");
+        check(!log.empty()&&log.size()<=65536&&log.back()=='\n'&&log.find("entry-0 ")==std::string::npos&&log.find("entry-35 ")!=std::string::npos,"Log rolls off complete old entries");
     }
     {
         auto blocked=config("unowned");std::filesystem::create_directories(blocked.directory);{std::ofstream out(blocked.directory/"keep.txt");out<<"user-owned";}

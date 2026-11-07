@@ -23,6 +23,7 @@ struct BattleScriptRuntimeWork {
     std::optional<std::string> retainedBoundary;
 };
 bool battleScriptActorFlag(const BattleState&,int selected,int key);
+std::int32_t battleScriptVariable(const BattleState&,int key);
 void setBattleScriptActorFlag(BattleState&,int selected,int key,bool);
 std::optional<std::int32_t> battleScriptActorParameter(const BattleState&,int selected,std::uint32_t key);
 void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,std::int32_t);

@@ -9,16 +9,20 @@ constexpr std::uint32_t terrainFlags[]{0,1,2,8,4,64,128,16,32,1280,256,512,0,0,1
 int floorTile(int n) {return n>=0?n/32:-int((-std::int64_t(n)+31)/32);}
 int repeat(int n,int period) {const int r=n%period;return r<0?r+period:r;}
 void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int x,int y,
-          int flip,const PaletteColor& color,std::uint32_t tint=0xffffffffU,unsigned opacity=255) {
+          int flip,const PaletteColor& color,std::uint32_t tint=0xffffffffU,unsigned opacity=255,
+          bool clampTexture=false) {
     if(src.width==0 || src.height==0) return; // Original absent texture draws nothing.
-    if(sx<0 || sy<0 || w<0 || h<0 || sx>src.width-w || sy>src.height-h || flip<0 || flip>3)
-        throw Unsupported("Live field presentation rectangle exceeds owned texture");
+    const bool outside=sx<0||sy<0||sx>src.width-w||sy>src.height-h;
+    if(w<0||h<0||flip<0||flip>3||(outside&&!clampTexture))
+        throw Unsupported("Live field presentation rectangle "+std::to_string(sx)+","+std::to_string(sy)
+            +" "+std::to_string(w)+"x"+std::to_string(h)+" exceeds texture "+std::to_string(src.width)+"x"
+            +std::to_string(src.height)+" (flip "+std::to_string(flip)+")");
     const int left=std::max(0,-x),right=std::min(w,dst.width-x);
     const int top=std::max(0,-y),bottom=std::min(h,dst.height-y);
     if(left>=right || top>=bottom)return;
     // Ordinary map tiles need no palette arithmetic. Preserve the general
     // blend below for fades/tints, and copy opaque pixels without float work.
-    if(tint==0xffffffffU && opacity==255 && color.multiply==std::array<float,4>{1,1,1,1} &&
+    if(!outside && tint==0xffffffffU && opacity==255 && color.multiply==std::array<float,4>{1,1,1,1} &&
        color.add[0]==0 && color.add[1]==0 && color.add[2]==0){
         for(int j=top;j<bottom;++j){
             const auto* row=src.rgba.data()+(std::size_t(sy+((flip&2)?h-1-j:j))*src.width+sx)*4;
@@ -31,9 +35,13 @@ void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int 
         }
         return;
     }
-    for(int j=std::max(0,-y);j<std::min(h,dst.height-y);++j)
-        for(int i=std::max(0,-x);i<std::min(w,dst.width-x);++i) {
-            const auto at=(std::size_t(sy+((flip&2)?h-1-j:j))*src.width+sx+((flip&1)?w-1-i:i))*4;
+    // The original animation quad uses physical texture UVs and
+    // GL_CLAMP_TO_EDGE. The destination still covers the full frame.
+    for(int j=top;j<bottom;++j)
+        for(int i=left;i<right;++i) {
+            const auto row=std::clamp(sy+((flip&2)?h-1-j:j),0,src.height-1);
+            const auto col=std::clamp(sx+((flip&1)?w-1-i:i),0,src.width-1);
+            const auto at=(std::size_t(row)*src.width+col)*4;
             const auto to=(std::size_t(y+j)*dst.width+x+i)*4;
             const unsigned alpha=unsigned(std::clamp(float(src.rgba.at(at+3))*color.multiply[3],0.0f,255.0f))
                 *(tint&255U)*opacity/65025;
@@ -63,8 +71,12 @@ bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationB
         const auto& rect=b.data->frames.at(std::size_t(part.sprite));
         if(rect.texture>=b.textures.size()) throw Unsupported("Field draw sprite "+std::to_string(part.sprite)+" texture "+std::to_string(rect.texture)+" outside "+std::to_string(b.textures.size())+" bindings");
         const auto slot=b.textures.at(rect.texture);const auto* image=texture(s,slot);if(!image) continue;
-        blit(dst,*image,int(rect.x),int(rect.y),int(rect.width),int(rect.height),x+part.x,y+part.y,part.flip,
-             s.resources.palette.controllers.texture(slot).color,part.color,opacity);
+        try {
+            blit(dst,*image,int(rect.x),int(rect.y),int(rect.width),int(rect.height),x+part.x,y+part.y,part.flip,
+                 s.resources.palette.controllers.texture(slot).color,part.color,opacity,true);
+        } catch(const Unsupported& error) {
+            throw Unsupported("Animation sprite "+std::to_string(part.sprite)+" slot "+std::to_string(slot)+": "+error.what());
+        }
         drawn|=rect.width>0 && rect.height>0;
     }
     return drawn;

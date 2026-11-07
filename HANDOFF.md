@@ -1,5 +1,21 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.169 — manual play and captured stops
+
+Opening Preview writes `stop-history.log` beside the automatic stop
+bundles. The party menu and Job selection use the displayed grid.
+Captured play verifies the house on map 508 and formation 28's level-up
+message and return to map 702.
+
+The two Lux shops share the missing opcode `0x4f`. Their original
+Mobile inputs and checkpoints are in
+`build/below-lux-168/manual-stop-intake`, slots 01 and 02. Use
+FFOracle's shop contract and vectors for the shared menu, bag and money
+implementation. That directory also preserves a later Android stop at
+enemy spell 100 on map 1, formation 3. The story checkpoint remains the
+verified throne-room return below. See
+[the manual-play milestone](reports/manual-play-milestone-169.md).
+
 ## Current 0.1.168 — Castle Lux throne-room audience
 
 The Mobile route crosses 701, returns to Castle Lux on 602 and enters

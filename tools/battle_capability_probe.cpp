@@ -1,6 +1,7 @@
 // Read-only census companion to battle_execution_sweep.cpp. Constructed leaf
 // and BSC entry contexts are diagnostics, never live execution/conformance.
 #include "story_save.h"
+#include "battle_effects.h"
 #include "battle_spells.h"
 #include "battle_script_physical.h"
 #include "battle_script_revival.h"
@@ -20,9 +21,51 @@ void configure(FieldStoryRuntime& s,const std::filesystem::path& root){
  s.scene.sentenceLayout=[&s,messages,width](int id,int w){return sentenceLines(fieldNameText(messages->records.at(id).text,s.names),w,width);};
  s.scene.messageLayout=[&s,messages,width](int bank,int id,int w){if(bank!=0)throw std::runtime_error("message bank");const auto& m=messages->records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,s.names),w,width),fieldNameText(m.speaker,s.names)};};
 }
+void weaponStatusEffects(FieldStoryRuntime& s,const std::filesystem::path& root,const std::filesystem::path& output){
+ std::ofstream out(output);
+ out<<"{\"scope\":\"Isolated retail target effects\",\"cases\":[";
+ unsigned cases=0;
+ auto& effects=*s.scene.effects;
+ for(const auto& [spell,record]:s.battlePersistent.magic){
+  const auto magic=record.view();
+  if(!battleWeaponStatusMagicFamily(magic))continue;
+  const std::array<std::size_t,3> before{effects.objectPool.used.size(),effects.animationPool.used.size(),effects.controllerPool.used.size()};
+  const int entry=magic.i16(0x46)-1;
+  const int id=s.battleEffects.play(root,effects,s.resources,s.battle,s.battlePersistent,s.battleModels,
+      4,entry,5,1,magic.u8(0x4e),7,s.battle.actor(5).i32(0x17c));
+  if(id<0)throw std::runtime_error("Weapon status effect allocation failed");
+  const int duration=effects.controllers[id].duration;
+  unsigned frames=0,pixels=0;
+  while(!s.battleEffects.bindings.empty()&&frames<1000){
+   s.battleEffects.exec(effects,s.resources,s.battle,s.battleModels,[](int){});
+   if(s.battleEffects.bindings.count(id)&&(frames==0||int(frames)==duration/2||int(frames)==duration-2)){
+    ImagePixels image{640,384,std::vector<std::uint8_t>(640*384*4)};
+    s.battleEffects.draw(id,image,effects,s.resources);
+    for(std::size_t at=3;at<image.rgba.size();at+=4)pixels+=image.rgba[at]!=0;
+   }
+   ++frames;
+  }
+  const std::array<std::size_t,3> after{effects.objectPool.used.size(),effects.animationPool.used.size(),effects.controllerPool.used.size()};
+  if(!s.battleEffects.bindings.empty()||!pixels||before!=after)throw std::runtime_error("Weapon status effect draw or cleanup failed");
+  if(cases++)out<<',';
+  out<<"{\"spell\":"<<spell<<",\"entry\":"<<entry<<",\"executed_frames\":"<<frames<<",\"nontransparent_sample_pixels\":"<<pixels<<",\"owners_restored\":true}";
+ }
+ out<<"]}\n";
+ if(!out||cases!=15)throw std::runtime_error("Incomplete retail weapon status asset proof");
+ std::cout<<cases<<" retail weapon status effects drew and released their owners\n";
+}
 }
 int main(int argc,char** argv){try{
  if(argc!=5&&argc!=7&&argc!=8)throw std::runtime_error("Expected assets, menu checkpoint, requests, JSONL output; optional story checkpoint, metrics and generic-targets");
+ if(argc==5&&std::string(argv[1])=="weapon-status-effects"){
+  const std::filesystem::path root=argv[2];
+  const auto c=readStoryCheckpoint(argv[3]);
+  if(storyAssetFingerprint(root)!=c.assets)throw std::runtime_error("complete retail asset fingerprint mismatch");
+  StoryReplay replay(c,c.assets,10,root,[&](auto& s){configure(s,root);});
+  while(!replay.step()){}
+  weaponStatusEffects(*replay.take(),root,argv[4]);
+  return 0;
+ }
  const bool genericTargets=argc==8&&std::string(argv[7])=="generic-targets";
  const std::filesystem::path root=argv[1];const auto c=readStoryCheckpoint(argv[2]);
  if(storyAssetFingerprint(root)!=c.assets)throw std::runtime_error("complete retail asset fingerprint mismatch");

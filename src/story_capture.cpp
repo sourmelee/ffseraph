@@ -21,6 +21,8 @@
 namespace seraph {
 namespace {
 constexpr std::size_t diagnosticLimit=65536;
+constexpr std::size_t stopLogLimit=65536;
+constexpr const char* stopLogName="stop-history.log";
 constexpr const char* magic="FFSERAPH_AUTO_CAPTURE_V1";
 void require(bool value,const char* why){if(!value)throw std::runtime_error(why);}
 struct Mark {StoryCheckpoint checkpoint;std::size_t records=0;StoryInput last;};
@@ -75,6 +77,27 @@ class Files {
 #endif
     }
     void checkpoint(const std::string& name,const StoryCheckpoint& c){check(root_/name);writeStoryCheckpoint(root_/name,c);}
+    void logStop(const Job& job,std::uint64_t assets,std::uint64_t id,const std::string& bundle) {
+        const auto path=root_/stopLogName;
+        check(path);
+        std::string log(stopLogLimit,'\0');
+        std::ifstream previous(path,std::ios::binary);
+        previous.read(log.data(),log.size());
+        log.resize(std::size_t(previous.gcount()));
+        previous.close();
+        if(!log.empty()&&log.back()!='\n')log.clear();
+
+        auto reason=job.reason;
+        std::replace_if(reason.begin(),reason.end(),[](unsigned char c){return c<32||c==127;},' ');
+        const auto& c=job.location;
+        std::ostringstream entry;
+        entry<<c.savedAt<<" #"<<id<<" FFSeraph "<<checkpointRuntime<<" frame="<<c.frame
+            <<" map="<<c.map<<" generation="<<c.generation<<" assets="<<assets
+            <<" kind="<<int(job.kind)<<" bundle="<<bundle<<" "<<reason<<'\n';
+        log+=entry.str();
+        if(log.size()>stopLogLimit)log.erase(0,log.find('\n',log.size()-stopLogLimit)+1);
+        textFile(stopLogName,log);
+    }
 public:
     explicit Files(const StoryCaptureConfig& c):config_(c){
         const auto requested=std::filesystem::absolute(c.directory).lexically_normal();
@@ -95,7 +118,7 @@ public:
         try{
             if(!owned){for(const auto& e:std::filesystem::directory_iterator(root_))require(e.path().filename()=="writer.lock","Automatic capture directory changed before ownership");
                 textFile("owner.txt",std::string(magic)+' '+std::to_string(c.recentSlots)+' '+std::to_string(c.stopSlots)+'\n');}
-            std::vector<std::string> names{"owner.txt"};
+            std::vector<std::string> names{"owner.txt",stopLogName};
             for(const char* kind:{"recent","stop"})for(unsigned i=1;i<=(kind[0]=='r'?c.recentSlots:c.stopSlots);++i){
                 const auto base=slotName(kind,i);for(const char* suffix:{".meta",".ffs","-before.ffs",".txt"})names.push_back(base+suffix);
                 std::ifstream in(root_/(base+".meta"));std::string tag,type;std::uint64_t n=0;int complete=0;
@@ -134,7 +157,10 @@ public:
             <<"\ngeneration "<<job.location.generation<<"\nseed "<<job.location.seed<<"\nassets "<<assets<<"\nlayout "<<job.location.layout
             <<"\nstate "<<job.location.state<<"\nkind "<<int(job.kind)<<"\nreason "<<std::quoted(job.reason)<<"\nreplay "<<bool(job.current)<<"\nbefore "<<bool(job.before)<<'\n';
         if(job.attempted){const auto& a=*job.attempted;metadata<<"attempt "<<int(a.kind)<<' '<<a.keys<<' '<<a.confirm<<' '<<a.amount<<' '<<std::quoted(a.text)<<'\n';}
-        textFile(base+".meta",metadata.str());return job.stop?root_/(base+".txt"):std::filesystem::path{};
+        textFile(base+".meta",metadata.str());
+        if(!job.stop)return {};
+        logStop(job,assets,id,base);
+        return root_/(base+".txt");
     }
 };
 }

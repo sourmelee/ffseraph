@@ -82,6 +82,7 @@ class FieldStoryRuntime {
     int fieldSystemSoundtrack_=0;
     bool legacyWalkingValidation_=false; // Exact 0.1.97 failed-input verification only.
     bool legacySystemMessageBoundaryEncountered_=false;
+    bool legacyBattleVariableTextEncountered_=false;
 public:
     explicit FieldStoryRuntime(const std::filesystem::path&,std::uint32_t randomSeed=0x53455241);
     FieldStoryRuntime(const FieldStoryRuntime&)=delete;
@@ -202,6 +203,7 @@ private:
     std::unique_ptr<FieldActorCommands> actorCommands_;
     Bytes readMap(int id) const;
     FieldMessageContent layoutFieldMessage(int bank,int id,int width);
+    std::string battleMessageText(int id);
     void record(const char* phase);
     void releaseProcess();
     void endFieldScene();

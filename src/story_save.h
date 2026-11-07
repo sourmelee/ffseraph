@@ -5,7 +5,7 @@
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.1.168";
+inline constexpr const char* checkpointRuntime="0.1.169";
 struct StoryInput {
     // Menu kinds retain their historical capabilities. New openings explicitly
     // record functional Items, Magic and Equipment, even in older journals.
@@ -54,6 +54,7 @@ class StoryReplay {
     bool systemMessageCompatibility_=false;
     bool weaponStatusCompatibility_=false;
     bool mapOverheadCompatibility_=false;
+    bool battleVariableTextCompatibility_=false;
     std::filesystem::path root_;
     std::function<void(FieldStoryRuntime&)> configure_;
 public:

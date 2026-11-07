@@ -90,6 +90,19 @@ std::string FieldStoryRuntime::fieldCurrencyText() const {
     if(!banks.language)throw Unsupported("Field currency needs its persistent language selector");
     return battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language).at(0xcb);
 }
+std::string FieldStoryRuntime::battleMessageText(int id) {
+    return fieldBattleText(battleMessages_.at(std::size_t(id)),names,[this](int variable) {
+        const auto value=battleScriptVariable(battle,variable);
+        if(!legacyBoundaryValidation_.empty()) {
+            const auto reason="Text needs original regular-name provider: blv"+std::to_string(variable);
+            if(legacyBoundaryValidation_.rfind("BattleScene retained "+reason+": formation ",0)==0) {
+                legacyBattleVariableTextEncountered_=true;
+                throw Unsupported(reason);
+            }
+        }
+        return value;
+    });
+}
 std::array<std::string,3> FieldStoryRuntime::battleResultMemberText(unsigned slot) const {
     const auto a=battle.actor(slot);const auto h=a.u64(8);
     if(!h || !battlePersistent.members.count(int(h-1)))throw Unsupported("Victory result drawing requires its persistent member");
@@ -867,6 +880,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(retainedBoundary) throw Unsupported(*retainedBoundary);
     if(menuHostReady())return {FieldOutcome::waiting,{}};
     try {
+    const bool desktopGrid=fieldMenu.active()&&(keys&fieldMenuGridInput);
+    keys&=~fieldMenuGridInput;
     const auto fm=fieldMenu.state.view();
     if((keys&0xc00U)&&!(fieldMenu.active()&&fieldMenu.equipmentAutoEnabled&&fm.i32(0x10)==5&&(fm.i32(0x40)==1||fm.i32(0x40)==10)))throw Unsupported("Automatic equipment keys require its active slot screen");
     const bool equip=fieldMenu.active()&&fieldMenu.equipmentEnabled&&fm.i32(0x10)==5;
@@ -916,7 +931,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             fieldMenu.step(pressed,repeat,scene.partyMembers->ids(),[this](int slot){
                 refreshBattleMemberEquipment(battlePersistent,battlePersistent.members.at(scene.partyMembers->ids().at(slot)),memberTables);
             },[this](int id){scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};},
-            [this](int slot)->ConstBattleImageView{return battlePersistent.members.at(scene.partyMembers->ids().at(slot)).view();},fieldMenu.itemsEnabled?&itemServices:nullptr,(fieldMenu.magicEnabled||fieldMenu.equipmentEnabled)?&memberTables:nullptr,fieldMenu.systemEnabled?&system:nullptr,formation?&*formation:nullptr);
+            [this](int slot)->ConstBattleImageView{return battlePersistent.members.at(scene.partyMembers->ids().at(slot)).view();},fieldMenu.itemsEnabled?&itemServices:nullptr,(fieldMenu.magicEnabled||fieldMenu.equipmentEnabled)?&memberTables:nullptr,fieldMenu.systemEnabled?&system:nullptr,formation?&*formation:nullptr,desktopGrid);
             ++frame;return {FieldOutcome::waiting,{}};
         }
         fieldMenu.close();previousMessageKeys_=keys;record("FieldMenu.end");
@@ -947,7 +962,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     BattleSchedulerStartServices services;
                     services.record=[this](const char* phase) {record(phase);};
                     services.startMessage=[this](int id) {
-                        startBattleTopMessage(battle,fieldNameText(battleMessages_.at(std::size_t(id)),names),30);
+                        startBattleTopMessage(battle,battleMessageText(id),30);
                     };
                     services.waitAnimation=[this](unsigned slot) {
                         const auto handle=battle.actor(slot).u64(0x648);
@@ -972,7 +987,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         };
                         action.isBothHand=[this](unsigned hand,int id) {return battleIsBothHand(battlePersistent,hand,id);};
                         action.commandMessage=[this](int id) {startBattleTopMessage(battle,battleControls.commands.at(id)[0],-1);};
-                        action.statusMessage=[this](int id) {startBattleTopMessage(battle,fieldNameText(battleMessages_.at(std::size_t(id)),names),-1);};
+                        action.statusMessage=[this](int id) {startBattleTopMessage(battle,battleMessageText(id),-1);};
                         action.startScript=[this](unsigned bank,unsigned actor,int mode,int id) {
                             startNativeBattleScript(battle,battleScene.script,bank,actor,mode,id,[this](const char* phase){record(phase);});
                         };
@@ -1068,7 +1083,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 if(id==-3){const auto i=battlePersistent.items.at(battle.actor(slot).i32(0x470)).view();startBattleTopMessage(battle,battleControls.items.at(battle.actor(slot).i32(0x470))[0],duration);battle.view().put32(0x7d74,i.u8(0x10)<=23?i.u8(0x10)*2+0x3a:0);}
                                 else if(id==-2){const auto a=battle.actor(slot);const auto& name=battleControls.spells.at(a.i32(0x46c))[0];if(name.empty())return;
                                     startBattleTopMessage(battle,name,duration);const int cat=battlePersistent.magic.at(a.i32(0x46c)).view().u8(0x10);battle.view().put32(0x7d74,cat>=1&&cat<=3?cat*2+0x68:0);
-                                }else startBattleTopMessage(battle,id>=0?fieldNameText(battleMessages_.at(id),names):text,duration);
+                                }else startBattleTopMessage(battle,id>=0?battleMessageText(id):text,duration);
                             };
                             int lastSpellEffect=-1;
                             spell.effect=[this,&lastSpellEffect](int bank,int entry,int base,int target,int variant,int priority,int weapon,bool flip){
@@ -1249,7 +1264,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             end.retainItemResultBoundary=battleItemResultLegacyBoundary(legacyBoundaryValidation_);
                             end.addExp=[this](int slot,int amount){addBattleMemberExp(battlePersistent,party_,memberTables,slot,amount);record("BattleScaduleWin.AddExp");};
                             end.levelUp=[this](int slot){const bool up=levelUpBattleMember(battlePersistent,party_,memberTables,slot,[this](auto& m){refreshBattleMember(battlePersistent,m,memberTables);});record("BattleScaduleWin.LevelUp");return up;};
-                            end.topMessage=[this](int id){startBattleTopMessage(battle,fieldNameText(battleMessages_.at(id),names),-1);};
+                            end.topMessage=[this](int id){startBattleTopMessage(battle,battleMessageText(id),-1);};
                             end.apEligible=[this](unsigned slot){const auto h=battle.actor(slot).u64(8);if(!h||!battlePersistent.members.count(int(h-1)))throw Unsupported("AP eligibility requires persistent member ownership");return canBattleMemberReceiveAp(battlePersistent.members.at(int(h-1)).view(),memberTables);};
                             stepBattleVictoryContinuation(battle,end);record("BattleScaduleWin.distribute");return;
                         }
@@ -1299,7 +1314,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             counter.startScript=main.startScript;counter.executeScript=main.executeScript;
                             counter.startAction=main.startAction;
                             counter.counterMessage=[this](int id) {
-                                startBattleTopMessage(battle,fieldNameText(battleMessages_.at(std::size_t(id)),names),-1);
+                                startBattleTopMessage(battle,battleMessageText(id),-1);
                             };
                             return checkBattleCounter(battle,battlePersistent,counter);
                         };

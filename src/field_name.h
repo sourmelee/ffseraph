@@ -15,6 +15,8 @@ struct FieldSystemTextReferences {
     std::function<std::string(int)> item;
 };
 std::string fieldSystemText(const std::string&,const FieldNames&,const FieldSystemTextReferences&);
+using BattleVariableText=std::function<std::int32_t(int)>;
+std::string fieldBattleText(const std::string&,const FieldNames&,const BattleVariableText&);
 enum class FieldNameAction {none,restore,accept};
 struct FieldNameInput {
     std::string text,backup,caption;
