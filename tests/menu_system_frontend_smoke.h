@@ -31,7 +31,16 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
         const auto before=storyStateFingerprint(*story);snapshot(directory/(name+".png"),960,736);check(storyStateFingerprint(*story)==before,"Menu rasterization changed gameplay");
     };
     const auto openParty=[&]{key(VK_ESCAPE);for(int i=0;i<60&&(!story->fieldMenu.active()||story->fieldMenu.state.view().i32(4)!=1);++i)timer();check(story->fieldMenu.active()&&story->fieldMenu.systemEnabled,"Extended menu did not open");};
-    const auto select=[&](int target){check(story->fieldMenu.state.view().i32(0x10)==0,"Expected main party menu");for(int i=0;i<10&&story->fieldMenu.state.view().i32(0x20)!=target;++i)key(VK_DOWN);check(story->fieldMenu.state.view().i32(0x20)==target,"Main selection failed");key(VK_RETURN);};
+    const auto select=[&](int target){
+        check(story->fieldMenu.state.view().i32(0x10)==0,"Expected the desktop party grid");
+        for(int i=0;i<10;++i){
+            const int current=story->fieldMenu.state.view().i32(0x20);
+            if(current==target)break;
+            if(current/2!=target/2)key(current/2<target/2?VK_DOWN:VK_UP);
+            else key(current%2<target%2?VK_RIGHT:VK_LEFT);
+        }
+        check(story->fieldMenu.state.view().i32(0x20)==target,"Main selection failed");key(VK_RETURN);
+    };
     const auto closeParty=[&]{key(VK_ESCAPE);for(int i=0;i<60&&!story->canOpenFieldMenu();++i)timer();check(story->canOpenFieldMenu(),"Menu did not return field control");};
     load(townSource);const int townMap=story->mapId;const auto townGeneration=story->mapGeneration;
     std::filesystem::create_directories(saveDirectory);
@@ -65,11 +74,16 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     check(front.page==FrontPage::pause&&frontNotice.find("Quick Save failed:")==0,"Quick Save I/O failure did not remain recoverable");saveDirectory=goodDirectory;
     check(Bytes::load(quickSavePath()).data==quickBytes,"Failed Quick Save changed the previous file");slotsUnchanged();key(VK_ESCAPE);
     load(worldSource);openParty();check(story->fieldMenu.saveAllowed,"World Save did not execute the real enabled common");
-    select(9);check(front.page==FrontPage::save&&front.back==FrontPage::game,"Party Save did not open existing checkpoint slots");snapshot(directory/"save-slots.png",960,736);
-    key(VK_RETURN);check(front.page==FrontPage::overwrite&&front.row==1,"Overwrite must default to keeping the existing file");key(VK_RETURN);check(Bytes::load(slotPath(0)).data==protectedSlots[0],"Keep existing save overwrote it");
-    key(VK_RETURN);key(VK_UP);key(VK_RETURN);check(front.page==FrontPage::save&&readStoryCheckpoint(slotPath(0)).state==storyStateFingerprint(*story),"Numbered Save stored a different state");
-    for(int i=1;i<totalSaveSlots;++i)check(Bytes::load(slotPath(i)).data==protectedSlots[i],"Manual Save changed another slot");
+    select(9);check(front.page==FrontPage::save&&front.back==FrontPage::game,"Party Save did not open checkpoint slots");
+    key(VK_END);key(VK_UP);key(VK_UP);
+    const int lastSlot=normalSaveSlots-1;
+    check(front.row==lastSlot,"Party Save could not select the last numbered slot");snapshot(directory/"save-slots.png",960,736);
+    key(VK_RETURN);check(front.page==FrontPage::overwrite&&front.row==1,"Overwrite must default to keeping the existing file");key(VK_RETURN);
+    check(front.row==lastSlot&&Bytes::load(slotPath(lastSlot)).data==protectedSlots[lastSlot],"Keep existing save lost the selected row or file");
+    key(VK_RETURN);key(VK_UP);key(VK_RETURN);
+    check(front.page==FrontPage::save&&readStoryCheckpoint(slotPath(lastSlot)).state==storyStateFingerprint(*story),"Numbered Save stored a different state");
+    for(int i=0;i<totalSaveSlots;++i)if(i!=lastSlot)check(Bytes::load(slotPath(i)).data==protectedSlots[i],"Manual Save changed another slot");
     capture("manual-save");key(VK_ESCAPE);check(front.playing()&&story->fieldMenu.state.view().i32(0x10)==0,"Save Back did not return to the party menu");closeParty();capture("returned-field");
-    std::ofstream out(directory/"result.json");out<<"{\"runtime\":\""<<checkpointRuntime<<"\",\"config_rows\":7,\"menu_entries_added\":3,\"town_save_allowed\":false,\"world_save_allowed\":true,\"quick_save_cancelled_without_io\":true,\"quick_save_resumed\":true,\"quick_load_cancel_preserved_live_game\":true,\"quick_save_failure_preserved_previous\":true,\"numbered_slots_preserved_by_quick_save\":4,\"manual_overwrite_cancel_preserved_file\":true,\"replay_and_tamper_proofs\":"<<replayProofs<<",\"rendering_read_only\":true,\"player_save_writes\":false,\"story_advancement\":false}\n";
+    std::ofstream out(directory/"result.json");out<<"{\"runtime\":\""<<checkpointRuntime<<"\",\"config_rows\":7,\"menu_entries_added\":3,\"town_save_allowed\":false,\"world_save_allowed\":true,\"quick_save_cancelled_without_io\":true,\"quick_save_resumed\":true,\"quick_load_cancel_preserved_live_game\":true,\"quick_save_failure_preserved_previous\":true,\"numbered_slots_preserved_by_quick_save\":"<<normalSaveSlots<<",\"debug_slot_preserved_by_quick_save\":true,\"manual_overwrite_cancel_preserved_file\":true,\"replay_and_tamper_proofs\":"<<replayProofs<<",\"rendering_read_only\":true,\"player_save_writes\":false,\"story_advancement\":false}\n";
     std::cout<<"System menus: Config / Quick Save / Save, original gates, cancellation, I/O failure and "<<replayProofs<<" replay/tamper proofs passed; artifacts="<<directory.string()<<'\n';
 }

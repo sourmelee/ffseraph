@@ -61,7 +61,17 @@ int main(int argc,char** argv) {
         require(argc==4,"Expected assets, scratch directory and legacy fixtures");const std::filesystem::path root=argv[1];
         const auto dir=std::filesystem::path(argv[2])/("checkpoint-tests-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));std::filesystem::create_directories(dir);
         TitleMenu menu;require(menu.page==FrontPage::title && menu.rows()==4,"Default startup must be title");menu.move(-1);require(menu.row==3,"Title navigation wraps");menu.move(1);require(menu.row==0,"Title navigation wraps back");menu.hasGame=true;require(menu.rows()==5,"Current game has Resume");menu.open(FrontPage::pause);require(menu.rows()==6 && !menu.playing(),"Pause holds gameplay");
-        for(const auto page:{FrontPage::load,FrontPage::save}){menu.open(page);require(menu.rows()==5,"Four slots plus Back");menu.move(-1);require(menu.row==totalSaveSlots,"Four-slot Back row navigation");menu.move(1);require(menu.row==0,"Four-slot navigation wraps");}
+        for(const auto page:{FrontPage::load,FrontPage::save}){
+            menu.open(page);require(menu.rows()==32,"Thirty saves, Debug save and Back");
+            menu.move(-1);require(menu.row==totalSaveSlots && menu.firstSaveRow()==30,"Save list Back row navigation");
+            menu.move(1);require(menu.row==0,"Save list navigation wraps");
+            menu.moveSavePage(-1);require(menu.row==0,"First save page does not wrap");
+            for(int i=0;i<5;++i)menu.moveSavePage(1);
+            require(menu.row==25,"Paging reaches slots 26 through 30");
+            menu.move(4);require(menu.row==29 && menu.firstSaveRow()==25,"Slot 30 remains visible");
+            menu.moveSavePage(1);require(menu.row==debugSaveSlot,"Debug save is separate from the numbered pages");
+            menu.moveSavePage(1);require(menu.row==debugSaveSlot,"Last save page does not wrap");
+        }
         menu.open(FrontPage::options);require(menu.rows()==4,"Save slot count must not change options");
         for(int slot=-1;slot<=totalSaveSlots;++slot){require(saveSlotAcceptsProfile(slot,false)==(slot>=0&&slot<normalSaveSlots),"Normal session must only accept story slots");require(saveSlotAcceptsProfile(slot,true)==(slot==debugSaveSlot),"Debug session must only accept the reserved slot");}
         const auto assets=storyAssetFingerprint(root);route(root,dir,assets,true);route(root,dir,assets,false);

@@ -1,7 +1,8 @@
 #pragma once
 #include <algorithm>
 namespace seraph {
-inline constexpr int normalSaveSlots=3,debugSaveSlot=3,totalSaveSlots=4;
+inline constexpr int normalSaveSlots=30,debugSaveSlot=normalSaveSlots,totalSaveSlots=normalSaveSlots+1;
+inline constexpr int saveRowsPerPage=5;
 constexpr bool saveSlotAcceptsProfile(int slot,bool debug){return slot>=0&&slot<totalSaveSlots&&((slot==debugSaveSlot)==debug);}
 
 enum class FrontPage {game,title,pause,load,save,overwrite,options,loading};
@@ -20,6 +21,12 @@ struct TitleMenu {
         case FrontPage::overwrite:return 2;default:return 0;}
     }
     void move(int delta){const int n=rows();if(n)row=(row+delta+n)%n;}
+    bool slotList()const{return page==FrontPage::save || page==FrontPage::load;}
+    int firstSaveRow()const{return row/saveRowsPerPage*saveRowsPerPage;}
+    int lastSavePage()const{return (totalSaveSlots/saveRowsPerPage);}
+    void moveSavePage(int delta){
+        row=std::clamp(firstSaveRow()/saveRowsPerPage+delta,0,lastSavePage())*saveRowsPerPage;
+    }
     void open(FrontPage p){page=p;row=0;}
     bool playing()const{return page==FrontPage::game;}
 };

@@ -48,10 +48,16 @@ FC byte0xdc36, special variable5:6, to1 on every load. The runtime now consumes
 that default from Oracle's ARM-verified map-header authority. VM writes still
 override it until the next map load. The new adopted-state checksum covers it.
 
-When allowed, Save opens Seraph's existing checkpoint slots and overwrite
-confirmation. Returning closes that overlay and resumes the party menu. The
-three story slots and protected fourth debug slot keep their existing policy.
-F5 desktop checkpoint saving retains its existing availability independently.
+When allowed, Save opens the same in-game slot screen used by F5. The title and
+pause menu use it for Load. There are 30 numbered slots and a separate Debug
+save. Use Up/Down to select a row and Left/Right, Page Up/Page Down or the mouse
+wheel to change pages. Enter confirms, and Esc returns to the previous screen.
+Overwrite confirmation defaults to keeping the previous file. Cancelling keeps
+the selected slot in view.
+
+The original Debug file still uses `saves/slot-4.ffs`. Normal Save 4 has its
+own `saves/slot-4-normal.ffs`, and every other numbered slot uses its visible
+number in the filename. F5 checkpoint saving retains its existing availability.
 
 ## Quick Save
 
@@ -67,10 +73,8 @@ Resume. Loading can be cancelled before the candidate replaces the live game.
 The normal atomic checkpoint writer and strict asset/layout/state validation
 are reused. No test writes a real player slot.
 
-The original Suspend confirmation and return-to-title behavior are consumed;
-the storage and handoff are explicit PC adaptations. Seraph continues to use
-its deterministic `.ffs` session checkpoints. This milestone does not adopt
-the original `save.bin`, its fifteen slots, or automatic suspend timing.
+The original Suspend confirmation and return-to-title behavior are consumed.
+The desktop stores deterministic `.ffs` session checkpoints.
 
 ## Replay and evidence
 

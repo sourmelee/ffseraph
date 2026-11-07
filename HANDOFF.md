@@ -1,5 +1,17 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.176 — numbered saves and Manatoise handoff
+
+Opening Preview now has 30 normal saves and a separate Debug save. Save,
+Load, overwrite confirmation and loading use the game's window skin.
+The non-Mobile launcher's Save 5 is the verified Save 1 route at (8, 18)
+on Northern Cave 1F, map 902, frame 76033, facing the story character.
+Interact with Enter or Space. The live file is
+`build/Release/saves/slot-5.ffs` and the replay source remains under
+`build/actor-parameters-175/west-approach`. Save 5 was populated as a
+new file. The automated loss checkpoint and original defeat contract
+are in the previous milestone. See [the save menu milestone](reports/save-menu-milestone-176.md).
+
 ## Current 0.1.175 — actor parameters and the Northern Cave route
 
 The shared field actor owner now handles `0x7a SetCharaFlags` and its
