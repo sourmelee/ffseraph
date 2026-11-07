@@ -1,0 +1,139 @@
+#include "effect_runtime.h"
+#include "field_actors.h"
+#include "field_effect_player.h"
+#include "field_walk.h"
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+
+using namespace seraph;
+namespace {
+void check(bool value,const char* error) {if(!value) throw std::runtime_error(error);}
+
+void actor(FieldActor& a,int id,int layer,int z,int offsetX,int offsetY,int x,int y) {
+    using A=FieldActor;
+    a[A::id]=id;a[A::layer]=layer;a[A::z]=z;
+    a[A::offsetX]=offsetX;a[A::offsetY]=offsetY;a[A::pixelX]=x;a[A::pixelY]=y;
+}
+
+void project(std::istringstream& row) {
+    unsigned geometry=0;row>>geometry;
+    Bytes packet{std::vector<std::uint8_t>(17)};
+    for(auto& value:packet.data) {
+        unsigned byte=0;row>>byte;value=std::uint8_t(byte);
+    }
+    std::array<int,12> expected{};
+    for(auto& value:expected) row>>value;
+    check(bool(row)&&geometry<=2,"attachment fixture operands");
+
+    Bytes constants{std::vector<std::uint8_t>(256)};
+    FieldResources resources([](const auto&,int,int)->FieldImage {throw std::runtime_error("unexpected actor image load");});
+    FieldActors actors(constants,resources,{});
+    auto& source=actors.at(7);auto& target=actors.at(11);
+    actor(source,16,1,22,4,-3,429,200);
+    actor(target,27,0,0,0,5,202,170);
+    FieldTileMap map;
+    map.start.width=12;map.start.height=10;map.layers.resize(2);
+    map.layers[0].wrapX=map.layers[1].wrapY=geometry>=1;
+    map.layers[0].wrapY=map.layers[1].wrapX=geometry==2;
+    std::vector<FieldScrollLayer> scroll(2);
+    scroll[0].presented={81,51};scroll[1].presented={-43,67};
+    std::array<int,16> shake{};
+    auto data=std::make_shared<EffectData>();data->duration=30;
+    FieldEffects effects([&](int bank,int entry){check(bank==0&&entry==0,"wrong effect resource");return data;},{});
+    effects.field.emplace(EffectFieldScene{actors,map,scroll,shake});
+    constexpr std::array<std::array<float,2>,3> zoom{{{1,1},{.75f,1.25f},{1.5f,.5f}}};
+    constexpr std::array<std::array<float,2>,3> screens{{{640,384},{672,352},{624,416}}};
+    effects.view.screen=screens[geometry];effects.view.zoom=zoom[geometry];
+    const auto slot=effects.start(fieldEffectCommand(packet));
+    check(slot==0,"attached effect did not allocate a record");
+    const auto& r=effects.records[0];
+    const std::array<int,12> actual{r.state,r.index,int(r.flags),r.sourceCharacter,r.targetCharacter,
+        r.sourceActor,r.targetActor,r.observe,r.position[0],r.position[1],r.position[2],r.position[3]};
+    check(actual==expected,"attached effect setup differs from ARM");
+    const auto& c=effects.controllers.at(r.controller);
+    check(c.baseStart==std::array<float,2>{float(r.position[0]),float(r.position[1])}&&
+        c.targetStart==std::array<float,2>{float(r.position[2]),float(r.position[3])},"controller must capture its initial anchors");
+    for(int tick=0;tick<2;++tick) {
+        source[FieldActor::pixelX]=429+17*tick;
+        target[FieldActor::pixelY]=170-24*tick;
+        scroll[1].presented[0]=-43+21*tick;
+        shake[6]=-7;shake[7]=9;shake[13]=tick?1<<7:0;
+        int state=0,triggerCount=0;float elapsed=0;std::array<float,4> positions{};
+        row>>state>>triggerCount>>elapsed;
+        for(auto& position:positions) row>>position;
+        check(bool(row),"attachment fixture tick");
+        int seen=0;
+        effects.advance([&](int type,int index){check(type==16&&index==0,"wrong attachment trigger");++seen;});
+        const auto& from=effects.objects.at(c.base);
+        const auto& to=effects.objects.at(c.target);
+        check(std::array<float,4>{from.x,from.y,to.x,to.y}==positions,"live attachment position differs from ARM");
+        check(r.state==state&&seen==triggerCount&&c.elapsed==elapsed,"attachment tail differs from ARM");
+    }
+}
+
+void verifyCircle(const std::filesystem::path& assets) {
+    Bytes constants{std::vector<std::uint8_t>(256)};
+    FieldResources resources([](const auto&,int,int)->FieldImage {throw std::runtime_error("unexpected actor image load");});
+    FieldActors actors(constants,resources,{});
+    actor(actors.at(3),10,0,0,0,0,320,192);
+    FieldTileMap map;map.start.width=20;map.start.height=12;map.layers.resize(1);
+    const std::vector<FieldScrollLayer> scroll(1);
+    const std::array<int,16> shake{};
+    FieldEffectPlayer player(assets,1);
+    player.runtime->field.emplace(EffectFieldScene{actors,map,scroll,shake});
+    const FieldEffectCommand torch{6,52,1,7,0,0,10,0,0,10,0,0x3c};
+    check(player.runtime->start(torch)==0,"torch projection failed to start");
+    const auto trigger=[](int,int){};
+    player.runtime->advance(trigger);
+    const auto draw=[&] {
+        ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4)};
+        player.draw(canvas);
+        return canvas;
+    };
+    const auto ink=[](const ImagePixels& canvas,int x,int y){return canvas.rgba.at((std::size_t(y)*640+x)*4);};
+    const auto first=draw();
+    check(ink(first,320,192)==0&&ink(first,340,192)>0&&ink(first,360,192)>0&&ink(first,370,192)==0,
+          "torch must draw a bounded circle with an outward alpha gradient");
+    for(int frame=1;frame<=8;++frame) player.runtime->advance(trigger);
+    const auto smaller=draw();
+    check(ink(smaller,340,192)>0&&ink(smaller,360,192)==0,"torch keyframe scaling did not reach the renderer");
+    player.releaseSceneResources();
+    check(ink(draw(),340,192)==0&&player.runtime->objectPool.used.empty(),"scene release retained attached effects");
+    for(int entry:{51,52,58}) {
+        auto sibling=torch;sibling.entry=entry;
+        check(player.runtime->start(sibling)==0,"sibling primitive effect did not start");
+        const int duration=player.runtime->controllers.at(player.runtime->records[0].controller).duration;
+        bool visible=false;
+        for(int frame=0;frame<=duration;++frame) {
+            player.runtime->advance(trigger);
+            const auto canvas=draw();
+            visible|=std::any_of(canvas.rgba.begin(),canvas.rgba.end(),[](auto channel){return channel!=0;});
+        }
+        check(visible,"sibling primitive effect never rendered");
+        player.releaseSceneResources();
+    }
+}
+}
+
+int main(int argc,char** argv) {
+    unsigned count=0;
+    try {
+        if(argc==3 && std::string(argv[1])=="--render") {
+            verifyCircle(argv[2]);
+            std::cout<<"Attached torch circle rendered and released\n";
+            return 0;
+        }
+        check(argc==2,"expected attachment fixture");
+        std::ifstream fixture(argv[1]);std::string line;std::getline(fixture,line);
+        check(line=="SERAPH_EFFECT_ATTACHMENT_ARM_V1","attachment fixture version");
+        while(std::getline(fixture,line)) {std::istringstream row(line);project(row);++count;}
+        check(count==90,"attachment fixture inventory");
+        std::cout<<count<<" original attached effect projections passed\n";
+        return 0;
+    } catch(const std::exception& e) {
+        std::cerr<<"Attachment case "<<count<<": "<<e.what()<<'\n';
+        return 1;
+    }
+}

@@ -4,6 +4,16 @@
 #include <memory>
 
 namespace seraph {
+class FieldActors;
+struct FieldTileMap;
+struct FieldScrollLayer;
+inline constexpr char fieldAttachedEffectLegacyBoundary[]="Character-attached effects require field actor binding";
+struct EffectFieldScene {
+    const FieldActors& actors;
+    const FieldTileMap& map;
+    const std::vector<FieldScrollLayer>& scroll;
+    const std::array<int,16>& shake;
+};
 struct EffectPool {
     std::vector<int> free,used;
     explicit EffectPool(int count=0);
@@ -37,6 +47,8 @@ public:
     using Images=std::function<std::vector<std::array<int,2>>(int,int)>;
     FieldEffects(Definition,Images,int objects=32,int effects=256,int animations=1024);
     EffectRuntimeView view;
+    std::optional<EffectFieldScene> field;
+    bool retainLegacyAttachmentBoundary=false;
     int language=0;
     const std::array<float,721>* sine=nullptr;
     std::function<void(const FieldEffectCommand&)> validateCommand;
@@ -70,5 +82,6 @@ private:
     int play(int bank,int entry,int base,int target,int variant,int draw,unsigned depth=0,std::shared_ptr<const EffectData> prepared={},Images preparedImages={});
     void finalize(int controller);
     int toScreen(int value,unsigned axis) const;
+    int toFieldScreen(int layer,int value,unsigned axis) const;
 };
 }

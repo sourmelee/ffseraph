@@ -173,10 +173,15 @@ FieldStoryImage renderFieldStoryArea(const FieldStoryRuntime& s,const Bytes& c,F
     if(s.map.layers.size()!=s.scroll.size()) throw Unsupported("Live field drawing has mismatched map/scroll owners");
     far(out,s,c,area);
     if(s.background && s.background->data) throw Unsupported("Live field background animation drawing is not connected");
-    struct Entry {int key;unsigned index;bool character;};std::vector<Entry> entries;
+    enum class Kind {effect,layer,character};
+    struct Entry {int key;unsigned index;Kind kind;};std::vector<Entry> entries;
+    for(int id:s.effectPlayer.runtime->active) {
+        const auto& controller=s.effectPlayer.runtime->controllers.at(id);
+        if(!controller.externallyDriven) entries.push_back({controller.drawOrder*65536+65535,unsigned(id),Kind::effect});
+    }
     const int count=int(s.map.layers.size());
     for(unsigned l=0;l<s.map.layers.size();++l) if(s.map.layers[l].enabled)
-        entries.push_back({int(l)+(l<=s.map.overhead?0:int(l)*0x30000)-count,l,false});
+        entries.push_back({int(l)+(l<=s.map.overhead?0:int(l)*0x30000)-count,l,Kind::layer});
     for(unsigned slot=0;slot<64;++slot) {
         const auto& a=s.actors->at(slot);if((a[A::flags]&0xc00)!=0xc00) continue;
         const auto flags=terrain(s,a);if(flags&64U) continue;
@@ -186,13 +191,16 @@ FieldStoryImage renderFieldStoryArea(const FieldStoryRuntime& s,const Bytes& c,F
         // BootSceneInit selects edition0 for ver.txt "FFL". Only FF5/edition1
         // assigns layer*3+1; Dimensions normally sorts every actor by ground Y.
         int group=1;if(flags&4096U) group=7;else if(flags&128U) group=4;
-        entries.push_back({group*65536+depth,slot,true});
+        entries.push_back({group*65536+depth,slot,Kind::character});
     }
     // Original IndexSort compares every later entry and swaps on equality.
     for(std::size_t i=0;i<entries.size();++i) for(std::size_t j=i+1;j<entries.size();++j)
         if(entries[i].key>=entries[j].key) std::swap(entries[i],entries[j]);
-    for(const auto& e:entries) {if(e.character) actor(out,s,c,e.index,area);else layer(out,s,c,e.index,area);}
-    s.effectPlayer.draw(out.pixels,area.x,area.y);
+    for(const auto& e:entries) switch(e.kind) {
+    case Kind::effect:s.effectPlayer.drawEffect(int(e.index),out.pixels,area.x,area.y);break;
+    case Kind::layer:layer(out,s,c,e.index,area);break;
+    case Kind::character:actor(out,s,c,e.index,area);break;
+    }
     return out;
     } catch(const std::exception& e) {throw Unsupported("Field presentation frame "+std::to_string(s.frame)+" Map "+std::to_string(s.mapId)+": "+e.what());}
 }

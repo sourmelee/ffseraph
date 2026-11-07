@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.165 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.166 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -351,6 +351,12 @@ add_test(NAME field_map_camera_flag_contracts COMMAND seraph_map_camera_flag_tes
 add_executable(seraph_field_fill_rect_tests tests/field_fill_rect_tests.cpp)
 target_link_libraries(seraph_field_fill_rect_tests PRIVATE seraph_core)
 add_test(NAME field_fill_rect_contracts COMMAND seraph_field_fill_rect_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_fill_rect_arm_165.txt")
+add_executable(seraph_field_effect_attachment_tests tests/field_effect_attachment_tests.cpp)
+target_link_libraries(seraph_field_effect_attachment_tests PRIVATE seraph_core)
+add_test(NAME field_effect_attachment_contracts COMMAND seraph_field_effect_attachment_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_effect_attachment_arm_166.txt")
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb/boot_data.dat")
+    add_test(NAME field_effect_attachment_render COMMAND seraph_field_effect_attachment_tests --render "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb")
+endif()
 add_executable(seraph_actor_offset_tests tests/field_actor_offset_tests.cpp)
 target_link_libraries(seraph_actor_offset_tests PRIVATE seraph_core)
 add_test(NAME field_actor_offset_contracts COMMAND seraph_actor_offset_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_actor_offset_arm.txt")
@@ -398,6 +404,12 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb/boot_data.dat")
         "${CMAKE_CURRENT_SOURCE_DIR}/reports/map-name-desktop-widths-150.txt"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/castle_lux_map_rect_route_165.txt"
         "${CMAKE_BINARY_DIR}/castle-lux-map-rect-ctest-165")
+    add_test(NAME below_castle_lux_live_story COMMAND seraph_lux_reunion_probe strict-run
+        "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb"
+        "${CMAKE_CURRENT_SOURCE_DIR}/reports/lux-reunion-castle-stop-161.ffs"
+        "${CMAKE_CURRENT_SOURCE_DIR}/reports/map-name-desktop-widths-150.txt"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/field_attachment_route_166.txt"
+        "${CMAKE_BINARY_DIR}/below-castle-lux-ctest-166")
 endif()
 add_executable(seraph_actor_pose_tests tests/field_actor_pose_tests.cpp)
 target_link_libraries(seraph_actor_pose_tests PRIVATE seraph_core)

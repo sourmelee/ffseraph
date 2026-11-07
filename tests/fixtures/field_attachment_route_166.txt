@@ -1,0 +1,15 @@
+map 600
+input 0 0
+settle
+map 600
+step 2
+settle
+map 700
+attached-effects 6
+party 0 6 -1 7 -1 -1 -1 -1
+wallet 326
+go 8 20
+settle
+map 600
+attached-effects 0
+wallet 326

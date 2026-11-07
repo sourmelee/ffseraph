@@ -4,13 +4,80 @@
 #include <cmath>
 
 namespace seraph {
+namespace {
+struct Point {double x=0,y=0;};
+struct Transform {
+    Point origin{320,192},x{1,0},y{0,1};
+    Point linear(double a,double b) const {return {x.x*a+y.x*b,x.y*a+y.y*b};}
+    Point at(double a,double b) const {const auto p=linear(a,b);return {origin.x+p.x,origin.y+p.y};}
+};
+
+float rimSine(int step) {
+    // FillCircle advances by 22.5 degrees per vertex, regardless of count.
+    const auto angle=(step%16)*180;
+    const auto half=angle%1440;
+    return (angle<1440?1.f:-1.f)*originalEffectSineTable[std::min(half,1440-half)];
+}
+
+double edge(Point a,Point b,Point p) {return (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);}
+bool covered(double e,Point a,Point b) {return e>0 || (e==0&&(b.y<a.y||(b.y==a.y&&b.x>a.x)));}
+
+void drawCircleFan(ImagePixels& out,const Transform& m,double radius,int count,std::uint32_t rim,std::uint32_t centre,int blend) {
+    if(count<3 || count>64 || !std::isfinite(radius) || radius<0) throw Unsupported("Invalid field effect circle geometry");
+    const auto channel=[](std::uint32_t rgba,unsigned shift){return double((rgba>>shift)&255U)/255.0;};
+    const auto render=[&](Point a,Point b) {
+        const auto o=m.origin;
+        for(auto p:{a,b,o}) if(!std::isfinite(p.x)||!std::isfinite(p.y)||std::abs(p.x)>1000000||std::abs(p.y)>1000000)
+            throw Unsupported("Field effect circle is outside the supported coordinate range");
+        auto area=edge(o,a,b);
+        if(area==0) return;
+        if(area<0) {std::swap(a,b);area=-area;}
+        const int left=std::max(0,int(std::floor(std::min({a.x,b.x,o.x}))));
+        const int top=std::max(0,int(std::floor(std::min({a.y,b.y,o.y}))));
+        const int right=std::min(out.width,int(std::ceil(std::max({a.x,b.x,o.x}))));
+        const int bottom=std::min(out.height,int(std::ceil(std::max({a.y,b.y,o.y}))));
+        for(int y=top;y<bottom;++y) for(int x=left;x<right;++x) {
+            const Point pixel{x+0.5,y+0.5};
+            const double e0=edge(a,b,pixel),e1=edge(b,o,pixel),e2=edge(o,a,pixel);
+            if(!covered(e0,a,b)||!covered(e1,b,o)||!covered(e2,o,a)) continue;
+            const auto color=[&](unsigned shift){const auto outer=channel(rim,shift);return outer+(channel(centre,shift)-outer)*(e0/area);};
+            const double alpha=color(0);
+            if(blend!=0 && alpha<=0.01) continue;
+            const auto offset=(std::size_t(y)*out.width+x)*4;
+            for(unsigned c=0;c<3;++c) {
+                const double src=color(24-8*c),dst=double(out.rgba[offset+c])/255.0;
+                double ink=src;
+                switch(blend) {
+                case 1:case 3:ink=src*alpha+dst*(1-alpha);break;
+                case 2:ink=src*alpha+dst;break;
+                case 4:case 5:ink=src*dst;break;
+                case 6:ink=src*dst+dst;break;
+                case 7:ink=dst;break;
+                }
+                out.rgba[offset+c]=std::uint8_t(std::lround(std::clamp(ink,0.,1.)*255));
+            }
+        }
+    };
+    const Point first=m.at(radius,0);
+    Point previous=first;
+    for(int i=1;i<count;++i) {
+        const auto next=m.at(radius*rimSine(i+4),radius*rimSine(i));
+        render(previous,next);
+        previous=next;
+    }
+    render(previous,first);
+}
+}
+
 FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int language) {
     prepared_=std::make_shared<std::vector<std::shared_ptr<PreparedFieldEffect>>>();
     auto prepare=[p=prepared_,root,language](const FieldEffectCommand& command) {
         const int entry=localizedFieldEffect(command.bank,command.entry,language);
-        for(const auto& asset:*p) if(asset->command.bank==command.bank && asset->resolvedEntry==entry) return;
-        p->push_back(std::make_shared<PreparedFieldEffect>(prepareFieldEffect(command,language,
-            Bytes::load(root/"btlefc_sp.dat"),Bytes::load(root/"btlanm_sp.dat"),[&](const EffectImageKey& key){return loadEffectImage(root,key);})));
+        for(const auto& asset:*p) if(asset->command.bank==command.bank && asset->resolvedEntry==entry) return asset;
+        auto asset=std::make_shared<PreparedFieldEffect>(prepareFieldEffect(command,language,
+            Bytes::load(root/"btlefc_sp.dat"),Bytes::load(root/"btlanm_sp.dat"),[&](const EffectImageKey& key){return loadEffectImage(root,key);}));
+        p->push_back(asset);
+        return asset;
     };
     prepare_=prepare;FieldEffectCommand c;c.bank=7;c.entry=72;prepare(c);
     // Shared ownership keeps callbacks valid even if a scene outlives this wrapper.
@@ -26,14 +93,35 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
     runtime->language=language;
     runtime->sine=&originalEffectSineTable;
     runtime->validateCommand=[prepare](const FieldEffectCommand& command) {
-        if(command.bank!=7 || (command.entry!=72 && command.entry!=8) || command.variant!=0 || command.sourceMode!=2 || command.targetMode!=2)
+        const bool attached=(command.sourceMode==0 || command.targetMode==0) &&
+            unsigned(command.sourceMode)<=2 && unsigned(command.targetMode)<=2;
+        const bool opening=command.bank==7 && (command.entry==72 || command.entry==8) && command.sourceMode==2 && command.targetMode==2;
+        if(command.variant!=0 || (!attached&&!opening))
             throw Unsupported("Opening effect binding unavailable for "+std::to_string(command.bank)+"/"+std::to_string(command.entry)+" variant "+std::to_string(command.variant));
-        prepare(command); // Resolve assets before mutating live pools or acknowledging the script.
+        const auto asset=prepare(command); // Resolve assets before mutating the pools or acknowledging the script.
+        if(attached) {
+            for(const auto& layer:asset->data.layers) if(layer.category==0 && layer.type!=0 && layer.type!=7)
+                throw Unsupported("Attached effect needs a field drawing primitive or image owner");
+        }
     };
 }
 void FieldEffectPlayer::releaseSceneResources() {
-    if(!runtime->active.empty() || !runtime->controllerPool.used.empty() || !runtime->objectPool.used.empty())
+    std::vector<int> attached;
+    for(const auto& record:runtime->records)
+        if(record.state&&(record.sourceCharacter>=0||record.targetCharacter>=0)) attached.push_back(record.index);
+    if(runtime->active.size()!=attached.size() || runtime->controllerPool.used.size()!=attached.size() ||
+       runtime->objectPool.used.size()!=2*attached.size())
         throw Unsupported("Field effect resource release requires completed controller/object owners");
+    for(int index:attached) {
+        const int controller=runtime->records[index].controller;
+        if(controller<0 || std::find(runtime->active.begin(),runtime->active.end(),controller)==runtime->active.end())
+            throw Unsupported("Attached effect release requires its controller owner");
+    }
+    for(int index:attached) {
+        const int controller=runtime->records[index].controller;
+        runtime->remove(index);
+        runtime->releaseControlled(controller);
+    }
     // textureReferences records image keys for prepared field effects; it is
     // not the shared battle texture manager's reference-counted slot table.
     // The prepared assets own these actual pixels/animations. No live binding
@@ -46,71 +134,74 @@ int FieldEffectPlayer::playEncounter(int bank,int entry) {
     return runtime->playControlled(bank,entry);
 }
 void FieldEffectPlayer::draw(ImagePixels& out,int originX,int originY) const {
-    if(out.width<1 || out.height<1 || out.rgba.size()!=std::size_t(out.width)*out.height*4) throw Unsupported("Invalid opening effect canvas");
-    // Execute the native draw stream. This renderer deliberately supports only
-    // the integer transforms and unit scales used by the opening logo.
-    struct Transform {int x=320,y=192,sx=1,sy=1;};
-    auto integral=[](double x) {if(!std::isfinite(x) || x<INT32_MIN || x>INT32_MAX || x!=std::trunc(x)) throw Unsupported("Opening effect needs a noninteger transform");return int(x);};
     auto list=runtime->active;
     std::stable_sort(list.begin(),list.end(),[&](int a,int b){return runtime->controllers[a].drawOrder<runtime->controllers[b].drawOrder;});
-    for(int id:list) {
-        const auto& c=runtime->controllers[id];
-        if(c.externallyDriven) continue; // Encounter drawing is a separate presentation seam.
-        EffectDrawControl dc;dc.variant=c.variant;dc.bound.resize(c.keys.size());
-        const auto found=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& asset){return &asset->data==c.data.get();});
-        if(found==prepared_->end()) throw Unsupported("Effect controller lacks prepared resources");
-        const auto& prepared=**found;
-        for(std::size_t i=0;i<dc.bound.size();++i) dc.bound[i]=c.animations[i]>=0 || prepared.bindings.at(i).image.has_value();
-        std::vector<Transform> stack;Transform m;m.x-=originX;m.y-=originY;int blend=1;
-        for(const auto& op:effectDrawOps(*c.data,c.keys,dc)) {
-            const auto& a=op.args;
-            if(op.name=="push") stack.push_back(m);
-            else if(op.name=="pop") {if(stack.empty()) throw std::runtime_error("Effect matrix stack underflow");m=stack.back();stack.pop_back();}
-            else if(op.name=="translate" || op.name=="transpose") {m.x+=m.sx*integral(a.at(0));m.y+=m.sy*integral(a.at(1));if(a.at(2)!=0) throw Unsupported("Opening effect depth transform");}
-            else if(op.name=="flip") {const int f=integral(a.at(0));if(f<0 || f>3) throw Unsupported("Opening effect quarter-turn transform");if(f&1) m.sx=-m.sx;if(f&2) m.sy=-m.sy;}
-            else if(op.name=="rotate") {if(a.at(0)!=0) throw Unsupported("Opening effect rotation");}
-            else if(op.name=="scale") {for(double x:a) if(x!=1) throw Unsupported("Opening effect scale");}
-            else if(op.name=="blend") {blend=integral(a.at(0));if(blend!=1) throw Unsupported("Opening effect blend mode");}
-            else if(op.name=="image") {
-                const auto& binding=prepared.bindings.at(std::size_t(op.layer));
-                if(!binding.image) throw Unsupported("Effect image layer lacks texture");
-                const auto& image=prepared.images.at(*binding.image).asset.pixels;
-                const int left=integral(a.at(0)),top=integral(a.at(1)),w=integral(a.at(2)),h=integral(a.at(3)),u=integral(a.at(4)),v=integral(a.at(5)),flip=integral(a.at(6));
-                const auto color=std::uint32_t(a.at(7));
-                if((color>>8)!=0xffffffU || flip<0 || flip>3) throw Unsupported("Effect image tint/orientation");
-                if(w<0 || h<0 || u<0 || v<0 || u>image.width || w>image.width-u || v>image.height || h>image.height-v) throw Unsupported("Effect image crop exceeds texture");
-                for(int y=0;y<h;++y) for(int x=0;x<w;++x) {
-                    const int px=m.x+m.sx*(left+x)+(m.sx<0 ? -1 : 0),py=m.y+m.sy*(top+y)+(m.sy<0 ? -1 : 0);
+    for(int id:list) drawEffect(id,out,originX,originY);
+}
+void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int originY) const {
+    if(out.width<1 || out.height<1 || out.rgba.size()!=std::size_t(out.width)*out.height*4) throw Unsupported("Invalid opening effect canvas");
+    auto integral=[](double x) {if(!std::isfinite(x) || x<INT32_MIN || x>INT32_MAX || x!=std::trunc(x)) throw Unsupported("Opening effect needs a noninteger transform");return int(x);};
+    const auto& c=runtime->controllers.at(id);
+    if(c.externallyDriven) return; // Encounter drawing is a separate presentation seam.
+    EffectDrawControl dc;dc.variant=c.variant;dc.bound.resize(c.keys.size());
+    const auto found=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& asset){return &asset->data==c.data.get();});
+    if(found==prepared_->end()) throw Unsupported("Effect controller lacks prepared resources");
+    const auto& prepared=**found;
+    for(std::size_t i=0;i<dc.bound.size();++i) dc.bound[i]=c.animations[i]>=0 || prepared.bindings.at(i).image.has_value();
+    std::vector<Transform> stack;Transform m;m.origin.x-=originX;m.origin.y-=originY;int blend=1;
+    for(const auto& op:effectDrawOps(*c.data,c.keys,dc)) {
+        const auto& a=op.args;
+        if(op.name=="push") stack.push_back(m);
+        else if(op.name=="pop") {if(stack.empty()) throw std::runtime_error("Effect matrix stack underflow");m=stack.back();stack.pop_back();}
+        else if(op.name=="translate" || op.name=="transpose") {m.origin=m.at(a.at(0),a.at(1));if(a.at(2)!=0) throw Unsupported("Field effect depth transform");}
+        else if(op.name=="flip") {const int f=integral(a.at(0));if(f<0 || f>3) throw Unsupported("Field effect quarter-turn transform");m.x=m.linear(f&1?-1.:1.,0);m.y=m.linear(0,f&2?-1.:1.);}
+        else if(op.name=="rotate") {const auto sine=std::sin(a.at(0)),cosine=std::cos(a.at(0));const auto x=m.linear(cosine,sine);m.y=m.linear(-sine,cosine);m.x=x;}
+        else if(op.name=="scale") {m.x=m.linear(a.at(0),0);m.y=m.linear(0,a.at(1));}
+        else if(op.name=="blend") {blend=integral(a.at(0));if(blend<0 || blend>7) throw Unsupported("Field effect blend mode");}
+        else if(op.name=="circle_fill") drawCircleFan(out,m,a.at(0),integral(a.at(3)),std::uint32_t(a.at(1)),std::uint32_t(a.at(2)),blend);
+        else if(op.name=="image") {
+            const int ox=integral(m.origin.x),oy=integral(m.origin.y),sx=integral(m.x.x),sy=integral(m.y.y);
+            if(blend!=1||std::abs(sx)!=1||std::abs(sy)!=1||m.x.y!=0||m.y.x!=0) throw Unsupported("Field effect image transform");
+            const auto& binding=prepared.bindings.at(std::size_t(op.layer));
+            if(!binding.image) throw Unsupported("Effect image layer lacks texture");
+            const auto& image=prepared.images.at(*binding.image).asset.pixels;
+            const int left=integral(a.at(0)),top=integral(a.at(1)),w=integral(a.at(2)),h=integral(a.at(3)),u=integral(a.at(4)),v=integral(a.at(5)),flip=integral(a.at(6));
+            const auto color=std::uint32_t(a.at(7));
+            if((color>>8)!=0xffffffU || flip<0 || flip>3) throw Unsupported("Effect image tint/orientation");
+            if(w<0 || h<0 || u<0 || v<0 || u>image.width || w>image.width-u || v>image.height || h>image.height-v) throw Unsupported("Effect image crop exceeds texture");
+            for(int y=0;y<h;++y) for(int x=0;x<w;++x) {
+                const int px=ox+sx*(left+x)+(sx<0 ? -1 : 0),py=oy+sy*(top+y)+(sy<0 ? -1 : 0);
+                if(px<0 || py<0 || px>=out.width || py>=out.height) continue;
+                const auto src=(std::size_t(v+((flip&2) ? h-1-y : y))*image.width+u+((flip&1) ? w-1-x : x))*4;
+                const unsigned alpha=image.rgba.at(src+3)*(color&255U);if(alpha*100<=65025) continue;
+                const auto dst=(std::size_t(py)*out.width+px)*4;
+                for(int channel=0;channel<3;++channel) out.rgba[dst+channel]=std::uint8_t((image.rgba[src+channel]*alpha+out.rgba[dst+channel]*(65025-alpha)+32512)/65025);
+            }
+        }
+        else if(op.name=="anm") {
+            const auto li=std::size_t(integral(a.at(0)));const auto& binding=prepared.bindings.at(li);
+            if(!binding.animation) throw Unsupported("Opening layer lacks animation");
+            const auto& asset=prepared.animations.at(*binding.animation);const auto& seq=asset.data.sequences.at(std::size_t(integral(a.at(1))));
+            const auto tick=integral(a.at(2));if(tick<0) throw Unsupported("Negative opening animation time");
+            const auto& key=seq.keys.at(animationKeyAt(seq,tick));const int flip=integral(a.at(3));
+            if(flip<0 || flip>3 || std::uint32_t(a.at(4))!=0xffffffffU) throw Unsupported("Opening animation flip/color");
+            const int ox=integral(m.origin.x),oy=integral(m.origin.y);
+            const int sx=integral(m.x.x)*((flip&1) ? -1 : 1),sy=integral(m.y.y)*((flip&2) ? -1 : 1);
+            if(blend!=1||std::abs(sx)!=1||std::abs(sy)!=1||m.x.y!=0||m.y.x!=0) throw Unsupported("Field effect animation transform");
+            for(const auto& part:key.parts) {
+                if(part.sprite<0 || std::size_t(part.sprite)>=asset.data.frames.size()) continue;
+                if(part.rotation!=0 || part.color!=0xffffffffU || part.flip<0 || part.flip>3) throw Unsupported("Opening sprite rotation/color/orientation");
+                const auto& f=asset.data.frames[part.sprite];const auto& image=prepared.images.at(asset.images.at(f.texture)).asset.pixels;
+                if(f.x>unsigned(image.width) || f.width>unsigned(image.width)-f.x || f.y>unsigned(image.height) || f.height>unsigned(image.height)-f.y) throw Unsupported("Opening sprite exceeds texture");
+                for(unsigned y=0;y<f.height;++y) for(unsigned x=0;x<f.width;++x) {
+                    const int px=ox+sx*(part.x+int(x))+(sx<0 ? -1 : 0),py=oy+sy*(part.y+int(y))+(sy<0 ? -1 : 0);
                     if(px<0 || py<0 || px>=out.width || py>=out.height) continue;
-                    const auto src=(std::size_t(v+((flip&2) ? h-1-y : y))*image.width+u+((flip&1) ? w-1-x : x))*4;
-                    const unsigned alpha=image.rgba.at(src+3)*(color&255U);if(alpha*100<=65025) continue;
-                    const auto dst=(std::size_t(py)*out.width+px)*4;
-                    for(int channel=0;channel<3;++channel) out.rgba[dst+channel]=std::uint8_t((image.rgba[src+channel]*alpha+out.rgba[dst+channel]*(65025-alpha)+32512)/65025);
+                    const auto src=(std::size_t(f.y+((part.flip&2) ? f.height-1-y : y))*image.width+f.x+((part.flip&1) ? f.width-1-x : x))*4;
+                    const auto dst=(std::size_t(py)*out.width+px)*4;const unsigned alpha=image.rgba.at(src+3);if(alpha<=2) continue;
+                    for(int channel=0;channel<3;++channel) out.rgba[dst+channel]=std::uint8_t((image.rgba[src+channel]*alpha+out.rgba[dst+channel]*(255-alpha)+127)/255);
                 }
             }
-            else if(op.name=="anm") {
-                const auto li=std::size_t(integral(a.at(0)));const auto& binding=prepared.bindings.at(li);
-                if(!binding.animation) throw Unsupported("Opening layer lacks animation");
-                const auto& asset=prepared.animations.at(*binding.animation);const auto& seq=asset.data.sequences.at(std::size_t(integral(a.at(1))));
-                const auto tick=integral(a.at(2));if(tick<0) throw Unsupported("Negative opening animation time");
-                const auto& key=seq.keys.at(animationKeyAt(seq,tick));const int flip=integral(a.at(3));
-                if(flip<0 || flip>3 || std::uint32_t(a.at(4))!=0xffffffffU) throw Unsupported("Opening animation flip/color");
-                const int sx=m.sx*((flip&1) ? -1 : 1),sy=m.sy*((flip&2) ? -1 : 1);
-                for(const auto& part:key.parts) {
-                    if(part.sprite<0 || std::size_t(part.sprite)>=asset.data.frames.size()) continue;
-                    if(part.rotation!=0 || part.color!=0xffffffffU || part.flip<0 || part.flip>3) throw Unsupported("Opening sprite rotation/color/orientation");
-                    const auto& f=asset.data.frames[part.sprite];const auto& image=prepared.images.at(asset.images.at(f.texture)).asset.pixels;
-                    if(f.x>unsigned(image.width) || f.width>unsigned(image.width)-f.x || f.y>unsigned(image.height) || f.height>unsigned(image.height)-f.y) throw Unsupported("Opening sprite exceeds texture");
-                    for(unsigned y=0;y<f.height;++y) for(unsigned x=0;x<f.width;++x) {
-                        const int px=m.x+sx*(part.x+int(x))+(sx<0 ? -1 : 0),py=m.y+sy*(part.y+int(y))+(sy<0 ? -1 : 0);
-                        if(px<0 || py<0 || px>=out.width || py>=out.height) continue;
-                        const auto src=(std::size_t(f.y+((part.flip&2) ? f.height-1-y : y))*image.width+f.x+((part.flip&1) ? f.width-1-x : x))*4;
-                        const auto dst=(std::size_t(py)*out.width+px)*4;const unsigned alpha=image.rgba.at(src+3);if(alpha<=2) continue;
-                        for(int channel=0;channel<3;++channel) out.rgba[dst+channel]=std::uint8_t((image.rgba[src+channel]*alpha+out.rgba[dst+channel]*(255-alpha)+127)/255);
-                    }
-                }
-            } else throw Unsupported("Opening effect draw primitive is not implemented");
-        }
+        } else throw Unsupported("Opening effect draw primitive is not implemented");
     }
 }
 }

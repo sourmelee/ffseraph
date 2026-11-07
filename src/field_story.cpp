@@ -242,6 +242,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         ++randomDraws;return int((random_()&0x7fffffffU)%unsigned(bound));
     };
     actors=std::make_unique<FieldActors>(constants_,resources,std::move(services));
+    scene.effects->field.emplace(EffectFieldScene{*actors,map,scroll,work.shake});
     banks.partyReferences=std::make_shared<FieldPartyReferences>();
     banks.partyReferences->player=&actors->at(0);banks.partyReferences->map=&mapId;
     banks.partyReferences->game=[this](const std::string& name,int arg) {
@@ -355,8 +356,7 @@ void FieldStoryRuntime::endFieldScene() {
     }
     fieldScene.primitives.reset();fieldScene.dbb0=0;fieldScene.initialized=false;record("FieldSceneEnd.ReleasePrimitives");
     releaseProcess();
-    // The reached field effects have all completed before SetWipe. Unsupported
-    // live payloads stay explicit instead of using an allocator reset as release.
+    // Complete or release scene-owned effects before returning the shared pools.
     effectPlayer.releaseSceneResources();
     scene.effects->releaseBattleManagers();scene.effects->records={};
     for(int i=0;i<13;++i) scene.effects->records[i].index=i;
@@ -1690,6 +1690,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.retainDialogueControlBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 48 at event ",0)==0||legacyBoundaryValidation_.rfind("Unimplemented field opcode 49 at event ",0)==0;
         scene.retainYesNoBoundary=legacyBoundaryValidation_.rfind(fieldYesNoLegacyPrefix,0)==0;
         scene.retainFillRectBoundary=legacyBoundaryValidation_.rfind(fieldFillRectLegacyPrefix,0)==0;
+        scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};
         const auto& player=actors->at(0);
         const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});

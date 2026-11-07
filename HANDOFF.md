@@ -1,5 +1,18 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.166 — Below Castle Lux effects and dungeon route
+
+The retained Mobile stop on map 700 now binds all six torch effects and
+returns control at frame 15024. The route goes through (11, 21), (11, 15)
+and the stairs at (5, 6) to map 702. The playable Mobile checkpoint is
+`build/field-attachment-166/mobile-stop/route-next.ffs` at frame 15277.
+
+Continuing toward the north exit of map 702 hits formation 28 at frame
+15966. Enemy spell 372 stops at the shared status-application boundary.
+The paired checkpoints are in `build/field-attachment-166/deeper`.
+Start with the battle census family and FFOracle's battle resolution
+contract. See [the attachment milestone](reports/below-castle-lux-milestone-166.md).
+
 ## Current 0.1.165 — Castle Lux passage
 
 Castle Lux's shared FillMapRect owner now applies scripted tile and

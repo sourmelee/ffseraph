@@ -1,4 +1,6 @@
 #include "effect_runtime.h"
+#include "field_actors.h"
+#include "field_walk.h"
 #include <algorithm>
 #include <cmath>
 
@@ -24,6 +26,16 @@ int FieldEffects::toScreen(int x,unsigned axis) const {
         return word(std::uint32_t(rem)-std::uint32_t(camera));
     }
     return word(std::uint32_t(x)-std::uint32_t(view.origin[axis])-std::uint32_t(camera));
+}
+int FieldEffects::toFieldScreen(int layer,int value,unsigned axis) const {
+    const auto& map=field->map;
+    const auto& plane=map.layers.at(std::size_t(layer));
+    const auto origin=field->scroll.at(std::size_t(layer)).presented[axis];
+    const bool wraps=axis?plane.wrapY:plane.wrapX;
+    const auto width=(axis?map.start.height:map.start.width)*32;
+    auto delta=word(std::uint32_t(value)-std::uint32_t(origin));
+    if(wraps&&width) delta=word(std::uint32_t(delta)+std::uint32_t(width))%width;
+    return word(std::uint32_t(delta)-std::uint32_t(trunc32(view.camera[axis])));
 }
 void FieldEffects::resetForFieldInit() {
     // Finalize before reinitializing the free lists. Definitions remain global
@@ -110,7 +122,8 @@ void FieldEffects::releaseBattleManagers(const std::function<void(int)>& finaliz
     objectPool=EffectPool(int(objects.size()));for(auto& o:objects) o={};
 }
 std::optional<int> FieldEffects::start(const FieldEffectCommand& command) {
-    if(command.sourceMode==0 || command.targetMode==0) throw Unsupported("Character-attached effects require field actor binding");
+    const bool attached=command.sourceMode==0 || command.targetMode==0;
+    if(attached&&(!field || retainLegacyAttachmentBoundary)) throw Unsupported(fieldAttachedEffectLegacyBoundary);
     int k=-1,s=-1,t=-1;
     for(int i=0;i<13;++i) if(records[i].state==0) {k=i;break;}
     if(k<0) return std::nullopt;
@@ -119,25 +132,38 @@ std::optional<int> FieldEffects::start(const FieldEffectCommand& command) {
     for(int i=s+1;i<13;++i) if(!present[i]) {t=i;break;}
     if(t<0) return std::nullopt;
     if(validateCommand) validateCommand(command);
-    auto& r=records[k];r.state=1;r.flags=command.flags;
+    auto r=EffectRecord{};r.index=k;r.state=1;r.flags=command.flags;
     if(!(r.flags&12)) r.flags=1;
     r.observe=(r.flags&2) ? 0 : command.observe;r.sourceActor=s;r.targetActor=t;
     r.sourceCharacter=r.targetCharacter=-1;r.controller=-1;
     r.position={command.sourceX,command.sourceY,command.targetX,command.targetY};
-    for(unsigned side=0;side<2;++side) for(unsigned axis=0;axis<2;++axis) {
-        auto& p=r.position[side*2+axis];
-        const float shift=(view.screen[axis]-(axis ? 384.f : 640.f))*0.5f;
-        p=trunc32(shift+float(p));
-        if(r.flags&(0x100U<<side)) p=word((std::uint32_t(p)<<5)|16U);
-        if(!(r.flags&(0x1000U<<side))) p=toScreen(p,axis);
+    for(unsigned side=0;side<2;++side) {
+        const int mode=side?command.targetMode:command.sourceMode;
+        if(mode==0) {
+            const auto slot=field->actors.find(r.position[side*2]);
+            if(!slot) throw Unsupported("Original NULL dereference: effect event ID has no field actor");
+            const auto& actor=field->actors.at(*slot);
+            (side?r.targetCharacter:r.sourceCharacter)=actor[FieldActor::slot];
+            r.position[side*2]=actor[FieldActor::pixelX];
+            r.position[side*2+1]=word(std::uint32_t(actor[FieldActor::pixelY])-24U);
+        }
+        for(unsigned axis=0;axis<2;++axis) {
+            auto& p=r.position[side*2+axis];
+            const float shift=(view.screen[axis]-(axis ? 384.f : 640.f))*0.5f;
+            if(mode!=0) p=trunc32(shift+float(p));
+            if(r.flags&(0x100U<<side)) p=word((std::uint32_t(p)<<5)|16U);
+            if(!(r.flags&(0x1000U<<side))) p=attached?toFieldScreen(0,p,axis):toScreen(p,axis);
+        }
     }
+    records[k]=r;
     for(unsigned side=0;side<2;++side) {
         const int actor=side ? t : s,idx=objectPool.allocate();actorObject[actor]=idx;
         if(idx>=0) {objects[idx]={float(r.position[side*2]),float(r.position[side*2+1]),32,48};present[actor]=1;}
     }
     if(!present[s] || !present[t]) {remove(k);return k;} // Original NULL-controller fault is explicit below.
-    r.controller=play(command.bank,localizedFieldEffect(command.bank,command.entry,language),actorObject[s],actorObject[t],command.variant,command.drawOrder);
-    if(r.controller>=0) controllers[r.controller].autoRelease=(r.flags>>1)&1;
+    const auto controller=play(command.bank,localizedFieldEffect(command.bank,command.entry,language),actorObject[s],actorObject[t],command.variant,command.drawOrder);
+    records[k].controller=controller;
+    if(controller>=0) controllers[controller].autoRelease=(r.flags>>1)&1;
     return k;
 }
 int FieldEffects::play(int bank,int entry,int base,int target,int variant,int draw,unsigned depth,std::shared_ptr<const EffectData> prepared,Images preparedImages) {
@@ -225,9 +251,24 @@ int FieldEffects::state(int k) const {
 std::optional<int> FieldEffects::observe(int id) const {for(const auto& r:records) if(r.state && !(r.flags&2) && r.observe==id) return r.index;return std::nullopt;}
 void FieldEffects::advance(const std::function<void(int,int)>& trigger) {
     for(const auto& r:records) if(r.state) for(unsigned side=0;side<2;++side) {
-        if((r.flags&(4U<<side)) && (r.flags&(16U<<side))) throw Unsupported("Effect side follows an unbound field actor");
         int obj=actorObject[side ? r.targetActor : r.sourceActor];if(obj<0) throw Unsupported("Original NULL dereference: MoveEffect without object");
-        auto& o=objects[obj];o.x=float(trunc32((float(r.position[side*2])-view.camera[0])*view.zoom[0]));o.y=float(trunc32((float(r.position[side*2+1])-view.camera[1])*view.zoom[1]));
+        auto& o=objects[obj];
+        if((r.flags&(4U<<side)) && (r.flags&(16U<<side))) {
+            const int slot=side?r.targetCharacter:r.sourceCharacter;
+            if(!field || slot<0 || slot>=64) throw Unsupported("Effect side follows an unbound field actor");
+            using A=FieldActor;
+            const auto& a=field->actors.at(std::size_t(slot));
+            const auto& shake=field->shake;
+            const bool shaken=(shake[2]&2)||(std::uint32_t(shake[13+slot/32])&(1U<<(slot%32)));
+            const int x=word(std::uint32_t(a[A::pixelX])+std::uint32_t(a[A::offsetX])+(shaken?std::uint32_t(shake[6]):0U));
+            const int y=word(std::uint32_t(a[A::pixelY])+16U+(shaken?std::uint32_t(shake[7]):0U));
+            o.x=float(toFieldScreen(a[A::layer],x,0))*view.zoom[0];
+            const auto ground=word(std::uint32_t(toFieldScreen(a[A::layer],y,1))+std::uint32_t(a[A::offsetY])-std::uint32_t(a[A::z])-16U);
+            o.y=float(ground)*view.zoom[1];
+        } else {
+            o.x=float(trunc32((float(r.position[side*2])-view.camera[0])*view.zoom[0]));
+            o.y=float(trunc32((float(r.position[side*2+1])-view.camera[1])*view.zoom[1]));
+        }
     }
     const auto list=active;
     for(const int i:list) {
