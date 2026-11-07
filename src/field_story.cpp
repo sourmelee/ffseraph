@@ -1115,6 +1115,29 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         };
                         action.reserveSecondarySE=[this](int id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
                         action.stopSecondarySE=[this]{scene.stopSecondarySound();};
+                        if(legacyBoundaryValidation_.rfind(battleBossDeathLegacyPrefix,0)!=0)
+                            action.bossDeath=[this,&action](unsigned slot) {
+                                const auto a=battle.actor(slot);
+                                const auto handle=a.u64(0x648);
+                                auto& effects=*scene.effects;
+                                if(!handle||handle>effects.objects.size()||
+                                   std::find(effects.objectPool.used.begin(),effects.objectPool.used.end(),int(handle-1))==effects.objectPool.used.end())
+                                    throw Unsupported("Boss death requires the live battle object");
+                                BattleBossDeathServices services;
+                                services.playEffect=[&](unsigned k) {
+                                    const int id=battleEffects.play(root_,effects,resources,battle,battlePersistent,battleModels,
+                                        6,0x30,int(k),int(k),-1,7,a.i32(0x17c));
+                                    if(id>=0&&a.u8(0x83c))battleEffects.bindings.at(id).flip=1;
+                                    return id;
+                                };
+                                services.effectBeforeDisintegration=[&](int id) {
+                                    return battleEffects.bindings.count(id)&&effects.controllers.at(id).elapsed<120.f;
+                                };
+                                services.reserveSecondarySE=action.reserveSecondarySE;
+                                services.setAnimation=action.setAnimation;
+                                execBattleBossDeath(battle,slot,battleModels[slot],effects,resources.palette.controllers,
+                                    battlePersistent.random,services);
+                            };
                         action.attackMotion=[this](unsigned slot) {battleEffects.attackMotion(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot);};
                         action.attackEffect=[this](unsigned slot,bool force) {battleEffects.attackEffect(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot,force);};
                         action.restoreStatusPalette=[this](unsigned slot) {setBattleStatusPalette(battleModels[slot],battle.actor(slot),resources.palette.controllers);};

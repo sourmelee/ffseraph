@@ -48,7 +48,7 @@ void FieldEffects::resetForFieldInit() {
     for(int i=0;i<13;++i) records[i].index=i;
     textureReferences.clear();
     particlePool=EffectPool(int(particlePool.free.size()+particlePool.used.size()));
-    particles.resize(particlePool.free.size());for(auto& p:particles){initializeParticle(p.image);p.disappearance=false;}
+    particles.resize(particlePool.free.size());for(auto& p:particles){initializeParticle(p.image);p.disappearance=false;p.bossFragment=false;}
 }
 void FieldEffects::initBattleManagers() {
     // Original Initialize rebuilds allocator heads in animation/object/effect/
@@ -59,7 +59,7 @@ void FieldEffects::initBattleManagers() {
     controllerPool=EffectPool(int(controllers.size()));for(auto& c:controllers) c={};
     active.clear();textureReferences.clear();
     particlePool=EffectPool(int(particlePool.free.size()+particlePool.used.size()));
-    particles.resize(particlePool.free.size());for(auto& p:particles){initializeParticle(p.image);p.disappearance=false;}
+    particles.resize(particlePool.free.size());for(auto& p:particles){initializeParticle(p.image);p.disappearance=false;p.bossFragment=false;}
 }
 void FieldEffects::releaseBattleManagers(const std::function<void(int)>& finalizeObject) {
     // Original ReleaseEffectWork finalizes occupied physical slots before each
@@ -105,7 +105,7 @@ void FieldEffects::releaseBattleManagers(const std::function<void(int)>& finaliz
         visited[id]=2;
     };
     for(int id:controllerPool.used) checkChildren(id);
-    for(int id:particlePool.used){initializeParticle(particles[id].image);particles[id].disappearance=false;++particlesReleased;}
+    for(int id:particlePool.used){initializeParticle(particles[id].image);particles[id].disappearance=false;particles[id].bossFragment=false;++particlesReleased;}
     particlePool=EffectPool(int(particlePool.free.size()+particlePool.used.size()));
     std::function<void(int)> releaseEffect=[&](int id) {
         auto& c=controllers[id];

@@ -129,5 +129,31 @@ void missEffects(const std::filesystem::path& root) {
         require(resources.systemNumberImage() && resources.palette.controllers.texture(2).valid && resources.palette.controllers.texture(2).references==textureRefs && resources.systemNumberImage()->pixels.rgba==texturePixels && resources.effectReferenceCount(35)==0,"Miss completion changed or released borrowed startup texture2");
     }
 }
+void bossDeathEffect(const std::filesystem::path& root) {
+    FieldResources resources([&](const std::string& name,int id,int palette){return loadFieldImage(root,name,id,palette);});
+    resources.initBattleTextureWork(35,511);
+    FieldEffects f({},{});f.sine=&originalEffectSineTable;
+    BattleState battle;BattlePersistentState game;
+    std::array<BattlePlayerModel,13> models;BattleEffects effects;
+    const int object=f.objectPool.allocate();
+    f.objects[object]={150,160,144,96};battle.actor(5).put64(0x648,object+1);
+    const int id=effects.play(root,f,resources,battle,game,models,6,0x30,5,5,-1,7,0);
+    require(id>=0,"Original boss effect requires an owned controller");
+    const int duration=f.controllers.at(id).duration;
+    require(duration>=120 && duration<=1000,"Boss effect must survive its disintegration gate");
+    const auto blank=std::vector<std::uint8_t>(640*384*4,64);
+    ImagePixels image{640,384,blank};unsigned drawn=0;
+    for(int tick=0;tick<duration;++tick) {
+        effects.exec(f,resources,battle,models,[](int){});
+        if(!effects.bindings.count(id))continue;
+        image.rgba=blank;
+        const auto state=battle.words;
+        effects.draw(id,image,f,resources);
+        require(battle.words==state,"Drawing the boss effect mutated battle state");
+        drawn+=image.rgba!=blank;
+    }
+    require(drawn>0&&effects.bindings.empty()&&f.active.empty()&&f.objectPool.used==std::vector<int>{object},
+        "Boss effect must draw and release only its owned resources");
 }
-int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");boundLifetime();fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);std::cout<<"5 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+}
+int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");boundLifetime();fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);bossDeathEffect(argv[1]);std::cout<<"6 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

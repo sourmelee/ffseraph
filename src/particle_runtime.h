@@ -6,5 +6,5 @@ float particleReal(ConstBattleImageView,unsigned);
 void particleReal(BattleImageView,unsigned,float);
 void initializeParticle(ParticleImage&); // Original Initialize/Finalize; header/padding survive.
 void execParticle(ParticleImage&); // Original finite ParticelValue movement and delay/life clocks.
-struct BattleParticle {ParticleImage image;bool disappearance=false;};
+struct BattleParticle {ParticleImage image;bool disappearance=false,bossFragment=false;};
 }

@@ -24,6 +24,7 @@ struct BattleActionServices {
     std::function<void(int)> reserveSecondarySE;
     std::function<void()> stopSecondarySE;
     std::function<void(unsigned)> spellAction,enemyTransform;
+    std::function<void(unsigned)> bossDeath;
 };
 void setBattleStartAction(BattleState&,const BattlePersistentState&,unsigned,int,const BattleActionServices&,bool keepStatus=false);
 void setBattlePlayAction(BattleState&,const BattlePersistentState&,unsigned,int,const BattleActionServices&);

@@ -1,5 +1,14 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.177 — Manatoise victory from Save 6
+
+The Android Save 6 and automatic stop 248 agree at frame 82110 on map
+902. The shared boss-death action now renders and completes the sequence.
+The route returns from the victory to map 902, generation 85, and
+reaches `0x79` at event 14, block 49, frame 83077. Use the retained
+pair in `build/manatoise-177/victory` to continue the cutscene.
+See [the Manatoise milestone](reports/manatoise-milestone-177.md).
+
 ## Current 0.1.176 — numbered saves and Manatoise handoff
 
 Opening Preview now has 30 normal saves and a separate Debug save. Save,

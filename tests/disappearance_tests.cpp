@@ -45,8 +45,85 @@ void raster(){
     FieldSceneServices sound{constants()};sound.secondarySoundEffectReservation=FieldSoundEffectReservation{13,2,false,true};sound.stopSecondarySound();
     check(sound.secondarySoundEffectReservation->id==0&&sound.secondarySoundEffectReservation->kind==-1&&sound.secondarySoundEffectReservation->pending&&sound.secondarySoundEffectReservation->reused,"Stop(2,false) must preserve reuse work");
 }
+void bossDeathFixture(const char* path) {
+    std::ifstream in(path);std::string header;std::getline(in,header);
+    check(header=="SERAPH_BOSS_DEATH_ARM_V1","Boss death fixture schema");
+    struct Specimen {
+        BattleState battle;
+        BattlePlayerModel model;
+        PaletteControllers palettes;
+        BattleRandom random;
+        FieldEffects effects{{},{}};
+        BattleBossDeathServices services;
+        unsigned elapsed=0,randomState=0,played=0;
+        int sound=0,animation=-1;
+    };
+    std::unique_ptr<Specimen> specimen;
+    unsigned cases=0,ticks=0;
+    char row;
+    while(in>>row) {
+        if(row=='A') {
+            unsigned id,seed,x,y;
+            int width,height,capacity,animated,image,effect;
+            in>>id>>width>>height>>capacity>>animated>>image>>effect>>seed>>x>>y;
+            check(bool(in)&&id==cases++,"Boss death profile order");
+            if(specimen)check(specimen->battle.view().u32(0x8134)==0,"Prior boss action never completed");
+            specimen=std::make_unique<Specimen>();auto& s=*specimen;
+            s.effects.particlePool=EffectPool(capacity);s.effects.particles.resize(capacity);
+            s.randomState=seed;
+            s.random.source([&s]{s.randomState=s.randomState*1664525U+1013904223U;return s.randomState;});
+            s.palettes.loadImage(19,true,0);
+            s.model.box={float(width),float(height)};
+            s.model.placement.current={real(x),real(y),0};s.model.singleImage=!animated;
+            if(image)s.model.textures={19};
+            auto a=s.battle.actor(5);auto b=s.battle.view();
+            a.put8(0,1);a.put32(4,5);a.put32(0x14,1);a.put32(0x17c,13);a.put8(0x504,1);
+            a.put32(0x508,25);a.put32(0x50c,43);a.put8(0x628,animated);
+            b.put32(0x8130,43);b.put32(0x8134,1);
+            for(unsigned i=0;i<13;++i)b.put32(0x8138+4*i,i?UINT32_MAX:5);
+            s.services.playEffect=[&s,effect](unsigned slot){check(slot==5&&s.played++==0,"Boss effect must play once for its actor");return effect?7:-1;};
+            s.services.effectBeforeDisintegration=[&s](int effectId){check(effectId==7,"Boss effect clock ownership");return s.elapsed<120;};
+            s.services.reserveSecondarySE=[&s](int id){s.sound=id;};
+            s.services.setAnimation=[&s](unsigned slot,int id){check(slot==5,"Animated boss terminal pose owner");s.animation=id;};
+            continue;
+        }
+        check(row=='T'&&bool(specimen),"Unknown boss-death fixture row");
+        auto& s=*specimen;
+        std::uint64_t expected;
+        unsigned visible,draws,y,top,height,x,count;
+        int anime,sound;
+        in>>s.elapsed>>expected>>visible>>anime>>draws>>y>>top>>height>>x>>sound>>count;
+        check(bool(in),"Truncated boss-death fixture");
+        execBattleBossDeath(s.battle,5,s.model,s.effects,s.palettes,s.random,s.services);
+        const auto context=" in boss case "+std::to_string(cases-1)+" tick "+std::to_string(ticks++);
+        check(hash(s.battle.view().bytes())==expected,"Native battle state differs"+context);
+        check(s.model.visible==bool(visible)&&s.animation==anime&&s.random.used()==draws&&s.sound==sound,"Native visibility, pose, RNG or sound differs"+context);
+        check(bits(s.model.placement.current[1])==y,"Native boss origin differs"+context);
+        if(s.model.disintegration) {
+            const auto& crop=*s.model.disintegration;
+            check(bits(crop.top)==top&&bits(crop.height)==height&&bits(crop.offsetX)==x,"Native boss crop or jitter differs"+context);
+        }
+        check(s.effects.particlePool.used.size()==count,"Native boss particle count differs"+context);
+        for(unsigned i=0;i<count;++i) {
+            int id;std::uint64_t expectedParticle;in>>id>>expectedParticle;
+            check(bool(in)&&s.effects.particlePool.used[i]==id,"Native particle allocation order differs"+context);
+            const auto& fragment=s.effects.particles.at(id);
+            check(fragment.bossFragment&&hash(normalized(fragment.image))==expectedParticle,"Native boss particle image differs"+context);
+        }
+        execBattleParticles(s.effects);
+    }
+    check(in.eof()&&cases==6&&specimen&&specimen->battle.view().u32(0x8134)==0,"Incomplete native boss-death inventory");
+    const ImagePixels image{2,1,{255,0,0,255,0,255,0,255}};
+    ImagePixels result{2,1,std::vector<std::uint8_t>(8)};
+    BattleDrawCommand command{19,-1,0,0,{}, {0,0,2,1}};
+    command.sourceUV=std::array<float,4>{1,0,2,1};command.clampSource=true;
+    drawBattleRectangle(result,image,command);
+    check(result.rgba==std::vector<std::uint8_t>{0,255,0,255,0,255,0,255},"Boss fragment samples the original clamped edge");
+    std::cout<<cases<<" original boss-death profiles, "<<ticks<<" native action ticks, full particle images and raster edge pass\n";
+}
 }
 int main(int argc,char** argv){try{
+    if(argc==3&&std::string(argv[1])=="--boss"){bossDeathFixture(argv[2]);return 0;}
     check(argc==2,"Expected original disappearance fixture");std::ifstream in(argv[1]);std::string header;std::getline(in,header);check(header=="SERAPH_DISAPPEARANCE_ARM_V1","Disappearance fixture schema");
     std::unique_ptr<Case> state;char tag;unsigned cases=0,colors=0,particles=0,draws=0,images=0;
     while(in>>tag){int profile;in>>profile;

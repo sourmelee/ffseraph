@@ -74,6 +74,13 @@ void drawCircleFan(ImagePixels& out,const Transform& m,double radius,int count,s
 }
 }
 
+void drawEffectCircleFan(ImagePixels& out,const std::array<double,6>& transform,double radius,int vertices,
+    std::uint32_t rim,std::uint32_t centre,int blend) {
+    const auto [a,b,c,d,x,y]=transform;
+    Transform m;m.x={a,b};m.y={c,d};m.origin={x,y};
+    drawCircleFan(out,m,radius,vertices,rim,centre,blend);
+}
+
 const std::array<std::array<float,2>,16>& fieldVignetteRim() {
     static const auto vertices=[] {
         std::array<std::array<float,2>,16> rim{};

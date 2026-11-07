@@ -28,6 +28,10 @@ struct BattlePlayerModel {
         float rotation=0;std::array<float,3> scale{1,1,1};
         bool valid=false;
     } presentation;
+    struct Disintegration {
+        float top=0,height=0,offsetX=0;
+    };
+    std::optional<Disintegration> disintegration;
     std::shared_ptr<const BattleAnimation> data;
     std::vector<int> textures;
     FieldActorAnimationState clock;

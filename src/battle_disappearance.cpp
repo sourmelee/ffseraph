@@ -33,7 +33,7 @@ bool beginBattleDisappearance(FieldEffects& f,PaletteControllers& palettes,const
 void execBattleParticles(FieldEffects& f){
     validateBattleParticles(f);const auto order=f.particlePool.used;
     for(int id:order){auto& particle=f.particles[id];execParticle(particle.image);++f.particlesExecuted;
-        if(particle.image.view().i32(0x20)<1){initializeParticle(particle.image);particle.disappearance=false;f.particlePool.release(id);++f.particlesReleased;}}
+        if(particle.image.view().i32(0x20)<1){initializeParticle(particle.image);particle.disappearance=false;particle.bossFragment=false;f.particlePool.release(id);++f.particlesReleased;}}
 }
 void execBattleEnemyDeathAction(BattleState& b,unsigned slot,const BattleActionServices& s){
     auto a=b.actor(slot);auto v=b.view();const auto record=std::int64_t(0x508)+std::int64_t(a.i32(0x608))*32;
@@ -46,5 +46,102 @@ void execBattleEnemyDeathAction(BattleState& b,unsigned slot,const BattleActionS
         const bool flee=(a.u8(0xbe)&4U)!=0;call(s.reserveSecondarySE,"disappearance sound",flee?11:13);if(flee)a.put32(0xbc,a.u32(0xbc)&~0x40000U);
         v.put32(0x7df8,std::max(v.i32(0x7df8),20));v.put32(0x7df4,v.u32(0x7df4)|2U);}
     a.put32(at+8,100);
+}
+namespace {
+void bossShake(BattleImageView v,bool on) {
+    for(unsigned off=0xe4;off<=0xfc;off+=4)v.put32(off,0);
+    if(on){v.put32(0xe4,1);v.put32(0xf0,4);v.put32(0xfc,2);}
+}
+void fragmentBoss(FieldEffects& effects,BattleRandom& random,BattlePlayerModel& model) {
+    auto& crop=*model.disintegration;
+    auto& position=model.placement.current;
+    const float width=model.box[0];
+    const int piece=std::max(4,int((width/20.0f)*0.25f));
+    const float left=crop.offsetX+(position[0]-width*0.5f);
+    const float top=position[1]-crop.height*0.5f;
+    for(int x=0;float(x)<width;x+=piece) {
+        const int id=effects.particlePool.allocate();
+        if(id<0)continue;
+        auto& fragment=effects.particles[id];fragment.disappearance=true;fragment.bossFragment=true;
+        auto p=fragment.image.view();
+        p.put8(0,1);p.put16(0x18,0x101);p.put32(0x1c,1);p.put32(0x20,20);
+        p.put64(0x1a8,unsigned(model.textures.front())+1U);
+        particleReal(p,0x1b0,float(piece));particleReal(p,0x1b4,4.0f);
+        particleReal(p,0x1b8,float(x));particleReal(p,0x1bc,crop.top);
+        particleReal(p,0x1c0,float(piece));particleReal(p,0x1c4,4.0f);
+        particleReal(p,0x24,float(int(left)+x));particleReal(p,0x3c,float(int(top)));particleReal(p,0x54,0);
+        particleReal(p,0x28,float(-100-random.rand(200))/100.0f);
+        particleReal(p,0x40,float(-100-random.rand(300))/100.0f);
+        particleReal(p,0x30,0.01f);particleReal(p,0x48,0.01f);
+        particleReal(p,0x6c,1);particleReal(p,0x84,1);particleReal(p,0x9c,1);
+        particleReal(p,0x70,-0.02f);particleReal(p,0x88,-0.02f);
+        for(unsigned c=0;c<4;++c)particleReal(p,0xfc+24*c,1);
+        particleReal(p,0x148,-0.04f);
+        ++effects.particlesCreated;
+    }
+    position[1]+=2.0f;
+    crop.top+=4.0f;
+    crop.height=float(std::max(0,int(crop.height-4.0f)));
+}
+}
+void execBattleBossDeath(BattleState& b,unsigned slot,BattlePlayerModel& model,FieldEffects& effects,
+    PaletteControllers& palettes,BattleRandom& random,const BattleBossDeathServices& services) {
+    auto a=b.actor(slot);auto v=b.view();
+    const auto depth=a.i32(0x608);
+    if(depth<0 || depth>24)throw Unsupported("Boss death action is outside its original stack");
+    const auto rec=0x508U+32U*unsigned(depth),step=a.u32(rec+8);
+    if(step>4)return;
+    if(step==0) {
+        const int effect=call(services.playEffect,"boss death effect owner",slot);
+        v.put64(0x48,effect<0?0:std::uint64_t(effect)+1);
+        a.put32(rec+8,1);
+        return;
+    }
+    const bool sliced=!a.u8(0x628)&&!model.textures.empty();
+    if(step==1) {
+        const auto effect=v.u64(0x48);
+        if(effect&&call(services.effectBeforeDisintegration,"boss death effect clock",int(effect-1)))return;
+        for(float size:model.box)if(!std::isfinite(size)||size<0||size>32767)
+            throw Unsupported("Boss death needs the original model dimensions");
+        if(sliced) {
+            if(!model.singleImage || model.textures.front()<19 || model.textures.front()>=35)
+                throw Unsupported("Boss disintegration needs its original static texture");
+            validateBattleParticles(effects);
+        }
+        const int duration=int(model.box[1]);
+        for(int texture:model.textures)if(texture>=0)palettes.setEventFade(texture,0xff000080U,192,duration,false,0);
+        call(services.reserveSecondarySE,"boss disintegration sound",14);
+        model.disintegration=BattlePlayerModel::Disintegration{0,model.box[1],0};
+        bossShake(v,true);
+        a.put32(rec+12,std::uint32_t(duration));a.put32(rec+8,2);
+        return;
+    }
+    const int counter=a.i32(rec+12);
+    if(step==2) {
+        auto& crop=model.disintegration.value();
+        if(!(counter&3)&&sliced)fragmentBoss(effects,random,model);
+        const int offset=random.rand(8);
+        crop.offsetX=float(counter&1?-offset:offset);
+        if(counter<1)a.put32(rec+8,3);
+        a.put32(rec+12,std::uint32_t(counter<1?9:counter-1));
+        return;
+    }
+    a.put32(rec+12,std::uint32_t(counter)-1);
+    if(counter>1)return;
+    if(step==3) {
+        bossShake(v,false);
+        call(services.reserveSecondarySE,"boss disintegration end sound",0);
+        a.put32(rec+12,60);a.put32(rec+8,4);
+        return;
+    }
+    if(sliced) {
+        model.placement.current[1]-=model.box[0]*0.5f;
+        model.disintegration.reset();
+    }
+    resetBattleAction(b,slot);
+    if(a.i32(0x14)!=1)return;
+    a.put32(0xb4,a.u32(0xb4)|0x80U);
+    if(a.u8(0x628))call(services.setAnimation,"dead animation",slot,9);
+    else model.visible=false;
 }
 }

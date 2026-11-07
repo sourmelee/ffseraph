@@ -1,4 +1,5 @@
 #include "battle_effects.h"
+#include "field_effect_player.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -330,6 +331,8 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
             const int child=c.nested.at(std::size_t(a[0]));if(child<0)continue;
             const auto& childData=*f.controllers[child].data;std::vector<EffectKeyState> childKeys(childData.layers.size());EffectView view;view.nested=true;view.width=view.height=0;view.sine=f.sine;
             evaluateEffect(childData,childKeys,int(a[1]),view);render(child,m,&childKeys,true,int(a[2]),std::uint32_t(a[3]));
+        } else if(op.name=="circle_fill") {
+            drawEffectCircleFan(out,{m.a,m.b,m.c,m.d,m.x,m.y},a[0],int(a[3]),std::uint32_t(a[1]),std::uint32_t(a[2]),blend);
         } else if(op.name=="rect"||op.name=="rect_fill") {
             const int width=int(a[2]),height=int(a[3]);if(width<=0||height<=0)continue;
             ImagePixels white{1,1,{255,255,255,255}};PaletteColor neutral;neutral.blend=0x2100;neutral.multiply={1,1,1,1};neutral.add={0,0,0,0};

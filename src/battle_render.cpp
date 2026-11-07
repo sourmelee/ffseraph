@@ -39,7 +39,9 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
     for(float n:c.destination) if(!std::isfinite(n) || std::abs(n)>1000000)
         throw Unsupported("Battle rectangle has an unsupported transform");
     if(c.sourceUV){const auto& uv=*c.sourceUV;for(float n:uv)if(!std::isfinite(n))throw Unsupported("Particle texture rectangle has nonfinite coordinates");
-        if(uv[0]<0||uv[1]<0||uv[2]<0||uv[3]<0||uv[0]+uv[2]>float(src.width)||uv[1]+uv[3]>float(src.height))throw Unsupported("Particle texture rectangle exceeds its owned raster");}
+        if(uv[0]<0||uv[1]<0||uv[2]<0||uv[3]<0||
+           (!c.clampSource&&(uv[0]+uv[2]>float(src.width)||uv[1]+uv[3]>float(src.height))))
+            throw Unsupported("Particle texture rectangle exceeds its owned raster");}
     if(w<=0 || h<=0 || (c.sourceUV?((*c.sourceUV)[2]==0||(*c.sourceUV)[3]==0):(sw==0||sh==0))) return;
     const bool flash=palette.blend==0xbe2 && palette.multiply==std::array<float,4>{1,1,1,1}
         && palette.add[3]==1 && (palette.add[0]==0 || palette.add[0]==1)
@@ -62,7 +64,7 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
         int u,v;
         if(c.sourceUV){const auto& uv=*c.sourceUV;float px=(localx-x)*uv[2]/w,py=(localy-y)*uv[3]/h;
             if(c.flip&1)px=uv[2]-px;if(c.flip&2)py=uv[3]-py;
-            u=std::clamp(int(uv[0]+px),0,src.width-1);v=std::clamp(int(uv[1]+py),0,src.height-1);
+            u=int(std::clamp(uv[0]+px,0.f,float(src.width-1)));v=int(std::clamp(uv[1]+py,0.f,float(src.height-1)));
         }else{u=std::clamp(int((localx-x)*float(sw)/w),0,sw-1);v=std::clamp(int((localy-y)*float(sh)/h),0,sh-1);
             if(c.flip&1)u=sw-1-u;if(c.flip&2)v=sh-1-v;u+=sx;v+=sy;}
         const auto from=(std::size_t(v)*src.width+u)*4,to=(std::size_t(row)*dst.width+column)*4;
@@ -79,16 +81,18 @@ void drawBattleRectangle(ImagePixels& dst,const ImagePixels& src,const BattleDra
         dst.rgba[to+3]=std::uint8_t(alpha+(unsigned(dst.rgba[to+3])*(255-alpha)+127)/255);
     }
 }
-std::optional<BattleDrawCommand> battleParticleDraw(const ParticleImage& image){
+std::optional<BattleDrawCommand> battleParticleDraw(const ParticleImage& image,bool clampSource){
     const auto p=image.view();const auto texture=p.u64(0x1a8);if(p.i32(0x20)<1||p.i32(0x1c)!=1||!texture)return {};
     if(texture<20||texture>35)throw Unsupported("Particle drawing requires its original monster image owner");
     const float width=particleReal(p,0x1c0),height=particleReal(p,0x1c4);std::uint32_t color=0;
     for(unsigned k=0;k<4;++k){const float value=particleReal(p,0xfc+24*k);if(!std::isfinite(value)||value<0||value>1)throw Unsupported("Particle color exceeds its verified finite range");color|=std::uint32_t(value*255.f)<<(24-8*k);}
     BattleDrawCommand command{int(texture-1),-1,0,0,{}, {particleReal(p,0x24)-width*0.5f,particleReal(p,0x3c)-height*0.5f,width,height},color};
-    command.sourceUV=std::array<float,4>{particleReal(p,0x1b8),particleReal(p,0x1bc),particleReal(p,0x1b0),particleReal(p,0x1b4)};return command;
+    command.sourceUV=std::array<float,4>{particleReal(p,0x1b8),particleReal(p,0x1bc),particleReal(p,0x1b0),particleReal(p,0x1b4)};
+    command.clampSource=clampSource;return command;
 }
 std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,std::array<float,2> anchor,std::uint32_t facing,bool boostOrientation) {
     std::vector<BattleDrawCommand> out;if(!model.visible) return out;
+    if(model.disintegration)anchor[0]+=model.disintegration->offsetX;
     // Original Flip transforms only1..7. Effect-facing8/9 are identity.
     if(facing>7) facing=0;
     if(facing>=4&&!boostOrientation) throw Unsupported("Battle actor raster requires quarter-turn facing");
@@ -105,10 +109,13 @@ std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,st
         if(model.textures.empty() || model.textures[0]<0) return out;
         for(float n:model.box) if(!std::isfinite(n) || n<=0 || n>32767)
             throw Unsupported("Battle static model has an unsupported box");
-        const int w=int(model.box[0]),h=int(model.box[1]);
+        const float height=model.disintegration?model.disintegration->height:model.box[1];
+        if(height<=0)return out;
+        const int w=int(model.box[0]),h=int(height);
         out.push_back({model.textures[0],-1,model.objectPriority,int(facing),{0,0,w,h},
-            {anchor[0]-model.box[0]*0.5f,anchor[1]-model.box[1]*0.5f,model.box[0],model.box[1]},model.presentation.color});
-        if(rotated){auto& c=out.back();c.destination[0]=-model.box[0]*.5f;c.destination[1]=-model.box[1]*.5f;c.flip=0;c.transform=transform;}
+            {anchor[0]-model.box[0]*0.5f,anchor[1]-height*0.5f,model.box[0],height},model.presentation.color});
+        if(model.disintegration)out.back().source[1]=int(model.disintegration->top);
+        if(rotated){auto& c=out.back();c.destination[0]=-model.box[0]*.5f;c.destination[1]=-height*.5f;c.flip=0;c.transform=transform;}
         return out;
     }
     if(!model.data || model.clock.sequence<0 || std::size_t(model.clock.sequence)>=model.data->sequences.size()) return out;
@@ -191,7 +198,10 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
     if(s.battle.view().u64(0x28) || s.battle.view().u64(0x30))
         throw Unsupported("Battle scene has unconnected effect/particle/animation drawing");
     validateBattleParticles(*s.scene.effects);
-    for(int id:s.scene.effects->particlePool.used)if(auto command=battleParticleDraw(s.scene.effects->particles[id].image)){
+    for(int id:s.scene.effects->particlePool.used){
+        const auto& particle=s.scene.effects->particles[id];
+        auto command=battleParticleDraw(particle.image,particle.bossFragment);
+        if(!command)continue;
         const auto& image=s.resources.battleEnemies().at(std::size_t(command->texture-19));
         if(!image||!s.resources.palette.controllers.texture(command->texture).valid)throw Unsupported("Disappearance particle lost its borrowed image owner");
         if(s.battle.view().u32(0x7de8)&4U){command->destination[0]=490-command->destination[0]-command->destination[2];command->flip^=1;}
