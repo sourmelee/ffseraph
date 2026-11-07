@@ -109,6 +109,27 @@ bool FieldActors::setCollisionEnabled(int eventId,bool enabled) {
     auto& flags=slots_[*slot][A::flags];
     flags=enabled?flags|0x40:flags&~0x40;return true;
 }
+std::optional<std::size_t> FieldActors::setScriptParameters(int eventId,std::uint32_t descriptor,
+    const std::array<std::int32_t,8>& values) {
+    // GetCharaOfEventID scans the raw table, including an indirect -1 match.
+    const auto actor=std::find_if(slots_.begin(),slots_.end(),[&](const A& a){return a[A::id]==eventId;});
+    if(actor==slots_.end())return {};
+    auto& a=*actor;
+    const auto mask=(descriptor>>8)&0x7ffU;
+    a[A::flags]=std::int32_t((std::uint32_t(a[A::flags])&~mask)|((descriptor>>19)&mask));
+    constexpr std::array<A::Word,8> fields{A::pattern,A::speed,A::frequency,A::look,A::animationSpeed,A::drawBias,A::animeType,A::alpha};
+    for(unsigned i=0;i<fields.size();++i) {
+        if(!(descriptor&(1U<<i)))continue;
+        if(fields[i]==A::look) {
+            if((a[A::flags]&0x100) && !(descriptor&0x10000U))continue;
+            a[A::previousLook]=a[A::look];
+        }
+        a[fields[i]]=values[i];
+    }
+    const auto slot=std::size_t(actor-slots_.begin());
+    sync(slot);
+    return slot;
+}
 bool FieldActors::setOffset(int eventId,bool vertical,std::int32_t pixels) {
     const auto slot=find(eventId);if(!slot) return false;
     slots_[*slot][vertical?A::offsetY:A::offsetX]=pixels;return true;

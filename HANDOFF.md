@@ -1,5 +1,21 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.175 — actor parameters and the Northern Cave route
+
+The shared field actor owner now handles `0x7a SetCharaFlags` and its
+optional properties. The non-Mobile Opening Preview resumes the archived
+Save 1 route on map 900 and renders the ladder at frame 72571. The
+continuing route walks through 901 and 904 to 902, still in Northern Cave.
+Interacting with event 10 starts Manatoise, formation 151. The
+Fight-only replay loses at frame 77599 and stops at `BattleScaduleLose`.
+Continue from `build/actor-parameters-175/west-approach/route-before.ffs`
+for the victory route, or use the retained loss in `story-encounter`
+to implement the shared defeat lifecycle from FFOracle.
+The older world-map capture passes the same opcode with an indirect ID,
+then stops at common event 267, block 262, when the script reads the menu
+result. Use `build/actor-parameters-175` for the route and retained pairs.
+See [the actor parameters milestone](reports/actor-parameters-milestone-175.md).
+
 ## Current 0.1.174 — terrain layer changes and the Android cave route
 
 The non-Mobile Opening Preview reproduces the user's map 900 stair

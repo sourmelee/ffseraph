@@ -317,7 +317,7 @@ std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
     const auto& f=stack_.empty()?completedRecord_:stack_.at(index);
     return {f.event,f.block};
 }
-FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary,bool retainShopBoundary,bool retainScreenFilterBoundary) {
+FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary,bool retainShopBoundary,bool retainScreenFilterBoundary,bool retainActorParametersBoundary) {
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
@@ -494,6 +494,18 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     case 0x2a:
         b.require(0,10);return request({b.u8(1),b.u8(2),b.u8(3),b.u8(4),b.u8(5),b.u8(6),b.sbe16(7),int(b.u8(9)!=0)});
     case 0x74:b.require(0,4);return request({b.u8(1),b.sbe16(2)});
+    case 0x7a: {
+        if(retainActorParametersBoundary)throw Unsupported(fieldActorParametersLegacyPrefix+std::to_string(e.id())+" block "+std::to_string(frame.block));
+        b.require(0,7);
+        const auto target=indirect(b.u8(2),b.u8(1)&1);
+        const auto descriptor=b.be32(3);
+        std::vector<std::int32_t> args(10);
+        args[0]=target;args[1]=signedWord(descriptor);
+        std::size_t at=7;
+        for(unsigned i=0;i<8;++i)if(descriptor&(1U<<i))args[i+2]=b.u8(at++);
+        scriptWork_.fill(0);scriptWork_[0]=target;
+        return request(std::move(args));
+    }
     case 0x96:
         if(retainScreenFilterBoundary)throw Unsupported(fieldScreenFilterLegacyPrefix+std::to_string(e.id())+" block "+std::to_string(frame.block));
         b.require(0,22);
@@ -660,6 +672,14 @@ void FieldMachine::applyCollisionService(FieldActors& actors) {
     if(!service_ || service_->opcode!=0x24) throw std::runtime_error("No collision flag request to service");
     actors.setCollisionEnabled(service_->arguments.at(0),service_->arguments.at(1)!=0);
     ++stack_.back().block;service_.reset();
+}
+std::optional<std::size_t> FieldMachine::applyActorParametersService(FieldActors& actors) {
+    if(!service_ || service_->opcode!=0x7a)throw Unsupported("No pending actor parameter service");
+    const auto& args=service_->arguments;
+    std::array<std::int32_t,8> values{};
+    for(unsigned i=0;i<values.size();++i)values[i]=args.at(i+2);
+    const auto slot=actors.setScriptParameters(args.at(0),std::uint32_t(args.at(1)),values);
+    completeService();return slot;
 }
 void FieldMachine::applyOffsetService(FieldActors& actors) {
     if(!service_ || (service_->opcode!=0x22 && service_->opcode!=0x23)) throw std::runtime_error("No offset request to service");
@@ -995,7 +1015,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             }
             trace_.push_back(vm.location());FieldOutcome outcome;
             executingRoot_=i;
-            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary,services.retainShopBoundary,services.retainScreenFilterBoundary);} catch(const Unsupported& e) {
+            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary,services.retainShopBoundary,services.retainScreenFilterBoundary,services.retainActorParametersBoundary);} catch(const Unsupported& e) {
                 executingRoot_.reset();
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }
@@ -1013,6 +1033,12 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {dormantRecords_[i]=vm.record(0);roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
+                if(vm.service()->opcode==0x7a && actors_) {
+                    const auto slot=vm.applyActorParametersService(*actors_);
+                    if(slot && actors_->at(*slot)[FieldActor::id]==services.controlEventId)
+                        services.controlVisible=(actors_->at(*slot)[FieldActor::flags]&0x400)!=0;
+                    continue;
+                }
                 if(vm.service()->opcode==0x5a&&services.actorAppearance){services.actorAppearance(*vm.service());vm.completeService();continue;}
                 if(vm.service()->opcode==0x50 && services.battle && services.messageConstants && services.eventMode && services.battlePartyCount) {
                     vm.applyBattleService(*services.battle,banks,*services.messageConstants,banks.variable(5,0),services.battlePartyCount(),services.formationSource,*services.eventMode,int(i));

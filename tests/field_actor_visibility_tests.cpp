@@ -13,17 +13,14 @@ FieldEvent script(int id,int visible) {
     FieldEvent e{};e.header[1]=250;e.header[7]=1;e.header[8]=4;
     e.commands={{0,{0x21,std::uint8_t(id),std::uint8_t(visible)}},{3,{0xff}}};return e;
 }
-void stopAtNext(FieldEventLoop& loop,FieldBanks& banks,FieldSceneServices& scene) {
+void stopAtNext(FieldEventLoop& loop,FieldBanks& banks,FieldSceneServices& scene,std::size_t offset=3) {
     bool stopped=false;
     try {loop.tick(banks,{},scene);} catch(const Unsupported& e) {
         stopped=std::string(e.what()).find("Unimplemented field opcode 255")!=std::string::npos;
     }
-    require(stopped && loop.trace().back().block==1 && loop.trace().back().sourceOffset==3,"visibility did not advance to retained next opcode");
+    require(stopped && loop.trace().back().block==1 && loop.trace().back().sourceOffset==offset,"actor command did not advance to retained next opcode");
 }
-void replay(const std::string& line) {
-    std::istringstream in(line);std::uint32_t seed;int target,visible,slot;in>>seed>>target>>visible>>slot;
-    const auto c=constants();FieldResources resources([](const auto&,int,int)->FieldImage{throw std::runtime_error("unexpected image load");});
-    FieldActors actors(c,resources,{});
+void initializeActors(FieldActors& actors,FieldResources& resources,std::uint32_t seed,int target,int slot) {
     for(unsigned i=0;i<64;++i) for(auto& word:actors.at(i).words) {
         seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;std::memcpy(&word,&seed,sizeof word);
     }
@@ -31,21 +28,81 @@ void replay(const std::string& line) {
     actors.at(5)[A::id]=-1;
     if(slot>=0) {actors.at(std::size_t(slot))[A::id]=target;if(slot==17) actors.at(63)[A::id]=target;}
     for(unsigned i=0;i<64;++i) resources.palette.targets.actors[i]={actors.at(i)[A::id],int(i),(actors.at(i)[A::flags]&0x400)!=0};
-    const auto targets=resources.palette.targets.actors;auto expected=actors.slots();
-    for(auto& word:expected[slot<0?0:std::size_t(slot)].words) in>>word;
-    require(bool(in),"truncated visibility fixture");
-    FieldSceneServices scene(c);FieldBanks banks(0);FieldEventLoop loop({script(target,visible)},&actors);
-    const bool expectedControl=target==125 && slot>=0 ? visible!=0 : scene.controlVisible;
-    stopAtNext(loop,banks,scene);
+}
+void verifyActors(FieldActors& actors,FieldResources& resources,const std::array<FieldActor,64>& expected,
+                  const decltype(FieldResources::palette.targets.actors)& targets,int slot) {
     for(unsigned i=0;i<64;++i) {
         require(actors.at(i).words==expected[i].words,"native ARM full actor-record mismatch");
         const auto& actual=resources.palette.targets.actors[i];
         const bool active=int(i)==slot ? (expected[i][A::flags]&0x400)!=0 : targets[i].active;
         require(actual.eventId==targets[i].eventId && actual.imageInfo==targets[i].imageInfo && actual.active==active,"palette selection mirror or unrelated target changed");
     }
+}
+void replay(const std::string& line) {
+    std::istringstream in(line);std::uint32_t seed;int target,visible,slot;in>>seed>>target>>visible>>slot;
+    require(bool(in),"visibility fixture header");
+    const auto c=constants();FieldResources resources([](const auto&,int,int)->FieldImage{throw std::runtime_error("unexpected image load");});
+    FieldActors actors(c,resources,{});initializeActors(actors,resources,seed,target,slot);
+    const auto targets=resources.palette.targets.actors;auto expected=actors.slots();
+    for(auto& word:expected[slot<0?0:std::size_t(slot)].words) in>>word;
+    require(bool(in),"truncated visibility fixture");
+    FieldSceneServices scene(c);FieldBanks banks(0);FieldEventLoop loop({script(target,visible)},&actors);
+    const bool expectedControl=target==125 && slot>=0 ? visible!=0 : scene.controlVisible;
+    stopAtNext(loop,banks,scene);
+    verifyActors(actors,resources,expected,targets,slot);
     require(scene.controlVisible==expectedControl,"control visibility mirror mismatch");
     const auto before=actors.slots();stopAtNext(loop,banks,scene);
     for(unsigned i=0;i<64;++i) require(actors.at(i).words==before[i].words,"retained next opcode changed actor state");
+}
+void replayParameters(const std::string& line) {
+    std::istringstream in(line);
+    std::uint32_t seed;
+    int target,slot,size;
+    in>>seed>>target>>slot>>size;
+    require(bool(in) && slot>=-1 && slot<64 && size>=7 && size<=15,"actor parameters fixture header");
+    std::vector<std::uint8_t> command;
+    for(int i=0;i<size;++i) {
+        unsigned value;
+        in>>value;
+        require(bool(in) && value<=255,"actor parameters fixture command");
+        command.push_back(std::uint8_t(value));
+    }
+    std::array<std::int32_t,10> scratch{};
+    for(auto& word:scratch) in>>word;
+    const auto c=constants();
+    FieldResources resources([](const auto&,int,int)->FieldImage{throw std::runtime_error("unexpected image load");});
+    FieldActors actors(c,resources,{});
+    initializeActors(actors,resources,seed,target,slot);
+    const auto targets=resources.palette.targets.actors;
+    auto expected=actors.slots();
+    for(auto& word:expected[slot<0?0:std::size_t(slot)].words) in>>word;
+    require(bool(in),"truncated actor parameters fixture");
+
+    FieldBanks banks(0);
+    if(command[1]&1) banks.setVariable(2,command[2],target);
+    FieldEvent event=script(0,0);
+    event.commands={{0,command},{std::size_t(size),{0xff}}};
+    FieldMachine vm({event},250);
+    vm.step(banks);
+    require(vm.service() && vm.scriptWork()==scratch,"native ARM script work mismatch");
+
+    FieldSceneServices scene(c);
+    FieldEventLoop loop({event},&actors);
+    const bool expectedControl=target==125 && slot>=0 ? (expected[std::size_t(slot)][A::flags]&0x400)!=0 : scene.controlVisible;
+    stopAtNext(loop,banks,scene,std::size_t(size));
+    verifyActors(actors,resources,expected,targets,slot);
+    require(scene.controlVisible==expectedControl,"packed parameters control visibility mirror mismatch");
+    stopAtNext(loop,banks,scene,std::size_t(size));
+    verifyActors(actors,resources,expected,targets,slot);
+}
+void truncatedParameters() {
+    FieldEvent event=script(0,0);
+    event.commands={{0,{0x7a,0,125,0,0,0,1}}};
+    FieldMachine vm({event},250);
+    FieldBanks banks(0);
+    bool rejected=false;
+    try {vm.step(banks);} catch(const std::exception&) {rejected=true;}
+    require(rejected && !vm.service() && vm.scriptWork()==std::array<std::int32_t,10>{},"truncated parameters published a partial service");
 }
 void ownership() {
     int loads=0;FieldResources r([&](const auto&,int,int){++loads;return FieldImage{{1,1,{1,2,3,255}},{},{},{}};});
@@ -87,11 +144,17 @@ void missingRegistry() {
 int main(int argc,char** argv) {
     int pass=0,fail=0;
     try {
-        require(argc==2,"Expected actor-visibility ARM fixture");std::ifstream file(argv[1]);std::string line;
-        std::getline(file,line);require(line=="SERAPH_ACTOR_VISIBILITY_ARM_V1","visibility fixture version");int rows=0;
-        while(std::getline(file,line)) if(!line.empty()) {try {replay(line);++pass;} catch(const std::exception& e) {++fail;std::cout<<"FAIL ARM "<<rows<<": "<<e.what()<<'\n';}++rows;}
-        require(rows==64,"visibility ARM inventory");
-        for(auto test:{ownership,appearance,missingRegistry}) {try {test();++pass;} catch(const std::exception& e) {++fail;std::cout<<"FAIL boundary: "<<e.what()<<'\n';}}
+        const bool parameters=argc==3 && std::string(argv[1])=="--parameters";
+        require(argc==2 || parameters,"Expected actor ARM fixture");
+        std::ifstream file(argv[parameters?2:1]);std::string line;
+        std::getline(file,line);
+        require(line==(parameters?"SERAPH_ACTOR_PARAMETERS_ARM_V1":"SERAPH_ACTOR_VISIBILITY_ARM_V1"),"actor fixture version");
+        int rows=0;
+        const auto specimen=parameters?replayParameters:replay;
+        while(std::getline(file,line)) if(!line.empty()) {try {specimen(line);++pass;} catch(const std::exception& e) {++fail;std::cout<<"FAIL ARM "<<rows<<": "<<e.what()<<'\n';}++rows;}
+        require(rows==(parameters?128:64),"actor ARM inventory");
+        const auto boundaries=parameters?std::vector{truncatedParameters}:std::vector{ownership,appearance,missingRegistry};
+        for(auto test:boundaries) {try {test();++pass;} catch(const std::exception& e) {++fail;std::cout<<"FAIL boundary: "<<e.what()<<'\n';}}
     } catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
     std::cout<<pass<<" actor-visibility cases, "<<fail<<" failures\n";return fail?1:0;
 }

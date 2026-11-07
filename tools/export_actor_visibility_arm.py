@@ -1,15 +1,31 @@
-"""Original MoveScript0x21 lookup/flag mutation; all 64 actor records checked."""
+"""Original MoveScript actor visibility and packed parameters fixtures."""
+import argparse
 from pathlib import Path
 import hashlib, json, struct, sys
 
 project = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(project/'build/arm-oracle-deps'), str(project.parent/'Python/tools')]
+parser = argparse.ArgumentParser()
+parser.add_argument('--parameters-output', type=Path)
+parser.add_argument('--harness', type=Path)
+args = parser.parse_args()
+helper_dir = project.parent/'Python/tools'
+if args.parameters_output:
+    if not args.harness:
+        parser.error('--parameters-output requires the pinned --harness file')
+    assert args.harness.name == 'arm_harness.py'
+    assert hashlib.sha256(args.harness.read_bytes()).hexdigest() == (
+        '8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104')
+    helper_dir = args.harness.resolve().parent
+sys.path[:0] = [str(project/'build/arm-oracle-deps'), str(helper_dir)]
 from arm_harness import ArmHarness
 
 library = project.parent/'Android/FF DIMENSIONS/lib/arm64-v8a/libjniproxy.so'
 digest = hashlib.sha256(library.read_bytes()).hexdigest()
 assert digest == '4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e'
-h = ArmHarness(str(library), native=('GetCharaOfEventID', 'SetCharaFlags'), null_guard=True)
+native = ('GetCharaOfEventID', 'SetCharaFlags')
+if args.parameters_output:
+    native += ('SetCharaLookDir', 'GetBuffToLong')
+h = ArmHarness(str(library), native=native, null_guard=True)
 field = h.alloc(0x10000)
 game = h.alloc(0x60000)
 packet = h.alloc(32)
@@ -31,6 +47,52 @@ def actor_words(seed, target, slot):
         if slot == 17:
             words[63*50] = target  # Only first matching record changes.
     return words
+
+if args.parameters_output:
+    rows = ['SERAPH_ACTOR_PARAMETERS_ARM_V1']
+    for case in range(128):
+        seed = 20261107 + case
+        slot, target = ((0, 125), (17, 6), (63, 255), (-1, 225), (5, -1))[case % 5]
+        indirect = case % 2 or target < 0
+        index = (case * 71) % 256
+        if case == 127:
+            index = 255
+        # Cycle through empty, all, singleton and mixed properties while
+        # independently setting/clearing each bit in the actor flag mask.
+        mask = (case * 131) & 0x7ff
+        flags = (case * 239) & 0x7ff
+        prop = (0, 255, *(1 << i for i in range(8)), 0xa5, 0x5a)[case % 12]
+        desc = (flags << 19) | (mask << 8) | prop
+        values = bytes((case * 19 + i * 53) % 256 for i in range(8) if prop & (1 << i))
+        command = bytes((0x7a, int(indirect), index if indirect else target))
+        command += struct.pack('>I', desc) + values
+        before = struct.pack('<3200I', *actor_words(seed, target & 0xffffffff, slot))
+        h.write(field+0xc68, before)
+        h.w32(field+0xe9ac+4*index, target if indirect else 0)
+        h.write(field+0xf46c, bytes([0xa5])*40)
+        h.write(packet, command)
+        h.write(result, bytes(80))
+        h.null_hits.clear()
+        h.call('_ZN10FieldClass10MoveScriptEPcPi', field, packet, result)
+        assert not h.null_hits, h.null_hits
+        calls = h.call_names()
+        assert set(calls) <= {'_ZN9GameClass8_sprintfEPKcz'}, calls
+        assert bool(calls) == (slot == -1), calls
+        after = h.read(field+0xc68, len(before))
+        at = max(slot, 0)*200
+        if slot >= 0:
+            assert after[:at] == before[:at] and after[at+200:] == before[at+200:]
+        else:
+            assert after == before
+        scratch = struct.unpack('<10i', h.read(field+0xf46c, 40))
+        assert scratch == (target, *([0]*9)), (case, scratch)
+        expected = struct.unpack('<50i', after[at:at+200])
+        rows.append(' '.join(map(str, (seed, target, slot, len(command), *command,
+                                       *scratch, *expected))))
+    payload = ('\n'.join(rows)+'\n').encode()
+    args.parameters_output.write_bytes(payload)
+    print('Exported', len(rows)-1, 'actor-parameters ARM cases', hashlib.sha256(payload).hexdigest())
+    sys.exit(0)
 
 rows = []
 for case in range(64):

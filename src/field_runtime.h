@@ -131,12 +131,13 @@ struct FieldService {
     std::optional<FieldEffectCommand> effect;
     std::optional<FieldShopDefinition> shop;
 };
+inline constexpr const char* fieldActorParametersLegacyPrefix="Unimplemented field opcode 122 at event ";
 // A single original root/call stack. Cross-root arbitration is a separate boundary.
 class FieldMachine {
 public:
     FieldMachine(std::vector<FieldEvent> localAndCommon,int eventId,int block=0);
     FieldLocation location() const;
-    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false,bool retainShopBoundary=false,bool retainScreenFilterBoundary=false);
+    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false,bool retainShopBoundary=false,bool retainScreenFilterBoundary=false,bool retainActorParametersBoundary=false);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
     bool tickWait(const PaletteControllers* palettes=nullptr,std::vector<FieldTrigger>* triggers=nullptr,
         FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr,const FieldActors* actors=nullptr);
@@ -146,6 +147,7 @@ public:
     void applyPositionService(FieldActors&,const FieldTileMap&);
     void applyOffsetService(FieldActors&);
     void applyCollisionService(FieldActors&);
+    std::optional<std::size_t> applyActorParametersService(FieldActors&);
     void applyActorCommandsService(FieldActorCommands&);
     void applyActorWaitService(const FieldActors&);
     void applySpeedService(FieldActors&,const Bytes&,std::optional<int>& playerAnimationDuration);
@@ -276,6 +278,7 @@ struct FieldSceneServices {
     bool retainMapNameBoundary=false; // Archived failed-state validation only.
     bool retainFillRectBoundary=false;
     bool retainShopBoundary=false;
+    bool retainActorParametersBoundary=false;
     std::function<void(FieldShopDefinition)> prepareShop;
     std::function<void(unsigned,int)> dialogueControl;
     bool retainDialogueControlBoundary=false; // Archived failed-state validation only.
