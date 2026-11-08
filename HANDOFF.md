@@ -1,5 +1,11 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.182 — authored field choice prompts
+
+The Traveling Moogle's four-option shop menu opens from the Northern
+Cave capture. Weapons takes the original shop branch, and Back returns
+control. See the [field choice milestone](reports/multi-choice-milestone-182.md).
+
 ## Current 0.1.181 — BSC result values
 
 The shared battle script bank 6 now owns battle-result and wallet values.

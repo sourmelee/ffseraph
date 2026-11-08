@@ -61,18 +61,26 @@ void FieldMessage::advance(const Bytes& c,FieldMessageInput& input,std::vector<F
     if(w[shown]==n || wrap(std::int64_t(w[shown])+std::int64_t(w[page])*n)>=w[count]) w[next]=3;
     w[chars]=0;
 }
-void FieldYesNo::open(std::array<std::string,2> text,int defaultRow,bool cancel,int position,const SentenceMeasure& measure) {
-    const int width=std::max({80,measure(text[0])+60,measure(text[1])+60});
-    constexpr int height=100;
+void FieldYesNo::open(std::vector<std::string> text,int defaultRow,bool cancel,int position,const SentenceMeasure& measure,bool isMultiple) {
+    if(text.size()<2 || defaultRow<0 || std::size_t(defaultRow)>=text.size())
+        throw Unsupported("Choice cursor outside original option rows");
+    int width=80;
+    for(const auto& label:text)width=std::max(width,measure(label)+60);
+    const int height=std::min(4+48*int(text.size()),288);
     labels=std::move(text);rect={std::max(8,600-width),position==0?92:292-height,width+4,height};
-    cursor=defaultRow;allowCancel=cancel;result=-1;active=true;
+    cursor=defaultRow;allowCancel=cancel;result=-1;first=0;multiple=isMultiple;active=true;
 }
 bool FieldYesNo::advance(std::uint32_t pressed,bool confirm,FieldMessage& message,std::vector<FieldTrigger>& queue) {
     if(!active)return false;
-    if(bool(pressed&0x20000U)!=bool(pressed&0x80000U))cursor^=1;
+    const int count=int(labels.size());
+    const int step=int(bool(pressed&0x80000U))-int(bool(pressed&0x20000U));
+    if(step){
+        cursor=(cursor+step+count)%count;
+        first=std::clamp(first,cursor-visibleRows()+1,cursor);
+    }
     if(pressed&0x400000U) {
         if(!allowCancel)return false;
-        result=2;
+        result=count;
     }else if(confirm||(pressed&0x100000U))result=cursor;
     else return false;
     if(queue.size()<32)queue.push_back({7,result});

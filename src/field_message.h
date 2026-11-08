@@ -1,5 +1,6 @@
 #pragma once
 #include "field_sentence.h"
+#include <algorithm>
 namespace seraph {
 struct FieldTrigger;
 inline constexpr char fieldYesNoLegacyPrefix[]="Unimplemented field opcode 59 at event ";
@@ -23,11 +24,12 @@ struct FieldMessage {
     bool scriptActive() const {return (std::uint32_t(words[mode])&~4U)!=0;}
 };
 struct FieldYesNo {
-    std::array<std::string,2> labels;
+    std::vector<std::string> labels;
     std::array<int,4> rect{};
-    int cursor=0, result=-1;
-    bool active=false,allowCancel=false;
-    void open(std::array<std::string,2>,int defaultRow,bool cancel,int position,const SentenceMeasure&);
+    int cursor=0,result=-1,first=0;
+    bool active=false,allowCancel=false,multiple=false;
+    void open(std::vector<std::string>,int defaultRow,bool cancel,int position,const SentenceMeasure&,bool multiple=false);
+    int visibleRows() const {return std::min(6,int(labels.size()));}
     // The original widget receives touch input. This maps desktop key edges to its indices.
     bool advance(std::uint32_t pressed,bool confirm,FieldMessage&,std::vector<FieldTrigger>&);
 };

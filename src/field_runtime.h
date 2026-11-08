@@ -132,7 +132,8 @@ struct FieldService {
     std::optional<FieldShopDefinition> shop;
 };
 inline constexpr const char* fieldActorParametersLegacyPrefix="Unimplemented field opcode 122 at event ";
-inline unsigned fieldCinematicLegacyOpcode(std::string_view boundary) {
+inline unsigned fieldDialogueLegacyOpcode(std::string_view boundary) {
+    if(boundary.rfind("Unimplemented field opcode 60 at event ",0)==0)return 0x3c;
     if(boundary.rfind("Unimplemented field opcode 119 at event ",0)==0)return 0x77;
     if(boundary.rfind("Unimplemented field opcode 121 at event ",0)==0)return 0x79;
     return 0;
@@ -142,7 +143,7 @@ class FieldMachine {
 public:
     FieldMachine(std::vector<FieldEvent> localAndCommon,int eventId,int block=0);
     FieldLocation location() const;
-    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false,bool retainShopBoundary=false,bool retainScreenFilterBoundary=false,bool retainActorParametersBoundary=false,unsigned retainCinematicOpcode=0);
+    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false,bool retainShopBoundary=false,bool retainScreenFilterBoundary=false,bool retainActorParametersBoundary=false,unsigned retainDialogueOpcode=0);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
     bool tickWait(const PaletteControllers* palettes=nullptr,std::vector<FieldTrigger>* triggers=nullptr,
         FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr,const FieldActors* actors=nullptr,
@@ -181,6 +182,7 @@ public:
     void applyTextboxService(FieldEventMode&,int root);
     void applyYesNoService(FieldMessage&,FieldYesNo&,const Bytes&,const SentenceMeasure&,
         const std::function<FieldMessageContent(int,int,int)>&);
+    void applyMultiChoiceService(FieldMessage&,FieldYesNo&,const SentenceMeasure&,const std::function<std::string(int)>&);
     void applyEffectService(FieldEffects&);
     void applyKeyService(FieldEventMode&,int rootIndex,bool parallel);
     void applyBgmFadeService(FieldBgmFade&);
@@ -190,8 +192,9 @@ public:
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
     std::array<std::size_t,2> record(std::size_t index) const;
-    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || flashWait_ || mapZoomWait_ || sentenceWait_ || messageWaitTrigger_ || choiceNoBlock_.has_value() || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || flashWait_ || mapZoomWait_ || sentenceWait_ || messageWaitTrigger_ || choiceNoBlock_.has_value() || !multiChoiceBlocks_.empty() || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
     std::optional<int> choiceNoBlock() const {return choiceNoBlock_;}
+    const std::vector<int>& multiChoiceBlocks() const {return multiChoiceBlocks_;}
     int messageWaitTrigger() const {return messageWaitTrigger_;}
     bool battleWaiting() const {return battleWait_;}
     bool flashWaiting() const {return flashWait_;}
@@ -209,6 +212,7 @@ private:
     std::optional<std::int32_t> bgmWait_;
     std::optional<int> actorWait_;
     std::optional<int> choiceNoBlock_;
+    std::vector<int> multiChoiceBlocks_;
     bool fadeWait_=false,shakeWait_=false,flashWait_=false;
     bool mapZoomWait_=false;
     bool sentenceWait_=false;
@@ -291,7 +295,7 @@ struct FieldSceneServices {
     bool retainFillRectBoundary=false;
     bool retainShopBoundary=false;
     bool retainActorParametersBoundary=false;
-    unsigned retainCinematicOpcode=0;
+    unsigned retainDialogueOpcode=0;
     std::function<void(FieldShopDefinition)> prepareShop;
     std::function<void(unsigned,int)> dialogueControl;
     bool retainDialogueControlBoundary=false; // Archived failed-state validation only.
@@ -351,6 +355,7 @@ public:
     std::vector<int> flashWaitingRoots() const;
     std::vector<std::array<int,2>> messageWaitingRoots() const;
     std::vector<std::array<int,2>> choiceWaitingRoots() const;
+    std::vector<std::vector<int>> multiChoiceWaitingRoots() const;
     void release(); // ReleaseEvent: roots/call stacks, then local dispatch data.
     std::size_t rootCount() const;
     std::size_t eventCount() const {return events_.size();}

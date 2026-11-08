@@ -317,7 +317,7 @@ std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
     const auto& f=stack_.empty()?completedRecord_:stack_.at(index);
     return {f.event,f.block};
 }
-FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary,bool retainShopBoundary,bool retainScreenFilterBoundary,bool retainActorParametersBoundary,unsigned retainCinematicOpcode) {
+FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary,bool retainShopBoundary,bool retainScreenFilterBoundary,bool retainActorParametersBoundary,unsigned retainDialogueOpcode) {
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
@@ -391,6 +391,15 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     case 0x3b:
         if(retainYesNoBoundary)throw Unsupported(fieldYesNoLegacyPrefix+std::to_string(e.id())+" block "+std::to_string(frame.block));
         b.require(0,6);return request({b.sbe16(1),b.u8(3),b.sbe16(4)});
+    case 0x3c: {
+        if(retainDialogueOpcode==opcode)throw Unsupported("Unimplemented field opcode "+std::to_string(opcode)+" at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
+        b.require(0,3);
+        const auto count=b.u8(2);
+        b.require(3,4*count);
+        std::vector<std::int32_t> choices{b.u8(1)};
+        for(unsigned i=0;i<count;++i){choices.push_back(b.sbe16(3+4*i));choices.push_back(b.sbe16(5+4*i));}
+        return request(std::move(choices));
+    }
     case 0x13:b.require(0,2);return request({b.u8(1)<128?int(b.u8(1)):int(b.u8(1))-256});
     case 0x18: {
         b.require(0,7);std::vector<std::int32_t> args{b.u8(1)};
@@ -495,7 +504,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         b.require(0,10);return request({b.u8(1),b.u8(2),b.u8(3),b.u8(4),b.u8(5),b.u8(6),b.sbe16(7),int(b.u8(9)!=0)});
     case 0x74:b.require(0,4);return request({b.u8(1),b.sbe16(2)});
     case 0x77:case 0x79:
-        if(retainCinematicOpcode==opcode)throw Unsupported("Unimplemented field opcode "+std::to_string(opcode)+" at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
+        if(retainDialogueOpcode==opcode)throw Unsupported("Unimplemented field opcode "+std::to_string(opcode)+" at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
         if(opcode==0x77){b.require(0,2);return request({b.u8(1)});}
         b.require(0,4);return request({b.u8(1),b.sbe16(2)});
     case 0x7a: {
@@ -527,6 +536,14 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     return wait_ ? FieldOutcome::waiting : FieldOutcome::running;
 }
 bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<FieldTrigger>* triggers,FieldBanks* banks,std::uint32_t* heldKeys,const FieldActors* actors,const std::function<bool()>& musicPlaying) {
+    if(!multiChoiceBlocks_.empty()) {
+        if(!triggers)throw Unsupported("Multi-choice wait needs the field trigger queue");
+        const auto choice=std::find_if(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==7;});
+        if(choice==triggers->end())return true;
+        if(unsigned(choice->parameter)>=multiChoiceBlocks_.size())throw Unsupported("Multi-choice result outside the original branch table");
+        stack_.back().block=std::size_t(multiChoiceBlocks_[choice->parameter]);
+        multiChoiceBlocks_.clear();return false;
+    }
     if(choiceNoBlock_) {
         if(!triggers)throw Unsupported("Yes/no wait needs the field trigger queue");
         const auto choice=std::find_if(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==7;});
@@ -636,6 +653,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0) throw Unsupported("Message completion requires text, layout and message ownership");
     if(service_->opcode==0x78) throw Unsupported("WaitMessage requires its live message owner");
     if(service_->opcode==0x3b) throw Unsupported("Yes/no requires the live choice owner");
+    if(service_->opcode==0x3c) throw Unsupported("Multi-choice requires the live choice owner");
     if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
     if(service_->opcode==0x76) throw Unsupported("Help dialog requires catalog, menu and mode ownership");
     if(service_->opcode==0x72) throw Unsupported("Map zoom requires field tween and wait ownership");
@@ -763,7 +781,7 @@ void FieldMachine::dropTopRecord() {
     completedRecord_=stack_.front();
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
     fadeWait_=shakeWait_=flashWait_=mapZoomWait_=sentenceWait_=menuWait_=battleWait_=false;
-    choiceNoBlock_.reset();messageWaitTrigger_=0;service_.reset();
+    choiceNoBlock_.reset();multiChoiceBlocks_.clear();messageWaitTrigger_=0;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
     if(!service_ || service_->opcode!=0x27) throw std::runtime_error("No palette request to service");
@@ -846,7 +864,7 @@ void FieldMachine::applyYesNoService(FieldMessage& message,FieldYesNo& choice,co
     if(!layout||!measure)throw Unsupported("Yes/no needs localized text and its font measure");
     const auto& a=service_->arguments;const unsigned flags=unsigned(a.at(1));
     auto prompt=layout(flags&1,a.at(0),396);
-    std::array<std::string,2> labels;
+    std::vector<std::string> labels(2);
     for(int i=0;i<2;++i) {
         auto label=layout(1,i+1,-1);
         if(label.lines.size()!=1)throw Unsupported("Yes/no label must fit one line");
@@ -855,6 +873,23 @@ void FieldMachine::applyYesNoService(FieldMessage& message,FieldYesNo& choice,co
     FieldMessage next;next.set(std::move(prompt.lines),std::move(prompt.speaker),0,constants.u8(0x6e),0x11,14,true,false,(flags>>2)&1,constants);
     choice.open(std::move(labels),(flags>>1)&1,(flags&8)!=0,next.windowPosition(),measure);
     message=std::move(next);choiceNoBlock_=a.at(2);++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyMultiChoiceService(FieldMessage& message,FieldYesNo& choice,const SentenceMeasure& measure,
+    const std::function<std::string(int)>& label) {
+    if(!service_||service_->opcode!=0x3c)throw std::runtime_error("No multi-choice request to service");
+    const auto& a=service_->arguments;
+    if(a.size()<5 || !label || !measure)throw Unsupported("Multi-choice needs at least two localized choices");
+    const unsigned flags=unsigned(a[0]);
+    std::vector<std::string> labels;
+    std::vector<int> blocks;
+    for(std::size_t i=1;i<a.size();i+=2) {
+        validateBlock(stack_.back().event,a[i+1]);blocks.push_back(a[i+1]);
+        labels.push_back(label(a[i]));
+    }
+    blocks.push_back(int(stack_.back().block+1)); // Authored cancel falls through.
+    choice.open(std::move(labels),0,(flags&2)!=0,flags&1,measure,true);
+    message.words[FieldMessage::flags]|=8;message.nameShown=flags&1;
+    multiChoiceBlocks_=std::move(blocks);++stack_.back().block;service_.reset();
 }
 void FieldMachine::applySentenceService(FieldSentences& sentences,const std::function<std::vector<std::string>(int,int)>& layout) {
     if(!service_ || !service_->sentence || !layout) throw std::runtime_error("No sentence request/layout to service");
@@ -1043,7 +1078,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             }
             trace_.push_back(vm.location());FieldOutcome outcome;
             executingRoot_=i;
-            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary,services.retainShopBoundary,services.retainScreenFilterBoundary,services.retainActorParametersBoundary,services.retainCinematicOpcode);} catch(const Unsupported& e) {
+            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary,services.retainShopBoundary,services.retainScreenFilterBoundary,services.retainActorParametersBoundary,services.retainDialogueOpcode);} catch(const Unsupported& e) {
                 executingRoot_.reset();
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }
@@ -1114,6 +1149,13 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                 }
                 if(vm.service()->opcode==0x3b && services.messageConstants && services.messageLayout && services.choiceMeasure && services.eventMode) {
                     vm.applyYesNoService(services.message,services.yesNo,*services.messageConstants,services.choiceMeasure,services.messageLayout);
+                    services.scriptMessageOwned=true;
+                    services.eventMode->next=0x20101;services.eventMode->nextParameter=int(i);
+                    anyWait=true;permitSync=parallel&&permitSync;stopped=true;break;
+                }
+                if(vm.service()->opcode==0x3c && services.names && services.nameText && services.choiceMeasure && services.eventMode) {
+                    vm.applyMultiChoiceService(services.message,services.yesNo,services.choiceMeasure,
+                        [&](int id){return services.nameText(id,*services.names);});
                     services.scriptMessageOwned=true;
                     services.eventMode->next=0x20101;services.eventMode->nextParameter=int(i);
                     anyWait=true;permitSync=parallel&&permitSync;stopped=true;break;
@@ -1261,6 +1303,15 @@ std::vector<std::array<int,2>> FieldEventLoop::choiceWaitingRoots() const {
     std::vector<std::array<int,2>> out;
     for(std::size_t i=0;i<roots_.size();++i)
         if(roots_[i])if(auto block=roots_[i]->choiceNoBlock())out.push_back({int(i),*block});
+    return out;
+}
+std::vector<std::vector<int>> FieldEventLoop::multiChoiceWaitingRoots() const {
+    std::vector<std::vector<int>> out;
+    for(std::size_t i=0;i<roots_.size();++i)if(roots_[i] && !roots_[i]->multiChoiceBlocks().empty()) {
+        out.push_back({int(i)});
+        const auto& blocks=roots_[i]->multiChoiceBlocks();
+        out.back().insert(out.back().end(),blocks.begin(),blocks.end());
+    }
     return out;
 }
 void FieldEventLoop::release() {

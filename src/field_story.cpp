@@ -1805,7 +1805,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.retainShopBoundary=legacyBoundaryValidation_.rfind(fieldShopLegacyPrefix,0)==0;
         scene.retainScreenFilterBoundary=legacyBoundaryValidation_.rfind(fieldScreenFilterLegacyPrefix,0)==0;
         scene.retainActorParametersBoundary=legacyBoundaryValidation_.rfind(fieldActorParametersLegacyPrefix,0)==0;
-        scene.retainCinematicOpcode=fieldCinematicLegacyOpcode(legacyBoundaryValidation_);
+        scene.retainDialogueOpcode=fieldDialogueLegacyOpcode(legacyBoundaryValidation_);
         scene.view.retainLegacyOverheadBoundary=legacyBoundaryValidation_==fieldMapFlagsLegacyBoundary;
         scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};

@@ -47,7 +47,7 @@ int projections(const std::filesystem::path& flow,const std::filesystem::path& d
         }
         vm.completeService();
     }
-    require(count==42&&jingles==17,"sound portable projection inventory");int messages=0,waits=0,choices=0;
+    require(count==42&&jingles==17,"sound portable projection inventory");int messages=0,waits=0,choices=0,multiple=0;
     for(const auto& v:dialogData.at("document").at("vectors").array) {
         const auto& s=v.at("state");auto op=message_test::unhex(s.at("op").string());
         if(op[0]==0x3b) {
@@ -70,6 +70,21 @@ int projections(const std::filesystem::path& flow,const std::filesystem::path& d
             require(choice.active&&choice.cursor==info.at(2).integer&&choice.allowCancel==bool(info.at(4).integer)&&vm.waiting()&&
                 vm.choiceNoBlock()==hooks.at(3).at(3).integer&&vm.choiceNoBlock()==hooks.at(4).at(3).integer,"portable yes/no branch setup");
             ++choices;continue;
+        }
+        if(op[0]==0x3c) {
+            const auto& expectation=v.at("expect");const auto& hooks=expectation.at("hooks").array;
+            const auto& frame=expectation.at("frame").array;
+            FieldBanks banks(0);FieldMachine vm({event(op)},10);
+            require(vm.step(banks)==FieldOutcome::service,"portable multi-choice decode");
+            const auto& args=vm.service()->arguments;
+            const auto rows=hooks.at(1).at(3).integer;
+            require(frame.at(12).integer==5&&frame.at(15).integer==0x20101&&frame.at(16).integer==1&&
+                args.size()==1+2*std::size_t(rows)&&(args[0]&1)==hooks.at(0).at(1).integer&&
+                ((args[0]>>1)&1)==hooks.at(1).at(4).integer,"portable multi-choice wait/setup");
+            for(std::int64_t i=0;i<rows;++i)
+                require(args.at(1+2*i)==hooks.at(2+i).at(2).integer&&args.at(2+2*i)==hooks.at(2+i).at(3).integer,
+                    "portable multi-choice label and branch operands");
+            ++multiple;continue;
         }
         if(op[0]==0x78) {
             const auto& frame=v.at("expect").at("frame").array;
@@ -101,7 +116,8 @@ int projections(const std::filesystem::path& flow,const std::filesystem::path& d
         for(unsigned i=0;i<9;++i) require(vm.service()->arguments[i]==message_test::word(hooks[0].at(i+1).number()),"portable SetMessage argument mismatch");
         require(vm.service()->arguments[9]==int((op[6]&64)!=0),"portable message wait bit");++messages;
     }
-    require(messages==30&&waits==12&&choices==22,"dialog message projection inventory");return count+jingles+messages+waits+choices;
+    require(messages==30&&waits==12&&choices==22&&multiple>0,"dialog message projection inventory");
+    return count+jingles+messages+waits+choices+multiple;
 }
 void waitTiming() {
     Bytes c{std::vector<std::uint8_t>(512)};c.data[0x6c]=2;c.data[0x6d]=12;c.data[0x70]=3;FieldSceneServices scene(c);scene.messageConstants=&c;scene.eventMode=FieldEventMode{0x20000,0x20000};
@@ -136,12 +152,40 @@ void choiceTiming() {
         require(!loop.tick(banks,{},scene).service&&!loop.rootWaiting(0)&&scene.money->wallets[0]==(answer==0?7:0),"Choice branched to the wrong block");
     }
 }
+void multiChoiceTiming() {
+    auto e=event({0x3c,3,8});
+    for(std::uint8_t i=0;i<8;++i) {
+        auto& packet=e.commands[0].bytes;
+        packet.insert(packet.end(),{0,std::uint8_t(i+12),0,std::uint8_t(2+i*2)});
+        e.commands.push_back({0,{0x07,0,0,0,0,std::uint8_t(i+1)}});
+        e.commands.push_back({0,{0x57}});
+    }
+    for(const bool cancel:{false,true}) {
+        Bytes c{std::vector<std::uint8_t>(512)};FieldSceneServices scene(c);FieldNames names;
+        scene.names=&names;scene.nameText=[](int id,const FieldNames&){return "Choice "+std::to_string(id);};
+        scene.eventMode=FieldEventMode{0x20000,0x20000};scene.choiceMeasure=[](const std::string&){return 90;};
+        scene.message.lines={"Prompt"};scene.money=FieldMoney{};
+        FieldBanks banks(0);FieldEventLoop loop({e});
+        require(!loop.tick(banks,{},scene).service&&loop.rootWaiting(0)&&scene.eventMode->next==0x20101,
+            "Multi-choice did not enter main_select");
+        auto& choice=scene.yesNo;
+        require(choice.multiple&&choice.labels.size()==8&&choice.labels.back()=="Choice 19"&&choice.allowCancel&&
+            choice.rect==std::array<int,4>{450,4,154,288}&&scene.message.lines==std::vector<std::string>{"Prompt"},
+            "Multi-choice did not retain the prompt and build the original widget");
+        require(!choice.advance(0x20000U,false,scene.message,scene.nextFrameTriggers)&&choice.cursor==7&&choice.first==2,
+            "Multi-choice cursor did not scroll to the last row");
+        require(choice.advance(cancel?0x400000U:0,!cancel,scene.message,scene.nextFrameTriggers)&&
+            scene.money->wallets[0]==0,"Multi-choice resumed before the trigger pass");
+        require(!loop.tick(banks,{},scene).service&&!loop.rootWaiting(0)&&scene.money->wallets[0]==(cancel?0:8),
+            "Multi-choice selected the wrong authored or cancel block");
+    }
+}
 }
 int main(int argc,char** argv) {
     int pass=0,fail=0;try {
         require(argc==6,"Expected message/flow/dialog transports and sound/setup ARM fixtures");
         pass+=message_test::replay(oracle::load(argv[1]).at("document"));pass+=projections(argv[2],argv[3]);
-        pass+=soundArm(argv[4]);pass+=setup(argv[5]);waitTiming();choiceTiming();pass+=2;
+        pass+=soundArm(argv[4]);pass+=setup(argv[5]);waitTiming();choiceTiming();multiChoiceTiming();pass+=3;
     } catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
-    std::cout<<pass<<" message/sound checks, "<<fail<<" failures (300 MoveMessage vectors; 123 operand/wait projections)\n";return fail?1:0;
+    std::cout<<pass<<" message/sound checks, "<<fail<<" failures (300 MoveMessage vectors and field operand/wait projections)\n";return fail?1:0;
 }
