@@ -5,7 +5,7 @@
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.1.179";
+inline constexpr const char* checkpointRuntime="0.1.180";
 struct StoryInput {
     // Menu kinds retain their historical capabilities. New openings explicitly
     // record functional Items, Magic and Equipment, even in older journals.
@@ -27,17 +27,18 @@ public:
 FieldDispatch applyStoryInput(FieldStoryRuntime&,const StoryInput&);
 std::uint64_t storyStateFingerprint(const FieldStoryRuntime&);
 std::uint64_t storyAssetFingerprint(const std::filesystem::path&);
-enum class StoryReplayAssets {exact, retailPreviews};
-bool storyReplayAssetsMatch(std::uint64_t saved,std::uint64_t selected,StoryReplayAssets);
+std::uint64_t storyReplayDataFingerprint(const std::filesystem::path&);
 struct StoryCheckpoint {
     std::string runtime=checkpointRuntime;
     std::uint64_t assets=0,layout=0,state=0,savedAt=0;
+    std::optional<std::uint64_t> replayData;
     std::uint32_t seed=0x53455241;
     unsigned frame=0,generation=0;
     int map=-1;
     std::string boundary;
     StoryJournal journal;
 };
+bool storyReplayAssetsMatch(const StoryCheckpoint&,std::uint64_t selected,std::optional<std::uint64_t> replayData);
 StoryCheckpoint readStoryCheckpoint(const std::filesystem::path&);
 void writeStoryCheckpoint(const std::filesystem::path&,const StoryCheckpoint&);
 // Owns a candidate until all actions and the final state have been verified.
@@ -45,6 +46,7 @@ void writeStoryCheckpoint(const std::filesystem::path&,const StoryCheckpoint&);
 class StoryReplay {
     StoryCheckpoint checkpoint_;
     std::uint64_t selectedAssets_;
+    std::optional<std::uint64_t> selectedReplayData_;
     std::unique_ptr<FieldStoryRuntime> candidate_;
     std::size_t index_=0;
     unsigned repetition_=0,completed_=0;
@@ -63,7 +65,7 @@ class StoryReplay {
 public:
     StoryReplay(StoryCheckpoint,std::uint64_t assets,std::uint64_t layout,
         const std::filesystem::path&,const std::function<void(FieldStoryRuntime&)>&,
-        StoryReplayAssets=StoryReplayAssets::exact);
+        std::optional<std::uint64_t> replayData={});
     bool step(unsigned maxActions=256);
     unsigned completed()const{return completed_;}
     unsigned total()const{return checkpoint_.journal.ticks;}

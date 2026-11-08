@@ -7,6 +7,7 @@ struct StoryCaptureConfig {
     std::uint64_t layout=0;
     std::optional<std::uint64_t> knownAssets;
     unsigned interval=900,recentSlots=3,stopSlots=5;
+    bool portable=false;
 };
 struct StoryCaptureStatus {
     std::string warning;

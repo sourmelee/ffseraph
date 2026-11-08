@@ -144,12 +144,12 @@ public:
 #endif
     }
     ~Files(){unlock();}
-    std::filesystem::path write(Job& job,std::uint64_t assets){
+    std::filesystem::path write(Job& job,std::uint64_t assets,std::optional<std::uint64_t> replayData){
         require(sequence_!=UINT64_MAX,"Automatic capture sequence is exhausted");const auto id=++sequence_;
         auto& cursor=job.stop?stop_:recent_;const auto count=job.stop?config_.stopSlots:config_.recentSlots;cursor=cursor%count+1;
         const auto base=slotName(job.stop?"stop":"recent",cursor);const auto header=std::string(magic)+' '+(job.stop?"stop":"recent")+' '+std::to_string(id);
         textFile(base+".meta",header+" 0\n"); // Invalidate the old bundle before replacing any member.
-        for(auto* c:{&job.current,&job.before})if(*c)(*c)->assets=assets;
+        for(auto* c:{&job.current,&job.before})if(*c){(*c)->assets=assets;(*c)->replayData=replayData;}
         if(job.current)checkpoint(base+".ffs",*job.current);else remove(base+".ffs");
         if(job.before)checkpoint(base+"-before.ffs",*job.before);else remove(base+"-before.ffs");
         if(job.stop)textFile(base+".txt",job.diagnostic);else remove(base+".txt");
@@ -198,11 +198,12 @@ struct StoryCapture::Impl {
             queue.erase(std::find_if(queue.begin(),queue.end(),[](const auto& j){return j.stop;}));
         queue.push_back(std::move(job));status.queued=unsigned(queue.size());wake.notify_one();
     }
-    void run(){std::unique_ptr<Files> files;auto assets=config.knownAssets;
+    void run(){std::unique_ptr<Files> files;auto assets=config.knownAssets;std::optional<std::uint64_t> replayData;
         for(;;){Job job;{std::unique_lock<std::mutex> lock(mutex);wake.wait(lock,[this]{return closing||!queue.empty();});if(queue.empty())break;
                 job=std::move(queue.front());queue.pop_front();status.queued=unsigned(queue.size());status.busy=true;}
             try{if(!files)files=std::make_unique<Files>(config);if(!assets)assets=storyAssetFingerprint(config.assets);
-                const auto report=files->write(job,*assets);std::lock_guard<std::mutex> lock(mutex);status.warning.clear();if(!report.empty())status.lastReport=report;
+                if(config.portable && !replayData)replayData=storyReplayDataFingerprint(config.assets);
+                const auto report=files->write(job,*assets,replayData);std::lock_guard<std::mutex> lock(mutex);status.warning.clear();if(!report.empty())status.lastReport=report;
             }catch(const std::exception& e){warning(e);}
             {std::lock_guard<std::mutex> lock(mutex);status.busy=false;if(queue.empty())idle.notify_all();}
         }

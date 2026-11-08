@@ -110,8 +110,11 @@ FieldImage loadFieldImage(const std::filesystem::path& root,const std::string& p
     if(!path) throw std::runtime_error("Missing field image and palette-zero fallback: "+prefix+std::to_string(image));
     const auto bytes=Bytes::load(*path);auto out=decodeFieldImage(bytes);out.source=*path;
     if(prefix=="mon" && !out.logicalSize) {
-        std::uint64_t checksum=14695981039346656037ULL;for(auto b:bytes.data)checksum=(checksum^b)*1099511628211ULL;
-        for(const auto& m:monsterImageMetadata)if(path->stem()=="mon"+std::to_string(m.image)+"_"+std::to_string(m.palette) && checksum==m.checksum &&
+        // A loose PNG on the original padded canvas keeps the original ICP
+        // rectangle even when its pixels have changed. An unwrapped image on
+        // another canvas supplies its own dimensions, as with INP.
+        out.logicalSize=std::array<int,2>{out.pixels.width,out.pixels.height};
+        for(const auto& m:monsterImageMetadata)if(m.image==image && m.palette==palette &&
             out.pixels.width==m.storageWidth && out.pixels.height==m.storageHeight) {
             out.logicalSize=std::array<int,2>{m.width,m.height};out.nearest=m.nearest;break;
         }

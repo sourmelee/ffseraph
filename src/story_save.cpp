@@ -21,6 +21,7 @@
 #include <fstream>
 #include <iomanip>
 #include <sstream>
+#include <string_view>
 
 namespace seraph {
 namespace {
@@ -247,9 +248,23 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     return h.value;
 }
 std::uint64_t storyStateFingerprint(const FieldStoryRuntime& s){return stateFingerprint(s);}
-std::uint64_t storyAssetFingerprint(const std::filesystem::path& root) {
+namespace {
+bool previewArtwork(const std::filesystem::path& relative) {
+    if(relative.extension()==".png" || relative=="sysanm.dat")return true;
+    if(relative.has_parent_path() || relative.extension()!=".dat")return false;
+    const auto stem=relative.stem().string();
+    for(const std::string_view prefix:{"fldchr","mc","feimg","mon","btlbg","sysimg","efcimg"}) {
+        if(stem.compare(0,prefix.size(),prefix)!=0)continue;
+        const auto key=std::string_view(stem).substr(prefix.size());
+        if(!key.empty() && key.front()>='0' && key.front()<='9' && key.find('_')!=key.npos &&
+            std::all_of(key.begin(),key.end(),[](char c){return (c>='0' && c<='9') || c=='_';}))return true;
+    }
+    return false;
+}
+std::uint64_t assetFingerprint(const std::filesystem::path& root,bool replayDataOnly) {
     std::vector<std::filesystem::path> files;
-    for(const auto& e:std::filesystem::recursive_directory_iterator(root))if(e.is_regular_file())files.push_back(e.path());
+    for(const auto& e:std::filesystem::recursive_directory_iterator(root))
+        if(e.is_regular_file() && (!replayDataOnly || !previewArtwork(e.path().lexically_relative(root))))files.push_back(e.path());
     std::sort(files.begin(),files.end());Fingerprint h;
     for(const auto& p:files){h.text(p.lexically_relative(root).generic_string());h.number(std::filesystem::file_size(p));
         std::ifstream in(p,std::ios::binary);require(bool(in),"Cannot check game data for saves");char buf[65536];
@@ -258,13 +273,18 @@ std::uint64_t storyAssetFingerprint(const std::filesystem::path& root) {
     }
     require(!files.empty(),"No game data found");return h.value;
 }
-bool storyReplayAssetsMatch(std::uint64_t saved,std::uint64_t selected,StoryReplayAssets compatibility) {
-    if(saved==selected)return true;
-    if(compatibility!=StoryReplayAssets::retailPreviews)return false;
-    // The two retail Opening Preview bundles share gameplay data. Each replay
-    // still has to reproduce the saved location, boundary and complete state.
+}
+std::uint64_t storyAssetFingerprint(const std::filesystem::path& root) {return assetFingerprint(root,false);}
+std::uint64_t storyReplayDataFingerprint(const std::filesystem::path& root) {return assetFingerprint(root,true);}
+bool storyReplayAssetsMatch(const StoryCheckpoint& saved,std::uint64_t selected,std::optional<std::uint64_t> replayData) {
+    if(saved.assets==selected)return true;
+    if(!replayData)return false;
+    if(saved.replayData)return saved.replayData==replayData;
+    // Legacy player saves recorded only the full asset checksum. These two
+    // stock extracts were audited against the same replay data fingerprint.
     constexpr std::uint64_t android=12678790212838797241ULL,mobile=12911898339405630654ULL;
-    return (saved==android && selected==mobile) || (saved==mobile && selected==android);
+    constexpr std::uint64_t stockReplayData=7910758241964154391ULL;
+    return (saved.assets==android || saved.assets==mobile) && *replayData==stockReplayData;
 }
 StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
     require(std::filesystem::file_size(path)<=maxFile,"Save file is too large");std::ifstream in(path,std::ios::binary);
@@ -273,9 +293,14 @@ StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
     Fingerprint hash;const auto payload=bytes.substr(0,end+1);hash.text(payload);std::istringstream checksum(bytes.substr(end+10));std::uint64_t expected=0;std::string extra;
     require(bool(checksum>>expected) && !(checksum>>extra) && hash.value==expected,"Save file is damaged");
     std::istringstream data(payload);std::string magic;unsigned format=0,count=0;StoryCheckpoint c;
-    require(bool(data>>magic>>format>>std::quoted(c.runtime)) && magic=="FFSERAPH_CHECKPOINT" && format==1,"Save format is not supported");
-    require(c.runtime==checkpointRuntime || c.runtime=="0.1.178" || c.runtime=="0.1.177" || c.runtime=="0.1.175" || c.runtime=="0.1.174" || c.runtime=="0.1.173" || c.runtime=="0.1.172" || c.runtime=="0.1.171" || c.runtime=="0.1.170" || c.runtime=="0.1.169" || c.runtime=="0.1.168" || c.runtime=="0.1.167" || c.runtime=="0.1.166" || c.runtime=="0.1.165" || c.runtime=="0.1.164" || c.runtime=="0.1.163" || c.runtime=="0.1.162" || c.runtime=="0.1.161" || c.runtime=="0.1.160" || c.runtime=="0.1.159" || c.runtime=="0.1.158" || c.runtime=="0.1.157" || c.runtime=="0.1.156" || c.runtime=="0.1.155" || c.runtime=="0.1.154" || c.runtime=="0.1.153" || c.runtime=="0.1.152" || c.runtime=="0.1.151" || c.runtime=="0.1.150" || c.runtime=="0.1.149" || c.runtime=="0.1.148" || c.runtime=="0.1.147" || c.runtime=="0.1.97" || c.runtime=="0.1.98" || c.runtime=="0.1.99" || c.runtime=="0.1.100" || c.runtime=="0.1.101" || c.runtime=="0.1.102" || c.runtime=="0.1.103" || c.runtime=="0.1.104" || c.runtime=="0.1.105" || c.runtime=="0.1.106" || c.runtime=="0.1.107" || c.runtime=="0.1.108" || c.runtime=="0.1.109" || c.runtime=="0.1.110" || c.runtime=="0.1.111" || c.runtime=="0.1.112" || c.runtime=="0.1.113" || c.runtime=="0.1.114" || c.runtime=="0.1.115" || c.runtime=="0.1.116" || c.runtime=="0.1.117" || c.runtime=="0.1.118" || c.runtime=="0.1.119" || c.runtime=="0.1.120" || c.runtime=="0.1.121" || c.runtime=="0.1.122" || c.runtime=="0.1.123" || c.runtime=="0.1.124" || c.runtime=="0.1.125" || c.runtime=="0.1.126" || c.runtime=="0.1.146" || c.runtime=="0.1.145" || c.runtime=="0.1.144" || c.runtime=="0.1.143" || c.runtime=="0.1.142" || c.runtime=="0.1.141" || c.runtime=="0.1.140" || c.runtime=="0.1.139" || c.runtime=="0.1.138" || c.runtime=="0.1.137" || c.runtime=="0.1.136" || c.runtime=="0.1.135" || c.runtime=="0.1.134" || c.runtime=="0.1.133" || c.runtime=="0.1.132" || c.runtime=="0.1.131" || c.runtime=="0.1.130" || c.runtime=="0.1.129" || c.runtime=="0.1.128" || c.runtime=="0.1.127","Save belongs to a different FFSeraph version");
+    require(bool(data>>magic>>format>>std::quoted(c.runtime)) && magic=="FFSERAPH_CHECKPOINT" && (format==1 || format==2),"Save format is not supported");
+    require(c.runtime==checkpointRuntime || c.runtime=="0.1.179" || c.runtime=="0.1.178" || c.runtime=="0.1.177" || c.runtime=="0.1.175" || c.runtime=="0.1.174" || c.runtime=="0.1.173" || c.runtime=="0.1.172" || c.runtime=="0.1.171" || c.runtime=="0.1.170" || c.runtime=="0.1.169" || c.runtime=="0.1.168" || c.runtime=="0.1.167" || c.runtime=="0.1.166" || c.runtime=="0.1.165" || c.runtime=="0.1.164" || c.runtime=="0.1.163" || c.runtime=="0.1.162" || c.runtime=="0.1.161" || c.runtime=="0.1.160" || c.runtime=="0.1.159" || c.runtime=="0.1.158" || c.runtime=="0.1.157" || c.runtime=="0.1.156" || c.runtime=="0.1.155" || c.runtime=="0.1.154" || c.runtime=="0.1.153" || c.runtime=="0.1.152" || c.runtime=="0.1.151" || c.runtime=="0.1.150" || c.runtime=="0.1.149" || c.runtime=="0.1.148" || c.runtime=="0.1.147" || c.runtime=="0.1.97" || c.runtime=="0.1.98" || c.runtime=="0.1.99" || c.runtime=="0.1.100" || c.runtime=="0.1.101" || c.runtime=="0.1.102" || c.runtime=="0.1.103" || c.runtime=="0.1.104" || c.runtime=="0.1.105" || c.runtime=="0.1.106" || c.runtime=="0.1.107" || c.runtime=="0.1.108" || c.runtime=="0.1.109" || c.runtime=="0.1.110" || c.runtime=="0.1.111" || c.runtime=="0.1.112" || c.runtime=="0.1.113" || c.runtime=="0.1.114" || c.runtime=="0.1.115" || c.runtime=="0.1.116" || c.runtime=="0.1.117" || c.runtime=="0.1.118" || c.runtime=="0.1.119" || c.runtime=="0.1.120" || c.runtime=="0.1.121" || c.runtime=="0.1.122" || c.runtime=="0.1.123" || c.runtime=="0.1.124" || c.runtime=="0.1.125" || c.runtime=="0.1.126" || c.runtime=="0.1.146" || c.runtime=="0.1.145" || c.runtime=="0.1.144" || c.runtime=="0.1.143" || c.runtime=="0.1.142" || c.runtime=="0.1.141" || c.runtime=="0.1.140" || c.runtime=="0.1.139" || c.runtime=="0.1.138" || c.runtime=="0.1.137" || c.runtime=="0.1.136" || c.runtime=="0.1.135" || c.runtime=="0.1.134" || c.runtime=="0.1.133" || c.runtime=="0.1.132" || c.runtime=="0.1.131" || c.runtime=="0.1.130" || c.runtime=="0.1.129" || c.runtime=="0.1.128" || c.runtime=="0.1.127","Save belongs to a different FFSeraph version");
     require(bool(data>>c.assets>>c.layout>>c.state>>c.savedAt>>c.seed>>c.frame>>c.map>>c.generation>>std::quoted(c.boundary)>>count),"Save file is incomplete");
+    if(format==2) {
+        std::uint64_t replayData=0;
+        require(bool(data>>replayData),"Save replay data fingerprint is incomplete");
+        c.replayData=replayData;
+    }
     require(c.boundary.size()<=2048 && count<=maxRecords,"Save file has invalid metadata");
     for(unsigned i=0;i<count;++i){StoryInput a;int kind=0,confirm=0;
         require(bool(data>>kind>>a.repeat>>a.keys>>confirm>>a.amount>>std::quoted(a.text)) && (confirm==0 || confirm==1),"Save input is incomplete");
@@ -286,7 +311,9 @@ StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
     require(!(data>>extra),"Unexpected data in save");return c;
 }
 void writeStoryCheckpoint(const std::filesystem::path& path,const StoryCheckpoint& c) {
-    std::ostringstream data;data<<"FFSERAPH_CHECKPOINT 1 "<<std::quoted(c.runtime)<<'\n'<<c.assets<<' '<<c.layout<<' '<<c.state<<' '<<c.savedAt<<' '<<c.seed<<' '<<c.frame<<' '<<c.map<<' '<<c.generation<<' '<<std::quoted(c.boundary)<<' '<<c.journal.inputs.size()<<'\n';
+    std::ostringstream data;data<<"FFSERAPH_CHECKPOINT "<<(c.replayData?2:1)<<' '<<std::quoted(c.runtime)<<'\n'<<c.assets<<' '<<c.layout<<' '<<c.state<<' '<<c.savedAt<<' '<<c.seed<<' '<<c.frame<<' '<<c.map<<' '<<c.generation<<' '<<std::quoted(c.boundary)<<' '<<c.journal.inputs.size();
+    if(c.replayData)data<<' '<<*c.replayData;
+    data<<'\n';
     require(c.journal.inputs.size()<=maxRecords && c.journal.ticks<=maxTicks,"Save session is too long");
     for(const auto& a:c.journal.inputs){validate(a);data<<int(a.kind)<<' '<<a.repeat<<' '<<a.keys<<' '<<a.confirm<<' '<<a.amount<<' '<<std::quoted(a.text)<<'\n';}
     const auto payload=data.str();require(payload.size()<maxFile-64,"Save file is too large");Fingerprint hash;hash.text(payload);
@@ -301,10 +328,10 @@ void writeStoryCheckpoint(const std::filesystem::path& path,const StoryCheckpoin
     }catch(...){std::error_code ignored;std::filesystem::remove(temporary,ignored);throw;}
 }
 StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t layout,const std::filesystem::path& root,
-    const std::function<void(FieldStoryRuntime&)>& configure,StoryReplayAssets compatibility)
-    :checkpoint_(std::move(c)),selectedAssets_(assets),root_(root),configure_(configure) {
+    const std::function<void(FieldStoryRuntime&)>& configure,std::optional<std::uint64_t> replayData)
+    :checkpoint_(std::move(c)),selectedAssets_(assets),selectedReplayData_(replayData),root_(root),configure_(configure) {
     legacy_=checkpoint_.runtime=="0.1.97";versionUpgrade_=checkpoint_.runtime!=checkpointRuntime;
-    require((checkpoint_.runtime==checkpointRuntime || checkpoint_.runtime=="0.1.178" || checkpoint_.runtime=="0.1.177" || checkpoint_.runtime=="0.1.175" || checkpoint_.runtime=="0.1.174" || checkpoint_.runtime=="0.1.173" || checkpoint_.runtime=="0.1.172" || checkpoint_.runtime=="0.1.171" || checkpoint_.runtime=="0.1.170" || checkpoint_.runtime=="0.1.169" || checkpoint_.runtime=="0.1.168" || checkpoint_.runtime=="0.1.167" || checkpoint_.runtime=="0.1.166" || checkpoint_.runtime=="0.1.165" || checkpoint_.runtime=="0.1.164" || checkpoint_.runtime=="0.1.163" || checkpoint_.runtime=="0.1.162" || checkpoint_.runtime=="0.1.161" || checkpoint_.runtime=="0.1.160" || checkpoint_.runtime=="0.1.159" || checkpoint_.runtime=="0.1.158" || checkpoint_.runtime=="0.1.157" || checkpoint_.runtime=="0.1.156" || checkpoint_.runtime=="0.1.155" || checkpoint_.runtime=="0.1.154" || checkpoint_.runtime=="0.1.153" || checkpoint_.runtime=="0.1.152" || checkpoint_.runtime=="0.1.151" || checkpoint_.runtime=="0.1.150" || checkpoint_.runtime=="0.1.149" || checkpoint_.runtime=="0.1.148" || checkpoint_.runtime=="0.1.147" || legacy_ || checkpoint_.runtime=="0.1.98" || checkpoint_.runtime=="0.1.99" || checkpoint_.runtime=="0.1.100" || checkpoint_.runtime=="0.1.101" || checkpoint_.runtime=="0.1.102" || checkpoint_.runtime=="0.1.103" || checkpoint_.runtime=="0.1.104" || checkpoint_.runtime=="0.1.105" || checkpoint_.runtime=="0.1.106" || checkpoint_.runtime=="0.1.107" || checkpoint_.runtime=="0.1.108" || checkpoint_.runtime=="0.1.109" || checkpoint_.runtime=="0.1.110" || checkpoint_.runtime=="0.1.111" || checkpoint_.runtime=="0.1.112" || checkpoint_.runtime=="0.1.113" || checkpoint_.runtime=="0.1.114" || checkpoint_.runtime=="0.1.115" || checkpoint_.runtime=="0.1.116" || checkpoint_.runtime=="0.1.117" || checkpoint_.runtime=="0.1.118" || checkpoint_.runtime=="0.1.119" || checkpoint_.runtime=="0.1.120" || checkpoint_.runtime=="0.1.121" || checkpoint_.runtime=="0.1.122" || checkpoint_.runtime=="0.1.123" || checkpoint_.runtime=="0.1.124" || checkpoint_.runtime=="0.1.125" || checkpoint_.runtime=="0.1.126" || checkpoint_.runtime=="0.1.146" || checkpoint_.runtime=="0.1.145" || checkpoint_.runtime=="0.1.144" || checkpoint_.runtime=="0.1.143" || checkpoint_.runtime=="0.1.142" || checkpoint_.runtime=="0.1.141" || checkpoint_.runtime=="0.1.140" || checkpoint_.runtime=="0.1.139" || checkpoint_.runtime=="0.1.138" || checkpoint_.runtime=="0.1.137" || checkpoint_.runtime=="0.1.136" || checkpoint_.runtime=="0.1.135" || checkpoint_.runtime=="0.1.134" || checkpoint_.runtime=="0.1.133" || checkpoint_.runtime=="0.1.132" || checkpoint_.runtime=="0.1.131" || checkpoint_.runtime=="0.1.130" || checkpoint_.runtime=="0.1.129" || checkpoint_.runtime=="0.1.128" || checkpoint_.runtime=="0.1.127") && storyReplayAssetsMatch(checkpoint_.assets,selectedAssets_,compatibility) && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
+    require((checkpoint_.runtime==checkpointRuntime || checkpoint_.runtime=="0.1.179" || checkpoint_.runtime=="0.1.178" || checkpoint_.runtime=="0.1.177" || checkpoint_.runtime=="0.1.175" || checkpoint_.runtime=="0.1.174" || checkpoint_.runtime=="0.1.173" || checkpoint_.runtime=="0.1.172" || checkpoint_.runtime=="0.1.171" || checkpoint_.runtime=="0.1.170" || checkpoint_.runtime=="0.1.169" || checkpoint_.runtime=="0.1.168" || checkpoint_.runtime=="0.1.167" || checkpoint_.runtime=="0.1.166" || checkpoint_.runtime=="0.1.165" || checkpoint_.runtime=="0.1.164" || checkpoint_.runtime=="0.1.163" || checkpoint_.runtime=="0.1.162" || checkpoint_.runtime=="0.1.161" || checkpoint_.runtime=="0.1.160" || checkpoint_.runtime=="0.1.159" || checkpoint_.runtime=="0.1.158" || checkpoint_.runtime=="0.1.157" || checkpoint_.runtime=="0.1.156" || checkpoint_.runtime=="0.1.155" || checkpoint_.runtime=="0.1.154" || checkpoint_.runtime=="0.1.153" || checkpoint_.runtime=="0.1.152" || checkpoint_.runtime=="0.1.151" || checkpoint_.runtime=="0.1.150" || checkpoint_.runtime=="0.1.149" || checkpoint_.runtime=="0.1.148" || checkpoint_.runtime=="0.1.147" || legacy_ || checkpoint_.runtime=="0.1.98" || checkpoint_.runtime=="0.1.99" || checkpoint_.runtime=="0.1.100" || checkpoint_.runtime=="0.1.101" || checkpoint_.runtime=="0.1.102" || checkpoint_.runtime=="0.1.103" || checkpoint_.runtime=="0.1.104" || checkpoint_.runtime=="0.1.105" || checkpoint_.runtime=="0.1.106" || checkpoint_.runtime=="0.1.107" || checkpoint_.runtime=="0.1.108" || checkpoint_.runtime=="0.1.109" || checkpoint_.runtime=="0.1.110" || checkpoint_.runtime=="0.1.111" || checkpoint_.runtime=="0.1.112" || checkpoint_.runtime=="0.1.113" || checkpoint_.runtime=="0.1.114" || checkpoint_.runtime=="0.1.115" || checkpoint_.runtime=="0.1.116" || checkpoint_.runtime=="0.1.117" || checkpoint_.runtime=="0.1.118" || checkpoint_.runtime=="0.1.119" || checkpoint_.runtime=="0.1.120" || checkpoint_.runtime=="0.1.121" || checkpoint_.runtime=="0.1.122" || checkpoint_.runtime=="0.1.123" || checkpoint_.runtime=="0.1.124" || checkpoint_.runtime=="0.1.125" || checkpoint_.runtime=="0.1.126" || checkpoint_.runtime=="0.1.146" || checkpoint_.runtime=="0.1.145" || checkpoint_.runtime=="0.1.144" || checkpoint_.runtime=="0.1.143" || checkpoint_.runtime=="0.1.142" || checkpoint_.runtime=="0.1.141" || checkpoint_.runtime=="0.1.140" || checkpoint_.runtime=="0.1.139" || checkpoint_.runtime=="0.1.138" || checkpoint_.runtime=="0.1.137" || checkpoint_.runtime=="0.1.136" || checkpoint_.runtime=="0.1.135" || checkpoint_.runtime=="0.1.134" || checkpoint_.runtime=="0.1.133" || checkpoint_.runtime=="0.1.132" || checkpoint_.runtime=="0.1.131" || checkpoint_.runtime=="0.1.130" || checkpoint_.runtime=="0.1.129" || checkpoint_.runtime=="0.1.128" || checkpoint_.runtime=="0.1.127") && storyReplayAssetsMatch(checkpoint_,selectedAssets_,selectedReplayData_) && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
     if(legacy_ && checkpoint_.boundary=="Live player input movement is not integrated") {
         require(!checkpoint_.journal.inputs.empty(),"Legacy input boundary has no input");
         const auto& last=checkpoint_.journal.inputs.back();
@@ -586,6 +613,7 @@ bool StoryReplay::step(unsigned budget) {
     }
     if(versionUpgrade_){checkpoint_.runtime=checkpointRuntime;checkpoint_.boundary=boundary_;checkpoint_.state=storyStateFingerprint(*candidate_);}
     checkpoint_.assets=selectedAssets_;
+    if(selectedReplayData_)checkpoint_.replayData=selectedReplayData_;
     ready_=true;return true;
 }
 std::unique_ptr<FieldStoryRuntime> StoryReplay::take(){require(ready_,"Save is still loading");return std::move(candidate_);}

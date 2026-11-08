@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.180 — manual stop triage and artwork overrides
+
+Both retail launchers load saves with artwork replacements while retaining
+deterministic replay and full evidence fingerprints. The modified Mobile
+opening battle passes enemy setup, and Manatoise's Fira renders at the
+archived failure frame. Save 7 is still outside Northern Cave. See the
+[13-entry stop audit](reports/manual-stop-triage-180.md).
+
 ## Current 0.1.179 — BGM loop points and shared preview saves
 
 Both Opening Preview launchers verify numbered saves and Quick Save made

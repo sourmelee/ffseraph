@@ -266,7 +266,17 @@ struct Matrix {double a=1,b=0,c=0,d=1,x=0,y=0;};
 Matrix product(const Matrix& a,const Matrix& b) {return {a.a*b.a+a.c*b.b,a.b*b.a+a.d*b.b,a.a*b.c+a.c*b.d,a.b*b.c+a.d*b.d,a.a*b.x+a.c*b.y+a.x,a.b*b.x+a.d*b.y+a.y};}
 std::uint32_t multiplyColor(std::uint32_t a,std::uint32_t b) {std::uint32_t c=0;for(unsigned sh:{0U,8U,16U,24U}) c|=((a>>sh&255)*(b>>sh&255)/255)<<sh;return c;}
 void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int width,int height,int flip,std::uint32_t rgba,const PaletteColor& palette,const BattleEffectEnvironment& environment,int blend) {
-    if(x<0 || y<0 || width<0 || height<0 || x>src.width-width || y>src.height-height || flip<0 || flip>3) throw Unsupported("Effect sprite outside original image");
+    if(x<0 || y<0 || width<0 || height<0 || x>src.width-width || y>src.height-height || flip<0 || flip>7)
+        throw Unsupported("Effect sprite outside original image: rect "+std::to_string(x)+","+std::to_string(y)+","+
+            std::to_string(width)+","+std::to_string(height)+" on "+std::to_string(src.width)+"x"+std::to_string(src.height)+
+            ", flip "+std::to_string(flip));
+    if(flip&4) {
+        // DrawImageEx orients the destination quad about its top-left anchor.
+        // Its source rectangle and UVs keep their original dimensions.
+        const auto basis=battleBoostEffectOrientation(flip);
+        m=product(m,{basis[0],basis[1],basis[2],basis[3],flip&2?double(height):0.,flip&1?0.:double(width)});
+        flip=0;
+    }
     const auto colors=battleEffectTextureColor(palette,rgba,environment);
     if(colors.blend!=0x2100 && colors.blend!=0xbe2) throw Unsupported("Effect palette requires original blend mode");
     const double det=m.a*m.d-m.b*m.c;if(det==0) return;

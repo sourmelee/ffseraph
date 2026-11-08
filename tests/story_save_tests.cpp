@@ -93,6 +93,21 @@ int main(int argc,char** argv) {
         }
         const auto file=dir/"counter.ffs";const auto good=readStoryCheckpoint(file);
         rejects([&]{StoryReplay r(good,assets^1,10,root,[](auto&){});},"Changed assets must reject before runtime construction");
+        const auto pack=dir/"replay-data";std::filesystem::create_directory(pack);
+        {std::ofstream out(pack/"bsc.dat");out<<"gameplay";}
+        const auto gameplay=storyReplayDataFingerprint(pack),full=storyAssetFingerprint(pack);
+        auto portable=good;portable.assets=full;portable.replayData=gameplay;
+        writeStoryCheckpoint(dir/"portable.ffs",portable);
+        portable=readStoryCheckpoint(dir/"portable.ffs");
+        require(portable.replayData==gameplay,"Portable checkpoint lost its replay data fingerprint");
+        {std::ofstream out(pack/"mon0_0.png");out<<"replacement";}{std::ofstream out(pack/"efcimg0_0_0.dat");out<<"replacement";}
+        const auto changedArt=storyAssetFingerprint(pack);
+        require(changedArt!=full && storyReplayDataFingerprint(pack)==gameplay &&
+            storyReplayAssetsMatch(portable,changedArt,gameplay) && !storyReplayAssetsMatch(portable,changedArt,{}),
+            "Artwork should affect full evidence identity while portable saves use the replay data identity");
+        {std::ofstream out(pack/"bsc.dat");out<<"different";}
+        require(!storyReplayAssetsMatch(portable,storyAssetFingerprint(pack),storyReplayDataFingerprint(pack)),
+            "Changed battle script data must reject portable saves");
         rejects([&]{StoryReplay r(good,assets,11,root,[](auto&){});},"Changed text metrics must reject");
         auto wrong=good;wrong.state^=1;const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
         rejects([&]{restore(wrong,root,messages);},"Mismatched final state must reject");
