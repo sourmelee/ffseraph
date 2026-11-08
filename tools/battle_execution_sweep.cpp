@@ -4,6 +4,10 @@
 #include "field_collision.h"
 #include "battle_spells.h"
 #include "battle_message.h"
+#include "field_ability.h"
+#include "field_job.h"
+#include "field_menu.h"
+#include "debug_profile.h"
 #include <algorithm>
 #include <chrono>
 #include <fstream>
@@ -11,18 +15,19 @@
 #include <iostream>
 #include <map>
 #include <optional>
+#include <random>
 #include <set>
 #include <sstream>
 #include <tuple>
 
-// This is a headless, journalled survey, not a battle-state clone or a source
-// of expected combat results. Only the six representative routes run through
-// the live scene. Copied leaf-entry probes are reported separately.
+// The historical survey follows six live routes. The Debug-slot audit reuses
+// the same replay path and keeps copied leaf probes separate from live trials.
 using namespace seraph;
 namespace {
 using Clock=std::chrono::steady_clock;
 constexpr unsigned confirmKey=0x100000,upKey=0x20000,downKey=0x80000;
 constexpr unsigned leftKey=0x10000,rightKey=0x40000,cancelKey=0x400000;
+std::optional<std::array<int,256>> desktopWidths;
 void require(bool ok,const std::string& why){if(!ok)throw std::runtime_error(why);}
 std::string quote(const std::string& value){
     std::ostringstream out;out<<'"';
@@ -33,6 +38,11 @@ std::string quote(const std::string& value){
 }
 long long milliseconds(Clock::time_point start){return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now()-start).count();}
 void configure(FieldStoryRuntime& s,const std::filesystem::path& root){
+    if(desktopWidths){
+        s.setFieldTextLayout([](const std::string& text){
+            int width=0;for(unsigned char c:text)if(c!='\n')width+=desktopWidths->at(c);return width;
+        });return;
+    }
     const auto messages=std::make_shared<StoryMessages>(storyMessages(Bytes::load(root/"msg0.msd"),1));
     const auto width=[](const std::string& text){return int(text.size())*10;};s.fieldStringWidth=width;
     s.scene.sentenceLayout=[&s,messages,width](int id,int w){return sentenceLines(fieldNameText(messages->records.at(id).text,s.names),w,width);};
@@ -101,7 +111,7 @@ bool safeDirection(const FieldStoryRuntime& s,unsigned direction){
     return !(fieldCellCollision(s.map,s.chipAttributes,unsigned(a[FieldActor::layer]),x,y).effects&0x10U);
 }
 struct Entry {bool ready=false;std::string status,reason;unsigned walkingFrames=0,battleFrames=0,steps=0;int formation=-1;};
-Entry enter(Session& session){
+Entry enter(Session& session,unsigned actor=0){
     Entry result;auto& s=*session.state;std::optional<unsigned> pending,last;
     const auto generation=s.mapGeneration;const auto map=s.mapId;
     for(unsigned i=0;i<3000&&s.battleGame.current!=4;++i){unsigned key=0;
@@ -116,17 +126,18 @@ Entry enter(Session& session){
         if(s.mapId!=map||s.mapGeneration!=generation){result.status="walking-blocker";result.reason="Ordinary route changed map before an encounter";return result;}
     }
     if(s.battleGame.current!=4){result.status="encounter-frame-cap";result.reason="No original encounter within 3000 walking frames";return result;}
-    result.formation=s.battle.view().i32(0x7dc4);session.save("encounter-entry");
-    for(unsigned i=0;i<3000;++i){if(commandReady(s,0)){result.ready=true;result.status="actual-sol-command-menu";return result;}
-        unsigned key=0;if(i%2==0&&menuActor(s)&&*menuActor(s)!=0)key=commandKey(s,3);
+    result.formation=s.battle.view().i32(0x7dc4);if(!desktopWidths)session.save("encounter-entry");
+    for(unsigned i=0;i<3000;++i){if(commandReady(s,actor)){result.ready=true;result.status=actor==0?"actual-sol-command-menu":"actual-nacht-command-menu";return result;}
+        unsigned key=0;if(i%2==0&&menuActor(s)&&*menuActor(s)!=actor)key=commandKey(s,3);
         session.tick(key);++result.battleFrames;
         if(s.battleGame.current!=4){result.status="encounter-ended-before-menu";result.reason="Actual battle ended before Sol's first command menu";return result;}}
     result.status="menu-frame-cap";result.reason="No actual Sol command menu within 3000 battle frames";return result;
 }
 struct Presence {std::set<int> commands;std::map<int,std::map<int,bool>> lists;};
-Presence enumerateMenus(Session& session){
+Presence enumerateMenus(Session& session,unsigned actor=0){
     Presence result;auto& s=*session.state;for(int command:s.battleControls.rows[0].values)result.commands.insert(command);
-    for(int command:result.commands){if(!s.battlePersistent.commands.at(command).view().u32(0x20)||command==2)continue;
+    for(int command:result.commands){const auto categories=s.battlePersistent.commands.at(command).view().u32(0x20);
+        if(!categories||command==2||(desktopWidths&&(categories==1||!s.battle.view().u8(0x6f84+unsigned(command)))))continue;
         bool opened=false;for(unsigned i=0;i<200;++i){const auto v=s.battle.view();
             if(v.u8(0x6e0d)&&v.i32(0x6e18)==2&&v.i32(0x6e28)==command){opened=true;const int depth=s.battle.actor(*menuActor(s)).i32(0x478);const auto& rows=s.battleControls.rows.at(unsigned(depth+1));
                 for(unsigned n=0;n<rows.values.size();++n)if(rows.values[n]>0)result.lists[command][rows.values[n]]=v.u8(0x79cc+n)!=0;break;}
@@ -135,7 +146,7 @@ Presence enumerateMenus(Session& session){
         // Opening a list installs the original two-call menu delay. A cancel
         // edge during that delay is consumed by the platform input owner.
         for(unsigned i=0;i<8&&s.battle.view().i32(0x6e30)>0;++i)session.tick();
-        session.tick(cancelKey);session.tick();for(unsigned i=0;i<20&&!commandReady(s,0);++i)session.tick();require(commandReady(s,0),"Spell cancellation did not return to Sol commands");
+        session.tick(cancelKey);session.tick();for(unsigned i=0;i<20&&!commandReady(s,actor);++i)session.tick();require(commandReady(s,actor),"Spell cancellation did not return to the selected actor's commands");
     }
     return result;
 }
@@ -220,9 +231,12 @@ void writeLive(std::ostream& out,const Live& r){
     for(unsigned slot=0;slot<13;++slot){if(slot)out<<',';out<<"{\"slot\":"<<slot<<",\"hp_before\":"<<r.hpBefore[slot]<<",\"hp_after\":"<<r.hpAfter[slot]
         <<",\"status_before\":"<<r.statusBefore[slot]<<",\"status_after\":"<<r.statusAfter[slot]<<'}';}out<<"]}";
 }
+#include "debug_job_validation.h"
 }
 int main(int argc,char** argv){try{
-    std::cout<<std::unitbuf;require(argc==4||argc==6,"Expected assets, reports, output directory and optional --cases 1,2,3,25,49,155");
+    std::cout<<std::unitbuf;
+    if(argc>=7&&std::string(argv[4])=="--debug-jobs")return debugJobs(argc,argv);
+    require(argc==4||argc==6,"Expected assets, reports, output directory and optional --cases 1,2,3,25,49,155");
     const std::filesystem::path root=argv[1],reports=argv[2],output=argv[3];std::filesystem::create_directories(output);
     std::set<int> requested{1,2,3,25,49,155};if(argc==6){require(std::string(argv[4])=="--cases","Expected --cases");requested.clear();std::istringstream ids(argv[5]);std::string id;while(std::getline(ids,id,','))requested.insert(std::stoi(id));}
     auto source=readStoryCheckpoint(reports/"debug-party-prepared-122.ffs");require(source.layout==10&&source.boundary.empty(),"Prepared native-layout debug checkpoint");
