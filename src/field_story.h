@@ -30,6 +30,15 @@
 #include <random>
 
 namespace seraph {
+inline bool battleScriptMessageLegacyBoundary(const std::string& reason) {
+    if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
+    for(const int opcode:{5,6,12,13}) {
+        const auto id=std::to_string(opcode);
+        if(reason.find(" opcode="+id+" ")!=std::string::npos &&
+            reason.find(": Opcode "+id+" has not been reconstructed: formation ")!=std::string::npos)return true;
+    }
+    return false;
+}
 struct FieldAnimationBinding {
     std::shared_ptr<const BattleAnimation> data;
     std::vector<int> textures;
@@ -199,7 +208,7 @@ private:
     int systemTextLanguage_=-1;
     std::vector<std::string> fieldSystemMessages_;
     std::vector<std::vector<std::string>> fieldItemText_;
-    std::vector<std::string> battleMessages_;
+    std::vector<std::string> battleMessages_,battleScriptMessages_;
     std::vector<std::shared_ptr<const BattleAnimation>> resourceParents_;
     std::mt19937 random_;
     std::uint32_t previousMessageKeys_=0;
@@ -208,6 +217,7 @@ private:
     Bytes readMap(int id) const;
     FieldMessageContent layoutFieldMessage(int bank,int id,int width);
     std::string battleMessageText(int id);
+    std::string parseBattleMessage(const std::string&);
     void record(const char* phase);
     void releaseProcess();
     void endFieldScene();

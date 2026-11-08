@@ -49,6 +49,8 @@ struct BattleScriptVisualServices {
     std::function<void(int,unsigned,unsigned,unsigned,unsigned,bool)> paletteFade;
     std::function<void(int,unsigned)> paletteNormal;
     std::function<void(int,int,unsigned,bool,unsigned,int,unsigned,unsigned)> effect;
+    std::function<std::string(int)> topMessageText;
+    std::function<void(unsigned)> secondarySound;
 };
 bool startNativeBattleScript(BattleState&,const BattleScriptBuffer&,unsigned bank,
     unsigned actor,int mode,int id,const std::function<void(const char*)>& record={});

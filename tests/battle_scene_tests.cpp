@@ -96,8 +96,11 @@ void sourceImages(const std::filesystem::path& path) {
     std::cout<<"32 randomized complete-image source projections, "<<stores.size()<<" source stores, 0 failures; not ARM execution\n";
 }
 void sceneOwnership(const std::filesystem::path& root) {
-    const auto messages=battleSystemMessages(Bytes::load(root/"system_message.msd"),1);
+    const auto localized=Bytes::load(root/"system_message.msd");
+    const auto messages=battleSystemMessages(localized,1);
     require(messages.at(471)=="AUTO" && messages.at(469)=="PAUSE" && messages.at(470)=="ESCAPE" && messages.at(502)=="Auto Mode","Actual battle labels/locale differ");
+    const auto scriptMessages=battleScriptMessages(localized,1);
+    require(scriptMessages.at(49)=="Failed." && scriptMessages.at(51)!=messages.at(51),"BSC messages must use their own localized section");
     const auto script=Bytes::load(root/"bsc.dat");BattleSceneWork owner;BattleState b;BattlePersistentState game;auto r=resources();auto e=effects();
     b.view().put32(0x8bc0,1000);b.setAutoOn(1);initBattleSceneActorPrefix(b,3,5);
     unsigned loads=0;std::vector<int> labelCalls;BattleSceneServices services;

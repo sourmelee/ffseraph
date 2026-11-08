@@ -34,7 +34,7 @@ Probe debugCommandProbe(const FieldStoryRuntime& source,int command) {
 }
 
 Live debugLiveCase(const StoryCheckpoint& prefix,const std::filesystem::path& root,
-    const std::filesystem::path& out,const DebugMenuCase& test,unsigned actor=0) {
+    const std::filesystem::path& out,const DebugMenuCase& test,unsigned actor=0,const std::string& capture={}) {
     Session session(prefix,root,out);
     auto& s=*session.state;auto a=s.battle.actor(actor);
     Live result;result.spell=test.spell;result.command=test.command;result.mpBefore=a.i32(0x38);
@@ -44,6 +44,12 @@ Live debugLiveCase(const StoryCheckpoint& prefix,const std::filesystem::path& ro
         result.hpBefore[slot]=s.battle.actor(slot).i32(0x30);result.statusBefore[slot]=s.battle.actor(slot).u32(0xb4);
     }
     int previousMP=result.mpBefore;const auto effects=s.battleEffects.history.size();
+    bool capturedMessage=false;
+    const auto stopped=[&](const std::exception& error){
+        result.reason=error.what();const auto owner=battleActorSlot(s.battle.view().u64(0x6d70));
+        if(owner)result.boundaryActor=*owner;
+        result.status=result.submitted&&result.boundaryActor==int(actor)?"submitted-action-boundary":"encounter-or-menu-boundary";
+    };
     try {
         for(unsigned tick=0;tick<1200;++tick) {
             const auto v=s.battle.view();const auto owner=menuActor(s);unsigned key=0;
@@ -74,27 +80,43 @@ Live debugLiveCase(const StoryCheckpoint& prefix,const std::filesystem::path& ro
                     }
                 }else if(owner&&*owner!=actor)key=commandKey(s,3);
             }
-            StoryInput input;input.keys=key;input.confirm=key==confirmKey;session.journal.append(input);
-            require(!applyStoryInput(s,input).service,"Unhandled field service");
+            if(capture.empty()){
+                StoryInput input;input.keys=key;input.confirm=key==confirmKey;session.journal.append(input);
+                require(!applyStoryInput(s,input).service,"Unhandled field service");
+            }else{
+                const auto first=s.battleScriptRuntime.trace.size();
+                session.tick(key);
+                const auto& trace=s.battleScriptRuntime.trace;
+                for(auto index=first;!capturedMessage&&index<trace.size();++index){
+                    if(trace[index].completed&&trace[index].opcode==12&&battleTopMessageText(s.battle)){
+                        session.save(capture+"-message");capturedMessage=true;
+                    }
+                }
+            }
             ++result.frames;
             result.submitted|=a.i32(0x474)==test.command&&(!test.spell||a.i32(0x47c)==test.spell)&&!v.u8(0x6e0d);
             if(result.submitted&&result.target<0)if(const auto target=battleActorSlot(a.u64(0x4a0)))result.target=*target;
             if(result.submitted&&a.u8(0x504)){
-                result.parent=true;
-                const int depth=a.i32(0x608);
-                if(depth>=0&&depth<25)result.actions.insert(a.i32(0x508+32*unsigned(depth)));
+                const bool selectedRoot=a.i32(0x508)==10&&a.i32(0x418)==test.command&&
+                    (!test.spell||a.i32(0x424)==test.spell);
+                result.parent|=selectedRoot;
+                if(result.parent){
+                    const int depth=a.i32(0x608);
+                    if(depth>=0&&depth<25)result.actions.insert(a.i32(0x508+32*unsigned(depth)));
+                }
             }
             const int mp=a.i32(0x38);if(mp<previousMP)++result.charges;previousMP=mp;
             if(result.parent&&!a.u8(0x504)&&a.i32(0x608)==-1){
                 result.returned=true;result.status="turn-returned";break;
             }
+            if(result.submitted&&!result.parent&&commandReady(s,actor)){
+                result.status="menu-returned-before-action";break;
+            }
             if(s.battleGame.current!=4){result.status=result.submitted?"battle-ended-after-submit":"battle-ended-before-submit";break;}
         }
-    }catch(const std::exception& e){
-        result.reason=e.what();const auto owner=battleActorSlot(s.battle.view().u64(0x6d70));
-        if(owner)result.boundaryActor=*owner;
-        result.status=result.submitted&&result.boundaryActor==int(actor)?"submitted-action-boundary":"encounter-or-menu-boundary";
-    }
+    }catch(const Stop& e){session.saveStop(capture,e);stopped(e);}
+    catch(const std::exception& e){stopped(e);}
+    if(result.returned&&!capture.empty())session.save(capture+"-return");
     if(result.status.empty())result.status="frame-budget";
     result.effect=s.battleEffects.history.size()>effects;
     result.frame=s.frame;result.mpAfter=a.i32(0x38);
@@ -296,8 +318,9 @@ int debugJobs(int argc,char** argv) {
         const std::string mode=argv[7];
         if(mode=="loadouts")return debugJobLoadouts(source,root,out,shard,count);
         if(mode=="ability-loadouts")return debugAbilityLoadouts(source,root,out,shard,count);
-        require(mode=="live-loadouts"||mode=="live-abilities","Expected a Debug job audit mode");
-        const std::string stemName=mode=="live-abilities"?"extra-live":"expanded-live";
+        const bool focus=mode=="live-focus";
+        require(mode=="live-loadouts"||mode=="live-abilities"||focus,"Expected a Debug job audit mode");
+        const std::string stemName=focus?"focus-live":mode=="live-abilities"?"extra-live":"expanded-live";
         std::ifstream list(out/(stemName+"-cases.txt"));
         std::ofstream rows(out/(stemName+"-"+std::to_string(shard)+".jsonl"));rows<<std::boolalpha;
         require(bool(list)&&bool(rows),"Open expanded live case list and output");
@@ -305,7 +328,8 @@ int debugJobs(int argc,char** argv) {
         while(list>>stem>>actor>>command>>spell){
             if(index++%count!=shard)continue;
             const auto prefix=readStoryCheckpoint(out/(stem+".ffs"));
-            const auto r=debugLiveCase(prefix,root,out,{command,spell,true},actor);
+            const auto capture=focus?stem+"-command-"+std::to_string(command)+"-spell-"+std::to_string(spell):std::string{};
+            const auto r=debugLiveCase(prefix,root,out,{command,spell,true},actor,capture);
             rows<<"{\"setup\":"<<quote(stem)<<",\"battle_actor\":"<<actor<<",\"trial\":";
             writeLive(rows,r);rows<<"}\n"<<std::flush;
             std::cout<<"LIVE "<<stem<<' '<<command<<' '<<spell<<' '<<r.status<<' '<<r.frames<<'\n';

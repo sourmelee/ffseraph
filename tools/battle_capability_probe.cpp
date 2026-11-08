@@ -56,7 +56,7 @@ void weaponStatusEffects(FieldStoryRuntime& s,const std::filesystem::path& root,
 }
 }
 int main(int argc,char** argv){try{
- if(argc!=5&&argc!=7&&argc!=8)throw std::runtime_error("Expected assets, menu checkpoint, requests, JSONL output; optional story checkpoint, metrics and generic-targets");
+ if(argc!=5&&argc!=7&&argc!=8)throw std::runtime_error("Expected assets, menu checkpoint, requests, JSONL output; optional story checkpoint, metrics and probe mode");
  if(argc==5&&std::string(argv[1])=="weapon-status-effects"){
   const std::filesystem::path root=argv[2];
   const auto c=readStoryCheckpoint(argv[3]);
@@ -66,8 +66,12 @@ int main(int argc,char** argv){try{
   weaponStatusEffects(*replay.take(),root,argv[4]);
   return 0;
  }
- const bool genericTargets=argc==8&&std::string(argv[7])=="generic-targets";
+ const std::string probeMode=argc==8?argv[7]:"";
+ const bool genericPresentation=probeMode=="generic-presentation";
+ const bool genericTargets=genericPresentation||probeMode=="generic-targets";
+ if(argc==8&&!genericTargets)throw std::runtime_error("Unknown battle probe mode");
  const std::filesystem::path root=argv[1];const auto c=readStoryCheckpoint(argv[2]);
+ const auto messages=genericPresentation?battleScriptMessages(Bytes::load(root/"system_message.msd"),1):std::vector<std::string>{};
  if(storyAssetFingerprint(root)!=c.assets)throw std::runtime_error("complete retail asset fingerprint mismatch");
  StoryReplay replay(c,c.assets,c.layout,root,[&](auto& s){configure(s,root);});while(!replay.step()){}auto source=replay.take();
  if(storyStateFingerprint(*source)!=c.state)throw std::runtime_error("source replay mismatch");
@@ -77,6 +81,7 @@ int main(int argc,char** argv){try{
  while(requests>>kind>>bank>>id>>mode>>profile){
   BattleState b=static_cast<const BattleState&>(source->battle);auto g=source->battlePersistent;
   std::string status,reason;unsigned rng=0;std::size_t pc=0;int opcode=-1;unsigned completed=0;
+  std::optional<FieldSoundEffectReservation> secondarySound;
   bool unchanged=false;g.random.source([&]()->std::uint32_t{++rng;if(kind=="spell")throw Service("RNG boundary");return 0x12345678U;});
   if(kind=="spell"){
    auto a=b.actor(0);a.put32(0x608,0);a.put32(0x508,2);a.put32(0x510,0);a.put32(0x46c,id);a.put32(0x468,mode);
@@ -110,6 +115,13 @@ int main(int argc,char** argv){try{
    auto money=source->scene.money;
    BattleScriptRuntimeWork work;BattleScriptVisualServices v;v.actorFields=true;v.genericTargets=genericTargets;
    if(money)v.money=&*money;
+   if(genericPresentation){
+    v.topMessageText=[&](int message){
+     if(message<0||std::size_t(message)>=messages.size())throw Unsupported("BSC top-message ID outside the localized table");
+     return fieldBattleText(messages[std::size_t(message)],source->names,[&](int id){return battleScriptVariable(b,id);});
+    };
+    v.secondarySound=[&](unsigned sound){secondarySound=FieldSoundEffectReservation{int(sound),2,true,false};};
+   }
    v.cursorEnemyTarget=[&]()->std::optional<unsigned>{const auto ids=battleTargetIDs(b,5,4,4,source->battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};
    // Bind the same exact frame predicates as field_story.cpp. Scene services
    // stop explicitly at the first dependency; they are never silently mocked.
@@ -127,7 +139,9 @@ int main(int argc,char** argv){try{
    catch(const std::exception& e){status="context-error";reason=e.what();}
    completed=work.instructions;pc=work.cursor;if(!work.trace.empty())opcode=int(work.trace.back().opcode);
   }else throw std::runtime_error("Unknown census request");
-  out<<"{\"kind\":"<<quote(kind)<<",\"bank\":"<<bank<<",\"id\":"<<id<<",\"mode\":"<<mode<<",\"profile\":"<<profile<<",\"status\":"<<quote(status)<<",\"reason\":"<<quote(reason)<<",\"pc\":"<<pc<<",\"opcode\":"<<opcode<<",\"completed_packets\":"<<completed<<",\"rng_draws\":"<<rng<<",\"unchanged\":"<<(unchanged?"true":"false")<<"}\n";++cases;
+  out<<"{\"kind\":"<<quote(kind)<<",\"bank\":"<<bank<<",\"id\":"<<id<<",\"mode\":"<<mode<<",\"profile\":"<<profile<<",\"status\":"<<quote(status)<<",\"reason\":"<<quote(reason)<<",\"pc\":"<<pc<<",\"opcode\":"<<opcode<<",\"completed_packets\":"<<completed<<",\"rng_draws\":"<<rng<<",\"unchanged\":"<<(unchanged?"true":"false");
+  if(secondarySound)out<<",\"secondary_sound\":"<<secondarySound->id;
+  out<<"}\n";++cases;
  }
  if(!requests.eof()||!out)throw std::runtime_error("census request/output error");
  if(storyStateFingerprint(*source)!=sourceFingerprint)throw std::runtime_error("isolated probes changed source");

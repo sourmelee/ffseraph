@@ -146,6 +146,11 @@ Step ScriptMachine::step(State& s) {
         require(p,2); out.next=p+2;
         s.waitAmount=std::max(s.waitAmount,int(bytes_.u8(p+1))); s.pending |= 2;
         out.outcome=Outcome::yielded; out.detail="battle wait requested; decoded scheduler service not integrated"; break;
+    case 5: case 6:
+        if(!s.secondarySound)throw Unsupported("Opcode " + std::to_string(op) + " has not been reconstructed");
+        out.next=p+(op==5?2:1);require(out.next,1);
+        s.secondarySound(op==5?bytes_.u8(p+1):0);
+        out.detail="original secondary sound reservation";break;
     case 7: {
         require(p,5); auto kind=bytes_.u8(p+1); auto key=bytes_.sbe16(p+2); auto action=bytes_.u8(p+4);
         bool old=flag(s,kind,key);
@@ -197,9 +202,6 @@ Step ScriptMachine::step(State& s) {
         out.next=passed ? operand+2 : branch(operand);
         out.detail=passed ? "condition true: fall through" : "condition false: branch"; break;
     }
-    case 0x0e:
-        s.pending|=0x100; out.outcome=Outcome::yielded;
-        out.detail="message wait requested; message service required"; break;
     case 0xa: {
         require(p,2);
         if(!s.selectTargets) throw Unsupported("BSC target selection requires its native owner service");
@@ -211,6 +213,19 @@ Step ScriptMachine::step(State& s) {
         s.selectedSlot=findActor(s,bytes_.u8(p+1),id);
         out.next=p+5; out.detail="selected actor slot " + std::to_string(s.selectedSlot); break;
     }
+    case 0x0c:
+        if(!s.topMessage)throw Unsupported("Opcode 12 has not been reconstructed");
+        out.next=p+4;require(out.next,1);
+        s.topMessage(bytes_.sbe16(p+1),bytes_.u8(p+3)?-1:40);
+        out.detail="original localized top message";break;
+    case 0x0d:
+        if(!s.closeTopMessage)throw Unsupported("Opcode 13 has not been reconstructed");
+        require(out.next,1);s.closeTopMessage();
+        out.detail="closed original top message";break;
+    case 0x0e:
+        if(s.waitTopMessage){require(out.next,1);s.waitTopMessage();}
+        s.pending|=0x100;out.outcome=Outcome::yielded;
+        out.detail=s.waitTopMessage?"original top-message wait":"message wait requested; message service required";break;
     case 0x51: require(p,4); out.next=p+4; out.detail="original handler advances four bytes"; break;
     case 0x15:
         if(!s.actorAnimation)throw Unsupported("Opcode 21 has not been reconstructed");

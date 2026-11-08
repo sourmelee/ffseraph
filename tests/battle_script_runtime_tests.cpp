@@ -1,4 +1,6 @@
 #include "battle_script_runtime.h"
+#include "battle_main.h"
+#include "battle_message.h"
 #include "field_runtime.h"
 #include <algorithm>
 #include <iostream>
@@ -182,6 +184,76 @@ void unsupportedEndAndInstructionRetention() {
     bytes=script({0xfe});b=image();require(startNativeBattleScript(b,bytes,0,5,0,0),"Mode0 END_TURN did not start");
     auto expected=b;expected.actor(5).put32(0x19c,0);expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,0xfe);work={};
     require(!execNativeBattleScript(work,b,bytes,persistent,5) && b.words==expected.words,"Mode0 END_TURN must clear owner turn count before real pop");
+}
+void topMessagesAndSecondarySound() {
+    BattlePersistentState persistent;
+    for(const auto mode:{std::uint8_t(0),std::uint8_t(0x80)}) {
+        const auto bytes=script({5,255,6,0x0c,0xff,0xfe,mode,2,0,0x0e,0x0d,0xff});
+        auto b=image();auto v=b.view();v.put32(0x7de4,5);
+        require(startNativeBattleScript(b,bytes,0,5,0,0),"Message script did not start");
+        BattleScriptRuntimeWork work;BattleScriptVisualServices services;
+        std::vector<unsigned> sounds;std::vector<int> textIds;
+        services.secondarySound=[&](unsigned id){sounds.push_back(id);};
+        services.topMessageText=[&](int id){textIds.push_back(id);return "text";};
+        auto expected=b;auto first=expected.view();
+        first.put8(0x7c6c,1);
+        for(unsigned i=0;i<5;++i)first.put8(0x7c6d+i,"text"[i]);
+        first.put32(0x7d70,mode?UINT32_MAX:12);first.put32(0x7d74,UINT32_MAX);
+        first.put32(0x7df4,2);first.put32(0x81e0,37);first.put32(0x81e4,2);
+        require(execNativeBattleScript(work,b,bytes,persistent,5,{},{},{},services) && b.words==expected.words &&
+            sounds==std::vector<unsigned>{255,0} && textIds==std::vector<int>{-2} && work.instructions==4,
+            "MSG/SE operand decoding, exact message bytes, timer, or secondary reservation differs");
+        require(!pollBattleMainWait(b,{},{}) && !v.u32(0x7df4),"Zero timer wait did not release");
+        expected=b;auto second=expected.view();second.put32(0x7d70,12);
+        second.put32(0x7df4,0x100);second.put32(0x81e0,38);second.put32(0x81e4,0x0e);
+        require(execNativeBattleScript(work,b,bytes,persistent,5,{},{},{},services) && b.words==expected.words &&
+            work.trace.back().outcome==Outcome::yielded,"MSG_WAIT must convert a held timer and save its continuation");
+        for(int i=12;i>0;--i){
+            require(pollBattleMainWait(b,{},{}) && v.i32(0x7d70)==i,"Timed message must hold until its presentation timer expires");
+            execBattleTopMessageTimer(b);
+        }
+        require(!pollBattleMainWait(b,{},{}) && !v.u32(0x7df4) && !v.u8(0x7c6c),"Expired message must release the scheduler wait");
+        v.put8(0x7c6c,1);v.put32(0x7d70,72);v.put32(0x7d74,19);
+        expected=b;auto closed=expected.view();closed.put8(0x7c6c,0);
+        closed.put32(0x81c0,UINT32_MAX);closed.put32(0x81e4,255);
+        require(!execNativeBattleScript(work,b,bytes,persistent,5,{},{},{},services) && b.words==expected.words &&
+            work.completedFrames==1 && !persistent.random.used(),
+            "MSG_CLOSE must clear only the active byte before script completion");
+    }
+    auto b=image();auto v=b.view();v.put8(0x7c6c,1);v.put32(0x7d70,UINT32_MAX);
+    const auto wait=script({0x0e,0xff});
+    require(startNativeBattleScript(b,wait,0,5,0,0),"Legacy message wait did not start");
+    BattleScriptRuntimeWork work;
+    require(execNativeBattleScript(work,b,wait,persistent,5) && v.i32(0x7d70)==-1 &&
+        !pollBattleMainWait(b,{},{}) && v.u8(0x7c6c),"Unbound legacy MSG_WAIT must retain its archived behavior");
+
+    for(const auto& code:std::vector<std::vector<std::uint8_t>>{
+        {5,1,0xff},{6,0xff},{0x0c,0,1,0,0xff},{0x0d,0xff}}) {
+        const auto bytes=script(code);b=image();work={};
+        require(startNativeBattleScript(b,bytes,0,5,0,0),"Legacy presentation boundary did not start");
+        const auto error=unsupported([&]{execNativeBattleScript(work,b,bytes,persistent,5);});
+        require(error.find("Opcode "+std::to_string(code.front())+" has not been reconstructed")!=std::string::npos &&
+            work.cursor==28 && !work.instructions && !work.trace.back().completed,
+            "Unbound presentation services must retain the exact archived opcode boundary");
+    }
+    const auto message=script({0x0c,0,1,0,0xff});b=image();work={};
+    require(startNativeBattleScript(b,message,0,5,0,0),"Oversized message script did not start");
+    auto expected=b;expected.view().put32(0x81e4,0x0c);
+    BattleScriptVisualServices services;services.topMessageText=[](int){return std::string(256,'x');};
+    require(unsupported([&]{execNativeBattleScript(work,b,message,persistent,5,{},{},{},services);}).find("256-byte")!=std::string::npos &&
+        b.words==expected.words && work.cursor==28 && !work.instructions,"Invalid message text must retain the exact instruction without committing message bytes");
+}
+void truncatedPresentationInstructions() {
+    for(const auto& code:std::vector<std::vector<std::uint8_t>>{{5,255},{6},{0x0c,0,1,0},{0x0d},{0x0e}}) {
+        Bytes bytes;bytes.data=code;ScriptMachine machine(bytes,0,0,bytes.data.size());State state;
+        unsigned calls=0;
+        state.secondarySound=[&](unsigned){++calls;};
+        state.topMessage=[&](int,int){++calls;};
+        state.closeTopMessage=state.waitTopMessage=[&]{++calls;};
+        bool failed=false;
+        try{machine.step(state);}catch(const std::runtime_error&){failed=true;}
+        require(failed && !calls && !state.pending && machine.pc()==0,"Truncated presentation instruction must fail before its service or wait mutation");
+    }
 }
 void otherValueBank() {
     Bytes program;
@@ -376,8 +448,9 @@ int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();otherValueBank();
+        topMessagesAndSecondarySound();truncatedPresentationInstructions();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
-        std::cout<<"10 grouped source/frame/actor/banks/end/retention contracts, 0 failures; no new ARM vectors\n";
+        std::cout<<"12 grouped source/frame/actor/banks/end/retention contracts, 0 failures; no new ARM vectors\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

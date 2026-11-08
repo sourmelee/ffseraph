@@ -21,9 +21,10 @@ void BattleScriptBuffer::release() {
     if(references) --references;
     if(!references) bytes.data.clear();
 }
-std::vector<std::string> battleSystemMessages(const Bytes& b,int language) {
+namespace {
+std::vector<std::string> localizedBattleMessages(const Bytes& b,int language,unsigned header) {
     if(language<0 || language>=6) throw Unsupported("Battle message language outside original six slots");
-    std::size_t at=b.le32(4);const auto end=b.le32(8);
+    std::size_t at=b.le32(header);const auto end=b.le32(header+4);
     if(at>=end || end>b.data.size()) throw Unsupported("Battle system-message section bounds");
     const auto count=b.sbe16(at);at+=2;if(count<0) throw Unsupported("Negative battle message count");
     std::vector<std::string> out;
@@ -40,6 +41,9 @@ std::vector<std::string> battleSystemMessages(const Bytes& b,int language) {
     }
     return out;
 }
+}
+std::vector<std::string> battleSystemMessages(const Bytes& b,int language) {return localizedBattleMessages(b,language,4);}
+std::vector<std::string> battleScriptMessages(const Bytes& b,int language) {return localizedBattleMessages(b,language,0x10);}
 void initBattleSceneCommandWork(BattleState& b) {
     auto v=b.view();v.put32(0x6e80,0);
     fill(v,0x6e84,0x6f84,255);fill(v,0x6f84,0x6fc4);

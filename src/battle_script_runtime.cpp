@@ -1,5 +1,6 @@
 #include "battle_script_runtime.h"
 #include "battle_action_request.h"
+#include "battle_message.h"
 #include "battle_script_revival.h"
 #include "battle_script_physical.h"
 #include "battle_spells.h"
@@ -223,6 +224,18 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             else if(const auto offset=otherValueOffset(key))b.view().put32(offset,std::uint32_t(value));
         };
         work.state.actorAnimation=visuals.animation;work.state.paletteFade=visuals.paletteFade;work.state.paletteNormal=visuals.paletteNormal;
+        work.state.secondarySound=visuals.secondarySound;
+        if(visuals.topMessageText){
+            work.state.topMessage=[&b,text=visuals.topMessageText](int id,int duration){
+                startBattleTopMessage(b,text(id),duration);
+            };
+            work.state.closeTopMessage=[&b]{b.view().put8(0x7c6c,0);};
+            work.state.waitTopMessage=[&b]{
+                auto message=b.view();
+                if(message.i32(0x7d70)==-1)
+                    message.put32(0x7d70,std::uint32_t(battleTopMessageDuration(b,40)));
+            };
+        }
         if(visuals.effect)work.state.actorEffect=[&b,at,effect=visuals.effect](unsigned mode,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
             const auto frame=b.view();effect(frame.i32(at+0x1c),frame.i32(at+0x20),mode,hitOnly,kind,id,variant,priority);
         };

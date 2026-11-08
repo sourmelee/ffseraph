@@ -59,6 +59,7 @@ struct BattleSceneServices {
 // The localized system-message section, not the member-name section. Formatting
 // remains the presentation caller's responsibility (the live labels are plain).
 std::vector<std::string> battleSystemMessages(const Bytes&,int language);
+std::vector<std::string> battleScriptMessages(const Bytes&,int language);
 void initBattleScriptImage(BattleState&);
 void initBattleSceneCommandWork(BattleState&);
 void initBattleSceneScalarWork(BattleState&);

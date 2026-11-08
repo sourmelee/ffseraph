@@ -1,5 +1,11 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.185 — battle-script messages and secondary sound
+
+Riposte, Backup, and the observed Clarity roll now finish their Debug
+action routes. The [message milestone](reports/bsc-message-milestone-185.md)
+records the old stop recovery and 64 advanced census contexts.
+
 ## Current 0.1.184 — equipment-granted battle start statuses
 
 Battle appearance uses the shared timed-status owner for equipment-granted

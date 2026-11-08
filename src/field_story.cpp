@@ -91,7 +91,10 @@ std::string FieldStoryRuntime::fieldCurrencyText() const {
     return battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language).at(0xcb);
 }
 std::string FieldStoryRuntime::battleMessageText(int id) {
-    return fieldBattleText(battleMessages_.at(std::size_t(id)),names,[this](int variable) {
+    return parseBattleMessage(battleMessages_.at(std::size_t(id)));
+}
+std::string FieldStoryRuntime::parseBattleMessage(const std::string& text) {
+    return fieldBattleText(text,names,[this](int variable) {
         const auto value=battleScriptVariable(battle,variable);
         if(!legacyBoundaryValidation_.empty()) {
             const auto reason="Text needs original regular-name provider: blv"+std::to_string(variable);
@@ -438,8 +441,10 @@ void FieldStoryRuntime::enterBattleScene() {
             battleAllocationTags.set(5);
             if(!battleOpeningStage) throw Unsupported("Battle entry requires the actual retained field raster");
             if(!banks.language) throw Unsupported("Battle scene needs the persistent language selector");
-            battleMessages_=battleSystemMessages(Bytes::load(root_/"system_message.msd"),*banks.language);
-            loadBattleControlMessages(battleControls,Bytes::load(root_/"system_message.msd"),*banks.language);
+            const auto messages=Bytes::load(root_/"system_message.msd");
+            battleMessages_=battleSystemMessages(messages,*banks.language);
+            battleScriptMessages_=battleScriptMessages(messages,*banks.language);
+            loadBattleControlMessages(battleControls,messages,*banks.language);
             BattleSceneServices services;
             services.loadScript=[this]{return Bytes::load(root_/"bsc.dat");};
             services.rawSystemMessage=[this](int id){return battleMessages_.at(std::size_t(id));};
@@ -1291,6 +1296,13 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.paletteEffect=[this](int k,unsigned who,unsigned kind,unsigned color){setBattleScriptPaletteEffect(battle,k,who,kind,color,battleModels,*scene.effects,resources.palette.controllers);};
                         visuals.waitAnimation=[this](unsigned slot){setBattleWaitAnimation(battle,battle.actor(slot),battleModels.at(slot),resources.palette.controllers);};
                         visuals.money=scene.money?&*scene.money:nullptr;
+                        if(!battleScriptMessageLegacyBoundary(legacyBoundaryValidation_)){
+                            visuals.topMessageText=[this](int id){
+                                if(id<0||std::size_t(id)>=battleScriptMessages_.size())throw Unsupported("BSC top-message ID outside the localized table");
+                                return parseBattleMessage(battleScriptMessages_[std::size_t(id)]);
+                            };
+                            visuals.secondarySound=[this](unsigned id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{int(id),2,true,false};};
+                        }
                         visuals.retainOtherValueBoundary=legacyBoundaryValidation_.find(battleScriptOtherValueLegacyReason)!=std::string::npos;
                         visuals.retainEnemyMagicRequestBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos;
                         visuals.animation=[this](int slot,unsigned sequence,bool reverse){
