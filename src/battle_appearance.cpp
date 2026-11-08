@@ -111,7 +111,8 @@ void placeBattleEnemy(BattleState& b,BattleImageView a,BattlePlayerModel& m,Fiel
     o.x=p.current[0];o.y=p.current[1];
 }
 void appearBattleCharacters(BattleAppearanceWork& work,BattleState& b,unsigned slots,int edition,
-    std::array<BattlePlayerModel,13>& models,FieldEffects& effects,PaletteControllers& palettes) {
+    std::array<BattlePlayerModel,13>& models,FieldEffects& effects,PaletteControllers& palettes,
+    const BattleAppearanceTimedStatus& timedStatus) {
     if(work.completed) return;
     if(slots>5) throw Unsupported("AppearBtlCharacter party exceeds original five slots");
     while(work.party<slots) {
@@ -142,7 +143,8 @@ void appearBattleCharacters(BattleAppearanceWork& work,BattleState& b,unsigned s
         if(a.u8(0)) {
             for(;work.statusBit<18;++work.statusBit) if((a.u32(0x9c)>>work.statusBit)&1) {
                 if(!work.statusBit)setBattleMagicFloatStatus(a);
-                else throw Unsupported("AppearBtlCharacter requires SetMagicStatus("+std::to_string(work.statusBit)+",10) for actor "+std::to_string(work.status));
+                else if(!timedStatus || !timedStatus(work.status,work.statusBit,10))
+                    throw Unsupported(std::string(battleAppearanceStatusLegacyPrefix)+std::to_string(work.statusBit)+",10) for actor "+std::to_string(work.status));
             }
             setBattleStatusPalette(models[work.status],a,palettes);
         }

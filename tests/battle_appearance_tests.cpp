@@ -1,5 +1,6 @@
 #include "battle_appearance.h"
 #include "battle_actors.h"
+#include "battle_magic_factors.h"
 #include <iostream>
 #include <random>
 using namespace seraph;
@@ -89,8 +90,40 @@ void ordered() {
     const auto stopped=missing.words;require(pending.partyPhase==1 && missing.actor(0).i32(0x608)==-1,"Missing object must retain before wait animation dereference");
     unsupported([&]{appearBattleCharacters(pending,missing,1,0,m,e,p);});require(missing.words==stopped,"Missing object retry must not repeat stack pop");
 }
+void startupStatuses() {
+    auto e=effects();BattleState b;actor(b,e,0);actor(b,e,5);
+    auto party=b.actor(0),enemy=b.actor(5);
+    b.view().put32(0x7de0,124);
+    party.put32(0x9c,(1U<<0)|(1U<<1)|(1U<<8));
+    party.put32(0x98,1U<<8);
+    b.actor(1).put32(0x9c,1U<<1); // Empty slot must be skipped.
+    enemy.put32(0x9c,1U<<1);
+    BattleAppearanceWork work;std::array<BattlePlayerModel,13> models;PaletteControllers palettes;
+    std::vector<std::array<unsigned,2>> order;
+    bool ready=false;
+    const auto timedStatus=[&](unsigned slot,unsigned type,int duration){
+        require(duration==10 && work.party==5 && work.enemy==13,"Timed statuses must follow placement with original duration");
+        order.push_back({slot,type});
+        if(slot==0 && type==1)require(party.u32(0xb4)&0x2000U,"Float must precede Haste on the same actor");
+        if(slot==0 && type==8 && !ready)return false;
+        setBattleFactorMagicStatus(b,slot,type,duration);
+        return true;
+    };
+    unsupported([&]{appearBattleCharacters(work,b,5,0,models,e,palettes,timedStatus);});
+    require(!work.completed && work.status==0 && work.statusBit==8 && party.i32(0x138)==24 && party.i32(0x1b4)==1240,
+        "Haste must apply before the next status boundary");
+    require(!b.view().u32(0x7df4) && !enemy.i32(0x1b4),"Final wait and later actors must follow the retained status");
+    ready=true;
+    appearBattleCharacters(work,b,5,0,models,e,palettes,timedStatus);
+    require(work.completed && order==std::vector<std::array<unsigned,2>>{{0,1},{0,8},{0,8},{5,1}},
+        "Resume only the retained status and preserve actor and bit order");
+    require(!party.i32(0x1bc) && enemy.i32(0x138)==24 && enemy.i32(0x1b4)==1240,
+        "Immunity must leave the timer alone and a later actor must receive Haste");
+    appearBattleCharacters(work,b,5,0,models,e,palettes,timedStatus);
+    require(order.size()==4,"A completed appearance must not apply statuses again");
+}
 }
 int main() {
-    try {stacks();party();enemies();waits();ordered();std::cout<<"5 grouped source/stack/placement/wait/resume appearance contracts, 0 failures; no new ARM vectors\n";return 0;}
+    try {stacks();party();enemies();waits();ordered();startupStatuses();std::cout<<"6 grouped appearance contracts, 0 failures\n";return 0;}
     catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

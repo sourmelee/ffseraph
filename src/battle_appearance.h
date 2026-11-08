@@ -1,7 +1,11 @@
 #pragma once
 #include "battle_models.h"
+#include <functional>
 
 namespace seraph {
+inline constexpr char battleAppearanceStatusLegacyPrefix[]="AppearBtlCharacter requires SetMagicStatus(";
+// Return true for an owned status even when immunity prevents a change.
+using BattleAppearanceTimedStatus=std::function<bool(unsigned slot,unsigned type,int duration)>;
 struct BattleAppearanceWork {
     unsigned party=0,partyPhase=0,enemy=5,status=0,statusBit=0;
     bool completed=false;
@@ -11,8 +15,9 @@ void placeBattleParty(BattleState&,BattleImageView,int edition,BattlePlayerModel
 void placeBattleEnemy(BattleState&,BattleImageView,BattlePlayerModel&,FieldEffects&);
 void setBattleWaitAnimation(BattleState&,BattleImageView,BattlePlayerModel&,PaletteControllers&);
 void hideBattleStatusDisplay(BattleImageView);
-// Ordered, resumable InitBtl appearance call. Unsupported timed statuses/effect
-// ownership stay explicit; no visibility, animation Exec, ATB or RNG is invented.
+// Ordered, resumable InitBtl appearance call. Apply timed statuses after
+// placement and before the actor's final status palette update.
 void appearBattleCharacters(BattleAppearanceWork&,BattleState&,unsigned partySlots,int edition,
-    std::array<BattlePlayerModel,13>&,FieldEffects&,PaletteControllers&);
+    std::array<BattlePlayerModel,13>&,FieldEffects&,PaletteControllers&,
+    const BattleAppearanceTimedStatus& timedStatus={});
 }

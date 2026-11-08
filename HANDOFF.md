@@ -1,5 +1,11 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.184 — equipment-granted battle start statuses
+
+Battle appearance uses the shared timed-status owner for equipment-granted
+effects. The [startup milestone](reports/equipment-start-status-milestone-184.md)
+records the Debug replay and old checkpoint recovery.
+
 ## Current 0.1.183 — shared Curse application
 
 The map 1007 capture now applies Curse to Diana and restores the battle

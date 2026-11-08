@@ -226,6 +226,7 @@ private:
     void movePlayer(unsigned slot);
     void finishPlayerInput(bool selectPressed);
     void moveView();
+    bool applyBattleTimedStatus(unsigned,unsigned,int);
     void setBattleTimedStatus(unsigned,unsigned,int);
     bool checkAutomaticPlayerCommand(unsigned);
     bool advanceGradualStone(unsigned,int);

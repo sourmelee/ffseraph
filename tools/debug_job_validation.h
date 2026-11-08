@@ -264,6 +264,10 @@ int debugJobLoadouts(const StoryCheckpoint& source,const std::filesystem::path& 
                             cases<<prefix<<' '<<actor<<' '<<test.command<<' '<<test.spell<<' '<<test.enabled<<'\n';
                         cases<<std::flush;
                     }
+                }catch(const Stop& stop){
+                    session.saveStop(prefix,stop);
+                    entry.status=selected?"battle-menu-or-encounter-boundary":"job-menu-boundary";entry.reason=stop.reason;
+                    if(session.state->battleGame.current==4)entry.formation=session.state->battle.view().i32(0x7dc4);
                 }catch(const std::exception& e){
                     entry.status=selected?"battle-menu-or-encounter-boundary":"job-menu-boundary";entry.reason=e.what();
                     if(session.state->battleGame.current==4)entry.formation=session.state->battle.view().i32(0x7dc4);

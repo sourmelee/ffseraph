@@ -830,15 +830,19 @@ void FieldStoryRuntime::acknowledgeMenuHostAction(FieldMenuHostAction action) {
 void FieldStoryRuntime::checkBattleActivateParameters(bool){
     if(battle.view().i32(0x7db8)>0)throw Unsupported("CalcActivateParam requires active field-magic palette ownership");
 }
-void FieldStoryRuntime::setBattleTimedStatus(unsigned slot,unsigned type,int time){
-    if((type==12||type==13)&&legacyBoundaryValidation_.find("ReflectionDamage SetMagicStatus requires its native non-Float status owner")!=std::string::npos)throw Unsupported("ReflectionDamage SetMagicStatus requires its native non-Float status owner");
+bool FieldStoryRuntime::applyBattleTimedStatus(unsigned slot,unsigned type,int time){
+    if((type==12||type==13)&&legacyBoundaryValidation_.find("ReflectionDamage SetMagicStatus requires its native non-Float status owner")!=std::string::npos)return false;
     if(type==6)setBattleAttackFactor(battle,slot,time);
     else if(type==1||type==2||type==8||type==10)setBattleFactorMagicStatus(battle,slot,type,time);
     else if(type==4)setBattleRegenStatus(battle,slot,time);
     else if(type==12||type==13)setBattleUtilityMagicStatus(battle,slot,type,time);
     else if(type==3||type==5||type==17){BattleControlServices services;services.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Control status requires the owned persistent wait-effect release");};setBattleControlStatus(battle,slot,type,time,services);}
-    else if(type)throw Unsupported("ReflectionDamage SetMagicStatus requires its native non-Float status owner");
+    else if(type)return false;
     else setBattleMagicFloatStatus(battle.actor(slot));
+    return true;
+}
+void FieldStoryRuntime::setBattleTimedStatus(unsigned slot,unsigned type,int time){
+    if(!applyBattleTimedStatus(slot,type,time))throw Unsupported("ReflectionDamage SetMagicStatus requires its native non-Float status owner");
 }
 bool FieldStoryRuntime::checkAutomaticPlayerCommand(unsigned slot){
     BattleCommandCommitServices commit;
@@ -1700,7 +1704,10 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             battleInit.formationInitChecked=true;record("InitBtl.formationInitHookAbsent");
         }
         if(!battleAppearance.completed) {
-            appearBattleCharacters(battleAppearance,battle,5,0,battleModels,*scene.effects,resources.palette.controllers);
+            BattleAppearanceTimedStatus timedStatus;
+            if(legacyBoundaryValidation_.rfind(battleAppearanceStatusLegacyPrefix,0)!=0)
+                timedStatus=[this](unsigned slot,unsigned type,int duration){return applyBattleTimedStatus(slot,type,duration);};
+            appearBattleCharacters(battleAppearance,battle,5,0,battleModels,*scene.effects,resources.palette.controllers,timedStatus);
             record("AppearBtlCharacter.complete");
         }
         if(!battleEnemyRowsChecked) {
