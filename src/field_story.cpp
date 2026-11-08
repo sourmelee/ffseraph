@@ -270,6 +270,10 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     scene.battlePartyCount=[this]{const auto& g=party_.groups.at(party_.active);return int(std::count_if(g.begin(),g.end(),[](int id){return id!=-1;}));};
     scene.heldKeys=0;scene.eventMode=FieldEventMode{0x20000,0x20000};scene.mapChange=FieldMapChange{true};
     scene.scriptButtons.emplace();scene.bgmFade.emplace();
+    scene.observeMusic=[this](int bank,int id,bool restart){musicClock.reserve(bank,id,frame,restart);};
+    scene.observeMusicFade=[this](const FieldBgmFade& fade){musicClock.fade(fade,frame);};
+    scene.musicPlaying=[this]{return musicClock.playing(root_,frame);};
+    scene.resetTextboxClock=[this]{modeWork.textboxFrames=0;};
     FieldActorServices services;
     services.command=[this](FieldActor& a,int command) {
         if(command==0x90) fieldActorKeyboardCommand(a,characterAnimations.at(std::size_t(a[A::slot])).clock,command,constants_,types_);
@@ -1745,6 +1749,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     modes.call=[this](const std::string& name,const std::vector<int>& args) {
         if(name=="FieldClass::UpdateSoftkey") return 0; // PC presentation has no Android soft-key widgets.
         if(name=="FieldClass::IsMessageActive")return int(scene.message.scriptActive());
+        if(name=="SoundCtrlClass::IsPlayBGM")return int(scene.musicPlaying());
         if(name=="FieldClass::MoveMessage") {
             scene.message.advance(constants_,scene.messageInput,scene.nextFrameTriggers);
             scene.heldKeys=scene.messageInput.keys;return 0;
@@ -1798,6 +1803,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.retainShopBoundary=legacyBoundaryValidation_.rfind(fieldShopLegacyPrefix,0)==0;
         scene.retainScreenFilterBoundary=legacyBoundaryValidation_.rfind(fieldScreenFilterLegacyPrefix,0)==0;
         scene.retainActorParametersBoundary=legacyBoundaryValidation_.rfind(fieldActorParametersLegacyPrefix,0)==0;
+        scene.retainCinematicOpcode=fieldCinematicLegacyOpcode(legacyBoundaryValidation_);
         scene.view.retainLegacyOverheadBoundary=legacyBoundaryValidation_==fieldMapFlagsLegacyBoundary;
         scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};

@@ -1,4 +1,6 @@
 #include "field_name.h"
+#include "battle_members.h"
+#include "field_modes.h"
 #include "field_sentence.h"
 #include <fstream>
 #include <iomanip>
@@ -40,10 +42,77 @@ void systemText() {
     require(fieldBattleText("<cha<blv0>> <blv1>",names,variables)=="Custom -37",
         "Battle text uses signed variables and nested member names");
 }
+FieldEvent cinematicEvent(std::initializer_list<FieldCommand> commands) {
+    FieldEvent event{};event.header[1]=250;event.header[7]=1;event.header[8]=4;event.commands=commands;return event;
+}
+void scriptedName() {
+    FieldNames names{{"Sol","Diana"},{"Edited","Diana"}};
+    MemberStatusImage member;member.words.fill(0x5a5a5a5a);
+    names.memberChanged=[&](int id,const std::string& name){require(id==1,"Script addressed the wrong member");setBattleMemberName(member,name);};
+    Bytes constants;constants.data.resize(128);
+    FieldSceneServices scene(constants);scene.names=&names;
+    scene.nameText=[](int id,const FieldNames& names) {
+        require(id==0x115,"Scripted name requires its signed big-endian message index");
+        return fieldNameText("<cha0>",names);
+    };
+    FieldBanks banks(0);FieldEventLoop loop({cinematicEvent({{0,{0x79,1,1,0x15}},{4,{0x57}}})});
+    require(!loop.tick(banks,{},scene).service,"Name store failed to complete without a wait");
+    require(names.members==std::vector<std::string>{"Edited","Edited"}&&names.defaults[1]=="Diana","Scripted name changed the defaults or wrong member");
+    const auto image=member.view().bytes();
+    require(std::string(image.data.begin(),image.data.begin()+6)=="Edited"&&image.u8(6)==0&&image.u8(7)==0x5a,
+        "Scripted name did not preserve the bytes beyond its NUL terminator");
+    const auto prior=member.words;
+    scene.nameText=[](int,const FieldNames&){return std::string(48,'X');};
+    bool rejected=false;
+    try{scene.apply(FieldService{{250,0,0},0x79,{1,0x115}});}catch(const Unsupported&){rejected=true;}
+    require(rejected&&member.words==prior&&names.members[1]=="Edited","Oversized scripted name changed persistent state");
+}
+void textboxWait(const std::filesystem::path& root) {
+    require(fieldVorbisFrames(Bytes::load(root/"snd1_1.ogg"))==172,"Original jingle 1 duration");
+    require(fieldVorbisFrames(Bytes::load(root/"snd1_2.ogg"))==108,"Original jingle 2 duration");
+    FieldMusicClock clock;clock.reserve(1,2,10,true);
+    require(clock.playing(root,117)&&!clock.playing(root,118),"One-shot cue expires on the first complete frame");
+    clock.reserve(1,2,120,true);
+    FieldBgmFade fade{0,0,4};clock.fade(fade,121);
+    require(clock.playing(root,124)&&!clock.playing(root,125),"Fade-stop sound clock");
+    FieldBanks banks(0);
+    for(bool alt:{false,true}) {
+        FieldMachine vm({cinematicEvent({{0,{0x77,std::uint8_t(alt)}},{2,{0x57}}})},250);
+        FieldEventMode mode{0x20000,0x20000};std::vector<FieldTrigger> triggers;
+        require(vm.step(banks)==FieldOutcome::service,"OpenTextBox decoding");
+        vm.applyTextboxService(mode,7);
+        require(vm.waiting()&&mode.next==(alt?0x60000:0x20100)&&mode.nextParameter==7&&vm.location().block==1,
+            "OpenTextBox must preserve its original pause and next instruction");
+        bool playing=true;
+        auto tick=[&]{return vm.tickWait(nullptr,&triggers,nullptr,nullptr,nullptr,[&]{return playing;});};
+        require(tick()&&triggers.empty(),"Wait must stay armed while the cue plays");
+        playing=false;
+        if(alt){require(tick(),"Scene pause must wait for its completion trigger");triggers.push_back({0x22,0});}
+        else{triggers.assign(32,{2,0});require(tick(),"A full trigger queue must retain the wait");triggers.clear();}
+        require(!tick()&&triggers.back().type==(alt?0x22:0x23),"Textbox resumed without its original completion trigger");
+        require(vm.step(banks)==FieldOutcome::finished,"Textbox returned to the wrong instruction");
+    }
+    Bytes constants;constants.data.resize(128);FieldModeWork work;
+    FieldEventMode mode{0x20000,0x60000};std::vector<FieldTrigger> queue;
+    int mapMode=0,queries=0,mainCalls=0;
+    FieldModeServices services;
+    services.call=[&](const std::string& name,const std::vector<int>&) {
+        if(name=="SoundCtrlClass::IsPlayBGM"){++queries;return 1;}
+        require(name=="FieldClass::UpdateSoftkey","Unexpected scene pause service");return 0;
+    };
+    services.main=[&]{++mainCalls;};
+    for(int tick=0;tick<155 && !mainCalls;++tick)
+        fieldModeFrame(mode,work,banks,constants,mapMode,0,queue,services);
+    require(queries==149&&work.textboxFrames==150&&mainCalls==1&&queue.size()==1&&queue[0].type==0x22,
+        "Scene pause must stop at the native cap and deliver exactly one completion");
+}
 }
 int main(int argc,char** argv) {
     int pass=0,fail=0;
     try {
+        if(argc==3&&std::string(argv[1])=="--cinematic") {
+            scriptedName();textboxWait(argv[2]);std::cout<<"Scripted name ownership and both textbox waits passed\n";return 0;
+        }
         require(argc==2,"Expected original text fixture");std::ifstream file(argv[1]);std::string line;
         std::getline(file,line);require(line=="SERAPH_FIELD_NAME_TEXT_ARM_V1","Text fixture version");
         int rows=0;while(std::getline(file,line)) if(!line.empty()) {

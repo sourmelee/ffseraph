@@ -1,5 +1,15 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.178 — Elgo's introduction and the cave exit
+
+The Android continuation from Save 6 assigns Elgo's name, runs the
+original textbox and jingle waits, and completes the scene at flag
+1:52. It walks out of Northern Cave from map 902 and restores
+world-map control at frame 85350, generation 88. Continue from Save 7
+in the non-Mobile Opening Preview or
+`build/cave-dialogue-178/exit/route-next.ffs`. See
+[the cave dialogue milestone](reports/cave-dialogue-milestone-178.md).
+
 ## Current 0.1.177 — Manatoise victory from Save 6
 
 The Android Save 6 and automatic stop 248 agree at frame 82110 on map

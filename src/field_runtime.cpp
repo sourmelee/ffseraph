@@ -317,7 +317,7 @@ std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
     const auto& f=stack_.empty()?completedRecord_:stack_.at(index);
     return {f.event,f.block};
 }
-FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary,bool retainShopBoundary,bool retainScreenFilterBoundary,bool retainActorParametersBoundary) {
+FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary,bool retainShopBoundary,bool retainScreenFilterBoundary,bool retainActorParametersBoundary,unsigned retainCinematicOpcode) {
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
@@ -494,6 +494,10 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     case 0x2a:
         b.require(0,10);return request({b.u8(1),b.u8(2),b.u8(3),b.u8(4),b.u8(5),b.u8(6),b.sbe16(7),int(b.u8(9)!=0)});
     case 0x74:b.require(0,4);return request({b.u8(1),b.sbe16(2)});
+    case 0x77:case 0x79:
+        if(retainCinematicOpcode==opcode)throw Unsupported("Unimplemented field opcode "+std::to_string(opcode)+" at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
+        if(opcode==0x77){b.require(0,2);return request({b.u8(1)});}
+        b.require(0,4);return request({b.u8(1),b.sbe16(2)});
     case 0x7a: {
         if(retainActorParametersBoundary)throw Unsupported(fieldActorParametersLegacyPrefix+std::to_string(e.id())+" block "+std::to_string(frame.block));
         b.require(0,7);
@@ -522,7 +526,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     stack_.back().block=next;
     return wait_ ? FieldOutcome::waiting : FieldOutcome::running;
 }
-bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<FieldTrigger>* triggers,FieldBanks* banks,std::uint32_t* heldKeys,const FieldActors* actors) {
+bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<FieldTrigger>* triggers,FieldBanks* banks,std::uint32_t* heldKeys,const FieldActors* actors,const std::function<bool()>& musicPlaying) {
     if(choiceNoBlock_) {
         if(!triggers)throw Unsupported("Yes/no wait needs the field trigger queue");
         const auto choice=std::find_if(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==7;});
@@ -541,6 +545,10 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
     }
     if(messageWaitTrigger_) {
         if(!triggers) throw Unsupported("Message wait requires the shared trigger queue");
+        if(messageWaitTrigger_==0x23) {
+            if(!musicPlaying)throw Unsupported("Textbox wait requires the scripted music clock");
+            if(!musicPlaying()&&triggers->size()<32)triggers->push_back({0x23,0});
+        }
         if(std::any_of(triggers->begin(),triggers->end(),[this](const FieldTrigger& t){return t.type==messageWaitTrigger_;}))messageWaitTrigger_=0;
         return messageWaitTrigger_!=0;
     }
@@ -824,6 +832,14 @@ void FieldMachine::applyMessageWaitService(const FieldMessage& message,FieldEven
     }
     ++stack_.back().block;service_.reset();
 }
+void FieldMachine::applyTextboxService(FieldEventMode& mode,int root) {
+    if(!service_||service_->opcode!=0x77)throw std::runtime_error("No textbox request to service");
+    const bool pause=service_->arguments.at(0)!=0;
+    mode.next=pause?0x60000:0x20100;
+    mode.nextParameter=root;
+    messageWaitTrigger_=pause?0x22:0x23;
+    completeService();
+}
 void FieldMachine::applyYesNoService(FieldMessage& message,FieldYesNo& choice,const Bytes& constants,
     const SentenceMeasure& measure,const std::function<FieldMessageContent(int,int,int)>& layout) {
     if(!service_||service_->opcode!=0x3b)throw std::runtime_error("No yes/no request to service");
@@ -903,7 +919,18 @@ bool FieldSceneServices::apply(const FieldService& request) {
         return true;
     }
     if(request.opcode==0x75) {
-        soundReservation=FieldSoundReservation{request.arguments.at(0),1,false,true};return true;
+        const int id=request.arguments.at(0);
+        if(observeMusic)observeMusic(1,id,true);
+        soundReservation=FieldSoundReservation{id,1,false,true};return true;
+    }
+    if(request.opcode==0x79) {
+        if(!names||!nameText||!names->memberChanged)return false;
+        const auto member=bounded(request.arguments.at(0),names->members.size(),"Scripted name target outside member table");
+        auto name=nameText(request.arguments.at(1),*names);
+        if(name.size()>=0x30||name.find('\0')!=std::string::npos)throw Unsupported("Scripted name outside original member buffer");
+        names->memberChanged(int(member),name);
+        names->members[member]=std::move(name);
+        return true;
     }
     if(request.opcode==0x30||request.opcode==0x31){if(!dialogueControl)return false;dialogueControl(request.opcode,request.opcode==0x30?request.arguments.at(0):0);return true;}
     if(request.opcode==0x02){if(!showMapName)return false;showMapName(request.arguments.at(0)!=0,request.arguments.at(1));return true;}
@@ -935,6 +962,7 @@ bool FieldSceneServices::apply(const FieldService& request) {
     return view.apply(request);
 }
 void FieldSceneServices::reserveBgm(int id,bool forceRestart) {
+    if(observeMusic)observeMusic(0,id,forceRestart);
     FieldSoundReservation reservation{id,0,false,std::nullopt};
     if(forceRestart) reservation.restart=true;
     else if(playingBgm) reservation.restart=*playingBgm!=id;
@@ -1003,7 +1031,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
         };
         if(!permitSync && !parallel) {roots_[i]->dropTopRecord();if(roots_[i]->finished()){dormantRecords_[i]=roots_[i]->record(0);roots_[i].reset();}continue;}
         auto& vm=*roots_[i];
-        if(vm.waiting() && vm.tickWait(palette ? &palette->controllers : nullptr,&frameTriggers,&banks,services.heldKeys ? &*services.heldKeys : nullptr,actors_)) { anyWait=true;permitSync=parallel && permitSync;continue; }
+        if(vm.waiting() && vm.tickWait(palette ? &palette->controllers : nullptr,&frameTriggers,&banks,services.heldKeys ? &*services.heldKeys : nullptr,actors_,services.musicPlaying)) { anyWait=true;permitSync=parallel && permitSync;continue; }
         bool stopped=false;
         for(unsigned budget=0;budget<10000;++budget) {
             unsigned opcode=0;
@@ -1015,7 +1043,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             }
             trace_.push_back(vm.location());FieldOutcome outcome;
             executingRoot_=i;
-            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary,services.retainShopBoundary,services.retainScreenFilterBoundary,services.retainActorParametersBoundary);} catch(const Unsupported& e) {
+            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary,services.retainShopBoundary,services.retainScreenFilterBoundary,services.retainActorParametersBoundary,services.retainCinematicOpcode);} catch(const Unsupported& e) {
                 executingRoot_.reset();
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }
@@ -1077,6 +1105,13 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     if(vm.waiting()) {anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
                 }
+                if(vm.service()->opcode==0x77 && services.eventMode && services.resetTextboxClock && services.musicPlaying) {
+                    vm.applyTextboxService(*services.eventMode,int(i));
+                    services.resetTextboxClock();
+                    services.textboxWaitUsed=true;services.scriptMessageOwned=true;
+                    if(services.eventMode->next==0x60000)return {FieldOutcome::waiting,{}};
+                    anyWait=true;permitSync=parallel && permitSync;stopped=true;break;
+                }
                 if(vm.service()->opcode==0x3b && services.messageConstants && services.messageLayout && services.choiceMeasure && services.eventMode) {
                     vm.applyYesNoService(services.message,services.yesNo,*services.messageConstants,services.choiceMeasure,services.messageLayout);
                     services.scriptMessageOwned=true;
@@ -1122,6 +1157,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                 }
                 if(vm.service()->opcode==0x34 && services.bgmFade) {
                     vm.applyBgmFadeService(*services.bgmFade);
+                    if(services.observeMusicFade)services.observeMusicFade(*services.bgmFade);
                     if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
                 }

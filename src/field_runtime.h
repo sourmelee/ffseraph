@@ -132,15 +132,21 @@ struct FieldService {
     std::optional<FieldShopDefinition> shop;
 };
 inline constexpr const char* fieldActorParametersLegacyPrefix="Unimplemented field opcode 122 at event ";
+inline unsigned fieldCinematicLegacyOpcode(std::string_view boundary) {
+    if(boundary.rfind("Unimplemented field opcode 119 at event ",0)==0)return 0x77;
+    if(boundary.rfind("Unimplemented field opcode 121 at event ",0)==0)return 0x79;
+    return 0;
+}
 // A single original root/call stack. Cross-root arbitration is a separate boundary.
 class FieldMachine {
 public:
     FieldMachine(std::vector<FieldEvent> localAndCommon,int eventId,int block=0);
     FieldLocation location() const;
-    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false,bool retainShopBoundary=false,bool retainScreenFilterBoundary=false,bool retainActorParametersBoundary=false);
+    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false,bool retainShopBoundary=false,bool retainScreenFilterBoundary=false,bool retainActorParametersBoundary=false,unsigned retainCinematicOpcode=0);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
     bool tickWait(const PaletteControllers* palettes=nullptr,std::vector<FieldTrigger>* triggers=nullptr,
-        FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr,const FieldActors* actors=nullptr);
+        FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr,const FieldActors* actors=nullptr,
+        const std::function<bool()>& musicPlaying={});
     const std::optional<FieldService>& service() const { return service_; }
     // Only the service implementation may call this after completing its contract.
     void completeService();
@@ -172,6 +178,7 @@ public:
     void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
     void applyMessageService(FieldMessage&,const Bytes&,const std::function<FieldMessageContent(int,int,int)>&);
     void applyMessageWaitService(const FieldMessage&,FieldEventMode*,int root,bool parallel);
+    void applyTextboxService(FieldEventMode&,int root);
     void applyYesNoService(FieldMessage&,FieldYesNo&,const Bytes&,const SentenceMeasure&,
         const std::function<FieldMessageContent(int,int,int)>&);
     void applyEffectService(FieldEffects&);
@@ -241,6 +248,11 @@ struct FieldSceneServices {
     bool controlVisible=true; // InitChara 0x443, then InitPlayer OR 0xc00.
     std::optional<int> playingBgm,currentMapBgm;
     std::optional<FieldSoundReservation> soundReservation;
+    std::function<void(int,int,bool)> observeMusic;
+    std::function<void(const FieldBgmFade&)> observeMusicFade;
+    std::function<bool()> musicPlaying;
+    std::function<void()> resetTextboxClock;
+    bool textboxWaitUsed=false;
     std::optional<FieldSoundEffectReservation> soundEffectReservation; // SoundCtrl+14,+8,+1,+1d.
     std::optional<FieldSoundEffectReservation> secondarySoundEffectReservation; // ReserveSE2: +18,+c,+2,+1e.
     void stopSecondarySound(); // Original SoundCtrlClass::Stop(2,false), preserving reuse work.
@@ -279,6 +291,7 @@ struct FieldSceneServices {
     bool retainFillRectBoundary=false;
     bool retainShopBoundary=false;
     bool retainActorParametersBoundary=false;
+    unsigned retainCinematicOpcode=0;
     std::function<void(FieldShopDefinition)> prepareShop;
     std::function<void(unsigned,int)> dialogueControl;
     bool retainDialogueControlBoundary=false; // Archived failed-state validation only.

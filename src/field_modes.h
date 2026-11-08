@@ -8,6 +8,19 @@ struct FieldModeWork {
     int connectResult=0,textboxFrames=0,battleA=0,battleB=0;
     bool hold=false;
 };
+// Field-script sound waits use the original cue length at the game's 30 Hz.
+// They must replay independently of the output device and soundtrack option.
+struct FieldMusicClock {
+    int bank=0,id=0;
+    unsigned started=0;
+    std::optional<unsigned> stoppedAt;
+    void reserve(int bank,int id,unsigned frame,bool restart);
+    void fade(const FieldBgmFade&,unsigned frame);
+    bool playing(const std::filesystem::path&,unsigned frame) const;
+private:
+    mutable std::map<std::pair<int,int>,std::optional<unsigned>> lengths_;
+};
+unsigned fieldVorbisFrames(const Bytes&);
 struct FieldModeServices {
     std::array<int,5> menuTable{};
     int controlPosition=0;

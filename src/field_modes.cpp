@@ -1,5 +1,59 @@
 #include "field_modes.h"
+#include <algorithm>
 namespace seraph {
+unsigned fieldVorbisFrames(const Bytes& data) {
+    std::size_t offset=0;std::uint32_t rate=0;std::uint64_t samples=0;bool ended=false;
+    while(offset<data.data.size()&&!ended) {
+        data.require(offset,27);
+        if(data.le32(offset)!=0x5367674fU || data.u8(offset+4)!=0)
+            throw Unsupported("Music wait requires an original Ogg page");
+        const unsigned segments=data.u8(offset+26);
+        data.require(offset+27,segments);
+        std::size_t size=0;
+        for(unsigned i=0;i<segments;++i)size+=data.u8(offset+27+i);
+        const auto payload=offset+27+segments;data.require(payload,size);
+        if(!offset) {
+            if(size<16 || data.le32(payload)!=0x726f7601U || data.u8(payload+4)!='b' ||
+               data.u8(payload+5)!='i' || data.u8(payload+6)!='s')
+                throw Unsupported("Music wait requires the Vorbis identification packet");
+            rate=data.le32(payload+12);
+        }
+        ended=(data.u8(offset+5)&4)!=0;
+        if(ended)samples=data.le32(offset+6)|(std::uint64_t(data.le32(offset+10))<<32);
+        offset=payload+size;
+    }
+    if(!ended || !rate || samples>std::uint64_t(rate)*86400)
+        throw Unsupported("Music wait requires a bounded original clip duration");
+    return unsigned((samples*30+rate-1)/rate);
+}
+void FieldMusicClock::reserve(int nextBank,int nextId,unsigned frame,bool restart) {
+    const bool same=bank==nextBank&&id==nextId;
+    if(!same || restart || (stoppedAt&&frame>=*stoppedAt)) {
+        bank=nextBank;id=nextId;started=frame;
+    }
+    stoppedAt.reset();
+}
+void FieldMusicClock::fade(const FieldBgmFade& fade,unsigned frame) {
+    if(fade.mode==0)stoppedAt=frame+unsigned(std::max(1,fade.duration));
+    else stoppedAt.reset();
+}
+bool FieldMusicClock::playing(const std::filesystem::path& root,unsigned frame) const {
+    if(id<=0 || (stoppedAt&&frame>=*stoppedAt))return false;
+    const auto key=std::pair{bank,id};
+    auto known=lengths_.find(key);
+    if(known==lengths_.end()) {
+        std::optional<unsigned> duration;
+        bool loops=false;
+        if(bank==0) {
+            const auto data=Bytes::load(root/"bgm_loop.dat");
+            const int count=data.be16(0);data.require(2,count);
+            loops=id>=count || data.u8(2+id)!=0;
+        }
+        if(!loops)duration=fieldVorbisFrames(Bytes::load(root/("snd"+std::to_string(bank)+"_"+std::to_string(id)+".ogg")));
+        known=lengths_.emplace(key,duration).first;
+    }
+    return !known->second || frame-started<*known->second;
+}
 void fieldUpdateMode(FieldEventMode& m,FieldModeWork& w,FieldBanks& banks,const Bytes& c) {
     const auto old=m.current;w.modeFrames=0;w.previous=old;m.current=m.next;m.currentParameter=m.nextParameter;
     if((std::uint32_t(old)^std::uint32_t(m.current))>65535) {

@@ -103,6 +103,7 @@ public:
     std::vector<FieldScrollLayer> scroll;
     FieldInitWork work;
     FieldModeWork modeWork;
+    FieldMusicClock musicClock;
     FieldMenu fieldMenu;
     std::optional<FieldShop> fieldShop;
     bool shopMagicPurchased=false;
