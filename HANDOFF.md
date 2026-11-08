@@ -1,5 +1,12 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.183 — shared Curse application
+
+The map 1007 capture now applies Curse to Diana and restores the battle
+command menu. The census adds learned Curse to the shared native family.
+The [Curse milestone](reports/curse-status-milestone-183.md) records
+the remaining Steal and scripted technique stops.
+
 ## Current 0.1.182 — authored field choice prompts
 
 The Traveling Moogle's four-option shop menu opens from the Northern

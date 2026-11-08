@@ -5,6 +5,7 @@
 #include "battle_action_request.h"
 #include "battle_utility.h"
 #include "battle_attack_factor.h"
+#include "battle_ailments.h"
 #include <algorithm>
 
 namespace seraph {
@@ -88,7 +89,7 @@ void targetDamage(BattleState& b,BattlePersistentState& g,unsigned k,unsigned n)
         if(!(t.u32(0xb8)&0x10000U)&&mask){flag(t,0xe0,mask);flag(t,0xbc,0x81);}else flag(t,0xbc,2);
     }else if(m.u8(0x3e))throw Unsupported("Spell status addition requires its native owner");
     if(m.u32(0x38)){
-        if(!weaponStatus&&!statusContext(a,m)&&!battleRegenMagicFamily(m)&&!battleControlMagicFamily(m)&&!battleUtilityMagicFamily(m)&&!battleBlueHPMagicFamily(m)&&!supportContext(m))throw Unsupported("Spell timed statuses require their native owners");
+        if(!weaponStatus&&!statusContext(a,m)&&!battleRegenMagicFamily(m)&&!battleControlMagicFamily(m)&&!ailmentContext(a,m)&&!battleUtilityMagicFamily(m)&&!battleBlueHPMagicFamily(m)&&!supportContext(m))throw Unsupported("Spell timed statuses require their native owners");
         unsigned count=1;if(!(m.u16(0x42)&0x100U)){count=0;for(unsigned j=0;j<v.u32(0x7f08);++j){const auto candidate=b.actor(slotOf(v.u64(0x7f10+8*j)));if(!(candidate.u32(0xb4)&0xc0U)&&!(candidate.u32(0xb8)&0xc00U))++count;}}
         for(unsigned kind=0;kind<18;++kind)if(m.u32(0x38)&(1U<<kind)){
             if(kind==6?queueBattleAttackFactor(b,n,m.i16(0x32),count):(kind==12||kind==13)?calcBattleUtilityMagicStatus(b,n,kind,m.i16(0x32),count):(kind==3||kind==5||kind==17)?calcBattleControlMagicStatus(b,n,kind,m.i16(0x32),count):kind==4?calcBattleRegenMagicStatus(b,n,m.i16(0x32),count):calcBattleFactorMagicStatus(b,n,kind,m.i16(0x32),count))t.put32(0xbc,(t.u32(0xbc)&~2U)|0x101U);
@@ -326,9 +327,13 @@ bool battleControlMagicFamily(ConstBattleImageView m){
         !m.i16(0x4c)&&!m.i16(0x48)&&!m.i16(0x4a)&&!(m.u16(0x56)&~0x40dU)&&m.u8(0x52)<=27&&m.u8(0x53)<=27&&m.u8(0x54)<=2;
 }
 bool battleAilmentMagicFamily(ConstBattleImageView m){
-    const auto cat=m.u8(0x10);const int mode=m.u8(0x3e),mask=m.i16(0x40);const bool status=mode==1?(mask>0&&!(unsigned(mask)&~0xfU)):(mode==2&&mask>0&&(mask&0xf)&&!(mask&0x80));
-    return (cat==1||cat==2||cat==17)&&!m.u16(0x22)&&!m.u16(0x24)&&m.i16(0x28)>=0&&m.i16(0x28)<=2&&status&&
-        !(m.u16(0x42)&~0x7bdU)&&!m.u32(0x38)&&!m.i16(0x34)&&!m.i16(0x36)&&!m.i16(0x48)&&!m.i16(0x4a)&&!m.i16(0x4c)&&
+    const auto cat=m.u8(0x10);const int mode=m.u8(0x3e),mask=m.i16(0x40);
+    const bool status=mode==1?(mask>0&&!(unsigned(mask)&~battleBasicAppliedAilments)):(mode==2&&mask>0&&(mask&0xf)&&!(mask&0x80));
+    const bool curse=mode==1&&mask==0x4000;
+    const bool category=cat==1||cat==2||cat==17||(cat==7&&curse);
+    return category&&!m.u16(0x22)&&!m.u16(0x24)&&m.i16(0x28)>=0&&m.i16(0x28)<=2&&status&&
+        !(m.u16(0x42)&~0x7bdU)&&(!m.u32(0x38)||(curse&&m.u32(0x38)==0x20))&&
+        !m.i16(0x34)&&!m.i16(0x36)&&!m.i16(0x48)&&!m.i16(0x4a)&&!m.i16(0x4c)&&
         !(m.u16(0x56)&~0x40dU)&&m.u8(0x52)<=27&&m.u8(0x53)<=27&&m.u8(0x54)<=2;
 }
 bool battleIncapacitationMagicFamily(ConstBattleImageView m){

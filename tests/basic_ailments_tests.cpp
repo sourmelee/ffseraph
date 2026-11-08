@@ -24,6 +24,9 @@ int main(int argc,char** argv){try{
         check(bool(row),"Truncated factor row");std::string extra;check(!(row>>extra),"Unexpected factor fixture columns");
     }
     check(counts['A']==384&&counts['C']==384,"Complete native basic status matrix");
+    {BattleState s;auto a=s.actor(0);a.put32(0xb4,8);a.put32(0xe4,0x4004);a.put32(0x1d8,123);
+        check(!addBattleBasicAilments(s,0)&&a.u32(0xb4)==0x400c&&a.u32(0xe4)==0x4004&&a.u32(0x1d8)==123,
+            "Curse and Blind should commit together without a Poison timer or a death result");}
     for(unsigned kind=0;kind<3;++kind){BattleState s;auto a=s.actor(0);if(kind==0)a.put32(0xe4,0x200);else if(kind==1){a.put32(0xdc,0x40);a.put32(0xb4,0x40);}else{a.put32(0xe4,8);a.put32(0xb8,0x200000);}
         const auto before=s.words;bool failed=false;try{if(kind==1)clearBattleBasicAilments(s,0);else addBattleBasicAilments(s,0);}catch(const Unsupported&){failed=true;}check(failed&&s.words==before,"Unowned branch/missing release owner rejects before mutation");}
     {BattleState s;for(unsigned k:{0U,1U}){s.actor(k).put8(0,1);s.actor(k).put32(0xbc,0x400);}s.actor(0).put32(0xe4,0x200);s.actor(1).put32(0xe4,4);

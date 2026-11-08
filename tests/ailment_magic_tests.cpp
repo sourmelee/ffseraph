@@ -68,5 +68,10 @@ int main(int argc,char** argv){try{
     check(battleAilmentMagicFamily(m),"Esuna includes owned basic cure bits");m.put16(0x40,0x5e00);check(!battleAilmentMagicFamily(m),"Basuna remains a separate unowned cure family");
     m.put16(0x40,0x80);check(!battleAilmentMagicFamily(m),"Revival remains guarded");m.put8(0x3e,1);m.put16(0x40,0x200);check(!battleAilmentMagicFamily(m),"Sleep remains guarded");
     m.put16(0x40,8);check(battleAilmentMagicFamily(m),"Pure basic status family");m.put16(0x48,1);check(!battleAilmentMagicFamily(m),"Shared status effects remain guarded");
+    m.put16(0x48,0);m.put8(0x10,7);m.put16(0x40,0x4000);check(battleAilmentMagicFamily(m),"Learned Curse uses the shared ailment owner");
+    m.put32(0x38,0x20);check(battleAilmentMagicFamily(m),"Learned Curse also queues its native timed status");
+    m.put32(0x38,0x40);check(!battleAilmentMagicFamily(m),"Unreviewed Curse and timed-factor combinations remain guarded");
+    m.put32(0x38,0);
+    m.put16(0x40,8);check(!battleAilmentMagicFamily(m),"Unreviewed category 7 ailments remain guarded");
     std::cout<<"1024 original ailment/cure spell actions; complete images, RNG and services matched; family guards passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

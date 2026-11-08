@@ -160,11 +160,12 @@ def main():
     parser.add_argument('--work', type=Path, default=R / 'build/battle-capability-census')
     parser.add_argument('--no-build', action='store_true')
     parser.add_argument('--implementation', action='store_true', help='Measure a reviewed implementation; requires a separate output folder')
-    parser.add_argument('--implementation-runtime', choices=['0.1.151', '0.1.152', '0.1.153', '0.1.154', '0.1.155', '0.1.156', '0.1.157', '0.1.158', '0.1.159', '0.1.160', '0.1.161', '0.1.162', '0.1.163', '0.1.164', '0.1.165', '0.1.166', '0.1.167', '0.1.168', '0.1.169', '0.1.170', '0.1.171', '0.1.172', '0.1.173', '0.1.174', '0.1.175', '0.1.177', '0.1.178', '0.1.180', '0.1.181'], default='0.1.151', help='Explicit reviewed runtime; historical reproduction defaults to 0.1.151')
+    parser.add_argument('--implementation-runtime', choices=['0.1.151', '0.1.152', '0.1.153', '0.1.154', '0.1.155', '0.1.156', '0.1.157', '0.1.158', '0.1.159', '0.1.160', '0.1.161', '0.1.162', '0.1.163', '0.1.164', '0.1.165', '0.1.166', '0.1.167', '0.1.168', '0.1.169', '0.1.170', '0.1.171', '0.1.172', '0.1.173', '0.1.174', '0.1.175', '0.1.177', '0.1.178', '0.1.180', '0.1.181', '0.1.183'], default='0.1.151', help='Explicit reviewed runtime; historical reproduction defaults to 0.1.151')
     parser.add_argument('--implementation-date', default='2026-11-04', help='Recorded milestone date; preserve the historical default for reproduction')
     parser.add_argument('--player-save-observation', type=Path, help='Explicit original/current hashes and retained snapshot for an externally updated real save; historical defaults stay strict')
     parser.add_argument('--expected-seraph-head', default='7b3b382969978880ea30f5435aba0a69d947686f', help='Explicit reviewed implementation HEAD, including committed milestone reproduction')
     args = parser.parse_args()
+    reviewed_admissions = {96} if args.implementation and args.implementation_runtime == '0.1.183' else set()
     args.output.mkdir(parents=True, exist_ok=True)
     args.work.mkdir(parents=True, exist_ok=True)
     implementation_head=git(R,'rev-parse','HEAD').decode().strip()
@@ -299,10 +300,12 @@ def main():
         m['admitted_learned'] = m['learned_survey'] and m['probe']['status'] != 'unsupported'
         if m['learned_survey']:
             old = learned[m['id']]['isolated_leaf_preflight']
-            assert (old['classification'] == 'entered-native-family-service') == m['admitted_learned'], m['id']
+            previously_admitted = old['classification'] == 'entered-native-family-service'
+            assert (previously_admitted or m['id'] in reviewed_admissions) == m['admitted_learned'], m['id']
         if m['probe']['status'] == 'unsupported' and 'requires its native family owner' in m['probe']['reason']:
             assert m['probe']['unchanged'], m['id']
-        m['diagnosis'] = 'IMPLEMENTATION GAP' if m['probe']['status'] == 'unsupported' else 'NO_ADMISSION_CHANGE'
+        m['diagnosis'] = ('IMPLEMENTATION GAP' if m['probe']['status'] == 'unsupported' else
+                          'NEWLY_ADMITTED' if m['id'] in reviewed_admissions else 'NO_ADMISSION_CHANGE')
     for s in scripts:
         s['probes'] = byscript[s['bank'], s['id']]
         if args.implementation:
@@ -324,6 +327,8 @@ def main():
     all_failure_groups = {label: [m['id'] for m in spells if m['probe']['status']=='unsupported' and m['capability']==label]
         for label in sorted({m['capability'] for m in spells if m['probe']['status']=='unsupported'})}
     learned_fail = [m for m in spells if m['learned_survey'] and not m['admitted_learned']]
+    newly_admitted = [m['id'] for m in spells if m['admitted_learned'] and
+                      learned[m['id']]['isolated_leaf_preflight']['classification'] != 'entered-native-family-service']
     groups = {}
     for label in sorted({m['capability'] for m in learned_fail}):
         rows = [m for m in learned_fail if m['capability'] == label]
@@ -358,7 +363,7 @@ def main():
             script_boundary_record_counts=dict(Counter(label for s in scripts for label in s['observed_boundaries'])),
             distinct_scripts_with_observed_unsupported=sum(any(p['status']=='unsupported' for p in s['probes']) for s in scripts),
             distinct_scripts_with_target_boundary=sum(any(p['boundary_class']=='target-selection' for p in s['probes']) for s in scripts),
-            new_admissions=0, genuine_re_blockers_demonstrated=0),
+            new_admissions=len(newly_admitted), genuine_re_blockers_demonstrated=0),
         failure_groups=groups, all_magic_failure_groups=all_failure_groups,
         static_script_dependency_counts=dict(Counter(dep for s in scripts for dep in s['capability_dependencies'])),
         story_route=dict(checkpoint=story_checkpoint.relative_to(R).as_posix(), checkpoint_sha256=sha(story_checkpoint.read_bytes()),
@@ -378,11 +383,13 @@ def main():
         frontier=[s for s in scripts if 'target-selection' in old[s['bank'],s['id']]['observed_boundaries']]
         result['target_owner_delta']=dict(previous_target_frontier_scripts=len(frontier),
             scripts_with_target_frontier_remaining=sum('target-selection' in s['observed_boundaries'] for s in frontier),
-            newly_admitted_learned=[m['id'] for m in spells if m['learned_survey'] and m['admitted_learned'] and not original['magic'][m['id']]['admitted_learned']])
+            newly_admitted_learned=newly_admitted)
     write(args.output / 'battle-capability-census.json', result)
     write(args.work / 'preservation.json', after)
+    runtime_summary = ('shared Curse application enabled.' if reviewed_admissions else
+                       'generic BSC target owner enabled; admission predicates and historical outputs unchanged.')
     lines = ['# Battle capability census — '+result['date'], '',
-        'Runtime '+args.implementation_runtime+': generic BSC target owner enabled; admission predicates and historical outputs unchanged.' if args.implementation else 'Runtime remains 0.1.150. No predicates, gameplay, expected outputs or admissions changed.', '',
+        'Runtime '+args.implementation_runtime+': '+runtime_summary if args.implementation else 'Runtime remains 0.1.150. No predicates, gameplay, expected outputs or admissions changed.', '',
         '## Coverage and evidence tiers', '',
         '| Metric | Count |', '|---|---:|']
     for k, v in result['metrics'].items():

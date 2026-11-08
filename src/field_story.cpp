@@ -1252,7 +1252,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 if((battle.actor(slot).u32(0xb8)&0x200000U)&&battle.actor(slot).u64(0x188))throw Unsupported("Incapacitation requires the owned persistent wait-effect release");
                                 return addBattleIncapacitation(battle,slot,[](unsigned){});
                             }
-                            if((pending&0xcU)&&!(pending&~0xfU)){
+                            if((pending&(battleBasicAppliedAilments&~3U))&&!(pending&~battleBasicAppliedAilments)){
                                 if((pending&8U)&&(battle.actor(slot).u32(0xb8)&0x200000U)&&battle.actor(slot).u64(0x188))throw Unsupported("Silence requires the owned persistent wait-effect release");
                                 return addBattleBasicAilments(battle,slot,[](unsigned){});
                             }

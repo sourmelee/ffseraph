@@ -1,7 +1,8 @@
 #pragma once
 #include "battle_state.h"
 namespace seraph {
-// Native AddStatus/ClsStatus branches for Poison, Venom, Blind and Silence.
+inline constexpr std::uint32_t battleBasicAppliedAilments=0x400fU;
+// Native AddStatus for Poison, Venom, Blind, Silence and Curse.
 bool addBattleBasicAilments(BattleState&,unsigned,const std::function<void(unsigned)>& clearWaitEffect={});
 void clearBattleBasicAilments(BattleState&,unsigned);
 // Check only the first unfinished reflection actor when upgrading an old stop.

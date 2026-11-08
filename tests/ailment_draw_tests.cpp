@@ -24,13 +24,13 @@ int main(int argc,char** argv){try{
             check(result==expected,"Complete original animation sequence/tick/position/flip/color");compared=true;++draws;
         }else throw std::runtime_error("Unknown ailment draw row");check(bool(row),"Truncated draw fixture");
     }
-    check(profiles==192&&compared,"Complete basic status draw matrix");const auto assets=prepareBattleHudAssets(argv[2]);unsigned rasters=0,pixels=0;
-    for(int sequence:{0,1,8,9})for(int tick=0;tick<240;++tick){BattleAilmentAnimation d{sequence,tick,{320,120,0},unsigned(tick&1)};
+    check(profiles==192&&compared,"Complete basic status draw matrix");const auto assets=prepareBattleHudAssets(argv[2]);unsigned rasters=0,pixels=0,cursePixels=0;
+    for(int sequence:{0,1,6,8,9})for(int tick=0;tick<240;++tick){BattleAilmentAnimation d{sequence,tick,{320,120,0},unsigned(tick&1)};
         ImagePixels image{640,384,std::vector<std::uint8_t>(640*384*4)};
         for(const auto& cmd:battleBasicAilmentSprites(d,assets.statusAnimation)){check(cmd.texture>=1&&cmd.texture<=4,"Original sysanm3 borrowed image binding");
             drawBattleBasicAilmentSprite(image,assets.images.at(cmd.texture-1).pixels,cmd);}
-        for(unsigned i=3;i<image.rgba.size();i+=4)pixels+=image.rgba[i]!=0;++rasters;
+        for(unsigned i=3;i<image.rgba.size();i+=4)if(image.rgba[i]){++pixels;if(sequence==6)++cursePixels;}++rasters;
     }
-    check(pixels>0&&rasters==960,"Retail overhead status animation produces pixels");
+    check(pixels>0&&cursePixels>0&&rasters==1200,"Retail overhead status animation produces pixels");
     std::cout<<profiles<<" original basic status draw profiles; "<<draws<<" complete read-only requests; "<<rasters<<" retail animation raster samples; "<<pixels<<" nontransparent pixels\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}
