@@ -30,6 +30,21 @@ void assets(const std::filesystem::path& root) {
     require(catalog.loops(0,1) && !catalog.loops(0,2) && !catalog.loops(1,1) && catalog.loops(2,15) && !catalog.loops(2,1) && !catalog.loops(2,199),"Original loop flag table/sentinel behavior");
     const auto select=catalog.load(2,1);require(std::any_of(select->samples.begin(),select->samples.end(),[](auto v){return v!=0;}),"Menu effect decoded to silence");
     require(catalog.load(2,1)==select,"Effect buffer cache lifetime");
+    const auto checkLoop=[&](int id,Soundtrack variant,unsigned start,unsigned end) {
+        const auto bytes=Bytes::load(catalog.path(0,id,variant));
+        const auto clip=decodeVorbis(bytes);
+        const std::atomic<bool> cancelled{false};
+        const auto background=decodeVorbisCancellable(bytes,cancelled);
+        for(const auto* decoded:{&clip,background.get()}) {
+            require(decoded->loop && decoded->loop->start==start && decoded->loop->length==end-start,
+                "Retail BGM loop does not match the original sample interval");
+        }
+    };
+    checkLoop(1,Soundtrack::original,283196,5687782);
+    checkLoop(1,Soundtrack::chiptune,1627932,6582178);
+    checkLoop(31,Soundtrack::original,315619,1704762);
+    checkLoop(31,Soundtrack::chiptune,536828,1926004);
+    require(!select->loop,"Untagged menu effect gained a custom loop interval");
     bool failed=false;try{decodeVorbis(Bytes{{0,1,2,3,4,5}});}catch(const std::exception&){failed=true;}require(failed,"Malformed Ogg accepted");
     failed=false;try{catalog.load(0,999);}catch(const std::exception&){failed=true;}require(failed,"Missing audio guessed as decoded");
     std::cout<<n<<" original Ogg files decoded, "<<frames<<" PCM frames\n";
@@ -76,8 +91,12 @@ void device(const std::filesystem::path& root) {
     output->pause(true);std::this_thread::sleep_for(std::chrono::milliseconds(50));const auto before=output->framesPlayed(0);
     std::this_thread::sleep_for(std::chrono::milliseconds(80));require(before==output->framesPlayed(0),"Paused Windows source continued advancing");
     output->master(0);output->pause(false);std::this_thread::sleep_for(std::chrono::milliseconds(80));require(output->framesPlayed(0)>before,"Muted/resumed source lost playback clock");
-    auto shortLoop=std::make_shared<AudioClip>(*clips[1]);shortLoop->samples.resize(128*shortLoop->channels);output->play(0,shortLoop,true);
+    auto shortLoop=std::make_shared<AudioClip>(*clips[1]);shortLoop->samples.resize(128*shortLoop->channels);
+    output->play(0,shortLoop,true);
     std::this_thread::sleep_for(std::chrono::milliseconds(80));require(output->framesPlayed(0)>shortLoop->frames() && output->playing(0),"Windows loop did not wrap its PCM buffer");
+    auto taggedLoop=std::make_shared<AudioClip>(*shortLoop);taggedLoop->loop=AudioLoop{16,64};
+    output->play(0,taggedLoop,true);
+    std::this_thread::sleep_for(std::chrono::milliseconds(80));require(output->framesPlayed(0)>taggedLoop->frames() && output->playing(0),"Windows loop did not wrap the tagged sample interval");
     for(unsigned n=0;n<3;++n){output->stop(n);require(!output->playing(n),"Windows source retained stopped buffers");}
     std::cout<<"Windows device playback/pause/mute/stop check passes\n";
 }

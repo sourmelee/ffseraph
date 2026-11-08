@@ -1,22 +1,43 @@
 #include "audio_assets.h"
-#include <cstdlib>
+#include <algorithm>
+#include <charconv>
+#include <cctype>
 #include <limits>
+#include <string_view>
 #define STB_VORBIS_NO_STDIO
 #define STB_VORBIS_NO_PUSHDATA_API
 #include "../third_party/stb/stb_vorbis.c"
 
 namespace seraph {
-AudioClip decodeVorbis(const Bytes& b) {
-    if(b.data.size()>std::size_t(INT_MAX))throw Unsupported("Compressed audio exceeds decoder input limit");
-    short* pcm=nullptr;int channels=0,rate=0;
-    const int frames=stb_vorbis_decode_memory(b.data.data(),int(b.data.size()),&channels,&rate,&pcm);
-    std::unique_ptr<short,decltype(&std::free)> owned(pcm,&std::free);
-    if(frames<=0 || !pcm || (channels!=1 && channels!=2) || rate<8000 || rate>192000)
-        throw Unsupported("Original Ogg audio could not be decoded");
-    AudioClip result;result.rate=unsigned(rate);result.channels=unsigned(channels);
-    result.samples.assign(pcm,pcm+std::size_t(frames)*unsigned(channels));return result;
+namespace {
+std::optional<AudioLoop> readLoop(stb_vorbis* decoder,std::size_t frames) {
+    // The retail preview extracts carry the original mtxs sample interval as Vorbis tags.
+    const auto comments=stb_vorbis_get_comment(decoder);
+    std::optional<unsigned> start,length;
+    constexpr std::string_view startTag="LOOPSTART=",lengthTag="LOOPLENGTH=";
+    const auto matches=[](std::string_view comment,std::string_view tag) {
+        return comment.size()>=tag.size() && std::equal(tag.begin(),tag.end(),comment.begin(),
+            [](char a,unsigned char b){return a==std::toupper(b);});
+    };
+    for(int i=0;i<comments.comment_list_length;++i) {
+        std::string_view comment=comments.comment_list[i];
+        const bool isStart=matches(comment,startTag);
+        if(!isStart && !matches(comment,lengthTag))continue;
+        auto& entry=isStart?start:length;
+        comment.remove_prefix(isStart?startTag.size():lengthTag.size());
+        unsigned value=0;
+        const auto end=comment.data()+comment.size();
+        const auto result=std::from_chars(comment.data(),end,value);
+        if(entry || result.ec!=std::errc{} || result.ptr!=end)throw Unsupported("Invalid Ogg loop tag");
+        entry=value;
+    }
+    if(!start && !length)return {};
+    if(!start || !length || *length==0 || *start>=frames)
+        throw Unsupported("Ogg loop interval exceeds decoded audio");
+    // The original reader trims the tail only when the tagged end precedes EOF.
+    return AudioLoop{*start,unsigned(std::min<std::size_t>(*length,frames-*start))};
 }
-std::shared_ptr<const AudioClip> decodeVorbisCancellable(const Bytes& b,const std::atomic<bool>& cancelled) {
+std::optional<AudioClip> decode(const Bytes& b,const std::atomic<bool>& cancelled) {
     if(cancelled.load())return {};
     if(b.data.size()>std::size_t(INT_MAX))throw Unsupported("Compressed audio exceeds decoder input limit");
     int error=0;std::unique_ptr<stb_vorbis,decltype(&stb_vorbis_close)> decoder(
@@ -24,17 +45,28 @@ std::shared_ptr<const AudioClip> decodeVorbisCancellable(const Bytes& b,const st
     if(!decoder)throw Unsupported("Original Ogg audio could not be opened");
     const auto info=stb_vorbis_get_info(decoder.get());
     if((info.channels!=1 && info.channels!=2) || info.sample_rate<8000 || info.sample_rate>192000)throw Unsupported("Unsupported Ogg channel/rate");
-    auto clip=std::make_shared<AudioClip>();clip->rate=info.sample_rate;clip->channels=unsigned(info.channels);
+    AudioClip clip;clip.rate=info.sample_rate;clip.channels=unsigned(info.channels);
     std::array<short,8192> block{};
     while(!cancelled.load()) {
         const auto count=stb_vorbis_get_samples_short_interleaved(decoder.get(),info.channels,block.data(),int(block.size()));
         if(!count) {
-            if(stb_vorbis_get_error(decoder.get()) || clip->samples.empty())throw Unsupported("Original Ogg audio decode failed");
+            if(stb_vorbis_get_error(decoder.get()) || clip.samples.empty())throw Unsupported("Original Ogg audio decode failed");
+            clip.loop=readLoop(decoder.get(),clip.frames());
             return clip;
         }
-        if(clip->samples.size()+std::size_t(count)*clip->channels>128U*1024*1024)throw Unsupported("Decoded music exceeds PCM ownership limit");
-        clip->samples.insert(clip->samples.end(),block.begin(),block.begin()+std::size_t(count)*clip->channels);
+        if(clip.samples.size()+std::size_t(count)*clip.channels>128U*1024*1024)throw Unsupported("Decoded music exceeds PCM ownership limit");
+        clip.samples.insert(clip.samples.end(),block.begin(),block.begin()+std::size_t(count)*clip.channels);
     }
     return {};
+}
+}
+AudioClip decodeVorbis(const Bytes& b) {
+    const std::atomic<bool> cancelled{false};
+    return std::move(*decode(b,cancelled));
+}
+std::shared_ptr<const AudioClip> decodeVorbisCancellable(const Bytes& b,const std::atomic<bool>& cancelled) {
+    auto clip=decode(b,cancelled);
+    if(!clip)return {};
+    return std::make_shared<AudioClip>(std::move(*clip));
 }
 }

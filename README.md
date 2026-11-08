@@ -2,14 +2,19 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.176**.
-Current checkpoint notes updated 2026-11-07.
+Started 2026-09-19. Native reconstruction version **0.1.179**.
+Current checkpoint notes updated 2026-11-08.
 
 **Opening Preview has 30 numbered saves.** Save and Load use the in-game window
 style and share keyboard and mouse paging. The Debug save has its own entry.
-The Android route reaches Manatoise in Northern Cave. See
-[save controls](docs/MENU_SYSTEM.md) and the
-[cave milestone](reports/actor-parameters-milestone-175.md).
+Both retail launchers can load each other's numbered saves and Quick Save.
+Field and battle music use the original sample loop points in both soundtrack
+modes. See [save controls](docs/MENU_SYSTEM.md) and the
+[audio and save milestone](reports/preview-audio-save-milestone-179.md).
+
+**The current story checkpoint is Save 7.** Elgo joins the party and the route
+returns to the world map outside Northern Cave. See the
+[cave milestone](reports/cave-dialogue-milestone-178.md).
 
 **Lux's reunion is playable.** Visit Diana's house and return to town to
 reunite the party. The new relative actor commands complete the scene and

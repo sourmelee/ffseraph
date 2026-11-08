@@ -30,9 +30,17 @@ public:
         if(n>=3 || !clip || !clip->frames() || clip->samples.size()>UINT32_MAX/2)throw Unsupported("Invalid Windows audio clip");
         WAVEFORMATEX format{};format.wFormatTag=WAVE_FORMAT_PCM;format.nChannels=WORD(clip->channels);format.nSamplesPerSec=clip->rate;
         format.wBitsPerSample=16;format.nBlockAlign=WORD(2*clip->channels);format.nAvgBytesPerSec=format.nSamplesPerSec*format.nBlockAlign;
-        IXAudio2SourceVoice* fresh=nullptr;checked(engine_->CreateSourceVoice(&fresh,&format),"Audio voice creation failed");
         XAUDIO2_BUFFER buffer{};buffer.AudioBytes=UINT32(clip->samples.size()*2);buffer.pAudioData=reinterpret_cast<const BYTE*>(clip->samples.data());
         buffer.Flags=XAUDIO2_END_OF_STREAM;buffer.LoopCount=loop?XAUDIO2_LOOP_INFINITE:0;
+        if(clip->loop) {
+            const auto [start,length]=*clip->loop;
+            if(!length || start>=clip->frames() || length>clip->frames()-start)
+                throw Unsupported("Invalid Windows audio loop interval");
+            // Play the intro once and skip the tail beyond the original loop end.
+            buffer.PlayLength=start+length;
+            if(loop){buffer.LoopBegin=start;buffer.LoopLength=length;}
+        }
+        IXAudio2SourceVoice* fresh=nullptr;checked(engine_->CreateSourceVoice(&fresh,&format),"Audio voice creation failed");
         try {checked(fresh->SubmitSourceBuffer(&buffer),"Audio buffer submission failed");stop(n);checked(fresh->Start(),"Audio voice start failed");}
         catch(...) {fresh->DestroyVoice();throw;}
         voices_[n]=fresh;clips_[n]=std::move(clip);

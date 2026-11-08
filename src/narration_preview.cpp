@@ -184,7 +184,7 @@ void prepareBattleArt() {
 }
 void writeStopReport(std::ostream& out) {
     if(!story)return;
-    out<<"FFSeraph 0.1.178\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
+    out<<"FFSeraph 0.1.179\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(effectiveSoundtrack()==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
@@ -332,7 +332,7 @@ void refreshSlots() {
 std::filesystem::path quickSavePath(){return saveDirectory/"quick-save.ffs";}
 void refreshQuickSave(){
     front.hasQuickSave=false;quickSaveValid=false;if(saveDirectory.empty())return;
-    try{front.hasQuickSave=std::filesystem::exists(quickSavePath());if(front.hasQuickSave){const auto c=readStoryCheckpoint(quickSavePath());quickSaveValid=c.assets==checkedAssets()&&c.layout==layoutFingerprint();}}catch(const std::exception&){}
+    try{front.hasQuickSave=std::filesystem::exists(quickSavePath());if(front.hasQuickSave){const auto c=readStoryCheckpoint(quickSavePath());quickSaveValid=c.layout==layoutFingerprint()&&storyReplayAssetsMatch(c.assets,checkedAssets(),StoryReplayAssets::retailPreviews);}}catch(const std::exception&){}
 }
 std::uint64_t checkedAssets(){if(!assetFingerprint)assetFingerprint=storyAssetFingerprint(root);return *assetFingerprint;}
 void openMenu(FrontPage page) {
@@ -384,7 +384,7 @@ void activateMenu(HWND window) {
             else if(front.hasGame && row==3){front.open(FrontPage::game);heldKeys.fill(false);updateAudioPause();}
             else if(front.hasQuickSave&&row==(front.hasGame?4:3)){
                 if(!quickSaveValid){frontNotice="This Quick Save needs compatible game data and text layout.";return;}
-                replay=std::make_unique<StoryReplay>(readStoryCheckpoint(quickSavePath()),checkedAssets(),layoutFingerprint(),root,configureStory);
+                replay=std::make_unique<StoryReplay>(readStoryCheckpoint(quickSavePath()),checkedAssets(),layoutFingerprint(),root,configureStory,StoryReplayAssets::retailPreviews);
                 loadingReturn=FrontPage::title;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
             }
             else if(window)DestroyWindow(window);
@@ -402,7 +402,7 @@ void activateMenu(HWND window) {
                 front.slot=row;if(saveSlots[row].exists){front.open(FrontPage::overwrite);front.row=1;}else saveSlot(row);}
             else {
                 if(!saveSlots[row].valid){frontNotice=saveSlots[row].exists?"This save cannot be loaded by this version.":"No game has been saved in this slot yet.";return;}
-                replay=std::make_unique<StoryReplay>(readStoryCheckpoint(slotPath(row)),checkedAssets(),layoutFingerprint(),root,configureStory);loadingReturn=FrontPage::load;loadingRow=row;
+                replay=std::make_unique<StoryReplay>(readStoryCheckpoint(slotPath(row)),checkedAssets(),layoutFingerprint(),root,configureStory,StoryReplayAssets::retailPreviews);loadingReturn=FrontPage::load;loadingRow=row;
                 front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
             }
         }else if(page==FrontPage::overwrite) {
@@ -552,7 +552,7 @@ void draw(HDC dc,int w,int h) {
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
     if(display.debug) {
-    g.DrawString(L"FFSeraph 0.1.178",-1,&heading,Gdiplus::PointF(20,12),&white);
+    g.DrawString(L"FFSeraph 0.1.179",-1,&heading,Gdiplus::PointF(20,12),&white);
     const auto audioStatus=!front.playing()?audioMuted?L"Muted":L"Volume "+std::to_wstring(audioVolume)+L"%":!audioError.empty()?audio?L"Music unavailable":L"Audio unavailable":audio?audioMuted?L"Muted":L"Audio "+std::to_wstring(audioVolume)+L"%":L"Audio off";
     g.DrawString(audioStatus.c_str(),-1,&body,Gdiplus::PointF(760,10),&muted);
     const std::wstring style=(effectiveSoundtrack()==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
@@ -1040,7 +1040,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
     } catch(const std::exception& e) {if(front.playing()){stopped=e.what();paused=true;retainStopReport();}else frontNotice=e.what();std::cerr<<e.what()<<'\n';}
     return DefWindowProcW(window,message,wp,lp);
 }
-void frontendTest(HWND window,const std::filesystem::path& directory) {
+void frontendTest(HWND window,const std::filesystem::path& directory,const std::filesystem::path& alternateAssets) {
     const auto check=[](bool ok,const char* why){if(!ok)throw std::runtime_error(why);};
     const auto key=[&](WPARAM code){SendMessageW(window,WM_KEYDOWN,code,0);SendMessageW(window,WM_KEYUP,code,0);};
     const auto tick=[&]{SendMessageW(window,WM_TIMER,1,0);};
@@ -1138,6 +1138,44 @@ void frontendTest(HWND window,const std::filesystem::path& directory) {
         polls=0;while(front.page==FrontPage::loading && polls++<10000)tick();
         check(front.playing() && story->frame==533 && !story->retainedBoundary,"Real 0.1.97 desktop save did not load through the verified upgrade");
     }
+    if(!alternateAssets.empty()) {
+        const auto sourceRoot=root;
+        const auto sourceHash=checkedAssets();
+        const auto sourceSlot=slotPath(5);
+        std::filesystem::copy_file(slotPath(2),sourceSlot);
+        const auto sourceBytes=Bytes::load(sourceSlot).data;
+        const auto selectAssets=[&](const std::filesystem::path& assets) {
+            root=assets;assetFingerprint.reset();
+            fieldConstants=Bytes::load(root/"field_constant.dat");
+        };
+        const auto finishLoad=[&] {
+            unsigned attempts=0;
+            while(front.page==FrontPage::loading && attempts++<10000)tick();
+            check(front.playing() && story->assetsRoot()==root && storyStateFingerprint(*story)==savedState,
+                "Cross-launcher replay did not publish the same gameplay state using the selected assets");
+        };
+        selectAssets(alternateAssets);
+        const auto alternateHash=checkedAssets();
+        check(alternateHash!=sourceHash,"Cross-launcher test requires different asset fingerprints");
+        openMenu(FrontPage::load);front.row=5;key(VK_RETURN);finishLoad();
+        key(VK_F5);front.row=6;key(VK_RETURN);
+        const auto mobileSlot=slotPath(6);
+        const auto mobileSave=readStoryCheckpoint(mobileSlot);
+        check(mobileSave.assets==alternateHash && mobileSave.state==savedState,"Save after switching launchers used the wrong assets or state");
+        std::filesystem::copy_file(mobileSlot,quickSavePath());
+        selectAssets(sourceRoot);
+        front.open(FrontPage::title);refreshQuickSave();
+        check(front.hasQuickSave && quickSaveValid,"Quick Save from the alternate launcher is unavailable");
+        front.row=front.hasGame?4:3;key(VK_RETURN);finishLoad();
+        auto damaged=mobileSave;damaged.state^=1;writeStoryCheckpoint(quickSavePath(),damaged);
+        const auto* verified=story.get();
+        front.open(FrontPage::title);refreshQuickSave();front.row=4;key(VK_RETURN);
+        polls=0;while(front.page==FrontPage::loading && polls++<10000)tick();
+        check(front.page==FrontPage::title && !frontNotice.empty() && story.get()==verified,
+            "Failed cross-launcher verification replaced the active game");
+        check(Bytes::load(sourceSlot).data==sourceBytes,"Cross-launcher load changed the source save");
+        std::cout<<"FRONTEND_PORTABLE: Android numbered save to Mobile and Mobile Quick Save to Android pass\n";
+    }
     std::cout<<"FRONTEND: title idle, keyboard/mouse, New Game, 30 normal slots and separate Debug save, overwrite/cancel, disk load, failed/cancelled candidate, saved options and pause/resume pass\n";
 }
 #include "../tests/menu_system_frontend_smoke.h"
@@ -1153,7 +1191,7 @@ int wmain(int argc,wchar_t** argv) {
     int result=0;
     try {
         root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory,stateReport,debugSource,debugOutput;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
-        bool systemMenuSmoke=false,rowMenuSmoke=false,abilityMenuSmoke=false,jobMenuSmoke=false;std::filesystem::path menuTownSource,menuWorldSource;int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;unsigned benchmarkFrames=0;
+        bool systemMenuSmoke=false,rowMenuSmoke=false,abilityMenuSmoke=false,jobMenuSmoke=false;std::filesystem::path menuTownSource,menuWorldSource,alternateTestAssets;int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;unsigned benchmarkFrames=0;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
             const std::wstring option=argv[i];
@@ -1167,6 +1205,7 @@ int wmain(int argc,wchar_t** argv) {
             if(option==L"--snapshot") {output=argv[i+1];continue;}
             if(option==L"--state-report") {stateReport=argv[i+1];continue;}
             if(option==L"--frontend-test") {frontendDirectory=argv[i+1];continue;}
+            if(option==L"--alternate-test-assets") {alternateTestAssets=argv[i+1];continue;}
             if(option==L"--system-menu-test") {frontendDirectory=argv[i+1];systemMenuSmoke=true;continue;}
             if(option==L"--row-menu-test") {frontendDirectory=argv[i+1];rowMenuSmoke=true;continue;}
             if(option==L"--ability-menu-test") {frontendDirectory=argv[i+1];abilityMenuSmoke=true;continue;}
@@ -1248,7 +1287,7 @@ int wmain(int argc,wchar_t** argv) {
             };
             const bool desktopLayout=c.layout==layoutFingerprint();
             const std::function<void(FieldStoryRuntime&)> replayLayout=desktopLayout?std::function<void(FieldStoryRuntime&)>(configureStory):configure;
-            StoryReplay load(c,storyAssetFingerprint(root),desktopLayout?layoutFingerprint():10,root,replayLayout);while(!load.step()){}
+            StoryReplay load(c,storyAssetFingerprint(root),desktopLayout?layoutFingerprint():10,root,replayLayout,StoryReplayAssets::retailPreviews);while(!load.step()){}
             const auto restored=load.checkpoint();story=load.take();if(!automaticCapture && !desktopLayout)configureStory(*story);
             scene=&story->scene;journal=restored.journal;frame=story->frame;storySeed=restored.seed;stopped=restored.boundary;paused=!stopped.empty();
             if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);prepareBattleArt();
@@ -1292,10 +1331,10 @@ int wmain(int argc,wchar_t** argv) {
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
-            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.178",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
+            auto window=CreateWindowW(type.lpszClassName,L"FFSeraph 0.1.179",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
-            if(frontendDirectory){if(jobMenuSmoke)jobMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(abilityMenuSmoke)abilityMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(rowMenuSmoke)rowMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(systemMenuSmoke)systemMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else frontendTest(window,*frontendDirectory);DestroyWindow(window);}
+            if(frontendDirectory){if(jobMenuSmoke)jobMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(abilityMenuSmoke)abilityMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(rowMenuSmoke)rowMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(systemMenuSmoke)systemMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else frontendTest(window,*frontendDirectory,alternateTestAssets);DestroyWindow(window);}
             else {ShowWindow(window,SW_SHOW);display.applyFullscreen(window);UpdateWindow(window);MSG msg;BOOL status;
             while((status=GetMessageW(&msg,nullptr,0,0))>0) {TranslateMessage(&msg);DispatchMessageW(&msg);}
             if(status<0) throw std::runtime_error("Window loop failed");

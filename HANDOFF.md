@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.179 — BGM loop points and shared preview saves
+
+Both Opening Preview launchers verify numbered saves and Quick Save made
+with either of the two stock asset sets. The loaded session uses the selected
+launcher’s assets. Original and Chiptune BGM keep their own intro and loop
+points. Save 7 remains the world-map checkpoint outside Northern Cave.
+See [the audio and save milestone](reports/preview-audio-save-milestone-179.md).
+
 ## Current 0.1.178 — Elgo's introduction and the cave exit
 
 The Android continuation from Save 6 assigns Elgo's name, runs the

@@ -5,9 +5,11 @@
 #include <atomic>
 
 namespace seraph {
+struct AudioLoop {unsigned start=0,length=0;};
 struct AudioClip {
     unsigned rate=0,channels=0;
     std::vector<std::int16_t> samples;
+    std::optional<AudioLoop> loop;
     std::size_t frames() const {return channels?samples.size()/channels:0;}
 };
 AudioClip decodeVorbis(const Bytes&);
