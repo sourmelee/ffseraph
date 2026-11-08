@@ -157,10 +157,13 @@ Step ScriptMachine::step(State& s) {
     case 8: {
         require(p,12); auto dstType=bytes_.u8(p+1); auto dst=bytes_.be32(p+2);
         auto operation=bytes_.u8(p+6); auto srcType=bytes_.u8(p+7); auto src=bytes_.be32(p+8);
-        if (dstType!=3 && (dstType!=2 || !s.actorParameterWrite)) throw Unsupported("BSC_SetValue type " + std::to_string(dstType));
+        if (dstType!=3 && (dstType!=2 || !s.actorParameterWrite) && (dstType!=6 || !s.otherValueWrite))
+            throw Unsupported("BSC_SetValue type " + std::to_string(dstType));
         auto a=value(s,dstType,dst), b=value(s,srcType,src);
         auto result=calculate(operation,a,b);
-        if(dstType==3)s.variables[dst]=result;else s.actorParameterWrite(s.selectedSlot,dst,result);
+        if(dstType==3)s.variables[dst]=result;
+        else if(dstType==6)s.otherValueWrite(dst,result);
+        else s.actorParameterWrite(s.selectedSlot,dst,result);
         out.next=p+12; out.detail="battle variable " + std::to_string(dst) + " = " + std::to_string(result); break;
     }
     case 9: {

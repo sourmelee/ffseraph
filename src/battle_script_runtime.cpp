@@ -3,6 +3,7 @@
 #include "battle_script_revival.h"
 #include "battle_script_physical.h"
 #include "battle_spells.h"
+#include "field_runtime.h"
 #include <algorithm>
 
 namespace seraph {
@@ -14,6 +15,49 @@ namespace {
 constexpr unsigned frameBase=0x81cc,frameSize=0x2c;
 constexpr std::array<unsigned,10> statusOffsets={0xb4,0xb8,0x70,0x74,0x78,0x7c,0x84,0x1a4,0x1a8,0x94};
 constexpr std::array<unsigned,4> byteFlagOffsets={0x6e0c,0x6e7b,0x6e7c,0x6e7d};
+// BSC_GetOtherValue / BSC_SetOtherValue. The stolen item and gil are in
+// reverse order in memory. The read-only cases below never write these words.
+unsigned otherValueOffset(std::uint32_t key) {
+    switch(key) {
+    case 1:return 0x7e04;
+    case 2:return 0x7e08;
+    case 3:return 0x7e0c;
+    case 4:return 0x7e14;
+    case 5:return 0x7e10;
+    case 0x33:return 0x7dc0;
+    case 100:return 0x8bc4;
+    default:return 0;
+    }
+}
+std::int32_t averageLevel(const BattleState& b,unsigned begin,unsigned end) {
+    std::int32_t total=0,count=0;
+    for(unsigned slot=begin;slot<end;++slot) {
+        const auto a=b.actor(slot);
+        if(a.u8(0) && !(a.u8(0xb4)&0xc0)) {
+            total=fieldCalculate(total,1,a.i32(0x28));++count;
+        }
+    }
+    return count?total/count:0;
+}
+std::int32_t& wallet(FieldMoney* money) {
+    if(!money || money->side>=money->wallets.size())throw Unsupported("BSC money requires the active wallet owner");
+    return money->wallets[money->side];
+}
+std::int32_t otherValue(const BattleState& b,unsigned partySlots,FieldMoney* money,std::uint32_t key) {
+    const auto v=b.view();
+    if(const auto offset=otherValueOffset(key))return v.i32(offset);
+    switch(key) {
+    case 0:return wallet(money);
+    case 0x32:return v.i32(0x7de0);
+    case 0x34:return v.i32(0x7de0)?std::int32_t(std::int64_t(v.i32(0x7dc0))/v.i32(0x7de0)):0;
+    case 0x65:return v.i32(0x7e9c);
+    case 0x66:return averageLevel(b,0,partySlots+1); // Original inclusive g_ActivePartyCount bound.
+    case 0x67:return averageLevel(b,5,13);
+    case 0x68:return v.i32(0x7dfc);
+    case 0x69:return v.i32(0x7e00);
+    default:return 0;
+    }
+}
 void loaded(const BattleScriptBuffer& script) {
     if(!script.references || script.bytes.data.empty())
         throw Unsupported("Battle script requires the actual loaded BufferControl owner");
@@ -170,12 +214,19 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         if(!work.cursor) return false;
         const auto bounds=section(script.bytes,v.u32(at));
         work.state=snapshot(b,partySlots,top,visuals.actorFields);
+        work.state.externalValueRead=[&b,partySlots,money=visuals.money](unsigned bank,std::uint32_t key)->std::optional<std::int32_t>{
+            if(bank!=6)return {};
+            return otherValue(b,partySlots,money,key);
+        };
+        work.state.otherValueWrite=[&b,money=visuals.money](std::uint32_t key,std::int32_t value) {
+            if(key==0)wallet(money)=std::clamp(value,0,99999999);
+            else if(const auto offset=otherValueOffset(key))b.view().put32(offset,std::uint32_t(value));
+        };
         work.state.actorAnimation=visuals.animation;work.state.paletteFade=visuals.paletteFade;work.state.paletteNormal=visuals.paletteNormal;
         if(visuals.effect)work.state.actorEffect=[&b,at,effect=visuals.effect](unsigned mode,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
             const auto frame=b.view();effect(frame.i32(at+0x1c),frame.i32(at+0x20),mode,hitOnly,kind,id,variant,priority);
         };
         if(visuals.scriptedRevival||visuals.scriptedPhysical||visuals.scriptedStrikes||visuals.boostJump||visuals.dragoonJump){
-            work.state.externalValueRead=[&b](unsigned bank,std::uint32_t key)->std::optional<std::int32_t>{if(bank==6&&key==101)return b.view().i32(0x7e9c);return {};};
             if(visuals.scriptedRevival){
             work.state.actorParameterRead=[&b](int k,std::uint32_t key)->std::optional<std::int32_t>{if(std::uint32_t(k)>=13)return 0;if(key==5)return b.actor(unsigned(k)).i32(0x30);return battleScriptActorParameter(b,k,key);};
             work.state.actorParameterWrite=[&b,wait=visuals.waitAnimation](int k,std::uint32_t key,std::int32_t value){if(key==5)setBattleScriptRevivalHP(b,k,value,wait);else setBattleScriptActorParameter(b,k,key,value);};
@@ -234,6 +285,8 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         try {
             if(opcode==0xfe && work.state.scriptMode==100)
                 throw Unsupported("Native mode100 END_TURN owner-turn reset is not integrated");
+            if(visuals.retainOtherValueBoundary && opcode==8 && script.bytes.u8(pc+1)==6)
+                throw Unsupported("BSC_SetValue type 6");
             const auto before=work.state;const auto step=work.machine->step(work.state);
             sync(work.state,before,b,at);trace.next=step.next;trace.outcome=step.outcome;
             trace.selectedAfter=work.state.selectedSlot;trace.completed=true;++work.instructions;work.cursor=step.next;

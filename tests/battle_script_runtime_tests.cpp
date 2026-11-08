@@ -1,4 +1,5 @@
 #include "battle_script_runtime.h"
+#include "field_runtime.h"
 #include <algorithm>
 #include <iostream>
 #include <random>
@@ -182,6 +183,38 @@ void unsupportedEndAndInstructionRetention() {
     auto expected=b;expected.actor(5).put32(0x19c,0);expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,0xfe);work={};
     require(!execNativeBattleScript(work,b,bytes,persistent,5) && b.words==expected.words,"Mode0 END_TURN must clear owner turn count before real pop");
 }
+void otherValueBank() {
+    Bytes program;
+    const auto calc=[&](unsigned bank,unsigned key,unsigned operation,unsigned sourceBank,unsigned value){
+        const auto at=unsigned(program.data.size());program.data.resize(at+12);
+        program.data[at]=8;program.data[at+1]=std::uint8_t(bank);be(program,at+2,key);
+        program.data[at+6]=std::uint8_t(operation);program.data[at+7]=std::uint8_t(sourceBank);be(program,at+8,value);
+    };
+    calc(6,4,0,0,0); // The captured stolen-item reset.
+    calc(6,5,1,0,25);
+    calc(6,2,0,6,5);
+    calc(6,0,2,0,125);
+    calc(6,100,0,0,0xffffffffU);
+    calc(6,0x32,0,0,3); // Read-only time unit.
+    calc(3,2,0,6,0x34);
+    calc(3,3,0,6,0x66);
+    calc(3,4,0,6,0x67);
+    calc(3,5,0,6,99); // Unassigned keys read zero.
+    program.data.push_back(0xff);
+    const auto code=script(program.data);auto b=image();auto v=b.view();
+    b.actor(0).put32(0x28,14);b.actor(5).put32(0x28,8);
+    v.put32(0x7e14,51);v.put32(0x7e10,15);v.put32(0x7de0,6);v.put32(0x7dc0,24);
+    require(startNativeBattleScript(b,code,0,5,0,0),"Other value script did not start");
+    FieldMoney money{{99,100},1};BattleScriptVisualServices services;services.money=&money;
+    BattleScriptRuntimeWork work;BattlePersistentState persistent;
+    require(!execNativeBattleScript(work,b,code,persistent,5,{},{},{},services) && work.instructions==11 &&
+        v.i32(0x7e14)==0 && v.i32(0x7e10)==40 && v.i32(0x7e08)==40 && v.i32(0x8bc4)==-1 &&
+        v.i32(0x7de0)==6 && money.wallets==std::array<std::int32_t,2>{99,0} && !persistent.random.used(),
+        "Other bank wrote the wrong results, wallet or clock");
+    require(battleScriptVariable(b,2)==4 && battleScriptVariable(b,3)==11 &&
+        battleScriptVariable(b,4)==8 && battleScriptVariable(b,5)==0,
+        "Other bank derived values do not match the native VM");
+}
 void nativeGuardsAndUnboundedRun() {
     BattlePersistentState persistent;BattleScriptRuntimeWork work;BattleScriptBuffer absent;auto b=image();const auto empty=b.words;
     require(!execNativeBattleScript(work,b,absent,persistent,5) && b.words==empty,"Empty stack must return before touching the unloaded buffer");
@@ -342,9 +375,9 @@ void retailVictoryByteSequence(const char* root) {
 int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
-        unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();
+        unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();otherValueBank();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
-        std::cout<<"9 grouped source/frame/actor/banks/end/retention contracts, 0 failures; no new ARM vectors\n";
+        std::cout<<"10 grouped source/frame/actor/banks/end/retention contracts, 0 failures; no new ARM vectors\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

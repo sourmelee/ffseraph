@@ -3,6 +3,8 @@
 
 namespace seraph {
 inline constexpr std::uint64_t nativeBattleScriptBufferHandle=1;
+inline constexpr const char* battleScriptOtherValueLegacyReason=": BSC_SetValue type 6: formation ";
+struct FieldMoney;
 struct BattleScriptInstruction {
     std::size_t pc=0,next=0;
     unsigned opcode=0;
@@ -28,6 +30,8 @@ void setBattleScriptActorFlag(BattleState&,int selected,int key,bool);
 std::optional<std::int32_t> battleScriptActorParameter(const BattleState&,int selected,std::uint32_t key);
 void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,std::int32_t);
 struct BattleScriptVisualServices {
+    FieldMoney* money=nullptr;
+    bool retainOtherValueBoundary=false;
     bool genericTargets=false; // Explicit contract owner; false retains the archived adapter.
     std::function<std::optional<unsigned>()> cursorEnemyTarget;
     int dragoonJump=0; // Exact ordinary Jump takeoff822 and landing823 frames.

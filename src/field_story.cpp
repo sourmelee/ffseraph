@@ -1286,6 +1286,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.actorOrder=[this](int k,unsigned order){setBattleScriptActorOrder(battle,k,order,5,battleModels,*scene.effects);};
                         visuals.paletteEffect=[this](int k,unsigned who,unsigned kind,unsigned color){setBattleScriptPaletteEffect(battle,k,who,kind,color,battleModels,*scene.effects,resources.palette.controllers);};
                         visuals.waitAnimation=[this](unsigned slot){setBattleWaitAnimation(battle,battle.actor(slot),battleModels.at(slot),resources.palette.controllers);};
+                        visuals.money=scene.money?&*scene.money:nullptr;
+                        visuals.retainOtherValueBoundary=legacyBoundaryValidation_.find(battleScriptOtherValueLegacyReason)!=std::string::npos;
                         visuals.retainEnemyMagicRequestBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos;
                         visuals.animation=[this](int slot,unsigned sequence,bool reverse){
                             if(legacyBoundaryValidation_.find(" opcode=21 ")!=std::string::npos)

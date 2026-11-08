@@ -267,6 +267,7 @@ struct State {
     std::function<void(int,unsigned)> paletteNormal;
     std::function<void(unsigned,bool,unsigned,int,unsigned,unsigned)> actorEffect;
     std::function<std::optional<std::int32_t>(unsigned,std::uint32_t)> externalValueRead;
+    std::function<void(std::uint32_t,std::int32_t)> otherValueWrite;
     std::function<void(unsigned)> targetSave,targetLoad;
     std::function<void(int,unsigned,unsigned,int)> attackModifiers;
     std::function<void(int)> clearAttackModifiers;

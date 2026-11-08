@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.181 — BSC result values
+
+The shared battle script bank 6 now owns battle-result and wallet values.
+Manual stop 233 verifies and advances through the stolen-item reset. Its
+next boundary is the original Steal query for enemy parameter 111. The
+battle census retains 67 learned admissions and 111 menu entries. See
+the [BSC value-bank milestone](reports/bsc-other-values-milestone-181.md).
+
 ## Current 0.1.180 — manual stop triage and artwork overrides
 
 Both retail launchers load saves with artwork replacements while retaining

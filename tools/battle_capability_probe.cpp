@@ -107,7 +107,9 @@ int main(int argc,char** argv){try{
    const unsigned owner=bank==0?5:0;auto a=b.actor(owner);a.put32(0x41c,0);a.put32(0x434,bank==0?0:4);a.put64(0x448,battleActorHandle(bank==0?0:5));
    if(profile==1){a.put32(0x30,1);a.put32(0x19c,5);b.actor(1).put32(0xb4,b.actor(1).u32(0xb4)|0x80U);b.actor(1).put32(0x30,0);}
    if(profile==2){a.put32(0x19c,20);a.put32(0x1a4,0x182);a.put32(0xb4,a.u32(0xb4)|0x400U);}
+   auto money=source->scene.money;
    BattleScriptRuntimeWork work;BattleScriptVisualServices v;v.actorFields=true;v.genericTargets=genericTargets;
+   if(money)v.money=&*money;
    v.cursorEnemyTarget=[&]()->std::optional<unsigned>{const auto ids=battleTargetIDs(b,5,4,4,source->battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};
    // Bind the same exact frame predicates as field_story.cpp. Scene services
    // stop explicitly at the first dependency; they are never silently mocked.
