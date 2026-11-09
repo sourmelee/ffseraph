@@ -1,5 +1,14 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.198 — battle defeat and Crystal Chamber aftermath
+
+The shared defeat phase shows the original message, waits, fades, and
+releases battle ownership. Watchbeast's authored defeat returns to the
+field and the ordinary campaign reaches Map 1400. The next stop is actor
+queue command 7 at frame 102461. See the
+[milestone](reports/watchbeast-defeat-milestone-198.md) for replay checkpoints
+and the ordinary Game Over verification.
+
 ## Current 0.1.197 — shared physical magic in the Watchbeast battle
 
 Blaze finishes against the full party through the existing formula-8 and

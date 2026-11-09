@@ -1,19 +1,41 @@
 #include "battle_end.h"
 #include "battle_appearance.h"
+#include "battle_message.h"
 #include "battle_startup.h"
 #include <algorithm>
 #include <limits>
 
 namespace seraph {
 namespace {
-void startBattleExitFade(BattleImageView v) {
+void startBattleExitFade(BattleImageView v,int frames) {
     if(v.u32(0x7dec)&0x800U) return;
-    v.put32(0xbc,15);v.put32(0xc0,15);
+    v.put32(0xbc,frames);v.put32(0xc0,frames);
     v.put32(0xb4,0);v.put32(0xb8,255);
     v.put32(0xac,255);v.put32(0xb0,255);
     v.put32(0xa8,(v.u32(0xa8)&~15U)|3U);
     v.put32(0x7df4,v.u32(0x7df4)|0x20U);
 }
+}
+void stepBattleScheduleDefeat(BattleState& b,const std::function<std::string(int)>& systemMessage) {
+    auto v=b.view();
+    if(v.i32(0x6dfc)!=4) throw Unsupported("BattleScaduleLose requires phase4");
+    switch(v.i32(0x6e00)) {
+    case 0:
+        if(!systemMessage) throw Unsupported("BattleScaduleLose requires the defeat message");
+        startBattleTopMessage(b,systemMessage(0xfd),-1);
+        v.put8(0x38,1);v.put32(0x3c,0x01100020);v.put32(0x40,10);
+        v.put32(0x7df4,v.u32(0x7df4)|1U);
+        v.put32(0x6e00,1);
+        break;
+    case 1:
+        startBattleExitFade(v,30);
+        v.put32(0x6e00,2);
+        break;
+    case 2:
+        if(!(v.u8(0x7dd4)&2U)) v.put32(0x8bb0,1);
+        v.put32(0x6dec,4);
+        break;
+    }
 }
 void stepBattleScheduleEscape(BattleState& b,unsigned count,std::array<BattlePlayerModel,13>& models,
     FieldEffects& effects,const BattleScheduleEscapeServices& services) {
@@ -50,7 +72,7 @@ void stepBattleScheduleEscape(BattleState& b,unsigned count,std::array<BattlePla
         v.put32(0x6e00,v.u32(0x6e00)+1U);
         break;
     }
-    case 1:startBattleExitFade(v);v.put32(0x6e00,2);break;
+    case 1:startBattleExitFade(v,15);v.put32(0x6e00,2);break;
     case 2:v.put8(0x7c6c,0);v.put32(0x6dec,4);break;
     }
 }
@@ -61,7 +83,7 @@ void stepBattleScheduleEnd(BattleState& b) {
     // end_phase test driver, whose deliberately narrower guards are not source.
     if(v.i32(0x6e00)==1) v.put32(0x6dec,4);
     else if(v.i32(0x6e00)==0) {
-        startBattleExitFade(v);
+        startBattleExitFade(v,15);
         v.put32(0x6e00,1);
     }
 }

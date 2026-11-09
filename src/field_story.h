@@ -233,7 +233,7 @@ private:
     void record(const char* phase);
     void releaseProcess();
     void endFieldScene();
-    void returnFromBattle();
+    void leaveBattleScene();
     void enterBattleScene();
     void initInit();
     void loadMap(const std::array<int,6>&);

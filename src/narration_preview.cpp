@@ -172,6 +172,15 @@ void reset() {
     frame=0;paused=false;audioOptionsOpen=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
     front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio();
 }
+bool showTitleAfterDefeat() {
+    if(!story || story->battleGame.current!=1)return false;
+    audio.reset();scene=nullptr;story.reset();journal.clear();
+    heldKeys.fill(false);paused=false;audioOptionsOpen=false;stopped.clear();
+    battleArtAssets.reset();battleArtError.clear();
+    front.hasGame=false;front.open(FrontPage::title);frontNotice.clear();
+    refreshSlots();refreshQuickSave();
+    return true;
+}
 bool battleStop() {return story->battleGame.current==4 && !stopped.empty();}
 void prepareBattleArt() {
     if(story->battleGame.current!=4){battleArtAssets.reset();battleArtError.clear();return;}
@@ -304,7 +313,9 @@ void advance(bool confirm=false) {
             if((menu.i32(0x10)==0&&menu.i32(0x40)==0)||(menu.i32(0x10)==1&&menu.i32(0x40)==1))
                 input.keys|=fieldMenuGridInput;
         }
-        const auto result=recordedInput(input);frame=story->frame;prepareBattleArt();synchronizeConfigAudio();handleSystemMenuRequest();
+        const auto result=recordedInput(input);frame=story->frame;
+        if(showTitleAfterDefeat())return;
+        prepareBattleArt();synchronizeConfigAudio();handleSystemMenuRequest();
         if(result.service) {
             stopped="Pending field service "+std::to_string(result.service->opcode)+": event "+std::to_string(result.service->location.event)
                 +", block "+std::to_string(result.service->location.block)+", payload "+std::to_string(result.service->location.sourceOffset)+", operands";
@@ -428,7 +439,9 @@ void pumpLoad() {
         journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=false;storySeed=loadedSeed;
         if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
         heldKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;prepareBattleArt();
-        replay.reset();front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio(true);updateAudioPause();if(!stopped.empty())retainStopReport();
+        replay.reset();
+        if(showTitleAfterDefeat())return;
+        front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio(true);updateAudioPause();if(!stopped.empty())retainStopReport();
     }catch(const std::exception& e){replay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
 }
 std::vector<std::wstring> menuLabels() {
@@ -1183,7 +1196,11 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         check(Bytes::load(sourceSlot).data==sourceBytes,"Cross-launcher load changed the source save");
         std::cout<<"FRONTEND_PORTABLE: Android numbered save to Mobile and Mobile Quick Save to Android pass\n";
     }
-    std::cout<<"FRONTEND: title idle, keyboard/mouse, New Game, 30 normal slots and separate Debug save, overwrite/cancel, disk load, failed/cancelled candidate, saved options and pause/resume pass\n";
+    const auto savedGame=Bytes::load(slotPath(0)).data;
+    story->battleGame.current=1;
+    check(showTitleAfterDefeat()&&!story&&!scene&&front.page==FrontPage::title&&!front.hasGame&&
+        Bytes::load(slotPath(0)).data==savedGame,"Game Over must open the title without changing the numbered save");
+    std::cout<<"FRONTEND: title idle, keyboard/mouse, New Game, 30 normal slots and separate Debug save, overwrite/cancel, disk load, failed/cancelled candidate, saved options, pause/resume and Game Over pass\n";
 }
 #include "../tests/menu_system_frontend_smoke.h"
 #include "../tests/row_menu_frontend_smoke.h"
@@ -1297,7 +1314,8 @@ int wmain(int argc,wchar_t** argv) {
             StoryReplay load(c,storyAssetFingerprint(root),desktopLayout?layoutFingerprint():10,root,replayLayout,checkedReplayData());while(!load.step()){}
             const auto restored=load.checkpoint();story=load.take();if(!automaticCapture && !desktopLayout)configureStory(*story);
             scene=&story->scene;journal=restored.journal;frame=story->frame;storySeed=restored.seed;stopped=restored.boundary;paused=!stopped.empty();
-            if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);prepareBattleArt();
+            if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
+            if(!showTitleAfterDefeat())prepareBattleArt();
         }
         if(output) {
             for(unsigned i=0;story && i<ticks && stopped.empty();++i) {

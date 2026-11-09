@@ -114,6 +114,9 @@ void stepBattleSchedulerStart(BattleSchedulerStartWork& work,BattleState& b,
         if(phase==3 && services.victory) {
             services.victory();note(services,"BattleScadule.BattleScaduleWin");finishCall(work);return;
         }
+        if(phase==4 && services.defeat) {
+            services.defeat();note(services,"BattleScadule.BattleScaduleLose");finishCall(work);return;
+        }
         if(phase==5 && services.escape) {
             services.escape();note(services,"BattleScadule.BattleScaduleEscape");finishCall(work);return;
         }

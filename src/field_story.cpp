@@ -473,9 +473,9 @@ void FieldStoryRuntime::enterBattleScene() {
             for(const auto& phase:battleScene.phases) record(phase.c_str());
         }
 }
-void FieldStoryRuntime::returnFromBattle() {
-    if(battleGame.current!=4 || battleGame.requested!=3 || battleGame.requestFlag)
-        throw Unsupported("ChangeMainFunc requires the reached original battle-to-field mode request");
+void FieldStoryRuntime::leaveBattleScene() {
+    if(battleGame.current!=4 || (battleGame.requested!=3 && battleGame.requested!=1) || battleGame.requestFlag)
+        throw Unsupported("ChangeMainFunc requires the reached original battle return mode request");
     scene.soundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE0");
     scene.secondarySoundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE2_0");
     BattleSceneEndServices services;
@@ -498,12 +498,14 @@ void FieldStoryRuntime::returnFromBattle() {
     };
     endBattleScene(battleSceneEnd,battle,battleScene,battleControls,services);
     battle.party.reset();
-    FieldSceneInitServices init;
-    init.systemMessage=[this](int id){return battleMessages_.at(std::size_t(id));};
-    init.stringWidth=fieldStringWidth;
-    initFieldSceneOwnership(fieldScene,battleAllocationTags,init);
-    for(const auto& phase:fieldScene.phases) record(("FieldSceneInit."+phase).c_str());
-    record("FieldSceneInit.complete");
+    if(battleGame.requested==3) {
+        FieldSceneInitServices init;
+        init.systemMessage=[this](int id){return battleMessages_.at(std::size_t(id));};
+        init.stringWidth=fieldStringWidth;
+        initFieldSceneOwnership(fieldScene,battleAllocationTags,init);
+        for(const auto& phase:fieldScene.phases) record(("FieldSceneInit."+phase).c_str());
+        record("FieldSceneInit.complete");
+    }
     battleGame.previous=battleGame.current;battleGame.current=battleGame.requested;battleGame.requestFlag=0;
     record("ChangeMainFunc.complete");
 }
@@ -986,6 +988,7 @@ void FieldStoryRuntime::reviveBattleActor(unsigned slot){
 }
 FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(retainedBoundary) throw Unsupported(*retainedBoundary);
+    if(battleGame.current==1)return {FieldOutcome::transition,{}};
     if(menuHostReady())return {FieldOutcome::waiting,{}};
     try {
     map.retainLegacyWrapBoundary=legacyBoundaryValidation_==fieldWrapLegacyBoundary;
@@ -1437,6 +1440,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         ending.hideStatus=[this](unsigned slot){hideBattleActorStatus(slot);record("CheckBattleEnd.SetChrStatusNoDisp");};
                         return checkBattleEnd(battle,ending);
                     };
+                    if(legacyBoundaryValidation_.rfind(battleDefeatLegacyPrefix,0)!=0) services.defeat=[this] {
+                        stepBattleScheduleDefeat(battle,[this](int id){return battleSystemMessage(id);});
+                    };
                     services.escape=[this] {
                         BattleScheduleEscapeServices escape;
                         escape.endMenu=[this] {endBattleMenu(battle,battlePersistent,false,{});};
@@ -1721,7 +1727,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 // GameClass::run calls ChangeMainFunc after PaletteSync in the
                 // SAME frame. Finish EndScene(4) and field construction before
                 // another tick; released images must not be drawn as live owners.
-                returnFromBattle();++frame;return {FieldOutcome::transition,{}};
+                leaveBattleScene();++frame;return {FieldOutcome::transition,{}};
             }
             prepareBattleEnemyGroups(battle,[this](unsigned slot) {
                 const auto handle=battle.actor(slot).u64(0x648);

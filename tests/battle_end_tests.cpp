@@ -1,5 +1,6 @@
 #include "battle_end.h"
 #include "battle_main.h"
+#include "battle_message.h"
 #include "battle_screen.h"
 #include "battle_models.h"
 #include "battle_scheduler_start.h"
@@ -54,6 +55,47 @@ void scheduleAndFade() {
     BattleState rawColor;auto color=rawColor.view();color.put32(0xa8,2);color.put32(0xb4,0x100);
     check(battleScreenColor(rawColor,0xa8)==std::optional<std::uint32_t>(0x100),
         "Original GetColor packing must retain out-of-range alpha spill, including zero-duration work");
+}
+void scheduleDefeat() {
+    BattleState b;auto v=b.view();
+    v.put32(0x6dfc,4);v.put32(0x6dec,2);v.put32(0x7dec,0x200);
+    v.put32(0x8bb0,3);v.put32(0x7dd4,0x0e);v.put32(0x7df4,0x80000000);
+    v.put32(0x81c0,-1);
+    for(unsigned i=0;i<13;++i)v.put32(0x8138+4*i,-1);
+    BattleSchedulerStartWork work;BattleSchedulerStartServices services;
+    int messages=0;
+    const auto message=[&](int id){check(id==0xfd,"Original defeat message ID");++messages;return "Defeat";};
+    const auto before=b.words;
+    unsupported([&]{stepBattleScheduleDefeat(b,{});});
+    check(b.words==before,"Missing defeat message must stop before mutating the battle");
+    services.defeat=[&]{stepBattleScheduleDefeat(b,message);};
+    stepBattleSchedulerStart(work,b,services);
+    check(messages==1&&v.i32(0x6e00)==1&&battleTopMessageText(b)=="Defeat"&&
+        v.i32(0x7d70)==-1&&v.i32(0x7d74)==-1&&v.u8(0x38)&&v.u32(0x3c)==0x01100020&&
+        v.i32(0x40)==10&&v.u32(0x7df4)==0x80000001U,"Original defeat message and acknowledgement window");
+    BattleMainInput confirm;confirm.confirm=true;
+    BattleMainGateServices gate;int sounds=0;
+    gate.reserveSE=[&](int id){check(id==1,"Original defeat acknowledgement sound");++sounds;};
+    for(int i=0;i<10;++i)check(pollBattleMainWait(b,confirm,gate),"Defeat acknowledgement delay");
+    check(!pollBattleMainWait(b,confirm,gate)&&sounds==1,"Defeat releases the original input wait");
+    stepBattleSchedulerStart(work,b,services);
+    check(v.i32(0x6e00)==2&&v.i32(0xbc)==30&&v.i32(0xc0)==30&&v.u32(0x7df4)==0x80000020U,
+        "Defeat starts the original 30-frame fade");
+    for(int i=0;i<=30;++i){
+        check(pollBattleMainWait(b,{},gate),"Defeat must hold until screen B completes");
+        battleScreenEffectExec(b,0xa8);
+    }
+    check(!pollBattleMainWait(b,{},gate),"Defeat fade released");
+    stepBattleSchedulerStart(work,b,services);
+    check(work.passes==3&&messages==1&&v.i32(0x6dec)==4&&v.i32(0x8bb0)==3&&v.u32(0x7dec)==0x200,
+        "Defeat-allowed encounter keeps its field return mode");
+    v.put32(0x7dd4,0);v.put32(0x6dec,2);
+    stepBattleScheduleDefeat(b,{});
+    check(v.i32(0x6dec)==4&&v.i32(0x8bb0)==1,"Ordinary defeat requests the title");
+    v.put32(0x7dec,0xa00);v.put32(0x6e00,1);
+    const auto faded=v.bytes();stepBattleScheduleDefeat(b,{});
+    unchangedExcept(faded,v.bytes(),{{0x6e00,0x6e04}},"No-fade flag preserves existing screen work");
+    check(v.i32(0x6e00)==2,"No-fade defeat still advances");
 }
 void scheduleEscape() {
     BattleState b;auto v=b.view();v.put32(0x6dfc,5);v.put32(0x6dec,2);
@@ -276,7 +318,7 @@ void resourcesAndModel() {
 }
 }
 int main() {
-    try {scheduleAndFade();scheduleEscape();persistentWriteback();stagedLifecycle();resourcesAndModel();
-        std::cout<<"5 grouped native battle-ending lifecycle contracts, 0 failures; no new ARM vectors\n";return 0;
+    try {scheduleAndFade();scheduleDefeat();scheduleEscape();persistentWriteback();stagedLifecycle();resourcesAndModel();
+        std::cout<<"6 grouped native battle-ending lifecycle contracts, 0 failures\n";return 0;
     }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

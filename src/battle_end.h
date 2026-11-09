@@ -13,6 +13,8 @@ struct BattleScheduleEscapeServices {
 // gates, and the scene-ending path owns field return and persistent writeback.
 void stepBattleScheduleEscape(BattleState&,unsigned partySlots,
     std::array<BattlePlayerModel,13>&,FieldEffects&,const BattleScheduleEscapeServices&);
+inline constexpr const char* battleDefeatLegacyPrefix="BattleScene retained before BattleScaduleLose: formation ";
+void stepBattleScheduleDefeat(BattleState&,const std::function<std::string(int)>& systemMessage);
 // BattleScaduleEnd runs only after the scheduler's existing action/script and
 // IsBtlWait gates. Screen execution remains in BattleMain's normal frame tail.
 void stepBattleScheduleEnd(BattleState&);
