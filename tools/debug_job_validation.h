@@ -163,7 +163,7 @@ void debugSelectJob(Session& session,unsigned actor,int job,bool removeEquipment
     require(s.canOpenFieldMenu(),"Close actual party menu after job change");
 }
 
-void debugSelectAbility(Session& session,int ability,int companion){
+void debugSelectAbility(Session& session,int ability,int companion,int third=0){
     auto& s=*session.state;
     const int member=s.scene.partyMembers->ids().at(0);
     StoryInput open;open.kind=StoryInput::Kind::fieldMenuJob;open.amount=1;
@@ -205,6 +205,7 @@ void debugSelectAbility(Session& session,int ability,int companion){
     };
     select(ability);
     if(companion)select(companion);
+    if(third)select(third);
     for(unsigned i=0;i<60&&!s.canOpenFieldMenu();++i)debugFieldPulse(session,cancelKey);
     require(s.canOpenFieldMenu(),"Close actual party menu after equipping the ability");
 }

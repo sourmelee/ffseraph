@@ -3,6 +3,7 @@
 #include "field_magic.h"
 #include "field_collision.h"
 #include "battle_spells.h"
+#include "battle_equipment.h"
 #include "battle_message.h"
 #include "field_ability.h"
 #include "field_job.h"
@@ -232,9 +233,11 @@ void writeLive(std::ostream& out,const Live& r){
         <<",\"status_before\":"<<r.statusBefore[slot]<<",\"status_after\":"<<r.statusAfter[slot]<<'}';}out<<"]}";
 }
 #include "debug_job_validation.h"
+#include "debug_battle_lab.h"
 }
 int main(int argc,char** argv){try{
     std::cout<<std::unitbuf;
+    if(argc==7&&std::string(argv[4])=="--debug-lab")return debugBattleLab(argv);
     if(argc>=7&&std::string(argv[4])=="--debug-jobs")return debugJobs(argc,argv);
     require(argc==4||argc==6,"Expected assets, reports, output directory and optional --cases 1,2,3,25,49,155");
     const std::filesystem::path root=argv[1],reports=argv[2],output=argv[3];std::filesystem::create_directories(output);
