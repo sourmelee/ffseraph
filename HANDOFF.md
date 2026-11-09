@@ -1,5 +1,11 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.193 — shared scripted battle escape
+
+Flee, battle Teleport, and Ninjutsu Smoke Bomb use the same original
+escape phase and return to the field. The [escape milestone](reports/scripted-escape-milestone-193.md)
+records spell payment, forbidden escape, and the reward-free handoff.
+
 ## Current 0.1.192 — battle-script formulas and actor stats
 
 Benediction and Clarity complete their original group recovery scripts.

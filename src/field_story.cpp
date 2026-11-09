@@ -1323,6 +1323,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.retainScalarBoundary=battleScriptScalarLegacyBoundary(legacyBoundaryValidation_);
                         visuals.formulaAttack=!visuals.retainScalarBoundary&&!battleScriptFormulaLegacyBoundary(legacyBoundaryValidation_);
                         visuals.formulaRecovery=visuals.formulaAttack&&battleScriptRecoveryFrame(battle,battleScene.script);
+                        visuals.scriptEscape=!battleScriptEscapeLegacyBoundary(legacyBoundaryValidation_)&&battleScriptEscapeFrame(battle,battleScene.script);
                         if(banks.inventory)visuals.addItem=scene.addItem;
                         if(!battleScriptMessageLegacyBoundary(legacyBoundaryValidation_)){
                             visuals.topMessageText=[this](int id){
@@ -1384,6 +1385,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         };
                         ending.hideStatus=[this](unsigned slot){hideBattleStatusDisplay(battle.actor(slot));record("CheckBattleEnd.SetChrStatusNoDisp");};
                         return checkBattleEnd(battle,ending);
+                    };
+                    services.escape=[this] {
+                        BattleScheduleEscapeServices escape;
+                        escape.endMenu=[this] {endBattleMenu(battle,battlePersistent,false,{});};
+                        escape.reserveSE=[this](int id){scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
+                        stepBattleScheduleEscape(battle,5,battleModels,*scene.effects,escape);
                     };
                     services.victory=[this] {
                         const auto phase=battle.view().i32(0x6e00);

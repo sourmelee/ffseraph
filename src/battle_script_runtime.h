@@ -33,6 +33,8 @@ void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,s
 bool battleScriptScalarLegacyBoundary(const std::string&);
 bool battleScriptFormulaLegacyBoundary(const std::string&);
 bool battleScriptRecoveryFrame(const BattleState&,const BattleScriptBuffer&);
+bool battleScriptEscapeFrame(const BattleState&,const BattleScriptBuffer&);
+bool battleScriptEscapeLegacyBoundary(const std::string&);
 struct BattleScriptVisualServices {
     FieldMoney* money=nullptr;
     bool steal=false;
@@ -40,6 +42,7 @@ struct BattleScriptVisualServices {
     bool retainOtherValueBoundary=false;
     bool formulaAttack=false; // Scoped owner for ATTACK sub-op 4.
     bool formulaRecovery=false; // The verified HP/MP recovery scripts share their presentation and damage phase.
+    bool scriptEscape=false; // Native battle start flags and phase-5 transition.
     bool genericTargets=false; // Explicit contract owner; false retains the archived adapter.
     std::function<std::optional<unsigned>()> cursorEnemyTarget;
     int dragoonJump=0; // Exact ordinary Jump takeoff822 and landing823 frames.

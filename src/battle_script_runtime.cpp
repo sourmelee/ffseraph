@@ -4,6 +4,7 @@
 #include "battle_script_formula.h"
 #include "battle_script_revival.h"
 #include "battle_script_physical.h"
+#include "battle_script_visual.h"
 #include "battle_spells.h"
 #include "field_runtime.h"
 #include <algorithm>
@@ -206,6 +207,7 @@ void sync(const State& s,const State& before,BattleState& b,unsigned at) {
     }
     if(s.pending!=before.pending) v.put32(0x7df4,s.pending);
     if(s.waitAmount!=before.waitAmount) v.put32(0x7df8,std::uint32_t(s.waitAmount));
+    if(s.battleStartFlags!=before.battleStartFlags)v.put32(0x7de8,*s.battleStartFlags);
     if(s.controlFlags!=before.controlFlags) v.put32(0x7dec,*s.controlFlags);
     for(unsigned i=0;i<byteFlagOffsets.size();++i)
         if(s.battleByteFlags->at(i)!=before.battleByteFlags->at(i))
@@ -277,15 +279,27 @@ bool battleScriptFormulaLegacyBoundary(const std::string& reason){
     return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
         reason.find(" opcode=110 ")!=std::string::npos&&reason.find(": Opcode 110 has not been reconstructed: formation ")!=std::string::npos;
 }
-bool battleScriptRecoveryFrame(const BattleState& b,const BattleScriptBuffer& script){
+namespace {
+bool inBattleActionScriptFrame(const BattleState& b,const BattleScriptBuffer& script,std::initializer_list<unsigned> ids){
     const auto v=b.view();const int top=v.i32(0x81c0);
     if(top<0||top>=32||!script.references||script.bytes.data.empty())return false;
     const unsigned at=frameBase+frameSize*unsigned(top);
     if(v.u32(at)!=1||v.i32(at+4)!=4)return false;
     const auto pc=v.u32(at+0x14);
-    for(unsigned id:{835,838})
+    for(unsigned id:ids)
         if(pc>=mainEntry(script.bytes,1,id).record+8&&pc<mainEntry(script.bytes,1,id+1).record)return true;
     return false;
+}
+}
+bool battleScriptRecoveryFrame(const BattleState& b,const BattleScriptBuffer& script){
+    return inBattleActionScriptFrame(b,script,{835,838});
+}
+bool battleScriptEscapeFrame(const BattleState& b,const BattleScriptBuffer& script){
+    return inBattleActionScriptFrame(b,script,{12,75,829});
+}
+bool battleScriptEscapeLegacyBoundary(const std::string& reason){
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=9 ")!=std::string::npos&&reason.find(": BSC flag bank 5 key 4: formation ")!=std::string::npos;
 }
 bool startNativeBattleScript(BattleState& b,const BattleScriptBuffer& script,unsigned bank,
     unsigned actor,int mode,int id,const std::function<void(const char*)>& record) {
@@ -401,6 +415,13 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             work.state.schedulerOwnsPending=true;
             work.state.paletteEffect=visuals.paletteEffect;
             work.state.scriptDamagePhase=[&b]{requestBattleScriptDamagePhase(b);};
+        }
+        if(visuals.scriptEscape){
+            work.state.battleStartFlags=v.u32(0x7de8);
+            work.state.escapePhaseOwned=true;
+            work.state.screenFade=[&b](unsigned layer,unsigned color,unsigned from,unsigned to,unsigned frames,bool continuous){
+                setBattleScriptScreenFade(b,layer,color,from,to,frames,continuous);
+            };
         }
         work.state.randomWord=[&persistent]{return persistent.random.word();};
         if(visuals.genericTargets){

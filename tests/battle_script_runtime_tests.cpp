@@ -415,6 +415,21 @@ void formulaAttackOwner() {
         b.view().i32(0x81c0)==-1&&b.view().u32(0x7df4)==8,
         "The native scheduler can retire the frame on the pass that queues a new effect wait");
 }
+void scriptedEscapeHandoff() {
+    const auto code=script({7,5,0,6,0,0x18,1,0,0,255,8,0,0x1a,1,0xf2,0xff});
+    auto b=image();auto v=b.view();BattlePersistentState game;BattleScriptRuntimeWork work;
+    v.put32(0x7de8,0x10);v.put32(0xa8,0x50);
+    require(startNativeBattleScript(b,code,1,0,4,0),"Start the escape handoff frame");
+    BattleScriptVisualServices visuals;visuals.scriptEscape=true;
+    require(execNativeBattleScript(work,b,code,game,5,{},{},{},visuals)&&v.u32(0x81e0)==2074&&
+        v.u32(0x7de8)==0x50&&v.u32(0x7df4)==0x20&&v.u32(0xa8)==0x53&&v.u32(0xac)==0xffffffff&&
+        v.u32(0xb0)==0xffffffff&&v.u32(0xb4)==0&&v.u32(0xb8)==255&&v.u32(0xbc)==8&&v.u32(0xc0)==8,
+        "Authored escape flags, screen fade, and native wait owner");
+    v.put32(0x7df4,0);
+    require(!execNativeBattleScript(work,b,code,game,5,{},{},{},visuals)&&v.u32(0x81e0)==2075&&
+        v.i32(0x6dfc)==5&&!v.i32(0x6e00)&&!v.i32(0x6e04)&&!v.i32(0x6e08)&&v.i32(0x81c0)==0,
+        "F2 transfers to phase 5 with the authored following PC");
+}
 void otherValueBank() {
     Bytes program;
     const auto calc=[&](unsigned bank,unsigned key,unsigned operation,unsigned sourceBank,unsigned value){
@@ -644,10 +659,10 @@ int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
-        topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();
+        topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();
-        std::cout<<"17 grouped battle-script contracts, 0 failures; no new ARM vectors\n";
+        std::cout<<"18 grouped battle-script contracts, 0 failures; no new ARM vectors\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

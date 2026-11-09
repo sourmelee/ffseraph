@@ -29,6 +29,12 @@ bool moveBattleActorTo(BattlePlayerModel& m,ConstBattleImageView a,int x,int y,i
     }
     m.clock.sequence=endAnimation;m.clock.phase=0;return true;
 }
+void moveBattleActorForEscape(BattlePlayerModel& model,ConstBattleImageView actor,EffectObjectView& object) {
+    const auto& placement=model.placement;
+    if(moveBattleActorTo(model,actor,680,originalFloatInt(placement.home[1]),-1,-1)) {
+        object.x=placement.current[0];object.y=placement.current[1];
+    }
+}
 void execBattleModel(BattlePlayerModel& model,bool enabled,std::uint32_t& executions) {
     if(enabled) {
         for(unsigned axis=0;axis<3;++axis)

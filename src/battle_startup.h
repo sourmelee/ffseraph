@@ -25,6 +25,7 @@ void execBattleObjects(BattleState&,FieldEffects&,std::array<BattlePlayerModel,1
 // FFOracle presentation contract: original MovePos and one MtxObjCtrl::Exec.
 // Home/reference coordinates belong to the caller, not MovePos itself.
 bool moveBattleActorTo(BattlePlayerModel&,ConstBattleImageView,int x,int y,int frames,int endAnimation);
+void moveBattleActorForEscape(BattlePlayerModel&,ConstBattleImageView,EffectObjectView&);
 void execBattleModel(BattlePlayerModel&,bool enabled,std::uint32_t& executions);
 bool moveBattleActorHome(BattleState&,unsigned,BattlePlayerModel&,FieldEffects&,bool restoreFacing,int frames=-1);
 void setBattlePlayerBasePosition(BattleImageView,int edition);

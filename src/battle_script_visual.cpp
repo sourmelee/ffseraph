@@ -23,6 +23,15 @@ std::vector<unsigned> group(const BattleState& b,int selected,unsigned mode,unsi
     return slots;
 }
 }
+void setBattleScriptScreenFade(BattleState& b,unsigned layer,unsigned color,unsigned from,unsigned to,unsigned frames,bool continuous){
+    if(layer>1||color>=colors.size()||from>255||to>255||frames>255)
+        throw Unsupported("Battle script screen fade requires its original layer and byte operands");
+    const unsigned base=layer?0xa8:0x50;
+    auto v=b.view();
+    v.put32(base+4,colors[color]);v.put32(base+8,colors[color]);
+    v.put32(base+12,from);v.put32(base+16,to);v.put32(base+20,frames);v.put32(base+24,frames);
+    const auto flags=v.u32(base);v.put32(base,continuous?flags|7U:(flags&0xfffffff0U)|3U);
+}
 void setBattleScriptActorOrder(const BattleState& b,int selected,unsigned order,unsigned partySlots,
     std::array<BattlePlayerModel,13>& models,const FieldEffects& effects){
     if(std::uint32_t(selected)>=13)return;

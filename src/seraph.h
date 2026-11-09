@@ -243,6 +243,7 @@ struct State {
     std::uint32_t pending = 0; // +0x7df4, NOT a frame countdown
     bool schedulerOwnsPending=false;
     int waitAmount = 0;        // +0x7df8; scheduler decoded upstream, not integrated here
+    std::optional<std::uint32_t> battleStartFlags; // +0x7de8, bank5 low-nibble selector
     std::optional<std::uint32_t> controlFlags; // +0x7dec, InitBtl clears this word
     // Bank5 byte flags 0x8000..0x8003: +0x6e0c/+0x6e7b/+0x6e7c/+0x6e7d.
     // Keep raw bytes: reads normalize truth, while even a rewrite stores0/1.
@@ -269,6 +270,7 @@ struct State {
     std::function<void(int,unsigned)> paletteNormal;
     std::function<void(unsigned,bool,unsigned,int,unsigned,unsigned)> actorEffect;
     std::function<void(unsigned)> secondarySound;
+    std::function<void(unsigned,unsigned,unsigned,unsigned,unsigned,bool)> screenFade;
     std::function<void(int,int)> topMessage;
     std::function<void()> closeTopMessage,waitTopMessage;
     std::function<std::optional<std::int32_t>(unsigned,std::uint32_t)> externalValueRead;
@@ -286,6 +288,7 @@ struct State {
     std::function<void()> scriptDamagePhase,scriptApplyPhase;
     int scriptMode=100;
     bool actionQueued=false;
+    bool escapePhaseOwned=false;
 };
 enum class Outcome { running, yielded, finished, transition };
 struct Step { std::size_t pc, next; unsigned opcode; Outcome outcome; std::string detail; };

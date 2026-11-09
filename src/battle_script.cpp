@@ -101,6 +101,8 @@ bool ScriptMachine::flag(const State& s,unsigned kind,int key) const {
         if(!s.controlFlags) throw Unsupported("Battle control flags are not initialized");
         return (*s.controlFlags&(1U<<(key&31)))!=0;
     }
+    if(kind==5 && !(key&0xf000) && s.battleStartFlags)
+        return (*s.battleStartFlags&(1U<<(key&31)))!=0;
     if(kind==5 && (key&0x8000) && (key&0xfff)<4) {
         if(!s.battleByteFlags) throw Unsupported("Battle byte flags are not initialized");
         // Source91118: Get tests the whole high nibble; Set below tests bit15.
@@ -122,6 +124,9 @@ void ScriptMachine::setFlag(State& s,unsigned kind,int key,bool value) const {
     }
     else if(kind==2) s.flags[key]=value;
     else if(kind==5 && (key&0x8000)) s.battleByteFlags->at(key&0xfff)=std::uint8_t(value);
+    else if(kind==5 && !(key&0xf000)) {
+        const auto mask=1U<<(key&31);*s.battleStartFlags=value?*s.battleStartFlags|mask:*s.battleStartFlags&~mask;
+    }
     else { auto mask=1U<<(key&31); *s.controlFlags=value ? *s.controlFlags|mask : *s.controlFlags&~mask; }
 }
 Step ScriptMachine::step(State& s) {
@@ -248,6 +253,18 @@ Step ScriptMachine::step(State& s) {
     case 0x17:
         if(!s.paletteNormal)throw Unsupported("Opcode 23 has not been reconstructed");
         require(p,2);s.paletteNormal(s.selectedSlot,bytes_.u8(p+1));out.next=p+2;out.detail="restored original actor/group status palette";break;
+    case 0x18:
+        if(!s.screenFade)throw Unsupported("Opcode 24 has not been reconstructed");
+        require(p,7);out.next=p+7;require(out.next,1);
+        s.screenFade(bytes_.u8(p+1),bytes_.u8(p+2),bytes_.u8(p+3),bytes_.u8(p+4),bytes_.u8(p+5),bytes_.u8(p+6)!=0);
+        out.detail="original screen fade";break;
+    case 0x1a: {
+        if(!s.screenFade)throw Unsupported("Opcode 26 has not been reconstructed");
+        require(p,2);out.next=p+2;require(out.next,1);
+        constexpr std::array<unsigned,3> waits={0x10,0x20,0x400};
+        const auto layer=bytes_.u8(p+1);if(layer<waits.size())s.pending|=waits[layer];
+        out.outcome=Outcome::yielded;out.detail="original screen fade wait";break;
+    }
     case 0x1b: {
         if(!s.actorEffect)throw Unsupported("Opcode 27 has not been reconstructed");
         require(p,8);const auto priority=bytes_.u8(p+7);
@@ -333,12 +350,11 @@ Step ScriptMachine::step(State& s) {
         if(s.queueAction(type,id)) { s.actionQueued=true; out.outcome=Outcome::yielded; }
         out.detail="original action selection delegated to queue service"; break;
     }
-    case 0xf0:
-        // BattleScriptExec c:70458: writes four consecutive words {6,0,0,0}.
-        // BattleScadule case 6 calls BattleScaduleEnd; transition is NOT a victory.
+    case 0xf0: case 0xf2:
+        if(op==0xf2&&!s.escapePhaseOwned)throw Unsupported("Opcode 242 has not been reconstructed");
         require(out.next,1);
-        s.schedulerTransition=std::array<std::int32_t,4>{6,0,0,0};
-        out.outcome=Outcome::transition; out.detail="phase 6: BattleScaduleEnd requested; scheduler not executed"; break;
+        s.schedulerTransition=std::array<std::int32_t,4>{op==0xf0?6:5,0,0,0};
+        out.outcome=Outcome::transition;out.detail=op==0xf0?"phase 6: BattleScaduleEnd requested; scheduler not executed":"phase 5: BattleScaduleEscape requested";break;
     default: throw Unsupported("Opcode " + std::to_string(op) + " has not been reconstructed");
     }
     if (out.outcome!=Outcome::finished) require(out.next,1);

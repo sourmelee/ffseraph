@@ -2,6 +2,7 @@
 #include "battle_main.h"
 #include "battle_screen.h"
 #include "battle_models.h"
+#include "battle_scheduler_start.h"
 #include <iostream>
 
 using namespace seraph;
@@ -53,6 +54,92 @@ void scheduleAndFade() {
     BattleState rawColor;auto color=rawColor.view();color.put32(0xa8,2);color.put32(0xb4,0x100);
     check(battleScreenColor(rawColor,0xa8)==std::optional<std::uint32_t>(0x100),
         "Original GetColor packing must retain out-of-range alpha spill, including zero-duration work");
+}
+void scheduleEscape() {
+    BattleState b;auto v=b.view();v.put32(0x6dfc,5);v.put32(0x6dec,2);
+    v.put32(0x7dec,0x80000000U);v.put32(0x7df4,0x80000000U);
+    v.put8(0x7c4c,1);v.put8(0x7c6c,1);v.put8(0x6e0d,1);
+    v.put32(0x8130,-1);v.put32(0x81c0,-1);
+    for(unsigned i=0;i<13;++i)v.put32(0x8138+4*i,-1);
+    FieldEffects effects({},{});std::array<BattlePlayerModel,13> models;
+    for(unsigned i=0;i<6;++i) {
+        auto actor=b.actor(i);actor.put8(0,1);actor.put8(0x834,1);actor.put8(0x505,1);
+        if(i<3) actor.put64(0x648,effects.objectPool.allocate()+1);
+    }
+    b.actor(3).put32(0xb4,0x40);b.actor(4).put32(0xb4,0x80);b.actor(2).put32(0xb8,0x400);
+    models[0].placement.home={412,68.9f,0};models[0].placement.current={400,35,0};
+    models[1].placement.home={400,71.1f,0};models[1].placement.current={691.9f,48,4};
+    models[2].placement.home={400,75,0};models[2].placement.current={384,12,0};
+    auto& snapped=effects.objects[b.actor(1).u64(0x648)-1];snapped.x=691.9f;snapped.y=48;
+    BattleScheduleEscapeServices escape;
+    std::vector<int> calls;
+    escape.endMenu=[&] {
+        check(!v.u8(0x7c4c) && v.u8(0x6e0d) && v.u32(0x7dec)==0x80000400U,
+            "Escape clears target selection and marks the result before EndBattleMenu");
+        calls.push_back(-1);
+    };
+    escape.reserveSE=[&](int id) {
+        check(v.u32(0x7df4)==0x80000004U,"Escape waits for objects before reserving sound");
+        calls.push_back(id);
+    };
+    const auto original=b.words;const auto laterOwner=b.actor(2).u64(0x648);
+    b.actor(2).put64(0x648,0);const auto broken=b.words;
+    unsupported([&]{stepBattleScheduleEscape(b,5,models,effects,escape);});
+    check(b.words==broken && calls.empty() && !models[0].placement.moving && snapped.x==691.9f,
+        "Missing later actor owner must stop before flags, movement or callbacks");
+    b.actor(2).put64(0x648,laterOwner);check(b.words==original,"Restore phase5 setup");
+    b.actor(1).put64(0x188,1);const auto withWaitEffect=b.words;
+    unsupported([&]{stepBattleScheduleEscape(b,5,models,effects,escape);});
+    check(b.words==withWaitEffect && calls.empty() && !models[0].placement.moving,
+        "Missing wait-effect release must stop before any earlier actor runs");
+    b.actor(1).put64(0x188,0);
+    BattleSchedulerStartWork work;BattleSchedulerStartServices scheduler;
+    scheduler.escape=[&]{stepBattleScheduleEscape(b,5,models,effects,escape);};
+    scheduler.victory=[&]{throw std::runtime_error("Escape entered victory");};
+    stepBattleSchedulerStart(work,b,scheduler);
+    check(calls==std::vector<int>{-1,0xb} && work.passes==1 && v.i32(0x6e00)==1 &&
+        v.i32(0x6dec)==2 && v.u8(0x7c6c),"Phase5 scheduler dispatches one run and preserves the top message");
+    for(unsigned i=0;i<6;++i) {
+        const auto a=b.actor(i);check(a.u8(0x834)==(i>=3) && a.u8(0x505)==(i>=3),
+            "Only present and non-KO/non-Stone party slots hide their status display");
+    }
+    const auto& runner=models[0].placement;
+    check(runner.moving && runner.duration==23 && runner.interpolation==-1 && runner.flip==1 &&
+        runner.to==std::array<float,3>{680,68,0} && models[0].clock.sequence==13,
+        "Escape run uses reference Y, signed facing, native frame count and animation13");
+    check(snapped.x==680 && snapped.y==71 && models[1].placement.current==std::array<float,3>{680,71,0}
+        && !models[1].placement.moving && !models[2].placement.moving && models[2].placement.current[0]==384,
+        "Short movement snaps while state bit10 prevents the off-field actor from running");
+    BattleMainGateServices gate;gate.objectsMoving=[&]{return runner.moving;};
+    std::uint32_t executions=0;
+    for(int i=0;i<=runner.duration;++i) {
+        check(pollBattleMainWait(b,{},gate),"Phase5 must wait for object-manager movement");
+        execBattleModel(models[0],true,executions);
+    }
+    check(!pollBattleMainWait(b,{},gate) && runner.current==runner.to,
+        "Movement completion releases the original wait bit");
+    stepBattleSchedulerStart(work,b,scheduler);
+    check(v.i32(0x6e00)==2 && v.u32(0x7df4)==0x80000020U && v.i32(0xbc)==15 &&
+        v.i32(0x6dec)==2 && v.u8(0x7c6c),"Step1 starts the original screen-B fade before requesting scene4");
+    for(int i=0;i<=15;++i) {
+        check(pollBattleMainWait(b,{},gate),"Phase5 must wait until screen B releases");
+        battleScreenEffectExec(b,0xa8);
+    }
+    check(!pollBattleMainWait(b,{},gate) && v.u32(0x7df4)==0x80000000U,"Screen wait releases only its own bit");
+    stepBattleSchedulerStart(work,b,scheduler);
+    check(v.i32(0x6dec)==4 && v.i32(0x6dfc)==5 && !v.u8(0x7c6c) && work.passes==3,
+        "Escape requests EndBattle with the escape result and closes the top message");
+    BattleState muted;auto m=muted.view();m.put32(0x6dfc,5);m.put32(0x7dec,0x800);
+    m.put8(0x7de8,0x40);m.put32(0xa8,0x10002);
+    BattleScheduleEscapeServices silent;silent.endMenu=[] {};
+    stepBattleScheduleEscape(muted,0,models,effects,silent);
+    const auto beforeSkip=m.bytes();stepBattleScheduleEscape(muted,0,models,effects,{});
+    check(m.i32(0x6e00)==2,"Already-faded escape still advances");
+    unchangedExcept(beforeSkip,m.bytes(),{{0x6e00,0x6e04}},
+        "Already-faded escape must not repeat the fade or require a sound owner");
+    m.put32(0x6e00,3);const auto later=muted.words;
+    stepBattleScheduleEscape(muted,0,models,effects,{});
+    check(muted.words==later,"Unrecognized phase5 steps are inert");
 }
 void bind(BattleState& b,BattlePersistentState& game,unsigned slot,int member,int hp,int mp,
     int maxHp,int maxMp,std::uint32_t status) {
@@ -189,7 +276,7 @@ void resourcesAndModel() {
 }
 }
 int main() {
-    try {scheduleAndFade();persistentWriteback();stagedLifecycle();resourcesAndModel();
-        std::cout<<"4 grouped native battle-ending lifecycle contracts, 0 failures; no new ARM vectors\n";return 0;
+    try {scheduleAndFade();scheduleEscape();persistentWriteback();stagedLifecycle();resourcesAndModel();
+        std::cout<<"5 grouped native battle-ending lifecycle contracts, 0 failures; no new ARM vectors\n";return 0;
     }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

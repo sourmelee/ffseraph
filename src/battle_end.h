@@ -2,6 +2,16 @@
 #include "battle_state.h"
 
 namespace seraph {
+struct BattlePlayerModel;
+class FieldEffects;
+struct BattleScheduleEscapeServices {
+    std::function<void()> endMenu;
+    std::function<void(int)> reserveSE;
+};
+// BattleScaduleEscape (phase5). BattleMain owns the object and screen wait
+// gates, and the scene-ending path owns field return and persistent writeback.
+void stepBattleScheduleEscape(BattleState&,unsigned partySlots,
+    std::array<BattlePlayerModel,13>&,FieldEffects&,const BattleScheduleEscapeServices&);
 // BattleScaduleEnd runs only after the scheduler's existing action/script and
 // IsBtlWait gates. Screen execution remains in BattleMain's normal frame tail.
 void stepBattleScheduleEnd(BattleState&);

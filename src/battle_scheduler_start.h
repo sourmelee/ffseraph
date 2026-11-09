@@ -20,7 +20,7 @@ struct BattleSchedulerStartServices {
     std::function<bool()> damageAction;
     std::function<bool()> reflectionDamage;
     std::function<bool()> checkEnd;
-    std::function<void()> victory;
+    std::function<void()> victory,escape;
     std::function<void(const char*)> record;
 };
 // Original CheckActionWait, including pending actors whose presence byte is0
@@ -30,8 +30,8 @@ bool checkBattleActionWait(BattleState&);
 // executor boundary; the native script driver must never acknowledge them.
 void checkBattleCharacterActionIdle(const BattleState&);
 // BattleScadule's idle prefix, phases0/1 and native phase2/script services.
-// Phase3 has the original victory entry, phase6 the native ending; phases4/5/7
-// retain their original call boundary. A resumed phase1 never
+// Phase3 uses the victory owner, phase5 the escape owner and phase6 the native
+// ending. Phases4/7 retain their call boundaries. A resumed phase1 never
 // repeats a successful earlier actor pose or the completed idle prefix.
 void stepBattleSchedulerStart(BattleSchedulerStartWork&,BattleState&,
     const BattleSchedulerStartServices&);

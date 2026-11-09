@@ -1,7 +1,58 @@
 #include "battle_end.h"
+#include "battle_appearance.h"
+#include "battle_startup.h"
+#include <algorithm>
 #include <limits>
 
 namespace seraph {
+namespace {
+void startBattleExitFade(BattleImageView v) {
+    if(v.u32(0x7dec)&0x800U) return;
+    v.put32(0xbc,15);v.put32(0xc0,15);
+    v.put32(0xb4,0);v.put32(0xb8,255);
+    v.put32(0xac,255);v.put32(0xb0,255);
+    v.put32(0xa8,(v.u32(0xa8)&~15U)|3U);
+    v.put32(0x7df4,v.u32(0x7df4)|0x20U);
+}
+}
+void stepBattleScheduleEscape(BattleState& b,unsigned count,std::array<BattlePlayerModel,13>& models,
+    FieldEffects& effects,const BattleScheduleEscapeServices& services) {
+    auto v=b.view();
+    if(v.i32(0x6dfc)!=5) throw Unsupported("BattleScaduleEscape requires phase5");
+    switch(v.i32(0x6e00)) {
+    case 0: {
+        if(count>5) throw Unsupported("BattleScaduleEscape party exceeds the original five player slots");
+        const bool playSound=(v.u8(0x7de8)&0x40U)==0;
+        if(!services.endMenu) throw Unsupported("BattleScaduleEscape requires EndBattleMenu");
+        if(playSound && !services.reserveSE) throw Unsupported("BattleScaduleEscape requires ReserveSE");
+        // Preflight every eligible actor before changing flags or starting any run.
+        std::array<int,5> objects;objects.fill(-1);
+        for(unsigned i=0;i<count;++i) {
+            const auto actor=b.actor(i);
+            if(!actor.u8(0) || (actor.u32(0xb4)&0xc0U)) continue;
+            const auto handle=actor.u64(0x648);
+            if(!handle || handle>effects.objects.size() ||
+                std::find(effects.objectPool.used.begin(),effects.objectPool.used.end(),int(handle-1))==effects.objectPool.used.end())
+                throw Unsupported("BattleScaduleEscape requires the live party object owner");
+            if(actor.u64(0x188)) throw Unsupported("SetChrStatusNoDisp requires the owned wait-effect release");
+            objects[i]=int(handle-1);
+        }
+        v.put8(0x7c4c,0);v.put32(0x7dec,v.u32(0x7dec)|0x400U);
+        services.endMenu();
+        for(unsigned i=0;i<count;++i) {
+            if(objects[i]<0) continue;
+            auto actor=b.actor(i);hideBattleStatusDisplay(actor);
+            moveBattleActorForEscape(models[i],actor,effects.objects[std::size_t(objects[i])]);
+        }
+        v.put32(0x7df4,v.u32(0x7df4)|4U);
+        if(playSound) services.reserveSE(0xb);
+        v.put32(0x6e00,v.u32(0x6e00)+1U);
+        break;
+    }
+    case 1:startBattleExitFade(v);v.put32(0x6e00,2);break;
+    case 2:v.put8(0x7c6c,0);v.put32(0x6dec,4);break;
+    }
+}
 void stepBattleScheduleEnd(BattleState& b) {
     auto v=b.view();
     if(v.i32(0x6dfc)!=6) throw Unsupported("BattleScaduleEnd requires phase6");
@@ -9,13 +60,7 @@ void stepBattleScheduleEnd(BattleState& b) {
     // end_phase test driver, whose deliberately narrower guards are not source.
     if(v.i32(0x6e00)==1) v.put32(0x6dec,4);
     else if(v.i32(0x6e00)==0) {
-        if(!(v.u32(0x7dec)&0x800U)) {
-            v.put32(0xbc,15);v.put32(0xc0,15);
-            v.put32(0xb4,0);v.put32(0xb8,255);
-            v.put32(0xac,255);v.put32(0xb0,255);
-            v.put32(0xa8,(v.u32(0xa8)&~15U)|3U);
-            v.put32(0x7df4,v.u32(0x7df4)|0x20U);
-        }
+        startBattleExitFade(v);
         v.put32(0x6e00,1);
     }
 }
