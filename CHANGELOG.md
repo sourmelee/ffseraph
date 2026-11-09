@@ -4,8 +4,9 @@
 
 - Add versioned native `*.ffsave` saves holding the persistent game state;
   loading follows the original init_load map entry without replaying inputs.
-- Party-menu Save, pause Save/Load and Quick Save use native files; F5/F6 keep
-  the `.ffs` Replay States, which still load and upgrade exactly as before.
+- Only the party menu (Save, Quick Save) writes native files; the title's Load
+  Game reads them. F5 / pause Save State write `.ffs` save states; F6, pause
+  Load State and the new title Load State read them, exactly as before.
 - Replace `std::mt19937` with an identical-sequence MT19937 whose state can be
   saved portably; add `native_save_contracts` (format, continuation, cycles,
   legacy conversion and timing). Spec: docs/NATIVE_SAVES.md.

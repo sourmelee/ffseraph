@@ -62,11 +62,11 @@ retail `save.bin`.
 * the party menu's **Save** command is waiting on the host save scene (menu
   state 10, `saveAllowed` from the original eligibility common, menu mode).
 
-It is refused in battle, in a shop, with a pending field service or retained
+(The predicate also accepts an idle field so tools and tests can save there;
+the frontend offers native saving only from the party menu.) It is refused in battle, in a shop, with a pending field service or retained
 boundary, mid-event, mid-message, and outside story bank 0 (the engine's own
 LoadMap limit). The retail Save command keeps its original eligibility common;
-the pause-menu Save and Quick Save are PC conveniences that accept any idle
-field frame (the original suspend autosave writes on any idle field frame too).
+Quick Save accepts any idle field frame, like the original Suspend command.
 
 ## File format (version 1)
 
@@ -135,17 +135,20 @@ upgrades older versions; unknown optional chunks survive tools.
 
 ## Frontend
 
+The in-game party menu is the only way to write a native save.
+
 | Action | Format |
 |---|---|
-| Party menu **Save** (original eligibility), pause **Save Game** | `save-N.ffsave` (30 slots) / `debug.ffsave` (Debug profile only) |
+| Party menu **Save** (original eligibility) | `save-N.ffsave` (30 slots) / `debug.ffsave` (Debug profile only) |
 | Party menu **Quick Save** | `quick-save.ffsave` (numbered slots untouched; returns to title) |
-| Title / pause **Load Game** | native slots, metadata from `META` only |
+| Title **Load Game** | native slots, metadata from `META` only |
 | Title **Continue Quick Save** | `quick-save.ffsave`, else a legacy `quick-save.ffs` replay |
-| **F5** / **F6** | Replay States save / load (`slot-N.ffs`, `slot-4-normal.ffs`, Debug `slot-4.ffs`) |
+| **F5**, pause **Save State** | save state (`slot-N.ffs`, `slot-4-normal.ffs`, Debug `slot-4.ffs`) |
+| **F6**, pause **Load State**, title **Load State** | load state (the same `.ffs` files) |
 
 Legacy `.ffs` files are read through `StoryReplay` exactly as before and are
 never renamed, rewritten or deleted. To convert one: load it with F6, then use
-an ordinary Save at a safe point. A game started from a native save has no
+the party-menu Save at a safe point. A game started from a native save has no
 complete input journal, so it cannot write Replay States or automatic stop
 captures (the frontend refuses with a message).
 

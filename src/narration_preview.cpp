@@ -80,8 +80,10 @@ std::string frontNotice;
 bool quickSaveValid=false;
 FrontPage loadingReturn=FrontPage::load;
 int loadingRow=0;
-// Ordinary Save / Load (party menu, pause menu, title, Quick Save) use native
-// *.ffsave files. F5 / F6 open the separate Replay States pages (*.ffs).
+// The in-game party menu (Save, Quick Save) is the only writer of native
+// *.ffsave files; title Load Game / Continue Quick Save read them. Save and
+// Load States (*.ffs replay checkpoints) are F5 / F6, the pause menu and the
+// title's Load State.
 bool replayStates=false;
 // A session started from a native save has no complete input journal, so it
 // cannot write Replay States or automatic stop captures.
@@ -448,11 +450,12 @@ void activateMenu(HWND window) {
                 replay=std::make_unique<StoryReplay>(readStoryCheckpoint(quickSavePath()),checkedAssets(),layoutFingerprint(),root,configureStory,checkedReplayData());
                 loadingReturn=FrontPage::title;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
             }
+            else if(row==front.rows()-2){replayStates=true;openMenu(FrontPage::load);}
             else if(window)DestroyWindow(window);
         }else if(page==FrontPage::pause) {
             if(row==0)returnFromMenu();
-            else if(row==1){replayStates=false;openMenu(FrontPage::save);}
-            else if(row==2){replayStates=false;openMenu(FrontPage::load);}
+            else if(row==1){replayStates=true;openMenu(FrontPage::save);}
+            else if(row==2){replayStates=true;openMenu(FrontPage::load);}
             else if(row==3)openMenu(FrontPage::options);
             else if(row==4){front.open(FrontPage::title);frontNotice="Use Resume to return. Save your progress before closing.";updateAudioPause();}
             else if(window)DestroyWindow(window);
@@ -504,10 +507,12 @@ void pumpLoad() {
         front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio(true);updateAudioPause();if(!stopped.empty())retainStopReport();
     }catch(const std::exception& e){replay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
 }
+// Seven title rows (Resume, Continue Quick Save and Load State) close up to stay above the notice line.
+int frontRowStep(){return front.rows()>6?56:66;}
 std::vector<std::wstring> menuLabels() {
     switch(front.page) {
-    case FrontPage::title:{std::vector<std::wstring> labels{L"New Game",L"Load Game",L"Options"};if(front.hasGame)labels.push_back(L"Resume");if(front.hasQuickSave)labels.push_back(quickSaveValid?L"Continue Quick Save":L"Quick Save unavailable");labels.push_back(L"Quit");return labels;}
-    case FrontPage::pause:return {L"Resume",L"Save Game",L"Load Game",L"Options",L"Title Screen",L"Quit"};
+    case FrontPage::title:{std::vector<std::wstring> labels{L"New Game",L"Load Game",L"Options"};if(front.hasGame)labels.push_back(L"Resume");if(front.hasQuickSave)labels.push_back(quickSaveValid?L"Continue Quick Save":L"Quick Save unavailable");labels.push_back(L"Load State");labels.push_back(L"Quit");return labels;}
+    case FrontPage::pause:return {L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen",L"Quit"};
     case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Back"};
     default:return {};
     }
@@ -531,9 +536,9 @@ void drawSaveScene(Gdiplus::Graphics& g) {
     text.SetTrimming(StringTrimmingEllipsisCharacter);
     text.SetFormatFlags(StringFormatFlagsNoWrap);
     previewWindow(g,savePanelX,savePanelY,savePanelWidth,384);
-    const wchar_t* title=front.page==FrontPage::load?(replayStates?L"Load Replay State":L"Load Game"):
+    const wchar_t* title=front.page==FrontPage::load?(replayStates?L"Load State":L"Load Game"):
         front.page==FrontPage::overwrite?L"Replace this save?":
-        front.page==FrontPage::loading?L"Loading Game":(replayStates?L"Save Replay State":L"Save Game");
+        front.page==FrontPage::loading?L"Loading Game":(replayStates?L"Save State":L"Save Game");
     g.DrawString(title,-1,&heading,PointF(saveListX+8,savePanelY+12),&ink);
 
     if(front.slotList()) {
@@ -587,7 +592,7 @@ void drawFront(Gdiplus::Graphics& g) {
     const wchar_t* title=front.page==FrontPage::title?L"Welcome":front.page==FrontPage::pause?L"Game paused":L"Options";
     g.DrawString(title,-1,&label,PointF(540,128),&ink);
     const auto rows=menuLabels();
-    for(int i=0;i<int(rows.size());++i){const int y=180+i*66;if(i==front.row)previewSelection(g,520,y,370,60);
+    for(int i=0;i<int(rows.size());++i){const int y=180+i*frontRowStep();if(i==front.row)previewSelection(g,520,y,370,frontRowStep()-6);
         g.DrawString(rows[i].c_str(),-1,&label,PointF(544,float(y+6)),i==front.row?&accent:&ink);
     }
     if(front.page==FrontPage::options) {
@@ -1035,8 +1040,8 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 int row=-1;
                 if(showingSaveScene())row=saveSceneRowAt(x,y);
                 else if(x>=520 && x<890 && y>=180) {
-                    const int candidate=int((y-180)/66);
-                    if(candidate<front.rows() && y<180+candidate*66+60)row=candidate;
+                    const int candidate=int((y-180)/frontRowStep());
+                    if(candidate<front.rows() && y<180+candidate*frontRowStep()+frontRowStep()-6)row=candidate;
                 }
                 if(row>=0){
                     if(front.row!=row){front.row=row;InvalidateRect(window,nullptr,FALSE);}
