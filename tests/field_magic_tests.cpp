@@ -1,10 +1,30 @@
 #include "field_magic.h"
+#include "field_menu.h"
 #include <fstream>
 #include <iostream>
 using namespace seraph;
 namespace {
 void check(bool ok,const std::string& why){if(!ok)throw std::runtime_error(why);}
 std::uint64_t hash(const BattlePersistentState& g){std::uint64_t n=14695981039346656037ULL;for(int p=0;p<8;++p)for(auto w:g.members.at(p).words)for(unsigned i=0;i<4;++i)n=(n^((w>>(8*i))&255))*1099511628211ULL;return n;}
+void fieldEventCast(){
+    for(const auto& scenario:std::array<std::array<int,3>,3>{{{1,15,1},{1,14,0},{0,15,0}}}){
+        const auto [allowed,mp,success]=scenario;
+        BattlePersistentState game;BattleMemberTables tables;FieldItemInventory bag;
+        const std::array<int,8> party{0,-1,-1,-1,-1,-1,-1,-1};
+        auto caster=game.members[0].view();caster.put32(0x11c,mp);caster.put32(0x1f4,99);caster.put8(0x2b5,0x10);
+        auto spell=game.magic[12].view();spell.put8(0x19,15);spell.put8(0x20,0x33);spell.put16(0x34,7);spell.put8(0x3c,4);
+        FieldMenu menu;auto v=menu.state.view();v.put8(0,1);v.put32(4,1);v.put32(0x10,4);v.put32(0x14,4);v.put32(0x40,1);
+        menu.magic.spells={12};menu.magic.selectable={0};
+        FieldItemServices services{game,bag,party};services.teleportEnabled=allowed!=0;
+        std::vector<int> calls;
+        services.models=[&]{throw std::runtime_error("Field event must not open the party target picker");};
+        services.callItemEvent=[&](int event){check(event==3&&caster.i32(0x11c)==mp,"Original field event index and payment order");calls.push_back(100+event);};
+        menu.step(0x100000,0,party,{},[&](int sound){calls.push_back(sound);},{},&services,&tables);
+        const std::vector<int> expected=success?std::vector<int>{1,1,103}:std::vector<int>{3};
+        check(calls==expected&&caster.i32(0x11c)==mp-success*15&&v.i32(4)==(success?2:1)&&v.i32(0x40)==1,
+            "Teleport field-event dispatch, base MP, and close-menu bit");
+    }
+}
 }
 int main(int argc,char** argv){try{
  check(argc==2,"Expected native fixture");std::ifstream in(argv[1]);std::string header;std::getline(in,header);check(header=="SERAPH_FIELD_MAGIC_ARM_V1","Fixture header");char tag;unsigned lists=0,effects=0;
@@ -34,5 +54,6 @@ int main(int argc,char** argv){try{
  }
  check(in.eof()&&lists==512&&effects==512,"Fixture inventory");
  {BattlePersistentState game;FieldItemInventory bag;std::array<int,8> party{-1,1,-1,-1,-1,-1,-1,-1};auto m=game.members[1].view();m.put32(0x118,1);m.put32(0x1f0,38);auto g=game.magic[1].view();g.put16(0x22,1);g.put16(0x24,2);g.put16(0x28,2);BattleImage<0xc70> menu;menu.view().put32(0x30,1);FieldItemServices s{game,bag,party,{},{},{},{}};const auto before=game.members[1].words;bool stopped=false;try{fieldMagicEffect(menu.view(),s,1,true);}catch(const Unsupported&){stopped=true;}check(stopped&&game.members[1].words==before,"Native missing-caster dereference must retain a guard, not manufacture a caster");}
+ fieldEventCast();
  std::cout<<"512 native command/list profiles and512 complete native field casts, ordered services and MP costs; missing-caster hazard guarded\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

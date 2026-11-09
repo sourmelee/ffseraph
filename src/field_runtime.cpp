@@ -1028,6 +1028,23 @@ std::int32_t FieldEventLoop::commonResult(int id,FieldBanks& banks,FieldSceneSer
     if(result.service){const auto& request=*result.service;throw Unsupported("Engine common service requires native owner at event "+std::to_string(request.location.event)+" block "+std::to_string(request.location.block)+" offset "+std::to_string(request.location.sourceOffset)+" opcode "+std::to_string(request.opcode));}
     return banks.variable(2,0);
 }
+void FieldEventLoop::callItemEvent(int itemEvent,const Bytes& constants,FieldBanks& banks,FieldSceneServices& services) {
+    const int base=constants.sbe16(0x0c),immediate=base|constants.u8(0x18),deferred=base|constants.u8(0x17);
+    const auto rootIndex=[&](int id) {
+        const auto found=std::find_if(events_.begin(),events_.end(),[&](const FieldEvent& e){return e.id()==id;});
+        if(found==events_.end()||roots_[std::size_t(found-events_.begin())])
+            throw Unsupported("Item field event requires an inactive common root "+std::to_string(id));
+        return std::size_t(found-events_.begin());
+    };
+    const auto before=rootIndex(immediate),after=rootIndex(deferred);
+    if(executingRoot_||before==after||events_[before].header[8]!=0)
+        throw Unsupported("Item field event requires its original separate common roots");
+    FieldMachine queued(events_,deferred);
+    banks.setFlag(0,constants.u8(0x23),true);
+    banks.setFlag(0,constants.u8(0x25)+itemEvent,true);
+    commonResult(immediate,banks,services);
+    roots_[after].emplace(std::move(queued));
+}
 FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<FieldTrigger>& triggers,FieldSceneServices& services,std::optional<std::size_t> singleRoot) {
     if(!singleRoot) {
         if(services.mapChange && services.mapChange->load)
@@ -1058,7 +1075,8 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
     // synchronous roots, but boot5 parallel roots keep running.
     for(std::size_t i=0;i<events_.size();++i) {
         if(singleRoot && i!=*singleRoot)continue;
-        if(!singleRoot && !roots_[i] && fieldEventStarts(events_,i,banks,frameTriggers,false)) roots_[i].emplace(events_,events_[i].id());
+        if(!singleRoot && !roots_[i] && (!map_||!(map_->scriptFlags&0x2000U)) && fieldEventStarts(events_,i,banks,frameTriggers,false))
+            roots_[i].emplace(events_,events_[i].id());
         if(!roots_[i]) continue;
         const bool parallel=events_[i].header[8]==5;
         const auto requestWaitMode=[&] {

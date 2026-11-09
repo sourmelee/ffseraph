@@ -63,12 +63,12 @@ bool FieldViewServices::apply(const FieldService& request) {
     if(request.opcode==0x64) {
         if(!map) return false;
         const auto selectors=std::uint32_t(a.at(0))&0x3ffU;
-        if(selectors&~0x141U) throw Unsupported(fieldMapFlagsLegacyBoundary);
+        if(selectors&~0x341U) throw Unsupported(fieldMapFlagsLegacyBoundary);
+        if((selectors&0x201U)&&retainLegacyOverheadBoundary) {
+            legacyOverheadBoundaryEncountered=true;
+            throw Unsupported(fieldMapFlagsLegacyBoundary);
+        }
         if(selectors&1U) {
-            if(retainLegacyOverheadBoundary) {
-                legacyOverheadBoundaryEncountered=true;
-                throw Unsupported(fieldMapFlagsLegacyBoundary);
-            }
             const auto value=std::uint32_t(a.at(1))&4U;
             map->scriptFlags=(map->scriptFlags&~4U)|value;
             map->overhead=value!=0;
@@ -84,6 +84,7 @@ bool FieldViewServices::apply(const FieldService& request) {
             map->scriptFlags=(map->scriptFlags&~0x1000U)|value;
             map->optionDc34=value!=0;
         }
+        if(selectors&0x200U)map->scriptFlags=(map->scriptFlags&~0x2000U)|(std::uint32_t(a.at(1))&0x2000U);
         return true;
     }
     return false;

@@ -1,5 +1,12 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.190 — field Teleport handoff
+
+Teleport can run its authored field event, animation, and map handoff on
+supported destinations. Map 2 still needs the world-map background
+animation owner. The [field milestone](reports/field-teleport-milestone-190.md)
+records the fixture and the latest 232-case Debug battle rerun.
+
 ## Current 0.1.189 — nested party Attack scripts
 
 Mug and Nab Gil now run the shared party Attack child and resume their

@@ -115,7 +115,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
         else if(v.i32(0x10)==3&&itemServices){v.put64(0x24,0);v.put64(0x2c,0);v.put32(0x2bc,0);v.put8(0x2c4,0);fieldItemListCount(v,itemServices->bag);}
         else if(v.i32(0x10)==4&&magicTables&&itemServices){
             const int id=ids.at(v.i32(0x38));itemServices->equipment(id);v.put32(0x28,0);fieldMagicCommands(magic,itemServices->game,*magicTables,id);
-            fieldMagicSpells(magic,itemServices->game,*magicTables,id,magic.commands.empty()?0:magic.commands[0],itemServices->bag);v.put32(0xbe8,magic.commands.size());v.put32(0xbfc,magic.columns);
+            fieldMagicSpells(magic,itemServices->game,*magicTables,id,magic.commands.empty()?0:magic.commands[0],itemServices->bag,true,itemServices->teleportEnabled);v.put32(0xbe8,magic.commands.size());v.put32(0xbfc,magic.columns);
         }
         else if(v.i32(0x10)==5&&equipmentEnabled&&magicTables&&itemServices){
             const int id=ids.at(v.i32(0x38));
@@ -218,7 +218,7 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
             }else throw Unsupported("Field item screen requires its original phase owner");
         }else if(v.i32(0x10)==4&&magicTables&&itemServices){
             auto& s=*itemServices;const int caster=v.i32(0x38),id=ids.at(caster),phase=v.i32(0x40);
-            auto build=[&]{fieldMagicSpells(magic,s.game,*magicTables,ids.at(v.i32(0x38)),magic.commands.empty()?0:magic.commands.at(v.i32(0x28)),s.bag);v.put32(0xbfc,magic.columns);};
+            auto build=[&]{fieldMagicSpells(magic,s.game,*magicTables,ids.at(v.i32(0x38)),magic.commands.empty()?0:magic.commands.at(v.i32(0x28)),s.bag,true,s.teleportEnabled);v.put32(0xbfc,magic.columns);};
             if(phase<=1){
                 if(key&0x400000){se(1);notice.clear();if(!phase)v.put32(0x14,0);else{v.put32(0x40,0);magic.cursor=0;v.put32(0xbe8,magic.commands.size());}}
                 else if(repeat&(0x82|0x208)){const int direction=repeat&0x82?-1:1,next=fieldMenuNextMember(ids,caster+direction,direction);
@@ -228,8 +228,17 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                     else if(!magic.commands.empty()){const int delta=repeat&0x20004?-1:repeat&0x80100?1:0;const int next=std::clamp(v.i32(0x28)+delta,0,int(magic.commands.size())-1);if(next!=v.i32(0x28)){se(1);notice.clear();v.put32(0x28,next);build();}}
                 }else if(key&0x100020){
                     if(magic.spells.empty()){notice="No spells.";se(3);}
-                    else{const int spell=magic.spells.at(magic.cursor);notice=fieldMagicUnavailable(s.game,spell);
+                    else{const int spell=magic.spells.at(magic.cursor);const auto definition=s.game.magic.at(spell).view();
+                        auto casterData=s.game.members.at(id).view();const int event=definition.u8(0x3c);
+                        const bool eventAllowed=event&&fieldMagicSelectable(casterData,definition,spell,true,s.teleportEnabled);
+                        notice=fieldMagicUnavailable(s.game,spell,bool(s.callItemEvent));
+                        if(event&&s.callItemEvent)magic.selectable.at(magic.cursor)=eventAllowed;
                         if(!magic.selectable.at(magic.cursor)||!notice.empty()){if(notice.empty())notice="This spell cannot be cast now.";se(3);}
+                        else if(event){
+                            se(1);se(1);notice.clear();s.callItemEvent(event-1);
+                            casterData.put32(0x11c,std::uint32_t(std::clamp(casterData.i32(0x11c)-definition.u8(0x19),0,casterData.i32(0x1f4))));
+                            if(definition.u8(0x20)&0x10U)v.put64(4,2);
+                        }
                         else{se(1);se(1);notice.clear();v.put32(0x40,2);v.put32(0x30,fieldMenuNextMember(ids,0,1));if(s.models)s.models();}
                     }
                 }else{const int delta=repeat&0x10010?-1:repeat&0x40040?1:repeat&0x20004?-magic.columns:repeat&0x80100?magic.columns:0;const int next=magic.cursor+delta;
@@ -506,7 +515,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             const int cell=452/magic.columns,first=(magic.cursor/(8*magic.columns))*(8*magic.columns);
             for(int i=first;i<std::min(first+8*magic.columns,int(magic.spells.size()));++i){const int id=magic.spells[i],x=184+(i%magic.columns)*cell,y=100+((i-first)/magic.columns)*26;
                 if(phase==1&&i==magic.cursor)p.selections.push_back({x,y-1,cell-4,25});if(!id)continue;
-                const bool enabled=magic.selectable[i]&&fieldMagicUnavailable(game,id).empty();const auto color=enabled?0xffffffff:0x8295b2ff;
+                const bool enabled=magic.selectable[i]&&fieldMagicUnavailable(game,id,true).empty();const auto color=enabled?0xffffffff:0x8295b2ff;
                 text(spells.at(id)[0],x+16,y,cell-48,0,color);text(std::to_string(game.magic.at(id).view().u8(0x19)),x+cell-10,y,0,4,color);
             }
             if(magic.spells.empty())text("No spells.",200,115);

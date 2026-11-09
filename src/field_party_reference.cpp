@@ -25,7 +25,11 @@ std::int32_t fieldPartyReference(FieldPartyReferences& w,int parameter,int type,
         break;
     case 3:return call("GameClass::GetMoney"); // Original ignores parameter/index.
     case 4:
-        if(std::uint32_t(index)<4) {if(!w.game25348) throw Unsupported("Party reference needs owned game words25348");return w.game25348->at(std::size_t(index));}
+        if(std::uint32_t(index)<4) {
+            const auto& words=w.dungeon?*w.dungeon:w.game25348;
+            if(!words)throw Unsupported("Party reference needs owned game words25348");
+            return words->at(std::size_t(index));
+        }
         break;
     case 5:return word(std::uint32_t(call("GameClass::IsLearnJob",index))&1U);
     case 6:return word(std::uint32_t(call("GameClass::IsLearnMagicGlobal",index))&1U);

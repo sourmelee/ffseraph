@@ -56,8 +56,9 @@ void fieldMagicSpells(FieldMagicList& out,const BattlePersistentState& g,const B
     // MakeListToCommand already pads normal spell categories to the column count.
     while(out.spells.size()%out.columns){out.spells.push_back(0);out.icons.push_back(0);out.selectable.push_back(0);}
 }
-std::string fieldMagicUnavailable(const BattlePersistentState& g,int spell){
+std::string fieldMagicUnavailable(const BattlePersistentState& g,int spell,bool teleportOwned){
     if(spell<=0||!g.magic.count(spell))return "No spell in this slot.";const auto m=g.magic.at(spell).view();
+    if(teleportOwned&&m.i16(0x34)==7&&m.u8(0x3c)==4)return {};
     if(m.u8(0x3c)||m.i16(0x34)<0||m.i16(0x34)>3)return "This spell is not available yet.";
     return {};
 }

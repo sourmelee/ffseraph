@@ -136,7 +136,8 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
             throw Unsupported("Opening effect binding unavailable for "+std::to_string(command.bank)+"/"+std::to_string(command.entry)+" variant "+std::to_string(command.variant));
         const auto asset=prepare(command); // Resolve assets before mutating the pools or acknowledging the script.
         if(attached) {
-            for(const auto& layer:asset->data.layers) if(layer.category==0 && layer.type!=0 && layer.type!=7)
+            const bool verifiedAnimation=command.bank==4&&asset->resolvedEntry==50;
+            for(const auto& layer:asset->data.layers) if(layer.category==0 && layer.type!=0 && layer.type!=7 && !(verifiedAnimation&&layer.type==3))
                 throw Unsupported("Attached effect needs a field drawing primitive or image owner");
         }
     };
@@ -183,6 +184,9 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
     const auto found=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& asset){return &asset->data==c.data.get();});
     if(found==prepared_->end()) throw Unsupported("Effect controller lacks prepared resources");
     const auto& prepared=**found;
+    const bool attached=std::any_of(runtime->records.begin(),runtime->records.end(),[&](const auto& record){
+        return record.state&&record.controller==id&&(record.sourceCharacter>=0||record.targetCharacter>=0);
+    });
     for(std::size_t i=0;i<dc.bound.size();++i) dc.bound[i]=c.animations[i]>=0 || prepared.bindings.at(i).image.has_value();
     std::vector<Transform> stack;Transform m;m.origin.x-=originX;m.origin.y-=originY;int blend=1;
     for(const auto& op:effectDrawOps(*c.data,c.keys,dc)) {
@@ -218,8 +222,26 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
             const auto li=std::size_t(integral(a.at(0)));const auto& binding=prepared.bindings.at(li);
             if(!binding.animation) throw Unsupported("Opening layer lacks animation");
             const auto& asset=prepared.animations.at(*binding.animation);const auto& seq=asset.data.sequences.at(std::size_t(integral(a.at(1))));
-            const auto tick=integral(a.at(2));if(tick<0) throw Unsupported("Negative opening animation time");
+            const double time=a.at(2);
+            if(!std::isfinite(time)||time<0||time>INT32_MAX)throw Unsupported("Field animation time outside the original frame range");
+            const int tick=attached?int(time):integral(time);
             const auto& key=seq.keys.at(animationKeyAt(seq,tick));const int flip=integral(a.at(3));
+            if(attached) {
+                if(flip<0||flip>3)throw Unsupported("Field effect animation flip");
+                const Point x=m.linear(flip&1?-1.:1.,0),y=m.linear(0,flip&2?-1.:1.);
+                for(const auto& part:key.parts) {
+                    if(part.sprite<0||std::size_t(part.sprite)>=asset.data.frames.size())continue;
+                    const double angle=double(part.rotation)*0.017453292;
+                    const double cosine=std::cos(angle),sine=std::sin(angle);
+                    const Point origin{m.origin.x+x.x*part.x+y.x*part.y,m.origin.y+x.y*part.x+y.y*part.y};
+                    const auto& frame=asset.data.frames[part.sprite];
+                    const auto& image=prepared.images.at(asset.images.at(frame.texture)).asset.pixels;
+                    drawAffineEffectSprite(out,image,{x.x*cosine+y.x*sine,x.y*cosine+y.y*sine,
+                        -x.x*sine+y.x*cosine,-x.y*sine+y.y*cosine,origin.x,origin.y},
+                        {int(frame.x),int(frame.y),int(frame.width),int(frame.height)},part.flip,std::uint32_t(a.at(4)),part.color,blend);
+                }
+                continue;
+            }
             if(flip<0 || flip>3 || std::uint32_t(a.at(4))!=0xffffffffU) throw Unsupported("Opening animation flip/color");
             const int ox=integral(m.origin.x),oy=integral(m.origin.y);
             const int sx=integral(m.x.x)*((flip&1) ? -1 : 1),sy=integral(m.y.y)*((flip&2) ? -1 : 1);

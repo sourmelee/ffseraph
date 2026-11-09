@@ -344,6 +344,7 @@ public:
     // retaining any wait for the normal pass. Active/automatic root stacking is
     // still an explicit boundary; the retail movement common is manual boot0.
     std::int32_t commonResult(int eventId,FieldBanks&,FieldSceneServices&);
+    void callItemEvent(int itemEvent,const Bytes& constants,FieldBanks&,FieldSceneServices&);
     const std::vector<FieldLocation>& trace() const { return trace_; }
     bool awaitingKey() const;
     bool synchronousActive() const;

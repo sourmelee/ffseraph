@@ -13,6 +13,8 @@ struct FieldItemServices {
     std::function<void(int,bool)> sound;
     std::function<void()> models;
     std::function<void(int,int)> jobModel; // Party position, preview job or -1 for the committed member.
+    bool teleportEnabled=false;
+    std::function<void(int)> callItemEvent;
 };
 bool fieldItemSelectable(ConstBattleImageView,bool noUse,bool saveFlag,bool saveEnabled);
 std::string fieldItemUnavailable(const BattlePersistentState&,int);

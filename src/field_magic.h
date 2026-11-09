@@ -14,5 +14,5 @@ void refreshFieldMagicMember(BattlePersistentState&,const BattleMemberTables&,in
 void fieldMagicCommands(FieldMagicList&,const BattlePersistentState&,const BattleMemberTables&,int member);
 bool fieldMagicSelectable(ConstBattleImageView member,ConstBattleImageView spell,int id,bool field,bool teleport);
 void fieldMagicSpells(FieldMagicList&,const BattlePersistentState&,const BattleMemberTables&,int member,int command,const FieldItemInventory&,bool field=true,bool teleport=false);
-std::string fieldMagicUnavailable(const BattlePersistentState&,int spell);
+std::string fieldMagicUnavailable(const BattlePersistentState&,int spell,bool teleportOwned=false);
 }

@@ -33,6 +33,7 @@ struct FieldMenu {
     std::uint32_t previousKeys=0;
     bool itemsEnabled=false; // Desktop capability; never aliases a native MenuClass field.
     bool magicEnabled=false;
+    bool teleportDestinationReady=false;
     bool equipmentEnabled=false;
     bool equipmentAutoEnabled=false;
     bool systemEnabled=false,saveAllowed=false;

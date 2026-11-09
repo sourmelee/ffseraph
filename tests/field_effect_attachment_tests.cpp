@@ -115,6 +115,29 @@ void verifyCircle(const std::filesystem::path& assets) {
         player.releaseSceneResources();
     }
 }
+void verifyAttachedAnimation(const std::filesystem::path& assets) {
+    Bytes constants{std::vector<std::uint8_t>(256)};
+    FieldResources resources([](const auto&,int,int)->FieldImage {throw std::runtime_error("unexpected actor image load");});
+    FieldActors actors(constants,resources,{});
+    actor(actors.at(3),125,0,0,0,0,320,192);
+    FieldTileMap map;map.start.width=20;map.start.height=12;map.layers.resize(1);
+    const std::vector<FieldScrollLayer> scroll(1);
+    const std::array<int,16> shake{};
+    FieldEffectPlayer player(assets,1);
+    player.runtime->field.emplace(EffectFieldScene{actors,map,scroll,shake});
+    const auto teleport=fieldEffectCommand(Bytes{{0x25,4,50,1,7,0,2,0,0,0,0,0,0,125,0,0,0x0a}});
+    check(player.runtime->start(teleport)==0,"Teleport projection failed to start");
+    unsigned visible=0;
+    for(unsigned frame=0;frame<=65;++frame) {
+        player.runtime->advance([](int,int){});
+        ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4)};
+        player.draw(canvas);
+        visible+=std::any_of(canvas.rgba.begin(),canvas.rgba.end(),[](auto channel){return channel!=0;});
+    }
+    check(visible==63,"Teleport attached animation and additive blend frame coverage");
+    player.releaseSceneResources();
+    check(player.runtime->active.empty()&&player.runtime->objectPool.used.empty(),"Teleport left a borrowed effect object");
+}
 }
 
 int main(int argc,char** argv) {
@@ -122,7 +145,8 @@ int main(int argc,char** argv) {
     try {
         if(argc==3 && std::string(argv[1])=="--render") {
             verifyCircle(argv[2]);
-            std::cout<<"Attached torch circle rendered and released\n";
+            verifyAttachedAnimation(argv[2]);
+            std::cout<<"Attached torch and Teleport effects rendered and released\n";
             return 0;
         }
         check(argc==2,"expected attachment fixture");

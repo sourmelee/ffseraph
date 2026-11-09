@@ -293,6 +293,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     scene.effects->field.emplace(EffectFieldScene{*actors,map,scroll,work.shake});
     banks.partyReferences=std::make_shared<FieldPartyReferences>();
     banks.partyReferences->player=&actors->at(0);banks.partyReferences->map=&mapId;
+    banks.partyReferences->dungeon=&scene.dungeon;
     banks.partyReferences->game=[this](const std::string& name,int arg) {
         const auto& group=party_.groups.at(party_.active);
         if(name=="GameClass::GetPartyMemberID") {
@@ -806,6 +807,11 @@ bool FieldStoryRuntime::canOpenFieldMenu()const {
         !scene.message.active() && !scene.nameInput.active && !scene.helpInput.active && !scene.fade.state &&
         banks.system5.value_or(0)<=0;
 }
+bool FieldStoryRuntime::canUseFieldTeleport()const {
+    if(battleGame.current!=3||!banks.map||!banks.map->flags[1]||!scene.dungeon)return false;
+    const int destination=scene.dungeon->at(0);
+    return destination>=0&&std::any_of(index_.begin(),index_.end(),[&](const auto& entry){return entry.mapId==destination;});
+}
 void FieldStoryRuntime::requestFieldMenu(bool items,bool magic,bool equipment,bool automatic) {
     if(!canOpenFieldMenu())throw Unsupported("Field menu requires an idle controllable field");
     fieldItemsRequested_=items;fieldMagicRequested_=magic;fieldEquipmentRequested_=equipment;fieldEquipmentAutoRequested_=automatic;
@@ -976,6 +982,19 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     const int id=scene.partyMembers->ids().at(position);
                     fieldMenu.loadJobModel(root_,position,battlePersistent.members.at(id),memberTables,job);
                 }};
+            if(fieldMenu.magicEnabled&&fm.i32(0x10)!=4&&fm.i32(0x14)==4){
+                // The original permits indexed destinations with background animations.
+                // Keep that destination load boundary at selection until its field owner exists.
+                fieldMenu.teleportDestinationReady=canUseFieldTeleport()&&
+                    !fieldMapImages(readMap(scene.dungeon->at(0))).backgroundAnimationEnabled;
+            }
+            if(fieldMenu.teleportDestinationReady&&(fm.i32(0x10)==4||fm.i32(0x14)==4)){
+                if(legacyFieldTeleport_)legacyFieldTeleportEncountered_=true;
+                else{
+                    itemServices.teleportEnabled=true;
+                    itemServices.callItemEvent=[this](int event){loop->callItemEvent(event,constants_,banks,scene);};
+                }
+            }
             FieldSystemMenuServices system{battlePersistent,
                 [this]{return loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;},
                 [this](FieldMenuHostAction action){if(menuHostAction!=FieldMenuHostAction::none)throw Unsupported("Menu already has a host request");menuHostAction=action;}};

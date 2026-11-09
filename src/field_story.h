@@ -175,6 +175,10 @@ public:
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
     void setFieldTextLayout(SentenceMeasure);
     bool canOpenFieldMenu()const;
+    bool canUseFieldTeleport()const;
+    void useLegacyFieldTeleport(bool old){legacyFieldTeleport_=old;}
+    bool legacyFieldTeleport()const{return legacyFieldTeleport_;}
+    bool legacyFieldTeleportEncountered()const{return legacyFieldTeleportEncountered_;}
     const std::filesystem::path& assetsRoot()const{return root_;}
     void requestFieldMenu(bool items=true,bool magic=true,bool equipment=true,bool automatic=true);
     void requestFieldSystemMenu(int soundtrack);
@@ -219,6 +223,7 @@ private:
     std::mt19937 random_;
     std::uint32_t previousMessageKeys_=0;
     std::uint32_t previousBattleKeys_=0;
+    bool legacyFieldTeleport_=false,legacyFieldTeleportEncountered_=false;
     std::unique_ptr<FieldActorCommands> actorCommands_;
     Bytes readMap(int id) const;
     FieldMessageContent layoutFieldMessage(int bank,int id,int width);

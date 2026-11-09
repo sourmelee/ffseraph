@@ -1,6 +1,7 @@
 #include "field_runtime.h"
 #include "field_effect_player.h"
 #include "field_resources.h"
+#include "field_walk.h"
 #include <algorithm>
 #include <iostream>
 #include <limits>
@@ -19,6 +20,25 @@ Bytes map(const std::filesystem::path& root,const std::vector<MapPackEntry>& ind
     auto i=std::find_if(index.begin(),index.end(),[&](const MapPackEntry& e){return e.mapId==id;});
     if(i==index.end()) throw std::runtime_error("Retail map missing");
     return mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(i->pack)+".dat")),*i);
+}
+void itemEventTests() {
+    Bytes constants{std::vector<std::uint8_t>(64)};
+    constants.data[0x0c]=1;constants.data[0x17]=9;constants.data[0x18]=10;
+    constants.data[0x23]=3;constants.data[0x25]=20;
+    const auto immediate=event(266,{{0x64,2,0,0x20,0},{0x57}});
+    auto queued=event(265,{{0x6b,2,1,0,0,0,0,0,9},{0x57}});queued.header[8]=4;
+    auto ordinary=event(1,{{0x6b,2,1,0,0,1,0,0,8},{0x57}});ordinary.header[8]=7;
+    FieldBanks banks(0);FieldSceneServices scene(constants);FieldTileMap tileMap;
+    scene.view.map=&tileMap;
+    FieldEventLoop loop({ordinary,queued,immediate},nullptr,&tileMap);
+    loop.callItemEvent(3,constants,banks,scene);
+    check(banks.flag(0,3)&&banks.flag(0,23)&&(tileMap.scriptFlags&0x2000U)&&loop.eventActive(265)&&
+        !loop.eventActive(266)&&banks.variable(2,0)==0,"field item common runs its immediate gate and only queues its deferred root");
+    rejects([&]{loop.callItemEvent(4,constants,banks,scene);},"an already queued item common retains its explicit boundary");
+    check(!banks.flag(0,24),"a rejected item event leaves the request flag untouched");
+    loop.tick(banks,{{0x1c,1}},scene);
+    check(banks.variable(2,0)==9&&banks.variable(2,1)==0&&!loop.eventActive(265),
+        "disabled starts preserve the explicitly queued root and suppress fresh triggers");
 }
 void effectTests() {
     Bytes packet{{0x25,7,72,1,3,0,2,1,64,0,150,2,0,0,0,0,5}};
@@ -331,7 +351,7 @@ void sentenceTests() {
 int main(int argc,char** argv) {
     try {
         paletteTests();
-        resourceTests();fadeTests();contextTests();sentenceTests();effectTests();
+        resourceTests();fadeTests();contextTests();sentenceTests();effectTests();itemEventTests();
         FieldBanks s(3);
         check(s.page()==3 && !s.flag(5,31) && s.variable(2,511)==0,"new-game clearing includes six pages and global flags");
         s.setVariable(1,79,-7);check(s.variable(2,351)==-7,"page-three variable aliases work word 351");

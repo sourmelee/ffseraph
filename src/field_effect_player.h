@@ -5,7 +5,9 @@ const std::array<std::array<float,2>,16>& fieldVignetteRim();
 void drawFieldVignette(ImagePixels&,int originX,int originY,std::uint32_t centre,std::uint32_t rim);
 void drawEffectCircleFan(ImagePixels&,const std::array<double,6>& transform,double radius,int vertices,
     std::uint32_t rim,std::uint32_t centre,int blend);
-// Scene asset bindings for screen effects and actor-attached primitives.
+void drawAffineEffectSprite(ImagePixels&,const ImagePixels&,const std::array<double,6>& transform,
+    const std::array<int,4>& crop,int flip,std::uint32_t layerColor,std::uint32_t partColor,int blend);
+// Scene asset bindings for screen effects and actor-attached effects.
 class FieldEffectPlayer {
 public:
     explicit FieldEffectPlayer(const std::filesystem::path&,int language);
