@@ -1,5 +1,12 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.196 — Crystal Chamber random shake
+
+Ordinary campaign inputs reach the Crystal Chamber and its Watchbeast
+battle. The field shake now uses the shared RNG. The next reproduced
+stop is enemy Blaze (spell 362) in formation 152. See the
+[campaign milestone](reports/crystal-chamber-shake-milestone-196.md).
+
 ## Current 0.1.195 — sustained Song and Dance
 
 Eight sustained casts now apply the original side modifier, keep their

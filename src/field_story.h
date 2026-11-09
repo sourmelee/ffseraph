@@ -221,6 +221,7 @@ private:
     std::vector<std::string> battleMessages_,battleScriptMessages_;
     std::vector<std::shared_ptr<const BattleAnimation>> resourceParents_;
     std::mt19937 random_;
+    int drawGameRandom(int bound);
     std::uint32_t previousMessageKeys_=0;
     std::uint32_t previousBattleKeys_=0;
     bool legacyFieldTeleport_=false,legacyFieldTeleportEncountered_=false;

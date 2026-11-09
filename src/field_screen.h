@@ -9,6 +9,7 @@ struct FieldShakeHelpers {
     std::function<int(int)> random,sine;
     std::function<int(int,int,int)> parabola;
 };
+inline constexpr const char* fieldRandomShakeLegacyBoundary="Live random shake requires the shared game RNG provider";
 void fieldSetShake(std::array<int,16>&,const std::vector<std::int32_t>&,const FieldActors*);
 void fieldMoveShake(std::array<int,16>&,std::vector<FieldTrigger>&,
     const FieldShakeHelpers& = {},unsigned* overflowDiagnostics=nullptr);

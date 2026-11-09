@@ -1,7 +1,9 @@
 #include "field_screen_replay.h"
 #include "field_actors.h"
+#include "field_story.h"
 #include <iostream>
 #include <fstream>
+#include <random>
 #include <sstream>
 using namespace seraph;
 namespace {
@@ -31,5 +33,26 @@ void boundaries() {
     w[1]=1;const auto before=w;stopped=false;try {fieldMoveShake(w,triggers);} catch(const Unsupported&) {stopped=true;}screen_test::require(stopped && w==before,"Unowned presentation helper changed shake before refusal");
     for(std::size_t n=1;n<14;++n) {auto shortEvent=e;shortEvent.commands[0].bytes.resize(n);FieldMachine shortVm({shortEvent},9);stopped=false;try {shortVm.step(banks);} catch(const std::exception&) {stopped=true;}screen_test::require(stopped && shortVm.location().block==0 && !shortVm.service(),"Truncated shake advanced PC");}
 }
+void liveRandomStream(const std::filesystem::path& root) {
+    constexpr unsigned seed=731;
+    FieldStoryRuntime runtime(root,seed);
+    const auto draws=runtime.randomDraws;
+    std::mt19937 expected(seed);
+    expected.discard(draws);
+    const auto rand=[&](int bound){return int(expected()&0x7fffffffU)%bound;};
+    auto& shake=runtime.work.shake;
+    auto& triggers=runtime.scene.nextFrameTriggers;
+    fieldSetShake(shake,{1,3,2,7,1,5,1,1,1,0},nullptr);
+    for(unsigned frame=0;frame<3;++frame) {
+        const int x=(rand(15)-7)/2,y=(rand(11)-5)/2;
+        runtime.scene.finishFrame(false);
+        screen_test::require(runtime.randomDraws==draws+2*(frame+1),"Live shake consumes two shared RNG words per frame");
+        if(frame<2)screen_test::require(shake[6]==x&&shake[7]==y,"Live shake stores exact shared-stream offsets");
+    }
+    screen_test::require(shake[0]==-1&&triggers.size()==1&&triggers.front().type==0xf,"Live shake clears and emits one completion trigger");
+    screen_test::require(runtime.banks.randomReference(37)==rand(37),"Field script RNG continues after shake");
+    screen_test::require(runtime.battlePersistent.random.rand(11)==rand(11)&&runtime.randomDraws==draws+8,
+        "Battle RNG continues the same stream after the field script");
 }
-int main(int argc,char** argv) {int pass=0,fail=0;try {screen_test::require(argc==3,"Expected frozen screen transport and shake setup fixture");pass=screen_test::replay(oracle::load(argv[1]).at("document"));pass+=setup(argv[2]);boundaries();++pass;}catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}std::cout<<pass<<" screen checks, "<<fail<<" failures\n";return fail?1:0;}
+}
+int main(int argc,char** argv) {int pass=0,fail=0;try {screen_test::require(argc==4,"Expected frozen screen transport, shake setup fixture and retail assets");pass=screen_test::replay(oracle::load(argv[1]).at("document"));pass+=setup(argv[2]);boundaries();++pass;liveRandomStream(argv[3]);++pass;}catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}std::cout<<pass<<" screen checks, "<<fail<<" failures\n";return fail?1:0;}

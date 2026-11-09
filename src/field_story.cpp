@@ -242,12 +242,15 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         },[this](int position){setControlMember(position);}};
     battlePersistent.experienceRate=battlePersistent.gilRate=battlePersistent.apRate=100;
     battlePersistent.random.source([this]{++randomDraws;return random_();});
+    scene.shakeHelpers.random=[this](int bound) {
+        if(legacyBoundaryValidation_==fieldRandomShakeLegacyBoundary)throw Unsupported(fieldRandomShakeLegacyBoundary);
+        return drawGameRandom(bound);
+    };
     banks.randomReference=[this](std::int32_t bound) {
         if(legacyBoundaryValidation_=="Field reference target 15 requires an unimplemented service at event 262 block 34 offset 3920")
             throw Unsupported("Field reference target 15 requires an unimplemented service");
         if(bound<0)throw Unsupported("Field random reference requires a nonnegative scaled range");
-        if(!bound)return 0; // Original Rand(0) consumes no GetRand draw.
-        ++randomDraws;return int((random_()&0x7fffffffU)%unsigned(bound));
+        return drawGameRandom(bound);
     };
     banks.encounterReference=[this](int area,int element) {
         if(legacyBoundaryValidation_=="Field reference target 18 requires an unimplemented service at event 262 block 68 offset 4469")
@@ -354,6 +357,11 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     initInit();const auto scenario=start(root);
     // Startup's map header spawn is the existing scenario0 inspection contract.
     loadMap({scenario.map,-1,0,0,0,0});lifecycle.clear();
+}
+int FieldStoryRuntime::drawGameRandom(int bound) {
+    if(!bound)return 0; // Original Rand(0) consumes no GetRand draw.
+    ++randomDraws;
+    return int(random_()&0x7fffffffU)%bound;
 }
 Bytes FieldStoryRuntime::readMap(int id) const {
     const auto e=std::find_if(index_.begin(),index_.end(),[&](const auto& row){return row.mapId==id;});

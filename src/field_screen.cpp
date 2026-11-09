@@ -52,7 +52,7 @@ void fieldMoveShake(std::array<int,16>& w,std::vector<FieldTrigger>& queue,const
         if(wave==0) {x=triangle(tx,ax,px);y=triangle(ty,ay,py);}
         else if(wave==1) {if(!h.sine) throw Unsupported("Live shake sine requires original presentation table");x=asr8(mul(h.sine(div(mul(tx,256),px)),ax));y=asr8(mul(h.sine(div(mul(ty,256),py)),ay));}
         else if(wave==2) {if(!h.parabola) throw Unsupported("Live shake parabola requires original presentation table");x=para(tx,ax,px,h);y=para(ty,ay,py,h);}
-        else {if(!h.random) throw Unsupported("Live random shake requires the shared game RNG provider");x=sub(h.random(add(mul(ax,2),1)),ax);y=sub(h.random(add(mul(ay,2),1)),ay);}
+        else {if(!h.random) throw Unsupported(fieldRandomShakeLegacyBoundary);x=sub(h.random(add(mul(ax,2),1)),ax);y=sub(h.random(add(mul(ay,2),1)),ay);}
     }
     n[6]=x/2;n[7]=y/2;
     if(d==0 || e<d) n[4]=add(e,1);
