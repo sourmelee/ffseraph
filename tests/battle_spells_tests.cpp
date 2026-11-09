@@ -98,6 +98,49 @@ void directTechniqueProfiles(){
     check(restores==2&&!v.u32(0xe4)&&!v.u32(0x100)&&
         !b.actor(5).u8(0x83d)&&!b.actor(6).u8(0x83d),"Technique resets shake and restores palettes");
 }
+void directKOProfiles(){
+    for(const auto category:{2U,4U,17U}){
+        BattleState b;
+        BattlePersistentState game;
+        auto caster=b.actor(0),target=b.actor(5),v=b.view();
+        auto magic=game.magic[10].view();
+        caster.put32(0x46c,10);
+        caster.put32(0x468,1);
+        target.put32(0x14,1);
+        target.put32(0x30,120);
+        magic.put8(0x10,category);
+        magic.put8(0x44,category==4?0x84:0x85);
+        magic.put8(0x3e,1);
+        magic.put16(0x40,0x80);
+        magic.put16(0x46,10);
+        magic.put16(0x56,1);
+        for(unsigned blocked:{0U,0x80U,0x10000U}){
+            target.put32(0x94,blocked&0x80U);
+            target.put32(0xb8,blocked&0x10000U);
+            target.put32(0xbc,1);
+            target.put32(0xe0,0);
+            applyBattleSpellTargetDamage(b,game,0,5);
+            check(target.u32(0xe0)==(blocked?0U:0x80U)&&target.u32(0xbc)==(blocked?3U:0x81U),
+                "Direct KO queues a status or miss using native immunity");
+            check(target.i32(0x30)==120&&!target.i32(0xc8)&&!game.random.used(),
+                "Direct KO waits for the apply phase and draws no extra RNG");
+        }
+        caster.put32(0x508,12);
+        caster.put32(0x510,0);
+        v.put32(0x7e9c,1);
+        v.put64(0x7ea0,battleActorHandle(5));
+        unsigned effects=0;
+        BattleSpellServices spell;
+        spell.effect=[&](int bank,int id,int source,int recipient,int,int priority,int,bool){
+            check(bank==4&&id==9&&source==0&&recipient==5&&priority==7,"Direct KO uses its data-bound target effect");
+            ++effects;
+        };
+        execBattleSpellAction(b,game,5,0,{},spell);
+        check((v.u32(0x50)&15U)==3&&(v.u32(0x7df4)&0x10U),"Direct KO uses the authored dark prelude");
+        execBattleSpellAction(b,game,5,0,{},spell);
+        check(effects==1&&caster.i32(0x510)==100&&(v.u32(0x7df4)&8U),"Direct KO waits on the target effect");
+    }
+}
 }
 int main(int argc,char** argv){try{
     check(argc==2,"Expected original ARM fixture");std::ifstream in(argv[1]);std::string line;std::getline(in,line);check(line=="SERAPH_BATTLE_SPELLS_ARM_V1","Fixture version");unsigned cases=0;
@@ -123,5 +166,6 @@ int main(int argc,char** argv){try{
     // Unsupported removals remain explicit, and do not clear an unrelated ailment.
     BattleState b;b.actor(0).put32(0xb4,8);b.actor(0).put32(0xdc,8);bool stopped=false;try{clearBattlePoisonStatus(b,0);}catch(const Unsupported&){stopped=true;}check(stopped&&b.actor(0).u32(0xb4)==8,"Unowned status clearing boundary");
     directTechniqueProfiles();
+    directKOProfiles();
     std::cout<<cases<<" original ARM spell profiles and direct technique regressions matched\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

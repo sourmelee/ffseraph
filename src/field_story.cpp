@@ -1356,8 +1356,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         apply.addStatus=[this,&shape](unsigned slot){
                             if(legacyBoundaryValidation_.rfind("BattleScene retained ReflectionDamage requires AddStatus: formation ",0)==0)
                                 throw Unsupported("ReflectionDamage requires AddStatus");
-                            const auto pending=battle.actor(slot).u32(0xe4);
+                            auto actor=battle.actor(slot);
+                            const auto pending=actor.u32(0xe4);
                             if(legacyBoundaryValidation_.rfind("BattleScene retained AddStatus requires the original non-poison status owner: formation ",0)==0)return addBattlePoisonStatus(battle,slot);
+                            // KO takes precedence over other additions. The damage owner
+                            // then runs the normal death script, cleanup and rewards.
+                            if(pending&0x80U){actor.put32(0x30,0);return false;}
                             if((pending&0x100U)&&!(pending&~0x1f7fU))return addBattlePetrificationStatus(battle,battlePersistent,slot,shape,[this](unsigned k){return checkAutomaticPlayerCommand(k);},[this](unsigned k,int step){return advanceGradualStone(k,step);});
                             if((pending&0x600U)&&!(pending&~0x1e7fU))return addBattleAutoStatus(battle,battlePersistent,slot,shape,[this](unsigned k){return checkAutomaticPlayerCommand(k);});
                             if((pending&0x70U)&&!(pending&~0x187fU))return addBattleShapeStatus(battle,slot,shape);

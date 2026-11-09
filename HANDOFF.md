@@ -1,5 +1,12 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.203 — direct KO spells
+
+Assassinate completes the archived Mobile stop 288. The shared spell
+and damage paths also admit the Death and enemy Assassinate records.
+Six automatic-stop entries remain, all scripted. See the
+[milestone](reports/direct-ko-milestone-203.md).
+
 ## Current 0.1.202 — Fusion learning and automatic cast
 
 The shared action runner now learns a Fusion, runs its original
