@@ -68,7 +68,8 @@ int main(int argc,char** argv){try{
   return 0;
  }
  const std::string probeMode=argc==8?argv[7]:"";
- const bool genericSteal=probeMode=="generic-steal";
+ const bool genericPartyAttack=probeMode=="generic-party-attack";
+ const bool genericSteal=genericPartyAttack||probeMode=="generic-steal";
  const bool genericPresentation=genericSteal||probeMode=="generic-presentation";
  const bool genericTargets=genericPresentation||probeMode=="generic-targets";
  if(argc==8&&!genericTargets)throw std::runtime_error("Unknown battle probe mode");
@@ -118,7 +119,7 @@ int main(int argc,char** argv){try{
    if(profile==2){a.put32(0x19c,20);a.put32(0x1a4,0x182);a.put32(0xb4,a.u32(0xb4)|0x400U);}
    auto money=source->scene.money;
    std::optional<FieldItemInventory> bag;
-   BattleScriptRuntimeWork work;BattleScriptVisualServices v;v.actorFields=true;v.genericTargets=genericTargets;
+   BattleScriptRuntimeWork work;BattleScriptVisualServices v;v.actorFields=true;v.genericTargets=genericTargets;v.partyAttack=genericPartyAttack;
    if(money)v.money=&*money;
    if(genericSteal){
     v.steal=true;

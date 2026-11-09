@@ -47,6 +47,7 @@ struct BattleScriptVisualServices {
     bool scriptedRevival=false; // Explicitly enabled only for the admitted bank1/script202 frame.
     std::function<void(unsigned)> waitAnimation;
     bool actorFields=false; // Explicit live owner for the newly integrated raw fields/flag family.
+    bool partyAttack=false; // Explicit-target Attack child on an existing party action.
     bool retainEnemyMagicRequestBoundary=false;
     std::function<void(int,unsigned,bool)> animation;
     std::function<void(int,unsigned,unsigned,unsigned,unsigned,bool)> paletteFade;

@@ -326,7 +326,7 @@ bool battleMegaRaiseMagicFamily(ConstBattleImageView m){
         !m.i16(0x46)&&!m.i16(0x48)&&!m.i16(0x4a)&&!m.i16(0x4c)&&!m.u8(0x52)&&!m.u8(0x53)&&!m.u8(0x54)&&!m.u8(0x55)&&!m.u16(0x56);
 }
 bool battleScriptedPhysicalFamily(ConstBattleImageView m){
-    const int script=m.i16(0x36);return m.u8(0x10)==16&&(script==158||script==159)&&m.u8(0x44)==(script==158?0x84:0x88)&&
+    const int script=m.i16(0x36);return m.u8(0x10)==16&&script>=157&&script<=159&&m.u8(0x44)==(script==159?0x88:0x84)&&
         !m.u16(0x22)&&!m.u16(0x24)&&!m.u16(0x26)&&!m.u16(0x28)&&!m.u16(0x2a)&&!m.u16(0x2c)&&!m.i16(0x34)&&!m.u32(0x38)&&!m.u8(0x3e)&&!m.u16(0x40)&&!m.u16(0x42)&&
         !m.i16(0x46)&&!m.i16(0x48)&&!m.i16(0x4a)&&!m.i16(0x4c)&&!m.u8(0x52)&&!m.u8(0x53)&&!m.u8(0x54)&&!m.u8(0x55)&&!m.u16(0x56);
 }

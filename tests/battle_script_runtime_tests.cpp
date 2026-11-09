@@ -1,7 +1,9 @@
 #include "battle_script_runtime.h"
+#include "battle_action_exec.h"
 #include "battle_equipment.h"
 #include "battle_main.h"
 #include "battle_message.h"
+#include "battle_scheduler_start.h"
 #include "field_runtime.h"
 #include <algorithm>
 #include <iostream>
@@ -487,6 +489,42 @@ void byteFlagBoundaryRetention() {
     }
     std::cout<<"BYTE_BOUNDARY 18 isolated missing-owner/unknown-key cases and six full-image native retained-key cases\n";
 }
+void nestedPartyAttack() {
+    const auto bytes=script({0x64,0,0,1,0xff});
+    for(bool retain:{false,true}) {
+        auto b=image();auto v=b.view();auto a=b.actor(0);
+        a.put8(0x504,1);a.put32(0x608,0);a.put32(0x508,10);a.put32(0x50c,0);
+        a.put32(0x41c,1);a.put32(0x418,31);a.put32(0x468,1);
+        a.put32(0xb8,0x18200);a.put32(0xc0,0xf8e0);
+        v.put32(0x8134,1);v.put32(0x8138,0);
+        for(unsigned k=1;k<13;++k)v.put32(0x8138+4*k,UINT32_MAX);
+        require(startNativeBattleScript(b,bytes,1,0,4,0),"Party action script entry");
+        v.put32(0x81f0,4);v.put32(0x81f4,5);v.put32(0x81c8,0x801);
+        BattlePersistentState g;g.commands[1].view().put8(0x26,1);
+        BattleScriptRuntimeWork work;BattleScriptVisualServices visuals;
+        visuals.partyAttack=true;visuals.retainEnemyMagicRequestBoundary=retain;
+        unsigned positions=0;const auto position=[&]{++positions;};
+        const auto execute=[&]{return execNativeBattleScript(work,b,bytes,g,5,{},position,{},visuals);};
+        if(retain) {
+            const auto error=unsupported(execute);
+            require(error.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos&&
+                a.i32(0x608)==0&&a.i32(0x418)==31&&v.u32(0x81e0)==2060&&!positions,"Archived party request retains its old stop");
+            continue;
+        }
+        require(execute()&&positions==1&&v.i32(0x81c0)==0&&v.u32(0x81e0)==2064,"Party Attack yields the VM at the following instruction");
+        require(a.i32(0x608)==1&&a.i32(0x508)==10&&a.i32(0x528)==1&&v.i32(0x8134)==1&&
+            a.i32(0x418)==1&&a.i32(0x468)==0,"Attack nests under the existing party action");
+        require(a.i32(0x438)==4&&a.u64(0x450)==battleActorHandle(5)&&a.u64(0x618)==battleActorHandle(5)&&
+            a.u32(0xb8)==((0x18200U&0xffff1fffU)|0x2000U)&&a.u32(0xc0)==((0xf8e0U&0xfffb071fU)|0x40000U),
+            "Attack uses the current pass and original status masks");
+        require(checkBattleActionWait(b)&&!execute()&&work.instructions==1&&v.i32(0x81c0)==0,
+            "The VM waits while the higher-sequence Attack child is active");
+        resetBattleAction(b,0);
+        require(checkBattleActionWait(b),"The script and parent action remain scheduled");
+        require(!execute()&&v.i32(0x81c0)==-1&&a.i32(0x608)==0&&a.i32(0x508)==10&&positions==1&&!g.random.used(),
+            "The VM resumes after the Attack child without queuing it again");
+    }
+}
 void retailVictoryByteSequence(const char* root) {
     if(!root) return;
     BattleScriptBuffer retail;retail.references=1;retail.bytes=Bytes::load(std::filesystem::path(root)/"bsc.dat");
@@ -527,8 +565,8 @@ int main(int argc,char** argv) {
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();otherValueBank();
         topMessagesAndSecondarySound();truncatedPresentationInstructions();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
-        stealActorParameters();stealAttackAwards();
-        std::cout<<"14 grouped battle-script contracts, 0 failures; no new ARM vectors\n";
+        stealActorParameters();stealAttackAwards();nestedPartyAttack();
+        std::cout<<"15 grouped battle-script contracts, 0 failures; no new ARM vectors\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

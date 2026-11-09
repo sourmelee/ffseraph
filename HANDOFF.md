@@ -1,5 +1,11 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.189 — nested party Attack scripts
+
+Mug and Nab Gil now run the shared party Attack child and resume their
+authored theft logic. The [nested Attack milestone](reports/bsc-party-attack-milestone-189.md)
+records the archived stop recovery, live rewards, and corpus comparison.
+
 ## Current 0.1.188 — elemental barriers
 
 The eight learned Res. Element spells use the shared barrier and damage
