@@ -138,6 +138,51 @@ void verifyAttachedAnimation(const std::filesystem::path& assets) {
     player.releaseSceneResources();
     check(player.runtime->active.empty()&&player.runtime->objectPool.used.empty(),"Teleport left a borrowed effect object");
 }
+void verifyScreenLogoReveal(const std::filesystem::path& assets) {
+    FieldEffectPlayer player(assets,1);
+    auto& effects=*player.runtime;
+    const auto render=[&] {
+        ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4,32)};
+        player.draw(canvas);
+        return canvas.rgba;
+    };
+    const auto baseline=render();
+    std::vector<std::uint8_t> finalImage;
+    for(int entry:{2,74}) {
+        FieldEvent event{};
+        event.commands={{0,{0x25,7,std::uint8_t(entry),1,3,0,2,1,64,0,150,2,0,0,0,0,5}},
+            {17,{0x26,1}},{19,{0x57}}};
+        FieldMachine vm({event},0);FieldBanks banks(0);std::vector<FieldTrigger> triggers;
+        check(vm.step(banks)==FieldOutcome::service,"logo reveal field command");
+        vm.applyEffectService(effects);
+        check(vm.waiting()&&effects.observe(1)==0&&effects.active.size()==1,"logo reveal owns its record and wait");
+        const auto& controller=effects.controllers.at(effects.active.front());
+        check(controller.duration==160&&controller.drawOrder==3&&effects.animationPool.used.size()==4,"logo reveal original resources");
+        std::vector<std::uint8_t> flashed,last;
+        for(int frame=0;frame<160;++frame) {
+            effects.advance([&](int type,int index){triggers.push_back({type,index});});
+            auto image=render();
+            if(frame==0)check(image==baseline,"logo reveal begins hidden");
+            if(frame==130)flashed=std::move(image);
+            if(frame==159)last=std::move(image);
+        }
+        check(flashed!=last&&last!=baseline,"logo reveal must draw the flash and final logo");
+        const auto flashPixel=std::size_t(90*640+320)*4;
+        // The ARM-backed renderer puts 160 on this gray-background sample.
+        check(flashed[flashPixel]>=158&&flashed[flashPixel]<=162&&last[flashPixel]==32,
+            "logo reveal flash must use the original colour fan");
+        if(entry==2)finalImage=std::move(last);
+        else check(last!=finalImage,"logo variants must use their own retail images");
+        check(triggers.size()==1&&triggers.front().type==16&&triggers.front().parameter==0&&
+            !vm.tickWait(nullptr,&triggers),"logo effect wait follows the original trigger");
+        check(vm.step(banks)==FieldOutcome::service,"logo removal field command");
+        vm.applyEffectService(effects);
+        effects.advance([](int,int){});
+        player.releaseSceneResources();
+        check(!effects.observe(1)&&effects.controllerPool.used.empty()&&effects.animationPool.used.empty()&&
+            effects.objectPool.used.empty()&&effects.textureReferences.empty()&&render()==baseline,"logo reveal release");
+    }
+}
 }
 
 int main(int argc,char** argv) {
@@ -146,7 +191,8 @@ int main(int argc,char** argv) {
         if(argc==3 && std::string(argv[1])=="--render") {
             verifyCircle(argv[2]);
             verifyAttachedAnimation(argv[2]);
-            std::cout<<"Attached torch and Teleport effects rendered and released\n";
+            verifyScreenLogoReveal(argv[2]);
+            std::cout<<"Attached torch, Teleport, and both screen logos rendered and released\n";
             return 0;
         }
         check(argc==2,"expected attachment fixture");

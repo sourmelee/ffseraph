@@ -1,5 +1,16 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.200 — Map 9 logo reveal
+
+Both Map 9 logo variants render through the shared effect owners. The
+campaign completes entry 74 and reaches member condition opcode
+`0x12` at frame 104464, event 1 block 7. See the
+[milestone](reports/map9-logo-reveal-milestone-200.md).
+
+For the next ability milestone, the user has updated the live Debug
+Save with two Jobless characters equipped with All Abilities. Work
+from a copy of that save.
+
 ## Current 0.1.199 — scripted diagonal walking
 
 Field actor queues now run the four direct diagonal walk commands.

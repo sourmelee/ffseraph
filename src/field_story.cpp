@@ -1931,6 +1931,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.retainDialogueOpcode=fieldDialogueLegacyOpcode(legacyBoundaryValidation_);
         scene.view.retainLegacyOverheadBoundary=legacyBoundaryValidation_==fieldMapFlagsLegacyBoundary;
         scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;
+        scene.effects->legacyBindingBoundary=fieldScreenLogoLegacyBoundary(legacyBoundaryValidation_)?legacyBoundaryValidation_:std::string{};
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};
         const auto& player=actors->at(0);
         const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});

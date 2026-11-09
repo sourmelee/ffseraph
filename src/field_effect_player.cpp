@@ -18,6 +18,13 @@ float effectSine(int index) {
     return (angle<1440?1.f:-1.f)*originalEffectSineTable[std::min(half,1440-half)];
 }
 
+std::array<float,2> circleDirection(float angle) {
+    const float sine=angle*57.29578f;
+    const float negativeCosineAngle=angle*-57.29578f;
+    const float cosine=negativeCosineAngle+90.0f;
+    return {effectSine(int(cosine*8)),effectSine(int(sine*8))};
+}
+
 double edge(Point a,Point b,Point p) {return (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);}
 bool covered(double e,Point a,Point b) {return e>0 || (e==0&&(b.y<a.y||(b.y==a.y&&b.x>a.x)));}
 
@@ -66,9 +73,16 @@ void drawColorFan(ImagePixels& out,Point o,int count,std::uint32_t rim,std::uint
     }
     render(previous,first);
 }
-void drawCircleFan(ImagePixels& out,const Transform& m,double radius,int count,std::uint32_t rim,std::uint32_t centre,int blend) {
+void drawCircleFan(ImagePixels& out,const Transform& m,double radius,int count,std::uint32_t rim,std::uint32_t centre,int blend,
+                   bool originalAngles=false) {
     if(count<3 || count>64 || !std::isfinite(radius) || radius<0) throw Unsupported("Invalid field effect circle geometry");
+    float angle=0;
     drawColorFan(out,m.origin,count,rim,centre,blend,{0,0,out.width,out.height},[&](int i){
+        if(originalAngles) {
+            const auto [x,y]=circleDirection(angle);
+            angle+=0.3926991f; // FillCircle takes a fixed step even for a 32-point fan.
+            return m.at(float(radius)*x,float(radius)*y);
+        }
         return i==0?m.at(radius,0):m.at(radius*effectSine((i+4)*180),radius*effectSine(i*180));
     });
 }
@@ -86,11 +100,8 @@ const std::array<std::array<float,2>,16>& fieldVignetteRim() {
         std::array<std::array<float,2>,16> rim{};
         float angle=0;
         for(auto& vertex:rim) {
-            const float sine=angle*57.29578f;
-            const float negativeCosineAngle=angle*-57.29578f;
-            const float cosine=negativeCosineAngle+90.0f;
-            vertex={std::fma(effectSine(int(cosine*8)),381.1809f,320.0f),
-                    std::fma(effectSine(int(sine*8)),381.1809f,192.0f)};
+            const auto [x,y]=circleDirection(angle);
+            vertex={std::fma(x,381.1809f,320.0f),std::fma(y,381.1809f,192.0f)};
             angle+=0.3926991f;
         }
         return rim;
@@ -131,9 +142,10 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
     runtime->validateCommand=[prepare](const FieldEffectCommand& command) {
         const bool attached=(command.sourceMode==0 || command.targetMode==0) &&
             unsigned(command.sourceMode)<=2 && unsigned(command.targetMode)<=2;
-        const bool opening=command.bank==7 && (command.entry==72 || command.entry==8) && command.sourceMode==2 && command.targetMode==2;
+        const bool opening=command.bank==7 && (command.entry==72 || command.entry==8 || fieldScreenLogoReveal(command.bank,command.entry))
+            && command.sourceMode==2 && command.targetMode==2;
         if(command.variant!=0 || (!attached&&!opening))
-            throw Unsupported("Opening effect binding unavailable for "+std::to_string(command.bank)+"/"+std::to_string(command.entry)+" variant "+std::to_string(command.variant));
+            throw Unsupported(fieldEffectBindingBoundary(command));
         const auto asset=prepare(command); // Resolve assets before mutating the pools or acknowledging the script.
         if(attached) {
             const bool verifiedAnimation=command.bank==4&&asset->resolvedEntry==50;
@@ -184,6 +196,7 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
     const auto found=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& asset){return &asset->data==c.data.get();});
     if(found==prepared_->end()) throw Unsupported("Effect controller lacks prepared resources");
     const auto& prepared=**found;
+    const bool logoReveal=fieldScreenLogoReveal(prepared.command.bank,prepared.resolvedEntry);
     const bool attached=std::any_of(runtime->records.begin(),runtime->records.end(),[&](const auto& record){
         return record.state&&record.controller==id&&(record.sourceCharacter>=0||record.targetCharacter>=0);
     });
@@ -198,7 +211,11 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
         else if(op.name=="rotate") {const auto sine=std::sin(a.at(0)),cosine=std::cos(a.at(0));const auto x=m.linear(cosine,sine);m.y=m.linear(-sine,cosine);m.x=x;}
         else if(op.name=="scale") {m.x=m.linear(a.at(0),0);m.y=m.linear(0,a.at(1));}
         else if(op.name=="blend") {blend=integral(a.at(0));if(blend<0 || blend>7) throw Unsupported("Field effect blend mode");}
-        else if(op.name=="circle_fill") drawCircleFan(out,m,a.at(0),integral(a.at(3)),std::uint32_t(a.at(1)),std::uint32_t(a.at(2)),blend);
+        else if(op.name=="circle_fill") {
+            const auto first=std::uint32_t(a.at(1)),second=std::uint32_t(a.at(2));
+            // The retail graphics call takes the first colour at the centre.
+            drawCircleFan(out,m,a.at(0),integral(a.at(3)),logoReveal?second:first,logoReveal?first:second,blend,logoReveal);
+        }
         else if(op.name=="image") {
             const int ox=integral(m.origin.x),oy=integral(m.origin.y),sx=integral(m.x.x),sy=integral(m.y.y);
             if(blend!=1||std::abs(sx)!=1||std::abs(sy)!=1||m.x.y!=0||m.y.x!=0) throw Unsupported("Field effect image transform");
@@ -224,9 +241,9 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
             const auto& asset=prepared.animations.at(*binding.animation);const auto& seq=asset.data.sequences.at(std::size_t(integral(a.at(1))));
             const double time=a.at(2);
             if(!std::isfinite(time)||time<0||time>INT32_MAX)throw Unsupported("Field animation time outside the original frame range");
-            const int tick=attached?int(time):integral(time);
+            const int tick=attached||logoReveal?int(time):integral(time);
             const auto& key=seq.keys.at(animationKeyAt(seq,tick));const int flip=integral(a.at(3));
-            if(attached) {
+            if(attached||logoReveal) {
                 if(flip<0||flip>3)throw Unsupported("Field effect animation flip");
                 const Point x=m.linear(flip&1?-1.:1.,0),y=m.linear(0,flip&2?-1.:1.);
                 for(const auto& part:key.parts) {

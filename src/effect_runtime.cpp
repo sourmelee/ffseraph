@@ -131,6 +131,8 @@ std::optional<int> FieldEffects::start(const FieldEffectCommand& command) {
     if(s<0) return std::nullopt;
     for(int i=s+1;i<13;++i) if(!present[i]) {t=i;break;}
     if(t<0) return std::nullopt;
+    if(!legacyBindingBoundary.empty()&&legacyBindingBoundary==fieldEffectBindingBoundary(command))
+        throw Unsupported(legacyBindingBoundary);
     if(validateCommand) validateCommand(command);
     auto r=EffectRecord{};r.index=k;r.state=1;r.flags=command.flags;
     if(!(r.flags&12)) r.flags=1;

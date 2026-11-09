@@ -49,6 +49,7 @@ public:
     EffectRuntimeView view;
     std::optional<EffectFieldScene> field;
     bool retainLegacyAttachmentBoundary=false;
+    std::string legacyBindingBoundary;
     int language=0;
     const std::array<float,721>* sine=nullptr;
     std::function<void(const FieldEffectCommand&)> validateCommand;

@@ -31,6 +31,19 @@ FieldEffectCommand fieldEffectCommand(const Bytes& b) {
     if(c.flags&2) c.observe=0;
     return c;
 }
+bool fieldScreenLogoReveal(int bank,int entry) {
+    // Map 9's two logo variants share the affine animation and colour-fan layout.
+    return bank==7&&(entry==2||entry==74);
+}
+std::string fieldEffectBindingBoundary(const FieldEffectCommand& c) {
+    return "Opening effect binding unavailable for "+std::to_string(c.bank)+"/"+std::to_string(c.entry)+" variant "+std::to_string(c.variant);
+}
+bool fieldScreenLogoLegacyBoundary(const std::string& reason) {
+    if(reason.empty())return false;
+    FieldEffectCommand c;c.bank=7;
+    for(int entry:{2,74}){c.entry=entry;if(reason==fieldEffectBindingBoundary(c))return true;}
+    return false;
+}
 int localizedFieldEffect(int bank,int entry,int language) {
     if(bank!=7) return entry;
     if(language<0 || language>=6) throw Unsupported("Field effect language outside original six-language table");

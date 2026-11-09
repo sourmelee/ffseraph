@@ -10,6 +10,9 @@ struct FieldEffectCommand {
 // Decode only: actor lookup and map/screen coordinate conversion belong to playback.
 FieldEffectCommand fieldEffectCommand(const Bytes&);
 int localizedFieldEffect(int bank,int entry,int language);
+bool fieldScreenLogoReveal(int bank,int entry);
+std::string fieldEffectBindingBoundary(const FieldEffectCommand&);
+bool fieldScreenLogoLegacyBoundary(const std::string&);
 struct EffectKey {int frame=0,interpolate=0,value=0;};
 struct EffectTrack {
     int kind=0;
