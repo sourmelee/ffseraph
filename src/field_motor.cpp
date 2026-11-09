@@ -6,7 +6,6 @@
 namespace seraph {
 namespace {
 using A=FieldActor;
-constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};
 const FieldTileLayer& motorLayer(const FieldTileMap& map,int layer) {
     if(map.start.width<=0 || map.start.height<=0 || map.start.width>256 || map.start.height>256 ||
        layer<0 || std::size_t(layer)>=map.layers.size()) throw Unsupported("Invalid flat actor geometry");
@@ -50,10 +49,8 @@ FieldCell fieldWalkDestination(const FieldTileMap& map,const std::array<std::vec
 }
 FieldCell fieldActorDestination(const A& a,const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips) {
     FieldCell cell{a[A::layer],a[A::origin]&255,(a[A::origin]>>8)&255};
-    if(a[A::action]==2) {
-        direction(a[A::moveDirection]);
+    if(a[A::action]==2)
         return fieldWalkDestination(map,chips,cell,unsigned(a[A::moveDirection]));
-    }
     motorLayer(map,a[A::layer]);
     if(a[A::action]==4) {
         if(a.words[8]||a.words[37])throw Unsupported("Vertical/turning actor jump destination not implemented");
@@ -76,7 +73,8 @@ bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMa
     A next=a;auto animation=controller;++next[A::elapsed];
     if(next[A::action]==2||next[A::action]==4) {
         const bool walking=next[A::action]==2;
-        if(walking)direction(next[A::moveDirection]);
+        const auto step=walking?fieldWalkOffset(unsigned(next[A::moveDirection])):
+            std::array<int,2>{next.words[35],next.words[36]};
         const auto t=std::min(next[A::elapsed],next[A::duration]);
         const auto previous=std::min(std::max(t-1,0),next[A::duration]-1);
         const auto axis=[&](int pixel,int move,int size,bool wrap) {
@@ -87,8 +85,8 @@ bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMa
             if(t==next[A::duration]) out=(out&~31)|16;
             return out;
         };
-        next[A::pixelX]=axis(next[A::pixelX],walking?dx[next[A::moveDirection]]:next.words[35],map.start.width,layer.wrapX);
-        next[A::pixelY]=axis(next[A::pixelY],walking?dy[next[A::moveDirection]]:next.words[36],map.start.height,layer.wrapY);
+        next[A::pixelX]=axis(next[A::pixelX],step[0],map.start.width,layer.wrapX);
+        next[A::pixelY]=axis(next[A::pixelY],step[1],map.start.height,layer.wrapY);
     }
     if(next[A::action]==4) {
         const int t=std::min(next[A::elapsed],next[A::duration]),previous=std::min(std::max(t-1,0),next[A::duration]-1);

@@ -5,6 +5,7 @@ namespace seraph {
 namespace {
 using A=FieldActor;
 bool movement(int action) {return action>=0 && action<9 && ((1U<<action)&0x196)!=0;}
+bool diagonalWalk(int cmd) {return cmd>=4&&cmd<=7;}
 bool relativeWalk(int cmd) {return cmd>=0x08&&cmd<=0x0a;}
 bool relativeCommand(int cmd) {return relativeWalk(cmd)||cmd==0x1c||cmd==0x1d;}
 FieldCell cellOf(const A& actor) {return {actor[A::layer],actor[A::x],actor[A::y]};}
@@ -24,7 +25,8 @@ bool FieldActorCommands::currentParameters(const std::array<std::int32_t,32>& qu
     const bool old=newStationaryQueue(queue,count,false);
     // Earlier supported commands in an archived queue keep their old waits
     // until the first newly supported command is actually reached.
-    for(int i=0;i<std::min(cursor,count);++i)if(relativeCommand(queue[i]))return true;
+    for(int i=0;i<std::min(cursor,count);++i)
+        if(relativeCommand(queue[i])||diagonalWalk(queue[i]))return true;
     if(retainLegacyFrequencyWaits){
         for(int i=0;i<count;++i)if(queue[i]>=0x20&&queue[i]<=0x24)legacyFrequencyWaitsEncountered=true;
         return old;
@@ -37,6 +39,11 @@ bool fieldActorFrequencyLegacyBoundary(const std::string& reason) {
 }
 bool fieldActorRelativeLegacyBoundary(const std::string& reason) {
     for(int cmd:{0x08,0x09,0x0a,0x1c,0x1d})
+        if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
+    return false;
+}
+bool fieldActorDiagonalLegacyBoundary(const std::string& reason) {
+    for(int cmd=4;cmd<=7;++cmd)
         if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
     return false;
 }
@@ -117,6 +124,10 @@ void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,bo
     if(relativeCommand(cmd)&&!retainLegacyRelativeBoundary) {
         const int resolved=int(relativeDirection(a,cmd,a[A::look]));
         fieldActorKeyboardCommand(a,clock,relativeWalk(cmd)?resolved:0x10+resolved,constants,animationTypes);
+    }else if(diagonalWalk(cmd)&&!retainLegacyDiagonalBoundary) {
+        // The diagonal moves on both axes and uses its vertical facing for animation.
+        fieldActorKeyboardCommand(a,clock,cmd&1,constants,animationTypes);
+        a[A::moveDirection]=cmd;
     }else if((cmd>=0 && cmd<=3) || (cmd>=16 && cmd<=19) || cmd==0x90)
         fieldActorKeyboardCommand(a,clock,cmd,constants,animationTypes);
     else if(cmd==0xb || cmd==0x45 || cmd==0x91)
@@ -126,12 +137,13 @@ void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,bo
     else throw Unsupported("Actor queue command "+std::to_string(cmd)+" is not implemented for actor "+std::to_string(a[A::id])+" slot "+std::to_string(a[A::slot])+" owner "+std::to_string(a[A::eventOwner])+" index "+std::to_string(a[A::commandIndex]-1));
 }
 void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::array<std::int32_t,32>& queue,
-    std::vector<FieldTrigger>& triggers) {
+    Contacts& contacts) {
     if(a[A::commandIndex]<0 || a[A::commandCount]<0 || a[A::commandCount]>32)
         throw Unsupported("Actor queue outside original 32-word storage");
     while(a[A::commandIndex]<a[A::commandCount]) {
         const auto cmd=queue.at(std::size_t(a[A::commandIndex]));
         const bool relative=relativeCommand(cmd)&&!retainLegacyRelativeBoundary;
+        const bool diagonal=diagonalWalk(cmd)&&!retainLegacyDiagonalBoundary;
         const bool nativeWait=currentParameters(queue,a[A::commandCount],a[A::commandIndex]);
         if(a[A::action]==4) {
             // The original table marks frequency0x20..0x24 as action0 properties.
@@ -167,31 +179,42 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
             }
             a[A::commandIndex]=cursor;fieldActorJumpCommand(a,clock,cmd,destination,constants,animationTypes);return;
         }
-        if((cmd>=0 && cmd<=3) || (relative&&relativeWalk(cmd))) {
+        if((cmd>=0 && cmd<=3) || diagonal || (relative&&relativeWalk(cmd))) {
             const unsigned dir=relative?relativeDirection(a,cmd,a[A::facing]):unsigned(cmd);
             const auto& target=actors.at(controlSlot);
             const bool coincident=cmd==0x08&&a[A::x]==target[A::x]&&a[A::y]==target[A::y];
             // Original validates the clamped destination, not a cell beyond the map.
             // Keep the collidable edge case explicit until the delta-based check is ported.
             const auto destination=fieldAdjacentCell(map,cellOf(a),dir);
-            if(!coincident&&(a[A::flags]&0xc40)==0xc40 && (destination.x<0 || destination.y<0 || destination.x>=map.start.width || destination.y>=map.start.height))
+            if(!diagonal&&!coincident&&(a[A::flags]&0xc40)==0xc40 && (destination.x<0 || destination.y<0 || destination.x>=map.start.width || destination.y>=map.start.height))
                 throw Unsupported("Actor queue clamped edge collision requires destination-delta service");
             auto collision=actors.collision(map,chips);
             const auto slot=std::size_t(a[A::slot]);
             collision.at(slot).cell={a[A::layer],a[A::x],a[A::y]};
             collision[slot].flags=std::uint32_t(a[A::flags]);
-            const auto pass=coincident?FieldPass::terrain:fieldMovePass(map,chips,collision,slot,controlSlot,dir,eventAt);
+            auto pass=FieldPass::open;
+            if(diagonal) {
+                if((a[A::flags]&0xc40)==0xc40)
+                    pass=fieldDiagonalMovePass(map,chips,collision,slot,controlSlot,fieldWalkDestination(map,chips,cellOf(a),dir),eventAt);
+            }else pass=coincident?FieldPass::terrain:fieldMovePass(map,chips,collision,slot,controlSlot,dir,eventAt);
             if(pass!=FieldPass::open) {
-                command(a,clock,int(dir)+16,nativeWait||relative);
+                command(a,clock,16+(diagonal?cmd&1:int(dir)),nativeWait||relative||diagonal);
                 const auto hitDir=relative?relativeDirection(a,cmd,a[A::facing]):dir;
-                if(const auto hit=fieldPassiveHit(map,chips,collision,slot,controlSlot,hitDir,eventAt)) triggers.push_back(*hit);
-                if(!(a[A::flags]&0x2000)) {command(a,clock,0xb,nativeWait||relative);return;}
+                if(const auto hit=fieldPassiveHit(map,chips,collision,slot,controlSlot,hitDir,eventAt)) {
+                    if(diagonal&&diagonalContacts)contacts.pending.push_back(*hit);
+                    else contacts.needsOwner=true;
+                }
+                if(!(a[A::flags]&0x2000)) {command(a,clock,0xb,nativeWait||relative||diagonal);return;}
                 ++a[A::commandIndex];continue;
             }
         }
         ++a[A::commandIndex];command(a,clock,cmd,nativeWait||relative);
         if(a[A::action]!=0) return; // Original executes consecutive property commands in one call.
     }
+}
+void FieldActorCommands::publish(const Contacts& contacts) {
+    for(const auto& hit:contacts.pending)
+        if(diagonalContacts->size()<32)diagonalContacts->push_back(hit);
 }
 bool FieldActorCommands::start(int target,int owner,int frequency,unsigned flags,const std::vector<std::int32_t>& values) {
     const auto it=std::find_if(actors.slots().begin(),actors.slots().end(),[&](const A& a){return a[A::id]==target;});
@@ -201,19 +224,20 @@ bool FieldActorCommands::start(int target,int owner,int frequency,unsigned flags
     if((*it)[A::slot]!=int(slot) || !animation) throw Unsupported("Actor command controller slot ownership mismatch");
     std::array<std::int32_t,32> queue{};
     for(std::size_t i=0;i<values.size();++i) {if(values[i]<0 || values[i]>255) throw Unsupported("Actor command outside packet byte range");queue[i]=values[i];}
-    A a=*it;auto clock=animation(slot);std::vector<FieldTrigger> triggers;
+    A a=*it;auto clock=animation(slot);Contacts contacts;
     a[A::eventOwner]=owner;a[A::frequency]=frequency;a[A::commandIndex]=0;a[A::commandCount]=int(values.size());a[A::flags]|=int(flags);
-    if(a[A::state]!=4) {a[A::state]=4;next(a,clock,queue,triggers);}
+    if(a[A::state]!=4) {a[A::state]=4;next(a,clock,queue,contacts);}
     // A producer needs a shared queue before a script can acknowledge its effects.
-    if(!triggers.empty()) throw Unsupported("Actor command start requires passive-hit trigger owner");
-    actors.commands(slot)=queue;actors.at(slot)=a;animation(slot)=clock;return true;
+    if(contacts.needsOwner) throw Unsupported("Actor command start requires passive-hit trigger owner");
+    actors.commands(slot)=queue;actors.at(slot)=a;animation(slot)=clock;
+    publish(contacts);return true;
 }
 std::optional<FieldTrigger> FieldActorCommands::tick(std::size_t slot) {
     A a=actors.at(slot);if(a[A::state]!=4) throw Unsupported("MoveCharaEvent requires event state");
-    auto clock=animation(slot);std::vector<FieldTrigger> triggers;
+    auto clock=animation(slot);Contacts contacts;
     const bool nativeWait=currentParameters(actors.commands(slot),a[A::commandCount],a[A::commandIndex]);
     if(a[A::elapsed]>=a[A::duration]) {
-        if(a[A::commandIndex]<a[A::commandCount]) next(a,clock,actors.commands(slot),triggers);
+        if(a[A::commandIndex]<a[A::commandCount]) next(a,clock,actors.commands(slot),contacts);
         else {
             a[A::eventOwner]=-1;a[A::commandIndex]=a[A::commandCount]=0;
             a[A::state]=slot==controlSlot?3:2;
@@ -224,10 +248,10 @@ std::optional<FieldTrigger> FieldActorCommands::tick(std::size_t slot) {
             }
         }
     }
-    if(!triggers.empty()) throw Unsupported("Actor command tick requires passive-hit trigger owner");
+    if(contacts.needsOwner) throw Unsupported("Actor command tick requires passive-hit trigger owner");
     fieldActorMotor(a,clock,map,chips,animationTypes);
     const bool ended=a[A::elapsed]>=a[A::duration] && a[A::commandIndex]>=a[A::commandCount];
-    actors.at(slot)=a;animation(slot)=clock;
+    actors.at(slot)=a;animation(slot)=clock;publish(contacts);
     return ended?std::optional<FieldTrigger>{{0x14,a[A::slot]}}:std::nullopt;
 }
 }

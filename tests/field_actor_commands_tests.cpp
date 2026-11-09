@@ -142,6 +142,63 @@ int relative(const char* path) {
     std::cout<<cases<<" original relative actor queue cases passed\n";
     return 0;
 }
+int diagonalWalks(const char* path) {
+    std::ifstream in(path);std::string line;
+    std::getline(in,line);
+    require(line=="SERAPH_DIAGONAL_ACTOR_WALK_ARM_V1","diagonal fixture version");
+    const auto readBytes=[&] {
+        std::getline(in,line);std::istringstream row(line);Bytes bytes;
+        for(int n;row>>n;)bytes.data.push_back(std::uint8_t(n));
+        return bytes;
+    };
+    const auto constants=readBytes(),types=readBytes();
+    int cases=0;
+    while(std::getline(in,line)) {
+        std::istringstream row(line);int cmd,profile,ticks,entry,sequence,count,type,param;
+        float phase,rate;
+        A actor,player,expected;
+        row>>cmd>>profile>>ticks>>entry;
+        for(auto* a:{&actor,&player,&expected})for(auto& word:a->words)row>>word;
+        row>>sequence>>phase>>rate>>count>>type>>param;
+        require(bool(row),"truncated diagonal actor fixture");
+        World w(constants,types);
+        w.actors.at(0)=player;w.actors.at(7)=actor;
+        w.clocks[7]={4,7.25f,1.5f,true};
+        if(profile==5)w.map.layers[0].wrapX=w.map.layers[0].wrapY=true;
+        if(profile==6) {
+            w.chips[0].push_back({std::uint32_t(entry),0});
+            const auto dest=fieldAdjacentCell(w.map,{0,actor[A::x],actor[A::y]},unsigned(cmd));
+            w.map.layers[0].tiles.at(std::size_t(dest.y*8+dest.x))=1;
+        }
+        std::vector<std::uint8_t> packet{0x68,8,4,0,1,std::uint8_t(cmd)};
+        if(profile==7) {packet[4]=2;packet.push_back(0x40);}
+        std::vector<FieldTrigger> triggers;
+        w.commands.diagonalContacts=&triggers;
+        FieldBanks banks(0);FieldMachine vm({event(packet)},10);
+        require(vm.step(banks)==FieldOutcome::service,"diagonal command must start through opcode 0x68");
+        vm.applyActorCommandsService(w.commands);
+        for(int i=0;i<ticks;++i)if(auto trigger=w.commands.tick(7))triggers.push_back(*trigger);
+        const auto& actual=w.actors.at(7);
+        if(actual.words!=expected.words) {
+            std::cerr<<"Diagonal command "<<cmd<<", profile "<<profile<<':';
+            for(unsigned i=0;i<50;++i)if(actual.words[i]!=expected.words[i])
+                std::cerr<<" word "<<i<<" expected "<<expected.words[i]<<" got "<<actual.words[i];
+            std::cerr<<'\n';return 1;
+        }
+        const auto& clock=w.clocks[7];
+        require(clock.sequence==sequence&&clock.phase==phase&&clock.rate==rate,"diagonal controller differs from ARM");
+        if(int(triggers.size())!=count||(count&&(triggers.front().type!=type||triggers.front().parameter!=param))) {
+            std::cerr<<"Diagonal command "<<cmd<<", profile "<<profile<<": expected "<<count
+                <<" triggers, got "<<triggers.size()<<'\n';
+            return 1;
+        }
+        require(w.actors.at(0).words==player.words,"diagonal queue changed the control actor");
+        ++cases;
+    }
+    require(cases==36,"diagonal ARM fixture inventory");
+    std::cout<<cases<<" original diagonal actor queue cases passed\n";
+    return 0;
+}
 int jumpCollision(const char* path) {
     std::ifstream in(path);std::string line;std::getline(in,line);
     require(line=="SERAPH_FIELD_JUMP_COLLISION_ARM_V1","field jump collision fixture version");
@@ -197,6 +254,7 @@ int main(int argc,char** argv) {
     int pass=0,fail=0;
     try {
         if(argc==3 && std::string(argv[1])=="--relative")return relative(argv[2]);
+        if(argc==3 && std::string(argv[1])=="--diagonal")return diagonalWalks(argv[2]);
         if(argc==3 && std::string(argv[1])=="--jump-collision")return jumpCollision(argv[2]);
         require(argc==2,"Expected actor command fixture");std::ifstream in(argv[1]);std::string line;
         std::getline(in,line);require(line=="SERAPH_ACTOR_COMMANDS_ARM_V1","command fixture version");

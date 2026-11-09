@@ -16,9 +16,8 @@ FieldCell after(const FieldCollisionActor& actor) {
     return p;
 }
 FieldCell adjacent(FieldCell p,unsigned d) {
-    if(d>=4) throw Unsupported("Field interaction supports cardinal directions only");
-    constexpr int dx[]{0,0,-1,1},dy[]{-1,1,0,0};
-    const auto x=std::int64_t(p.x)+dx[d],y=std::int64_t(p.y)+dy[d];
+    const auto step=fieldWalkOffset(d);
+    const auto x=std::int64_t(p.x)+step[0],y=std::int64_t(p.y)+step[1];
     if(x<std::numeric_limits<int>::min() || x>std::numeric_limits<int>::max() ||
        y<std::numeric_limits<int>::min() || y>std::numeric_limits<int>::max())
         throw Unsupported("Field interaction position overflow");
@@ -34,6 +33,11 @@ FieldCell selectionCell(const FieldTileMap& map,const std::array<std::vector<Fie
     if(fieldCellCollision(map,chips,unsigned(p.layer),p.x,p.y).effects&32) p=fieldAdjacentCell(map,p,direction);
     return p;
 }
+}
+std::array<int,2> fieldWalkOffset(unsigned direction) {
+    constexpr std::array<int,2> steps[]{{0,-1},{0,1},{-1,0},{1,0},{-1,-1},{-1,1},{1,-1},{1,1}};
+    if(direction>=8) throw Unsupported("Invalid field walk direction");
+    return steps[direction];
 }
 FieldCell fieldAdjacentCell(const FieldTileMap& map,FieldCell p,unsigned direction) {
     p=adjacent(p,direction);
@@ -58,19 +62,19 @@ std::optional<std::size_t> fieldActorAt(const std::vector<FieldCollisionActor>& 
 namespace {
 FieldPass movePass(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
     const std::vector<FieldCollisionActor>& actors,std::size_t mover,std::size_t player,unsigned direction,
-    const std::optional<FieldCell>& landing,const FieldEventAt& events) {
+    const std::optional<FieldCell>& landing,const FieldEventAt& events,bool allowLayerChange=false) {
     inventory(actors);if(player>=actors.size()) throw Unsupported("Missing controlled field actor");
     const auto& a=actors.at(mover);
     if((a.flags&0xc40)!=0xc40) return FieldPass::open; // Original bypass precedes bounds/map lookup.
     const auto target=landing?*landing:fieldAdjacentCell(map,a.cell,direction);
     if(target.x<0 || target.y<0 || target.x>=map.start.width || target.y>=map.start.height) return FieldPass::terrain;
     if(target.layer<0)throw Unsupported("Negative field collision layer");
-    if(target.layer!=a.cell.layer)throw Unsupported("Field collision requires the same owned layer");
+    if(!allowLayerChange && target.layer!=a.cell.layer)throw Unsupported("Field collision requires the same owned layer");
     bool blocked=false;
     if(!landing)blocked=!fieldMapPass(map,chips,unsigned(a.cell.layer),a.cell.x,a.cell.y,direction);
     const auto destination=fieldCellCollision(map,chips,unsigned(target.layer),target.x,target.y);
     if(landing) {
-        if(same(a.cell,target))blocked=(destination.effects&3)==1; // Zero delta bypasses the direction masks.
+        if(a.cell.x==target.x && a.cell.y==target.y)blocked=(destination.effects&3)==1;
         else blocked=!fieldDirectionalPass(fieldCellCollision(map,chips,unsigned(target.layer),a.cell.x,a.cell.y),
             destination,fieldDirectionToward(a.cell,target));
     }
@@ -97,6 +101,10 @@ FieldPass fieldDestinationMovePass(const FieldTileMap& map,const std::array<std:
     const std::vector<FieldCollisionActor>& actors,std::size_t mover,std::size_t player,FieldCell destination,const FieldEventAt& events) {
     return movePass(map,chips,actors,mover,player,0,destination,events);
 }
+FieldPass fieldDiagonalMovePass(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
+    const std::vector<FieldCollisionActor>& actors,std::size_t mover,std::size_t player,FieldCell destination,const FieldEventAt& events) {
+    return movePass(map,chips,actors,mover,player,0,destination,events,true);
+}
 std::optional<FieldTrigger> fieldActiveHit(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
     const std::vector<FieldCollisionActor>& actors,std::size_t mover,std::size_t player,const FieldEventAt& events) {
     const auto& a=actors.at(mover);
@@ -109,9 +117,14 @@ std::optional<FieldTrigger> fieldActiveHit(const FieldTileMap& map,const std::ar
 }
 std::optional<FieldTrigger> fieldPassiveHit(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,
     const std::vector<FieldCollisionActor>& actors,std::size_t mover,std::size_t player,unsigned direction,const FieldEventAt& events) {
-    if(fieldMovePass(map,chips,actors,mover,player,direction,events)!=FieldPass::actor) return {};
-    const auto target=fieldActorAt(actors,adjacent(actors.at(mover).cell,direction));
-    if(target && *target==player && actors[player].action==1) return FieldTrigger{0x1a,actors[mover].eventId};
+    const auto from=actors.at(mover).cell;
+    const bool diagonal=direction>=4;
+    const auto pass=diagonal?fieldDiagonalMovePass(map,chips,actors,mover,player,fieldAdjacentCell(map,from,direction),events)
+        :fieldMovePass(map,chips,actors,mover,player,direction,events);
+    if(pass!=FieldPass::actor) return {};
+    const auto target=fieldActorAt(actors,adjacent(from,direction));
+    if(target && *target==player && actors[player].action==1)
+        return FieldTrigger{0x1a,actors[mover].eventId};
     return {};
 }
 bool fieldSelectedEvent(const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,

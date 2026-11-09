@@ -17,12 +17,15 @@ struct FieldCollisionActor {
 struct FieldContactEvent {int id=0;unsigned type=0,flags=0;};
 using FieldEventAt=std::function<std::optional<FieldContactEvent>(FieldCell)>;
 enum class FieldPass {open=0,terrain=1,actor=2};
+std::array<int,2> fieldWalkOffset(unsigned direction);
 FieldCell fieldAdjacentCell(const FieldTileMap&,FieldCell,unsigned direction);
 unsigned fieldDirectionToward(FieldCell from,FieldCell target);
 std::optional<std::size_t> fieldActorAt(const std::vector<FieldCollisionActor>&,FieldCell);
 FieldPass fieldMovePass(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,
     const std::vector<FieldCollisionActor>&,std::size_t mover,std::size_t player,unsigned direction,const FieldEventAt&);
 FieldPass fieldDestinationMovePass(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,
+    const std::vector<FieldCollisionActor>&,std::size_t mover,std::size_t player,FieldCell destination,const FieldEventAt&);
+FieldPass fieldDiagonalMovePass(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,
     const std::vector<FieldCollisionActor>&,std::size_t mover,std::size_t player,FieldCell destination,const FieldEventAt&);
 std::optional<FieldTrigger> fieldActiveHit(const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,
     const std::vector<FieldCollisionActor>&,std::size_t mover,std::size_t player,const FieldEventAt&);

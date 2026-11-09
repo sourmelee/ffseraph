@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.199 — scripted diagonal walking
+
+Field actor queues now run the four direct diagonal walk commands.
+The Map 1400 scene completes both southeast steps and the campaign
+reaches Map 9. The next stop is the field effect binding for bank 7,
+entry 74, variant 0 at frame 104263. See the
+[milestone](reports/diagonal-actor-walk-milestone-199.md).
+
 ## Current 0.1.198 — battle defeat and Crystal Chamber aftermath
 
 The shared defeat phase shows the original message, waits, fades, and

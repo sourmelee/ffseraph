@@ -19,21 +19,29 @@ struct FieldActorCommands {
     bool retainLegacyFrequencyWaits=false,legacyFrequencyWaitsEncountered=false;
     bool legacyFrequencyBoundaryEncountered=false;
     bool retainLegacyRelativeBoundary=false;
+    bool retainLegacyDiagonalBoundary=false;
     bool retainLegacyRelativeWaits=false,legacyRelativeWaitsEncountered=false;
     bool retainLegacyStationaryCollision=false;
+    std::vector<FieldTrigger>* diagonalContacts=nullptr;
     bool start(int target,int owner,int frequency,unsigned flags,const std::vector<std::int32_t>& commands);
     // MoveCharaEvent only; returns its optional actor_move_end trigger.
     std::optional<FieldTrigger> tick(std::size_t slot);
 private:
+    struct Contacts {
+        bool needsOwner=false;
+        std::vector<FieldTrigger> pending;
+    };
     bool currentParameters(const std::array<std::int32_t,32>&,int count,int cursor);
     unsigned relativeDirection(const FieldActor&,int command,int priorDirection)const;
     void command(FieldActor&,FieldActorAnimationState&,int,bool nativeWait=false);
     void next(FieldActor&,FieldActorAnimationState&,const std::array<std::int32_t,32>&,
-        std::vector<FieldTrigger>&);
+        Contacts&);
+    void publish(const Contacts&);
 };
 bool fieldActorActionActive(const FieldActors&,int owner);
 bool fieldActorFrequencyLegacyBoundary(const std::string&);
 bool fieldActorRelativeLegacyBoundary(const std::string&);
+bool fieldActorDiagonalLegacyBoundary(const std::string&);
 int fieldActorQueueFrequency(int current,int base,int command,const Bytes&);
 // Original frequency0x20..0x24, jump-end, speed, pose and flag property rows.
 void fieldActorStateCommand(FieldActor&,FieldActorAnimationState&,int,const Bytes&,const Bytes&);

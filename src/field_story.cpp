@@ -334,6 +334,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         [this](std::size_t i)->FieldActorAnimationState& {return characterAnimations.at(i).clock;},
         [this](FieldCell cell) {return fieldAppearingEventAt(local,actors->collision(map,chipAttributes),cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});},
         [this](int bound) {if(bound<0) throw Unsupported("Negative actor RNG bound");if(!bound) return 0;++randomDraws;return int((random_()&0x7fffffffU)%unsigned(bound));}});
+    actorCommands_->diagonalContacts=&scene.nextFrameTriggers;
     scene.actorCommands=actorCommands_.get();
     scene.actorAppearance=[this](const FieldService& service){
         if(legacyBoundaryValidation_.rfind("Unimplemented field opcode 90 at event ",0)==0)throw Unsupported(legacyBoundaryValidation_);
@@ -1021,6 +1022,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     actorCommands_->retainLegacyStationaryCollision=legacyBoundaryValidation_==fieldStationaryJumpLegacyBoundary;
     actorCommands_->retainLegacyFrequencyBoundary=fieldActorFrequencyLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyRelativeBoundary=fieldActorRelativeLegacyBoundary(legacyBoundaryValidation_);
+    actorCommands_->retainLegacyDiagonalBoundary=fieldActorDiagonalLegacyBoundary(legacyBoundaryValidation_);
     if(pendingService) return {FieldOutcome::service,pendingService};
     if(battleGame.requestFlag) throw Unsupported("Unapplied game scene request at frame entry");
     if(fieldMenu.active()){
