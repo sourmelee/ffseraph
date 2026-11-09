@@ -201,6 +201,14 @@ void BattleEffects::checkAnimations(const FieldEffects& f) const {
     for(int id:f.animationPool.used) if(!owned.count(id)) throw Unsupported("Battle AnmManager has an unconnected standalone owner");
     // All these allocations have active byte19=0: EFD evaluation drives them.
 }
+void BattleEffects::releaseBindings(int id,const FieldEffects& f,FieldResources& resources) {
+    for(int child:f.controllers.at(id).nested)if(child>=0)releaseBindings(child,f,resources);
+    for(int texture:bindings.at(id).ownedReferences)resources.releaseEffectImage(texture);
+    bindings.erase(id);++released;
+}
+void BattleEffects::release(int id,FieldEffects& f,FieldResources& resources) {
+    releaseBindings(id,f,resources);f.releaseControlled(id);
+}
 void BattleEffects::exec(FieldEffects& f,FieldResources& resources,BattleState& b,std::array<BattlePlayerModel,13>& models,
     const std::function<void(int)>& reserveSound) {
     std::optional<int> sound;std::optional<std::array<float,4>> flash;
@@ -253,10 +261,7 @@ void BattleEffects::exec(FieldEffects& f,FieldResources& resources,BattleState& 
                 }
             }
         }
-        if(c.autoRelease && !c.releaseProtected && c.elapsed>=float(c.duration)) {
-            std::function<void(int)> releaseBindings=[&](int current){for(int child:f.controllers[current].nested)if(child>=0)releaseBindings(child);for(int t:bindings.at(current).ownedReferences)resources.releaseEffectImage(t);bindings.erase(current);++released;};
-            releaseBindings(id);f.releaseControlled(id);
-        }
+        if(c.autoRelease && !c.releaseProtected && c.elapsed>=float(c.duration))release(id,f,resources);
     }
     if(sound) {if(!reserveSound) throw Unsupported("Battle effect sound has no reservation owner");reserveSound(std::max(0,*sound));}
     if(flash) for(unsigned i=0;i<4;++i) putFloat(b.view(),0xd4+4*i,(*flash)[i]);

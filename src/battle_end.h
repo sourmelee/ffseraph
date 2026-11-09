@@ -7,6 +7,7 @@ class FieldEffects;
 struct BattleScheduleEscapeServices {
     std::function<void()> endMenu;
     std::function<void(int)> reserveSE;
+    std::function<void(unsigned)> hideStatus;
 };
 // BattleScaduleEscape (phase5). BattleMain owns the object and screen wait
 // gates, and the scene-ending path owns field return and persistent writeback.

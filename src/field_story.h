@@ -252,6 +252,10 @@ private:
     bool checkAutomaticPlayerCommand(unsigned);
     bool advanceGradualStone(unsigned,int);
     void checkBattleActivateParameters(bool);
+    void setBattleActorWaitAnimation(unsigned);
+    void releaseBattleActorWaitEffect(unsigned);
+    void clearBattleActorWaitEffect(unsigned);
+    void hideBattleActorStatus(unsigned);
     void setBattleFieldElementPalette(unsigned mask,bool expiring);
     void transformEnemy(unsigned,bool);
     void stepEnemyTransformation(unsigned);

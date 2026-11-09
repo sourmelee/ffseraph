@@ -34,14 +34,15 @@ void stepBattleScheduleEscape(BattleState& b,unsigned count,std::array<BattlePla
             if(!handle || handle>effects.objects.size() ||
                 std::find(effects.objectPool.used.begin(),effects.objectPool.used.end(),int(handle-1))==effects.objectPool.used.end())
                 throw Unsupported("BattleScaduleEscape requires the live party object owner");
-            if(actor.u64(0x188)) throw Unsupported("SetChrStatusNoDisp requires the owned wait-effect release");
+            if(actor.u64(0x188)&&!services.hideStatus) throw Unsupported("SetChrStatusNoDisp requires the owned wait-effect release");
             objects[i]=int(handle-1);
         }
         v.put8(0x7c4c,0);v.put32(0x7dec,v.u32(0x7dec)|0x400U);
         services.endMenu();
         for(unsigned i=0;i<count;++i) {
             if(objects[i]<0) continue;
-            auto actor=b.actor(i);hideBattleStatusDisplay(actor);
+            auto actor=b.actor(i);
+            if(services.hideStatus)services.hideStatus(i);else hideBattleStatusDisplay(actor);
             moveBattleActorForEscape(models[i],actor,effects.objects[std::size_t(objects[i])]);
         }
         v.put32(0x7df4,v.u32(0x7df4)|4U);

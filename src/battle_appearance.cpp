@@ -52,7 +52,8 @@ void hideBattleStatusDisplay(BattleImageView a) {
     if(a.u64(0x188)) throw Unsupported("SetChrStatusNoDisp requires the owned wait-effect release");
     a.put8(0x834,0);a.put8(0x505,0);
 }
-void setBattleWaitAnimation(BattleState& b,BattleImageView a,BattlePlayerModel& m,PaletteControllers& palettes,bool* legacyCurseStop) {
+void setBattleWaitAnimation(BattleState& b,BattleImageView a,BattlePlayerModel& m,PaletteControllers& palettes,bool* legacyCurseStop,
+    const std::function<void(bool)>& waitEffect) {
     const auto s=a.u32(0xb4),state=a.u32(0xb8);int sequence=(state&0x20000)?((s&0x30)?0:10):a.i32(0x638);
     if(a.u8(0x629)) return;
     if(!a.u64(0x648)) throw Unsupported("SetChrWaitAnim requires the original object owner");
@@ -69,15 +70,23 @@ void setBattleWaitAnimation(BattleState& b,BattleImageView a,BattlePlayerModel& 
         }
     }
     const bool invisible=!specialWait && (state&2);
-    if(invisible && a.u64(0x188)) throw Unsupported("SetChrWaitAnim requires the owned invisible wait-effect release");
+    if(invisible && a.u64(0x188)) {
+        if(!waitEffect)throw Unsupported("SetChrWaitAnim requires the owned invisible wait-effect release");
+        waitEffect(false);
+    }
     if(invisible) effect=false;
     m.placement.invisible=invisible;
     select(m,sequence); // SetAnimeID never changes rate/Exec or validates the sequence.
-    if(a.u8(0xc3)&1) {hideBattleStatusDisplay(a);return;}
+    if(a.u8(0xc3)&1) {
+        if(a.u64(0x188)&&waitEffect)waitEffect(false);
+        hideBattleStatusDisplay(a);return;
+    }
     if(a.u8(0x504)) return;
     display(a,m,palettes,legacyCurseStop);
-    if(effect && !a.u64(0x188) && a.i32(0x190)>0)
-        throw Unsupported("SetChrWaitAnim requires actor-bound EffectPlay");
+    if(effect && !a.u64(0x188) && a.i32(0x190)>0) {
+        if(!waitEffect)throw Unsupported("SetChrWaitAnim requires actor-bound EffectPlay");
+        waitEffect(true);
+    }
 }
 void placeBattleParty(BattleState& b,BattleImageView a,int edition,BattlePlayerModel& m,FieldEffects& effects) {
     auto& o=object(a,effects);const auto side=a.i32(0x14),slot=a.i32(4);

@@ -42,8 +42,11 @@ public:
     int miss(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,int language);
     void checkAnimations(const FieldEffects&) const;
+    void release(int controller,FieldEffects&,FieldResources&);
     void exec(FieldEffects&,FieldResources&,BattleState&,std::array<BattlePlayerModel,13>&,
         const std::function<void(int)>& reserveSound);
     void draw(int controller,ImagePixels&,const FieldEffects&,const FieldResources&) const;
+private:
+    void releaseBindings(int controller,const FieldEffects&,FieldResources&);
 };
 }

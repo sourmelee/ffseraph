@@ -155,5 +155,27 @@ void bossDeathEffect(const std::filesystem::path& root) {
     require(drawn>0&&effects.bindings.empty()&&f.active.empty()&&f.objectPool.used==std::vector<int>{object},
         "Boss effect must draw and release only its owned resources");
 }
+void sustainedWaitEffect(const std::filesystem::path& root) {
+    FieldResources resources([&](const std::string& name,int id,int palette){return loadFieldImage(root,name,id,palette);});
+    resources.initBattleTextureWork(35,511);
+    FieldEffects f({},{});f.sine=&originalEffectSineTable;
+    BattleState battle;BattlePersistentState game;
+    std::array<BattlePlayerModel,13> models;BattleEffects effects;
+    const int object=f.objectPool.allocate();
+    f.objects[object]={400,160,32,32};battle.actor(0).put64(0x648,object+1);
+    const int id=effects.play(root,f,resources,battle,game,models,1,106,0,-1,0,7,0);
+    require(id>=0,"Original Aiding Anthem wait effect needs a controller");
+    auto& c=f.controllers.at(id);
+    const auto owned=effects.bindings.at(id).ownedReferences;
+    require(!owned.empty()&&c.base==object&&c.target==-1,"Wait effect owns its images and borrows the singer");
+    c.autoRelease=0;c.releaseProtected=true;
+    for(int tick=0;tick<c.duration+4;++tick)effects.exec(f,resources,battle,models,[](int){});
+    require(effects.bindings.count(id)&&c.elapsed>c.duration&&!battleMainEffectsPlaying(f),
+        "A sustained effect outlives its initial duration without blocking the scheduler");
+    effects.release(id,f,resources);
+    require(effects.bindings.empty()&&f.controllerPool.used.empty()&&f.animationPool.used.empty()&&
+        f.objectPool.used==std::vector<int>{object},"Interruption releases the effect and preserves the borrowed singer");
+    for(int texture:owned)require(resources.effectReferenceCount(texture)==0,"Wait effect release leaked a texture reference");
 }
-int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");boundLifetime();fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);bossDeathEffect(argv[1]);std::cout<<"6 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+}
+int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");boundLifetime();fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);bossDeathEffect(argv[1]);sustainedWaitEffect(argv[1]);std::cout<<"7 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

@@ -842,6 +842,42 @@ void FieldStoryRuntime::acknowledgeMenuHostAction(FieldMenuHostAction action) {
     if(action==FieldMenuHostAction::none||action!=menuHostAction||!menuHostReady())throw Unsupported("Menu host acknowledgement has no matching request");
     menuHostAction=FieldMenuHostAction::none;
 }
+void FieldStoryRuntime::releaseBattleActorWaitEffect(unsigned slot) {
+    auto actor=battle.actor(slot);
+    const auto handle=actor.u64(0x188);
+    if(!handle)return;
+    auto& effects=*scene.effects;
+    if(handle>effects.controllers.size())throw Unsupported("Invalid battle wait-effect controller");
+    const int id=int(handle-1);
+    const auto& controller=effects.controllers.at(id);
+    if(!battleEffects.bindings.count(id)||!controller.releaseProtected||
+       std::uint64_t(controller.base+1)!=actor.u64(0x648))
+        throw Unsupported("Battle wait effect requires its original actor owner");
+    battleEffects.release(id,effects,resources);actor.put64(0x188,0);
+}
+void FieldStoryRuntime::clearBattleActorWaitEffect(unsigned slot) {
+    releaseBattleActorWaitEffect(slot);
+    auto actor=battle.actor(slot);
+    actor.put64(0x190,0);actor.put32(0x198,0);
+}
+void FieldStoryRuntime::hideBattleActorStatus(unsigned slot) {
+    releaseBattleActorWaitEffect(slot);hideBattleStatusDisplay(battle.actor(slot));
+}
+void FieldStoryRuntime::setBattleActorWaitAnimation(unsigned slot) {
+    auto actor=battle.actor(slot);
+    setBattleWaitAnimation(battle,actor,battleModels.at(slot),resources.palette.controllers,retainStaticCursePalette(),
+        [this,slot,actor](bool create) {
+            if(!create){releaseBattleActorWaitEffect(slot);return;}
+            auto& effects=*scene.effects;
+            const int id=battleEffects.play(root_,effects,resources,battle,battlePersistent,battleModels,
+                actor.i32(0x190),actor.i32(0x194),int(slot),-1,actor.i32(0x198),7,actor.i32(0x17c));
+            if(id<0)return;
+            if(actor.u8(0x83c))battleEffects.bindings.at(id).flip=1;
+            auto& controller=effects.controllers.at(id);
+            controller.autoRelease=0;controller.releaseProtected=true;
+            battle.actor(slot).put64(0x188,std::uint64_t(id)+1);
+        });
+}
 void FieldStoryRuntime::setBattleFieldElementPalette(unsigned mask,bool expiring) {
     constexpr unsigned backgroundTexture=12;
     auto& palette=resources.palette.controllers;
@@ -862,7 +898,7 @@ bool FieldStoryRuntime::applyBattleTimedStatus(unsigned slot,unsigned type,int t
     else if(type==1||type==2||type==8||type==10)setBattleFactorMagicStatus(battle,slot,type,time);
     else if(type==4)setBattleRegenStatus(battle,slot,time);
     else if(type==12||type==13)setBattleUtilityMagicStatus(battle,slot,type,time);
-    else if(type==3||type==5||type==17){BattleControlServices services;services.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Control status requires the owned persistent wait-effect release");};setBattleControlStatus(battle,slot,type,time,services);}
+    else if(type==3||type==5||type==17){BattleControlServices services;services.clearWaitEffect=[this](unsigned k){clearBattleActorWaitEffect(k);};setBattleControlStatus(battle,slot,type,time,services);}
     else if(type)return false;
     else setBattleMagicFloatStatus(battle.actor(slot));
     return true;
@@ -872,11 +908,11 @@ void FieldStoryRuntime::setBattleTimedStatus(unsigned slot,unsigned type,int tim
 }
 bool FieldStoryRuntime::checkAutomaticPlayerCommand(unsigned slot){
     BattleCommandCommitServices commit;
-    commit.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Automatic command requires persistent wait-effect ownership");};
+    commit.clearWaitEffect=[this](unsigned k){clearBattleActorWaitEffect(k);};
     commit.releaseMenuList=[this](unsigned k){releaseBattleControlList(battleControls,battleScene,k);};
     commit.waitAnimation=[this](unsigned k){const auto h=battle.actor(k).u64(0x648);
         if(!h||h>scene.effects->objects.size()||!modelPayload(battleModels[k]))throw Unsupported("Automatic command requires its actor model");
-        setBattleWaitAnimation(battle,battle.actor(k),battleModels[k],resources.palette.controllers,retainStaticCursePalette());};
+        setBattleActorWaitAnimation(k);};
     BattleAutoCommandServices automatic;
     automatic.cancelMenu=[&]{endBattleMenu(battle,battlePersistent,false,commit);record("CheckPlayerAutoCommand.EndBattleMenu");};
     automatic.setCommand=[&](unsigned k,int id){setBattleCommand(battle,battlePersistent,k,id,commit);record("CheckPlayerAutoCommand.SetCommand");};
@@ -884,7 +920,7 @@ bool FieldStoryRuntime::checkAutomaticPlayerCommand(unsigned slot){
     return checkBattlePlayerAutoCommand(battle,battlePersistent,slot,automatic);
 }
 bool FieldStoryRuntime::advanceGradualStone(unsigned slot,int step){
-    BattleDeathServices death;death.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Gradual Stone requires persistent wait-effect release");};
+    BattleDeathServices death;death.clearWaitEffect=[this](unsigned k){clearBattleActorWaitEffect(k);};
     death.clearGuard=[this,&death](unsigned k){clearBattleGuard(battle,k,death);};
     death.setMagicStatus=[this](unsigned k,unsigned type,int time){setBattleTimedStatus(k,type,time);};
     return addBattleGradualStone(battle,slot,step,death,[this](unsigned k,bool hook){killBattleActor(k,hook);});
@@ -893,14 +929,14 @@ void FieldStoryRuntime::transformEnemy(unsigned slot,bool animate){
     BattleEnemyTransformServices transform;transform.model=[this](unsigned k,int image,int palette){
         const auto loader=[this](unsigned id){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,id));};
         setBattleEnemyModel(battleEnemies.templates.at(k-5),battle.actor(k),image,palette,true,*scene.effects,resources,loader,&battleModels.at(k));};
-    BattleActionServices action;action.hideStatus=[this](unsigned k){hideBattleStatusDisplay(battle.actor(k));};
+    BattleActionServices action;action.hideStatus=[this](unsigned k){hideBattleActorStatus(k);};
     setBattleEnemyTransformStatus(battle,battlePersistent,slot,animate,action,transform);
 }
 void FieldStoryRuntime::stepEnemyTransformation(unsigned slot){
     BattleEnemyTransformServices transform;transform.copyController=[this](unsigned k,unsigned bank){copyBattleEnemyController(battleModels.at(k),battleEnemies.templates.at(k-5).controllers.at(bank));};
     transform.disposeTexture=[this](int texture){if(texture<19||texture>=35)throw Unsupported("Enemy transform texture outside original enemy banks");resources.palette.controllers.resetEvent(texture);resources.palette.controllers.disposeImage(texture);};
     BattleActionServices action;action.reserveSecondarySE=[this](int id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
-    action.waitAnimation=[this](unsigned k){setBattleWaitAnimation(battle,battle.actor(k),battleModels.at(k),resources.palette.controllers,retainStaticCursePalette());};
+    action.waitAnimation=[this](unsigned k){setBattleActorWaitAnimation(k);};
     action.restoreStatusPalette=[this](unsigned k){setBattleStatusPalette(battleModels.at(k),battle.actor(k),resources.palette.controllers,retainStaticCursePalette());};
     execBattleEnemyTransform(battle,slot,action,transform);
 }
@@ -908,8 +944,8 @@ void FieldStoryRuntime::killBattleActor(unsigned slot,bool checkHook){
     if(legacyBoundaryValidation_=="BattleScene retained ReflectionDamage requires DeadBtlCharacter: formation 4 from Map 1")
         throw Unsupported("ReflectionDamage requires DeadBtlCharacter");
     BattleDeathServices death;death.setMagicStatus=[this](unsigned k,unsigned type,int time){setBattleTimedStatus(k,type,time);};
-    death.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleStatusDisplay(battle.actor(n));};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
-    death.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Death requires the owned persistent wait-effect release");};
+    death.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleActorStatus(n);};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
+    death.clearWaitEffect=[this](unsigned k){clearBattleActorWaitEffect(k);};
     death.clearGuard=[&](unsigned k){clearBattleGuard(battle,k,death);};
     death.initATBWait=[&](unsigned k){BattleATBServices services;services.clearWaitEffect=death.clearWaitEffect;services.startAction=death.startAction;BattleATBWaitWork work;initBattleATBWait(work,battle,k,services);};
     death.hasDeathScript=[this](int id){
@@ -932,8 +968,8 @@ void FieldStoryRuntime::reviveBattleActor(unsigned slot){
     if(battle.actor(slot).i32(0x14)!=0)throw Unsupported("Enemy revival requires its original appearance action 22");
     BattleDeathServices revival;
     revival.setMagicStatus=[this](unsigned k,unsigned type,int time){setBattleTimedStatus(k,type,time);};
-    revival.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleStatusDisplay(battle.actor(n));};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
-    revival.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Revival requires the owned persistent wait-effect release");};
+    revival.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleActorStatus(n);};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
+    revival.clearWaitEffect=[this](unsigned k){clearBattleActorWaitEffect(k);};
     revival.clearGuard=[&](unsigned k){clearBattleGuard(battle,k,revival);};
     revival.initATBWait=[&](unsigned k){BattleATBServices services;services.clearWaitEffect=revival.clearWaitEffect;services.startAction=revival.startAction;BattleATBWaitWork work;initBattleATBWait(work,battle,k,services);};
     revival.setPlayerModel=[this](unsigned k){const auto a=battle.actor(k);const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
@@ -1061,7 +1097,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
                             std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
                             throw Unsupported("SetChrWaitAnim requires the actual live actor object/model owner");
-                        setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers,retainStaticCursePalette());
+                        setBattleActorWaitAnimation(slot);
                     };
                     services.executeAction=[this,&services] {
                         BattleActionServices action;
@@ -1116,11 +1152,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             moveBattleActorHome(battle,slot,battleModels[slot],*scene.effects,false,3);
                         };
                         action.initATBWait=[this](unsigned slot) {
-                            BattleATBServices atb;atb.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleStatusDisplay(battle.actor(n));};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
+                            BattleATBServices atb;atb.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleActorStatus(n);};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
                             BattleATBWaitWork work;initBattleATBWait(work,battle,slot,atb);
                         };
                         if(legacyBoundaryValidation_.find("ChrActionExec action 21 step ")==std::string::npos)action.enemyTransform=[this](unsigned k){stepEnemyTransformation(k);};
-                        action.hideStatus=[this](unsigned slot){hideBattleStatusDisplay(battle.actor(slot));};
+                        action.hideStatus=[this](unsigned slot){hideBattleActorStatus(slot);};
                         action.setAnimation=[this](unsigned slot,int sequence) {
                             const auto h=battle.actor(slot).u64(0x648);
                             if(!h || h>scene.effects->objects.size() || !modelPayload(battleModels[slot]))
@@ -1239,7 +1275,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     };
                     services.damageAction=[this] {
                         BattleDamageServices damage;
-                        damage.hideStatus=[this](unsigned slot) {hideBattleStatusDisplay(battle.actor(slot));};
+                        damage.hideStatus=[this](unsigned slot) {hideBattleActorStatus(slot);};
                         damage.reaction=[this](unsigned slot) {
                             const auto a=battle.actor(slot);const auto target=battleActorSlot(a.u64(0x448));
                             const int id=battleEffects.play(root_,*scene.effects,resources,battle,battlePersistent,battleModels,
@@ -1264,7 +1300,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     services.reflectionDamage=[this,&services] {
                         BattleDamageApplyServices apply;apply.waitAnimation=services.waitAnimation;
                         BattleDeathServices shape;
-                        shape.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Transformation requires the owned persistent wait-effect release");};
+                        shape.clearWaitEffect=[this](unsigned k){clearBattleActorWaitEffect(k);};
                         shape.clearGuard=[this,&shape](unsigned k){clearBattleGuard(battle,k,shape);};
                         shape.setMagicStatus=[this](unsigned k,unsigned type,int time){setBattleTimedStatus(k,type,time);};
                         apply.clearGuard=shape.clearGuard;
@@ -1277,7 +1313,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             setBattleTimedStatus(slot,type,time);
                         };
                         apply.startAction=[this](unsigned slot,int id,bool keep) {
-                            BattleActionServices action;action.hideStatus=[this](unsigned k) {hideBattleStatusDisplay(battle.actor(k));};
+                            BattleActionServices action;action.hideStatus=[this](unsigned k) {hideBattleActorStatus(k);};
                             setBattleStartAction(battle,battlePersistent,slot,id,action,keep);
                         };
                         apply.deadCharacter=[this](unsigned slot,bool checkHook) {
@@ -1291,14 +1327,10 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             if((pending&0x100U)&&!(pending&~0x1f7fU))return addBattlePetrificationStatus(battle,battlePersistent,slot,shape,[this](unsigned k){return checkAutomaticPlayerCommand(k);},[this](unsigned k,int step){return advanceGradualStone(k,step);});
                             if((pending&0x600U)&&!(pending&~0x1e7fU))return addBattleAutoStatus(battle,battlePersistent,slot,shape,[this](unsigned k){return checkAutomaticPlayerCommand(k);});
                             if((pending&0x70U)&&!(pending&~0x187fU))return addBattleShapeStatus(battle,slot,shape);
-                            if((pending&0x1800U)&&!(pending&~0x180fU)){
-                                if((battle.actor(slot).u32(0xb8)&0x200000U)&&battle.actor(slot).u64(0x188))throw Unsupported("Incapacitation requires the owned persistent wait-effect release");
-                                return addBattleIncapacitation(battle,slot,[](unsigned){});
-                            }
-                            if((pending&(battleBasicAppliedAilments&~3U))&&!(pending&~battleBasicAppliedAilments)){
-                                if((pending&8U)&&(battle.actor(slot).u32(0xb8)&0x200000U)&&battle.actor(slot).u64(0x188))throw Unsupported("Silence requires the owned persistent wait-effect release");
-                                return addBattleBasicAilments(battle,slot,[](unsigned){});
-                            }
+                            if((pending&0x1800U)&&!(pending&~0x180fU))
+                                return addBattleIncapacitation(battle,slot,shape.clearWaitEffect);
+                            if((pending&(battleBasicAppliedAilments&~3U))&&!(pending&~battleBasicAppliedAilments))
+                                return addBattleBasicAilments(battle,slot,shape.clearWaitEffect);
                             return addBattlePoisonStatus(battle,slot);
                         };
                         apply.clearStatus=[this](unsigned slot){const auto removed=battle.actor(slot).u32(0xdc)&battle.actor(slot).u32(0xb4);
@@ -1323,12 +1355,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.cursorEnemyTarget=[this]()->std::optional<unsigned>{const auto ids=battleTargetIDs(battle,5,4,4,battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};
                         if(legacyBoundaryValidation_.find("pc=142862 opcode=104 ")!=std::string::npos)visuals.dragoonJump=0;
                         visuals.commandChange=[this,dragoon=visuals.dragoonJump](int k,unsigned command){BattleCommandCommitServices commit;
-                            commit.clearWaitEffect=[this](unsigned slot){if(battle.actor(slot).u64(0x188))throw Unsupported("Boost Jump requires owned persistent wait-effect release");};
-                            commit.waitAnimation=[this](unsigned slot){setBattleWaitAnimation(battle,battle.actor(slot),battleModels.at(slot),resources.palette.controllers,retainStaticCursePalette());};
+                            commit.clearWaitEffect=[this](unsigned slot){clearBattleActorWaitEffect(slot);};
+                            commit.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
                             return dragoon?transferBattleDragoonJumpCommand(battle,battlePersistent,k,command,commit):transferBattleBoostJumpCommand(battle,battlePersistent,k,command,commit);};
                         visuals.actorOrder=[this](int k,unsigned order){setBattleScriptActorOrder(battle,k,order,5,battleModels,*scene.effects);};
                         visuals.paletteEffect=[this](int k,unsigned who,unsigned kind,unsigned color){setBattleScriptPaletteEffect(battle,k,who,kind,color,battleModels,*scene.effects,resources.palette.controllers);};
-                        visuals.waitAnimation=[this](unsigned slot){setBattleWaitAnimation(battle,battle.actor(slot),battleModels.at(slot),resources.palette.controllers,retainStaticCursePalette());};
+                        visuals.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
                         visuals.money=scene.money?&*scene.money:nullptr;
                         visuals.steal=!battleScriptStealLegacyBoundary(legacyBoundaryValidation_);
                         visuals.retainScalarBoundary=battleScriptScalarLegacyBoundary(legacyBoundaryValidation_);
@@ -1381,7 +1413,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                     return battleModels[slot].box;
                                 });
                             },[this](unsigned slot) {
-                                BattleATBServices atb;atb.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleStatusDisplay(battle.actor(n));};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
+                                BattleATBServices atb;atb.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleActorStatus(n);};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
                             BattleATBWaitWork work;initBattleATBWait(work,battle,slot,atb);
                             },visuals);
                     };
@@ -1394,12 +1426,13 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             commit.releaseMenuList=[this](unsigned i){releaseBattleControlList(battleControls,battleScene,i);};
                             endBattleMenu(battle,battlePersistent,false,commit);record("CheckBattleEnd.EndBattleMenu");
                         };
-                        ending.hideStatus=[this](unsigned slot){hideBattleStatusDisplay(battle.actor(slot));record("CheckBattleEnd.SetChrStatusNoDisp");};
+                        ending.hideStatus=[this](unsigned slot){hideBattleActorStatus(slot);record("CheckBattleEnd.SetChrStatusNoDisp");};
                         return checkBattleEnd(battle,ending);
                     };
                     services.escape=[this] {
                         BattleScheduleEscapeServices escape;
                         escape.endMenu=[this] {endBattleMenu(battle,battlePersistent,false,{});};
+                        escape.hideStatus=[this](unsigned slot){hideBattleActorStatus(slot);};
                         escape.reserveSE=[this](int id){scene.soundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
                         stepBattleScheduleEscape(battle,5,battleModels,*scene.effects,escape);
                     };
@@ -1465,15 +1498,16 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 return checkBattleEnemyAutoAction(battle,battlePersistent,k,automatic);};
                         main.executeScript=services.executeScript;
                         main.setWaitAnim=services.waitAnimation;
+                        main.clearWaitEffect=[this](unsigned slot){clearBattleActorWaitEffect(slot);};
                         if(legacyBoundaryValidation_.find("before CheckChrStatusInterval ailment work")==std::string::npos)
                             main.controlStatus.gradualStone=[this](unsigned k,int step){return advanceGradualStone(k,step);};
                         main.controlStatus.attackFactor=legacyBoundaryValidation_.find("before CheckChrStatusInterval factor status work")==std::string::npos&&legacyBoundaryValidation_.find("before CheckChrStatusInterval active magic status work")==std::string::npos;
                         main.controlStatus.utilityStatuses=legacyBoundaryValidation_.find("before CheckChrStatusInterval timed magic status work")==std::string::npos&&legacyBoundaryValidation_.find("before CheckChrStatusInterval active magic status work")==std::string::npos;
                         main.controlStatus.deadCharacter=[this](unsigned k,bool hook){killBattleActor(k,hook);};
-                        main.controlStatus.clearWaitEffect=[this](unsigned k){if(battle.actor(k).u64(0x188))throw Unsupported("Control status requires the owned persistent wait-effect release");};
+                        main.controlStatus.clearWaitEffect=[this](unsigned k){clearBattleActorWaitEffect(k);};
                         main.checkEnd=services.checkEnd;
                         main.startAction=[this](unsigned slot,int id,bool keep) {
-                            BattleActionServices action;action.hideStatus=[this](unsigned k) {hideBattleStatusDisplay(battle.actor(k));};
+                            BattleActionServices action;action.hideStatus=[this](unsigned k) {hideBattleActorStatus(k);};
                             setBattleStartAction(battle,battlePersistent,slot,id,action,keep);
                         };
                         main.checkCounter=[this,&main] {
@@ -1508,7 +1542,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     for(int id:scene.effects->active) {const auto& c=scene.effects->controllers.at(id);if(c.active && !c.releaseProtected && c.notCheckPlaying) numbers=true;}
                     if(!numbers) {
                         for(unsigned slot=0;slot<13;++slot) if(battle.actor(slot).u8(0) && !battle.actor(slot).u8(0x504))
-                            setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers,retainStaticCursePalette());
+                            setBattleActorWaitAnimation(slot);
                         battle.view().put8(0x7db6,0);
                     }
                 }
@@ -1518,7 +1552,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 menu.reserveSoft=[this](int a,int b) {battleGame.softReservation=std::array<int,2>{a,b};};
                 menu.record=[this](const char* phase) {record(phase);};
                 menu.waitAnimation=[this](unsigned slot) {
-                    setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers,retainStaticCursePalette());
+                    setBattleActorWaitAnimation(slot);
                 };
                 menu.initializeLists=[this] {
                     if(battle.view().u64(0x6e50)!=BattleSceneWork::subListsHandle)
@@ -1605,9 +1639,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 };
                 BattleCommandCommitServices commit;
                 commit.waitAnimation=menu.waitAnimation;
-                commit.clearWaitEffect=[this](unsigned slot) {
-                    if(battle.actor(slot).u64(0x188)) throw Unsupported("ClsWaitEffect requires owned persistent wait-effect release");
-                };
+                commit.clearWaitEffect=[this](unsigned slot){clearBattleActorWaitEffect(slot);};
                 menu.clearWaitEffect=commit.clearWaitEffect;
                 commit.releaseMenuList=[this](unsigned i){releaseBattleControlList(battleControls,battleScene,i);};
                 commit.retainMemorandomBoundary=legacyBoundaryValidation_=="EndBattleMenu Memorandom memory source/model discrepancy";

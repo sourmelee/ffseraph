@@ -1,5 +1,12 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.195 — sustained Song and Dance
+
+Eight sustained casts now apply the original side modifier, keep their
+actor-bound effect active, and clean up on the next turn or interruption.
+The [milestone](reports/sustained-song-dance-milestone-195.md) records the
+ARM comparisons, archived retries, and 107/211 learned admissions.
+
 ## Current 0.1.194 — battlefield element lifecycle
 
 All eight En-element spells complete through the shared battle field and
