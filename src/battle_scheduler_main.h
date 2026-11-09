@@ -1,6 +1,7 @@
 #pragma once
 #include "battle_state.h"
 #include "battle_control.h"
+#include "battle_field_param.h"
 
 namespace seraph {
 struct BattleSchedulerMainWork {
@@ -27,6 +28,7 @@ struct BattleSchedulerMainServices {
     std::function<void(const char*)> record;
     BattleControlServices controlStatus;
     BattleRandom* intervalRandom=nullptr;
+    BattleFieldElementPalette fieldElementPalette;
 };
 // Frozen atb_hold, with the original signed count and config word. Counts above
 // five retain a native ownership boundary before reading outside the party.

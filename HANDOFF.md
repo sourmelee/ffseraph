@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.194 — battlefield element lifecycle
+
+All eight En-element spells complete through the shared battle field and
+palette owners. The [milestone](reports/battlefield-element-milestone-194.md)
+records the ARM comparison, archived retries and 99/211 learned admissions.
+The [Debug battle lab](reports/debug-battle-lab-193.md) covers isolated theft
+and endurance runs from a copy of the Debug master.
+
 ## Current 0.1.193 — shared scripted battle escape
 
 Flee, battle Teleport, and Ninjutsu Smoke Bomb use the same original

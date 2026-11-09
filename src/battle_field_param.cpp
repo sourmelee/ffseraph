@@ -1,6 +1,43 @@
 #include "battle_field_param.h"
+#include <algorithm>
 
 namespace seraph {
+namespace {
+void fieldElementWait(BattleImageView v,int frames) {
+    v.put32(0x7df8,std::max(v.i32(0x7df8),frames));
+    v.put32(0x7df4,v.u32(0x7df4)|2U);
+}
+}
+
+void activateBattleFieldElement(BattleState& b,const BattlePersistentState& persistent,bool wait,
+    const BattleFieldElementPalette& palette) {
+    auto v=b.view();
+    const int id=v.i32(0x7db8);
+    if(id<1)return;
+    const auto m=persistent.magic.at(id).view();
+    const auto mask=m.u8(0x3d);
+    if(mask&&!palette)throw Unsupported("CalcActivateParam requires active field-magic palette ownership");
+    v.put32(0x154,mask);
+    v.put32(0x158,m.i16(0x2a));
+    v.put32(0x15c,std::uint32_t(m.i16(0x2c))*v.u32(0x7de0)*16U);
+    if(mask){palette(mask,false);v.put8(0x20,1);}
+    if(wait)fieldElementWait(v,10);
+    v.put32(0x7db8,0);
+}
+
+bool advanceBattleFieldElement(BattleState& b,const BattleFieldElementPalette& palette) {
+    auto v=b.view();
+    const int turns=v.i32(0x15c);
+    if(turns<1)return false;
+    if(turns>16){v.put32(0x15c,turns-16);return false;}
+    const auto mask=v.u32(0x154)&0xffU;
+    if(mask&&!palette)throw Unsupported("before CheckChrStatusInterval element-expiry palette ownership");
+    v.put32(0x15c,0);
+    if(mask){palette(mask,true);v.put8(0x20,1);}
+    fieldElementWait(v,8);
+    return true;
+}
+
 void calcBattleFieldParam(BattleState& b,const BattlePersistentState& persistent) {
     auto v=b.view();
     // Preserve the original stores before GetMgcData: even an unavailable song

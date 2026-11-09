@@ -1,4 +1,6 @@
 #include "battle_field_param.h"
+#include "battle_physical.h"
+#include "battle_poison.h"
 #include <iostream>
 #include <random>
 
@@ -145,12 +147,41 @@ void nativeOwnerBoundaries() {
     Table opposite{};opposite[0]=9;expected=b;tables(expected,opposite);resetTimers(expected);calcBattleFieldParam(b,p);
     same(b,expected,"Opposite side is the original low-bit complement, not an own-side validation");
 }
+void fieldElementLifecycle() {
+    BattleState b;BattlePersistentState p;auto v=b.view();
+    auto m=p.magic[1].view();
+    m.put16(0x2a,125);m.put16(0x2c,5);m.put8(0x3d,1);
+    v.put32(0x7db8,1);v.put32(0x7de0,7);
+    std::vector<std::pair<unsigned,bool>> events;
+    const BattleFieldElementPalette palette=[&](unsigned mask,bool expires){events.emplace_back(mask,expires);};
+    activateBattleFieldElement(b,p,false,palette);
+    require(v.u32(0x154)==1&&v.i32(0x158)==125&&v.i32(0x15c)==560&&
+        !v.i32(0x7db8)&&!v.i32(0x7df8)&&v.u8(0x20),"ARM activation without a scheduler wait");
+    for(bool physical:{false,true}) {
+        require(calcBattleElementPoint(b,0,1,physical)==20&&calcBattleElementPoint(b,0,2,physical)==16,
+            "Only matching magic and weapon elements receive the field factor");
+    }
+    m.put8(0x3d,2);v.put32(0x7db8,1);v.put32(0x7df8,12);v.put32(0x7df4,4);
+    activateBattleFieldElement(b,p,true,palette);
+    require(v.u32(0x154)==2&&v.i32(0x15c)==560&&v.i32(0x7df8)==12&&v.u32(0x7df4)==6,
+        "The new cast replaces the old element and preserves a longer wait");
+    v.put32(0x15c,32);v.put32(0x14c,64);
+    require(!advanceBattlePoisonInterval(b,{}, {},nullptr,palette)&&v.i32(0x15c)==16&&v.i32(0x14c)==48,
+        "Normal interval advances the field and side timers by sixteen");
+    v.put32(0x7df8,0);v.put8(0x20,0);
+    require(advanceBattlePoisonInterval(b,{}, {},nullptr,palette)&&!v.i32(0x15c)&&v.i32(0x14c)==48&&
+        v.i32(0x7df8)==8&&v.u32(0x7df4)==6&&v.u8(0x20)&&v.u32(0x154)==2&&v.i32(0x158)==125&&
+        calcBattleElementPoint(b,0,2,false)==16&&p.random.used()==0&&
+        events==std::vector<std::pair<unsigned,bool>>{{1,false},{2,false},{2,true}},
+        "ARM expiry reverses the active tint, yields before side work, and restores neutral damage");
+}
 }
 int main() {
     try {
         noSongAndWrappingTimers();masksAndOverride();strictStrengthAndIndexedTies();
         independentTablesAndTimerCancellation();signedAmountsAndMasks();nativeOwnerBoundaries();
-        std::cout<<"6 grouped song/table/timer/ownership contracts, 0 failures; no new ARM vectors\n";
+        fieldElementLifecycle();
+        std::cout<<"7 grouped battle field contracts passed\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

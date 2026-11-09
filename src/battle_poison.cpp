@@ -20,10 +20,10 @@ bool addBattlePoisonStatus(BattleState& b,unsigned slot){
     if(pending&3U){auto status=a.u32(0xb4)|(pending&3U);if(status&2U)status&=~1U;a.put32(0xb4,status);a.put32(0x1d8,poisonTimer(b,a));}
     return false; // These branches do not request death/rebuild; the outer reflection clears pending work.
 }
-bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigned)>& waitAnimation,const BattleControlServices& control,BattleRandom* intervalRandom) {
+bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigned)>& waitAnimation,
+    const BattleControlServices& control,BattleRandom* intervalRandom,const BattleFieldElementPalette& fieldElementPalette) {
     const auto c=b.view();
-    if(c.i32(0x15c)>0 && c.i32(0x15c)<=16)
-        throw Unsupported("before CheckChrStatusInterval element-expiry palette ownership");
+    if(c.i32(0x15c)>0&&c.i32(0x15c)<=16)return advanceBattleFieldElement(b,fieldElementPalette);
     const bool hpTick=c.i32(0x14c)>0&&c.i32(0x14c)<=16,mpTick=c.i32(0x150)>0&&c.i32(0x150)<=16;
     bool controlWork=false;
     for(unsigned slot=0;slot<13;++slot) {
@@ -65,7 +65,8 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
         }
     }
     auto v=b.view();
-    for(unsigned timer:{0x15cU,0x14cU,0x150U}) if(v.i32(timer)>0)
+    advanceBattleFieldElement(b,fieldElementPalette);
+    for(unsigned timer:{0x14cU,0x150U}) if(v.i32(timer)>0)
         v.put32(timer,s32(std::int64_t(v.i32(timer))-16));
     if(hpTick)v.put32(0x14c,s32(std::int64_t(v.i32(0x7de0))*4));
     if(mpTick)v.put32(0x150,s32(std::int64_t(v.i32(0x7de0))*4));

@@ -842,8 +842,19 @@ void FieldStoryRuntime::acknowledgeMenuHostAction(FieldMenuHostAction action) {
     if(action==FieldMenuHostAction::none||action!=menuHostAction||!menuHostReady())throw Unsupported("Menu host acknowledgement has no matching request");
     menuHostAction=FieldMenuHostAction::none;
 }
-void FieldStoryRuntime::checkBattleActivateParameters(bool){
-    if(battle.view().i32(0x7db8)>0)throw Unsupported("CalcActivateParam requires active field-magic palette ownership");
+void FieldStoryRuntime::setBattleFieldElementPalette(unsigned mask,bool expiring) {
+    constexpr unsigned backgroundTexture=12;
+    auto& palette=resources.palette.controllers;
+    if(!palette.texture(backgroundTexture).valid)return;
+    // Original CalcActivateParam/CheckChrStatusInterval element bit order.
+    static constexpr std::uint32_t tint[]{0xff0000ffU,0x0000ffffU,0xffff00ffU,0x000000ffU,
+        0xffffffffU,0x00ff00ffU,0x965042ffU,0x00ffffffU};
+    for(unsigned bit=0;bit<8;++bit)if(mask&(1U<<bit))
+        palette.setEventFade(backgroundTexture,tint[bit],128,expiring?8:10,expiring);
+}
+void FieldStoryRuntime::checkBattleActivateParameters(bool wait) {
+    activateBattleFieldElement(battle,battlePersistent,wait,
+        [this](unsigned mask,bool expiring){setBattleFieldElementPalette(mask,expiring);});
 }
 bool FieldStoryRuntime::applyBattleTimedStatus(unsigned slot,unsigned type,int time){
     if((type==12||type==13)&&legacyBoundaryValidation_.find("ReflectionDamage SetMagicStatus requires its native non-Float status owner")!=std::string::npos)return false;
@@ -1438,6 +1449,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         BattleSchedulerMainServices main;
                         main.activePartyCount=5;
                         main.intervalRandom=legacyBoundaryValidation_.rfind("BattleScene retained before CheckChrStatusInterval ailment work: formation ",0)==0?nullptr:&battlePersistent.random;
+                        main.fieldElementPalette=[this](unsigned mask,bool expiring){setBattleFieldElementPalette(mask,expiring);};
                         main.record=[this](const char* phase) {record(phase);};
                         main.startScript=[this](unsigned bank,unsigned actor,int mode,int id) {
                             return startNativeBattleScript(battle,battleScene.script,bank,actor,mode,id,

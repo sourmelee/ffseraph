@@ -207,7 +207,7 @@ void stepBattleSchedulerMain(BattleSchedulerMainWork& work,BattleState& b,
         work.stage=14;
     }
     if(work.stage==14) {
-        if(advanceBattlePoisonInterval(b,services.setWaitAnim,services.controlStatus,services.intervalRandom)){finishPass(work);note(services,"BattleScaduleMain.statusReturn");return;}
+        if(advanceBattlePoisonInterval(b,services.setWaitAnim,services.controlStatus,services.intervalRandom,services.fieldElementPalette)){finishPass(work);note(services,"BattleScaduleMain.statusReturn");return;}
         work.stage=15;note(services,"BattleScaduleMain.CheckChrStatusInterval.idle");
     }
     if(work.stage==15) {
