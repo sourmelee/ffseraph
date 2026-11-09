@@ -1,3 +1,4 @@
+#include <new>
 #include "battle_models.h"
 #include "battle_script_visual.h"
 #include <cstring>
@@ -20,7 +21,7 @@ int main(int argc,char** argv){try{
  check(argc==2,"Expected original attack-script palette fixture");std::ifstream in(argv[1]);std::string line;std::getline(in,line);check(line=="SERAPH_BOOST_PALETTE_ARM_V1","Fixture header");
  PaletteControllers palette;BattleState battle;std::array<BattlePlayerModel,13> models;FieldEffects effects({},{},1,1,1);unsigned profile=0,profiles=0,states=0,restored=0,actors=0;
  while(std::getline(in,line)){std::istringstream row(line);char tag;row>>tag;
-  if(tag=='C'){unsigned kind,count,valid,result,color,rgba;row>>profile>>kind>>count>>valid>>result>>color>>rgba;palette={};battle={};models={};effects=FieldEffects({},{},1,1,1);check(effects.objectPool.allocate()==0,"Native object handle");
+  if(tag=='C'){unsigned kind,count,valid,result,color,rgba;row>>profile>>kind>>count>>valid>>result>>color>>rgba;palette={};battle={};models={};effects.~FieldEffects();new(&effects)FieldEffects({},{},1,1,1); /* reference members: not assignable */check(effects.objectPool.allocate()==0,"Native object handle");
    auto a=battle.actor(5);a.put8(0,1);a.put32(4,5);a.put32(0x14,1);a.put8(0x628,1);a.put64(0x648,1);a.put32(0xbc,result);a.put32(0x138,16);a.put32(0x140,32);a.put32(0x144,32);a.put32(0x14c,32);
    battle.view().put32(0x7e9c,1);battle.view().put64(0x7ea0,battleActorHandle(5));models[5].singleImage=count!=0;if(!count)models[5].data=std::make_shared<BattleAnimation>();
    for(unsigned n=0;n<2;++n){const int texture=n?19:14;palette.loadImage(texture,true,1);palette.setOriginal(texture);if(!((valid>>n)&1))palette.releaseTexture(texture);if(n<count)models[5].textures.push_back(texture);}
