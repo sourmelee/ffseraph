@@ -74,13 +74,61 @@ void borrowedAliases() {
     fieldFullHeal(party,-1);require(reads==2 && shared.view().i32(0x118)==67 && shared.view().i32(0x11c)==34 && shared.view().u32(0x120)==0,"Aliased slots lost borrowed member ownership");
     const auto once=shared.words;fieldFullHeal(party,-1);require(shared.words==once,"FullHeal repeat was not idempotent");
 }
+void conditionSelectorAndSignedMask() {
+    Party party;party.ids={255,7,7,-1,-1,-1,-1,-1};
+    party.members[0]=member(8,40,3,9,0x40);
+    party.members[1]=member(0,41,4,10,0xffffa081U);
+    party.members[2]=member(9,42,5,11,0x80);
+    const auto duplicate=party.members[2]->words;
+    FieldBanks banks(0);banks.setVariable(2,255,7);
+    FieldMachine clear({event({0x12,10,255,0x80,0x80})},10);
+    require(clear.step(banks)==FieldOutcome::service&&clear.service()->arguments==std::vector<std::int32_t>{10,7,-32640},
+        "Condition indirect selector or sign extension");
+    clear.applyMemberConditionService(party.owner());
+    require(party.members[1]->view().i32(0x118)==1&&party.members[1]->view().u32(0x120)==0x2001U&&
+        party.members[2]->words==duplicate&&party.requested==std::vector<unsigned>{1},"Condition repair or first-match selection");
+    FieldMachine set({event({0x12,12,255,0,0x80})},10);
+    require(set.step(banks)==FieldOutcome::service,"Condition direct selector request");
+    set.applyMemberConditionService(party.owner());
+    require(party.members[0]->view().i32(0x118)==0&&party.members[0]->view().u32(0x120)==0xc0U,
+        "Condition byte must select unsigned ID and KO must zero HP");
+}
+void conditionDispatcherAndRetry() {
+    FieldBanks banks(0);
+    const auto script=event({0x12,9,0,0x20,0xff});
+    FieldMachine vm({script},10);
+    require(vm.step(banks)==FieldOutcome::service,"Condition request");
+    bool refused=false;try{vm.completeService();}catch(const Unsupported&){refused=true;}
+    require(refused&&vm.location().block==0&&vm.service(),"Generic acknowledgement skipped condition ownership");
+    Party party;party.members[0]=member(0,40,3,9,0x80);
+    const auto before=party.members[0]->words;
+    auto owner=party.owner();
+    const auto lookup=owner.member;
+    owner.member=[&](unsigned slot)->MemberStatusImage* {
+        if(slot==7)throw Unsupported("Missing persistent member");
+        return lookup(slot);
+    };
+    refused=false;try{vm.applyMemberConditionService(owner);}catch(const Unsupported&){refused=true;}
+    require(refused&&vm.location().block==0&&vm.service()&&party.members[0]->words==before,"Failed member lookup partially repaired the party");
+    Bytes constants{std::vector<std::uint8_t>(512)};FieldSceneServices services(constants);
+    FieldEventLoop loop({script});
+    const auto pending=loop.tick(banks,{},services);
+    require(pending.service&&pending.service->opcode==0x12&&loop.rootCount()==1,"Dispatcher skipped unowned member condition");
+    services.partyMembers=party.owner();
+    const auto done=loop.tick(banks,{},services);
+    require(!done.service&&loop.rootCount()==0&&party.members[0]->view().i32(0x118)==1&&party.members[0]->view().u32(0x120)==0,
+        "Dispatcher did not apply condition repair and finish the same chain");
+}
 }
 int main(int argc,char** argv) {
-    unsigned groups=0,failures=0,projections=0;
+    unsigned groups=0,failures=0;std::array<unsigned,2> projections{};
     const std::pair<const char*,void(*)()> tests[]{{"status/caps/preservation",maskCapsAndPreservation},{"first match/null selection",selection},{"independent slots",independentSlots},{"signed selectors",signedSelectors},{"ownership/no acknowledgement",ownershipAndAcknowledgement},{"truncated packet",truncatedPacket},{"dispatcher integration",dispatcher},{"borrowed aliases",borrowedAliases}};
     for(const auto& test:tests) try{test.second();++groups;}catch(const std::exception& e){++failures;std::cout<<"FAIL "<<test.first<<": "<<e.what()<<'\n';}
-    try{require(argc==2,"Expected frozen field-op transport");projections=unsigned(full_heal_test::projections(oracle::load(argv[1]).at("document")));}
+    try{conditionSelectorAndSignedMask();conditionDispatcherAndRetry();groups+=2;}
+    catch(const std::exception& e){++failures;std::cout<<"FAIL member condition: "<<e.what()<<'\n';}
+    try{require(argc==2,"Expected frozen field-op transport");projections=full_heal_test::projections(oracle::load(argv[1]).at("document"));}
     catch(const std::exception& e){++failures;std::cout<<"FAIL portable projections: "<<e.what()<<'\n';}
-    std::cout<<groups<<" FullHeal grouped tests, "<<projections<<" frozen member/selector projections, "<<failures<<" failures (full field-op family remains pending)\n";
+    std::cout<<groups<<" grouped tests, "<<projections[0]<<" FullHeal and "<<projections[1]
+        <<" member condition projections, "<<failures<<" failures (full field-op family remains pending)\n";
     return failures?1:0;
 }

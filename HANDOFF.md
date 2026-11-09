@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.201 — field party recovery on Map 9
+
+Opcode `0x12` clears the party's KO status and repairs all five
+members in the ordinary Map 9 route. The following FullHeal restores
+HP and MP. The next stop is the chapter access prompt (`SetConnect`,
+opcode `0x61`) at frame 104464, event 1 block 10. See the
+[milestone](reports/map9-member-condition-milestone-201.md).
+
 ## Current 0.1.200 — Map 9 logo reveal
 
 Both Map 9 logo variants render through the shared effect owners. The

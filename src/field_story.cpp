@@ -1928,7 +1928,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.retainShopBoundary=legacyBoundaryValidation_.rfind(fieldShopLegacyPrefix,0)==0;
         scene.retainScreenFilterBoundary=legacyBoundaryValidation_.rfind(fieldScreenFilterLegacyPrefix,0)==0;
         scene.retainActorParametersBoundary=legacyBoundaryValidation_.rfind(fieldActorParametersLegacyPrefix,0)==0;
-        scene.retainDialogueOpcode=fieldDialogueLegacyOpcode(legacyBoundaryValidation_);
+        scene.retainOpcodeBoundary=fieldLegacyUnsupportedOpcode(legacyBoundaryValidation_);
         scene.view.retainLegacyOverheadBoundary=legacyBoundaryValidation_==fieldMapFlagsLegacyBoundary;
         scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;
         scene.effects->legacyBindingBoundary=fieldScreenLogoLegacyBoundary(legacyBoundaryValidation_)?legacyBoundaryValidation_:std::string{};

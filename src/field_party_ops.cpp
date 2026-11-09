@@ -2,6 +2,37 @@
 #include <algorithm>
 
 namespace seraph {
+namespace {
+void setMemberCondition(MemberStatusImage* member,std::uint32_t mask,bool set,bool repair) {
+    if(!member)return;
+    auto v=member->view();
+    auto status=set?(v.u32(0x120)|mask):(v.u32(0x120)&~mask);
+    if(repair) {
+        if(status&0xc0U) {
+            status&=0xffffdfc2U;
+            if(status&0x80U)v.put32(0x118,0);
+        } else if(v.i32(0x118)==0)v.put32(0x118,1);
+    }
+    v.put32(0x120,status);
+}
+}
+
+void fieldPartyCondition(const FieldPartyMembers& party,unsigned flags,int character,std::uint32_t mask) {
+    if(!party.ids || !party.member)throw Unsupported("Member condition requires current party and persistent member ownership");
+    const bool set=flags&4U,repair=flags&8U;
+    if(flags&1U) {
+        // Resolve every persistent owner before writing any slot, so a failed
+        // lookup leaves this instruction safe to retry.
+        std::array<MemberStatusImage*,8> members{};
+        for(unsigned slot=0;slot<members.size();++slot)members[slot]=party.member(slot);
+        for(auto* member:members)setMemberCondition(member,mask,set,repair);
+    } else if(character!=-1) {
+        const auto ids=party.ids();
+        const auto found=std::find(ids.begin(),ids.end(),character);
+        if(found!=ids.end())setMemberCondition(party.member(unsigned(found-ids.begin())),mask,set,repair);
+    }
+}
+
 void fieldSetPartyMember(FieldPartyTable& party,int slot,int id,int row) {
     if(!party.slots || !party.member || !party.setControlMember)
         throw Unsupported("Party mutation requires persistent table/member/control ownership");
@@ -48,10 +79,7 @@ void fieldPartyMember(FieldPartyTable& party,unsigned flags,const std::array<std
     // the new lineup before this repair; only the current side participates.
     bool repair=false;
     for(const int id:slots) if(id!=-1) if(const auto* member=party.member(id)) repair|=(member->view().u32(0x120)&0xc0)!=0;
-    if(repair) for(const int id:slots) if(id!=-1) if(auto* member=party.member(id)) {
-        auto v=member->view();v.put32(0x120,v.u32(0x120)&~0xc0U);
-        if(v.i32(0x118)==0) v.put32(0x118,1);
-    }
+    if(repair) for(const int id:slots) if(id!=-1)setMemberCondition(party.member(id),0xc0U,false,true);
 }
 void fieldFullHeal(const FieldPartyMembers& party,int character) {
     if(!party.ids || !party.member) throw Unsupported("FullHeal requires current party and persistent member ownership");

@@ -15,37 +15,42 @@ inline seraph::MemberStatusImage member(int hp,int maxHp,int mp,int maxMp,std::u
 // Full party/member and selection projections only. The original fixture's raw
 // 16-word script frame and pre-seeded scratch do not have a complete native
 // representation here; these records must remain pending in the full inventory.
-inline int projections(const oracle::Node& document) {
-    using namespace seraph;int count=0;
+inline std::array<unsigned,2> projections(const oracle::Node& document) {
+    using namespace seraph;std::array<unsigned,2> counts{};
     for(const auto& record:document.at("vectors").array) {
-        const auto& state=record.at("state");const auto encoded=state.at("op").string();if(encoded.substr(0,2)!="13") continue;
-        const auto& expected=record.at("expect");require(encoded.size()==4,"FullHeal packet inventory changed");
+        const auto& state=record.at("state");const auto encoded=state.at("op").string();
+        const bool condition=encoded.substr(0,2)=="12";
+        if(!condition && encoded.substr(0,2)!="13")continue;
+        const auto& expected=record.at("expect");require(encoded.size()==(condition?10:4),"Party vitals packet inventory changed");
+        std::vector<std::uint8_t> packet;
+        for(std::size_t i=0;i<encoded.size();i+=2)packet.push_back(std::uint8_t(std::stoul(encoded.substr(i,2),nullptr,16)));
         std::array<std::optional<MemberStatusImage>,8> members;std::array<int,8> ids{};
         const unsigned offsets[]{0x118,0x1f0,0x11c,0x1f4,0x120};
         for(unsigned slot=0;slot<8;++slot) {
             ids[slot]=word(state.at("party_ids").at(slot).number());const auto& row=state.at("party").at(slot);if(row.type=='n') continue;
-            require(row.array.size()==5,"FullHeal party row inventory");members[slot]=member(0,0,0,0,0);
+            require(row.array.size()==5,"Party vitals row inventory");members[slot]=member(0,0,0,0,0);
             for(unsigned i=0;i<5;++i) members[slot]->view().put32(offsets[i],row.at(i).number());
         }
         const auto before=members;const auto idsBefore=ids;FieldBanks banks(0);
         for(unsigned i=0;i<state.at("bank2").array.size();++i) banks.setVariable(2,int(i),word(state.at("bank2").at(i).number()));
         const auto banksBefore=banks;
         FieldPartyMembers party{[&]{return ids;},[&](unsigned slot)->MemberStatusImage*{return members.at(slot)?&*members[slot]:nullptr;}};
-        FieldMachine vm({event({0x13,std::uint8_t(std::stoul(encoded.substr(2,2),nullptr,16))})},10);const auto workBefore=vm.scriptWork();
-        require(vm.step(banks)==FieldOutcome::service,"FullHeal portable request missing");vm.applyFullHealService(party);
+        FieldMachine vm({event(packet)},10);const auto workBefore=vm.scriptWork();
+        require(vm.step(banks)==FieldOutcome::service,"Party vitals portable request missing");
+        if(condition)vm.applyMemberConditionService(party);else vm.applyFullHealService(party);
         for(unsigned slot=0;slot<8;++slot) {
-            const auto& wanted=expected.at("party").at(slot);require(bool(members[slot])==(wanted.type!='n'),"FullHeal changed null member ownership");
+            const auto& wanted=expected.at("party").at(slot);require(bool(members[slot])==(wanted.type!='n'),"Party vitals changed null member ownership");
             if(!members[slot]) continue;
             auto projected=*before[slot];for(unsigned i=0;i<5;++i) projected.view().put32(offsets[i],wanted.at(i).number());
-            require(members[slot]->words==projected.words,"FullHeal complete member image differs from frozen ARM party output");
+            require(members[slot]->words==projected.words,"Complete member image differs from frozen ARM party output");
         }
-        require(ids==idsBefore,"FullHeal changed party IDs");
-        for(int i=0;i<512;++i) require(banks.variable(2,i)==banksBefore.variable(2,i),"FullHeal changed work/page banks");
-        require(vm.scriptWork()==workBefore && !vm.waiting() && !vm.service() && vm.depth()==1 && vm.location().block==1,"FullHeal changed scratch/wait or failed synchronous continuation");
-        require(expected.at("hooks").array.empty() && expected.at("null").number()==0,"FullHeal fixture has unsupported hook/null output");
-        require(expected.at("work").array.size()==10 && expected.at("frame").array.size()==16,"FullHeal raw script output shape changed");
-        ++count;
+        require(ids==idsBefore,"Party vitals changed party IDs");
+        for(int i=0;i<512;++i) require(banks.variable(2,i)==banksBefore.variable(2,i),"Party vitals changed work/page banks");
+        require(vm.scriptWork()==workBefore && !vm.waiting() && !vm.service() && vm.depth()==1 && vm.location().block==1,"Party vitals changed scratch/wait or failed synchronous continuation");
+        require(expected.at("hooks").array.empty() && expected.at("null").number()==0,"Party vitals fixture has unsupported hook/null output");
+        require(expected.at("work").array.size()==10 && expected.at("frame").array.size()==16,"Party vitals raw script output shape changed");
+        ++counts[condition?1:0];
     }
-    require(count==50,"Frozen FullHeal subset inventory");return count;
+    require(counts==std::array<unsigned,2>{50,35},"Frozen party vitals subset inventory");return counts;
 }
 }

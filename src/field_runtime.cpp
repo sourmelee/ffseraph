@@ -317,13 +317,15 @@ std::array<std::size_t,2> FieldMachine::record(std::size_t index) const {
     const auto& f=stack_.empty()?completedRecord_:stack_.at(index);
     return {f.event,f.block};
 }
-FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary,bool retainShopBoundary,bool retainScreenFilterBoundary,bool retainActorParametersBoundary,unsigned retainDialogueOpcode) {
+FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,bool retainDialogueControlBoundary,bool retainFlashBoundary,bool retainYesNoBoundary,bool retainFillRectBoundary,bool retainShopBoundary,bool retainScreenFilterBoundary,bool retainActorParametersBoundary,unsigned retainOpcodeBoundary) {
     if(service_) return FieldOutcome::service;
     if(waiting()) return FieldOutcome::waiting;
     if(finished()) return FieldOutcome::finished;
     const auto frame=stack_.back(); const auto& e=events_[frame.event];
     if(frame.block==e.commands.size()) { completedRecord_=stack_.front();stack_.pop_back();return finished() ? FieldOutcome::finished : FieldOutcome::running; }
     const Bytes b{e.commands[frame.block].bytes};const auto opcode=b.u8(0);
+    if(retainOpcodeBoundary && retainOpcodeBoundary==opcode)
+        throw Unsupported("Unimplemented field opcode "+std::to_string(opcode)+" at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
     auto next=frame.block+1;
     auto indirect=[&](std::int32_t value,bool lookup){return lookup ? state.variable(2,value) : value;};
     auto request=[&](std::vector<std::int32_t> args) {
@@ -392,13 +394,16 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         if(retainYesNoBoundary)throw Unsupported(fieldYesNoLegacyPrefix+std::to_string(e.id())+" block "+std::to_string(frame.block));
         b.require(0,6);return request({b.sbe16(1),b.u8(3),b.sbe16(4)});
     case 0x3c: {
-        if(retainDialogueOpcode==opcode)throw Unsupported("Unimplemented field opcode "+std::to_string(opcode)+" at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
         b.require(0,3);
         const auto count=b.u8(2);
         b.require(3,4*count);
         std::vector<std::int32_t> choices{b.u8(1)};
         for(unsigned i=0;i<count;++i){choices.push_back(b.sbe16(3+4*i));choices.push_back(b.sbe16(5+4*i));}
         return request(std::move(choices));
+    }
+    case 0x12: {
+        b.require(0,5);const auto flags=b.u8(1);
+        return request({flags,indirect(b.u8(2),(flags&3)==2),b.sbe16(3)});
     }
     case 0x13:b.require(0,2);return request({b.u8(1)<128?int(b.u8(1)):int(b.u8(1))-256});
     case 0x18: {
@@ -504,7 +509,6 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         b.require(0,10);return request({b.u8(1),b.u8(2),b.u8(3),b.u8(4),b.u8(5),b.u8(6),b.sbe16(7),int(b.u8(9)!=0)});
     case 0x74:b.require(0,4);return request({b.u8(1),b.sbe16(2)});
     case 0x77:case 0x79:
-        if(retainDialogueOpcode==opcode)throw Unsupported("Unimplemented field opcode "+std::to_string(opcode)+" at event "+std::to_string(e.id())+" block "+std::to_string(frame.block));
         if(opcode==0x77){b.require(0,2);return request({b.u8(1)});}
         b.require(0,4);return request({b.u8(1),b.sbe16(2)});
     case 0x7a: {
@@ -659,6 +663,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x72) throw Unsupported("Map zoom requires field tween and wait ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
     if(service_->opcode==0x08) throw Unsupported("AddItem completion requires persistent bag ownership");
+    if(service_->opcode==0x12) throw Unsupported("Member condition completion requires persistent party ownership");
     if(service_->opcode==0x13) throw Unsupported("FullHeal completion requires persistent party ownership");
     if(service_->opcode==0x18) throw Unsupported("Party completion requires table/member/control ownership");
     if(service_->opcode==0x5e) throw Unsupported("Dungeon reset completion requires persistent game-state ownership");
@@ -747,6 +752,12 @@ void FieldMachine::applyItemService(const std::function<void(int,int)>& add) {
 void FieldMachine::applyFullHealService(const FieldPartyMembers& party) {
     if(!service_ || service_->opcode!=0x13) throw std::runtime_error("No FullHeal request to service");
     fieldFullHeal(party,service_->arguments.at(0));++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyMemberConditionService(const FieldPartyMembers& party) {
+    if(!service_ || service_->opcode!=0x12)throw std::runtime_error("No member condition request to service");
+    const auto& a=service_->arguments;
+    fieldPartyCondition(party,unsigned(a.at(0)),a.at(1),std::uint32_t(a.at(2)));
+    ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyPartyMemberService(FieldPartyTable& party,const std::function<void()>& afterMutation) {
     if(!service_ || service_->opcode!=0x18) throw std::runtime_error("No party-member request to service");
@@ -1096,7 +1107,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             }
             trace_.push_back(vm.location());FieldOutcome outcome;
             executingRoot_=i;
-            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary,services.retainShopBoundary,services.retainScreenFilterBoundary,services.retainActorParametersBoundary,services.retainDialogueOpcode);} catch(const Unsupported& e) {
+            try {outcome=vm.step(banks,services.retainMapNameBoundary,services.retainDialogueControlBoundary,services.retainFlashBoundary,services.retainYesNoBoundary,services.retainFillRectBoundary,services.retainShopBoundary,services.retainScreenFilterBoundary,services.retainActorParametersBoundary,services.retainOpcodeBoundary);} catch(const Unsupported& e) {
                 executingRoot_.reset();
                 const auto p=vm.location();throw Unsupported(std::string(e.what())+" at event "+std::to_string(p.event)+" block "+std::to_string(p.block)+" offset "+std::to_string(p.sourceOffset));
             }
@@ -1184,6 +1195,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     if(actors_&&(appearanceObservers_&8))actors_->update(events_,banks);
                     continue;
                 }
+                if(vm.service()->opcode==0x12 && services.partyMembers) {vm.applyMemberConditionService(*services.partyMembers);continue;}
                 if(vm.service()->opcode==0x13 && services.partyMembers) {vm.applyFullHealService(*services.partyMembers);continue;}
                 if(vm.service()->opcode==0x18 && services.partyTable) {
                     vm.applyPartyMemberService(*services.partyTable,[&] {

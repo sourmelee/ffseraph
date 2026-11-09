@@ -132,7 +132,8 @@ struct FieldService {
     std::optional<FieldShopDefinition> shop;
 };
 inline constexpr const char* fieldActorParametersLegacyPrefix="Unimplemented field opcode 122 at event ";
-inline unsigned fieldDialogueLegacyOpcode(std::string_view boundary) {
+inline unsigned fieldLegacyUnsupportedOpcode(std::string_view boundary) {
+    if(boundary.rfind("Unimplemented field opcode 18 at event ",0)==0)return 0x12;
     if(boundary.rfind("Unimplemented field opcode 60 at event ",0)==0)return 0x3c;
     if(boundary.rfind("Unimplemented field opcode 119 at event ",0)==0)return 0x77;
     if(boundary.rfind("Unimplemented field opcode 121 at event ",0)==0)return 0x79;
@@ -143,7 +144,7 @@ class FieldMachine {
 public:
     FieldMachine(std::vector<FieldEvent> localAndCommon,int eventId,int block=0);
     FieldLocation location() const;
-    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false,bool retainShopBoundary=false,bool retainScreenFilterBoundary=false,bool retainActorParametersBoundary=false,unsigned retainDialogueOpcode=0);
+    FieldOutcome step(FieldBanks&,bool retainMapNameBoundary=false,bool retainDialogueControlBoundary=false,bool retainFlashBoundary=false,bool retainYesNoBoundary=false,bool retainFillRectBoundary=false,bool retainShopBoundary=false,bool retainScreenFilterBoundary=false,bool retainActorParametersBoundary=false,unsigned retainOpcodeBoundary=0);
     // Original timer UpdateWait semantics: decrement first, release at <=0.
     bool tickWait(const PaletteControllers* palettes=nullptr,std::vector<FieldTrigger>* triggers=nullptr,
         FieldBanks* banks=nullptr,std::uint32_t* heldKeys=nullptr,const FieldActors* actors=nullptr,
@@ -162,6 +163,7 @@ public:
     void applyMoneyService(FieldMoney&);
     void applyItemService(const std::function<void(int,int)>&);
     void applyFullHealService(const FieldPartyMembers&);
+    void applyMemberConditionService(const FieldPartyMembers&);
     void applyPartyMemberService(FieldPartyTable&,const std::function<void()>& afterMutation={});
     void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
     void applyHelpService(FieldHelpInput&,const FieldHelpCatalog&,FieldEventMode&);
@@ -295,7 +297,7 @@ struct FieldSceneServices {
     bool retainFillRectBoundary=false;
     bool retainShopBoundary=false;
     bool retainActorParametersBoundary=false;
-    unsigned retainDialogueOpcode=0;
+    unsigned retainOpcodeBoundary=0;
     std::function<void(FieldShopDefinition)> prepareShop;
     std::function<void(unsigned,int)> dialogueControl;
     bool retainDialogueControlBoundary=false; // Archived failed-state validation only.
