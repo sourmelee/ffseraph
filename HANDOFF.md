@@ -1,5 +1,12 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.197 — shared physical magic in the Watchbeast battle
+
+Blaze finishes against the full party through the existing formula-8 and
+shared effect owners. The campaign reaches the authored defeat-allowed
+phase and stops before its scheduler continuation. See the
+[milestone](reports/watchbeast-formula8-milestone-197.md).
+
 ## Current 0.1.196 — Crystal Chamber random shake
 
 Ordinary campaign inputs reach the Crystal Chamber and its Watchbeast

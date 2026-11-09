@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.196 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.197 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -739,6 +739,7 @@ add_test(NAME enemy_magic_request_contracts COMMAND seraph_enemy_magic_request_t
 add_executable(seraph_physical_magic_tests tests/physical_magic_tests.cpp)
 target_link_libraries(seraph_physical_magic_tests PRIVATE seraph_core)
 add_test(NAME physical_magic_contracts COMMAND seraph_physical_magic_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/physical_magic_arm.txt")
+add_test(NAME shared_physical_magic_contracts COMMAND seraph_physical_magic_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/shared_physical_magic_arm_197.txt")
 add_test(NAME weapon_status_magic_contracts COMMAND seraph_physical_magic_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/weapon_status_magic_arm_167.txt")
 
 add_executable(ffseraph_battle_sweep tools/battle_execution_sweep.cpp)

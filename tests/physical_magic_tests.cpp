@@ -14,7 +14,8 @@ void put(BattleImageView v,unsigned off,unsigned width,std::uint64_t value){
 int main(int argc,char** argv){try{
     check(argc==2,"Expected original physical magic fixture");std::ifstream in(argv[1]);std::string line;std::getline(in,line);
     const bool weaponStatus=line=="SERAPH_WEAPON_STATUS_MAGIC_ARM_V1";
-    check(weaponStatus||line=="SERAPH_PHYSICAL_MAGIC_ARM_V1","Physical magic fixture version");
+    const bool shared=line=="SERAPH_SHARED_PHYSICAL_MAGIC_ARM_V1";
+    check(weaponStatus||shared||line=="SERAPH_PHYSICAL_MAGIC_ARM_V1","Physical magic fixture version");
     BattleState b;BattlePersistentState game;char kind=0;unsigned attacker=0,target=0,profile=0;std::array<unsigned,256> counts{};
     std::vector<std::vector<std::int64_t>> calls;
     BattleActionServices action;BattleSpellServices spell;
@@ -70,6 +71,11 @@ int main(int argc,char** argv){try{
         try{execBattleSpellAction(state,persistent,5,5,{},{});}catch(const Unsupported&){stopped=true;}
         check(stopped&&hash(state.view().bytes())==before&&persistent.random.used()==0,"ATB reset stays outside the weapon and status family");
         std::cout<<"84 original ARM weapon and status profiles matched full battle images and RNG counts\n";
+        return 0;
+    }
+    if(shared){
+        check(profile==8&&counts['U']==4&&counts['E']==4,"Complete shared physical magic evidence");
+        std::cout<<"8 original ARM shared physical magic profiles matched battle images, RNG, targets and effect calls\n";
         return 0;
     }
     check(counts['D']==128&&counts['H']==64&&counts['A']==40&&counts['U']==48&&counts['E']==32,"Complete original physical magic evidence");
