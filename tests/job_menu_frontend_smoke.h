@@ -129,9 +129,9 @@ void jobMenuTest(HWND window,const std::filesystem::path& directory,const std::f
 
     std::filesystem::create_directories(saveDirectory);
     key(VK_F5);check(front.page==FrontPage::save,"Could not open save slots");
-    for(int i=0;i<4&&front.row!=3;++i)key(VK_DOWN);
+    front.row=debugSaveSlot; // Debug sessions write only the isolated Debug slot.
     key(VK_RETURN);
-    const auto disk=readStoryCheckpoint(slotPath(3));
+    const auto disk=readStoryCheckpoint(slotPath(debugSaveSlot));
     StoryReplay restore(disk,disk.assets,disk.layout,root,configureStory);
     while(!restore.step()){}
     auto restored=restore.take();
