@@ -21,9 +21,9 @@ void select(BattlePlayerModel& m,int sequence) {
     m.clock.sequence=sequence;m.clock.phase=0;
     m.calls.push_back("MtxAnmCtrl.SetAnimeID("+std::to_string(sequence)+")");
 }
-void display(BattleImageView a,BattlePlayerModel& m,PaletteControllers& palettes) {
+void display(BattleImageView a,BattlePlayerModel& m,PaletteControllers& palettes,bool* legacyCurseStop) {
     if(!a.u8(0)) return;
-    if(!a.u8(0x62a)) setBattleStatusPalette(m,a,palettes);
+    if(!a.u8(0x62a)) setBattleStatusPalette(m,a,palettes,legacyCurseStop);
     if(a.i32(0x14)!=0 && !a.u8(0x628)) return;
     const auto s=a.u32(0xb4),state=a.u32(0xb8);int status=-1;
     if(!(s&128) && !(state&1)) {
@@ -52,7 +52,7 @@ void hideBattleStatusDisplay(BattleImageView a) {
     if(a.u64(0x188)) throw Unsupported("SetChrStatusNoDisp requires the owned wait-effect release");
     a.put8(0x834,0);a.put8(0x505,0);
 }
-void setBattleWaitAnimation(BattleState& b,BattleImageView a,BattlePlayerModel& m,PaletteControllers& palettes) {
+void setBattleWaitAnimation(BattleState& b,BattleImageView a,BattlePlayerModel& m,PaletteControllers& palettes,bool* legacyCurseStop) {
     const auto s=a.u32(0xb4),state=a.u32(0xb8);int sequence=(state&0x20000)?((s&0x30)?0:10):a.i32(0x638);
     if(a.u8(0x629)) return;
     if(!a.u64(0x648)) throw Unsupported("SetChrWaitAnim requires the original object owner");
@@ -75,7 +75,7 @@ void setBattleWaitAnimation(BattleState& b,BattleImageView a,BattlePlayerModel& 
     select(m,sequence); // SetAnimeID never changes rate/Exec or validates the sequence.
     if(a.u8(0xc3)&1) {hideBattleStatusDisplay(a);return;}
     if(a.u8(0x504)) return;
-    display(a,m,palettes);
+    display(a,m,palettes,legacyCurseStop);
     if(effect && !a.u64(0x188) && a.i32(0x190)>0)
         throw Unsupported("SetChrWaitAnim requires actor-bound EffectPlay");
 }

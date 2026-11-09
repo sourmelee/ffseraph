@@ -256,5 +256,7 @@ private:
     void stepEnemyTransformation(unsigned);
     void killBattleActor(unsigned,bool);
     void reviveBattleActor(unsigned);
+    bool legacyStaticCursePaletteEncountered_=false;
+    bool* retainStaticCursePalette();
 };
 }

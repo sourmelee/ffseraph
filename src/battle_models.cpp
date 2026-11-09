@@ -59,7 +59,7 @@ void setBattlePlayerModel(BattlePlayerModel& model,BattleImageView a,const Membe
     effects.objects[object].width=32;effects.objects[object].height=48;
     a.put32(0x1c,appearance.packed()>>24);a.put32(0x20,appearance.packed()&0xffff);a.put32(0x24,(appearance.packed()>>16)&255);
 }
-void setBattleStatusPalette(BattlePlayerModel& model,BattleImageView a,PaletteControllers& palettes) {
+void setBattleStatusPalette(BattlePlayerModel& model,BattleImageView a,PaletteControllers& palettes,bool* legacyCurseStop) {
     if(!a.u8(0)) return;
     a.put8(0x62a,0);
     for(int texture:model.textures) {
@@ -72,8 +72,14 @@ void setBattleStatusPalette(BattlePlayerModel& model,BattleImageView a,PaletteCo
             if(state&2U){palettes.setStatusStopColor(texture);model.calls.push_back("Status.SetPaletteColor");model.calls.push_back("Status.FlushPalette");continue;}
             if(status&0x100){palettes.setStatusGradualStoneColor(texture,a.i32(0x1f8));model.calls.push_back("Status.SetPaletteColor");}
             else if(a.i32(0x14)!=0&&!a.u8(0x628)&&(status&0xffffdfcfU)){
-                if(status&~0x3e3fU)throw Unsupported("SetStatusPal requires static enemy status fade");
-                if(status&0x1a0fU)palettes.setStatusAilmentFade(texture,(status&0x1000U)?0x804000ffU:(status&0x800U)?0x008080ffU:(status&0x200U)?0xff0000ffU:(status&8U)?0x808000ffU:(status&4U)?0x000000ffU:0x008000ffU);
+                if(status&~0x7e3fU)throw Unsupported("SetStatusPal requires static enemy status fade");
+                if(legacyCurseStop&&(status&0x4000U)){
+                    *legacyCurseStop=true;
+                    throw Unsupported("SetStatusPal requires static enemy status fade");
+                }
+                if(status&0x5a0fU)palettes.setStatusAilmentFade(texture,
+                    (status&0x1000U)?0x804000ffU:(status&0x800U)?0x008080ffU:(status&0x200U)?0xff0000ffU:
+                    (status&8U)?0x808000ffU:(status&4U)?0x000000ffU:(status&0x4000U)?0x800080ffU:0x008000ffU);
             }
             if((state&0x4000008U) || (act&4) || (a.i32(0x140)!=32&&a.i32(0x140)!=40) ||
                (a.i32(0x138)!=8&&a.i32(0x138)!=16&&a.i32(0x138)!=24)||

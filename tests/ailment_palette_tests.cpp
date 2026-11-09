@@ -15,6 +15,34 @@ std::string encode(const PaletteController& c){Bytes b;auto word=[&](std::uint32
     for(const auto* p:{&c.target,&c.eventStart,&c.eventEnd}){word(p->blend);for(auto f:p->multiply)word(bits(f));for(auto f:p->add)word(bits(f));}return hex(b);}
 std::string encode(const PaletteColor& c){PaletteController work;work.target=c;return encode(work).substr(56,72);}
 
+void staticEnemyCurse(){
+    // Original ARM CreatePaletteFade outputs for Curse and its neighbouring status precedence.
+    const auto neutral=0x3f800000U,zero=0x3f3fbfc0U,half=0x3f600021U,quarter=0x3f4fdff1U;
+    const std::array<std::array<std::uint32_t,4>,8> rows={{{0x4000,half,zero,half},
+        {0x4003,half,zero,half},{0x4004,zero,zero,zero},{0x4008,half,half,zero},
+        {0x4200,neutral,zero,zero},{0x4800,zero,half,half},{0x5000,half,quarter,zero},{0x5a0f,half,quarter,zero}}};
+    BattleState battle;BattlePlayerModel model;model.textures={19};
+    PaletteControllers palette;palette.loadImage(19,true,1);
+    auto a=battle.actor(5);a.put8(0,1);a.put32(0x14,1);
+    a.put32(0x138,16);a.put32(0x140,32);a.put32(0x144,32);a.put32(0x14c,32);
+    for(const auto& row:rows) {
+        a.put32(0xb4,row[0]);setBattleStatusPalette(model,a,palette);
+        const auto& color=palette.texture(19).color;
+        check(color.blend==0xbe2&&bits(color.multiply[0])==row[1]&&bits(color.multiply[1])==row[2]&&
+            bits(color.multiply[2])==row[3],"Original static enemy Curse precedence");
+    }
+    a.put32(0xb4,0x4000);a.put32(0xb8,0x40);setBattleStatusPalette(model,a,palette);
+    const auto& sap=palette.texture(19).color;
+    check(bits(sap.multiply[0])==half&&bits(sap.multiply[1])==zero&&bits(sap.multiply[2])==half&&
+        palette.controller(19).statusRotate,"Curse tint feeds the original Sap palette event");
+    bool archived=false;
+    try{setBattleStatusPalette(model,a,palette,&archived);}catch(const Unsupported&){}
+    check(archived,"Archived Curse stop retains the original unsupported tick");
+    a.put32(0xb4,0);a.put32(0xb8,0);setBattleStatusPalette(model,a,palette);
+    check(palette.texture(19).color.blend==0x2100&&!palette.controller(19).statusColor&&!palette.controller(19).statusRotate,
+        "Neutral restoration clears the Curse and Sap palette owners");
+}
+
 }
 int main(int argc,char** argv){try{
     check(argc==2,"Expected original factor-status palette fixture");std::ifstream in(argv[1]);std::string line;std::getline(in,line);check(line=="SERAPH_AILMENT_PALETTE_ARM_V1","Factor palette fixture header");
@@ -33,5 +61,6 @@ int main(int argc,char** argv){try{
         check(bool(row),"Truncated status palette fixture");std::string extra;check(!(row>>extra),"Extra status palette fixture columns");
     }
     check(profiles==112&&states==6496&&restored==224&&actors==224,"Complete independent status palette matrix");
+    staticEnemyCurse();
     std::cout<<"112 native ailment palette profiles;6496 complete controller/texture frame states;224 actor images;224 restored states;3696 original ARM calls;zero NULL hits;unowned dependency guards passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

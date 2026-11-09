@@ -43,6 +43,10 @@
 #include <limits>
 
 namespace seraph {
+bool* FieldStoryRuntime::retainStaticCursePalette() {
+    return legacyBoundaryValidation_.rfind(battleStaticEnemyStatusLegacyPrefix,0)==0?
+        &legacyStaticCursePaletteEncountered_:nullptr;
+}
 void FieldStoryRuntime::useLegacyActorFrequencyWaits(bool value){actorCommands_->retainLegacyFrequencyWaits=value;}
 bool FieldStoryRuntime::legacyActorFrequencyWaits() const {return actorCommands_->retainLegacyFrequencyWaits;}
 bool FieldStoryRuntime::legacyActorFrequencyWaitsEncountered() const {return actorCommands_->legacyFrequencyWaitsEncountered;}
@@ -861,7 +865,7 @@ bool FieldStoryRuntime::checkAutomaticPlayerCommand(unsigned slot){
     commit.releaseMenuList=[this](unsigned k){releaseBattleControlList(battleControls,battleScene,k);};
     commit.waitAnimation=[this](unsigned k){const auto h=battle.actor(k).u64(0x648);
         if(!h||h>scene.effects->objects.size()||!modelPayload(battleModels[k]))throw Unsupported("Automatic command requires its actor model");
-        setBattleWaitAnimation(battle,battle.actor(k),battleModels[k],resources.palette.controllers);};
+        setBattleWaitAnimation(battle,battle.actor(k),battleModels[k],resources.palette.controllers,retainStaticCursePalette());};
     BattleAutoCommandServices automatic;
     automatic.cancelMenu=[&]{endBattleMenu(battle,battlePersistent,false,commit);record("CheckPlayerAutoCommand.EndBattleMenu");};
     automatic.setCommand=[&](unsigned k,int id){setBattleCommand(battle,battlePersistent,k,id,commit);record("CheckPlayerAutoCommand.SetCommand");};
@@ -885,8 +889,8 @@ void FieldStoryRuntime::stepEnemyTransformation(unsigned slot){
     BattleEnemyTransformServices transform;transform.copyController=[this](unsigned k,unsigned bank){copyBattleEnemyController(battleModels.at(k),battleEnemies.templates.at(k-5).controllers.at(bank));};
     transform.disposeTexture=[this](int texture){if(texture<19||texture>=35)throw Unsupported("Enemy transform texture outside original enemy banks");resources.palette.controllers.resetEvent(texture);resources.palette.controllers.disposeImage(texture);};
     BattleActionServices action;action.reserveSecondarySE=[this](int id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
-    action.waitAnimation=[this](unsigned k){setBattleWaitAnimation(battle,battle.actor(k),battleModels.at(k),resources.palette.controllers);};
-    action.restoreStatusPalette=[this](unsigned k){setBattleStatusPalette(battleModels.at(k),battle.actor(k),resources.palette.controllers);};
+    action.waitAnimation=[this](unsigned k){setBattleWaitAnimation(battle,battle.actor(k),battleModels.at(k),resources.palette.controllers,retainStaticCursePalette());};
+    action.restoreStatusPalette=[this](unsigned k){setBattleStatusPalette(battleModels.at(k),battle.actor(k),resources.palette.controllers,retainStaticCursePalette());};
     execBattleEnemyTransform(battle,slot,action,transform);
 }
 void FieldStoryRuntime::killBattleActor(unsigned slot,bool checkHook){
@@ -1046,7 +1050,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
                             std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
                             throw Unsupported("SetChrWaitAnim requires the actual live actor object/model owner");
-                        setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers);
+                        setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers,retainStaticCursePalette());
                     };
                     services.executeAction=[this,&services] {
                         BattleActionServices action;
@@ -1172,7 +1176,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             };
                         action.attackMotion=[this](unsigned slot) {battleEffects.attackMotion(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot);};
                         action.attackEffect=[this](unsigned slot,bool force) {battleEffects.attackEffect(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot,force);};
-                        action.restoreStatusPalette=[this](unsigned slot) {setBattleStatusPalette(battleModels[slot],battle.actor(slot),resources.palette.controllers);};
+                        action.restoreStatusPalette=[this](unsigned slot) {setBattleStatusPalette(battleModels[slot],battle.actor(slot),resources.palette.controllers,retainStaticCursePalette());};
                         action.flashPalette=[this](unsigned slot) {
                             if(legacyBoundaryValidation_=="BattleScene retained Native battle action requires static enemy attack palette: formation 4 from Map 1")
                                 throw Unsupported("Native battle action requires static enemy attack palette");
@@ -1309,11 +1313,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         if(legacyBoundaryValidation_.find("pc=142862 opcode=104 ")!=std::string::npos)visuals.dragoonJump=0;
                         visuals.commandChange=[this,dragoon=visuals.dragoonJump](int k,unsigned command){BattleCommandCommitServices commit;
                             commit.clearWaitEffect=[this](unsigned slot){if(battle.actor(slot).u64(0x188))throw Unsupported("Boost Jump requires owned persistent wait-effect release");};
-                            commit.waitAnimation=[this](unsigned slot){setBattleWaitAnimation(battle,battle.actor(slot),battleModels.at(slot),resources.palette.controllers);};
+                            commit.waitAnimation=[this](unsigned slot){setBattleWaitAnimation(battle,battle.actor(slot),battleModels.at(slot),resources.palette.controllers,retainStaticCursePalette());};
                             return dragoon?transferBattleDragoonJumpCommand(battle,battlePersistent,k,command,commit):transferBattleBoostJumpCommand(battle,battlePersistent,k,command,commit);};
                         visuals.actorOrder=[this](int k,unsigned order){setBattleScriptActorOrder(battle,k,order,5,battleModels,*scene.effects);};
                         visuals.paletteEffect=[this](int k,unsigned who,unsigned kind,unsigned color){setBattleScriptPaletteEffect(battle,k,who,kind,color,battleModels,*scene.effects,resources.palette.controllers);};
-                        visuals.waitAnimation=[this](unsigned slot){setBattleWaitAnimation(battle,battle.actor(slot),battleModels.at(slot),resources.palette.controllers);};
+                        visuals.waitAnimation=[this](unsigned slot){setBattleWaitAnimation(battle,battle.actor(slot),battleModels.at(slot),resources.palette.controllers,retainStaticCursePalette());};
                         visuals.money=scene.money?&*scene.money:nullptr;
                         visuals.steal=!battleScriptStealLegacyBoundary(legacyBoundaryValidation_);
                         if(banks.inventory)visuals.addItem=scene.addItem;
@@ -1482,7 +1486,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     for(int id:scene.effects->active) {const auto& c=scene.effects->controllers.at(id);if(c.active && !c.releaseProtected && c.notCheckPlaying) numbers=true;}
                     if(!numbers) {
                         for(unsigned slot=0;slot<13;++slot) if(battle.actor(slot).u8(0) && !battle.actor(slot).u8(0x504))
-                            setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers);
+                            setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers,retainStaticCursePalette());
                         battle.view().put8(0x7db6,0);
                     }
                 }
@@ -1492,7 +1496,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 menu.reserveSoft=[this](int a,int b) {battleGame.softReservation=std::array<int,2>{a,b};};
                 menu.record=[this](const char* phase) {record(phase);};
                 menu.waitAnimation=[this](unsigned slot) {
-                    setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers);
+                    setBattleWaitAnimation(battle,battle.actor(slot),battleModels[slot],resources.palette.controllers,retainStaticCursePalette());
                 };
                 menu.initializeLists=[this] {
                     if(battle.view().u64(0x6e50)!=BattleSceneWork::subListsHandle)
@@ -1696,7 +1700,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     record("SetBtlPlayerParam.beforeModel");auto& model=battleModels[slot];
                     setBattlePlayerModel(model,battle.actor(slot),battlePersistent.members.at(group[slot]),memberTables,5,*scene.effects,resources,animation);
                     record("SetBtlPlayerModel.complete");
-                    setBattleStatusPalette(model,battle.actor(slot),resources.palette.controllers);record("SetStatusPal.complete");
+                    setBattleStatusPalette(model,battle.actor(slot),resources.palette.controllers,retainStaticCursePalette());record("SetStatusPal.complete");
                     finishBattlePlayer(model,*battleInit.object(slot),battle,battlePersistent);record("SetBtlPlayerParam.complete");
                     battle.view().put32(0x7dfc,battle.view().u32(0x7dfc)+1);
                 }

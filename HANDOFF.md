@@ -1,5 +1,11 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.191 — static enemy Curse palette
+
+The player-cast Curse Debug stop now restores the static enemy palette
+and completes the action. The [palette milestone](reports/curse-palette-milestone-191.md)
+records the original color precedence and archived retry.
+
 ## Current 0.1.190 — field Teleport handoff
 
 Teleport can run its authored field event, animation, and map handoff on

@@ -52,6 +52,8 @@ void setBattlePlayerModel(BattlePlayerModel&,BattleImageView,const MemberStatusI
     const BattleMemberTables&,unsigned partySlots,FieldEffects&,FieldResources&,const BattleAnimationLoader&);
 // Neutral, Stone, basic ailments, Sleep/Paralysis and owned timed palettes. Other
 // original status effects retain their explicit presentation boundaries.
-void setBattleStatusPalette(BattlePlayerModel&,BattleImageView,PaletteControllers&);
+inline constexpr char battleStaticEnemyStatusLegacyPrefix[]=
+    "BattleScene retained SetStatusPal requires static enemy status fade: formation ";
+void setBattleStatusPalette(BattlePlayerModel&,BattleImageView,PaletteControllers&,bool* legacyCurseStop=nullptr);
 void finishBattlePlayer(BattlePlayerModel&,BattlePlayerObject&,BattleState&,BattlePersistentState&);
 }

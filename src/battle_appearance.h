@@ -13,7 +13,7 @@ struct BattleAppearanceWork {
 void popBattleAppearanceStack(BattleState&,BattleImageView);
 void placeBattleParty(BattleState&,BattleImageView,int edition,BattlePlayerModel&,FieldEffects&);
 void placeBattleEnemy(BattleState&,BattleImageView,BattlePlayerModel&,FieldEffects&);
-void setBattleWaitAnimation(BattleState&,BattleImageView,BattlePlayerModel&,PaletteControllers&);
+void setBattleWaitAnimation(BattleState&,BattleImageView,BattlePlayerModel&,PaletteControllers&,bool* legacyCurseStop=nullptr);
 void hideBattleStatusDisplay(BattleImageView);
 // Ordered, resumable InitBtl appearance call. Apply timed statuses after
 // placement and before the actor's final status palette update.
