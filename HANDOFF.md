@@ -1,5 +1,11 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.188 — elemental barriers
+
+The eight learned Res. Element spells use the shared barrier and damage
+owners. The [barrier milestone](reports/elemental-barrier-milestone-188.md)
+records the Debug casts, per-target charge use, and retail census changes.
+
 ## Current 0.1.187 — shared Steal rewards
 
 Steal and Pickpocket use the original bag and wallet award owners. The

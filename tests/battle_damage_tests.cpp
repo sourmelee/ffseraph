@@ -2,6 +2,8 @@
 #include "battle_damage_apply.h"
 #include "battle_action_exec.h"
 #include "battle_startup.h"
+#include "battle_physical.h"
+#include "battle_spells.h"
 #include <iostream>
 using namespace seraph;
 void check(bool v,const char* text) {if(!v) throw std::runtime_error(text);}
@@ -82,4 +84,64 @@ void returnMovement() {
     m.placement.current={405,80,0};check(moveBattleActorHome(b,0,m,f,false) && m.placement.current==m.placement.home && m.clock.sequence==0,"Short move snaps and selects completion animation");
     a.put32(0xb8,0x400);m.placement.current={430,80,0};check(!moveBattleActorHome(b,0,m,f,false) && m.placement.current[0]==430,"MovePos lock must preserve current location");
 }
-int main() {try {commit();flagsAndSkippedDisplay();missCommit();apply();returnMovement();std::cout<<"5 grouped damage commit/application/movement contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+void elementalBarrier(){
+    for(int mode:{6,7,8}){
+        BattleState b;
+        BattlePersistentState game;
+        auto v=b.view();
+        auto caster=b.actor(0),target=b.actor(1);
+        const int id=mode==6?234:250+mode;
+        const bool group=mode==6;
+        auto magic=game.magic[id].view();
+        magic.put8(0x10,group?14:19);
+        magic.put16(0x22,4);
+        magic.put16(0x24,mode);
+        magic.put16(0x28,1);
+        magic.put16(0x2a,1);
+        magic.put8(0x3d,1);
+        magic.put16(0x42,group?0x200:0);
+        magic.put8(0x44,group?2:1);
+        magic.put16(0x46,100);
+        magic.put16(0x56,0x400);
+        caster.put32(0x46c,id);
+        caster.put32(0x468,1);
+        target.put8(0,1);
+        target.put8(0x504,1);
+        target.put32(0x2c,71);
+        target.put32(0x30,71);
+        target.put32(0xbc,1);
+        if(group){
+            target.put32(0xc0,0x100000);
+            const auto before=b.words;
+            bool retained=false;
+            try{applyBattleSpellTargetDamage(b,game,0,1);}catch(const Unsupported&){retained=true;}
+            check(retained&&b.words==before,"Existing Runic refund boundary must precede barrier mutation");
+            target.put32(0xc0,0);
+        }
+        applyBattleSpellTargetDamage(b,game,0,1);
+        check(target.i32(0x134)==id&&target.u32(0xbc)==0x201&&!target.i32(0x228),
+            "Hit stages barrier ID and display bit before applying any charge");
+        v.put8(0x7db0,1);
+        check(!execBattleDamageAction(b,{})&&(target.u32(0xbc)&0x400U),"Barrier hit commits without a damage number");
+        BattleDamageApplyServices services;
+        services.waitAnimation=[](unsigned slot){check(slot==1,"Barrier apply wait actor");};
+        services.calcFieldParam=[]{};
+        services.calcActivateParam=[](bool wait){check(wait,"Barrier apply activation waits");};
+        reflectBattleDamage(b,game,services);
+        check(!target.i32(0x134)&&target.i32(0x220)==mode-4&&target.u32(0x224)==1&&target.i32(0x228)==1,
+            "ReflectionDamage installs the original mode, element and single charge");
+        check(calcBattleElementPoint(b,1,2,true)==16&&!(target.u32(0xbc)&0x1000U),
+            "A different element does not mark the charge for consumption");
+        target.put32(0xbc,target.u32(0xbc)|0x400U);
+        reflectBattleDamage(b,game,services);
+        check(target.i32(0x228)==1,"A nonmatching damage apply retains the barrier charge");
+        const int expected=mode==6?8:mode==7?0:-16;
+        check(calcBattleElementPoint(b,1,1,true)==expected&&(target.u32(0xbc)&0x1000U),
+            "Original half, null and absorb calculations mark a matching hit");
+        target.put32(0xbc,target.u32(0xbc)|0x400U);
+        reflectBattleDamage(b,game,services);
+        check(!target.i32(0x220)&&!target.i32(0x228)&&calcBattleElementPoint(b,1,1,true)==16,
+            "The matching hit consumes the charge and the next hit is neutral");
+    }
+}
+int main() {try {commit();flagsAndSkippedDisplay();missCommit();apply();returnMovement();elementalBarrier();std::cout<<"6 grouped damage commit/application/movement contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
