@@ -16,7 +16,14 @@ function Invoke-SeraphNative([string]$Program, [string[]]$Arguments) {
     }
     $seraphInfo.Environment.Clear()
     foreach ($seraphKey in $seraphEnv.Keys) { $seraphInfo.Environment[$seraphKey] = $seraphEnv[$seraphKey] }
-    foreach ($seraphArgument in $Arguments) { $seraphInfo.ArgumentList.Add($seraphArgument) }
+    if ($null -ne $seraphInfo.ArgumentList) {
+        foreach ($seraphArgument in $Arguments) { $seraphInfo.ArgumentList.Add($seraphArgument) }
+    } else {
+        # Windows PowerShell 5.1 (.NET Framework) has no ArgumentList: quote each argument.
+        $seraphInfo.Arguments = ($Arguments | ForEach-Object {
+            if ($_ -match '[\s"]') { '"' + ($_ -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"' } else { $_ }
+        }) -join ' '
+    }
     $seraphProcess = [Diagnostics.Process]::Start($seraphInfo)
     $seraphOut = $seraphProcess.StandardOutput.ReadToEndAsync()
     $seraphErr = $seraphProcess.StandardError.ReadToEndAsync()
