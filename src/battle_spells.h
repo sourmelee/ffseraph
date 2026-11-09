@@ -50,6 +50,7 @@ bool battleMegaRaiseMagicFamily(ConstBattleImageView magic);
 bool battleScriptedPhysicalFamily(ConstBattleImageView magic);
 void applyBattleScriptThunderAttack(BattleState&,BattlePersistentState&,unsigned caster,int magic,int power);
 void applyBattleScriptRaiseAttack(BattleState&,BattlePersistentState&,unsigned caster,int magic,int power);
+void applyBattleScriptMagicAttack(BattleState&,BattlePersistentState&,unsigned caster,int magic,int power);
 bool battleBlueHPMagicFamily(ConstBattleImageView magic);
 bool battleFormulaMagicFamily(ConstBattleImageView magic);
 void calcBattleFormulaHPDamage(BattleState&,BattlePersistentState&,unsigned caster,unsigned target);

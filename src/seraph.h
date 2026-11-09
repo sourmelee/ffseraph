@@ -271,6 +271,7 @@ struct State {
     std::function<void(unsigned,bool,unsigned,int,unsigned,unsigned)> actorEffect;
     std::function<void(unsigned)> secondarySound;
     std::function<void(unsigned,unsigned,unsigned,unsigned,unsigned,bool)> screenFade;
+    std::function<void(unsigned)> clearScreenFade;
     std::function<void(int,int)> topMessage;
     std::function<void()> closeTopMessage,waitTopMessage;
     std::function<std::optional<std::int32_t>(unsigned,std::uint32_t)> externalValueRead;

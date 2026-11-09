@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.204 — scripted battle stops resolved
+
+All six remaining automatic-stop entries replayed through their
+casts and were pruned. The shared script path covers Ivory Slash,
+Raging Fist, Darkness, Precise Shot, and Ultima. The Ultima battle
+also returned to Map 1 through victory. See the
+[milestone](reports/scripted-stops-milestone-204.md).
+
 ## Current 0.1.203 — direct KO spells
 
 Assassinate completes the archived Mobile stop 288. The shared spell

@@ -35,6 +35,9 @@ bool battleScriptFormulaLegacyBoundary(const std::string&);
 bool battleScriptRecoveryFrame(const BattleState&,const BattleScriptBuffer&);
 bool battleScriptEscapeFrame(const BattleState&,const BattleScriptBuffer&);
 bool battleScriptEscapeLegacyBoundary(const std::string&);
+// Audited bank-1 action scripts that use the shared physical, magic and visual owners.
+inline constexpr std::array<unsigned,5> sharedBattleActionScripts{48,92,95,111,145};
+bool battleSharedActionScriptFrame(const BattleState&,const BattleScriptBuffer&);
 struct BattleScriptVisualServices {
     FieldMoney* money=nullptr;
     bool steal=false;
@@ -43,6 +46,7 @@ struct BattleScriptVisualServices {
     bool formulaAttack=false; // Scoped owner for ATTACK sub-op 4.
     bool formulaRecovery=false; // The verified HP/MP recovery scripts share their presentation and damage phase.
     bool scriptEscape=false; // Native battle start flags and phase-5 transition.
+    bool sharedAction=false;
     bool genericTargets=false; // Explicit contract owner; false retains the archived adapter.
     std::function<std::optional<unsigned>()> cursorEnemyTarget;
     int dragoonJump=0; // Exact ordinary Jump takeoff822 and landing823 frames.

@@ -329,6 +329,17 @@ bool startNativeBattleScript(BattleState& b,const BattleScriptBuffer& script,uns
     v.put32(at+8,v.u32(0x8130));v.put32(0x81c8,0);b.actor(actor).put32(0x174,UINT32_MAX);
     return true;
 }
+bool battleSharedActionScriptFrame(const BattleState& b,const BattleScriptBuffer& script) {
+    const auto v=b.view();
+    const auto top=v.i32(0x81c0);
+    if(top<0||top>=32||!script.references||script.bytes.data.empty())return false;
+    const auto at=frameBase+frameSize*unsigned(top);
+    if(v.u32(at)!=1||v.i32(at+4)!=4)return false;
+    const auto pc=v.u32(at+0x14);
+    for(const auto id:sharedBattleActionScripts)
+        if(pc>=mainEntry(script.bytes,1,id).record+8&&pc<mainEntry(script.bytes,1,id+1).record)return true;
+    return false;
+}
 bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const BattleScriptBuffer& script,
     BattlePersistentState& persistent,unsigned partySlots,const std::function<void(const char*)>& record,
     const std::function<void()>& checkEnemyPosition,const std::function<void(unsigned)>& initATBWait,const BattleScriptVisualServices& visuals) {
@@ -368,7 +379,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         if(visuals.effect)work.state.actorEffect=[&b,at,effect=visuals.effect](unsigned mode,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
             const auto frame=b.view();effect(frame.i32(at+0x1c),frame.i32(at+0x20),mode,hitOnly,kind,id,variant,priority);
         };
-        if(visuals.scriptedRevival||visuals.scriptedPhysical||visuals.scriptedStrikes||visuals.boostJump||visuals.dragoonJump){
+        if(visuals.sharedAction||visuals.scriptedRevival||visuals.scriptedPhysical||visuals.scriptedStrikes||visuals.boostJump||visuals.dragoonJump){
             if(visuals.scriptedRevival){
             work.state.actorParameterRead=[&b,plain=!visuals.retainScalarBoundary](int k,std::uint32_t key)->std::optional<std::int32_t>{if(std::uint32_t(k)>=13)return 0;if(key==5)return b.actor(unsigned(k)).i32(0x30);return battleScriptActorParameter(b,k,key,plain);};
             work.state.actorParameterWrite=[&b,wait=visuals.waitAnimation,plain=!visuals.retainScalarBoundary](int k,std::uint32_t key,std::int32_t value){if(key==5)setBattleScriptRevivalHP(b,k,value,wait);else setBattleScriptActorParameter(b,k,key,value,plain);};
@@ -380,10 +391,11 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             if(visuals.scriptedRevival)work.state.scriptMagicAttack=[&b,&persistent](int k,int id,int power){applyBattleScriptRaiseAttack(b,persistent,unsigned(k),id,power);};
             else if(visuals.scriptedStrikes==161)work.state.scriptMagicAttack=[&b,&persistent](int k,int id,int power){applyBattleScriptPiercingAttack(b,persistent,unsigned(k),id,power);};
             else if(visuals.scriptedPhysical==158)work.state.scriptMagicAttack=[&b,&persistent](int k,int id,int power){applyBattleScriptThunderAttack(b,persistent,unsigned(k),id,power);};
-            if(visuals.scriptedPhysical||visuals.boostJump==845||visuals.dragoonJump==823){
+            else if(visuals.sharedAction)work.state.scriptMagicAttack=[&b,&persistent](int k,int id,int power){applyBattleScriptMagicAttack(b,persistent,unsigned(k),id,power);};
+            if(visuals.sharedAction||visuals.scriptedPhysical||visuals.boostJump==845||visuals.dragoonJump==823){
                 work.state.scriptPhysicalAttack=[&b,&persistent](int k,int power,unsigned element,unsigned race,int status,bool heal){applyBattleScriptPhysicalAttack(b,persistent,k,power,element,race,status,heal);};
             }
-            if(visuals.scriptedPhysical||visuals.scriptedStrikes){
+            if(visuals.sharedAction||visuals.scriptedPhysical||visuals.scriptedStrikes){
                 work.state.scriptImpact=[&b](bool active,unsigned kind,int entry,unsigned variant){setBattleScriptImpact(b,active,kind,entry,variant);};
                 work.state.scriptPower=[&b](int k,int power){setBattleScriptPower(b,k,power);};
                 work.state.paletteEffect=visuals.paletteEffect;
@@ -409,7 +421,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
                 applyBattleScriptFormula(b,persistent.random,selected,formula,value);
             };
         }
-        if(visuals.formulaRecovery){
+        if(visuals.formulaRecovery||visuals.sharedAction){
             // DamageActionExec can set a wait after BattleMain's IsBtlWait.
             // The scheduler may still resume the script during that pass.
             work.state.schedulerOwnsPending=true;
@@ -419,9 +431,12 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         if(visuals.scriptEscape){
             work.state.battleStartFlags=v.u32(0x7de8);
             work.state.escapePhaseOwned=true;
+        }
+        if(visuals.scriptEscape||visuals.sharedAction){
             work.state.screenFade=[&b](unsigned layer,unsigned color,unsigned from,unsigned to,unsigned frames,bool continuous){
                 setBattleScriptScreenFade(b,layer,color,from,to,frames,continuous);
             };
+            work.state.clearScreenFade=[&b](unsigned layer){clearBattleScriptScreenFade(b,layer);};
         }
         work.state.randomWord=[&persistent]{return persistent.random.word();};
         if(visuals.genericTargets){

@@ -258,6 +258,9 @@ Step ScriptMachine::step(State& s) {
         require(p,7);out.next=p+7;require(out.next,1);
         s.screenFade(bytes_.u8(p+1),bytes_.u8(p+2),bytes_.u8(p+3),bytes_.u8(p+4),bytes_.u8(p+5),bytes_.u8(p+6)!=0);
         out.detail="original screen fade";break;
+    case 0x19:
+        if(!s.clearScreenFade)throw Unsupported("Opcode 25 has not been reconstructed");
+        require(p,2);s.clearScreenFade(bytes_.u8(p+1));out.next=p+2;break;
     case 0x1a: {
         if(!s.screenFade)throw Unsupported("Opcode 26 has not been reconstructed");
         require(p,2);out.next=p+2;require(out.next,1);

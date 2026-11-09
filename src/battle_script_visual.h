@@ -3,6 +3,7 @@
 
 namespace seraph {
 void setBattleScriptScreenFade(BattleState&,unsigned layer,unsigned color,unsigned from,unsigned to,unsigned frames,bool continuous);
+void clearBattleScriptScreenFade(BattleState&,unsigned layer);
 void setBattleScriptActorOrder(const BattleState&,int selected,unsigned order,unsigned partySlots,
     std::array<BattlePlayerModel,13>&,const FieldEffects&);
 void setBattleScriptPaletteEffect(BattleState&,int selected,unsigned who,unsigned kind,unsigned color,

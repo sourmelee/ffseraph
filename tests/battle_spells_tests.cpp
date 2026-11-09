@@ -141,6 +141,38 @@ void directKOProfiles(){
         check(effects==1&&caster.i32(0x510)==100&&(v.u32(0x7df4)&8U),"Direct KO waits on the target effect");
     }
 }
+void scriptedMagicPayload(){
+    BattleState b;
+    BattlePersistentState game;
+    auto caster=b.actor(0),target=b.actor(5),alternate=b.actor(6),v=b.view();
+    auto magic=game.magic[48].view();
+    magic.put8(0x10,2);
+    magic.put16(0x22,1);
+    magic.put16(0x24,1);
+    magic.put16(0x28,1);
+    magic.put16(0x36,48);
+    magic.put16(0x42,0x44);
+    caster.put32(0x418,5);
+    caster.put32(0x38,90);
+    caster.put8(0x154,1);
+    caster.put32(0x158,-13001);
+    target.put32(0x14,1);
+    target.put32(0xbc,4);
+    v.put32(0x7f08,1);
+    v.put64(0x7f10,battleActorHandle(5));
+    v.put64(0x7f80,battleActorHandle(6));
+    applyBattleScriptMagicAttack(b,game,0,48,100);
+    check(v.u32(0x7df0)&0x10000U,"Scripted payload owns its break-limit flag");
+    check(target.i32(0xc8)==-11500&&!alternate.i32(0xc8)&&alternate.i32(0x4fc)==48,
+        "Scripted cast stamps the resolved list but applies damage to the chosen list");
+    check(caster.i32(0x46c)==48&&caster.i32(0xa8)==100&&caster.i32(0x38)==90&&!game.random.used(),
+        "ATK_CAST reads the payload without starting or paying for another cast");
+    caster.put32(0x508,2);
+    caster.put32(0x510,100);
+    execBattleSpellAction(b,game,5,0,{},{});
+    check(caster.i32(0x510)==101&&v.u16(0x7db0)==0x101&&caster.i32(0x38)==90,
+        "The scripted parent reaches damage apply after a child clears its source mode");
+}
 }
 int main(int argc,char** argv){try{
     check(argc==2,"Expected original ARM fixture");std::ifstream in(argv[1]);std::string line;std::getline(in,line);check(line=="SERAPH_BATTLE_SPELLS_ARM_V1","Fixture version");unsigned cases=0;
@@ -167,5 +199,6 @@ int main(int argc,char** argv){try{
     BattleState b;b.actor(0).put32(0xb4,8);b.actor(0).put32(0xdc,8);bool stopped=false;try{clearBattlePoisonStatus(b,0);}catch(const Unsupported&){stopped=true;}check(stopped&&b.actor(0).u32(0xb4)==8,"Unowned status clearing boundary");
     directTechniqueProfiles();
     directKOProfiles();
+    scriptedMagicPayload();
     std::cout<<cases<<" original ARM spell profiles and direct technique regressions matched\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

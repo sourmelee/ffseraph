@@ -10,6 +10,7 @@ std::array<double,4> battleBoostEffectOrientation(int flip){
     if(flip<0||flip>=8)throw Unsupported("Boost effect orientation outside original eight matrices");return basis[unsigned(flip)];
 }
 std::array<unsigned,2> battleEffectBlendFactors(int mode){
+    if(mode==0)return {1,0}; // GL blending disabled, equivalent source replacement.
     if(mode==1)return {0x302,0x303};
     if(mode==2)return {0x302,1};
     throw Unsupported("Battle effect raster blend "+std::to_string(mode));
@@ -294,10 +295,12 @@ void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int wid
         const double dx=col+.5-m.x,dy=row+.5-m.y,u=(m.d*dx-m.c*dy)/det,v=(-m.b*dx+m.a*dy)/det;
         if(u<0 || v<0 || u>=width || v>=height) continue;
         const auto si=(std::size_t(y+((flip&2)?height-1-int(v):int(v)))*src.width+x+((flip&1)?width-1-int(u):int(u)))*4,di=(std::size_t(row)*dst.width+col)*4;
-        const unsigned alpha=unsigned(std::clamp(float(src.rgba[si+3])*colors.primary[3],0.f,255.f));
+        const auto opacity=std::clamp(float(src.rgba[si+3])*colors.primary[3],0.f,255.f);
+        if(blend==0&&opacity<=2.55f)continue;
+        const auto alpha=unsigned(opacity);
         for(unsigned k=0;k<3;++k) {const float tex=float(src.rgba[si+k]),primary=std::clamp(colors.primary[k],0.f,1.f),env=std::clamp(colors.environment[k],0.f,1.f);const auto ink=unsigned(std::clamp(colors.blend==0xbe2?(255-tex)*primary+tex*env:tex*primary,0.f,255.f));
-            dst.rgba[di+k]=std::uint8_t(std::min(255U,(ink*alpha+dst.rgba[di+k]*(blend==2?255:255-alpha)+127)/255));}
-        dst.rgba[di+3]=std::uint8_t(std::min(255U,alpha+(dst.rgba[di+3]*(blend==2?255:255-alpha)+127)/255));
+            dst.rgba[di+k]=std::uint8_t(blend==0?ink:std::min(255U,(ink*alpha+dst.rgba[di+k]*(blend==2?255:255-alpha)+127)/255));}
+        dst.rgba[di+3]=std::uint8_t(blend==0?alpha:std::min(255U,alpha+(dst.rgba[di+3]*(blend==2?255:255-alpha)+127)/255));
     }
 }
 }

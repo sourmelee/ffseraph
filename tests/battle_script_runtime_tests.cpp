@@ -430,6 +430,26 @@ void scriptedEscapeHandoff() {
         v.i32(0x6dfc)==5&&!v.i32(0x6e00)&&!v.i32(0x6e04)&&!v.i32(0x6e08)&&v.i32(0x81c0)==0,
         "F2 transfers to phase 5 with the authored following PC");
 }
+void scriptedFadeClear() {
+    const auto code=script({0x19,0,0x19,1,0xff});
+    auto b=image();
+    auto v=b.view();
+    v.put32(0x50,0x177);
+    v.put32(0xa8,0x2bf);
+    require(startNativeBattleScript(b,code,1,0,4,0),"Start screen fade cleanup script");
+    auto expected=b;
+    expected.view().put32(0x50,0x140);
+    expected.view().put32(0xa8,0x280);
+    expected.view().put32(0x81c0,UINT32_MAX);
+    expected.view().put32(0x81e4,0xff);
+    BattlePersistentState game;
+    BattleScriptRuntimeWork work;
+    BattleScriptVisualServices visuals;
+    visuals.sharedAction=true;
+    require(!execNativeBattleScript(work,b,code,game,5,{},{},{},visuals)&&
+        b.words==expected.words&&work.instructions==3&&!game.random.used(),
+        "FADE_CLEAR clears the low six screen effect bits and keeps the other owners");
+}
 void otherValueBank() {
     Bytes program;
     const auto calc=[&](unsigned bank,unsigned key,unsigned operation,unsigned sourceBank,unsigned value){
@@ -661,8 +681,8 @@ int main(int argc,char** argv) {
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
         topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
-        stealActorParameters();stealAttackAwards();nestedPartyAttack();
-        std::cout<<"18 grouped battle-script contracts, 0 failures; no new ARM vectors\n";
+        stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();
+        std::cout<<"19 grouped battle-script contracts, 0 failures; no new ARM vectors\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

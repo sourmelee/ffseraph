@@ -68,7 +68,8 @@ int main(int argc,char** argv){try{
   return 0;
  }
  const std::string probeMode=argc==8?argv[7]:"";
- const bool genericEscape=probeMode=="generic-escape";
+ const bool sharedAction=probeMode=="shared-action";
+ const bool genericEscape=sharedAction||probeMode=="generic-escape";
  const bool genericFormula=genericEscape||probeMode=="generic-formula";
  const bool genericPartyAttack=genericFormula||probeMode=="generic-party-attack";
  const bool genericSteal=genericPartyAttack||probeMode=="generic-steal";
@@ -155,6 +156,7 @@ int main(int argc,char** argv){try{
      v.scriptedRevival=isMegaRaiseScriptFrame(b,source->battleScene.script);v.scriptedPhysical=battlePhysicalScriptFrame(b,source->battleScene.script);v.scriptedStrikes=battleStrikeScriptFrame(b,source->battleScene.script);v.boostJump=battleBoostJumpScriptFrame(b,source->battleScene.script);v.dragoonJump=battleDragoonJumpScriptFrame(b,source->battleScene.script);
      v.formulaRecovery=genericFormula&&battleScriptRecoveryFrame(b,source->battleScene.script);
      v.scriptEscape=genericEscape&&battleScriptEscapeFrame(b,source->battleScene.script);
+     v.sharedAction=sharedAction&&battleSharedActionScriptFrame(b,source->battleScene.script);
      v.animation=[](int,unsigned,bool){throw Service("scene animation");};v.paletteFade=[](int,unsigned,unsigned,unsigned,unsigned,bool){throw Service("scene palette fade");};v.paletteNormal=[](int,unsigned){throw Service("scene palette restore");};
      v.effect=[](int,int,unsigned,bool,unsigned,int,unsigned,unsigned){throw Service("scene effect");};v.paletteEffect=[](int,unsigned,unsigned,unsigned){throw Service("scene palette effect");};v.actorOrder=[](int,unsigned){throw Service("scene actor order");};v.commandChange=[](int,unsigned)->bool{throw Service("scene command handoff");};v.waitAnimation=[](unsigned){throw Service("scene wait animation");};
      execNativeBattleScript(work,b,source->battleScene.script,g,5,[&](const char*){if(work.trace.size()>4096)throw Service("instruction budget");},[]{throw Service("enemy position update");},[](unsigned){throw Service("ATB wait initialization");},v);

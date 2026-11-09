@@ -1,11 +1,19 @@
 #include "battle_effects.h"
 #include "battle_main.h"
 #include "effect_sine_table.h"
+#include "field_effect_player.h"
 #include <iostream>
 #include <cstring>
 using namespace seraph;
 namespace {
 void require(bool v,const char* text) {if(!v) throw std::runtime_error(text);}
+void unblendedSprite() {
+    ImagePixels image{2,1,{201,92,35,128,44,33,22,2}};
+    ImagePixels canvas{2,1,{11,22,33,255,11,22,33,255}};
+    drawAffineEffectSprite(canvas,image,{1,0,0,1,0,0},{0,0,2,1},0,0xffffffffU,0xffffffffU,0);
+    require(canvas.rgba==std::vector<std::uint8_t>{201,92,35,128,11,22,33,255},
+        "Blend disabled replaces the fragment while retaining the alpha test");
+}
 void put(Bytes& b,unsigned p,std::uint32_t n) {if(b.data.size()<p+4) b.data.resize(p+4);for(unsigned i=0;i<4;++i) b.data[p+i]=std::uint8_t(n>>(i*8));}
 void real(Bytes& b,unsigned p,float f) {std::uint32_t n;std::memcpy(&n,&f,4);put(b,p,n);}
 void boundLifetime() {
@@ -178,4 +186,4 @@ void sustainedWaitEffect(const std::filesystem::path& root) {
     for(int texture:owned)require(resources.effectReferenceCount(texture)==0,"Wait effect release leaked a texture reference");
 }
 }
-int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");boundLifetime();fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);bossDeathEffect(argv[1]);sustainedWaitEffect(argv[1]);std::cout<<"7 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");unblendedSprite();boundLifetime();fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);bossDeathEffect(argv[1]);sustainedWaitEffect(argv[1]);std::cout<<"8 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

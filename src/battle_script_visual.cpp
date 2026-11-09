@@ -32,6 +32,12 @@ void setBattleScriptScreenFade(BattleState& b,unsigned layer,unsigned color,unsi
     v.put32(base+12,from);v.put32(base+16,to);v.put32(base+20,frames);v.put32(base+24,frames);
     const auto flags=v.u32(base);v.put32(base,continuous?flags|7U:(flags&0xfffffff0U)|3U);
 }
+void clearBattleScriptScreenFade(BattleState& b,unsigned layer){
+    if(layer==2)throw Unsupported("Battle script background fade requires its original backdrop owner");
+    if(layer>1)return;
+    const unsigned base=layer?0xa8:0x50;
+    auto v=b.view();v.put32(base,v.u32(base)&0xffffffc0U);
+}
 void setBattleScriptActorOrder(const BattleState& b,int selected,unsigned order,unsigned partySlots,
     std::array<BattlePlayerModel,13>& models,const FieldEffects& effects){
     if(std::uint32_t(selected)>=13)return;
