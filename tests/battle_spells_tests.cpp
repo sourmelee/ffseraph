@@ -3,7 +3,102 @@
 #include <sstream>
 #include <iostream>
 using namespace seraph;
-namespace {void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}}
+namespace {
+void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
+void directTechniqueProfiles(){
+    BattleState b;
+    BattlePersistentState game;
+    auto v=b.view();
+    auto caster=b.actor(0),ally=b.actor(1);
+    auto magic=game.magic[70].view();
+    game.members[0];
+    game.random.inject({0,0});
+    caster.put8(0,1);
+    caster.put64(8,1);
+    caster.put8(0x628,1);
+    caster.put8(0x62c,1);
+    caster.put32(0x38,80);
+    caster.put32(0x46c,70);
+    caster.put32(0x468,1);
+    caster.put32(0x508,2);
+    v.put32(0x81c0,-1);
+    magic.put8(0x10,4);
+    magic.put8(0x18,1);
+    magic.put8(0x19,15);
+    magic.put16(0x1e,100);
+    magic.put16(0x22,1);
+    magic.put16(0x24,2);
+    magic.put16(0x26,2);
+    magic.put16(0x28,3);
+    magic.put16(0x2a,30);
+    magic.put8(0x44,1);
+    magic.put16(0x46,62);
+    magic.put16(0x56,1);
+    BattleActionServices action;
+    action.setAnimation=[](unsigned actor,int sequence){check(actor==0&&sequence==0,"Original technique cast pose");};
+    BattleSpellServices spell;
+    spell.message=[](const std::string&,int id,int duration){check(id==-2&&duration==-1,"Technique uses its native spell name");};
+    spell.effect=[](int bank,int id,int,int,int,int,int,bool){check(bank==3&&id==3,"Ninjutsu cast-start effect");};
+    spell.retainHPFamilyBoundary=true;
+    const auto before=b.words;
+    bool retained=false;
+    try{execBattleSpellAction(b,game,5,0,action,spell);}catch(const Unsupported&){retained=true;}
+    check(retained&&b.words==before&&!game.random.used(),"Archived technique guard stays before payment and RNG");
+    spell.retainHPFamilyBoundary=false;
+    execBattleSpellAction(b,game,5,0,action,spell);
+    check(caster.i32(0x38)==65&&caster.i32(0x510)==2,"Direct Ninjutsu pays MP and advances into the spell action");
+    ally.put32(0x2c,1000);
+    ally.put32(0x150,100);
+    calcBattlePlainMagicHPDamage(b,game,0,1);
+    check(ally.i32(0xc8)==300&&game.random.used()==1,"Pill healing uses the target's maximum HP and the original spread draw");
+    ally.put32(0x84,0x80);
+    calcBattlePlainMagicHPDamage(b,game,0,1);
+    check(!ally.i32(0xc8)&&game.random.used()==2,"Pill healing reverses against undead");
+
+    // Tremor's shared enemy effect plays below the actor and shakes the field.
+    auto tremor=game.magic[226].view();
+    tremor.put8(0x10,4);
+    tremor.put16(0x22,1);
+    tremor.put16(0x24,1);
+    tremor.put16(0x28,1);
+    tremor.put8(0x44,0x88);
+    tremor.put16(0x4a,42);
+    tremor.put8(0x52,19);
+    tremor.put16(0x56,0x203);
+    caster.put32(0x46c,226);
+    caster.put32(0x508,12);
+    caster.put32(0x510,0);
+    v.put32(0x7e9c,2);
+    v.put64(0x7ea0,battleActorHandle(5));
+    v.put64(0x7ea8,battleActorHandle(6));
+    for(const unsigned slot:{5U,6U}){
+        auto enemy=b.actor(slot);
+        enemy.put32(0x14,1);
+        enemy.put32(0xbc,0x11);
+    }
+    unsigned effects=0,palettes=0,restores=0;
+    spell.effect=[&](int bank,int id,int base,int target,int,int priority,int,bool){
+        check(bank==4&&id==41&&base==0&&target==5&&priority==0,"Original shared effect uses first enemy and lower draw priority");
+        ++effects;
+    };
+    spell.targetPalette=[&](unsigned slot,unsigned color,int delay){
+        check(slot==5+palettes&&color==18&&delay==0,"Shared target palette order");
+        ++palettes;
+    };
+    action.restoreStatusPalette=[&](unsigned slot){
+        check(slot==5+restores,"Status palette reset order");
+        ++restores;
+    };
+    execBattleSpellAction(b,game,5,0,action,spell);
+    check((v.u32(0x50)&0xfU)==3&&caster.i32(0x510)==1,"Original technique black prelude");
+    execBattleSpellAction(b,game,5,0,action,spell);
+    check(effects==1&&palettes==2&&v.u32(0xe4)==1&&v.u32(0x100)==1&&
+        b.actor(5).u8(0x83d)&&b.actor(6).u8(0x83d),"Shared effect shakes both original screen layers and both targets");
+    execBattleSpellAction(b,game,5,0,action,spell);
+    check(restores==2&&!v.u32(0xe4)&&!v.u32(0x100)&&
+        !b.actor(5).u8(0x83d)&&!b.actor(6).u8(0x83d),"Technique resets shake and restores palettes");
+}
+}
 int main(int argc,char** argv){try{
     check(argc==2,"Expected original ARM fixture");std::ifstream in(argv[1]);std::string line;std::getline(in,line);check(line=="SERAPH_BATTLE_SPELLS_ARM_V1","Fixture version");unsigned cases=0;
     while(std::getline(in,line)){std::istringstream row(line);char tag;row>>tag;std::vector<std::int64_t> x;std::int64_t n;while(row>>n)x.push_back(n);
@@ -27,5 +122,6 @@ int main(int argc,char** argv){try{
     check(cases==1280,"Complete native fixture");
     // Unsupported removals remain explicit, and do not clear an unrelated ailment.
     BattleState b;b.actor(0).put32(0xb4,8);b.actor(0).put32(0xdc,8);bool stopped=false;try{clearBattlePoisonStatus(b,0);}catch(const Unsupported&){stopped=true;}check(stopped&&b.actor(0).u32(0xb4)==8,"Unowned status clearing boundary");
-    std::cout<<cases<<" original ARM spell costs, hits, healing, enables and poison-clear profiles matched\n";return 0;
+    directTechniqueProfiles();
+    std::cout<<cases<<" original ARM spell profiles and direct technique regressions matched\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

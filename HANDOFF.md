@@ -1,5 +1,11 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.186 — shared direct HP techniques
+
+Twelve Ninjutsu and Dragon Arts records use the existing damage, healing,
+targeting and effect owners. The [direct HP milestone](reports/direct-technique-hp-milestone-186.md)
+records the Debug trial and historical checkpoint evidence.
+
 ## Current 0.1.185 — battle-script messages and secondary sound
 
 Riposte, Backup, and the observed Clarity roll now finish their Debug
