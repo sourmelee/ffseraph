@@ -1,0 +1,344 @@
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#endif
+#include "native_save.h"
+#include "story_save.h"
+#include "field_actors.h"
+#include <algorithm>
+#include <chrono>
+#include <cstring>
+#include <fstream>
+#include <set>
+
+namespace seraph {
+// The only code outside the runtime that reads or replaces its private
+// persistent owners. Everything else in a save is reached through public state.
+struct NativeSaveAccess {
+    static void captureBanks(const FieldBanks& b,NativeSaveState& s) {
+        s.basePage=b.basePage_;s.page=b.page_;s.flags1=b.flags1_;s.flags2=b.flags2_;s.flags3=b.flags3_;s.flags4=b.flags4_;s.flags5=b.flags5_;
+        for(unsigned p=0;p<6;++p)std::copy_n(b.workAndPages_.begin()+32+80*p,80,s.vars1[p].begin());
+        s.vars3=b.vars3_;s.vars4=b.vars4_;
+    }
+    static void applyBanks(FieldBanks& b,const NativeSaveState& s) {
+        if(s.basePage!=b.basePage_)throw std::runtime_error("This save belongs to a different scenario page layout.");
+        b.page_=s.page;b.flags1_=s.flags1;b.flags2_=s.flags2;b.flags3_=s.flags3;b.flags4_=s.flags4;b.flags5_=s.flags5;
+        for(unsigned p=0;p<6;++p)std::copy(s.vars1[p].begin(),s.vars1[p].end(),b.workAndPages_.begin()+32+80*p);
+        b.vars3_=s.vars3;b.vars4_=s.vars4;
+    }
+    static const InitialParty& party(const FieldStoryRuntime& r){return r.party_;}
+    static InitialParty& party(FieldStoryRuntime& r){return r.party_;}
+    static const PortableMt19937& random(const FieldStoryRuntime& r){return r.random_;}
+    static PortableMt19937& random(FieldStoryRuntime& r){return r.random_;}
+    static void battleRandomUsed(BattleRandom& r,std::uint64_t used){r.used_=std::size_t(used);}
+    static bool mapExists(const FieldStoryRuntime& r,int id) {
+        return id>=r.constants_.sbe16(0x89)&&id<=r.constants_.sbe16(0x8b)&&
+            std::any_of(r.index_.begin(),r.index_.end(),[&](const MapPackEntry& e){return e.mapId==id;});
+    }
+    static void initFieldScene(FieldStoryRuntime& r) {
+        // GameClass enters the field scene from the title with FieldSceneInit,
+        // as the battle return does. Field UI owners are never saved.
+        if(r.fieldScene.initialized)return;
+        if(!r.fieldStringWidth)throw std::runtime_error("Loading a save requires the field text layout.");
+        FieldSceneInitServices init;
+        if(!r.banks.language)throw std::runtime_error("Loading a save requires the language selector.");
+        auto messages=std::make_shared<std::vector<std::string>>(battleSystemMessages(Bytes::load(r.root_/"system_message.msd"),*r.banks.language));
+        init.systemMessage=[messages](int id){return messages->at(std::size_t(id));};
+        init.stringWidth=r.fieldStringWidth;
+        initFieldSceneOwnership(r.fieldScene,r.battleAllocationTags,init);
+        for(const auto& phase:r.fieldScene.phases)r.record(("FieldSceneInit."+phase).c_str());
+        r.record("FieldSceneInit.complete");
+    }
+};
+namespace {
+using A=FieldActor;
+constexpr std::size_t headerSize=32,maxFile=4*1024*1024;
+constexpr std::uint32_t requiredChunk=1;
+constexpr std::array<const char*,11> chunkOrder{"META","BANK","BAGS","GILS","PRTY","MEMB","NAME","PERS","WRLD","RAND","PROF"};
+void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
+struct Fnv {
+    std::uint64_t value=14695981039346656037ULL;
+    void bytes(const std::uint8_t* p,std::size_t n){for(std::size_t i=0;i<n;++i)value=(value^p[i])*1099511628211ULL;}
+};
+struct Out {
+    std::vector<std::uint8_t> b;
+    void u8(unsigned v){b.push_back(std::uint8_t(v));}
+    void u16(unsigned v){u8(v&255U);u8((v>>8)&255U);}
+    void u32(std::uint32_t v){for(unsigned i=0;i<4;++i)u8((v>>(8*i))&255U);}
+    void i32(std::int32_t v){u32(std::uint32_t(v));}
+    void u64(std::uint64_t v){for(unsigned i=0;i<8;++i)u8(unsigned((v>>(8*i))&255U));}
+    void text(const std::string& s){require(s.size()<=0xffff,"Save text is too long");u16(unsigned(s.size()));b.insert(b.end(),s.begin(),s.end());}
+    template<class T>void words(const T& a){for(auto v:a)u32(std::uint32_t(v));}
+    template<class T>void raw(const T& a){for(auto v:a)u8(v);}
+};
+struct In {
+    const std::uint8_t* p;std::size_t n,at=0;
+    In(const std::uint8_t* data,std::size_t size):p(data),n(size){}
+    void need(std::size_t c){require(c<=n-at,"Save chunk is truncated");}
+    unsigned u8(){need(1);return p[at++];}
+    unsigned u16(){unsigned v=u8();return v|(u8()<<8);}
+    std::uint32_t u32(){need(4);std::uint32_t v=0;for(unsigned i=0;i<4;++i)v|=std::uint32_t(p[at++])<<(8*i);return v;}
+    std::int32_t i32(){const auto v=u32();return v<=0x7fffffffU?std::int32_t(v):std::int32_t(std::int64_t(v)-0x100000000LL);}
+    std::uint64_t u64(){std::uint64_t lo=u32();return lo|(std::uint64_t(u32())<<32);}
+    std::string text(std::size_t limit){const auto size=u16();require(size<=limit,"Save text is too long");need(size);std::string s(reinterpret_cast<const char*>(p+at),size);at+=size;return s;}
+    template<class T>void words(T& a){for(auto& v:a){const auto w=u32();std::memcpy(&v,&w,sizeof(w));}}
+    template<class T>void raw(T& a){for(auto& v:a)v=std::uint8_t(u8());}
+    void end(){require(at==n,"Save chunk has unexpected data");}
+};
+bool flagValue(unsigned v){return v<=1;}
+void chunk(Out& file,const char* id,const Out& data) {
+    for(unsigned i=0;i<4;++i)file.u8(std::uint8_t(id[i]));
+    file.u32(requiredChunk);file.u32(std::uint32_t(data.b.size()));file.b.insert(file.b.end(),data.b.begin(),data.b.end());
+}
+Out encodeChunk(const NativeSaveState& s,const std::string& id) {
+    Out o;
+    if(id=="META") {
+        o.u8(unsigned(s.kind));o.u8(0);o.u16(0);o.text(s.engine);o.u64(s.gameData);o.u64(s.artwork);o.u64(s.savedAt);o.u32(s.frames);
+        for(auto v:{s.map,s.layer,s.x,s.y,s.direction,s.facing})o.i32(v);o.u32(s.debugProfile);o.text(s.leader);
+    } else if(id=="BANK") {
+        for(auto v:{s.basePage,s.page,s.story,s.language,s.messageBank})o.i32(v);
+        for(const auto& p:s.flags1)o.words(p);o.words(s.flags2);for(const auto& p:s.flags3)o.words(p);o.words(s.flags4);o.u32(s.flags5);
+        for(const auto& p:s.vars1)o.words(p);o.words(s.vars3);for(const auto& p:s.vars4)o.words(p);
+    } else if(id=="BAGS") {o.u32(s.activeBag);for(const auto& b:s.counts)o.words(b);for(const auto& b:s.slots)o.words(b);}
+    else if(id=="GILS") {o.u32(s.walletSide);o.words(s.wallets);}
+    else if(id=="PRTY") {o.u32(s.activeParty);for(const auto& g:s.groups)o.words(g);}
+    else if(id=="MEMB") {o.u32(std::uint32_t(s.members.size()));for(const auto& m:s.members){o.i32(m.id);o.u32(MemberStatusImage::size);o.words(m.image.words);}}
+    else if(id=="NAME") {o.u32(std::uint32_t(s.names.size()));for(const auto& n:s.names)o.text(n);}
+    else if(id=="PERS") {o.u32(s.learnedJobs);o.words(s.config);for(const auto& a:s.sharedAbilities)o.raw(a);for(const auto& a:s.sharedMagic)o.raw(a);o.u32(s.bagSide);o.words(s.recollect);o.words(s.rates);}
+    else if(id=="WRLD") {o.u8(s.dungeon?1:0);o.words(s.dungeon.value_or(std::array<std::int32_t,4>{}));o.words(s.miniMapOptions);}
+    else if(id=="RAND") {o.u32(s.randomIndex);o.words(s.random);o.u32(s.randomDraws);o.u64(s.battleRandomUsed);}
+    else if(id=="PROF") {o.u8(s.legacyFrequencyWaits);o.u8(s.legacyRelativeWaits);o.u8(s.legacyTeleport);o.u8(0);}
+    else throw std::logic_error("Unknown native save chunk");
+    return o;
+}
+void decodeChunk(NativeSaveState& s,const std::string& id,In in) {
+    if(id=="META") {
+        const auto kind=in.u8();require(kind<=1,"Save type is unknown");s.kind=NativeSaveKind(kind);in.u8();in.u16();
+        s.engine=in.text(64);require(std::all_of(s.engine.begin(),s.engine.end(),[](unsigned char c){return c>=32&&c<127;}),"Save engine version is invalid");
+        s.gameData=in.u64();s.artwork=in.u64();s.savedAt=in.u64();s.frames=in.u32();
+        for(auto* v:{&s.map,&s.layer,&s.x,&s.y,&s.direction,&s.facing})*v=in.i32();
+        require(s.map>=0&&s.map<=9999,"Save map id is invalid");
+        require(s.layer>=0&&s.layer<16&&s.x>=0&&s.x<1024&&s.y>=0&&s.y<1024&&s.direction>=0&&s.direction<8&&s.facing>=0&&s.facing<8,"Save position is invalid");
+        s.debugProfile=in.u32();require(s.debugProfile<=16,"Save debug profile is invalid");s.leader=in.text(47);
+    } else if(id=="BANK") {
+        for(auto* v:{&s.basePage,&s.page,&s.story,&s.language,&s.messageBank})*v=in.i32();
+        require(s.basePage>=0&&s.basePage<6&&s.page>=0&&s.page<6,"Save event page is invalid");
+        require(s.story>=0&&s.story<64&&s.language>=0&&s.language<16&&s.messageBank>=0&&s.messageBank<64,"Save story registers are invalid");
+        for(auto& p:s.flags1)in.words(p);in.words(s.flags2);for(auto& p:s.flags3)in.words(p);in.words(s.flags4);s.flags5=in.u32();
+        for(auto& p:s.vars1)in.words(p);in.words(s.vars3);for(auto& p:s.vars4)in.words(p);
+    } else if(id=="BAGS") {
+        s.activeBag=in.u32();require(s.activeBag<3,"Save item bag is invalid");
+        for(auto& b:s.counts)in.words(b);for(auto& b:s.slots)in.words(b);
+        for(const auto& b:s.counts)require(std::all_of(b.begin(),b.end(),[](std::int32_t n){return n>=0&&n<=99;}),"Save item quantity is impossible");
+        for(const auto& b:s.slots)require(std::all_of(b.begin(),b.end(),[](std::int32_t n){return n>=-1&&n<640;}),"Save bag slot is invalid");
+    } else if(id=="GILS") {
+        s.walletSide=in.u32();in.words(s.wallets);require(s.walletSide<2,"Save wallet side is invalid");
+        for(auto w:s.wallets)require(w>=0&&w<=99999999,"Save gil is impossible");
+    } else if(id=="PRTY") {
+        s.activeParty=in.u32();require(s.activeParty<3,"Save party side is invalid");
+        for(auto& g:s.groups){in.words(g);std::set<int> seen;for(int m:g){require(m>=-1&&m<24,"Save party member is invalid");if(m>=0)require(seen.insert(m).second,"Save party repeats a member");}}
+    } else if(id=="MEMB") {
+        const auto count=in.u32();require(count<=24,"Save has too many member records");std::set<int> seen;
+        for(unsigned i=0;i<count;++i){NativeSaveMember m;m.id=in.i32();require(m.id>=0&&m.id<24&&seen.insert(m.id).second,"Save member id is invalid");
+            require(in.u32()==MemberStatusImage::size,"Save member record size is unsupported");in.words(m.image.words);s.members.push_back(m);}
+    } else if(id=="NAME") {
+        const auto count=in.u32();require(count<=64,"Save has too many names");
+        for(unsigned i=0;i<count;++i){auto n=in.text(47);require(n.find('\0')==std::string::npos,"Save name is invalid");s.names.push_back(std::move(n));}
+    } else if(id=="PERS") {
+        s.learnedJobs=in.u32();in.words(s.config);for(auto& a:s.sharedAbilities)in.raw(a);for(auto& a:s.sharedMagic)in.raw(a);
+        s.bagSide=in.u32();require(s.bagSide<2,"Save ability bag is invalid");in.words(s.recollect);in.words(s.rates);
+        for(auto r:s.rates)require(r>=0&&r<=100000,"Save reward rate is invalid");
+    } else if(id=="WRLD") {
+        const auto has=in.u8();require(flagValue(has),"Save dungeon marker is invalid");std::array<std::int32_t,4> d{};in.words(d);if(has)s.dungeon=d;in.words(s.miniMapOptions);
+    } else if(id=="RAND") {
+        s.randomIndex=in.u32();require(s.randomIndex<=PortableMt19937::stateSize,"Save random state is invalid");in.words(s.random);s.randomDraws=in.u32();s.battleRandomUsed=in.u64();
+    } else if(id=="PROF") {
+        const auto a=in.u8(),b=in.u8(),c=in.u8();in.u8();require(flagValue(a)&&flagValue(b)&&flagValue(c),"Save profile is invalid");
+        s.legacyFrequencyWaits=a;s.legacyRelativeWaits=b;s.legacyTeleport=c;
+    }
+    in.end();
+}
+struct Parsed {std::vector<std::pair<std::string,In>> known;std::vector<NativeSaveChunk> unknown;};
+Parsed parse(const std::vector<std::uint8_t>& file) {
+    require(file.size()>=headerSize&&file.size()<=maxFile,"Save file has an invalid size");
+    require(std::memcmp(file.data(),"FFSV",4)==0,"This is not an FFSeraph save");
+    In h(file.data(),headerSize);h.u32();const auto version=h.u16(),size=h.u16();h.u32();const auto count=h.u32();const auto length=h.u64(),checksum=h.u64();
+    require(size==headerSize,"Save header is unsupported");
+    require(version>=1,"Save format is invalid");
+    require(version<=nativeSaveFormat,"This save needs a newer FFSeraph");
+    require(length==file.size()-headerSize,"Save file is truncated or has trailing data");
+    Fnv f;f.bytes(file.data(),24);f.bytes(file.data()+headerSize,file.size()-headerSize);require(f.value==checksum,"Save file is damaged");
+    require(count>=1&&count<=64,"Save chunk count is invalid");
+    Parsed out;In body(file.data()+headerSize,file.size()-headerSize);std::set<std::string> seen;
+    for(unsigned i=0;i<count;++i) {
+        body.need(12);std::array<char,4> raw{};for(auto& c:raw)c=char(body.u8());const auto flags=body.u32(),bytes=body.u32();
+        body.need(bytes);const std::string id(raw.begin(),raw.end());require(seen.insert(id).second,"Save repeats a chunk");
+        In data(body.p+body.at,bytes);
+        if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end())out.known.emplace_back(id,data);
+        else {
+            require(!(flags&requiredChunk),"This save needs a newer FFSeraph (unknown required data)");
+            out.unknown.push_back({raw,flags,{body.p+body.at,body.p+body.at+bytes}});
+        }
+        body.at+=bytes;
+    }
+    body.end();
+    for(const char* id:chunkOrder)require(seen.count(id)!=0,"Save is missing required data");
+    return out;
+}
+std::vector<std::uint8_t> readFile(const std::filesystem::path& path) {
+    std::error_code error;const auto size=std::filesystem::file_size(path,error);
+    require(!error,"Save could not be read");require(size<=maxFile,"Save file is too large");
+    std::ifstream in(path,std::ios::binary);std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
+    if(size)in.read(reinterpret_cast<char*>(bytes.data()),std::streamsize(size));require(bool(in),"Save could not be read");return bytes;
+}
+// Unchecked capture: the persistent owners as they are. captureNativeSave adds the safe-point gate.
+NativeSaveState capture(const FieldStoryRuntime& r) {
+    NativeSaveState s;
+    s.frames=r.frame;s.map=r.mapId;s.debugProfile=r.debugProfile;
+    const auto& player=r.actors->at(0);
+    s.layer=player[A::layer];s.x=player[A::x];s.y=player[A::y];s.direction=player[A::moveDirection];s.facing=player[A::facing];
+    NativeSaveAccess::captureBanks(r.banks,s);
+    if(!r.banks.story||!r.banks.language||!r.banks.messageBank)throw std::runtime_error("The story registers are not initialized.");
+    s.story=*r.banks.story;s.language=*r.banks.language;s.messageBank=*r.banks.messageBank;
+    const auto& bag=*r.banks.inventory;s.activeBag=bag.activeBag;s.counts=bag.counts;s.slots=bag.slots;
+    s.walletSide=r.scene.money->side;s.wallets=r.scene.money->wallets;
+    const auto& party=NativeSaveAccess::party(r);s.activeParty=party.active;s.groups=party.groups;
+    for(const auto& [id,m]:r.battlePersistent.members)s.members.push_back({id,m});
+    s.names=r.names.members;
+    const auto& g=r.battlePersistent;s.learnedJobs=g.learnedJobs;
+    s.config={g.configActive,g.configBattleSpeed,g.configMessageSpeed,g.configCommandMemory,g.configBgmVolume,g.configSeVolume,g.configMovement,g.configCursor,g.configFixScreen,g.configSoundtrack};
+    s.sharedAbilities=g.sharedAbilities;s.sharedMagic=g.sharedMagic;s.bagSide=g.bagSide;s.recollect=g.recollect;s.rates={g.experienceRate,g.gilRate,g.apRate};
+    s.dungeon=r.scene.dungeon;std::copy_n(r.work.miniMap.begin()+2,3,s.miniMapOptions.begin());
+    const auto& random=NativeSaveAccess::random(r);s.random=random.state();s.randomIndex=random.index();s.randomDraws=r.randomDraws;s.battleRandomUsed=g.random.used();
+    s.legacyFrequencyWaits=r.legacyActorFrequencyWaits();s.legacyRelativeWaits=r.legacyActorRelativeWaits();s.legacyTeleport=r.legacyFieldTeleport();
+    const auto& active=party.groups.at(party.active);
+    const auto lead=std::find_if(active.begin(),active.end(),[](int id){return id!=-1;});
+    if(lead!=active.end()&&std::size_t(*lead)<s.names.size())s.leader=s.names[std::size_t(*lead)].substr(0,47);
+    return s;
+}
+bool fieldIdle(const FieldStoryRuntime& r) {
+    const auto& player=r.actors->at(0);
+    const bool moving=player[A::action]>=0&&player[A::action]<9&&((1U<<player[A::action])&0x196)!=0;
+    return player[A::state]!=4&&(!moving||player[A::elapsed]>=player[A::duration])&&!r.loop->synchronousActive()&&
+        !r.scene.message.active()&&!r.scene.nameInput.active&&!r.scene.helpInput.active&&!r.scene.fade.state&&r.banks.system5.value_or(0)<=0;
+}
+}
+std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
+    if(r.retainedBoundary)return "Saving is unavailable at an unfinished story step.";
+    if(r.pendingService)return "Saving is unavailable while a story request is pending.";
+    if(r.battleGame.current!=3||r.battleGame.requestFlag)return "Saving is unavailable during battle.";
+    if(!r.actors||!r.loop||!r.scene.eventMode||!r.scene.mapChange||!r.banks.inventory||!r.scene.money||r.mapId<0)return "The field is not ready to be saved.";
+    if(r.fieldShop)return "Saving is unavailable in a shop.";
+    if(r.banks.story.value_or(-1)!=0)return "Saving is not yet supported in this story chapter.";
+    if(r.canOpenFieldMenu())return {};
+    // The party menu's Save command: the original eligibility common already
+    // enabled it and the menu now waits for the host save scene (state 10).
+    const auto& mode=*r.scene.eventMode;
+    if(r.fieldMenu.active()&&r.fieldMenu.systemEnabled&&r.fieldMenu.saveAllowed&&r.fieldMenu.state.view().i32(0x10)==10&&
+        r.menuHostAction!=FieldMenuHostAction::quickSave&&(mode.current>>16)==3&&fieldIdle(r))return {};
+    return "Saving is available when the party is standing still on the field.";
+}
+NativeSaveState captureNativeSave(const FieldStoryRuntime& r,NativeSaveKind kind,std::uint64_t gameData,std::uint64_t artwork,std::uint64_t savedAt) {
+    const auto why=nativeSaveBlocker(r);if(!why.empty())throw std::runtime_error(why);
+    auto s=capture(r);s.kind=kind;s.engine=checkpointRuntime;s.gameData=gameData;s.artwork=artwork;s.savedAt=savedAt;return s;
+}
+std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
+    Out body;unsigned count=0;
+    for(const char* id:chunkOrder){chunk(body,id,encodeChunk(s,id));++count;}
+    for(const auto& e:s.extensions) {
+        const std::string id(e.id.begin(),e.id.end());
+        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end(),"Extension repeats a known chunk");
+        require(!(e.flags&requiredChunk),"Unknown required chunks cannot be written");
+        for(char c:e.id)body.u8(std::uint8_t(c));body.u32(e.flags);body.u32(std::uint32_t(e.data.size()));body.b.insert(body.b.end(),e.data.begin(),e.data.end());++count;
+    }
+    Out file;for(char c:{'F','F','S','V'})file.u8(std::uint8_t(c));
+    file.u16(nativeSaveFormat);file.u16(unsigned(headerSize));file.u32(0);file.u32(count);file.u64(body.b.size());
+    Fnv f;f.bytes(file.b.data(),24);f.bytes(body.b.data(),body.b.size());file.u64(f.value);
+    file.b.insert(file.b.end(),body.b.begin(),body.b.end());
+    require(file.b.size()<=maxFile,"Save is too large");return file.b;
+}
+NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>& file) {
+    auto parsed=parse(file);NativeSaveState s;
+    for(auto& [id,in]:parsed.known)decodeChunk(s,id,in);
+    s.extensions=std::move(parsed.unknown);
+    require(s.names.size()>=s.members.size(),"Save names do not cover its members");
+    return s;
+}
+NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>& file) {
+    auto parsed=parse(file);NativeSaveState s;
+    for(auto& [id,in]:parsed.known)if(id=="META")decodeChunk(s,id,in);
+    NativeSaveSummary out;out.kind=s.kind;out.engine=s.engine;out.leader=s.leader;out.gameData=s.gameData;out.savedAt=s.savedAt;
+    out.frames=s.frames;out.debugProfile=s.debugProfile;out.map=s.map;return out;
+}
+NativeSaveState readNativeSave(const std::filesystem::path& path){return decodeNativeSave(readFile(path));}
+NativeSaveSummary readNativeSaveSummary(const std::filesystem::path& path){return decodeNativeSaveSummary(readFile(path));}
+void writeNativeSave(const std::filesystem::path& path,const NativeSaveState& s) {
+    const auto bytes=encodeNativeSave(s);decodeNativeSave(bytes); // Never write what this build cannot read back.
+    if(path.has_parent_path())std::filesystem::create_directories(path.parent_path());
+    auto temporary=path;temporary+=".tmp-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    try {
+        {std::ofstream out(temporary,std::ios::binary|std::ios::trunc);out.write(reinterpret_cast<const char*>(bytes.data()),std::streamsize(bytes.size()));out.close();require(bool(out),"Save could not be written");}
+#ifdef _WIN32
+        require(MoveFileExW(temporary.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)!=0,"Save could not be replaced");
+#else
+        std::filesystem::rename(temporary,path);
+#endif
+    }catch(...){std::error_code ignored;std::filesystem::remove(temporary,ignored);throw;}
+}
+std::uint64_t nativePersistentFingerprint(const NativeSaveState& s) {
+    Fnv f;
+    for(const char* id:chunkOrder) {
+        if(std::string(id)=="META") {
+            Out o;for(auto v:{s.map,s.layer,s.x,s.y,s.direction,s.facing})o.i32(v);o.u32(s.frames);o.u32(s.debugProfile);
+            f.bytes(o.b.data(),o.b.size());continue;
+        }
+        const auto o=encodeChunk(s,id);f.bytes(reinterpret_cast<const std::uint8_t*>(id),4);f.bytes(o.b.data(),o.b.size());
+    }
+    return f.value;
+}
+std::uint64_t nativeRuntimeFingerprint(const FieldStoryRuntime& r){return nativePersistentFingerprint(capture(r));}
+std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const std::filesystem::path& root,
+    const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData) {
+    require(s.gameData==gameData,"This save needs compatible game data.");
+    require(s.story==0,"Loading is not yet supported in this story chapter.");
+    auto r=std::make_unique<FieldStoryRuntime>(root);
+    if(configure)configure(*r);
+    // Semantic validation against the retail data this candidate was built from.
+    require(NativeSaveAccess::mapExists(*r,s.map),"This save names a map that is not in the game data.");
+    std::set<int> live,saved;for(const auto& [id,m]:r->battlePersistent.members)live.insert(id);
+    for(const auto& m:s.members)saved.insert(m.id);
+    require(live==saved,"This save's member records do not match the game data.");
+    require(s.names.size()==r->names.members.size(),"This save's names do not match the game data.");
+    for(const auto& b:s.slots)for(int item:b)require(item<int(r->banks.inventory->catalog.size()),"This save holds an item that is not in the game data.");
+    // Persistent owners. Immutable retail tables, caches and resource owners stay as constructed.
+    NativeSaveAccess::applyBanks(r->banks,s);
+    r->banks.story=s.story;r->banks.language=s.language;r->banks.messageBank=s.messageBank;
+    auto& bag=*r->banks.inventory;bag.activeBag=s.activeBag;bag.counts=s.counts;bag.slots=s.slots;
+    r->scene.money->side=s.walletSide;r->scene.money->wallets=s.wallets;
+    auto& party=NativeSaveAccess::party(*r);party.active=s.activeParty;party.groups=s.groups;
+    for(const auto& m:s.members)r->battlePersistent.members.at(m.id)=m.image;
+    r->names.members=s.names;
+    auto& g=r->battlePersistent;g.learnedJobs=s.learnedJobs;
+    std::int32_t* config[]{&g.configActive,&g.configBattleSpeed,&g.configMessageSpeed,&g.configCommandMemory,&g.configBgmVolume,&g.configSeVolume,&g.configMovement,&g.configCursor,&g.configFixScreen,&g.configSoundtrack};
+    for(unsigned i=0;i<10;++i)*config[i]=s.config[i];
+    g.sharedAbilities=s.sharedAbilities;g.sharedMagic=s.sharedMagic;g.bagSide=s.bagSide;g.recollect=s.recollect;
+    g.experienceRate=s.rates[0];g.gilRate=s.rates[1];g.apRate=s.rates[2];
+    r->scene.dungeon=s.dungeon;std::copy(s.miniMapOptions.begin(),s.miniMapOptions.end(),r->work.miniMap.begin()+2);
+    r->useLegacyActorFrequencyWaits(s.legacyFrequencyWaits);r->useLegacyActorRelativeWaits(s.legacyRelativeWaits);r->useLegacyFieldTeleport(s.legacyTeleport);
+    r->debugProfile=s.debugProfile;r->frame=s.frames;
+    NativeSaveAccess::random(*r).restore(s.random,s.randomIndex);r->randomDraws=s.randomDraws;
+    NativeSaveAccess::battleRandomUsed(g.random,s.battleRandomUsed);
+    // Everything applied must read back identically before the map is entered.
+    require(nativePersistentFingerprint(capture(*r))==nativePersistentFingerprint([&]{auto c=s;
+        const auto& p=r->actors->at(0);c.layer=p[A::layer];c.x=p[A::x];c.y=p[A::y];c.direction=p[A::moveDirection];c.facing=p[A::facing];c.map=r->mapId;return c;}()),
+        "Save could not be applied consistently.");
+    NativeSaveAccess::initFieldScene(*r);
+    r->enterLoadedGame({s.map,s.layer,s.x,s.y,s.direction,0});
+    // init_load: the saved map at the saved spot, with every persistent owner intact.
+    const auto& player=r->actors->at(0);
+    require(r->mapId==s.map&&player[A::layer]==s.layer&&player[A::x]==s.x&&player[A::y]==s.y&&player[A::facing]==s.facing,"Save could not restore its location.");
+    auto after=capture(*r);after.random=s.random;after.randomIndex=s.randomIndex;after.randomDraws=s.randomDraws;after.battleRandomUsed=s.battleRandomUsed;
+    require(nativePersistentFingerprint(after)==nativePersistentFingerprint(s),"Save did not survive entering its map.");
+    return r;
+}
+}

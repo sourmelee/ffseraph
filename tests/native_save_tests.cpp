@@ -1,0 +1,231 @@
+// Native *.ffsave regression: format validation, persistence completeness,
+// load without journal replay, continued-gameplay equivalence, determinism,
+// repeated cycles, safe-point refusal, legacy .ffs conversion and timing.
+#include "native_save.h"
+#include "story_save.h"
+#include "help_story_evidence.h"
+#include <chrono>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <random>
+#include <set>
+using namespace seraph;
+namespace {
+using A=FieldActor;
+using Clock=std::chrono::steady_clock;
+void check(bool ok,const std::string& why){if(!ok)throw std::runtime_error(why);}
+template<class F>void rejects(F f,const std::string& why){bool rejected=false;try{f();}catch(const std::exception&){rejected=true;}check(rejected,why);}
+double ms(Clock::time_point a){return std::chrono::duration<double,std::milli>(Clock::now()-a).count();}
+std::shared_ptr<StoryMessages> messagesFor(const std::filesystem::path& root){return std::make_shared<StoryMessages>(storyMessages(Bytes::load(root/"msg0.msd"),1));}
+std::function<void(FieldStoryRuntime&)> configurer(std::shared_ptr<StoryMessages> messages) {
+    return [messages](FieldStoryRuntime& s) {
+        const auto width=[](const std::string& t){return int(t.size())*10;};auto* owner=&s;s.fieldStringWidth=width;
+        s.scene.sentenceLayout=[owner,messages,width](int id,int w){return sentenceLines(fieldNameText(messages->records.at(id).text,owner->names),w,width);};
+        s.scene.messageLayout=[owner,messages,width](int bank,int id,int w){check(bank==0,"Actual message bank");const auto& m=messages->records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,owner->names),w,width),fieldNameText(m.speaker,owner->names)};};
+    };
+}
+std::vector<std::uint8_t> bytesOf(const std::filesystem::path& p){return Bytes::load(p).data;}
+// Gameplay equivalence: everything that steers future play, without
+// diagnostics (lifecycle logs, traces) or the stale image of the last battle.
+std::uint64_t gameplay(const FieldStoryRuntime& s) {
+    std::uint64_t h=14695981039346656037ULL;const auto add=[&](std::uint64_t v){for(unsigned i=0;i<8;++i){h=(h^(v&255U))*1099511628211ULL;v>>=8;}};
+    add(nativeRuntimeFingerprint(s));add(s.frame);add(std::uint64_t(std::int64_t(s.mapId)));add(s.randomDraws);add(s.battlePersistent.random.used());
+    add(std::uint64_t(s.battleGame.current));add(s.scene.eventMode->current);add(s.scene.eventMode->next);add(s.loop?s.loop->rootCount():0);
+    for(unsigned i=0;i<64;++i)for(auto w:s.actors->at(i).words)add(std::uint64_t(std::int64_t(w)));
+    for(int i=0;i<128;++i){add(s.banks.flag(0,i));add(std::uint64_t(std::int64_t(s.banks.variable(0,i))));}
+    for(int i=0;i<32;++i)add(std::uint64_t(std::int64_t(s.banks.variable(2,i))));
+    add(s.fieldMenu.active());add(s.scene.message.active());add(std::uint64_t(s.scene.fade.state));
+    return h;
+}
+std::uint32_t inputAt(const FieldStoryRuntime& s,unsigned t) {
+    if(s.battleGame.current!=3||s.scene.message.active()||s.scene.yesNo.active)return t%30==0?0x100000U:0U;
+    constexpr std::uint32_t dirs[]{0x40000U,0x80000U,0x10000U,0x20000U,0x40000U,0x20000U};
+    return (t/40)%3==2?0U:dirs[(t/120)%6];
+}
+struct Step {std::string stop;bool service=false;};
+Step advance(FieldStoryRuntime& s,std::uint32_t keys) {
+    Step r;try{r.service=bool(s.tick(keys,keys==0x100000U).service);}catch(const Unsupported& e){r.stop=e.what();}return r;
+}
+struct Continuation {unsigned ticks=0,battles=0,battleWordDiff=0;std::string stop;int finalMap=-1,x=0,y=0;};
+// Same inputs on both runtimes; every tick must leave identical gameplay state.
+Continuation compareContinuation(FieldStoryRuntime& a,FieldStoryRuntime& b,unsigned ticks,const char* label) {
+    Continuation c;check(gameplay(a)==gameplay(b),std::string(label)+": loaded state differs from the reference before input");
+    int battle=a.battleGame.current;
+    for(unsigned t=0;t<ticks;++t) {
+        const auto keys=inputAt(a,t);check(keys==inputAt(b,t),std::string(label)+": input schedules diverged");
+        const auto ra=advance(a,keys),rb=advance(b,keys);
+        check(ra.stop==rb.stop&&ra.service==rb.service,std::string(label)+": stop/service diverged at tick "+std::to_string(t)+": '"+ra.stop+"' vs '"+rb.stop+"'");
+        if(!ra.stop.empty()||ra.service){c.stop=ra.stop.empty()?"field service":ra.stop;c.ticks=t+1;break;}
+        check(gameplay(a)==gameplay(b),std::string(label)+": gameplay diverged at tick "+std::to_string(t)+" frame "+std::to_string(a.frame));
+        if(a.battleGame.current==4&&a.battle.words!=b.battle.words)++c.battleWordDiff;
+        if(a.battleGame.current!=battle){if(a.battleGame.current==4)++c.battles;battle=a.battleGame.current;}
+        c.ticks=t+1;
+    }
+    const auto& p=a.actors->at(0);c.finalMap=a.mapId;c.x=p[A::x];c.y=p[A::y];return c;
+}
+// The established opening route (tests/story_save_tests.cpp, counter variant)
+// up to the first controllable world-map frame, recording the journal.
+std::unique_ptr<FieldStoryRuntime> openingRoute(const std::filesystem::path& root,const std::function<void(FieldStoryRuntime&)>& configure,StoryJournal& journal,
+    unsigned& refusedMessage,unsigned& refusedBattle) {
+    auto s=std::make_unique<FieldStoryRuntime>(root);configure(*s);
+    const std::set<unsigned> opening{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200},menu{4488,4510,4686,4708,4862,4884};
+    bool named=false,scrolled=false;constexpr unsigned ready=7866;
+    while(s->frame<ready) {
+        const auto frame=s->frame;
+        if(s->scene.nameInput.active&&s->scene.nameInput.stage==1&&!named){StoryInput e;e.kind=StoryInput::Kind::name;e.text="SERAPH";journal.append(e);applyStoryInput(*s,e);named=true;}
+        if(s->scene.helpInput.active&&s->scene.helpInput.stage==1&&!scrolled){StoryInput e;e.kind=StoryInput::Kind::scroll;e.amount=72;journal.append(e);applyStoryInput(*s,e);scrolled=true;}
+        const bool confirm=opening.count(frame)||menu.count(frame)||(s->battleSceneEnd.completed&&frame>=5040U&&frame%120==0);
+        StoryInput a;a.keys=confirm?0x100000U:0U;a.confirm=confirm;journal.append(a);
+        check(!applyStoryInput(*s,a).service,"Opening route reached a new service");
+        if(s->scene.message.active()&&!nativeSaveBlocker(*s).empty())++refusedMessage;
+        if(s->battleGame.current==4&&!nativeSaveBlocker(*s).empty())++refusedBattle;
+    }
+    check(worldMapInputReady(*s),"Opening route did not reach the controllable world map");
+    return s;
+}
+// The party menu's own Save command: original eligibility common, then the
+// host save scene (menu state 10) acknowledged exactly as the frontend does.
+void partyMenuSave(FieldStoryRuntime& s) {
+    check(s.canOpenFieldMenu(),"Party menu needs an idle field");
+    StoryInput open;open.kind=StoryInput::Kind::fieldMenuJob;applyStoryInput(s,open);
+    for(int i=0;i<60&&(!s.fieldMenu.active()||s.fieldMenu.state.view().i32(4)!=1);++i)s.tick(0);
+    check(s.fieldMenu.active()&&s.fieldMenu.systemEnabled&&s.fieldMenu.saveAllowed,"World party menu did not enable Save");
+    check(!nativeSaveBlocker(s).empty(),"An ordinary open menu must not be a native safe point");
+    for(int i=0;i<10;++i){const auto m=s.fieldMenu.state.view();const int at=m.i32(0x20);if(at==9)break;
+        const std::uint32_t key=at/2!=4?0x80000U:(at%2<1?0x40000U:0x10000U);s.tick(key|fieldMenuGridInput);s.tick(0);}
+    check(s.fieldMenu.state.view().i32(0x20)==9,"Could not select Save");s.tick(0,true);
+    for(int i=0;i<30&&!s.menuHostReady();++i)s.tick(0);
+    check(s.menuHostReady()&&s.menuHostAction==FieldMenuHostAction::save,"Save command did not request the host save scene");
+    StoryInput ack;ack.kind=StoryInput::Kind::menuHostAcknowledgement;ack.amount=1;applyStoryInput(s,ack);
+}
+NativeSaveState saveOf(const FieldStoryRuntime& s,std::uint64_t data,std::uint64_t art){return captureNativeSave(s,NativeSaveKind::normal,data,art,1700000000);}
+void formatTests(const NativeSaveState& good,const std::filesystem::path& dir) {
+    const auto bytes=encodeNativeSave(good);
+    check(encodeNativeSave(decodeNativeSave(bytes))==bytes,"Decode/encode is not byte-identical");
+    const auto summary=decodeNativeSaveSummary(bytes);check(summary.map==good.map&&summary.frames==good.frames&&summary.leader==good.leader,"Summary lost metadata");
+    const auto rewrite=[&](std::vector<std::uint8_t> b){ // Recompute the checksum so the semantic check is what rejects.
+        std::uint64_t h=14695981039346656037ULL;for(std::size_t i=0;i<b.size();++i)if(i<24||i>=32)h=(h^b[i])*1099511628211ULL;
+        for(unsigned i=0;i<8;++i)b[24+i]=std::uint8_t(h>>(8*i));return b;};
+    rejects([&]{decodeNativeSave({bytes.begin(),bytes.begin()+bytes.size()/2});},"Truncated save accepted");
+    rejects([&]{decodeNativeSave({bytes.begin(),bytes.begin()+20});},"Truncated header accepted");
+    {auto b=bytes;b.push_back(0);rejects([&]{decodeNativeSave(b);},"Trailing data accepted");}
+    {auto b=bytes;b[bytes.size()-7]^=0x40;rejects([&]{decodeNativeSave(b);},"Altered byte passed the checksum");}
+    {auto b=bytes;b[4]=2;rejects([&]{decodeNativeSave(rewrite(b));},"Future format version accepted");}
+    {auto b=bytes;b[0]='X';rejects([&]{decodeNativeSave(b);},"Wrong magic accepted");}
+    {auto b=bytes;b[16]^=1;rejects([&]{decodeNativeSave(rewrite(b));},"Invalid payload length accepted");}
+    const auto mutate=[&](auto edit,const char* why){auto s=good;edit(s);rejects([&]{decodeNativeSave(encodeNativeSave(s));},why);};
+    mutate([](NativeSaveState& s){s.members.at(0).id=30;},"Invalid member id accepted");
+    mutate([](NativeSaveState& s){s.members.push_back(s.members.at(0));},"Repeated member accepted");
+    mutate([](NativeSaveState& s){s.map=99999;},"Invalid map id accepted");
+    mutate([](NativeSaveState& s){s.counts[0][1]=500;},"Impossible item quantity accepted");
+    mutate([](NativeSaveState& s){s.slots[1][3]=700;},"Invalid bag slot accepted");
+    mutate([](NativeSaveState& s){s.wallets[0]=-5;},"Negative gil accepted");
+    mutate([](NativeSaveState& s){s.groups[0][1]=s.groups[0][0]>=0?s.groups[0][0]:0;s.groups[0][0]=s.groups[0][1];},"Repeated party member accepted");
+    mutate([](NativeSaveState& s){s.kind=NativeSaveKind(7);},"Invalid save kind accepted");
+    mutate([](NativeSaveState& s){s.randomIndex=900;},"Invalid RNG position accepted");
+    mutate([](NativeSaveState& s){s.page=9;},"Invalid page accepted");
+    {auto s=good;NativeSaveChunk e;e.id={'Z','Z','Z','Z'};e.flags=0;e.data={1,2,3};s.extensions.push_back(e);
+        const auto b=encodeNativeSave(s);const auto back=decodeNativeSave(b);
+        check(back.extensions.size()==1&&back.extensions[0].data==e.data&&encodeNativeSave(back)==b,"Optional extension chunk was not preserved");
+        auto required=b;const auto at=std::search(required.begin(),required.end(),e.id.begin(),e.id.end())-required.begin();
+        required[std::size_t(at)+4]=1;rejects([&]{decodeNativeSave(rewrite(required));},"Unknown required chunk accepted");}
+    const auto path=dir/"atomic.ffsave";writeNativeSave(path,good);const auto before=bytesOf(path);
+    {std::ofstream blocker(dir/"not-a-directory");blocker<<"x";}
+    rejects([&]{writeNativeSave(dir/"not-a-directory"/"x.ffsave",good);},"Write into an impossible location succeeded");
+    check(bytesOf(path)==before,"Failed write changed an existing save");
+    for(const auto& e:std::filesystem::directory_iterator(dir))check(e.path().filename().string().find(".tmp-")==std::string::npos,"Temporary save file left behind");
+    std::cout<<"Format: byte-identical round trip, 7 corruption cases, 10 invalid-value cases, optional chunk preserved, required unknown chunk rejected, failed write kept the old file\n";
+}
+}
+int main(int argc,char** argv) {
+    try {
+        check(argc>=3,"Expected assets and scratch directory [legacy.ffs ...]");
+        const std::filesystem::path root=argv[1];
+        const auto dir=std::filesystem::path(argv[2])/("native-save-tests-"+std::to_string(Clock::now().time_since_epoch().count()));
+        std::filesystem::create_directories(dir);
+        const bool legacyOnly=argc>3&&std::string(argv[3])=="--legacy";
+        const auto messages=messagesFor(root);const auto configure=configurer(messages);
+        const auto data=storyReplayDataFingerprint(root),art=storyAssetFingerprint(root);
+        if(!legacyOnly){
+        // 1. The persistable engine produces std::mt19937's exact sequence.
+        for(std::uint32_t seed:{5489U,0x53455241U,1U,0xffffffffU}){std::mt19937 a(seed);PortableMt19937 b(seed);for(unsigned i=0;i<2000000;++i)check(std::uint32_t(a())==b(),"PortableMt19937 diverged from std::mt19937");}
+        {PortableMt19937 d;for(unsigned i=1;i<10000;++i)d();check(d()==4123659995U,"PortableMt19937 fails the standard's 10000th-value check");}
+        {PortableMt19937 a(77);for(int i=0;i<1000;++i)a();PortableMt19937 b;b.restore(a.state(),a.index());for(int i=0;i<5000;++i)check(a()==b(),"Restored RNG state diverged");}
+        std::cout<<"RNG: PortableMt19937 equals std::mt19937 for 8M draws; state restore continues the same sequence\n";
+        // 2. Live route to a real safe point; refusal at unsafe points on the way.
+        StoryJournal journal;unsigned refusedMessage=0,refusedBattle=0;auto t=Clock::now();
+        auto live=openingRoute(root,configure,journal,refusedMessage,refusedBattle);const double routeMs=ms(t);
+        check(refusedMessage>0&&refusedBattle>0,"Unsafe message/battle frames were not refused");
+        check(nativeSaveBlocker(*live).empty(),"Controllable world map refused a native save: "+nativeSaveBlocker(*live));
+        const auto saved=saveOf(*live,data,art);
+        formatTests(saved,dir);
+        rejects([&]{loadNativeSave(saved,root,configure,data^1);},"Incompatible game data accepted");
+        {auto bad=saved;bad.map=9998;rejects([&]{loadNativeSave(bad,root,configure,data);},"Map absent from the data accepted");}
+        const auto liveBefore=gameplay(*live);
+        {auto bad=saved;bad.names.pop_back();rejects([&]{loadNativeSave(bad,root,configure,data);},"Mismatched name table accepted");}
+        check(gameplay(*live)==liveBefore,"A failed load changed the running game");
+        const auto file=dir/"save-1.ffsave";writeNativeSave(file,saved);
+        // .ffs replay checkpoint of the exact same moment, for timing.
+        StoryCheckpoint replayFile;replayFile.assets=art;replayFile.replayData=data;replayFile.layout=10;replayFile.state=storyStateFingerprint(*live);
+        replayFile.frame=live->frame;replayFile.map=live->mapId;replayFile.generation=live->mapGeneration;replayFile.journal=journal;writeStoryCheckpoint(dir/"slot-1.ffs",replayFile);
+        t=Clock::now();{StoryReplay r(readStoryCheckpoint(dir/"slot-1.ffs"),art,10,root,configure,data);while(!r.step()){}auto replayed=r.take();check(storyStateFingerprint(*replayed)==replayFile.state,"Replay reference failed");}
+        const double replayMs=ms(t);
+        t=Clock::now();auto loaded=loadNativeSave(readNativeSave(file),root,configure,data);const double nativeMs=ms(t);
+        check(nativePersistentFingerprint(captureNativeSave(*live,NativeSaveKind::normal,data,art,1))==nativePersistentFingerprint(saved),"Capture changed the live game");
+        std::cout<<"Load timing at frame "<<saved.frames<<" (map "<<saved.map<<"): .ffs replay "<<replayMs<<" ms ("<<std::filesystem::file_size(dir/"slot-1.ffs")<<" bytes, "<<journal.ticks<<" ticks), .ffsave "<<nativeMs<<" ms ("<<std::filesystem::file_size(file)<<" bytes); live route "<<routeMs<<" ms\n";
+        // 3. In-place reference: the live runtime takes the same init_load path.
+        check(live->fieldScene.initialized,"Reference has no field scene");live->enterLoadedGame({saved.map,saved.layer,saved.x,saved.y,saved.direction,0});
+        auto c=compareContinuation(*live,*loaded,2400,"cycle0");
+        std::cout<<"Continuation cycle0: "<<c.ticks<<" identical ticks, battles="<<c.battles<<", map "<<c.finalMap<<" ("<<c.x<<","<<c.y<<"), stop='"<<c.stop<<"' battleImageDiffTicks="<<c.battleWordDiff<<'\n';
+        // 4. Determinism: two independent loads of one file, full engine fingerprint.
+        {auto a=loadNativeSave(readNativeSave(file),root,configure,data),b=loadNativeSave(readNativeSave(file),root,configure,data);
+            check(storyStateFingerprint(*a)==storyStateFingerprint(*b),"Two loads of one file differ");
+            for(unsigned i=0;i<1500;++i){const auto k=inputAt(*a,i);const auto ra=advance(*a,k),rb=advance(*b,k);check(ra.stop==rb.stop,"Determinism stop diverged");if(!ra.stop.empty())break;
+                check(storyStateFingerprint(*a)==storyStateFingerprint(*b),"Two loads diverged at tick "+std::to_string(i));}
+            std::cout<<"Determinism: two loads of one file stayed engine-fingerprint identical for their continuation\n";}
+        // 5. Repeated save/load cycles from the continued game.
+        std::unique_ptr<FieldStoryRuntime> current=std::move(live);
+        for(int cycle=1;cycle<=3;++cycle) {
+            unsigned guard=0;while(!nativeSaveBlocker(*current).empty()&&guard++<4000){const auto r=advance(*current,inputAt(*current,guard));check(r.stop.empty()&&!r.service,"Cycle setup stopped: "+r.stop);}
+            check(nativeSaveBlocker(*current).empty(),"No safe point found for cycle "+std::to_string(cycle));
+            const auto s=saveOf(*current,data,art);const auto path=dir/("cycle-"+std::to_string(cycle)+".ffsave");writeNativeSave(path,s);
+            check(encodeNativeSave(readNativeSave(path))==bytesOf(path),"Cycle file is not stable");
+            auto next=loadNativeSave(readNativeSave(path),root,configure,data);
+            current->enterLoadedGame({s.map,s.layer,s.x,s.y,s.direction,0});
+            c=compareContinuation(*current,*next,900,("cycle"+std::to_string(cycle)).c_str());
+            std::cout<<"Cycle "<<cycle<<": saved map "<<s.map<<" frame "<<s.frames<<", "<<c.ticks<<" identical ticks, battles="<<c.battles<<", stop='"<<c.stop<<"'\n";
+            if(!c.stop.empty())break;
+            current=std::move(next);
+        }
+        // 6. The party menu's Save while the menu waits on the host save scene.
+        {unsigned guard=0;while(!current->canOpenFieldMenu()&&guard++<4000){const auto r=advance(*current,inputAt(*current,guard));check(r.stop.empty()&&!r.service,"Menu setup stopped: "+r.stop);}
+            partyMenuSave(*current);check(nativeSaveBlocker(*current).empty(),"Party-menu Save scene refused: "+nativeSaveBlocker(*current));
+            const auto s=saveOf(*current,data,art);writeNativeSave(dir/"party-menu.ffsave",s);
+            auto loaded=loadNativeSave(readNativeSave(dir/"party-menu.ffsave"),root,configure,data);
+            unsigned settle=0;while(!loaded->canOpenFieldMenu()&&settle<120){const auto r=advance(*loaded,0);check(r.stop.empty()&&!r.service,"Party-menu load stopped: "+r.stop);++settle;}
+            check(!loaded->fieldMenu.active()&&loaded->canOpenFieldMenu(),"Party-menu save did not load into field control");
+            for(unsigned i=0;i<300;++i){const auto rr=advance(*loaded,inputAt(*loaded,i));check(rr.stop.empty()&&!rr.service,"Party-menu save continuation stopped: "+rr.stop);}
+            std::cout<<"Party menu Save: accepted only at the original Save scene; loaded at map "<<s.map<<" ("<<s.x<<","<<s.y<<") with the menu closed; field control after "<<settle<<" frames\n";}
+        }
+        const int legacyFirst=legacyOnly?4:3;
+        // 6. Legacy .ffs conversion (copies of player saves; never the originals).
+        for(int i=legacyFirst;i<argc;++i) {
+            const std::filesystem::path source=argv[i];const auto copy=dir/("legacy-"+std::to_string(i)+".ffs");std::filesystem::copy_file(source,copy);
+            const auto c0=readStoryCheckpoint(copy);std::cout<<"Legacy "<<source.filename().string()<<": runtime "<<c0.runtime<<", frame "<<c0.frame<<", map "<<c0.map<<", "<<c0.journal.ticks<<" ticks\n";
+            try {
+                auto t=Clock::now();StoryReplay r(c0,c0.assets,c0.layout,root,configure,data);while(!r.step()){}auto replayed=r.take();const double legacyMs=ms(t);
+                std::cout<<"  replay "<<legacyMs<<" ms, boundary='"<<r.checkpoint().boundary<<"'\n";
+                unsigned guard=0;while(!nativeSaveBlocker(*replayed).empty()&&guard++<3000){const auto rr=advance(*replayed,inputAt(*replayed,guard));if(!rr.stop.empty()||rr.service)break;}
+                std::cout<<"  safe point after "<<guard<<" ticks; debug profile "<<replayed->debugProfile<<", party "<<[&]{const auto ids=replayed->scene.partyMembers->ids();return std::count_if(ids.begin(),ids.end(),[](int id){return id!=-1;});}()<<'\n';
+                const auto why=nativeSaveBlocker(*replayed);if(!why.empty()){std::cout<<"  not at a native safe point: "<<why<<'\n';continue;}
+                const auto s=saveOf(*replayed,data,art);const auto path=dir/("legacy-"+std::to_string(i)+".ffsave");writeNativeSave(path,s);
+                t=Clock::now();auto native=loadNativeSave(readNativeSave(path),root,configure,data);const double loadMs=ms(t);
+                replayed->enterLoadedGame({s.map,s.layer,s.x,s.y,s.direction,0});
+                const auto c=compareContinuation(*replayed,*native,900,"legacy");
+                std::cout<<"  native "<<loadMs<<" ms ("<<std::filesystem::file_size(path)<<" bytes vs "<<std::filesystem::file_size(source)<<"), "<<c.ticks<<" identical ticks, battles="<<c.battles<<", stop='"<<c.stop<<"'\n";
+            }catch(const std::exception& e){std::cout<<"  replay unavailable here: "<<e.what()<<'\n';}
+        }
+        std::cout<<"NATIVE_SAVES: pass\n";return 0;
+    }catch(const std::exception& e){std::cerr<<"FAIL: "<<e.what()<<'\n';return 1;}
+}

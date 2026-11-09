@@ -55,9 +55,11 @@ using BattleMagicImage=BattleImage<0x58>;
 using BattleMonsterImage=BattleImage<0x50>;
 using BattleCommandImage=BattleImage<0x30>;
 
+struct NativeSaveAccess;
 // A shared GetRand source. Fixture mode reproduces FFOracle's explicit zero
 // extension; production must supply its source and never inherits that fallback.
 class BattleRandom {
+    friend struct NativeSaveAccess;
     std::function<std::uint32_t()> source_;
     std::vector<std::uint32_t> injected_;
     std::size_t used_=0;

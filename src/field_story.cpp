@@ -632,13 +632,28 @@ void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     if(reload) {battleOpeningStage.reset();fieldSceneReleased=false;}
     banks.system5=0;banks.system6=1;banks.system7=0;mapId=request[0];lastLoad=request;++mapGeneration;record("LoadMap.complete");
 }
+void FieldStoryRuntime::enterLoadedGame(const std::array<int,6>& request) {
+    if(request[5]!=0) throw Unsupported("A saved game loads its map without the reload flag");
+    if(!scene.eventMode || !scene.mapChange || !scene.scriptButtons || fieldMenu.active() || fieldShop || pendingService || retainedBoundary)
+        throw Unsupported("Saved-game load requires an idle field runtime");
+    // UpdateMode's family change runs InitInit; ModeInit 0x10001 then clears the
+    // scratch banks, loads the saved map and sets variable 0:[0x27] to 1.
+    scene.mapChange->load=request;
+    auto& mode=*scene.eventMode;mode.next=0x10001;mode.nextParameter=0;
+    const auto old=mode.current;fieldUpdateMode(mode,modeWork,banks,constants_);
+    if((std::uint32_t(old)^std::uint32_t(mode.current))>65535) {record("UpdateMode.InitInit");initInit();}
+    loadingSavedGame_=true;
+    try {transition();} catch(...) {loadingSavedGame_=false;throw;}
+    loadingSavedGame_=false;resources.palette.controllers.sync();
+}
 void FieldStoryRuntime::transition() {
-    if(!scene.eventMode || (scene.eventMode->next!=0x10000 && scene.eventMode->next!=0x10003) || !scene.mapChange || !scene.mapChange->load)
+    if(!scene.eventMode || (scene.eventMode->next!=0x10000 && scene.eventMode->next!=0x10003 && !(loadingSavedGame_ && scene.eventMode->next==0x10001)) || !scene.mapChange || !scene.mapChange->load)
         throw Unsupported("Unowned field scene transition");
     const auto request=*scene.mapChange->load;
     auto& mode=*scene.eventMode;
     scene.scriptButtons->fill({});record("ModeInit.ReleaseScriptButton");
     if(mode.current==0x10003) {banks.resetForReload();record("MapReloadReset");}
+    else if(mode.current==0x10001) {banks.resetForLoad();record("MapLoadReset");}
     else {banks.resetForMapSelect();record("MapSelectReset");}
     battleAllocationTags.set(4);loadMap(request);battleAllocationTags.restore();
     scene.mapChange->continuePending=false;work.noEventStart=false;banks.setVariable(0,constants_.u8(0x27),mode.current&65535);
