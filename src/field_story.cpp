@@ -37,6 +37,7 @@
 #include "battle_menu.h"
 #include "battle_equipment.h"
 #include "battle_command_commit.h"
+#include "battle_commands.h"
 #include "battle_physical.h"
 #include "field_story_render.h"
 #include <algorithm>
@@ -1126,6 +1127,26 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             const auto match=checkBattleInvokeFusion(battlePersistent,battle.actor(slot),battleFusions,memberTables.initial.links,kind,id);
                             return match?int(match->recipe.spell):-1;
                         };
+                        if(!battleFusionLegacyBoundary(legacyBoundaryValidation_)) {
+                            action.learnFusion=[this](unsigned slot,int id) {
+                                auto actor=battle.actor(slot);const auto handle=actor.u64(8);
+                                if(!handle||handle>24||id<1||id>=256)throw Unsupported("Fusion learning requires its persistent member and spell");
+                                const int memberId=int(handle)-1;
+                                const auto ownerId=battlePersistent.members.at(memberId).view().i8(0x30);
+                                auto owner=battlePersistent.members.at(ownerId).view();
+                                const auto offset=0x5c+unsigned(id)/8;
+                                owner.put8(offset,owner.u8(offset)|(1U<<(unsigned(id)&7U)));
+                                refreshFieldMagicMember(battlePersistent,memberTables,memberId);
+                                setBattlePlayerAbility(battlePersistent,memberTables.initial.passives,actor);
+                            };
+                            action.playFusionEffect=[this](unsigned slot) {
+                                const auto actor=battle.actor(slot);
+                                const auto target=battleActorSlot(actor.u64(0x448));
+                                const int effect=battleEffects.play(root_,*scene.effects,resources,battle,battlePersistent,battleModels,
+                                    1,6,int(slot),target?*target:-1,-1,7,actor.i32(0x17c));
+                                if(effect>=0&&actor.u8(0x83c))battleEffects.bindings.at(effect).flip=1;
+                            };
+                        }
                         action.isBothHand=[this](unsigned hand,int id) {return battleIsBothHand(battlePersistent,hand,id);};
                         action.commandMessage=[this](int id) {startBattleTopMessage(battle,battleControls.commands.at(id)[0],-1);};
                         action.statusMessage=[this](int id) {startBattleTopMessage(battle,battleMessageText(id),-1);};

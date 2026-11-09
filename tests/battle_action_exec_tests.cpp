@@ -94,6 +94,42 @@ void coverReaction(bool animated) {
     execBattleCharacterActions(b,g,5,s);
     check(order==std::vector<std::string>{"step in","pose","return","wait pose"} && !b.view().u32(0x8134) && !b.view().u32(0x6ce8),"Cover did not release its pending action and wait ownership");
 }
+void fusionStart() {
+    const std::array<std::pair<unsigned,int>,6> targets{{{0x4e,8},{0x0e,5},{6,4},{2,1},{0x10,11},{0x11,0}}};
+    for(const auto [flags,mode]:targets) {
+        auto b=state();BattlePersistentState game;BattleActionServices services;
+        auto v=b.view(),a=b.actor(0);v.put32(0x6dfc,2);a.put8(0,1);
+        game.commands[1]={};game.commands[5]={};game.magic[156].view().put8(0x44,flags);
+        a.put32(0x418,1);a.put32(0x420,1);a.put32(0x424,42);a.put32(0x468,0);a.put64(0x448,battleActorHandle(5));
+        std::vector<int> calls;
+        services.hideStatus=[](unsigned){};
+        services.checkEnemyPosition=[&]{calls.push_back(0);};
+        services.checkFusion=[&](unsigned slot,int type,int id){
+            check(slot==0&&id==(type==1?1:42),"Fusion must check the active command and spell");
+            calls.push_back(type);return type==2?156:-1;
+        };
+        services.learnFusion=[&](unsigned slot,int id) {
+            check(slot==0&&id==156&&(a.u32(0xc0)&0x8000000U)&&a.i32(0x418)==1,"Fusion learns before rewriting the pass");
+            calls.push_back(3);
+        };
+        services.statusMessage=[&](int id){check(id==0x153&&a.i32(0x418)==5,"Fusion learned message follows pass rewrite");calls.push_back(4);};
+        services.playFusionEffect=[&](unsigned slot){
+            check(slot==0&&a.i32(0x510)==501&&(v.u32(0x7df4)&0x10U),"Fusion flash and step precede effect");
+            calls.push_back(5);
+        };
+        setBattleStartAction(b,game,0,10,services);
+        check(execBattleCharacterActions(b,game,5,services)&&a.i32(0x510)==500&&
+            a.i32(0x424)==156&&a.i32(0x47c)==156&&a.i32(0x434)==mode&&a.i32(0x490)==mode&&a.i32(0x468)==0&&
+            a.u64(0x448)==battleActorHandle(5),"Fusion target, source mode and learned pass");
+        v.put32(0x7df4,0);v.put32(0x50,0x42);
+        check(execBattleCharacterActions(b,game,5,services)&&a.i32(0x510)==502&&v.u32(0x7df4)==0x18U&&
+            v.u32(0x50)==0x43U&&v.i32(0x54)==255&&v.i32(0x58)==255&&v.i32(0x5c)==0&&
+            v.i32(0x60)==0xb0&&v.i32(0x64)==1&&v.i32(0x68)==1,"Fusion flash or scheduler gates differ from original");
+        v.put32(0x7df4,0);
+        check(execBattleCharacterActions(b,game,5,services)&&a.i32(0x510)==1&&v.u32(0x50)==0x40U&&
+            calls==std::vector<int>{0,1,2,3,4,5},"Fusion must clear flash and return to the ordinary cast");
+    }
 }
-int main() {try {stackAndParent();dependencyAndSequence();realPhysicalSwing();coverReaction(false);coverReaction(true);std::cout<<"5 grouped native action stack/dependency/physical/Cover contracts passed; isolated presentation hooks\n";return 0;}
+}
+int main() {try {stackAndParent();dependencyAndSequence();realPhysicalSwing();coverReaction(false);coverReaction(true);fusionStart();std::cout<<"6 grouped native action stack/dependency/physical/Cover/Fusion contracts passed; isolated presentation hooks\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

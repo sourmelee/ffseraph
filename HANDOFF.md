@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.202 — Fusion learning and automatic cast
+
+The shared action runner now learns a Fusion, runs its original
+presentation, and casts the learned spell. The archived Map 1004
+stop completes Magic Bomb, and the active automatic-stop log has
+seven unresolved entries after pruning verified fixes. See the
+[milestone](reports/automatic-stops-fusion-milestone-202.md).
+
 ## Current 0.1.201 — field party recovery on Map 9
 
 Opcode `0x12` clears the party's KO status and repairs all five

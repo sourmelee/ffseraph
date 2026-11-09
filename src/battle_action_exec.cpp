@@ -113,6 +113,14 @@ unsigned passCell(ConstBattleImageView a) {
     if(p<0 || p>=4) throw Unsupported("ChrActionStart pass outside original actor work");
     return unsigned(p);
 }
+int fusionTargetMode(ConstBattleImageView magic) {
+    const auto target=magic.u8(0x44);
+    if(target&0x40U)return 8;
+    if(target&8U)return 5;
+    if(target&4U)return 4;
+    if(target&2U)return 1;
+    return (target&0x11U)==0x10U?11:0;
+}
 bool backup(BattleState& b,const BattlePersistentState& game,unsigned slot,std::uint64_t target,const BattleActionServices& s) {
     auto v=b.view();const auto a=b.actor(slot);bool found=false;auto sequence=v.u32(0x8130);
     for(int i=12;i>=0;--i) {
@@ -150,7 +158,19 @@ void actionStart(BattleState& b,BattlePersistentState& game,unsigned slot,const 
             if(a.i32(0x420)>0) spell();
             int id=call(s.checkFusion,"CheckInvokeFusion",slot,1,a.i32(0x418));
             if(id<=0 && a.i32(0x46c)>0 && !(c.u8(0x20)&1U)) id=call(s.checkFusion,"CheckInvokeFusion",slot,2,a.i32(0x46c));
-            if(id>0) throw Unsupported("ChrActionStart Fusion "+std::to_string(id)+" requires original learning and presentation ownership");
+            if(id>0) {
+                if(!s.learnFusion||!s.playFusionEffect)
+                    throw Unsupported("ChrActionStart Fusion "+std::to_string(id)+" requires original learning and presentation ownership");
+                const auto mode=fusionTargetMode(game.magic.at(id).view());
+                const auto pass=passCell(a);
+                flag(a,0xc0,0x8000000U);
+                s.learnFusion(slot,id);
+                a.put32(0x418,5);
+                a.put32(0x424+4*pass,id);a.put32(0x47c+4*pass,id);
+                a.put32(0x434+4*pass,mode);a.put32(0x490+4*pass,mode);
+                call(s.statusMessage,"Fusion learned message",0x153);
+                a.put32(r+8,500);return;
+            }
         }
         step=1;
     }
@@ -213,6 +233,18 @@ void actionStart(BattleState& b,BattlePersistentState& game,unsigned slot,const 
         }
         a.put32(r+8,party && enemy && !(v.u32(0x7dec)&0x400U)?0:200);return;
     }
+    if(step==500) {
+        v.put32(0x54,255);v.put32(0x58,255);
+        v.put32(0x5c,0);v.put32(0x60,0xb0);
+        v.put32(0x64,1);v.put32(0x68,1);
+        v.put32(0x50,(v.u32(0x50)&~15U)|3U);flag(v,0x7df4,0x10);
+        a.put32(r+8,501);step=501;
+    }
+    if(step==501) {
+        call(s.playFusionEffect,"Fusion effect",slot);
+        flag(v,0x7df4,8);a.put32(r+8,502);return;
+    }
+    if(step==502) {v.put32(0x50,v.u32(0x50)&~0x3fU);a.put32(r+8,1);return;}
     throw Unsupported("ChrActionStart step "+std::to_string(step)+" requires its native continuation");
 }
 void attack(BattleState& b,BattlePersistentState& game,unsigned partySlots,unsigned slot,const BattleActionServices& services) {
@@ -299,6 +331,10 @@ void resetBattleAction(BattleState& b,unsigned slot) {
     if(depth<1) {a.put8(0x504,0);if(a.u8(0x506)) {a.put8(0x506,0);v.put32(0x6ce8,v.u32(0x6ce8)-1);}}
     else if(a.u8(0x504)) return;
     v.put32(0x8138+4*unsigned(p),UINT32_MAX);v.put32(0x8134,v.u32(0x8134)-1);v.put32(0x7df0,v.u32(0x7df0)&~0x10000U);
+}
+bool battleFusionLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained ChrActionStart Fusion ",0)==0 &&
+        reason.find(" requires original learning and presentation ownership: formation ")!=std::string::npos;
 }
 void setBattleStartAction(BattleState& b,const BattlePersistentState& game,unsigned slot,int action,const BattleActionServices& services,bool keepStatus) {
     auto a=b.actor(slot);auto v=b.view();flag(v,0x7df4,8);int p=pending(b,a.i32(4));

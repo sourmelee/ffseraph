@@ -13,6 +13,8 @@ struct BattleActionServices {
     std::function<bool(unsigned,int)> isBothHand;
     std::function<void()> checkEnemyPosition;
     std::function<int(unsigned,int,int)> checkFusion;
+    std::function<void(unsigned,int)> learnFusion;
+    std::function<void(unsigned)> playFusionEffect;
     std::function<void(unsigned)> moveForward;
     std::function<void(unsigned)> changeRow;
     std::function<std::array<float,2>(unsigned,bool)> coverPosition;
@@ -32,4 +34,5 @@ void resetBattleAction(BattleState&,unsigned);
 void resolveBattleAttackTargets(BattleState&);
 bool checkBattleProtect(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned attacker,unsigned target);
 bool execBattleCharacterActions(BattleState&,BattlePersistentState&,unsigned partySlots,const BattleActionServices&);
+bool battleFusionLegacyBoundary(const std::string&);
 }
