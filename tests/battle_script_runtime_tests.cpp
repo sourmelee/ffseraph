@@ -1,4 +1,5 @@
 #include "battle_script_runtime.h"
+#include "battle_equipment.h"
 #include "battle_main.h"
 #include "battle_message.h"
 #include "field_runtime.h"
@@ -255,6 +256,82 @@ void truncatedPresentationInstructions() {
         require(failed && !calls && !state.pending && machine.pc()==0,"Truncated presentation instruction must fail before its service or wait mutation");
     }
 }
+void stealActorParameters() {
+    std::vector<std::uint8_t> code{0x0b,2,0,0,48}; // Select monster 48.
+    const auto copyParameter=[&](unsigned dst,unsigned key){
+        code.insert(code.end(),{8,3,0,0,0,std::uint8_t(dst),0,2,0,0,std::uint8_t(key>>8),std::uint8_t(key)});
+    };
+    copyParameter(0,110);copyParameter(1,111);copyParameter(2,112);copyParameter(3,275);
+    code.insert(code.end(),{0x0b,0,0,0,0}); // Restore selected owner.
+    copyParameter(4,110);copyParameter(5,111);copyParameter(6,112);copyParameter(7,275);copyParameter(8,2);
+    code.push_back(0xff);
+    const auto bytes=script(code);
+    auto b=image();b.actor(0).put64(8,1);
+    BattlePersistentState game;auto monster=game.monsters[48].view();
+    monster.put16(0x44,0xfffd);monster.put8(0x3f,251);monster.put32(0x14,123456);
+    game.members[0].view().put32(0x19c,200);
+    require(startNativeBattleScript(b,bytes,1,0,4,0),"Start native actor-parameter script");
+    const auto input=b;
+    BattleScriptRuntimeWork work;
+    require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5);}).find("Actor parameter 110")!=std::string::npos,
+        "Old actor-parameter boundary remains available without the steal owner");
+    b=input;work={};BattleScriptVisualServices services;services.steal=true;
+    require(!execNativeBattleScript(work,b,bytes,game,5,{},{},{},services)&&work.completedFrames==1,
+        "Native actor-parameter script reached the original end");
+    const std::array<int,9> expected{-3,251,123456,0,0,0,0,200,1};
+    for(unsigned i=0;i<expected.size();++i)
+        require(battleScriptVariable(b,int(i))==expected[i],"Steal parameter signedness, owner, or fallback differs");
+    require(!game.random.used(),"Steal parameter reads do not use RNG");
+}
+void stealAttackAwards() {
+    const auto attack=[](int what){return script({0x6e,5,0,0,0,0,100,0,std::uint8_t(what),0xff});};
+    auto seed=image();
+    auto monster=seed.actor(6);monster.put8(0,1);monster.put32(0x10,49);monster.put32(0x14,1);
+    auto v=seed.view();
+    v.put32(0x7e10,90);v.put32(0x7e14,91);v.put32(0x7e9c,3);
+    v.put64(0x7ea0,battleActorHandle(5));v.put64(0x7ea8,battleActorHandle(6));v.put64(0x7eb0,battleActorHandle(6));
+    v.put32(0x7f08,1);v.put64(0x7f10,battleActorHandle(0)); // Deliberately different chosen list.
+    BattlePersistentState game;
+    game.monsters[48].view().put32(0x14,3);game.monsters.at(48).view().put16(0x44,12);
+    game.monsters[49].view().put32(0x14,133);game.monsters.at(49).view().put16(0x44,44);
+    game.items[12];game.items[44];
+    FieldItemInventory bag;FieldMoney money{{17,100},1};
+    std::vector<std::pair<int,int>> additions;
+    BattleScriptVisualServices services;services.steal=true;services.money=&money;
+    services.addItem=[&](int id,int count){additions.emplace_back(id,count);addEquipmentInventoryItem(bag,game,id,count);};
+    auto b=seed;
+    const auto run=[&](int what,int selected=0){
+        const auto bytes=attack(what);BattleScriptRuntimeWork work;
+        require(startNativeBattleScript(b,bytes,1,0,4,0),"Start native loot script");
+        b.view().put32(0x81dc,selected);
+        require(!execNativeBattleScript(work,b,bytes,game,5,{},{},{},services)&&work.completedFrames==1
+            && work.trace.at(0).next==work.trace.at(0).pc+9,"ATK_STEAL packet length and original END");
+    };
+    bag.counts[0][44]=98;bag.slots[0][7]=44;
+    run(2);
+    require(additions==std::vector<std::pair<int,int>>{{12,1},{44,1},{44,1}},
+        "Steal must award each resolved target in order, including a repeated handle");
+    require(b.view().i32(0x7e14)==44&&b.view().i32(0x7e10)==90&&money.wallets[1]==100
+        && bag.counts[0][12]==1&&bag.counts[0][44]==99&&bag.slots[0][0]==12,
+        "Steal writes the last item and uses the persistent bag cap");
+    require(b.actor(5).u32(0xc0)==seed.actor(5).u32(0xc0)&&b.actor(6).u32(0xc0)==seed.actor(6).u32(0xc0),
+        "The script owns the already-stolen flags");
+    b=seed;run(1);
+    require(b.view().i32(0x7e10)==33&&b.view().i32(0x7e14)==91&&money.wallets==std::array<std::int32_t,2>{17,167}
+        && additions.size()==3,"Pickpocket uses per-target C division, minimum one gil, and the active wallet");
+    b=seed;run(2,255);
+    require(b.view().i32(0x7e14)==91&&additions.size()==3,"Null selected actor must consume the packet without an award");
+    b=seed;run(3);
+    require(b.view().i32(0x7e10)==90&&b.view().i32(0x7e14)==91&&money.wallets[1]==167,
+        "An unrecognized award kind does not change either result word");
+    b=seed;b.view().put64(0x7ea8,0);
+    const auto bytes=attack(2);BattleScriptRuntimeWork work;
+    require(startNativeBattleScript(b,bytes,1,0,4,0),"Start invalid resolved loot script");
+    require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5,{},{},{},services);}).find("BSC steal requires a resolved actor")!=std::string::npos
+        && work.instructions==0 && b.view().i32(0x7e14)==91 && additions.size()==3,
+        "A missing resolved target must retain the packet before awarding an earlier target");
+    require(!game.random.used(),"The scripted attack leaf never rolls the steal chance");
+}
 void otherValueBank() {
     Bytes program;
     const auto calc=[&](unsigned bank,unsigned key,unsigned operation,unsigned sourceBank,unsigned value){
@@ -450,7 +527,8 @@ int main(int argc,char** argv) {
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();otherValueBank();
         topMessagesAndSecondarySound();truncatedPresentationInstructions();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
-        std::cout<<"12 grouped source/frame/actor/banks/end/retention contracts, 0 failures; no new ARM vectors\n";
+        stealActorParameters();stealAttackAwards();
+        std::cout<<"14 grouped battle-script contracts, 0 failures; no new ARM vectors\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

@@ -39,6 +39,12 @@ inline bool battleScriptMessageLegacyBoundary(const std::string& reason) {
     }
     return false;
 }
+inline bool battleScriptStealLegacyBoundary(const std::string& reason) {
+    if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
+    for(const int key:{110,111,112,275})
+        if(reason.find(": Actor parameter "+std::to_string(key)+": formation ")!=std::string::npos)return true;
+    return false;
+}
 struct FieldAnimationBinding {
     std::shared_ptr<const BattleAnimation> data;
     std::vector<int> textures;
@@ -217,7 +223,7 @@ private:
     Bytes readMap(int id) const;
     FieldMessageContent layoutFieldMessage(int bank,int id,int width);
     std::string battleMessageText(int id);
-    std::string parseBattleMessage(const std::string&);
+    std::string parseBattleMessage(const std::string&,const BattleResultTextReferences& result={});
     void record(const char* phase);
     void releaseProcess();
     void endFieldScene();

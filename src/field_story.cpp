@@ -93,7 +93,7 @@ std::string FieldStoryRuntime::fieldCurrencyText() const {
 std::string FieldStoryRuntime::battleMessageText(int id) {
     return parseBattleMessage(battleMessages_.at(std::size_t(id)));
 }
-std::string FieldStoryRuntime::parseBattleMessage(const std::string& text) {
+std::string FieldStoryRuntime::parseBattleMessage(const std::string& text,const BattleResultTextReferences& result) {
     return fieldBattleText(text,names,[this](int variable) {
         const auto value=battleScriptVariable(battle,variable);
         if(!legacyBoundaryValidation_.empty()) {
@@ -104,7 +104,7 @@ std::string FieldStoryRuntime::parseBattleMessage(const std::string& text) {
             }
         }
         return value;
-    });
+    },result);
 }
 std::array<std::string,3> FieldStoryRuntime::battleResultMemberText(unsigned slot) const {
     const auto a=battle.actor(slot);const auto h=a.u64(8);
@@ -1296,10 +1296,20 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.paletteEffect=[this](int k,unsigned who,unsigned kind,unsigned color){setBattleScriptPaletteEffect(battle,k,who,kind,color,battleModels,*scene.effects,resources.palette.controllers);};
                         visuals.waitAnimation=[this](unsigned slot){setBattleWaitAnimation(battle,battle.actor(slot),battleModels.at(slot),resources.palette.controllers);};
                         visuals.money=scene.money?&*scene.money:nullptr;
+                        visuals.steal=!battleScriptStealLegacyBoundary(legacyBoundaryValidation_);
+                        if(banks.inventory)visuals.addItem=scene.addItem;
                         if(!battleScriptMessageLegacyBoundary(legacyBoundaryValidation_)){
                             visuals.topMessageText=[this](int id){
                                 if(id<0||std::size_t(id)>=battleScriptMessages_.size())throw Unsupported("BSC top-message ID outside the localized table");
-                                return parseBattleMessage(battleScriptMessages_[std::size_t(id)]);
+                                const BattleResultTextReferences result{
+                                    [this](int key){return battleScriptOtherValue(battle,5,scene.money?&*scene.money:nullptr,key);},
+                                    [this](int item){
+                                        if(item<0||std::size_t(item)>=battleControls.items.size())
+                                            throw Unsupported("BSC result item ID outside the localized table");
+                                        return battleControls.items[std::size_t(item)][0];
+                                    }
+                                };
+                                return parseBattleMessage(battleScriptMessages_[std::size_t(id)],result);
                             };
                             visuals.secondarySound=[this](unsigned id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{int(id),2,true,false};};
                         }

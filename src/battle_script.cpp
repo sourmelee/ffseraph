@@ -273,11 +273,17 @@ Step ScriptMachine::step(State& s) {
         if(op==0x6f){require(p,4);s.scriptPower(s.selectedSlot,bytes_.u8(p+1)==1?value(s,3,std::uint32_t(bytes_.sbe16(p+2))):bytes_.sbe16(p+2));out.next=p+4;}else s.scriptPower(s.selectedSlot,100);
         out.detail="original selected attack power";break;
     case 0x6e:{
-        if(!s.scriptMagicAttack&&!s.scriptPhysicalAttack)throw Unsupported("Opcode 110 has not been reconstructed");
+        if(!s.scriptMagicAttack&&!s.scriptPhysicalAttack&&(!s.scriptStealAttack||p+1>=end_||bytes_.u8(p+1)!=5))
+            throw Unsupported("Opcode 110 has not been reconstructed");
         require(p,7);const auto sub=bytes_.u8(p+1);const int power=bytes_.u8(p+4)==1?value(s,3,std::uint32_t(bytes_.sbe16(p+5))):bytes_.sbe16(p+5);
         if(sub==0&&s.scriptPhysicalAttack){require(p,11);if(std::uint32_t(s.selectedSlot)<13)s.scriptPhysicalAttack(s.selectedSlot,power,bytes_.u8(p+7),bytes_.u8(p+8),bytes_.sbe16(p+9),bytes_.u8(p+2)!=0);out.next=p+11;}
         else if(sub==3&&s.scriptMagicAttack){require(p,9);const int id=bytes_.sbe16(p+7);if(std::uint32_t(s.selectedSlot)<13&&id>0)s.scriptMagicAttack(s.selectedSlot,id,power);out.next=p+9;}
-        else throw Unsupported("Battle script ATTACK sub-operation requires its native owner");
+        else if(sub==5&&s.scriptStealAttack){
+            require(p,9);require(p+9,1);
+            const int what=bytes_.sbe16(p+7);
+            if(std::uint32_t(s.selectedSlot)<13&&what>0)s.scriptStealAttack(s.selectedSlot,what);
+            out.next=p+9;
+        }else throw Unsupported("Battle script ATTACK sub-operation requires its native owner");
         out.detail="native scripted attack without another MP payment";break;}
     case 0x68:
         if(!s.commandChange)throw Unsupported("Opcode 104 has not been reconstructed");

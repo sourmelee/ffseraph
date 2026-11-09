@@ -275,6 +275,7 @@ struct State {
     std::function<void(int,unsigned,unsigned,int)> attackModifiers;
     std::function<void(int)> clearAttackModifiers;
     std::function<void(int,int,int)> scriptMagicAttack;
+    std::function<void(int,int)> scriptStealAttack;
     std::function<void(int,int,unsigned,unsigned,int,bool)> scriptPhysicalAttack;
     std::function<void(bool,unsigned,int,unsigned)> scriptImpact;
     std::function<void(int,int)> scriptPower;

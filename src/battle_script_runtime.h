@@ -26,11 +26,14 @@ struct BattleScriptRuntimeWork {
 };
 bool battleScriptActorFlag(const BattleState&,int selected,int key);
 std::int32_t battleScriptVariable(const BattleState&,int key);
+std::int32_t battleScriptOtherValue(const BattleState&,unsigned partySlots,FieldMoney*,int key);
 void setBattleScriptActorFlag(BattleState&,int selected,int key,bool);
 std::optional<std::int32_t> battleScriptActorParameter(const BattleState&,int selected,std::uint32_t key);
 void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,std::int32_t);
 struct BattleScriptVisualServices {
     FieldMoney* money=nullptr;
+    bool steal=false;
+    std::function<void(int,int)> addItem;
     bool retainOtherValueBoundary=false;
     bool genericTargets=false; // Explicit contract owner; false retains the archived adapter.
     std::function<std::optional<unsigned>()> cursorEnemyTarget;

@@ -41,6 +41,14 @@ void systemText() {
     const BattleVariableText variables=[](int id){return std::array<int,2>{0,-37}.at(id);};
     require(fieldBattleText("<cha<blv0>> <blv1>",names,variables)=="Custom -37",
         "Battle text uses signed variables and nested member names");
+    const BattleResultTextReferences results{
+        [](int id){return id==4?7:-31;},
+        [](int id){require(id==7,"Battle item tag must receive the script result index");return std::string("Sample item");}
+    };
+    require(fieldBattleText("Award <ite<bsv4>> <bsv5>",names,variables,results)=="Award Sample item -31",
+        "Battle result substitutions preserve signed script values and nested item names");
+    require(fieldBattleText("Award <ite<bsv4>!",names,variables,results)=="Award Sample item",
+        "A closed inner tag is parsed when the authored outer close is absent");
 }
 FieldEvent cinematicEvent(std::initializer_list<FieldCommand> commands) {
     FieldEvent event{};event.header[1]=250;event.header[7]=1;event.header[8]=4;event.commands=commands;return event;

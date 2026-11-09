@@ -2,6 +2,7 @@
 // and BSC entry contexts are diagnostics, never live execution/conformance.
 #include "story_save.h"
 #include "battle_effects.h"
+#include "battle_equipment.h"
 #include "battle_spells.h"
 #include "battle_script_physical.h"
 #include "battle_script_revival.h"
@@ -67,11 +68,14 @@ int main(int argc,char** argv){try{
   return 0;
  }
  const std::string probeMode=argc==8?argv[7]:"";
- const bool genericPresentation=probeMode=="generic-presentation";
+ const bool genericSteal=probeMode=="generic-steal";
+ const bool genericPresentation=genericSteal||probeMode=="generic-presentation";
  const bool genericTargets=genericPresentation||probeMode=="generic-targets";
  if(argc==8&&!genericTargets)throw std::runtime_error("Unknown battle probe mode");
  const std::filesystem::path root=argv[1];const auto c=readStoryCheckpoint(argv[2]);
- const auto messages=genericPresentation?battleScriptMessages(Bytes::load(root/"system_message.msd"),1):std::vector<std::string>{};
+ const auto localized=genericPresentation?Bytes::load(root/"system_message.msd"):Bytes{};
+ const auto messages=genericPresentation?battleScriptMessages(localized,1):std::vector<std::string>{};
+ const auto items=genericSteal?battleLocalizedSection(localized,0x1c,2,1):std::vector<std::vector<std::string>>{};
  if(storyAssetFingerprint(root)!=c.assets)throw std::runtime_error("complete retail asset fingerprint mismatch");
  StoryReplay replay(c,c.assets,c.layout,root,[&](auto& s){configure(s,root);});while(!replay.step()){}auto source=replay.take();
  if(storyStateFingerprint(*source)!=c.state)throw std::runtime_error("source replay mismatch");
@@ -113,12 +117,28 @@ int main(int argc,char** argv){try{
    if(profile==1){a.put32(0x30,1);a.put32(0x19c,5);b.actor(1).put32(0xb4,b.actor(1).u32(0xb4)|0x80U);b.actor(1).put32(0x30,0);}
    if(profile==2){a.put32(0x19c,20);a.put32(0x1a4,0x182);a.put32(0xb4,a.u32(0xb4)|0x400U);}
    auto money=source->scene.money;
+   std::optional<FieldItemInventory> bag;
    BattleScriptRuntimeWork work;BattleScriptVisualServices v;v.actorFields=true;v.genericTargets=genericTargets;
    if(money)v.money=&*money;
+   if(genericSteal){
+    v.steal=true;
+    if(source->banks.inventory){
+     bag=*source->banks.inventory;
+     v.addItem=[&](int item,int count){addEquipmentInventoryItem(*bag,g,item,count);};
+    }
+   }
    if(genericPresentation){
     v.topMessageText=[&](int message){
      if(message<0||std::size_t(message)>=messages.size())throw Unsupported("BSC top-message ID outside the localized table");
-     return fieldBattleText(messages[std::size_t(message)],source->names,[&](int id){return battleScriptVariable(b,id);});
+     BattleResultTextReferences result;
+     if(genericSteal){
+      result.scriptValue=[&](int key){return battleScriptOtherValue(b,5,v.money,key);};
+      result.item=[&](int id){
+       if(id<0||std::size_t(id)>=items.size())throw Unsupported("BSC result item ID outside the localized table");
+       return items[std::size_t(id)][0];
+      };
+     }
+     return fieldBattleText(messages[std::size_t(message)],source->names,[&](int id){return battleScriptVariable(b,id);},result);
     };
     v.secondarySound=[&](unsigned sound){secondarySound=FieldSoundEffectReservation{int(sound),2,true,false};};
    }

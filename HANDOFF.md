@@ -1,5 +1,11 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.187 — shared Steal rewards
+
+Steal and Pickpocket use the original bag and wallet award owners. The
+[Steal milestone](reports/bsc-steal-milestone-187.md) records recovery of
+manual stop 233 and the live repeat-attempt checks.
+
 ## Current 0.1.186 — shared direct HP techniques
 
 Twelve Ninjutsu and Dragon Arts records use the existing damage, healing,

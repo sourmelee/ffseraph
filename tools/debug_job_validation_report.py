@@ -5,6 +5,7 @@ from collections import Counter
 import hashlib
 import json
 from pathlib import Path
+import shlex
 
 
 def read_rows(path):
@@ -116,9 +117,13 @@ def produce(args, groups, menus):
         menu = routes.setdefault(stem, {"battle_actor": actor, "rows": []})
         menu["rows"].append([command, spell, enabled])
 
+    with (root / "debug-battle-prefix.ffs").open(encoding="utf-8") as checkpoint:
+        header = shlex.split(checkpoint.readline())
+    if len(header) != 3 or header[:2] != ["FFSERAPH_CHECKPOINT", "1"]:
+        raise ValueError("Unrecognized live battle prefix header")
     report = {
         "schema": "ffseraph.debug-job-validation/1",
-        "runtime": "0.1.183",
+        "runtime": header[2],
         "seraph_commit": args.commit,
         "source": source,
         "isolated": groups,

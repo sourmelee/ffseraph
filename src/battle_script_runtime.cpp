@@ -44,6 +44,66 @@ std::int32_t& wallet(FieldMoney* money) {
     if(!money || money->side>=money->wallets.size())throw Unsupported("BSC money requires the active wallet owner");
     return money->wallets[money->side];
 }
+ConstBattleImageView stealMonster(const BattlePersistentState& game,int id) {
+    const auto monster=game.monsters.find(id);
+    if(monster!=game.monsters.end())return monster->second.view();
+    // The original fixed monster table also has initialized, empty records.
+    static const BattleMonsterImage empty;
+    if(id>=0 && unsigned(id)<game.monsterCount)return empty.view();
+    throw Unsupported("BSC steal requires its original monster record");
+}
+std::optional<std::int32_t> stealActorParameter(const BattleState& b,const BattlePersistentState& game,
+    int selected,std::uint32_t key) {
+    if(key!=275 && (key<110 || key>112))return {};
+    if(std::uint32_t(selected)>=13)return 0;
+    const auto actor=b.actor(unsigned(selected));
+    if(key==275) {
+        if(actor.i32(0x14)!=0 || !actor.u64(8))return 0;
+        const auto id=actor.u64(8)-1;
+        if(id>INT32_MAX || !game.members.count(int(id)))
+            throw Unsupported("BSC steal modifier requires its persistent member");
+        return game.members.at(int(id)).view().i32(0x19c);
+    }
+    if(actor.i32(0x14)==0)return 0;
+    const auto monster=stealMonster(game,actor.i32(0x10));
+    if(key==110)return monster.i16(0x44);
+    if(key==111)return monster.u8(0x3f);
+    return monster.i32(0x14);
+}
+void applyBattleScriptSteal(BattleState& b,const BattlePersistentState& game,int selected,int what,
+    FieldMoney* money,const std::function<void(int,int)>& addItem) {
+    if(std::uint32_t(selected)>=13 || (what!=1 && what!=2))return;
+    auto v=b.view();
+    const int count=v.i32(0x7e9c);
+    if(count<0 || count>13)throw Unsupported("BSC steal target list exceeds its original owner");
+    if(count==0)return;
+    if(what==1)(void)wallet(money);
+    else if(!addItem)throw Unsupported("BSC steal requires the active inventory owner");
+    // Validate the whole resolved list before changing the result words or
+    // handing any award to the persistent owners.
+    std::array<int,13> awards{};
+    for(int index=0;index<count;++index) {
+        const auto target=battleActorSlot(v.u64(0x7ea0+8*unsigned(index)));
+        if(!target || std::uint32_t(*target)>=13)throw Unsupported("BSC steal requires a resolved actor");
+        const auto monster=stealMonster(game,b.actor(unsigned(*target)).i32(0x10));
+        if(what==1)awards[index]=std::max(1,monster.i32(0x14)/4);
+        else {
+            const auto item=monster.i16(0x44);
+            if(item<0 || item>=640 || !game.items.count(item))throw Unsupported("BSC steal requires its original item record");
+            awards[index]=item;
+        }
+    }
+    for(int index=0;index<count;++index) {
+        const auto award=awards[index];
+        if(what==1) {
+            v.put32(0x7e10,award);
+            money->add(award);
+        } else {
+            v.put32(0x7e14,award);
+            addItem(award,1);
+        }
+    }
+}
 std::int32_t otherValue(const BattleState& b,unsigned partySlots,FieldMoney* money,std::uint32_t key) {
     const auto v=b.view();
     if(const auto offset=otherValueOffset(key))return v.i32(offset);
@@ -157,6 +217,9 @@ bool battleScriptActorFlag(const BattleState& b,int selected,int key){
     const auto bank=key&0xf000;const unsigned off=bank==0x1000?0xb8:bank==0x2000?0xbc:0xc0;
     return (bank==0x1000||bank==0x2000||bank==0x3000)&&(a.u32(off)&(1U<<(key&31)));
 }
+std::int32_t battleScriptOtherValue(const BattleState& b,unsigned partySlots,FieldMoney* money,int key){
+    return otherValue(b,partySlots,money,std::uint32_t(key));
+}
 void setBattleScriptActorFlag(BattleState& b,int selected,int key,bool value){
     if(std::uint32_t(selected)>=13)return;auto a=b.actor(unsigned(selected));
     if(std::uint32_t(key)&0x8000U){switch(key&0xfff){case 0:a.put8(0x62f,value);break;case 1:a.put8(0x630,value);break;case 2:a.put8(0x631,value);break;}return;}
@@ -264,6 +327,15 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             if(visuals.boostJump==845)work.state.scriptShake=[&b](bool active,unsigned x,unsigned y,unsigned frequency){setBattleScriptShake(b,active,x,y,frequency);};
             if(visuals.boostJump!=162&&visuals.dragoonJump!=822)work.state.scriptDamagePhase=[&b]{requestBattleScriptDamagePhase(b);};
             if(!visuals.boostJump&&!visuals.dragoonJump)work.state.scriptApplyPhase=[&b]{requestBattleScriptApplyPhase(b);};
+        }
+        if(visuals.steal) {
+            work.state.actorParameterRead=[&b,&persistent,base=std::move(work.state.actorParameterRead)](int slot,std::uint32_t key) {
+                const auto value=stealActorParameter(b,persistent,slot,key);
+                return value?value:base(slot,key);
+            };
+            work.state.scriptStealAttack=[&b,&persistent,money=visuals.money,addItem=visuals.addItem](int slot,int what) {
+                applyBattleScriptSteal(b,persistent,slot,what,money,addItem);
+            };
         }
         work.state.randomWord=[&persistent]{return persistent.random.word();};
         if(visuals.genericTargets){
