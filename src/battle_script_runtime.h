@@ -28,13 +28,18 @@ bool battleScriptActorFlag(const BattleState&,int selected,int key);
 std::int32_t battleScriptVariable(const BattleState&,int key);
 std::int32_t battleScriptOtherValue(const BattleState&,unsigned partySlots,FieldMoney*,int key);
 void setBattleScriptActorFlag(BattleState&,int selected,int key,bool);
-std::optional<std::int32_t> battleScriptActorParameter(const BattleState&,int selected,std::uint32_t key);
-void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,std::int32_t);
+std::optional<std::int32_t> battleScriptActorParameter(const BattleState&,int selected,std::uint32_t key,bool plainFields=true);
+void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,std::int32_t,bool plainFields=true);
+bool battleScriptScalarLegacyBoundary(const std::string&);
+bool battleScriptFormulaLegacyBoundary(const std::string&);
+bool battleScriptRecoveryFrame(const BattleState&,const BattleScriptBuffer&);
 struct BattleScriptVisualServices {
     FieldMoney* money=nullptr;
     bool steal=false;
     std::function<void(int,int)> addItem;
     bool retainOtherValueBoundary=false;
+    bool formulaAttack=false; // Scoped owner for ATTACK sub-op 4.
+    bool formulaRecovery=false; // The verified HP/MP recovery scripts share their presentation and damage phase.
     bool genericTargets=false; // Explicit contract owner; false retains the archived adapter.
     std::function<std::optional<unsigned>()> cursorEnemyTarget;
     int dragoonJump=0; // Exact ordinary Jump takeoff822 and landing823 frames.
@@ -47,6 +52,7 @@ struct BattleScriptVisualServices {
     bool scriptedRevival=false; // Explicitly enabled only for the admitted bank1/script202 frame.
     std::function<void(unsigned)> waitAnimation;
     bool actorFields=false; // Explicit live owner for the newly integrated raw fields/flag family.
+    bool retainScalarBoundary=false;
     bool partyAttack=false; // Explicit-target Attack child on an existing party action.
     bool retainEnemyMagicRequestBoundary=false;
     std::function<void(int,unsigned,bool)> animation;

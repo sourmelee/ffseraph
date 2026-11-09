@@ -1,5 +1,12 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.192 — battle-script formulas and actor stats
+
+Benediction and Clarity complete their original group recovery scripts.
+The [formula milestone](reports/bsc-formula-milestone-192.md) records
+their archived retries, HP and MP results, and corpus changes. Throw
+now reaches its item-value owner.
+
 ## Current 0.1.191 — static enemy Curse palette
 
 The player-cast Curse Debug stop now restores the static enemy palette

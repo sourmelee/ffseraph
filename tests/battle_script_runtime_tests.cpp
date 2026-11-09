@@ -334,6 +334,87 @@ void stealAttackAwards() {
         "A missing resolved target must retain the packet before awarding an earlier target");
     require(!game.random.used(),"The scripted attack leaf never rolls the steal chance");
 }
+void actorScalarBank() {
+    struct Probe {unsigned key,offset;bool writable=true;};
+    // Cross-check ffd.battle.bsc_exec._PLAIN and _SET_PLAIN independently of
+    // the installed field table. Patterned signed words expose aliasing.
+    const Probe probes[]{
+        {0,0x19c},{1,0x1a0},{2,0x28},{3,0x2c},{4,0x34},{5,0x30,false},{6,0x38},
+        {11,0x4c},{12,0x54},{13,0x58},{14,0x5c},{15,0x60},{16,0x64},{17,0x3c},
+        {18,0x40},{19,0x48},{20,0x44},{21,0x68},{22,0x148},{23,0x150},{24,0x138},
+        {25,0x140},{26,0x144},{27,0x14c},{50,0xa0,false},{51,0x14,false},
+        {53,0x174},{54,0xa4},{55,0x4,false},{100,0xc8},{101,0xd0},{102,0xcc},{103,0xd4}
+    };
+    for(const auto& probe:probes) for(int slot:{0,5}) {
+        auto b=image();
+        auto actor=b.actor(unsigned(slot));
+        actor.put32(probe.offset,0x88765432U+probe.key);
+        require(battleScriptActorParameter(b,slot,probe.key)==actor.i32(probe.offset),"Original actor scalar signed read");
+        if(probe.writable) {
+            for(std::int32_t value:{-77,29}) {
+                auto expected=b;
+                expected.actor(unsigned(slot)).put32(probe.offset,std::uint32_t(probe.key<100?std::max(0,value):value));
+                setBattleScriptActorParameter(b,slot,probe.key,value);
+                require(b.words==expected.words,"Scalar write must update only the original word and clamp by key");
+            }
+        } else {
+            const auto before=b.words;
+            unsupported([&]{setBattleScriptActorParameter(b,slot,probe.key,57);});
+            require(b.words==before,"Read-only or special callback leaves must keep the original guard");
+        }
+    }
+    auto b=image();
+    require(battleScriptActorParameter(b,-1,19)==0&&battleScriptActorParameter(b,13,22)==0,
+            "Invalid selection read must return zero");
+    require(!battleScriptActorParameter(b,4,19)&&!battleScriptActorParameter(b,0,52),
+            "Absent slot and persistent-member leaves retain their separate boundaries");
+    const auto before=b.words;
+    setBattleScriptActorParameter(b,-1,19,21);setBattleScriptActorParameter(b,13,22,21);
+    require(b.words==before,"Invalid selection writes must be ignored");
+    require(unsupported([&]{setBattleScriptActorParameter(b,4,19,21);}).find("write 19")!=std::string::npos
+            &&b.words==before,"Absent actor must retain the new scalar scope");
+    const auto code=script({
+        8,2,0,0,0,19,0,0,255,255,255,251,
+        8,3,0,0,0,9,0,2,0,0,0,19,
+        8,2,0,0,0,100,0,0,255,255,255,249,
+        8,3,0,0,0,10,0,2,0,0,0,100,0xff
+    });
+    BattlePersistentState persistent;BattleScriptVisualServices visuals;visuals.actorFields=true;
+    require(startNativeBattleScript(b,code,1,0,100,0),"Start actor scalar script");
+    BattleScriptRuntimeWork work;
+    require(!execNativeBattleScript(work,b,code,persistent,2,{}, {},{},visuals),"Actor scalar CALC must finish");
+    require(battleScriptVariable(b,9)==0&&battleScriptVariable(b,10)==-7
+            &&b.actor(0).i32(0x48)==0&&b.actor(0).i32(0xc8)==-7,
+            "Consecutive CALCs must read live clamped/signed actor words");
+}
+void formulaAttackOwner() {
+    // Restore 25% of each resolved target's max MP, with the rate in var5.
+    const auto code=script({0x6e,4,1,1,1,0,5,1,0,0,2,0,0,0,4,0xff});
+    auto b=image();auto v=b.view();BattlePersistentState persistent;BattleScriptRuntimeWork work;
+    v.put32(0x7e9c,2);v.put64(0x7ea0,battleActorHandle(0));v.put64(0x7ea8,battleActorHandle(5));
+    b.actor(0).put32(0x34,40);b.actor(5).put32(0x34,80);
+    b.actor(0).put32(0xd0,0);b.actor(5).put32(0xd0,0);v.put32(0x87cc+5*4,25);
+    require(startNativeBattleScript(b,code,0,5,0,0),"Formula script did not start");
+    v.put32(0x81dc,UINT32_MAX);
+    auto expected=b;auto final=expected.view();
+    expected.actor(0).put32(0xd0,10);expected.actor(5).put32(0xd0,20);
+    for(unsigned slot:{0U,5U}){auto a=expected.actor(slot);a.put32(0xbc,a.u32(0xbc)|0x29U);}
+    final.put32(0x81c0,UINT32_MAX);final.put32(0x81e4,255);
+    BattleScriptVisualServices services;services.formulaAttack=true;
+    require(!execNativeBattleScript(work,b,code,persistent,5,{},{},{},services)&&b.words==expected.words&&
+        work.trace.front().next==43&&work.trace.front().selectedAfter==-1&&!persistent.random.used(),
+        "Formula decodes indirect rate, reads each resolved actor, and retains selection");
+    const auto unrelated=script({0x6e,1,0,0,0,0,0,0xff});b=image();work={};
+    require(startNativeBattleScript(b,unrelated,0,5,0,0),"Unowned attack sub-op did not start");
+    require(unsupported([&]{execNativeBattleScript(work,b,unrelated,persistent,5,{},{},{},services);}).find(
+        "Opcode 110 has not been reconstructed")!=std::string::npos,"Formula leaves unrelated ATTACK boundaries intact");
+    const auto finish=script({0xff});b=image();work={};
+    require(startNativeBattleScript(b,finish,1,0,4,0),"Start finishing the scripted recovery");
+    b.view().put32(0x7df4,8);services.formulaRecovery=true;
+    require(!execNativeBattleScript(work,b,finish,persistent,5,{},{},{},services)&&
+        b.view().i32(0x81c0)==-1&&b.view().u32(0x7df4)==8,
+        "The native scheduler can retire the frame on the pass that queues a new effect wait");
+}
 void otherValueBank() {
     Bytes program;
     const auto calc=[&](unsigned bank,unsigned key,unsigned operation,unsigned sourceBank,unsigned value){
@@ -562,11 +643,11 @@ void retailVictoryByteSequence(const char* root) {
 int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
-        unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();otherValueBank();
-        topMessagesAndSecondarySound();truncatedPresentationInstructions();
+        unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
+        topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();
-        std::cout<<"15 grouped battle-script contracts, 0 failures; no new ARM vectors\n";
+        std::cout<<"17 grouped battle-script contracts, 0 failures; no new ARM vectors\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

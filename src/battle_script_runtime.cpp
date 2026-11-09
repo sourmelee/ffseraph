@@ -1,6 +1,7 @@
 #include "battle_script_runtime.h"
 #include "battle_action_request.h"
 #include "battle_message.h"
+#include "battle_script_formula.h"
 #include "battle_script_revival.h"
 #include "battle_script_physical.h"
 #include "battle_spells.h"
@@ -16,6 +17,25 @@ namespace {
 constexpr unsigned frameBase=0x81cc,frameSize=0x2c;
 constexpr std::array<unsigned,10> statusOffsets={0xb4,0xb8,0x70,0x74,0x78,0x7c,0x84,0x1a4,0x1a8,0x94};
 constexpr std::array<unsigned,4> byteFlagOffsets={0x6e0c,0x6e7b,0x6e7c,0x6e7d};
+struct ActorScalarField {
+    std::uint32_t key;
+    unsigned offset;
+    bool writable=true;
+};
+// Original BSC_GetParamValue / BSC_SetParamValue plain BTLACT leaves.
+// HP and row writes have owner callbacks. The enemy and slot words are read-only.
+constexpr ActorScalarField actorScalarFields[]{
+    {0,0x19c},{1,0x1a0},{2,0x28},{3,0x2c},{4,0x34},{5,0x30,false},{6,0x38},
+    {11,0x4c},{12,0x54},{13,0x58},{14,0x5c},{15,0x60},{16,0x64},
+    {17,0x3c},{18,0x40},{19,0x48},{20,0x44},{21,0x68},
+    {22,0x148},{23,0x150},{24,0x138},{25,0x140},{26,0x144},{27,0x14c},
+    {50,0xa0,false},{51,0x14,false},{53,0x174},{54,0xa4},{55,0x4,false},
+    {100,0xc8},{101,0xd0},{102,0xcc},{103,0xd4}
+};
+const ActorScalarField* actorScalarField(std::uint32_t key) {
+    for(const auto& field:actorScalarFields) if(field.key==key)return &field;
+    return nullptr;
+}
 // BSC_GetOtherValue / BSC_SetOtherValue. The stolen item and gil are in
 // reverse order in memory. The read-only cases below never write these words.
 unsigned otherValueOffset(std::uint32_t key) {
@@ -141,7 +161,7 @@ void setActorFlag(BattleState& b,int selected,int key,bool value) {
     if(selected<0 || selected>=13) return;
     (void)actorFlag(b,selected,key);b.actor(unsigned(selected)).put8(0x62f,value);
 }
-State snapshot(BattleState& b,unsigned partySlots,int top,bool actorFields) {
+State snapshot(BattleState& b,unsigned partySlots,int top,bool actorFields,bool retainScalarBoundary) {
     if(partySlots>5) throw Unsupported("Native BSC party partition exceeds original five slots");
     const auto v=b.view();const unsigned at=frameBase+frameSize*unsigned(top);State s;
     s.rosterKnown=true;s.partySize=partySlots;
@@ -168,12 +188,14 @@ State snapshot(BattleState& b,unsigned partySlots,int top,bool actorFields) {
     }
     s.actorFlagRead=[&b,actorFields](int selected,int key) {return actorFields?battleScriptActorFlag(b,selected,key):actorFlag(b,selected,key);};
     s.actorFlagWrite=[&b,actorFields](int selected,int key,bool value) {if(actorFields)setBattleScriptActorFlag(b,selected,key,value);else setActorFlag(b,selected,key,value);};
-    s.actorParameterRead=[&b,actorFields](int selected,std::uint32_t key)->std::optional<std::int32_t> {
+    s.actorParameterRead=[&b,actorFields,retainScalarBoundary](int selected,std::uint32_t key)->std::optional<std::int32_t> {
         // Original BSC_GetParamValue source92882..92884 and frozen key table:
         // key0 is the selected actor's turn count, not a life-stat value.
-        if(actorFields||key==0)return battleScriptActorParameter(b,selected,key);return {};
+        if(actorFields||key==0)return battleScriptActorParameter(b,selected,key,!retainScalarBoundary);return {};
     };
-    if(actorFields)s.actorParameterWrite=[&b](int selected,std::uint32_t key,std::int32_t value){setBattleScriptActorParameter(b,selected,key,value);};
+    if(actorFields)s.actorParameterWrite=[&b,retainScalarBoundary](int selected,std::uint32_t key,std::int32_t value){
+        setBattleScriptActorParameter(b,selected,key,value,!retainScalarBoundary);
+    };
     return s;
 }
 void sync(const State& s,const State& before,BattleState& b,unsigned at) {
@@ -226,14 +248,44 @@ void setBattleScriptActorFlag(BattleState& b,int selected,int key,bool value){
     const auto bank=key&0xf000;if(bank!=0x1000&&bank!=0x2000&&bank!=0x3000)return;
     const unsigned off=bank==0x1000?0xb8:bank==0x2000?0xbc:0xc0;const auto mask=1U<<(key&31);a.put32(off,value?a.u32(off)|mask:a.u32(off)&~mask);
 }
-std::optional<std::int32_t> battleScriptActorParameter(const BattleState& b,int selected,std::uint32_t key){
+std::optional<std::int32_t> battleScriptActorParameter(const BattleState& b,int selected,std::uint32_t key,bool plainFields){
     if(std::uint32_t(selected)>=13)return 0;const auto a=b.actor(unsigned(selected));
-    if(key==0)return a.i32(0x19c);if(key>=200&&key<244)return a.i32(0x1b0+4*(key-200));return {};
+    if(key==0)return a.i32(0x19c);
+    if(key>=200&&key<244)return a.i32(0x1b0+4*(key-200));
+    if(plainFields&&a.u8(0))if(const auto* field=actorScalarField(key))return a.i32(field->offset);
+    return {};
 }
-void setBattleScriptActorParameter(BattleState& b,int selected,std::uint32_t key,std::int32_t value){
+void setBattleScriptActorParameter(BattleState& b,int selected,std::uint32_t key,std::int32_t value,bool plainFields){
     if(std::uint32_t(selected)>=13)return;
-    if(key<200||key>=244)throw Unsupported("Native BSC actor parameter write "+std::to_string(key)+" requires its original handler");
-    b.actor(unsigned(selected)).put32(0x1b0+4*(key-200),value);
+    auto a=b.actor(unsigned(selected));
+    if(key>=200&&key<244){a.put32(0x1b0+4*(key-200),std::uint32_t(value));return;}
+    if(const auto* field=actorScalarField(key);plainFields&&a.u8(0)&&field&&field->writable){
+        a.put32(field->offset,std::uint32_t(key<100?std::max(0,value):value));return;
+    }
+    throw Unsupported("Native BSC actor parameter write "+std::to_string(key)+" requires its original handler");
+}
+bool battleScriptScalarLegacyBoundary(const std::string& reason){
+    if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
+    for(const auto& field:actorScalarFields){
+        const auto key=std::to_string(field.key);
+        if((field.key==1||field.key>10)&&reason.find(": Actor parameter "+key+": formation ")!=std::string::npos)return true;
+        if(field.writable&&reason.find(": Native BSC actor parameter write "+key+" requires its original handler: formation ")!=std::string::npos)return true;
+    }
+    return false;
+}
+bool battleScriptFormulaLegacyBoundary(const std::string& reason){
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=110 ")!=std::string::npos&&reason.find(": Opcode 110 has not been reconstructed: formation ")!=std::string::npos;
+}
+bool battleScriptRecoveryFrame(const BattleState& b,const BattleScriptBuffer& script){
+    const auto v=b.view();const int top=v.i32(0x81c0);
+    if(top<0||top>=32||!script.references||script.bytes.data.empty())return false;
+    const unsigned at=frameBase+frameSize*unsigned(top);
+    if(v.u32(at)!=1||v.i32(at+4)!=4)return false;
+    const auto pc=v.u32(at+0x14);
+    for(unsigned id:{835,838})
+        if(pc>=mainEntry(script.bytes,1,id).record+8&&pc<mainEntry(script.bytes,1,id+1).record)return true;
+    return false;
 }
 bool startNativeBattleScript(BattleState& b,const BattleScriptBuffer& script,unsigned bank,
     unsigned actor,int mode,int id,const std::function<void(const char*)>& record) {
@@ -277,7 +329,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         work.top=top;work.sequence=v.i32(at+8);work.cursor=v.u32(at+0x14);
         if(!work.cursor) return false;
         const auto bounds=section(script.bytes,v.u32(at));
-        work.state=snapshot(b,partySlots,top,visuals.actorFields);
+        work.state=snapshot(b,partySlots,top,visuals.actorFields,visuals.retainScalarBoundary);
         work.state.externalValueRead=[&b,partySlots,money=visuals.money](unsigned bank,std::uint32_t key)->std::optional<std::int32_t>{
             if(bank!=6)return {};
             return otherValue(b,partySlots,money,key);
@@ -304,8 +356,8 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         };
         if(visuals.scriptedRevival||visuals.scriptedPhysical||visuals.scriptedStrikes||visuals.boostJump||visuals.dragoonJump){
             if(visuals.scriptedRevival){
-            work.state.actorParameterRead=[&b](int k,std::uint32_t key)->std::optional<std::int32_t>{if(std::uint32_t(k)>=13)return 0;if(key==5)return b.actor(unsigned(k)).i32(0x30);return battleScriptActorParameter(b,k,key);};
-            work.state.actorParameterWrite=[&b,wait=visuals.waitAnimation](int k,std::uint32_t key,std::int32_t value){if(key==5)setBattleScriptRevivalHP(b,k,value,wait);else setBattleScriptActorParameter(b,k,key,value);};
+            work.state.actorParameterRead=[&b,plain=!visuals.retainScalarBoundary](int k,std::uint32_t key)->std::optional<std::int32_t>{if(std::uint32_t(k)>=13)return 0;if(key==5)return b.actor(unsigned(k)).i32(0x30);return battleScriptActorParameter(b,k,key,plain);};
+            work.state.actorParameterWrite=[&b,wait=visuals.waitAnimation,plain=!visuals.retainScalarBoundary](int k,std::uint32_t key,std::int32_t value){if(key==5)setBattleScriptRevivalHP(b,k,value,wait);else setBattleScriptActorParameter(b,k,key,value,plain);};
             work.state.targetSave=[&b](unsigned index){saveBattleScriptTargets(b,index);};
             work.state.targetLoad=[&b,&work](unsigned index){loadBattleScriptTargets(b,index);work.state.targetSlots=std::vector<int>{};const auto v=b.view();for(int i=0;i<v.i32(0x7e9c);++i){const auto h=v.u64(0x7ea0+8*unsigned(i));work.state.targetSlots->push_back(h?battleActorSlot(h).value():-1);}};
             }
@@ -336,6 +388,19 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             work.state.scriptStealAttack=[&b,&persistent,money=visuals.money,addItem=visuals.addItem](int slot,int what) {
                 applyBattleScriptSteal(b,persistent,slot,what,money,addItem);
             };
+        }
+        if(visuals.formulaAttack){
+            work.state.scriptFormulaAttack=[&b,&persistent](int selected,const BattleScriptFormula& formula,
+                const std::function<std::int32_t(int)>& value){
+                applyBattleScriptFormula(b,persistent.random,selected,formula,value);
+            };
+        }
+        if(visuals.formulaRecovery){
+            // DamageActionExec can set a wait after BattleMain's IsBtlWait.
+            // The scheduler may still resume the script during that pass.
+            work.state.schedulerOwnsPending=true;
+            work.state.paletteEffect=visuals.paletteEffect;
+            work.state.scriptDamagePhase=[&b]{requestBattleScriptDamagePhase(b);};
         }
         work.state.randomWord=[&persistent]{return persistent.random.word();};
         if(visuals.genericTargets){

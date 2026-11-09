@@ -1320,6 +1320,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.waitAnimation=[this](unsigned slot){setBattleWaitAnimation(battle,battle.actor(slot),battleModels.at(slot),resources.palette.controllers,retainStaticCursePalette());};
                         visuals.money=scene.money?&*scene.money:nullptr;
                         visuals.steal=!battleScriptStealLegacyBoundary(legacyBoundaryValidation_);
+                        visuals.retainScalarBoundary=battleScriptScalarLegacyBoundary(legacyBoundaryValidation_);
+                        visuals.formulaAttack=!visuals.retainScalarBoundary&&!battleScriptFormulaLegacyBoundary(legacyBoundaryValidation_);
+                        visuals.formulaRecovery=visuals.formulaAttack&&battleScriptRecoveryFrame(battle,battleScene.script);
                         if(banks.inventory)visuals.addItem=scene.addItem;
                         if(!battleScriptMessageLegacyBoundary(legacyBoundaryValidation_)){
                             visuals.topMessageText=[this](int id){

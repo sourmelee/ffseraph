@@ -232,6 +232,7 @@ struct Actor {
 // Recovered enemy life-stat initialization only; not a complete battle actor.
 Actor enemyVitals(int slot, int id, const Monster&, std::uint8_t formationFlags);
 std::int32_t actorParameter(const Actor&, std::uint32_t key);
+struct BattleScriptFormula;
 struct State {
     // BSC_Get/SetValue type 3: +0x87cc, within InitBattleScript's 0x280 clear.
     std::array<std::int32_t, 128> variables{};
@@ -240,6 +241,7 @@ struct State {
     int ownerSlot = -1, selectedSlot = -1;
     bool rosterKnown = false;
     std::uint32_t pending = 0; // +0x7df4, NOT a frame countdown
+    bool schedulerOwnsPending=false;
     int waitAmount = 0;        // +0x7df8; scheduler decoded upstream, not integrated here
     std::optional<std::uint32_t> controlFlags; // +0x7dec, InitBtl clears this word
     // Bank5 byte flags 0x8000..0x8003: +0x6e0c/+0x6e7b/+0x6e7c/+0x6e7d.
@@ -275,6 +277,7 @@ struct State {
     std::function<void(int,unsigned,unsigned,int)> attackModifiers;
     std::function<void(int)> clearAttackModifiers;
     std::function<void(int,int,int)> scriptMagicAttack;
+    std::function<void(int,const BattleScriptFormula&,const std::function<std::int32_t(int)>&)> scriptFormulaAttack;
     std::function<void(int,int)> scriptStealAttack;
     std::function<void(int,int,unsigned,unsigned,int,bool)> scriptPhysicalAttack;
     std::function<void(bool,unsigned,int,unsigned)> scriptImpact;
@@ -328,7 +331,7 @@ private:
     bool finished_ = false;
     void require(std::size_t at, std::size_t count) const;
     std::size_t branch(std::size_t operand) const;
-    std::int32_t value(State&, unsigned type, std::uint32_t key) const;
+    std::int32_t value(State&, unsigned type, std::uint32_t key, std::optional<int> selected={}) const;
     int findActor(const State&, unsigned kind, int id) const;
     bool flag(const State&, unsigned kind, int key) const;
     void setFlag(State&, unsigned kind, int key, bool) const;

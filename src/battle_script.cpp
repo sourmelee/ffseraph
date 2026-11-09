@@ -1,4 +1,5 @@
 #include "seraph.h"
+#include "battle_script_formula.h"
 #include <algorithm>
 
 namespace seraph {
@@ -52,13 +53,14 @@ std::size_t ScriptMachine::branch(std::size_t operand) const {
     auto target=delta<0 ? operand-std::size_t(-delta) : operand+std::size_t(delta);
     require(target,1); return target;
 }
-std::int32_t ScriptMachine::value(State& s, unsigned type, std::uint32_t key) const {
+std::int32_t ScriptMachine::value(State& s, unsigned type, std::uint32_t key, std::optional<int> selected) const {
     if (type==0) return signed32(key);
     if (type==2) {
         if(!s.rosterKnown) throw Unsupported("Actor parameter read requires an explicit roster");
-        if(s.selectedSlot<0 || s.selectedSlot>=13) return 0; // BSC_GetValue invalid-selection guard
-        if(s.actorParameterRead) if(const auto value=s.actorParameterRead(s.selectedSlot,key)) return *value;
-        for(const auto& actor:s.actors) if(actor.slot==s.selectedSlot) return actorParameter(actor,key);
+        const int slot=selected.value_or(s.selectedSlot);
+        if(slot<0 || slot>=13) return 0; // BSC_GetValue invalid-selection guard
+        if(s.actorParameterRead) if(const auto value=s.actorParameterRead(slot,key)) return *value;
+        for(const auto& actor:s.actors) if(actor.slot==slot) return actorParameter(actor,key);
         throw Unsupported("Selected actor slot has not been reconstructed");
     }
     if (type==3) {
@@ -125,7 +127,7 @@ void ScriptMachine::setFlag(State& s,unsigned kind,int key,bool value) const {
 Step ScriptMachine::step(State& s) {
     if (finished_) throw std::runtime_error("Cannot step a completed script");
     if(s.schedulerTransition) throw Unsupported("Battle phase transition requires the original scheduler");
-    if (s.pending) throw Unsupported("Pending battle wait requires the original scheduler");
+    if (s.pending&&!s.schedulerOwnsPending) throw Unsupported("Pending battle wait requires the original scheduler");
     if (s.actionQueued) throw Unsupported("Queued battle action requires the action executor");
     require(pc_,1);
     const auto p=pc_; auto op=bytes_.u8(p);
@@ -273,11 +275,22 @@ Step ScriptMachine::step(State& s) {
         if(op==0x6f){require(p,4);s.scriptPower(s.selectedSlot,bytes_.u8(p+1)==1?value(s,3,std::uint32_t(bytes_.sbe16(p+2))):bytes_.sbe16(p+2));out.next=p+4;}else s.scriptPower(s.selectedSlot,100);
         out.detail="original selected attack power";break;
     case 0x6e:{
-        if(!s.scriptMagicAttack&&!s.scriptPhysicalAttack&&(!s.scriptStealAttack||p+1>=end_||bytes_.u8(p+1)!=5))
+        const bool formula=p+1<end_&&bytes_.u8(p+1)==4&&s.scriptFormulaAttack;
+        if(!s.scriptMagicAttack&&!s.scriptPhysicalAttack&&(!s.scriptStealAttack||p+1>=end_||bytes_.u8(p+1)!=5)&&!formula)
             throw Unsupported("Opcode 110 has not been reconstructed");
         require(p,7);const auto sub=bytes_.u8(p+1);const int power=bytes_.u8(p+4)==1?value(s,3,std::uint32_t(bytes_.sbe16(p+5))):bytes_.sbe16(p+5);
         if(sub==0&&s.scriptPhysicalAttack){require(p,11);if(std::uint32_t(s.selectedSlot)<13)s.scriptPhysicalAttack(s.selectedSlot,power,bytes_.u8(p+7),bytes_.u8(p+8),bytes_.sbe16(p+9),bytes_.u8(p+2)!=0);out.next=p+11;}
         else if(sub==3&&s.scriptMagicAttack){require(p,9);const int id=bytes_.sbe16(p+7);if(std::uint32_t(s.selectedSlot)<13&&id>0)s.scriptMagicAttack(s.selectedSlot,id,power);out.next=p+9;}
+        else if(formula){
+            out.next=p+15;require(out.next,1);
+            const auto spread=[&](std::size_t at){const int raw=bytes_.u8(at);return raw<128?raw:raw-256;};
+            const BattleScriptFormula attack{power,bytes_.u8(p+7),spread(p+8),spread(p+9),bytes_.u8(p+2)!=0};
+            const bool useTarget=bytes_.u8(p+3)!=0;
+            const auto bank=bytes_.u8(p+10);const auto key=bytes_.be32(p+11);
+            s.scriptFormulaAttack(s.selectedSlot,attack,[&](int target){
+                return value(s,bank,key,useTarget?target:s.selectedSlot);
+            });
+        }
         else if(sub==5&&s.scriptStealAttack){
             require(p,9);require(p+9,1);
             const int what=bytes_.sbe16(p+7);
