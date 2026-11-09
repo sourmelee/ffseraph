@@ -71,10 +71,19 @@ void guardedScopes() {
         bool refused=false;try {scene.apply({{0,0,0},0x43,args});} catch(const Unsupported&) {refused=true;}
         require(refused && work==before,"timed oblique boundary mutated state");
     }
-    for(int selector:{2,4,8,16,32,128,512,0x43,0x103}) {
+    for(int selector:{2,4,8,16,32,128,0x43,0x103}) {
         bool refused=false;try {scene.apply({{0,0,0},0x64,{selector,0}});} catch(const Unsupported&) {refused=true;}
         require(refused && map.scriptFlags==0xdeadbeef && map.optionDc33,"unsupported map flag owner mutated state");
     }
+    scene.view.retainLegacyOverheadBoundary=true;
+    bool refused=false;try {scene.apply({{0,0,0},0x64,{0x200,0}});} catch(const Unsupported&) {refused=true;}
+    require(refused&&scene.view.legacyOverheadBoundaryEncountered&&map.scriptFlags==0xdeadbeef,
+        "archived map event-start gate retains its failure without a store");
+    scene.view.retainLegacyOverheadBoundary=false;
+    require(scene.apply({{0,0,0},0x64,{0x200,0}})&&map.scriptFlags==(0xdeadbeefU&~0x2000U)&&map.optionDc33,
+        "event-start gate clears only its original bit");
+    require(scene.apply({{0,0,0},0x64,{0x200,0x2000}})&&map.scriptFlags==0xdeadbeef&&map.optionDc33,
+        "event-start gate sets only its original bit");
 }
 void integration() {
     auto c=constants();FieldSceneServices scene(c);FieldBanks banks(0);FieldResources r([](const auto&,int,int){return FieldImage{{1,1,{1,2,3,255}},{},{},{}};});
