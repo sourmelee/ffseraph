@@ -10,6 +10,14 @@ inline constexpr const char* battleScriptOtherValueLegacyReason=": BSC_SetValue 
 inline bool battleScriptCastLegacyBoundary(const std::string& reason) {
     return reason.find(": Script ATTACK magic requires its native damage payload owner: formation ")!=std::string::npos;
 }
+// Archived stops at ATTACK sub-operations 1 / 2 (ATK_MAGIC), owned from 0.1.208.
+inline bool battleScriptNormalMagicLegacyBoundary(const std::string& reason) {
+    return reason.find(": Battle script ATTACK sub-operation requires its native owner: formation ")!=std::string::npos;
+}
+// Archived stops at value bank 1 (actor script words), owned from 0.1.208.
+inline bool battleScriptActorVariableLegacyBoundary(const std::string& reason) {
+    return reason.find(": BSC_SetValue type 1: formation ")!=std::string::npos||reason.find(": BSC_GetValue type 1 key ")!=std::string::npos;
+}
 inline bool battleScriptMoveLegacyBoundary(const std::string& reason) {
     if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
     for(const int opcode:{50,51,80,230}) {
@@ -50,9 +58,9 @@ bool battleScriptRecoveryFrame(const BattleState&,const BattleScriptBuffer&);
 bool battleScriptEscapeFrame(const BattleState&,const BattleScriptBuffer&);
 bool battleScriptEscapeLegacyBoundary(const std::string&);
 // Audited bank-1 action scripts that use the shared physical, magic and visual owners.
-// 48, 92, 95, 111 and 145 were admitted in 0.1.204, 40 more in 0.1.207 and 86, 89, 97, 101, 127, 134, 148, 175, 177,
+// 48, 92, 95, 111 and 145 were admitted in 0.1.204, 40 more in 0.1.207 and 86, 89, 90, 97, 101, 110, 114, 121, 127, 134, 148, 165, 175, 177,
 // 184, 188 and 193 in 0.1.208 (reports/player-abilities-milestone-207.md, -208.md).
-inline constexpr std::array<unsigned,57> sharedBattleActionScripts{47,48,83,84,85,86,88,89,91,92,94,95,96,97,98,101,107,109,111,112,113,116,127,129,134,135,136,137,138,139,140,141,142,143,144,145,146,148,149,150,151,166,170,172,173,175,177,178,180,181,184,188,193,194,195,198,201};
+inline constexpr std::array<unsigned,62> sharedBattleActionScripts{47,48,83,84,85,86,88,89,90,91,92,94,95,96,97,98,101,107,109,110,111,112,113,114,116,121,127,129,134,135,136,137,138,139,140,141,142,143,144,145,146,148,149,150,151,165,166,170,172,173,175,177,178,180,181,184,188,193,194,195,198,201};
 bool battleSharedActionScriptFrame(const BattleState&,const BattleScriptBuffer&);
 struct BattleScriptVisualServices {
     FieldMoney* money=nullptr;
@@ -63,6 +71,8 @@ struct BattleScriptVisualServices {
     bool formulaRecovery=false; // The verified HP/MP recovery scripts share their presentation and damage phase.
     bool scriptEscape=false; // Native battle start flags and phase-5 transition.
     bool sharedAction=false;
+    bool actorVariables=false; // Value bank 1; false retains the archived value-bank boundaries.
+    bool normalMagic=false; // ATTACK sub-ops 1 / 2; false retains the archived sub-operation boundary.
     bool castPayloads=false; // ATK_CAST payloads from every owned spell family; false retains the archived HP-only boundary.
     bool genericTargets=false; // Explicit contract owner; false retains the archived adapter.
     std::function<std::optional<unsigned>()> cursorEnemyTarget;

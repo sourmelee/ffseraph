@@ -359,6 +359,10 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             if(bank!=6)return {};
             return otherValue(b,partySlots,money,key);
         };
+        if(visuals.actorVariables){
+            work.state.actorVariableRead=[&b](int k,std::uint32_t key){return b.actor(unsigned(k)).i32(0x270+4*key);};
+            work.state.actorVariableWrite=[&b](int k,std::uint32_t key,std::int32_t value){b.actor(unsigned(k)).put32(0x270+4*key,std::uint32_t(value));};
+        }
         work.state.otherValueWrite=[&b,money=visuals.money](std::uint32_t key,std::int32_t value) {
             if(key==0)wallet(money)=std::clamp(value,0,99999999);
             else if(const auto offset=otherValueOffset(key))b.view().put32(offset,std::uint32_t(value));
@@ -393,6 +397,8 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             else if(visuals.scriptedStrikes==161)work.state.scriptMagicAttack=[&b,&persistent](int k,int id,int power){applyBattleScriptPiercingAttack(b,persistent,unsigned(k),id,power);};
             else if(visuals.scriptedPhysical==158)work.state.scriptMagicAttack=[&b,&persistent](int k,int id,int power){applyBattleScriptThunderAttack(b,persistent,unsigned(k),id,power);};
             else if(visuals.sharedAction)work.state.scriptMagicAttack=[&b,&persistent,families=visuals.castPayloads](int k,int id,int power){applyBattleScriptMagicAttack(b,persistent,unsigned(k),id,power,families);};
+            if(visuals.sharedAction&&visuals.normalMagic)work.state.scriptNormalMagicAttack=[&b,&persistent](int k,bool useInt,bool heal,int power,int base,unsigned element,unsigned race,int status){
+                applyBattleScriptNormalMagicAttack(b,persistent,k,useInt,heal,power,base,element,race,status);};
             if(visuals.sharedAction||visuals.scriptedPhysical||visuals.boostJump==845||visuals.dragoonJump==823){
                 work.state.scriptPhysicalAttack=[&b,&persistent](int k,int power,unsigned element,unsigned race,int status,bool heal){applyBattleScriptPhysicalAttack(b,persistent,k,power,element,race,status,heal);};
             }

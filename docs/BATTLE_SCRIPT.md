@@ -177,7 +177,17 @@ plain payload shape: no effect or plain HP damage / healing (mode 1 or 2, no
 drain), no special code, status mode 0 or 1, any timed statuses. Those go
 through `scriptPayloadDamage`, a direct port of `SetMagicDamage` for that shape
 (FFOracle `ffd/battle/magic.py`). `tests/fixtures/script_payload_arm.txt` holds
-1428 original `SetActionMagicAttack` runs over the 34 retail payload records;
+1554 original `SetActionMagicAttack` runs over the 37 retail payload records;
 confidence HIGH. `SetActionMagicAttack` leaves the payload id in `+0x46c`, so
 the parent cast's steps 100 / 101 run with it and read no record field
 (MEDIUM, decompile). Status: `reports/player-abilities-milestone-208.md`.
+
+ATTACK sub-operations 1 (INT) and 2 (MND), 14 bytes: sub, heal flag, p3, power
+indirection, s16 power, base indirection, s16 base, element, race, s16 status.
+They set `+0xa8 / +0xac / +0xb0` and the attack status bits, run
+`SetTargetNormalMagicAttack` over the resolved targets and reset them
+(`applyBattleScriptNormalMagicAttack`; 312 original images in
+`tests/fixtures/script_magic_arm.txt`, HIGH). Value bank 1 reads and writes
+the selected actor's script words `+0x270 + 4k`, k < 16 (the next field,
+`+0x2b0`, is the command count); HIGH for the mapping (FFOracle value-bank
+table), the k < 16 bound is this engine's own guard.

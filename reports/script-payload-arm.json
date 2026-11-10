@@ -17,6 +17,8 @@
     29,
     35,
     44,
+    47,
+    48,
     61,
     71,
     72,
@@ -29,22 +31,23 @@
     193,
     195,
     212,
+    220,
     229,
     334,
     350,
     390,
     426
   ],
-  "profiles": 1428,
+  "profiles": 1554,
   "null_hits": 0,
   "observed_stubs": {
-    "_ZN9GameClass10GetMgcDataEi": 3094,
-    "_Z7GetRandv": 1049
+    "_ZN9GameClass10GetMgcDataEi": 3455,
+    "_Z7GetRandv": 1228
   },
   "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
   "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
-  "exporter_sha256": "07bd51178c038ee66bd4a4161d373aa79a0dd52ba02ded5093d818e208871238",
-  "fixture_sha256": "7f9896a4b6efa0a8c5c7e01e61eefe86872547700fdaf4dc18fa32bb0ea4dd8f",
+  "exporter_sha256": "15e48db358127dd9bea368691bae6252a2bbce3893a36c620dc650ee92600814",
+  "fixture_sha256": "795840a69dd4104fd67d43e5a4ea34d3a6770a68262b429a6b8ca6ebdf5b4216",
   "scope": "BattleClass::SetActionMagicAttack on synthetic original-layout actors with the retail magic record of every ATK_CAST payload used by player action scripts: whole battle image, RNG draws and ordered animation requests.",
   "seams": [
     "One or two chosen targets; hit, miss, sure hit, immunity, existing status, KO, Float, Reflect, boss, undead and petrified targets.",

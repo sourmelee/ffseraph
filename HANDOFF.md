@@ -3,14 +3,15 @@
 ## Current 0.1.208 — scripted cast payloads, back-attack effects
 
 Back-attack battles draw their effects (mirrored scene matrix). ATK_CAST owns
-all 34 payload records of player action scripts against 1428 original ARM
-images; lowered factors (timed 7 / 9 / 11) have setter, interval and palette
-owners. 52 of 97 stopping player abilities complete. The
-[milestone](reports/player-abilities-milestone-208.md) lists the 45 left; the
-ARM exporters (`tools/export_script_payload_arm.py`,
+the 37 payload records of player action scripts against 1554 original ARM
+images; ATK_MAGIC (sub-ops 1 / 2) and value bank 1 are in; lowered factors
+(timed 7 / 9 / 11) have setter, interval and palette owners. 57 of 97
+stopping player abilities complete. The
+[milestone](reports/player-abilities-milestone-208.md) lists the 40 left; the
+ARM exporters (`tools/export_script_payload_arm.py`, `export_script_magic_arm.py`,
 `export_factor_down_arm.py`, `export_factor_down_palette_arm.py`) also run on
 Linux with a pip-installed Unicorn. Next unlocks by size: spell families
-without a script owner (15), `0xfa` EVENT_START (12), ATK_MAGIC sub-ops (6).
+without a script owner (15), `0xfa` EVENT_START (12), effect layers (4).
 
 ## Current 0.1.207 — player abilities, Tent, native saves
 

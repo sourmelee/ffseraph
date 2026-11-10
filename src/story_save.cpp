@@ -460,13 +460,23 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
             "Legacy timed status boundary has no failed tick");
         legacyInputBoundary_=true;
     }
+    if(versionUpgrade_ && battleScriptActorVariableLegacyBoundary(checkpoint_.boundary)) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
+            "Legacy BSC actor variable boundary has no failed tick");
+        legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && battleScriptNormalMagicLegacyBoundary(checkpoint_.boundary)) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
+            "Legacy scripted magic attack boundary has no failed tick");
+        legacyInputBoundary_=true;
+    }
     if(versionUpgrade_ && battleScriptCastLegacyBoundary(checkpoint_.boundary)) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy scripted cast payload boundary has no failed tick");
         legacyInputBoundary_=true;
     }
     bool sharedScriptBoundary=false;
-    for(int id:{47,83,84,85,87,91,97,98,100,105,108,109,111,114,116,133,134,136,137,138,139,140,141,142,143,144,145,146,148,150,151,152,153,169,171,172,176,177,178,180,181,183,184,186,188,193,194,196,200,221,223,224})sharedScriptBoundary|=checkpoint_.boundary.rfind(
+    for(int id:{47,83,84,85,87,91,97,98,100,105,108,109,110,111,113,114,116,122,133,134,136,137,138,139,140,141,142,143,144,145,146,148,150,151,152,153,165,169,171,172,176,177,178,180,181,183,184,186,188,193,194,196,200,220,221,223,224})sharedScriptBoundary|=checkpoint_.boundary.rfind(
         "BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
     if(versionUpgrade_&&sharedScriptBoundary){
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy scripted ability has no failed tick");legacyInputBoundary_=true;

@@ -5,19 +5,23 @@
 - Fix "Mirrored battle effect canvas is not connected": in a back attack,
   effects are drawn inside the same mirrored scene matrix as the actors.
 - ATK_CAST owns every payload record a player action script casts, through a
-  generic `SetMagicDamage` for plain HP, status and timed records. 1428
+  generic `SetMagicDamage` for plain HP, status and timed records. 1554
   original ARM images match, including the payloads admitted in 0.1.207.
+- Add ATTACK sub-operations 1 / 2 (ATK_MAGIC; 312 original ARM images) and
+  value bank 1, the per-actor script words.
 - Add the lowered factors (timed statuses 7, 9, 11): setter, interval pass
   and status palette, each against original ARM vectors. The status palette
   also owns the state / act events (state bits 26 and 3, act bit 2).
 - The parent cast finishes its apply / return steps with the payload id that
   ATK_CAST leaves behind.
-- 12 more abilities complete (52 of 97): Enrage, Last Resort, Lancet,
-  Wonder Step, Trance, Attack: Vitals, Capoeira, Grand Delta, Meltdown,
-  Malediction, Shock, Pommel. See
-  `reports/player-abilities-milestone-208.md` for the 45 that remain.
+- 17 more abilities complete (57 of 97): Enrage, Last Resort, Lancet, Lotus
+  Strike, Vacuum Wave, Runic Requiem, Wonder Step, Trance, Attack: Vitals,
+  Steal Hearts, Capoeira, Grand Delta, Meltdown, Malediction, Shock, Charge,
+  Pommel. See `reports/player-abilities-milestone-208.md` for the 40 that
+  remain.
 - New tests: `mirrored_effect_canvas`, `script_payload_contracts`,
-  `factor_down_contracts`, `factor_down_palette_contracts`.
+  `script_magic_contracts`, `factor_down_contracts`,
+  `factor_down_palette_contracts`.
 
 ## 0.1.207 — 2026-11-10: player abilities
 

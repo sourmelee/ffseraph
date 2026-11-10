@@ -606,6 +606,51 @@ void applyBattleScriptMagicAttack(BattleState& b,BattlePersistentState& g,unsign
     if(!owned)throw Unsupported("Script ATTACK magic requires its native damage payload owner");
     resolveScriptMagicAttack(b,g,k,id,power,payloadRecord);
 }
+namespace {
+// CalcNormalMagicAttackDmg (FFOracle ffd/battle/magic.py; original ARM images in
+// tests/fixtures/script_magic_arm.txt): a stat-scaled hit of fixed base power with the
+// element / race masks the ATTACK operands left in +0xac / +0xb0.
+int normalMagicAttackDamage(BattleState& b,BattlePersistentState& g,unsigned k,unsigned n,bool useInt,int base){
+    auto a=b.actor(k);const auto t=b.actor(n);
+    if(a.u8(0x631))return word(std::int64_t(t.i32(0x30))-1);
+    if(a.u8(0x154))return a.i32(0x158);
+    const int stat=battleCharacterParam(b,a,4,useInt?3:4);
+    const int mult=a.i32(0x14)==0?word(std::int64_t(mul(word(std::int64_t(battleCharacterParam(b,a,0,0))+mul(stat,2)),64)/9)+64):mul(std::max(stat,1),16);
+    const auto raceMask=a.u32(0xb0);const int e=calcBattleElementPoint(b,n,a.u32(0xac),true);
+    int d=mul(base,64);
+    if(!(a.u32(0xc0)&0x2000000U))d=word(std::int64_t(g.random.rand(std::max(128,d/20)))+d);
+    d=mul(d,e<0?-e:e)/16;
+    d=mul(d,((t.u32(0x84)&raceMask)?24:16)>>((t.u32(0x88)&raceMask)?1:0))/16;
+    int v=asr(mul(d,mult),6);
+    if(a.i32(0x14)!=t.i32(0x14)&&!(a.u32(0xb8)&0x4000U)){
+        const int md=(t.u32(0xb4)&0x20U)?0:t.i32(0x60);v=mul(255-std::min(255,md),v)/255;
+        if(e>=0||t.i32(0x14c)>100)v=mul(v,t.i32(0x14c))/32;
+        if(t.i32(0x14)==0)v=mul(std::max(0,word(512LL-battleCharacterParam(b,t,4,3)-battleCharacterParam(b,t,4,4))),v)/512;
+    }
+    v=calcBattleRevisionDamage(b,g,k,v,false);
+    const int result=mul(v>63?asr(v,6):0,t.i32(0x150))/100;return e<0?result:word(-std::int64_t(result));
+}
+// SetNormalMagicAttack: only pending HP (+0xc8) and result bits change.
+void normalMagicAttack(BattleState& b,BattlePersistentState& g,unsigned k,unsigned n,bool useInt,bool heal,int base){
+    auto a=b.actor(k),t=b.actor(n);
+    if(((a.u32(0xc0)&0x2000U)&&t.i32(0xa4))||((a.u32(0xc0)&0x4000U)&&(t.u32(0xb4)&0x2000U))||(t.u8(0xb9)&0xcU)){flag(t,0xbc,2);return;}
+    flag(t,0x1a4,2);if(a.i32(0x14)==0)flag(t,0x1a4,0x82);else if(a.i32(0x14)==1)flag(t,0x1a4,0x102);
+    const int value=normalMagicAttackDamage(b,g,k,n,useInt,base);int change=value;
+    if(heal||(a.u32(0xc0)&0x40U))change=(t.u8(0x84)&0x80U)?value:word(-std::int64_t(value));
+    unsigned victim=n;std::optional<unsigned> drainer;
+    if(a.u32(0xac)&0x100U){ // Drain: roles swap against undead.
+        if(t.u32(0x84)&0x80U){victim=k;drainer=n;}else drainer=k;
+        auto x=b.actor(*drainer);flag(x,0xbc,change>=1?0x19:0x11);x.put32(0xc8,clampBattleHPDelta(b,word(std::int64_t(x.i32(0xc8))-change)));
+    }
+    auto y=b.actor(victim);flag(y,0xbc,change<0?0x19:0x11);y.put32(0xc8,clampBattleHPDelta(b,word(std::int64_t(y.i32(0xc8))+change)));
+    if(a.u8(0x630))return;
+    flag(y,0xbc,0x20000000U);if(drainer)flag(b.actor(*drainer),0xbc,0x20000000U);
+}
+}
+void applyBattleTargetNormalMagicAttack(BattleState& b,BattlePersistentState& g,unsigned k,bool useInt,bool heal,int base){
+    resolveBattleAttackTargets(b);stamp(b,k);auto v=b.view();
+    for(unsigned i=0;i<v.u32(0x7e9c);++i)normalMagicAttack(b,g,k,slotOf(v.u64(0x7ea0+8*i)),useInt,heal,base);
+}
 void applyBattleScriptRaiseAttack(BattleState& b,BattlePersistentState& g,unsigned k,int id,int power){
     if(id!=9||!battleRevivalMagicFamily(g.magic.at(id).view()))throw Unsupported("Script ATTACK magic requires its admitted Raise owner");
     resolveScriptMagicAttack(b,g,k,id,power);

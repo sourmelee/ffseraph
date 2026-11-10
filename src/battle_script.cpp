@@ -63,6 +63,12 @@ std::int32_t ScriptMachine::value(State& s, unsigned type, std::uint32_t key, st
         for(const auto& actor:s.actors) if(actor.slot==slot) return actorParameter(actor,key);
         throw Unsupported("Selected actor slot has not been reconstructed");
     }
+    if (type==1 && s.actorVariableRead) {
+        const int slot=selected.value_or(s.selectedSlot);
+        if(slot<0 || slot>=13) return 0; // BSC_GetValue invalid-selection guard
+        if(key>=16) throw Unsupported("BSC actor variable "+std::to_string(key)+" lies outside the script words");
+        return s.actorVariableRead(slot,key);
+    }
     if (type==3) {
         if (key>=s.variables.size()) throw std::runtime_error("Battle variable index out of bounds");
         return s.variables[key];
@@ -169,11 +175,15 @@ Step ScriptMachine::step(State& s) {
     case 8: {
         require(p,12); auto dstType=bytes_.u8(p+1); auto dst=bytes_.be32(p+2);
         auto operation=bytes_.u8(p+6); auto srcType=bytes_.u8(p+7); auto src=bytes_.be32(p+8);
-        if (dstType!=3 && (dstType!=2 || !s.actorParameterWrite) && (dstType!=6 || !s.otherValueWrite))
+        if (dstType!=3 && (dstType!=1 || !s.actorVariableWrite) && (dstType!=2 || !s.actorParameterWrite) && (dstType!=6 || !s.otherValueWrite))
             throw Unsupported("BSC_SetValue type " + std::to_string(dstType));
         auto a=value(s,dstType,dst), b=value(s,srcType,src);
         auto result=calculate(operation,a,b);
         if(dstType==3)s.variables[dst]=result;
+        else if(dstType==1){
+            if(dst>=16) throw Unsupported("BSC actor variable "+std::to_string(dst)+" lies outside the script words");
+            if(std::uint32_t(s.selectedSlot)<13)s.actorVariableWrite(s.selectedSlot,dst,result);
+        }
         else if(dstType==6)s.otherValueWrite(dst,result);
         else s.actorParameterWrite(s.selectedSlot,dst,result);
         out.next=p+12; out.detail="battle variable " + std::to_string(dst) + " = " + std::to_string(result); break;
@@ -296,10 +306,14 @@ Step ScriptMachine::step(State& s) {
         out.detail="original selected attack power";break;
     case 0x6e:{
         const bool formula=p+1<end_&&bytes_.u8(p+1)==4&&s.scriptFormulaAttack;
-        if(!s.scriptMagicAttack&&!s.scriptPhysicalAttack&&(!s.scriptStealAttack||p+1>=end_||bytes_.u8(p+1)!=5)&&!formula)
+        if(!s.scriptMagicAttack&&!s.scriptPhysicalAttack&&!s.scriptNormalMagicAttack&&(!s.scriptStealAttack||p+1>=end_||bytes_.u8(p+1)!=5)&&!formula)
             throw Unsupported("Opcode 110 has not been reconstructed");
         require(p,7);const auto sub=bytes_.u8(p+1);const int power=bytes_.u8(p+4)==1?value(s,3,std::uint32_t(bytes_.sbe16(p+5))):bytes_.sbe16(p+5);
         if(sub==0&&s.scriptPhysicalAttack){require(p,11);if(std::uint32_t(s.selectedSlot)<13)s.scriptPhysicalAttack(s.selectedSlot,power,bytes_.u8(p+7),bytes_.u8(p+8),bytes_.sbe16(p+9),bytes_.u8(p+2)!=0);out.next=p+11;}
+        else if((sub==1||sub==2)&&s.scriptNormalMagicAttack){require(p,14);
+            const int base=bytes_.u8(p+7)==1?value(s,3,std::uint32_t(bytes_.sbe16(p+8))):bytes_.sbe16(p+8);
+            if(std::uint32_t(s.selectedSlot)<13)s.scriptNormalMagicAttack(s.selectedSlot,sub==1,bytes_.u8(p+2)!=0,power,base,bytes_.u8(p+10),bytes_.u8(p+11),bytes_.sbe16(p+12));
+            out.next=p+14;}
         else if(sub==3&&s.scriptMagicAttack){require(p,9);const int id=bytes_.sbe16(p+7);if(std::uint32_t(s.selectedSlot)<13&&id>0)s.scriptMagicAttack(s.selectedSlot,id,power);out.next=p+9;}
         else if(formula){
             out.next=p+15;require(out.next,1);

@@ -51,6 +51,8 @@ bool battleScriptedPhysicalFamily(ConstBattleImageView magic);
 void applyBattleScriptThunderAttack(BattleState&,BattlePersistentState&,unsigned caster,int magic,int power);
 void applyBattleScriptRaiseAttack(BattleState&,BattlePersistentState&,unsigned caster,int magic,int power);
 void applyBattleScriptMagicAttack(BattleState&,BattlePersistentState&,unsigned caster,int magic,int power,bool ownedFamilies=false);
+// SetTargetNormalMagicAttack: BSC ATTACK sub-ops 1 (INT) and 2 (MND) on the resolved targets.
+void applyBattleTargetNormalMagicAttack(BattleState&,BattlePersistentState&,unsigned caster,bool useInt,bool heal,int base);
 bool battleBlueHPMagicFamily(ConstBattleImageView magic);
 bool battleFormulaMagicFamily(ConstBattleImageView magic);
 void calcBattleFormulaHPDamage(BattleState&,BattlePersistentState&,unsigned caster,unsigned target);

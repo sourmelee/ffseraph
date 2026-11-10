@@ -44,6 +44,6 @@ int main(int argc,char** argv){try{
         }else throw std::runtime_error("Unknown script payload fixture row");
     }
     if(survey){for(const auto& [id,counts]:results){std::cout<<"PAYLOAD "<<id;for(const auto& [name,n]:counts)std::cout<<" | "<<n<<" "<<name;std::cout<<'\n';}return 0;}
-    check(profiles==1428,"Complete original script payload matrix");
+    check(profiles==1554,"Complete original script payload matrix");
     std::cout<<matched<<" original ATK_CAST payload images and RNG counts matched; "<<guarded.size()<<" payload records stay guarded\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

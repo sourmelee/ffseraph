@@ -3,6 +3,7 @@
 #include "battle_action_exec.h"
 #include "battle_actors.h"
 #include "battle_physical.h"
+#include "battle_spells.h"
 namespace seraph {
 int battleBoostJumpScriptFrame(const BattleState& b,const BattleScriptBuffer& script){
  const auto v=b.view();const int top=v.i32(0x81c0);if(top<0||top>=32||!script.references||script.bytes.data.empty())return 0;
@@ -43,6 +44,12 @@ void applyBattleScriptPhysicalAttack(BattleState& b,BattlePersistentState& g,int
  for(unsigned i=0;i<n;++i){const auto k=battleActorSlot(v.u64(0x7ea0+8*i));if(!k||*k<0||*k>=13)throw Unsupported("Script physical attack requires its resolved actor");auto t=b.actor(unsigned(*k));
   if(!(v.u32(0x7df0)&0x200U)){t.put64(0x4f0,battleActorHandle(selected));t.put32(0x4f8,a.u32(0x418));t.put32(0x4fc,a.u32(0x46c));}}
  for(unsigned i=0;i<n;++i)setBattleNormalPhysicalAttack(b,g,unsigned(selected),unsigned(*battleActorSlot(v.u64(0x7ea0+8*i))),heal);
+ a.put32(0xa8,100);clearBattleScriptAttackModifiers(b,selected);b.view().put32(0x81c8,mods);
+}
+void applyBattleScriptNormalMagicAttack(BattleState& b,BattlePersistentState& g,int selected,bool useInt,bool heal,int power,int base,unsigned element,unsigned race,int status){
+ if(std::uint32_t(selected)>=13)return;auto a=b.actor(unsigned(selected));
+ const auto mods=b.view().u32(0x81c8);a.put32(0xa8,std::uint32_t(power));setBattleScriptAttackModifiers(b,selected,element,race,status);b.view().put32(0x81c8,mods);
+ applyBattleTargetNormalMagicAttack(b,g,unsigned(selected),useInt,heal,base);
  a.put32(0xa8,100);clearBattleScriptAttackModifiers(b,selected);b.view().put32(0x81c8,mods);
 }
 void setBattleScriptImpact(BattleState& b,bool active,unsigned kind,int entry,unsigned variant){auto v=b.view();v.put8(0x81a8,active);if(active){v.put32(0x81ac,kind+1U);v.put32(0x81b0,std::uint32_t(entry));v.put32(0x81b4,variant);}}

@@ -10,6 +10,7 @@ bool transferBattleDragoonJumpCommand(BattleState&,BattlePersistentState&,int se
 bool transferBattleBoostJumpCommand(BattleState&,BattlePersistentState&,int selected,unsigned command,const BattleCommandCommitServices&);
 void setBattleScriptShake(BattleState&,bool active,unsigned x,unsigned y,unsigned frequency);
 void applyBattleScriptPhysicalAttack(BattleState&,BattlePersistentState&,int selected,int power,unsigned element,unsigned race,int status,bool heal);
+void applyBattleScriptNormalMagicAttack(BattleState&,BattlePersistentState&,int selected,bool useInt,bool heal,int power,int base,unsigned element,unsigned race,int status);
 void setBattleScriptImpact(BattleState&,bool active,unsigned kind,int entry,unsigned variant);
 void setBattleScriptPower(BattleState&,int selected,int power);
 bool requestBattleScriptPartyAttack(BattleState&,const BattlePersistentState&,const std::function<void()>& checkEnemyPosition);
