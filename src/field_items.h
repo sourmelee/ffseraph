@@ -18,6 +18,9 @@ struct FieldItemServices {
 };
 bool fieldItemSelectable(ConstBattleImageView,bool noUse,bool saveFlag,bool saveEnabled);
 std::string fieldItemUnavailable(const BattlePersistentState&,int);
+// MenuClass::UseItem for an event-only item (use bit 5): CallItemEvent(+0x1a-1), consumed
+// with use bit 4. Returns true when the menu must close (FFOracle field_use.md 3.3).
+bool fieldUseEventItem(FieldItemServices&,int item);
 void fieldItemListCount(BattleImageView,const FieldItemInventory&);
 bool fieldMagicEffect(BattleImageView,FieldItemServices&,int spell,bool fromMenu);
 bool fieldItemEffect(BattleImageView,FieldItemServices&,int item,int target);

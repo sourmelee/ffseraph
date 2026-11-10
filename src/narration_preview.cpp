@@ -1092,7 +1092,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             if(wp==VK_F10){openMenu(FrontPage::pause);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_ESCAPE){
                 if(story->fieldMenu.active()||story->fieldShopOpen()||scene->yesNo.active){heldKeys[VK_ESCAPE]=true;advance();}
-                else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuJob;a.amount=int(effectiveSoundtrack());recordedInput(a);heldKeys.fill(false);advance();}
+                else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuRest;a.amount=int(effectiveSoundtrack());recordedInput(a);heldKeys.fill(false);advance();}
                 else openMenu(FrontPage::pause);
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }

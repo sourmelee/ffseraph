@@ -861,6 +861,9 @@ void FieldStoryRuntime::requestFieldAbilityMenu(int soundtrack) {
 void FieldStoryRuntime::requestFieldJobMenu(int soundtrack) {
     requestFieldAbilityMenu(soundtrack);jobMenuAdopted=true;fieldJobRequested_=true;
 }
+void FieldStoryRuntime::requestFieldRestMenu(int soundtrack) {
+    requestFieldJobMenu(soundtrack);fieldRestRequested_=true;
+}
 bool FieldStoryRuntime::menuHostReady()const {
     if(menuHostAction==FieldMenuHostAction::save)return fieldMenu.active()&&fieldMenu.state.view().i32(0x10)==10;
     return menuHostAction==FieldMenuHostAction::quickSave&&canOpenFieldMenu();
@@ -1075,6 +1078,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     itemServices.callItemEvent=[this](int event){loop->callItemEvent(event,constants_,banks,scene);};
                 }
             }
+            // Save-point items run their item events from the Item screen (new profile only).
+            if(fieldMenu.restItemsEnabled&&fm.i32(0x10)==3&&!itemServices.callItemEvent)
+                itemServices.callItemEvent=[this](int event){loop->callItemEvent(event,constants_,banks,scene);};
             FieldSystemMenuServices system{battlePersistent,
                 [this]{return loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;},
                 [this](FieldMenuHostAction action){if(menuHostAction!=FieldMenuHostAction::none)throw Unsupported("Menu already has a host request");menuHostAction=action;}};
@@ -1921,7 +1927,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             scene.heldKeys=scene.messageInput.keys;return 0;
         }
         if(name=="MenuClass::MenuInit") {
-            if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldMenu.systemEnabled=fieldSystemRequested_;fieldMenu.formationEnabled=fieldFormationRequested_;fieldFormationRequested_=false;fieldMenu.abilityEnabled=fieldAbilityRequested_;fieldAbilityRequested_=false;fieldMenu.jobEnabled=fieldJobRequested_;fieldJobRequested_=false;fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;fieldSystemRequested_=false;if(fieldMenu.systemEnabled)fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
+            if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldMenu.systemEnabled=fieldSystemRequested_;fieldMenu.formationEnabled=fieldFormationRequested_;fieldFormationRequested_=false;fieldMenu.abilityEnabled=fieldAbilityRequested_;fieldAbilityRequested_=false;fieldMenu.jobEnabled=fieldJobRequested_;fieldJobRequested_=false;fieldMenu.restItemsEnabled=fieldRestRequested_;fieldRestRequested_=false;fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;fieldSystemRequested_=false;if(fieldMenu.systemEnabled)fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
             if(args.at(0)==11) {scene.helpInput.open();record("HelpMenu.open");return 0;}
             if(args.at(0)==13&&fieldShop) {fieldShop->open();record("FieldShop.open");return 0;}
             if(args.at(0)!=15) throw Unsupported("Live menu kind requires its native owner");

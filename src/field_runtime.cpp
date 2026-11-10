@@ -406,6 +406,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         for(unsigned i=0;i<count;++i){choices.push_back(b.sbe16(3+4*i));choices.push_back(b.sbe16(5+4*i));}
         return request(std::move(choices));
     }
+    case 0x10:case 0x11: {
+        // [flags][chara u8][value s16]: bit2 chara from bank 2 (one member only), bit3 value from bank 2.
+        b.require(0,5);const auto flags=b.u8(1);
+        return request({flags,(flags&1)?int(b.u8(2)):indirect(b.u8(2),(flags&4)!=0),indirect(b.sbe16(3),(flags&8)!=0)});
+    }
     case 0x12: {
         b.require(0,5);const auto flags=b.u8(1);
         return request({flags,indirect(b.u8(2),(flags&3)==2),b.sbe16(3)});
@@ -762,6 +767,12 @@ void FieldMachine::applyMemberConditionService(const FieldPartyMembers& party) {
     if(!service_ || service_->opcode!=0x12)throw std::runtime_error("No member condition request to service");
     const auto& a=service_->arguments;
     fieldPartyCondition(party,unsigned(a.at(0)),a.at(1),std::uint32_t(a.at(2)));
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyMemberVitalService(const FieldPartyMembers& party) {
+    if(!service_ || (service_->opcode!=0x10&&service_->opcode!=0x11))throw std::runtime_error("No member HP/MP request to service");
+    const auto& a=service_->arguments;
+    fieldPartyVital(party,service_->opcode==0x11,unsigned(a.at(0)),a.at(1),a.at(2));
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyPartyMemberService(FieldPartyTable& party,const std::function<void()>& afterMutation) {
@@ -1201,6 +1212,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     continue;
                 }
                 if(vm.service()->opcode==0x12 && services.partyMembers) {vm.applyMemberConditionService(*services.partyMembers);continue;}
+                if((vm.service()->opcode==0x10||vm.service()->opcode==0x11) && services.partyMembers) {vm.applyMemberVitalService(*services.partyMembers);continue;}
                 if(vm.service()->opcode==0x13 && services.partyMembers) {vm.applyFullHealService(*services.partyMembers);continue;}
                 if(vm.service()->opcode==0x18 && services.partyTable) {
                     vm.applyPartyMemberService(*services.partyTable,[&] {

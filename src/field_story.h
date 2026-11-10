@@ -95,6 +95,7 @@ class FieldStoryRuntime {
     bool fieldFormationRequested_=false;
     bool fieldAbilityRequested_=false;
     bool fieldJobRequested_=false;
+    bool fieldRestRequested_=false;
     int fieldSystemSoundtrack_=0;
     bool legacyWalkingValidation_=false; // Exact 0.1.97 failed-input verification only.
     bool loadingSavedGame_=false; // ModeInit 0x10001 is entered only by enterLoadedGame.
@@ -190,6 +191,9 @@ public:
     void requestFieldFormationMenu(int soundtrack);
     void requestFieldAbilityMenu(int soundtrack);
     void requestFieldJobMenu(int soundtrack);
+    // The Job profile plus save-point items (Tent, Cottage) in the Item screen.
+    void requestFieldRestMenu(int soundtrack);
+    bool fieldRestMenuPending()const{return fieldRestRequested_;}
     bool fieldJobMenuPending()const{return fieldJobRequested_;}
     bool fieldAbilityMenuPending()const{return fieldAbilityRequested_;}
     bool fieldFormationMenuPending()const{return fieldFormationRequested_;}

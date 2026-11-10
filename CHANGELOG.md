@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.206 — 2026-11-10: Tent and Cottage
+
+- Tent and Cottage are usable from the Item screen where the original Save
+  eligibility script allows saving: the item event runs, one item is consumed
+  and the menu closes (FFOracle `formats/field_use.md` 3.1 / 3.3).
+- Add event ops `0x10` SetMemberHp and `0x11` SetMemberMp, which the retail
+  Tent script uses (status repair, +1000 HP, +100 MP; Cottage is FullHeal).
+  81 FFOracle ARM vectors match.
+- The desktop party menu records a new profile (`fieldMenuRest`), so earlier
+  save states replay with their recorded behaviour.
+
 ## 0.1.205 — 2026-11-09: native RPG saves
 
 - Add versioned native `*.ffsave` saves holding the persistent game state;

@@ -10,6 +10,8 @@ struct FieldPartyMembers {
 };
 void fieldPartyCondition(const FieldPartyMembers&,unsigned flags,int character,std::uint32_t mask);
 void fieldFullHeal(const FieldPartyMembers&,int character);
+// Event ops 0x10 / 0x11 (SetMemberHp / SetMemberMp). flags bit0 every slot, bit1 absolute.
+void fieldPartyVital(const FieldPartyMembers&,bool magicPoints,unsigned flags,int character,std::int32_t value);
 struct FieldPartyTable {
     std::function<std::array<int,8>&()> slots;
     std::function<MemberStatusImage*(int)> member;

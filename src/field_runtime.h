@@ -167,6 +167,7 @@ public:
     void applyItemService(const std::function<void(int,int)>&);
     void applyFullHealService(const FieldPartyMembers&);
     void applyMemberConditionService(const FieldPartyMembers&);
+    void applyMemberVitalService(const FieldPartyMembers&);
     void applyPartyMemberService(FieldPartyTable&,const std::function<void()>& afterMutation={});
     void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
     void applyHelpService(FieldHelpInput&,const FieldHelpCatalog&,FieldEventMode&);
