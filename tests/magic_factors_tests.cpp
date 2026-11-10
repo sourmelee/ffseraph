@@ -23,7 +23,7 @@ int main(int argc,char** argv){try{
         check(bool(row),"Truncated factor row");std::string extra;check(!(row>>extra),"Unexpected factor fixture columns");
     }
     check(counts['S']==192&&counts['T']==192&&counts['I']==128,"Complete original factor matrix");
-    for(unsigned type:{0U,3U,4U,5U,6U,7U,9U,11U,12U,13U,14U,15U,16U,17U,31U}){
+    for(unsigned type:{0U,3U,4U,5U,6U,12U,13U,14U,15U,16U,17U,31U}){
         BattleState state;state.actor(0).put32(0x138,16);state.view().put32(0x7de0,100);const auto before=state.words;bool rejected=false;
         try{setBattleFactorMagicStatus(state,0,type,15);}catch(const Unsupported&){rejected=true;}
         check(rejected&&state.words==before,"Unowned timed setter rejects without mutation");

@@ -1,5 +1,17 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.208 — scripted cast payloads, back-attack effects
+
+Back-attack battles draw their effects (mirrored scene matrix). ATK_CAST owns
+all 34 payload records of player action scripts against 1428 original ARM
+images; lowered factors (timed 7 / 9 / 11) have setter, interval and palette
+owners. 50 of 97 stopping player abilities complete. The
+[milestone](reports/player-abilities-milestone-208.md) lists the 47 left; the
+ARM exporters (`tools/export_script_payload_arm.py`,
+`export_factor_down_arm.py`, `export_factor_down_palette_arm.py`) also run on
+Linux with a pip-installed Unicorn. Next unlocks by size: spell families
+without a script owner (15), `0xfa` EVENT_START (12), ATK_MAGIC sub-ops (6).
+
 ## Current 0.1.207 — player abilities, Tent, native saves
 
 0.1.205 added native `*.ffsave` saves ([docs](docs/NATIVE_SAVES.md)), 0.1.206

@@ -32,9 +32,11 @@ bool advanceBattlePoisonInterval(BattleState& b,const std::function<void(unsigne
         controlWork|=(a.u32(0xb8)&0x43U)||(a.u32(0x9c)&0x20028U);
         if(a.u32(0x9c)&(0x3fffeU&~(0x2053eU|(control.utilityStatuses?0x3000U:0U)|(control.attackFactor?0x40U:0U))))
             throw Unsupported("before CheckChrStatusInterval active magic status work");
-        if((control.attackFactor?(a.i32(0x140)!=32&&a.i32(0x140)!=40):(a.i32(0x1b8)>0||a.i32(0x140)!=32)) ||
+        // The factor owner also holds the lowered values 24 / 40 / 40 from 0.1.208.
+        const auto factor=[&](unsigned field){const int n=a.i32(field);return n==24||n==32||(control.attackFactor&&n==40);};
+        if((control.attackFactor?!factor(0x140):(a.i32(0x1b8)>0||a.i32(0x140)!=32)) ||
            (a.i32(0x138)!=8&&a.i32(0x138)!=16&&a.i32(0x138)!=24) ||
-           (a.i32(0x144)!=24&&a.i32(0x144)!=32) || (a.i32(0x14c)!=24&&a.i32(0x14c)!=32))
+           !factor(0x144) || !factor(0x14c))
             throw Unsupported("before CheckChrStatusInterval factor status work");
         for(unsigned timer:{0x1e0U,0x1e4U,0x1e8U}) if(a.i32(timer)>0&&(timer!=0x1e0U||!control.utilityStatuses))
             throw Unsupported("before CheckChrStatusInterval timed magic status work");

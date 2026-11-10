@@ -4,7 +4,7 @@
 #include <iostream>
 #include <vector>
 
-// 0.1.207 contracts: BSC opcode 0x50 MOVE, the audited shared action script list, the widened
+// 0.1.207 / 0.1.208 contracts: BSC opcode 0x50 MOVE, the audited shared action script list, the widened
 // ATK_CAST payload guard and the predicates that keep archived stops replayable.
 using namespace seraph;
 namespace {
@@ -43,9 +43,10 @@ int main(){try{
         "Shared action scripts are listed once, in order");
     const auto admitted=[](unsigned id){return std::binary_search(sharedBattleActionScripts.begin(),sharedBattleActionScripts.end(),id);};
     for(unsigned id:{48U,92U,95U,111U,145U})check(admitted(id),"0.1.204 shared scripts stay admitted");
-    // Audited out: an ATK_CAST payload or follow-up owner is still missing on a reachable path
-    // (reports/player-abilities-milestone-207.md).
-    for(unsigned id:{89U,134U,147U,148U,165U,177U,185U,188U})check(!admitted(id),"Scripts with an unowned reachable path stay guarded");
+    // Audited out: a follow-up owner is still missing on a reachable path (stun effect, instant-death
+    // action, ATK_MAGIC, an animation asset, a status palette or a wait that never ends;
+    // reports/player-abilities-milestone-208.md).
+    for(unsigned id:{62U,97U,110U,147U,165U,185U,186U})check(!admitted(id),"Scripts with an unowned reachable path stay guarded");
 
     const std::string where=": formation 3 from Map 1";
     const std::string script="BattleScene retained Native BattleScriptExec retained pc=6022 opcode=";
@@ -56,8 +57,9 @@ int main(){try{
     check(!battleScriptCastLegacyBoundary(script+"110 owner=0 selected=0: Battle script ATTACK sub-operation requires its native owner"+where),"Other ATTACK stops keep their own boundary");
 
     {
-        // A payload no spell family owns stops before anything is resolved, in both modes.
-        BattleState b;BattlePersistentState game;game.magic[300];auto a=b.actor(0);a.put32(0x46c,7);
+        // A payload outside every family and outside the plain payload shape (here: a drain) stops
+        // before anything is resolved, in both modes.
+        BattleState b;BattlePersistentState game;auto record=game.magic[300].view();record.put16(0x22,1);record.put16(0x24,1);record.put16(0x42,2);auto a=b.actor(0);a.put32(0x46c,7);
         const auto before=b.view().bytes().data;
         const std::string reason="Script ATTACK magic requires its native damage payload owner";
         check(stopped([&]{applyBattleScriptMagicAttack(b,game,0,300,100);})==reason,"Archived payload guard");

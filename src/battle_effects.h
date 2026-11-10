@@ -45,7 +45,8 @@ public:
     void release(int controller,FieldEffects&,FieldResources&);
     void exec(FieldEffects&,FieldResources&,BattleState&,std::array<BattlePlayerModel,13>&,
         const std::function<void(int)>& reserveSound);
-    void draw(int controller,ImagePixels&,const FieldEffects&,const FieldResources&) const;
+    // mirrored: the back-attack scene matrix of BattleDraw, Flip(1) then Translate(-490), x -> 490-x.
+    void draw(int controller,ImagePixels&,const FieldEffects&,const FieldResources&,bool mirrored=false) const;
 private:
     void releaseBindings(int controller,const FieldEffects&,FieldResources&);
 };

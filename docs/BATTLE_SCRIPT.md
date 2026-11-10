@@ -171,3 +171,13 @@ target goes through the ordinary magic hit test and damage owner, so any spell
 record a direct cast already owns is accepted. Other payloads keep the stop
 "Script ATTACK magic requires its native damage payload owner". Evidence and
 the remaining stops: `reports/player-abilities-milestone-207.md`.
+
+From 0.1.208 a record outside every family is also accepted when it has the
+plain payload shape: no effect or plain HP damage / healing (mode 1 or 2, no
+drain), no special code, status mode 0 or 1, any timed statuses. Those go
+through `scriptPayloadDamage`, a direct port of `SetMagicDamage` for that shape
+(FFOracle `ffd/battle/magic.py`). `tests/fixtures/script_payload_arm.txt` holds
+1428 original `SetActionMagicAttack` runs over the 34 retail payload records;
+confidence HIGH. `SetActionMagicAttack` leaves the payload id in `+0x46c`, so
+the parent cast's steps 100 / 101 run with it and read no record field
+(MEDIUM, decompile). Status: `reports/player-abilities-milestone-208.md`.

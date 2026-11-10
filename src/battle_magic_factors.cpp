@@ -7,6 +7,10 @@ struct Factor {unsigned field,timer;int value;bool higher;};
 Factor factor(unsigned type){switch(type){
     case 1:return {0x138,0x1b4,24,true};
     case 2:return {0x138,0x1b4,8,false};
+    // Lowered attack, defence and magic defence (tests/fixtures/factor_down_arm.txt).
+    case 7:return {0x140,0x1b8,24,false};
+    case 9:return {0x144,0x1bc,40,true};
+    case 11:return {0x14c,0x1c0,40,true};
     case 8:return {0x144,0x1bc,24,false};
     case 10:return {0x14c,0x1c0,24,false};
     default:throw Unsupported("SetMagicStatus requires its native non-factor status owner");

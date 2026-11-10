@@ -926,6 +926,10 @@ bool FieldStoryRuntime::applyBattleTimedStatus(unsigned slot,unsigned type,int t
     if((type==12||type==13)&&legacyBoundaryValidation_.find("ReflectionDamage SetMagicStatus requires its native non-Float status owner")!=std::string::npos)return false;
     if(type==6)setBattleAttackFactor(battle,slot,time);
     else if(type==1||type==2||type==8||type==10)setBattleFactorMagicStatus(battle,slot,type,time);
+    else if(type==7||type==9||type==11){
+        if(legacyBoundaryValidation_.find("ReflectionDamage SetMagicStatus requires its native non-Float status owner")!=std::string::npos)return false;
+        setBattleFactorMagicStatus(battle,slot,type,time);
+    }
     else if(type==4)setBattleRegenStatus(battle,slot,time);
     else if(type==12||type==13)setBattleUtilityMagicStatus(battle,slot,type,time);
     else if(type==3||type==5||type==17){BattleControlServices services;services.clearWaitEffect=[this](unsigned k){clearBattleActorWaitEffect(k);};setBattleControlStatus(battle,slot,type,time,services);}

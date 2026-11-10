@@ -552,19 +552,59 @@ bool calcBattleFactorMagicStatus(BattleState& b,unsigned target,unsigned kind,in
     t.put32(0xe8,t.u32(0xe8)|bit);t.put32(0xec+4*kind,liveTargets>=2?duration/2:duration);return true;
 }
 namespace {
-void resolveScriptMagicAttack(BattleState& b,BattlePersistentState& g,unsigned k,int id,int power){
+// Payload records outside every direct-cast family: plain HP damage or healing, a status
+// addition and timed statuses, with no special effect, drain or caster-side mode.
+bool scriptPayloadRecord(ConstBattleImageView m){
+    const auto kind=m.u16(0x22),mode=m.u16(0x24);
+    return (kind==0||(kind==1&&(mode==1||mode==2)&&!(m.u16(0x42)&2U)))&&!m.i16(0x34)&&m.u8(0x3e)<=1;
+}
+// SetMagicDamage for those records (FFOracle ffd/battle/magic.py set_magic_damage; original
+// ARM images in tests/fixtures/script_payload_arm.txt).
+void scriptPayloadDamage(BattleState& b,BattlePersistentState& g,unsigned k,unsigned n){
+    auto v=b.view();auto a=b.actor(k),t=b.actor(n);const auto m=magic(g,a);const auto flags=m.u16(0x42);
+    if(flags&0x40U)flag(v,0x7df0,0x10000U);
+    if(a.i32(0x468)==1&&(flags&0x200U)&&(t.u32(0xc0)&0x100000U))throw Unsupported("Spell Runic chant interruption requires its native refund owner");
+    flag(t,0x1a4,m.u8(0x10)==3?6:2);if(a.i32(0x14)==0)flag(t,0x1a4,0x80);else if(a.i32(0x14)==1)flag(t,0x1a4,0x100);
+    if(m.u16(0x56)&0x400U)flag(t,0xbc,0x200);
+    t.put32(0x1a8,m.u8(0x3d));
+    if(m.u16(0x22)==1){
+        const int delta=calcBattleMagicDamage(b,g,k,n);
+        const auto change=m.u16(0x24)==2&&!(t.u32(0x84)&0x80U)?-std::int64_t(delta):std::int64_t(delta);
+        t.put32(0xc8,clampBattleHPDelta(b,word(std::int64_t(t.i32(0xc8))+change)));flag(t,0xbc,0x19);
+        if(!a.u8(0x630))flag(t,0xbc,0x20000000U);
+    }
+    if(m.u8(0x3e)==1){
+        unsigned mask=unsigned(std::int32_t(m.i16(0x40)));if(t.i32(0x14)==1)mask&=~0x2000U;mask&=~t.u32(0x94);
+        if(!(t.u32(0xb8)&0x10000U)&&mask){flag(t,0xe0,mask);flag(t,0xbc,0x81);}else flag(t,0xbc,2);
+    }
+    if(!m.u32(0x38))return;
+    unsigned count=1;
+    if(!(flags&0x100U)){count=0;for(unsigned j=0;j<v.u32(0x7f08);++j){const auto candidate=b.actor(slotOf(v.u64(0x7f10+8*j)));if(!(candidate.u32(0xb4)&0xc0U)&&!(candidate.u32(0xb8)&0xc00U))++count;}}
+    const int time=m.i16(0x32),half=count>=2?time/2:time;
+    for(unsigned kind=0;kind<18;++kind){
+        const auto bit=1U<<kind;if(!(m.u32(0x38)&bit))continue;
+        bool queued=!(t.u32(0x98)&bit);int value=half;
+        if(queued&&kind==17)value=time; // Doom keeps its full count.
+        else if(queued&&kind==16){queued=g.random.rand(100)<=time;if(queued)flag(t,0xbc,0x40000000U);}
+        else if(queued&&kind==0)queued=t.i32(0x14)!=1&&!(t.u32(0x94)&0x2000U);
+        if(queued){flag(t,0xe8,bit);t.put32(0xec+4*kind,std::uint32_t(value));t.put32(0xbc,(t.u32(0xbc)&~2U)|0x101U);}
+        else if(!(t.u32(0xbc)&1U))flag(t,0xbc,2);
+    }
+}
+void resolveScriptMagicAttack(BattleState& b,BattlePersistentState& g,unsigned k,int id,int power,bool payloadRecord=false){
     auto a=b.actor(k);a.put32(0x46c,std::uint32_t(id));a.put32(0xa8,std::uint32_t(power));resolveBattleAttackTargets(b);stamp(b,k);auto v=b.view();
-    for(unsigned i=0;i<v.u32(0x7f08);++i){const auto n=slotOf(v.u64(0x7f10+8*i));auto t=b.actor(n);if(battleMagicHit(b,g,k,n,false)){flag(t,0xbc,1);targetDamage(b,g,k,n);}else flag(t,0xbc,2);}
+    for(unsigned i=0;i<v.u32(0x7f08);++i){const auto n=slotOf(v.u64(0x7f10+8*i));auto t=b.actor(n);if(battleMagicHit(b,g,k,n,false)){flag(t,0xbc,1);if(payloadRecord)scriptPayloadDamage(b,g,k,n);else targetDamage(b,g,k,n);}else flag(t,0xbc,2);}
     a.put32(0xa8,100);
 }
 }
 void applyBattleScriptMagicAttack(BattleState& b,BattlePersistentState& g,unsigned k,int id,int power,bool ownedFamilies){
     // SetActionMagicAttack resolves the payload through the same hit and damage owners as a
     // direct cast (FFOracle battle_scripts.md, ATK_CAST). Admit the families those owners hold.
-    const auto m=g.magic.at(id).view();bool owned=scriptedMagicHP(m);
+    const auto m=g.magic.at(id).view();bool owned=scriptedMagicHP(m),payloadRecord=false;
     if(!owned&&ownedFamilies){auto a=b.actor(k);const auto prior=a.u32(0x46c);a.put32(0x46c,std::uint32_t(id));owned=ownedContext(a,m);a.put32(0x46c,prior);}
+    if(!owned&&ownedFamilies)owned=payloadRecord=scriptPayloadRecord(m);
     if(!owned)throw Unsupported("Script ATTACK magic requires its native damage payload owner");
-    resolveScriptMagicAttack(b,g,k,id,power);
+    resolveScriptMagicAttack(b,g,k,id,power,payloadRecord);
 }
 void applyBattleScriptRaiseAttack(BattleState& b,BattlePersistentState& g,unsigned k,int id,int power){
     if(id!=9||!battleRevivalMagicFamily(g.magic.at(id).view()))throw Unsupported("Script ATTACK magic requires its admitted Raise owner");
@@ -615,7 +655,10 @@ void execBattleSpellAction(BattleState& b,BattlePersistentState& g,unsigned part
         sharedActionMagic(m)&&!p.retainHPFamilyBoundary;
     const bool physicalMagic=battlePhysicalMagicFamily(m)&&
         (!sharedPhysicalMagic(m)||(a.i32(0x468)==1&&!p.retainHPFamilyBoundary));
-    if(!scriptedAction&&!directKO&&mid!=1&&mid!=2&&mid!=3&&!physicalMagic&&(!directTechnique||p.retainHPFamilyBoundary)&&(!barrierMagic(m)||p.retainHPFamilyBoundary)&&(!fieldElementMagic(m)||p.retainHPFamilyBoundary)&&(!sustainedFieldMagic(m)||p.retainHPFamilyBoundary)&&(!scriptedEscapeMagic(m)||a.i32(0x468)!=1||p.retainHPFamilyBoundary)&&(!battleWeaponStatusMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battlePlainHPMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleGroupHPMagicFamily(m)||p.retainGroupFamilyBoundary)&&(!battleStatusMagicFamily(m)||p.retainStatusFamilyBoundary)&&(!battleRegenMagicFamily(m)||p.retainRegenFamilyBoundary)&&(!battleControlMagicFamily(m)||p.retainControlFamilyBoundary)&&(!battleSharedHPMagicFamily(m)||p.retainSharedFamilyBoundary)&&(!battleAilmentMagicFamily(m)||p.retainAilmentFamilyBoundary)&&(!battleIncapacitationMagicFamily(m)||p.retainIncapacitationFamilyBoundary)&&(!battleShapeMagicFamily(m)||p.retainShapeFamilyBoundary)&&(!battleAutoMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battlePetrificationMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleUtilityMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleDrainMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleFormulaMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleBlueHPMagicFamily(m)||p.retainHPFamilyBoundary)&&(!supportContext(m)||p.retainHPFamilyBoundary)&&(!battleMegaRaiseMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleScriptedPhysicalFamily(m)||p.retainHPFamilyBoundary)&&(!battleScriptedStrikeFamily(m)||p.retainHPFamilyBoundary)&&(!battleBoostJumpMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleRevivalMagicFamily(m)||p.retainRevivalFamilyBoundary)&&(!battleConsumableMagicFamily(m)||legacy||a.i32(0x468)!=2||(rawItem&&!consumable)))throw Unsupported("Spell "+std::to_string(mid)+" execution requires its native family owner");
+    // ATK_CAST leaves its payload id in +0x46c (SetActionMagicAttack never restores it). The apply and
+    // return steps of the parent cast read no field of the record, whichever family it belongs to.
+    const bool payloadTail=action==2&&(step==100||step==101)&&!p.retainHPFamilyBoundary;
+    if(!payloadTail&&!scriptedAction&&!directKO&&mid!=1&&mid!=2&&mid!=3&&!physicalMagic&&(!directTechnique||p.retainHPFamilyBoundary)&&(!barrierMagic(m)||p.retainHPFamilyBoundary)&&(!fieldElementMagic(m)||p.retainHPFamilyBoundary)&&(!sustainedFieldMagic(m)||p.retainHPFamilyBoundary)&&(!scriptedEscapeMagic(m)||a.i32(0x468)!=1||p.retainHPFamilyBoundary)&&(!battleWeaponStatusMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battlePlainHPMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleGroupHPMagicFamily(m)||p.retainGroupFamilyBoundary)&&(!battleStatusMagicFamily(m)||p.retainStatusFamilyBoundary)&&(!battleRegenMagicFamily(m)||p.retainRegenFamilyBoundary)&&(!battleControlMagicFamily(m)||p.retainControlFamilyBoundary)&&(!battleSharedHPMagicFamily(m)||p.retainSharedFamilyBoundary)&&(!battleAilmentMagicFamily(m)||p.retainAilmentFamilyBoundary)&&(!battleIncapacitationMagicFamily(m)||p.retainIncapacitationFamilyBoundary)&&(!battleShapeMagicFamily(m)||p.retainShapeFamilyBoundary)&&(!battleAutoMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battlePetrificationMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleUtilityMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleDrainMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleFormulaMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleBlueHPMagicFamily(m)||p.retainHPFamilyBoundary)&&(!supportContext(m)||p.retainHPFamilyBoundary)&&(!battleMegaRaiseMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleScriptedPhysicalFamily(m)||p.retainHPFamilyBoundary)&&(!battleScriptedStrikeFamily(m)||p.retainHPFamilyBoundary)&&(!battleBoostJumpMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleRevivalMagicFamily(m)||p.retainRevivalFamilyBoundary)&&(!battleConsumableMagicFamily(m)||legacy||a.i32(0x468)!=2||(rawItem&&!consumable)))throw Unsupported("Spell "+std::to_string(mid)+" execution requires its native family owner");
     if(action==2){
         if(step==0||step==1){if(!spellSource&&!consumable)throw Unsupported("Item-borne magic requires its native consumption owner");
             if(step==0){a.put32(r+8,1);if(!a.u8(0x628)){call(s.flashPalette,"StartFlushPalette",k);v.put32(0x7df8,std::max(6,v.i32(0x7df8)));wait(b,2);return;}}else if(!a.u8(0x628))call(s.restoreStatusPalette,"SetStatusPal",k);

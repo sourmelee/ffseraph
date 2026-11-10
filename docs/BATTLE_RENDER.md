@@ -130,6 +130,14 @@ The global start-flag4 reflection projects x→490-x and flips horizontal facing
 it is not set in this actual request. Effect/particle/standalone-animation
 owners are explicit drawing boundaries when present.
 
+From 0.1.208 effects are drawn inside that reflection too: `BattleDraw`
+(libjniproxy c:65466–65478) pushes `Flip(1)`, `Translate(-490)` once and draws
+particles, sprites, effects below draw order 7, the status display and the
+remaining effects inside it. `BattleEffects::draw(..., mirrored)` starts from
+the matrix x→490-x; `mirrored_effect_canvas` checks that a retail effect's
+mirrored raster is the exact reflection of the plain one. Confidence HIGH for
+the transform (decompile), not compared with a captured frame.
+
 `drawBattleRectangle` is a headless flat CPU seam with clipping, pixel-center
 nearest sampling, palette multiply/add, part tint and alpha composition. It
 returns an RGBA640x384 raster for the Windows adapter to enlarge uniformly1.5x.

@@ -231,8 +231,8 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
     std::stable_sort(order.begin(),order.end(),[](const auto& a,const auto& b){return a.priority<b.priority;});
     for(const auto& entry:order) {
         if(entry.effect>=0) {
-            if(s.battle.view().u32(0x7de8)&4) throw Unsupported("Mirrored battle effect canvas is not connected");
-            s.battleEffects.draw(entry.effect,out.pixels,*s.scene.effects,s.resources);continue;
+            // BattleDraw (libjniproxy c:65470) draws effects inside the same back-attack matrix as the actors.
+            s.battleEffects.draw(entry.effect,out.pixels,*s.scene.effects,s.resources,(s.battle.view().u32(0x7de8)&4U)!=0);continue;
         }
         const auto a=s.battle.actor(entry.slot);const auto& object=s.scene.effects->objects.at(std::size_t(entry.object));
         std::array<float,2> anchor{object.x,object.y};

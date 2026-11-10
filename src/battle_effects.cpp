@@ -312,7 +312,7 @@ void drawAffineEffectSprite(ImagePixels& out,const ImagePixels& image,const std:
     (void)battleEffectBlendFactors(blend);
     sprite(out,image,{a,b,c,d,x,y},u,v,width,height,flip,multiplyColor(layerColor,partColor),neutral,{},blend);
 }
-void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const FieldResources& resources) const {
+void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const FieldResources& resources,bool mirrored) const {
     std::function<void(int,Matrix,const std::vector<EffectKeyState>*,bool,int,std::uint32_t)> render;
     render=[&](int owner,Matrix initial,const std::vector<EffectKeyState>* local,bool nested,int drawFlip,std::uint32_t tint){
     const auto& c=f.controllers.at(owner);const auto& binding=bindings.at(owner);const auto& keys=local?*local:c.keys;
@@ -368,6 +368,6 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
         } else throw Unsupported("Battle effect draw primitive "+op.name);
     }
     };
-    render(id,Matrix{},nullptr,false,bindings.at(id).flip,0xffffffffU);
+    render(id,mirrored?Matrix{-1,0,0,1,490,0}:Matrix{},nullptr,false,bindings.at(id).flip,0xffffffffU);
 }
 }

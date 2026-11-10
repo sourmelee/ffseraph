@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.208 — 2026-11-10: back-attack effects, scripted cast payloads
+
+- Fix "Mirrored battle effect canvas is not connected": in a back attack,
+  effects are drawn inside the same mirrored scene matrix as the actors.
+- ATK_CAST owns every payload record a player action script casts, through a
+  generic `SetMagicDamage` for plain HP, status and timed records. 1428
+  original ARM images match, including the payloads admitted in 0.1.207.
+- Add the lowered factors (timed statuses 7, 9, 11): setter, interval pass
+  and status palette, each against original ARM vectors.
+- The parent cast finishes its apply / return steps with the payload id that
+  ATK_CAST leaves behind.
+- 10 more abilities complete (50 of 97): Enrage, Lancet, Wonder Step,
+  Attack: Vitals, Capoeira, Grand Delta, Meltdown, Malediction, Shock, Pommel.
+  See `reports/player-abilities-milestone-208.md` for the 47 that remain.
+- New tests: `mirrored_effect_canvas`, `script_payload_contracts`,
+  `factor_down_contracts`, `factor_down_palette_contracts`.
+
 ## 0.1.207 — 2026-11-10: player abilities
 
 - Add battle script opcode `0x50` MOVE (relative, home, forward and absolute
