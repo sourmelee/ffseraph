@@ -99,6 +99,30 @@ void partyMenuSave(FieldStoryRuntime& s) {
     check(s.menuHostReady()&&s.menuHostAction==FieldMenuHostAction::save,"Save command did not request the host save scene");
     StoryInput ack;ack.kind=StoryInput::Kind::menuHostAcknowledgement;ack.amount=1;applyStoryInput(s,ack);
 }
+// A freshly loaded game must be able to open and draw every party-menu screen
+// before any battle has run in this session (tables the engine fills lazily).
+unsigned drawLoadedMenus(FieldStoryRuntime& s) {
+    const auto draw=[&]{return s.fieldMenu.presentation(s.scene.partyMembers->ids(),s.battlePersistent,s.memberTables,
+        s.scene.money->wallets.at(s.scene.money->side),[&](int id){return s.battleSystemMessage(id);},s.banks.inventory.get()).text.size();};
+    unsigned settle=0;while(!s.canOpenFieldMenu()&&settle++<120)s.tick(0);check(s.canOpenFieldMenu(),"Loaded game has no field control");
+    StoryInput open;open.kind=StoryInput::Kind::fieldMenuJob;applyStoryInput(s,open);
+    for(int i=0;i<60&&(!s.fieldMenu.active()||s.fieldMenu.state.view().i32(4)!=1);++i)s.tick(0);
+    check(s.fieldMenu.active(),"Loaded game could not open the party menu");
+    unsigned screens=0;check(draw()>0,"Main menu drew nothing");++screens;
+    for(int target=0;target<8;++target) {
+        const auto menu=[&]{return s.fieldMenu.state.view();};
+        for(int i=0;i<12&&menu().i32(0x20)!=target;++i){const int at=menu().i32(0x20);
+            s.tick((at/2!=target/2?(at/2<target/2?0x80000U:0x20000U):(at%2<target%2?0x40000U:0x10000U))|fieldMenuGridInput);s.tick(0);}
+        check(menu().i32(0x20)==target,"Could not reach menu entry "+std::to_string(target));
+        try {
+            s.tick(0,true);s.tick(0);draw();s.tick(0,true);s.tick(0);draw();++screens;
+            for(int i=0;i<6&&(menu().i32(0x10)!=0||menu().i32(0x40)!=0);++i){s.tick(0x400000U);s.tick(0);}
+            draw();
+        }catch(const std::out_of_range& e){throw std::runtime_error("Menu entry "+std::to_string(target)+" read an unloaded table: "+e.what());}
+        check(s.fieldMenu.active()&&menu().i32(0x10)==0,"Menu entry "+std::to_string(target)+" did not return to the main menu");
+    }
+    return screens;
+}
 NativeSaveState saveOf(const FieldStoryRuntime& s,std::uint64_t data,std::uint64_t art){return captureNativeSave(s,NativeSaveKind::normal,data,art,1700000000);}
 void formatTests(const NativeSaveState& good,const std::filesystem::path& dir) {
     const auto bytes=encodeNativeSave(good);
@@ -174,6 +198,8 @@ int main(int argc,char** argv) {
         t=Clock::now();auto loaded=loadNativeSave(readNativeSave(file),root,configure,data);const double nativeMs=ms(t);
         check(nativePersistentFingerprint(captureNativeSave(*live,NativeSaveKind::normal,data,art,1))==nativePersistentFingerprint(saved),"Capture changed the live game");
         std::cout<<"Load timing at frame "<<saved.frames<<" (map "<<saved.map<<"): .ffs replay "<<replayMs<<" ms ("<<std::filesystem::file_size(dir/"slot-1.ffs")<<" bytes, "<<journal.ticks<<" ticks), .ffsave "<<nativeMs<<" ms ("<<std::filesystem::file_size(file)<<" bytes); live route "<<routeMs<<" ms\n";
+        {auto fresh=loadNativeSave(readNativeSave(file),root,configure,data);const auto screens=drawLoadedMenus(*fresh);
+            std::cout<<"Loaded game, before any battle: opened and drew "<<screens<<" party-menu screens\n";}
         // 3. In-place reference: the live runtime takes the same init_load path.
         check(live->fieldScene.initialized,"Reference has no field scene");live->enterLoadedGame({saved.map,saved.layer,saved.x,saved.y,saved.direction,0});
         auto c=compareContinuation(*live,*loaded,2400,"cycle0");
