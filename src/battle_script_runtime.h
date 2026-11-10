@@ -18,6 +18,11 @@ inline bool battleScriptNormalMagicLegacyBoundary(const std::string& reason) {
 inline bool battleScriptActorVariableLegacyBoundary(const std::string& reason) {
     return reason.find(": BSC_SetValue type 1: formation ")!=std::string::npos||reason.find(": BSC_GetValue type 1 key ")!=std::string::npos;
 }
+// Archived stops at opcode 0x11 BOTTOM_MSG_WAIT, owned from 0.1.209.
+inline bool battleScriptBottomWaitLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=17 ")!=std::string::npos&&reason.find(": Opcode 17 has not been reconstructed: formation ")!=std::string::npos;
+}
 inline bool battleScriptMoveLegacyBoundary(const std::string& reason) {
     if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
     for(const int opcode:{50,51,80,230}) {
@@ -71,6 +76,7 @@ struct BattleScriptVisualServices {
     bool formulaRecovery=false; // The verified HP/MP recovery scripts share their presentation and damage phase.
     bool scriptEscape=false; // Native battle start flags and phase-5 transition.
     bool sharedAction=false;
+    bool bottomMessageWait=false; // Opcode 0x11; false retains its archived boundary.
     bool actorVariables=false; // Value bank 1; false retains the archived value-bank boundaries.
     bool normalMagic=false; // ATTACK sub-ops 1 / 2; false retains the archived sub-operation boundary.
     bool castPayloads=false; // ATK_CAST payloads from every owned spell family; false retains the archived HP-only boundary.

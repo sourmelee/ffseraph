@@ -284,6 +284,7 @@ struct State {
     std::function<void(int,const BattleScriptFormula&,const std::function<std::int32_t(int)>&)> scriptFormulaAttack;
     std::function<void(int,int)> scriptStealAttack;
     std::function<void(int,int,unsigned,unsigned,int,bool)> scriptPhysicalAttack;
+    bool bottomMessageWait=false; // Opcode 0x11; false retains its archived boundary.
     // Value bank 1: the selected actor's sixteen script words (BTLACT +0x270 + 4 * key).
     std::function<std::int32_t(int,std::uint32_t)> actorVariableRead;
     std::function<void(int,std::uint32_t,std::int32_t)> actorVariableWrite;

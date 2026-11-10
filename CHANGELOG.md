@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.209 — 2026-11-11: battle script bottom-message wait
+
+- Add battle script opcode `0x11` BOTTOM_MSG_WAIT (wait bit 0x200). The
+  Watchbeast script on Map 1009 ("The Guardian is charging up!") continues
+  past pc 6076; replayed from the archived 0.1.204 stop of the same fight.
+
 ## 0.1.208 — 2026-11-10: back-attack effects, scripted cast payloads
 
 - Fix "Mirrored battle effect canvas is not connected": in a back attack,

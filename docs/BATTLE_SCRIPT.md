@@ -109,6 +109,7 @@ The 128-byte/128-word limits derive from the 0x280-byte clear starting at
 | 09/04 | active character presence | explicit roster required, kinds 0/1/2 only |
 | 0B | select character | same lookup limits |
 | 50 | MOVE: u8 mode, s16 x, s16 y, u8 frames, for the selected actor | needs the `scriptMove` service; ignored for selection >= 13 or mode > 3 (0.1.207) |
+| 11 | BOTTOM_MSG_WAIT: pending bit 0x200, yield | BattleMain clears the bit once no bottom message is open (0.1.209) |
 | 51 | advance four bytes | matches the original handler's observed no-op |
 | 52 | pending bit 4, yield | scheduler required |
 | F0 | request phase 6 with zeroed phase counters | not a victory; isolated end driver available |

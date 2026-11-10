@@ -38,6 +38,14 @@ int main(){try{
         check(stopped([&]{vm.step(s);})=="Opcode 80 has not been reconstructed","MOVE keeps its archived stop without a service");
     }
 
+    {   // Opcode 0x11 BOTTOM_MSG_WAIT (the Watchbeast script, pc 6076): one byte, wait bit 0x200, yield.
+        const Bytes wait{{0x11,0xff}};State s;s.bottomMessageWait=true;ScriptMachine vm(wait,0,0,wait.data.size());const auto step=vm.step(s);
+        check(step.next==1&&step.outcome==Outcome::yielded&&s.pending==0x200U,"BOTTOM_MSG_WAIT sets wait bit 0x200 and yields");
+        State archived;ScriptMachine vm2(wait,0,0,wait.data.size());
+        check(stopped([&]{vm2.step(archived);})=="Opcode 17 has not been reconstructed","BOTTOM_MSG_WAIT keeps its archived stop without its owner");
+        const std::string stop="BattleScene retained Native BattleScriptExec retained pc=6076 opcode=17 owner=5 selected=5: Opcode 17 has not been reconstructed: formation 152 from Map 1009";
+        check(battleScriptBottomWaitLegacyBoundary(stop)&&!battleScriptMoveLegacyBoundary(stop),"Archived BOTTOM_MSG_WAIT stop");
+    }
     check(std::is_sorted(sharedBattleActionScripts.begin(),sharedBattleActionScripts.end())&&
         std::adjacent_find(sharedBattleActionScripts.begin(),sharedBattleActionScripts.end())==sharedBattleActionScripts.end(),
         "Shared action scripts are listed once, in order");

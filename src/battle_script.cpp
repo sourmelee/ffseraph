@@ -243,6 +243,10 @@ Step ScriptMachine::step(State& s) {
         if(s.waitTopMessage){require(out.next,1);s.waitTopMessage();}
         s.pending|=0x100;out.outcome=Outcome::yielded;
         out.detail=s.waitTopMessage?"original top-message wait":"message wait requested; message service required";break;
+    case 0x11:
+        // BOTTOM_MSG_WAIT: wait bit 0x200, which BattleMain clears once no bottom message is open.
+        if(!s.bottomMessageWait)throw Unsupported("Opcode 17 has not been reconstructed");
+        s.pending|=0x200;out.outcome=Outcome::yielded;out.detail="original bottom-message wait";break;
     case 0x51: require(p,4); out.next=p+4; out.detail="original handler advances four bytes"; break;
     case 0x15:
         if(!s.actorAnimation)throw Unsupported("Opcode 21 has not been reconstructed");
