@@ -1,10 +1,27 @@
 # Changelog
 
-## 0.1.209 — 2026-11-11: battle script bottom-message wait
+## 0.1.209 — 2026-11-11: technique spells, stun word, bottom-message wait
 
 - Add battle script opcode `0x11` BOTTOM_MSG_WAIT (wait bit 0x200). The
   Watchbeast script on Map 1009 ("The Guardian is charging up!") continues
   past pc 6076; replayed from the archived 0.1.204 stop of the same fight.
+- Add the technique spell family: direct casts of records in categories 4, 5,
+  6, 8, 9, 10, 11 and 17 with no effect, HP modes 1–3 or MP mode 1, status
+  mode 0–2 and any timed statuses. They run through a full port of
+  `SetMagicDamage` (HP modes 1–4 with drain and undead reversal, MP damage and
+  drain, status modes 1 / 2, all 18 timed kinds), which ATK_CAST payloads now
+  share. 2048 original ARM images, RNG counts and service orders match.
+- Add the stun word effect (`PlayStanEfc`: effect 0/2, texture2 cell x = 80,
+  width = 72) and admit Aim: Legs (script 147), which needed it.
+- The Watchbeast fight replays past Soul Despair (spell 385) and returns to
+  Map 1009.
+- 15 more abilities complete (72 of 97): Noxious Gas, Flash, War Cry, Roar,
+  Lovely Lullaby, Restful Refrain, Dire Dirge, Cure Waltz, Drain Samba, Osmose
+  Dance, Heal Waltz, Aim: Legs, Mighty Guard, Stunner, Image. See
+  `reports/player-abilities-milestone-209.md` for the 25 that remain.
+- New test `technique_magic_contracts`; `battle_effects_contracts` gains the
+  stun word; `shared_magic_contracts` moves its unowned-category probe from
+  category 8 to 12.
 
 ## 0.1.208 — 2026-11-10: back-attack effects, scripted cast payloads
 

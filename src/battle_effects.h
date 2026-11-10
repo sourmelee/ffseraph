@@ -41,6 +41,9 @@ public:
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,bool);
     int miss(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,int language);
+    // PlayStanEfc: PlayMissEfc with effect 0/2 and the texture2 word cell x=80, width=72.
+    int stun(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
+        const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,int language);
     void checkAnimations(const FieldEffects&) const;
     void release(int controller,FieldEffects&,FieldResources&);
     void exec(FieldEffects&,FieldResources&,BattleState&,std::array<BattlePlayerModel,13>&,

@@ -137,6 +137,56 @@ void missEffects(const std::filesystem::path& root) {
         require(resources.systemNumberImage() && resources.palette.controllers.texture(2).valid && resources.palette.controllers.texture(2).references==textureRefs && resources.systemNumberImage()->pixels.rgba==texturePixels && resources.effectReferenceCount(35)==0,"Miss completion changed or released borrowed startup texture2");
     }
 }
+void stunEffects(const std::filesystem::path& root) {
+    // PlayStanEfc (libjniproxy.so_new.c:95069): PlayMissEfc with effect 0/2 and cell x=80, width=72.
+    FieldResources resources([&](const std::string& name,int id,int p){return loadFieldImage(root,name,id,p);});resources.loadSystemNumberImage();
+    const auto textureRefs=resources.palette.controllers.texture(2).references;
+    {
+        FieldEffects f({},{});BattleState b;BattlePersistentState game;std::array<BattlePlayerModel,13> models;BattleEffects effects;
+        const int object=f.objectPool.allocate();b.actor(0).put64(0x648,object+1);const auto words=b.words;
+        for(int language:{-1,6}) {
+            bool stopped=false;try {effects.stun(root,f,resources,b,game,models,0,language);}catch(const Unsupported&) {stopped=true;}
+            require(stopped && words==b.words && effects.bindings.empty() && f.active.empty() && f.controllerPool.used.empty() && f.animationPool.used.empty(),"Invalid stun language must stop before effect ownership changes");
+        }
+    }
+    const std::array<int,6> languageRows{0,1,2,3,4,-1};
+    for(int language=0;language<6;++language) for(unsigned flags=0;flags<8;++flags) {
+        FieldEffects f({},{});f.sine=&originalEffectSineTable;BattleState b;BattlePersistentState game;
+        std::array<BattlePlayerModel,13> models;BattleEffects effects;
+        const int object=f.objectPool.allocate();const float y=flags%3==0?-20.f:flags%3==1?300.f:80.f;
+        f.objects[object]={400,y,32,48};auto a=b.actor(0);a.put8(0,1);a.put64(0x648,object+1);
+        a.put8(0x83c,flags&1);models[0].placement.reverse=(flags&2)!=0;b.view().put8(0x7de8,flags&4);
+        const auto before=b.words;
+        const int id=effects.stun(root,f,resources,b,game,models,0,language);
+        require(id>=0 && before==b.words,"Stun allocation changed battle state or failed to allocate its original controller");
+        auto& c=f.controllers[id];const auto& binding=effects.bindings.at(id);
+        require(binding.bank==0 && binding.entry==2 && c.drawOrder==7 && c.base==object && c.target==-1 && c.duration>0,"Original stun effect identity, priority and borrowed base");
+        require(c.baseStart==std::array<float,2>{400,flags%3==0?16.f:flags%3==1?243.f:80.f},"Stun anchor must preserve X and clamp Y using original object half-height");
+        require(binding.flip==int(((flags&1) && !(flags&2)) || (flags&4)),"Stun flip precedence must apply actor, object reverse, then battle direction");
+        unsigned cells=0;
+        for(std::size_t i=0;i<c.data->layers.size();++i) {
+            const auto& rect=binding.numberRects.at(i);
+            if(c.data->layers[i].category || c.animations[i]<0) {require(!rect.visible,"Stun cell bound to a non-image layer");continue;}
+            ++cells;
+            require(rect.visible && rect.x==80 && rect.y==176+16*languageRows[language] && rect.width==72 && rect.height==16 && rect.offset==0 && binding.textures.at(i).at(0)==2,"Stun must use the localized 72x16 texture2 cell at x=80");
+        }
+        require(cells>0 && binding.ownedReferences.empty() && f.objectPool.used==std::vector<int>{object},"Stun must borrow global texture2 and its actor");
+        const int duration=c.duration;
+        ImagePixels out{640,384,std::vector<std::uint8_t>(640*384*4)};bool drawn=false;
+        for(int tick=0;tick<duration;++tick) {
+            effects.exec(f,resources,b,models,[](int){});
+            if(tick<duration-1) {
+                require(f.active.size()==1 && effects.bindings.count(id)==1,"Stun released before its original duration");
+                const auto words=b.words;effects.draw(id,out,f,resources);
+                require(words==b.words,"Stun drawing changed gameplay");
+                for(std::size_t pixel=3;pixel<out.rgba.size() && !drawn;pixel+=4) drawn=out.rgba[pixel]!=0;
+            }
+        }
+        require(drawn,"Localized stun cell never produced visible pixels");
+        require(effects.released==1 && effects.bindings.empty() && f.active.empty() && f.animationPool.used.empty() && f.controllerPool.used.empty(),"Stun must auto-release its effect and animation at its duration");
+        require(f.objectPool.used==std::vector<int>{object} && resources.palette.controllers.texture(2).references==textureRefs,"Stun completion changed its borrowed actor or texture2 ownership");
+    }
+}
 void bossDeathEffect(const std::filesystem::path& root) {
     FieldResources resources([&](const std::string& name,int id,int palette){return loadFieldImage(root,name,id,palette);});
     resources.initBattleTextureWork(35,511);
@@ -186,4 +236,4 @@ void sustainedWaitEffect(const std::filesystem::path& root) {
     for(int texture:owned)require(resources.effectReferenceCount(texture)==0,"Wait effect release leaked a texture reference");
 }
 }
-int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");unblendedSprite();boundLifetime();fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);bossDeathEffect(argv[1]);sustainedWaitEffect(argv[1]);std::cout<<"8 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");unblendedSprite();boundLifetime();fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);stunEffects(argv[1]);bossDeathEffect(argv[1]);sustainedWaitEffect(argv[1]);std::cout<<"9 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

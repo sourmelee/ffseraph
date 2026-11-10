@@ -138,18 +138,37 @@ int BattleEffects::damageNumber(const std::filesystem::path& root,FieldEffects& 
     }
     return id;
 }
+namespace {
+struct WordEffect {const char* name;int entry,x,width;};
+}
+static int wordEffect(BattleEffects& effects,const WordEffect& word,const std::filesystem::path& root,FieldEffects& f,
+    FieldResources& resources,BattleState& b,const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,
+    unsigned slot,int language);
 int BattleEffects::miss(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
     const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,unsigned slot,int language) {
-    // PlayMissEfc / DAT_004187b0 (pinned ELF 0x3187b0).
+    // PlayMissEfc (libjniproxy.so_new.c:94993): effect 0/1, cell x=8.0, width=56.0, height=16.0.
+    return wordEffect(*this,{"Miss",1,8,56},root,f,resources,b,game,models,slot,language);
+}
+int BattleEffects::stun(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
+    const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,unsigned slot,int language) {
+    // PlayStanEfc (libjniproxy.so_new.c:95069) differs from PlayMissEfc in exactly three constants:
+    // effect 0/2, cell x=80.0 (0x42a00000), width=72.0 (0x42900000). Height and row are the same.
+    return wordEffect(*this,{"Stun",2,80,72},root,f,resources,b,game,models,slot,language);
+}
+static int wordEffect(BattleEffects& effects,const WordEffect& word,const std::filesystem::path& root,FieldEffects& f,
+    FieldResources& resources,BattleState& b,const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,
+    unsigned slot,int language) {
+    auto& bindings=effects.bindings;const std::string name=word.name;
+    // DAT_004187b0 (pinned ELF 0x3187b0).
     constexpr int languageRows[]{0,1,2,3,4,-1};
-    if(language<0 || unsigned(language)>=std::size(languageRows)) throw Unsupported("Miss effect language outside original table");
-    if(!resources.systemNumberImage()) throw Unsupported("Miss effect lacks original texture2 startup owner");
-    // Retail effect 0/1 requires one controller and one animation. The original
+    if(language<0 || unsigned(language)>=std::size(languageRows)) throw Unsupported(name+" effect language outside original table");
+    if(!resources.systemNumberImage()) throw Unsupported(name+" effect lacks original texture2 startup owner");
+    // The retail word effects require one controller and one animation. The original
     // helper dereferences both; exhaustion must not become an invisible success.
     if(f.controllerPool.free.empty() || f.animationPool.free.empty())
-        throw Unsupported("Miss effect requires an available controller and animation");
+        throw Unsupported(name+" effect requires an available controller and animation");
     const auto a=b.actor(slot);
-    const int id=play(root,f,resources,b,game,models,0,1,int(slot),-1,-1,7,a.i32(0x17c));
+    const int id=effects.play(root,f,resources,b,game,models,0,word.entry,int(slot),-1,-1,7,a.i32(0x17c));
     if(id<0) return id;
     auto& binding=bindings.at(id);auto& c=f.controllers[id];
     binding.flip=a.u8(0x83c)?1:0;if(models[slot].placement.reverse) binding.flip&=~1;
@@ -158,9 +177,9 @@ int BattleEffects::miss(const std::filesystem::path& root,FieldEffects& f,FieldR
     binding.numberRects.resize(c.data->layers.size());
     for(std::size_t i=0;i<c.data->layers.size();++i) {
         if(c.data->layers[i].category || c.animations[i]<0) continue;
-        if(binding.textures[i].empty()) throw Unsupported("Miss animation lacks original image-list cell");
+        if(binding.textures[i].empty()) throw Unsupported(name+" animation lacks original image-list cell");
         binding.textures[i][0]=2; // Borrowed global texture, same owner as digits.
-        auto& rect=binding.numberRects[i];rect.visible=true;rect.x=8;rect.y=176+16*languageRows[language];rect.width=56;rect.height=16;
+        auto& rect=binding.numberRects[i];rect.visible=true;rect.x=word.x;rect.y=176+16*languageRows[language];rect.width=word.width;rect.height=16;
     }
     return id;
 }

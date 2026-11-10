@@ -65,7 +65,7 @@ bool battleScriptEscapeLegacyBoundary(const std::string&);
 // Audited bank-1 action scripts that use the shared physical, magic and visual owners.
 // 48, 92, 95, 111 and 145 were admitted in 0.1.204, 40 more in 0.1.207 and 86, 89, 90, 97, 101, 110, 114, 121, 127, 134, 148, 165, 175, 177,
 // 184, 188 and 193 in 0.1.208 (reports/player-abilities-milestone-207.md, -208.md).
-inline constexpr std::array<unsigned,62> sharedBattleActionScripts{47,48,83,84,85,86,88,89,90,91,92,94,95,96,97,98,101,107,109,110,111,112,113,114,116,121,127,129,134,135,136,137,138,139,140,141,142,143,144,145,146,148,149,150,151,165,166,170,172,173,175,177,178,180,181,184,188,193,194,195,198,201};
+inline constexpr std::array<unsigned,63> sharedBattleActionScripts{47,48,83,84,85,86,88,89,90,91,92,94,95,96,97,98,101,107,109,110,111,112,113,114,116,121,127,129,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,165,166,170,172,173,175,177,178,180,181,184,188,193,194,195,198,201};
 bool battleSharedActionScriptFrame(const BattleState&,const BattleScriptBuffer&);
 struct BattleScriptVisualServices {
     FieldMoney* money=nullptr;

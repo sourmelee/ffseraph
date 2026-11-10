@@ -51,3 +51,15 @@ the actual opening produces an automatic Counter miss at completed frame 4912
 mode 1. Its original BC+0x6e7b clear is the next ordinary implementation task.
 This input path has not yet returned to field. The separate established story
 regression still proves the first field/battle/field cycle and reaches Map 301.
+
+## Stun word (0.1.209)
+
+`PlayStanEfc` (`libjniproxy.so_new.c`:95069) is `PlayMissEfc` with three
+constants changed: effect bank 0 entry 2, texture2 cell x = 80.0 and width =
+72.0 (height 16 and the language row are the same). `BattleEffects::stun`
+shares the miss code path. `DamageActionExec` (c:77498) plays it when result
+flags `+0xbc & 0x60000000 == 0x40000000`, with the controller's elapsed set to
+minus the number duration, as before. Confidence: HIGH for the constants
+(decompile, test on the retail effect asset); the live path has not been
+observed yet. Save states that stopped at "DamageActionExec requires
+PlayStanEfc" keep that boundary on replay.

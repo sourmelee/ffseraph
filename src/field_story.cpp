@@ -1351,6 +1351,13 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             const int id=battleEffects.miss(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot,*banks.language);
                             return BattleDamageEffect{id,id<0?0:scene.effects->controllers[id].duration};
                         };
+                        // Saves that stopped at the missing stun word keep that exact boundary.
+                        if(legacyBoundaryValidation_.find("DamageActionExec requires PlayStanEfc")==std::string::npos)
+                            damage.stun=[this](unsigned slot) {
+                                if(!banks.language) throw Unsupported("Stun effect requires the actual game language");
+                                const int id=battleEffects.stun(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot,*banks.language);
+                                return BattleDamageEffect{id,id<0?0:scene.effects->controllers[id].duration};
+                            };
                         damage.configure=[this](int id,std::optional<float> elapsed) {
                             auto& c=scene.effects->controllers.at(id);c.notCheckPlaying=true;if(elapsed) c.elapsed=*elapsed;
                         };

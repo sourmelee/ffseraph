@@ -183,6 +183,14 @@ confidence HIGH. `SetActionMagicAttack` leaves the payload id in `+0x46c`, so
 the parent cast's steps 100 / 101 run with it and read no record field
 (MEDIUM, decompile). Status: `reports/player-abilities-milestone-208.md`.
 
+From 0.1.209 `scriptPayloadDamage` is replaced by `generalMagicDamage`, the
+whole of `SetMagicDamage` for kinds 0–2 (HP modes 1–4, drain, undead reversal,
+MP damage with the ±999 clamp, status modes 1 / 2, all timed kinds). The 1554
+payload images still match through it (HIGH). Special codes, kinds above 2 and
+status modes above 2 keep the payload stop. Script 147 (Aim: Legs) is admitted:
+its payload 390 was already in the fixture and its remaining stop, the stun
+word, is owned (`docs/BATTLE_MISS.md`).
+
 ATTACK sub-operations 1 (INT) and 2 (MND), 14 bytes: sub, heal flag, p3, power
 indirection, s16 power, base indirection, s16 base, element, race, s16 status.
 They set `+0xa8 / +0xac / +0xb0` and the attack status bits, run

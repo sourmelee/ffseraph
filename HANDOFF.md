@@ -1,5 +1,16 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.209 — technique spells, stun word, opcode 0x11
+
+Direct casts of plain technique records (categories 4–6, 8–11, 17) run through
+a full `SetMagicDamage` port, checked against 2048 original ARM images
+(`tools/export_technique_magic_arm.py`, `technique_magic_contracts`). The stun
+word effect and BSC opcode `0x11` are in; the Watchbeast fight on Map 1009
+replays to its end. 72 of 97 stopping player abilities complete. The
+[milestone](reports/player-abilities-milestone-209.md) lists the 25 left. Next
+unlocks by size: `0xfa` EVENT_START (12), effect layers (4), the two effect
+animation parse stops (Chakra, Argy). The stun word has not been seen live yet.
+
 ## Current 0.1.208 — scripted cast payloads, back-attack effects
 
 Back-attack battles draw their effects (mirrored scene matrix). ATK_CAST owns

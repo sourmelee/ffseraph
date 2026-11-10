@@ -117,3 +117,21 @@ Memorandom command-memory discrepancies retain existing guards.
 The next agreed batch is field event/actor/root queries, including the reported
 castle gate request. Walking Poison remains a separate field-status dependency.
 Functional field menu screens follow in their own verified slices.
+
+## Technique records (0.1.209)
+
+A direct cast (record `+0x36` = 0, no action script) is owned as a technique
+when the spell id is above 3, no earlier family claims it, and the record has:
+category (`+0x10`) 4, 5, 6, 8, 9, 10, 11 or 17; kind / mode (`+0x22` / `+0x24`)
+0 / 0, 1 / 1–3 or 2 / 1; `+0x34` = 0; `+0x3e` ≤ 2; `+0x52`, `+0x53` ≤ 27;
+`+0x54` ≤ 2. Target damage goes through `generalMagicDamage`, a port of
+`SetMagicDamage` (FFOracle `ffd/battle/magic.py`, `status.py`), and the effect
+steps reuse the shared flash / shake / stagger path.
+
+Evidence: `tests/fixtures/technique_magic_arm.txt`, 2048 runs of the original
+`ChrActionMagic` over records 71, 72, 86, 106, 112, 117, 121, 125, 127, 128,
+129, 131, 222, 229, 231 and 385: whole battle images, RNG draw counts and
+ordered service calls. Confidence HIGH for those records; the category list is
+exactly what they span, so another category keeps the stop "Spell N execution
+requires its native family owner". Status and the remaining stops:
+`reports/player-abilities-milestone-209.md`.
