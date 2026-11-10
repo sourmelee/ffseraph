@@ -8,12 +8,14 @@
   generic `SetMagicDamage` for plain HP, status and timed records. 1428
   original ARM images match, including the payloads admitted in 0.1.207.
 - Add the lowered factors (timed statuses 7, 9, 11): setter, interval pass
-  and status palette, each against original ARM vectors.
+  and status palette, each against original ARM vectors. The status palette
+  also owns the state / act events (state bits 26 and 3, act bit 2).
 - The parent cast finishes its apply / return steps with the payload id that
   ATK_CAST leaves behind.
-- 10 more abilities complete (50 of 97): Enrage, Lancet, Wonder Step,
-  Attack: Vitals, Capoeira, Grand Delta, Meltdown, Malediction, Shock, Pommel.
-  See `reports/player-abilities-milestone-208.md` for the 47 that remain.
+- 12 more abilities complete (52 of 97): Enrage, Last Resort, Lancet,
+  Wonder Step, Trance, Attack: Vitals, Capoeira, Grand Delta, Meltdown,
+  Malediction, Shock, Pommel. See
+  `reports/player-abilities-milestone-208.md` for the 45 that remain.
 - New tests: `mirrored_effect_canvas`, `script_payload_contracts`,
   `factor_down_contracts`, `factor_down_palette_contracts`.
 

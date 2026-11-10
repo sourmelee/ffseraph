@@ -44,9 +44,9 @@ int main(){try{
     const auto admitted=[](unsigned id){return std::binary_search(sharedBattleActionScripts.begin(),sharedBattleActionScripts.end(),id);};
     for(unsigned id:{48U,92U,95U,111U,145U})check(admitted(id),"0.1.204 shared scripts stay admitted");
     // Audited out: a follow-up owner is still missing on a reachable path (stun effect, instant-death
-    // action, ATK_MAGIC, an animation asset, a status palette or a wait that never ends;
+    // action, ATK_MAGIC, an animation asset or a walk home that takes far too long;
     // reports/player-abilities-milestone-208.md).
-    for(unsigned id:{62U,97U,110U,147U,165U,185U,186U})check(!admitted(id),"Scripts with an unowned reachable path stay guarded");
+    for(unsigned id:{62U,110U,147U,165U,185U,186U})check(!admitted(id),"Scripts with an unowned reachable path stay guarded");
 
     const std::string where=": formation 3 from Map 1";
     const std::string script="BattleScene retained Native BattleScriptExec retained pc=6022 opcode=";

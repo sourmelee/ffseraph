@@ -82,7 +82,7 @@ void setBattleStatusPalette(BattlePlayerModel& model,BattleImageView a,PaletteCo
                     (status&8U)?0x808000ffU:(status&4U)?0x000000ffU:(status&0x4000U)?0x800080ffU:0x008000ffU);
             }
             const auto factor=[&](unsigned field){const int n=a.i32(field);return n==24||n==32||n==40;};
-            if((state&0x4000008U) || (act&4) || !factor(0x140) ||
+            if(!factor(0x140) ||
                (a.i32(0x138)!=8&&a.i32(0x138)!=16&&a.i32(0x138)!=24)||
                !factor(0x144)||!factor(0x14c))
                 throw Unsupported("SetStatusPal requires active combat palette event");
@@ -97,7 +97,11 @@ void setBattleStatusPalette(BattlePlayerModel& model,BattleImageView a,PaletteCo
             else if(a.i32(0x140)<32)color=0x008080ffU;
             else if(a.i32(0x144)>32)color=0x008000ffU;
             else if(a.i32(0x14c)>32)color=0x808000ffU;
-            if(state&0x20U){palettes.setStatusReflectRotate(texture);model.calls.push_back("Status.SetPaletteEvent");}
+            // State bit 26, act bit 2 and state bit 3 come first (tests/fixtures/factor_down_palette_arm.txt).
+            if(state&0x4000000U){palettes.setStatusStateRotate(texture,0xff00ffffU);model.calls.push_back("Status.SetPaletteEvent");}
+            else if(act&4U){palettes.setStatusStateRotate(texture,0x00ffffffU);model.calls.push_back("Status.SetPaletteEvent");}
+            else if(state&8U){palettes.setStatusStateRotate(texture,0xffff00ffU);model.calls.push_back("Status.SetPaletteEvent");}
+            else if(state&0x20U){palettes.setStatusReflectRotate(texture);model.calls.push_back("Status.SetPaletteEvent");}
             else if(state&0x40U){palettes.setStatusSapRotate(texture);model.calls.push_back("Status.SetPaletteEvent");}
             else if(state&0x80U){palettes.setStatusRegenRotate(texture);model.calls.push_back("Status.SetPaletteEvent");}
             else if(color){palettes.setStatusFactorRotate(texture,*color);model.calls.push_back("Status.SetPaletteEvent");}

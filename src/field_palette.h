@@ -54,6 +54,7 @@ public:
     void setStatusRegenRotate(int id);
     void setStatusSapRotate(int id);
     void setStatusReflectRotate(int id);
+    void setStatusStateRotate(int id,std::uint32_t rgba); // State / act events: strength 96 like Reflect, Sap and Regen.
     void setStatusStopColor(int id);
     void setStatusStoneColor(int id);
     void setStatusGradualStoneColor(int id,int count);
