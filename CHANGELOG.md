@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.207 — 2026-11-10: player abilities
+
+- Add battle script opcode `0x50` MOVE (relative, home, forward and absolute
+  actor moves). Enemy and player scripts that stopped at "Opcode 80" continue.
+- Shared action scripts: wire SHAKE (`0x32` / `0x33`) and ACTOR_ORDER (`0xe6`),
+  and admit 40 more audited bank-1 scripts (5 to 45).
+- ATK_CAST accepts every payload a direct cast already owns, not only the plain
+  HP family (status sword arts, Bash, Dropkick, Taunt, Dragon Soul ...).
+- 40 of the 97 player abilities that stopped in the Debug-party sweep now
+  complete; the other 57 are listed by boundary in
+  `reports/player-abilities-milestone-207.md`.
+- Add `shared_action_admission_contracts`. Archived save states that stopped
+  at these boundaries keep their recorded stop.
+
 ## 0.1.206 — 2026-11-10: Tent and Cottage
 
 - Tent and Cottage are usable from the Item screen where the original Save

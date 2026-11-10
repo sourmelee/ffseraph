@@ -1,5 +1,16 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.207 — player abilities, Tent, native saves
+
+0.1.205 added native `*.ffsave` saves ([docs](docs/NATIVE_SAVES.md)), 0.1.206
+Tent and Cottage ([docs](docs/FIELD_ITEMS.md)). 0.1.207 adds BSC opcode `0x50`
+MOVE, 40 more shared action scripts and ATK_CAST payloads from every owned
+spell family: 40 of 97 stopping player abilities now complete. The
+[milestone](reports/player-abilities-milestone-207.md) lists the 57 that
+remain, grouped by boundary. Largest next unlocks: the remaining ATK_CAST
+payload families (13), spell families without a script owner (15) and opcode
+`0xfa` EVENT_START for summons (12).
+
 ## Current 0.1.204 — scripted battle stops resolved
 
 All six remaining automatic-stop entries replayed through their

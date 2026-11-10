@@ -59,13 +59,26 @@ void execBattleModel(BattlePlayerModel& model,bool enabled,std::uint32_t& execut
     }
     ++executions;
 }
-void moveBattleActorForward(BattleState& b,unsigned slot,BattlePlayerModel& m,FieldEffects& f) {
+void moveBattleActorForward(BattleState& b,unsigned slot,BattlePlayerModel& m,FieldEffects& f,int frames) {
     const auto a=b.actor(slot);const auto h=a.u64(0x648);
     if(!h || h>f.objects.size()) throw Unsupported("Forward MovePos lacks its original actor object");
     const int x=a.i32(0x14)==0?int(a.u32(4)*12+((a.u32(0xbc)&0x8000U)?400:376)):a.i32(0x63c),y=a.i32(0x640);
     auto& p=m.placement;p.home={float(x),float(y),0};
-    moveBattleActorTo(m,a,x,y,-1,-1);
+    moveBattleActorTo(m,a,x,y,frames,-1);
     f.objects[h-1].x=p.current[0];f.objects[h-1].y=p.current[1];
+}
+void moveBattleActorScript(BattleState& b,unsigned slot,BattlePlayerModel& m,FieldEffects& f,unsigned mode,int x,int y,int frames) {
+    if(slot>=13||mode>3)return;
+    if(mode==1){moveBattleActorHome(b,slot,m,f,false,frames);return;} // MoveBasePos(actor, frames, keep facing)
+    if(mode==2){moveBattleActorForward(b,slot,m,f,frames);return;}    // MoveActionPos(actor, frames)
+    auto a=b.actor(slot);const auto h=a.u64(0x648);
+    if(!h || h>f.objects.size()) throw Unsupported("Script MovePos lacks its original actor object");
+    // The object's reference point (+0x1c / +0x20 / +0x24) moves first, as floats; MovePos takes its truncation.
+    auto& p=m.placement;
+    p.home={mode==0?p.home[0]+float(x):float(x),mode==0?p.home[1]+float(y):float(y),0};
+    moveBattleActorTo(m,a,int(p.home[0]),int(p.home[1]),-1,-1);
+    f.objects[h-1].x=p.current[0];f.objects[h-1].y=p.current[1];
+    if(a.i32(0x14)==1){a.put32(0x63c,std::uint32_t(int(p.home[0])));a.put32(0x640,std::uint32_t(int(p.home[1])));}
 }
 void setBattlePlayerBasePosition(BattleImageView a,int edition) {
     if(a.i32(0x14)==1)return;

@@ -329,6 +329,13 @@ Step ScriptMachine::step(State& s) {
     case 0xf5: case 0xf6:
         if(op==0xf5?!s.scriptDamagePhase:!s.scriptApplyPhase)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
         if(op==0xf5)s.scriptDamagePhase();else s.scriptApplyPhase();out.outcome=Outcome::yielded;out.detail="native damage/apply phase yield";break;
+    case 0x50: {
+        // MOVE: u8 mode, s16 x, s16 y, u8 frames. Nothing for a non-actor selection or mode > 3.
+        if(!s.scriptMove)throw Unsupported("Opcode 80 has not been reconstructed");
+        require(p,7);const unsigned mode=bytes_.u8(p+1);
+        if(std::uint32_t(s.selectedSlot)<13&&mode<=3)s.scriptMove(s.selectedSlot,mode,bytes_.sbe16(p+2),bytes_.sbe16(p+4),bytes_.u8(p+6));
+        out.next=p+7;out.detail="original actor move";break;
+    }
     case 0x52:
         s.pending |= 4; out.outcome=Outcome::yielded; out.detail="battle action wait requested"; break;
     case 0x64: case 0x65: {

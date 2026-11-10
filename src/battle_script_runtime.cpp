@@ -365,6 +365,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         };
         work.state.actorAnimation=visuals.animation;work.state.paletteFade=visuals.paletteFade;work.state.paletteNormal=visuals.paletteNormal;
         work.state.secondarySound=visuals.secondarySound;
+        work.state.scriptMove=visuals.move;
         if(visuals.topMessageText){
             work.state.topMessage=[&b,text=visuals.topMessageText](int id,int duration){
                 startBattleTopMessage(b,text(id),duration);
@@ -391,7 +392,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             if(visuals.scriptedRevival)work.state.scriptMagicAttack=[&b,&persistent](int k,int id,int power){applyBattleScriptRaiseAttack(b,persistent,unsigned(k),id,power);};
             else if(visuals.scriptedStrikes==161)work.state.scriptMagicAttack=[&b,&persistent](int k,int id,int power){applyBattleScriptPiercingAttack(b,persistent,unsigned(k),id,power);};
             else if(visuals.scriptedPhysical==158)work.state.scriptMagicAttack=[&b,&persistent](int k,int id,int power){applyBattleScriptThunderAttack(b,persistent,unsigned(k),id,power);};
-            else if(visuals.sharedAction)work.state.scriptMagicAttack=[&b,&persistent](int k,int id,int power){applyBattleScriptMagicAttack(b,persistent,unsigned(k),id,power);};
+            else if(visuals.sharedAction)work.state.scriptMagicAttack=[&b,&persistent,families=visuals.castPayloads](int k,int id,int power){applyBattleScriptMagicAttack(b,persistent,unsigned(k),id,power,families);};
             if(visuals.sharedAction||visuals.scriptedPhysical||visuals.boostJump==845||visuals.dragoonJump==823){
                 work.state.scriptPhysicalAttack=[&b,&persistent](int k,int power,unsigned element,unsigned race,int status,bool heal){applyBattleScriptPhysicalAttack(b,persistent,k,power,element,race,status,heal);};
             }
@@ -400,9 +401,9 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
                 work.state.scriptPower=[&b](int k,int power){setBattleScriptPower(b,k,power);};
                 work.state.paletteEffect=visuals.paletteEffect;
             }
-            if(visuals.scriptedStrikes==161)work.state.actorOrder=visuals.actorOrder;
+            if(visuals.scriptedStrikes==161||(visuals.sharedAction&&visuals.move))work.state.actorOrder=visuals.actorOrder;
             if(visuals.boostJump==162||visuals.dragoonJump==822)work.state.commandChange=visuals.commandChange;
-            if(visuals.boostJump==845)work.state.scriptShake=[&b](bool active,unsigned x,unsigned y,unsigned frequency){setBattleScriptShake(b,active,x,y,frequency);};
+            if(visuals.boostJump==845||(visuals.sharedAction&&visuals.move))work.state.scriptShake=[&b](bool active,unsigned x,unsigned y,unsigned frequency){setBattleScriptShake(b,active,x,y,frequency);};
             if(visuals.boostJump!=162&&visuals.dragoonJump!=822)work.state.scriptDamagePhase=[&b]{requestBattleScriptDamagePhase(b);};
             if(!visuals.boostJump&&!visuals.dragoonJump)work.state.scriptApplyPhase=[&b]{requestBattleScriptApplyPhase(b);};
         }

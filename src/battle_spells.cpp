@@ -558,8 +558,12 @@ void resolveScriptMagicAttack(BattleState& b,BattlePersistentState& g,unsigned k
     a.put32(0xa8,100);
 }
 }
-void applyBattleScriptMagicAttack(BattleState& b,BattlePersistentState& g,unsigned k,int id,int power){
-    if(!scriptedMagicHP(g.magic.at(id).view()))throw Unsupported("Script ATTACK magic requires its native damage payload owner");
+void applyBattleScriptMagicAttack(BattleState& b,BattlePersistentState& g,unsigned k,int id,int power,bool ownedFamilies){
+    // SetActionMagicAttack resolves the payload through the same hit and damage owners as a
+    // direct cast (FFOracle battle_scripts.md, ATK_CAST). Admit the families those owners hold.
+    const auto m=g.magic.at(id).view();bool owned=scriptedMagicHP(m);
+    if(!owned&&ownedFamilies){auto a=b.actor(k);const auto prior=a.u32(0x46c);a.put32(0x46c,std::uint32_t(id));owned=ownedContext(a,m);a.put32(0x46c,prior);}
+    if(!owned)throw Unsupported("Script ATTACK magic requires its native damage payload owner");
     resolveScriptMagicAttack(b,g,k,id,power);
 }
 void applyBattleScriptRaiseAttack(BattleState& b,BattlePersistentState& g,unsigned k,int id,int power){

@@ -1411,6 +1411,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         BattleScriptVisualServices visuals;visuals.actorFields=true;visuals.scriptedRevival=isMegaRaiseScriptFrame(battle,battleScene.script);visuals.scriptedPhysical=battlePhysicalScriptFrame(battle,battleScene.script);visuals.scriptedStrikes=battleStrikeScriptFrame(battle,battleScene.script);visuals.boostJump=battleBoostJumpScriptFrame(battle,battleScene.script);
                         visuals.dragoonJump=battleDragoonJumpScriptFrame(battle,battleScene.script);
                         visuals.sharedAction=battleSharedActionScriptFrame(battle,battleScene.script);
+                        visuals.castPayloads=!battleScriptCastLegacyBoundary(legacyBoundaryValidation_);
                         visuals.genericTargets=legacyBoundaryValidation_.find("Native BSC_SetTarget mode ")==std::string::npos;
                         visuals.cursorEnemyTarget=[this]()->std::optional<unsigned>{const auto ids=battleTargetIDs(battle,5,4,4,battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};
                         if(legacyBoundaryValidation_.find("pc=142862 opcode=104 ")!=std::string::npos)visuals.dragoonJump=0;
@@ -1419,6 +1420,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             commit.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
                             return dragoon?transferBattleDragoonJumpCommand(battle,battlePersistent,k,command,commit):transferBattleBoostJumpCommand(battle,battlePersistent,k,command,commit);};
                         visuals.actorOrder=[this](int k,unsigned order){setBattleScriptActorOrder(battle,k,order,5,battleModels,*scene.effects);};
+                        if(!battleScriptMoveLegacyBoundary(legacyBoundaryValidation_))
+                            visuals.move=[this](int k,unsigned mode,int x,int y,unsigned frames){moveBattleActorScript(battle,unsigned(k),battleModels.at(unsigned(k)),*scene.effects,mode,x,y,int(frames));};
                         visuals.paletteEffect=[this](int k,unsigned who,unsigned kind,unsigned color){setBattleScriptPaletteEffect(battle,k,who,kind,color,battleModels,*scene.effects,resources.palette.controllers);};
                         visuals.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
                         visuals.money=scene.money?&*scene.money:nullptr;

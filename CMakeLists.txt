@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.206 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.207 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -196,6 +196,9 @@ add_test(NAME field_member_vitals_contracts COMMAND seraph_field_member_vitals_t
 add_executable(seraph_rest_item_tests tests/rest_item_tests.cpp)
 target_link_libraries(seraph_rest_item_tests PRIVATE seraph_core)
 add_test(NAME rest_item_live_story COMMAND seraph_rest_item_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb")
+add_executable(seraph_shared_action_admission_tests tests/shared_action_admission_tests.cpp)
+target_link_libraries(seraph_shared_action_admission_tests PRIVATE seraph_core)
+add_test(NAME shared_action_admission_contracts COMMAND seraph_shared_action_admission_tests)
 add_executable(seraph_native_save_tests tests/native_save_tests.cpp)
 target_link_libraries(seraph_native_save_tests PRIVATE seraph_core)
 add_test(NAME native_save_contracts COMMAND seraph_native_save_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_BINARY_DIR}"

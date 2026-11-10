@@ -4,6 +4,20 @@
 namespace seraph {
 inline constexpr std::uint64_t nativeBattleScriptBufferHandle=1;
 inline constexpr const char* battleScriptOtherValueLegacyReason=": BSC_SetValue type 6: formation ";
+// Archived stops at script opcodes that 0.1.207 owns: 0x50 MOVE everywhere; 0x32 / 0x33 SHAKE
+// and 0xe6 ACTOR_ORDER in shared action scripts.
+// Archived stops at an ATK_CAST payload outside the scripted HP family, owned from 0.1.207.
+inline bool battleScriptCastLegacyBoundary(const std::string& reason) {
+    return reason.find(": Script ATTACK magic requires its native damage payload owner: formation ")!=std::string::npos;
+}
+inline bool battleScriptMoveLegacyBoundary(const std::string& reason) {
+    if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
+    for(const int opcode:{50,51,80,230}) {
+        const auto id=std::to_string(opcode);
+        if(reason.find(" opcode="+id+" ")!=std::string::npos&&reason.find(": Opcode "+id+" has not been reconstructed: formation ")!=std::string::npos)return true;
+    }
+    return false;
+}
 struct FieldMoney;
 struct BattleScriptInstruction {
     std::size_t pc=0,next=0;
@@ -36,7 +50,8 @@ bool battleScriptRecoveryFrame(const BattleState&,const BattleScriptBuffer&);
 bool battleScriptEscapeFrame(const BattleState&,const BattleScriptBuffer&);
 bool battleScriptEscapeLegacyBoundary(const std::string&);
 // Audited bank-1 action scripts that use the shared physical, magic and visual owners.
-inline constexpr std::array<unsigned,5> sharedBattleActionScripts{48,92,95,111,145};
+// 48, 92, 95, 111 and 145 were admitted in 0.1.204; the rest in 0.1.207 (reports/player-abilities-milestone-207.md).
+inline constexpr std::array<unsigned,45> sharedBattleActionScripts{47,48,83,84,85,88,91,92,94,95,96,98,107,109,111,112,113,116,129,135,136,137,138,139,140,141,142,143,144,145,146,149,150,151,166,170,172,173,178,180,181,194,195,198,201};
 bool battleSharedActionScriptFrame(const BattleState&,const BattleScriptBuffer&);
 struct BattleScriptVisualServices {
     FieldMoney* money=nullptr;
@@ -47,6 +62,7 @@ struct BattleScriptVisualServices {
     bool formulaRecovery=false; // The verified HP/MP recovery scripts share their presentation and damage phase.
     bool scriptEscape=false; // Native battle start flags and phase-5 transition.
     bool sharedAction=false;
+    bool castPayloads=false; // ATK_CAST payloads from every owned spell family; false retains the archived HP-only boundary.
     bool genericTargets=false; // Explicit contract owner; false retains the archived adapter.
     std::function<std::optional<unsigned>()> cursorEnemyTarget;
     int dragoonJump=0; // Exact ordinary Jump takeoff822 and landing823 frames.
@@ -54,6 +70,7 @@ struct BattleScriptVisualServices {
     std::function<bool(int,unsigned)> commandChange;
     int scriptedStrikes=0; // Exact bank1/script161 or164 frames only.
     std::function<void(int,unsigned)> actorOrder;
+    std::function<void(int,unsigned,int,int,unsigned)> move; // Opcode 0x50; unset retains its archived boundary.
     int scriptedPhysical=0; // Only exact bank1/script158 or159 frames in live play.
     std::function<void(int,unsigned,unsigned,unsigned)> paletteEffect;
     bool scriptedRevival=false; // Explicitly enabled only for the admitted bank1/script202 frame.
