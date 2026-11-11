@@ -135,3 +135,7 @@ ordered service calls. Confidence HIGH for those records; the category list is
 exactly what they span, so another category keeps the stop "Spell N execution
 requires its native family owner". Status and the remaining stops:
 `reports/player-abilities-milestone-209.md`.
+
+From 0.1.213 categories 16 and 19 are owned as well (records 213 and 233; 213
+is Alabaster Veil's `ACTION magic`). The fixture holds 2304 original runs
+(HIGH). Status: `reports/player-abilities-milestone-213.md`.

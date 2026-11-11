@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.213 — 2026-11-11: party ACTION, Zantetsuken, 89 of 97
+
+- Battle scripts: `ACTION magic` / `ACTION item` from a party actor
+  (`BSC_SetAction`, side-0 branch) with an explicit target. `ACTION ability`
+  and the default target selection keep their stops. See
+  `docs/BATTLE_SCRIPT.md`.
+- Shared action scripts 185 (Iai), 192 (Alabaster Veil) and 848 (Crystal Eye)
+  are admitted. The last bank-1 record now ends at its section end, so script
+  848 parses.
+- Technique records of categories 16 and 19 are owned (records 213 and 233);
+  `technique_magic_contracts` grows to 2304 original ARM images.
+- `ChrActionExec` action 27, `EneActionZanntetuDead` (Odin, Iai): fade, three
+  sliding strips for static monsters, sound 0x68. See
+  `docs/BATTLE_ZANTETSUKEN.md`.
+- 3 more abilities complete (89 of 97): Odin, Iai, Alabaster Veil. See
+  `reports/player-abilities-milestone-213.md`.
+- The user's formation-6 stop on Map 1 (script 848) replays 3000 ticks with no
+  stop.
+- New test `party_action_contracts`.
+
 ## 0.1.212 — 2026-11-11: summons, Chapter 1 title card, story ops
 
 0.1.211 was never committed: it was the working tree between commits, which

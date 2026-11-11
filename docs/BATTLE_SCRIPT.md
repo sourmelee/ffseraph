@@ -213,3 +213,21 @@ targets (3) or all thirteen slots (other); absent actors are skipped
 the stop "Opcode 251 has not been reconstructed". Confidence HIGH; the
 selector-3 list is read as BC+0x7e9c (MEDIUM). Test: `story_ops_211_contracts`.
 Archived stops at opcodes 220, 221, 250 and 252 replay to their recorded stop.
+
+## Party ACTION (0.1.213)
+
+`requestBattleScriptPartyUse` (`battle_script_physical.cpp`) ports the side-0
+branch of `BSC_SetAction` (libjniproxy.so_new.c:101313) for types 1 (magic)
+and 2 (item). It needs the live frame, a selected party actor whose parent
+action is pending, the record, and an explicit target in the frame
+(`+0x24` mode, `+0x28` slot). It writes the mode and handle for the actor's
+pass (`+0x434 + 4·pass`, `+0x448 + 8·pass`, `+0x618`), clears and re-applies
+the attack-modifier bits from `0x81c8` as the enemy branch does, stores the id
+and type in `+0x46c` / `+0x468` / `+0x424 + 4·pass` and sets play action 2.
+Confidence MEDIUM: decompile and contract tests, no ARM run. Type 0
+(`ACTION ability`) and target mode −1 (default selection) stop.
+
+Scripts 185, 192 and 848 are admitted to `sharedBattleActionScripts` (81
+scripts). `scriptRecordEnd` ends the last record of a bank at its section end
+instead of reading a record that does not exist; script 848 is that last
+record (HIGH, FFOracle `ffd/bsc/container.py`).

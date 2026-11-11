@@ -14,4 +14,7 @@ void applyBattleScriptNormalMagicAttack(BattleState&,BattlePersistentState&,int 
 void setBattleScriptImpact(BattleState&,bool active,unsigned kind,int entry,unsigned variant);
 void setBattleScriptPower(BattleState&,int selected,int power);
 bool requestBattleScriptPartyAttack(BattleState&,const BattlePersistentState&,const std::function<void()>& checkEnemyPosition);
+// BSC_SetAction's party branch for magic (type 1) and items (type 2) with an explicit TARGET:
+// +0x46c / +0x468 / +0x424 + 4 * pass = id / type / id, then SetPlayAction(actor, 2).
+bool requestBattleScriptPartyUse(BattleState&,const BattlePersistentState&,int type,int id,const std::function<void()>& checkEnemyPosition);
 }

@@ -18,7 +18,7 @@ from ffd.battle.actor import Magic
 boot=ROOT.parent/'Android/proper_obb/boot_data.dat'
 records=parse_magic_android(boot.read_bytes())
 image=lambda i:bytes(Magic.from_body(bytes(records[i].get('body') or records[i]['_body'])).b)
-SPELLS=[71,72,86,106,112,117,121,125,127,128,129,131,222,229,231,385]
+SPELLS=[71,72,86,106,112,117,121,125,127,128,129,131,213,222,229,231,233,385]
 
 native=('MATH_','GameClass4RandEi','GetCharacterParam','CalcElementPoint','CalcRacePoint',
         'CalcRevisionDmg','IsAtkRangeBack','CheckEquipFlag','SetUseWeaponParam',

@@ -60,6 +60,6 @@ int main(int argc,char** argv){try{
         }else throw std::runtime_error("Unknown technique magic fixture row");
     }
     if(survey){for(const auto& [id,counts]:results){std::cout<<"SPELL "<<id;for(const auto& [name,n]:counts)std::cout<<" | "<<n<<" "<<name;std::cout<<'\n';}return 0;}
-    check(profiles==2048&&matched==profiles,"Complete original technique magic matrix");
+    check(profiles==2304&&matched==profiles,"Complete original technique magic matrix");
     std::cout<<matched<<" original technique spell actions: complete images, RNG counts and ordered services matched\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

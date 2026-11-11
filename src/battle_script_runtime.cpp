@@ -280,6 +280,13 @@ bool battleScriptFormulaLegacyBoundary(const std::string& reason){
         reason.find(" opcode=110 ")!=std::string::npos&&reason.find(": Opcode 110 has not been reconstructed: formation ")!=std::string::npos;
 }
 namespace {
+// The next table entry bounds a record; the bank's last script (bank 1 script 848) ends at the
+// section end, where the table's following word points.
+std::size_t scriptRecordEnd(const Bytes& b,unsigned bank,unsigned id){
+    const auto e=mainEntry(b,bank,id);const std::size_t table=b.be32(e.section);
+    if(std::size_t(id)+1>=table/4)return e.sectionEnd;
+    return std::min(e.sectionEnd,e.section+std::size_t(b.be32(e.section+4*(std::size_t(id)+1))));
+}
 bool inBattleActionScriptFrame(const BattleState& b,const BattleScriptBuffer& script,std::initializer_list<unsigned> ids){
     const auto v=b.view();const int top=v.i32(0x81c0);
     if(top<0||top>=32||!script.references||script.bytes.data.empty())return false;
@@ -287,7 +294,7 @@ bool inBattleActionScriptFrame(const BattleState& b,const BattleScriptBuffer& sc
     if(v.u32(at)!=1||v.i32(at+4)!=4)return false;
     const auto pc=v.u32(at+0x14);
     for(unsigned id:ids)
-        if(pc>=mainEntry(script.bytes,1,id).record+8&&pc<mainEntry(script.bytes,1,id+1).record)return true;
+        if(pc>=mainEntry(script.bytes,1,id).record+8&&pc<scriptRecordEnd(script.bytes,1,id))return true;
     return false;
 }
 }
@@ -337,7 +344,7 @@ bool battleSharedActionScriptFrame(const BattleState& b,const BattleScriptBuffer
     if(v.u32(at)!=1||v.i32(at+4)!=4)return false;
     const auto pc=v.u32(at+0x14);
     for(const auto id:sharedBattleActionScripts)
-        if(pc>=mainEntry(script.bytes,1,id).record+8&&pc<mainEntry(script.bytes,1,id+1).record)return true;
+        if(pc>=mainEntry(script.bytes,1,id).record+8&&pc<scriptRecordEnd(script.bytes,1,id))return true;
     return false;
 }
 bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const BattleScriptBuffer& script,
@@ -465,6 +472,8 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             const int selected=b.view().i32(at+0x10);
             if(partyAttack&&!retain&&type==0&&id==1&&std::uint32_t(selected)<13&&b.actor(unsigned(selected)).i32(0x14)==0)
                 return requestBattleScriptPartyAttack(b,persistent,checkEnemyPosition);
+            if(partyAttack&&!retain&&(type==1||type==2)&&std::uint32_t(selected)<13&&b.actor(unsigned(selected)).i32(0x14)==0)
+                return requestBattleScriptPartyUse(b,persistent,type,id,checkEnemyPosition);
             return requestBattleScriptEnemyCommand(b,persistent,type,id,checkEnemyPosition,retain);
         };
         work.machine=std::make_unique<ScriptMachine>(script.bytes,work.cursor,bounds.first,bounds.second);

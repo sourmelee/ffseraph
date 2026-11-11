@@ -22,6 +22,7 @@ struct BattleActionServices {
     std::function<void(int)> commandMessage;
     std::function<void(unsigned,unsigned,int,int)> startScript;
     std::function<void(unsigned)> startEnemyDisappearance;
+    std::function<void(unsigned)> startZantetsukenDisappearance; // EneActionZanntetuDead step 0 presentation.
     std::function<void(unsigned,bool)> setVisible;
     std::function<void(int)> reserveSecondarySE;
     std::function<void()> stopSecondarySE;

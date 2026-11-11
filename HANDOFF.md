@@ -1,5 +1,17 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.213 — party ACTION, Zantetsuken
+
+Party actors run `ACTION magic` / `ACTION item` in scripts, technique
+categories 16 / 19 are owned and `ChrActionExec` action 27 (Zantetsuken death)
+is in: 89 of 97 stopping abilities complete
+([milestone](reports/player-abilities-milestone-213.md)). The user's Crystal Eye
+stop (script 848, formation 6, Map 1) replays. Open: Unicorn's payload 57,
+Final Thrust (`0x37`), Midareyuki (flag bank 5 key 2), row changes (Battle
+Orders, Misty Charge), Moogle Dance, the Argy / Chakra animation parse stops.
+`ACTION ability` (script 848's first branch) and default target selection
+still stop.
+
 ## Current 0.1.212 — summons, title cards, story ops
 
 BSC SHOW / HIDE / EVENT_START and btlanm bank-5 images are in: 14 more player

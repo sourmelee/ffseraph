@@ -1280,6 +1280,20 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             if(!source.textures.empty()){const auto size=*resources.battleEnemies()[source.textures[0]-19]->logicalSize;source.width=size[0];source.height=size[1];}
                             if(beginBattleDisappearance(*scene.effects,resources.palette.controllers,source))model.visible=false;
                         };
+                        if(legacyBoundaryValidation_.rfind("BattleScene retained ChrActionExec action 27 step 0 requires its native handler: formation ",0)!=0)
+                            action.startZantetsukenDisappearance=[this](unsigned slot) {
+                                const auto actor=battle.actor(slot);const auto handle=actor.u64(0x648);auto& model=battleModels[slot];
+                                if(!handle||handle>scene.effects->objects.size()||!modelPayload(model)||
+                                   std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                                    throw Unsupported("Zantetsuken requires the attached original model/object");
+                                const bool split=!actor.u8(0x628);
+                                if(split&&!model.singleImage)throw Unsupported("Zantetsuken strips require a static monster model");
+                                BattleDisappearanceSource source;source.textures=model.textures;source.home={model.placement.home[0],model.placement.home[1]};
+                                for(int id:source.textures)if(id<19||id>=35||!resources.battleEnemies()[id-19]||!resources.battleEnemies()[id-19]->logicalSize)
+                                    throw Unsupported("Zantetsuken requires its loaded original monster texture");
+                                if(!source.textures.empty()){const auto size=*resources.battleEnemies()[source.textures[0]-19]->logicalSize;source.width=size[0];source.height=size[1];}
+                                if(beginBattleZantetsukenDisappearance(*scene.effects,resources.palette.controllers,source,split))model.visible=false;
+                            };
                         action.setVisible=[this](unsigned slot,bool visible) {
                             const auto handle=battle.actor(slot).u64(0x648);
                             if(!handle||handle>scene.effects->objects.size()||!modelPayload(battleModels[slot]))throw Unsupported("Disappearance lost its original model/object");

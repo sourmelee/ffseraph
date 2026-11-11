@@ -54,7 +54,8 @@ int main(){try{
     // Audited out: a follow-up owner is still missing on a reachable path (instant-death
     // action, a row change, an animation asset or a walk home that takes far too long;
     // reports/player-abilities-milestone-209.md).
-    for(unsigned id:{62U,169U,176U,185U,186U})check(!admitted(id),"Scripts with an unowned reachable path stay guarded");
+    for(unsigned id:{62U,169U,176U,186U})check(!admitted(id),"Scripts with an unowned reachable path stay guarded");
+    check(admitted(185),"Iai is admitted once EneActionZanntetuDead (action 27) is owned");
     // 0.1.209: PlayStanEfc is owned, so Aim: Legs (script 147, payload 390) is admitted.
     check(admitted(147),"Aim: Legs is admitted once the stun word effect is owned");
 

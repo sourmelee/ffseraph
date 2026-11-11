@@ -126,7 +126,7 @@ bool familyContext(ConstBattleImageView a,ConstBattleImageView m);
 bool techniqueRecord(ConstBattleImageView m){
     const unsigned cat=m.u8(0x10),kind=m.u16(0x22),mode=m.u16(0x24);
     const bool shape=(!kind&&!mode)||(kind==1&&mode>=1&&mode<=3)||(kind==2&&mode==1);
-    return (cat==4||cat==5||cat==6||cat==8||cat==9||cat==10||cat==11||cat==17)&&shape&&
+    return (cat==4||cat==5||cat==6||cat==8||cat==9||cat==10||cat==11||cat==16||cat==17||cat==19)&&shape&&
         !m.i16(0x34)&&!m.i16(0x36)&&m.u8(0x3e)<=2&&m.u8(0x52)<=27&&m.u8(0x53)<=27&&m.u8(0x54)<=2;
 }
 bool techniqueContext(ConstBattleImageView a,ConstBattleImageView m){
