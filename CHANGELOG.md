@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.215 — 2026-11-11: animation records as SetAnimeData reads them (94 of 97)
+
+- Animation records (`btlanm_sp.dat` and the other MtxAnm archives) are read
+  as `MtxAnmCtrl::SetAnimeData` reads them: from the table offset, with no
+  size. An empty entry (53 in btlanm bank 4) reads the record stored there,
+  the next non-empty entry's; a loop index past an empty loop table reads on
+  into the key table (btlanm 4/97). Both used to stop ("Truncated animation
+  entry", "Animation record span exceeds subsection").
+- Shared action script 62 (Argy) is admitted. Chakra and Argy complete (94 of
+  97). See `reports/player-abilities-milestone-215.md`.
+
 ## 0.1.214 — 2026-11-11: STATUS_BITS, back-attack flag, payload 57 (92 of 97)
 
 - Battle scripts: opcode `0x37` STATUS_BITS (set or clear bits in a status

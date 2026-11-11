@@ -70,7 +70,8 @@ int main(){try{
     // Audited out: a follow-up owner is still missing on a reachable path (instant-death
     // action, a row change, an animation asset or a walk home that takes far too long;
     // reports/player-abilities-milestone-209.md).
-    for(unsigned id:{62U,169U,176U,186U})check(!admitted(id),"Scripts with an unowned reachable path stay guarded");
+    for(unsigned id:{169U,176U,186U})check(!admitted(id),"Scripts with an unowned reachable path stay guarded");
+    check(admitted(62),"Argy (62) is admitted once empty and loop-less animation records read as the original does");
     check(admitted(185),"Iai is admitted once EneActionZanntetuDead (action 27) is owned");
     // 0.1.214: STATUS_BITS and the bank-5 back-attack bit are owned.
     check(admitted(100)&&admitted(196),"Final Thrust (100) and Midareyuki (196) are admitted");

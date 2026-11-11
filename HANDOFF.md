@@ -1,5 +1,15 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.215 — animation records without a size
+
+Animation records are read from their table offset with no size, as
+`SetAnimeData` does: empty btlanm entries read the next record, and 4/97's
+loop reads into the key table. Chakra and Argy complete, 94 of 97
+([milestone](reports/player-abilities-milestone-215.md)). Open: Battle Orders /
+Misty Charge (BSC write of actor parameter 50, the row: `SetPlayerBasePos`
+only, then who walks the party to the new base is not yet traced) and Moogle
+Dance (bank-0 effects 57 / 58 leave the caster at x ≈ 36,700).
+
 ## Current 0.1.214 — STATUS_BITS, payload 57
 
 BSC `0x37` STATUS_BITS, bank-5 back-attack flag reads in shared scripts and

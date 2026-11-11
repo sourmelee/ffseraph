@@ -202,3 +202,20 @@ original textures are `GL_CLAMP_TO_EDGE` (`MtxTexture::CreateTexture`,
 `LoadTextureFromPNGFile`), so those rows repeat the edge texel. Test:
 `summon_effect_canvas` (5/4 and 5/5). Confidence HIGH for binding and clamp,
 MEDIUM for the picture (checked by eye, no ARM raster).
+
+## Animation records without a size (0.1.215)
+
+`MtxAnmCtrl::SetAnimeData(long, int)` (libjniproxy.so_new.c:36640) stores
+`table base + offset` and the six subsection pointers; it keeps no size.
+FFSeraph still bounds every read, but by what the original can reach:
+
+- An empty entry (its offset equals the next one) reads the record stored at
+  that offset, i.e. the next non-empty entry's. btlanm bank 4 has 53 such
+  entries (4/9–4/12 read 4/13); bank 6 has one. HIGH (pointer arithmetic in
+  the decompile; `summon_effect_canvas` checks it).
+- Loop records are bounded by the record, not by the loop table: btlanm 4/97
+  sequence 5 has one loop over an empty table and reads `{1, 1, 0}` from the
+  key table. MEDIUM: no effect has been seen playing that sequence.
+
+An empty entry at the very end of a table still stops ("Truncated animation
+entry"): the original would read past the bank.

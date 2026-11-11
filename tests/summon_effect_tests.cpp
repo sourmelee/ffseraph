@@ -22,6 +22,17 @@ void configure(FieldStoryRuntime& s,const std::filesystem::path& root){
 int main(int argc,char** argv){try{
     require(argc==3||argc==4,"Expected assets, frozen battle prefix and an optional snapshot path");
     const std::filesystem::path root=argv[1];const auto c=readStoryCheckpoint(argv[2]);
+    {   // 0.1.215: SetAnimeData has no size. Empty bank-4 entries 9-12 read entry 13's record;
+        // 4/97 sequence 5 reads its one loop from the start of the key table.
+        const auto archive=Bytes::load(root/"btlanm_sp.dat");const auto next=battleAnimation(archive,4,13);
+        for(unsigned entry:{9U,10U,11U,12U}){const auto empty=battleAnimation(archive,4,entry);
+            require(empty.frames.size()==next.frames.size()&&empty.sequences.size()==next.sequences.size()&&empty.imageReferences==next.imageReferences,"An empty animation entry reads the next record");}
+        const auto a=battleAnimation(archive,4,97);
+        require(a.sequences.size()==6&&a.sequences[5].loops.size()==1&&a.sequences[0].keys.size()==1,"4/97 keeps its six sequences");
+        const auto& loop=a.sequences[5].loops[0];const auto& key=a.sequences[0].keys[0];
+        require(loop.start==key.duration&&loop.end==int(key.parts.size())&&loop.limit==0,"4/97 sequence 5 reads its loop from the key table");
+        std::cout<<"btlanm empty entries alias the next record; 4/97 loop read from the key table\n";
+    }
     unsigned effects=0,images=0;std::size_t pixels=0;
     for(const int entry:{4,5}) {
         StoryReplay replay(c,c.assets,10,root,[&](auto& s){configure(s,root);});while(!replay.step()){}auto s=replay.take();

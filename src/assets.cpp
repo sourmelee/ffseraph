@@ -134,6 +134,10 @@ std::array<std::size_t,2> animationRange(const Bytes& b,std::size_t start,std::s
         if(count>(end-start-4)/4 || id>=count) throw std::runtime_error("Animation index outside table");
         auto lo=b.le32(start+4+4*id);
         auto hi=id+1<count ? b.le32(start+8+4*id) : end-start;
+        // MtxAnmCtrl::SetAnimeData (libjniproxy.so_new.c:36640) takes table base + offset and
+        // no size: an empty entry (53 in btlanm bank 4) reads the record stored at its offset,
+        // which is the next non-empty entry's.
+        for(auto next=id+2;hi==lo&&next<=count;++next) hi=next<count ? b.le32(start+4+4*next) : end-start;
         if(lo<4+4*std::size_t(count) || hi<lo || hi>end-start) throw std::runtime_error("Invalid animation range");
         return std::array<std::size_t,2>{start+lo,start+hi};
 }
@@ -184,7 +188,10 @@ BattleAnimation animationRecord(const Bytes& b,const std::array<std::size_t,2>& 
         auto p=base+s[2]+16*a;
         auto nk=b.le32(p),ki=b.le32(p+4),nl=b.le32(p+8),li=b.le32(p+12);
         if(!nk) throw Unsupported("Animation without keyframes");
-        span(ki,nk,(s[5]-s[4])/8); span(li,nl,(s[4]-s[3])/6);
+        // Loops are read from the loop table base + 6 * index with no bound (SetAnimeData keeps
+        // only the base). btlanm 4/97 sequence 5 has one loop over an empty table: it reads the
+        // first six bytes of the key table, so only the record bounds the read.
+        span(ki,nk,(s[5]-s[4])/8); span(li,nl,(length-s[3])/6);
         AnimationSequence seq;
         for(unsigned j=0;j<nl;++j) {
             auto q=base+s[3]+6*(std::size_t(li)+j);
