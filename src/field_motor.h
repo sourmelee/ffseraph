@@ -25,6 +25,8 @@ FieldCell fieldJumpDestination(const FieldActor&,const std::array<std::int32_t,3
     const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&);
 void fieldActorJumpCommand(FieldActor&,FieldActorAnimationState&,int command,FieldCell destination,
     const Bytes&,const Bytes& animationTypes);
+// Queue commands 0x0c / 0x0d: rise / descend one cell of height (actions 7 / 8).
+void fieldActorFlyCommand(FieldActor&,FieldActorAnimationState&,int command,const Bytes& constants,const Bytes& animationTypes);
 void fieldActorKeyboardCommand(FieldActor&,FieldActorAnimationState&,int command,
     const Bytes& constants,const Bytes& animationTypes);
 }

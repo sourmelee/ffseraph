@@ -108,6 +108,8 @@ The 128-byte/128-word limits derive from the 0x280-byte clear starting at
 | 09/01 | signed comparisons | true skips 2-byte branch; false is operand-relative |
 | 09/04 | active character presence | explicit roster required, kinds 0/1/2 only |
 | 0B | select character | same lookup limits |
+| 50 | MOVE: u8 mode, s16 x, s16 y, u8 frames, for the selected actor | needs the `scriptMove` service; ignored for selection >= 13 or mode > 3 (0.1.207) |
+| 11 | BOTTOM_MSG_WAIT: pending bit 0x200, yield | BattleMain clears the bit once no bottom message is open (0.1.209) |
 | 51 | advance four bytes | matches the original handler's observed no-op |
 | 52 | pending bit 4, yield | scheduler required |
 | F0 | request phase 6 with zeroed phase counters | not a victory; isolated end driver available |
@@ -158,3 +160,107 @@ returning zero for n=0. The export incorrectly declares GetRand as void despite
 consumers taking its result. Before implementing it, verify the binary return
 convention and the matching Android C library algorithm. Windows `std::rand`
 is not evidence of an equivalent stream. No RNG implementation was added.
+
+## Shared action scripts and ATK_CAST payloads (0.1.207)
+
+`sharedBattleActionScripts` (`battle_script_runtime.h`) lists the bank-1 action
+scripts that run on the shared physical, magic, formula and visual owners. A
+script is listed only when every opcode it contains is implemented and every
+ATK_CAST payload is owned. ATK_CAST (`0x6e` sub-operation 3) follows FFOracle
+`formats/battle_scripts.md`: the payload id is written to the caster and each
+target goes through the ordinary magic hit test and damage owner, so any spell
+record a direct cast already owns is accepted. Other payloads keep the stop
+"Script ATTACK magic requires its native damage payload owner". Evidence and
+the remaining stops: `reports/player-abilities-milestone-207.md`.
+
+From 0.1.208 a record outside every family is also accepted when it has the
+plain payload shape: no effect or plain HP damage / healing (mode 1 or 2, no
+drain), no special code, status mode 0 or 1, any timed statuses. Those go
+through `scriptPayloadDamage`, a direct port of `SetMagicDamage` for that shape
+(FFOracle `ffd/battle/magic.py`). `tests/fixtures/script_payload_arm.txt` holds
+1554 original `SetActionMagicAttack` runs over the 37 retail payload records;
+confidence HIGH. `SetActionMagicAttack` leaves the payload id in `+0x46c`, so
+the parent cast's steps 100 / 101 run with it and read no record field
+(MEDIUM, decompile). Status: `reports/player-abilities-milestone-208.md`.
+
+From 0.1.209 `scriptPayloadDamage` is replaced by `generalMagicDamage`, the
+whole of `SetMagicDamage` for kinds 0–2 (HP modes 1–4, drain, undead reversal,
+MP damage with the ±999 clamp, status modes 1 / 2, all timed kinds). The 1554
+payload images still match through it (HIGH). Special codes, kinds above 2 and
+status modes above 2 keep the payload stop. Script 147 (Aim: Legs) is admitted:
+its payload 390 was already in the fixture and its remaining stop, the stun
+word, is owned (`docs/BATTLE_MISS.md`).
+
+ATTACK sub-operations 1 (INT) and 2 (MND), 14 bytes: sub, heal flag, p3, power
+indirection, s16 power, base indirection, s16 base, element, race, s16 status.
+They set `+0xa8 / +0xac / +0xb0` and the attack status bits, run
+`SetTargetNormalMagicAttack` over the resolved targets and reset them
+(`applyBattleScriptNormalMagicAttack`; 312 original images in
+`tests/fixtures/script_magic_arm.txt`, HIGH). Value bank 1 reads and writes
+the selected actor's script words `+0x270 + 4k`, k < 16 (the next field,
+`+0x2b0`, is the command count); HIGH for the mapping (FFOracle value-bank
+table), the k < 16 bound is this engine's own guard.
+
+## SHOW / HIDE and EVENT_START (0.1.212)
+
+`0xdc` / `0xdd` (one selector byte) set or clear the scene object's draw byte
+(+0x8e) of the selected actor (0), the party (1), slots 5–12 (2), the current
+targets (3) or all thirteen slots (other); absent actors are skipped
+(`BattleScriptExec`, libjniproxy.so_new.c:76768). `0xfa` / `0xfc` run
+`BSC_SetEventStartParam` with revive off: act bit 24 on / off, then
+`SetChrWaitAnim`, which hides the status display while the bit is set
+(c:103487; FFOracle `bsc_exec.set_event_start_param`). `0xfb` (revive) keeps
+the stop "Opcode 251 has not been reconstructed". Confidence HIGH; the
+selector-3 list is read as BC+0x7e9c (MEDIUM). Test: `story_ops_211_contracts`.
+Archived stops at opcodes 220, 221, 250 and 252 replay to their recorded stop.
+
+## Party ACTION (0.1.213)
+
+`requestBattleScriptPartyUse` (`battle_script_physical.cpp`) ports the side-0
+branch of `BSC_SetAction` (libjniproxy.so_new.c:101313) for types 1 (magic)
+and 2 (item). It needs the live frame, a selected party actor whose parent
+action is pending, the record, and an explicit target in the frame
+(`+0x24` mode, `+0x28` slot). It writes the mode and handle for the actor's
+pass (`+0x434 + 4·pass`, `+0x448 + 8·pass`, `+0x618`), clears and re-applies
+the attack-modifier bits from `0x81c8` as the enemy branch does, stores the id
+and type in `+0x46c` / `+0x468` / `+0x424 + 4·pass` and sets play action 2.
+Confidence MEDIUM: decompile and contract tests, no ARM run. Type 0 id 1
+(Attack) goes to the existing party attack owner (`requestBattleScriptPartyAttack`,
+0.1.189); other ability ids and target mode −1 (default selection) stop.
+
+Scripts 185, 192 and 848 are admitted to `sharedBattleActionScripts` (81
+scripts). `scriptRecordEnd` ends the last record of a bank at its section end
+instead of reading a record that does not exist; script 848 is that last
+record (HIGH, FFOracle `ffd/bsc/container.py`).
+
+## STATUS_BITS and back-attack flags (0.1.214)
+
+Opcode `0x37` STATUS_BITS (7 bytes: u8 field, big-endian s32 mask, u8 mode) is
+inline in `BattleScriptExec` (libjniproxy.so_new.c:74964). It reads the field
+word of the selected actor (fields as IF STATUS: 0 `+0xb4`, 1 `+0xb8`, 2–5
+`+0x70..+0x7c`, 6 `+0x84`, 7 `+0x1a4`, 8 `+0x1a8`, 9 `+0x94`), ORs the mask in
+for mode 0, clears it for mode 1, writes any other mode back unchanged, and
+continues. A field above 9 or no selected actor writes nothing. FFSeraph edits
+the script's status snapshot, which is written back to the actor after the
+step (HIGH). Without its owner it keeps the archived stop "Opcode 55 has not
+been reconstructed".
+
+Shared action scripts now get `+0x7de8` for bank-5 keys below 0x1000, as the
+escape script already did. Bit 2 is the back attack; Midareyuki picks its
+effect variants on it (HIGH, BattleInitiative owns the word).
+
+ATK_CAST payloads with status mode 2 (removal) are accepted by
+`scriptPayloadRecord`: payload 57 matches 42 original profiles (HIGH). Scripts
+57, 100 and 196 are admitted (84 scripts).
+
+## Row write (0.1.216)
+
+A value write to actor parameter 50 (`param[row(+a0)] = v`) follows
+`BSC_SetParamValue` case 0x32 (libjniproxy.so_new.c:102938): the row is
+`v & 1` (a negative value counts as 0) and `SetPlayerBasePos` sets the base x
+of a player (`+0x63c` = 400 / 412 + 12 × slot; enemies keep theirs). There is
+no `MoveBasePos`, so the model moves at its next return home. HIGH for the
+writes; MEDIUM for what is drawn before that move. Without its owner the write
+keeps the archived stop "Native BSC actor parameter write 50 requires its
+original handler". Scripts 169 (Battle Orders) and 176 (Misty Charge) are
+admitted (87 scripts).

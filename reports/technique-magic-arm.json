@@ -1,0 +1,47 @@
+{
+  "spells": [
+    71,
+    72,
+    86,
+    106,
+    112,
+    117,
+    121,
+    125,
+    127,
+    128,
+    129,
+    131,
+    213,
+    222,
+    229,
+    231,
+    233,
+    385
+  ],
+  "profiles": {
+    "A": 864,
+    "U": 864,
+    "E": 576
+  },
+  "original_top_level_invocations": 2304,
+  "null_hits": 0,
+  "observed_stubs": {
+    "_ZN9GameClass10GetMgcDataEi": 3628,
+    "_ZN11BattleClass17StartFlushPaletteER6BTLACT": 72,
+    "_ZN10MtxAnmCtrl10SetAnimeIDEi": 360,
+    "_ZN11BattleClass10EffectPlayEiiP10MtxObjCtrlS1_iii": 296,
+    "_ZN11BattleClass12SetStatusPalER6BTLACT": 120,
+    "_ZN11BattleClass14SetChrWaitAnimER6BTLACT": 464,
+    "_ZN9GameClass16GetSystemMessageEi": 144,
+    "__strcpy_chk": 144,
+    "memmove": 576,
+    "_ZN11BattleClass17CalcActivateParamEb": 288,
+    "_Z7GetRandv": 296
+  },
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "exporter_sha256": "8aa8249763fda17e96f684eace33036afe268f0be60cec3bffa279c6092bae3e",
+  "fixture_sha256": "4781395d663525a3e6c9d829650234a45df4218317c3acb6f3839f91aa0a21bf",
+  "scope": "ChrActionMagic, ChrActionMagicUse and ChrActionPlayMagicEffect on the retail records of 16 technique-category spells: every step, both sides, one or two targets, immune targets, empty MP, back attack. Whole normalized battle images, RNG draws and ordered external requests."
+}

@@ -116,3 +116,13 @@ service or display the atlas as a substitute for the layered effect.
 
 This same effect system is also used by battle presentation. Field map rendering,
 camera, collision and movement follow the opening presentation work.
+
+## Chapter title cards (0.1.212)
+
+Every bank-7 entry of `SetEffect`'s localisation table (DAT_00419024, 13 rows
+× 6 languages) is a title card with the shape of the opening's 7/8: an event
+layer and one efcimg bank-3 image layer. They are admitted with source and
+target mode 2, variant 0, like 7/8 (`fieldTitleCardEffect`). First retail use
+reached: Map 1603, "Chapter 1 — Reckoning" (7/13 in English). Save states
+that stopped at "Opening effect binding unavailable for 7/N variant 0" for a
+title card keep that stop on replay.

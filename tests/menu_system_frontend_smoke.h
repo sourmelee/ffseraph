@@ -64,9 +64,13 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     check(story->canOpenFieldMenu()&&story->menuHostAction==FieldMenuHostAction::none,"Quick Save checkpoint retained a host request");slotsUnchanged();
     const auto quick=readNativeSave(nativeQuickSavePath());const auto quickBytes=Bytes::load(nativeQuickSavePath()).data;
     check(quick.kind==NativeSaveKind::quick&&nativePersistentFingerprint(quick)==nativeRuntimeFingerprint(*story),"Quick Save stored a different state");snapshot(directory/"quick-title.png",960,736);
-    for(int i=0;i<4;++i)key(VK_DOWN);key(VK_RETURN);check(front.page==FrontPage::loading,"Continue Quick Save did not load");
-    auto* live=story.get();const auto liveState=storyStateFingerprint(*story);key(VK_ESCAPE);check(front.page==FrontPage::title&&story.get()==live&&storyStateFingerprint(*story)==liveState,"Cancelled Quick Save load replaced the game");
-    front.row=4;key(VK_RETURN);while(front.page==FrontPage::loading)timer();check(front.playing()&&story.get()!=live&&story->frame==quick.frames&&story->mapId==quick.map,"Quick Save resume diverged");
+    // A native load completes on the next timer tick, so press Enter without one to observe the loading page.
+    const auto enter=[&]{SendMessageW(window,WM_KEYDOWN,VK_RETURN,0);SendMessageW(window,WM_KEYUP,VK_RETURN,0);};
+    for(int i=0;i<4;++i)key(VK_DOWN);
+    auto* live=story.get();const auto liveState=storyStateFingerprint(*story);
+    enter();check(front.page==FrontPage::loading&&story.get()==live,"Continue Quick Save did not load");
+    key(VK_ESCAPE);check(front.page==FrontPage::title&&story.get()==live&&storyStateFingerprint(*story)==liveState,"Cancelled Quick Save load replaced the game");
+    front.row=4;enter();timer();check(front.playing()&&story.get()!=live&&story->frame==quick.frames&&story->mapId==quick.map,"Quick Save resume diverged");
     for(int i=0;i<120&&!story->canOpenFieldMenu();++i)timer();(void)townGeneration;
     check(story->mapId==townMap&&story->canOpenFieldMenu()&&story->actors->at(0)[FieldActor::x]==quick.x&&story->actors->at(0)[FieldActor::y]==quick.y,"Quick Save resumed at the wrong field position");
     snapshot(directory/"quick-resumed.png",960,736);check(Bytes::load(nativeQuickSavePath()).data==quickBytes,"Load rewrote Quick Save");slotsUnchanged();

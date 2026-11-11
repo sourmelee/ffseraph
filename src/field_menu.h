@@ -40,6 +40,7 @@ struct FieldMenu {
     bool formationEnabled=false;
     bool abilityEnabled=false;
     bool jobEnabled=false,jobFollow=false;
+    bool restItemsEnabled=false; // Save-point items (use bit 3): Tent and Cottage.
     FieldFormationWidget formationWidget;
     FieldAbilityList ability;
     int configRow=0,configSoundtrackDisplay=0,confirmSelection=1;

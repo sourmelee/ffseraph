@@ -42,6 +42,7 @@ Live debugLiveCase(const StoryCheckpoint& prefix,const std::filesystem::path& ro
     if(test.spell)result.cost=battleMagicCost(s.battlePersistent,a,s.battlePersistent.magic.at(test.spell).view());
     for(unsigned slot=0;slot<13;++slot){
         result.hpBefore[slot]=s.battle.actor(slot).i32(0x30);result.statusBefore[slot]=s.battle.actor(slot).u32(0xb4);
+        result.rowBefore[slot]=s.battle.actor(slot).i32(0xa0);result.baseBefore[slot]=s.battle.actor(slot).i32(0x63c);
     }
     int previousMP=result.mpBefore;const auto effects=s.battleEffects.history.size();
     bool capturedMessage=false;
@@ -122,6 +123,7 @@ Live debugLiveCase(const StoryCheckpoint& prefix,const std::filesystem::path& ro
     result.frame=s.frame;result.mpAfter=a.i32(0x38);
     for(unsigned slot=0;slot<13;++slot){
         result.hpAfter[slot]=s.battle.actor(slot).i32(0x30);result.statusAfter[slot]=s.battle.actor(slot).u32(0xb4);
+        result.rowAfter[slot]=s.battle.actor(slot).i32(0xa0);result.baseAfter[slot]=s.battle.actor(slot).i32(0x63c);
     }
     return result;
 }

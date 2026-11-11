@@ -14,6 +14,12 @@ bool beginBattleDisappearance(FieldEffects&,PaletteControllers&,const BattleDisa
 void validateBattleParticles(const FieldEffects&);
 void execBattleParticles(FieldEffects&);
 void execBattleEnemyDeathAction(BattleState&,unsigned,const BattleActionServices&);
+// EneActionZanntetuDead (libjniproxy.so_new.c:100672), action 27: Odin's Zantetsuken / Iai.
+void execBattleZantetsukenDeathAction(BattleState&,unsigned,const BattleActionServices&);
+// Its step-0 picture: SetPaletteEvent(texture, 1, 0, 0xa0, 0x3c) on every model texture, and for a
+// single-image model three horizontal strips sliding apart (alternately left / right by width / 60
+// per frame) and fading out over 60 frames. Returns true when the model is hidden.
+bool beginBattleZantetsukenDisappearance(FieldEffects&,PaletteControllers&,const BattleDisappearanceSource&,bool split);
 inline constexpr char battleBossDeathLegacyPrefix[]="BattleScene retained ChrActionExec action 25 step 0 requires its native handler: formation ";
 struct BattleBossDeathServices {
     std::function<int(unsigned)> playEffect;

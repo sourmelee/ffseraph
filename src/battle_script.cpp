@@ -63,6 +63,12 @@ std::int32_t ScriptMachine::value(State& s, unsigned type, std::uint32_t key, st
         for(const auto& actor:s.actors) if(actor.slot==slot) return actorParameter(actor,key);
         throw Unsupported("Selected actor slot has not been reconstructed");
     }
+    if (type==1 && s.actorVariableRead) {
+        const int slot=selected.value_or(s.selectedSlot);
+        if(slot<0 || slot>=13) return 0; // BSC_GetValue invalid-selection guard
+        if(key>=16) throw Unsupported("BSC actor variable "+std::to_string(key)+" lies outside the script words");
+        return s.actorVariableRead(slot,key);
+    }
     if (type==3) {
         if (key>=s.variables.size()) throw std::runtime_error("Battle variable index out of bounds");
         return s.variables[key];
@@ -169,11 +175,15 @@ Step ScriptMachine::step(State& s) {
     case 8: {
         require(p,12); auto dstType=bytes_.u8(p+1); auto dst=bytes_.be32(p+2);
         auto operation=bytes_.u8(p+6); auto srcType=bytes_.u8(p+7); auto src=bytes_.be32(p+8);
-        if (dstType!=3 && (dstType!=2 || !s.actorParameterWrite) && (dstType!=6 || !s.otherValueWrite))
+        if (dstType!=3 && (dstType!=1 || !s.actorVariableWrite) && (dstType!=2 || !s.actorParameterWrite) && (dstType!=6 || !s.otherValueWrite))
             throw Unsupported("BSC_SetValue type " + std::to_string(dstType));
         auto a=value(s,dstType,dst), b=value(s,srcType,src);
         auto result=calculate(operation,a,b);
         if(dstType==3)s.variables[dst]=result;
+        else if(dstType==1){
+            if(dst>=16) throw Unsupported("BSC actor variable "+std::to_string(dst)+" lies outside the script words");
+            if(std::uint32_t(s.selectedSlot)<13)s.actorVariableWrite(s.selectedSlot,dst,result);
+        }
         else if(dstType==6)s.otherValueWrite(dst,result);
         else s.actorParameterWrite(s.selectedSlot,dst,result);
         out.next=p+12; out.detail="battle variable " + std::to_string(dst) + " = " + std::to_string(result); break;
@@ -233,6 +243,10 @@ Step ScriptMachine::step(State& s) {
         if(s.waitTopMessage){require(out.next,1);s.waitTopMessage();}
         s.pending|=0x100;out.outcome=Outcome::yielded;
         out.detail=s.waitTopMessage?"original top-message wait":"message wait requested; message service required";break;
+    case 0x11:
+        // BOTTOM_MSG_WAIT: wait bit 0x200, which BattleMain clears once no bottom message is open.
+        if(!s.bottomMessageWait)throw Unsupported("Opcode 17 has not been reconstructed");
+        s.pending|=0x200;out.outcome=Outcome::yielded;out.detail="original bottom-message wait";break;
     case 0x51: require(p,4); out.next=p+4; out.detail="original handler advances four bytes"; break;
     case 0x15:
         if(!s.actorAnimation)throw Unsupported("Opcode 21 has not been reconstructed");
@@ -240,6 +254,29 @@ Step ScriptMachine::step(State& s) {
         if(std::uint32_t(s.selectedSlot)>12){out.outcome=Outcome::finished;break;}
         s.actorAnimation(s.selectedSlot,bytes_.u8(p+1),bytes_.u8(p+2)!=0);
         out.next=p+3;out.detail="selected original actor animation/facing";break;
+    case 0x37: {
+        // STATUS_BITS, inline in BattleScriptExec (libjniproxy.so_new.c:74964): the selected
+        // actor's status field (as IF STATUS) |= mask (mode 0) or &= ~mask (mode 1); another
+        // mode writes the word back unchanged. No actor or a field above 9: nothing written.
+        if(!s.statusBits)throw Unsupported("Opcode 55 has not been reconstructed");
+        require(p,7);out.next=p+7;const auto field=bytes_.u8(p+1);const auto mask=bytes_.be32(p+2);const auto mode=bytes_.u8(p+6);
+        if(std::uint32_t(s.selectedSlot)<13&&field<10){
+            auto actor=std::find_if(s.actors.begin(),s.actors.end(),[&](const Actor& a){return a.slot==s.selectedSlot;});
+            if(!s.rosterKnown||actor==s.actors.end()||!actor->scriptStatus)
+                throw Unsupported("BSC status bits require initialized selected-actor status");
+            auto& word=actor->scriptStatus->at(field);
+            if(mode==1)word&=~mask;else if(mode==0)word|=mask;
+        }
+        out.detail="original selected-actor status bits";break;
+    }
+    case 0xdc:case 0xdd:
+        // SHOW / HIDE: the scene object's draw byte (+0x8e) of the selector's present actors.
+        if(!s.showActors)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
+        require(p,2);s.showActors(s.selectedSlot,bytes_.u8(p+1),op==0xdc);out.next=p+2;out.detail="original actor draw flag";break;
+    case 0xfa:case 0xfc:
+        // EVENT_START_ON / _OFF: BSC_SetEventStartParam without revival (0xfb keeps its stop).
+        if(!s.eventStart)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
+        require(p,2);s.eventStart(s.selectedSlot,bytes_.u8(p+1),op==0xfa);out.next=p+2;out.detail="original event-start flag";break;
     case 0xe6:
         if(!s.actorOrder)throw Unsupported("Opcode 230 has not been reconstructed");
         require(p,2);s.actorOrder(s.selectedSlot,bytes_.u8(p+1));out.next=p+2;out.detail="original actor draw order";break;
@@ -296,10 +333,14 @@ Step ScriptMachine::step(State& s) {
         out.detail="original selected attack power";break;
     case 0x6e:{
         const bool formula=p+1<end_&&bytes_.u8(p+1)==4&&s.scriptFormulaAttack;
-        if(!s.scriptMagicAttack&&!s.scriptPhysicalAttack&&(!s.scriptStealAttack||p+1>=end_||bytes_.u8(p+1)!=5)&&!formula)
+        if(!s.scriptMagicAttack&&!s.scriptPhysicalAttack&&!s.scriptNormalMagicAttack&&(!s.scriptStealAttack||p+1>=end_||bytes_.u8(p+1)!=5)&&!formula)
             throw Unsupported("Opcode 110 has not been reconstructed");
         require(p,7);const auto sub=bytes_.u8(p+1);const int power=bytes_.u8(p+4)==1?value(s,3,std::uint32_t(bytes_.sbe16(p+5))):bytes_.sbe16(p+5);
         if(sub==0&&s.scriptPhysicalAttack){require(p,11);if(std::uint32_t(s.selectedSlot)<13)s.scriptPhysicalAttack(s.selectedSlot,power,bytes_.u8(p+7),bytes_.u8(p+8),bytes_.sbe16(p+9),bytes_.u8(p+2)!=0);out.next=p+11;}
+        else if((sub==1||sub==2)&&s.scriptNormalMagicAttack){require(p,14);
+            const int base=bytes_.u8(p+7)==1?value(s,3,std::uint32_t(bytes_.sbe16(p+8))):bytes_.sbe16(p+8);
+            if(std::uint32_t(s.selectedSlot)<13)s.scriptNormalMagicAttack(s.selectedSlot,sub==1,bytes_.u8(p+2)!=0,power,base,bytes_.u8(p+10),bytes_.u8(p+11),bytes_.sbe16(p+12));
+            out.next=p+14;}
         else if(sub==3&&s.scriptMagicAttack){require(p,9);const int id=bytes_.sbe16(p+7);if(std::uint32_t(s.selectedSlot)<13&&id>0)s.scriptMagicAttack(s.selectedSlot,id,power);out.next=p+9;}
         else if(formula){
             out.next=p+15;require(out.next,1);
@@ -329,6 +370,13 @@ Step ScriptMachine::step(State& s) {
     case 0xf5: case 0xf6:
         if(op==0xf5?!s.scriptDamagePhase:!s.scriptApplyPhase)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
         if(op==0xf5)s.scriptDamagePhase();else s.scriptApplyPhase();out.outcome=Outcome::yielded;out.detail="native damage/apply phase yield";break;
+    case 0x50: {
+        // MOVE: u8 mode, s16 x, s16 y, u8 frames. Nothing for a non-actor selection or mode > 3.
+        if(!s.scriptMove)throw Unsupported("Opcode 80 has not been reconstructed");
+        require(p,7);const unsigned mode=bytes_.u8(p+1);
+        if(std::uint32_t(s.selectedSlot)<13&&mode<=3)s.scriptMove(s.selectedSlot,mode,bytes_.sbe16(p+2),bytes_.sbe16(p+4),bytes_.u8(p+6));
+        out.next=p+7;out.detail="original actor move";break;
+    }
     case 0x52:
         s.pending |= 4; out.outcome=Outcome::yielded; out.detail="battle action wait requested"; break;
     case 0x64: case 0x65: {

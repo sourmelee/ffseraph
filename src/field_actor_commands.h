@@ -20,6 +20,7 @@ struct FieldActorCommands {
     bool legacyFrequencyBoundaryEncountered=false;
     bool retainLegacyRelativeBoundary=false;
     bool retainLegacyDiagonalBoundary=false;
+    bool retainLegacyFlyBoundary=false;
     bool retainLegacyRelativeWaits=false,legacyRelativeWaitsEncountered=false;
     bool retainLegacyStationaryCollision=false;
     std::vector<FieldTrigger>* diagonalContacts=nullptr;
@@ -42,6 +43,7 @@ bool fieldActorActionActive(const FieldActors&,int owner);
 bool fieldActorFrequencyLegacyBoundary(const std::string&);
 bool fieldActorRelativeLegacyBoundary(const std::string&);
 bool fieldActorDiagonalLegacyBoundary(const std::string&);
+bool fieldActorFlyLegacyBoundary(const std::string&);
 int fieldActorQueueFrequency(int current,int base,int command,const Bytes&);
 // Original frequency0x20..0x24, jump-end, speed, pose and flag property rows.
 void fieldActorStateCommand(FieldActor&,FieldActorAnimationState&,int,const Bytes&,const Bytes&);

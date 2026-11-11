@@ -1,0 +1,113 @@
+#include "battle_script_runtime.h"
+#include "battle_spells.h"
+#include <algorithm>
+#include <iostream>
+#include <vector>
+
+// 0.1.207 / 0.1.208 contracts: BSC opcode 0x50 MOVE, the audited shared action script list, the widened
+// ATK_CAST payload guard and the predicates that keep archived stops replayable.
+using namespace seraph;
+namespace {
+void check(bool ok,const std::string& why){if(!ok)throw std::runtime_error(why);}
+template<class F> std::string stopped(F f){try{f();}catch(const Unsupported& e){return e.what();}return {};}
+}
+int main(){try{
+    // Retail bytes of the enemy script that stopped at pc 6022 (formation 152, Map 1009).
+    const Bytes retail{{0x50,0,0,3,0,0,2,0xff}};
+    {
+        State s;s.selectedSlot=5;std::vector<int> got;
+        s.scriptMove=[&](int k,unsigned mode,int x,int y,unsigned frames){got={k,int(mode),x,y,int(frames)};};
+        ScriptMachine vm(retail,0,0,retail.data.size());const auto step=vm.step(s);
+        check(step.next==7&&step.opcode==0x50,"MOVE is seven bytes");
+        check(got==std::vector<int>{5,0,3,0,2},"MOVE passes mode, signed x/y and frames for the selected actor");
+    }
+    {
+        const Bytes negative{{0x50,3,0xff,0xfe,0x80,0x00,9,0xff}};State s;s.selectedSlot=0;std::vector<int> got;
+        s.scriptMove=[&](int k,unsigned mode,int x,int y,unsigned frames){got={k,int(mode),x,y,int(frames)};};
+        ScriptMachine vm(negative,0,0,negative.data.size());vm.step(s);
+        check(got==std::vector<int>{0,3,-2,-32768,9},"MOVE coordinates are big-endian s16");
+    }
+    for(const auto& [slot,mode]:{std::pair<int,int>{13,1},{-1,1},{2,4}}){
+        const Bytes ignored{{0x50,std::uint8_t(mode),0,1,0,1,1,0xff}};State s;s.selectedSlot=slot;bool called=false;
+        s.scriptMove=[&](int,unsigned,int,int,unsigned){called=true;};
+        ScriptMachine vm(ignored,0,0,ignored.data.size());
+        check(vm.step(s).next==7&&!called,"MOVE ignores an invalid selection or mode but still advances");
+    }
+    {
+        State s;s.selectedSlot=5;ScriptMachine vm(retail,0,0,retail.data.size());
+        check(stopped([&]{vm.step(s);})=="Opcode 80 has not been reconstructed","MOVE keeps its archived stop without a service");
+    }
+
+    {   // Opcode 0x11 BOTTOM_MSG_WAIT (the Watchbeast script, pc 6076): one byte, wait bit 0x200, yield.
+        const Bytes wait{{0x11,0xff}};State s;s.bottomMessageWait=true;ScriptMachine vm(wait,0,0,wait.data.size());const auto step=vm.step(s);
+        check(step.next==1&&step.outcome==Outcome::yielded&&s.pending==0x200U,"BOTTOM_MSG_WAIT sets wait bit 0x200 and yields");
+        State archived;ScriptMachine vm2(wait,0,0,wait.data.size());
+        check(stopped([&]{vm2.step(archived);})=="Opcode 17 has not been reconstructed","BOTTOM_MSG_WAIT keeps its archived stop without its owner");
+        const std::string stop="BattleScene retained Native BattleScriptExec retained pc=6076 opcode=17 owner=5 selected=5: Opcode 17 has not been reconstructed: formation 152 from Map 1009";
+        check(battleScriptBottomWaitLegacyBoundary(stop)&&!battleScriptMoveLegacyBoundary(stop),"Archived BOTTOM_MSG_WAIT stop");
+    }
+    {   // Opcode 0x37 STATUS_BITS (BattleScriptExec c:74964): field, big-endian mask, mode; seven bytes, no yield.
+        const Bytes code{{0x37,7,0,0,0,1,1, 0x37,0,0,0,0x20,0,0, 0x37,3,0,0,0,8,2, 0x37,12,0xff,0xff,0xff,0xff,0, 0xff}};
+        State s;s.statusBits=true;s.rosterKnown=true;s.selectedSlot=5;Actor a{};a.slot=5;a.scriptStatus=std::array<std::uint32_t,10>{};
+        a.scriptStatus->at(7)=0x3;a.scriptStatus->at(0)=0x80;a.scriptStatus->at(3)=0x10;s.actors.push_back(a);
+        ScriptMachine vm(code,0,0,code.data.size());
+        auto step=vm.step(s);check(step.next==7&&step.outcome==Outcome::running&&s.actors[0].scriptStatus->at(7)==0x2,"Mode 1 clears the mask in hits taken (+0x1a4)");
+        step=vm.step(s);check(step.next==14&&s.actors[0].scriptStatus->at(0)==0x2080U,"Mode 0 sets a big-endian mask in the status word (+0xb4)");
+        step=vm.step(s);check(step.next==21&&s.actors[0].scriptStatus->at(3)==0x10,"Another mode writes the word back unchanged");
+        step=vm.step(s);check(step.next==28,"A field above 9 writes nothing");
+        State none;none.statusBits=true;none.selectedSlot=13;ScriptMachine vm2(code,0,0,code.data.size());
+        check(vm2.step(none).next==7,"No selected actor: nothing written, no stop");
+        State archived;ScriptMachine vm3(code,0,0,code.data.size());
+        check(stopped([&]{vm3.step(archived);})=="Opcode 55 has not been reconstructed","STATUS_BITS keeps its archived stop without its owner");
+        const std::string stop="BattleScene retained Native BattleScriptExec retained pc=3203 opcode=55 owner=5 selected=5: Opcode 55 has not been reconstructed: formation 7 from Map 1";
+        check(battleScriptStatusBitsLegacyBoundary(stop)&&!battleScriptBottomWaitLegacyBoundary(stop),"Archived STATUS_BITS stop");
+    }
+    {   // BSC write of actor parameter 50, the row (BSC_SetParamValue case 0x32, c:102938).
+        BattleState b;auto a=b.actor(2);a.put32(4,2);a.put32(0x14,0);a.put32(0x63c,7);
+        setBattleScriptActorParameter(b,2,50,1);check(a.u32(0xa0)==1&&a.u32(0x63c)==412+24,"Row write: back row and its base x");
+        setBattleScriptActorParameter(b,2,50,2);check(a.u32(0xa0)==0&&a.u32(0x63c)==400+24,"Row write keeps bit 0 only");
+        setBattleScriptActorParameter(b,2,50,1);setBattleScriptActorParameter(b,2,50,-1);check(a.u32(0xa0)==0,"A negative row is 0");
+        auto e=b.actor(6);e.put32(0x14,1);e.put32(0x63c,123);setBattleScriptActorParameter(b,6,50,1);
+        check(e.u32(0xa0)==1&&e.u32(0x63c)==123,"An enemy row write leaves its base x");
+        check(stopped([&]{setBattleScriptActorParameter(b,2,50,1,false);})=="Native BSC actor parameter write 50 requires its original handler","Row write keeps its archived stop");
+        check(battleScriptScalarLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=1 opcode=8 owner=1 selected=1: Native BSC actor parameter write 50 requires its original handler: formation 3 from Map 1"),"Archived row write stop");
+    }
+    check(std::is_sorted(sharedBattleActionScripts.begin(),sharedBattleActionScripts.end())&&
+        std::adjacent_find(sharedBattleActionScripts.begin(),sharedBattleActionScripts.end())==sharedBattleActionScripts.end(),
+        "Shared action scripts are listed once, in order");
+    const auto admitted=[](unsigned id){return std::binary_search(sharedBattleActionScripts.begin(),sharedBattleActionScripts.end(),id);};
+    for(unsigned id:{48U,92U,95U,111U,145U})check(admitted(id),"0.1.204 shared scripts stay admitted");
+    // Audited out: a follow-up owner is still missing on a reachable path (instant-death
+    // action, a row change, an animation asset or a walk home that takes far too long;
+    // reports/player-abilities-milestone-209.md).
+    // Moogle Dance (186) is listed but runs only with destination anchors (BattleSpellServices::destinationAnchors).
+    check(admitted(186),"Moogle Dance stays listed for 0.1.217 journals");
+    check(admitted(169)&&admitted(176),"Battle Orders (169) and Misty Charge (176) are admitted once the row write is owned");
+    check(admitted(62),"Argy (62) is admitted once empty and loop-less animation records read as the original does");
+    check(admitted(185),"Iai is admitted once EneActionZanntetuDead (action 27) is owned");
+    // 0.1.214: STATUS_BITS and the bank-5 back-attack bit are owned.
+    check(admitted(100)&&admitted(196),"Final Thrust (100) and Midareyuki (196) are admitted");
+    check(admitted(57),"Unicorn (57) is admitted once its status-removal payload matches the original");
+    // 0.1.209: PlayStanEfc is owned, so Aim: Legs (script 147, payload 390) is admitted.
+    check(admitted(147),"Aim: Legs is admitted once the stun word effect is owned");
+
+    const std::string where=": formation 3 from Map 1";
+    const std::string script="BattleScene retained Native BattleScriptExec retained pc=6022 opcode=";
+    check(battleScriptMoveLegacyBoundary(script+"80 owner=5 selected=5: Opcode 80 has not been reconstructed"+where),"Archived MOVE stop");
+    check(battleScriptMoveLegacyBoundary(script+"230 owner=0 selected=0: Opcode 230 has not been reconstructed"+where),"Archived ACTOR_ORDER stop");
+    check(!battleScriptMoveLegacyBoundary(script+"250 owner=0 selected=0: Opcode 250 has not been reconstructed"+where),"EVENT_START is not part of the move boundary");
+    check(battleScriptCastLegacyBoundary(script+"110 owner=0 selected=0: Script ATTACK magic requires its native damage payload owner"+where),"Archived ATK_CAST payload stop");
+    check(!battleScriptCastLegacyBoundary(script+"110 owner=0 selected=0: Battle script ATTACK sub-operation requires its native owner"+where),"Other ATTACK stops keep their own boundary");
+
+    {
+        // A payload outside every family and outside the plain payload shape (here: a drain) stops
+        // before anything is resolved, in both modes.
+        BattleState b;BattlePersistentState game;auto record=game.magic[300].view();record.put16(0x22,1);record.put16(0x24,1);record.put16(0x42,2);auto a=b.actor(0);a.put32(0x46c,7);
+        const auto before=b.view().bytes().data;
+        const std::string reason="Script ATTACK magic requires its native damage payload owner";
+        check(stopped([&]{applyBattleScriptMagicAttack(b,game,0,300,100);})==reason,"Archived payload guard");
+        check(stopped([&]{applyBattleScriptMagicAttack(b,game,0,300,100,true);})==reason,"Unowned payload stays guarded");
+        check(b.view().bytes().data==before,"A guarded payload leaves the battle image untouched");
+    }
+    std::cout<<"shared action admission, MOVE and ATK_CAST guard contracts matched\n";return 0;
+}catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

@@ -186,10 +186,12 @@ int FieldEffects::play(int bank,int entry,int base,int target,int variant,int dr
                 if(!seen[l.bank]) c.boundObjects[li]=obj;
                 else if(obj>=0) c.animations[li]=animationPool.allocate();
                 seen[l.bank]=true;
-            } else if(l.bank==5) throw Unsupported("Effect character/monster image binding is not implemented");
+            } else if(l.bank==5 && !preparedImages) throw Unsupported("Effect character/monster image binding is not implemented");
             else {
+                // Bank 5 (battle only, through playPrepared): its images are monster / character
+                // references bound by BattleEffects, not effect-image packs.
                 c.animations[li]=animationPool.allocate();
-                if(c.animations[li]>=0 && l.bank!=2 && !(l.bank==6 && l.entry==0))
+                if(c.animations[li]>=0 && l.bank!=2 && l.bank!=5 && !(l.bank==6 && l.entry==0))
                     for(const auto& ref:(preparedImages ? preparedImages : images_)(l.bank,l.entry)) textureReferences.push_back({ref[0],ref[1],0});
             }
         } else if(l.type==4) {

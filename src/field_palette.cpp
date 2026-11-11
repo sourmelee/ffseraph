@@ -96,6 +96,9 @@ void PaletteControllers::setStatusRegenRotate(int id){
 void PaletteControllers::setStatusSapRotate(int id){
     setEventFade(id,0x008000ffU,96,6,false,0);auto& c=controllers_[paletteId(id)];c.eventMode=2;c.scriptFade=false;c.statusRotate=true;
 }
+void PaletteControllers::setStatusStateRotate(int id,std::uint32_t rgba){
+    setEventFade(id,rgba,96,6,false,0);auto& c=controllers_[paletteId(id)];c.eventMode=2;c.scriptFade=false;c.statusRotate=true;
+}
 void PaletteControllers::setStatusReflectRotate(int id){
     setEventFade(id,0x00ff00ffU,96,6,false,0);auto& c=controllers_[paletteId(id)];c.eventMode=2;c.scriptFade=false;c.statusRotate=true;
 }

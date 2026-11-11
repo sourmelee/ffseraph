@@ -1,0 +1,12 @@
+{
+  "profiles": 312,
+  "null_hits": 0,
+  "observed_stubs": {
+    "_Z7GetRandv": 252
+  },
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "exporter_sha256": "b52221c725213d0e2d37a2a6832506072d51203d44198b1bdcf5f58cc8826691",
+  "fixture_sha256": "294506c468403edc53950f5f3f6faabdd4c81440e7387a26b932f3d2d2c1d977",
+  "scope": "BattleClass::SetTargetNormalMagicAttack (BSC ATTACK sub-operations 1 and 2) on synthetic original-layout actors: both stats, heal flag, element and race masks, drain, miss conditions, fixed and lethal damage, one or two targets, reflected alternate: whole battle image and RNG draws."
+}

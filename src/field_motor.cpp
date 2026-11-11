@@ -65,7 +65,7 @@ FieldCell fieldActorDestination(const A& a,const FieldTileMap& map,const std::ar
 bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMap& map,
     const std::array<std::vector<FieldChip>,2>& chips,const Bytes& types) {
     const auto& layer=motorLayer(map,a[A::layer]);
-    if(a[A::action]<0 || a[A::action]>9 || a[A::action]==7 || a[A::action]==8)
+    if(a[A::action]<0 || a[A::action]>9)
         throw Unsupported("Non-flat actor action not implemented");
     if(a[A::elapsed]<0 || a[A::elapsed]==std::numeric_limits<int>::max() || a[A::duration]<0)
         throw Unsupported("Actor motor clock outside supported range");
@@ -92,6 +92,13 @@ bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMa
         const int t=std::min(next[A::elapsed],next[A::duration]),previous=std::min(std::max(t-1,0),next[A::duration]-1);
         next[A::z]=fieldCalculate(fieldCalculate(a[A::z],2,fieldParabola(a.words[9],previous,next[A::duration])),1,fieldParabola(a.words[9],t,next[A::duration]));
         if(t==next[A::duration])next[A::z]=(next[A::z]>=0?next[A::z]:fieldCalculate(next[A::z],1,31))&~31;
+    }
+    if(next[A::action]==7||next[A::action]==8) {
+        // MoveCharaAction (libjniproxy.so_new.c:115950): one cell of height over the duration,
+        // action 7 up, action 8 down.
+        const int d=next[A::duration],t=std::min(next[A::elapsed],d),previous=std::min(std::max(t-1,0),d-1);
+        const int now=d?(t<<5)/d:0,before=d?(previous<<5)/d:0;
+        next[A::z]=fieldCalculate(a[A::z],1,next[A::action]==7?now-before:before-now);
     }
     next[A::x]=next[A::pixelX]/32;next[A::y]=next[A::pixelY]/32;
     next[A::layer]=terrainLayer(map,chips,{next[A::layer],next[A::x],next[A::y]},next[A::action]!=4);
@@ -140,6 +147,32 @@ void fieldActorJumpCommand(A& a,FieldActorAnimationState& clock,int cmd,FieldCel
     next.words[35]=destination.x-a[A::x];next.words[36]=destination.y-a[A::y];
     next.words[9]=cmd==0x32?0:c.u8(0x5a);
     a=next;clock=animation;
+}
+void fieldActorFlyCommand(A& a,FieldActorAnimationState& animation,int command,const Bytes& c,const Bytes& types) {
+    // SetCharaCommand rows 0x0c / 0x0d (ELF 0x318d40: e4555127 / e4555128): actions 7 / 8, the
+    // direction, pose, frequency, alpha and flag fields of the pause row 0x0b. SetCharaAction
+    // (c:117762) gives actions 2, 4, 7 and 8 the walking duration and the walking animation kind.
+    if(command!=0xc && command!=0xd) throw Unsupported("Unsupported actor fly command");
+    A next=a;
+    if(std::uint32_t(next[A::speed])>=0xfffffffeU) next[A::speed]=next[A::normalSpeed];
+    next[A::elapsed]=0;next[A::duration]=fieldWalkDuration(c,next[A::speed]);
+    next[A::previousAction]=a[A::action];next[A::action]=command==0xc?7:8;next[A::pose]=0;
+    next[A::origin]=std::int32_t(std::uint32_t(a[A::x])|(std::uint32_t(a[A::y])<<8)|
+        (std::uint32_t(a[A::z]/32)<<16)|(std::uint32_t(a[A::layer])<<20));
+    direction(a[A::look]);const int facing=a[A::look];
+    next[A::moveDirection]=a[A::look];next[A::facing]=facing;
+    if(!(a[A::flags]&0x100)) next[A::look]=facing;
+    next[A::previousLook]=next[A::look];
+    if(!(a[A::flags]&0x200)) {
+        if(a[A::animeType]<0 || a[A::animeType]>=types.be16(0)) throw Unsupported("Unknown fly animation type");
+        const auto row=std::size_t(a[A::animeType])*9;
+        next[A::animeBase]=types.u8(row+4);next[A::anime]=next[A::animeBase]+types.u8(row+7+next[A::look]);
+        if(next[A::anime]!=a[A::anime]) {
+            if(a.words[11]<0) throw Unsupported("Negative actor animation speed");
+            animation.select(next[A::anime],c.u8(0x4a+std::size_t(a.words[11])),(a[A::flags]&16)!=0);
+        }
+    }
+    a=next;
 }
 void fieldActorKeyboardCommand(A& a,FieldActorAnimationState& animation,int command,const Bytes& c,const Bytes& types) {
     FieldControlActor control{a[A::elapsed],a[A::duration],a[A::action],a[A::speed],a[A::normalSpeed],unsigned(a[A::look])};

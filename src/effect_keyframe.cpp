@@ -19,7 +19,7 @@ std::array<float,3> anchor(const EffectView& v,const Bytes& b,std::size_t p) {
         else if(src>=1 && src<=6) {
             const bool base=src==1 || src==3 || src==5;const auto& obj=base ? v.base : v.target;
             if(obj) {
-                const float ref=(src==3 || src==4) ? (base ? v.baseStart : v.targetStart)[axis] : axis ? obj->y : obj->x;
+                const float ref=(src==3 || src==4) ? (base ? v.baseStart : v.targetStart)[axis] : obj->origin ? (*obj->origin)[axis] : axis ? obj->y : obj->x;
                 r=ref+r;size=axis ? obj->height : obj->width;
             }
         }

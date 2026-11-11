@@ -33,6 +33,36 @@ void fieldPartyCondition(const FieldPartyMembers& party,unsigned flags,int chara
     }
 }
 
+void fieldPartyVital(const FieldPartyMembers& party,bool magicPoints,unsigned flags,int character,std::int32_t value) {
+    if(!party.ids || !party.member)throw Unsupported("Member HP/MP requires current party and persistent member ownership");
+    const bool absolute=flags&2U;
+    const auto apply=[&](MemberStatusImage* member) {
+        if(!member)return;
+        auto v=member->view();const auto status=v.u32(0x120);
+        const unsigned at=magicPoints?0x11cU:0x118U;
+        // Relative values wrap as the original 32-bit add does.
+        const auto wanted=absolute?value:std::int32_t(std::uint32_t(v.i32(at))+std::uint32_t(value));
+        if(magicPoints) {
+            if(status&0xc0U)return; // SetMemberMp: not for Stone or KO.
+            v.put32(at,std::uint32_t(std::min(std::max(wanted,0),v.i32(0x1f4))));
+            return;
+        }
+        if(status&0x40U)return; // SetMemberHp: not for Stone.
+        const int hp=std::min(std::max(wanted,(status&0x80U)?0:1),v.i32(0x1f0));
+        v.put32(at,std::uint32_t(hp));
+        if(hp>0&&(status&0x80U))v.put32(0x120,status&0xffffff7fU);
+    };
+    if(flags&1U) {
+        std::array<MemberStatusImage*,8> members{};
+        for(unsigned slot=0;slot<members.size();++slot)members[slot]=party.member(slot);
+        for(auto* member:members)apply(member);
+    } else if(character!=-1) {
+        const auto ids=party.ids();
+        const auto found=std::find(ids.begin(),ids.end(),character);
+        if(found!=ids.end())apply(party.member(unsigned(found-ids.begin())));
+    }
+}
+
 void fieldSetPartyMember(FieldPartyTable& party,int slot,int id,int row) {
     if(!party.slots || !party.member || !party.setControlMember)
         throw Unsupported("Party mutation requires persistent table/member/control ownership");

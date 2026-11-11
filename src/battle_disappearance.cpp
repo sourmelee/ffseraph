@@ -1,6 +1,7 @@
 #include "battle_disappearance.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 namespace seraph {
 namespace {
 template<class F,class... A> auto call(const F& f,const char* name,A... args){if(!f)throw Unsupported(std::string("Native battle action requires ")+name);return f(args...);}
@@ -29,6 +30,38 @@ bool beginBattleDisappearance(FieldEffects& f,PaletteControllers& palettes,const
         particleReal(p,0x28,(((width/20.f+width/20.f)/-3.f)/count)*float(strips-row));particleReal(p,0x40,0);particleReal(p,0x58,0);++f.particlesCreated;
     }
     return true;
+}
+bool beginBattleZantetsukenDisappearance(FieldEffects& f,PaletteControllers& palettes,const BattleDisappearanceSource& source,bool split){
+    if(source.textures.empty())return false;
+    validateBattleParticles(f);
+    for(int texture:source.textures)if(texture<19||texture>=35)throw Unsupported("Zantetsuken image is outside the original monster texture owners");
+    for(int texture:source.textures)palettes.setEventFade(texture,0x00000000U,0xa0,0x3c,false,0);
+    if(!split)return false;
+    if(source.width<1||source.width>32767||source.height<1||source.height>32767||!std::isfinite(source.home[0])||!std::isfinite(source.home[1]))
+        throw Unsupported("Zantetsuken requires original logical image dimensions and model origin");
+    const float width=float(source.width),strip=float(source.height)/3.0f;
+    for(int row=0;row<3;++row){const int id=f.particlePool.allocate();if(id<0)continue;
+        auto& particle=f.particles[id];auto p=particle.image.view();particle.disappearance=true;p.put8(0,1);p.put16(0x18,0x101);p.put32(0x1c,1);p.put32(0x20,60);p.put64(0x1a8,unsigned(source.textures[0])+1U);
+        particleReal(p,0x1c0,width);particleReal(p,0x1c4,strip);particleReal(p,0x1b0,width);particleReal(p,0x1b4,strip);particleReal(p,0x1b8,0);particleReal(p,0x1bc,strip*float(row));
+        particleReal(p,0x24,source.home[0]);particleReal(p,0x3c,(source.home[1]-float(source.height)*0.5f)+strip*0.5f+float(row)*strip);particleReal(p,0x54,0);
+        particleReal(p,0x28,(row&1)?width/60.0f:-(width/60.0f));particleReal(p,0x40,0);particleReal(p,0x58,0);
+        // SetColorVelocity(0, 0, 0, 0xbc888889): alpha -1/60 per frame.
+        std::uint32_t bits=0xbc888889U;float alpha;std::memcpy(&alpha,&bits,4);particleReal(p,0x148,alpha);
+        ++f.particlesCreated;
+    }
+    return true;
+}
+void execBattleZantetsukenDeathAction(BattleState& b,unsigned slot,const BattleActionServices& s){
+    auto a=b.actor(slot);auto v=b.view();const auto record=std::int64_t(0x508)+std::int64_t(a.i32(0x608))*32;
+    if(record<0||record+32>std::int64_t(a.size()))throw Unsupported("Zantetsuken death action is outside its original stack");
+    const auto at=unsigned(record);const auto step=a.i32(at+8);
+    if(step==1){resetBattleAction(b,slot);
+        if(a.i32(0x14)==1){a.put32(0xb4,a.u32(0xb4)|128U);if(a.u8(0x628))call(s.setAnimation,"dead animation",slot,9);else call(s.setVisible,"dead model visibility",slot,false);}return;}
+    if(step!=0)return;
+    call(s.startZantetsukenDisappearance,"Zantetsuken disappearance owners",slot);
+    call(s.reserveSecondarySE,"Zantetsuken sound",0x68);
+    v.put32(0x7df8,std::max(v.i32(0x7df8),0x3c));v.put32(0x7df4,v.u32(0x7df4)|2U);
+    a.put32(at+8,1);
 }
 void execBattleParticles(FieldEffects& f){
     validateBattleParticles(f);const auto order=f.particlePool.used;

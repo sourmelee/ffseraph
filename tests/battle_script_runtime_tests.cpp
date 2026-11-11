@@ -357,6 +357,11 @@ void actorScalarBank() {
                 setBattleScriptActorParameter(b,slot,probe.key,value);
                 require(b.words==expected.words,"Scalar write must update only the original word and clamp by key");
             }
+        } else if(probe.key==50) {
+            // 0.1.216: BSC_SetParamValue case 0x32 (c:102938), row = value & 1, then SetPlayerBasePos.
+            const auto base=actor.u32(0x63c);setBattleScriptActorParameter(b,slot,50,57);
+            require(actor.u32(0xa0)==1&&(actor.i32(0x14)==1?actor.u32(0x63c)==base:actor.u32(0x63c)==412U+12U*actor.u32(4)),
+                    "Row write: bit 0 of the value, then SetPlayerBasePos");
         } else {
             const auto before=b.words;
             unsupported([&]{setBattleScriptActorParameter(b,slot,probe.key,57);});

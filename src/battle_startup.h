@@ -29,7 +29,9 @@ void moveBattleActorForEscape(BattlePlayerModel&,ConstBattleImageView,EffectObje
 void execBattleModel(BattlePlayerModel&,bool enabled,std::uint32_t& executions);
 bool moveBattleActorHome(BattleState&,unsigned,BattlePlayerModel&,FieldEffects&,bool restoreFacing,int frames=-1);
 void setBattlePlayerBasePosition(BattleImageView,int edition);
-void moveBattleActorForward(BattleState&,unsigned,BattlePlayerModel&,FieldEffects&);
+void moveBattleActorForward(BattleState&,unsigned,BattlePlayerModel&,FieldEffects&,int frames=-1);
+// BattleScriptExec opcode 0x50: mode 0 relative / 3 absolute move of the reference point, 1 MoveBasePos, 2 MoveActionPos.
+void moveBattleActorScript(BattleState&,unsigned slot,BattlePlayerModel&,FieldEffects&,unsigned mode,int x,int y,int frames);
 // Exact InitBtl tail, using the real shared sound/pools and embedded owners.
 // A retained callee resumes after completed preceding stages without replay.
 void finishBattleInitTail(BattleInitTailWork&,BattleState&,FieldSceneServices&,

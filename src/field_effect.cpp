@@ -38,6 +38,25 @@ bool fieldScreenLogoReveal(int bank,int entry) {
 std::string fieldEffectBindingBoundary(const FieldEffectCommand& c) {
     return "Opening effect binding unavailable for "+std::to_string(c.bank)+"/"+std::to_string(c.entry)+" variant "+std::to_string(c.variant);
 }
+namespace {
+constexpr int titleCardRows[13][6]={
+    {5,8,9,6,7,145},{10,13,14,11,12,146},{15,18,19,16,17,147},
+    {20,23,24,21,22,148},{25,28,29,26,27,149},{89,92,93,90,91,150},
+    {94,97,98,95,96,151},{99,102,103,100,101,152},{104,107,108,105,106,153},
+    {109,112,113,110,111,154},{114,117,118,115,116,155},
+    {119,122,123,120,121,156},{124,127,128,125,126,157}};
+}
+bool fieldTitleCardEffect(int bank,int entry) {
+    if(bank!=7)return false;
+    for(const auto& row:titleCardRows)if(std::find(std::begin(row),std::end(row),entry)!=std::end(row))return true;
+    return false;
+}
+bool fieldTitleCardLegacyBoundary(const std::string& reason) {
+    if(reason.rfind("Opening effect binding unavailable for 7/",0)!=0)return false;
+    FieldEffectCommand c;c.bank=7;
+    for(const auto& row:titleCardRows)for(int entry:row){if(entry==8)continue;c.entry=entry;if(reason==fieldEffectBindingBoundary(c))return true;}
+    return false;
+}
 bool fieldScreenLogoLegacyBoundary(const std::string& reason) {
     if(reason.empty())return false;
     FieldEffectCommand c;c.bank=7;

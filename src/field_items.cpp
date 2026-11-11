@@ -13,6 +13,16 @@ bool fieldItemSelectable(ConstBattleImageView i,bool noUse,bool saveFlag,bool sa
     const auto f=i.u16(0x20);if((f&8)&&saveFlag&&saveEnabled)return true;
     if((f&2)&&noUse)return false;return (f&1)||equipment(i.u8(0x10));
 }
+bool fieldUseEventItem(FieldItemServices& s,int id){
+    const auto i=s.game.items.at(id).view();const auto f=i.u16(0x20);
+    if(!(f&0x20U))throw Unsupported("Field event item requires its event-only use flag");
+    if(i.u16(0x1a)){
+        if(!s.callItemEvent)throw Unsupported("Field event item requires CallItemEvent");
+        s.callItemEvent(int(i.u16(0x1a))-1);
+    }
+    if(f&0x10U)addEquipmentInventoryItem(s.bag,s.game,id,-1);
+    return true;
+}
 std::string fieldItemUnavailable(const BattlePersistentState& g,int id){
     if(id<=0||!g.items.count(id))return "No item in this slot.";
     const auto i=g.items.at(id).view();if(equipment(i.u8(0x10)))return {};

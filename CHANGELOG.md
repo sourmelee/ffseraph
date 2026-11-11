@@ -1,5 +1,211 @@
 # Changelog
 
+## 0.1.218 — 2026-11-12: drawn-position anchors are the default again (96 of 97)
+
+- The destination anchors of 0.1.217 are ARM-correct but change timing in
+  almost every battle: the hit knockback of the first New Game battle already
+  binds the target and anchors on it (old rule: the target slides about 19 px
+  and walks back; original: 405 → 400). The exact-frame golden tests and the
+  native-save continuation (which then reaches the unowned enemy "Spell action
+  target mode 6") fail. Changing the timing baseline is Jack's call, so the
+  drawn-position anchors are the default again.
+- The 0.1.217 code stays: a journal recorded by 0.1.217 replays with the
+  destination anchors it used, and continuing it appends a
+  `battleEffectAnchorProfile` input that switches back at the save point.
+- Moogle Dance (script 186) runs only with the destination anchors; otherwise
+  it keeps its stop (96 of 97).
+- Windows run of 0.1.217: 36 of 39 (`native_save_contracts`,
+  `battle_damage_live_story`, `debug_party_live_story`); all three pass again
+  here. See `reports/player-abilities-milestone-218.md`.
+
+## 0.1.217 — 2026-11-11: effect anchors on the MovePos destination (97 of 97)
+
+- Battle effect anchors on the base or target actor read the object's MovePos
+  destination (`placement.home`, MtxObjCtrl `+0x1c` / `+0x20`), not its drawn
+  position (`+0x28` / `+0x2c`). An ARM run of `MtxEfcData::CalcAnchorPosition`
+  shows the read; the bound layers write the drawn position. A layer bound to
+  the actor it is anchored on therefore no longer drifts: Moogle Dance used
+  to leave its caster at x ≈ 36,700. 25 other abilities change their turn
+  length with the same outcome: 22 shorter (dances, songs and arts by up to
+  113 frames), 3 longer by 2 frames (effects started mid-walk now anchor on
+  the destination).
+- Story checkpoints recorded before 0.1.217 replay their history with the old
+  anchors. If that history reached a frame where the two differ, the
+  journal gets a `battleEffectAnchorProfile` input at its start and an adopt
+  input at the save point, like the field-teleport profile.
+- Shared action script 186 (Moogle Dance) is admitted: all 97 abilities that
+  stopped in the Debug-party sweep now complete, with no HP or status outcome
+  changed against 0.1.213. See `reports/player-abilities-milestone-217.md`.
+
+## 0.1.216 — 2026-11-11: BSC row write (96 of 97)
+
+- Battle scripts write actor parameter 50, the row, as `BSC_SetParamValue`
+  does: `+0xa0 = value & 1`, then `SetPlayerBasePos` (the base x). Nothing
+  walks the actor there; it moves at its next return home.
+- Shared action scripts 169 (Battle Orders) and 176 (Misty Charge) are
+  admitted. Both complete (96 of 97); only Moogle Dance still stops. See
+  `reports/player-abilities-milestone-216.md`.
+- The battle sweep (`tools/battle_execution_sweep.cpp`) records each actor's
+  row and base x before and after the trial.
+
+## 0.1.215 — 2026-11-11: animation records as SetAnimeData reads them (94 of 97)
+
+- Animation records (`btlanm_sp.dat` and the other MtxAnm archives) are read
+  as `MtxAnmCtrl::SetAnimeData` reads them: from the table offset, with no
+  size. An empty entry (53 in btlanm bank 4) reads the record stored there,
+  the next non-empty entry's; a loop index past an empty loop table reads on
+  into the key table (btlanm 4/97). Both used to stop ("Truncated animation
+  entry", "Animation record span exceeds subsection").
+- Shared action script 62 (Argy) is admitted. Chakra and Argy complete (94 of
+  97). See `reports/player-abilities-milestone-215.md`.
+
+## 0.1.214 — 2026-11-11: STATUS_BITS, back-attack flag, payload 57 (92 of 97)
+
+- Battle scripts: opcode `0x37` STATUS_BITS (set or clear bits in a status
+  field of the selected actor, as BattleScriptExec does inline).
+- Shared action scripts read and write the bank-5 flags below 0x1000
+  (`+0x7de8`; bit 2 is the back attack).
+- ATK_CAST payloads that remove statuses (status mode 2) go through
+  `generalMagicDamage`: payload 57 matches the original on all 42 ARM profiles
+  (`script_payload_contracts` grows to 2184 images). A scratch run over all 113
+  bank-1 payloads: 109 match, 323 / 328 / 388 / 502 keep their guard, no
+  differences.
+- Shared action scripts 57 (Unicorn), 100 (Final Thrust) and 196 (Midareyuki)
+  are admitted. 3 more abilities complete (92 of 97). See
+  `reports/player-abilities-milestone-214.md`.
+- Correction to the 0.1.213 notes: `ACTION ability 1` (Attack) from a party
+  actor already had its owner (0.1.189).
+
+## 0.1.213 — 2026-11-11: party ACTION, Zantetsuken, 89 of 97
+
+- Battle scripts: `ACTION magic` / `ACTION item` from a party actor
+  (`BSC_SetAction`, side-0 branch) with an explicit target. `ACTION ability 1`
+  (Attack) already had its owner (0.1.189); other ability ids and the default
+  target selection keep their stops. See
+  `docs/BATTLE_SCRIPT.md`.
+- Shared action scripts 185 (Iai), 192 (Alabaster Veil) and 848 (Crystal Eye)
+  are admitted. The last bank-1 record now ends at its section end, so script
+  848 parses.
+- Technique records of categories 16 and 19 are owned (records 213 and 233);
+  `technique_magic_contracts` grows to 2304 original ARM images.
+- `ChrActionExec` action 27, `EneActionZanntetuDead` (Odin, Iai): fade, three
+  sliding strips for static monsters, sound 0x68. See
+  `docs/BATTLE_ZANTETSUKEN.md`.
+- 3 more abilities complete (89 of 97): Odin, Iai, Alabaster Veil. See
+  `reports/player-abilities-milestone-213.md`.
+- The user's formation-6 stop on Map 1 (script 848) replays 3000 ticks with no
+  stop.
+- New test `party_action_contracts`.
+
+## 0.1.212 — 2026-11-11: summons, Chapter 1 title card, story ops
+
+0.1.211 was never committed: it was the working tree between commits, which
+was also built and played on Windows. Its save states (runtime "0.1.211")
+replay as an older version.
+
+- Add battle script opcodes `0xdc` / `0xdd` SHOW / HIDE and `0xfa` / `0xfc`
+  EVENT_START_ON / _OFF (`0xfb`, the revive variant, keeps its stop).
+- Battle effects bind btlanm bank 5: the summon images (`mon{id}_0`, or a
+  character image above 0x200) under reference key 0x5000000 | id. Effect
+  cells that run past their texture sample its edge (GL_CLAMP_TO_EDGE).
+- 14 more abilities complete (86 of 97): Sylph, Chocobo, Ramuh, Titan, Shiva,
+  Ifrit, Phoenix, Leviathan, Alexander, Diabolos, Bahamut, Dance of Veils,
+  Dark Judgment, Gigaflare. 2142 original ATK_CAST payload images now match
+  (payloads 9, 49, 51–56, 58–62, 135 and 203 added). See
+  `reports/player-abilities-milestone-212.md`.
+- Field: actor queue commands `0x0c` / `0x0d` (rise / descend one cell, 256
+  original ARM runs), timed oblique changes of op `0x43` with their wait, op
+  `0x09` EquipItem, and the chapter title cards (bank-7 entries of the
+  localisation table, e.g. "Chapter 1 — Reckoning" on Map 1603).
+- The archived stops at Map 1708 (actor command 13) and Map 1603 (title card
+  7/13) replay and continue.
+- New tests: `story_ops_211_contracts`, `field_actor_fly_contracts`,
+  `summon_effect_canvas`; `script_payload_contracts` grows to 2142 profiles.
+
+## 0.1.210 — 2026-11-11: end of the Prologue
+
+- Add field event op `0x61` SetConnect and its wait (kind 0xa, ended by
+  `connect_end`). The retail chapter-end menu (Next chapter / Save / Shop /
+  To title screen) is not drawn: FFSeraph has no store and takes "Next
+  chapter" at once. See `docs/FIELD_PAUSE_MODES.md`.
+- Add field event op `0x2e`, the layer auto-scroll speed.
+- Add field event op `0x71`, party side and item bag (bags 0 and 1).
+- A bank-5 special outside 0, 2–8 reads 0, as `GetVariable` does.
+- The 0.1.209 stop on Map 9 ("Unimplemented field opcode 97") replays through
+  the map change to Map 1500 and runs on there.
+- New test `chapter_gate_contracts`.
+
+## 0.1.209 — 2026-11-11: technique spells, stun word, bottom-message wait
+
+- Add battle script opcode `0x11` BOTTOM_MSG_WAIT (wait bit 0x200). The
+  Watchbeast script on Map 1009 ("The Guardian is charging up!") continues
+  past pc 6076; replayed from the archived 0.1.204 stop of the same fight.
+- Add the technique spell family: direct casts of records in categories 4, 5,
+  6, 8, 9, 10, 11 and 17 with no effect, HP modes 1–3 or MP mode 1, status
+  mode 0–2 and any timed statuses. They run through a full port of
+  `SetMagicDamage` (HP modes 1–4 with drain and undead reversal, MP damage and
+  drain, status modes 1 / 2, all 18 timed kinds), which ATK_CAST payloads now
+  share. 2048 original ARM images, RNG counts and service orders match.
+- Add the stun word effect (`PlayStanEfc`: effect 0/2, texture2 cell x = 80,
+  width = 72) and admit Aim: Legs (script 147), which needed it.
+- The Watchbeast fight replays past Soul Despair (spell 385) and returns to
+  Map 1009.
+- 15 more abilities complete (72 of 97): Noxious Gas, Flash, War Cry, Roar,
+  Lovely Lullaby, Restful Refrain, Dire Dirge, Cure Waltz, Drain Samba, Osmose
+  Dance, Heal Waltz, Aim: Legs, Mighty Guard, Stunner, Image. See
+  `reports/player-abilities-milestone-209.md` for the 25 that remain.
+- New test `technique_magic_contracts`; `battle_effects_contracts` gains the
+  stun word; `shared_magic_contracts` moves its unowned-category probe from
+  category 8 to 12.
+
+## 0.1.208 — 2026-11-10: back-attack effects, scripted cast payloads
+
+- Fix "Mirrored battle effect canvas is not connected": in a back attack,
+  effects are drawn inside the same mirrored scene matrix as the actors.
+- ATK_CAST owns every payload record a player action script casts, through a
+  generic `SetMagicDamage` for plain HP, status and timed records. 1554
+  original ARM images match, including the payloads admitted in 0.1.207.
+- Add ATTACK sub-operations 1 / 2 (ATK_MAGIC; 312 original ARM images) and
+  value bank 1, the per-actor script words.
+- Add the lowered factors (timed statuses 7, 9, 11): setter, interval pass
+  and status palette, each against original ARM vectors. The status palette
+  also owns the state / act events (state bits 26 and 3, act bit 2).
+- The parent cast finishes its apply / return steps with the payload id that
+  ATK_CAST leaves behind.
+- 17 more abilities complete (57 of 97): Enrage, Last Resort, Lancet, Lotus
+  Strike, Vacuum Wave, Runic Requiem, Wonder Step, Trance, Attack: Vitals,
+  Steal Hearts, Capoeira, Grand Delta, Meltdown, Malediction, Shock, Charge,
+  Pommel. See `reports/player-abilities-milestone-208.md` for the 40 that
+  remain.
+- New tests: `mirrored_effect_canvas`, `script_payload_contracts`,
+  `script_magic_contracts`, `factor_down_contracts`,
+  `factor_down_palette_contracts`.
+
+## 0.1.207 — 2026-11-10: player abilities
+
+- Add battle script opcode `0x50` MOVE (relative, home, forward and absolute
+  actor moves). Enemy and player scripts that stopped at "Opcode 80" continue.
+- Shared action scripts: wire SHAKE (`0x32` / `0x33`) and ACTOR_ORDER (`0xe6`),
+  and admit 40 more audited bank-1 scripts (5 to 45).
+- ATK_CAST accepts every payload a direct cast already owns, not only the plain
+  HP family (status sword arts, Bash, Dropkick, Taunt, Dragon Soul ...).
+- 40 of the 97 player abilities that stopped in the Debug-party sweep now
+  complete; the other 57 are listed by boundary in
+  `reports/player-abilities-milestone-207.md`.
+- Add `shared_action_admission_contracts`. Archived save states that stopped
+  at these boundaries keep their recorded stop.
+
+## 0.1.206 — 2026-11-10: Tent and Cottage
+
+- Tent and Cottage are usable from the Item screen where the original Save
+  eligibility script allows saving: the item event runs, one item is consumed
+  and the menu closes (FFOracle `formats/field_use.md` 3.1 / 3.3).
+- Add event ops `0x10` SetMemberHp and `0x11` SetMemberMp, which the retail
+  Tent script uses (status repair, +1000 HP, +100 MP; Cottage is FullHeal).
+  81 FFOracle ARM vectors match.
+- The desktop party menu records a new profile (`fieldMenuRest`), so earlier
+  save states replay with their recorded behaviour.
+
 ## 0.1.205 — 2026-11-09: native RPG saves
 
 - Add versioned native `*.ffsave` saves holding the persistent game state;

@@ -45,6 +45,7 @@ public:
     bool flag(int bank,int index) const;
     void setFlag(int bank,int index,bool value);
     std::int32_t variable(int bank,int index) const;
+    bool retainSpecialReadBoundary=false; // Archived failed-state validation only.
     void setVariable(int bank,int index,std::int32_t value);
     // ModeInit(0x10000), after InitInit/ReleaseProcess and before LoadMap.
     // Clears map-local state only; preserves the current/base pages and globals.
@@ -98,6 +99,12 @@ std::int32_t fieldEventActiveState(const FieldBanks&,int eventId,int controlEven
 // original script aliases are ORed back into that same word while polling.
 std::uint32_t fieldKeyPush(std::uint32_t& held);
 struct FieldEventMode {int current,next,currentParameter=0,nextParameter=0;};
+// FieldClass +0xfbb0 / +0xfbb4 / +0xfbb8 / +0xfbbc: connect mode, next connect mode, scenario, type.
+// Opcode 0x61 SetConnect starts the chapter-end pause (mode family 0x5xxxx); result 0xb is success.
+struct FieldConnect {int current=0,next=0,scenario=0,type=0;};
+// MoveConnect: UpdateConnectMode, then MoveConnectCertify. Returns busy. FFSeraph has no store and
+// does not draw the chapter-end menu: state 2 takes "Next chapter" at once, with the chapter enabled.
+bool fieldMoveConnect(FieldConnect&);
 struct FieldMapChange {
     bool inFieldGameMode=false; // Explicit GameClass::ModeCheck(3); other hosts need mode/wipe ownership.
     bool continueSource=false,continuePending=false; // Original +fc21/+fc22 bytes.
@@ -140,6 +147,10 @@ inline unsigned fieldLegacyUnsupportedOpcode(std::string_view boundary) {
     if(boundary.rfind("Unimplemented field opcode 60 at event ",0)==0)return 0x3c;
     if(boundary.rfind("Unimplemented field opcode 119 at event ",0)==0)return 0x77;
     if(boundary.rfind("Unimplemented field opcode 121 at event ",0)==0)return 0x79;
+    if(boundary.rfind("Unimplemented field opcode 97 at event ",0)==0)return 0x61;
+    if(boundary.rfind("Unimplemented field opcode 46 at event ",0)==0)return 0x2e;
+    if(boundary.rfind("Unimplemented field opcode 113 at event ",0)==0)return 0x71;
+    if(boundary.rfind("Unimplemented field opcode 9 at event ",0)==0)return 0x09;
     return 0;
 }
 // A single original root/call stack. Cross-root arbitration is a separate boundary.
@@ -167,9 +178,14 @@ public:
     void applyItemService(const std::function<void(int,int)>&);
     void applyFullHealService(const FieldPartyMembers&);
     void applyMemberConditionService(const FieldPartyMembers&);
+    void applyMemberVitalService(const FieldPartyMembers&);
     void applyPartyMemberService(FieldPartyTable&,const std::function<void()>& afterMutation={});
     void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
     void applyHelpService(FieldHelpInput&,const FieldHelpCatalog&,FieldEventMode&);
+    void applyConnectService(FieldConnect&,FieldEventMode&);
+    void applyEquipService(const std::function<void(bool,int,int,int)>&);
+    void applyLayerScrollService(const std::function<void(unsigned,int,int)>&);
+    void applyPartyConfigService(const std::function<void(unsigned,int,int)>&,const std::function<void()>& afterMutation);
     void applyShopService(const std::function<void(FieldShopDefinition)>&,FieldEventMode&);
     void applyBattleService(BattleEncounter&,const FieldBanks&,const Bytes&,int bank,int partyCount,const FormationSource&,FieldEventMode&,int root);
     const std::array<std::int32_t,10>& scriptWork() const {return scriptWork_;}
@@ -181,6 +197,7 @@ public:
     void applyFlashService(FieldFade&);
     void applyShakeService(std::array<int,16>&,const FieldActors*);
     void applyMapZoomService(std::array<std::uint32_t,22>&,const Bytes&);
+    void applyObliqueService(std::array<std::uint32_t,22>&,const Bytes&);
     void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
     void applyMessageService(FieldMessage&,const Bytes&,const std::function<FieldMessageContent(int,int,int)>&);
     void applyMessageWaitService(const FieldMessage&,FieldEventMode*,int root,bool parallel);
@@ -197,7 +214,7 @@ public:
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
     std::array<std::size_t,2> record(std::size_t index) const;
-    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || flashWait_ || mapZoomWait_ || sentenceWait_ || messageWaitTrigger_ || choiceNoBlock_.has_value() || !multiChoiceBlocks_.empty() || menuWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || flashWait_ || mapZoomWait_ || sentenceWait_ || messageWaitTrigger_ || choiceNoBlock_.has_value() || !multiChoiceBlocks_.empty() || menuWait_ || connectWait_ || obliqueWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
     std::optional<int> choiceNoBlock() const {return choiceNoBlock_;}
     const std::vector<int>& multiChoiceBlocks() const {return multiChoiceBlocks_;}
     int messageWaitTrigger() const {return messageWaitTrigger_;}
@@ -220,9 +237,11 @@ private:
     std::vector<int> multiChoiceBlocks_;
     bool fadeWait_=false,shakeWait_=false,flashWait_=false;
     bool mapZoomWait_=false;
+    bool obliqueWait_=false; // Wait kind 0x13, ended by `oblique` (0x18).
     bool sentenceWait_=false;
     std::uint8_t messageWaitTrigger_=0;
     bool menuWait_=false;
+    bool connectWait_=false; // Wait kind 0xa, ended by connect_end (0xb).
     bool battleWait_=false;
     std::optional<FieldService> service_;
     std::array<std::int32_t,10> scriptWork_{}; // Original parameter scratch f46c..f493.
@@ -313,6 +332,10 @@ struct FieldSceneServices {
     std::shared_ptr<FieldEffects> effects;
     std::optional<std::uint32_t> heldKeys; // No touch path supplied by this keyboard provider.
     std::optional<FieldEventMode> eventMode; // Explicit initialized 0x2xxxx event context.
+    std::optional<FieldConnect> connect; // Present once the chapter-end pause is owned.
+    std::function<void(unsigned,int,int)> layerScrollSpeed; // Opcode 0x2e: layer, x and y speed in 1/4096 pixel per frame.
+    std::function<void(unsigned,int,int)> partyConfig; // Opcode 0x71: flags, party side, item bag.
+    std::function<void(bool,int,int,int)> equipItem; // Opcode 0x09: force, slot, member, item.
     std::optional<FieldMapChange> mapChange;
     std::function<std::vector<std::string>(int,int)> sentenceLayout;
     std::optional<FieldEncounterEffect> encounterEffect;

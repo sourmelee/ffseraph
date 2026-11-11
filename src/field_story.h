@@ -95,6 +95,7 @@ class FieldStoryRuntime {
     bool fieldFormationRequested_=false;
     bool fieldAbilityRequested_=false;
     bool fieldJobRequested_=false;
+    bool fieldRestRequested_=false;
     int fieldSystemSoundtrack_=0;
     bool legacyWalkingValidation_=false; // Exact 0.1.97 failed-input verification only.
     bool loadingSavedGame_=false; // ModeInit 0x10001 is entered only by enterLoadedGame.
@@ -184,12 +185,18 @@ public:
     void useLegacyFieldTeleport(bool old){legacyFieldTeleport_=old;}
     bool legacyFieldTeleport()const{return legacyFieldTeleport_;}
     bool legacyFieldTeleportEncountered()const{return legacyFieldTeleportEncountered_;}
+    void useLegacyEffectAnchors(bool old){legacyEffectAnchors_=old;}
+    bool legacyEffectAnchors()const{return legacyEffectAnchors_;}
+    bool legacyEffectAnchorsEncountered()const{return legacyEffectAnchorsEncountered_;}
     const std::filesystem::path& assetsRoot()const{return root_;}
     void requestFieldMenu(bool items=true,bool magic=true,bool equipment=true,bool automatic=true);
     void requestFieldSystemMenu(int soundtrack);
     void requestFieldFormationMenu(int soundtrack);
     void requestFieldAbilityMenu(int soundtrack);
     void requestFieldJobMenu(int soundtrack);
+    // The Job profile plus save-point items (Tent, Cottage) in the Item screen.
+    void requestFieldRestMenu(int soundtrack);
+    bool fieldRestMenuPending()const{return fieldRestRequested_;}
     bool fieldJobMenuPending()const{return fieldJobRequested_;}
     bool fieldAbilityMenuPending()const{return fieldAbilityRequested_;}
     bool fieldFormationMenuPending()const{return fieldFormationRequested_;}
@@ -230,6 +237,9 @@ private:
     std::uint32_t previousMessageKeys_=0;
     std::uint32_t previousBattleKeys_=0;
     bool legacyFieldTeleport_=false,legacyFieldTeleportEncountered_=false;
+    // Drawn-position battle effect anchors (the default since 0.1.218); false only while a 0.1.217
+    // journal replays its destination anchors (docs/BATTLE_RENDER.md).
+    bool legacyEffectAnchors_=true,legacyEffectAnchorsEncountered_=false;
     std::unique_ptr<FieldActorCommands> actorCommands_;
     Bytes readMap(int id) const;
     FieldMessageContent layoutFieldMessage(int bank,int id,int width);

@@ -30,6 +30,12 @@ public:
     std::map<int,BattleEffectBinding> bindings;
     unsigned played=0,executed=0,released=0;
     std::vector<std::array<int,3>> history; // bank, entry, actual controller index
+    // Save states that stopped at "Battle effect requires additional layer ownership" keep that stop.
+    bool retainLegacyLayerBoundary=false;
+    // true: base / target anchors read the actor object's MovePos destination (placement.home), as
+    // the original does. The story runtime sets it only while a 0.1.217 journal replays.
+    bool homeAnchors=true;
+    bool anchorsDiffered=false; // Set when !homeAnchors and an actor object stood off its destination.
     int play(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,
         int bank,int entry,int baseSlot,int targetSlot,int variant,int priority,int weapon);
@@ -41,11 +47,15 @@ public:
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,bool);
     int miss(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,int language);
+    // PlayStanEfc: PlayMissEfc with effect 0/2 and the texture2 word cell x=80, width=72.
+    int stun(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
+        const BattlePersistentState&,std::array<BattlePlayerModel,13>&,unsigned,int language);
     void checkAnimations(const FieldEffects&) const;
     void release(int controller,FieldEffects&,FieldResources&);
     void exec(FieldEffects&,FieldResources&,BattleState&,std::array<BattlePlayerModel,13>&,
         const std::function<void(int)>& reserveSound);
-    void draw(int controller,ImagePixels&,const FieldEffects&,const FieldResources&) const;
+    // mirrored: the back-attack scene matrix of BattleDraw, Flip(1) then Translate(-490), x -> 490-x.
+    void draw(int controller,ImagePixels&,const FieldEffects&,const FieldResources&,bool mirrored=false) const;
 private:
     void releaseBindings(int controller,const FieldEffects&,FieldResources&);
 };

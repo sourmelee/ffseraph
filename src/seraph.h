@@ -264,6 +264,7 @@ struct State {
     std::function<void(int,std::uint32_t,std::int32_t)> actorParameterWrite;
     std::function<bool(int,unsigned)> commandChange;
     std::function<void(bool,unsigned,unsigned,unsigned)> scriptShake;
+    std::function<void(int,unsigned,int,int,unsigned)> scriptMove; // selected slot, mode 0..3, x, y, frames
     std::function<void(int,unsigned)> actorOrder;
     std::function<void(int,unsigned,bool)> actorAnimation;
     std::function<void(int,unsigned,unsigned,unsigned,unsigned,bool)> paletteFade;
@@ -283,6 +284,15 @@ struct State {
     std::function<void(int,const BattleScriptFormula&,const std::function<std::int32_t(int)>&)> scriptFormulaAttack;
     std::function<void(int,int)> scriptStealAttack;
     std::function<void(int,int,unsigned,unsigned,int,bool)> scriptPhysicalAttack;
+    bool bottomMessageWait=false; // Opcode 0x11; false retains its archived boundary.
+    // Opcodes 0xdc / 0xdd SHOW / HIDE and 0xfa / 0xfc EVENT_START_ON / _OFF: selected actor, selector, on.
+    std::function<void(int,unsigned,bool)> showActors,eventStart;
+    bool statusBits=false; // Opcode 0x37 STATUS_BITS; false retains its archived boundary.
+    // Value bank 1: the selected actor's sixteen script words (BTLACT +0x270 + 4 * key).
+    std::function<std::int32_t(int,std::uint32_t)> actorVariableRead;
+    std::function<void(int,std::uint32_t,std::int32_t)> actorVariableWrite;
+    // ATTACK sub-ops 1 (INT) / 2 (MND): slot, use INT, heal, power, base, element, race, status.
+    std::function<void(int,bool,bool,int,int,unsigned,unsigned,int)> scriptNormalMagicAttack;
     std::function<void(bool,unsigned,int,unsigned)> scriptImpact;
     std::function<void(int,int)> scriptPower;
     std::function<void(int,unsigned,unsigned,unsigned)> paletteEffect;

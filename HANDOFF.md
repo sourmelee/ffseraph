@@ -1,5 +1,126 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.218 — decision needed: effect anchors
+
+96 of 97 stopping abilities complete; Moogle Dance waits on one decision.
+`MtxEfcData::CalcAnchorPosition` reads an actor object's MovePos destination
+(`+0x1c`, ARM-verified), but FFSeraph anchors on the drawn position that bound
+layers write, so every effect-bound actor drifts (Moogle Dance to x ≈ 36,700;
+every hit knockback by ~19 px). 0.1.217 fixed it and passed the Linux checks,
+but the Windows quick set showed it moves the timing of nearly every battle:
+golden live tests and the native-save continuation change. 0.1.218 restores
+the old default and keeps the fix behind `legacyEffectAnchors_`. To adopt it:
+flip the default (`field_story.h`, `story_save.cpp` `legacyAnchorJournal_`),
+regenerate the exact-frame golden tests with the full Windows set, and own
+"Spell action target mode 6", which the native-save continuation then reaches
+([milestone](reports/player-abilities-milestone-218.md)).
+
+## Current 0.1.217 — all 97 stopping player abilities complete
+
+Battle effect anchors read the actor object's MovePos destination
+(`placement.home`), as `CalcAnchorPosition` does (ARM): Moogle Dance no
+longer flies its caster off screen, and 25 other abilities change their turn
+length (22 shorter by up to 113 frames, 3 longer by 2), outcomes unchanged. Older story checkpoints replay
+with the old anchors through a journal profile input (Jack's slot-10 and
+slot-13 checked). The Debug-party sweep: 97 of 97 return their turn
+([milestone](reports/player-abilities-milestone-217.md)). Not yet checked
+against an original frame: the effect pictures themselves.
+
+## Current 0.1.216 — BSC row write
+
+BSC writes of actor parameter 50 (row) are in: Battle Orders and Misty Charge
+complete, 96 of 97 ([milestone](reports/player-abilities-milestone-216.md)).
+Only Moogle Dance stops (bank-0 effects 57 / 58 leave the caster at
+x ≈ 36,700). A row changed by a script shows when the actor next walks home;
+whether the original redraws it sooner has not been traced.
+
+## Current 0.1.215 — animation records without a size
+
+Animation records are read from their table offset with no size, as
+`SetAnimeData` does: empty btlanm entries read the next record, and 4/97's
+loop reads into the key table. Chakra and Argy complete, 94 of 97
+([milestone](reports/player-abilities-milestone-215.md)). Open: Battle Orders /
+Misty Charge (BSC write of actor parameter 50, the row: `SetPlayerBasePos`
+only, then who walks the party to the new base is not yet traced) and Moogle
+Dance (bank-0 effects 57 / 58 leave the caster at x ≈ 36,700).
+
+## Current 0.1.214 — STATUS_BITS, payload 57
+
+BSC `0x37` STATUS_BITS, bank-5 back-attack flag reads in shared scripts and
+status-removal payloads are in: Unicorn, Final Thrust and Midareyuki complete,
+92 of 97 ([milestone](reports/player-abilities-milestone-214.md)). Open: Argy /
+Chakra (effect animation parse), Battle Orders / Misty Charge (row change),
+Moogle Dance (effect leaves the caster at x ≈ 36,700).
+
+## Current 0.1.213 — party ACTION, Zantetsuken
+
+Party actors run `ACTION magic` / `ACTION item` in scripts, technique
+categories 16 / 19 are owned and `ChrActionExec` action 27 (Zantetsuken death)
+is in: 89 of 97 stopping abilities complete
+([milestone](reports/player-abilities-milestone-213.md)). The user's Crystal Eye
+stop (script 848, formation 6, Map 1) replays. Open: Unicorn's payload 57,
+Final Thrust (`0x37`), Midareyuki (flag bank 5 key 2), row changes (Battle
+Orders, Misty Charge), Moogle Dance, the Argy / Chakra animation parse stops.
+`ACTION ability` ids other than 1 (Attack) and default target selection still
+stop.
+
+## Current 0.1.212 — summons, title cards, story ops
+
+BSC SHOW / HIDE / EVENT_START and btlanm bank-5 images are in: 14 more player
+abilities complete (86 of 97, [milestone](reports/player-abilities-milestone-212.md)).
+Field: rise / descend actor commands (ARM), timed oblique, EquipItem and the
+chapter title cards; the story runs on past Map 1603 ("Chapter 1 —
+Reckoning"). Open: a party actor's `ACTION magic` in a script ("Native
+BSC_SetAction requires an implemented enemy command branch"; Alabaster Veil
+and the Crystal Eye script 848 the user hit in formation 6), `ChrActionExec`
+action 27 (Odin, Iai), Unicorn's payload 57, effect animation parse stops
+(Argy, Chakra), row changes, Final Thrust, Moogle Dance, Midareyuki.
+
+## Current 0.1.210 — end of the Prologue
+
+Field ops `0x61` (SetConnect, the chapter-end pause), `0x2e` (layer scroll
+speed) and `0x71` (party side / item bag) are in, and unlisted bank-5 specials
+read 0. The Map 9 stop of 0.1.209 replays into Map 1500. The chapter-end menu
+is substituted, not reconstructed: "Next chapter" is taken at once, so the
+retail Save / Shop / title choices are missing
+([docs](docs/FIELD_PAUSE_MODES.md)). Map 1500 onward has only been idle-ticked.
+Item bag 2 still stops.
+
+## Current 0.1.209 — technique spells, stun word, opcode 0x11
+
+Direct casts of plain technique records (categories 4–6, 8–11, 17) run through
+a full `SetMagicDamage` port, checked against 2048 original ARM images
+(`tools/export_technique_magic_arm.py`, `technique_magic_contracts`). The stun
+word effect and BSC opcode `0x11` are in; the Watchbeast fight on Map 1009
+replays to its end. 72 of 97 stopping player abilities complete. The
+[milestone](reports/player-abilities-milestone-209.md) lists the 25 left. Next
+unlocks by size: `0xfa` EVENT_START (12), effect layers (4), the two effect
+animation parse stops (Chakra, Argy). The stun word has not been seen live yet.
+
+## Current 0.1.208 — scripted cast payloads, back-attack effects
+
+Back-attack battles draw their effects (mirrored scene matrix). ATK_CAST owns
+the 37 payload records of player action scripts against 1554 original ARM
+images; ATK_MAGIC (sub-ops 1 / 2) and value bank 1 are in; lowered factors
+(timed 7 / 9 / 11) have setter, interval and palette owners. 57 of 97
+stopping player abilities complete. The
+[milestone](reports/player-abilities-milestone-208.md) lists the 40 left; the
+ARM exporters (`tools/export_script_payload_arm.py`, `export_script_magic_arm.py`,
+`export_factor_down_arm.py`, `export_factor_down_palette_arm.py`) also run on
+Linux with a pip-installed Unicorn. Next unlocks by size: spell families
+without a script owner (15), `0xfa` EVENT_START (12), effect layers (4).
+
+## Current 0.1.207 — player abilities, Tent, native saves
+
+0.1.205 added native `*.ffsave` saves ([docs](docs/NATIVE_SAVES.md)), 0.1.206
+Tent and Cottage ([docs](docs/FIELD_ITEMS.md)). 0.1.207 adds BSC opcode `0x50`
+MOVE, 40 more shared action scripts and ATK_CAST payloads from every owned
+spell family: 40 of 97 stopping player abilities now complete. The
+[milestone](reports/player-abilities-milestone-207.md) lists the 57 that
+remain, grouped by boundary. Largest next unlocks: the remaining ATK_CAST
+payload families (13), spell families without a script owner (15) and opcode
+`0xfa` EVENT_START for summons (12).
+
 ## Current 0.1.204 — scripted battle stops resolved
 
 All six remaining automatic-stop entries replayed through their

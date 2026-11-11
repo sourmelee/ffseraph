@@ -130,6 +130,14 @@ The global start-flag4 reflection projects x→490-x and flips horizontal facing
 it is not set in this actual request. Effect/particle/standalone-animation
 owners are explicit drawing boundaries when present.
 
+From 0.1.208 effects are drawn inside that reflection too: `BattleDraw`
+(libjniproxy c:65466–65478) pushes `Flip(1)`, `Translate(-490)` once and draws
+particles, sprites, effects below draw order 7, the status display and the
+remaining effects inside it. `BattleEffects::draw(..., mirrored)` starts from
+the matrix x→490-x; `mirrored_effect_canvas` checks that a retail effect's
+mirrored raster is the exact reflection of the plain one. Confidence HIGH for
+the transform (decompile), not compared with a captured frame.
+
 `drawBattleRectangle` is a headless flat CPU seam with clipping, pixel-center
 nearest sampling, palette multiply/add, part tint and alpha composition. It
 returns an RGBA640x384 raster for the Windows adapter to enlarge uniformly1.5x.
@@ -180,3 +188,54 @@ This remains ordinary native implementation. No new Opus semantic question.
 No field event script may survive the eventual init_reload after battle.
 
 [Reproduction, screenshots and hashes](../reports/battle-render-0.1.65.md).
+
+## Summon images: btlanm bank 5 (0.1.212)
+
+`EffectPlay` (libjniproxy.so_new.c:85770) gives a kind-3 layer on btlanm bank 5
+its own animation controller. Its image list's second half-word names the
+image: below 0x200 `mon{id}_0`, otherwise the character image id − 0x200
+(`LoadCharaImage`); the texture is shared under reference key 0x5000000 | id.
+`FieldResources::acquireCharacterEffectImage` owns that key; the references
+are released with the effect. Summon frames run up to four rows past their
+128- or 256-pixel textures (Judgment Bolt: 104 × 132 on 128 × 128); the
+original textures are `GL_CLAMP_TO_EDGE` (`MtxTexture::CreateTexture`,
+`LoadTextureFromPNGFile`), so those rows repeat the edge texel. Test:
+`summon_effect_canvas` (5/4 and 5/5). Confidence HIGH for binding and clamp,
+MEDIUM for the picture (checked by eye, no ARM raster).
+
+## Animation records without a size (0.1.215)
+
+`MtxAnmCtrl::SetAnimeData(long, int)` (libjniproxy.so_new.c:36640) stores
+`table base + offset` and the six subsection pointers; it keeps no size.
+FFSeraph still bounds every read, but by what the original can reach:
+
+- An empty entry (its offset equals the next one) reads the record stored at
+  that offset, i.e. the next non-empty entry's. btlanm bank 4 has 53 such
+  entries (4/9–4/12 read 4/13); bank 6 has one. HIGH (pointer arithmetic in
+  the decompile; `summon_effect_canvas` checks it).
+- Loop records are bounded by the record, not by the loop table: btlanm 4/97
+  sequence 5 has one loop over an empty table and reads `{1, 1, 0}` from the
+  key table. MEDIUM: no effect has been seen playing that sequence.
+
+An empty entry at the very end of a table still stops ("Truncated animation
+entry"): the original would read past the bank.
+
+## Effect anchors on actors (0.1.217)
+
+`MtxEfcData::CalcAnchorPosition` (libjniproxy.so_new.c:38781) takes a base /
+target anchor from the object's `+0x1c` / `+0x20` (ARM run, HIGH). Only
+MovePos callers write that pair, with the move's destination (MoveBasePos,
+MoveActionPos, ChrActionStart, ChrActionAttack, ChrActionProtection,
+ChrActionMoveBasePos, ChrActionEnd, AppearBtlCharacter, BSC MOVE); FFSeraph
+keeps it as `placement.home`. A layer bound to the object writes the drawn
+position `+0x28..+0x30` (`SetViewParam`, c:39415). `BattleEffects::exec`
+therefore hands each actor object's `home` to the anchor (`EffectObjectView::
+origin`) for the pass and clears it afterwards; field effects are unchanged.
+Status since 0.1.218: the destination anchors are off by default
+(`FieldStoryRuntime::legacyEffectAnchors_`), because they change the timing of
+nearly every battle and the exact-frame goldens with it; only 0.1.217 journals
+replay with them (`battleEffectAnchorProfile`, see `docs/ACTOR_FREQUENCY.md`
+for the profile-epoch pattern). With the default, a layer bound to the actor
+it is anchored on drifts (every hit knockback; Moogle Dance far off screen):
+a known divergence, HIGH, waiting on that decision
+(`reports/player-abilities-milestone-218.md`).

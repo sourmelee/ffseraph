@@ -120,7 +120,11 @@ std::int32_t FieldBanks::variable(int bank,int index) const {
     case 6:return known(system6);
     case 7:return known(system7);
     case 8:return 1;
-    default:throw Unsupported("Unspecified field special-variable read");
+    default:
+        // FieldClass::GetVariable (libjniproxy.so_new.c:133735): any other bank-5 index prints a
+        // diagnostic and reads 0.
+        if(retainSpecialReadBoundary)throw Unsupported("Unspecified field special-variable read");
+        return 0;
     }
 }
 void FieldBanks::setVariable(int bank,int index,std::int32_t value) {
@@ -373,6 +377,14 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     }
     case 0x6c:b.require(0,7);return request({b.sbe16(1),b.sbe16(3),b.u8(5),b.u8(6)});
     case 0x76:b.require(0,4);return request({b.u8(2),b.u8(3),int(b.u8(1)!=0)});
+    case 0x61:b.require(0,3);return request({b.u8(1),b.u8(2)}); // SetConnect(type = byte 2, scenario = byte 1).
+    case 0x71:b.require(0,4);return request({b.u8(1),b.u8(2),b.u8(3)}); // Party side / item bag (FFOracle events.md, op 0x71).
+    case 0x2e: {
+        // Layer scroll record (*(FC+0xdba8) + 0x30*layer) +0x10 / +0x14 (libjniproxy.so_new.c:140398):
+        // signed whole pixels << 12 | sixteenths << 4.
+        b.require(0,6);const auto fixed=[&](unsigned at){const int whole=b.u8(at)<128?int(b.u8(at)):int(b.u8(at))-256;return int((std::uint32_t(whole)<<12)|(std::uint32_t(b.u8(at+1))<<4));};
+        return request({b.u8(1),fixed(2),fixed(4)});
+    }
     case 0x00: {
         b.require(0,8);const auto b3=b.u8(3),b6=b.u8(6),b7=b.u8(7);
         const auto alignment=(1U<<((b7/3)&31))|(0x10U<<((b7%3)&31));
@@ -380,6 +392,14 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
             (b6>>3&4)|(b6&3),int(b3==0),(b6>>2)&1,(b6>>6)&1});
     }
     case 0x07:b.require(0,6);return request({indirect(signedWord(b.be32(2)),b.u8(1)!=0)});
+    case 0x09: {
+        // EquipItem [force, slot, mask, member s16, item s16] (FFOracle events.md "Equipping").
+        b.require(0,8);scriptWork_.fill(0);
+        const unsigned mask=b.u8(3);
+        scriptWork_[0]=indirect(b.sbe16(4),mask&1);
+        scriptWork_[1]=indirect(b.sbe16(6),mask&2);
+        return request({b.u8(1),b.u8(2),scriptWork_[0],scriptWork_[1]});
+    }
     case 0x08: {
         b.require(0,6);scriptWork_.fill(0);
         const unsigned mask=b.u8(1);
@@ -405,6 +425,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         std::vector<std::int32_t> choices{b.u8(1)};
         for(unsigned i=0;i<count;++i){choices.push_back(b.sbe16(3+4*i));choices.push_back(b.sbe16(5+4*i));}
         return request(std::move(choices));
+    }
+    case 0x10:case 0x11: {
+        // [flags][chara u8][value s16]: bit2 chara from bank 2 (one member only), bit3 value from bank 2.
+        b.require(0,5);const auto flags=b.u8(1);
+        return request({flags,(flags&1)?int(b.u8(2)):indirect(b.u8(2),(flags&4)!=0),indirect(b.sbe16(3),(flags&8)!=0)});
     }
     case 0x12: {
         b.require(0,5);const auto flags=b.u8(1);
@@ -615,10 +640,20 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==10;})) sentenceWait_=false;
         return sentenceWait_;
     }
+    if(connectWait_) {
+        if(!triggers) throw Unsupported("Connect wait requires the shared pause-end trigger");
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0xb;})) connectWait_=false;
+        return connectWait_;
+    }
     if(menuWait_) {
         if(!triggers) throw Unsupported("Menu wait requires the shared pause-end trigger");
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0x20;})) menuWait_=false;
         return menuWait_;
+    }
+    if(obliqueWait_) {
+        if(!triggers) throw Unsupported("Oblique wait requires field completion triggers");
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0x18;})) obliqueWait_=false;
+        return obliqueWait_;
     }
     if(mapZoomWait_) {
         if(!triggers) throw Unsupported("Map zoom wait requires shared completion triggers");
@@ -665,9 +700,13 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x3c) throw Unsupported("Multi-choice requires the live choice owner");
     if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
     if(service_->opcode==0x76) throw Unsupported("Help dialog requires catalog, menu and mode ownership");
+    if(service_->opcode==0x61) throw Unsupported("Connect pause requires store, menu and mode ownership");
+    if(service_->opcode==0x2e) throw Unsupported("Layer scroll speed requires the map scroll owner");
+    if(service_->opcode==0x71) throw Unsupported("Party side and item bag require their persistent owners");
     if(service_->opcode==0x72) throw Unsupported("Map zoom requires field tween and wait ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
     if(service_->opcode==0x08) throw Unsupported("AddItem completion requires persistent bag ownership");
+    if(service_->opcode==0x09) throw Unsupported("EquipItem requires the member, bag and equipment owners");
     if(service_->opcode==0x12) throw Unsupported("Member condition completion requires persistent party ownership");
     if(service_->opcode==0x13) throw Unsupported("FullHeal completion requires persistent party ownership");
     if(service_->opcode==0x18) throw Unsupported("Party completion requires table/member/control ownership");
@@ -748,6 +787,11 @@ void FieldMachine::applyMoneyService(FieldMoney& money) {
     if(!service_ || service_->opcode!=0x07) throw std::runtime_error("No money request to service");
     money.add(service_->arguments.at(0));++stack_.back().block;service_.reset();
 }
+void FieldMachine::applyEquipService(const std::function<void(bool,int,int,int)>& equip) {
+    if(!service_ || service_->opcode!=0x09) throw std::runtime_error("No EquipItem request to service");
+    const auto& a=service_->arguments;equip(a.at(0)!=0,a.at(1),a.at(2),a.at(3));
+    ++stack_.back().block;service_.reset();
+}
 void FieldMachine::applyItemService(const std::function<void(int,int)>& add) {
     if(!service_ || service_->opcode!=0x08) throw std::runtime_error("No AddItem request to service");
     if(!add)throw Unsupported("AddItem needs the persistent bag");
@@ -764,6 +808,12 @@ void FieldMachine::applyMemberConditionService(const FieldPartyMembers& party) {
     fieldPartyCondition(party,unsigned(a.at(0)),a.at(1),std::uint32_t(a.at(2)));
     ++stack_.back().block;service_.reset();
 }
+void FieldMachine::applyMemberVitalService(const FieldPartyMembers& party) {
+    if(!service_ || (service_->opcode!=0x10&&service_->opcode!=0x11))throw std::runtime_error("No member HP/MP request to service");
+    const auto& a=service_->arguments;
+    fieldPartyVital(party,service_->opcode==0x11,unsigned(a.at(0)),a.at(1),a.at(2));
+    ++stack_.back().block;service_.reset();
+}
 void FieldMachine::applyPartyMemberService(FieldPartyTable& party,const std::function<void()>& afterMutation) {
     if(!service_ || service_->opcode!=0x18) throw std::runtime_error("No party-member request to service");
     const auto& a=service_->arguments;fieldPartyMember(party,unsigned(a.at(0)),{a.at(1),a.at(2),a.at(3),a.at(4)});
@@ -777,6 +827,32 @@ void FieldMachine::applyHelpService(FieldHelpInput& input,const FieldHelpCatalog
     if(!service_ || service_->opcode!=0x76) throw std::runtime_error("No help-dialog request to service");
     const auto& args=service_->arguments;input.set(args.at(0),args.at(1),args.at(2)!=0,catalog);
     menuWait_=true;mode.next=0x30004;mode.nextParameter=0;++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyPartyConfigService(const std::function<void(unsigned,int,int)>& set,const std::function<void()>& afterMutation) {
+    if(!service_ || service_->opcode!=0x71) throw std::runtime_error("No party side request to service");
+    const auto& a=service_->arguments;set(unsigned(a.at(0)),a.at(1),a.at(2));
+    if(afterMutation) afterMutation();
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyLayerScrollService(const std::function<void(unsigned,int,int)>& set) {
+    if(!service_ || service_->opcode!=0x2e) throw std::runtime_error("No layer scroll request to service");
+    const auto& a=service_->arguments;set(unsigned(a.at(0)),a.at(1),a.at(2));
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyConnectService(FieldConnect& connect,FieldEventMode& mode) {
+    if(!service_ || service_->opcode!=0x61) throw std::runtime_error("No connect request to service");
+    // FieldClass::SetConnect(type,scenario): +0xfbb8 = scenario, +0xfbbc = type, +0xfbb0 = 0, +0xfbb4 = 1.
+    connect={0,1,service_->arguments.at(0),service_->arguments.at(1)};
+    connectWait_=true;mode.next=0x50000;mode.nextParameter=0;++stack_.back().block;service_.reset();
+}
+bool fieldMoveConnect(FieldConnect& c) {
+    c.current=c.next; // UpdateConnectMode
+    switch(c.current) {
+    case 1:c.next=2;return true;   // MoveConnectCertify state 1 builds the menu.
+    case 2:c.next=0xb;return true; // Menu item 0 with IsPaymentItemEnable (substituted, see header).
+    case 10:case 0xb:return false;
+    default:throw Unsupported("Connect certify state requires its native owner");
+    }
 }
 void FieldMachine::applyShopService(const std::function<void(FieldShopDefinition)>& prepare,FieldEventMode& mode) {
     if(!service_||service_->opcode!=0x4f||!service_->shop)throw std::runtime_error("No shop request to service");
@@ -796,7 +872,7 @@ void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
     completedRecord_=stack_.front();
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
-    fadeWait_=shakeWait_=flashWait_=mapZoomWait_=sentenceWait_=menuWait_=battleWait_=false;
+    fadeWait_=shakeWait_=flashWait_=mapZoomWait_=obliqueWait_=sentenceWait_=menuWait_=connectWait_=battleWait_=false;
     choiceNoBlock_.reset();multiChoiceBlocks_.clear();messageWaitTrigger_=0;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
@@ -812,6 +888,12 @@ void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
 void FieldMachine::applyShakeService(std::array<int,16>& work,const FieldActors* actors) {
     if(!service_ || service_->opcode!=0x2c) throw std::runtime_error("No shake request to service");
     fieldSetShake(work,service_->arguments,actors);shakeWait_=work[12]==1;
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyObliqueService(std::array<std::uint32_t,22>& work,const Bytes& constants) {
+    if(!service_ || service_->opcode!=0x43) throw std::runtime_error("No oblique request to service");
+    const auto& a=service_->arguments;fieldSetOblique(work,a.at(0),a.at(1),constants);
+    obliqueWait_=a.at(2)!=0 && fieldObliqueActive(work);
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyMapZoomService(std::array<std::uint32_t,22>& work,const Bytes& constants) {
@@ -1144,6 +1226,12 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     vm.dropTopRecord();if(vm.finished()){dormantRecords_[i]=vm.record(0);roots_[i].reset();}
                     return {FieldOutcome::transition,{}};
                 }
+                if(vm.service()->opcode==0x43 && vm.service()->arguments.at(1)!=0 && !services.view.retainLegacyTimedOblique &&
+                    services.view.selectionWork && services.view.constants) {
+                    vm.applyObliqueService(*services.view.selectionWork,*services.view.constants);
+                    if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+                    continue;
+                }
                 if(vm.service()->opcode==0x72 && services.view.selectionWork && services.view.constants) {
                     vm.applyMapZoomService(*services.view.selectionWork,*services.view.constants);
                     if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
@@ -1152,6 +1240,18 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                 if(vm.service()->opcode==0x76 && !services.helpCatalog.columns.empty() && services.eventMode) {
                     vm.applyHelpService(services.helpInput,services.helpCatalog,*services.eventMode);
                     return {FieldOutcome::waiting,{}};
+                }
+                if(vm.service()->opcode==0x71 && services.partyConfig) {
+                    vm.applyPartyConfigService(services.partyConfig,[&] {
+                        if(actors_ && (appearanceObservers_&24)) actors_->update(events_,banks);
+                    });continue;
+                }
+                if(vm.service()->opcode==0x2e && services.layerScrollSpeed) {
+                    vm.applyLayerScrollService(services.layerScrollSpeed);continue;
+                }
+                if(vm.service()->opcode==0x61 && services.connect && services.eventMode) {
+                    vm.applyConnectService(*services.connect,*services.eventMode);
+                    return {FieldOutcome::waiting,{}}; // Family change stops the pass before later roots.
                 }
                 if(vm.service()->opcode==0x4f&&services.prepareShop&&services.eventMode) {
                     vm.applyShopService(services.prepareShop,*services.eventMode);
@@ -1195,12 +1295,16 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     anyWait=true;permitSync=parallel&&permitSync;stopped=true;break;
                 }
                 if(vm.service()->opcode==0x07 && services.money) {vm.applyMoneyService(*services.money);continue;}
+                if(vm.service()->opcode==0x09 && services.equipItem) {
+                    vm.applyEquipService(services.equipItem);continue;
+                }
                 if(vm.service()->opcode==0x08 && services.addItem) {
                     vm.applyItemService(services.addItem);
                     if(actors_&&(appearanceObservers_&8))actors_->update(events_,banks);
                     continue;
                 }
                 if(vm.service()->opcode==0x12 && services.partyMembers) {vm.applyMemberConditionService(*services.partyMembers);continue;}
+                if((vm.service()->opcode==0x10||vm.service()->opcode==0x11) && services.partyMembers) {vm.applyMemberVitalService(*services.partyMembers);continue;}
                 if(vm.service()->opcode==0x13 && services.partyMembers) {vm.applyFullHealService(*services.partyMembers);continue;}
                 if(vm.service()->opcode==0x18 && services.partyTable) {
                     vm.applyPartyMemberService(*services.partyTable,[&] {

@@ -204,7 +204,16 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
                     const int direction=repeat&0x20004?-1:repeat&0x80100?1:0;if(direction){const int next=fieldMenuNextMember(ids,v.i32(0x30)+direction,direction);if(next!=v.i32(0x30)){se(1);v.put32(0x30,next);notice.clear();}}
                 }
             }else if(phase==0){
-                if(key&0x100020){notice=fieldItemUnavailable(itemServices->game,id);
+                // IsItemSelect: a save-point item (use bit 3) with the Save command's enable bit
+                // (+0x1c bit 10 = byte +0x1d bit 2) and IsSaveEnabled; then UseItem closes the menu.
+                const bool restItem=restItemsEnabled&&id>0&&itemServices->game.items.count(id)&&
+                    (itemServices->game.items.at(id).view().u16(0x20)&0x28U)==0x28U&&!(itemServices->game.items.at(id).view().u16(0x20)&1U);
+                if((key&0x100020)&&restItem){
+                    se(1);
+                    if(!fieldItemSelectable(itemServices->game.items.at(id).view(),false,(v.u32(0x1c)>>10)&1U,saveAllowed)){notice="This item requires a save point.";se(3);}
+                    else if(fieldUseEventItem(*itemServices,id)){notice.clear();v.put64(4,2);}
+                }
+                else if(key&0x100020){notice=fieldItemUnavailable(itemServices->game,id);
                     if(!notice.empty())se(3);
                     else{se(1);const auto item=itemServices->game.items.at(id).view();const auto t=item.u8(0x10);
                         if(t>=1&&t<=23&&t!=15)v.put32(0x40,4);
@@ -486,7 +495,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         }else{
             const int top=(cursor/2/10)*20,end=std::min(top+20,v.i32(0x2c8));bool any=false;
             for(int k=top;k<end;++k){const int x=(k%2)*320,y=42+((k-top)/2)*26,item=slots[k];if(k==cursor)p.selections.push_back({x+4,y-1,312,25});if(!item)continue;any=true;
-                const bool available=fieldItemUnavailable(game,item).empty();text(items.at(item)[0],x+20,y,248,0,available?0xffffffff:0x8295b2ff);text(std::to_string(bag->counts.at(bag->activeBag).at(item)),x+304,y,0,4,available?0xffffffff:0x8295b2ff);
+                const bool rest=restItemsEnabled&&game.items.count(item)&&(game.items.at(item).view().u16(0x20)&0x29U)==0x28U;const bool available=rest?saveAllowed:fieldItemUnavailable(game,item).empty();text(items.at(item)[0],x+20,y,248,0,available?0xffffffff:0x8295b2ff);text(std::to_string(bag->counts.at(bag->activeBag).at(item)),x+304,y,0,4,available?0xffffffff:0x8295b2ff);
             }
             if(!any)text("No items.",24,90);text(std::to_string(cursor/2+1)+" / "+std::to_string(v.i32(0xbe8)),626,285,0,4);
             text(!notice.empty()?notice:id?items.at(id).at(1):"Choose an item. Arrows: select   Enter: confirm",14,320,612,0,0xffffffff,56);

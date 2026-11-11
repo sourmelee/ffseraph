@@ -25,9 +25,23 @@ native-verified AddItem owner, including the active bag and original slot cleari
 Real member equipment/job refresh and menu model allocation are connected in the
 runtime. Field actors/events stay suspended until the menu closes.
 
+## Tent and Cottage — 0.1.206
+
+Save-point items (use flag bit 3; Tent 435, Cottage 436) follow FFOracle
+`formats/field_use.md` 3.1 / 3.3 (ARM): selectable only with the Save command's
+enable bit and the original `IsSaveEnabled` common; `UseItem` calls
+`CallItemEvent(+0x1a - 1)`, consumes one (use bit 4) and closes the menu (use
+bit 5). The retail item events in common 265 then run: event 0 (Tent) repairs
+status and adds 1000 HP and 100 MP to every slot through event ops `0x12`,
+`0x10` and `0x11`; event 1 (Cottage) is FullHeal (`0x13`). Ops `0x10` / `0x11`
+follow FFOracle `ffd/field/party_ops.py` and match its 81 ARM vectors
+(`tests/fixtures/field_member_vitals_arm.txt`). The desktop menu opens with the
+`fieldMenuRest` journal profile; older profiles keep these items unavailable.
+Other item-event items (books, World Map) and Memory remain boundaries.
+
 ## Preserved boundaries
 
-Item events, Memory editing, save-point tents/cottages, items requiring the
+Other item events, Memory editing, items requiring the
 unowned field restriction provider and other special field services stay visibly
 unavailable. Sort, Discard and touch drag/reordering are future work. The field
 Equipment and Magic command screens remain unavailable. This milestone claims

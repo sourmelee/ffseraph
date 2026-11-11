@@ -65,7 +65,7 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
     for(std::size_t i=0;i<data->layers.size();++i) {
         const auto& l=data->layers[i];if(l.category || l.bank<0 || l.entry<0) continue;
         if(l.type==4)continue;
-        if(l.type!=3 || l.bank==5) throw Unsupported("Battle effect requires additional layer ownership: "+std::to_string(bank)+"/"+std::to_string(entry)+" layer "+std::to_string(i));
+        if(l.type!=3 || (l.bank==5 && retainLegacyLayerBoundary)) throw Unsupported("Battle effect requires additional layer ownership: "+std::to_string(bank)+"/"+std::to_string(entry)+" layer "+std::to_string(i));
         if(l.bank<2) {
             const auto slot=l.bank?targetSlot:baseSlot;
             if(slot>=0) {binding.animations[i]=models.at(slot).data;binding.textures[i]=models.at(slot).textures;}
@@ -88,6 +88,15 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
         if(!animation) continue;
         if(l.bank<2) continue; // SetParentData borrows image pointers; no reference increment.
         if(l.bank==6 && l.entry==0) {binding.textures[i].assign(animation->imageReferences.size(),-1);continue;}
+        if(l.bank==5) {
+            // EffectPlay (libjniproxy.so_new.c:85770): the image list's second half-word names a monster
+            // (< 0x200) or character image; a negative one leaves the cell empty.
+            for(const auto& ref:animation->imageReferences) {
+                const int t=ref[1]<0?-1:resources.acquireCharacterEffectImage(ref[1]);binding.textures[i].push_back(t);
+                if(t>=0) binding.ownedReferences.push_back(t);
+            }
+            continue;
+        }
         if(l.bank==2) {
             binding.textures[i].assign(animation->imageReferences.size(),-1);
             auto item=game.items.find(weapon);
@@ -138,18 +147,37 @@ int BattleEffects::damageNumber(const std::filesystem::path& root,FieldEffects& 
     }
     return id;
 }
+namespace {
+struct WordEffect {const char* name;int entry,x,width;};
+}
+static int wordEffect(BattleEffects& effects,const WordEffect& word,const std::filesystem::path& root,FieldEffects& f,
+    FieldResources& resources,BattleState& b,const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,
+    unsigned slot,int language);
 int BattleEffects::miss(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
     const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,unsigned slot,int language) {
-    // PlayMissEfc / DAT_004187b0 (pinned ELF 0x3187b0).
+    // PlayMissEfc (libjniproxy.so_new.c:94993): effect 0/1, cell x=8.0, width=56.0, height=16.0.
+    return wordEffect(*this,{"Miss",1,8,56},root,f,resources,b,game,models,slot,language);
+}
+int BattleEffects::stun(const std::filesystem::path& root,FieldEffects& f,FieldResources& resources,BattleState& b,
+    const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,unsigned slot,int language) {
+    // PlayStanEfc (libjniproxy.so_new.c:95069) differs from PlayMissEfc in exactly three constants:
+    // effect 0/2, cell x=80.0 (0x42a00000), width=72.0 (0x42900000). Height and row are the same.
+    return wordEffect(*this,{"Stun",2,80,72},root,f,resources,b,game,models,slot,language);
+}
+static int wordEffect(BattleEffects& effects,const WordEffect& word,const std::filesystem::path& root,FieldEffects& f,
+    FieldResources& resources,BattleState& b,const BattlePersistentState& game,std::array<BattlePlayerModel,13>& models,
+    unsigned slot,int language) {
+    auto& bindings=effects.bindings;const std::string name=word.name;
+    // DAT_004187b0 (pinned ELF 0x3187b0).
     constexpr int languageRows[]{0,1,2,3,4,-1};
-    if(language<0 || unsigned(language)>=std::size(languageRows)) throw Unsupported("Miss effect language outside original table");
-    if(!resources.systemNumberImage()) throw Unsupported("Miss effect lacks original texture2 startup owner");
-    // Retail effect 0/1 requires one controller and one animation. The original
+    if(language<0 || unsigned(language)>=std::size(languageRows)) throw Unsupported(name+" effect language outside original table");
+    if(!resources.systemNumberImage()) throw Unsupported(name+" effect lacks original texture2 startup owner");
+    // The retail word effects require one controller and one animation. The original
     // helper dereferences both; exhaustion must not become an invisible success.
     if(f.controllerPool.free.empty() || f.animationPool.free.empty())
-        throw Unsupported("Miss effect requires an available controller and animation");
+        throw Unsupported(name+" effect requires an available controller and animation");
     const auto a=b.actor(slot);
-    const int id=play(root,f,resources,b,game,models,0,1,int(slot),-1,-1,7,a.i32(0x17c));
+    const int id=effects.play(root,f,resources,b,game,models,0,word.entry,int(slot),-1,-1,7,a.i32(0x17c));
     if(id<0) return id;
     auto& binding=bindings.at(id);auto& c=f.controllers[id];
     binding.flip=a.u8(0x83c)?1:0;if(models[slot].placement.reverse) binding.flip&=~1;
@@ -158,9 +186,9 @@ int BattleEffects::miss(const std::filesystem::path& root,FieldEffects& f,FieldR
     binding.numberRects.resize(c.data->layers.size());
     for(std::size_t i=0;i<c.data->layers.size();++i) {
         if(c.data->layers[i].category || c.animations[i]<0) continue;
-        if(binding.textures[i].empty()) throw Unsupported("Miss animation lacks original image-list cell");
+        if(binding.textures[i].empty()) throw Unsupported(name+" animation lacks original image-list cell");
         binding.textures[i][0]=2; // Borrowed global texture, same owner as digits.
-        auto& rect=binding.numberRects[i];rect.visible=true;rect.x=8;rect.y=176+16*languageRows[language];rect.width=56;rect.height=16;
+        auto& rect=binding.numberRects[i];rect.visible=true;rect.x=word.x;rect.y=176+16*languageRows[language];rect.width=word.width;rect.height=16;
     }
     return id;
 }
@@ -213,6 +241,15 @@ void BattleEffects::release(int id,FieldEffects& f,FieldResources& resources) {
 void BattleEffects::exec(FieldEffects& f,FieldResources& resources,BattleState& b,std::array<BattlePlayerModel,13>& models,
     const std::function<void(int)>& reserveSound) {
     std::optional<int> sound;std::optional<std::array<float,4>> flash;
+    // CalcAnchorPosition reads an actor object's +0x1c / +0x20 (ARM), which only MovePos callers
+    // set (placement.home); the bound layers below write the drawn position. homeAnchors is that
+    // rule; it is on only while a 0.1.217 journal replays (docs/BATTLE_RENDER.md). The default
+    // reads the drawn position, so a layer bound to its own anchor object drifts.
+    for(unsigned k=0;k<13;++k){const auto h=b.actor(k).u64(0x648);if(!h||h>f.objects.size())continue;
+        const std::array<float,2> home{models[k].placement.home[0],models[k].placement.home[1]};
+        if(homeAnchors)f.objects[h-1].origin=home;
+        else if(!f.active.empty()&&(f.objects[h-1].x!=home[0]||f.objects[h-1].y!=home[1]))anchorsDiffered=true;}
+    struct ClearOrigins{FieldEffects& f;~ClearOrigins(){for(auto& o:f.objects)o.origin.reset();}} clearOrigins{f};
     const auto active=f.active;
     for(int id:active) {
         auto& c=f.controllers.at(id);if(!c.active) continue;
@@ -272,7 +309,10 @@ struct Matrix {double a=1,b=0,c=0,d=1,x=0,y=0;};
 Matrix product(const Matrix& a,const Matrix& b) {return {a.a*b.a+a.c*b.b,a.b*b.a+a.d*b.b,a.a*b.c+a.c*b.d,a.b*b.c+a.d*b.d,a.a*b.x+a.c*b.y+a.x,a.b*b.x+a.d*b.y+a.y};}
 std::uint32_t multiplyColor(std::uint32_t a,std::uint32_t b) {std::uint32_t c=0;for(unsigned sh:{0U,8U,16U,24U}) c|=((a>>sh&255)*(b>>sh&255)/255)<<sh;return c;}
 void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int width,int height,int flip,std::uint32_t rgba,const PaletteColor& palette,const BattleEffectEnvironment& environment,int blend) {
-    if(x<0 || y<0 || width<0 || height<0 || x>src.width-width || y>src.height-height || flip<0 || flip>7)
+    // MtxTexture::CreateTexture / LoadTextureFromPNGFile (libjniproxy.so_new.c:58402, 58562) set
+    // GL_CLAMP_TO_EDGE on both axes: a cell may run past the texture (summon images in btlanm bank 5
+    // do by up to 4 rows) and samples its edge texel. A cell must still start inside the texture.
+    if(x<0 || y<0 || width<0 || height<0 || (width && x>=src.width) || (height && y>=src.height) || flip<0 || flip>7)
         throw Unsupported("Effect sprite outside original image: rect "+std::to_string(x)+","+std::to_string(y)+","+
             std::to_string(width)+","+std::to_string(height)+" on "+std::to_string(src.width)+"x"+std::to_string(src.height)+
             ", flip "+std::to_string(flip));
@@ -294,7 +334,8 @@ void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int wid
     for(int row=top;row<bottom;++row) for(int col=left;col<right;++col) {
         const double dx=col+.5-m.x,dy=row+.5-m.y,u=(m.d*dx-m.c*dy)/det,v=(-m.b*dx+m.a*dy)/det;
         if(u<0 || v<0 || u>=width || v>=height) continue;
-        const auto si=(std::size_t(y+((flip&2)?height-1-int(v):int(v)))*src.width+x+((flip&1)?width-1-int(u):int(u)))*4,di=(std::size_t(row)*dst.width+col)*4;
+        const int sy=std::min(src.height-1,y+((flip&2)?height-1-int(v):int(v))),sx=std::min(src.width-1,x+((flip&1)?width-1-int(u):int(u)));
+        const auto si=(std::size_t(sy)*src.width+sx)*4,di=(std::size_t(row)*dst.width+col)*4;
         const auto opacity=std::clamp(float(src.rgba[si+3])*colors.primary[3],0.f,255.f);
         if(blend==0&&opacity<=2.55f)continue;
         const auto alpha=unsigned(opacity);
@@ -312,7 +353,7 @@ void drawAffineEffectSprite(ImagePixels& out,const ImagePixels& image,const std:
     (void)battleEffectBlendFactors(blend);
     sprite(out,image,{a,b,c,d,x,y},u,v,width,height,flip,multiplyColor(layerColor,partColor),neutral,{},blend);
 }
-void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const FieldResources& resources) const {
+void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const FieldResources& resources,bool mirrored) const {
     std::function<void(int,Matrix,const std::vector<EffectKeyState>*,bool,int,std::uint32_t)> render;
     render=[&](int owner,Matrix initial,const std::vector<EffectKeyState>* local,bool nested,int drawFlip,std::uint32_t tint){
     const auto& c=f.controllers.at(owner);const auto& binding=bindings.at(owner);const auto& keys=local?*local:c.keys;
@@ -368,6 +409,6 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
         } else throw Unsupported("Battle effect draw primitive "+op.name);
     }
     };
-    render(id,Matrix{},nullptr,false,bindings.at(id).flip,0xffffffffU);
+    render(id,mirrored?Matrix{-1,0,0,1,490,0}:Matrix{},nullptr,false,bindings.at(id).flip,0xffffffffU);
 }
 }

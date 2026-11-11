@@ -11,7 +11,13 @@ struct EffectKeyState {
     void real(std::size_t,float);
     void integer(std::size_t,int);
 };
-struct EffectObjectView {float x=0,y=0,width=32,height=48;};
+struct EffectObjectView {
+    float x=0,y=0,width=32,height=48;
+    // MtxObjCtrl +0x1c / +0x20: the point MtxEfcData::CalcAnchorPosition reads for base / target
+    // anchors (ARM-verified). The MovePos callers store their destination there; x / y are the drawn
+    // position (+0x28 / +0x2c) that bound effect layers write. Unset: both are the same point.
+    std::optional<std::array<float,2>> origin;
+};
 struct EffectView {
     int width=640,height=384;
     std::optional<EffectObjectView> base,target;

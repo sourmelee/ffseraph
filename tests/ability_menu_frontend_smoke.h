@@ -37,7 +37,8 @@ void abilityMenuTest(HWND window,const std::filesystem::path& directory,const st
         key(VK_ESCAPE);
         for(int i=0;i<60&&(!story->fieldMenu.active()||menu().i32(4)!=1);++i)timer();
         check(story->fieldMenu.abilityEnabled,"Party menu has no Ability owner");
-        for(int i=0;i<10&&menu().i32(0x20)!=1;++i)key(VK_UP);
+        // Job (0) now opens first; Ability is the right-hand column of the top row.
+        for(int i=0;i<10&&menu().i32(0x20)!=1;++i){const int at=menu().i32(0x20);key(at/2!=0?VK_UP:(at%2<1?VK_RIGHT:VK_LEFT));}
         key(VK_RETURN);key(VK_RETURN);
         check(menu().i32(0x10)==2,"Ability screen did not open");
     };
@@ -133,9 +134,9 @@ void abilityMenuTest(HWND window,const std::filesystem::path& directory,const st
     std::filesystem::create_directories(saveDirectory);
     key(VK_F5);check(front.page==FrontPage::save,"Could not open save slots");
     // Debug sessions may only write the fourth, isolated slot.
-    for(int i=0;i<4&&front.row!=3;++i)key(VK_DOWN);
+    front.row=debugSaveSlot; // Debug sessions write only the isolated Debug slot.
     key(VK_RETURN);
-    const auto disk=readStoryCheckpoint(slotPath(3));
+    const auto disk=readStoryCheckpoint(slotPath(debugSaveSlot));
     StoryReplay restore(disk,disk.assets,disk.layout,root,configureStory);
     while(!restore.step()){}
     auto restored=restore.take();

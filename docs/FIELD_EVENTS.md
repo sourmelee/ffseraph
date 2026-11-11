@@ -105,3 +105,41 @@ banks, conditions, call/return and waits for this route. Stop explicitly at
 unimplemented commands; a static trace with skipped waits cannot establish the
 first-battle party. Then connect the observed party to complete member stats
 and battle actors. The visible preview and playable-combat status are unchanged.
+
+## Ops 0x2e and 0x71, unlisted specials (0.1.210)
+
+- `0x2e` `[layer, x whole s8, x sixteenths, y whole s8, y sixteenths]` writes the
+  layer scroll record's speed words `+0x10` / `+0x14` (`*(FC+0xdba8) + 0x30·layer`,
+  `libjniproxy.so_new.c`:140398): `whole << 12 | sixteenths << 4`, in 1/4096
+  pixel per frame. It sets `FieldScrollLayer::speed4096`, which `fieldScrollStep`
+  already used. HIGH for the decode (decompile); a layer outside the loaded map
+  stops. First retail use reached: Map 1500, event 0.
+- `0x71` `[flags, side, bag]`: FFOracle `formats/events.md` "Op 0x71" (ARM,
+  HIGH). Bit 0 sets the party side and runs `InitControlMember` for the new
+  side; bit 1 sets the item bag in use, which is also the wallet and the
+  shared ability / magic side. Bags 0 and 1 are owned; bag 2 stops (its wallet
+  and shared tables are not reconstructed). Appear bits 3–4 refresh after it.
+  First retail use reached: Map 1500, event 6 (`71 03 01 01`).
+- `GetVariable` bank 5 (c:133735): an index outside 0, 2–8 reads 0. FFSeraph
+  stopped there before; Map 9 event 1 block 11 reads one after the connect pause.
+
+Archived stops at these three opcodes and at "Unspecified field
+special-variable read" keep their boundary on replay. Test:
+`chapter_gate_contracts`.
+
+## Ops 0x09 and timed 0x43 (0.1.212)
+
+- `0x09` EquipItem `[force, slot, mask, member s16, item s16]`, mask bits 0 / 1
+  read member / item from bank-2 words: FFOracle `formats/events.md`
+  "Equipping" and `field/progression_ops.py`, decompile `MoveScript` case 9.
+  Item 0 unequips; otherwise `Equip` (the field Equip owner); when it fails
+  and *force* is set the item leaves the bag and is written to the slot, and
+  the two-handed rule empties the other hand. A member ≥ 24 does nothing.
+  HIGH for the decode, MEDIUM for the forced path (not reached live yet).
+- `0x43` with a frame count: `SetOblique` clamps to `field_constant` 0x9a..0x9b
+  and starts a linear tween (words 12..16, the map-zoom arithmetic); with the
+  wait byte the script waits (kind 0x13) for `oblique` (0x18), which
+  `MoveOblique` queues on the last step (FFOracle `formats/events.md`
+  "Oblique, map zoom", ARM). Reached on Map 1708.
+
+Test: `story_ops_211_contracts`.
