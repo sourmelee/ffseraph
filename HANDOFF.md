@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.216 — BSC row write
+
+BSC writes of actor parameter 50 (row) are in: Battle Orders and Misty Charge
+complete, 96 of 97 ([milestone](reports/player-abilities-milestone-216.md)).
+Only Moogle Dance stops (bank-0 effects 57 / 58 leave the caster at
+x ≈ 36,700). A row changed by a script shows when the actor next walks home;
+whether the original redraws it sooner has not been traced.
+
 ## Current 0.1.215 — animation records without a size
 
 Animation records are read from their table offset with no size, as

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.216 — 2026-11-11: BSC row write (96 of 97)
+
+- Battle scripts write actor parameter 50, the row, as `BSC_SetParamValue`
+  does: `+0xa0 = value & 1`, then `SetPlayerBasePos` (the base x). Nothing
+  walks the actor there; it moves at its next return home.
+- Shared action scripts 169 (Battle Orders) and 176 (Misty Charge) are
+  admitted. Both complete (96 of 97); only Moogle Dance still stops. See
+  `reports/player-abilities-milestone-216.md`.
+- The battle sweep (`tools/battle_execution_sweep.cpp`) records each actor's
+  row and base x before and after the trial.
+
 ## 0.1.215 — 2026-11-11: animation records as SetAnimeData reads them (94 of 97)
 
 - Animation records (`btlanm_sp.dat` and the other MtxAnm archives) are read

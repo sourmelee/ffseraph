@@ -6,6 +6,7 @@
 #include "battle_script_physical.h"
 #include "battle_script_visual.h"
 #include "battle_spells.h"
+#include "battle_startup.h"
 #include "field_runtime.h"
 #include <algorithm>
 
@@ -261,6 +262,11 @@ void setBattleScriptActorParameter(BattleState& b,int selected,std::uint32_t key
     if(std::uint32_t(selected)>=13)return;
     auto a=b.actor(unsigned(selected));
     if(key>=200&&key<244){a.put32(0x1b0+4*(key-200),std::uint32_t(value));return;}
+    if(key==50&&plainFields){
+        // BSC_SetParamValue case 0x32 (libjniproxy.so_new.c:102938): row = value & 1 (a negative
+        // value is 0), then SetPlayerBasePos only. Nothing walks the actor to the new base here.
+        a.put32(0xa0,std::uint32_t(std::max(0,value))&1U);setBattlePlayerBasePosition(a,0);return;
+    }
     if(const auto* field=actorScalarField(key);plainFields&&a.u8(0)&&field&&field->writable){
         a.put32(field->offset,std::uint32_t(key<100?std::max(0,value):value));return;
     }
@@ -268,6 +274,7 @@ void setBattleScriptActorParameter(BattleState& b,int selected,std::uint32_t key
 }
 bool battleScriptScalarLegacyBoundary(const std::string& reason){
     if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
+    if(reason.find(": Native BSC actor parameter write 50 requires its original handler: formation ")!=std::string::npos)return true;
     for(const auto& field:actorScalarFields){
         const auto key=std::to_string(field.key);
         if((field.key==1||field.key>10)&&reason.find(": Actor parameter "+key+": formation ")!=std::string::npos)return true;

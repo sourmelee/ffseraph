@@ -62,6 +62,16 @@ int main(){try{
         const std::string stop="BattleScene retained Native BattleScriptExec retained pc=3203 opcode=55 owner=5 selected=5: Opcode 55 has not been reconstructed: formation 7 from Map 1";
         check(battleScriptStatusBitsLegacyBoundary(stop)&&!battleScriptBottomWaitLegacyBoundary(stop),"Archived STATUS_BITS stop");
     }
+    {   // BSC write of actor parameter 50, the row (BSC_SetParamValue case 0x32, c:102938).
+        BattleState b;auto a=b.actor(2);a.put32(4,2);a.put32(0x14,0);a.put32(0x63c,7);
+        setBattleScriptActorParameter(b,2,50,1);check(a.u32(0xa0)==1&&a.u32(0x63c)==412+24,"Row write: back row and its base x");
+        setBattleScriptActorParameter(b,2,50,2);check(a.u32(0xa0)==0&&a.u32(0x63c)==400+24,"Row write keeps bit 0 only");
+        setBattleScriptActorParameter(b,2,50,1);setBattleScriptActorParameter(b,2,50,-1);check(a.u32(0xa0)==0,"A negative row is 0");
+        auto e=b.actor(6);e.put32(0x14,1);e.put32(0x63c,123);setBattleScriptActorParameter(b,6,50,1);
+        check(e.u32(0xa0)==1&&e.u32(0x63c)==123,"An enemy row write leaves its base x");
+        check(stopped([&]{setBattleScriptActorParameter(b,2,50,1,false);})=="Native BSC actor parameter write 50 requires its original handler","Row write keeps its archived stop");
+        check(battleScriptScalarLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=1 opcode=8 owner=1 selected=1: Native BSC actor parameter write 50 requires its original handler: formation 3 from Map 1"),"Archived row write stop");
+    }
     check(std::is_sorted(sharedBattleActionScripts.begin(),sharedBattleActionScripts.end())&&
         std::adjacent_find(sharedBattleActionScripts.begin(),sharedBattleActionScripts.end())==sharedBattleActionScripts.end(),
         "Shared action scripts are listed once, in order");
@@ -70,7 +80,8 @@ int main(){try{
     // Audited out: a follow-up owner is still missing on a reachable path (instant-death
     // action, a row change, an animation asset or a walk home that takes far too long;
     // reports/player-abilities-milestone-209.md).
-    for(unsigned id:{169U,176U,186U})check(!admitted(id),"Scripts with an unowned reachable path stay guarded");
+    check(!admitted(186),"Moogle Dance (186) stays guarded: its effect leaves the caster far off screen");
+    check(admitted(169)&&admitted(176),"Battle Orders (169) and Misty Charge (176) are admitted once the row write is owned");
     check(admitted(62),"Argy (62) is admitted once empty and loop-less animation records read as the original does");
     check(admitted(185),"Iai is admitted once EneActionZanntetuDead (action 27) is owned");
     // 0.1.214: STATUS_BITS and the bank-5 back-attack bit are owned.

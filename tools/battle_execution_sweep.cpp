@@ -176,7 +176,7 @@ struct Live {
     bool submitted=false,parent=false,child=false,effect=false,returned=false,poisonContext=false;
     bool healingQueued=false,libraHP=false,libraWeakness=false,poisonCleared=false;
     int mpBefore=0,mpAfter=0,cost=0,charges=0;std::set<int> actions;
-    std::array<int,13> hpBefore{},hpAfter{};std::array<std::uint32_t,13> statusBefore{},statusAfter{};
+    std::array<int,13> hpBefore{},hpAfter{},rowBefore{},rowAfter{},baseBefore{},baseAfter{};std::array<std::uint32_t,13> statusBefore{},statusAfter{};
 };
 unsigned targetKey(const FieldStoryRuntime& s,unsigned actorSlot,int spell){
     const auto v=s.battle.view();const int pass=s.battle.actor(actorSlot).i32(0x478);const auto& rows=s.battleControls.rows.at(unsigned(pass+3));
@@ -190,7 +190,7 @@ unsigned targetKey(const FieldStoryRuntime& s,unsigned actorSlot,int spell){
 Live live(const StoryCheckpoint& prefix,const std::filesystem::path& root,const std::filesystem::path& out,int spell,int command,const std::string& name){
     Session session(prefix,root,out);auto& s=*session.state;Live result;result.spell=spell;result.command=command;result.name=name;result.replayMs=session.replayMs;
     auto a=s.battle.actor(0);result.mpBefore=a.i32(0x38);result.cost=battleMagicCost(s.battlePersistent,a,s.battlePersistent.magic.at(spell).view());int previousMP=result.mpBefore;
-    for(unsigned slot=0;slot<13;++slot){result.hpBefore[slot]=s.battle.actor(slot).i32(0x30);result.statusBefore[slot]=s.battle.actor(slot).u32(0xb4);}
+    for(unsigned slot=0;slot<13;++slot){result.hpBefore[slot]=s.battle.actor(slot).i32(0x30);result.statusBefore[slot]=s.battle.actor(slot).u32(0xb4);result.rowBefore[slot]=s.battle.actor(slot).i32(0xa0);result.baseBefore[slot]=s.battle.actor(slot).i32(0x63c);}
     std::size_t history=s.battleEffects.history.size();const int expectedEffect=s.battlePersistent.magic.at(spell).view().i16(0x46)-1;
     const auto stem="live-spell-"+std::to_string(spell);session.save(stem+"-source");
     try{for(unsigned i=0;i<3000;++i){unsigned key=0;const auto v=s.battle.view();const auto owner=menuActor(s);
@@ -219,7 +219,7 @@ Live live(const StoryCheckpoint& prefix,const std::filesystem::path& root,const 
         if(const auto owner=battleActorSlot(s.battle.view().u64(0x6d70));owner&&*owner>=0&&*owner<13)result.boundaryActor=*owner;
         result.status=result.parent&&a.i32(0x46c)==spell&&result.boundaryActor==0?"live-action-boundary":"live-encounter-blocker";}
     if(result.status.empty()){result.status="live-frame-cap";session.save(stem+"-last");}
-    result.frame=s.frame;result.mpAfter=a.i32(0x38);for(unsigned slot=0;slot<13;++slot){result.hpAfter[slot]=s.battle.actor(slot).i32(0x30);result.statusAfter[slot]=s.battle.actor(slot).u32(0xb4);}
+    result.frame=s.frame;result.mpAfter=a.i32(0x38);for(unsigned slot=0;slot<13;++slot){result.hpAfter[slot]=s.battle.actor(slot).i32(0x30);result.statusAfter[slot]=s.battle.actor(slot).u32(0xb4);result.rowAfter[slot]=s.battle.actor(slot).i32(0xa0);result.baseAfter[slot]=s.battle.actor(slot).i32(0x63c);}
     result.poisonCleared=result.poisonContext&&result.target>=0&&!(result.statusAfter[unsigned(result.target)]&3U);return result;
 }
 void writeLive(std::ostream& out,const Live& r){
@@ -230,7 +230,8 @@ void writeLive(std::ostream& out,const Live& r){
         <<",\"mp_before\":"<<r.mpBefore<<",\"mp_after\":"<<r.mpAfter<<",\"native_cost\":"<<r.cost<<",\"mp_decrements\":"<<r.charges<<",\"observed_actions\":[";
     bool comma=false;for(int action:r.actions){if(comma)out<<',';comma=true;out<<action;}out<<"],\"actors\":[";
     for(unsigned slot=0;slot<13;++slot){if(slot)out<<',';out<<"{\"slot\":"<<slot<<",\"hp_before\":"<<r.hpBefore[slot]<<",\"hp_after\":"<<r.hpAfter[slot]
-        <<",\"status_before\":"<<r.statusBefore[slot]<<",\"status_after\":"<<r.statusAfter[slot]<<'}';}out<<"]}";
+        <<",\"status_before\":"<<r.statusBefore[slot]<<",\"status_after\":"<<r.statusAfter[slot]
+        <<",\"row_before\":"<<r.rowBefore[slot]<<",\"row_after\":"<<r.rowAfter[slot]<<",\"base_x_before\":"<<r.baseBefore[slot]<<",\"base_x_after\":"<<r.baseAfter[slot]<<'}';}out<<"]}";
 }
 #include "debug_job_validation.h"
 #include "debug_battle_lab.h"

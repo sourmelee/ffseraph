@@ -252,3 +252,15 @@ effect variants on it (HIGH, BattleInitiative owns the word).
 ATK_CAST payloads with status mode 2 (removal) are accepted by
 `scriptPayloadRecord`: payload 57 matches 42 original profiles (HIGH). Scripts
 57, 100 and 196 are admitted (84 scripts).
+
+## Row write (0.1.216)
+
+A value write to actor parameter 50 (`param[row(+a0)] = v`) follows
+`BSC_SetParamValue` case 0x32 (libjniproxy.so_new.c:102938): the row is
+`v & 1` (a negative value counts as 0) and `SetPlayerBasePos` sets the base x
+of a player (`+0x63c` = 400 / 412 + 12 × slot; enemies keep theirs). There is
+no `MoveBasePos`, so the model moves at its next return home. HIGH for the
+writes; MEDIUM for what is drawn before that move. Without its owner the write
+keeps the archived stop "Native BSC actor parameter write 50 requires its
+original handler". Scripts 169 (Battle Orders) and 176 (Misty Charge) are
+admitted (87 scripts).
