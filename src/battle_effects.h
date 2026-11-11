@@ -30,6 +30,8 @@ public:
     std::map<int,BattleEffectBinding> bindings;
     unsigned played=0,executed=0,released=0;
     std::vector<std::array<int,3>> history; // bank, entry, actual controller index
+    // Save states that stopped at "Battle effect requires additional layer ownership" keep that stop.
+    bool retainLegacyLayerBoundary=false;
     int play(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,
         int bank,int entry,int baseSlot,int targetSlot,int variant,int priority,int weapon);

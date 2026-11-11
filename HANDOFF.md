@@ -1,5 +1,17 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.212 — summons, title cards, story ops
+
+BSC SHOW / HIDE / EVENT_START and btlanm bank-5 images are in: 14 more player
+abilities complete (86 of 97, [milestone](reports/player-abilities-milestone-212.md)).
+Field: rise / descend actor commands (ARM), timed oblique, EquipItem and the
+chapter title cards; the story runs on past Map 1603 ("Chapter 1 —
+Reckoning"). Open: a party actor's `ACTION magic` in a script ("Native
+BSC_SetAction requires an implemented enemy command branch"; Alabaster Veil
+and the Crystal Eye script 848 the user hit in formation 6), `ChrActionExec`
+action 27 (Odin, Iai), Unicorn's payload 57, effect animation parse stops
+(Argy, Chakra), row changes, Final Thrust, Moogle Dance, Midareyuki.
+
 ## Current 0.1.210 — end of the Prologue
 
 Field ops `0x61` (SetConnect, the chapter-end pause), `0x2e` (layer scroll

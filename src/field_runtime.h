@@ -150,6 +150,7 @@ inline unsigned fieldLegacyUnsupportedOpcode(std::string_view boundary) {
     if(boundary.rfind("Unimplemented field opcode 97 at event ",0)==0)return 0x61;
     if(boundary.rfind("Unimplemented field opcode 46 at event ",0)==0)return 0x2e;
     if(boundary.rfind("Unimplemented field opcode 113 at event ",0)==0)return 0x71;
+    if(boundary.rfind("Unimplemented field opcode 9 at event ",0)==0)return 0x09;
     return 0;
 }
 // A single original root/call stack. Cross-root arbitration is a separate boundary.
@@ -182,6 +183,7 @@ public:
     void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
     void applyHelpService(FieldHelpInput&,const FieldHelpCatalog&,FieldEventMode&);
     void applyConnectService(FieldConnect&,FieldEventMode&);
+    void applyEquipService(const std::function<void(bool,int,int,int)>&);
     void applyLayerScrollService(const std::function<void(unsigned,int,int)>&);
     void applyPartyConfigService(const std::function<void(unsigned,int,int)>&,const std::function<void()>& afterMutation);
     void applyShopService(const std::function<void(FieldShopDefinition)>&,FieldEventMode&);
@@ -195,6 +197,7 @@ public:
     void applyFlashService(FieldFade&);
     void applyShakeService(std::array<int,16>&,const FieldActors*);
     void applyMapZoomService(std::array<std::uint32_t,22>&,const Bytes&);
+    void applyObliqueService(std::array<std::uint32_t,22>&,const Bytes&);
     void applySentenceService(FieldSentences&,const std::function<std::vector<std::string>(int,int)>& layout);
     void applyMessageService(FieldMessage&,const Bytes&,const std::function<FieldMessageContent(int,int,int)>&);
     void applyMessageWaitService(const FieldMessage&,FieldEventMode*,int root,bool parallel);
@@ -211,7 +214,7 @@ public:
     bool finished() const { return stack_.empty(); }
     std::size_t depth() const { return stack_.size(); }
     std::array<std::size_t,2> record(std::size_t index) const;
-    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || flashWait_ || mapZoomWait_ || sentenceWait_ || messageWaitTrigger_ || choiceNoBlock_.has_value() || !multiChoiceBlocks_.empty() || menuWait_ || connectWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || flashWait_ || mapZoomWait_ || sentenceWait_ || messageWaitTrigger_ || choiceNoBlock_.has_value() || !multiChoiceBlocks_.empty() || menuWait_ || connectWait_ || obliqueWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
     std::optional<int> choiceNoBlock() const {return choiceNoBlock_;}
     const std::vector<int>& multiChoiceBlocks() const {return multiChoiceBlocks_;}
     int messageWaitTrigger() const {return messageWaitTrigger_;}
@@ -234,6 +237,7 @@ private:
     std::vector<int> multiChoiceBlocks_;
     bool fadeWait_=false,shakeWait_=false,flashWait_=false;
     bool mapZoomWait_=false;
+    bool obliqueWait_=false; // Wait kind 0x13, ended by `oblique` (0x18).
     bool sentenceWait_=false;
     std::uint8_t messageWaitTrigger_=0;
     bool menuWait_=false;
@@ -331,6 +335,7 @@ struct FieldSceneServices {
     std::optional<FieldConnect> connect; // Present once the chapter-end pause is owned.
     std::function<void(unsigned,int,int)> layerScrollSpeed; // Opcode 0x2e: layer, x and y speed in 1/4096 pixel per frame.
     std::function<void(unsigned,int,int)> partyConfig; // Opcode 0x71: flags, party side, item bag.
+    std::function<void(bool,int,int,int)> equipItem; // Opcode 0x09: force, slot, member, item.
     std::optional<FieldMapChange> mapChange;
     std::function<std::vector<std::string>(int,int)> sentenceLayout;
     std::optional<FieldEncounterEffect> encounterEffect;

@@ -188,3 +188,17 @@ This remains ordinary native implementation. No new Opus semantic question.
 No field event script may survive the eventual init_reload after battle.
 
 [Reproduction, screenshots and hashes](../reports/battle-render-0.1.65.md).
+
+## Summon images: btlanm bank 5 (0.1.212)
+
+`EffectPlay` (libjniproxy.so_new.c:85770) gives a kind-3 layer on btlanm bank 5
+its own animation controller. Its image list's second half-word names the
+image: below 0x200 `mon{id}_0`, otherwise the character image id − 0x200
+(`LoadCharaImage`); the texture is shared under reference key 0x5000000 | id.
+`FieldResources::acquireCharacterEffectImage` owns that key; the references
+are released with the effect. Summon frames run up to four rows past their
+128- or 256-pixel textures (Judgment Bolt: 104 × 132 on 128 × 128); the
+original textures are `GL_CLAMP_TO_EDGE` (`MtxTexture::CreateTexture`,
+`LoadTextureFromPNGFile`), so those rows repeat the edge texel. Test:
+`summon_effect_canvas` (5/4 and 5/5). Confidence HIGH for binding and clamp,
+MEDIUM for the picture (checked by eye, no ARM raster).

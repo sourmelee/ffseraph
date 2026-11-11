@@ -42,6 +42,11 @@ bool fieldActorRelativeLegacyBoundary(const std::string& reason) {
         if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
     return false;
 }
+bool fieldActorFlyLegacyBoundary(const std::string& reason) {
+    for(int cmd:{0x0c,0x0d})
+        if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
+    return false;
+}
 bool fieldActorDiagonalLegacyBoundary(const std::string& reason) {
     for(int cmd=4;cmd<=7;++cmd)
         if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
@@ -130,6 +135,8 @@ void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,bo
         a[A::moveDirection]=cmd;
     }else if((cmd>=0 && cmd<=3) || (cmd>=16 && cmd<=19) || cmd==0x90)
         fieldActorKeyboardCommand(a,clock,cmd,constants,animationTypes);
+    else if((cmd==0xc || cmd==0xd) && !retainLegacyFlyBoundary)
+        fieldActorFlyCommand(a,clock,cmd,constants,animationTypes);
     else if(cmd==0xb || cmd==0x45 || cmd==0x91)
         fieldAppearanceCommand(a,cmd,constants,animationTypes,[&](unsigned,int seq,unsigned rate,bool preserve) {clock.select(seq,rate,preserve);},nativeWait);
     else if(cmd==0x31 || cmd==0x33 || (cmd>=0x25 && cmd<=0x29) || (cmd>=0x40 && cmd<=0x44) || (cmd>=0x80 && cmd<=0x8d))

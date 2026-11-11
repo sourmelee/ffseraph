@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.212 — 2026-11-11: summons, Chapter 1 title card, story ops
+
+0.1.211 was never committed: it was the working tree between commits, which
+was also built and played on Windows. Its save states (runtime "0.1.211")
+replay as an older version.
+
+- Add battle script opcodes `0xdc` / `0xdd` SHOW / HIDE and `0xfa` / `0xfc`
+  EVENT_START_ON / _OFF (`0xfb`, the revive variant, keeps its stop).
+- Battle effects bind btlanm bank 5: the summon images (`mon{id}_0`, or a
+  character image above 0x200) under reference key 0x5000000 | id. Effect
+  cells that run past their texture sample its edge (GL_CLAMP_TO_EDGE).
+- 14 more abilities complete (86 of 97): Sylph, Chocobo, Ramuh, Titan, Shiva,
+  Ifrit, Phoenix, Leviathan, Alexander, Diabolos, Bahamut, Dance of Veils,
+  Dark Judgment, Gigaflare. 2142 original ATK_CAST payload images now match
+  (payloads 9, 49, 51–56, 58–62, 135 and 203 added). See
+  `reports/player-abilities-milestone-212.md`.
+- Field: actor queue commands `0x0c` / `0x0d` (rise / descend one cell, 256
+  original ARM runs), timed oblique changes of op `0x43` with their wait, op
+  `0x09` EquipItem, and the chapter title cards (bank-7 entries of the
+  localisation table, e.g. "Chapter 1 — Reckoning" on Map 1603).
+- The archived stops at Map 1708 (actor command 13) and Map 1603 (title card
+  7/13) replay and continue.
+- New tests: `story_ops_211_contracts`, `field_actor_fly_contracts`,
+  `summon_effect_canvas`; `script_payload_contracts` grows to 2142 profiles.
+
 ## 0.1.210 — 2026-11-11: end of the Prologue
 
 - Add field event op `0x61` SetConnect and its wait (kind 0xa, ended by

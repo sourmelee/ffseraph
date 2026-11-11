@@ -200,3 +200,16 @@ They set `+0xa8 / +0xac / +0xb0` and the attack status bits, run
 the selected actor's script words `+0x270 + 4k`, k < 16 (the next field,
 `+0x2b0`, is the command count); HIGH for the mapping (FFOracle value-bank
 table), the k < 16 bound is this engine's own guard.
+
+## SHOW / HIDE and EVENT_START (0.1.212)
+
+`0xdc` / `0xdd` (one selector byte) set or clear the scene object's draw byte
+(+0x8e) of the selected actor (0), the party (1), slots 5–12 (2), the current
+targets (3) or all thirteen slots (other); absent actors are skipped
+(`BattleScriptExec`, libjniproxy.so_new.c:76768). `0xfa` / `0xfc` run
+`BSC_SetEventStartParam` with revive off: act bit 24 on / off, then
+`SetChrWaitAnim`, which hides the status display while the bit is set
+(c:103487; FFOracle `bsc_exec.set_event_start_param`). `0xfb` (revive) keeps
+the stop "Opcode 251 has not been reconstructed". Confidence HIGH; the
+selector-3 list is read as BC+0x7e9c (MEDIUM). Test: `story_ops_211_contracts`.
+Archived stops at opcodes 220, 221, 250 and 252 replay to their recorded stop.

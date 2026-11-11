@@ -59,6 +59,18 @@ void setBattleScriptPaletteFade(const BattleState& b,int selected,unsigned mode,
     for(auto slot:slots)if(b.actor(slot).u8(0)){owner(b.actor(slot),models[slot],effects);for(int id:models[slot].textures)if(id<0||id>=512)throw Unsupported("Battle script palette requires its original texture owner");}
     for(auto slot:slots)if(b.actor(slot).u8(0))for(int id:models[slot].textures)palettes.setEventFade(id,colors[color],int(strength),int(duration),reverse);
 }
+void setBattleScriptActorsShown(BattleState& b,int selected,unsigned selector,bool shown,std::array<BattlePlayerModel,13>& models){
+    // BattleScriptExec cases 0xdc / 0xdd (libjniproxy.so_new.c:76768): object byte +0x8e.
+    for(auto slot:group(b,selected,selector,5,false))if(b.actor(slot).u8(0))models[slot].visible=shown;
+}
+void setBattleScriptEventStart(BattleState& b,int selected,unsigned selector,bool on,const std::function<void(unsigned)>& waitAnimation){
+    // BSC_SetEventStartParam(actor, on, false) (c:103487; FFOracle bsc_exec.set_event_start_param):
+    // act bit 24, then SetChrWaitAnim, which hides the status display while the bit is set.
+    if(!waitAnimation)throw Unsupported("BSC_SetEventStartParam requires SetChrWaitAnim");
+    const auto slots=group(b,selected,selector,5,false);
+    for(auto slot:slots){auto a=b.actor(slot);if(!a.u8(0))continue;
+        a.put32(0xc0,on?a.u32(0xc0)|0x1000000U:a.u32(0xc0)&~0x1000000U);waitAnimation(slot);}
+}
 void setBattleScriptPaletteNormal(BattleState& b,int selected,unsigned mode,unsigned partySlots,
     std::array<BattlePlayerModel,13>& models,const FieldEffects& effects,PaletteControllers& palettes){
     const auto slots=group(b,selected,mode,partySlots,true);

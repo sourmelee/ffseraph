@@ -65,7 +65,7 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
     for(std::size_t i=0;i<data->layers.size();++i) {
         const auto& l=data->layers[i];if(l.category || l.bank<0 || l.entry<0) continue;
         if(l.type==4)continue;
-        if(l.type!=3 || l.bank==5) throw Unsupported("Battle effect requires additional layer ownership: "+std::to_string(bank)+"/"+std::to_string(entry)+" layer "+std::to_string(i));
+        if(l.type!=3 || (l.bank==5 && retainLegacyLayerBoundary)) throw Unsupported("Battle effect requires additional layer ownership: "+std::to_string(bank)+"/"+std::to_string(entry)+" layer "+std::to_string(i));
         if(l.bank<2) {
             const auto slot=l.bank?targetSlot:baseSlot;
             if(slot>=0) {binding.animations[i]=models.at(slot).data;binding.textures[i]=models.at(slot).textures;}
@@ -88,6 +88,15 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
         if(!animation) continue;
         if(l.bank<2) continue; // SetParentData borrows image pointers; no reference increment.
         if(l.bank==6 && l.entry==0) {binding.textures[i].assign(animation->imageReferences.size(),-1);continue;}
+        if(l.bank==5) {
+            // EffectPlay (libjniproxy.so_new.c:85770): the image list's second half-word names a monster
+            // (< 0x200) or character image; a negative one leaves the cell empty.
+            for(const auto& ref:animation->imageReferences) {
+                const int t=ref[1]<0?-1:resources.acquireCharacterEffectImage(ref[1]);binding.textures[i].push_back(t);
+                if(t>=0) binding.ownedReferences.push_back(t);
+            }
+            continue;
+        }
         if(l.bank==2) {
             binding.textures[i].assign(animation->imageReferences.size(),-1);
             auto item=game.items.find(weapon);
@@ -291,7 +300,10 @@ struct Matrix {double a=1,b=0,c=0,d=1,x=0,y=0;};
 Matrix product(const Matrix& a,const Matrix& b) {return {a.a*b.a+a.c*b.b,a.b*b.a+a.d*b.b,a.a*b.c+a.c*b.d,a.b*b.c+a.d*b.d,a.a*b.x+a.c*b.y+a.x,a.b*b.x+a.d*b.y+a.y};}
 std::uint32_t multiplyColor(std::uint32_t a,std::uint32_t b) {std::uint32_t c=0;for(unsigned sh:{0U,8U,16U,24U}) c|=((a>>sh&255)*(b>>sh&255)/255)<<sh;return c;}
 void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int width,int height,int flip,std::uint32_t rgba,const PaletteColor& palette,const BattleEffectEnvironment& environment,int blend) {
-    if(x<0 || y<0 || width<0 || height<0 || x>src.width-width || y>src.height-height || flip<0 || flip>7)
+    // MtxTexture::CreateTexture / LoadTextureFromPNGFile (libjniproxy.so_new.c:58402, 58562) set
+    // GL_CLAMP_TO_EDGE on both axes: a cell may run past the texture (summon images in btlanm bank 5
+    // do by up to 4 rows) and samples its edge texel. A cell must still start inside the texture.
+    if(x<0 || y<0 || width<0 || height<0 || (width && x>=src.width) || (height && y>=src.height) || flip<0 || flip>7)
         throw Unsupported("Effect sprite outside original image: rect "+std::to_string(x)+","+std::to_string(y)+","+
             std::to_string(width)+","+std::to_string(height)+" on "+std::to_string(src.width)+"x"+std::to_string(src.height)+
             ", flip "+std::to_string(flip));
@@ -313,7 +325,8 @@ void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int wid
     for(int row=top;row<bottom;++row) for(int col=left;col<right;++col) {
         const double dx=col+.5-m.x,dy=row+.5-m.y,u=(m.d*dx-m.c*dy)/det,v=(-m.b*dx+m.a*dy)/det;
         if(u<0 || v<0 || u>=width || v>=height) continue;
-        const auto si=(std::size_t(y+((flip&2)?height-1-int(v):int(v)))*src.width+x+((flip&1)?width-1-int(u):int(u)))*4,di=(std::size_t(row)*dst.width+col)*4;
+        const int sy=std::min(src.height-1,y+((flip&2)?height-1-int(v):int(v))),sx=std::min(src.width-1,x+((flip&1)?width-1-int(u):int(u)));
+        const auto si=(std::size_t(sy)*src.width+sx)*4,di=(std::size_t(row)*dst.width+col)*4;
         const auto opacity=std::clamp(float(src.rgba[si+3])*colors.primary[3],0.f,255.f);
         if(blend==0&&opacity<=2.55f)continue;
         const auto alpha=unsigned(opacity);

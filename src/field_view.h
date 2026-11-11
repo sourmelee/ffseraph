@@ -17,6 +17,7 @@ struct FieldViewServices {
     int* currentMode=nullptr;
     int* nextMode=nullptr;
     bool retainLegacyOverheadBoundary=false;
+    bool retainLegacyTimedOblique=false; // Archived failed-state validation only.
     bool legacyOverheadBoundaryEncountered=false;
     bool apply(const FieldService&);
 };

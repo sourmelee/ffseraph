@@ -142,7 +142,7 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
     runtime->validateCommand=[prepare](const FieldEffectCommand& command) {
         const bool attached=(command.sourceMode==0 || command.targetMode==0) &&
             unsigned(command.sourceMode)<=2 && unsigned(command.targetMode)<=2;
-        const bool opening=command.bank==7 && (command.entry==72 || command.entry==8 || fieldScreenLogoReveal(command.bank,command.entry))
+        const bool opening=command.bank==7 && (command.entry==72 || command.entry==8 || fieldTitleCardEffect(command.bank,command.entry) || fieldScreenLogoReveal(command.bank,command.entry))
             && command.sourceMode==2 && command.targetMode==2;
         if(command.variant!=0 || (!attached&&!opening))
             throw Unsupported(fieldEffectBindingBoundary(command));

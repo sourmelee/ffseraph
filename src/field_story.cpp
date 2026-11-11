@@ -36,6 +36,7 @@
 #include "battle_counter.h"
 #include "battle_menu.h"
 #include "battle_equipment.h"
+#include "field_equipment.h"
 #include "battle_command_commit.h"
 #include "battle_commands.h"
 #include "battle_physical.h"
@@ -169,6 +170,34 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     scene.addItem=[this](int item,int amount) {
         if(!banks.inventory)throw Unsupported("Field AddItem needs the persistent bag");
         addEquipmentInventoryItem(*banks.inventory,battlePersistent,item,amount);
+    };
+    scene.equipItem=[this](bool force,int slot,int member,int id) {
+        // Event op 0x09 (libjniproxy.so_new.c MoveScript case 9; FFOracle events.md "Equipping").
+        if(member<0 || member>=24) return; // The original only prints.
+        const auto found=battlePersistent.members.find(member);
+        if(!banks.inventory || found==battlePersistent.members.end()) throw Unsupported("EquipItem requires the member and bag owners");
+        if(slot<0 || slot>=5 || id<0 || id>=640) throw Unsupported("EquipItem slot or item outside the original tables");
+        auto& image=found->second;auto m=image.view();auto& bag=*banks.inventory;
+        const auto unequip=[&](int part){return removeFieldEquipment(bag,battlePersistent,image,part).changed;};
+        const auto twoHanded=[&](int item) {
+            if(item==0 && !battlePersistent.items.count(0)) return false;
+            if(item<0 || item>=640 || !battlePersistent.items.count(item)) throw Unsupported("EquipItem hand item lacks its original record");
+            return (battlePersistent.items.at(item).view().u16(0x26)&1U)!=0;
+        };
+        if(id==0) {if(!unequip(slot) && force) m.put16(0x4e+2*unsigned(slot),0);return;}
+        if(!battlePersistent.items.count(id)) throw Unsupported("EquipItem item lacks its original record");
+        const unsigned jobClass=memberTables.jobs.at(m.u8(0x34)).equipClass;
+        if(equipMemberItem(bag,battlePersistent,image,jobClass,id,slot).changed || !force) return;
+        addEquipmentInventoryItem(bag,battlePersistent,id,-1);
+        m.put16(0x4e+2*unsigned(slot),std::uint16_t(id));
+        if(!twoHanded(id)) {
+            if(slot==0) {if(twoHanded(m.i16(0x50)) && !unequip(1)) m.put16(0x50,0);return;}
+            if(slot!=1 || !twoHanded(m.i16(0x4e))) return;
+        } else if(slot!=1) {
+            if(slot==0 && !unequip(1)) m.put16(0x50,0);
+            return;
+        }
+        if(!unequip(0)) m.put16(0x4e,0); // A two-handed item in slot 1 empties slot 0.
     };
     scene.prepareShop=[this](FieldShopDefinition definition) {
         if(fieldShop||!banks.language||!scene.money||!banks.inventory)
@@ -1046,6 +1075,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     actorCommands_->retainLegacyFrequencyBoundary=fieldActorFrequencyLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyRelativeBoundary=fieldActorRelativeLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyDiagonalBoundary=fieldActorDiagonalLegacyBoundary(legacyBoundaryValidation_);
+    actorCommands_->retainLegacyFlyBoundary=fieldActorFlyLegacyBoundary(legacyBoundaryValidation_);
     if(pendingService) return {FieldOutcome::service,pendingService};
     if(battleGame.requestFlag) throw Unsupported("Unapplied game scene request at frame entry");
     if(fieldMenu.active()){
@@ -1426,6 +1456,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.normalMagic=!battleScriptNormalMagicLegacyBoundary(legacyBoundaryValidation_);
                         visuals.actorVariables=!battleScriptActorVariableLegacyBoundary(legacyBoundaryValidation_);
                         visuals.bottomMessageWait=!battleScriptBottomWaitLegacyBoundary(legacyBoundaryValidation_);
+                        if(!battleScriptEventStartLegacyBoundary(legacyBoundaryValidation_)) {
+                            visuals.showActors=[this](int selected,unsigned selector,bool shown){setBattleScriptActorsShown(battle,selected,selector,shown,battleModels);};
+                            visuals.eventStart=[this](int selected,unsigned selector,bool on){
+                                setBattleScriptEventStart(battle,selected,selector,on,[this](unsigned slot){setBattleActorWaitAnimation(slot);});};
+                        }
                         visuals.genericTargets=legacyBoundaryValidation_.find("Native BSC_SetTarget mode ")==std::string::npos;
                         visuals.cursorEnemyTarget=[this]()->std::optional<unsigned>{const auto ids=battleTargetIDs(battle,5,4,4,battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};
                         if(legacyBoundaryValidation_.find("pc=142862 opcode=104 ")!=std::string::npos)visuals.dragoonJump=0;
@@ -2025,8 +2060,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         };
         banks.retainSpecialReadBoundary=legacyBoundaryValidation_.rfind("Unspecified field special-variable read",0)==0;
         scene.view.retainLegacyOverheadBoundary=legacyBoundaryValidation_==fieldMapFlagsLegacyBoundary;
+        scene.view.retainLegacyTimedOblique=legacyBoundaryValidation_.rfind("Timed oblique changes require frame and wait ownership",0)==0;
         scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;
-        scene.effects->legacyBindingBoundary=fieldScreenLogoLegacyBoundary(legacyBoundaryValidation_)?legacyBoundaryValidation_:std::string{};
+        scene.effects->legacyBindingBoundary=(fieldScreenLogoLegacyBoundary(legacyBoundaryValidation_)||fieldTitleCardLegacyBoundary(legacyBoundaryValidation_))?legacyBoundaryValidation_:std::string{};
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};
         const auto& player=actors->at(0);
         const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});
@@ -2045,7 +2081,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.finishFrame(confirm,[this]{moveView();});scene.heldKeys=scene.messageInput.keys;
         // MoveMapProcess follows palette execution, using this frame's current
         // view mode. Deferred view changes are committed later by SceneMain.
-        if(work.miniMapMode==1) fieldMoveMapZoom(work.selection,scene.nextFrameTriggers);
+        if(work.miniMapMode==1) {fieldMoveOblique(work.selection,scene.nextFrameTriggers);fieldMoveMapZoom(work.selection,scene.nextFrameTriggers);}
         auto& mode=*scene.eventMode;
         if(mode.current==0x20101 && scene.yesNo.advance(menuPressed,confirm,scene.message,scene.nextFrameTriggers)) {
             mode.next=0x20000;mode.nextParameter=0;

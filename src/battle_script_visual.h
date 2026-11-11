@@ -12,6 +12,10 @@ void setBattleScriptAnimation(BattleState&,unsigned slot,unsigned sequence,bool 
     BattlePlayerModel&,FieldEffects&,PaletteControllers&);
 void setBattleScriptPaletteFade(const BattleState&,int selected,unsigned mode,unsigned color,unsigned strength,unsigned duration,bool reverse,
     unsigned partySlots,const std::array<BattlePlayerModel,13>&,const FieldEffects&,PaletteControllers&);
+// SHOW / HIDE and BSC_SetEventStartParam (on / off). Selector: 0 the selected actor, 1 the party,
+// 2 slots 5..12, 3 the current targets, other all thirteen; absent actors are skipped.
+void setBattleScriptActorsShown(BattleState&,int selected,unsigned selector,bool shown,std::array<BattlePlayerModel,13>&);
+void setBattleScriptEventStart(BattleState&,int selected,unsigned selector,bool on,const std::function<void(unsigned)>& waitAnimation);
 void setBattleScriptPaletteNormal(BattleState&,int selected,unsigned mode,unsigned partySlots,
     std::array<BattlePlayerModel,13>&,const FieldEffects&,PaletteControllers&);
 void dispatchBattleScriptEffect(BattleState&,const BattlePersistentState&,int base,int target,unsigned mode,bool hitOnly,

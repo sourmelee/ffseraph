@@ -169,3 +169,13 @@ MoveChara placement. Do not independently research them. All active actors must
 receive their actual state path, including hidden elevated actor6; never tick
 only actor8 to manufacture completion. Source files and native fixtures remain
 separate from a future whole-event conformance claim.
+
+## Commands 0x0c / 0x0d: rise and descend (0.1.212)
+
+`SetCharaCommand` rows 0x0c / 0x0d (ELF 0x318d40: e4555127 / e4555128) start
+actions 7 / 8. `SetCharaAction` gives them the walking duration and walking
+animation; `MoveCharaAction` (libjniproxy.so_new.c:115950) moves z by one cell
+(32) over the duration, up for 7 and down for 8, with the same clamped
+time steps as a walk. `tools/export_actor_fly_arm.py` runs 256 original
+command + 0–16 tick sequences; all match (`field_actor_fly_contracts`). First
+retail use reached: Map 1708.

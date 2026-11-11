@@ -392,6 +392,14 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
             (b6>>3&4)|(b6&3),int(b3==0),(b6>>2)&1,(b6>>6)&1});
     }
     case 0x07:b.require(0,6);return request({indirect(signedWord(b.be32(2)),b.u8(1)!=0)});
+    case 0x09: {
+        // EquipItem [force, slot, mask, member s16, item s16] (FFOracle events.md "Equipping").
+        b.require(0,8);scriptWork_.fill(0);
+        const unsigned mask=b.u8(3);
+        scriptWork_[0]=indirect(b.sbe16(4),mask&1);
+        scriptWork_[1]=indirect(b.sbe16(6),mask&2);
+        return request({b.u8(1),b.u8(2),scriptWork_[0],scriptWork_[1]});
+    }
     case 0x08: {
         b.require(0,6);scriptWork_.fill(0);
         const unsigned mask=b.u8(1);
@@ -642,6 +650,11 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0x20;})) menuWait_=false;
         return menuWait_;
     }
+    if(obliqueWait_) {
+        if(!triggers) throw Unsupported("Oblique wait requires field completion triggers");
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0x18;})) obliqueWait_=false;
+        return obliqueWait_;
+    }
     if(mapZoomWait_) {
         if(!triggers) throw Unsupported("Map zoom wait requires shared completion triggers");
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0x21;})) mapZoomWait_=false;
@@ -693,6 +706,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x72) throw Unsupported("Map zoom requires field tween and wait ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
     if(service_->opcode==0x08) throw Unsupported("AddItem completion requires persistent bag ownership");
+    if(service_->opcode==0x09) throw Unsupported("EquipItem requires the member, bag and equipment owners");
     if(service_->opcode==0x12) throw Unsupported("Member condition completion requires persistent party ownership");
     if(service_->opcode==0x13) throw Unsupported("FullHeal completion requires persistent party ownership");
     if(service_->opcode==0x18) throw Unsupported("Party completion requires table/member/control ownership");
@@ -772,6 +786,11 @@ void FieldMachine::applyDungeonService(std::optional<std::array<std::int32_t,4>>
 void FieldMachine::applyMoneyService(FieldMoney& money) {
     if(!service_ || service_->opcode!=0x07) throw std::runtime_error("No money request to service");
     money.add(service_->arguments.at(0));++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyEquipService(const std::function<void(bool,int,int,int)>& equip) {
+    if(!service_ || service_->opcode!=0x09) throw std::runtime_error("No EquipItem request to service");
+    const auto& a=service_->arguments;equip(a.at(0)!=0,a.at(1),a.at(2),a.at(3));
+    ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyItemService(const std::function<void(int,int)>& add) {
     if(!service_ || service_->opcode!=0x08) throw std::runtime_error("No AddItem request to service");
@@ -853,7 +872,7 @@ void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
     completedRecord_=stack_.front();
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
-    fadeWait_=shakeWait_=flashWait_=mapZoomWait_=sentenceWait_=menuWait_=connectWait_=battleWait_=false;
+    fadeWait_=shakeWait_=flashWait_=mapZoomWait_=obliqueWait_=sentenceWait_=menuWait_=connectWait_=battleWait_=false;
     choiceNoBlock_.reset();multiChoiceBlocks_.clear();messageWaitTrigger_=0;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
@@ -869,6 +888,12 @@ void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
 void FieldMachine::applyShakeService(std::array<int,16>& work,const FieldActors* actors) {
     if(!service_ || service_->opcode!=0x2c) throw std::runtime_error("No shake request to service");
     fieldSetShake(work,service_->arguments,actors);shakeWait_=work[12]==1;
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyObliqueService(std::array<std::uint32_t,22>& work,const Bytes& constants) {
+    if(!service_ || service_->opcode!=0x43) throw std::runtime_error("No oblique request to service");
+    const auto& a=service_->arguments;fieldSetOblique(work,a.at(0),a.at(1),constants);
+    obliqueWait_=a.at(2)!=0 && fieldObliqueActive(work);
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyMapZoomService(std::array<std::uint32_t,22>& work,const Bytes& constants) {
@@ -1201,6 +1226,12 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     vm.dropTopRecord();if(vm.finished()){dormantRecords_[i]=vm.record(0);roots_[i].reset();}
                     return {FieldOutcome::transition,{}};
                 }
+                if(vm.service()->opcode==0x43 && vm.service()->arguments.at(1)!=0 && !services.view.retainLegacyTimedOblique &&
+                    services.view.selectionWork && services.view.constants) {
+                    vm.applyObliqueService(*services.view.selectionWork,*services.view.constants);
+                    if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
+                    continue;
+                }
                 if(vm.service()->opcode==0x72 && services.view.selectionWork && services.view.constants) {
                     vm.applyMapZoomService(*services.view.selectionWork,*services.view.constants);
                     if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
@@ -1264,6 +1295,9 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     anyWait=true;permitSync=parallel&&permitSync;stopped=true;break;
                 }
                 if(vm.service()->opcode==0x07 && services.money) {vm.applyMoneyService(*services.money);continue;}
+                if(vm.service()->opcode==0x09 && services.equipItem) {
+                    vm.applyEquipService(services.equipItem);continue;
+                }
                 if(vm.service()->opcode==0x08 && services.addItem) {
                     vm.applyItemService(services.addItem);
                     if(actors_&&(appearanceObservers_&8))actors_->update(events_,banks);

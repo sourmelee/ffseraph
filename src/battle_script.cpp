@@ -254,6 +254,14 @@ Step ScriptMachine::step(State& s) {
         if(std::uint32_t(s.selectedSlot)>12){out.outcome=Outcome::finished;break;}
         s.actorAnimation(s.selectedSlot,bytes_.u8(p+1),bytes_.u8(p+2)!=0);
         out.next=p+3;out.detail="selected original actor animation/facing";break;
+    case 0xdc:case 0xdd:
+        // SHOW / HIDE: the scene object's draw byte (+0x8e) of the selector's present actors.
+        if(!s.showActors)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
+        require(p,2);s.showActors(s.selectedSlot,bytes_.u8(p+1),op==0xdc);out.next=p+2;out.detail="original actor draw flag";break;
+    case 0xfa:case 0xfc:
+        // EVENT_START_ON / _OFF: BSC_SetEventStartParam without revival (0xfb keeps its stop).
+        if(!s.eventStart)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
+        require(p,2);s.eventStart(s.selectedSlot,bytes_.u8(p+1),op==0xfa);out.next=p+2;out.detail="original event-start flag";break;
     case 0xe6:
         if(!s.actorOrder)throw Unsupported("Opcode 230 has not been reconstructed");
         require(p,2);s.actorOrder(s.selectedSlot,bytes_.u8(p+1));out.next=p+2;out.detail="original actor draw order";break;

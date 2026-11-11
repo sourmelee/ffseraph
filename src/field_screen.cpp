@@ -71,6 +71,21 @@ void fieldSetMapZoom(std::array<std::uint32_t,22>& w,int target,int frames,const
     if(frames==0) w[17]=std::uint32_t(bounded);
 }
 bool fieldMapZoomActive(const std::array<std::uint32_t,22>& w) {return signedWord(w[20])<signedWord(w[21]);}
+void fieldSetOblique(std::array<std::uint32_t,22>& w,int target,int frames,const Bytes& constants) {
+    const auto bounded=std::min(std::max(target,int(constants.u8(0x9a))),int(constants.u8(0x9b)));
+    w[13]=w[12];w[14]=std::uint32_t(bounded);w[15]=0;w[16]=std::uint32_t(frames);
+    if(frames==0) w[12]=std::uint32_t(bounded);
+}
+bool fieldObliqueActive(const std::array<std::uint32_t,22>& w) {return signedWord(w[15])<signedWord(w[16]);}
+void fieldMoveOblique(std::array<std::uint32_t,22>& w,std::vector<FieldTrigger>& queue,unsigned* overflow) {
+    if(!fieldObliqueActive(w)) return;
+    const int count=signedWord(w[15]),frames=signedWord(w[16]),next=add(count,1);
+    const int k=std::min(std::max(count,0),sub(frames,1));
+    const int span=sub(signedWord(w[14]),signedWord(w[13]));
+    const int step=sub(div(mul(span,next),frames),div(mul(span,k),frames));
+    w[15]=std::uint32_t(next);w[12]=std::uint32_t(add(signedWord(w[12]),step));
+    if(next==frames) {if(queue.size()<32) queue.push_back({0x18,0});else if(overflow) ++*overflow;}
+}
 void fieldMoveMapZoom(std::array<std::uint32_t,22>& w,std::vector<FieldTrigger>& queue,unsigned* overflow) {
     if(!fieldMapZoomActive(w)) return;
     const int count=signedWord(w[20]),frames=signedWord(w[21]),next=add(count,1);

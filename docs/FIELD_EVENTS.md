@@ -126,3 +126,20 @@ and battle actors. The visible preview and playable-combat status are unchanged.
 Archived stops at these three opcodes and at "Unspecified field
 special-variable read" keep their boundary on replay. Test:
 `chapter_gate_contracts`.
+
+## Ops 0x09 and timed 0x43 (0.1.212)
+
+- `0x09` EquipItem `[force, slot, mask, member s16, item s16]`, mask bits 0 / 1
+  read member / item from bank-2 words: FFOracle `formats/events.md`
+  "Equipping" and `field/progression_ops.py`, decompile `MoveScript` case 9.
+  Item 0 unequips; otherwise `Equip` (the field Equip owner); when it fails
+  and *force* is set the item leaves the bag and is written to the slot, and
+  the two-handed rule empties the other hand. A member ≥ 24 does nothing.
+  HIGH for the decode, MEDIUM for the forced path (not reached live yet).
+- `0x43` with a frame count: `SetOblique` clamps to `field_constant` 0x9a..0x9b
+  and starts a linear tween (words 12..16, the map-zoom arithmetic); with the
+  wait byte the script waits (kind 0x13) for `oblique` (0x18), which
+  `MoveOblique` queues on the last step (FFOracle `formats/events.md`
+  "Oblique, map zoom", ARM). Reached on Map 1708.
+
+Test: `story_ops_211_contracts`.

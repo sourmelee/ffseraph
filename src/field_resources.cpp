@@ -23,6 +23,20 @@ int FieldResources::acquireEffectImage(const std::filesystem::path& root,int ban
     auto& t=effectTextures_[slot];t.key=key;t.references=1;t.image=std::move(image);
     palette.controllers.disposeImage(slot);palette.controllers.loadImage(slot,true,1);return slot;
 }
+int FieldResources::acquireCharacterEffectImage(int id) {
+    if(id<0 || id>0x7fff) throw Unsupported("Effect character image outside original reference keys");
+    const auto key=0x5000000U|unsigned(id);
+    int slot=-1;
+    for(int i=referenceRange_[0];i<=referenceRange_[1];++i) {
+        auto& t=effectTextures_[i];if(t.references && t.key==key) {++t.references;palette.controllers.setReferences(i,int(t.references));return i;}
+        if(slot<0 && !t.references) slot=i;
+    }
+    if(slot<0) return -1;
+    auto image=loader_(id<0x200?"mon":"fldchr",id<0x200?id:id-0x200,0);
+    auto& t=effectTextures_[slot];t.key=key;t.references=1;
+    const bool valid=image.pixels.width>0 && image.pixels.height>0;if(valid)t.image=std::move(image);else t.image.reset();
+    palette.controllers.disposeImage(slot);palette.controllers.loadImage(slot,valid,1);return slot;
+}
 void FieldResources::releaseEffectImage(int slot) {
     auto& t=effectTextures_.at(slot);if(!t.references) throw std::runtime_error("Effect texture release without reference");
     if(--t.references) palette.controllers.setReferences(slot,int(t.references));

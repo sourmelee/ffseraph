@@ -1,0 +1,95 @@
+// 0.1.211 contracts: field ops 0x43 (timed oblique) and 0x09 (EquipItem decode), BSC opcodes
+// 0xdc / 0xdd SHOW / HIDE and 0xfa / 0xfc EVENT_START_ON / _OFF, and their archived stops.
+// Sources: libjniproxy.so_new.c (MoveScript case 0x43 / SetOblique c:126077 / MoveOblique c:125967;
+// MoveScript case 9; BattleScriptExec cases 0xdc / 0xdd c:76768, 0xfa / 0xfc c:76943;
+// BSC_SetEventStartParam c:103487) and FFOracle (formats/events.md "Oblique, map zoom",
+// "Equipping"; ffd/battle/bsc_exec.py set_event_start_param, _show, _selector).
+#include "battle_script_runtime.h"
+#include "battle_script_visual.h"
+#include "field_runtime.h"
+#include <iostream>
+using namespace seraph;
+namespace {
+void check(bool ok,const char* why) {if(!ok) throw std::runtime_error(why);}
+FieldEvent event(const std::vector<std::uint8_t>& packet) {
+    FieldEvent e{};e.header[1]=1;e.header[7]=1;e.header[8]=4;e.commands={{100,packet},{200,{0x57}}};return e;
+}
+template<class F> std::string stopped(F&& f) {try{f();}catch(const Unsupported& e){return e.what();}return {};}
+}
+int main() {
+    try {
+        {   // SetOblique clamps to field_constant 0x9a..0x9b; MoveOblique is the map-zoom tween on words 12..16.
+            Bytes c{std::vector<std::uint8_t>(512)};c.data[0x9a]=10;c.data[0x9b]=80;
+            std::array<std::uint32_t,22> w{};w[12]=20;std::vector<FieldTrigger> q;
+            fieldSetOblique(w,95,3,c);
+            check(w[12]==20 && w[13]==20 && w[14]==80 && w[15]==0 && w[16]==3 && fieldObliqueActive(w),"SetOblique clamps and arms the tween");
+            const std::array<std::uint32_t,3> values{40,60,80};
+            for(unsigned i=0;i<3;++i) {fieldMoveOblique(w,q);check(w[12]==values[i] && w[15]==i+1,"MoveOblique steps linearly");check(q.size()==(i==2?1U:0U),"oblique is queued on the last step only");}
+            check(q[0].type==0x18 && !fieldObliqueActive(w),"The last step queues oblique (0x18)");
+            fieldMoveOblique(w,q);check(q.size()==1 && w[12]==80,"A finished tween does not move");
+            fieldSetOblique(w,5,0,c);check(w[12]==10 && !fieldObliqueActive(w),"A 0-frame oblique applies at once");
+            fieldSetOblique(w,50,-2,c);check(!fieldObliqueActive(w),"A negative frame count never runs");
+        }
+        {   // Op 0x43 with a wait: wait kind 0x13 until oblique (0x18).
+            Bytes c{std::vector<std::uint8_t>(512)};c.data[0x9a]=0;c.data[0x9b]=90;
+            FieldBanks banks(0);FieldMachine vm({event({0x43,50,0,4,1})},1);
+            check(vm.step(banks)==FieldOutcome::service && vm.service()->opcode==0x43,"Timed oblique raises its service");
+            check(vm.service()->arguments==std::vector<std::int32_t>{50,4,1},"Oblique operands: target, frames, wait");
+            std::array<std::uint32_t,22> w{};vm.applyObliqueService(w,c);
+            check(vm.location().block==1 && vm.waiting() && w[16]==4,"Timed oblique waits");
+            std::vector<FieldTrigger> t{{0x21,0},{0x20,0}};check(vm.tickWait(nullptr,&t,nullptr,nullptr,nullptr,{}),"Other triggers do not end the oblique wait");
+            t.push_back({0x18,0});check(!vm.tickWait(nullptr,&t,nullptr,nullptr,nullptr,{}) && !vm.waiting(),"oblique ends the wait");
+            FieldMachine quick({event({0x43,50,0,4,0})},1);check(quick.step(banks)==FieldOutcome::service,"Timed oblique without a wait");
+            quick.applyObliqueService(w,c);check(!quick.waiting() && quick.location().block==1,"No wait byte, no wait");
+        }
+        {   // Op 0x09 EquipItem [force, slot, mask, member s16, item s16]; mask bits 0 / 1 read bank-2 words.
+            FieldBanks banks(0);banks.setVariable(2,7,3);banks.setVariable(2,9,401);
+            FieldMachine vm({event({0x09,1,2,0,0,3,0,0x2a})},1);
+            check(vm.step(banks)==FieldOutcome::service && vm.service()->opcode==0x09,"EquipItem raises its service");
+            check(vm.service()->arguments==std::vector<std::int32_t>{1,2,3,42},"EquipItem direct operands");
+            check(stopped([&]{vm.completeService();})=="EquipItem requires the member, bag and equipment owners","An unserviced EquipItem stops");
+            std::array<int,4> seen{};vm.applyEquipService([&](bool force,int slot,int member,int item){seen={int(force),slot,member,item};});
+            check(seen==std::array<int,4>{1,2,3,42} && vm.location().block==1 && !vm.waiting(),"EquipItem continues without a wait");
+            FieldMachine indirect({event({0x09,0,4,3,0,7,0,9})},1);check(indirect.step(banks)==FieldOutcome::service,"Indirect EquipItem");
+            check(indirect.service()->arguments==std::vector<std::int32_t>{0,4,3,401},"EquipItem indirect member and item");
+            FieldMachine archived({event({0x09,1,2,0,0,3,0,0x2a})},1);
+            check(fieldLegacyUnsupportedOpcode("Unimplemented field opcode 9 at event 1 block 0 at event 1 block 0 offset 5")==9,"Archived EquipItem stop is recognised");
+            check(stopped([&]{archived.step(banks,false,false,false,false,false,false,false,false,9);})=="Unimplemented field opcode 9 at event 1 block 0","Archived EquipItem stop is retained");
+        }
+        {   // SHOW / HIDE and EVENT_START_ON / _OFF decode; without their owners the archived stop text remains.
+            for(const auto& [op,on]:std::vector<std::pair<std::uint8_t,bool>>{{0xdc,true},{0xdd,false},{0xfa,true},{0xfc,false}}) {
+                const Bytes code{{op,1,0xff}};
+                State bare;ScriptMachine none(code,0,0,code.data.size());
+                check(stopped([&]{none.step(bare);})=="Opcode "+std::to_string(op)+" has not been reconstructed","Unowned SHOW / EVENT_START keeps its stop");
+                State s;s.selectedSlot=4;int calls=0,selected=-1;unsigned selector=99;bool flag=!on;
+                auto record=[&](int k,unsigned w,bool value){++calls;selected=k;selector=w;flag=value;};
+                if(op==0xdc||op==0xdd)s.showActors=record;else s.eventStart=record;
+                ScriptMachine vm(code,0,0,code.data.size());const auto step=vm.step(s);
+                check(step.next==2 && step.outcome==Outcome::running && calls==1 && selected==4 && selector==1 && flag==on,"SHOW / EVENT_START decode");
+            }
+            const Bytes revive{{0xfb,1,0xff}};State s;s.showActors=[](int,unsigned,bool){};s.eventStart=[](int,unsigned,bool){};
+            ScriptMachine vm(revive,0,0,revive.data.size());
+            check(stopped([&]{vm.step(s);})=="Opcode 251 has not been reconstructed","EVENT_START_REVIVE stays guarded");
+            const std::string stop="BattleScene retained Native BattleScriptExec retained pc=114875 opcode=250 owner=0 selected=0: Opcode 250 has not been reconstructed: formation 3 from Map 1";
+            check(battleScriptEventStartLegacyBoundary(stop) && !battleScriptMoveLegacyBoundary(stop),"Archived EVENT_START stop");
+            check(!battleScriptEventStartLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=1 opcode=251 owner=0 selected=0: Opcode 251 has not been reconstructed: formation 3 from Map 1"),"0xfb is not part of the boundary");
+        }
+        {   // Selectors: 0 selected, 1 party, 2 enemies, other all thirteen; absent actors are skipped.
+            BattleState b;for(unsigned k:{0U,1U,5U,7U,12U})b.actor(k).put8(0,1);
+            std::array<BattlePlayerModel,13> models;for(auto& m:models)m.visible=true;
+            setBattleScriptActorsShown(b,7,1,false,models);
+            check(!models[0].visible && !models[1].visible && models[2].visible && models[5].visible,"HIDE all_party hides present party actors only");
+            setBattleScriptActorsShown(b,7,2,false,models);check(!models[5].visible && !models[7].visible && !models[12].visible && models[6].visible,"HIDE enemies");
+            setBattleScriptActorsShown(b,7,9,true,models);check(models[0].visible && models[5].visible && models[12].visible,"SHOW everyone");
+            setBattleScriptActorsShown(b,1,0,false,models);check(!models[1].visible && models[0].visible,"HIDE the selected actor");
+            std::vector<unsigned> waits;b.actor(0).put32(0xc0,0x4);
+            setBattleScriptEventStart(b,7,1,true,[&](unsigned k){waits.push_back(k);});
+            check(b.actor(0).u32(0xc0)==0x1000004U && (b.actor(1).u32(0xc0)&0x1000000U) && waits==std::vector<unsigned>{0,1},"EVENT_START_ON sets act bit 24, then SetChrWaitAnim");
+            check(!(b.actor(2).u32(0xc0)&0x1000000U),"Absent actors are not touched");
+            waits.clear();setBattleScriptEventStart(b,7,1,false,[&](unsigned k){waits.push_back(k);});
+            check(b.actor(0).u32(0xc0)==0x4U && waits.size()==2,"EVENT_START_OFF clears act bit 24, then SetChrWaitAnim");
+            check(stopped([&]{setBattleScriptEventStart(b,7,1,true,{});})=="BSC_SetEventStartParam requires SetChrWaitAnim","EVENT_START needs its wait-animation owner");
+        }
+        std::cout<<"0.1.211 story ops: oblique tween, EquipItem, SHOW / HIDE and EVENT_START matched\n";return 0;
+    } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
+}
