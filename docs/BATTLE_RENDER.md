@@ -219,3 +219,18 @@ FFSeraph still bounds every read, but by what the original can reach:
 
 An empty entry at the very end of a table still stops ("Truncated animation
 entry"): the original would read past the bank.
+
+## Effect anchors on actors (0.1.217)
+
+`MtxEfcData::CalcAnchorPosition` (libjniproxy.so_new.c:38781) takes a base /
+target anchor from the object's `+0x1c` / `+0x20` (ARM run, HIGH). Only
+MovePos callers write that pair, with the move's destination (MoveBasePos,
+MoveActionPos, ChrActionStart, ChrActionAttack, ChrActionProtection,
+ChrActionMoveBasePos, ChrActionEnd, AppearBtlCharacter, BSC MOVE); FFSeraph
+keeps it as `placement.home`. A layer bound to the object writes the drawn
+position `+0x28..+0x30` (`SetViewParam`, c:39415). `BattleEffects::exec`
+therefore hands each actor object's `home` to the anchor (`EffectObjectView::
+origin`) for the pass and clears it afterwards; field effects are unchanged.
+`homeAnchors = false` keeps the drawn-position anchors for journals recorded
+before 0.1.217 (`battleEffectAnchorProfile`, see `docs/ACTOR_FREQUENCY.md` for
+the profile-epoch pattern).

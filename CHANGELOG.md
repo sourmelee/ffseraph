@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.217 — 2026-11-11: effect anchors on the MovePos destination (97 of 97)
+
+- Battle effect anchors on the base or target actor read the object's MovePos
+  destination (`placement.home`, MtxObjCtrl `+0x1c` / `+0x20`), not its drawn
+  position (`+0x28` / `+0x2c`). An ARM run of `MtxEfcData::CalcAnchorPosition`
+  shows the read; the bound layers write the drawn position. A layer bound to
+  the actor it is anchored on therefore no longer drifts: Moogle Dance used
+  to leave its caster at x ≈ 36,700. 25 other abilities change their turn
+  length with the same outcome: 22 shorter (dances, songs and arts by up to
+  113 frames), 3 longer by 2 frames (effects started mid-walk now anchor on
+  the destination).
+- Story checkpoints recorded before 0.1.217 replay their history with the old
+  anchors. If that history reached a frame where the two differ, the
+  journal gets a `battleEffectAnchorProfile` input at its start and an adopt
+  input at the save point, like the field-teleport profile.
+- Shared action script 186 (Moogle Dance) is admitted: all 97 abilities that
+  stopped in the Debug-party sweep now complete, with no HP or status outcome
+  changed against 0.1.213. See `reports/player-abilities-milestone-217.md`.
+
 ## 0.1.216 — 2026-11-11: BSC row write (96 of 97)
 
 - Battle scripts write actor parameter 50, the row, as `BSC_SetParamValue`

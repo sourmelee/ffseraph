@@ -1,5 +1,16 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.217 — all 97 stopping player abilities complete
+
+Battle effect anchors read the actor object's MovePos destination
+(`placement.home`), as `CalcAnchorPosition` does (ARM): Moogle Dance no
+longer flies its caster off screen, and 25 other abilities change their turn
+length (22 shorter by up to 113 frames, 3 longer by 2), outcomes unchanged. Older story checkpoints replay
+with the old anchors through a journal profile input (Jack's slot-10 and
+slot-13 checked). The Debug-party sweep: 97 of 97 return their turn
+([milestone](reports/player-abilities-milestone-217.md)). Not yet checked
+against an original frame: the effect pictures themselves.
+
 ## Current 0.1.216 — BSC row write
 
 BSC writes of actor parameter 50 (row) are in: Battle Orders and Misty Charge

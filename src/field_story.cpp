@@ -1779,7 +1779,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 finishBattleMainTail(battleMain,battle,*scene.effects,battleModels,battleInit,battleEnemies,
                     resources.palette.controllers,battlePersistent.random,[this](const char* phase) {record(phase);},
                     [this] {battleEffects.checkAnimations(*scene.effects);},
-                    [this] {battleEffects.exec(*scene.effects,resources,battle,battleModels,[this](int id) {scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};});});
+                    [this] {battleEffects.homeAnchors=!legacyEffectAnchors_;
+                        battleEffects.exec(*scene.effects,resources,battle,battleModels,[this](int id) {scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};});
+                        if(legacyEffectAnchors_&&battleEffects.anchorsDiffered)legacyEffectAnchorsEncountered_=true;});
             } else if(sceneState==3) {
                 const auto pressed=keys&~previousBattleKeys_;previousBattleKeys_=keys;
                 BattleMainInput input;input.confirm=confirm || (pressed&0x100000U)!=0;

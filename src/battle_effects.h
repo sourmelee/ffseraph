@@ -32,6 +32,10 @@ public:
     std::vector<std::array<int,3>> history; // bank, entry, actual controller index
     // Save states that stopped at "Battle effect requires additional layer ownership" keep that stop.
     bool retainLegacyLayerBoundary=false;
+    // Base / target anchors read the actor object's MovePos destination (placement.home); false
+    // keeps the drawn position, as before 0.1.217 (replays of older saves).
+    bool homeAnchors=true;
+    bool anchorsDiffered=false; // Set when !homeAnchors and an actor object stood off its destination.
     int play(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,
         const BattlePersistentState&,std::array<BattlePlayerModel,13>&,
         int bank,int entry,int baseSlot,int targetSlot,int variant,int priority,int weapon);

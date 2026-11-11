@@ -16,9 +16,11 @@ void unblendedSprite() {
 }
 void put(Bytes& b,unsigned p,std::uint32_t n) {if(b.data.size()<p+4) b.data.resize(p+4);for(unsigned i=0;i<4;++i) b.data[p+i]=std::uint8_t(n>>(i*8));}
 void real(Bytes& b,unsigned p,float f) {std::uint32_t n;std::memcpy(&n,&f,4);put(b,p,n);}
-void boundLifetime() {
-    FieldEffects f({},{});FieldResources resources({});BattleState b;std::array<BattlePlayerModel,13> models;BattleEffects effects;
+// legacy: anchors on the drawn position, as before 0.1.217 (journals recorded earlier replay so).
+void boundLifetime(bool legacy) {
+    FieldEffects f({},{});FieldResources resources({});BattleState b;std::array<BattlePlayerModel,13> models;BattleEffects effects;effects.homeAnchors=!legacy;
     const int object=f.objectPool.allocate();f.objects[object]={100,200,32,48};b.actor(0).put8(0,1);b.actor(0).put64(0x648,object+1);
+    models[0].placement.home=models[0].placement.current={100,200,0}; // standing at its MovePos destination
     auto d=std::make_shared<EffectData>();d->duration=2;
     EffectLayer event;event.category=1;event.tracks.resize(4);event.tracks[1].keys={{0,0,0}};event.tracks[3].keys={{0,1,0},{2,0,1}};
     d->sections[22].data={9,0};put(d->sections[20],0,0);put(d->sections[20],4,0xff000000);put(d->sections[20],8,0);put(d->sections[20],12,0xff0000ff);
@@ -35,8 +37,11 @@ void boundLifetime() {
     f.controllers[id].releaseProtected=true;require(!battleMainEffectsPlaying(f),"Protected byte1c excluded from blocking query");f.controllers[id].releaseProtected=false;
     effects.exec(f,resources,b,models,[&](int){++sounds;});
     require(effects.released==1 && effects.executed==2 && sounds==1 && f.active.empty() && f.controllerPool.used.empty() && !battleMainEffectsPlaying(f),"Completion removes controller on duration tick without a repeated sound");
-    require(f.objectPool.used==std::vector<int>{object} && b.actor(0).u64(0x648)==std::uint64_t(object)+1 && models[0].clock.phase==7 && models[0].placement.current==std::array<float,3>{120,240,0},"Finalize preserves borrowed actor and last evaluated key state");
+    require(f.objectPool.used==std::vector<int>{object} && b.actor(0).u64(0x648)==std::uint64_t(object)+1 && models[0].clock.phase==7 && models[0].placement.current==(legacy?std::array<float,3>{120,240,0}:std::array<float,3>{110,220,0}),"Finalize preserves borrowed actor and last evaluated key state");
     float alpha;const auto n=b.view().u32(0xe0);std::memcpy(&alpha,&n,4);require(alpha==.5f,"Original event flash interpolation");
+    // CalcAnchorPosition reads +0x1c (ARM); the bound layer writes +0x28, so it does not feed back.
+    require(effects.anchorsDiffered==legacy&&std::all_of(f.objects.begin(),f.objects.end(),[](const auto& o){return !o.origin;}),
+        "Legacy replays note where the drawn and destination anchors differ; anchor origins never outlive a pass");
 }
 void imageReferences(const std::filesystem::path& root) {
     FieldResources r({});r.initBattleTextureWork(35,511);
@@ -236,4 +241,4 @@ void sustainedWaitEffect(const std::filesystem::path& root) {
     for(int texture:owned)require(resources.effectReferenceCount(texture)==0,"Wait effect release leaked a texture reference");
 }
 }
-int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");unblendedSprite();boundLifetime();fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);stunEffects(argv[1]);bossDeathEffect(argv[1]);sustainedWaitEffect(argv[1]);std::cout<<"9 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");unblendedSprite();boundLifetime(false);boundLifetime(true);fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);stunEffects(argv[1]);bossDeathEffect(argv[1]);sustainedWaitEffect(argv[1]);std::cout<<"10 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

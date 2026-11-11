@@ -80,7 +80,7 @@ int main(){try{
     // Audited out: a follow-up owner is still missing on a reachable path (instant-death
     // action, a row change, an animation asset or a walk home that takes far too long;
     // reports/player-abilities-milestone-209.md).
-    check(!admitted(186),"Moogle Dance (186) stays guarded: its effect leaves the caster far off screen");
+    check(admitted(186),"Moogle Dance (186) is admitted once base anchors read the object's MovePos destination");
     check(admitted(169)&&admitted(176),"Battle Orders (169) and Misty Charge (176) are admitted once the row write is owned");
     check(admitted(62),"Argy (62) is admitted once empty and loop-less animation records read as the original does");
     check(admitted(185),"Iai is admitted once EneActionZanntetuDead (action 27) is owned");

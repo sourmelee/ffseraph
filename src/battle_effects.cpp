@@ -241,6 +241,14 @@ void BattleEffects::release(int id,FieldEffects& f,FieldResources& resources) {
 void BattleEffects::exec(FieldEffects& f,FieldResources& resources,BattleState& b,std::array<BattlePlayerModel,13>& models,
     const std::function<void(int)>& reserveSound) {
     std::optional<int> sound;std::optional<std::array<float,4>> flash;
+    // CalcAnchorPosition reads an actor object's +0x1c / +0x20, which only MovePos callers set
+    // (placement.home), never the bound layers below: a layer bound to its own anchor object
+    // does not feed back on itself (Moogle Dance, btlefc 1/57 layer 7).
+    for(unsigned k=0;k<13;++k){const auto h=b.actor(k).u64(0x648);if(!h||h>f.objects.size())continue;
+        const std::array<float,2> home{models[k].placement.home[0],models[k].placement.home[1]};
+        if(homeAnchors)f.objects[h-1].origin=home;
+        else if(!f.active.empty()&&(f.objects[h-1].x!=home[0]||f.objects[h-1].y!=home[1]))anchorsDiffered=true;}
+    struct ClearOrigins{FieldEffects& f;~ClearOrigins(){for(auto& o:f.objects)o.origin.reset();}} clearOrigins{f};
     const auto active=f.active;
     for(int id:active) {
         auto& c=f.controllers.at(id);if(!c.active) continue;

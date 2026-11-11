@@ -185,6 +185,9 @@ public:
     void useLegacyFieldTeleport(bool old){legacyFieldTeleport_=old;}
     bool legacyFieldTeleport()const{return legacyFieldTeleport_;}
     bool legacyFieldTeleportEncountered()const{return legacyFieldTeleportEncountered_;}
+    void useLegacyEffectAnchors(bool old){legacyEffectAnchors_=old;}
+    bool legacyEffectAnchors()const{return legacyEffectAnchors_;}
+    bool legacyEffectAnchorsEncountered()const{return legacyEffectAnchorsEncountered_;}
     const std::filesystem::path& assetsRoot()const{return root_;}
     void requestFieldMenu(bool items=true,bool magic=true,bool equipment=true,bool automatic=true);
     void requestFieldSystemMenu(int soundtrack);
@@ -234,6 +237,7 @@ private:
     std::uint32_t previousMessageKeys_=0;
     std::uint32_t previousBattleKeys_=0;
     bool legacyFieldTeleport_=false,legacyFieldTeleportEncountered_=false;
+    bool legacyEffectAnchors_=false,legacyEffectAnchorsEncountered_=false;
     std::unique_ptr<FieldActorCommands> actorCommands_;
     Bytes readMap(int id) const;
     FieldMessageContent layoutFieldMessage(int bank,int id,int width);
