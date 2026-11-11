@@ -1,5 +1,15 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.210 — end of the Prologue
+
+Field ops `0x61` (SetConnect, the chapter-end pause), `0x2e` (layer scroll
+speed) and `0x71` (party side / item bag) are in, and unlisted bank-5 specials
+read 0. The Map 9 stop of 0.1.209 replays into Map 1500. The chapter-end menu
+is substituted, not reconstructed: "Next chapter" is taken at once, so the
+retail Save / Shop / title choices are missing
+([docs](docs/FIELD_PAUSE_MODES.md)). Map 1500 onward has only been idle-ticked.
+Item bag 2 still stops.
+
 ## Current 0.1.209 — technique spells, stun word, opcode 0x11
 
 Direct casts of plain technique records (categories 4–6, 8–11, 17) run through

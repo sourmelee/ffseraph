@@ -120,7 +120,11 @@ std::int32_t FieldBanks::variable(int bank,int index) const {
     case 6:return known(system6);
     case 7:return known(system7);
     case 8:return 1;
-    default:throw Unsupported("Unspecified field special-variable read");
+    default:
+        // FieldClass::GetVariable (libjniproxy.so_new.c:133735): any other bank-5 index prints a
+        // diagnostic and reads 0.
+        if(retainSpecialReadBoundary)throw Unsupported("Unspecified field special-variable read");
+        return 0;
     }
 }
 void FieldBanks::setVariable(int bank,int index,std::int32_t value) {
@@ -373,6 +377,14 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     }
     case 0x6c:b.require(0,7);return request({b.sbe16(1),b.sbe16(3),b.u8(5),b.u8(6)});
     case 0x76:b.require(0,4);return request({b.u8(2),b.u8(3),int(b.u8(1)!=0)});
+    case 0x61:b.require(0,3);return request({b.u8(1),b.u8(2)}); // SetConnect(type = byte 2, scenario = byte 1).
+    case 0x71:b.require(0,4);return request({b.u8(1),b.u8(2),b.u8(3)}); // Party side / item bag (FFOracle events.md, op 0x71).
+    case 0x2e: {
+        // Layer scroll record (*(FC+0xdba8) + 0x30*layer) +0x10 / +0x14 (libjniproxy.so_new.c:140398):
+        // signed whole pixels << 12 | sixteenths << 4.
+        b.require(0,6);const auto fixed=[&](unsigned at){const int whole=b.u8(at)<128?int(b.u8(at)):int(b.u8(at))-256;return int((std::uint32_t(whole)<<12)|(std::uint32_t(b.u8(at+1))<<4));};
+        return request({b.u8(1),fixed(2),fixed(4)});
+    }
     case 0x00: {
         b.require(0,8);const auto b3=b.u8(3),b6=b.u8(6),b7=b.u8(7);
         const auto alignment=(1U<<((b7/3)&31))|(0x10U<<((b7%3)&31));
@@ -620,6 +632,11 @@ bool FieldMachine::tickWait(const PaletteControllers* palettes,std::vector<Field
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==10;})) sentenceWait_=false;
         return sentenceWait_;
     }
+    if(connectWait_) {
+        if(!triggers) throw Unsupported("Connect wait requires the shared pause-end trigger");
+        if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0xb;})) connectWait_=false;
+        return connectWait_;
+    }
     if(menuWait_) {
         if(!triggers) throw Unsupported("Menu wait requires the shared pause-end trigger");
         if(std::any_of(triggers->begin(),triggers->end(),[](const FieldTrigger& t){return t.type==0x20;})) menuWait_=false;
@@ -670,6 +687,9 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x3c) throw Unsupported("Multi-choice requires the live choice owner");
     if(service_->opcode==0x6c) throw Unsupported("Name entry requires member, menu and mode ownership");
     if(service_->opcode==0x76) throw Unsupported("Help dialog requires catalog, menu and mode ownership");
+    if(service_->opcode==0x61) throw Unsupported("Connect pause requires store, menu and mode ownership");
+    if(service_->opcode==0x2e) throw Unsupported("Layer scroll speed requires the map scroll owner");
+    if(service_->opcode==0x71) throw Unsupported("Party side and item bag require their persistent owners");
     if(service_->opcode==0x72) throw Unsupported("Map zoom requires field tween and wait ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
     if(service_->opcode==0x08) throw Unsupported("AddItem completion requires persistent bag ownership");
@@ -789,6 +809,32 @@ void FieldMachine::applyHelpService(FieldHelpInput& input,const FieldHelpCatalog
     const auto& args=service_->arguments;input.set(args.at(0),args.at(1),args.at(2)!=0,catalog);
     menuWait_=true;mode.next=0x30004;mode.nextParameter=0;++stack_.back().block;service_.reset();
 }
+void FieldMachine::applyPartyConfigService(const std::function<void(unsigned,int,int)>& set,const std::function<void()>& afterMutation) {
+    if(!service_ || service_->opcode!=0x71) throw std::runtime_error("No party side request to service");
+    const auto& a=service_->arguments;set(unsigned(a.at(0)),a.at(1),a.at(2));
+    if(afterMutation) afterMutation();
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyLayerScrollService(const std::function<void(unsigned,int,int)>& set) {
+    if(!service_ || service_->opcode!=0x2e) throw std::runtime_error("No layer scroll request to service");
+    const auto& a=service_->arguments;set(unsigned(a.at(0)),a.at(1),a.at(2));
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyConnectService(FieldConnect& connect,FieldEventMode& mode) {
+    if(!service_ || service_->opcode!=0x61) throw std::runtime_error("No connect request to service");
+    // FieldClass::SetConnect(type,scenario): +0xfbb8 = scenario, +0xfbbc = type, +0xfbb0 = 0, +0xfbb4 = 1.
+    connect={0,1,service_->arguments.at(0),service_->arguments.at(1)};
+    connectWait_=true;mode.next=0x50000;mode.nextParameter=0;++stack_.back().block;service_.reset();
+}
+bool fieldMoveConnect(FieldConnect& c) {
+    c.current=c.next; // UpdateConnectMode
+    switch(c.current) {
+    case 1:c.next=2;return true;   // MoveConnectCertify state 1 builds the menu.
+    case 2:c.next=0xb;return true; // Menu item 0 with IsPaymentItemEnable (substituted, see header).
+    case 10:case 0xb:return false;
+    default:throw Unsupported("Connect certify state requires its native owner");
+    }
+}
 void FieldMachine::applyShopService(const std::function<void(FieldShopDefinition)>& prepare,FieldEventMode& mode) {
     if(!service_||service_->opcode!=0x4f||!service_->shop)throw std::runtime_error("No shop request to service");
     prepare(*service_->shop);
@@ -807,7 +853,7 @@ void FieldMachine::dropTopRecord() {
     if(stack_.empty()) return;
     completedRecord_=stack_.front();
     stack_.pop_back();wait_.reset();paletteWait_.reset();effectWait_.reset();keyWait_.reset();bgmWait_.reset();actorWait_.reset();
-    fadeWait_=shakeWait_=flashWait_=mapZoomWait_=sentenceWait_=menuWait_=battleWait_=false;
+    fadeWait_=shakeWait_=flashWait_=mapZoomWait_=sentenceWait_=menuWait_=connectWait_=battleWait_=false;
     choiceNoBlock_.reset();multiChoiceBlocks_.clear();messageWaitTrigger_=0;service_.reset();
 }
 void FieldMachine::applyPaletteService(FieldPaletteScene& scene) {
@@ -1163,6 +1209,18 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                 if(vm.service()->opcode==0x76 && !services.helpCatalog.columns.empty() && services.eventMode) {
                     vm.applyHelpService(services.helpInput,services.helpCatalog,*services.eventMode);
                     return {FieldOutcome::waiting,{}};
+                }
+                if(vm.service()->opcode==0x71 && services.partyConfig) {
+                    vm.applyPartyConfigService(services.partyConfig,[&] {
+                        if(actors_ && (appearanceObservers_&24)) actors_->update(events_,banks);
+                    });continue;
+                }
+                if(vm.service()->opcode==0x2e && services.layerScrollSpeed) {
+                    vm.applyLayerScrollService(services.layerScrollSpeed);continue;
+                }
+                if(vm.service()->opcode==0x61 && services.connect && services.eventMode) {
+                    vm.applyConnectService(*services.connect,*services.eventMode);
+                    return {FieldOutcome::waiting,{}}; // Family change stops the pass before later roots.
                 }
                 if(vm.service()->opcode==0x4f&&services.prepareShop&&services.eventMode) {
                     vm.applyShopService(services.prepareShop,*services.eventMode);

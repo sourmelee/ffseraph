@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.210 — 2026-11-11: end of the Prologue
+
+- Add field event op `0x61` SetConnect and its wait (kind 0xa, ended by
+  `connect_end`). The retail chapter-end menu (Next chapter / Save / Shop /
+  To title screen) is not drawn: FFSeraph has no store and takes "Next
+  chapter" at once. See `docs/FIELD_PAUSE_MODES.md`.
+- Add field event op `0x2e`, the layer auto-scroll speed.
+- Add field event op `0x71`, party side and item bag (bags 0 and 1).
+- A bank-5 special outside 0, 2–8 reads 0, as `GetVariable` does.
+- The 0.1.209 stop on Map 9 ("Unimplemented field opcode 97") replays through
+  the map change to Map 1500 and runs on there.
+- New test `chapter_gate_contracts`.
+
 ## 0.1.209 — 2026-11-11: technique spells, stun word, bottom-message wait
 
 - Add battle script opcode `0x11` BOTTOM_MSG_WAIT (wait bit 0x200). The

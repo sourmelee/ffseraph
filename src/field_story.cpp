@@ -1953,6 +1953,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(name=="FieldClass::SetControlMember") {
             setControlMember(args.at(0));return 0;
         }
+        if(name=="FieldClass::MoveConnect") {
+            if(!scene.connect) throw Unsupported("Live pause mode requires FieldClass::MoveConnect provider");
+            const bool busy=fieldMoveConnect(*scene.connect);modeWork.connectResult=scene.connect->current;
+            if(!busy)record("ConnectPause.end");
+            return int(busy);
+        }
         if(name=="FieldClass::ReleaseMiniMap") return 0; // Verified original returns without freeing texture110.
         if(name=="FieldClass::LoadMiniMap") {resources.loadMiniMap(map,chipAttributes,constants_);work.miniMap[29]=110;return 0;}
         throw Unsupported("Live pause mode requires "+name+" provider");
@@ -1993,6 +1999,31 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.retainScreenFilterBoundary=legacyBoundaryValidation_.rfind(fieldScreenFilterLegacyPrefix,0)==0;
         scene.retainActorParametersBoundary=legacyBoundaryValidation_.rfind(fieldActorParametersLegacyPrefix,0)==0;
         scene.retainOpcodeBoundary=fieldLegacyUnsupportedOpcode(legacyBoundaryValidation_);
+        if(!scene.connect)scene.connect.emplace();
+        if(!scene.partyConfig)scene.partyConfig=[this](unsigned flags,int side,int bag) {
+            // FFOracle events.md "Op 0x71": bit 0 SetUsePartyNumber + InitControlMember, bit 1 SetUseItemBagNo.
+            // The wallet and the shared ability / magic tables are owned for bags 0 and 1 only.
+            if((flags&1) && (side<0 || side>=int(party_.groups.size()))) throw Unsupported("Party side outside the original three tables");
+            if((flags&2) && (bag<0 || !scene.money || !banks.inventory || bag>=int(scene.money->wallets.size()) ||
+                bag>=int(battlePersistent.sharedAbilities.size()) || bag>=int(banks.inventory->counts.size())))
+                throw Unsupported("Item bag outside the owned wallets and shared tables");
+            if(flags&1) {
+                party_.active=unsigned(side);
+                const auto& group=party_.groups.at(party_.active);
+                const auto member=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});
+                setControlMember(member==group.end()?0:int(member-group.begin()));
+                record("PartyConfig.side");
+            }
+            if(flags&2) {
+                banks.inventory->activeBag=unsigned(bag);scene.money->side=unsigned(bag);battlePersistent.bagSide=unsigned(bag);
+                record("PartyConfig.bag");
+            }
+        };
+        if(!scene.layerScrollSpeed)scene.layerScrollSpeed=[this](unsigned layer,int x,int y) {
+            if(layer>=scroll.size()) throw Unsupported("Layer scroll speed outside the loaded map layers");
+            scroll[layer].speed4096={x,y};
+        };
+        banks.retainSpecialReadBoundary=legacyBoundaryValidation_.rfind("Unspecified field special-variable read",0)==0;
         scene.view.retainLegacyOverheadBoundary=legacyBoundaryValidation_==fieldMapFlagsLegacyBoundary;
         scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;
         scene.effects->legacyBindingBoundary=fieldScreenLogoLegacyBoundary(legacyBoundaryValidation_)?legacyBoundaryValidation_:std::string{};

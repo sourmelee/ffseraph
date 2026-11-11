@@ -105,3 +105,24 @@ banks, conditions, call/return and waits for this route. Stop explicitly at
 unimplemented commands; a static trace with skipped waits cannot establish the
 first-battle party. Then connect the observed party to complete member stats
 and battle actors. The visible preview and playable-combat status are unchanged.
+
+## Ops 0x2e and 0x71, unlisted specials (0.1.210)
+
+- `0x2e` `[layer, x whole s8, x sixteenths, y whole s8, y sixteenths]` writes the
+  layer scroll record's speed words `+0x10` / `+0x14` (`*(FC+0xdba8) + 0x30·layer`,
+  `libjniproxy.so_new.c`:140398): `whole << 12 | sixteenths << 4`, in 1/4096
+  pixel per frame. It sets `FieldScrollLayer::speed4096`, which `fieldScrollStep`
+  already used. HIGH for the decode (decompile); a layer outside the loaded map
+  stops. First retail use reached: Map 1500, event 0.
+- `0x71` `[flags, side, bag]`: FFOracle `formats/events.md` "Op 0x71" (ARM,
+  HIGH). Bit 0 sets the party side and runs `InitControlMember` for the new
+  side; bit 1 sets the item bag in use, which is also the wallet and the
+  shared ability / magic side. Bags 0 and 1 are owned; bag 2 stops (its wallet
+  and shared tables are not reconstructed). Appear bits 3–4 refresh after it.
+  First retail use reached: Map 1500, event 6 (`71 03 01 01`).
+- `GetVariable` bank 5 (c:133735): an index outside 0, 2–8 reads 0. FFSeraph
+  stopped there before; Map 9 event 1 block 11 reads one after the connect pause.
+
+Archived stops at these three opcodes and at "Unspecified field
+special-variable read" keep their boundary on replay. Test:
+`chapter_gate_contracts`.

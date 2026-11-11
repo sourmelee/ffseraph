@@ -47,3 +47,29 @@ Actor words/controllers, field counters and far work freeze during menu frames.
 The player image/animation is refreshed from real active-party position0 on end.
 GetControlMemberPos150330 selects the first occupied group slot (or0 when empty).
 Read [name ownership](FIELD_NAME_ENTRY.md) and [validation](../reports/name-menu-0.1.51.md).
+
+## Chapter-end connect pause (0.1.210)
+
+Event op `0x61` is `SetConnect(type = byte 2, scenario = byte 1)`
+(`libjniproxy.so_new.c`:140822, 124322): connect mode `+0xfbb0` = 0, next mode
+`+0xfbb4` = 1, wait kind 0xa, field mode 0x50000. The pause then runs
+`MoveConnect` each frame until it reports done and queues `connect_end` (0xb);
+the next mode is main when `+0xfbb0` is 0xb, otherwise the title
+(`ModeConnectPause`, c:111819; FFOracle `formats/events.md`). Confidence HIGH
+for the op, the wait and the mode sequence (decompile plus the FFOracle ARM
+trigger table).
+
+`MoveConnectCertify` (c:124364) is the retail chapter-end menu: list items
+"Next chapter" and "Save" (system messages 0x215 / 0x216), system buttons
+"Shop" and "To title screen". "Next chapter" succeeds when
+`IsPaymentItemEnable` is true, otherwise it offers the store. FFSeraph has no
+store and does not draw this menu yet. `fieldMoveConnect` takes "Next chapter"
+at once with the chapter enabled: states 1 → 2 → 0xb, three `MoveConnect`
+calls. That is a substitute, not a reconstruction: the Save and title choices
+of the retail menu are missing (LOW for presentation; the state path equals
+the retail success path). Other certify states stop with "Connect certify
+state requires its native owner".
+
+First retail use: Map 9, event 1, block 10 (`61 00 00`), the end of the
+Prologue. Save states that stopped at "Unimplemented field opcode 97" keep
+that boundary on replay. Test: `chapter_gate_contracts`.
