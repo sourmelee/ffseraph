@@ -1,5 +1,20 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.218 — decision needed: effect anchors
+
+96 of 97 stopping abilities complete; Moogle Dance waits on one decision.
+`MtxEfcData::CalcAnchorPosition` reads an actor object's MovePos destination
+(`+0x1c`, ARM-verified), but FFSeraph anchors on the drawn position that bound
+layers write, so every effect-bound actor drifts (Moogle Dance to x ≈ 36,700;
+every hit knockback by ~19 px). 0.1.217 fixed it and passed the Linux checks,
+but the Windows quick set showed it moves the timing of nearly every battle:
+golden live tests and the native-save continuation change. 0.1.218 restores
+the old default and keeps the fix behind `legacyEffectAnchors_`. To adopt it:
+flip the default (`field_story.h`, `story_save.cpp` `legacyAnchorJournal_`),
+regenerate the exact-frame golden tests with the full Windows set, and own
+"Spell action target mode 6", which the native-save continuation then reaches
+([milestone](reports/player-abilities-milestone-218.md)).
+
 ## Current 0.1.217 — all 97 stopping player abilities complete
 
 Battle effect anchors read the actor object's MovePos destination

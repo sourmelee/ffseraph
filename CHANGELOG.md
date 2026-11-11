@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.218 — 2026-11-12: drawn-position anchors are the default again (96 of 97)
+
+- The destination anchors of 0.1.217 are ARM-correct but change timing in
+  almost every battle: the hit knockback of the first New Game battle already
+  binds the target and anchors on it (old rule: the target slides about 19 px
+  and walks back; original: 405 → 400). The exact-frame golden tests and the
+  native-save continuation (which then reaches the unowned enemy "Spell action
+  target mode 6") fail. Changing the timing baseline is Jack's call, so the
+  drawn-position anchors are the default again.
+- The 0.1.217 code stays: a journal recorded by 0.1.217 replays with the
+  destination anchors it used, and continuing it appends a
+  `battleEffectAnchorProfile` input that switches back at the save point.
+- Moogle Dance (script 186) runs only with the destination anchors; otherwise
+  it keeps its stop (96 of 97).
+- Windows run of 0.1.217: 36 of 39 (`native_save_contracts`,
+  `battle_damage_live_story`, `debug_party_live_story`); all three pass again
+  here. See `reports/player-abilities-milestone-218.md`.
+
 ## 0.1.217 — 2026-11-11: effect anchors on the MovePos destination (97 of 97)
 
 - Battle effect anchors on the base or target actor read the object's MovePos

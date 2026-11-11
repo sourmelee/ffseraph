@@ -761,7 +761,7 @@ void execBattleSpellAction(BattleState& b,BattlePersistentState& g,unsigned part
     const bool directKO=spellSource&&directKOMagic(m)&&!p.retainHPFamilyBoundary;
     // A weapon child clears the source mode before the parent reaches its apply/return steps.
     const bool scriptedAction=action==2&&(spellSource||step==100||step==101)&&
-        sharedActionMagic(m)&&!p.retainHPFamilyBoundary;
+        sharedActionMagic(m)&&(m.u16(0x36)!=186||p.destinationAnchors)&&!p.retainHPFamilyBoundary;
     const bool physicalMagic=battlePhysicalMagicFamily(m)&&
         (!sharedPhysicalMagic(m)||(a.i32(0x468)==1&&!p.retainHPFamilyBoundary));
     // ATK_CAST leaves its payload id in +0x46c (SetActionMagicAttack never restores it). The apply and

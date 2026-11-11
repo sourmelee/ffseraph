@@ -1340,6 +1340,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             spell.activateParameters=[this](bool wait){checkBattleActivateParameters(wait);};
                             spell.retainReflectionBoundary=legacyBoundaryValidation_.find("Spell Reflect requires its native bounce owner")!=std::string::npos||
                                 legacyBoundaryValidation_.find("Spell reflected effect requires its native owner")!=std::string::npos;
+                            spell.destinationAnchors=!legacyEffectAnchors_;
                             spell.retainHPFamilyBoundary=legacyBoundaryValidation_.rfind("BattleScene retained Spell ",0)==0&&
                                 legacyBoundaryValidation_.find(" execution requires its native family owner: formation ")!=std::string::npos;
                             spell.retainGroupFamilyBoundary=spell.retainHPFamilyBoundary;

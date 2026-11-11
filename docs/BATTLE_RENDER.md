@@ -231,6 +231,11 @@ keeps it as `placement.home`. A layer bound to the object writes the drawn
 position `+0x28..+0x30` (`SetViewParam`, c:39415). `BattleEffects::exec`
 therefore hands each actor object's `home` to the anchor (`EffectObjectView::
 origin`) for the pass and clears it afterwards; field effects are unchanged.
-`homeAnchors = false` keeps the drawn-position anchors for journals recorded
-before 0.1.217 (`battleEffectAnchorProfile`, see `docs/ACTOR_FREQUENCY.md` for
-the profile-epoch pattern).
+Status since 0.1.218: the destination anchors are off by default
+(`FieldStoryRuntime::legacyEffectAnchors_`), because they change the timing of
+nearly every battle and the exact-frame goldens with it; only 0.1.217 journals
+replay with them (`battleEffectAnchorProfile`, see `docs/ACTOR_FREQUENCY.md`
+for the profile-epoch pattern). With the default, a layer bound to the actor
+it is anchored on drifts (every hit knockback; Moogle Dance far off screen):
+a known divergence, HIGH, waiting on that decision
+(`reports/player-abilities-milestone-218.md`).
