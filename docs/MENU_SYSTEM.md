@@ -110,3 +110,14 @@ ffseraph_narration ../Android/proper_obb --system-menu-test build/menu-system-re
 All262 Release tests and the full4,580-context battle rerun are required before
 sealing. The retained item-reward stop is a separate next batch; actual story
 progression remains on hold at the user's request.
+
+## Native saves — 0.1.205
+
+The in-game party menu is the only writer of native `*.ffsave` files
+(docs/NATIVE_SAVES.md): Save (still gated by the original eligibility script)
+writes `saves/save-N.ffsave` (Debug profile: `saves/debug.ffsave`) and Quick Save
+writes `saves/quick-save.ffsave`. The title's **Load Game** lists native saves and
+loads them without replaying any input. Save states keep the `.ffs` files and
+names described above: **F5** and pause **Save State** save one; **F6**, pause
+**Load State** and the title's **Load State** load one (`slot-N.ffs`, `slot-4-normal.ffs`, Debug `slot-4.ffs`, legacy
+`quick-save.ffs`). A save state can be converted by loading it and using the party-menu Save. Games started from a native save cannot write Replay States.

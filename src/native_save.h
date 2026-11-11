@@ -1,0 +1,103 @@
+#pragma once
+#include "field_story.h"
+#include <memory>
+
+namespace seraph {
+// Native FFSeraph RPG saves (*.ffsave). Unlike StoryCheckpoint (*.ffs), which
+// replays a whole input journal, this file holds the persistent game state
+// itself and loads in time independent of play length. Specification:
+// docs/NATIVE_SAVES.md. A load follows the original init_load (ModeInit
+// 0x10001): scratch banks clear and the saved map loads at the saved spot, so
+// every script stack starts empty, exactly as the retail Save/Load does.
+inline constexpr std::uint16_t nativeSaveFormat=1;
+inline constexpr const char* nativeSaveExtension=".ffsave";
+enum class NativeSaveKind:std::uint8_t {normal=0,quick=1};
+// A chunk this build does not interpret. Optional ones are preserved by tools;
+// a required one makes the file unloadable here (it needs a newer FFSeraph).
+struct NativeSaveChunk {
+    std::array<char,4> id{};
+    std::uint32_t flags=0;
+    std::vector<std::uint8_t> data;
+};
+struct NativeSaveMember {
+    int id=0;
+    MemberStatusImage image;
+};
+struct NativeSaveState {
+    // META
+    NativeSaveKind kind=NativeSaveKind::normal;
+    std::string engine;                      // Creating FFSeraph version (informational).
+    std::uint64_t gameData=0;                // storyReplayDataFingerprint: gameplay-data compatibility.
+    std::uint64_t artwork=0;                 // storyAssetFingerprint: informational artwork identity.
+    std::uint64_t savedAt=0;                 // Unix seconds.
+    std::uint32_t frames=0;                  // FieldStoryRuntime::frame (30 Hz play counter).
+    std::int32_t map=-1,layer=0,x=0,y=0,direction=0,facing=0;
+    std::uint32_t debugProfile=0;
+    std::string leader;                      // Display only.
+    // BANK: event VM banks that survive init_load (banks 0 and work 0..31 are scratch).
+    std::int32_t basePage=0,page=0,story=0,language=1,messageBank=0;
+    std::array<std::array<std::uint32_t,16>,6> flags1{},flags3{};
+    std::array<std::uint32_t,3> flags2{};
+    std::array<std::uint32_t,6> flags4{};
+    std::uint32_t flags5=0;
+    std::array<std::array<std::int32_t,80>,6> vars1{};
+    std::array<std::int32_t,24> vars3{};
+    std::array<std::array<std::int32_t,8>,6> vars4{};
+    // BAGS / GILS / PRTY
+    std::uint32_t activeBag=0;
+    std::array<std::array<std::int32_t,640>,3> counts{},slots{};
+    std::uint32_t walletSide=0;
+    std::array<std::int32_t,2> wallets{};
+    std::uint32_t activeParty=0;
+    std::array<std::array<int,8>,3> groups{};
+    // MEMB / NAME
+    std::vector<NativeSaveMember> members;
+    std::vector<std::string> names;
+    // PERS: BattlePersistentState scalars owned across battles and maps.
+    std::uint32_t learnedJobs=0;
+    std::array<std::int32_t,10> config{}; // active,battleSpeed,messageSpeed,commandMemory,bgm,se,movement,cursor,fixScreen,soundtrack
+    std::array<std::array<std::uint8_t,16>,2> sharedAbilities{};
+    std::array<std::array<std::uint8_t,32>,2> sharedMagic{};
+    std::uint32_t bagSide=0;
+    std::array<std::int32_t,5> recollect{};
+    std::array<std::int32_t,3> rates{}; // experience, gil, AP
+    // WRLD
+    std::optional<std::array<std::int32_t,4>> dungeon;
+    std::array<std::int32_t,3> miniMapOptions{}; // FieldInitWork::miniMap[2..4], preserved by InitMiniMap.
+    // RAND
+    std::array<std::uint32_t,PortableMt19937::stateSize> random{};
+    std::uint32_t randomIndex=PortableMt19937::stateSize,randomDraws=0;
+    std::uint64_t battleRandomUsed=0;
+    // PROF: behaviour profiles that older replay journals adopted.
+    bool legacyFrequencyWaits=false,legacyRelativeWaits=false,legacyTeleport=false;
+    std::vector<NativeSaveChunk> extensions;
+};
+struct NativeSaveSummary {
+    NativeSaveKind kind=NativeSaveKind::normal;
+    std::string engine,leader;
+    std::uint64_t gameData=0,savedAt=0;
+    std::uint32_t frames=0,debugProfile=0;
+    int map=-1;
+};
+// Safe-point predicate. Empty when the runtime is at a stable field state that
+// a native save can represent; otherwise the reason it cannot be saved now.
+std::string nativeSaveBlocker(const FieldStoryRuntime&);
+NativeSaveState captureNativeSave(const FieldStoryRuntime&,NativeSaveKind,std::uint64_t gameData,std::uint64_t artwork,std::uint64_t savedAt);
+std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState&);
+NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>&);
+NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>&);
+NativeSaveState readNativeSave(const std::filesystem::path&);
+NativeSaveSummary readNativeSaveSummary(const std::filesystem::path&);
+// Temporary file plus atomic replacement; a failed write keeps the old file.
+void writeNativeSave(const std::filesystem::path&,const NativeSaveState&);
+// Canonical persistent-gameplay fingerprint: FNV-1a over the encoded
+// persistent chunks only (no timestamp, engine string or artwork identity).
+std::uint64_t nativePersistentFingerprint(const NativeSaveState&);
+// The same fingerprint for a live runtime at any moment (no safe-point gate),
+// for regression comparisons of continued gameplay.
+std::uint64_t nativeRuntimeFingerprint(const FieldStoryRuntime&);
+// Builds and verifies a fresh candidate. Never touches any live runtime: the
+// caller publishes the result only after this returns.
+std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState&,const std::filesystem::path& root,
+    const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData);
+}

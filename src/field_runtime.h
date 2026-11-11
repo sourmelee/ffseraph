@@ -38,6 +38,7 @@ FieldControlMotion startingFieldControl(const Bytes& fieldConstants);
 // InitFlagAndVariableOfStart clears six pages, not FFSmith's eight-page headroom.
 // Special fields without established initialization remain unknown until supplied.
 class FieldBanks {
+    friend struct NativeSaveAccess;
 public:
     explicit FieldBanks(int basePage);
     int page() const { return page_; }
@@ -49,6 +50,8 @@ public:
     // Clears map-local state only; preserves the current/base pages and globals.
     void resetForMapSelect();
     void resetForReload(); // Only work0..31; flags and page aliases survive.
+    // init_load (ModeInit 0x10001): flag bank 0 and variable banks 0 and 2.
+    void resetForLoad();
     std::optional<std::int32_t> messageBank,story,language,system5,system6,system7;
     std::function<std::int32_t(std::int32_t)> randomReference;
     std::function<std::int32_t(int,int)> encounterReference;

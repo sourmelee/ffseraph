@@ -60,7 +60,7 @@ int main(int argc,char** argv) {
     try {
         require(argc==4,"Expected assets, scratch directory and legacy fixtures");const std::filesystem::path root=argv[1];
         const auto dir=std::filesystem::path(argv[2])/("checkpoint-tests-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));std::filesystem::create_directories(dir);
-        TitleMenu menu;require(menu.page==FrontPage::title && menu.rows()==4,"Default startup must be title");menu.move(-1);require(menu.row==3,"Title navigation wraps");menu.move(1);require(menu.row==0,"Title navigation wraps back");menu.hasGame=true;require(menu.rows()==5,"Current game has Resume");menu.open(FrontPage::pause);require(menu.rows()==6 && !menu.playing(),"Pause holds gameplay");
+        TitleMenu menu;require(menu.page==FrontPage::title && menu.rows()==5,"Default startup must be title");menu.move(-1);require(menu.row==4,"Title navigation wraps");menu.move(1);require(menu.row==0,"Title navigation wraps back");menu.hasGame=true;require(menu.rows()==6,"Current game has Resume");menu.open(FrontPage::pause);require(menu.rows()==6 && !menu.playing(),"Pause holds gameplay");
         for(const auto page:{FrontPage::load,FrontPage::save}){
             menu.open(page);require(menu.rows()==32,"Thirty saves, Debug save and Back");
             menu.move(-1);require(menu.row==totalSaveSlots && menu.firstSaveRow()==30,"Save list Back row navigation");

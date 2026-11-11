@@ -23,6 +23,7 @@
 #include "audio_runtime.h"
 #include "audio_settings.h"
 #include "story_save.h"
+#include "native_save.h"
 #include "debug_profile.h"
 #include "story_capture.h"
 #include <sstream>
@@ -79,6 +80,15 @@ std::string frontNotice;
 bool quickSaveValid=false;
 FrontPage loadingReturn=FrontPage::load;
 int loadingRow=0;
+// The in-game party menu (Save, Quick Save) is the only writer of native
+// *.ffsave files; title Load Game / Continue Quick Save read them. Save and
+// Load States (*.ffs replay checkpoints) are F5 / F6, the pause menu and the
+// title's Load State.
+bool replayStates=false;
+// A session started from a native save has no complete input journal, so it
+// cannot write Replay States or automatic stop captures.
+bool nativeSession=false;
+std::optional<std::filesystem::path> pendingNativeLoad;
 void handleSystemMenuRequest();
 void refreshQuickSave();
 void setHostSoundtrack(Soundtrack);
@@ -94,6 +104,10 @@ std::filesystem::path slotPath(int slot){
     if(slot==debugSaveSlot)return saveDirectory/"slot-4.ffs";
     if(slot==3)return saveDirectory/"slot-4-normal.ffs";
     return saveDirectory/("slot-"+std::to_string(slot+1)+".ffs");
+}
+std::filesystem::path nativeSlotPath(int slot){
+    if(slot<0||slot>=totalSaveSlots)throw std::runtime_error("Save slot is unavailable.");
+    return saveDirectory/(slot==debugSaveSlot?std::string("debug.ffsave"):"save-"+std::to_string(slot+1)+".ffsave");
 }
 std::string saveSlotName(int slot){return slot==debugSaveSlot?"Debug save":"Save "+std::to_string(slot+1);}
 constexpr const char* wrongSaveSlot(bool debug){
@@ -155,9 +169,9 @@ void startAudio(bool restore=false) {
     }catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';}
 }
 FieldDispatch recordedInput(const StoryInput& input) {
-    if(automaticCapture)automaticCapture->attempting(input);
+    if(automaticCapture&&!nativeSession)automaticCapture->attempting(input);
     journal.append(input);const auto result=applyStoryInput(*story,input);
-    if(automaticCapture && !result.service)automaticCapture->succeeded(*story,journal);
+    if(automaticCapture&&!nativeSession&&!result.service)automaticCapture->succeeded(*story,journal);
     return result;
 }
 void setHostSoundtrack(Soundtrack value){
@@ -167,7 +181,7 @@ void setHostSoundtrack(Soundtrack value){
 }
 void reset() {
     auto candidate=std::make_unique<FieldStoryRuntime>(root);configureStory(*candidate);
-    audio.reset();story=std::move(candidate);scene=&story->scene;heldKeys.fill(false);journal.clear();
+    audio.reset();story=std::move(candidate);scene=&story->scene;heldKeys.fill(false);journal.clear();nativeSession=false;
     storySeed=0x53455241;if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
     frame=0;paused=false;audioOptionsOpen=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
     front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio();
@@ -282,7 +296,7 @@ void retainStopReport(StoryStopKind fallback=StoryStopKind::host) {
         std::ostringstream report;writeStopReport(report);const auto text=report.str();
         wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);
         if(length && length<32768){std::ofstream out((testDiagnosticDirectory.empty()?std::filesystem::path(executable).parent_path():testDiagnosticDirectory)/"opening-preview-last-stop.txt");out<<text;}
-        if(automaticCapture){const auto kind=story->pendingService?StoryStopKind::pendingService:
+        if(automaticCapture&&!nativeSession){const auto kind=story->pendingService?StoryStopKind::pendingService:
             story->retainedBoundary && *story->retainedBoundary==stopped?StoryStopKind::runtime:fallback;
             automaticCapture->stopped(*story,journal,stopped,kind,text);}
     }catch(const std::exception& e){std::cerr<<"Stop report: "<<e.what()<<'\n';}
@@ -328,7 +342,23 @@ void advance(bool confirm=false) {
         if(audio)try {audio->synchronize(*scene);pollMusic();}catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';audio.reset();if(scene)scene->playingBgm.reset();}
     } catch(const Unsupported& e) {stopped=e.what();std::cerr<<stopped<<'\n';if(audio)audio->pause(true);prepareBattleArt();retainStopReport();}
 }
+void refreshNativeSlots() {
+    for(int i=0;i<totalSaveSlots;++i){auto& slot=saveSlots[i];slot={};if(i==debugSaveSlot)slot.label="Reserved for Sol / Nacht testing";
+        if(saveDirectory.empty())continue;
+        try {
+            slot.exists=std::filesystem::exists(nativeSlotPath(i));if(!slot.exists)continue;
+            const auto s=readNativeSaveSummary(nativeSlotPath(i));slot.debug=s.debugProfile!=0;
+            if(!saveSlotAcceptsProfile(i,slot.debug)){slot.label=wrongSaveSlot(slot.debug);continue;}
+            slot.valid=s.gameData==checkedReplayData();
+            if(!slot.valid){slot.label="This save needs different game data";continue;}
+            slot.label=(s.leader.empty()?std::string("Party"):s.leader)+"  /  Map "+std::to_string(s.map)+"  /  "+std::to_string(s.frames/30/60)+" min";
+            const auto time=std::time_t(s.savedAt);std::tm date{};
+            if(time>0 && localtime_s(&date,&time)==0){char text[32];if(std::strftime(text,sizeof(text),"%Y-%m-%d %H:%M",&date))slot.label+="  /  "+std::string(text);}
+        }catch(const std::exception&){slot.label="Save unavailable or incompatible";}
+    }
+}
 void refreshSlots() {
+    if(!replayStates){refreshNativeSlots();return;}
     for(int i=0;i<totalSaveSlots;++i){auto& slot=saveSlots[i];slot={};if(i==debugSaveSlot)slot.label="Reserved for Sol / Nacht testing";
         if(saveDirectory.empty())continue;
         try {
@@ -344,8 +374,11 @@ void refreshSlots() {
     }
 }
 std::filesystem::path quickSavePath(){return saveDirectory/"quick-save.ffs";}
+std::filesystem::path nativeQuickSavePath(){return saveDirectory/"quick-save.ffsave";}
 void refreshQuickSave(){
     front.hasQuickSave=false;quickSaveValid=false;if(saveDirectory.empty())return;
+    // A native Quick Save takes precedence; an older quick-save.ffs still replays.
+    try{if(std::filesystem::exists(nativeQuickSavePath())){front.hasQuickSave=true;quickSaveValid=readNativeSaveSummary(nativeQuickSavePath()).gameData==checkedReplayData();return;}}catch(const std::exception&){return;}
     try{front.hasQuickSave=std::filesystem::exists(quickSavePath());if(front.hasQuickSave){const auto c=readStoryCheckpoint(quickSavePath());quickSaveValid=c.layout==layoutFingerprint()&&storyReplayAssetsMatch(c,checkedAssets(),checkedReplayData());}}catch(const std::exception&){}
 }
 std::uint64_t checkedAssets(){if(!assetFingerprint)assetFingerprint=storyAssetFingerprint(root);return *assetFingerprint;}
@@ -358,14 +391,31 @@ void openMenu(FrontPage page) {
     updateAudioPause();
 }
 void returnFromMenu() {
-    if(front.page==FrontPage::loading){replay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
+    if(front.page==FrontPage::loading){replay.reset();pendingNativeLoad.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
     else if(front.page==FrontPage::overwrite){front.open(FrontPage::save);front.row=front.slot;}
     else if(front.page==FrontPage::options){front.open(front.back);front.row=front.optionsRow;front.back=front.optionsParent;}
     else if(front.page==FrontPage::pause){front.open(FrontPage::game);}
     else if(front.page!=FrontPage::title){front.open(front.back);}
     heldKeys.fill(false);updateAudioPause();
 }
+NativeSaveState captureCurrentGame(NativeSaveKind kind) {
+    if(!story || saveDirectory.empty())throw std::runtime_error("Save location is unavailable.");
+    if(!stopped.empty())throw std::runtime_error("Saving is unavailable while a display error is active.");
+    const auto savedAt=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    return captureNativeSave(*story,kind,checkedReplayData(),checkedAssets(),std::uint64_t(savedAt));
+}
+void saveNativeSlot(int slot) {
+    if(!story)throw std::runtime_error("Save location is unavailable.");
+    if(!saveSlotAcceptsProfile(slot,story->debugProfile!=0))throw std::runtime_error(wrongSaveSlot(story->debugProfile!=0));
+    writeNativeSave(nativeSlotPath(slot),captureCurrentGame(NativeSaveKind::normal));refreshSlots();front.open(FrontPage::save);front.row=slot;
+    frontNotice=saveSlotName(slot)+" written.";
+}
+void beginNativeLoad(const std::filesystem::path& path,FrontPage returnPage,int row) {
+    pendingNativeLoad=path;loadingReturn=returnPage;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
+}
 void saveSlot(int slot) {
+    if(!replayStates){saveNativeSlot(slot);return;}
+    if(nativeSession)throw std::runtime_error("Replay States need a game started from New Game or a Replay State.");
     if(!story || saveDirectory.empty())throw std::runtime_error("Save location is unavailable.");
     if(!saveSlotAcceptsProfile(slot,story->debugProfile!=0))throw std::runtime_error(wrongSaveSlot(story->debugProfile!=0));
     if(story->pendingService)throw std::runtime_error("Saving is unavailable at this unfinished story request.");
@@ -380,13 +430,10 @@ void saveSlot(int slot) {
 void handleSystemMenuRequest(){
     if(!story||!story->menuHostReady())return;const auto action=story->menuHostAction;
     StoryInput ack;ack.kind=StoryInput::Kind::menuHostAcknowledgement;ack.amount=int(action);recordedInput(ack);
-    if(action==FieldMenuHostAction::save){openMenu(FrontPage::save);front.back=FrontPage::game;return;}
+    if(action==FieldMenuHostAction::save){replayStates=false;openMenu(FrontPage::save);front.back=FrontPage::game;return;}
     try{
         if(saveDirectory.empty())throw std::runtime_error("Quick Save location is unavailable.");
-        StoryCheckpoint c;c.seed=storySeed;c.assets=checkedAssets();c.replayData=checkedReplayData();c.layout=layoutFingerprint();c.state=storyStateFingerprint(*story);
-        c.savedAt=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-        c.frame=story->frame;c.map=story->mapId;c.generation=story->mapGeneration;c.journal=journal;
-        writeStoryCheckpoint(quickSavePath(),c);refreshQuickSave();front.open(FrontPage::title);frontNotice="Quick Save complete.";heldKeys.fill(false);updateAudioPause();
+        writeNativeSave(nativeQuickSavePath(),captureCurrentGame(NativeSaveKind::quick));refreshQuickSave();front.open(FrontPage::title);frontNotice="Quick Save complete.";heldKeys.fill(false);updateAudioPause();
     }catch(const std::exception& e){frontNotice=std::string("Quick Save failed: ")+e.what();openMenu(FrontPage::pause);frontNotice=std::string("Quick Save failed: ")+e.what();}
 }
 void activateMenu(HWND window) {
@@ -394,19 +441,21 @@ void activateMenu(HWND window) {
         const auto page=front.page;const int row=front.row;
         if(page==FrontPage::title) {
             if(row==0)reset();
-            else if(row==1)openMenu(FrontPage::load);
+            else if(row==1){replayStates=false;openMenu(FrontPage::load);}
             else if(row==2)openMenu(FrontPage::options);
             else if(front.hasGame && row==3){front.open(FrontPage::game);heldKeys.fill(false);updateAudioPause();}
             else if(front.hasQuickSave&&row==(front.hasGame?4:3)){
                 if(!quickSaveValid){frontNotice="This Quick Save needs compatible game data and text layout.";return;}
+                if(std::filesystem::exists(nativeQuickSavePath())){beginNativeLoad(nativeQuickSavePath(),FrontPage::title,row);return;}
                 replay=std::make_unique<StoryReplay>(readStoryCheckpoint(quickSavePath()),checkedAssets(),layoutFingerprint(),root,configureStory,checkedReplayData());
                 loadingReturn=FrontPage::title;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
             }
+            else if(row==front.rows()-2){replayStates=true;openMenu(FrontPage::load);}
             else if(window)DestroyWindow(window);
         }else if(page==FrontPage::pause) {
             if(row==0)returnFromMenu();
-            else if(row==1)openMenu(FrontPage::save);
-            else if(row==2)openMenu(FrontPage::load);
+            else if(row==1){replayStates=true;openMenu(FrontPage::save);}
+            else if(row==2){replayStates=true;openMenu(FrontPage::load);}
             else if(row==3)openMenu(FrontPage::options);
             else if(row==4){front.open(FrontPage::title);frontNotice="Use Resume to return. Save your progress before closing.";updateAudioPause();}
             else if(window)DestroyWindow(window);
@@ -417,6 +466,7 @@ void activateMenu(HWND window) {
                 front.slot=row;if(saveSlots[row].exists){front.open(FrontPage::overwrite);front.row=1;}else saveSlot(row);}
             else {
                 if(!saveSlots[row].valid){frontNotice=saveSlots[row].exists?"This save cannot be loaded by this version.":"No game has been saved in this slot yet.";return;}
+                if(!replayStates){beginNativeLoad(nativeSlotPath(row),FrontPage::load,row);return;}
                 replay=std::make_unique<StoryReplay>(readStoryCheckpoint(slotPath(row)),checkedAssets(),layoutFingerprint(),root,configureStory,checkedReplayData());loadingReturn=FrontPage::load;loadingRow=row;
                 front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
             }
@@ -431,12 +481,25 @@ void activateMenu(HWND window) {
     }catch(const std::exception& e){frontNotice=e.what();}
 }
 void pumpLoad() {
+    if(pendingNativeLoad) {
+        // Native load: one bounded step, no journal replay. The live game is
+        // replaced only after the candidate has been built and verified.
+        const auto path=*pendingNativeLoad;pendingNativeLoad.reset();
+        try {
+            auto candidate=loadNativeSave(readNativeSave(path),root,configureStory,checkedReplayData());
+            audio.reset();story=std::move(candidate);scene=&story->scene;
+            journal.clear();stopped.clear();frame=story->frame;paused=false;nativeSession=true;
+            heldKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;prepareBattleArt();
+            front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio(true);updateAudioPause();
+        }catch(const std::exception& e){front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
+        return;
+    }
     if(!replay)return;
     try {
         if(!replay->step())return;
         auto loadedJournal=replay->checkpoint().journal;auto boundary=replay->checkpoint().boundary;const auto loadedSeed=replay->checkpoint().seed;
         auto candidate=replay->take();audio.reset();story=std::move(candidate);scene=&story->scene;
-        journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=false;storySeed=loadedSeed;
+        journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=false;storySeed=loadedSeed;nativeSession=false;
         if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
         heldKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;prepareBattleArt();
         replay.reset();
@@ -444,10 +507,12 @@ void pumpLoad() {
         front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio(true);updateAudioPause();if(!stopped.empty())retainStopReport();
     }catch(const std::exception& e){replay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
 }
+// Seven title rows (Resume, Continue Quick Save and Load State) close up to stay above the notice line.
+int frontRowStep(){return front.rows()>6?56:66;}
 std::vector<std::wstring> menuLabels() {
     switch(front.page) {
-    case FrontPage::title:{std::vector<std::wstring> labels{L"New Game",L"Load Game",L"Options"};if(front.hasGame)labels.push_back(L"Resume");if(front.hasQuickSave)labels.push_back(quickSaveValid?L"Continue Quick Save":L"Quick Save unavailable");labels.push_back(L"Quit");return labels;}
-    case FrontPage::pause:return {L"Resume",L"Save Game",L"Load Game",L"Options",L"Title Screen",L"Quit"};
+    case FrontPage::title:{std::vector<std::wstring> labels{L"New Game",L"Load Game",L"Options"};if(front.hasGame)labels.push_back(L"Resume");if(front.hasQuickSave)labels.push_back(quickSaveValid?L"Continue Quick Save":L"Quick Save unavailable");labels.push_back(L"Load State");labels.push_back(L"Quit");return labels;}
+    case FrontPage::pause:return {L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen",L"Quit"};
     case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Back"};
     default:return {};
     }
@@ -471,9 +536,9 @@ void drawSaveScene(Gdiplus::Graphics& g) {
     text.SetTrimming(StringTrimmingEllipsisCharacter);
     text.SetFormatFlags(StringFormatFlagsNoWrap);
     previewWindow(g,savePanelX,savePanelY,savePanelWidth,384);
-    const wchar_t* title=front.page==FrontPage::load?L"Load Game":
+    const wchar_t* title=front.page==FrontPage::load?(replayStates?L"Load State":L"Load Game"):
         front.page==FrontPage::overwrite?L"Replace this save?":
-        front.page==FrontPage::loading?L"Loading Game":L"Save Game";
+        front.page==FrontPage::loading?L"Loading Game":(replayStates?L"Save State":L"Save Game");
     g.DrawString(title,-1,&heading,PointF(saveListX+8,savePanelY+12),&ink);
 
     if(front.slotList()) {
@@ -527,7 +592,7 @@ void drawFront(Gdiplus::Graphics& g) {
     const wchar_t* title=front.page==FrontPage::title?L"Welcome":front.page==FrontPage::pause?L"Game paused":L"Options";
     g.DrawString(title,-1,&label,PointF(540,128),&ink);
     const auto rows=menuLabels();
-    for(int i=0;i<int(rows.size());++i){const int y=180+i*66;if(i==front.row)previewSelection(g,520,y,370,60);
+    for(int i=0;i<int(rows.size());++i){const int y=180+i*frontRowStep();if(i==front.row)previewSelection(g,520,y,370,frontRowStep()-6);
         g.DrawString(rows[i].c_str(),-1,&label,PointF(544,float(y+6)),i==front.row?&accent:&ink);
     }
     if(front.page==FrontPage::options) {
@@ -975,8 +1040,8 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 int row=-1;
                 if(showingSaveScene())row=saveSceneRowAt(x,y);
                 else if(x>=520 && x<890 && y>=180) {
-                    const int candidate=int((y-180)/66);
-                    if(candidate<front.rows() && y<180+candidate*66+60)row=candidate;
+                    const int candidate=int((y-180)/frontRowStep());
+                    if(candidate<front.rows() && y<180+candidate*frontRowStep()+frontRowStep()-6)row=candidate;
                 }
                 if(row>=0){
                     if(front.row!=row){front.row=row;InvalidateRect(window,nullptr,FALSE);}
@@ -1031,7 +1096,9 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 else openMenu(FrontPage::pause);
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
-            if(wp==VK_F5){openMenu(FrontPage::save);InvalidateRect(window,nullptr,FALSE);return 0;}
+            // Replay States: deterministic *.ffs checkpoints for debugging and regression.
+            if(wp==VK_F5){replayStates=true;openMenu(FrontPage::save);InvalidateRect(window,nullptr,FALSE);return 0;}
+            if(wp==VK_F6){replayStates=true;openMenu(FrontPage::load);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp<heldKeys.size()) heldKeys[wp]=true;
             const auto fm=story->fieldMenu.state.view();const bool equip=story->fieldMenu.equipmentEnabled&&fm.i32(0x10)==5;
             const bool casterKey=((story->fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10)))&&(wp=='Q'||wp=='E');
@@ -1110,7 +1177,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     key(VK_RETURN);check(Bytes::load(slotPath(0)).data==original,"Cancelling overwrite changed a save");
     key(VK_RETURN);key(VK_UP);key(VK_RETURN);check(readStoryCheckpoint(slotPath(0)).state==savedState,"Overwrite lost current state");
     key(VK_ESCAPE);key(VK_ESCAPE);check(front.playing(),"Save Back did not return through pause");
-    for(int i=0;i<10;++i)tick();key(VK_ESCAPE);key(VK_DOWN);key(VK_DOWN);key(VK_RETURN);
+    for(int i=0;i<10;++i)tick();key(VK_F6);
     key(VK_END);
     SendMessageW(window,WM_MOUSEWHEEL,MAKEWPARAM(0,WHEEL_DELTA),0);
     check(front.row==25,"Mouse wheel did not return to the last numbered page");
@@ -1125,7 +1192,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     key(VK_ESCAPE);for(int i=0;i<4;++i)key(VK_DOWN);key(VK_RETURN);check(front.page==FrontPage::title && front.hasGame,"Pause Title Screen lost Resume");
     tick();check(story->frame==savedFrame,"Title advanced retained game");
     SendMessageW(window,WM_LBUTTONUP,0,MAKELPARAM(580,400));check(front.playing(),"Mouse Resume did not return to game");
-    key(VK_ESCAPE);key(VK_DOWN);key(VK_DOWN);key(VK_RETURN);
+    key(VK_F6);
     {std::ofstream broken(slotPath(1));broken<<"damaged";}refreshSlots();front.row=1;key(VK_RETURN);
     check(front.page==FrontPage::load && storyStateFingerprint(*story)==savedState,"Broken save changed live game");
     front.row=0;{auto c=readStoryCheckpoint(slotPath(0));c.state^=1;writeStoryCheckpoint(slotPath(0),c);}key(VK_RETURN);
@@ -1139,14 +1206,14 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
             Bytes::load(slotPath(3)).data==normalFour&&Bytes::load(slotPath(29)).data==normalThirty,"Debug workflow changed a normal slot");};
         const auto loaded=[&]{unsigned n=0;while(front.page==FrontPage::loading&&n++<10000)tick();check(front.playing()&&story,"Debug workflow load failed");};
         const auto debugParty=[&]{const auto ids=story->scene.partyMembers->ids();check(story->debugProfile==1&&ids[0]==0&&ids[1]==4&&std::all_of(ids.begin()+2,ids.end(),[](int id){return id==-1;}),"Genuine debug load lost the Sol/Nacht party or profile");};
-        const auto openLoad=[&]{key(VK_F10);key(VK_DOWN);key(VK_DOWN);key(VK_RETURN);check(front.page==FrontPage::load,"Debug workflow could not open Load");};
+        const auto openLoad=[&]{key(VK_F6);check(front.page==FrontPage::load&&replayStates,"Debug workflow could not open Replay States");};
         std::filesystem::copy_file(debugTestCheckpoint,slotPath(debugSaveSlot),std::filesystem::copy_options::overwrite_existing);refreshSlots();front.row=debugSaveSlot;frontNotice.clear();
         check(saveSlots[debugSaveSlot].exists&&saveSlots[debugSaveSlot].valid&&saveSlots[debugSaveSlot].debug&&saveSlots[debugSaveSlot].label.find("Debug")!=std::string::npos,"Genuine fourth-slot debug metadata missing");snapshot(directory/"debug-load-slots.png",960,736);
         key(VK_RETURN);loaded();debugParty();const auto debugState=storyStateFingerprint(*story);snapshot(directory/"debug-loaded.png",960,736);unchanged();
         key(VK_F5);front.row=0;key(VK_RETURN);check(front.page==FrontPage::save&&!frontNotice.empty(),"Genuine debug session offered a normal-slot overwrite");unchanged();
         front.row=debugSaveSlot;key(VK_RETURN);check(front.page==FrontPage::overwrite&&front.row==1,"Debug overwrite must initially keep the existing save");key(VK_UP);key(VK_RETURN);
         const auto written=readStoryCheckpoint(slotPath(debugSaveSlot));check(front.page==FrontPage::save&&saveSlots[debugSaveSlot].valid&&saveSlots[debugSaveSlot].debug&&written.state==debugState,"Genuine debug save did not persist its exact state");unchanged();
-        key(VK_ESCAPE);key(VK_DOWN);key(VK_DOWN);key(VK_RETURN);check(front.page==FrontPage::load,"Debug save Back lost pause/Load navigation");front.row=debugSaveSlot;key(VK_RETURN);loaded();debugParty();check(storyStateFingerprint(*story)==debugState,"Genuine saved debug slot did not replay exactly");unchanged();
+        key(VK_ESCAPE);key(VK_ESCAPE);key(VK_F6);check(front.page==FrontPage::load,"Debug save Back lost Replay State navigation");front.row=debugSaveSlot;key(VK_RETURN);loaded();debugParty();check(storyStateFingerprint(*story)==debugState,"Genuine saved debug slot did not replay exactly");unchanged();
         openLoad();front.row=2;key(VK_RETURN);loaded();check(!story->debugProfile&&storyStateFingerprint(*story)==savedState,"Normal-slot load retained debug grants or profile");unchanged();
         openLoad();front.row=0;
         std::cout<<"FRONTEND_DEBUG: genuine Slot4 load, Sol/Nacht ownership, protected normal slots, save/reload and clean ordinary-session restore pass\n";
@@ -1176,7 +1243,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         selectAssets(alternateAssets);
         const auto alternateHash=checkedAssets();
         check(alternateHash!=sourceHash,"Cross-launcher test requires different asset fingerprints");
-        openMenu(FrontPage::load);front.row=5;key(VK_RETURN);finishLoad();
+        replayStates=true;openMenu(FrontPage::load);front.row=5;key(VK_RETURN);finishLoad();
         key(VK_F5);front.row=6;key(VK_RETURN);
         const auto mobileSlot=slotPath(6);
         const auto mobileSave=readStoryCheckpoint(mobileSlot);

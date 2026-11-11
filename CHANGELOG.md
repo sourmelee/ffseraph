@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.205 — 2026-11-09: native RPG saves
+
+- Add versioned native `*.ffsave` saves holding the persistent game state;
+  loading follows the original init_load map entry without replaying inputs.
+- Only the party menu (Save, Quick Save) writes native files; the title's Load
+  Game reads them. F5 / pause Save State write `.ffs` save states; F6, pause
+  Load State and the new title Load State read them, exactly as before.
+- Replace `std::mt19937` with an identical-sequence MT19937 whose state can be
+  saved portably; add `native_save_contracts` (format, continuation, cycles,
+  legacy conversion and timing). Spec: docs/NATIVE_SAVES.md.
+
 ## 0.1.158 — 2026-11-06: five-position Row menu
 
 - Add front/back row controls, picking, swaps and gaps for the five playable

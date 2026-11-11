@@ -27,7 +27,7 @@
 #include "battle_return.h"
 #include "field_scene_ownership.h"
 #include "field_menu.h"
-#include <random>
+#include "portable_random.h"
 
 namespace seraph {
 inline bool battleScriptMessageLegacyBoundary(const std::string& reason) {
@@ -88,6 +88,7 @@ struct FieldStoryImage {
 // keyboard provider and an explicit PC RNG seed (not an Android RNG-parity claim).
 class FieldStoryRuntime {
     friend class StoryReplay;
+    friend struct NativeSaveAccess;
     std::string legacyBoundaryValidation_;
     bool fieldItemsRequested_=false,fieldMagicRequested_=false,fieldEquipmentRequested_=false,fieldEquipmentAutoRequested_=false;
     bool fieldSystemRequested_=false;
@@ -96,6 +97,7 @@ class FieldStoryRuntime {
     bool fieldJobRequested_=false;
     int fieldSystemSoundtrack_=0;
     bool legacyWalkingValidation_=false; // Exact 0.1.97 failed-input verification only.
+    bool loadingSavedGame_=false; // ModeInit 0x10001 is entered only by enterLoadedGame.
     bool legacySystemMessageBoundaryEncountered_=false;
     bool legacyBattleVariableTextEncountered_=false;
 public:
@@ -173,6 +175,9 @@ public:
     unsigned debugProfile=0; // Explicit desktop test profile, never a story unlock.
     int mapId=-1,controlMember=-1,lookActorSlot=-1;
     FieldDispatch tick(std::uint32_t heldKeys=0,bool confirm=false);
+    // Original init_load (ModeInit 0x10001) for a saved game: InitInit, clear the
+    // scratch banks, LoadMap(map, layer, x, y, direction, 0). Native saves only.
+    void enterLoadedGame(const std::array<int,6>& request);
     void setFieldTextLayout(SentenceMeasure);
     bool canOpenFieldMenu()const;
     bool canUseFieldTeleport()const;
@@ -220,7 +225,7 @@ private:
     std::vector<std::vector<std::string>> fieldItemText_;
     std::vector<std::string> battleMessages_,battleScriptMessages_;
     std::vector<std::shared_ptr<const BattleAnimation>> resourceParents_;
-    std::mt19937 random_;
+    PortableMt19937 random_; // Same sequence as std::mt19937, with a persistable state.
     int drawGameRandom(int bound);
     std::uint32_t previousMessageKeys_=0;
     std::uint32_t previousBattleKeys_=0;
