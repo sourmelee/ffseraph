@@ -1,10 +1,28 @@
 # Changelog
 
+## 0.1.214 — 2026-11-11: STATUS_BITS, back-attack flag, payload 57 (92 of 97)
+
+- Battle scripts: opcode `0x37` STATUS_BITS (set or clear bits in a status
+  field of the selected actor, as BattleScriptExec does inline).
+- Shared action scripts read and write the bank-5 flags below 0x1000
+  (`+0x7de8`; bit 2 is the back attack).
+- ATK_CAST payloads that remove statuses (status mode 2) go through
+  `generalMagicDamage`: payload 57 matches the original on all 42 ARM profiles
+  (`script_payload_contracts` grows to 2184 images). A scratch run over all 113
+  bank-1 payloads: 109 match, 323 / 328 / 388 / 502 keep their guard, no
+  differences.
+- Shared action scripts 57 (Unicorn), 100 (Final Thrust) and 196 (Midareyuki)
+  are admitted. 3 more abilities complete (92 of 97). See
+  `reports/player-abilities-milestone-214.md`.
+- Correction to the 0.1.213 notes: `ACTION ability 1` (Attack) from a party
+  actor already had its owner (0.1.189).
+
 ## 0.1.213 — 2026-11-11: party ACTION, Zantetsuken, 89 of 97
 
 - Battle scripts: `ACTION magic` / `ACTION item` from a party actor
-  (`BSC_SetAction`, side-0 branch) with an explicit target. `ACTION ability`
-  and the default target selection keep their stops. See
+  (`BSC_SetAction`, side-0 branch) with an explicit target. `ACTION ability 1`
+  (Attack) already had its owner (0.1.189); other ability ids and the default
+  target selection keep their stops. See
   `docs/BATTLE_SCRIPT.md`.
 - Shared action scripts 185 (Iai), 192 (Alabaster Veil) and 848 (Crystal Eye)
   are admitted. The last bank-1 record now ends at its section end, so script

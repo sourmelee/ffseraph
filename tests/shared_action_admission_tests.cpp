@@ -46,6 +46,22 @@ int main(){try{
         const std::string stop="BattleScene retained Native BattleScriptExec retained pc=6076 opcode=17 owner=5 selected=5: Opcode 17 has not been reconstructed: formation 152 from Map 1009";
         check(battleScriptBottomWaitLegacyBoundary(stop)&&!battleScriptMoveLegacyBoundary(stop),"Archived BOTTOM_MSG_WAIT stop");
     }
+    {   // Opcode 0x37 STATUS_BITS (BattleScriptExec c:74964): field, big-endian mask, mode; seven bytes, no yield.
+        const Bytes code{{0x37,7,0,0,0,1,1, 0x37,0,0,0,0x20,0,0, 0x37,3,0,0,0,8,2, 0x37,12,0xff,0xff,0xff,0xff,0, 0xff}};
+        State s;s.statusBits=true;s.rosterKnown=true;s.selectedSlot=5;Actor a{};a.slot=5;a.scriptStatus=std::array<std::uint32_t,10>{};
+        a.scriptStatus->at(7)=0x3;a.scriptStatus->at(0)=0x80;a.scriptStatus->at(3)=0x10;s.actors.push_back(a);
+        ScriptMachine vm(code,0,0,code.data.size());
+        auto step=vm.step(s);check(step.next==7&&step.outcome==Outcome::running&&s.actors[0].scriptStatus->at(7)==0x2,"Mode 1 clears the mask in hits taken (+0x1a4)");
+        step=vm.step(s);check(step.next==14&&s.actors[0].scriptStatus->at(0)==0x2080U,"Mode 0 sets a big-endian mask in the status word (+0xb4)");
+        step=vm.step(s);check(step.next==21&&s.actors[0].scriptStatus->at(3)==0x10,"Another mode writes the word back unchanged");
+        step=vm.step(s);check(step.next==28,"A field above 9 writes nothing");
+        State none;none.statusBits=true;none.selectedSlot=13;ScriptMachine vm2(code,0,0,code.data.size());
+        check(vm2.step(none).next==7,"No selected actor: nothing written, no stop");
+        State archived;ScriptMachine vm3(code,0,0,code.data.size());
+        check(stopped([&]{vm3.step(archived);})=="Opcode 55 has not been reconstructed","STATUS_BITS keeps its archived stop without its owner");
+        const std::string stop="BattleScene retained Native BattleScriptExec retained pc=3203 opcode=55 owner=5 selected=5: Opcode 55 has not been reconstructed: formation 7 from Map 1";
+        check(battleScriptStatusBitsLegacyBoundary(stop)&&!battleScriptBottomWaitLegacyBoundary(stop),"Archived STATUS_BITS stop");
+    }
     check(std::is_sorted(sharedBattleActionScripts.begin(),sharedBattleActionScripts.end())&&
         std::adjacent_find(sharedBattleActionScripts.begin(),sharedBattleActionScripts.end())==sharedBattleActionScripts.end(),
         "Shared action scripts are listed once, in order");
@@ -56,6 +72,9 @@ int main(){try{
     // reports/player-abilities-milestone-209.md).
     for(unsigned id:{62U,169U,176U,186U})check(!admitted(id),"Scripts with an unowned reachable path stay guarded");
     check(admitted(185),"Iai is admitted once EneActionZanntetuDead (action 27) is owned");
+    // 0.1.214: STATUS_BITS and the bank-5 back-attack bit are owned.
+    check(admitted(100)&&admitted(196),"Final Thrust (100) and Midareyuki (196) are admitted");
+    check(admitted(57),"Unicorn (57) is admitted once its status-removal payload matches the original");
     // 0.1.209: PlayStanEfc is owned, so Aim: Legs (script 147, payload 390) is admitted.
     check(admitted(147),"Aim: Legs is admitted once the stun word effect is owned");
 

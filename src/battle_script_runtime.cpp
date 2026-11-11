@@ -367,6 +367,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             return otherValue(b,partySlots,money,key);
         };
         work.state.bottomMessageWait=visuals.bottomMessageWait;
+        work.state.statusBits=visuals.statusBits;
         work.state.showActors=visuals.showActors;work.state.eventStart=visuals.eventStart;
         if(visuals.actorVariables){
             work.state.actorVariableRead=[&b](int k,std::uint32_t key){return b.actor(unsigned(k)).i32(0x270+4*key);};
@@ -444,10 +445,10 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             work.state.paletteEffect=visuals.paletteEffect;
             work.state.scriptDamagePhase=[&b]{requestBattleScriptDamagePhase(b);};
         }
-        if(visuals.scriptEscape){
-            work.state.battleStartFlags=v.u32(0x7de8);
-            work.state.escapePhaseOwned=true;
-        }
+        // Bank-5 keys below 0x1000 are +0x7de8 bits (BSC_GetFlag / SetFlag); bit 2 is the back
+        // attack Midareyuki tests. BattleInitiative owns the word, so shared scripts read it as is.
+        if(visuals.scriptEscape||visuals.sharedAction)work.state.battleStartFlags=v.u32(0x7de8);
+        if(visuals.scriptEscape)work.state.escapePhaseOwned=true;
         if(visuals.scriptEscape||visuals.sharedAction){
             work.state.screenFade=[&b](unsigned layer,unsigned color,unsigned from,unsigned to,unsigned frames,bool continuous){
                 setBattleScriptScreenFade(b,layer,color,from,to,frames,continuous);

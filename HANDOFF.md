@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.214 — STATUS_BITS, payload 57
+
+BSC `0x37` STATUS_BITS, bank-5 back-attack flag reads in shared scripts and
+status-removal payloads are in: Unicorn, Final Thrust and Midareyuki complete,
+92 of 97 ([milestone](reports/player-abilities-milestone-214.md)). Open: Argy /
+Chakra (effect animation parse), Battle Orders / Misty Charge (row change),
+Moogle Dance (effect leaves the caster at x ≈ 36,700).
+
 ## Current 0.1.213 — party ACTION, Zantetsuken
 
 Party actors run `ACTION magic` / `ACTION item` in scripts, technique
@@ -9,8 +17,8 @@ is in: 89 of 97 stopping abilities complete
 stop (script 848, formation 6, Map 1) replays. Open: Unicorn's payload 57,
 Final Thrust (`0x37`), Midareyuki (flag bank 5 key 2), row changes (Battle
 Orders, Misty Charge), Moogle Dance, the Argy / Chakra animation parse stops.
-`ACTION ability` (script 848's first branch) and default target selection
-still stop.
+`ACTION ability` ids other than 1 (Attack) and default target selection still
+stop.
 
 ## Current 0.1.212 — summons, title cards, story ops
 

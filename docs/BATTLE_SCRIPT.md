@@ -224,10 +224,31 @@ action is pending, the record, and an explicit target in the frame
 pass (`+0x434 + 4·pass`, `+0x448 + 8·pass`, `+0x618`), clears and re-applies
 the attack-modifier bits from `0x81c8` as the enemy branch does, stores the id
 and type in `+0x46c` / `+0x468` / `+0x424 + 4·pass` and sets play action 2.
-Confidence MEDIUM: decompile and contract tests, no ARM run. Type 0
-(`ACTION ability`) and target mode −1 (default selection) stop.
+Confidence MEDIUM: decompile and contract tests, no ARM run. Type 0 id 1
+(Attack) goes to the existing party attack owner (`requestBattleScriptPartyAttack`,
+0.1.189); other ability ids and target mode −1 (default selection) stop.
 
 Scripts 185, 192 and 848 are admitted to `sharedBattleActionScripts` (81
 scripts). `scriptRecordEnd` ends the last record of a bank at its section end
 instead of reading a record that does not exist; script 848 is that last
 record (HIGH, FFOracle `ffd/bsc/container.py`).
+
+## STATUS_BITS and back-attack flags (0.1.214)
+
+Opcode `0x37` STATUS_BITS (7 bytes: u8 field, big-endian s32 mask, u8 mode) is
+inline in `BattleScriptExec` (libjniproxy.so_new.c:74964). It reads the field
+word of the selected actor (fields as IF STATUS: 0 `+0xb4`, 1 `+0xb8`, 2–5
+`+0x70..+0x7c`, 6 `+0x84`, 7 `+0x1a4`, 8 `+0x1a8`, 9 `+0x94`), ORs the mask in
+for mode 0, clears it for mode 1, writes any other mode back unchanged, and
+continues. A field above 9 or no selected actor writes nothing. FFSeraph edits
+the script's status snapshot, which is written back to the actor after the
+step (HIGH). Without its owner it keeps the archived stop "Opcode 55 has not
+been reconstructed".
+
+Shared action scripts now get `+0x7de8` for bank-5 keys below 0x1000, as the
+escape script already did. Bit 2 is the back attack; Midareyuki picks its
+effect variants on it (HIGH, BattleInitiative owns the word).
+
+ATK_CAST payloads with status mode 2 (removal) are accepted by
+`scriptPayloadRecord`: payload 57 matches 42 original profiles (HIGH). Scripts
+57, 100 and 196 are admitted (84 scripts).

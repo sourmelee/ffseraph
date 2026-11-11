@@ -27,6 +27,10 @@ inline bool battleScriptEventStartLegacyBoundary(const std::string& reason) {
     return false;
 }
 // Archived stops at opcode 0x11 BOTTOM_MSG_WAIT, owned from 0.1.209.
+inline bool battleScriptStatusBitsLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=55 ")!=std::string::npos&&reason.find(": Opcode 55 has not been reconstructed: formation ")!=std::string::npos;
+}
 inline bool battleScriptBottomWaitLegacyBoundary(const std::string& reason) {
     return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
         reason.find(" opcode=17 ")!=std::string::npos&&reason.find(": Opcode 17 has not been reconstructed: formation ")!=std::string::npos;
@@ -73,7 +77,7 @@ bool battleScriptEscapeLegacyBoundary(const std::string&);
 // Audited bank-1 action scripts that use the shared physical, magic and visual owners.
 // 48, 92, 95, 111 and 145 were admitted in 0.1.204, 40 more in 0.1.207 and 86, 89, 90, 97, 101, 110, 114, 121, 127, 134, 148, 165, 175, 177,
 // 184, 188 and 193 in 0.1.208 (reports/player-abilities-milestone-207.md, -208.md).
-inline constexpr std::array<unsigned,81> sharedBattleActionScripts{47,48,49,50,51,52,53,54,55,56,58,59,60,61,83,84,85,86,88,89,90,91,92,94,95,96,97,98,101,107,109,110,111,112,113,114,116,121,127,128,129,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,165,166,170,172,173,175,177,178,180,181,184,185,188,192,193,194,195,197,198,201,203,848};
+inline constexpr std::array<unsigned,84> sharedBattleActionScripts{47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,83,84,85,86,88,89,90,91,92,94,95,96,97,98,100,101,107,109,110,111,112,113,114,116,121,127,128,129,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,165,166,170,172,173,175,177,178,180,181,184,185,188,192,193,194,195,196,197,198,201,203,848};
 bool battleSharedActionScriptFrame(const BattleState&,const BattleScriptBuffer&);
 struct BattleScriptVisualServices {
     FieldMoney* money=nullptr;
@@ -85,6 +89,7 @@ struct BattleScriptVisualServices {
     bool scriptEscape=false; // Native battle start flags and phase-5 transition.
     bool sharedAction=false;
     bool bottomMessageWait=false; // Opcode 0x11; false retains its archived boundary.
+    bool statusBits=false; // Opcode 0x37; false retains its archived boundary.
     bool actorVariables=false; // Value bank 1; false retains the archived value-bank boundaries.
     bool normalMagic=false; // ATTACK sub-ops 1 / 2; false retains the archived sub-operation boundary.
     bool castPayloads=false; // ATK_CAST payloads from every owned spell family; false retains the archived HP-only boundary.

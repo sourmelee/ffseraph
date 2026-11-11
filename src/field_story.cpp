@@ -1470,6 +1470,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.normalMagic=!battleScriptNormalMagicLegacyBoundary(legacyBoundaryValidation_);
                         visuals.actorVariables=!battleScriptActorVariableLegacyBoundary(legacyBoundaryValidation_);
                         visuals.bottomMessageWait=!battleScriptBottomWaitLegacyBoundary(legacyBoundaryValidation_);
+                        visuals.statusBits=!battleScriptStatusBitsLegacyBoundary(legacyBoundaryValidation_);
                         if(!battleScriptEventStartLegacyBoundary(legacyBoundaryValidation_)) {
                             visuals.showActors=[this](int selected,unsigned selector,bool shown){setBattleScriptActorsShown(battle,selected,selector,shown,battleModels);};
                             visuals.eventStart=[this](int selected,unsigned selector,bool on){

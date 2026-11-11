@@ -254,6 +254,21 @@ Step ScriptMachine::step(State& s) {
         if(std::uint32_t(s.selectedSlot)>12){out.outcome=Outcome::finished;break;}
         s.actorAnimation(s.selectedSlot,bytes_.u8(p+1),bytes_.u8(p+2)!=0);
         out.next=p+3;out.detail="selected original actor animation/facing";break;
+    case 0x37: {
+        // STATUS_BITS, inline in BattleScriptExec (libjniproxy.so_new.c:74964): the selected
+        // actor's status field (as IF STATUS) |= mask (mode 0) or &= ~mask (mode 1); another
+        // mode writes the word back unchanged. No actor or a field above 9: nothing written.
+        if(!s.statusBits)throw Unsupported("Opcode 55 has not been reconstructed");
+        require(p,7);out.next=p+7;const auto field=bytes_.u8(p+1);const auto mask=bytes_.be32(p+2);const auto mode=bytes_.u8(p+6);
+        if(std::uint32_t(s.selectedSlot)<13&&field<10){
+            auto actor=std::find_if(s.actors.begin(),s.actors.end(),[&](const Actor& a){return a.slot==s.selectedSlot;});
+            if(!s.rosterKnown||actor==s.actors.end()||!actor->scriptStatus)
+                throw Unsupported("BSC status bits require initialized selected-actor status");
+            auto& word=actor->scriptStatus->at(field);
+            if(mode==1)word&=~mask;else if(mode==0)word|=mask;
+        }
+        out.detail="original selected-actor status bits";break;
+    }
     case 0xdc:case 0xdd:
         // SHOW / HIDE: the scene object's draw byte (+0x8e) of the selector's present actors.
         if(!s.showActors)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");

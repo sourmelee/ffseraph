@@ -574,7 +574,7 @@ namespace {
 // addition and timed statuses, with no special effect, drain or caster-side mode.
 bool scriptPayloadRecord(ConstBattleImageView m){
     const auto kind=m.u16(0x22),mode=m.u16(0x24);
-    return (kind==0||(kind==1&&(mode==1||mode==2)&&!(m.u16(0x42)&2U)))&&!m.i16(0x34)&&m.u8(0x3e)<=1;
+    return (kind==0||(kind==1&&(mode==1||mode==2)&&!(m.u16(0x42)&2U)))&&!m.i16(0x34)&&m.u8(0x3e)<=2;
 }
 // SetMagicDamage for those records (FFOracle ffd/battle/magic.py set_magic_damage; original
 // ARM images in tests/fixtures/script_payload_arm.txt).

@@ -39,8 +39,9 @@ covered by the technique ARM images of record 213, not by the sweep.
 
 The user's formation-6 battle on Map 1 (bank-1 script 848, Crystal Eye) stopped
 on the party `ACTION magic`. It now replays 3000 ticks with no stop. Script
-848 also has `ACTION ability 1`; that branch keeps its stop ("Party BSC action
-type outside magic and item") and was not reached in the replay.
+848's other branch, `ACTION ability 1`, is the Attack child the party attack
+owner of 0.1.189 already runs (correction: the first version of this report
+said it stops).
 
 ## Limits
 
