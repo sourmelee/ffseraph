@@ -1,5 +1,7 @@
 #pragma once
 #include "preview_scale.h"
+#include "presentation.h"
+#include <iterator>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -11,10 +13,16 @@ class PreviewDisplay {
 public:
     bool expanded=false,debug=true,fullscreen=false;
     std::filesystem::path file;
+    // Version 2 adds the adaptive presentation settings; version 1 files
+    // (expanded/debug/fullscreen only) migrate with presentation defaults.
+    PresentationSettings presentation;
+    int loadedVersion=0;
     void load() {
-        std::ifstream in(file);std::string magic,extra;int version=0,e=0,d=1,f=0;
-        if(in>>magic>>version>>e>>d>>f && !(in>>extra) && magic=="FFSERAPH_DISPLAY" && version==1 &&
-           (e==0||e==1) && (d==0||d==1) && (f==0||f==1)){expanded=e!=0;debug=d!=0;fullscreen=f!=0;}
+        std::ifstream in(file,std::ios::binary);if(!in)return;
+        std::string text((std::istreambuf_iterator<char>(in)),std::istreambuf_iterator<char>());
+        if(text.size()>65536)return;
+        const auto state=parseDisplayFile(text);loadedVersion=state.version;if(!state.version)return;
+        expanded=state.expanded;debug=state.debug;fullscreen=state.fullscreen;presentation=state.presentation;
     }
     void interactive() {
         wchar_t executable[32768];const auto n=GetModuleFileNameW(nullptr,executable,32768);
@@ -23,7 +31,7 @@ public:
     void save() const {
         if(file.empty())return;
         auto temporary=file;temporary+=L".tmp-"+std::to_wstring(GetCurrentProcessId());
-        {std::ofstream out(temporary,std::ios::trunc);out<<"FFSERAPH_DISPLAY 1\n"<<expanded<<' '<<debug<<' '<<fullscreen<<'\n';
+        {std::ofstream out(temporary,std::ios::trunc|std::ios::binary);out<<serializeDisplayFile(expanded,debug,fullscreen,presentation);
          out.close();if(!out)throw std::runtime_error("Display preferences could not be saved");}
         if(!MoveFileExW(temporary.c_str(),file.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))
             throw std::runtime_error("Display preferences could not be replaced");
@@ -45,6 +53,24 @@ public:
             SetWindowPos(window,nullptr,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE|SWP_FRAMECHANGED);
             if(!visible_)ShowWindow(window,SW_HIDE);
         }
+    }
+    // Windowed client size from the Resolution setting (borderless fullscreen
+    // always uses the monitor). DPI: the stored size is in device pixels.
+    void applyWindowSize(HWND window) const {
+        if(fullscreen||!presentation.windowWidth||!presentation.windowHeight||IsZoomed(window))return;
+        RECT client{};GetClientRect(window,&client);
+        if(client.right==presentation.windowWidth&&client.bottom==presentation.windowHeight)return;
+        RECT rect{0,0,presentation.windowWidth,presentation.windowHeight};
+        const auto dpi=GetDpiForWindow(window);
+        AdjustWindowRectExForDpi(&rect,DWORD(GetWindowLongPtrW(window,GWL_STYLE)),FALSE,DWORD(GetWindowLongPtrW(window,GWL_EXSTYLE)),dpi?dpi:96);
+        SetWindowPos(window,nullptr,0,0,rect.right-rect.left,rect.bottom-rect.top,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
+    }
+    std::string saveError;
+    // Presentation changes apply immediately and are saved; a failed save is
+    // reported, never allowed to stop gameplay.
+    void changed(HWND window) {
+        presentation.sanitize();if(window)InvalidateRect(window,nullptr,FALSE);
+        try{save();saveError.clear();}catch(const std::exception& e){saveError=e.what();}
     }
     bool key(HWND window,WPARAM key) {
         if(key==VK_F8)expanded=!expanded;

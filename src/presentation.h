@@ -1,0 +1,519 @@
+#pragma once
+// Platform-independent PC presentation geometry: display settings, the
+// aspect-corrected presentation viewport, independent battle/field scene
+// transforms and the independent UI spaces. Nothing here reads or writes
+// gameplay owners; every function is a pure projection of window geometry and
+// user preferences, so it is shared by the Windows presenter and the portable
+// unit tests (tests/presentation_tests.cpp).
+//
+// Coordinate systems (docs/PRESENTATION.md):
+//   simulation  - the original game's own owners; never touched here.
+//   scene       - logical scene pixels. Battle: the native 640x384 canvas.
+//                 Field: original screen pixels, where 0..640 x 0..384 is the
+//                 original frame and anything outside is genuinely expanded map.
+//   physical    - device pixels of the client area (Per-Monitor V2 aware).
+//   UI          - a logical UI canvas with its own scale; 640x384 design blocks
+//                 are anchored inside it. Never shares the scene zoom.
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace seraph {
+inline constexpr int presentationNativeWidth=640,presentationNativeHeight=384;
+
+struct PixelRect {
+    int x=0,y=0,width=0,height=0;
+    constexpr int right()const{return x+width;}
+    constexpr int bottom()const{return y+height;}
+    constexpr bool empty()const{return width<=0||height<=0;}
+    constexpr bool contains(int px,int py)const{return px>=x&&py>=y&&px<right()&&py<bottom();}
+    friend constexpr bool operator==(const PixelRect& a,const PixelRect& b){return a.x==b.x&&a.y==b.y&&a.width==b.width&&a.height==b.height;}
+    friend constexpr bool operator!=(const PixelRect& a,const PixelRect& b){return !(a==b);}
+};
+inline PixelRect intersectRect(const PixelRect& a,const PixelRect& b) {
+    const int l=std::max(a.x,b.x),t=std::max(a.y,b.y),r=std::min(a.right(),b.right()),d=std::min(a.bottom(),b.bottom());
+    return r>l&&d>t?PixelRect{l,t,r-l,d-t}:PixelRect{l,t,0,0};
+}
+// Floor division for possibly negative numerators (centering of oversize scenes).
+constexpr int presentationFloorDiv(int a,int b){return a/b-((a%b!=0)&&((a<0)!=(b<0)));}
+constexpr int presentationCeilDiv(int a,int b){return -presentationFloorDiv(-a,b);}
+
+enum class PresentationMode {adaptive,original};
+enum class AspectPreset {automatic,wide16x9,standard4x3,original5x3,custom};
+enum class BattleZoomMode {autoCover,autoFit,manual,fractional};
+enum class FieldZoomMode {automatic,manual,fractional};
+enum class UiLayoutMode {adaptive,original};
+
+// Ranges. Fractions are stored in hundredths to keep the file format exact.
+inline constexpr int presentationMaxScale=12;
+inline constexpr int presentationMinFraction=100,presentationMaxFraction=800,presentationFractionStep=25;
+inline constexpr int presentationMinUiPercent=50,presentationMaxUiPercent=200,presentationUiPercentStep=25;
+inline constexpr int presentationMaxSafeMargin=64;
+inline constexpr int presentationMinWindowWidth=640,presentationMinWindowHeight=384;
+inline constexpr int presentationMaxWindowWidth=7680,presentationMaxWindowHeight=4320;
+
+struct PresentationSettings {
+    PresentationMode mode=PresentationMode::adaptive;
+    AspectPreset aspect=AspectPreset::automatic;
+    int aspectWidth=16,aspectHeight=9;   // custom aspect only
+    int windowWidth=0,windowHeight=0;    // windowed client size; 0 keeps the default/current size
+    BattleZoomMode battleZoom=BattleZoomMode::autoCover;
+    int battleScale=3;                   // manual integer multiplier
+    int battleFraction=250;              // fractional multiplier x100
+    bool battleVisibilitySafe=false;     // presentation-only pan inside the crop range
+    FieldZoomMode fieldZoom=FieldZoomMode::automatic;
+    int fieldScale=2;
+    int fieldFraction=200;
+    UiLayoutMode uiLayout=UiLayoutMode::adaptive;
+    int uiScalePercent=100;              // of the automatic (fit) UI size
+    bool uiFractional=false;             // explicit opt-in to non-integer UI enlargement
+    int safeMargin=0;                    // UI pixels kept clear at every edge
+    void sanitize() {
+        const auto clampInt=[](int v,int lo,int hi){return std::clamp(v,lo,hi);};
+        const auto snap=[](int v,int lo,int hi,int step){v=std::clamp(v,lo,hi);return lo+(v-lo+step/2)/step*step;};
+        if(aspectWidth<1||aspectHeight<1||aspectWidth>64||aspectHeight>64||
+           aspectWidth>aspectHeight*4||aspectHeight>aspectWidth*4){aspectWidth=16;aspectHeight=9;if(aspect==AspectPreset::custom)aspect=AspectPreset::automatic;}
+        if(windowWidth||windowHeight) {
+            if(windowWidth<presentationMinWindowWidth||windowHeight<presentationMinWindowHeight||
+               windowWidth>presentationMaxWindowWidth||windowHeight>presentationMaxWindowHeight)windowWidth=windowHeight=0;
+        }
+        battleScale=clampInt(battleScale,1,presentationMaxScale);
+        fieldScale=clampInt(fieldScale,1,presentationMaxScale);
+        battleFraction=snap(battleFraction,presentationMinFraction,presentationMaxFraction,presentationFractionStep);
+        fieldFraction=snap(fieldFraction,presentationMinFraction,presentationMaxFraction,presentationFractionStep);
+        uiScalePercent=snap(uiScalePercent,presentationMinUiPercent,presentationMaxUiPercent,presentationUiPercentStep);
+        safeMargin=clampInt(safeMargin,0,presentationMaxSafeMargin);
+    }
+    friend bool operator==(const PresentationSettings& a,const PresentationSettings& b) {
+        return a.mode==b.mode&&a.aspect==b.aspect&&a.aspectWidth==b.aspectWidth&&a.aspectHeight==b.aspectHeight&&
+            a.windowWidth==b.windowWidth&&a.windowHeight==b.windowHeight&&a.battleZoom==b.battleZoom&&a.battleScale==b.battleScale&&
+            a.battleFraction==b.battleFraction&&a.battleVisibilitySafe==b.battleVisibilitySafe&&a.fieldZoom==b.fieldZoom&&
+            a.fieldScale==b.fieldScale&&a.fieldFraction==b.fieldFraction&&a.uiLayout==b.uiLayout&&a.uiScalePercent==b.uiScalePercent&&
+            a.uiFractional==b.uiFractional&&a.safeMargin==b.safeMargin;
+    }
+    friend bool operator!=(const PresentationSettings& a,const PresentationSettings& b){return !(a==b);}
+};
+
+// ---------------------------------------------------------------- names
+inline const char* presentationModeName(PresentationMode m){return m==PresentationMode::original?"original":"adaptive";}
+inline const char* uiLayoutName(UiLayoutMode m){return m==UiLayoutMode::original?"original":"adaptive";}
+inline std::string aspectName(const PresentationSettings& s) {
+    switch(s.aspect){case AspectPreset::wide16x9:return "16:9";case AspectPreset::standard4x3:return "4:3";
+    case AspectPreset::original5x3:return "5:3";case AspectPreset::custom:return std::to_string(s.aspectWidth)+":"+std::to_string(s.aspectHeight);
+    default:return "auto";}
+}
+inline const char* battleZoomName(BattleZoomMode m) {
+    switch(m){case BattleZoomMode::autoFit:return "fit";case BattleZoomMode::manual:return "manual";case BattleZoomMode::fractional:return "fractional";default:return "cover";}
+}
+inline const char* fieldZoomName(FieldZoomMode m) {
+    switch(m){case FieldZoomMode::manual:return "manual";case FieldZoomMode::fractional:return "fractional";default:return "auto";}
+}
+inline std::string presentationFractionText(int hundredths) {
+    std::string text=std::to_string(hundredths/100)+"."+(hundredths%100<10?"0":"")+std::to_string(hundredths%100);
+    return text;
+}
+inline std::optional<int> parsePresentationFraction(const std::string& text) {
+    // "2.5", "2.25", "3" -> hundredths. Rejects anything else.
+    if(text.empty()||text.size()>6)return std::nullopt;
+    int whole=0,fraction=0,digits=0;bool dot=false;
+    for(char c:text){
+        if(c=='.'){if(dot)return std::nullopt;dot=true;continue;}
+        if(c<'0'||c>'9')return std::nullopt;
+        if(!dot)whole=whole*10+(c-'0');else{if(++digits>2)return std::nullopt;fraction=fraction*10+(c-'0');}
+    }
+    if(dot&&digits==1)fraction*=10;
+    return whole*100+fraction;
+}
+inline bool parseAspect(const std::string& value,PresentationSettings& s) {
+    if(value=="auto"){s.aspect=AspectPreset::automatic;return true;}
+    if(value=="16:9"){s.aspect=AspectPreset::wide16x9;return true;}
+    if(value=="4:3"){s.aspect=AspectPreset::standard4x3;return true;}
+    if(value=="5:3"||value=="original"){s.aspect=AspectPreset::original5x3;return true;}
+    const auto colon=value.find(':');if(colon==std::string::npos||colon==0||colon+1>=value.size()||value.size()>5)return false;
+    int w=0,h=0;
+    for(std::size_t i=0;i<value.size();++i){if(i==colon)continue;const char c=value[i];if(c<'0'||c>'9')return false;(i<colon?w:h)=(i<colon?w:h)*10+(c-'0');}
+    if(w<1||h<1||w>64||h>64||w>h*4||h>w*4)return false;
+    s.aspect=AspectPreset::custom;s.aspectWidth=w;s.aspectHeight=h;return true;
+}
+inline std::array<int,2> aspectRatio(const PresentationSettings& s) {
+    switch(s.aspect){case AspectPreset::wide16x9:return {16,9};case AspectPreset::standard4x3:return {4,3};
+    case AspectPreset::original5x3:return {5,3};case AspectPreset::custom:return {s.aspectWidth,s.aspectHeight};default:return {0,0};}
+}
+
+// ---------------------------------------------------------------- settings file
+// preview-display.cfg. Version 1 ("FFSERAPH_DISPLAY 1\n<e> <d> <f>") is still
+// read; version 2 is "FFSERAPH_DISPLAY 2" followed by one "key value" per line.
+// Unknown keys are ignored (forward compatible); malformed values of known keys
+// are replaced by the defaults (sanitized), never trusted.
+struct DisplayFileState {
+    bool expanded=false,debug=true,fullscreen=false;
+    PresentationSettings presentation;
+    int version=0;          // 0: no/unsupported file, 1: migrated v1, 2: current
+    int rejectedValues=0;   // known keys whose values were invalid
+};
+// One "key value [value]" setting (file line or command-line option).
+// Returns false for invalid values of known keys; unknown keys are ignored.
+inline bool applyDisplaySetting(DisplayFileState& out,const std::string& key,const std::string& value,const std::string& second={}) {
+    auto& p=out.presentation;
+    const auto flag=[&](const std::string& v,bool& target){if(v=="0"||v=="1"){target=v=="1";return true;}return false;};
+    const auto integer=[&](const std::string& v,int& target,int lo,int hi){
+        if(v.empty()||v.size()>6){return false;}
+        int n=0;
+        for(char c:v){if(c<'0'||c>'9'){return false;}n=n*10+(c-'0');}
+        if(n<lo||n>hi){return false;}
+        target=n;return true;
+    };
+    const auto fraction=[&](const std::string& v,int& target){
+        const auto f=parsePresentationFraction(v);if(!f||*f<presentationMinFraction||*f>presentationMaxFraction){return false;}
+        target=*f;return true;
+    };
+    if(key=="expanded")return flag(value,out.expanded);
+    if(key=="debug")return flag(value,out.debug);
+    if(key=="fullscreen")return flag(value,out.fullscreen);
+    if(key=="mode"){if(value=="adaptive")p.mode=PresentationMode::adaptive;else if(value=="original")p.mode=PresentationMode::original;else return false;return true;}
+    if(key=="aspect")return parseAspect(value,p);
+    if(key=="window"){int w=0,h=0;
+        if(!integer(value,w,0,presentationMaxWindowWidth)||!integer(second,h,0,presentationMaxWindowHeight)||
+           !((w==0&&h==0)||(w>=presentationMinWindowWidth&&h>=presentationMinWindowHeight)))return false;
+        p.windowWidth=w;p.windowHeight=h;return true;}
+    if(key=="battle_zoom"){
+        if(value=="cover"){p.battleZoom=BattleZoomMode::autoCover;}
+        else if(value=="fit"){p.battleZoom=BattleZoomMode::autoFit;}
+        else if(value=="manual"){p.battleZoom=BattleZoomMode::manual;}
+        else if(value=="fractional"){p.battleZoom=BattleZoomMode::fractional;}
+        else{return false;}
+        return true;
+    }
+    if(key=="battle_scale")return integer(value,p.battleScale,1,presentationMaxScale);
+    if(key=="battle_fraction")return fraction(value,p.battleFraction);
+    if(key=="battle_safe")return flag(value,p.battleVisibilitySafe);
+    if(key=="field_zoom"){
+        if(value=="auto"){p.fieldZoom=FieldZoomMode::automatic;}
+        else if(value=="manual"){p.fieldZoom=FieldZoomMode::manual;}
+        else if(value=="fractional"){p.fieldZoom=FieldZoomMode::fractional;}
+        else{return false;}
+        return true;
+    }
+    if(key=="field_scale")return integer(value,p.fieldScale,1,presentationMaxScale);
+    if(key=="field_fraction")return fraction(value,p.fieldFraction);
+    if(key=="ui_layout"){if(value=="adaptive")p.uiLayout=UiLayoutMode::adaptive;else if(value=="original")p.uiLayout=UiLayoutMode::original;else return false;return true;}
+    if(key=="ui_scale")return integer(value,p.uiScalePercent,presentationMinUiPercent,presentationMaxUiPercent);
+    if(key=="ui_fractional")return flag(value,p.uiFractional);
+    if(key=="safe_margin")return integer(value,p.safeMargin,0,presentationMaxSafeMargin);
+    return true;
+}
+inline DisplayFileState parseDisplayFile(const std::string& text) {
+    DisplayFileState out;std::istringstream in(text);std::string magic;int version=0;
+    if(!(in>>magic>>version)||magic!="FFSERAPH_DISPLAY")return out;
+    if(version==1) {
+        int e=0,d=1,f=0;std::string extra;
+        if(in>>e>>d>>f && !(in>>extra) && (e==0||e==1)&&(d==0||d==1)&&(f==0||f==1)) {
+            out.expanded=e!=0;out.debug=d!=0;out.fullscreen=f!=0;out.version=1;
+        }
+        return out;
+    }
+    if(version!=2)return out;
+    out.version=2;std::string line;std::getline(in,line);
+    while(std::getline(in,line)) {
+        if(!line.empty()&&line.back()=='\r')line.pop_back();
+        if(line.empty()||line[0]=='#')continue;
+        std::istringstream fields(line);std::string key,value,second;fields>>key>>value>>second;
+        if(!applyDisplaySetting(out,key,value,second))++out.rejectedValues;
+    }
+    auto& p=out.presentation;
+    p.sanitize();
+    return out;
+}
+inline std::string serializeDisplayFile(bool expanded,bool debug,bool fullscreen,PresentationSettings p) {
+    p.sanitize();std::ostringstream out;
+    out<<"FFSERAPH_DISPLAY 2\n"<<"expanded "<<expanded<<"\ndebug "<<debug<<"\nfullscreen "<<fullscreen
+       <<"\nmode "<<presentationModeName(p.mode)<<"\naspect "<<aspectName(p)<<"\nwindow "<<p.windowWidth<<' '<<p.windowHeight
+       <<"\nbattle_zoom "<<battleZoomName(p.battleZoom)<<"\nbattle_scale "<<p.battleScale<<"\nbattle_fraction "<<presentationFractionText(p.battleFraction)
+       <<"\nbattle_safe "<<p.battleVisibilitySafe<<"\nfield_zoom "<<fieldZoomName(p.fieldZoom)<<"\nfield_scale "<<p.fieldScale
+       <<"\nfield_fraction "<<presentationFractionText(p.fieldFraction)<<"\nui_layout "<<uiLayoutName(p.uiLayout)
+       <<"\nui_scale "<<p.uiScalePercent<<"\nui_fractional "<<p.uiFractional<<"\nsafe_margin "<<p.safeMargin<<'\n';
+    return out.str();
+}
+
+// ---------------------------------------------------------------- viewport
+// The largest centred rectangle of the selected aspect inside the available
+// game region. Auto uses the complete region. Never stretches.
+inline PixelRect presentationViewport(const PixelRect& region,const PresentationSettings& s) {
+    if(region.empty())return {region.x,region.y,0,0};
+    const auto ratio=aspectRatio(s);
+    if(!ratio[0])return region;
+    int w=region.width,h=int(std::int64_t(region.width)*ratio[1]/ratio[0]);
+    if(h>region.height){h=region.height;w=int(std::int64_t(region.height)*ratio[0]/ratio[1]);}
+    w=std::max(1,std::min(w,region.width));h=std::max(1,std::min(h,region.height));
+    return {region.x+(region.width-w)/2,region.y+(region.height-h)/2,w,h};
+}
+
+// ---------------------------------------------------------------- scene transforms
+struct SceneBox {float left=0,top=0,right=0,bottom=0;};
+struct SceneTransform {
+    double scale=1;          // physical pixels per scene pixel
+    int integerScale=1;      // valid when integer
+    bool integer=true;
+    double originX=0,originY=0; // physical position of scene (0,0)
+    PixelRect clip;          // physical clip; never larger than the viewport
+    PixelRect logical;       // scene rectangle that must be rendered/composited
+    std::array<int,4> crop{};// physical pixels of the native frame hidden left/top/right/bottom
+    double physicalX(double sx)const{return originX+sx*scale;}
+    double physicalY(double sy)const{return originY+sy*scale;}
+    std::array<double,2> toScene(double px,double py)const{return {(px-originX)/scale,(py-originY)/scale};}
+    // Exact physical rectangle of a scene rectangle (integer scales are exact).
+    std::array<double,4> physicalRect(const PixelRect& r)const{return {physicalX(r.x),physicalY(r.y),r.width*scale,r.height*scale};}
+    bool cropped()const{return crop[0]>0||crop[1]>0||crop[2]>0||crop[3]>0;}
+};
+namespace presentation_detail {
+inline void finishFrameCrop(SceneTransform& t) {
+    const double l=t.physicalX(0),tp=t.physicalY(0),r=t.physicalX(presentationNativeWidth),b=t.physicalY(presentationNativeHeight);
+    t.crop={std::max(0,int(std::lround(t.clip.x-l))),std::max(0,int(std::lround(t.clip.y-tp))),
+            std::max(0,int(std::lround(r-t.clip.right()))),std::max(0,int(std::lround(b-t.clip.bottom())))};
+}
+inline void centreOrigin(SceneTransform& t,const PixelRect& v) {
+    if(t.integer){
+        t.originX=v.x+presentationFloorDiv(v.width-presentationNativeWidth*t.integerScale,2);
+        t.originY=v.y+presentationFloorDiv(v.height-presentationNativeHeight*t.integerScale,2);
+    }else{
+        t.originX=std::floor(v.x+(v.width-presentationNativeWidth*t.scale)/2);
+        t.originY=std::floor(v.y+(v.height-presentationNativeHeight*t.scale)/2);
+    }
+}
+}
+inline int integerFitScale(const PixelRect& v,int w=presentationNativeWidth,int h=presentationNativeHeight) {
+    return std::max(1,std::min(v.width/w,v.height/h));
+}
+inline int integerCoverScale(const PixelRect& v,int w=presentationNativeWidth,int h=presentationNativeHeight) {
+    return std::max(1,std::max(presentationCeilDiv(std::max(v.width,1),w),presentationCeilDiv(std::max(v.height,1),h)));
+}
+// Pan an oversize scene inside its own crop range so that `focus` (scene
+// pixels) is visible when it fits. Presentation only: no actor is moved.
+inline void applyVisibilitySafePan(SceneTransform& t,const PixelRect& v,const SceneBox& focus) {
+    const auto axis=[](double origin,double scale,int vstart,int vsize,int native,float lo,float hi){
+        const double size=native*scale;if(size<=vsize)return origin;
+        const double minOrigin=vstart+vsize-size,maxOrigin=vstart;
+        // Required: origin+lo*scale>=vstart and origin+hi*scale<=vstart+vsize.
+        const double needMin=vstart+vsize-hi*scale,needMax=vstart-lo*scale;
+        double o=origin;
+        if((hi-lo)*scale<=vsize){o=std::clamp(o,needMin,needMax);}
+        else o=vstart-((lo+hi)/2*scale-vsize/2.0);
+        o=std::clamp(o,minOrigin,maxOrigin);
+        return std::floor(o);
+    };
+    t.originX=axis(t.originX,t.scale,v.x,v.width,presentationNativeWidth,focus.left,focus.right);
+    t.originY=axis(t.originY,t.scale,v.y,v.height,presentationNativeHeight,focus.top,focus.bottom);
+    presentation_detail::finishFrameCrop(t);
+}
+// Battle: the native 640x384 composition, uniformly scaled, centred and
+// cropped only at presentation. Actor/effect/background geometry is untouched.
+inline SceneTransform battleSceneTransform(const PixelRect& v,const PresentationSettings& s,const std::optional<SceneBox>& focus={}) {
+    SceneTransform t;t.clip=v;t.logical={0,0,presentationNativeWidth,presentationNativeHeight};
+    switch(s.battleZoom) {
+    case BattleZoomMode::autoCover:t.integerScale=integerCoverScale(v);break;
+    case BattleZoomMode::autoFit:t.integerScale=integerFitScale(v);break;
+    case BattleZoomMode::manual:t.integerScale=std::clamp(s.battleScale,1,presentationMaxScale);break;
+    case BattleZoomMode::fractional:t.integer=false;t.scale=std::clamp(s.battleFraction,presentationMinFraction,presentationMaxFraction)/100.0;break;
+    }
+    if(t.integer)t.scale=t.integerScale;
+    else if(std::fabs(t.scale-std::round(t.scale))<1e-9){t.integer=true;t.integerScale=int(std::lround(t.scale));}
+    presentation_detail::centreOrigin(t,v);
+    presentation_detail::finishFrameCrop(t);
+    if(s.battleVisibilitySafe&&focus&&t.cropped())applyVisibilitySafePan(t,v,*focus);
+    return t;
+}
+// Field: the original frame is centred; with Expanded View the complete
+// viewport is filled with genuine map pixels around it. Zooming in shrinks the
+// logical area, zooming out enlarges it; the camera owners never change.
+inline SceneTransform fieldSceneTransform(const PixelRect& v,const PresentationSettings& s,bool expanded) {
+    SceneTransform t;
+    switch(s.fieldZoom) {
+    case FieldZoomMode::automatic:t.integerScale=integerFitScale(v);break;
+    case FieldZoomMode::manual:t.integerScale=std::clamp(s.fieldScale,1,presentationMaxScale);break;
+    case FieldZoomMode::fractional:t.integer=false;t.scale=std::clamp(s.fieldFraction,presentationMinFraction,presentationMaxFraction)/100.0;break;
+    }
+    if(t.integer)t.scale=t.integerScale;
+    else if(std::fabs(t.scale-std::round(t.scale))<1e-9){t.integer=true;t.integerScale=int(std::lround(t.scale));}
+    presentation_detail::centreOrigin(t,v);
+    if(expanded) {
+        const int x0=int(std::floor((v.x-t.originX)/t.scale)),y0=int(std::floor((v.y-t.originY)/t.scale));
+        const int x1=int(std::ceil((v.right()-t.originX)/t.scale)),y1=int(std::ceil((v.bottom()-t.originY)/t.scale));
+        t.logical={x0,y0,std::max(1,x1-x0),std::max(1,y1-y0)};
+        t.clip=v;
+    } else {
+        t.logical={0,0,presentationNativeWidth,presentationNativeHeight};
+        const auto r=t.physicalRect(t.logical);
+        const PixelRect frame{int(std::floor(r[0])),int(std::floor(r[1])),int(std::ceil(r[0]+r[2]))-int(std::floor(r[0])),int(std::ceil(r[1]+r[3]))-int(std::floor(r[1]))};
+        t.clip=intersectRect(v,frame);
+    }
+    presentation_detail::finishFrameCrop(t);
+    return t;
+}
+
+// ---------------------------------------------------------------- UI spaces
+enum class UiAnchor {topLeft,top,topRight,left,center,right,bottomLeft,bottom,bottomRight};
+// Overlay families (battle HUD, dialogue, banners) sit at the viewport edges and
+// may use a larger UI scale. Panel families (menus, Help, results) need the
+// complete 640x384 design block and clamp to the largest scale that holds it.
+enum class UiFamily {overlay,panel};
+struct UiSpace {
+    double scale=1;int integerScale=1;bool integer=true;
+    int width=presentationNativeWidth,height=presentationNativeHeight; // logical canvas
+    double originX=0,originY=0;      // physical position of canvas (0,0)
+    PixelRect clip;                   // physical
+    int marginX=0,marginY=0;          // effective safe margins (UI pixels)
+    bool adaptive=true;
+    // Offset of a 640x384 design block for an anchor, in canvas pixels.
+    std::array<int,2> offset(UiAnchor a)const {
+        if(!adaptive)return {0,0};
+        const int spareX=width-presentationNativeWidth,spareY=height-presentationNativeHeight;
+        int dx=spareX/2,dy=spareY/2;
+        switch(a){case UiAnchor::topLeft:case UiAnchor::left:case UiAnchor::bottomLeft:dx=std::min(marginX,std::max(0,spareX));break;
+        case UiAnchor::topRight:case UiAnchor::right:case UiAnchor::bottomRight:dx=spareX-std::min(marginX,std::max(0,spareX));break;default:break;}
+        switch(a){case UiAnchor::topLeft:case UiAnchor::top:case UiAnchor::topRight:dy=std::min(marginY,std::max(0,spareY));break;
+        case UiAnchor::bottomLeft:case UiAnchor::bottom:case UiAnchor::bottomRight:dy=spareY-std::min(marginY,std::max(0,spareY));break;default:break;}
+        return {dx,dy};
+    }
+    // Full-width band (design y/height) for windows that span the original
+    // width; returned in the design coordinates of `a`.
+    PixelRect band(UiAnchor a,int y,int h)const {
+        const auto o=offset(a);if(!adaptive)return {0,y,presentationNativeWidth,h};
+        const int mx=std::min(marginX,std::max(0,(width-presentationNativeWidth)/2));
+        return {mx-o[0],y,width-2*mx,h};
+    }
+    // Whole canvas in the design coordinates of `a` (backgrounds).
+    PixelRect canvas(UiAnchor a)const {const auto o=offset(a);return {-o[0],-o[1],width,height};}
+    std::array<double,2> toCanvas(double px,double py)const{return {(px-originX)/scale,(py-originY)/scale};}
+    std::array<double,2> toDesign(double px,double py,UiAnchor a)const{const auto c=toCanvas(px,py);const auto o=offset(a);return {c[0]-o[0],c[1]-o[1]};}
+    std::array<double,4> physicalCanvas()const{return {originX,originY,width*scale,height*scale};}
+};
+inline UiSpace uiSpace(const PixelRect& v,const PresentationSettings& s,UiFamily family) {
+    UiSpace u;u.clip=v;u.adaptive=s.uiLayout==UiLayoutMode::adaptive;
+    const int base=integerFitScale(v);
+    const double requested=base*s.uiScalePercent/100.0;
+    // Overlay families tolerate up to 24 design pixels of vertical overlap.
+    // The original UI layout always needs the complete fixed design block.
+    const int needH=family==UiFamily::panel||!u.adaptive?presentationNativeHeight:presentationNativeHeight-24;
+    const double fit=std::max(1.0,std::min(double(v.width)/presentationNativeWidth,double(v.height)/needH));
+    if(s.uiFractional) {
+        u.scale=std::clamp(requested,1.0,fit);
+        if(std::fabs(u.scale-std::round(u.scale))<1e-9){u.integer=true;u.integerScale=int(std::lround(u.scale));u.scale=u.integerScale;}
+        else u.integer=false;
+    } else {
+        u.integer=true;
+        u.integerScale=std::max(1,std::min(int(std::lround(requested)),std::max(1,int(std::floor(fit+1e-9)))));
+        u.scale=u.integerScale;
+    }
+    if(u.adaptive) {
+        u.width=std::max(1,int(std::floor(v.width/u.scale+1e-9)));u.height=std::max(1,int(std::floor(v.height/u.scale+1e-9)));
+    }
+    const double w=u.width*u.scale,h=u.height*u.scale;
+    u.originX=u.integer?v.x+presentationFloorDiv(v.width-int(std::lround(w)),2):std::floor(v.x+(v.width-w)/2);
+    u.originY=u.integer?v.y+presentationFloorDiv(v.height-int(std::lround(h)),2):std::floor(v.y+(v.height-h)/2);
+    u.marginX=std::min(s.safeMargin,std::max(0,(u.width-presentationNativeWidth)/2));
+    u.marginY=std::min(s.safeMargin,std::max(0,(u.height-presentationNativeHeight)/2));
+    return u;
+}
+
+// ---------------------------------------------------------------- complete layout
+struct PresentationLayout {
+    PixelRect region;    // available game region (client minus debug chrome)
+    PixelRect viewport;  // aspect-corrected presentation viewport
+    PixelRect effects;   // fullscreen effect coverage
+    SceneTransform battle,field;
+    UiSpace overlay,panel;
+};
+inline PresentationLayout computePresentationLayout(const PixelRect& region,const PresentationSettings& s,bool expandedField,
+    const std::optional<SceneBox>& battleFocus={}) {
+    PresentationLayout l;l.region=region;l.viewport=presentationViewport(region,s);l.effects=l.viewport;
+    l.battle=battleSceneTransform(l.viewport,s,battleFocus);
+    l.field=fieldSceneTransform(l.viewport,s,expandedField);
+    l.overlay=uiSpace(l.viewport,s,UiFamily::overlay);
+    l.panel=uiSpace(l.viewport,s,UiFamily::panel);
+    return l;
+}
+// The game region inside the desktop chrome. Debug panels keep the 960x736
+// desktop layout's (0,48,960,576) game area; hidden panels use the client.
+inline PixelRect presentationRegion(int clientWidth,int clientHeight,bool debugPanels,int chromeHeight=736) {
+    if(clientWidth<=0||clientHeight<=0)return {0,0,0,0};
+    if(!debugPanels)return {0,0,clientWidth,clientHeight};
+    const double ui=std::min(double(clientWidth)/960,double(clientHeight)/chromeHeight);
+    const double origin=(clientHeight-chromeHeight*ui)/2;
+    const int top=int(std::lround(origin+48*ui)),bottom=int(std::lround(origin+624*ui));
+    return {0,top,clientWidth,std::max(0,bottom-top)};
+}
+// Count of boxes not completely inside the clip (debug status / Auto Fit hint).
+inline int presentationCroppedBoxes(const SceneTransform& t,const std::vector<SceneBox>& boxes) {
+    int n=0;
+    for(const auto& b:boxes){
+        if(b.right<=b.left||b.bottom<=b.top)continue;
+        if(t.physicalX(b.left)<t.clip.x-0.5||t.physicalY(b.top)<t.clip.y-0.5||
+           t.physicalX(b.right)>t.clip.right()+0.5||t.physicalY(b.bottom)>t.clip.bottom()+0.5)++n;
+    }
+    return n;
+}
+inline std::optional<SceneBox> presentationUnion(const std::vector<SceneBox>& boxes) {
+    std::optional<SceneBox> u;
+    for(const auto& b:boxes){if(b.right<=b.left||b.bottom<=b.top)continue;
+        if(!u)u=b;else{u->left=std::min(u->left,b.left);u->top=std::min(u->top,b.top);u->right=std::max(u->right,b.right);u->bottom=std::max(u->bottom,b.bottom);}}
+    return u;
+}
+// Short human-readable description used by the options page and debug status.
+inline std::string battleZoomLabel(const PresentationSettings& s) {
+    switch(s.battleZoom){case BattleZoomMode::autoFit:return "Auto Fit";case BattleZoomMode::manual:return "Manual "+std::to_string(s.battleScale)+"x";
+    case BattleZoomMode::fractional:return "Fractional "+presentationFractionText(s.battleFraction)+"x";default:return "Auto Cover";}
+}
+inline std::string fieldZoomLabel(const PresentationSettings& s) {
+    switch(s.fieldZoom){case FieldZoomMode::manual:return "Manual "+std::to_string(s.fieldScale)+"x";
+    case FieldZoomMode::fractional:return "Fractional "+presentationFractionText(s.fieldFraction)+"x";default:return "Auto";}
+}
+
+// ---------------------------------------------------------------- controls
+// Zoom steps used by the hotkeys and the Display options page. `current` is
+// the effective scale of the active transform so that leaving an automatic
+// mode continues from what is on screen.
+inline void stepBattleZoom(PresentationSettings& s,double current,int delta) {
+    if(s.battleZoom==BattleZoomMode::fractional){s.battleFraction+=delta*presentationFractionStep;s.sanitize();return;}
+    const int base=std::max(1,int(std::lround(current)));
+    s.battleZoom=BattleZoomMode::manual;s.battleScale=std::clamp(base+delta,1,presentationMaxScale);
+}
+inline void stepFieldZoom(PresentationSettings& s,double current,int delta) {
+    if(s.fieldZoom==FieldZoomMode::fractional){s.fieldFraction+=delta*presentationFractionStep;s.sanitize();return;}
+    const int base=std::max(1,int(std::lround(current)));
+    s.fieldZoom=FieldZoomMode::manual;s.fieldScale=std::clamp(base+delta,1,presentationMaxScale);
+}
+// "Immediate return to Auto Fit"; pressed again it restores Auto Cover.
+inline void toggleBattleFit(PresentationSettings& s) {
+    s.battleZoom=s.battleZoom==BattleZoomMode::autoFit?BattleZoomMode::autoCover:BattleZoomMode::autoFit;
+}
+inline void stepUiScale(PresentationSettings& s,int delta) {s.uiScalePercent+=delta*presentationUiPercentStep;s.sanitize();}
+inline void cycleAspect(PresentationSettings& s,int delta=1) {
+    constexpr AspectPreset order[]{AspectPreset::automatic,AspectPreset::wide16x9,AspectPreset::standard4x3,AspectPreset::original5x3};
+    int i=0;for(int k=0;k<4;++k)if(order[k]==s.aspect)i=k;
+    s.aspect=order[(i+delta+4)%4];
+}
+inline void cycleBattleZoomMode(PresentationSettings& s,int delta=1) {
+    constexpr BattleZoomMode order[]{BattleZoomMode::autoCover,BattleZoomMode::autoFit,BattleZoomMode::manual,BattleZoomMode::fractional};
+    int i=0;for(int k=0;k<4;++k)if(order[k]==s.battleZoom)i=k;
+    s.battleZoom=order[(i+delta+4)%4];
+}
+inline void cycleFieldZoomMode(PresentationSettings& s,int delta=1) {
+    constexpr FieldZoomMode order[]{FieldZoomMode::automatic,FieldZoomMode::manual,FieldZoomMode::fractional};
+    int i=0;for(int k=0;k<3;++k)if(order[k]==s.fieldZoom)i=k;
+    s.fieldZoom=order[(i+delta+3)%3];
+}
+// Windowed client-size presets offered by the options page (0x0 = keep).
+inline constexpr std::array<std::array<int,2>,12> presentationWindowPresets{{
+    {0,0},{640,384},{1280,768},{1024,768},{1280,960},{1600,1200},{1280,720},{1600,900},{1920,1080},{2560,1440},{3840,2160},{1920,1152}}};
+inline void cycleWindowPreset(PresentationSettings& s,int delta) {
+    int i=0;for(int k=0;k<int(presentationWindowPresets.size());++k)
+        if(presentationWindowPresets[k][0]==s.windowWidth&&presentationWindowPresets[k][1]==s.windowHeight)i=k;
+    const int n=int(presentationWindowPresets.size());i=(i+delta+n)%n;
+    s.windowWidth=presentationWindowPresets[i][0];s.windowHeight=presentationWindowPresets[i][1];
+}
+}
