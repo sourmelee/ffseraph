@@ -245,17 +245,29 @@ std::vector<FieldFilterDraw> fieldScreenFilterDraws(const FieldScreenFilter& fil
     return result;
 }
 void drawFieldScreenFilter(ImagePixels& pixels,const FieldScreenFilter& filter,FieldRenderArea area) {
+    // Expanded presentation (area beyond the original 640x384 frame): the
+    // screen-anchored filter continues with its edge colour over the extra
+    // scenery. Pixels inside the original frame are computed exactly as before;
+    // the original-area render (area 0,0,640,384) is unchanged.
+    const auto outside=[&](int x,int y){return x<0||y<0||x>=640||y>=384;};
     for(const auto& draw:fieldScreenFilterDraws(filter)) {
         if(filter.kind==2) {
             drawFieldVignette(pixels,area.x,area.y,draw.startColor,draw.endColor);
+            const double alpha=double(draw.endColor&255)/255.0;
+            if(alpha>0.01)for(int y=area.y;y<area.y+pixels.height;++y)for(int x=area.x;x<area.x+pixels.width;++x) {
+                if(!outside(x,y))continue;
+                const auto offset=(std::size_t(y-area.y)*pixels.width+x-area.x)*4;
+                for(unsigned c=0;c<3;++c)pixels.rgba[offset+c]=std::uint8_t(std::lround(double((draw.endColor>>(24-8*c))&255U)*alpha+pixels.rgba[offset+c]*(1-alpha)));
+            }
             continue;
         }
-        const int left=std::max({0,area.x,std::min(draw.x,draw.endX)});
-        const int right=std::min({640,area.x+pixels.width,std::max(draw.x,draw.endX)});
-        const int top=std::max(0,area.y),bottom=std::min(384,area.y+pixels.height);
+        const int lo=std::min(draw.x,draw.endX),hi=std::max(draw.x,draw.endX);
+        const int left=std::max({lo<=0?area.x:0,area.x,lo});
+        const int right=std::min({hi>=640?area.x+pixels.width:640,area.x+pixels.width,hi>=640?area.x+pixels.width:hi});
+        const int top=area.y,bottom=area.y+pixels.height;
         const double width=double(draw.endX)-draw.x;
         for(int x=left;x<right;++x) {
-            const double t=(double(x)+0.5-draw.x)/width;
+            const double t=std::clamp((double(x)+0.5-draw.x)/width,0.0,1.0);
             const double alpha=(double(draw.startColor&255)*(1-t)+double(draw.endColor&255)*t)/255.0;
             if(alpha<=0.01)continue;
             for(int y=top;y<bottom;++y) {

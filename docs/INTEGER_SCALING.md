@@ -1,5 +1,12 @@
 # Integer-only game presentation
 
+> 2026-11-12: this page now describes **Original** presentation (Shift+F7),
+> the compatibility pipeline. The default is the Adaptive presentation with
+> independent aspect, battle zoom (integer cover), field zoom and UI scale:
+> see [PRESENTATION.md](PRESENTATION.md). `preview-display.cfg` is version 2;
+> version 1 files migrate. In Original presentation, screen-wide fades and
+> flashes now cover the complete Expanded View image.
+
 ## Display controls (2026-10-29)
 
 - **F8:** toggle expanded map rendering for debug/testing. Keep the integer scale
