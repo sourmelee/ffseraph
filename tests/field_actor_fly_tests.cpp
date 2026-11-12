@@ -25,5 +25,14 @@ int main(int argc,char** argv) {
         }
         if(count!=256) throw std::runtime_error("Fly fixture inventory");
     } catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
-    std::cout<<pass<<" original rise / descend actor cases, "<<fail<<" failures\n";return fail?1:0;
+    // 0.1.219: random turns 0x1a / 0x1b, original ARM CommandToMoveDir (look, Rand value -> direction).
+    {   const int side[8][2]{{2,3},{3,2},{1,0},{0,1},{2,3},{3,2},{2,3},{3,2}};
+        const int three[8][3]{{0,2,0},{0,1,0},{0,1,2},{0,1,2},{0,2,0},{0,1,0},{0,2,0},{0,1,0}};
+        for(int look=0;look<8;++look){
+            for(int r=0;r<2;++r){int bound=-1;const int d=fieldRandomTurnDirection(look,0x1a,[&](int n){bound=n;return r;});if(d==side[look][r]&&bound==2)++pass;else{++fail;std::cout<<"FAIL turn 0x1a look "<<look<<" r "<<r<<'\n';}}
+            for(int r=0;r<3;++r){int bound=-1;const int d=fieldRandomTurnDirection(look,0x1b,[&](int n){bound=n;return r;});if(d==three[look][r]&&bound==3)++pass;else{++fail;std::cout<<"FAIL turn 0x1b look "<<look<<" r "<<r<<'\n';}}
+        }
+        if(fieldActorRandomTurnLegacyBoundary("Actor queue command 27 is not implemented for actor 4 slot 3 owner 1 index 3")&&!fieldActorFlyLegacyBoundary("Actor queue command 27 is not implemented for actor 4 slot 3 owner 1 index 3"))++pass;else{++fail;std::cout<<"FAIL random turn legacy boundary\n";}
+    }
+    std::cout<<pass<<" original rise / descend and random turn actor cases, "<<fail<<" failures\n";return fail?1:0;
 }

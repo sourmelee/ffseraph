@@ -143,3 +143,13 @@ special-variable read" keep their boundary on replay. Test:
   "Oblique, map zoom", ARM). Reached on Map 1708.
 
 Test: `story_ops_211_contracts`.
+
+## Op 0x17: party lineup (0.1.219)
+
+Audit snapshot: 2026-11-12. `[5 × (chara s8, value u8)]`. MoveScript case
+0x17 (libjniproxy.so_new.c:139860..140045) calls `RemovePartyMember` on slots
+0..7, `SetPartyMember(i, chara, value)` for i = 0..4 (a character already
+placed is skipped, so a repeat keeps only its first slot), then
+`PartyMemberAway` (a KO / Stone member in the lineup revives everyone at 1 HP
+or more). FFSeraph: `fieldPartyLineup`, the same setters as op 0x18. HIGH
+(decompile, FFOracle `formats/events.md` op 0x17); `story_ops_211_contracts`.

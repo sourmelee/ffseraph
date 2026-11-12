@@ -28,6 +28,22 @@
   gameplay invariance). No checkpoint runtime/version bump: saves, Replay
   States and journals are unchanged.
 
+## 0.1.219 — 2026-11-12: random actor turns, party lineup (slot-14)
+
+Built on main, which also carries the adaptive presentation work listed under
+Unreleased above.
+
+- Field actor queue commands `0x1a` / `0x1b`, random turns: a face in place
+  whose direction comes from `CommandToMoveDir` cases 6 / 7 with one
+  `GameClass::Rand` draw (2 or 3). Checked against 40 original ARM runs
+  (every look × draw), including the original's quirk that `0x1b` facing down
+  turns down again on a draw of 2.
+- Field event op `0x17` SetPartyLineup: empty slots 0–7, `SetPartyMember` for
+  slots 0–4 (chara s8, value), then `PartyMemberAway`.
+- Archived stops at either keep replaying to their stop.
+- Jack's slot-14 (Map 1701, "Actor queue command 27") now runs on through Map
+  1700 for 5,200 ticks with no stop (op `0x17` was the next one).
+
 ## 0.1.218 — 2026-11-12: drawn-position anchors are the default again (96 of 97)
 
 - The destination anchors of 0.1.217 are ARM-correct but change timing in

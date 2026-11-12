@@ -7,6 +7,7 @@
 #include "battle_script_runtime.h"
 #include "battle_script_visual.h"
 #include "field_runtime.h"
+#include "field_party_ops.h"
 #include <iostream>
 using namespace seraph;
 namespace {
@@ -90,6 +91,17 @@ int main() {
             check(b.actor(0).u32(0xc0)==0x4U && waits.size()==2,"EVENT_START_OFF clears act bit 24, then SetChrWaitAnim");
             check(stopped([&]{setBattleScriptEventStart(b,7,1,true,{});})=="BSC_SetEventStartParam requires SetChrWaitAnim","EVENT_START needs its wait-animation owner");
         }
-        std::cout<<"0.1.211 story ops: oblique tween, EquipItem, SHOW / HIDE and EVENT_START matched\n";return 0;
+        {   // 0.1.219: event op 0x17 SetPartyLineup (c:139860): empty slots 0..7, 5 x SetPartyMember, PartyMemberAway.
+            std::array<int,8> slots{2,5,-1,7,-1,-1,-1,-1};std::array<std::optional<MemberStatusImage>,24> members;std::vector<int> controls;
+            for(int id:{1,2,3,5,7})members[unsigned(id)].emplace();
+            members[3]->view().put32(0x120,0x80);members[3]->view().put32(0x118,0); // KO, 0 HP
+            FieldPartyTable owner{[&]()->std::array<int,8>&{return slots;},[&](int id)->MemberStatusImage*{return id>=0&&id<24&&members[unsigned(id)]?&*members[unsigned(id)]:nullptr;},[&](int slot){controls.push_back(slot);}};
+            fieldPartyLineup(owner,{1,0, 3,1, 1,0, -1,0, -1,0});
+            check(slots==std::array<int,8>{1,3,-1,-1,-1,-1,-1,-1},"Lineup empties every slot, then a member listed twice takes only its first slot");
+            check(members[1]->view().i32(0x134)==0&&members[3]->view().i32(0x134)==1,"Lineup stores each member's party value");
+            check(!(members[3]->view().u32(0x120)&0xc0U)&&members[3]->view().i32(0x118)==1,"PartyMemberAway revives a KO member at 1 HP");
+            check(fieldLegacyUnsupportedOpcode("Unimplemented field opcode 23 at event 2 block 105 at event 2 block 105 offset 16332")==0x17,"Archived op 0x17 stop is retained");
+        }
+        std::cout<<"0.1.211 / 0.1.219 story ops: oblique tween, EquipItem, SHOW / HIDE, EVENT_START and party lineup matched\n";return 0;
     } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

@@ -379,6 +379,11 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     case 0x76:b.require(0,4);return request({b.u8(2),b.u8(3),int(b.u8(1)!=0)});
     case 0x61:b.require(0,3);return request({b.u8(1),b.u8(2)}); // SetConnect(type = byte 2, scenario = byte 1).
     case 0x71:b.require(0,4);return request({b.u8(1),b.u8(2),b.u8(3)}); // Party side / item bag (FFOracle events.md, op 0x71).
+    case 0x17: { // SetPartyLineup: 5 x (chara s8, value u8) (FFOracle events.md, op 0x17; c:139860).
+        b.require(0,11);std::vector<std::int32_t> args;
+        for(unsigned i=0;i<5;++i){args.push_back(b.u8(1+2*i)<128?int(b.u8(1+2*i)):int(b.u8(1+2*i))-256);args.push_back(b.u8(2+2*i));}
+        return request(std::move(args));
+    }
     case 0x2e: {
         // Layer scroll record (*(FC+0xdba8) + 0x30*layer) +0x10 / +0x14 (libjniproxy.so_new.c:140398):
         // signed whole pixels << 12 | sixteenths << 4.
@@ -709,7 +714,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x09) throw Unsupported("EquipItem requires the member, bag and equipment owners");
     if(service_->opcode==0x12) throw Unsupported("Member condition completion requires persistent party ownership");
     if(service_->opcode==0x13) throw Unsupported("FullHeal completion requires persistent party ownership");
-    if(service_->opcode==0x18) throw Unsupported("Party completion requires table/member/control ownership");
+    if(service_->opcode==0x18||service_->opcode==0x17) throw Unsupported("Party completion requires table/member/control ownership");
     if(service_->opcode==0x5e) throw Unsupported("Dungeon reset completion requires persistent game-state ownership");
     if(service_->opcode==0x24) throw Unsupported("Collision flag completion requires persistent actor ownership");
     if(service_->opcode==0x20) throw Unsupported("Position completion requires persistent actors and map geometry");
@@ -827,6 +832,13 @@ void FieldMachine::applyHelpService(FieldHelpInput& input,const FieldHelpCatalog
     if(!service_ || service_->opcode!=0x76) throw std::runtime_error("No help-dialog request to service");
     const auto& args=service_->arguments;input.set(args.at(0),args.at(1),args.at(2)!=0,catalog);
     menuWait_=true;mode.next=0x30004;mode.nextParameter=0;++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyPartyLineupService(FieldPartyTable& party,const std::function<void()>& afterMutation) {
+    if(!service_ || service_->opcode!=0x17) throw std::runtime_error("No party lineup request to service");
+    std::array<std::int32_t,10> pairs{};const auto& a=service_->arguments;for(unsigned i=0;i<10;++i)pairs[i]=a.at(i);
+    fieldPartyLineup(party,pairs);
+    if(afterMutation) afterMutation();
+    ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyPartyConfigService(const std::function<void(unsigned,int,int)>& set,const std::function<void()>& afterMutation) {
     if(!service_ || service_->opcode!=0x71) throw std::runtime_error("No party side request to service");
@@ -1306,6 +1318,11 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                 if(vm.service()->opcode==0x12 && services.partyMembers) {vm.applyMemberConditionService(*services.partyMembers);continue;}
                 if((vm.service()->opcode==0x10||vm.service()->opcode==0x11) && services.partyMembers) {vm.applyMemberVitalService(*services.partyMembers);continue;}
                 if(vm.service()->opcode==0x13 && services.partyMembers) {vm.applyFullHealService(*services.partyMembers);continue;}
+                if(vm.service()->opcode==0x17 && services.partyTable) {
+                    vm.applyPartyLineupService(*services.partyTable,[&] {
+                        if(actors_ && (appearanceObservers_&16)) actors_->update(events_,banks);
+                    });continue;
+                }
                 if(vm.service()->opcode==0x18 && services.partyTable) {
                     vm.applyPartyMemberService(*services.partyTable,[&] {
                         if(actors_ && (appearanceObservers_&16)) actors_->update(events_,banks);

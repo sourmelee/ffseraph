@@ -179,3 +179,22 @@ animation; `MoveCharaAction` (libjniproxy.so_new.c:115950) moves z by one cell
 time steps as a walk. `tools/export_actor_fly_arm.py` runs 256 original
 command + 0–16 tick sequences; all match (`field_actor_fly_contracts`). First
 retail use reached: Map 1708.
+
+## Commands 0x1a / 0x1b: random turns (0.1.219)
+
+Audit snapshot: 2026-11-12. The original command table (`DAT_00418d40`, read
+at vaddr 0x318d40) gives both the same entry as face 0x10..0x13 except the
+direction nibble, so they face in place. `CommandToMoveDir`
+(libjniproxy.so_new.c:118146) chooses the direction from the look word `+0x60`
+with one `GameClass::Rand` draw:
+
+- `0x1a` (case 6): `Rand(2)` picks one of the two side directions,
+  `{(2,3),(3,2),(1,0),(0,1)}[cardinal(look)][r]`.
+- `0x1b` (case 7): `u = Rand(3)`; 0 → down; else `b = (0xae >> look) & 1`,
+  `u == b` → up, else `(u - b == ((0x5d >> look) & 1)) ? left : down`. Looking
+  down, a draw of 2 gives down again.
+
+HIGH: 40 original ARM runs (looks 0..7 × every draw value, `Rand` stubbed)
+match `fieldRandomTurnDirection`; `field_actor_fly_contracts` holds the table.
+An archived "Actor queue command 26 / 27 is not implemented" stop keeps
+replaying to it (`retainLegacyRandomTurnBoundary`).

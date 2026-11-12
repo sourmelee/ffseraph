@@ -151,6 +151,7 @@ inline unsigned fieldLegacyUnsupportedOpcode(std::string_view boundary) {
     if(boundary.rfind("Unimplemented field opcode 46 at event ",0)==0)return 0x2e;
     if(boundary.rfind("Unimplemented field opcode 113 at event ",0)==0)return 0x71;
     if(boundary.rfind("Unimplemented field opcode 9 at event ",0)==0)return 0x09;
+    if(boundary.rfind("Unimplemented field opcode 23 at event ",0)==0)return 0x17;
     return 0;
 }
 // A single original root/call stack. Cross-root arbitration is a separate boundary.
@@ -180,6 +181,7 @@ public:
     void applyMemberConditionService(const FieldPartyMembers&);
     void applyMemberVitalService(const FieldPartyMembers&);
     void applyPartyMemberService(FieldPartyTable&,const std::function<void()>& afterMutation={});
+    void applyPartyLineupService(FieldPartyTable&,const std::function<void()>& afterMutation={});
     void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
     void applyHelpService(FieldHelpInput&,const FieldHelpCatalog&,FieldEventMode&);
     void applyConnectService(FieldConnect&,FieldEventMode&);

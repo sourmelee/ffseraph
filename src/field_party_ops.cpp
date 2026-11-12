@@ -63,6 +63,14 @@ void fieldPartyVital(const FieldPartyMembers& party,bool magicPoints,unsigned fl
     }
 }
 
+namespace {
+void partyMemberAway(FieldPartyTable& party) {
+    // PartyMemberAway: any KO / Stone member in the lineup revives all of them (0 HP -> 1).
+    auto& slots=party.slots();bool repair=false;
+    for(const int id:slots) if(id!=-1) if(const auto* member=party.member(id)) repair|=(member->view().u32(0x120)&0xc0)!=0;
+    if(repair) for(const int id:slots) if(id!=-1)setMemberCondition(party.member(id),0xc0U,false,true);
+}
+}
 void fieldSetPartyMember(FieldPartyTable& party,int slot,int id,int row) {
     if(!party.slots || !party.member || !party.setControlMember)
         throw Unsupported("Party mutation requires persistent table/member/control ownership");
@@ -107,9 +115,15 @@ void fieldPartyMember(FieldPartyTable& party,unsigned flags,const std::array<std
     if(on==0) set(position(character),-1,0);else set(slot,character,value);
     // PartyMemberAway runs even after a no-op. The control callback above sees
     // the new lineup before this repair; only the current side participates.
-    bool repair=false;
-    for(const int id:slots) if(id!=-1) if(const auto* member=party.member(id)) repair|=(member->view().u32(0x120)&0xc0)!=0;
-    if(repair) for(const int id:slots) if(id!=-1)setMemberCondition(party.member(id),0xc0U,false,true);
+    partyMemberAway(party);
+}
+void fieldPartyLineup(FieldPartyTable& party,const std::array<std::int32_t,10>& pairs) {
+    // FieldClass event op 0x17 (libjniproxy.so_new.c:139860..140045).
+    if(!party.slots || !party.member || !party.setControlMember)
+        throw Unsupported("Party lineup requires persistent table/member/control ownership");
+    for(int slot=0;slot<8;++slot)fieldSetPartyMember(party,slot,-1,0);
+    for(int slot=0;slot<5;++slot)fieldSetPartyMember(party,slot,pairs[unsigned(2*slot)],pairs[unsigned(2*slot+1)]);
+    partyMemberAway(party);
 }
 void fieldFullHeal(const FieldPartyMembers& party,int character) {
     if(!party.ids || !party.member) throw Unsupported("FullHeal requires current party and persistent member ownership");

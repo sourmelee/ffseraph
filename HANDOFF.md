@@ -1,5 +1,12 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.219 — random turns, party lineup; anchors next
+
+On main. Actor commands `0x1a` / `0x1b` (ARM) and event op `0x17` are in;
+slot-14 runs past Map 1701 into Map 1700 with no stop. Next: adopt the
+original effect anchors (Jack approved, including updating exact-frame
+goldens after a full Windows run), see the 0.1.218 notes below.
+
 ## Current 0.1.218 — decision needed: effect anchors
 
 96 of 97 stopping abilities complete; Moogle Dance waits on one decision.
