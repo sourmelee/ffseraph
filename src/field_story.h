@@ -237,9 +237,9 @@ private:
     std::uint32_t previousMessageKeys_=0;
     std::uint32_t previousBattleKeys_=0;
     bool legacyFieldTeleport_=false,legacyFieldTeleportEncountered_=false;
-    // Drawn-position battle effect anchors (the default since 0.1.218); false only while a 0.1.217
-    // journal replays its destination anchors (docs/BATTLE_RENDER.md).
-    bool legacyEffectAnchors_=true,legacyEffectAnchorsEncountered_=false;
+    // Drawn-position battle effect anchors: only while a journal recorded before 0.1.220 (other
+    // than 0.1.217's) replays its history; the original's destination anchors otherwise.
+    bool legacyEffectAnchors_=false,legacyEffectAnchorsEncountered_=false;
     std::unique_ptr<FieldActorCommands> actorCommands_;
     Bytes readMap(int id) const;
     FieldMessageContent layoutFieldMessage(int bank,int id,int width);

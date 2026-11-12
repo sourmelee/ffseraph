@@ -243,8 +243,8 @@ void BattleEffects::exec(FieldEffects& f,FieldResources& resources,BattleState& 
     std::optional<int> sound;std::optional<std::array<float,4>> flash;
     // CalcAnchorPosition reads an actor object's +0x1c / +0x20 (ARM), which only MovePos callers
     // set (placement.home); the bound layers below write the drawn position. homeAnchors is that
-    // rule; it is on only while a 0.1.217 journal replays (docs/BATTLE_RENDER.md). The default
-    // reads the drawn position, so a layer bound to its own anchor object drifts.
+    // rule (the default since 0.1.220); off, a layer bound to its own anchor object drifts, as
+    // older journals recorded it (docs/BATTLE_RENDER.md).
     for(unsigned k=0;k<13;++k){const auto h=b.actor(k).u64(0x648);if(!h||h>f.objects.size())continue;
         const std::array<float,2> home{models[k].placement.home[0],models[k].placement.home[1]};
         if(homeAnchors)f.objects[h-1].origin=home;

@@ -147,6 +147,10 @@ void targets(BattleState& b,BattlePersistentState& g,unsigned partySlots,unsigne
     if(m.u8(0x3e)==2&&(a.i32(0x14)!=0||mode<4))mask=(m.u16(0x40)>>5)&6;
     if((a.i32(0x14)==0&&mode<4)||(a.i32(0x14)==1&&mode>3))mask|=1;
     if(mode==2&&a.i32(0x14)==1&&!mask){setBattleActionTargetBuffer(b,g,partySlots,mode,0);return;}
+    // SetAtkTargetBuf mode 6: SetRandomTarget on the monster side (FFOracle auto.set_atk_target_buf,
+    // ARM tgtbuf). Mask bit 0 plays no part in the draw; with no stone / KO bits it is the random
+    // monster path already ported, and the mask is left in +0x7e98.
+    if(mode==6&&!(mask&6U)&&!p.retainTargetMode6){setBattleActionTargetBuffer(b,g,partySlots,mode,0);v.put32(0x7e98,mask);return;}
     const bool allActors=mode==8&&(battleSupportFAbilityFamily(m)||fieldElementMagic(m));
     if(mode!=0&&mode!=1&&mode!=4&&mode!=5&&mode!=9&&!allActors)throw Unsupported("Spell action target mode "+std::to_string(mode)+" requires its native owner");
     for(unsigned p=0x7f80;p<=0x7fe0;p+=8)v.put64(p,0);clearResolved(v);v.put32(0x7f04,0);v.put32(0x7f08,0);

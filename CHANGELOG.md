@@ -28,6 +28,33 @@
   gameplay invariance). No checkpoint runtime/version bump: saves, Replay
   States and journals are unchanged.
 
+## 0.1.220 — 2026-11-12: original effect anchors adopted, monster random target (97 of 97)
+
+Jack approved adopting the ARM anchor rule and updating exact-frame goldens
+whose only change is anchor timing.
+
+- Destination effect anchors (0.1.217 rule, `MtxEfcData::CalcAnchorPosition`
+  reads MovePos `+0x1c/+0x20`, ARM HIGH) are the default again;
+  `legacyEffectAnchors_` defaults to false. Moogle Dance completes; Debug-party
+  sweep 97 of 97 (Moogle Dance 248 frames, Drain Samba 144).
+- Journals recorded before 0.1.220 (except 0.1.217) replay their history with
+  drawn-position anchors; when that history hit a differing frame the replay
+  journal gets the old `battleEffectAnchorProfile` marker at its start and an
+  adopt marker at the save point (same pattern as the other profiles).
+- `SetAtkTargetBuf` mode 6 (`SetRandomTarget`, monster side; FFOracle
+  `ffd/battle/auto.py`, ARM `tgtbuf`) is owned when mask bits 1–2 are clear:
+  target buffer from the random-target path, mask stored at `+0x7e98`.
+  Checkpoints whose archived stop is "Spell action target mode 6 requires its
+  native owner" keep replaying to it (`retainTargetMode6`).
+- Tests: `debug_party_story_tests` restores from the replay journal
+  (`replay.checkpoint().journal`), not the source journal, so the profile
+  markers survive. `battle_damage_story_tests` goldens updated for anchor
+  timing only: RNG draws 5→6, script cursor 6854→108121, instructions 41→61,
+  completed frames 5→7; HP 63/43 and positions unchanged.
+- Linux: sweep 97/97, native saves, debug_party and battle_damage pass; slot-14
+  and a resaved 0.1.220 copy replay. Windows full set launched 07:23 and not
+  yet read (see HANDOFF); further golden updates may follow from it.
+
 ## 0.1.219 — 2026-11-12: random actor turns, party lineup (slot-14)
 
 Built on main, which also carries the adaptive presentation work listed under

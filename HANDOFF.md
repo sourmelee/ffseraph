@@ -1,5 +1,41 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.220 — anchors adopted; Windows full set pending (read me first)
+
+Written for whoever picks this up (Sol, Astra or Claude). On main, committed.
+
+**State.** Original destination anchors are the default; monster target mode 6
+is owned; legacy journals keep their history (see CHANGELOG 0.1.220). Linux
+checks pass (sweep 97/97, native saves, debug_party, battle_damage).
+
+**Open: Windows full test set.** `Claude outputs/Test full set (logged).cmd`
+(build all, then `ctest -j 4 --timeout 3600`, log `Claude outputs/full-log.txt`)
+was started 2026-11-12 07:23. At 09:29 the log was still in the build stage and
+had not changed since 07:29 — check whether the build hung before trusting it;
+rerun the cmd if needed. Then classify failures:
+1. Golden changed only by anchor timing (HP/status/positions identical) →
+   update the expectation, list every changed number in a new
+   `reports/player-abilities-milestone-220.md` (Jack approved this).
+2. Harness copies `source.journal` instead of `replay.checkpoint().journal`
+   → fix the harness (markers get lost; see debug_party fix).
+3. Anything else → report to Jack, don't paper over it.
+
+**Known suspect, unconfirmed:** the 0.1.219 Windows quick set had 5/39
+failures, all frontends segfaulting with no output (`title_frontend_windows`,
+job/ability/row/system_menu_frontend). The merged adaptive-presentation branch
+was never run on Windows (`reports/adaptive-presentation-milestone.md` lines
+9, 22, 38 list exactly these under "Desktop text layout gate"). Likely that
+merge, not gameplay. Not yet reported to Jack in detail.
+
+**Still to do after the run:** milestone-220 report, `docs/BATTLE_RENDER.md`
+status, project doc `claude/ffseraph_player_abilities.md`.
+
+**Harness notes.** Linux build in `$HOME/sbuild` (`sync.py`, never sync
+`src/*.h` into psrc; `make -j2` ~130 s; long live stories time out on Linux,
+use Windows). Git on the mount: move stale `.git/*.lock` to `.git/stale-*`.
+Rules: never force-push, never auto-merge, keep retail assets out, confidence
+labels HIGH/MEDIUM/LOW, ask before MINOR bumps.
+
 ## Current 0.1.219 — random turns, party lineup; anchors next
 
 On main. Actor commands `0x1a` / `0x1b` (ARM) and event op `0x17` are in;

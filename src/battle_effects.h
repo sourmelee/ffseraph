@@ -33,7 +33,7 @@ public:
     // Save states that stopped at "Battle effect requires additional layer ownership" keep that stop.
     bool retainLegacyLayerBoundary=false;
     // true: base / target anchors read the actor object's MovePos destination (placement.home), as
-    // the original does. The story runtime sets it only while a 0.1.217 journal replays.
+    // the original does. The story runtime clears it only while an older journal replays.
     bool homeAnchors=true;
     bool anchorsDiffered=false; // Set when !homeAnchors and an actor object stood off its destination.
     int play(const std::filesystem::path&,FieldEffects&,FieldResources&,BattleState&,

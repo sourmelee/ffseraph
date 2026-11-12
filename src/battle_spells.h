@@ -77,9 +77,10 @@ struct BattleSpellServices {
     std::function<void(unsigned,unsigned,int)> targetPalette;
     std::function<std::vector<int>(unsigned,int,unsigned)> targetList;
     bool retainHPFamilyBoundary=false;
-    // Moogle Dance (script 186) runs only with destination effect anchors (a 0.1.217 journal);
-    // with the drawn-position anchors its caster drifts to x ~ 36,700, so it keeps its stop.
+    // Moogle Dance (script 186) runs only with destination effect anchors (the default since
+    // 0.1.220); with an older journal's drawn-position anchors its caster drifts, so it stops.
     bool destinationAnchors=false;
+    bool retainTargetMode6=false; // Archived "Spell action target mode 6" stops keep stopping.
     bool retainGroupFamilyBoundary=false;
     bool retainStatusFamilyBoundary=false;
     bool retainRegenFamilyBoundary=false;
