@@ -5,6 +5,17 @@ engine, with Mobile Java, FFOracle and FFSmith as supporting references.
 Started 2026-09-19. Native reconstruction version **0.1.218**.
 Current checkpoint notes updated 2026-11-08.
 
+**Adaptive presentation (branch `feature/adaptive-presentation-zoom`).**
+16:9, 4:3, the original 5:3 and custom aspects at any window size or in
+borderless full screen. Battles keep their native 640×384 composition and use
+integer **Auto Cover** (fills the screen, crops), Auto Fit, Manual or opt-in
+Fractional zoom. Fields render genuine extra scenery with an independent field
+zoom. Menus, dialogue and the battle HUD use their own UI scale and adaptive
+anchoring. Fades and flashes cover the whole viewport in their original order.
+F7 aspect, `[` `]` zoom, `\` battle fit, Shift+`[` `]` UI scale, Options →
+Display. Gameplay, saves and replays are unaffected. See
+[presentation](docs/PRESENTATION.md).
+
 **Opening Preview has 30 numbered saves.** Save and Load use the in-game window
 style and share keyboard and mouse paging. The Debug save has its own entry.
 Both retail launchers can load each other's numbered saves and Quick Save

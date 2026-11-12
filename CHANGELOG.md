@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased — adaptive presentation, UI layout and gameplay zoom
+
+- Presentation is split into simulation, scene, physical and UI coordinates
+  (`src/presentation.h`, `src/presentation_layers.h`). Adaptive presentation is
+  the default; Original presentation (Shift+F7) is the previous pipeline.
+- Aspect presets Auto, 16:9, 4:3, 5:3 (Original) and custom; centred viewport,
+  never stretched; windowed client-size presets and borderless full screen.
+- Battle zoom: integer Auto Cover (default), Auto Fit, Manual 1–12×, opt-in
+  Fractional 1.00–8.00×. The native 640×384 battle composition is scaled and
+  cropped only at presentation; optional presentation-only "keep combatants
+  visible" pan and a cropped-combatant hint.
+- Field zoom (Auto, Manual, Fractional), independent of battle zoom; Expanded
+  View renders the logical area of the viewport, including partial edge pixels.
+- Independent UI scale (50–200 %, whole-pixel by default; Fractional UI opt-in),
+  adaptive anchoring of every in-game UI family, safe margins, Original UI layout.
+- Screen-wide effects (battle B layer, startup white, item-result fade, field
+  DrawFade and flash, battle white/ending frames) cover the complete viewport
+  in their original order; Original presentation also covers Expanded View.
+  The field screen filter continues with its edge colour over expanded scenery.
+- Options → Display page; F7 / Shift+F7 / `[` `]` `\` / Shift+`[` `]` hotkeys;
+  `preview-display.cfg` version 2 with version 1 migration; snapshot flags and
+  `--presentation-matrix`.
+- Tests: `presentation_geometry_contracts` (portable),
+  `presentation_render_contracts` (GDI+ synthetic),
+  `presentation_matrix_field` and `presentation_matrix_battle` (real states,
+  gameplay invariance). No checkpoint runtime/version bump: saves, Replay
+  States and journals are unchanged.
+
 ## 0.1.218 — 2026-11-12: drawn-position anchors are the default again (96 of 97)
 
 - The destination anchors of 0.1.217 are ARM-correct but change timing in
