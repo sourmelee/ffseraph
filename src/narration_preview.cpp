@@ -691,6 +691,7 @@ void menuKey(HWND window,WPARAM key) {
 // of the journal, saves or replay fingerprints.
 GameLayers::Cache presentationCache;
 PresentationFrame presentationFrame; // reused physical frame (no per-frame reallocation at a fixed size)
+bool presentationSceneOnly=false; // presentation matrix: scene layer only
 std::optional<PresentationLayout> lastLayout; // last painted layout: input mapping and status
 bool lastLayoutBattle=false;
 int lastCroppedCombatants=0;
@@ -1067,7 +1068,7 @@ void drawAdaptiveGame(Gdiplus::Graphics& g,int w,int h,bool showingBattleArt) {
             const PixelRect drawn=image.width==t.logical.width&&image.height==t.logical.height?t.logical:PixelRect{0,0,image.width,image.height};
             composeScene(presentationFrame,reinterpret_cast<const std::uint32_t*>(image.rgba.data()),image.width,image.height,drawn,t);
         }
-        {GameLayers layers(presentationFrame,layout,presentationCache);drawGameUi(layers,showingBattleArt);}
+        if(!presentationSceneOnly){GameLayers layers(presentationFrame,layout,presentationCache);drawGameUi(layers,showingBattleArt);}
     } catch(const std::exception& e) {
         const bool changed=stopped!=e.what();stopped=e.what();paused=true;
         if(changed) {std::cerr<<stopped<<'\n';retainStopReport(StoryStopKind::display);}
@@ -1477,6 +1478,117 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         Bytes::load(slotPath(0)).data==savedGame,"Game Over must open the title without changing the numbered save");
     std::cout<<"FRONTEND: title idle, keyboard/mouse, New Game, 30 normal slots and separate Debug save, overwrite/cancel, disk load, failed/cancelled candidate, saved options, pause/resume and Game Over pass\n";
 }
+// Presentation matrix (CTest presentation_matrix_*): paints the current state
+// under many display configurations and window sizes, writes the captures and
+// verifies that (1) gameplay state, frame, journal and stop state are
+// unchanged, (2) every physical scene pixel is the exact nearest-neighbour
+// source pixel of the native/expanded scene raster (integer blocks, centring,
+// crop boundaries, black unused regions) and (3) the UI does not change with
+// the battle/field zoom.
+void presentationMatrix(const std::filesystem::path& directory) {
+    std::filesystem::create_directories(directory);
+    const auto check=[](bool ok,const std::string& why){std::cout<<(ok?"PASS ":"FAIL ")<<why<<'\n';if(!ok)throw std::runtime_error("Presentation matrix: "+why);};
+    if(!story)throw std::runtime_error("Presentation matrix needs a running game");
+    const auto state=storyStateFingerprint(*story);const auto storyFrame=story->frame;const auto inputs=journal.inputs.size();const auto ticksBefore=journal.ticks;
+    const auto stopBefore=stopped;const auto saved=display;const auto savedPresentation=display.presentation;
+    const bool battle=story->battleGame.current==4&&battleArt&&battleArtAssets.has_value();
+    const auto render=[&](int w,int h){
+        auto bitmap=std::make_unique<Gdiplus::Bitmap>(w,h,PixelFormat32bppARGB);Gdiplus::Graphics g(bitmap.get());const auto dc=g.GetHDC();
+        try{PreviewBuffer buffer;buffer.present(dc,w,h,draw);}catch(...){g.ReleaseHDC(dc);throw;}
+        g.ReleaseHDC(dc);return bitmap;
+    };
+    const auto pixels=[](Gdiplus::Bitmap& b){
+        std::vector<std::uint32_t> out(std::size_t(b.GetWidth())*b.GetHeight());Gdiplus::BitmapData data{};Gdiplus::Rect r(0,0,int(b.GetWidth()),int(b.GetHeight()));
+        if(b.LockBits(&r,Gdiplus::ImageLockModeRead,PixelFormat32bppARGB,&data)!=Gdiplus::Ok)throw std::runtime_error("Cannot read presentation capture");
+        for(UINT y=0;y<b.GetHeight();++y)std::memcpy(out.data()+std::size_t(y)*b.GetWidth(),static_cast<const std::uint8_t*>(data.Scan0)+std::size_t(y)*data.Stride,b.GetWidth()*4);
+        b.UnlockBits(&data);for(auto& p:out)p&=0xffffffU;return out;
+    };
+    const auto save=[&](Gdiplus::Bitmap& b,const std::string& name){
+        UINT count=0,size=0;Gdiplus::GetImageEncodersSize(&count,&size);std::vector<std::uint8_t> data(size);
+        auto codecs=reinterpret_cast<Gdiplus::ImageCodecInfo*>(data.data());Gdiplus::GetImageEncoders(count,size,codecs);
+        for(UINT i=0;i<count;++i)if(wcscmp(codecs[i].MimeType,L"image/png")==0){b.Save((directory/(name+".png")).c_str(),&codecs[i].Clsid,nullptr);return;}
+    };
+    struct Config {std::string name;int w,h;std::vector<std::pair<std::string,std::string>> settings;bool expanded=true,debug=false;};
+    const std::vector<Config> configs{
+        {"original-640x384",640,384,{{"mode","original"}},false},
+        {"original-1920x1080",1920,1080,{{"mode","original"}},false},
+        {"4x3-1280x960",1280,960,{}},
+        {"16x9-1280x720",1280,720,{}},
+        {"16x9-1920x1080",1920,1080,{}},
+        {"16x9-1920x1080-auto-fit",1920,1080,{{"battle_zoom","fit"}}},
+        {"16x9-1920x1080-manual-4x",1920,1080,{{"battle_zoom","manual"},{"battle_scale","4"},{"field_zoom","manual"},{"field_scale","4"}}},
+        {"16x9-1920x1080-fractional-2.5x",1920,1080,{{"battle_zoom","fractional"},{"battle_fraction","2.5"},{"field_zoom","fractional"},{"field_fraction","2.5"}}},
+        {"16x9-1920x1080-ui-150",1920,1080,{{"ui_scale","150"}}},
+        {"16x9-1920x1080-ui-original",1920,1080,{{"ui_layout","original"}}},
+        {"4x3-viewport-on-1920x1080",1920,1080,{{"aspect","4:3"}}},
+        {"5x3-viewport-on-1920x1080",1920,1080,{{"aspect","5:3"}}},
+        {"16x9-2560x1440",2560,1440,{}},
+        {"16x9-1920x1080-field-zoom-1x",1920,1080,{{"field_zoom","manual"},{"field_scale","1"}}},
+        {"16x9-1920x1080-fixed-field",1920,1080,{},false},
+        {"debug-panels-960x736",960,736,{},true,true},
+    };
+    unsigned images=0;
+    for(const auto& c:configs) {
+        display.presentation=PresentationSettings{};DisplayFileState s;s.presentation=display.presentation;
+        for(const auto& [k,v]:c.settings)check(applyDisplaySetting(s,k,v),"setting "+k+"="+v);
+        display.presentation=s.presentation;display.expanded=c.expanded;display.debug=c.debug;
+        auto frameImage=render(c.w,c.h);save(*frameImage,c.name);++images;
+        check(stopped==stopBefore,c.name+" paints without a display stop");
+        if(display.presentation.mode==PresentationMode::original||c.debug)continue;
+        // Scene-only pass: exact source mapping of every physical pixel.
+        presentationSceneOnly=true;auto sceneImage=render(c.w,c.h);presentationSceneOnly=false;
+        const auto got=pixels(*sceneImage);const auto& l=*lastLayout;const auto& t=battle?l.battle:l.field;
+        auto native=renderGameScene(battle,battle?FieldRenderArea{}:FieldRenderArea{t.logical.x,t.logical.y,t.logical.width,t.logical.height});
+        const PixelRect source=battle?PixelRect{0,0,native.width,native.height}:t.logical;
+        bool exact=true,blackOutside=true;int checked=0;
+        const bool solid=battle&&(story->battleEnd.completed||story->battle.view().i32(0x6de8)==0);
+        for(int y=0;y<c.h;y+=3)for(int x=0;x<c.w;x+=3) {
+            const auto p=got[std::size_t(y)*c.w+x];
+            if(!t.clip.contains(x,y)){if(!solid&&!l.viewport.contains(x,y)&&p!=0)blackOutside=false;if(!solid&&l.viewport.contains(x,y)&&!t.clip.contains(x,y)&&p!=0)blackOutside=false;continue;}
+            if(!t.integer)continue; // fractional nearest-neighbour edges are GDI+'s choice
+            const auto sc=t.toScene(x+0.5,y+0.5);const int sx=int(std::floor(sc[0]))-source.x,sy=int(std::floor(sc[1]))-source.y;
+            if(sx<0||sy<0||sx>=native.width||sy>=native.height){exact=false;continue;}
+            const auto o=(std::size_t(sy)*native.width+sx)*4;
+            const std::uint32_t expected=std::uint32_t(native.rgba[o+2])<<16|std::uint32_t(native.rgba[o+1])<<8|native.rgba[o];
+            if(p!=expected)exact=false;++checked;
+        }
+        check(exact&&checked>0,c.name+" scene pixels are exact "+(t.integer?std::to_string(t.integerScale)+"x blocks":"fractional")+" ("+std::to_string(checked)+" samples)");
+        check(blackOutside,c.name+" unused presentation space is black");
+        if(!battle&&display.expanded&&t.integer) {
+            // Genuine expansion: the original frame keeps exactly the pixels of the native 640x384 render.
+            auto frame=renderGameScene(false,{0,0,640,384});bool same=true;
+            for(int y=0;y<384;y+=2)for(int x=0;x<640;x+=2){
+                const auto a=(std::size_t(y-t.logical.y)*native.width+(x-t.logical.x))*4,b=(std::size_t(y)*640+x)*4;
+                if(y<t.logical.y||x<t.logical.x||y>=t.logical.bottom()||x>=t.logical.right())continue;
+                if(native.rgba[a]!=frame.rgba[b]||native.rgba[a+1]!=frame.rgba[b+1]||native.rgba[a+2]!=frame.rgba[b+2])same=false;
+            }
+            check(same,c.name+" expanded raster preserves the original frame's pixels");
+        }
+    }
+    // UI independence: the same UI pixels under different scene zoom levels.
+    if(battle&&!story->battleEnd.completed&&battlePartyHudVisible(story->battle)) {
+        display.presentation=PresentationSettings{};display.expanded=true;display.debug=false;
+        std::vector<std::uint32_t> reference;PixelRect probe;
+        for(int z:{1,2,3,4,6}){display.presentation.battleZoom=BattleZoomMode::manual;display.presentation.battleScale=z;
+            auto b=render(1920,1080);const auto p=pixels(*b);const auto& u=lastLayout->overlay;const auto o=u.offset(UiAnchor::bottomRight);
+            probe={int(u.originX+(o[0]+184)*u.scale),int(u.originY+(o[1]+300)*u.scale),int(430*u.scale),int(70*u.scale)};
+            std::vector<std::uint32_t> region;for(int y=probe.y;y<probe.bottom();++y)for(int x=probe.x;x<probe.right();++x)region.push_back(p[std::size_t(y)*1920+x]);
+            if(reference.empty())reference=region;else check(region==reference,"Battle HUD pixels identical at battle zoom "+std::to_string(z)+"x");
+        }
+        display.presentation.battleZoom=BattleZoomMode::autoCover;
+        for(int percent:{50,100,150}){display.presentation.uiScalePercent=percent;render(1920,1080);
+            check(lastLayout->battle.integerScale==3,"Battle Auto Cover stays 3x at UI "+std::to_string(percent)+"%");}
+    }
+    if(!battle) {
+        display.presentation=PresentationSettings{};display.expanded=true;display.debug=false;
+        std::vector<double> scales;for(int z:{1,2,4}){display.presentation.fieldZoom=FieldZoomMode::manual;display.presentation.fieldScale=z;render(1920,1080);scales.push_back(lastLayout->overlay.scale);}
+        check(scales[0]==scales[1]&&scales[1]==scales[2],"UI scale is independent of field zoom");
+    }
+    display=saved;display.presentation=savedPresentation;
+    check(storyStateFingerprint(*story)==state&&story->frame==storyFrame&&journal.inputs.size()==inputs&&journal.ticks==ticksBefore&&stopped==stopBefore,
+        "Presentation changes never touch gameplay state, frame, journal or stop state");
+    std::cout<<"PRESENTATION_MATRIX images="<<images<<" mode="<<(battle?"battle":"field")<<" state="<<state<<" unchanged\n";
+}
 #include "../tests/menu_system_frontend_smoke.h"
 #include "../tests/row_menu_frontend_smoke.h"
 #include "../tests/ability_menu_frontend_smoke.h"
@@ -1490,7 +1602,7 @@ int wmain(int argc,wchar_t** argv) {
     int result=0;
     try {
         root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory,stateReport,debugSource,debugOutput;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
-        bool systemMenuSmoke=false,rowMenuSmoke=false,abilityMenuSmoke=false,jobMenuSmoke=false;std::filesystem::path menuTownSource,menuWorldSource,alternateTestAssets;int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;unsigned benchmarkFrames=0;
+        bool systemMenuSmoke=false,rowMenuSmoke=false,abilityMenuSmoke=false,jobMenuSmoke=false;std::filesystem::path menuTownSource,menuWorldSource,alternateTestAssets;int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;unsigned benchmarkFrames=0;std::optional<std::filesystem::path> presentationMatrixDirectory;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
             const std::wstring option=argv[i];
@@ -1512,6 +1624,7 @@ int wmain(int argc,wchar_t** argv) {
                 }
                 if(matched)continue;
             }
+            if(option==L"--presentation-matrix"){presentationMatrixDirectory=argv[i+1];continue;}
             if(option==L"--capture-directory"){captureDirectory=argv[i+1];continue;}
             if(option==L"--debug-source"){debugSource=argv[i+1];continue;}
             if(option==L"--create-debug-save"){debugOutput=argv[i+1];continue;}
@@ -1633,6 +1746,7 @@ int wmain(int argc,wchar_t** argv) {
                     <<" presentation="<<presentationModeName(display.presentation.mode)<<" battle="<<battleZoomName(display.presentation.battleZoom)<<" field="<<fieldZoomName(display.presentation.fieldZoom)<<" ui_allocations="<<presentationCache.allocations<<'\n';
             }
             snapshot(*output,outputWidth,outputHeight);
+            if(presentationMatrixDirectory)presentationMatrix(*presentationMatrixDirectory);
             if(stateReport){std::ofstream out(*stateReport);if(!out)throw std::runtime_error("Cannot write snapshot state report");writeStopReport(out);}
             if(story){
             std::cout<<"frame="<<frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration<<" awaiting_input="<<(scene->sentences.awaitingInput() || scene->message.active() || scene->nameInput.active)<<" awaiting_key="<<story->loop->awaitingKey()<<" sentence_enabled="<<scene->sentences.enabled()<<" message_mode="<<scene->message.words[FieldMessage::mode]<<" name_menu="<<scene->nameInput.active<<'\n';
@@ -1641,7 +1755,7 @@ int wmain(int argc,wchar_t** argv) {
         } else {
             if(stateReport)throw std::runtime_error("State report requires a developer snapshot");
             if(confirmTick || !keyTicks.empty() || !rightTicks.empty() || !downTicks.empty() || !upTicks.empty() || !leftTicks.empty() || !backTicks.empty() || !menuTicks.empty()) throw std::runtime_error("Input ticks are snapshot/test inputs; interactive mode uses key presses");
-            if(outputSize || benchmarkFrames)throw std::runtime_error("Snapshot dimensions/benchmark require --snapshot");
+            if(outputSize || benchmarkFrames || presentationMatrixDirectory)throw std::runtime_error("Snapshot dimensions/benchmark/presentation matrix require --snapshot");
             const auto instance=GetModuleHandleW(nullptr);WNDCLASSW type{};type.lpfnWndProc=windowProc;type.hInstance=instance;
             type.lpszClassName=L"FFSeraphNarration";type.hCursor=LoadCursor(nullptr,IDC_ARROW);
             if(!RegisterClassW(&type)) throw std::runtime_error("Window registration failed");

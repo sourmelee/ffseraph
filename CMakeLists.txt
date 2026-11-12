@@ -1270,4 +1270,14 @@ if(TARGET ffseraph_narration AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/
         --system-menu-test "${CMAKE_BINARY_DIR}/menu-system-frontend-156"
         --menu-town-source "${CMAKE_CURRENT_SOURCE_DIR}/reports/actor-frequency-arrival-155.ffs"
         --menu-world-source "${CMAKE_CURRENT_SOURCE_DIR}/reports/map-name-world-150.ffs")
+    # Adaptive presentation over real field and battle states: gameplay
+    # invariance, exact scene mapping, UI independence and comparison captures.
+    foreach(state field:tests/fixtures/pc_checkpoint_0_1_108_field.ffs battle:tests/fixtures/pc_checkpoint_0_1_100_attack.ffs)
+      string(REPLACE ":" ";" state_parts "${state}")
+      list(GET state_parts 0 state_name)
+      list(GET state_parts 1 state_file)
+      add_test(NAME presentation_matrix_${state_name} COMMAND ffseraph_narration "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb"
+          --test-checkpoint "${CMAKE_CURRENT_SOURCE_DIR}/${state_file}" --snapshot "${CMAKE_BINARY_DIR}/presentation-matrix-${state_name}.png"
+          --tick 0 --audio 0 --presentation-matrix "${CMAKE_BINARY_DIR}/presentation-matrix-${state_name}")
+    endforeach()
 endif()
