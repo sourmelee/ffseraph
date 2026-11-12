@@ -114,25 +114,27 @@ int main(int argc,char** argv){try{
                 std::cout<<"RANDOM_RASTER actors="<<image.actors.size()<<" slots=";for(auto slot:image.actors)std::cout<<slot<<',';
                 std::cout<<" native=";for(unsigned slot=0;slot<13;++slot)if(s.battle.actor(slot).u8(0))std::cout<<slot<<':'<<s.battle.actor(slot).i32(0x10)<<',';std::cout<<'\n';
                 check(image.actors==std::vector<unsigned>{5,6,7,8,0,1,3} && !s.battle.actor(2).u8(0),"Actual gapped three-party/four-monster raster owners");rendered=true;}
+            // Live battle (0.1.220 destination anchors): victory and everything after it come 12 frames
+            // earlier than 0.1.219 (9052); the archived 0.1.100-0.1.107 checkpoints above replay unchanged.
             if(s.battle.view().u8(0x6e0d) && s.battle.view().i32(0x6e18)==1)menuVisited=true;
             const bool confirm=s.battleGame.current==4 && ((s.battle.view().u8(0x6e0d) && s.battle.view().i32(0x6e30)<=0) || s.battle.view().u8(0x38)) && i%2==0;
             const auto life=s.lifecycle.size();std::array<int,13> hpBefore;for(unsigned slot=0;slot<13;++slot)hpBefore[slot]=s.battle.actor(slot).i32(0x30);
             check(!tick(confirm?0x100000U:0U,confirm).service,"Unhandled random battle service");
             for(auto n=life;n<s.lifecycle.size();++n) {
                 if(s.lifecycle[n].phase=="BattleScaduleMain.CheckBattleEnd.ended") {
-                    ++victoryChecks;check(s.frame==9052&&s.battle.view().i32(0x6dfc)==3&&!s.battle.view().u8(0x6e0c)&&!s.battle.view().u8(0x6e0d),"Victory must close the actual command menu and enter phase3");
+                    ++victoryChecks;check(s.frame==9040&&s.battle.view().i32(0x6dfc)==3&&!s.battle.view().u8(0x6e0c)&&!s.battle.view().u8(0x6e0d),"Victory must close the actual command menu and enter phase3");
                     for(const auto& l:s.battleScene.subLists)check(l->buttons.empty(),"Victory retained command-list strings");
                     for(unsigned slot=0;slot<5;++slot)check(!s.battle.actor(slot).u8(0x834)&&!s.battle.actor(slot).u8(0x505),"Victory must hide every original party status display");
                 }
                 if(s.lifecycle[n].phase=="BattleScadule.BattleScaduleWin"&&s.battle.view().i32(0x6e00)==1) {
-                    ++victoryEntries;check(s.frame==9053&&s.scene.soundReservation&&s.scene.soundReservation->id==0x25&&!s.scene.soundReservation->restart.has_value()&&s.battle.view().i32(0x6e00)==1&&(s.battle.view().u32(0x7df4)&6U)==6U&&s.battle.view().i32(0x7df8)==10,"Original victory fanfare and movement/countdown waits");
+                    ++victoryEntries;check(s.frame==9041&&s.scene.soundReservation&&s.scene.soundReservation->id==0x25&&!s.scene.soundReservation->restart.has_value()&&s.battle.view().i32(0x6e00)==1&&(s.battle.view().u32(0x7df4)&6U)==6U&&s.battle.view().i32(0x7df8)==10,"Original victory fanfare and movement/countdown waits");
                     StoryCheckpoint entry;entry.assets=assets;entry.layout=10;entry.state=storyStateFingerprint(s);entry.frame=s.frame;entry.map=s.mapId;entry.generation=s.mapGeneration;entry.journal=journal;
                     StoryReplay replay(entry,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}auto restored=replay.take();
                     check(restored->battle.words==s.battle.words&&restored->scene.soundReservation&&restored->scene.soundReservation->id==0x25,"Victory wait checkpoint must reconstruct the actual fanfare reservation");
                     for(unsigned slot:{0U,1U,3U})check(restored->battleModels[slot].placement.current==s.battleModels[slot].placement.current&&restored->battleModels[slot].placement.home==s.battleModels[slot].placement.home,"Victory wait checkpoint must reconstruct original home movement");
                 }
                 if(s.lifecycle[n].phase=="BattleScaduleWin.prepareRewards") {
-                    ++rewardPreparations;check(s.frame==9064&&s.battle.view().i32(0x6e00)==2&&s.scene.money->wallets==std::array<int,2>{308,0},"Original reward preparation must grant8 gil at phase1 exactly once");
+                    ++rewardPreparations;check(s.frame==9052&&s.battle.view().i32(0x6e00)==2&&s.scene.money->wallets==std::array<int,2>{308,0},"Original reward preparation must grant8 gil at phase1 exactly once");
                     StoryCheckpoint prepared;prepared.assets=assets;prepared.layout=10;prepared.state=storyStateFingerprint(s);prepared.frame=s.frame;prepared.map=s.mapId;prepared.generation=s.mapGeneration;prepared.journal=journal;
                     StoryReplay replay(prepared,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}auto restored=replay.take();
                     check(restored->battle.words==s.battle.words&&restored->scene.money->wallets==s.scene.money->wallets,"Post-gil checkpoint must reconstruct the transaction once");
@@ -165,7 +167,7 @@ int main(int argc,char** argv){try{
     const auto& a=s.actors->at(0);
     std::cout<<"RANDOM_WALK frame="<<s.frame<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" cell="<<a[FieldActor::x]<<','<<a[FieldActor::y]<<" steps="<<steps<<" RNG="<<s.randomDraws<<" game="<<s.battleGame.current<<" formation="<<s.battle.at(0x7dc4)<<" boundary="<<boundary<<'\n';
     std::cout<<"RANDOM_COVERAGE rendered="<<rendered<<" command_menu="<<menuVisited<<" flash_rasters="<<flashRasters<<" particle_rasters="<<particleRasters<<" poison_ticks="<<poisonTicks<<'\n';
-    check(rendered&&menuVisited&&flashRasters>=6&&battleRasters>1000&&variantRasters>0&&dianaMotions==1&&s.frame==9115&&s.randomDraws==930&&boundary.empty()&&returnedReady(),"Diana animation, results and ordinary field return must finish");
+    check(rendered&&menuVisited&&flashRasters>=6&&battleRasters>1000&&variantRasters>0&&dianaMotions==1&&s.frame==9103&&s.randomDraws==930&&boundary.empty()&&returnedReady(),"Diana animation, results and ordinary field return must finish");
     check(victoryChecks==1&&victoryEntries==1&&rewardPreparations==1&&s.battleEnd.completed&&s.battleSceneEnd.completed&&s.fieldScene.initialized&&!s.fieldSceneReleased&&s.battleGame.current==3,"Original battle and field lifecycle must finish once");
     check(s.battle.actor(0).i32(0x30)==53&&s.battle.actor(1).i32(0x30)==25&&s.battle.actor(3).i32(0x30)==61&&s.battle.actor(1).u32(0xb4)==1,"Return must preserve actual HP and Diana Poison");
     check(s.battleEffects.bindings.empty()&&s.scene.effects->objectPool.used.empty()&&s.scene.effects->controllerPool.used.empty(),"Battle effect/model owners must be released");

@@ -15,11 +15,11 @@ int main(int argc,char** argv){try{
     check(argc==3||argc==4,"Expected retail assets, archived captures and optional output folder");const std::filesystem::path root=argv[1],reports=argv[2],out=argc==4?argv[3]:"";
     const auto assets=storyAssetFingerprint(root);const auto old=readStoryCheckpoint(reports/"field-queries-stop-114.ffs"),prefix=readStoryCheckpoint(reports/"field-queries-before-114.ffs");
     check(old.runtime=="0.1.114"&&old.state==8284556021904492326ULL&&prefix.state==9607971858667836683ULL&&old.seed==1397051970,"Independent114 gate captures");
-    auto restore=[&](const StoryCheckpoint& c){StoryReplay replay(c,assets,10,root,[&](auto& s){configure(s,root);});while(!replay.step()){}return replay.take();};
+    StoryJournal upgraded;auto restore=[&](const StoryCheckpoint& c){StoryReplay replay(c,assets,10,root,[&](auto& s){configure(s,root);});while(!replay.step()){}upgraded=replay.checkpoint().journal;return replay.take();};
     auto s=restore(old);check(storyStateFingerprint(*s)==prefix.state&&s->frame==5423&&s->mapId==400&&s->mapGeneration==13,"Failed tick must validate, then rebuild original successful prefix");
     auto copy=restore(prefix);check(storyStateFingerprint(*copy)==prefix.state,"Independent successful-prefix replay");
     auto wrong=old;wrong.state^=1;bool rejected=false;try{restore(wrong);}catch(const std::exception&){rejected=true;}check(rejected,"Altered partial state must reject");
-    StoryJournal journal=prefix.journal;const auto event=std::find_if(s->local.begin(),s->local.end(),[](const auto& e){return e.id()==3;});check(event!=s->local.end()&&event->commands.at(11).sourceOffset==8700,"Reported castle packet owner");
+    StoryJournal journal=upgraded;const auto event=std::find_if(s->local.begin(),s->local.end(),[](const auto& e){return e.id()==3;});check(event!=s->local.end()&&event->commands.at(11).sourceOffset==8700,"Reported castle packet owner");
     std::cout<<"CASTLE_PACKET ";for(auto b:event->commands.at(11).bytes)std::cout<<std::hex<<int(b)<<' ';std::cout<<std::dec<<'\n';
     unsigned queries=0;bool gate=false;const auto provider=s->banks.eventReference;
     s->banks.eventReference=[&](const FieldBanks& read,int id,int type,int index){const auto before=storyStateFingerprint(*s);const int value=provider(read,id,type,index);check(storyStateFingerprint(*s)==before,"Live event query mutated its owners");++queries;

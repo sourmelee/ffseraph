@@ -452,7 +452,9 @@ int main(int argc,char** argv) {
         animData.data[90]=1; put(68,0xffffffffU);
         rejects([&]{battleAnimation(animData,0,0);},"overflowing keyframe index refused");
         put(68,0); put(76,2);
-        rejects([&]{battleAnimation(animData,0,0);},"loop span cannot cross subsection boundary");
+        // 0.1.215 (SetAnimeData): loops read past their subsection; only the record bounds them.
+        check(battleAnimation(animData,0,0).sequences[0].loops.size()==1,"loop span may cross its subsection inside the record");
+        put(76,100000);rejects([&]{battleAnimation(animData,0,0);},"loop span cannot leave the record");
         put(76,0); put(32,63);
         rejects([&]{battleAnimation(animData,0,0);},"descending animation subsection refused");
         Bytes formData{{1,0,0,0,8,0,0,0,0,4,0,16,1,3,232,1,0,48,255,236,0,116,0,0,0,0,0,0}};

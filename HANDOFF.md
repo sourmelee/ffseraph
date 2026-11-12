@@ -1,31 +1,87 @@
 # FFSeraph next-session handoff
 
-## Current 0.1.221 — member switching + default ACTION target; 0.1.220 Windows full set read
+## START HERE — state on 2026-11-12 (Claude, for Sol / Astra)
+
+**Version 0.1.221 on main.** Gameplay work since 0.1.217: original effect
+anchors adopted (0.1.220), random actor turns + party lineup (0.1.219),
+battle member switching and BSC ACTION default targets (0.1.221).
+
+**Test suite:** the 0.1.220 Windows full set (315 tests) had 25 failures. All
+25 now pass on Windows (`Claude outputs/rerun-25-log.txt`, `rerun-7-log.txt`).
+**Full Windows set with every fix in: 315/315 pass** (13:11–13:55 local,
+`Claude outputs/full-log.txt`). This is the green baseline.
+What the 25 were and how each was settled (no gameplay code changed for any
+of them except the frontend crash):
+
+| Group | Tests | Cause | Fix |
+|---|---|---|---|
+| Frontend crashes (6) | title_frontend_windows, system/ability/job/row_menu_frontend, presentation_matrix_battle | `presentationCache` (static, owns GDI+ Bitmap/Graphics, added by the adaptive-presentation merge) destroyed after `GdiplusShutdown` → access violation at exit, after all checks had passed | `presentationCache.reset()` before both `GdiplusShutdown` calls in `narration_preview.cpp`. A crash reporter now prints exception code + module RVAs; resolve with `build/Release/ffseraph_narration.map` (`/MAP` linker flag added) |
+| Journal markers lost (8) | field_items/equipment/magic/queries/queued_jumps/walking_poison/actor_appearance live stories, automatic_story_capture | Harness copied `source.journal`/`prefix.journal` instead of the replay's upgraded journal, dropping the 0.1.220 `battleEffectAnchorProfile` markers → "Save could not reproduce its checkpoint" | Restore lambdas keep `upgraded=replay.checkpoint().journal`; continuations use it. **Any new harness must do the same.** (`field_menu_story_tests` deliberately keeps `source.journal`: it checks the archived suffix.) |
+| Anchor timing goldens (6) | battle_controls/player_action/menu/end/counter_miss live stories, random_encounter | 0.1.220 removed the knockback slide → menu 2 frames, Sol's action 4, battle end 8–14 frames earlier | Frame numbers / input frames shifted; HP, RNG, script cursor/instructions, outcomes verified identical before updating (comment in each test) |
+| Stale expectations (5) | ailment_magic (Curse 96/350 joined the family in c427026), field_party_join (op 0x17 owned since 0.1.219), field_screen_filter (surround is filtered since 3c1490a), reconstruction (0.1.215 loop bound is the record), battle_execution_sweep (summon Sylph has no record effect; completes since 0.1.212) | Tests not updated with the behaviour change | Expectations updated with a comment naming the commit |
+
+### General assessment (honest, 2026-11-12)
+
+Strengths
+- Fail-loud design: ~1,500 explicit `Unsupported` stops instead of guesses;
+  each stop names its missing owner. This is why playtests produce actionable
+  reports (e.g. the Map 1803 stops).
+- Evidence discipline: gameplay changes cite decompile lines / ARM runs /
+  FFOracle; FFOracle (`Python/ffd/battle/*.py`) matched both 0.1.221 fixes line
+  for line — check it first, it often already has the answer.
+- Save compatibility: every archived checkpoint since 0.1.97 still replays.
+- Large regression net: 315 CTest entries (262 test sources, ~2.7 MB).
+
+Risks / debt (ordered by how much they cost us)
+1. **Windows full set is not run per merge.** The presentation branch merged
+   untested on Windows and broke 6 tests; 25 failures accumulated unseen.
+   Rule: run `Claude outputs/Test full set (logged).cmd` (~75 min) before any
+   merge to main and after any timing-affecting change.
+2. **Exact-frame goldens are brittle.** One timing change (anchors) needed
+   manual re-derivation in 6 tests. New tests should schedule inputs relative
+   to observed events (menu open, phase change) like `random_encounter` does,
+   and assert outcomes (HP/RNG/script) separately from frame counts.
+3. **Compatibility layer keeps growing**: 13 `*Compatibility_` flags, 108
+   `legacyBoundaryValidation_` uses, 55 `retain*` flags, and the accepted
+   runtime list is 123 string literals written twice in `story_save.cpp`.
+   Replace the lists with a parsed version range; consider a cut-off (e.g.
+   migrate fixtures older than 0.1.150 to fresh captures) before it gets
+   worse.
+4. **Harness duplication**: 22 `*_live_helpers.h` and 23 `struct Session`
+   copies. The journal bug above had to be fixed file by file. A shared
+   `tests/story_session.h` (restore → upgraded journal → tick → checkpoint)
+   would prevent the next one.
+5. **Code density**: lines up to ~1,050 chars (321 lines > 200 chars),
+   `field_story.cpp` 2.1k lines / `narration_preview.cpp` 1.8k lines of dense
+   code. Hard to review and to merge. Do not reformat wholesale (merge noise),
+   but split new work into separate files.
+6. **HANDOFF.md is ~7k lines.** Everything below this section is history;
+   read only the newest version sections you need.
+7. **Repository hygiene on the Cowork mount**: git cannot delete there, so
+   `.git` holds hundreds of `tmp_obj_*` files and ~29 `.git/stale-*` lock
+   files. Harmless, but Jack should run `git gc --prune=now` and delete
+   `.git/stale-*` from his own shell occasionally.
+8. MSVC warnings are low (23; mostly C4244 conversions) — keep it that way.
+
+Open items / next steps
+- `field_party_join_contracts` still reports "87 opcode-0x14/0x17 records
+  remain pending": the frozen oracle vectors for 0x17 can now verify 0.1.219's
+  SetPartyLineup — cheap HIGH-confidence check.
+- Party-side BSC ACTION without TARGET still stops (only the monster side was
+  needed); FFOracle `bsc_set_action` covers it when a playtest reaches it.
+- Jack's Map 1803 battles should be replayed in game to confirm 0.1.221.
+- Linux scratch harness (`~/sbuild`, not in the repo) has no header
+  dependencies: after a header change, delete the objects that include it
+  (a stale `story_capture.o` caused a false failure today).
+
+## Current 0.1.221 — member switching + default ACTION target
 
 Two Map 1803 stops fixed (see CHANGELOG 0.1.221): Left/Right on the battle
 command list passes the menu on (BattleMenuExec key 0x82), and a BSC ACTION
 without TARGET picks its target from the record's target byte (Killer Mantis).
 Both follow FFOracle exactly. Windows build of 0.1.221 not yet run.
 
-**0.1.220 Windows full set (finished 10:07 local, `Claude outputs/full-log.txt`):
-290/315 pass, 25 fail — not yet classified.**
-- SegFault (6): `title_frontend_windows`, system/ability/job/row_menu_frontend,
-  `presentation_matrix_battle` — suspect the adaptive-presentation merge
-  (never run on Windows; see below).
-- Battle live stories: `battle_menu_live_story` ("Actual formation monitor
-  continued through readiness"), `battle_controls_live_story` and
-  `battle_player_action_live_story` ("Source creates rows before the next
-  enable refresh"), `battle_end_live_story` ("Fade starts in same BattleMain
-  frame"), `battle_counter_miss_live_story` ("Actual automatic Counter miss
-  provenance changed") — likely anchor-timing goldens; verify outcomes before
-  updating (Jack approved timing-only updates).
-- Field live stories: `field_magic`, `field_actor_appearance`, `field_equipment`,
-  `field_queued_jumps`, `field_walking_poison`, `field_items`, `field_queries`,
-  `random_encounter`, `ailment_magic` (`ailment_magic` was already failing).
-- Others: `battle_execution_sweep`, `automatic_story_capture_contracts`,
-  `field_screen_filter_contracts`, `field_party_join_contracts`,
-  `reconstruction_contracts`.
-Read each failure's message in the log before acting.
+The 0.1.220 full-set failures listed here originally are resolved — see START HERE.
 
 ## Current 0.1.220 — anchors adopted; Windows full set pending (read me first)
 

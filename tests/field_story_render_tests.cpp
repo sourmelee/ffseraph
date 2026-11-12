@@ -67,7 +67,9 @@ void filterPixels() {
     require(shade(image,320,192)==255 && shade(image,10,10)<shade(image,160,192),"Vignette shades the edge and preserves its transparent center");
     auto cropped=canvas(40,20);
     drawFieldScreenFilter(cropped,f,{-20,-10,40,20});
-    require(shade(cropped,0,0)==255 && shade(cropped,39,19)==shade(image,19,9),"Vignette uses viewport coordinates and clips the debug surround");
+    // Since 3c1490a (adaptive presentation) the surround outside the original 640x384 frame takes the
+    // rim colour instead of staying unfiltered; pixels inside the frame are unchanged.
+    require(shade(cropped,0,0)<255 && shade(cropped,39,19)==shade(image,19,9),"Vignette uses viewport coordinates and continues over the surround");
     f.kind=1;f.strengthBits=0x3f000000;
     image=canvas(640,384);
     drawFieldScreenFilter(image,f,{});

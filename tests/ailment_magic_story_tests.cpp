@@ -46,7 +46,8 @@ int main(int argc,char** argv){try{std::cout<<std::unitbuf;check(argc==4||argc==
     auto bad=stopped;bad.state^=1;bool rejected=false;try{Session invalid(bad,root,out);}catch(const std::exception&){rejected=true;}check(rejected,"Tampered old Silence rejected");
     std::vector<int> admitted;for(const auto& [id,m]:old.s->battlePersistent.magic)if(battleAilmentMagicFamily(m.view()))admitted.push_back(id);
     std::cout<<"ADMITTED";for(int id:admitted)std::cout<<' '<<id;std::cout<<'\n';
-    check(admitted==std::vector<int>({3,5,20,28,374,429}),"Exact admitted retail basic ailment/cure records");
+    // 96 and 350 (Curse, category 7) joined the family with c427026 (Curse via the shared status owner).
+    check(admitted==std::vector<int>({3,5,20,28,96,350,374,429}),"Exact admitted retail basic ailment/cure records");
     std::vector<Cast> casts;casts.push_back(cast(old,5,1,"ailment-magic-silence-130",true));expectStatus(old,1,8,true);icon(old,1);silenceMenu(old,true);
     casts.push_back(cast(old,20,1,"ailment-magic-esuna-130"));expectStatus(old,1,8,false);silenceMenu(old,false);
     unsigned field=0;field=victory(old);if(!smoke)old.verify();unsigned replays=smoke?0:unsigned(old.saved.size());

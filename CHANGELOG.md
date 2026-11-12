@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — Windows full-set repair (no gameplay change)
+
+- Frontend tests no longer crash at exit: `presentationCache` (GDI+ objects)
+  is released before `GdiplusShutdown`. Fixes title/system/ability/job/row menu
+  frontends and `presentation_matrix_battle`.
+- `ffseraph_narration` prints an exception code and module-relative stack on an
+  unhandled crash; MSVC builds write `ffseraph_narration.map` to resolve it.
+- Story test harnesses continue from the replay's upgraded journal (keeps the
+  0.1.220 anchor-profile markers): 8 field/capture live stories.
+- Exact-frame goldens shifted for the 0.1.220 anchors (outcomes verified
+  identical): battle controls/player action/menu/end/counter-miss, random
+  encounter.
+- Stale expectations updated: Curse in the ailment family, op 0x17 owned,
+  filtered screen surround, record-bounded animation loops, summon routes in
+  the execution sweep.
+- Windows full set: 315/315 pass (was 290/315 on 0.1.220).
+
 ## Unreleased — adaptive presentation, UI layout and gameplay zoom
 
 - Presentation is split into simulation, scene, physical and UI coordinates

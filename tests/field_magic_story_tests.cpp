@@ -21,9 +21,9 @@ void depletion(const FieldStoryRuntime& original,const std::filesystem::path& ro
 }
 int main(int argc,char** argv){try{
  std::cout<<std::unitbuf;check(argc==4,"Expected assets, reports and output folder");const std::filesystem::path root=argv[1],reports=argv[2],out=argv[3];const auto assets=storyAssetFingerprint(root);
- auto restore=[&](const StoryCheckpoint& c){StoryReplay r(c,assets,10,root,[&](auto& s){configure(s,root);});while(!r.step()){}return r.take();};
+ StoryJournal upgraded;auto restore=[&](const StoryCheckpoint& c){StoryReplay r(c,assets,10,root,[&](auto& s){configure(s,root);});while(!r.step()){}upgraded=r.checkpoint().journal;return r.take();};
  const auto previous=readStoryCheckpoint(reports/"field-items-list-119.ffs");auto old=restore(previous);check(storyStateFingerprint(*old)==previous.state&&old->fieldMenu.itemsEnabled&&!old->fieldMenu.magicEnabled,"Historical119 Items capability and full fingerprint");
- const auto source=readStoryCheckpoint(reports/"walking-poison-first-116.ffs");auto s=restore(source);StoryJournal journal=source.journal;
+ const auto source=readStoryCheckpoint(reports/"walking-poison-first-116.ffs");auto s=restore(source);StoryJournal journal=upgraded;
  auto tick=[&](unsigned key=0){StoryInput a;a.keys=key;a.confirm=key==0x100000;journal.append(a);check(!applyStoryInput(*s,a).service,"Unowned field service");};auto press=[&](unsigned key){tick(key);tick();};
  auto cp=[&]{StoryCheckpoint c;c.assets=assets;c.layout=10;c.seed=source.seed;c.frame=s->frame;c.map=s->mapId;c.generation=s->mapGeneration;c.state=storyStateFingerprint(*s);c.journal=journal;return c;};
  for(int i=0;i<30&&!s->canOpenFieldMenu();++i)tick();check(s->canOpenFieldMenu(),"Poisoned field must become controllable");

@@ -29,6 +29,8 @@
 #include "debug_profile.h"
 #include "story_capture.h"
 #include <sstream>
+#include <cstdio>
+#include <cwchar>
 #include "title_menu.h"
 #include <chrono>
 #include <ctime>
@@ -689,6 +691,7 @@ void menuKey(HWND window,WPARAM key) {
 // ---- Presentation (docs/PRESENTATION.md) ----------------------------------
 // Rendering reads the live owners only. Presentation settings are never part
 // of the journal, saves or replay fingerprints.
+// Owns GDI+ objects: wmain resets it before GdiplusShutdown (a static destructor after shutdown crashed every frontend test).
 GameLayers::Cache presentationCache;
 PresentationFrame presentationFrame; // reused physical frame (no per-frame reallocation at a fixed size)
 bool presentationSceneOnly=false; // presentation matrix: scene layer only
@@ -1596,7 +1599,23 @@ void presentationMatrix(const std::filesystem::path& directory) {
 #include "../tests/job_menu_frontend_smoke.h"
 
 }
+// Test diagnostics: an unhandled crash prints its exception code and module-relative return
+// addresses (resolve them with the linker map, build/Release/ffseraph_narration.map), so a CTest
+// "SegFault" carries a location instead of no output.
+static LONG WINAPI seraphCrashReport(EXCEPTION_POINTERS* e) {
+    const auto exe=reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr));
+    std::fprintf(stderr,"CRASH code=%08lx exe_rva=%llx%s",static_cast<unsigned long>(e->ExceptionRecord->ExceptionCode),
+        (unsigned long long)(reinterpret_cast<std::uintptr_t>(e->ExceptionRecord->ExceptionAddress)-exe),"\n");
+    void* frames[64];const auto n=CaptureStackBackTrace(0,64,frames,nullptr);
+    for(USHORT i=0;i<n;++i) {
+        HMODULE m=nullptr;GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,reinterpret_cast<LPCWSTR>(frames[i]),&m);
+        wchar_t name[MAX_PATH]{};if(m)GetModuleFileNameW(m,name,MAX_PATH);const wchar_t* base=wcsrchr(name,L'\\');
+        std::fprintf(stderr,"  #%02u %ls+%llx%s",unsigned(i),base?base+1:name,(unsigned long long)(reinterpret_cast<std::uintptr_t>(frames[i])-reinterpret_cast<std::uintptr_t>(m)),"\n");
+    }
+    std::fflush(stderr);return EXCEPTION_CONTINUE_SEARCH;
+}
 int wmain(int argc,wchar_t** argv) {
+    SetUnhandledExceptionFilter(seraphCrashReport);
     if(argc<2) {std::cout<<"ffseraph_narration <asset-directory> [--snapshot output.png --tick N] [--snapshot-width N --snapshot-height N] [--confirm-tick N] [--key-tick N] [--right-tick N] [--battle-view 0|1] [--audio 0|1] [--soundtrack original|chiptune] [--show-audio-options 0|1] [--screen title|load|options]\n";return 0;}
     Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) return 1;
@@ -1699,7 +1718,7 @@ int wmain(int argc,wchar_t** argv) {
             c.savedAt=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
             StoryReplay verify(c,c.assets,c.layout,root,configureStory);while(!verify.step()){}auto verified=verify.take();if(!verified->debugProfile||storyStateFingerprint(*verified)!=c.state)throw std::runtime_error("Debug preparation did not reproduce");
             writeStoryCheckpoint(*debugOutput,c);std::cout<<"DEBUG_SAVE Sol0 Nacht4 level30 frame="<<c.frame<<" map="<<c.map<<" generation="<<c.generation<<" layout="<<c.layout<<" state="<<c.state<<'\n';
-            format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();Gdiplus::GdiplusShutdown(token);return 0;
+            format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();presentationCache.reset();Gdiplus::GdiplusShutdown(token);return 0;
         }
         if(!output && !frontendDirectory && !captureDirectory){wchar_t executable[32768];const auto n=GetModuleFileNameW(nullptr,executable,32768);
             if(n && n<32768)captureDirectory=std::filesystem::path(executable).parent_path()/"reports"/"automatic-stops";}
@@ -1771,5 +1790,5 @@ int wmain(int argc,wchar_t** argv) {
             }
         }
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';result=1;}
-    automaticCapture.reset();audio.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();Gdiplus::GdiplusShutdown(token);return result;
+    automaticCapture.reset();audio.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();presentationCache.reset();Gdiplus::GdiplusShutdown(token);return result;
 }

@@ -192,6 +192,7 @@ Live live(const StoryCheckpoint& prefix,const std::filesystem::path& root,const 
     auto a=s.battle.actor(0);result.mpBefore=a.i32(0x38);result.cost=battleMagicCost(s.battlePersistent,a,s.battlePersistent.magic.at(spell).view());int previousMP=result.mpBefore;
     for(unsigned slot=0;slot<13;++slot){result.hpBefore[slot]=s.battle.actor(slot).i32(0x30);result.statusBefore[slot]=s.battle.actor(slot).u32(0xb4);result.rowBefore[slot]=s.battle.actor(slot).i32(0xa0);result.baseBefore[slot]=s.battle.actor(slot).i32(0x63c);}
     std::size_t history=s.battleEffects.history.size();const int expectedEffect=s.battlePersistent.magic.at(spell).view().i16(0x46)-1;
+    // Summons (Sylph 49) have no record effect (+0x46 == 0); their summon script plays one (0.1.212).
     const auto stem="live-spell-"+std::to_string(spell);session.save(stem+"-source");
     try{for(unsigned i=0;i<3000;++i){unsigned key=0;const auto v=s.battle.view();const auto owner=menuActor(s);
         if(i%2==0&&v.u8(0x6e0d)&&v.i32(0x6e30)<=0){
@@ -210,7 +211,7 @@ Live live(const StoryCheckpoint& prefix,const std::filesystem::path& root,const 
         if(result.parent){const int depth=a.i32(0x608);if(depth>=0&&depth<25){const int action=a.i32(0x508+32*unsigned(depth));result.actions.insert(action);result.child|=action==2||action==11||action==12||action==14;
                 if(action==14)if(const auto text=battleTopMessageText(s.battle)){result.libraHP|=text->find('/')!=std::string::npos;result.libraWeakness|=a.i32(0x510+32*unsigned(depth))==1&&text->find('/')==std::string::npos;}}
             for(unsigned slot=0;slot<5;++slot)result.healingQueued|=s.battle.actor(slot).i32(0xc8)>0;}
-        while(history<s.battleEffects.history.size()){const auto effect=s.battleEffects.history[history++];if(result.parent&&effect[0]==4&&effect[1]==expectedEffect&&!result.effect){result.effect=true;session.save(stem+"-effect");}}
+        while(history<s.battleEffects.history.size()){const auto effect=s.battleEffects.history[history++];if(result.parent&&effect[0]==4&&(effect[1]==expectedEffect||expectedEffect<0)&&!result.effect){result.effect=true;session.save(stem+"-effect");}}
         const int mp=a.i32(0x38);if(mp<previousMP)++result.charges;previousMP=mp;
         result.returned=result.parent&&!a.u8(0x504)&&a.i32(0x608)==-1;
         if(result.returned){result.status=result.child&&result.effect&&result.mpBefore-mp==result.cost&&result.charges==(result.cost>0?1:0)?"live-completed":"live-return-evidence-incomplete";session.save(stem+"-return");break;}
@@ -288,7 +289,9 @@ int main(int argc,char** argv){try{
     // New native boundaries are evidence, not fabricated success. Supported
     // early spells still have to finish when the actual encounter permits it.
     if(!entry.ready||!entry.reason.empty())return 2;
-    for(const auto& route:routes){const auto m=s.battlePersistent.magic.at(route.spell).view();const bool supported=route.spell<=3||battlePlainHPMagicFamily(m)||battleGroupHPMagicFamily(m)||battleStatusMagicFamily(m)||battleRegenMagicFamily(m)||battleBlueHPMagicFamily(m)||(battleControlMagicFamily(m)||battleSharedHPMagicFamily(m)||battleAilmentMagicFamily(m)||battleIncapacitationMagicFamily(m)||battleRevivalMagicFamily(m));
+    // A route that completes with its effect, cost and one charge passes whatever family it is in
+    // (summons such as Sylph 49 became supported in 0.1.212 without a family predicate here).
+    for(const auto& route:routes){if(route.status=="live-completed")continue;const auto m=s.battlePersistent.magic.at(route.spell).view();const bool supported=route.spell<=3||battlePlainHPMagicFamily(m)||battleGroupHPMagicFamily(m)||battleStatusMagicFamily(m)||battleRegenMagicFamily(m)||battleBlueHPMagicFamily(m)||(battleControlMagicFamily(m)||battleSharedHPMagicFamily(m)||battleAilmentMagicFamily(m)||battleIncapacitationMagicFamily(m)||battleRevivalMagicFamily(m));
         if(supported&&route.status!="live-completed")return 3;
         if(!supported&&(route.status!="live-action-boundary"||route.reason.find("Spell "+std::to_string(route.spell)+" execution requires its native family owner")==std::string::npos||route.mpAfter!=route.mpBefore))return 4;}
     return 0;

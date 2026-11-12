@@ -36,7 +36,7 @@ void consumables(const FieldStoryRuntime& original,const std::filesystem::path& 
 }
 int main(int argc,char** argv){try{
  std::cout<<std::unitbuf;check(argc==4,"Expected assets, checkpoint and output directory");const std::filesystem::path root=argv[1],out=argv[3];const auto source=readStoryCheckpoint(argv[2]);
- auto restore=[&](const StoryCheckpoint& c){StoryReplay r(c,c.assets,10,root,[&](auto& s){configure(s,root);});while(!r.step()){}return r.take();};auto s=restore(source);check(s->canOpenFieldMenu(),"Original returned field must be menu ready");StoryJournal journal=source.journal;
+ StoryJournal upgraded;auto restore=[&](const StoryCheckpoint& c){StoryReplay r(c,c.assets,10,root,[&](auto& s){configure(s,root);});while(!r.step()){}upgraded=r.checkpoint().journal;return r.take();};auto s=restore(source);check(s->canOpenFieldMenu(),"Original returned field must be menu ready");StoryJournal journal=upgraded;
  auto cp=[&]{StoryCheckpoint c;c.assets=source.assets;c.layout=10;c.seed=source.seed;c.frame=s->frame;c.map=s->mapId;c.generation=s->mapGeneration;c.state=storyStateFingerprint(*s);c.journal=journal;return c;};
  auto tick=[&](unsigned key=0){StoryInput a;a.keys=key;a.confirm=key==0x100000;journal.append(a);check(!applyStoryInput(*s,a).service,"Unhandled field service");};auto press=[&](unsigned key){tick(key);tick();};
  StoryInput open;open.kind=StoryInput::Kind::fieldMenuItems;journal.append(open);applyStoryInput(*s,open);for(unsigned i=0;i<30&&(!s->fieldMenu.active()||s->fieldMenu.state.view().i32(4)!=1);++i)tick();check(s->fieldMenu.active(),"Menu must open");

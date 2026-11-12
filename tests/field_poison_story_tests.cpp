@@ -13,10 +13,10 @@ unsigned poisonEvents(const FieldStoryRuntime& s){return unsigned(std::count_if(
 int main(int argc,char** argv){try{
  check(argc==3||argc==4,"Expected assets, reports and optional output folder");const std::filesystem::path root=argv[1],reports=argv[2],out=argc==4?argv[3]:"";const auto assets=storyAssetFingerprint(root);
  const auto old=readStoryCheckpoint(reports/"walking-poison-stop-115.ffs"),prefix=readStoryCheckpoint(reports/"walking-poison-before-115.ffs");check(old.state==14337237468567845894ULL&&prefix.state==3717699080344846890ULL,"Original115 Poison failed/prefix images");
- auto restore=[&](const StoryCheckpoint& c){StoryReplay load(c,assets,10,root,[&](auto& s){configure(s,root);});while(!load.step()){}return load.take();};
+ StoryJournal upgraded;auto restore=[&](const StoryCheckpoint& c){StoryReplay load(c,assets,10,root,[&](auto& s){configure(s,root);});while(!load.step()){}upgraded=load.checkpoint().journal;return load.take();};
  auto s=restore(old);check(s->frame==9147&&storyStateFingerprint(*s)==prefix.state&&!s->retainedBoundary,"Exact failed tick validated before prefix rebuild");
  auto bad=old;bad.state^=1;bool rejected=false;try{restore(bad);}catch(const std::exception&){rejected=true;}check(rejected,"Altered historical Poison partial must reject");
- StoryJournal journal=prefix.journal;auto tick=[&](unsigned key=0){StoryInput a;a.keys=key;a.confirm=key==0x100000;journal.append(a);check(!applyStoryInput(*s,a).service,"Poison continuation reached an unhandled service");};
+ StoryJournal journal=upgraded;auto tick=[&](unsigned key=0){StoryInput a;a.keys=key;a.confirm=key==0x100000;journal.append(a);check(!applyStoryInput(*s,a).service,"Poison continuation reached an unhandled service");};
  auto cp=[&]{StoryCheckpoint c;c.seed=prefix.seed;c.assets=assets;c.layout=10;c.frame=s->frame;c.map=s->mapId;c.generation=s->mapGeneration;c.state=storyStateFingerprint(*s);c.journal=journal;c.boundary=s->retainedBoundary.value_or("");return c;};
  const auto members=s->battlePersistent.members;const auto rng=s->randomDraws;const auto constants=Bytes::load(root/"field_constant.dat");const int divisor=constants.u8(0x83);tick(0x40000);
  check(s->frame==9148&&s->mapId==1&&s->mapGeneration==13&&poisonEvents(*s)==1,"Actual poisoned step must complete once");unsigned affected=0;

@@ -18,8 +18,8 @@ int main(int argc,char** argv){try{
     auto configure=[&](FieldStoryRuntime& s){auto* owner=&s;const auto width=[](const std::string& text){return int(text.size())*10;};s.fieldStringWidth=width;
         s.scene.sentenceLayout=[owner,&messages,width](int id,int w){return sentenceLines(fieldNameText(messages.records.at(id).text,owner->names),w,width);};
         s.scene.messageLayout=[owner,&messages,width](int bank,int id,int w){check(bank==0,"Capture message bank");const auto& m=messages.records.at(id);return FieldMessageContent{sentenceLines(fieldNameText(m.text,owner->names),w,width),fieldNameText(m.speaker,owner->names)};};};
-    auto restore=[&](const StoryCheckpoint& c){StoryReplay replay(c,assets,10,root,configure);while(!replay.step()){}return replay.take();};
-    const auto old=readStoryCheckpoint(fixtures/"pc_checkpoint_0_1_109_menu.ffs");check(old.runtime=="0.1.109","Exact109 source checkpoint");auto s=restore(old);StoryJournal journal=old.journal;
+    StoryJournal upgraded;auto restore=[&](const StoryCheckpoint& c){StoryReplay replay(c,assets,10,root,configure);while(!replay.step()){}upgraded=replay.checkpoint().journal;return replay.take();};
+    const auto old=readStoryCheckpoint(fixtures/"pc_checkpoint_0_1_109_menu.ffs");check(old.runtime=="0.1.109","Exact109 source checkpoint");auto s=restore(old);StoryJournal journal=upgraded;
     check(storyStateFingerprint(*s)==old.state&&s->fieldMenu.active(),"109 active-menu replay must remain unchanged");
     auto config=[&](const char* name,unsigned interval=1){StoryCaptureConfig c;c.directory=dir/name;c.assets=root;c.layout=10;c.knownAssets=assets;c.interval=interval;return c;};
     auto c=config("bounded");std::uint64_t before=0;std::filesystem::path report;
@@ -70,7 +70,7 @@ int main(int argc,char** argv){try{
         try{StoryCapture capture(bad);}catch(const std::exception&){rejected=true;}check(rejected&&!std::filesystem::exists(bad.directory),"Capture must stay outside game assets");
     }
     {
-        const auto source=readStoryCheckpoint(fixtures/"pc_checkpoint_0_1_108_field.ffs");auto live=restore(source);StoryJournal inputs=source.journal;auto cfg=config("actual-poison",900);
+        const auto source=readStoryCheckpoint(fixtures/"pc_checkpoint_0_1_108_field.ffs");auto live=restore(source);StoryJournal inputs=upgraded;auto cfg=config("actual-poison",900);
         StoryCapture capture(cfg);capture.startSession(*live,inputs,source.seed);StoryInput a;a.keys=0x40000;capture.attempting(a);inputs.append(a);
         check(!applyStoryInput(*live,a).service&&!live->retainedBoundary,"Implemented walking Poison must complete its real step");
         const auto after=storyStateFingerprint(*live);capture.succeeded(*live,inputs);

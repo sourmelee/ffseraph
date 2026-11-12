@@ -89,9 +89,11 @@ void truncatedAndUnsupportedPackets() {
         try{vm.step(banks);}catch(const std::exception&){refused=true;}
         require(refused && vm.location().block==0 && !vm.service() && vm.scriptWork()==before,"Truncated party-member packet changed PC or scratch");
     }
-    for(const auto& pending:std::vector<std::vector<std::uint8_t>>{{0x14,1,3},{0x17,0,0,1,0,2,0,3,0,4,0}}) {
-        FieldMachine vm({event(pending)},10);bool refused=false;try{vm.step(banks);}catch(const Unsupported&){refused=true;}
+    {   // 0x14 is still unowned; 0x17 SetPartyLineup is owned since 0.1.219 and must reach its service.
+        FieldMachine vm({event({0x14,1,3})},10);bool refused=false;try{vm.step(banks);}catch(const Unsupported&){refused=true;}
         require(refused && vm.location().block==0,"Unimplemented party-table family was acknowledged");
+        FieldMachine lineup({event({0x17,0,0,1,0,2,0,3,0,4,0})},10);lineup.step(banks);
+        require(lineup.service() && lineup.service()->opcode==0x17 && lineup.location().block==0,"Owned SetPartyLineup did not request its service");
     }
 }
 void dispatcherAndInactiveSide() {
