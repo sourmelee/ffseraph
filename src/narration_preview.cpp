@@ -1544,15 +1544,16 @@ void presentationMatrix(const std::filesystem::path& directory) {
         const bool solid=battle&&(story->battleEnd.completed||story->battle.view().i32(0x6de8)==0);
         for(int y=0;y<c.h;y+=3)for(int x=0;x<c.w;x+=3) {
             const auto p=got[std::size_t(y)*c.w+x];
-            if(!t.clip.contains(x,y)){if(!solid&&!l.viewport.contains(x,y)&&p!=0)blackOutside=false;if(!solid&&l.viewport.contains(x,y)&&!t.clip.contains(x,y)&&p!=0)blackOutside=false;continue;}
-            if(!t.integer)continue; // fractional nearest-neighbour edges are GDI+'s choice
+            // Outside the scene clip, or inside it but beyond the source (Fit
+            // letterbox, undersized Manual): unused space must stay black.
+            if(!t.clip.contains(x,y)){if(!solid&&p!=0)blackOutside=false;continue;}
             const auto sc=t.toScene(x+0.5,y+0.5);const int sx=int(std::floor(sc[0]))-source.x,sy=int(std::floor(sc[1]))-source.y;
-            if(sx<0||sy<0||sx>=native.width||sy>=native.height){exact=false;continue;}
+            if(sx<0||sy<0||sx>=native.width||sy>=native.height){if(!solid&&p!=0)blackOutside=false;continue;}
             const auto o=(std::size_t(sy)*native.width+sx)*4;
             const std::uint32_t expected=std::uint32_t(native.rgba[o+2])<<16|std::uint32_t(native.rgba[o+1])<<8|native.rgba[o];
             if(p!=expected)exact=false;++checked;
         }
-        check(exact&&checked>0,c.name+" scene pixels are exact "+(t.integer?std::to_string(t.integerScale)+"x blocks":"fractional")+" ("+std::to_string(checked)+" samples)");
+        check(exact&&checked>0,c.name+" scene pixels are exact "+(t.integer?std::to_string(t.integerScale)+"x blocks":"pixel-centre nearest-neighbour samples")+" ("+std::to_string(checked)+" samples)");
         check(blackOutside,c.name+" unused presentation space is black");
         if(!battle&&display.expanded&&t.integer) {
             // Genuine expansion: the original frame keeps exactly the pixels of the native 640x384 render.

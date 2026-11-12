@@ -111,6 +111,12 @@ void layers() {
         "UI drawn before the effect is tinted by it (order preserved); 10 UI px = 20 physical px");
     check(at(0,0)==0x0000ffU && at(19,19)==0x0000ffU && at(20,20)==0x808080U,"UI drawn after the effect is untouched");
     check(at(960,540)==0x808080U,"Effect alpha 128 is applied exactly once");
+    // Consecutive groups of one family share the layer (party + enemy HUD).
+    const auto two=run(layout,[&](GameLayers& l){Gdiplus::SolidBrush a(Gdiplus::Color(255,200,10,10)),b(Gdiplus::Color(255,10,10,200));
+        l.ui(UiFamily::overlay,UiAnchor::bottomRight).FillRectangle(&a,168,275,472,109);
+        l.ui(UiFamily::overlay,UiAnchor::bottomLeft).FillRectangle(&b,0,275,168,109);
+        l.ui(UiFamily::panel,UiAnchor::center);});
+    check((two[std::size_t(1079)*1920+1919]&0xffffffU)==0xc80a0aU && (two[std::size_t(1079)*1920]&0xffffffU)==0x0a0ac8U,"Consecutive UI groups of one family both survive");
     bool coverage=true;for(int y=0;y<1080;++y)for(int x=0;x<1920;++x){const auto c=at(x,y);if(c==0)coverage=false;}
     check(coverage,"Screen-wide effect covers every pixel of the 1920x1080 viewport");
     // Independent UI: same UI pixels with different battle zoom.
@@ -124,7 +130,7 @@ void layers() {
             if(q[std::size_t(y)*1920+x+1]!=v||q[std::size_t(y+1)*1920+x]!=v||q[std::size_t(y+1)*1920+x+1]!=v)block=false;}
             check(block,"UI pixels are exact 2x2 blocks at 1080p");}
     }
-    check(cache.allocations==1,"UI layer bitmap is reused across frames ("+std::to_string(cache.allocations)+" allocation)");
+    check(cache.allocations==2,"UI layer bitmaps (overlay + panel) are allocated once and reused across frames ("+std::to_string(cache.allocations)+" allocations)");
     // 4:3 viewport on 16:9: effects confined to the viewport; pillarboxes stay black.
     PresentationSettings a;a.aspect=AspectPreset::standard4x3;const auto la=computePresentationLayout(client,a,true);
     const auto r=run(la,[&](GameLayers& l){l.fullscreen(Gdiplus::Color(255,255,255,255));});

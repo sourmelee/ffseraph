@@ -64,9 +64,12 @@ public:
             g.SetClip(Gdiplus::Rect(0,0,presentationNativeWidth,presentationNativeHeight));return g;
         }
         const int index=family==UiFamily::panel?1:0;
-        if(current_>=0&&current_!=index)flush();
-        current_=index;
-        auto& g=layer(index);cache_->clean[std::size_t(index)]=false;
+        // Consecutive groups of one family accumulate in the same layer; only
+        // switching family (or a screen-wide effect) composes it.
+        if(current_!=index){if(current_>=0)flush();current_=index;prepare(index);}
+        auto& g=*cache_->graphics[std::size_t(index)];cache_->clean[std::size_t(index)]=false;
+        g.SetTextRenderingHint(Gdiplus::TextRenderingHintSingleBitPerPixelGridFit);
+        g.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
         g.ResetTransform();g.ResetClip();
         const auto o=space(index).offset(anchor);g.TranslateTransform(float(o[0]),float(o[1]));
         return g;
@@ -91,18 +94,16 @@ private:
     Gdiplus::Graphics* surface_=nullptr;ExpandedViewport area_{};
     PresentationFrame* frame_=nullptr;const PresentationLayout* layout_=nullptr;Cache* cache_=nullptr;
     int current_=-1;UiAnchor anchor_=UiAnchor::center;unsigned fills_=0;
-    Gdiplus::Graphics& layer(int index) {
+    // Allocate (once per canvas size) and make sure the layer starts transparent.
+    void prepare(int index) {
         const auto& s=space(index);auto& bitmap=cache_->bitmap[std::size_t(index)];auto& graphics=cache_->graphics[std::size_t(index)];
         if(!bitmap||int(bitmap->GetWidth())!=s.width||int(bitmap->GetHeight())!=s.height) {
             graphics.reset();bitmap=std::make_unique<Gdiplus::Bitmap>(s.width,s.height,PixelFormat32bppARGB);
             if(bitmap->GetLastStatus()!=Gdiplus::Ok)throw std::runtime_error("Cannot allocate the UI presentation layer");
             graphics=std::make_unique<Gdiplus::Graphics>(bitmap.get());cache_->clean[std::size_t(index)]=false;++cache_->allocations;
         }
-        auto& g=*graphics;
-        if(!cache_->clean[std::size_t(index)]){g.ResetTransform();g.ResetClip();g.Clear(Gdiplus::Color(0,0,0,0));cache_->clean[std::size_t(index)]=true;}
-        g.SetTextRenderingHint(Gdiplus::TextRenderingHintSingleBitPerPixelGridFit);
-        g.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
-        return g;
+        // A layer left dirty by an interrupted frame is cleared before reuse.
+        if(!cache_->clean[std::size_t(index)]){auto& g=*graphics;g.ResetTransform();g.ResetClip();g.Clear(Gdiplus::Color(0,0,0,0));cache_->clean[std::size_t(index)]=true;}
     }
     void flush() {
         if(current_<0)return;
