@@ -12,5 +12,6 @@ void setBattleScriptRandomPartyTarget(BattleState&,BattlePersistentState&,unsign
 // Standalone SetRandomTarget preserves the action/alternate buffers and mask.
 bool setBattleRandomTarget(BattleState&,BattlePersistentState&,unsigned partySlots,int side,unsigned mask,std::optional<unsigned> exclude={});
 bool requestBattleScriptEnemyCommand(BattleState&,const BattlePersistentState&,int type,int id,
-    const std::function<void()>& checkEnemyPosition,bool retainLegacyMagicBoundary=false);
+    const std::function<void()>& checkEnemyPosition,bool retainLegacyMagicBoundary=false,
+    const std::function<void(unsigned)>& selectTargets={},bool retainDefaultTarget=false);
 }

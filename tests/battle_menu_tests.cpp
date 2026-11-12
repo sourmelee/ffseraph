@@ -67,4 +67,27 @@ void abilityAndList() {
     a.put32(0xb8,a.u32(0xb8)|0x20000U);checkBattleMenuCommands(b,g,0);require(b.view().u8(0x6f85)==1,"State-bit17 command override");
 }
 }
-int main() {try{startOrderAndMasks();queueAndDelay();abilityAndList();std::cout<<"3 grouped native menu startup/eligibility contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+void actorSwitch() {
+    // BattleMenuExec switch key (libjniproxy.so_new.c:66482): Sol's open menu goes to the
+    // queue tail and the queued head (slot 1) opens; no flag / state 0 / empty queue leave state.
+    const auto prepared=[]{auto b=state();auto v=b.view();v.put8(0x6e34,1);v.put8(0x6e0d,1);v.put32(0x6e18,1);v.put64(0x6e20,battleActorHandle(0));
+        v.put32(0x7fe8,0);v.put32(0x7fec,1);v.put64(0x7ff0,battleActorHandle(1));auto n=b.actor(1);n.put32(4,1);n.put32(0xbc,0x80000);b.actor(0).put32(4,0);
+        b.actor(0).put32(0xb8,0x2000000);return b;};
+    auto b=prepared();BattleMenuServices s;std::vector<std::string> calls;
+    s.reserveSE=[&](int id){calls.push_back("SE"+std::to_string(id));};
+    s.endMenu=[&](bool ok){require(!ok,"Switch must cancel the menu");calls.push_back("End");b.view().put8(0x6e0d,0);b.view().put64(0x6e20,0);};
+    s.waitAnimation=[&](unsigned slot){calls.push_back("Wait"+std::to_string(slot));};s.initializeLists=[&]{calls.push_back("Lists");};
+    s.actorSwitch=[]{return true;};
+    require(switchBattleMenuActor(b,s),"Enabled switch refused");
+    require(calls==std::vector<std::string>{"SE1","End","Wait1","SE9","Lists","Wait0"},"Switch callback order");
+    const auto v=b.view();
+    require(v.u64(0x6e20)==battleActorHandle(1) && v.i32(0x7fe8)==1 && v.i32(0x7fec)==2 && !v.u64(0x7ff0) && v.u64(0x7ff8)==battleActorHandle(0),"Queue rotation differs");
+    require(b.actor(0).i32(0x638)==1,"Switched-out stance pose");
+    b=prepared();b.view().put8(0x6e34,0);auto before=b.words;require(!switchBattleMenuActor(b,s) && b.words==before,"Switch without flag");
+    b=prepared();b.view().put32(0x6e18,0);before=b.words;require(!switchBattleMenuActor(b,s) && b.words==before,"State-0 menu switched");
+    // A KO'd head is still popped (no menu opens) and Sol goes to the tail, as in the source.
+    b=prepared();b.actor(1).put32(0xb4,0x80);calls.clear();require(switchBattleMenuActor(b,s),"KO head blocked the key path");
+    require(calls==std::vector<std::string>{"SE1","End","Wait0"} && !b.view().u64(0x6e20) && b.view().u64(0x7ff8)==battleActorHandle(0),"KO head path differs");
+    b=prepared();b.view().put32(0x7fec,0);before=b.words;require(!switchBattleMenuActor(b,s) && b.words==before,"Empty queue switched");
+}
+int main() {try{startOrderAndMasks();queueAndDelay();abilityAndList();actorSwitch();std::cout<<"4 grouped native menu startup/eligibility contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

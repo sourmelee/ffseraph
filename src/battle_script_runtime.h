@@ -109,6 +109,7 @@ struct BattleScriptVisualServices {
     bool retainScalarBoundary=false;
     bool partyAttack=false; // Explicit-target Attack child on an existing party action.
     bool retainEnemyMagicRequestBoundary=false;
+    bool retainDefaultTargetBoundary=false; // Archived "default target selection" stops.
     std::function<void(int,unsigned,bool)> animation;
     std::function<void(int,unsigned,unsigned,unsigned,unsigned,bool)> paletteFade;
     std::function<void(int,unsigned)> paletteNormal;

@@ -1516,6 +1516,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.retainOtherValueBoundary=legacyBoundaryValidation_.find(battleScriptOtherValueLegacyReason)!=std::string::npos;
                         visuals.partyAttack=true;
                         visuals.retainEnemyMagicRequestBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos;
+                        visuals.retainDefaultTargetBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction default target selection is not integrated")!=std::string::npos;
                         visuals.animation=[this](int slot,unsigned sequence,bool reverse){
                             if(legacyBoundaryValidation_.find(" opcode=21 ")!=std::string::npos)
                                 throw Unsupported("Opcode 21 has not been reconstructed");
@@ -1757,6 +1758,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                     }
                 };
                 menu.commandSelection=[&]{return selectBattleCommandRow(battleControls,battleScene,battle,menuInput);};
+                battleControls.retainActorSwitchBoundary=legacyBoundaryValidation_.find("BattleMenuMain requires queued actor switching")!=std::string::npos;
+                // Left/Right is free only on the command list itself (not in grids or target selection).
+                if(!battleControls.retainActorSwitchBoundary) menu.actorSwitch=[&]{const auto v=battle.view();return (menuInput.left || menuInput.right) && v.i32(0x6e18)==1 && !v.u8(0x7c4c);};
                 const BattleTargetName targetName=[this](int id) {
                     if(id==-6) return battleMessages_.at(0x70);
                     if(id==-4 || id==-2) return battleMessages_.at(0x1c6);

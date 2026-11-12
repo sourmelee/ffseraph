@@ -25,6 +25,8 @@ struct BattleMenuServices {
     std::function<void()> stepEquipment;
     std::function<void()> checkSpells;
     std::function<void(const char*)> record;
+    // Desktop stand-in for the original switch key KeyTrigger(0x82).
+    std::function<bool()> actorSwitch;
 };
 bool battleAbilityUsable(const BattlePersistentState&,ConstBattleImageView,int command);
 // Copies the original sentinel-terminated list and updates native menu flags.
@@ -32,6 +34,10 @@ bool battleAbilityUsable(const BattlePersistentState&,ConstBattleImageView,int c
 void checkBattleMenuCommands(BattleState&,const BattlePersistentState&,unsigned,
     const std::function<void()>& updateRows={});
 void startBattleMenu(BattleState&,unsigned,const BattleMenuServices&);
+// BattleMenuExec's switch key (0x82) / BattleMenuMain's move buttons: the menu actor goes
+// to the back of the menu queue and the head actor's menu opens if it can act.
+// False (nothing changed) without member switching, in state 0 or with an empty queue.
+bool switchBattleMenuActor(BattleState&,const BattleMenuServices&);
 bool battleItemSelectable(const BattlePersistentState&,int command,int item,bool strict=false);
 std::vector<int> battleItemCommandList(const BattlePersistentState&,int command,
     const std::array<std::int32_t,640>& slots,const std::function<int(int)>& count);

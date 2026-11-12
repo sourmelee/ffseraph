@@ -19,6 +19,8 @@ struct BattleControls {
     std::vector<std::array<std::string,2>> commands,items,spells;
     std::vector<std::string> enemies;
     int language=1;
+    // Archived checkpoints that stopped on Left/Right before 0.1.221 keep that stop.
+    bool retainActorSwitchBoundary=false;
 };
 std::vector<std::vector<std::string>> battleLocalizedSection(const Bytes&,unsigned header,int fields,int language);
 void loadBattleControlMessages(BattleControls&,const Bytes&,int language);

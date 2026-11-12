@@ -75,6 +75,23 @@ void unsupportedOwners() {
     boundary([&]{requestBattleScriptEnemyCommand(b,p,0,1,[]{});});require(b.words==effect,"Unowned status effect was abandoned");
     b.actor(5).put32(0xb4,0x80);require(!requestBattleScriptEnemyCommand(b,p,0,1,[]{}),"KO enemy must reject request");
 }
+void defaultTarget() {
+    // BSC_SetAction (libjniproxy.so_new.c:101346) with no TARGET: target byte -> BSC_SetTarget
+    // mode, pass target/mode untouched, +0x618 from the existing pass target.
+    for(auto [kind,mode]:std::vector<std::pair<unsigned,unsigned>>{{0,0},{2,5},{8,1},{3,0}}) {
+        auto b=state();auto p=persistent();p.commands.emplace(1,BattleCommandImage{});auto c=p.commands.at(1).view();c.put8(0x26,1);c.put8(0x1c,kind);
+        auto a=b.actor(5);a.put64(0x448,battleActorHandle(0));a.put32(0x434,7);std::vector<unsigned> modes;
+        require(requestBattleScriptEnemyCommand(b,p,0,1,[]{},false,[&](unsigned m){modes.push_back(m);}),"Default-target request did not yield");
+        require(modes==std::vector<unsigned>{mode},"Target byte -> BSC_SetTarget mode differs");
+        require(a.u64(0x618)==battleActorHandle(0) && a.i32(0x434)==7 && a.u64(0x448)==battleActorHandle(0) && a.i32(0x418)==1,"Default target must keep the pass owners");
+    }
+    auto b=state();auto p=persistent();p.commands.emplace(1,BattleCommandImage{});auto before=b.words;
+    boundary([&]{requestBattleScriptEnemyCommand(b,p,0,1,[]{});});require(b.words==before,"Default target without BSC_SetTarget mutated");
+    boundary([&]{requestBattleScriptEnemyCommand(b,p,0,1,[]{},false,[](unsigned){},true);});require(b.words==before,"Archived default target stop not kept");
+    p.magic.emplace(9,BattleMagicImage{});p.magic.at(9).view().put8(0x44,2);std::vector<unsigned> modes;
+    require(requestBattleScriptEnemyCommand(b,p,1,9,[]{},false,[&](unsigned m){modes.push_back(m);}) && modes==std::vector<unsigned>{5} && b.actor(5).i32(0x46c)==9,"Magic default target");
+    b=state();boundary([&]{requestBattleScriptEnemyCommand(b,p,2,4,[]{},false,[](unsigned){});});
+}
 void retailScript(const std::filesystem::path& root) {
     auto b=state();auto p=persistent();loadBattleTables(p,Bytes::load(root/"boot_data.dat"));b.view().put32(0x81c0,UINT32_MAX);
     BattleScriptBuffer script;script.references=1;script.bytes=Bytes::load(root/"bsc.dat");BattleScriptRuntimeWork work;
@@ -86,6 +103,6 @@ void retailScript(const std::filesystem::path& root) {
     std::cout<<"RETAIL_REQUEST bank0/script48 PC6795 IF false; TARGET02 at6821 ->Sol0 draw1; ACTION64000001 at6823 ->pending5/action18; yield savedPC6827; no damage\n";
 }
 }
-int main(int argc,char** argv) {try {require(argc==2,"Retail root required");target();weights();actionRebuild();command(argv[1]);request();unsupportedOwners();retailScript(argv[1]);
-    std::cout<<"Battle target/action request:7 grouped source-derived contracts passed; separate from ARM vector totals\n";return 0;
+int main(int argc,char** argv) {try {require(argc==2,"Retail root required");target();weights();actionRebuild();command(argv[1]);request();unsupportedOwners();defaultTarget();retailScript(argv[1]);
+    std::cout<<"Battle target/action request:8 grouped source-derived contracts passed; separate from ARM vector totals\n";return 0;
 }catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}}

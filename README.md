@@ -2,7 +2,7 @@
 
 Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
 engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.220**.
+Started 2026-09-19. Native reconstruction version **0.1.221**.
 Current checkpoint notes updated 2026-11-08.
 
 **Adaptive presentation (branch `feature/adaptive-presentation-zoom`).**

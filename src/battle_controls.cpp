@@ -139,7 +139,7 @@ void updateBattleCommandRows(BattleControls&,BattleSceneWork& scene,const Battle
 }
 std::optional<int> selectBattleCommandRow(BattleControls& c,BattleSceneWork& scene,const BattleState& b,const BattleMenuInput& input) {
     requireOwners(scene,b);
-    if(input.left || input.right) {
+    if((input.left || input.right) && c.retainActorSwitchBoundary) {
         if(b.view().u8(0x6e34) && b.view().i32(0x7fe8)!=b.view().i32(0x7fec))
             throw Unsupported("BattleMenuMain requires queued actor switching");
     }

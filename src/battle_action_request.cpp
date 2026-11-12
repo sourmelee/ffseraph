@@ -136,7 +136,8 @@ void setBattleScriptRandomPartyTarget(BattleState& b,BattlePersistentState& game
     v.put32(at+0x24,mode);v.put32(at+0x28,winner?*winner:UINT32_MAX);
 }
 bool requestBattleScriptEnemyCommand(BattleState& b,const BattlePersistentState& game,int type,int id,
-    const std::function<void()>& checkEnemyPosition,bool retainLegacyMagicBoundary) {
+    const std::function<void()>& checkEnemyPosition,bool retainLegacyMagicBoundary,
+    const std::function<void(unsigned)>& selectTargets,bool retainDefaultTarget) {
     auto v=b.view();const auto at=frame(b);const int selected=v.i32(at+0x10);
     if(type==3 || selected<0 || selected>12) return false;
     auto a=b.actor(unsigned(selected));
@@ -144,15 +145,33 @@ bool requestBattleScriptEnemyCommand(BattleState& b,const BattlePersistentState&
     // Missing callees stop before this instruction mutates its physical owners.
     if(retainLegacyMagicBoundary && type!=0) throw Unsupported("Native BSC_SetAction requires an implemented enemy command branch");
     if(type<0 || type>2 || a.i32(0x14)==0) throw Unsupported("Native BSC_SetAction requires an implemented enemy command branch");
-    if(v.i32(at+0x24)==-1) throw Unsupported("Native BSC_SetAction default target selection is not integrated");
+    const bool defaultTarget=v.i32(at+0x24)==-1;
+    if(defaultTarget && (retainDefaultTarget || !selectTargets)) throw Unsupported("Native BSC_SetAction default target selection is not integrated");
     const auto command=game.commands.find(id);
     if(type==0 && command==game.commands.end()) throw Unsupported("BSC_SetAction requires actual command data");
     if(!checkEnemyPosition) throw Unsupported("BSC_SetAction requires native CheckEnemyPosition");
     const auto pass=a.i32(0x41c);if(pass<0 || pass>1) throw Unsupported("BSC_SetAction target pass outside its two owners");
     if(a.u64(0x188)) throw Unsupported("SetChrStatusNoDisp requires owned status-effect release");
-    const int target=v.i32(at+0x28);if(target>=13) throw Unsupported("BSC_SetAction target slot outside actor owner");
-    const auto handle=target<0?0:battleActorHandle(target);
-    a.put32(0x434+4*unsigned(pass),v.u32(at+0x24));a.put64(0x448+8*unsigned(pass),handle);a.put64(0x618,handle);
+    std::uint64_t handle=0;
+    if(defaultTarget) {
+        // BSC_SetAction (libjniproxy.so_new.c:101346): no TARGET in the frame, so the
+        // record's target byte picks a BSC_SetTarget mode (item +0x1f, magic +0x44,
+        // command +0x1c): 2 -> own side's whole group, 8 -> the other side's group,
+        // otherwise one of the other side. The actor's pass target/mode stay as they
+        // were; +0x618 takes the existing pass target.
+        int kind=-1;
+        if(type==2) {const auto it=game.items.find(id);if(it==game.items.end()) throw Unsupported("BSC_SetAction default target requires the original item record");kind=it->second.view().u8(0x1f);}
+        else if(type==1) {const auto it=game.magic.find(id);if(it==game.magic.end()) throw Unsupported("BSC_SetAction default target requires the original magic record");kind=it->second.view().u8(0x44);}
+        else kind=command->second.view().u8(0x1c);
+        const bool monster=a.i32(0x14)!=0;
+        selectTargets(kind==2?(monster?5U:1U):kind==8?(monster?1U:5U):(monster?0U:4U));
+        handle=a.u64(0x448+8*unsigned(pass));
+    } else {
+        const int target=v.i32(at+0x28);if(target>=13) throw Unsupported("BSC_SetAction target slot outside actor owner");
+        handle=target<0?0:battleActorHandle(target);
+        a.put32(0x434+4*unsigned(pass),v.u32(at+0x24));a.put64(0x448+8*unsigned(pass),handle);
+    }
+    a.put64(0x618,handle);
     a.put32(0xb8,a.u32(0xb8)&0xffff1fffU);a.put32(0xc0,a.u32(0xc0)&0xfffb071fU);
     const auto mods=v.u32(0x81c8);
     for(unsigned k=0;k<3;++k) if(mods&(1U<<k)) a.put32(0xb8,a.u32(0xb8)|(0x2000U<<k));

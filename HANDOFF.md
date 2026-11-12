@@ -1,5 +1,32 @@
 # FFSeraph next-session handoff
 
+## Current 0.1.221 — member switching + default ACTION target; 0.1.220 Windows full set read
+
+Two Map 1803 stops fixed (see CHANGELOG 0.1.221): Left/Right on the battle
+command list passes the menu on (BattleMenuExec key 0x82), and a BSC ACTION
+without TARGET picks its target from the record's target byte (Killer Mantis).
+Both follow FFOracle exactly. Windows build of 0.1.221 not yet run.
+
+**0.1.220 Windows full set (finished 10:07 local, `Claude outputs/full-log.txt`):
+290/315 pass, 25 fail — not yet classified.**
+- SegFault (6): `title_frontend_windows`, system/ability/job/row_menu_frontend,
+  `presentation_matrix_battle` — suspect the adaptive-presentation merge
+  (never run on Windows; see below).
+- Battle live stories: `battle_menu_live_story` ("Actual formation monitor
+  continued through readiness"), `battle_controls_live_story` and
+  `battle_player_action_live_story` ("Source creates rows before the next
+  enable refresh"), `battle_end_live_story` ("Fade starts in same BattleMain
+  frame"), `battle_counter_miss_live_story` ("Actual automatic Counter miss
+  provenance changed") — likely anchor-timing goldens; verify outcomes before
+  updating (Jack approved timing-only updates).
+- Field live stories: `field_magic`, `field_actor_appearance`, `field_equipment`,
+  `field_queued_jumps`, `field_walking_poison`, `field_items`, `field_queries`,
+  `random_encounter`, `ailment_magic` (`ailment_magic` was already failing).
+- Others: `battle_execution_sweep`, `automatic_story_capture_contracts`,
+  `field_screen_filter_contracts`, `field_party_join_contracts`,
+  `reconstruction_contracts`.
+Read each failure's message in the log before acting.
+
 ## Current 0.1.220 — anchors adopted; Windows full set pending (read me first)
 
 Written for whoever picks this up (Sol, Astra or Claude). On main, committed.

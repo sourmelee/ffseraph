@@ -28,6 +28,38 @@
   gameplay invariance). No checkpoint runtime/version bump: saves, Replay
   States and journals are unchanged.
 
+## 0.1.221 — 2026-11-12: battle member switching, script ACTION default target
+
+Two stops Jack hit on Map 1803.
+
+- Battle command menu: Left/Right passes the menu to the next waiting party
+  member, as the original switch key does (`BattleMenuExec`, KeyTrigger 0x82,
+  libjniproxy.so_new.c:66482; same tail as the move buttons / swipe in
+  `BattleMenuMain`; FFOracle `ffd/battle/menu.py` `_pass_menu_on`, oracle-checked
+  by `tools/btlmenu_oracle.py`). SE 1, `EndBattleMenu(0)`, pop the queue head
+  and open its menu if it can act, the old member's wait pose if state bit 25,
+  then `AddMenuQueue`. HIGH (decompile + FFOracle). Left/Right is the desktop
+  binding for key 0x82 and only applies on the command list itself, not in
+  item/spell grids or target selection (FFSeraph choice).
+- BSC `ACTION` (`BSC_SetAction`, :101313) with no `TARGET` in the frame: the
+  record's target byte (item +0x1f, magic +0x44, command +0x1c) picks a
+  `BSC_SetTarget` mode — 2 → own side's group (party 1 / monster 5), 8 → the
+  other side's group (party 5 / monster 1), otherwise one opponent (party 4 /
+  monster 0); the pass mode/target stay as they were and +0x618 takes the
+  existing pass target. Matches FFOracle `ffd/battle/action.py`
+  `bsc_set_action`. HIGH. Killer Mantis (formation 180, script pc 5129,
+  `ACTION 00 0001` = Attack, target byte 0x85) now attacks instead of stopping.
+  The party-side BSC action paths keep their explicit-target stop.
+- Archived checkpoints that stopped on either message keep replaying to it.
+- Tests: `battle_menu_contracts` +1 group (switch order, queue rotation, KO
+  head, no-flag / state-0 / empty-queue no-ops); `battle_action_request_contracts`
+  +1 group (all four target-byte classes, magic, missing record, archived stop).
+- Linux: those two, `battle_controls_contracts`, `bsc_target_contracts`,
+  `battle_damage_live_story`, `battle_spells_live_story`, `debug_party_live_story`,
+  `title_checkpoint_contracts` pass. `battle_menu_live_story` /
+  `battle_controls_live_story` fail with the same messages as the 0.1.220
+  Windows run before these changes (pre-existing).
+
 ## 0.1.220 — 2026-11-12: original effect anchors adopted, monster random target (97 of 97)
 
 Jack approved adopting the ARM anchor rule and updating exact-frame goldens

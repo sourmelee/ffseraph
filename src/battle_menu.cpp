@@ -1,4 +1,5 @@
 #include "battle_menu.h"
+#include "battle_scheduler_main.h"
 
 namespace seraph {
 namespace {
@@ -148,6 +149,25 @@ void startBattleMenu(BattleState& b,unsigned slot,const BattleMenuServices& s) {
     call(s.reserveSE,"ReserveSE",9);call(s.initializeLists,"command list initialization");
     note(s,"BattleMain.StartBattleMenu");
 }
+bool switchBattleMenuActor(BattleState& b,const BattleMenuServices& s) {
+    // BattleMenuExec key path (libjniproxy.so_new.c:66482, KeyTrigger 0x82; FFOracle
+    // ffd/battle/menu.py battle_menu_exec/_pass_menu_on). The move buttons and swipe in
+    // BattleMenuMain (:81822, :82049) run the same tail.
+    auto v=b.view();if(!v.u8(0x6e34) || v.i32(0x6e18)<1) return false;
+    int head=v.i32(0x7fe8);const int tail=v.i32(0x7fec);if(head==tail) return false;
+    if(head<0 || head>=13 || tail<0 || tail>=13) throw Unsupported("Battle menu queue index outside original owner");
+    const unsigned current=actorSlot(v.u64(0x6e20));
+    call(s.reserveSE,"ReserveSE",1);call(s.endMenu,"EndBattleMenu",false);
+    head=v.i32(0x7fe8);
+    if(head!=v.i32(0x7fec)) {
+        const auto h=v.u64(0x7ff0+8*unsigned(head));
+        v.put64(0x7ff0+8*unsigned(head),0);v.put32(0x7fe8,(head+1)%13);
+        if(h && able(b.actor(actorSlot(h)),0x18c0)) startBattleMenu(b,actorSlot(h),s);
+    }
+    auto a=b.actor(current);
+    if(a.u32(0xb8)&0x2000000U) {a.put32(0x638,1);call(s.waitAnimation,"SetChrWaitAnim",current);}
+    battleAddMenuQueue(b,current);note(s,"BattleMenuMain.switchActor");return true;
+}
 void stepBattleCommandMenu(BattleState& b,BattlePersistentState& game,
     const std::vector<PassiveRecord>& defs,const BattleMenuServices& s) {
     auto v=b.view();if(v.u8(0x7d78) || !v.u8(0x6e0c) || v.i32(0x6dfc)!=2) return;
@@ -169,6 +189,7 @@ void stepBattleCommandMenu(BattleState& b,BattlePersistentState& game,
     }
     const unsigned slot=actorSlot(v.u64(0x6e20));
     if(v.u8(0x6e35)) throw Unsupported("BattleMenuExec requires SetAutoModeCommand");
+    if(s.actorSwitch && v.u8(0x6e34) && v.i32(0x6e18)>0 && s.actorSwitch() && switchBattleMenuActor(b,s)) return;
     if(v.u8(0x7c4c) || (v.i32(0x6e18)>1 && v.i32(0x6e18)<6)) {
         const int cmd=v.i32(0x6e28);if(cmd<0 || cmd>=64) throw Unsupported("BattleMenuExec selected command range");
         if(!v.u8(0x6f84+cmd)) {call(s.reserveSE,"ReserveSE",1);v.put8(0x7c4c,0);v.put32(0x6e18,1);v.put32(0x7dec,v.u32(0x7dec)&0xfff0ffffU);}
