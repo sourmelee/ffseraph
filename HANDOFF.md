@@ -1,5 +1,16 @@
 # FFSeraph next-session handoff
 
+## Map 2010 reached on 0.1.222
+
+The ordinary Chapter 1 route from the Map 1803 checkpoint now reaches
+formation 153 on Map 2010. Spell 390's timed ATB reset completes in two
+matching runs. Continue from `build/chapter-route-221/gate-b-step-1.ffsave`
+on Map 2009 at layer 0, tile (7, 17). Walk north to (7, 16) to start the
+scene. Formation 153 next stops at BSC PC 6701, opcode 9, with selected
+slot -1. FFOracle's `BSC_GetStatus` returns zero for this selection and
+its `BSC_SetStatus` ignores the write. See the
+[route and verification report](reports/map2010-atb-reset-milestone-222.md).
+
 ## Map 1803 verified on 0.1.221
 
 A copy of native Save 4 reached Map 1803 and won five encounters twice.

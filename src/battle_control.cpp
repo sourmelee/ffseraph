@@ -8,9 +8,29 @@ void require(bool ok,const char* reason){if(!ok)throw Unsupported(reason);}
 int period(const BattleState& b,int shift,int divisor){return word(std::int64_t(b.view().i32(0x7de0))*(std::int64_t(1)<<shift))/divisor;}
 }
 bool setBattleControlStatus(BattleState& b,unsigned slot,unsigned type,int duration,const BattleControlServices& s){
-    require(type==3||type==5||type==17,"SetMagicStatus requires its native non-control status owner");
+    require(type==3||type==5||type==16||type==17,"SetMagicStatus requires its native non-control status owner");
     auto a=b.actor(slot);if(a.u32(0x98)&(1U<<type))return false;
     const auto state=a.u32(0xb8);
+    if(type==16){
+        require(bool(s.initATBWait),"ATB reset requires InitATBWait ownership");
+        require(!((state&0x200000U)||(a.u32(0xc0)&4U))||bool(s.clearWaitEffect),
+            "ATB reset requires its persistent wait-effect release owner");
+        clearBattleCommand(b,slot);
+        BattleDeathServices guard;guard.clearWaitEffect=s.clearWaitEffect;
+        clearBattleGuard(b,slot,guard);
+        if(a.u32(0xc0)&4U){
+            a.put64(0x204,0);
+            a.put32(0xc0,a.u32(0xc0)&~4U);
+            s.clearWaitEffect(slot);
+        }
+        for(const auto& [bit,timer]:std::array<std::array<unsigned,2>,2>{{{8,0x20c},{16,0x214}}}){
+            if(!(a.u32(0xc0)&bit))continue;
+            a.put64(timer,0);
+            a.put32(0xc0,a.u32(0xc0)&~bit);
+        }
+        s.initATBWait(slot);
+        return true;
+    }
     if(type==3){
         require(!(state&0x200000U)||bool(s.clearWaitEffect),"Stop requires its persistent wait-effect release owner");
         a.put32(0xb8,state|2U);const int time=word(std::int64_t(b.view().i32(0x7de0))*duration);

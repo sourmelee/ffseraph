@@ -45,6 +45,14 @@
   gameplay invariance). No checkpoint runtime/version bump: saves, Replay
   States and journals are unchanged.
 
+## 0.1.222 — Timed ATB reset on Map 2010
+
+- Timed status 16 clears the target's command, guard and temporary boosts,
+  then restarts its ATB wait through the shared battle scheduler. The retail
+  Chapter 1 route now continues beyond spell 390 in formation 153.
+- Save loading accepts 0.1.221 checkpoints. See the
+  [Map 2010 milestone](reports/map2010-atb-reset-milestone-222.md).
+
 ## 0.1.221 — 2026-11-12: battle member switching, script ACTION default target
 
 Two stops Jack hit on Map 1803.

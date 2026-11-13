@@ -952,6 +952,24 @@ void FieldStoryRuntime::checkBattleActivateParameters(bool wait) {
         [this](unsigned mask,bool expiring){setBattleFieldElementPalette(mask,expiring);});
 }
 bool FieldStoryRuntime::applyBattleTimedStatus(unsigned slot,unsigned type,int time){
+    if(type==16){
+        if(legacyBoundaryValidation_.find("ReflectionDamage SetMagicStatus requires its native non-Float status owner")!=std::string::npos)return false;
+        BattleControlServices control;
+        control.clearWaitEffect=[this](unsigned k){clearBattleActorWaitEffect(k);};
+        control.initATBWait=[this,&control](unsigned k){
+            BattleATBServices atb;
+            atb.clearWaitEffect=control.clearWaitEffect;
+            atb.startAction=[this](unsigned actor,int id,bool keep){
+                BattleActionServices action;
+                action.hideStatus=[this](unsigned n){hideBattleActorStatus(n);};
+                setBattleStartAction(battle,battlePersistent,actor,id,action,keep);
+            };
+            BattleATBWaitWork work;
+            initBattleATBWait(work,battle,k,atb);
+        };
+        setBattleControlStatus(battle,slot,type,time,control);
+        return true;
+    }
     if((type==12||type==13)&&legacyBoundaryValidation_.find("ReflectionDamage SetMagicStatus requires its native non-Float status owner")!=std::string::npos)return false;
     if(type==6)setBattleAttackFactor(battle,slot,time);
     else if(type==1||type==2||type==8||type==10)setBattleFactorMagicStatus(battle,slot,type,time);

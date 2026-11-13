@@ -7,6 +7,7 @@ struct BattleControlServices {
     std::function<bool(unsigned,int)> gradualStone;
     bool utilityStatuses=false;
     bool attackFactor=false;
+    std::function<void(unsigned)> initATBWait;
 };
 bool setBattleControlStatus(BattleState&,unsigned slot,unsigned type,int duration,const BattleControlServices& = {});
 // Native results: 0 idle, 1 expired, 2 death requested.

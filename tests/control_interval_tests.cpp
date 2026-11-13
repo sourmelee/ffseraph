@@ -45,5 +45,29 @@ int main(int argc,char** argv){try{
         const auto image=s.words;bool failed=false;try{if(kind==0)setBattleControlStatus(s,0,3,5);else advanceBattlePoisonInterval(s);}catch(const Unsupported&){failed=true;}
         check(failed&&s.words==image,"Missing control dependency rejects before any mutation");
     }
+    auto reset=neutral();
+    auto actor=reset.actor(0);
+    actor.put32(0x98,1U<<16);
+    const auto immune=reset.words;
+    check(!setBattleControlStatus(reset,0,16,100)&&reset.words==immune,"ATB reset respects timed immunity");
+    actor.put32(0x98,0);
+    actor.put32(0xc0,0x1c);
+    actor.put32(0x418,5);
+    actor.put32(0x408,500);
+    for(unsigned offset:{0x204U,0x20cU,0x214U})actor.put64(offset,0x1234);
+    std::vector<int> order;
+    BattleControlServices resetServices;
+    resetServices.clearWaitEffect=[&](unsigned slot){
+        check(slot==0&&!actor.i32(0x418)&&!(actor.u32(0xc0)&4U),"Command and first boost clear before releasing its effect");
+        order.push_back(1);
+    };
+    resetServices.initATBWait=[&](unsigned slot){
+        check(slot==0&&!(actor.u32(0xc0)&0x1cU)&&!actor.u64(0x204)&&!actor.u64(0x20c)&&!actor.u64(0x214),
+            "ATB wait starts after all active boosts clear");
+        actor.put32(0x408,0);
+        order.push_back(2);
+    };
+    check(setBattleControlStatus(reset,0,16,100,resetServices)&&order==std::vector<int>{1,2}&&
+        !actor.u32(0x408)&&actor.i32(0x30)==500,"ATB reset clears command and restarts the timer");
     std::cout<<"1120 original ARM control/interval profiles matched full images and service order; ownership guards passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}
