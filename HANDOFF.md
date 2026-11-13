@@ -1,5 +1,15 @@
 # FFSeraph next-session handoff
 
+## Map 1803 verified on 0.1.221
+
+A copy of native Save 4 reached Map 1803 and won five encounters twice.
+Both runs switched ready party members and exercised Killer Mantis's
+default-target ACTION. Continue from the native checkpoint at layer 1,
+tile (23, 12), in `build/resume-221/map1803-c.ffsave`. The Crystal Temple
+party menu and native save request also passed on a copy. The live stop
+log retains only entry 331. See the
+[verification report](reports/map1803-campaign-verification-221.md).
+
 ## START HERE — state on 2026-11-12 (Claude, for Sol / Astra)
 
 **Version 0.1.221 on main.** Gameplay work since 0.1.217: original effect
