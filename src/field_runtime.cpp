@@ -2,6 +2,7 @@
 #include "field_event_reference.h"
 #include "field_actors.h"
 #include "field_actor_commands.h"
+#include "battle_state.h"
 #include <algorithm>
 #include <limits>
 
@@ -376,6 +377,8 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         return request(std::move(values)); // Decode only; battle ownership must service this before PC advance.
     }
     case 0x6c:b.require(0,7);return request({b.sbe16(1),b.sbe16(3),b.u8(5),b.u8(6)});
+    case 0x6d:b.require(0,4);return request({b.u8(2),b.u8(3)});
+    case 0x0e:b.require(0,5);return request({b.u8(1),b.sbe16(2),b.u8(4)});
     case 0x76:b.require(0,4);return request({b.u8(2),b.u8(3),int(b.u8(1)!=0)});
     case 0x61:b.require(0,3);return request({b.u8(1),b.u8(2)}); // SetConnect(type = byte 2, scenario = byte 1).
     case 0x71:b.require(0,4);return request({b.u8(1),b.u8(2),b.u8(3)}); // Party side / item bag (FFOracle events.md, op 0x71).
@@ -1066,6 +1069,39 @@ void FieldMachine::applyMapChangeService(FieldMapChange& change,FieldEventMode& 
     ++stack_.back().block;service_.reset();
 }
 bool FieldSceneServices::apply(const FieldService& request) {
+    if(request.opcode==0x6d||request.opcode==0x0e) {
+        if(!progression)return false;
+        const auto& args=request.arguments;
+        if(request.opcode==0x6d) {
+            const unsigned job=args.at(0);
+            if(args.at(1)&1) {
+                if(job<20)progression->learnedJobs|=1U<<job;
+            } else {
+                if(job>=24)throw Unsupported("ForgetJob writes outside the original job mask");
+                progression->learnedJobs&=~(1U<<job);
+            }
+        } else {
+            const int member=args.at(0),magic=args.at(1),flags=args.at(2);
+            if(magic>=256)return true;
+            // Original signed division maps IDs -7..-1 to the first byte.
+            if(magic<=-8)throw Unsupported("Field magic grant writes outside the original knowledge table");
+            const unsigned byte=unsigned(magic/8),mask=1U<<(unsigned(magic)&7U);
+            const auto update=[&](unsigned bits){return (flags&1)?bits|mask:bits&~mask;};
+            if(flags&2) {
+                if(progression->bagSide>=progression->sharedMagic.size())
+                    throw Unsupported("Field magic grant needs its original bag");
+                auto& bits=progression->sharedMagic.at(progression->bagSide).at(byte);
+                bits=std::uint8_t(update(bits));
+            } else {
+                const auto target=progression->members.find(member);
+                if(target==progression->members.end())throw Unsupported("Field magic grant needs its original member record");
+                auto out=target->second.view();
+                out.put8(0x5c+byte,update(out.u8(0x5c+byte)));
+            }
+        }
+        scriptKnowledgeOwned=true;
+        return true;
+    }
     if(request.opcode==0x96) {
         const auto& a=request.arguments;
         screenFilter=FieldScreenFilter{a.at(0),std::uint32_t(a.at(1)),std::uint32_t(a.at(2)),

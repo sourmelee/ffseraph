@@ -1,5 +1,15 @@
 # FFSeraph next-session handoff
 
+## Map 2011 job grants in 0.1.227
+
+Continued from the player's Map 2011 field recovery and reproduced event 11's
+Summoner conversation through ordinary field inputs. It now grants Summoner
+and Sylph, returns to field control, and survives native save/load. Warrior,
+Thief, and Monk also granted in live play. The remaining camp conversations
+and exit are the next story check. Continue from the real recovery or from
+the separate verification save `build/jobs-227/after-grant.ffsave`.
+See [Map 2011 job grants](reports/map2011-job-grants-227.md).
+
 ## Map 2010 stop and field recovery in 0.1.226
 
 The reported draw failure at frame 203532 followed a failed transition into

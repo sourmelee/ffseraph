@@ -155,6 +155,8 @@ inline unsigned fieldLegacyUnsupportedOpcode(std::string_view boundary) {
     if(boundary.rfind("Unimplemented field opcode 113 at event ",0)==0)return 0x71;
     if(boundary.rfind("Unimplemented field opcode 9 at event ",0)==0)return 0x09;
     if(boundary.rfind("Unimplemented field opcode 23 at event ",0)==0)return 0x17;
+    if(boundary.rfind("Unimplemented field opcode 109 at event ",0)==0)return 0x6d;
+    if(boundary.rfind("Unimplemented field opcode 14 at event ",0)==0)return 0x0e;
     return 0;
 }
 // A single original root/call stack. Cross-root arbitration is a separate boundary.
@@ -294,6 +296,8 @@ struct FieldSceneServices {
     std::optional<std::array<std::int32_t,4>> dungeon; // GameClass+25348; persists across field loads.
     std::optional<FieldMoney> money;
     std::function<void(int,int)> addItem;
+    BattlePersistentState* progression=nullptr;
+    bool scriptKnowledgeOwned=false;
     std::optional<FieldPartyMembers> partyMembers;
     std::optional<FieldPartyTable> partyTable;
     // Empty until native field resource ownership supplies a proven snapshot.

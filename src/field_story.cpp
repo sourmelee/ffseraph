@@ -308,6 +308,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     };
     scene.messageConstants=&constants_;scene.shake=&work.shake;
     scene.battle=&battle;banks.battleReferences=&battle;banks.battleConstants=&constants_;
+    scene.progression=&battlePersistent;
     scene.formationSource.load=[this]{formationBytes_=Bytes::load(root_/"form.bin");};
     scene.formationSource.get=[this]()->const Bytes&{return formationBytes_;};
     scene.formationSource.release=[this]{formationBytes_.data.clear();};

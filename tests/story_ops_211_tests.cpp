@@ -8,6 +8,7 @@
 #include "battle_script_visual.h"
 #include "field_runtime.h"
 #include "field_party_ops.h"
+#include "battle_state.h"
 #include <iostream>
 using namespace seraph;
 namespace {
@@ -102,6 +103,36 @@ int main() {
             check(!(members[3]->view().u32(0x120)&0xc0U)&&members[3]->view().i32(0x118)==1,"PartyMemberAway revives a KO member at 1 HP");
             check(fieldLegacyUnsupportedOpcode("Unimplemented field opcode 23 at event 2 block 105 at event 2 block 105 offset 16332")==0x17,"Archived op 0x17 stop is retained");
         }
-        std::cout<<"0.1.211 / 0.1.219 story ops: oblique tween, EquipItem, SHOW / HIDE, EVENT_START and party lineup matched\n";return 0;
+        {   // FFOracle field_prog_vectors.json and Map 2011 event 11.
+            Bytes constants{std::vector<std::uint8_t>(512)};
+            FieldBanks banks(0);FieldSceneServices scene(constants);BattlePersistentState game;
+            game.members.try_emplace(3);game.bagSide=1;
+            auto grant=event({0x6d,0,7,3});
+            grant.commands.insert(grant.commands.begin()+1,{101,{0x0e,0,0,49,3}});
+            FieldEventLoop loop({grant});
+            check(loop.tick(banks,{},scene).service.has_value(),"Knowledge grants require their persistent owner");
+            scene.progression=&game;
+            check(!loop.tick(banks,{},scene).service&&loop.rootCount()==0,"LearnJob and LearnMagic finish in the same field pass");
+            check(game.learnedJobs==0x80&&game.sharedMagic[1][6]==2&&game.sharedMagic[0][6]==0,
+                "Map 2011 grants job 7 and magic 49 only in the active bag");
+            const auto run=[&](const std::vector<std::uint8_t>& packet){
+                FieldEventLoop vm({event(packet)});check(!vm.tick(banks,{},scene).service,"Progression packet completes");
+            };
+            run({0x6d,0xdf,0x17,3});check(game.learnedJobs==0x80,"Learning job 23 does nothing");
+            game.learnedJobs|=1U<<22;run({0x6d,0xae,22,0});check(game.learnedJobs==0x80,"Forgetting job 22 clears its retail mask bit");
+            run({0x6d,0,7,2});run({0x0e,0,0,49,2});
+            check(game.learnedJobs==0&&game.sharedMagic[1][6]==0,"Flag bit 0 selects learn versus forget");
+            const auto before=game.members.at(3).words;
+            run({0x0e,3,0,255,1});check(game.members.at(3).view().u8(0x7b)==128,"Personal magic 255 uses the final bit");
+            run({0x0e,3,1,0,1});run({0x0e,3,0,255,0});
+            check(game.members.at(3).words==before,"No derived member writes and magic 256 is ignored");
+            run({0x0e,3,0xff,0xff,1});
+            check(game.members.at(3).view().u8(0x5c)==128,"Signed magic -1 uses bit 7 in the first byte");
+            run({0x0e,3,0xff,0xff,0});
+            check(game.members.at(3).words==before,"Signed magic forget clears the same bit");
+            check(fieldLegacyUnsupportedOpcode("Unimplemented field opcode 109 at event 11 block 5 at event 11 block 5 offset 17009")==0x6d,
+                "Archived job-grant stop remains recognizable");
+        }
+        std::cout<<"Story ops: oblique, equipment, battle visibility, lineup, and scripted job/magic knowledge matched\n";return 0;
     } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

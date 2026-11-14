@@ -55,6 +55,11 @@
   gameplay invariance). No checkpoint runtime/version bump: saves, Replay
   States and journals are unchanged.
 
+## 0.1.227 — Map 2011 job and magic grants
+
+- Field scripts can learn and forget jobs and personal or shared magic.
+  The Map 2011 Summoner conversation now grants the job and Sylph.
+
 ## 0.1.226 — Watchbeast aftermath and field recovery
 
 - Load and draw the animated field background when the Watchbeast aftermath
