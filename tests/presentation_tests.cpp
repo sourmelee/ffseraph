@@ -149,7 +149,7 @@ void settingsFile() {
     check(parseDisplayFile("garbage").version==0 && parseDisplayFile("").version==0,"Unknown files are rejected");
     PresentationSettings p;p.mode=PresentationMode::original;p.aspect=AspectPreset::custom;p.aspectWidth=21;p.aspectHeight=9;p.windowWidth=1920;p.windowHeight=1080;
     p.battleZoom=BattleZoomMode::fractional;p.battleFraction=275;p.battleScale=5;p.battleVisibilitySafe=true;p.fieldZoom=FieldZoomMode::manual;p.fieldScale=3;p.fieldFraction=150;
-    p.uiLayout=UiLayoutMode::original;p.uiScalePercent=150;p.uiFractional=true;p.safeMargin=12;
+    p.fieldPerspective=true;p.uiLayout=UiLayoutMode::original;p.uiScalePercent=150;p.uiFractional=true;p.safeMargin=12;
     const auto text=serializeDisplayFile(true,false,true,p);const auto back=parseDisplayFile(text);
     check(back.version==2 && back.expanded && !back.debug && back.fullscreen && back.presentation==p && back.rejectedValues==0,"Version 2 round-trips every setting");
     const auto bad=parseDisplayFile("FFSERAPH_DISPLAY 2\nbattle_scale 99\nui_scale 1000\nwindow 10 10\naspect 99:1\nbattle_zoom zoomy\nfuture_key 7\nbattle_fraction 2.333\n");

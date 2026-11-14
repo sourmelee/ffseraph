@@ -9,7 +9,9 @@
 - [x] Restore the Map 9 Prologue-to-Chapter 1 Save / Next chapter gate.
   Verified the archived campaign replay, native slot round trip and both
   branches of continuing to Map 1500 in 0.1.225.
-- [ ] Add the experimental Android perspective view for compatible maps.
+- [x] Add experimental Android field perspective in Options → Display,
+  off by default. Camera vectors and live world/local maps verified.
+  Frames with active effects or unsupported background animation stay flat.
 - [ ] Verify grounded sprite shading on retail water and world-map forest
   tiles, including transitions between dry ground and flagged tiles.
   FFOracle's Android character draw uses terrain bit `0x100` and actor

@@ -1,6 +1,7 @@
 #include "field_story_render.h"
 #include "field_minimap.h"
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <fstream>
 #include <iostream>
@@ -112,12 +113,24 @@ void live(const std::filesystem::path& root) {
         return FieldMessageContent{sentenceLines(fieldNameText(text.text,s.names),width,[](const auto& t){return int(t.size())*10;}),fieldNameText(text.speaker,s.names)};
     };
     const std::set<unsigned> inputs{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};
-    std::set<int> maps;unsigned renders=0;bool stopped=false;
+    std::set<int> maps,perspectiveMaps;unsigned renders=0;bool stopped=false;
     auto render=[&] {
         const auto frame=s.frame,generation=s.mapGeneration,draws=s.randomDraws;const auto battle=s.battle.words;
         const auto actors=s.actors->slots();const auto triggers=s.scene.nextFrameTriggers;const auto* loop=s.loop.get();
         std::array<float,64> phases{};for(unsigned i=0;i<64;++i) phases[i]=s.characterAnimations[i].clock.phase;
         const auto image=renderFieldStory(s,c);
+        if((s.mapId==1||s.mapId==100||s.mapId==101) && fieldPerspectiveAvailable(s) && perspectiveMaps.insert(s.mapId).second) {
+            const auto flat=renderFieldView(s,c).pixels;
+            const auto view=renderFieldPerspective(s,c,{});
+            require(view.pixels.rgba!=flat.rgba&&view.layers==image.layers,"Perspective uses the current retail layers with a different projection");
+            require(view.pixels.rgba==renderFieldPerspective(s,c,{}).pixels.rgba,"Perspective redraw changed the raster");
+            const auto crop=renderFieldPerspective(s,c,{200,90,240,200}).pixels;
+            for(int y=0;y<crop.height;++y){
+                const auto start=crop.rgba.begin()+std::size_t(y)*crop.width*4;
+                const auto row=view.pixels.rgba.begin()+(std::size_t(y+90)*640+200)*4;
+                require(std::equal(start,start+crop.width*4,row),"Perspective crop must keep camera coordinates");
+            }
+        }
         for(unsigned i=0;i<16;++i) s.scene.sentences.drawLines(int(i));
         require(image.pixels.width==640 && image.pixels.height==384 && image.pixels.rgba.size()==640*384*4,"Live canvas dimensions");
         require(s.frame==frame && s.mapGeneration==generation && s.randomDraws==draws && s.battle.words==battle && s.loop.get()==loop && s.scene.nextFrameTriggers.size()==triggers.size(),"Drawing advanced live game ownership");
@@ -151,12 +164,31 @@ void live(const std::filesystem::path& root) {
     }
     require(stopped && s.frame==4369 && s.mapId==300 && s.battleGame.current==4 && s.mapGeneration==9 && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && !s.battleFade.mainPending && s.battleMain.completedFrames==84 && !s.battleMain.schedulerPending && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==94 && !s.battle.view().u64(0x6df0) && !s.battle.view().u32(0x6df8),"Rendering changed the actual completed fade/caller boundary");
     require(maps==std::set<int>{0,1,100,101,200,300},"Rendered a synthetic or missing map");
+    require(perspectiveMaps.count(1)&&perspectiveMaps.size()>1,"Perspective exercised both the world and a local retail map");
     const auto image=renderFieldStory(s,c);require(image.pixels.rgba==renderFieldStory(s,c).pixels.rgba,"Repeated retained-boundary drawing differs");
     require(!image.layers.empty() && s.battlePersistent.members.size()==21,"Retained Map300 scene or member provenance lost");
     require(s.battleOpeningStage && s.battleScene.initialized && !s.resources.chips()[0] && !s.resources.palette.controllers.texture(108).valid,"Stop raster must survive original shared texture release");
     require(image.pixels.rgba==s.battleOpeningStage->pixels.rgba,"Stop raster differs from actual captured field stage");
+    require(!fieldPerspectiveAvailable(s)&&renderFieldPerspective(s,c,{}).pixels.rgba==renderFieldView(s,c).pixels.rgba,
+        "Perspective must fall back to the retained battle stage");
     require(s.battleModels[0].clock.phase==19 && s.battleModels[5].clock.phase==1 && s.battleInit.playerBeforeModel->executions==85 && s.battleEnemies.objects[0]->executions==85 && s.battle.view().i32(0x816c)==48 && s.battle.view().i32(0x8170)==1 && s.battle.view().u64(0x8198)==21 && !s.battle.view().u32(0x7df8) && !s.battle.view().u32(0x7df4) && s.battlePersistent.random.used()==5,"Field painting changed live fade ownership, grouping, waits or RNG");
     std::cout<<renders<<" read-only live frame render calls; historical prefix4369/Map300 retained\n";
+}
+void perspectiveCamera() {
+    // 640x384 specimens from the ARM view3d vectors in FFOracle's
+    // field_view_vectors.json. Distance, clipped depth and fog end are f32 outputs.
+    const auto a=fieldPerspective(16,20,4096,60,1);
+    const auto b=fieldPerspective(0,30,6294,30,3.40028381347656);
+    for(const auto& row:std::vector<std::pair<FieldPerspective,std::array<double,2>>>{{a,{545.2415,629.5291}},{b,{680.3135,559.5291}}}) {
+        const auto& p=row.first;
+        require(std::abs(p.distance-463.529)<0.001&&std::abs(p.farDepth-row.second[0])<0.004&&
+            std::abs(p.fogEnd-row.second[1])<0.001,"Android camera distance, far depth or fog endpoint differs from ARM");
+        const auto at=p.project(232,175,0),ground=p.groundAt(at[0],at[1]);
+        require(std::abs(ground[0]-232)<1e-8&&std::abs(ground[1]-175)<1e-8&&std::abs(ground[2]-at[2])<1e-8,
+            "Camera and ground sampler disagree");
+    }
+    const auto target=a.project(320,192,-16/a.scale);
+    require(std::abs(target[0]-320)<1e-8&&std::abs(target[1]-192)<1e-8,"Camera looks at the original height");
 }
 void minimapGeometry() {
     FieldMiniMapImage texture;texture.width=80;texture.height=80;texture.wrapX=true;
@@ -179,8 +211,8 @@ void minimapGeometry() {
 int main(int argc,char** argv) {
     try {
         if(argc==3 && std::string(argv[1])=="--filter") {filterFixture(argv[2]);filterPixels();return 0;}
-        require(argc==2,"Expected original assets");fade();background(argv[1]);minimapGeometry();live(argv[1]);
-        std::cout<<"4 grouped presentation/live corridor cases, 0 failures\n";return 0;
+        require(argc==2,"Expected original assets");fade();background(argv[1]);minimapGeometry();perspectiveCamera();live(argv[1]);
+        std::cout<<"5 grouped presentation/live corridor cases, 0 failures\n";return 0;
     }
     catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

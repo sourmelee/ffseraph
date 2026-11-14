@@ -557,7 +557,7 @@ void pumpLoad() {
     }catch(const std::exception& e){replay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
 }
 // Seven title rows (Resume, Continue Quick Save and Load State) close up to stay above the notice line.
-int frontRowStep(){return front.page==FrontPage::display?31:front.page==FrontPage::options||front.rows()>6?56:66;}
+int frontRowStep(){return front.page==FrontPage::display?29:front.page==FrontPage::options||front.rows()>6?56:66;}
 int frontRowTop(){return front.page==FrontPage::display?92:180;}
 // Display options (also F7, F8, F11 and the [ ] \\ hotkeys during play). Every
 // change applies immediately and is saved to preview-display.cfg.
@@ -578,6 +578,7 @@ void displayAdjust(HWND window,int row,int d) {
     case 11:stepUiScale(p,d);break;
     case 12:p.uiFractional=!p.uiFractional;break;
     case 13:p.safeMargin=std::clamp(p.safeMargin+d*8,0,presentationMaxSafeMargin);break;
+    case 14:p.fieldPerspective=!p.fieldPerspective;break;
     default:returnFromMenu();return;
     }
     display.changed(window);
@@ -597,7 +598,7 @@ std::vector<std::wstring> displayLabels() {
         L"Field zoom level    "+fieldLevel,L"Expanded field view    "+on(display.expanded),
         L"UI layout    "+std::wstring(p.uiLayout==UiLayoutMode::adaptive?L"Adaptive":L"Original"),
         L"UI scale    "+std::to_wstring(p.uiScalePercent)+L"%",L"Fractional UI    "+on(p.uiFractional),
-        L"Safe margin    "+std::to_wstring(p.safeMargin)+L" px",L"Back"};
+        L"Safe margin    "+std::to_wstring(p.safeMargin)+L" px",L"Experimental field perspective    "+on(p.fieldPerspective),L"Back"};
 }
 std::vector<std::wstring> menuLabels() {
     switch(front.page) {
@@ -767,7 +768,7 @@ UiAnchor anchorFor(const std::array<int,4>& r) {
 ImagePixels renderGameScene(bool showingBattleArt,FieldRenderArea area) {
     auto image=showingBattleArt?renderBattleStory(*story,*battleArtAssets,
             story->battle.view().i32(0x6de8)==0?BattleRenderMode::sceneVisibility:BattleRenderMode::setupInspection).pixels
-        :renderFieldView(*story,fieldConstants,area).pixels;
+        :display.presentation.fieldPerspective?renderFieldPerspective(*story,fieldConstants,area).pixels:renderFieldView(*story,fieldConstants,area).pixels;
     if(showingBattleArt&&!story->battleEnd.completed){
         if(!battleHudAssets)battleHudAssets=prepareBattleHudAssets(root);
         for(unsigned slot=0;slot<13;++slot){const auto a=story->battle.actor(slot);const auto& model=story->battleModels[slot];const auto handle=a.u64(0x648);
@@ -1598,6 +1599,7 @@ void presentationMatrix(const std::filesystem::path& directory) {
         {"16x9-2560x1440",2560,1440,{}},
         {"16x9-1920x1080-field-zoom-1x",1920,1080,{{"field_zoom","manual"},{"field_scale","1"}}},
         {"16x9-1920x1080-fixed-field",1920,1080,{},false},
+        {"16x9-1920x1080-field-perspective",1920,1080,{{"field_perspective","1"}}},
         {"debug-panels-960x736",960,736,{},true,true},
     };
     unsigned images=0;
@@ -1705,7 +1707,7 @@ int wmain(int argc,wchar_t** argv) {
                 static const std::vector<std::pair<std::wstring,std::string>> keys{{L"--presentation","mode"},{L"--aspect","aspect"},
                     {L"--battle-zoom","battle_zoom"},{L"--battle-scale","battle_scale"},{L"--battle-fraction","battle_fraction"},{L"--battle-safe","battle_safe"},
                     {L"--field-zoom","field_zoom"},{L"--field-scale","field_scale"},{L"--field-fraction","field_fraction"},{L"--ui-layout","ui_layout"},
-                    {L"--ui-scale","ui_scale"},{L"--ui-fractional","ui_fractional"},{L"--safe-margin","safe_margin"}};
+                    {L"--ui-scale","ui_scale"},{L"--ui-fractional","ui_fractional"},{L"--safe-margin","safe_margin"},{L"--field-perspective","field_perspective"}};
                 bool matched=false;
                 for(const auto& [flag,key]:keys)if(option==flag){
                     DisplayFileState state;state.presentation=display.presentation;

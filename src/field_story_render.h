@@ -13,9 +13,18 @@ FieldStoryImage renderFieldStoryArea(const FieldStoryRuntime&,const Bytes&,Field
 ImagePixels fieldZoomPixels(const ImagePixels&,int zoom4096);
 // Desktop flat world view snaps inverse zoom to >=1 whole pixels, anchored at
 // the original centre. The scene's camera/zoom owners are never modified.
-// Perspective, oblique projection and fog remain PC seams.
 FieldStoryImage renderFieldView(const FieldStoryRuntime&,const Bytes& fieldConstants);
 FieldStoryImage renderFieldView(const FieldStoryRuntime&,const Bytes&,FieldRenderArea);
+// Experimental Android field camera. It uses the scripted map zoom and pitch
+// with a flat fallback for frames whose effect geometry is still 2D-only.
+struct FieldPerspective {
+    double distance=0,sine=0,cosine=0,scale=1,height=0,farDepth=0,fogEnd=0;
+    std::array<double,3> project(double x,double y,double z)const;
+    std::array<double,3> groundAt(double x,double y)const;
+};
+FieldPerspective fieldPerspective(double height,int oblique,int zoom4096,unsigned fogAngle,double viewScale=1.125);
+bool fieldPerspectiveAvailable(const FieldStoryRuntime&);
+FieldStoryImage renderFieldPerspective(const FieldStoryRuntime&,const Bytes&,FieldRenderArea);
 // Original DrawFade type0/flash overlay, after sentences and before dialogue.
 void drawFieldFade(ImagePixels&,const FieldFade&,const Bytes& fieldConstants);
 std::vector<std::uint32_t> fieldFadeLayers(const FieldFade&,const Bytes& fieldConstants);

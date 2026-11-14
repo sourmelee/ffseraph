@@ -119,6 +119,24 @@ of the game's zoom).
 
 Field zoom, battle zoom and UI scale are independent settings.
 
+### Experimental field perspective
+
+Enable **Experimental field perspective** in **Options → Display**. It is
+off by default and also available for snapshots as `--field-perspective 1`.
+Both asset launchers use the Android camera for compatible field views,
+with the current look actor's height, scripted oblique angle and map zoom.
+Terrain uses camera-depth fog, character sprites face the camera, and UI
+and far backdrops keep their screen coordinates. The view applies to local
+maps as well as the world map.
+
+Active field effect controllers, shops, retained battle frames and maps
+whose background animation has no owner use the flat renderer. Perspective
+geometry is checked against two 640×384 `view3d` specimens from FFOracle
+`field_view_vectors.json`. Desktop chip sampling and fog blending are
+experimental rasterization. The raster tests exercise the world map and
+local maps, verify cropping and repeatability, and check live actor and
+simulation state after drawing.
+
 ## UI layout and scale
 
 Two UI spaces share the settings:
@@ -264,4 +282,4 @@ bitmaps are allocated once per canvas size and reused. Measurements:
   Fractional UI (e.g. 1×/2×/3× at 1080p).
 * Walk/NPC Preview and the standalone battle preview keep the Original
   pipeline (F8/F9/F11 as before) and read version 2 preferences.
-* Perspective/oblique world projection and fog remain the existing seams.
+* Projected field effects and Android raster-level parity remain open.

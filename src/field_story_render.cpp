@@ -4,11 +4,41 @@
 #include <cstring>
 
 namespace seraph {
+FieldPerspective fieldPerspective(double height,int oblique,int zoom4096,unsigned fogAngle,double viewScale) {
+    constexpr double radians=0.017453292519943295;
+    const double distance=192/std::tan(22.5*radians);
+    const double angle=(90-0.75*oblique)*radians,sine=std::sin(angle),cosine=std::cos(angle);
+    const double scale=viewScale*4096/zoom4096;
+    const int fogSin=int(std::sin(float(fogAngle)*0.017453292f)*4096);
+    const double farDepth=distance+256*scale*cosine+height*sine;
+    return {distance,sine,cosine,scale,height,farDepth,distance+(192*fogSin>>12)};
+}
+std::array<double,3> FieldPerspective::project(double x,double y,double z)const {
+    const double depth=distance-cosine*scale*(y-192)+sine*(scale*z+height);
+    const double k=distance/depth;
+    return {320+(x-320)*scale*k,192+(sine*scale*(y-192)+cosine*(z*scale+height))*k,depth};
+}
+std::array<double,3> FieldPerspective::groundAt(double x,double y)const {
+    const double q=(y-192)/distance;
+    const double relativeY=(q*(distance+sine*height)-cosine*height)/(sine+q*cosine);
+    const double depth=distance-cosine*relativeY+sine*height;
+    return {320+(x-320)*depth/(distance*scale),192+relativeY/scale,depth};
+}
 namespace {
 using A=FieldActor;
 constexpr std::uint32_t terrainFlags[]{0,1,2,8,4,64,128,16,32,1280,256,512,0,0,1024,0,2048,4096,8192};
 int floorTile(int n) {return n>=0?n/32:-int((-std::int64_t(n)+31)/32);}
 int repeat(int n,int period) {const int r=n%period;return r<0?r+period:r;}
+void mixPixel(std::uint8_t* dst,const std::uint8_t* src,const PaletteColor& color,std::uint32_t tint,
+              unsigned opacity,std::uint32_t fog=0,unsigned fogWeight=0) {
+    const unsigned alpha=unsigned(std::clamp(float(src[3])*color.multiply[3],0.0f,255.0f))*(tint&255U)*opacity/65025;
+    for(unsigned k=0;k<3;++k) {
+        const auto base=unsigned(std::clamp(float(src[k])*color.multiply[k]+255*color.add[k],0.0f,255.0f))*
+            ((tint>>(24-8*k))&255U)/255;
+        const auto ink=(base*(255-fogWeight)+((fog>>(24-8*k))&255U)*fogWeight+127)/255;
+        dst[k]=std::uint8_t((ink*alpha+dst[k]*(255-alpha)+127)/255);
+    }
+}
 void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int x,int y,
           int flip,const PaletteColor& color,std::uint32_t tint=0xffffffffU,unsigned opacity=255,
           bool clampTexture=false) {
@@ -44,13 +74,7 @@ void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int 
             const auto col=std::clamp(sx+((flip&1)?w-1-i:i),0,src.width-1);
             const auto at=(std::size_t(row)*src.width+col)*4;
             const auto to=(std::size_t(y+j)*dst.width+x+i)*4;
-            const unsigned alpha=unsigned(std::clamp(float(src.rgba.at(at+3))*color.multiply[3],0.0f,255.0f))
-                *(tint&255U)*opacity/65025;
-            for(unsigned k=0;k<3;++k) {
-                const auto ink=unsigned(std::clamp(float(src.rgba.at(at+k))*color.multiply[k]+255*color.add[k],0.0f,255.0f))
-                    *((tint>>(24-8*k))&255U)/255;
-                dst.rgba[to+k]=std::uint8_t((ink*alpha+dst.rgba[to+k]*(255-alpha)+127)/255);
-            }
+            mixPixel(dst.rgba.data()+to,src.rgba.data()+at,color,tint,opacity);
         }
 }
 const ImagePixels* texture(const FieldStoryRuntime& s,int slot) {
@@ -59,7 +83,9 @@ const ImagePixels* texture(const FieldStoryRuntime& s,int slot) {
     if(slot>=111 && slot<127) {const auto& v=s.resources.resourceImages().at(std::size_t(slot-111));return v.asset?&v.asset->pixels:nullptr;}
     throw Unsupported("Live field animation has an unsupported texture owner");
 }
-bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationBinding& b,int x,int y,unsigned opacity=255) {
+struct FieldBillboard {double x=0,y=0,scale=1;};
+bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationBinding& b,int x,int y,unsigned opacity=255,
+               const FieldBillboard* billboard=nullptr) {
     if(!b.data || opacity==0) return false;
     if(b.clock.sequence<0 || std::size_t(b.clock.sequence)>=b.data->sequences.size())
         return false; // Original MtxAnmData::Draw rejects an out-of-range sequence.
@@ -73,12 +99,28 @@ bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationB
         if(rect.texture>=b.textures.size()) throw Unsupported("Field draw sprite "+std::to_string(part.sprite)+" texture "+std::to_string(rect.texture)+" outside "+std::to_string(b.textures.size())+" bindings");
         const auto slot=b.textures.at(rect.texture);const auto* image=texture(s,slot);if(!image) continue;
         try {
-            blit(dst,*image,int(rect.x),int(rect.y),int(rect.width),int(rect.height),x+part.x,y+part.y,part.flip,
-                 s.resources.palette.controllers.texture(slot).color,part.color,opacity,true);
+            const auto& color=s.resources.palette.controllers.texture(slot).color;
+            if(!billboard) {
+                blit(dst,*image,int(rect.x),int(rect.y),int(rect.width),int(rect.height),x+part.x,y+part.y,part.flip,
+                    color,part.color,opacity,true);
+                drawn|=rect.width>0 && rect.height>0;
+            } else {
+                if(!rect.width||!rect.height||!image->width||!image->height)continue;
+                const double scale=billboard->scale,left=billboard->x+part.x*scale,top=billboard->y+part.y*scale;
+                const int x0=std::max(0,int(std::ceil(left-0.5))),x1=std::min(dst.width,int(std::ceil(left+rect.width*scale-0.5)));
+                const int y0=std::max(0,int(std::ceil(top-0.5))),y1=std::min(dst.height,int(std::ceil(top+rect.height*scale-0.5)));
+                for(int j=y0;j<y1;++j)for(int i=x0;i<x1;++i) {
+                    const int u=int((i+0.5-left)/scale),v=int((j+0.5-top)/scale);
+                    const int sx=std::clamp(int(rect.x)+((part.flip&1)?int(rect.width)-1-u:u),0,image->width-1);
+                    const int sy=std::clamp(int(rect.y)+((part.flip&2)?int(rect.height)-1-v:v),0,image->height-1);
+                    mixPixel(dst.rgba.data()+(std::size_t(j)*dst.width+i)*4,
+                             image->rgba.data()+(std::size_t(sy)*image->width+sx)*4,color,part.color,opacity);
+                }
+                drawn|=x0<x1&&y0<y1;
+            }
         } catch(const Unsupported& error) {
             throw Unsupported("Animation sprite "+std::to_string(part.sprite)+" slot "+std::to_string(slot)+": "+error.what());
         }
-        drawn|=rect.width>0 && rect.height>0;
     }
     return drawn;
 }
@@ -95,7 +137,8 @@ std::uint32_t terrain(const FieldStoryRuntime& s,const A& a) {
 bool shaken(const FieldStoryRuntime& s,unsigned slot) {
     return (s.work.shake[2]&2)!=0 || (std::uint32_t(s.work.shake[13+slot/32])&(1U<<(slot%32)))!=0;
 }
-void actor(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsigned slot,FieldRenderArea area) {
+void actor(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsigned slot,FieldRenderArea area,
+           const FieldPerspective* camera) {
     const auto& a=s.actors->at(slot);if(a[A::image]<0) return;
     const auto& plane=s.map.layers.at(std::size_t(a[A::layer]));const auto& scroll=s.scroll.at(std::size_t(a[A::layer])).presented;
     const int shakeX=shaken(s,slot)?s.work.shake[6]:0,shakeY=shaken(s,slot)?s.work.shake[7]:0;
@@ -111,10 +154,80 @@ void actor(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsign
     bool drawn=false;
     for(int iy=firstY;iy<=lastY;++iy)for(int ix=firstX;ix<=lastX;++ix){
         const int dx=x+ix*periodX-area.x,dy=ground+iy*periodY-area.y;
-        if(a[A::flags]&8) animation(out.pixels,s,s.shadows[slot],dx,dy,alpha/2);
-        drawn|=animation(out.pixels,s,s.characterAnimations[slot],dx,dy+a[A::offsetY]-a[A::z],alpha);
+        if(!camera) {
+            if(a[A::flags]&8) animation(out.pixels,s,s.shadows[slot],dx,dy,alpha/2);
+            drawn|=animation(out.pixels,s,s.characterAnimations[slot],dx,dy+a[A::offsetY]-a[A::z],alpha);
+            continue;
+        }
+        const auto groundPoint=camera->project(dx+area.x,dy+area.y,0);
+        const double fadeEnd=(camera->fogEnd+camera->farDepth)*0.5,fadeStart=(fadeEnd+camera->distance)*0.5;
+        const double fade=fadeEnd>fadeStart?std::clamp((groundPoint[2]-fadeStart)/(fadeEnd-fadeStart),0.0,1.0):0;
+        const auto opacity=unsigned(alpha*(1-fade));
+        if(!opacity)continue;
+        if((a[A::flags]&8)&&groundPoint[2]>=1&&groundPoint[2]<=camera->farDepth) {
+            const FieldBillboard shadow{groundPoint[0]-area.x,groundPoint[1]-area.y,camera->distance/groundPoint[2]};
+            animation(out.pixels,s,s.shadows[slot],0,0,opacity/2,&shadow);
+        }
+        const auto point=camera->project(dx+area.x,dy+area.y+a[A::offsetY],-a[A::z]);
+        if(point[2]<1||point[2]>camera->farDepth)continue;
+        const double scale=(a[A::flags]&0x20)?camera->scale:1.0;
+        const FieldBillboard body{point[0]-area.x,point[1]-area.y,scale*camera->distance/point[2]};
+        drawn|=animation(out.pixels,s,s.characterAnimations[slot],0,0,opacity,&body);
     }
     if(drawn)out.actors.push_back(slot);
+}
+struct PerspectiveScanline {
+    double mapY=0,mapX=0,stepX=1;
+    unsigned fogWeight=0;
+    bool visible=false;
+};
+std::vector<PerspectiveScanline> perspectiveRows(FieldRenderArea area,const FieldPerspective& camera,int oblique,unsigned fogAngle) {
+    const unsigned fogMax=fogAngle?std::min(unsigned(oblique)*254/fogAngle,254U):0;
+    std::vector<PerspectiveScanline> rows;
+    rows.reserve(std::size_t(area.height));
+    for(int y=0;y<area.height;++y) {
+        const auto p=camera.groundAt(area.x+0.5,y+area.y+0.5);
+        const bool visible=p[2]>=1&&p[2]<=camera.farDepth&&p[1]>=-128&&p[1]<448;
+        const double fog=camera.fogEnd>camera.distance?std::clamp((p[2]-camera.distance)/(camera.fogEnd-camera.distance),0.0,1.0):0;
+        rows.push_back({p[1],p[0],p[2]/(camera.distance*camera.scale),unsigned(fog*fogMax),visible});
+    }
+    return rows;
+}
+void perspectiveLayer(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsigned index,
+                      const std::vector<PerspectiveScanline>& rows) {
+    const auto& plane=s.map.layers.at(index);
+    const auto& scroll=s.scroll.at(index).presented;
+    const auto fog=s.work.selection[0];
+    for(std::size_t y=0;y<rows.size();++y) {
+        const auto& row=rows[y];if(!row.visible)continue;
+        const int wy=int(std::floor(row.mapY))+scroll[1];
+        const int ty=plane.wrapY?repeat(floorTile(wy),s.map.start.height):floorTile(wy);
+        int lastTileX=INT32_MIN,sourceX=0,sourceY=0;
+        const ImagePixels* image=nullptr;
+        const PaletteColor* color=nullptr;
+        for(int x=0;x<out.pixels.width;++x) {
+            const int wx=int(std::floor(row.mapX+x*row.stepX))+scroll[0],tileX=floorTile(wx);
+            if(tileX!=lastTileX) {
+                lastTileX=tileX;image=nullptr;
+                const int tx=plane.wrapX?repeat(tileX,s.map.start.width):tileX;
+                const bool inside=tx>=0&&tx<s.map.start.width&&ty>=0&&ty<s.map.start.height;
+                const unsigned tile=inside?plane.tiles.at(std::size_t(ty)*s.map.start.width+tx):index==0?unsigned(s.map.outsideTile):0U;
+                if(tile) {
+                    const auto& chip=s.chipAttributes.at(tile>>8).at(tile&255);
+                    const int frame=fieldChipFrame(chip,int(tile),s.modeWork.mainFrames,c);
+                    if(frame<0||unsigned(frame)>>8!=tile>>8)throw Unsupported("Live field animated chip crossed its sheet");
+                    image=texture(s,108+(frame>>8));
+                    color=&s.resources.palette.controllers.texture(108+(frame>>8)).color;
+                    sourceX=(frame&15)*32;sourceY=((frame&255)>>4)*32+repeat(wy,32);
+                }
+            }
+            if(image&&sourceY<image->height&&sourceX+repeat(wx,32)<image->width)
+                mixPixel(out.pixels.rgba.data()+(y*out.pixels.width+x)*4,
+                    image->rgba.data()+(std::size_t(sourceY)*image->width+sourceX+repeat(wx,32))*4,
+                    *color,0xffffffffU,255,fog,row.fogWeight);
+        }
+    }
+    out.layers.push_back(index);
 }
 void layer(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsigned index,FieldRenderArea area) {
     const auto& plane=s.map.layers.at(index);const auto& scroll=s.scroll.at(index).presented;
@@ -163,7 +276,8 @@ void overlay(ImagePixels& dst,std::uint32_t rgba,unsigned alpha) {
         dst.rgba[i+k]=std::uint8_t((((rgba>>(24-8*k))&255U)*alpha+dst.rgba[i+k]*(255-alpha)+127)/255);
 }
 }
-static FieldStoryImage renderFieldMap(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area) {
+static FieldStoryImage renderFieldMap(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area,
+                                     const FieldPerspective* camera=nullptr) {
     if(area.width<1 || area.height<1 || area.width>16384 || area.height>16384)throw Unsupported("Invalid field presentation area");
     if(s.fieldSceneReleased && s.battleGame.current==3) {
         FieldStoryImage out;out.pixels={640,384,std::vector<std::uint8_t>(640*384*4)};
@@ -206,10 +320,11 @@ static FieldStoryImage renderFieldMap(const FieldStoryRuntime& s,const Bytes& c,
     // Original IndexSort compares every later entry and swaps on equality.
     for(std::size_t i=0;i<entries.size();++i) for(std::size_t j=i+1;j<entries.size();++j)
         if(entries[i].key>=entries[j].key) std::swap(entries[i],entries[j]);
+    const auto rows=camera?perspectiveRows(area,*camera,int(s.work.selection[12]),c.u8(0x9e)):std::vector<PerspectiveScanline>{};
     for(const auto& e:entries) switch(e.kind) {
     case Kind::effect:s.effectPlayer.drawEffect(int(e.index),out.pixels,area.x,area.y);break;
-    case Kind::layer:layer(out,s,c,e.index,area);break;
-    case Kind::character:actor(out,s,c,e.index,area);break;
+    case Kind::layer:if(camera)perspectiveLayer(out,s,c,e.index,rows);else layer(out,s,c,e.index,area);break;
+    case Kind::character:actor(out,s,c,e.index,area,camera);break;
     }
     return out;
     } catch(const std::exception& e) {throw Unsupported("Field presentation frame "+std::to_string(s.frame)+" Map "+std::to_string(s.mapId)+": "+e.what());}
@@ -330,6 +445,22 @@ FieldStoryImage renderFieldView(const FieldStoryRuntime& s,const Bytes& c,FieldR
     }
     if(s.scene.screenFilter && !s.fieldSceneReleased && !s.battleOpeningStage)
         drawFieldScreenFilter(out.pixels,*s.scene.screenFilter,area);
+    return out;
+}
+bool fieldPerspectiveAvailable(const FieldStoryRuntime& s) {
+    if(s.mapId<0||s.battleGame.current!=3||s.fieldSceneReleased||s.battleOpeningStage||s.map.images.backgroundAnimationEnabled||
+        s.lookActorSlot<0||s.lookActorSlot>=64||!s.actors||int(s.work.selection[17])<=0||s.map.layers.empty()||s.fieldShopOpen())
+        return false;
+    // Field effects currently use a screen-space renderer. Keep their frames
+    // wholly 2D until the desktop renderer owns their projected geometry.
+    return s.effectPlayer.runtime&&s.effectPlayer.runtime->active.empty();
+}
+FieldStoryImage renderFieldPerspective(const FieldStoryRuntime& s,const Bytes& c,FieldRenderArea area) {
+    if(!fieldPerspectiveAvailable(s))return renderFieldView(s,c,area);
+    const auto& look=s.actors->at(unsigned(s.lookActorSlot));
+    const auto camera=fieldPerspective(look[A::z],int(s.work.selection[12]),int(s.work.selection[17]),c.u8(0x9e));
+    auto out=renderFieldMap(s,c,area,&camera);
+    if(s.scene.screenFilter)drawFieldScreenFilter(out.pixels,*s.scene.screenFilter,area);
     return out;
 }
 void drawFieldFade(ImagePixels& out,const FieldFade& fade,const Bytes& c) {

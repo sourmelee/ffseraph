@@ -18,7 +18,7 @@ struct TitleMenu {
         switch(page){case FrontPage::title:return (hasGame?6:5)+int(hasQuickSave);case FrontPage::pause:return 6; // title includes Load State
         case FrontPage::load:case FrontPage::save:return totalSaveSlots+1;
         case FrontPage::options:return 5; // Soundtrack, Volume, Sound, Display, Back
-        case FrontPage::display:return 15;
+        case FrontPage::display:return 16;
         case FrontPage::overwrite:return 2;default:return 0;}
     }
     void move(int delta){const int n=rows();if(n)row=(row+delta+n)%n;}
