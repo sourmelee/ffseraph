@@ -39,4 +39,42 @@ void execBattleTopMessageTimer(BattleState& b,bool touchUp,const std::function<v
         if(timer==1) v.put8(0x7c6c,0);
     }
 }
+void endBattleBottomMessage(BattleState& b,std::vector<std::string>& lines) {
+    auto v=b.view();lines.clear();
+    v.put16(0x7d78,0x100);v.put64(0x7d80,0);v.put64(0x7d88,0);
+}
+void startBattleBottomMessage(BattleState& b,std::vector<std::string>& lines,std::string_view text) {
+    text=text.substr(0,text.find('\0'));
+    std::vector<std::string> next;
+    // Original width -1 splits only at line breaks and retains empty lines.
+    while(!text.empty()) {
+        const auto newline=text.find('\n');
+        next.emplace_back(text.substr(0,newline));
+        if(newline==std::string_view::npos)break;
+        text.remove_prefix(newline+1);
+    }
+    endBattleBottomMessage(b,lines);
+    lines=std::move(next);
+    auto v=b.view();
+    v.put16(0x7d78,1);v.put64(0x7d80,1);v.put32(0x7d88,lines.size());
+    v.put64(0x7d90,0x1000000000ULL);v.put32(0x7d98,12);
+    v.put64(0x7d9c,0);v.put64(0x7da1,0);v.put32(0x7dac,UINT32_MAX);
+    v.put32(0x7da4,10);
+}
+void execBattleBottomMessage(BattleState& b,bool advance) {
+    auto v=b.view();if(!v.u8(0x7d78))return;
+    const int wait=v.i32(0x7da4);
+    v.put32(0x7d9c,v.u32(0x7d9c)+1U);v.put32(0x7da4,v.u32(0x7da4)-1U);
+    if(advance&&wait<=1) {
+        const auto first=v.u32(0x7d8c)+4;
+        v.put32(0x7d8c,first);
+        if(first>=v.u32(0x7d88))v.put8(0x7d79,1);
+    }
+}
+std::optional<int> battleBottomMessageArrow(const BattleState& b) {
+    const auto v=b.view();
+    if(!v.u8(0x7d78)||v.u8(0x7d79)||v.i32(0x7da4)>0)return {};
+    if(!v.u8(0x7da8)&&(!v.u64(0x7d80)||v.i32(0x7d8c)>=v.i32(0x7d88)))return {};
+    return (v.u32(0x7d9c)&8U)?0x17a:0x17c;
+}
 }

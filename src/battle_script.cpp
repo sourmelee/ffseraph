@@ -252,6 +252,13 @@ Step ScriptMachine::step(State& s) {
         if(s.waitTopMessage){require(out.next,1);s.waitTopMessage();}
         s.pending|=0x100;out.outcome=Outcome::yielded;
         out.detail=s.waitTopMessage?"original top-message wait":"message wait requested; message service required";break;
+    case 0x0f:
+        if(!s.bottomMessage)throw Unsupported("Opcode 15 has not been reconstructed");
+        require(p,3);out.next=p+3;s.bottomMessage(bytes_.sbe16(p+1));
+        out.detail="original localized bottom message";break;
+    case 0x10:
+        if(!s.closeBottomMessage)throw Unsupported("Opcode 16 has not been reconstructed");
+        s.closeBottomMessage();out.detail="closed original bottom message";break;
     case 0x11:
         // BOTTOM_MSG_WAIT: wait bit 0x200, which BattleMain clears once no bottom message is open.
         if(!s.bottomMessageWait)throw Unsupported("Opcode 17 has not been reconstructed");

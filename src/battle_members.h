@@ -20,6 +20,7 @@ struct BattleMemberTables {
 BattleMemberTables battleMemberTables(const Bytes& boot);
 // Original IsMemberAddApEnable, using signed level/cap bytes and the loaded job.
 bool canBattleMemberReceiveAp(ConstBattleImageView,const BattleMemberTables&);
+bool addBattleMemberAp(BattlePersistentState&,const InitialParty&,const BattleMemberTables&,int slot,int amount);
 void addBattleMemberExp(BattlePersistentState&,const InitialParty&,const BattleMemberTables&,int slot,int amount);
 bool levelUpBattleMember(BattlePersistentState&,const InitialParty&,const BattleMemberTables&,int slot,
     const std::function<void(MemberStatusImage&)>& refresh);

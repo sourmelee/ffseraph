@@ -35,7 +35,14 @@ struct BattleVictoryContinuationServices {
     std::function<bool(int)> levelUp;
     std::function<void(int)> topMessage;
     std::function<bool(unsigned)> apEligible;
+    std::function<bool(int,int)> addAp;
+    std::function<std::string(unsigned)> jobText;
+    const std::vector<std::pair<int,int>>* learnedEntries=nullptr;
+    std::function<std::string(int,int)> learnedText;
 };
+inline bool battleVictoryApLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained BattleScaduleWin requires original AddAp ownership: formation ",0)==0;
+}
 void stepBattleVictoryContinuation(BattleState&,const BattleVictoryContinuationServices&);
 struct BattleResultText {std::string text;int x=0,y=0,flags=0;std::uint32_t color=0xffffffffU;};
 struct BattleResultPresentation {

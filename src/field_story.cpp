@@ -103,6 +103,18 @@ std::string FieldStoryRuntime::fieldCurrencyText() const {
 std::string FieldStoryRuntime::battleMessageText(int id) {
     return parseBattleMessage(battleMessages_.at(std::size_t(id)));
 }
+std::string FieldStoryRuntime::battleScriptMessageText(int id) {
+    if(id<0||std::size_t(id)>=battleScriptMessages_.size())throw Unsupported("BSC message ID outside the localized table");
+    const BattleResultTextReferences result{
+        [this](int key){return battleScriptOtherValue(battle,5,scene.money?&*scene.money:nullptr,key);},
+        [this](int item){
+            if(item<0||std::size_t(item)>=battleControls.items.size())
+                throw Unsupported("BSC result item ID outside the localized table");
+            return battleControls.items[std::size_t(item)][0];
+        }
+    };
+    return parseBattleMessage(battleScriptMessages_[std::size_t(id)],result);
+}
 std::string FieldStoryRuntime::parseBattleMessage(const std::string& text,const BattleResultTextReferences& result) {
     return fieldBattleText(text,names,[this](int variable) {
         const auto value=battleScriptVariable(battle,variable);
@@ -516,11 +528,7 @@ void FieldStoryRuntime::leaveBattleScene() {
     scene.secondarySoundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE2_0");
     BattleSceneEndServices services;
     services.record=[this](const char* phase){record(phase);};
-    services.endBottomMessage=[this] {
-        auto v=battle.view();
-        if(v.u64(0x7d80) || v.i32(0x7d88)) throw Unsupported("BattleSceneEnd requires bottom-message allocation ownership");
-        v.put16(0x7d78,0x100);v.put64(0x7d80,0);v.put64(0x7d88,0);
-    };
+    services.endBottomMessage=[this]{endBattleBottomMessage(battle,battleScene.bottomMessageLines);};
     services.releaseEffects=[this] {
         if(!battleEffects.bindings.empty()) throw Unsupported("BattleSceneEnd requires remaining effect texture-binding finalization");
         scene.effects->releaseBattleManagers([this](int object) {
@@ -1533,6 +1541,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.normalMagic=!battleScriptNormalMagicLegacyBoundary(legacyBoundaryValidation_);
                         visuals.actorVariables=!battleScriptActorVariableLegacyBoundary(legacyBoundaryValidation_);
                         visuals.bottomMessageWait=!battleScriptBottomWaitLegacyBoundary(legacyBoundaryValidation_);
+                        if(!battleScriptBottomMessageLegacyBoundary(legacyBoundaryValidation_)) {
+                            visuals.bottomMessage=[this](int id){
+                                startBattleBottomMessage(battle,battleScene.bottomMessageLines,battleScriptMessageText(id));
+                            };
+                            visuals.closeBottomMessage=[this]{endBattleBottomMessage(battle,battleScene.bottomMessageLines);};
+                        }
                         visuals.statusBits=!battleScriptStatusBitsLegacyBoundary(legacyBoundaryValidation_);
                         if(!battleScriptEventStartLegacyBoundary(legacyBoundaryValidation_)) {
                             visuals.showActors=[this](int selected,unsigned selector,bool shown){setBattleScriptActorsShown(battle,selected,selector,shown,battleModels);};
@@ -1559,18 +1573,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.scriptEscape=!battleScriptEscapeLegacyBoundary(legacyBoundaryValidation_)&&battleScriptEscapeFrame(battle,battleScene.script);
                         if(banks.inventory)visuals.addItem=scene.addItem;
                         if(!battleScriptMessageLegacyBoundary(legacyBoundaryValidation_)){
-                            visuals.topMessageText=[this](int id){
-                                if(id<0||std::size_t(id)>=battleScriptMessages_.size())throw Unsupported("BSC top-message ID outside the localized table");
-                                const BattleResultTextReferences result{
-                                    [this](int key){return battleScriptOtherValue(battle,5,scene.money?&*scene.money:nullptr,key);},
-                                    [this](int item){
-                                        if(item<0||std::size_t(item)>=battleControls.items.size())
-                                            throw Unsupported("BSC result item ID outside the localized table");
-                                        return battleControls.items[std::size_t(item)][0];
-                                    }
-                                };
-                                return parseBattleMessage(battleScriptMessages_[std::size_t(id)],result);
-                            };
+                            visuals.topMessageText=[this](int id){return battleScriptMessageText(id);};
                             visuals.secondarySound=[this](unsigned id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{int(id),2,true,false};};
                         }
                         visuals.retainOtherValueBoundary=legacyBoundaryValidation_.find(battleScriptOtherValueLegacyReason)!=std::string::npos;
@@ -1660,6 +1663,29 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             end.levelUp=[this](int slot){const bool up=levelUpBattleMember(battlePersistent,party_,memberTables,slot,[this](auto& m){refreshBattleMember(battlePersistent,m,memberTables);});record("BattleScaduleWin.LevelUp");return up;};
                             end.topMessage=[this](int id){startBattleTopMessage(battle,battleMessageText(id),-1);};
                             end.apEligible=[this](unsigned slot){const auto h=battle.actor(slot).u64(8);if(!h||!battlePersistent.members.count(int(h-1)))throw Unsupported("AP eligibility requires persistent member ownership");return canBattleMemberReceiveAp(battlePersistent.members.at(int(h-1)).view(),memberTables);};
+                            if(!battleVictoryApLegacyBoundary(legacyBoundaryValidation_)) {
+                                end.addAp=[this](int slot,int amount){
+                                    const bool levelled=addBattleMemberAp(battlePersistent,party_,memberTables,slot,amount);
+                                    record("BattleScaduleWin.AddAp");return levelled;
+                                };
+                                end.learnedEntries=&battlePersistent.learnedEntries;
+                                end.jobText=[this](unsigned slot){
+                                    const auto h=battle.actor(slot).u64(8);
+                                    const auto job=battlePersistent.members.at(int(h-1)).view().u8(0x34);
+                                    const auto& name=battleControls.jobs.at(job);
+                                    auto text=battleMessageText(0x150);
+                                    const auto position=text.find("%s");
+                                    if(position==std::string::npos)return name+text;
+                                    text.replace(position,2,name);return text;
+                                };
+                                end.learnedText=[this](int kind,int id){
+                                    if(kind==3)return id==1?battleMessageText(0x151):std::string{};
+                                    const auto separator=(*banks.language==0||*banks.language==5)?"":" ";
+                                    if(kind==1)return battleMessageText(0x13d)+" "+battleControls.abilities.at(id)+separator+battleMessageText(0x107);
+                                    const int category=battlePersistent.magic.at(id).view().u8(0x10);
+                                    return battleMessageText(0x13e+category)+" "+battleControls.spells.at(id)[0]+separator+battleMessageText(0x106);
+                                };
+                            }
                             stepBattleVictoryContinuation(battle,end);record("BattleScaduleWin.distribute");return;
                         }
                         BattleVictoryServices victory;victory.activePartyCount=5;
@@ -1741,7 +1767,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         battle.view().put8(0x7db6,0);
                     }
                 }
-                if(battle.view().u8(0x7d78)) throw Unsupported("BattleMain requires active bottom battle message execution");
+                const bool bottomMessage=battle.view().u8(0x7d78)!=0;
                 BattleMenuServices menu;
                 menu.reserveSE=gates.reserveSE;
                 menu.reserveSoft=[this](int a,int b) {battleGame.softReservation=std::array<int,2>{a,b};};
@@ -1842,7 +1868,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 commit.releaseMenuList=[this](unsigned i){releaseBattleControlList(battleControls,battleScene,i);};
                 commit.retainMemorandomBoundary=legacyBoundaryValidation_=="EndBattleMenu Memorandom memory source/model discrepancy";
                 menu.endMenu=[&](bool accepted){endBattleMenu(battle,battlePersistent,accepted,commit);record("BattleMenuExec.EndBattleMenu");};
-                stepBattleCommandMenu(battle,battlePersistent,memberTables.initial.passives,menu);
+                if(bottomMessage)execBattleBottomMessage(battle,input.confirm);
+                else stepBattleCommandMenu(battle,battlePersistent,memberTables.initial.passives,menu);
                 execBattleTopMessageTimer(battle,input.up,gates.reserveSE);record("BattleMain.TopMessageExec");
                 finishBattleMainTail(battleMain,battle,*scene.effects,battleModels,battleInit,battleEnemies,
                     resources.palette.controllers,battlePersistent.random,[this](const char* phase) {record(phase);},
@@ -1874,12 +1901,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             } else if(sceneState==4) {
                 BattleEndServices ending;
                 ending.record=[this](const char* phase){record(phase);};
-                ending.endBottomMessage=[this] {
-                    auto v=battle.view();
-                    if(v.u64(0x7d80) || v.i32(0x7d88)>0)
-                        throw Unsupported("EndBottomMessage requires its allocated string-array owner");
-                    v.put16(0x7d78,0x100);v.put64(0x7d80,0);v.put64(0x7d88,0);
-                };
+                ending.endBottomMessage=[this]{endBattleBottomMessage(battle,battleScene.bottomMessageLines);};
                 ending.releaseAnimation=[this](unsigned slot,unsigned controller) {
                     // Actor templates650/740 are distinct from the scene
                     // object's embedded animation; that owner survives here.

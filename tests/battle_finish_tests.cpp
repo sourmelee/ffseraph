@@ -52,6 +52,33 @@ int main(int argc,char** argv){try{
  // The normal result handoff is covered by item_result_tests and live replay.
  b={};b.view().put32(0x6e00,201);b.view().put32(0x7e2c,1);BattleVictoryContinuationServices retained;retained.retainItemResultBoundary=true;bool stopped=false;try{stepBattleVictoryContinuation(b,retained);}catch(const Unsupported&){stopped=true;}check(stopped&&b.view().i32(0x6dec)==0,"Drops must retain their result owner");
  b={};b.view().put32(0x6e00,4);b.view().put32(0x7e0c,1);b.actor(0).put8(0,1);BattleVictoryContinuationServices ap;ap.apEligible=[](unsigned){return true;};stopped=false;try{stepBattleVictoryContinuation(b,ap);}catch(const Unsupported&){stopped=true;}check(stopped&&b.view().i32(0x6e00)==101,"Eligible AP must retain AddAp ownership");
+ {
+   BattlePersistentState g;BattleMemberTables t;InitialParty p{};
+   for(auto& row:p.groups)row.fill(-1);
+   p.groups[0][0]=0;t.jobs.resize(1);t.initial.levels.resize(99);
+   t.initial.passives.resize(128);t.initial.categories.resize(256);t.magicLevels.resize(256);
+   auto& job=t.jobs[0];job.flags=1;job.base.baseSlotCount=1;
+   job.learn[0]={20,1,19};job.learn[1]={30,2,15};job.learn[2]={40,3,1};
+   auto m=g.members[0].view();m.put8(0xd8,3);
+   check(!addBattleMemberAp(g,p,t,0,19)&&m.i16(0xec)==19&&m.i8(0xc4)==0,"Sub-threshold AP carries without leveling");
+   g.sharedAbilities[0][19/8]|=1U<<(19&7);
+   check(addBattleMemberAp(g,p,t,0,90)&&m.i8(0xc4)==3&&m.i16(0xec)==0,"One award spends successive thresholds and discards cap overflow");
+   check((m.u8(0x5c+15/8)&(1U<<(15&7)))&&m.i16(0x302)==2&&
+       g.learnedEntries==std::vector<std::pair<int,int>>{{2,15},{3,1}},
+       "A shared ability is silent and magic and slots are learned in order");
+   b={};auto result=b.view();result.put32(0x6e00,101);result.put32(0x7e0c,90);
+   b.actor(0).put8(0,1);
+   ap.addAp=[](int slot,int amount){return slot==0&&amount==90;};
+   ap.topMessage=[&](int id){check(id==0x105,"Job level up uses the retail message");startBattleTopMessage(b,"up",-1);};
+   ap.jobText=[](unsigned){return "job";};
+   ap.learnedEntries=&g.learnedEntries;
+   ap.learnedText=[](int kind,int){return kind==2?"magic":"slot";};
+   for(const auto& [phase,text]:std::vector<std::pair<int,std::string>>{{102,"up"},{103,"job"},{103,"magic"},{104,"slot"}}) {
+       stepBattleVictoryContinuation(b,ap);
+       check(result.i32(0x6e00)==phase&&battleTopMessageText(b)==text&&result.i32(0x40)==6,
+           "Job victory pages advance with the original result waits");
+   }
+ }
  b={};auto v=b.view();v.put32(0x6dfc,3);v.put32(0x6e00,4);v.put32(0x7e04,12);v.put32(0x7e08,8);b.actor(0).put8(0,1);const auto result=battleVictoryPresentation(b,5,[](int id){return std::to_string(id);},[](unsigned){return std::array<std::string,3>{"Sol","191","----"};});
  check(result&&result->windows[0]==std::array<int,4>{0,40,372,72}&&result->text.size()==10&&result->text[7].text=="481"&&result->text[7].color==0xffff00ff,"Result geometry and EXP-up label");
  std::cout<<"512 native EXP/LevelUp images;320 full Win continuation images;256 exact texture-color projections;84 native result layouts;retained AP/drop owners\n";return 0;

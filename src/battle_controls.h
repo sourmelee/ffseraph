@@ -18,6 +18,7 @@ struct BattleControls {
     std::array<std::unique_ptr<BattleMenuButton>,2> actorSwitch;
     std::vector<std::array<std::string,2>> commands,items,spells;
     std::vector<std::string> enemies;
+    std::vector<std::string> jobs,abilities;
     int language=1;
     // Archived checkpoints that stopped on Left/Right before 0.1.221 keep that stop.
     bool retainActorSwitchBoundary=false;

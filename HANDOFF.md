@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Automatic stops in 0.1.229
+
+Victory now grants job AP through the retail learn table and shows the
+resulting job and ability messages. Battle scripts can open, wait on, and
+close bottom-screen dialogue. Formation 200 and Formation 156 both finished
+with field control on Android and Mobile assets in isolated verification
+runs. See [automatic stop verification](reports/automatic-stops-229.md).
+
 ## Automatic stops in 0.1.228
 
 Crystal Temple 4F's entry script now sets the live encounter ratio. The saved

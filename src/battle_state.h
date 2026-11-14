@@ -108,6 +108,7 @@ struct BattlePersistentState {
     std::array<int,5> recollect{10,10,10,10,10};
     int selectAbilityCount=0; // +0x21528; rebuilt scratch list, not persistent equipped abilities.
     int learnedEntryCount=0; // +0x17654, cleared unconditionally by LevelUp.
+    std::vector<std::pair<int,int>> learnedEntries; // AddAp's ordered (kind, id) result.
     std::array<int,128> selectAbilities{}; // +0x2152c, includes Memorandom's -1 consumed cells.
     std::int32_t experienceRate=0,gilRate=0,apRate=0; // +0x169d4/+0x169d8/+0x169dc
     BattleRandom random;

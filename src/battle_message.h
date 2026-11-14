@@ -14,4 +14,8 @@ std::optional<std::string> battleTopMessageText(const BattleState&);
 // by the preceding IsBtlWait call, not consumed by this presentation update.
 void execBattleTopMessageTimer(BattleState&,bool touchUp=false,
     const std::function<void(int)>& reserveSE={});
+void startBattleBottomMessage(BattleState&,std::vector<std::string>& lines,std::string_view);
+void endBattleBottomMessage(BattleState&,std::vector<std::string>& lines);
+void execBattleBottomMessage(BattleState&,bool advance);
+std::optional<int> battleBottomMessageArrow(const BattleState&);
 }

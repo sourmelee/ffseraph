@@ -50,6 +50,7 @@ struct BattleSceneWork {
     std::array<std::unique_ptr<BattleMenuList>,6> subLists;
     std::array<std::unique_ptr<BattleMenuWidget>,6> subWidgets;
     std::vector<std::string> phases;
+    std::vector<std::string> bottomMessageLines;
     bool initialized=false;
 };
 struct BattleSceneServices {

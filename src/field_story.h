@@ -252,6 +252,7 @@ private:
     Bytes readMap(int id) const;
     FieldMessageContent layoutFieldMessage(int bank,int id,int width);
     std::string battleMessageText(int id);
+    std::string battleScriptMessageText(int id);
     std::string parseBattleMessage(const std::string&,const BattleResultTextReferences& result={});
     void record(const char* phase);
     void releaseProcess();

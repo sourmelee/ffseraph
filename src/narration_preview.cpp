@@ -849,7 +849,8 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         hud(layers.ui(UiFamily::overlay,UiAnchor::bottomRight),party);
         if(!targets)hud(layers.ui(UiFamily::overlay,UiAnchor::bottomLeft),battleEnemyHud(story->battle,[&](int id){return story->battleControls.enemies.at(id);}));
     }
-    if(showingBattleArt && story->battle.view().i32(0x6dfc)==2 && story->battle.view().u8(0x6e0d)) {
+    if(showingBattleArt && story->battle.view().i32(0x6dfc)==2 && story->battle.view().u8(0x6e0d) &&
+        !story->battle.view().u8(0x7d78)) {
         const auto v=story->battle.view();unsigned index=0;
         if(v.u8(0x7c4c)) {
             const auto actor=battleActorSlot(v.u64(0x6e20));
@@ -947,6 +948,18 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);
         g.DrawString(wide(*text).c_str(),-1,font.get(),Gdiplus::RectF(0,0,640,32),&centered,&ink);
         if(icon>=1){const int textWidth=measure(*text);drawIcon(g,icon,320-textWidth/2-22,8);}
+    }
+    if(showingBattleArt && !story->battleEnd.completed && story->battle.view().u8(0x7d78)) {
+        auto& g=layers.ui(UiFamily::overlay,UiAnchor::bottomLeft);
+        bandWindow(g,0x113,109);
+        Gdiplus::Font dialogueFont(pixelFamily.get(),20,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,255,255));
+        const auto first=story->battle.view().u32(0x7d8c);
+        const auto& lines=story->battleScene.bottomMessageLines;
+        for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)
+            g.DrawString(wide(lines[first+i]).c_str(),-1,&dialogueFont,
+                Gdiplus::PointF(120,float(0x11f+i*22)),&ink);
+        if(const auto y=battleBottomMessageArrow(story->battle))drawIcon(g,0x95,580,*y-16);
     }
     // ScreenEffectDraw B layer: after HUD/menus/results, before item results.
     if(showingBattleArt && !story->battleEnd.completed) if(const auto rgba=battleScreenColor(story->battle,0xa8)) layers.fullscreen(presentationColor(*rgba));

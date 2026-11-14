@@ -1,4 +1,5 @@
 #include "battle_script_runtime.h"
+#include "battle_message.h"
 #include "battle_spells.h"
 #include <algorithm>
 #include <iostream>
@@ -38,6 +39,26 @@ int main(){try{
         check(stopped([&]{vm.step(s);})=="Opcode 80 has not been reconstructed","MOVE keeps its archived stop without a service");
     }
 
+    {
+        const Bytes script{{0x0f,0xff,0x9c,0x11,0x10,0xff}};
+        State s;BattleState b;std::vector<std::string> lines;
+        s.bottomMessage=[&](int id){
+            check(id==-100,"Bottom message decodes a signed big-endian ID");
+            startBattleBottomMessage(b,lines,"one\ntwo\nthree\nfour\nfive");
+        };
+        s.closeBottomMessage=[&]{endBattleBottomMessage(b,lines);};s.bottomMessageWait=true;
+        ScriptMachine vm(script,0,0,script.data.size());
+        check(vm.step(s).next==3&&b.view().u8(0x7d78)&&lines.size()==5,"Bottom message opens with five owned lines");
+        check(vm.step(s).outcome==Outcome::yielded&&s.pending==0x200U,"Dialogue yields until acknowledged");
+        for(int i=0;i<9;++i)execBattleBottomMessage(b,true);
+        check(b.view().i32(0x7d8c)==0&&!battleBottomMessageArrow(b),"Input waits for the original ten-frame delay");
+        execBattleBottomMessage(b,true);
+        check(b.view().i32(0x7d8c)==4&&!b.view().u8(0x7d79)&&battleBottomMessageArrow(b).has_value(),"Next page shows the fifth line");
+        execBattleBottomMessage(b,true);
+        check(b.view().u8(0x7d79)&&!battleBottomMessageArrow(b),"Final page releases the script wait");
+        s.pending=0;
+        check(vm.step(s).next==5&&lines.empty()&&b.view().u16(0x7d78)==0x100&&!b.view().u64(0x7d80),"Close releases line ownership");
+    }
     {   // Opcode 0x11 BOTTOM_MSG_WAIT (the Watchbeast script, pc 6076): one byte, wait bit 0x200, yield.
         const Bytes wait{{0x11,0xff}};State s;s.bottomMessageWait=true;ScriptMachine vm(wait,0,0,wait.data.size());const auto step=vm.step(s);
         check(step.next==1&&step.outcome==Outcome::yielded&&s.pending==0x200U,"BOTTOM_MSG_WAIT sets wait bit 0x200 and yields");

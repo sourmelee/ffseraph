@@ -275,6 +275,8 @@ struct State {
     std::function<void(unsigned,unsigned,unsigned,unsigned,unsigned,bool)> screenFade;
     std::function<void(unsigned)> clearScreenFade;
     std::function<void(int,int)> topMessage;
+    std::function<void(int)> bottomMessage;
+    std::function<void()> closeBottomMessage;
     std::function<void()> closeTopMessage,waitTopMessage;
     std::function<std::optional<std::int32_t>(unsigned,std::uint32_t)> externalValueRead;
     std::function<void(std::uint32_t,std::int32_t)> otherValueWrite;

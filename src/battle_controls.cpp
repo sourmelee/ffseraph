@@ -103,6 +103,8 @@ void loadBattleControlMessages(BattleControls& c,const Bytes& b,int language) {
     for(const auto& row:battleLocalizedSection(b,0x1c,2,language)) c.items.push_back({row[0],row[1]});
     for(const auto& row:battleLocalizedSection(b,0x24,2,language)) c.spells.push_back({row[0],row[1]});
     for(const auto& row:battleLocalizedSection(b,0x34,1,language)) c.enemies.push_back(row[0]);
+    for(const auto& row:battleLocalizedSection(b,0x20,2,language))c.jobs.push_back(row[0]);
+    for(const auto& row:battleLocalizedSection(b,0x28,2,language))c.abilities.push_back(row[0]);
 }
 void releaseBattleControlList(BattleControls& c,BattleSceneWork& scene,unsigned i) {
     if(i>=6 || !scene.subLists[i]) throw Unsupported("Missing released command list");

@@ -374,6 +374,8 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             return otherValue(b,partySlots,money,key);
         };
         work.state.bottomMessageWait=visuals.bottomMessageWait;
+        work.state.bottomMessage=visuals.bottomMessage;
+        work.state.closeBottomMessage=visuals.closeBottomMessage;
         work.state.statusBits=visuals.statusBits;
         work.state.retainStatusConditionBoundary=visuals.retainStatusConditionBoundary;
         work.state.showActors=visuals.showActors;work.state.eventStart=visuals.eventStart;

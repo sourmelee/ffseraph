@@ -1,5 +1,6 @@
 #include "battle_victory.h"
 #include "battle_members.h"
+#include "battle_message.h"
 #include <algorithm>
 
 namespace seraph {
@@ -133,6 +134,25 @@ void stepBattleVictoryContinuation(BattleState& b,const BattleVictoryContinuatio
     if(phase==201 || phase==300) {v.put8(0x7c6c,0);if(v.i32(0x7e2c)>0 && s.retainItemResultBoundary) throw Unsupported("BattleScaduleWin item drops require original item-result ownership");v.put32(0x6dec,v.i32(0x7e2c)>0?3:4);return;}
     if(phase==2) {if(v.i32(0x7e04)>0){v.put64(0x6e00,3);return;}v.put32(0x6e00,100);if(v.i32(0x7e0c)>0)return;summary();return;}
     int slot=v.i32(0x6e04);
+    if(phase==102) {
+        if(slot<0||slot>=13||!s.jobText||!s.learnedEntries)
+            throw Unsupported("BattleScaduleWin job message requires its job and learning owners");
+        startBattleTopMessage(b,s.jobText(unsigned(slot)),-1);
+        wait(0x1100020,6);v.put32(0x6e00,s.learnedEntries->empty()?104:103);return;
+    }
+    if(phase==103) {
+        if(!s.learnedEntries||!s.learnedText)throw Unsupported("BattleScaduleWin requires learned ability and magic text");
+        auto index=v.u32(0x6e08);
+        while(index<s.learnedEntries->size()) {
+            const auto [kind,id]=(*s.learnedEntries)[index++];
+            v.put32(0x6e08,index);
+            if(kind<1||kind>3)continue;
+            startBattleTopMessage(b,s.learnedText(kind,id),-1);v.put32(0x7d74,0);wait(0x1100020,6);
+            if(index<s.learnedEntries->size())return;
+            break;
+        }
+        v.put32(0x6e00,104);return;
+    }
     const bool distribute=phase==3 || phase==5 || phase==104;
     if(distribute) {
         if(phase!=3) {slot=wrap(std::int64_t(slot)+1);v.put32(0x6e04,slot);}
@@ -153,7 +173,14 @@ void stepBattleVictoryContinuation(BattleState& b,const BattleVictoryContinuatio
         const auto a=b.actor(unsigned(slot));
         if(a.u8(0) && !(a.u8(0xb4)&0xc0U)) {
             if(!s.apEligible)throw Unsupported("BattleScaduleWin requires AP eligibility ownership");
-            if(s.apEligible(unsigned(slot)))throw Unsupported("BattleScaduleWin requires original AddAp ownership");
+            if(s.apEligible(unsigned(slot))) {
+                if(!s.addAp)throw Unsupported("BattleScaduleWin requires original AddAp ownership");
+                if(s.addAp(a.i32(4),v.i32(0x7e0c))) {
+                    if(!s.topMessage)throw Unsupported("AddAp requires its original level-up message");
+                    v.put32(0x87cc,a.u32(0x10));s.topMessage(0x105);
+                    wait(0x1100020,6);v.put32(0x6e00,102);v.put32(0x6e08,0);return;
+                }
+            }
         }
     }
     v.put32(0x6e00,5);

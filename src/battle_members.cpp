@@ -76,7 +76,7 @@ void addBattleMemberExp(BattlePersistentState& game,const InitialParty& party,co
 }
 bool levelUpBattleMember(BattlePersistentState& game,const InitialParty& party,const BattleMemberTables& tables,int slot,
     const std::function<void(MemberStatusImage&)>& refresh) {
-    game.learnedEntryCount=0;if(std::uint32_t(slot)>=8) return false;
+    game.learnedEntryCount=0;game.learnedEntries.clear();if(std::uint32_t(slot)>=8) return false;
     const int id=progressMember(party,slot);if(id==-1) return false;
     auto& m=progressRecord(game,id);const auto v=m.view();int level=0;
     if(std::uint32_t(id)<24) {
@@ -86,6 +86,61 @@ bool levelUpBattleMember(BattlePersistentState& game,const InitialParty& party,c
     if(v.i8(0x114)>=level) return false;
     if(!refresh) throw Unsupported("LevelUp requires original SetJobStatus ownership");
     refresh(m);return true;
+}
+bool addBattleMemberAp(BattlePersistentState& game,const InitialParty& party,const BattleMemberTables& tables,int slot,int amount) {
+    if(std::uint32_t(slot)>=9)return false;
+    const int id=progressMember(party,slot);if(id==-1)return false;
+    auto& member=progressRecord(game,id);auto m=member.view();
+    const unsigned jobId=m.u8(0x34);
+    const auto& job=tables.jobs.at(jobId);
+    if(!(job.flags&1U))return false;
+    const unsigned levelOffset=0xc4+jobId,apOffset=0xec+2*jobId;
+    int level=m.i8(levelOffset);
+    if(level<0||level>20)throw Unsupported("AddAp job level outside the original learn table");
+    const int threshold=level<20?job.learn[level].threshold:job.learn[0].kind|(job.learn[1].kind<<8);
+    if(threshold<=0)return false;
+    game.learnedEntryCount=0;game.learnedEntries.clear();
+    m.put16(apOffset,std::uint16_t(std::int64_t(m.i16(apOffset))+amount));
+    const int cap=std::min(20,int(m.i8(0xd8+jobId)));
+    const int originalLevel=level;
+    const auto& sharedAbilities=game.sharedAbilities.at(game.bagSide);
+    const auto& sharedMagic=game.sharedMagic.at(game.bagSide);
+    while(level<cap) {
+        const auto& entry=job.learn[level];
+        if(m.i16(apOffset)<entry.threshold)return level!=originalLevel;
+        const auto [cost,kind,learnedId]=entry;
+        if(kind==1) {
+            if(learnedId<0)throw Unsupported("AddAp negative ability ID");
+            if(learnedId>=128)game.learnedEntries.emplace_back(kind,learnedId);
+            else {
+                const unsigned index=unsigned(learnedId)/8,bit=1U<<(learnedId&7);
+                auto& recipient=progressRecord(game,m.i8(0x30));
+                auto target=recipient.view();
+                if(!((target.u8(0x9c+index)|sharedAbilities[index])&bit)){
+                    game.learnedEntries.emplace_back(kind,learnedId);
+                    target.put8(0x9c+index,target.u8(0x9c+index)|bit);
+                    initMemberAbilitySlots(recipient,tables,sharedAbilities,false);
+                    refreshBattleMember(game,recipient,tables);
+                }
+            }
+        }else if(kind==2){
+            if(learnedId<0)throw Unsupported("AddAp negative magic ID");
+            auto target=progressRecord(game,m.i8(0x30)).view();
+            const auto known=knowledge(target,tables,sharedMagic);
+            if(std::size_t(learnedId)>=known.size()||!known[learnedId]){
+                game.learnedEntries.emplace_back(kind,learnedId);
+                if(learnedId<256){
+                    const unsigned offset=0x5c+unsigned(learnedId)/8;
+                    target.put8(offset,target.u8(offset)|(1U<<(learnedId&7)));
+                }
+            }
+        }else if(kind==3)game.learnedEntries.emplace_back(kind,learnedId);
+        game.learnedEntryCount=int(game.learnedEntries.size());
+        m.put8(levelOffset,++level);
+        m.put16(apOffset,std::uint16_t(m.i16(apOffset)-cost));
+        refreshBattleMember(game,member,tables);
+    }
+    m.put16(apOffset,0);return level!=originalLevel;
 }
 void setBattleMemberName(MemberStatusImage& m,const std::string& name) {
     if(name.size()>=0x30 || name.find('\0')!=std::string::npos) throw Unsupported("Member name outside original buffer");
