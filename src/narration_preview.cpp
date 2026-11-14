@@ -20,6 +20,7 @@
 #include "preview_buffer.h"
 #include "preview_scale.h"
 #include "preview_display.h"
+#include "preview_controls.h"
 #include "presentation.h"
 #include "presentation_layers.h"
 #include "preview_ui.h"
@@ -70,6 +71,13 @@ bool startBattleArt=true,battleArt=true;
 std::optional<BattleRenderAssets> battleArtAssets;
 std::string battleArtError;
 std::array<bool,256> heldKeys{};
+std::array<bool,256> padKeys{};
+DesktopControls controls;
+int bindingRow=0;
+bool bindController=false,capturingBinding=false;
+unsigned priorPad=0;
+constexpr LPARAM logicalControllerInput=1L<<27;
+FrontPage controlsBack=FrontPage::options;
 std::string stopped;
 Bytes fieldConstants;
 PreviewBuffer windowBuffer;
@@ -102,6 +110,7 @@ void handleSystemMenuRequest();
 void refreshQuickSave();
 void refreshRecovery();
 void setHostSoundtrack(Soundtrack);
+void openControls(FrontPage);
 std::uint64_t checkedAssets();
 std::uint64_t checkedReplayData();
 Soundtrack effectiveSoundtrack(){return story&&story->battlePersistent.configSoundtrack>=0?Soundtrack(story->battlePersistent.configSoundtrack):audioSoundtrack;}
@@ -331,23 +340,24 @@ void retainStopReport(StoryStopKind fallback=StoryStopKind::host) {
 void advance(bool confirm=false) {
     if(!story || !stopped.empty()) return;
     try {
-        scene->heldKeys=(confirm || heldKeys[VK_RETURN] || heldKeys[VK_SPACE] ? 0x100000U : 0U)
-            |(heldKeys[VK_UP] ? 0x20000U : 0U)|(heldKeys[VK_DOWN] ? 0x80000U : 0U)
-            |(heldKeys[VK_LEFT] ? 0x10000U : 0U)|(heldKeys[VK_RIGHT] ? 0x40000U : 0U)
-            |((heldKeys[VK_BACK] || heldKeys[VK_ESCAPE]) ? 0x400000U : 0U);
+        const auto pressed=[](unsigned key){return heldKeys[key]||padKeys[key];};
+        scene->heldKeys=(confirm || pressed(VK_RETURN) || pressed(VK_SPACE) ? 0x100000U : 0U)
+            |(pressed(VK_UP) ? 0x20000U : 0U)|(pressed(VK_DOWN) ? 0x80000U : 0U)
+            |(pressed(VK_LEFT) ? 0x10000U : 0U)|(pressed(VK_RIGHT) ? 0x40000U : 0U)
+            |((pressed(VK_BACK) || pressed(VK_ESCAPE)) ? 0x400000U : 0U);
         if(story->fieldMenu.active()&&((story->fieldMenu.magicEnabled&&story->fieldMenu.state.view().i32(0x10)==4&&story->fieldMenu.state.view().i32(0x40)<=1)||(story->fieldMenu.equipmentEnabled&&story->fieldMenu.state.view().i32(0x10)==5&&(story->fieldMenu.state.view().i32(0x40)==1||story->fieldMenu.state.view().i32(0x40)==10))))
-            *scene->heldKeys|=(heldKeys['Q']?0x80U:0U)|(heldKeys['E']?0x200U:0U);
-        if(story->fieldMenu.active()&&story->fieldMenu.equipmentEnabled&&story->fieldMenu.state.view().i32(0x10)==5) *scene->heldKeys|=heldKeys['S']?0x200000U:0U;
+            *scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U);
+        if(story->fieldMenu.active()&&story->fieldMenu.equipmentEnabled&&story->fieldMenu.state.view().i32(0x10)==5) *scene->heldKeys|=pressed('S')?0x200000U:0U;
         if(story->fieldMenu.active()&&story->fieldMenu.abilityEnabled&&story->fieldMenu.state.view().i32(0x10)==2){
             const int phase=story->fieldMenu.state.view().i32(0x40);
-            if(!story->fieldMenu.jobFollow&&(phase==0||phase==0x14))*scene->heldKeys|=(heldKeys['Q']?0x80U:0U)|(heldKeys['E']?0x200U:0U);
-            *scene->heldKeys|=heldKeys['S']?0x200000U:0U;
+            if(!story->fieldMenu.jobFollow&&(phase==0||phase==0x14))*scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U);
+            *scene->heldKeys|=pressed('S')?0x200000U:0U;
         }
         if(story->fieldMenu.active()&&story->fieldMenu.jobEnabled&&story->fieldMenu.state.view().i32(0x10)==1&&story->fieldMenu.state.view().i32(0x40)<=1)
-            *scene->heldKeys|=(heldKeys['Q']?0x80U:0U)|(heldKeys['E']?0x200U:0U);
+            *scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U);
         if(story->fieldMenu.active()&&story->fieldMenu.equipmentAutoEnabled&&story->fieldMenu.state.view().i32(0x10)==5&&(story->fieldMenu.state.view().i32(0x40)==1||story->fieldMenu.state.view().i32(0x40)==10))
-            *scene->heldKeys|=(heldKeys['O']?0x400U:0U)|(heldKeys['R']?0x800U:0U);
-        if(story->fieldShopOpen()&&heldKeys[VK_TAB])*scene->heldKeys|=fieldShopTabKey;
+            *scene->heldKeys|=(pressed('O')?0x400U:0U)|(pressed('R')?0x800U:0U);
+        if(story->fieldShopOpen()&&pressed(VK_TAB))*scene->heldKeys|=fieldShopTabKey;
         StoryInput input;input.keys=*scene->heldKeys;input.confirm=confirm;
         if(story->fieldMenu.active()&&(input.keys&0xf0000U)){
             const auto menu=story->fieldMenu.state.view();
@@ -457,8 +467,14 @@ void openMenu(FrontPage page) {
     if(page==FrontPage::pause||page==FrontPage::title)refreshRecovery();
     updateAudioPause();
 }
+void openControls(FrontPage back) {
+    controlsBack=back;bindingRow=0;capturingBinding=false;
+    front.open(FrontPage::controls);frontNotice.clear();
+    heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
+}
 void returnFromMenu() {
-    if(front.page==FrontPage::loading){replay.reset();pendingNativeLoad.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
+    if(front.page==FrontPage::controls){front.open(controlsBack);if(controlsBack==FrontPage::options)front.row=4;frontNotice.clear();capturingBinding=false;}
+    else if(front.page==FrontPage::loading){replay.reset();pendingNativeLoad.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
     else if(front.page==FrontPage::overwrite){front.open(FrontPage::save);front.row=front.slot;}
     else if(front.page==FrontPage::display){front.page=FrontPage::options;front.row=3;}
     else if(front.page==FrontPage::options){front.open(front.back);front.row=front.optionsRow;front.back=front.optionsParent;}
@@ -551,7 +567,8 @@ void activateMenu(HWND window) {
             displayAdjust(window,row,1);
         }else if(page==FrontPage::options) {
             if(row==3){front.page=FrontPage::display;front.row=0;frontNotice.clear();}
-            else if(row==4)returnFromMenu();
+            else if(row==4)openControls(FrontPage::options);
+            else if(row==5)returnFromMenu();
             else if(row==0)setHostSoundtrack(effectiveSoundtrack()==Soundtrack::original?Soundtrack::chiptune:Soundtrack::original);
             else if(row==1){audioVolume=std::min(100,audioVolume+10);if(audio)audio->setVolume(audioVolume);saveAudioOptions();}
             else {audioMuted=!audioMuted;if(audio)audio->setMuted(audioMuted);saveAudioOptions();}
@@ -634,7 +651,7 @@ std::vector<std::wstring> menuLabels() {
     switch(front.page) {
     case FrontPage::title:{std::vector<std::wstring> labels{L"New Game",L"Load Game",L"Options"};if(front.hasGame)labels.push_back(L"Resume");if(front.hasQuickSave)labels.push_back(quickSaveValid?L"Continue Quick Save":L"Quick Save unavailable");if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Load State");labels.push_back(L"Quit");return labels;}
     case FrontPage::pause:{std::vector<std::wstring> labels{L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen"};if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Quit");return labels;}
-    case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display...",L"Back"};
+    case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display",L"Controls",L"Back"};
     case FrontPage::display:return displayLabels();
     default:return {};
     }
@@ -751,8 +768,58 @@ void drawSaveScene(Gdiplus::Graphics& g) {
     if(!frontNotice.empty())
         g.DrawString(wide(frontNotice).c_str(),-1,&detail,RectF(saveListX+8,savePanelY+305,592,36),&text,&accent);
 }
+std::wstring controlKeyName(unsigned key) {
+    if(key==VK_ESCAPE)return L"Esc";
+    const auto code=MapVirtualKeyW(key,MAPVK_VK_TO_VSC);
+    wchar_t name[64]{};
+    const long extended=(key>=VK_LEFT&&key<=VK_DOWN)||key==VK_INSERT||key==VK_DELETE?1L<<24:0;
+    return GetKeyNameTextW((code<<16)|extended,name,64)?std::wstring(name):std::to_wstring(key);
+}
+void saveControls(){
+    frontNotice=controls.save()?"":"Controls could not be saved.";
+}
+void controlsKey(unsigned key) {
+    if(key==VK_ESCAPE||key==VK_BACK){returnFromMenu();return;}
+    if(key==VK_LEFT||key==VK_RIGHT){bindController=!bindController;return;}
+    if(key==VK_UP)bindingRow=(bindingRow+controlCount+2)%(controlCount+3);
+    else if(key==VK_DOWN)bindingRow=(bindingRow+1)%(controlCount+3);
+    else if(key==VK_RETURN){
+        if(bindingRow<controlCount){if(!bindController||controls.controller)capturingBinding=true;}
+        else if(bindingRow==controlCount){controls.controller=!controls.controller;saveControls();}
+        else if(bindingRow==controlCount+1){controls.reset();saveControls();}
+        else returnFromMenu();
+    }
+}
+void drawControls(Gdiplus::Graphics& g) {
+    using namespace Gdiplus;
+    static constexpr std::array<const wchar_t*,controlCount> padNames{
+        L"D-pad Up",L"D-pad Down",L"D-pad Left",L"D-pad Right",L"A",L"B",L"Start",L"LB",L"RB",
+        L"Y",L"X",L"L3",L"R3",L"Back"};
+    SolidBrush ink(Color(255,240,245,255)),accent(Color(255,255,232,169));
+    Font heading(pixelFamily.get(),18,FontStyleRegular,UnitPixel);
+    const auto draw=[&](const std::wstring& text,int x,int y,Font* face){g.DrawString(text.c_str(),-1,face,PointF(float(x),float(y)),&ink);};
+    previewWindow(g,170,86,620,573);
+    draw(L"Controls",194,101,&heading);
+    draw(bindController?L"Controller":L"Keyboard",639,107,font.get());
+    for(int row=0;row<controlCount+3;++row){
+        const int y=140+row*27;
+        if(row==bindingRow)previewSelection(g,185,y,588,25);
+        if(row<controlCount){
+            draw(controlActions[row].label,209,y+5,font.get());
+            const auto pad=std::find_if(controlActions.begin(),controlActions.end(),
+                [&](const auto& action){return action.pad==controls.pad[row];});
+            draw(bindController?padNames[pad-controlActions.begin()]:controlKeyName(controls.keys[row]),639,y+5,font.get());
+        }else if(row==controlCount)draw(controls.controller?L"Controller enabled":L"Controller disabled",209,y+5,font.get());
+        else draw(row==controlCount+1?L"Restore defaults":L"Back",209,y+5,font.get());
+    }
+    const auto hint=capturingBinding?(bindController?L"Press a controller button.":L"Press a keyboard key."):
+        L"Left / Right: device    Confirm: select";
+    g.DrawString(hint,-1,font.get(),PointF(194,609),&accent);
+    if(!frontNotice.empty())draw(wide(frontNotice),194,632,font.get());
+}
 void drawFront(Gdiplus::Graphics& g) {
     using namespace Gdiplus;
+    if(front.page==FrontPage::controls){drawControls(g);return;}
     if(showingSaveScene()){drawSaveScene(g);return;}
     SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226)),accent(Color(255,255,232,169));
     Font logo(pixelFamily.get(),26,FontStyleRegular,UnitPixel),subtitle(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
@@ -786,6 +853,7 @@ void drawFront(Gdiplus::Graphics& g) {
     g.DrawString(L"Arrow keys to choose    Enter to select    Esc to go back    Mouse supported",-1,&captionFont,PointF(84,682),&muted);
 }
 void menuKey(HWND window,WPARAM key) {
+    if(front.page==FrontPage::controls){controlsKey(unsigned(key));return;}
     if(key==VK_ESCAPE){returnFromMenu();return;}
     if(front.page==FrontPage::loading)return;
     if(key==VK_F3 && front.page!=FrontPage::options && front.page!=FrontPage::display && front.page!=FrontPage::overwrite){openMenu(FrontPage::options);return;}
@@ -810,6 +878,29 @@ void menuKey(HWND window,WPARAM key) {
         else if(key==VK_ADD || key==VK_OEM_PLUS || key==VK_SUBTRACT || key==VK_OEM_MINUS) {
             audioVolume=std::clamp(audioVolume+((key==VK_ADD || key==VK_OEM_PLUS)?10:-10),0,100);if(audio)audio->setVolume(audioVolume);saveAudioOptions();
         }
+    }
+}
+void pollController(HWND window) {
+    if(!controls.controller||GetForegroundWindow()!=window){padKeys.fill(false);priorPad=0;return;}
+    const unsigned buttons=controllerButtons(),edge=buttons&~priorPad;
+    priorPad=buttons;
+    if(front.page==FrontPage::controls&&capturingBinding) {
+        if(bindController)for(const auto& action:controlActions)if(edge&action.pad){
+            controls.bind(bindingRow,action.pad,true);capturingBinding=false;saveControls();break;
+        }
+        padKeys.fill(false);return;
+    }
+    const bool game=front.playing()&&!audioOptionsOpen;
+    padKeys.fill(false);
+    if(game)for(int i=0;i<controlCount;++i)
+        padKeys[controlActions[i].key]=bool(buttons&controls.pad[i]);
+    for(int i=0;i<controlCount;++i)if(edge&controls.pad[i]) {
+        const auto key=controlActions[i].key;
+        // Continuous gameplay held directions and context actions use the
+        // next simulation tick. Modal navigation and host actions need edges.
+        if(!game||key==VK_ESCAPE||key==VK_RETURN||key==VK_F2)
+            SendMessageW(window,WM_KEYDOWN,key,logicalControllerInput);
+        if(!game||!front.playing())break;
     }
 }
 // ---- Presentation (docs/PRESENTATION.md) ----------------------------------
@@ -1403,8 +1494,8 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_GETMINMAXINFO) {minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),display.debug?canvasHeight:576);return 0;}
         if(message==WM_DPICHANGED) {resizePreviewForDpi(window,*reinterpret_cast<RECT*>(lp));return 0;}
         if(message==WM_ERASEBKGND) return 1;
-        if(message==WM_KEYUP) {if(wp<heldKeys.size()) heldKeys[wp]=false;return 0;}
-        if(message==WM_KILLFOCUS) {heldKeys.fill(false);return 0;}
+        if(message==WM_KEYUP) {const auto key=controls.logicalKey(unsigned(wp));if(key<heldKeys.size()) heldKeys[key]=false;return 0;}
+        if(message==WM_KILLFOCUS) {heldKeys.fill(false);padKeys.fill(false);return 0;}
         if(message==WM_MOUSEMOVE && front.playing()) {
             // Debug readout of the inverse scene/UI transforms; no gameplay input.
             pointer=std::array<int,2>{int(short(LOWORD(lp))),int(short(HIWORD(lp)))};if(display.debug)InvalidateRect(window,nullptr,FALSE);return 0;
@@ -1446,15 +1537,32 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         }
         if(message==WM_TIMER && wp==1) {
             if(front.page==FrontPage::loading){pumpLoad();InvalidateRect(window,nullptr,FALSE);return 0;}
+            pollController(window);
             const bool loading=audio && audio->loading();pollMusic();
             if(front.playing() && !paused && !audioOptionsOpen && stopped.empty()) {advance();InvalidateRect(window,nullptr,FALSE);}
-            else if(audioOptionsOpen || loading)InvalidateRect(window,nullptr,FALSE);
+            else if(audioOptionsOpen || loading || front.page==FrontPage::controls)InvalidateRect(window,nullptr,FALSE);
             return 0;
         }
         if(message==WM_KEYDOWN && !(lp&(1L<<30))) {
+            const bool fromController=(lp&logicalControllerInput)!=0;
+            if(front.page==FrontPage::controls&&capturingBinding){
+                if(!fromController&&wp==VK_ESCAPE&&bindController)capturingBinding=false;
+                else if(!fromController&&!bindController&&bindableControlKey(unsigned(wp))){
+                    controls.bind(bindingRow,unsigned(wp),false);capturingBinding=false;saveControls();
+                }
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(display.key(window,wp)){heldKeys.fill(false);return 0;}
             if(presentationKey(window,wp)){if(!display.fullscreen)display.applyWindowSize(window);heldKeys.fill(false);return 0;}
-            if(!front.playing()){menuKey(window,wp);InvalidateRect(window,nullptr,FALSE);return 0;}
+            const auto physical=wp;
+            if(!fromController)wp=controls.logicalKey(unsigned(wp));
+            if(!wp&&!(physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000)))return 0;
+            if(!front.playing()){if(wp)menuKey(window,wp);InvalidateRect(window,nullptr,FALSE);return 0;}
+            if(((physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000))||(fromController&&wp==VK_F2))&&story->fieldMenu.active()&&
+                story->fieldMenu.state.view().i32(0x10)==8){
+                openControls(FrontPage::game);InvalidateRect(window,nullptr,FALSE);return 0;
+            }
+            if(!wp)return 0;
             if(wp==VK_F3) {audioOptionsOpen=!audioOptionsOpen;heldKeys.fill(false);updateAudioPause();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(audioOptionsOpen) {
                 if(wp==VK_ESCAPE || wp==VK_RETURN || wp==VK_SPACE) {audioOptionsOpen=false;heldKeys.fill(false);updateAudioPause();}
@@ -1468,7 +1576,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             }
             if(wp==VK_F10){openMenu(FrontPage::pause);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_ESCAPE){
-                if(story->fieldMenu.active()||story->fieldShopOpen()||scene->yesNo.active){heldKeys[VK_ESCAPE]=true;advance();}
+                if(story->fieldMenu.active()||story->fieldShopOpen()||scene->yesNo.active){if(!fromController)heldKeys[VK_ESCAPE]=true;advance();}
                 else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuRest;a.amount=int(effectiveSoundtrack());recordedInput(a);heldKeys.fill(false);advance();}
                 else openMenu(FrontPage::pause);
                 InvalidateRect(window,nullptr,FALSE);return 0;
@@ -1476,7 +1584,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             // Replay States: deterministic *.ffs checkpoints for debugging and regression.
             if(wp==VK_F5){replayStates=true;openMenu(FrontPage::save);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_F6){replayStates=true;openMenu(FrontPage::load);InvalidateRect(window,nullptr,FALSE);return 0;}
-            if(wp<heldKeys.size()) heldKeys[wp]=true;
+            if(!fromController&&wp<heldKeys.size()) heldKeys[wp]=true;
             const auto fm=story->fieldMenu.state.view();const bool equip=story->fieldMenu.equipmentEnabled&&fm.i32(0x10)==5;
             const bool casterKey=((story->fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10)))&&(wp=='Q'||wp=='E');
             const bool sortKey=equip&&wp=='S';
@@ -1540,6 +1648,13 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     const auto preferences=loadAudioPreferences(audioSettingsFile);
     check(preferences.soundtrack==Soundtrack::chiptune && preferences.volume==40 && preferences.muted,"Title options did not persist");
     snapshot(directory/"options.png",960,736);key(VK_ESCAPE);
+    openControls(FrontPage::title);key(VK_DOWN);key(VK_RETURN);key('K');
+    check(controls.logicalKey('K')==VK_DOWN&&controls.logicalKey(VK_DOWN)==0,"Rebound keyboard action");
+    DesktopControls persisted;persisted.file=controls.file;
+    check(persisted.load()&&persisted.keys==controls.keys,"Controls persisted outside the save");
+    snapshot(directory/"controls.png",960,736);
+    bindingRow=controlCount+1;key(VK_RETURN);check(controls.logicalKey(VK_DOWN)==VK_DOWN,"Controls restored defaults");
+    key(VK_ESCAPE);check(front.page==FrontPage::title,"Controls returned to its caller");
     SendMessageW(window,WM_LBUTTONUP,0,MAKELPARAM(580,268));check(front.page==FrontPage::load,"Mouse Load Game did not open");
     key(VK_F3);key(VK_ESCAPE);check(front.page==FrontPage::load && front.back==FrontPage::title,"Nested Options lost Load Game's return page");
     key(VK_RETURN);check(!frontNotice.empty() && !story,"Empty slot started a game");snapshot(directory/"load-empty.png",960,736);key(VK_ESCAPE);
@@ -1887,11 +2002,15 @@ int wmain(int argc,wchar_t** argv) {
             display.interactive();
             wchar_t executable[32768];const auto count=GetModuleFileNameW(nullptr,executable,32768);
             if(count && count<32768) {audioSettingsFile=std::filesystem::path(executable).parent_path()/"opening-audio.cfg";saveDirectory=std::filesystem::path(executable).parent_path()/"saves";
-                const auto preferences=loadAudioPreferences(audioSettingsFile);audioMuted=preferences.muted;audioVolume=preferences.volume;audioSoundtrack=preferences.soundtrack;}
+            const auto preferences=loadAudioPreferences(audioSettingsFile);audioMuted=preferences.muted;audioVolume=preferences.volume;audioSoundtrack=preferences.soundtrack;
+            controls.file=audioSettingsFile.parent_path()/"controls.cfg";
+            if(!controls.load())std::cerr<<"Control preferences could not be read. Using defaults.\n";
+            }
         }
         if(frontendDirectory){
             *frontendDirectory/="run-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
             std::filesystem::create_directories(*frontendDirectory);audioSettingsFile=*frontendDirectory/"audio.cfg";saveDirectory=*frontendDirectory/"saves";testDiagnosticDirectory=*frontendDirectory;
+            controls.file=*frontendDirectory/"controls.cfg";
         }
         if(requestedSoundtrack)audioSoundtrack=*requestedSoundtrack;
         audioEnabled=requestedAudio.value_or(!output.has_value() && !frontendDirectory);
