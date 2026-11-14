@@ -36,6 +36,13 @@ void systemText() {
     };
     require(fieldSystemText("<cha0>: <tmp1> <ite<tmp0>> <temp1>!",names,refs)=="Custom: -5 Sample item !",
         "System text lost signed values, nested item lookup or original unknown-tag behavior");
+    FieldNames party{{"Sol","Diana"},{"Custom","Renamed"}};
+    int selected=1;
+    const FieldTemporaryText temporary=[&](int index){return index==0?selected:-5;};
+    require(fieldNameText("<cha<tmp0>> <tmp1>",party,temporary)=="Renamed -5",
+        "Story text must resolve live field work before the surrounding member tag");
+    selected=0;
+    require(fieldNameText("<cha<tmp0>>",party,temporary)=="Custom","Story text cached a field work value");
     bool refused=false;try{fieldSystemText("<job0>",names,refs);}catch(const Unsupported&){refused=true;}
     require(refused,"System text silently accepted a known tag with no provider");
     const BattleVariableText variables=[](int id){return std::array<int,2>{0,-37}.at(id);};

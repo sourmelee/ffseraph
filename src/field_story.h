@@ -251,6 +251,7 @@ private:
     std::unique_ptr<FieldActorCommands> actorCommands_;
     Bytes readMap(int id) const;
     FieldMessageContent layoutFieldMessage(int bank,int id,int width);
+    std::string parseStoryText(const std::string&,const FieldNames&) const;
     std::string battleMessageText(int id);
     std::string battleScriptMessageText(int id);
     std::string parseBattleMessage(const std::string&,const BattleResultTextReferences& result={});

@@ -61,15 +61,19 @@ void FieldStoryRuntime::setFieldTextLayout(SentenceMeasure measure) {
     scene.choiceMeasure=[this](const std::string& text){return fieldStringWidth(text);};
     scene.sentenceLayout=[this](int id,int width) {
         if(id<0||std::size_t(id)>=storyMessages_.records.size())throw Unsupported("Story message outside loaded table");
-        return sentenceLines(fieldNameText(storyMessages_.records[std::size_t(id)].text,names),width,fieldStringWidth);
+        return sentenceLines(parseStoryText(storyMessages_.records[std::size_t(id)].text,names),width,fieldStringWidth);
     };
     scene.messageLayout=[this](int bank,int id,int width){return layoutFieldMessage(bank,id,width);};
+}
+std::string FieldStoryRuntime::parseStoryText(const std::string& text,const FieldNames& owner) const {
+    if(fieldTemporaryTextLegacyBoundary(legacyBoundaryValidation_))return fieldNameText(text,owner);
+    return fieldNameText(text,owner,[this](int index){return banks.variable(2,index);});
 }
 FieldMessageContent FieldStoryRuntime::layoutFieldMessage(int bank,int id,int width) {
     if(bank==0) {
         if(id<0||std::size_t(id)>=storyMessages_.records.size())throw Unsupported(fieldSystemMessageLegacyBoundary);
         const auto& record=storyMessages_.records[std::size_t(id)];
-        return {sentenceLines(fieldNameText(record.text,names),width,fieldStringWidth),fieldNameText(record.speaker,names)};
+        return {sentenceLines(parseStoryText(record.text,names),width,fieldStringWidth),parseStoryText(record.speaker,names)};
     }
     if(legacyBoundaryValidation_==fieldSystemMessageLegacyBoundary) {
         legacySystemMessageBoundaryEncountered_=true;
@@ -223,7 +227,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
             throw Unsupported("Shop title is outside the chapter message table");
         FieldShop next;
         next.definition=std::move(definition);
-        next.title=fieldNameText(storyMessages_.records[title].text,names);
+        next.title=parseStoryText(storyMessages_.records[title].text,names);
         const auto strings=Bytes::load(root_/"system_message.msd");
         next.currency=battleSystemMessages(strings,*banks.language).at(0xcb);
         next.itemNames=battleLocalizedSection(strings,0x1c,2,*banks.language);
@@ -316,7 +320,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     storyMessages_=storyMessages(Bytes::load(root/"msg0.msd"),1);
     scene.nameText=[this](int id,const FieldNames& owner) {
         if(id<0 || std::size_t(id)>=storyMessages_.records.size()) throw Unsupported("Name text outside original story messages");
-        return fieldNameText(storyMessages_.records[std::size_t(id)].text,owner);
+        return parseStoryText(storyMessages_.records[std::size_t(id)].text,owner);
     };
     scene.messageConstants=&constants_;scene.shake=&work.shake;
     scene.battle=&battle;banks.battleReferences=&battle;banks.battleConstants=&constants_;

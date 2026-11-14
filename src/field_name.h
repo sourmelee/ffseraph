@@ -7,11 +7,14 @@ struct FieldNames {
     std::vector<std::string> defaults,members;
     std::function<void(int,const std::string&)> memberChanged;
 };
-// StrParseMessageOneLine / StrParseWords, for the owned member-name family.
-// Other original regular-name providers remain explicit unsupported boundaries.
-std::string fieldNameText(const std::string&,const FieldNames&);
+using FieldTemporaryText=std::function<std::int32_t(int)>;
+// Story strings use persistent names and the live field's temporary values.
+std::string fieldNameText(const std::string&,const FieldNames&,const FieldTemporaryText& temporary={});
+inline bool fieldTemporaryTextLegacyBoundary(const std::string& reason) {
+    return reason.rfind("Text needs original regular-name provider: tmp",0)==0;
+}
 struct FieldSystemTextReferences {
-    std::function<std::int32_t(int)> temporary;
+    FieldTemporaryText temporary;
     std::function<std::string(int)> item;
 };
 std::string fieldSystemText(const std::string&,const FieldNames&,const FieldSystemTextReferences&);

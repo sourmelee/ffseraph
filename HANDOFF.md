@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Map 2503 pot dialogue in 0.1.232
+
+The story text parser now reads live field work variables for temporary
+tokens, including a temporary member ID nested inside a character name.
+From copied recovery 518, the pot interaction at Map 2503 event 14 returns
+field control after both its cure and poison outcomes on Android and Mobile.
+The active stop entry 519 covered the poison message at block 10.
+
 ## Automatic stops and Debug Tools in 0.1.231
 
 Formation 159 in Map 2501 now completes monster revival and the following
