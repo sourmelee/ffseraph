@@ -91,6 +91,28 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     check(front.page==FrontPage::save&&nativePersistentFingerprint(readNativeSave(nativeSlotPath(lastSlot)))==nativeRuntimeFingerprint(*story),"Numbered Save stored a different state");
     for(int i=0;i<totalSaveSlots;++i)check(Bytes::load(slotPath(i)).data==protectedSlots[i],"Native Save changed a Replay State");
     capture("manual-save");key(VK_ESCAPE);check(front.playing()&&story->fieldMenu.state.view().i32(0x10)==0,"Save Back did not return to the party menu");closeParty();capture("returned-field");
+    const auto normalNative=Bytes::load(nativeSlotPath(lastSlot)).data;
+    key(VK_F4);
+    check(front.page==FrontPage::debug&&front.row==0,"F4 opens the debug tools");
+    const auto beforeDebug=storyStateFingerprint(*story);
+    const auto debugFrame=story->frame;
+    snapshot(directory/"debug-tools.png",960,736);
+    key(VK_RETURN);
+    const auto checkpointFile=debugCheckpointPath();
+    const auto debugSave=readNativeSave(checkpointFile);
+    check(debugSave.frames==debugFrame&&nativePersistentFingerprint(debugSave)==nativeRuntimeFingerprint(*story)&&
+        storyStateFingerprint(*story)==beforeDebug,"Debug checkpoint did not preserve the current field state");
+    key(VK_DOWN);enter();
+    check(front.page==FrontPage::loading,"Debug checkpoint read uses native load");
+    key(VK_ESCAPE);
+    check(front.page==FrontPage::debug&&front.row==1&&storyStateFingerprint(*story)==beforeDebug,"Cancel returns to Debug Tools");
+    enter();timer();
+    check(front.playing()&&nativeSession&&story->frame==debugFrame&&story->mapId==debugSave.map&&
+        story->actors->at(0)[FieldActor::x]==debugSave.x&&story->actors->at(0)[FieldActor::y]==debugSave.y,
+        "Debug checkpoint loads the original field position directly");
+    check(Bytes::load(nativeQuickSavePath()).data==quickBytes&&Bytes::load(nativeSlotPath(lastSlot)).data==normalNative,
+        "Debug Tools changed a normal save or Quick Save");
+    slotsUnchanged();
     std::ofstream out(directory/"result.json");out<<"{\"runtime\":\""<<checkpointRuntime<<"\",\"config_rows\":7,\"menu_entries_added\":3,\"town_save_allowed\":false,\"world_save_allowed\":true,\"quick_save_cancelled_without_io\":true,\"quick_save_resumed\":true,\"quick_load_cancel_preserved_live_game\":true,\"quick_save_failure_preserved_previous\":true,\"numbered_slots_preserved_by_quick_save\":"<<normalSaveSlots<<",\"debug_slot_preserved_by_quick_save\":true,\"manual_overwrite_cancel_preserved_file\":true,\"replay_and_tamper_proofs\":"<<replayProofs<<",\"rendering_read_only\":true,\"player_save_writes\":false,\"story_advancement\":false}\n";
     std::cout<<"System menus: Config / Quick Save / Save, original gates, cancellation, I/O failure and "<<replayProofs<<" replay/tamper proofs passed; artifacts="<<directory.string()<<'\n';
 }

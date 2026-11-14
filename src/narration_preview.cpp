@@ -78,6 +78,7 @@ bool bindController=false,capturingBinding=false;
 unsigned priorPad=0;
 constexpr LPARAM logicalControllerInput=1L<<27;
 FrontPage controlsBack=FrontPage::options;
+FrontPage debugBack=FrontPage::game;
 std::string stopped;
 Bytes fieldConstants;
 PreviewBuffer windowBuffer;
@@ -472,8 +473,15 @@ void openControls(FrontPage back) {
     front.open(FrontPage::controls);frontNotice.clear();
     heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
 }
+std::filesystem::path debugCheckpointPath(){return saveDirectory/"debug-tools"/"field-checkpoint.ffsave";}
+void openDebugTools() {
+    debugBack=front.page;
+    front.open(FrontPage::debug);frontNotice.clear();
+    heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
+}
 void returnFromMenu() {
     if(front.page==FrontPage::controls){front.open(controlsBack);if(controlsBack==FrontPage::options)front.row=4;frontNotice.clear();capturingBinding=false;}
+    else if(front.page==FrontPage::debug){front.open(debugBack);frontNotice.clear();}
     else if(front.page==FrontPage::loading){replay.reset();pendingNativeLoad.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
     else if(front.page==FrontPage::overwrite){front.open(FrontPage::save);front.row=front.slot;}
     else if(front.page==FrontPage::display){front.page=FrontPage::options;front.row=3;}
@@ -563,6 +571,16 @@ void activateMenu(HWND window) {
             }
         }else if(page==FrontPage::overwrite) {
             if(row==0)saveSlot(front.slot);else returnFromMenu();
+        }else if(page==FrontPage::debug) {
+            const auto path=debugCheckpointPath();
+            if(row==0){
+                auto s=captureCurrentGame(NativeSaveKind::normal);
+                writeNativeSave(path,s);frontNotice="Field checkpoint captured.";
+            }else if(row==1){
+                if(std::filesystem::exists(path))beginNativeLoad(path,page,row);
+                else frontNotice="Capture a field checkpoint first.";
+            }else if(row==2)beginRecovery(page,row);
+            else returnFromMenu();
         }else if(page==FrontPage::display) {
             displayAdjust(window,row,1);
         }else if(page==FrontPage::options) {
@@ -653,6 +671,7 @@ std::vector<std::wstring> menuLabels() {
     case FrontPage::pause:{std::vector<std::wstring> labels{L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen"};if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Quit");return labels;}
     case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display",L"Controls",L"Back"};
     case FrontPage::display:return displayLabels();
+    case FrontPage::debug:return {L"Capture Field Checkpoint",L"Load Field Checkpoint",L"Resume Field Recovery",L"Back"};
     default:return {};
     }
 }
@@ -824,6 +843,38 @@ void drawFront(Gdiplus::Graphics& g) {
     SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226)),accent(Color(255,255,232,169));
     Font logo(pixelFamily.get(),26,FontStyleRegular,UnitPixel),subtitle(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
     Font label(pixelFamily.get(),19,FontStyleRegular,UnitPixel),captionFont(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    if(front.page==FrontPage::debug){
+        previewWindow(g,60,170,429,284);
+        g.DrawString(L"Debug Tools",-1,&label,PointF(82,190),&ink);
+        if(story){
+            const auto location=L"Map "+std::to_wstring(story->mapId)+L"   Frame "+std::to_wstring(story->frame);
+            g.DrawString(location.c_str(),-1,&captionFont,PointF(82,232),&ink);
+            if(story->actors){
+                const auto& player=story->actors->at(0);
+                const auto position=L"Tile "+std::to_wstring(player[FieldActor::x])+L", "+std::to_wstring(player[FieldActor::y])+
+                    L"   Layer "+std::to_wstring(player[FieldActor::layer]);
+                g.DrawString(position.c_str(),-1,&captionFont,PointF(82,256),&ink);
+            }
+            const auto rng=L"Random draws "+std::to_wstring(story->randomDraws);
+            g.DrawString(rng.c_str(),-1,&captionFont,PointF(82,280),&ink);
+            if(story->loop&&!story->loop->trace().empty()){
+                const auto& at=story->loop->trace().back();
+                const auto event=L"Last event "+std::to_wstring(at.event)+L"   Block "+std::to_wstring(at.block);
+                g.DrawString(event.c_str(),-1,&captionFont,PointF(82,304),&ink);
+            }
+            const auto why=stopped.empty()?nativeSaveBlocker(*story):stopped;
+            if(!why.empty())g.DrawString(wideSaveLabel(why).c_str(),-1,&captionFont,RectF(82,334,388,98),nullptr,&muted);
+        }else g.DrawString(L"Load a game to inspect the field.",-1,&captionFont,PointF(82,232),&muted);
+        const auto rows=menuLabels();
+        previewWindow(g,510,frontRowTop()-10,390,int(rows.size())*frontRowStep()+20);
+        for(int i=0;i<int(rows.size());++i){
+            const auto y=frontRowTop()+i*frontRowStep();
+            if(i==front.row)previewSelection(g,520,y,370,frontRowStep()-6);
+            g.DrawString(rows[i].c_str(),-1,&captionFont,PointF(544,float(y+17)),i==front.row?&accent:&ink);
+        }
+        if(!frontNotice.empty())g.DrawString(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(82,479,790,94),nullptr,&accent);
+        return;
+    }
     const auto logoPath=root/"TitleLogo.png";
     if(loadedLogo!=logoPath){loadedLogo=logoPath;titleLogo=std::make_unique<Image>(logoPath.c_str());}
     if(titleLogo&&titleLogo->GetWidth()&&titleLogo->GetHeight()) {
@@ -856,6 +907,8 @@ void menuKey(HWND window,WPARAM key) {
     if(front.page==FrontPage::controls){controlsKey(unsigned(key));return;}
     if(key==VK_ESCAPE){returnFromMenu();return;}
     if(front.page==FrontPage::loading)return;
+    if(front.page==FrontPage::debug&&key==VK_BACK){returnFromMenu();return;}
+    if(front.page==FrontPage::debug&&key==VK_F3)return;
     if(key==VK_F3 && front.page!=FrontPage::options && front.page!=FrontPage::display && front.page!=FrontPage::overwrite){openMenu(FrontPage::options);return;}
     if(key==VK_UP)front.move(-1);else if(key==VK_DOWN)front.move(1);
     else if(key==VK_RETURN || key==VK_SPACE)activateMenu(window);
@@ -1457,7 +1510,7 @@ void draw(HDC dc,int w,int h) {
         controls=L"Arrows select   Enter/Space confirm   Esc/Backspace back   F5 save   F10 pause";
     if(story->fieldShopOpen())controls=L"Arrows select   Enter/Space confirm   Tab Buy / Sell   Esc/Backspace back";
     g.DrawString(controls,-1,&body,Gdiplus::PointF(20,710),&muted);
-    g.DrawString(L"F8 expanded map   F9 panels   F11 full screen   F7 aspect   [ ] zoom   \\ battle fit / field auto   Shift+[ ] UI scale",-1,&body,Gdiplus::PointF(20,689),&muted);
+    g.DrawString(L"F4 Debug Tools   F8 expanded map   F9 panels   F11 full screen   F7 aspect   [ ] zoom   \\ auto fit   Shift+[ ] UI scale",-1,&body,Gdiplus::PointF(20,689),&muted);
     }
     if(audioOptionsOpen) {
         Gdiplus::SolidBrush shade(Gdiplus::Color(220,0,0,0)),panel(Gdiplus::Color(255,20,30,44)),accent(Gdiplus::Color(255,155,210,245));
@@ -1554,6 +1607,11 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             }
             if(display.key(window,wp)){heldKeys.fill(false);return 0;}
             if(presentationKey(window,wp)){if(!display.fullscreen)display.applyWindowSize(window);heldKeys.fill(false);return 0;}
+            if(!fromController&&wp==VK_F4&&front.page!=FrontPage::loading){
+                if(front.page==FrontPage::debug){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
+                else openDebugTools();
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             const auto physical=wp;
             if(!fromController)wp=controls.logicalKey(unsigned(wp));
             if(!wp&&!(physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000)))return 0;
