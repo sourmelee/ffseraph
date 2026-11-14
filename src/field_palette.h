@@ -47,6 +47,7 @@ public:
         std::int32_t duration,std::int32_t loops,bool forward);
     void setStaticAttackFlash(int id); // Original mode2,white multiply/add,duration1,no delay.
     void setStaticDisappearance(int id); // Original color0/event1/duration20, no delay.
+    void setEnemyReturnFade(int id);
     void setEventFade(int id,std::uint32_t rgba,int strength,int duration,bool reverse,int delay=0);
     void setMagicTargetRotate(int id,std::uint32_t rgba,int delay=0);
     void setScriptTargetFade(int id,std::uint32_t rgba);

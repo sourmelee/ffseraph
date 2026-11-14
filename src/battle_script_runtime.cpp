@@ -220,9 +220,9 @@ void sync(const State& s,const State& before,BattleState& b,unsigned at) {
             b.actor(unsigned(s.actors[i].slot)).put32(statusOffsets[k],s.actors[i].scriptStatus->at(k));
 }
 // Original inline FF/FE lifecycle, source70544..70567. The shared pop follows
-// this branch. Mode0 reaches neither ATB nor death; other reached callees stop
-// explicitly until their native lifecycle is integrated.
-void endAction(BattleState& b,unsigned at,unsigned opcode,const std::function<void(unsigned)>& initATBWait) {
+// this branch. Mode 3 completes death without invoking the hook again.
+void endAction(BattleState& b,unsigned at,unsigned opcode,const std::function<void(unsigned)>& initATBWait,
+    const std::function<void(unsigned)>& finishScriptedDeath) {
     auto v=b.view();const auto mode=v.u32(at+4),bank=v.u32(at);const int owner=v.i32(at+0xc);
     if(opcode==0xfe || (mode!=100 && mode>1)) {
         if(owner<0 || owner>=13) throw Unsupported("END_ACTION requires its original owner actor");
@@ -233,7 +233,11 @@ void endAction(BattleState& b,unsigned at,unsigned opcode,const std::function<vo
         if(!initATBWait) throw Unsupported("Native END_ACTION retained before InitATBWait");
         initATBWait(unsigned(owner));
     }
-    if(mode==3) throw Unsupported("Native END_ACTION retained before DeadBtlCharacter(owner,false)");
+    if(mode==3){
+        if(!finishScriptedDeath)throw Unsupported("Native END_ACTION retained before DeadBtlCharacter(owner,false)");
+        finishScriptedDeath(unsigned(owner));
+        auto a=b.actor(unsigned(owner));a.put32(0xc0,a.u32(0xc0)&~0x200U);
+    }
 }
 }
 bool battleScriptActorFlag(const BattleState& b,int selected,int key){
@@ -404,10 +408,18 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         if(visuals.effect)work.state.actorEffect=[&b,at,effect=visuals.effect](unsigned mode,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
             const auto frame=b.view();effect(frame.i32(at+0x1c),frame.i32(at+0x20),mode,hitOnly,kind,id,variant,priority);
         };
+        if(visuals.impact||visuals.sharedAction||visuals.scriptedPhysical||visuals.scriptedStrikes){
+            work.state.scriptImpact=[&b](bool active,unsigned kind,int entry,unsigned variant){setBattleScriptImpact(b,active,kind,entry,variant);};
+            work.state.scriptPower=[&b](int k,int power){setBattleScriptPower(b,k,power);};
+        }
+        if(visuals.scriptedRevival||(visuals.impact&&v.u32(at)==0))
+            work.state.actorParameterWrite=[&b,wait=visuals.waitAnimation,plain=!visuals.retainScalarBoundary](int k,std::uint32_t key,std::int32_t value){
+                if(key==5)setBattleScriptRevivalHP(b,k,value,wait);
+                else setBattleScriptActorParameter(b,k,key,value,plain);
+            };
         if(visuals.sharedAction||visuals.scriptedRevival||visuals.scriptedPhysical||visuals.scriptedStrikes||visuals.boostJump||visuals.dragoonJump){
             if(visuals.scriptedRevival){
             work.state.actorParameterRead=[&b,plain=!visuals.retainScalarBoundary](int k,std::uint32_t key)->std::optional<std::int32_t>{if(std::uint32_t(k)>=13)return 0;if(key==5)return b.actor(unsigned(k)).i32(0x30);return battleScriptActorParameter(b,k,key,plain);};
-            work.state.actorParameterWrite=[&b,wait=visuals.waitAnimation,plain=!visuals.retainScalarBoundary](int k,std::uint32_t key,std::int32_t value){if(key==5)setBattleScriptRevivalHP(b,k,value,wait);else setBattleScriptActorParameter(b,k,key,value,plain);};
             work.state.targetSave=[&b](unsigned index){saveBattleScriptTargets(b,index);};
             work.state.targetLoad=[&b,&work](unsigned index){loadBattleScriptTargets(b,index);work.state.targetSlots=std::vector<int>{};const auto v=b.view();for(int i=0;i<v.i32(0x7e9c);++i){const auto h=v.u64(0x7ea0+8*unsigned(i));work.state.targetSlots->push_back(h?battleActorSlot(h).value():-1);}};
             }
@@ -423,8 +435,6 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
                 work.state.scriptPhysicalAttack=[&b,&persistent](int k,int power,unsigned element,unsigned race,int status,bool heal){applyBattleScriptPhysicalAttack(b,persistent,k,power,element,race,status,heal);};
             }
             if(visuals.sharedAction||visuals.scriptedPhysical||visuals.scriptedStrikes){
-                work.state.scriptImpact=[&b](bool active,unsigned kind,int entry,unsigned variant){setBattleScriptImpact(b,active,kind,entry,variant);};
-                work.state.scriptPower=[&b](int k,int power){setBattleScriptPower(b,k,power);};
                 work.state.paletteEffect=visuals.paletteEffect;
             }
             if(visuals.scriptedStrikes==161||(visuals.sharedAction&&visuals.move))work.state.actorOrder=visuals.actorOrder;
@@ -448,13 +458,14 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
                 applyBattleScriptFormula(b,persistent.random,selected,formula,value);
             };
         }
-        if(visuals.formulaRecovery||visuals.sharedAction){
+        if(visuals.formulaRecovery||visuals.sharedAction||(visuals.impact&&v.u32(at)==0)){
             // DamageActionExec can set a wait after BattleMain's IsBtlWait.
             // The scheduler may still resume the script during that pass.
             work.state.schedulerOwnsPending=true;
             work.state.paletteEffect=visuals.paletteEffect;
             work.state.scriptDamagePhase=[&b]{requestBattleScriptDamagePhase(b);};
         }
+        if(visuals.impact&&v.u32(at)==0)work.state.scriptApplyPhase=[&b]{requestBattleScriptApplyPhase(b);};
         // Bank-5 keys below 0x1000 are +0x7de8 bits (BSC_GetFlag / SetFlag); bit 2 is the back
         // attack Midareyuki tests. BattleInitiative owns the word, so shared scripts read it as is.
         if(visuals.scriptEscape||visuals.sharedAction)work.state.battleStartFlags=v.u32(0x7de8);
@@ -470,7 +481,9 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             work.state.targetSave=[&b](unsigned index){saveBattleScriptTargets(b,index);};
             work.state.targetLoad=[&b,&work](unsigned index){loadBattleScriptTargets(b,index);work.state.targetSlots=std::vector<int>{};const auto image=b.view();for(int i=0;i<image.i32(0x7e9c);++i){const auto h=image.u64(0x7ea0+8*unsigned(i));work.state.targetSlots->push_back(h?*battleActorSlot(h):-1);}};
         }
-        work.state.endAction=[&b,at,initATBWait](unsigned opcode) {endAction(b,at,opcode,initATBWait);};
+        work.state.endAction=[&b,at,initATBWait,death=visuals.finishScriptedDeath](unsigned opcode) {
+            endAction(b,at,opcode,initATBWait,death);
+        };
         work.state.selectTargets=[&b,&persistent,partySlots,&work,generic=visuals.genericTargets,cursor=visuals.cursorEnemyTarget,scripted=visuals.scriptedRevival||visuals.scriptedPhysical||visuals.scriptedStrikes||visuals.boostJump||visuals.dragoonJump](unsigned mode) {
             if(generic)setBattleScriptTarget(b,persistent,partySlots,mode,cursor);
             else if(scripted)setBattleRevivalScriptTarget(b,persistent,partySlots,mode);else setBattleScriptRandomPartyTarget(b,persistent,partySlots,mode);

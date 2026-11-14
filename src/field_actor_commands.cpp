@@ -229,7 +229,7 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
                 command(a,clock,16+(diagonal?cmd&1:int(dir)),nativeWait||relative||diagonal);
                 const auto hitDir=relative?relativeDirection(a,cmd,a[A::facing]):dir;
                 if(const auto hit=fieldPassiveHit(map,chips,collision,slot,controlSlot,hitDir,eventAt)) {
-                    if(diagonal&&diagonalContacts)contacts.pending.push_back(*hit);
+                    if(passiveContacts&&(diagonal||!retainLegacyPassiveHitBoundary))contacts.pending.push_back(*hit);
                     else contacts.needsOwner=true;
                 }
                 if(!(a[A::flags]&0x2000)) {command(a,clock,0xb,nativeWait||relative||diagonal);return;}
@@ -242,7 +242,7 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
 }
 void FieldActorCommands::publish(const Contacts& contacts) {
     for(const auto& hit:contacts.pending)
-        if(diagonalContacts->size()<32)diagonalContacts->push_back(hit);
+        if(passiveContacts->size()<32)passiveContacts->push_back(hit);
 }
 bool FieldActorCommands::start(int target,int owner,int frequency,unsigned flags,const std::vector<std::int32_t>& values) {
     const auto it=std::find_if(actors.slots().begin(),actors.slots().end(),[&](const A& a){return a[A::id]==target;});

@@ -119,6 +119,12 @@ bool statusContext(ConstBattleImageView a,ConstBattleImageView m){const int id=a
 bool ailmentContext(ConstBattleImageView a,ConstBattleImageView m){return a.i32(0x46c)!=1&&a.i32(0x46c)!=2&&a.i32(0x46c)!=3&&battleAilmentMagicFamily(m);}
 bool incapacitationContext(ConstBattleImageView a,ConstBattleImageView m){return a.i32(0x46c)!=1&&a.i32(0x46c)!=2&&a.i32(0x46c)!=3&&battleIncapacitationMagicFamily(m);}
 bool familyContext(ConstBattleImageView a,ConstBattleImageView m);
+bool restorationMagic(ConstBattleImageView m) {
+    return m.u8(0x10)==17&&m.i16(0x34)==3&&m.u8(0x3e)==2&&m.u16(0x40)==0xffff&&
+        !m.u16(0x22)&&!m.u16(0x24)&&!m.u32(0x38)&&!m.i16(0x36)&&
+        m.u16(0x42)==0x10&&!m.i16(0x46)&&!m.i16(0x48)&&!m.i16(0x4a)&&
+        !m.i16(0x4c)&&!m.u32(0x52)&&!m.u16(0x56);
+}
 // Technique-category records outside every earlier family (songs, dances, monk, knight and
 // ninja arts, Soul Despair). Their cast, use and effect steps follow the general original
 // routines; tests/fixtures/technique_magic_arm.txt holds the original images for the retail
@@ -133,7 +139,7 @@ bool techniqueContext(ConstBattleImageView a,ConstBattleImageView m){
     return a.i32(0x46c)>3&&techniqueRecord(m)&&!battlePhysicalMagicFamily(m)&&!scriptedMagicHP(m)&&!familyContext(a,m);
 }
 bool ownedContext(ConstBattleImageView a,ConstBattleImageView m){return familyContext(a,m)||techniqueContext(a,m);}
-bool familyContext(ConstBattleImageView a,ConstBattleImageView m){return plainContext(a,m)||statusContext(a,m)||battleRegenMagicFamily(m)||battleControlMagicFamily(m)||ailmentContext(a,m)||incapacitationContext(a,m)||battleRevivalMagicFamily(m)||battleShapeMagicFamily(m)||battleAutoMagicFamily(m)||battlePetrificationMagicFamily(m)||battleUtilityMagicFamily(m)||battleDrainMagicFamily(m)||battleFormulaMagicFamily(m)||battleWeaponStatusMagicFamily(m)||supportContext(m)||directKOMagic(m)||barrierMagic(m)||sustainedFieldMagic(m)||fieldElementMagic(m)||sharedPhysicalMagic(m)||(a.i32(0x468)==2&&battleConsumableMagicFamily(m));}
+bool familyContext(ConstBattleImageView a,ConstBattleImageView m){return plainContext(a,m)||statusContext(a,m)||battleRegenMagicFamily(m)||battleControlMagicFamily(m)||ailmentContext(a,m)||incapacitationContext(a,m)||battleRevivalMagicFamily(m)||battleShapeMagicFamily(m)||battleAutoMagicFamily(m)||battlePetrificationMagicFamily(m)||battleUtilityMagicFamily(m)||battleDrainMagicFamily(m)||battleFormulaMagicFamily(m)||battleWeaponStatusMagicFamily(m)||supportContext(m)||directKOMagic(m)||restorationMagic(m)||barrierMagic(m)||sustainedFieldMagic(m)||fieldElementMagic(m)||sharedPhysicalMagic(m)||(a.i32(0x468)==2&&battleConsumableMagicFamily(m));}
 template<class F,class... A> void call(const F& f,const char* name,A... a){if(!f)throw Unsupported(std::string("Spell requires ")+name);f(a...);}
 void clearResolved(BattleImageView v){v.put32(0x7e9c,0);for(unsigned p=0x7ea0;p<=0x7f00;p+=8)v.put64(p,0);}
 void copyTargets(BattleState& b){auto v=b.view();clearResolved(v);v.put32(0x7e9c,v.u32(0x7f08));for(unsigned i=0;i<v.u32(0x7f08);++i)v.put64(0x7ea0+8*i,v.u64(0x7f10+8*i));}
@@ -147,6 +153,7 @@ void targets(BattleState& b,BattlePersistentState& g,unsigned partySlots,unsigne
     if(m.u8(0x3e)==2&&(a.i32(0x14)!=0||mode<4))mask=(m.u16(0x40)>>5)&6;
     if((a.i32(0x14)==0&&mode<4)||(a.i32(0x14)==1&&mode>3))mask|=1;
     if(mode==2&&a.i32(0x14)==1&&!mask){setBattleActionTargetBuffer(b,g,partySlots,mode,0);return;}
+    if((mode==3||mode==7)&&restorationMagic(m)){setBattleFallenTargetBuffer(b,partySlots,mode==7,mask);return;}
     // SetAtkTargetBuf mode 6: SetRandomTarget on the monster side (FFOracle auto.set_atk_target_buf,
     // ARM tgtbuf). Mask bit 0 plays no part in the draw; with no stone / KO bits it is the random
     // monster path already ported, and the mask is left in +0x7e98.
@@ -192,7 +199,7 @@ void targetDamage(BattleState& b,BattlePersistentState& g,unsigned k,unsigned n)
     if(side==0||side==1)flag(t,0x1a4,side==0?0x80:0x100);t.put32(0x1a8,m.u8(0x3d));
     if(m.u16(0x56)&0x400U)flag(t,0xbc,0x200);
     if((battleUtilityMagicFamily(m)||supportContext(m))&&m.i16(0x34)==4)applyBattleDispel(b,n);
-    if(battleConsumableMagicFamily(m)&&m.i16(0x34)==3){t.put32(0xc8,9999);t.put32(0xd0,999);flag(t,0xbc,0x39);}
+    if((battleConsumableMagicFamily(m)||restorationMagic(m))&&m.i16(0x34)==3){t.put32(0xc8,9999);t.put32(0xd0,999);flag(t,0xbc,0x39);}
     if((battleRevivalMagicFamily(m)||battleFullCureMagicFamily(m))&&m.i16(0x34)==1){t.put32(0xc8,9999);flag(t,0xbc,0x19);}
     if(battleConsumableMagicFamily(m)&&m.u16(0x22)){
         int d=calcBattleMagicDamage(b,g,k,n);if(!(t.u32(0x84)&0x80U))d=word(-std::int64_t(d));
@@ -780,7 +787,7 @@ void execBattleSpellAction(BattleState& b,BattlePersistentState& g,unsigned part
     // return steps of the parent cast read no field of the record, whichever family it belongs to.
     const bool payloadTail=action==2&&(step==100||step==101)&&!p.retainHPFamilyBoundary;
     const bool technique=techniqueContext(a,m)&&!p.retainHPFamilyBoundary;
-    if(!technique&&!payloadTail&&!scriptedAction&&!directKO&&mid!=1&&mid!=2&&mid!=3&&!physicalMagic&&(!directTechnique||p.retainHPFamilyBoundary)&&(!barrierMagic(m)||p.retainHPFamilyBoundary)&&(!fieldElementMagic(m)||p.retainHPFamilyBoundary)&&(!sustainedFieldMagic(m)||p.retainHPFamilyBoundary)&&(!scriptedEscapeMagic(m)||a.i32(0x468)!=1||p.retainHPFamilyBoundary)&&(!battleWeaponStatusMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battlePlainHPMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleGroupHPMagicFamily(m)||p.retainGroupFamilyBoundary)&&(!battleStatusMagicFamily(m)||p.retainStatusFamilyBoundary)&&(!battleRegenMagicFamily(m)||p.retainRegenFamilyBoundary)&&(!battleControlMagicFamily(m)||p.retainControlFamilyBoundary)&&(!battleSharedHPMagicFamily(m)||p.retainSharedFamilyBoundary)&&(!battleAilmentMagicFamily(m)||p.retainAilmentFamilyBoundary)&&(!battleIncapacitationMagicFamily(m)||p.retainIncapacitationFamilyBoundary)&&(!battleShapeMagicFamily(m)||p.retainShapeFamilyBoundary)&&(!battleAutoMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battlePetrificationMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleUtilityMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleDrainMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleFormulaMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleBlueHPMagicFamily(m)||p.retainHPFamilyBoundary)&&(!supportContext(m)||p.retainHPFamilyBoundary)&&(!battleMegaRaiseMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleScriptedPhysicalFamily(m)||p.retainHPFamilyBoundary)&&(!battleScriptedStrikeFamily(m)||p.retainHPFamilyBoundary)&&(!battleBoostJumpMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleRevivalMagicFamily(m)||p.retainRevivalFamilyBoundary)&&(!battleConsumableMagicFamily(m)||legacy||a.i32(0x468)!=2||(rawItem&&!consumable)))throw Unsupported("Spell "+std::to_string(mid)+" execution requires its native family owner");
+    if((!spellSource||!restorationMagic(m)||legacy)&&!technique&&!payloadTail&&!scriptedAction&&!directKO&&mid!=1&&mid!=2&&mid!=3&&!physicalMagic&&(!directTechnique||p.retainHPFamilyBoundary)&&(!barrierMagic(m)||p.retainHPFamilyBoundary)&&(!fieldElementMagic(m)||p.retainHPFamilyBoundary)&&(!sustainedFieldMagic(m)||p.retainHPFamilyBoundary)&&(!scriptedEscapeMagic(m)||a.i32(0x468)!=1||p.retainHPFamilyBoundary)&&(!battleWeaponStatusMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battlePlainHPMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleGroupHPMagicFamily(m)||p.retainGroupFamilyBoundary)&&(!battleStatusMagicFamily(m)||p.retainStatusFamilyBoundary)&&(!battleRegenMagicFamily(m)||p.retainRegenFamilyBoundary)&&(!battleControlMagicFamily(m)||p.retainControlFamilyBoundary)&&(!battleSharedHPMagicFamily(m)||p.retainSharedFamilyBoundary)&&(!battleAilmentMagicFamily(m)||p.retainAilmentFamilyBoundary)&&(!battleIncapacitationMagicFamily(m)||p.retainIncapacitationFamilyBoundary)&&(!battleShapeMagicFamily(m)||p.retainShapeFamilyBoundary)&&(!battleAutoMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battlePetrificationMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleUtilityMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleDrainMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleFormulaMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleBlueHPMagicFamily(m)||p.retainHPFamilyBoundary)&&(!supportContext(m)||p.retainHPFamilyBoundary)&&(!battleMegaRaiseMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleScriptedPhysicalFamily(m)||p.retainHPFamilyBoundary)&&(!battleScriptedStrikeFamily(m)||p.retainHPFamilyBoundary)&&(!battleBoostJumpMagicFamily(m)||p.retainHPFamilyBoundary)&&(!battleRevivalMagicFamily(m)||p.retainRevivalFamilyBoundary)&&(!battleConsumableMagicFamily(m)||legacy||a.i32(0x468)!=2||(rawItem&&!consumable)))throw Unsupported("Spell "+std::to_string(mid)+" execution requires its native family owner");
     if(action==2){
         if(step==0||step==1){if(!spellSource&&!consumable)throw Unsupported("Item-borne magic requires its native consumption owner");
             if(step==0){a.put32(r+8,1);if(!a.u8(0x628)){call(s.flashPalette,"StartFlushPalette",k);v.put32(0x7df8,std::max(6,v.i32(0x7df8)));wait(b,2);return;}}else if(!a.u8(0x628))call(s.restoreStatusPalette,"SetStatusPal",k);

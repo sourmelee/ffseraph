@@ -1,4 +1,6 @@
 #include "battle_spells.h"
+#include "battle_action_request.h"
+#include "battle_revival.h"
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -141,6 +143,38 @@ void directKOProfiles(){
         check(effects==1&&caster.i32(0x510)==100&&(v.u32(0x7df4)&8U),"Direct KO waits on the target effect");
     }
 }
+void fullRestoration(){
+    BattleState b;
+    BattlePersistentState game;
+    auto source=b.actor(5),fallen=b.actor(6),other=b.actor(7),v=b.view();
+    auto magic=game.magic[388].view();
+    magic.put8(0x10,17);magic.put16(0x34,3);magic.put8(0x3e,2);
+    magic.put16(0x40,0xffff);magic.put16(0x42,0x10);
+    for(unsigned slot=5;slot<8;++slot){
+        auto a=b.actor(slot);a.put8(0,1);a.put32(4,slot);a.put32(0x14,1);
+    }
+    source.put32(0x468,1);source.put32(0x46c,388);
+    fallen.put32(0xb4,0x80);other.put32(0xb4,0x80);other.put32(0xb8,0x400);
+    v.put32(0x7f78,1);v.put64(0x7f80,battleActorHandle(5));
+    setBattleFallenTargetBuffer(b,5,true,7);
+    check(v.u32(0x7f08)==1&&v.u64(0x7f10)==battleActorHandle(6)&&!v.u32(0x7f78)&&!v.u64(0x7f80),
+        "Fallen-enemy targeting selects eligible KO actors and clears alternate/Cover state");
+    fallen.put32(0xbc,1);
+    applyBattleSpellTargetDamage(b,game,5,6);
+    check(fallen.i32(0xc8)==9999&&fallen.i32(0xd0)==999&&fallen.u32(0xd8)==UINT32_MAX&&
+        fallen.u32(0xbc)==0x79&&fallen.u32(0x1a4)==0x102&&!game.random.used(),
+        "Full restoration queues HP, MP and signed ailment mask using the caster's side");
+    fallen.put32(0x2c,240);fallen.put32(0xdc,UINT32_MAX);
+    clearBattleKOStatus(b,game.random,6);
+    check(fallen.i32(0x30)==240&&!game.random.used()&&fallen.u32(0xb4)==0x80,
+        "Enemy KO restores full HP without RNG before revival clears KO");
+    other.put32(0xb4,0x80007f7fU);other.put32(0xdc,UINT32_MAX);
+    for(unsigned off:{0x1c4U,0x22cU,0x230U,0x234U})other.put32(off,99);
+    clearBattleRestorationAilments(b,7);
+    check(other.u32(0xb4)==0x80000000U&&(other.u32(0xbc)&0x4000U)&&
+        !(other.u32(0x1c4)|other.u32(0x22c)|other.u32(0x230)|other.u32(0x234)),
+        "Full living restoration clears the original ailment groups and preserves unknown status bits");
+}
 void scriptedMagicPayload(){
     BattleState b;
     BattlePersistentState game;
@@ -199,6 +233,7 @@ int main(int argc,char** argv){try{
     BattleState b;b.actor(0).put32(0xb4,8);b.actor(0).put32(0xdc,8);bool stopped=false;try{clearBattlePoisonStatus(b,0);}catch(const Unsupported&){stopped=true;}check(stopped&&b.actor(0).u32(0xb4)==8,"Unowned status clearing boundary");
     directTechniqueProfiles();
     directKOProfiles();
+    fullRestoration();
     scriptedMagicPayload();
     std::cout<<cases<<" original ARM spell profiles and direct technique regressions matched\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

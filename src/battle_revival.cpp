@@ -1,4 +1,5 @@
 #include "battle_revival.h"
+#include "battle_incapacitation.h"
 #include <algorithm>
 namespace seraph {
 namespace {
@@ -16,6 +17,24 @@ void clearBattleKOStatus(BattleState& b,BattleRandom& random,unsigned slot){
         if(next<=maximum)return;
     }
     a.put32(0x30,maximum);
+}
+void clearBattleRestorationAilments(BattleState& b,unsigned slot) {
+    auto a=b.actor(slot);
+    const auto queued=a.u32(0xdc),removed=queued&a.u32(0xb4);
+    if(removed&0x80U)throw Unsupported("Restoration of KO requires the revival owner");
+    const auto common=(removed&0x614cU)|((removed&0x40U)?0x100U:0U);
+    if(common)a.put32(0xb4,a.u32(0xb4)&~common);
+    if(removed&0x600U){
+        a.put32(0xb4,a.u32(0xb4)&~(removed&0x600U));
+        clearBattleCommand(b,slot);
+    }
+    a.put32(0xdc,queued&0x1803U);
+    clearBattleIncapacitation(b,slot);
+    a.put32(0xdc,queued);
+    if(removed&0x30U){
+        a.put32(0xb4,a.u32(0xb4)&~(removed&0x30U));
+        a.put32(0xbc,a.u32(0xbc)|0x4000U);
+    }
 }
 void returnBattleCharacter(BattleState& b,unsigned slot,const BattleDeathServices& s){
     auto a=b.actor(slot);const int side=a.i32(0x14);

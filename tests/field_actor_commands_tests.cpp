@@ -72,6 +72,38 @@ void malformed(const Bytes& c) {
     FieldSceneServices scene(c);auto e=event(packet);e.header[8]=4;FieldEventLoop loop({e});FieldBanks banks(0);
     const auto r=loop.tick(banks,{},scene);require(r.service && r.service->opcode==0x68 && r.service->location.block==0,"missing queue owner was acknowledged");
 }
+void passiveContact(const Bytes& c,const Bytes& types) {
+    for(const bool start:{false,true})for(const bool legacy:{false,true}) {
+        World w(c,types);
+        auto& mover=w.actors.at(7);mover=initialFieldActor(c,7);mover[A::id]=8;
+        mover[A::flags]=0x4c40;mover[A::x]=mover[A::y]=4;
+        mover[A::pixelX]=mover[A::pixelY]=144;mover[A::state]=start?2:4;
+        mover[A::speed]=mover[A::baseSpeed]=mover[A::normalSpeed]=2;
+        mover[A::animeType]=0;mover[A::baseFrequency]=2;
+        mover[A::commandCount]=1;mover[A::commandIndex]=0;
+        mover[A::elapsed]=mover[A::duration]=0;
+        w.actors.commands(7)[0]=0;
+        auto& player=w.actors.at(0);player=initialFieldActor(c,0);player[A::id]=125;
+        player[A::flags]=0xc40;player[A::layer]=0;player[A::x]=4;player[A::y]=3;player[A::action]=1;
+        player[A::pixelX]=144;player[A::pixelY]=112;
+        mover[A::layer]=0;
+        std::vector<FieldTrigger> triggers;
+        w.commands.passiveContacts=&triggers;w.commands.retainLegacyPassiveHitBoundary=legacy;
+        const auto before=mover.words,control=player.words;
+        bool stopped=false;
+        try {
+            if(start)require(w.commands.start(8,10,4,0,{0}),"passive-contact actor must exist");
+            else w.commands.tick(7);
+        }catch(const Unsupported& e){
+            require(fieldPassiveHitLegacyBoundary(e.what()),"unexpected passive-contact boundary");
+            stopped=true;
+        }
+        require(stopped==legacy&&player.words==control,"passive hit changed player or legacy behavior");
+        if(legacy)require(triggers.empty()&&mover.words==before,"archived failure committed a contact");
+        else require(triggers.size()==1&&triggers[0].type==0x1a&&triggers[0].parameter==8&&mover[A::y]==4,
+            "a blocked cardinal move must publish the scripted actor ID and stay in its tile");
+    }
+}
 int relativeReplay(const std::string& line,const Bytes& c,const Bytes& types) {
     std::istringstream row(line);
     int px,py,frequency,ticks,command;
@@ -173,7 +205,7 @@ int diagonalWalks(const char* path) {
         std::vector<std::uint8_t> packet{0x68,8,4,0,1,std::uint8_t(cmd)};
         if(profile==7) {packet[4]=2;packet.push_back(0x40);}
         std::vector<FieldTrigger> triggers;
-        w.commands.diagonalContacts=&triggers;
+        w.commands.passiveContacts=&triggers;
         FieldBanks banks(0);FieldMachine vm({event(packet)},10);
         require(vm.step(banks)==FieldOutcome::service,"diagonal command must start through opcode 0x68");
         vm.applyActorCommandsService(w.commands);
@@ -261,7 +293,7 @@ int main(int argc,char** argv) {
         const auto bytes=[&] {std::getline(in,line);std::istringstream row(line);Bytes b;int n;while(row>>n) b.data.push_back(std::uint8_t(n));return b;};
         const auto c=bytes(),types=bytes();int rows=0;
         while(std::getline(in,line)) if(!line.empty()) {try {replay(line,c,types);++pass;} catch(const std::exception& e) {++fail;std::cout<<"FAIL ARM "<<rows<<": "<<e.what()<<'\n';}++rows;}
-        require(rows==128,"command fixture inventory");boundaries(c,types);++pass;malformed(c);++pass;
+        require(rows==128,"command fixture inventory");boundaries(c,types);++pass;passiveContact(c,types);++pass;malformed(c);++pass;
     } catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
     std::cout<<pass<<" actor-command cases, "<<fail<<" failures\n";return fail?1:0;
 }

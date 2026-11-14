@@ -397,6 +397,21 @@ bool execBattleCharacterActions(BattleState& b,BattlePersistentState& game,unsig
         else if(action==17) actionEnd(b,slot,services);
         else if(action==13 && !services.retainCover) cover(b,slot,partySlots,services);
         else if(action==21&&services.enemyTransform)services.enemyTransform(slot);
+        else if(action==22&&services.startEnemyReturn) {
+            if(step==0){
+                call(services.startEnemyReturn,"EneActionReturn palette",slot);
+                a.put32(r+8,1);
+            }else if(step==1){
+                call(services.setVisible,"EneActionReturn object",slot,true);
+                wait(b,20);a.put32(r+8,2);
+            }else if(step==2){
+                resetBattleAction(b,slot);
+                if(a.i32(0x14)==1){
+                    call(services.setVisible,"EneActionReturn object",slot,true);
+                    a.put32(0xb4,a.u32(0xb4)&~0x80U);
+                }
+            }
+        }
         else if(action==24) execBattleEnemyDeathAction(b,slot,services);
         else if(action==27&&services.startZantetsukenDisappearance) execBattleZantetsukenDeathAction(b,slot,services);
         else if(action==25&&services.bossDeath)services.bossDeath(slot);

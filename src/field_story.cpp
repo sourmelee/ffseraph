@@ -381,7 +381,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         [this](std::size_t i)->FieldActorAnimationState& {return characterAnimations.at(i).clock;},
         [this](FieldCell cell) {return fieldAppearingEventAt(local,actors->collision(map,chipAttributes),cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});},
         [this](int bound) {if(bound<0) throw Unsupported("Negative actor RNG bound");if(!bound) return 0;++randomDraws;return int((random_()&0x7fffffffU)%unsigned(bound));}});
-    actorCommands_->diagonalContacts=&scene.nextFrameTriggers;
+    actorCommands_->passiveContacts=&scene.nextFrameTriggers;
     scene.actorCommands=actorCommands_.get();
     scene.actorAppearance=[this](const FieldService& service){
         if(legacyBoundaryValidation_.rfind("Unimplemented field opcode 90 at event ",0)==0)throw Unsupported(legacyBoundaryValidation_);
@@ -1096,7 +1096,8 @@ void FieldStoryRuntime::killBattleActor(unsigned slot,bool checkHook){
     deadBattleCharacter(battle,battlePersistent,5,slot,checkHook,death);
 }
 void FieldStoryRuntime::reviveBattleActor(unsigned slot){
-    if(battle.actor(slot).i32(0x14)!=0)throw Unsupported("Enemy revival requires its original appearance action 22");
+    if(battle.actor(slot).i32(0x14)!=0&&legacyBoundaryValidation_.find("Enemy revival requires its original appearance action 22")!=std::string::npos)
+        throw Unsupported("Enemy revival requires its original appearance action 22");
     BattleDeathServices revival;
     revival.setMagicStatus=[this](unsigned k,unsigned type,int time){setBattleTimedStatus(k,type,time);};
     revival.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleActorStatus(n);};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
@@ -1140,6 +1141,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if((keys&0x280U)&&!jobMember&&!abilityMember&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
     actorCommands_->retainLegacyJumpBoundary=legacyBoundaryValidation_=="Jump destination needs native moving/turning queue evaluation";
     actorCommands_->retainLegacyStationaryCollision=legacyBoundaryValidation_==fieldStationaryJumpLegacyBoundary;
+    actorCommands_->retainLegacyPassiveHitBoundary=fieldPassiveHitLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyFrequencyBoundary=fieldActorFrequencyLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyRelativeBoundary=fieldActorRelativeLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyDiagonalBoundary=fieldActorDiagonalLegacyBoundary(legacyBoundaryValidation_);
@@ -1396,6 +1398,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         action.attackMotion=[this](unsigned slot) {battleEffects.attackMotion(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot);};
                         action.attackEffect=[this](unsigned slot,bool force) {battleEffects.attackEffect(root_,*scene.effects,resources,battle,battlePersistent,battleModels,slot,force);};
                         action.restoreStatusPalette=[this](unsigned slot) {setBattleStatusPalette(battleModels[slot],battle.actor(slot),resources.palette.controllers,retainStaticCursePalette());};
+                        if(legacyBoundaryValidation_.find("ChrActionExec action 22 step ")==std::string::npos)
+                            action.startEnemyReturn=[this,&action](unsigned slot){
+                                action.restoreStatusPalette(slot);
+                                for(int texture:battleModels[slot].textures)resources.palette.controllers.setEnemyReturnFade(texture);
+                            };
                         action.flashPalette=[this](unsigned slot) {
                             if(legacyBoundaryValidation_=="BattleScene retained Native battle action requires static enemy attack palette: formation 4 from Map 1")
                                 throw Unsupported("Native battle action requires static enemy attack palette");
@@ -1520,7 +1527,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         };
                         apply.clearStatus=[this](unsigned slot){const auto removed=battle.actor(slot).u32(0xdc)&battle.actor(slot).u32(0xb4);
                             if(legacyBoundaryValidation_.rfind("BattleScene retained ClsStatus requires its native non-poison owner: formation ",0)==0){clearBattlePoisonStatus(battle,slot);return;}
-                            if(removed&0x80U){const auto a=battle.actor(slot);if(a.i32(0x14)!=0)throw Unsupported("Enemy revival requires its original appearance action 22");if(a.u64(0x188))throw Unsupported("Revival requires the owned persistent wait-effect release");clearBattleKOStatus(battle,battlePersistent.random,slot);}
+                            if(removed&0x80U){const auto a=battle.actor(slot);if(a.i32(0x14)!=0&&legacyBoundaryValidation_.find("Enemy revival requires its original appearance action 22")!=std::string::npos)throw Unsupported("Enemy revival requires its original appearance action 22");if(a.u64(0x188))throw Unsupported("Revival requires the owned persistent wait-effect release");clearBattleKOStatus(battle,battlePersistent.random,slot);}
+                            else if(battle.actor(slot).u32(0xdc)==UINT32_MAX)clearBattleRestorationAilments(battle,slot);
                             else if((removed&0x600U)&&!(removed&~0x5f7fU))clearBattleAutoStatus(battle,slot);
                             else if((removed&0x170U)&&!(removed&~0x597fU))clearBattleShapeStatus(battle,slot);
                             else if((removed&0x4000U)&&!(removed&~0x580fU))clearBattleCureAilments(battle,slot);
@@ -1537,6 +1545,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         BattleScriptVisualServices visuals;visuals.actorFields=true;visuals.scriptedRevival=isMegaRaiseScriptFrame(battle,battleScene.script);visuals.scriptedPhysical=battlePhysicalScriptFrame(battle,battleScene.script);visuals.scriptedStrikes=battleStrikeScriptFrame(battle,battleScene.script);visuals.boostJump=battleBoostJumpScriptFrame(battle,battleScene.script);
                         visuals.dragoonJump=battleDragoonJumpScriptFrame(battle,battleScene.script);
                         visuals.sharedAction=battleSharedActionScriptFrame(battle,battleScene.script);
+                        visuals.impact=!battleScriptImpactLegacyBoundary(legacyBoundaryValidation_);
+                        if(!battleScriptDeathEndLegacyBoundary(legacyBoundaryValidation_))
+                            visuals.finishScriptedDeath=[this](unsigned slot){killBattleActor(slot,false);};
                         visuals.castPayloads=!battleScriptCastLegacyBoundary(legacyBoundaryValidation_);
                         visuals.normalMagic=!battleScriptNormalMagicLegacyBoundary(legacyBoundaryValidation_);
                         visuals.actorVariables=!battleScriptActorVariableLegacyBoundary(legacyBoundaryValidation_);

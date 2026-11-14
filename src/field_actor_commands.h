@@ -3,6 +3,10 @@
 
 namespace seraph {
 inline constexpr char fieldStationaryJumpLegacyBoundary[]="Stationary jump collision requires native destination-delta pass check";
+inline bool fieldPassiveHitLegacyBoundary(const std::string& reason) {
+    return reason=="Actor command start requires passive-hit trigger owner" ||
+        reason=="Actor command tick requires passive-hit trigger owner";
+}
 // Borrows the actor's existing controller. Command storage stays in FieldActors.
 struct FieldActorCommands {
     FieldActors& actors;
@@ -24,7 +28,8 @@ struct FieldActorCommands {
     bool retainLegacyRandomTurnBoundary=false;
     bool retainLegacyRelativeWaits=false,legacyRelativeWaitsEncountered=false;
     bool retainLegacyStationaryCollision=false;
-    std::vector<FieldTrigger>* diagonalContacts=nullptr;
+    std::vector<FieldTrigger>* passiveContacts=nullptr;
+    bool retainLegacyPassiveHitBoundary=false;
     bool start(int target,int owner,int frequency,unsigned flags,const std::vector<std::int32_t>& commands);
     // MoveCharaEvent only; returns its optional actor_move_end trigger.
     std::optional<FieldTrigger> tick(std::size_t slot);

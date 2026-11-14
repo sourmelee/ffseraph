@@ -8,6 +8,7 @@ namespace seraph {
 // swing time and does not touch the suspended script frame.
 void setBattleActionTargetBuffer(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned mode,std::uint64_t chosen=0,
     const std::function<std::optional<unsigned>()>& enemyFallback={},bool retainEnemyFallback=false,bool retainTargetModes=false);
+void setBattleFallenTargetBuffer(BattleState&,unsigned partySlots,bool enemies,unsigned mask);
 void setBattleScriptRandomPartyTarget(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned mode);
 // Standalone SetRandomTarget preserves the action/alternate buffers and mask.
 bool setBattleRandomTarget(BattleState&,BattlePersistentState&,unsigned partySlots,int side,unsigned mask,std::optional<unsigned> exclude={});

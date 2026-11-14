@@ -184,6 +184,21 @@ void unsupportedEndAndInstructionRetention() {
     require(startNativeBattleScript(b,bytes,0,5,3,0),"Death boundary did not start");BattleScriptRuntimeWork work;
     require(unsupported([&] {execNativeBattleScript(work,b,bytes,persistent,5);}).find("DeadBtlCharacter")!=std::string::npos,
         "Suppressed ATB incorrectly suppressed mode3 death lifecycle");
+    b=image();b.actor(5).put32(0xc0,0x220);work={};
+    require(startNativeBattleScript(b,bytes,0,5,3,0),"Death hook frame did not start");
+    b.view().put32(0x81dc,0); // A different selected actor must not receive the death.
+    std::vector<unsigned> calls;
+    BattleScriptVisualServices services;
+    services.finishScriptedDeath=[&](unsigned slot){
+        require(slot==5&&(b.actor(slot).u32(0xc0)&0x200U)&&b.view().i32(0x81c0)==0,
+            "END_ACTION finishes the original owner before clearing the hook or popping");
+        calls.push_back(2);
+    };
+    require(!execNativeBattleScript(work,b,bytes,persistent,5,{}, {},[&](unsigned slot){
+        require(slot==5,"END_ACTION resets the original owner's ATB");
+        calls.push_back(1);
+    },services)&&calls==std::vector<unsigned>{1,2}&&b.actor(5).u32(0xc0)==0x20&&
+        b.view().i32(0x81c0)==-1&&work.completedFrames==1,"Death completion retires the hook exactly once");
     bytes=script({0xfe});b=image();require(startNativeBattleScript(b,bytes,0,5,0,0),"Mode0 END_TURN did not start");
     auto expected=b;expected.actor(5).put32(0x19c,0);expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,0xfe);work={};
     require(!execNativeBattleScript(work,b,bytes,persistent,5) && b.words==expected.words,"Mode0 END_TURN must clear owner turn count before real pop");
@@ -675,6 +690,21 @@ void statusConditions() {
         "Native BattleScriptExec retained pc=28 opcode=9 owner=5 selected=-1: BSC status condition requires initialized selected-actor status" &&
         work.instructions==0,"Archived status condition stop retained");
 }
+void scriptImpactOverride() {
+    auto b=image();auto v=b.view();
+    auto bytes=script({0x66,3,0xff,0xf9,2,0x6f,0,0,120,0x67,0x70,0xff});
+    BattlePersistentState persistent;BattleScriptRuntimeWork work;
+    require(startNativeBattleScript(b,bytes,0,5,100,0),"Impact script frame");
+    const auto previous=v.u32(0x81ac);
+    require(unsupported([&]{execNativeBattleScript(work,b,bytes,persistent,5);}).find("Opcode 102 has not been reconstructed")!=std::string::npos&&
+        v.u32(0x81ac)==previous,"Archived impact stop leaves the override untouched");
+    BattleScriptVisualServices live;live.impact=true;
+    BattleScriptRuntimeWork fresh;
+    execNativeBattleScript(fresh,b,bytes,persistent,5,{}, {}, {},live);
+    require(!v.u8(0x81a8)&&v.i32(0x81ac)==4&&v.i32(0x81b0)==-7&&v.i32(0x81b4)==2&&
+        b.actor(5).i32(0xa8)==100&&fresh.instructions==5&&!persistent.random.used(),
+        "EVENT_PARAM_CLEAR clears only the active byte and POWER_RESET restores 100");
+}
 void retailVictoryByteSequence(const char* root) {
     if(!root) return;
     BattleScriptBuffer retail;retail.references=1;retail.bytes=Bytes::load(std::filesystem::path(root)/"bsc.dat");
@@ -715,8 +745,8 @@ int main(int argc,char** argv) {
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
         topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
-        stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();statusConditions();
-        std::cout<<"20 grouped battle-script contracts, 0 failures\n";
+        stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();statusConditions();scriptImpactOverride();
+        std::cout<<"21 grouped battle-script contracts, 0 failures\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

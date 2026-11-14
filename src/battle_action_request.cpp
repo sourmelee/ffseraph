@@ -42,6 +42,28 @@ bool setBattleRandomTarget(BattleState& b,BattlePersistentState& game,unsigned p
         if(!winner){int roll=game.random.rand(weight);for(unsigned j=0;j<count;++j){const auto k=unsigned(*battleActorSlot(v.u64(0x7ea0+8*j)));roll-=b.actor(k).i32(0xa0)==0?3:2;if(roll<1){winner=k;break;}}}}
     if(winner){clearResolved(v);v.put64(0x7ea0,battleActorHandle(int(*winner)));v.put32(0x7e9c,1);return true;}return false;
 }
+void setBattleFallenTargetBuffer(BattleState& b,unsigned partySlots,bool enemies,unsigned mask) {
+    if(partySlots>5)throw Unsupported("SetAtkTargetBuf party partition exceeds five slots");
+    auto v=b.view();
+    for(unsigned p=0x7f80;p<=0x7fe0;p+=8)v.put64(p,0);
+    clearResolved(v);v.put32(0x7f04,0);v.put32(0x7f08,0);
+    for(unsigned p=0x7f10;p<=0x7f68;p+=8)v.put64(p,0);
+    v.put64(0x7f6c,0);v.put64(0x7f74,0);v.put32(0x7e98,mask);
+    unsigned count=0;
+    for(unsigned slot=enemies?5:0;slot<(enemies?13:partySlots);++slot) {
+        const auto a=b.actor(slot);
+        if(!a.u8(0)||!(a.u32(0xb4)&0x80U)||(a.u32(0xb8)&0x20400U)||
+           (!(mask&2U)&&(a.u32(0xb4)&0x40U))||(a.i32(0x14)==0&&(a.u32(0xb8)&0x800U)))continue;
+        bool duplicate=false;
+        for(unsigned i=0;i<count;++i){
+            const auto other=unsigned(*battleActorSlot(v.u64(0x7f10+8*i)));
+            if(a.i32(4)==b.actor(other).i32(4)){duplicate=true;break;}
+        }
+        if(duplicate)continue;
+        v.put64(0x7f10+8*count++,battleActorHandle(int(slot)));
+    }
+    v.put32(0x7f08,count);
+}
 void setBattleActionTargetBuffer(BattleState& b,BattlePersistentState& game,unsigned partySlots,unsigned mode,std::uint64_t chosen,
     const std::function<std::optional<unsigned>()>& enemyFallback,bool retainEnemyFallback,bool retainTargetModes) {
     auto v=b.view();

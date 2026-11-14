@@ -1,5 +1,20 @@
 # FFSeraph next-session handoff
 
+## Automatic stops and Debug Tools in 0.1.231
+
+Formation 159 in Map 2501 now completes monster revival and the following
+enemy scripts, awards victory, and returns to the field on both asset sets.
+The Map 2504 scripted contact publishes the original trigger and returns
+field control. Three verified stop-history entries were removed from the
+active list with their source reports backed up.
+
+Config now exposes keyboard and XInput bindings. F4 opens Debug Tools with
+field and stop inspection, a direct field checkpoint in its own file, and
+access to the latest automatic recovery. Party and inventory editing, warps
+and flag editing, encounter selection, RNG editing, and mid-battle save
+states remain pending. F5 and F6 still open the replay-state screens.
+See [the stop and UI verification report](reports/automatic-stops-231.md).
+
 ## Map 2501 render stop and desktop UI in 0.1.230
 
 Formation 159 now renders the retail Kick action through all 15 quarter-turn

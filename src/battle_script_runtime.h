@@ -56,6 +56,18 @@ inline bool battleScriptMoveLegacyBoundary(const std::string& reason) {
     }
     return false;
 }
+inline bool battleScriptImpactLegacyBoundary(const std::string& reason) {
+    if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
+    if(reason.find(": Native BSC actor parameter write 5 requires its original handler: formation ")!=std::string::npos)return true;
+    for(const std::string id:{"102","103","111","112","245","246"})
+        if(reason.find(" opcode="+id+" ")!=std::string::npos&&
+           reason.find(": Opcode "+id+" has not been reconstructed: formation ")!=std::string::npos)return true;
+    return false;
+}
+inline bool battleScriptDeathEndLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(": Native END_ACTION retained before DeadBtlCharacter(owner,false): formation ")!=std::string::npos;
+}
 struct FieldMoney;
 struct BattleScriptInstruction {
     std::size_t pc=0,next=0;
@@ -101,6 +113,8 @@ struct BattleScriptVisualServices {
     bool formulaRecovery=false; // The verified HP/MP recovery scripts share their presentation and damage phase.
     bool scriptEscape=false; // Native battle start flags and phase-5 transition.
     bool sharedAction=false;
+    bool impact=false; // Shared attack modifiers and monster damage-phase services.
+    std::function<void(unsigned)> finishScriptedDeath;
     bool bottomMessageWait=false; // Opcode 0x11; false retains its archived boundary.
     bool statusBits=false; // Opcode 0x37; false retains its archived boundary.
     bool actorVariables=false; // Value bank 1; false retains the archived value-bank boundaries.

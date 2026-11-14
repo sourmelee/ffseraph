@@ -72,6 +72,15 @@ void PaletteControllers::setEventFade(int id,std::uint32_t rgba,int strength,int
     c.eventMode=1;c.elapsed=0;c.duration=duration;c.reverse=reverse;c.eventLoops=delay;
     c.scriptFade=true;c.staticAttackFlash=false;c.staticDisappearance=false;c.magicRotate=false;c.statusRotate=false;c.statusColor=false;
 }
+void PaletteControllers::setEnemyReturnFade(int id) {
+    // EneActionReturn uses SetPaletteEventAll with a transparent white
+    // multiplier and black additive color, then reverses toward the base.
+    auto& c=controllers_[paletteId(id)];
+    c.eventEnd={0xbe2,{1,1,1,0},{0,0,0,1}};
+    c.eventMode=1;c.elapsed=0;c.duration=20;c.reverse=true;c.eventLoops=0;
+    c.scriptFade=true;c.staticAttackFlash=false;c.staticDisappearance=false;
+    c.magicRotate=false;c.statusRotate=false;c.statusColor=false;
+}
 void PaletteControllers::setMagicTargetRotate(int id,std::uint32_t rgba,int delay){
     const auto i=paletteId(id);
     // CreatePaletteFade(texture,0,rgba,255) changes only the texture's blend

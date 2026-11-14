@@ -25,6 +25,20 @@ void stackAndParent() {
     resetBattleAction(b,5);check(!b.actor(5).u8(0x504) && !b.actor(5).u8(0x506) && !b.view().u32(0x6ce8) &&
         !b.view().u32(0x8134) && b.view().i32(0x8138)==-1 && b.view().u32(0x7df0)==1,"Final pop ownership/flags");
 }
+void enemyReturn() {
+    auto b=state();BattlePersistentState g;BattleActionServices s;
+    auto a=b.actor(5),v=b.view();a.put32(0xb4,0x80);
+    s.hideStatus=[](unsigned){};
+    unsigned fade=0,show=0;
+    s.startEnemyReturn=[&](unsigned slot){check(slot==5,"Revival lost its actor");++fade;};
+    s.setVisible=[&](unsigned slot,bool visible){check(slot==5&&visible,"Revival must show the original actor");++show;};
+    setBattleStartAction(b,g,5,22,s);
+    check(execBattleCharacterActions(b,g,5,s)&&fade==1&&show==0&&a.i32(0x510)==1,"Enemy return installs the palette before showing the actor");
+    check(execBattleCharacterActions(b,g,5,s)&&show==1&&v.i32(0x7df8)==20&&(v.u32(0x7df4)&2U),
+        "Showing a revived enemy starts the native 20-frame wait");
+    v.put32(0x7df4,0);v.put32(0x7df8,0);
+    check(execBattleCharacterActions(b,g,5,s)&&show==2&&!a.u8(0x504)&&!a.u32(0xb4),"Enemy return retires its action and clears KO");
+}
 void dependencyAndSequence() {
     auto b=state();BattlePersistentState g;BattleActionServices s;s.hideStatus=[](unsigned){};
     setBattleStartAction(b,g,5,18,s);b.view().put32(0x81c4,1);
@@ -131,5 +145,5 @@ void fusionStart() {
     }
 }
 }
-int main() {try {stackAndParent();dependencyAndSequence();realPhysicalSwing();coverReaction(false);coverReaction(true);fusionStart();std::cout<<"6 grouped native action stack/dependency/physical/Cover/Fusion contracts passed; isolated presentation hooks\n";return 0;}
+int main() {try {stackAndParent();enemyReturn();dependencyAndSequence();realPhysicalSwing();coverReaction(false);coverReaction(true);fusionStart();std::cout<<"7 grouped native action stack/dependency/physical/Cover/Fusion/revival contracts passed; isolated presentation hooks\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
