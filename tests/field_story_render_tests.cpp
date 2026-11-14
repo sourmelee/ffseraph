@@ -1,4 +1,5 @@
 #include "field_story_render.h"
+#include "field_minimap.h"
 #include <algorithm>
 #include <cstring>
 #include <fstream>
@@ -157,12 +158,29 @@ void live(const std::filesystem::path& root) {
     require(s.battleModels[0].clock.phase==19 && s.battleModels[5].clock.phase==1 && s.battleInit.playerBeforeModel->executions==85 && s.battleEnemies.objects[0]->executions==85 && s.battle.view().i32(0x816c)==48 && s.battle.view().i32(0x8170)==1 && s.battle.view().u64(0x8198)==21 && !s.battle.view().u32(0x7df8) && !s.battle.view().u32(0x7df4) && s.battlePersistent.random.used()==5,"Field painting changed live fade ownership, grouping, waits or RNG");
     std::cout<<renders<<" read-only live frame render calls; historical prefix4369/Map300 retained\n";
 }
+void minimapGeometry() {
+    FieldMiniMapImage texture;texture.width=80;texture.height=80;texture.wrapX=true;
+    texture.pixels={80,80,std::vector<std::uint8_t>(80*80*4,255)};
+    for(int y=0;y<80;++y)for(int x=0;x<80;++x)texture.pixels.rgba[(y*80+x)*4]=std::uint8_t(x);
+    const auto wrapped=fieldMiniMapView(texture,1,40);
+    require(wrapped.start==std::array<int,2>{-29,10}&&wrapped.end==std::array<int,2>{31,70},
+        "60-cell crop follows the camera cell through the world seam");
+    Bytes constants;constants.data.resize(0x140);constants.data[0xbf+3]=255;
+    const auto picture=drawFieldMiniMap(texture,wrapped,100,{{1,1,40,1,1}},constants);
+    const auto pixel=[&](int x,int y,int c){return picture.rgba[(y*120+x)*4+c];};
+    require(pixel(0,0,0)==51&&pixel(58,0,0)==0,"Two floor rectangles draw across the wrapped X edge");
+    require(pixel(58,58,0)==255&&pixel(61,61,1)==0&&pixel(62,62,0)==2,
+        "The original one-cell-before rule makes a 4 px player mark");
+    texture.wrapX=false;
+    const auto edge=drawFieldMiniMap(texture,fieldMiniMapView(texture,1,40),62,{},constants);
+    require(edge.rgba[3]==110&&edge.rgba[58*4+3]>110,"Non-looping map has a translucent backing outside its edge");
+}
 }
 int main(int argc,char** argv) {
     try {
         if(argc==3 && std::string(argv[1])=="--filter") {filterFixture(argv[2]);filterPixels();return 0;}
-        require(argc==2,"Expected original assets");fade();background(argv[1]);live(argv[1]);
-        std::cout<<"3 grouped presentation/live corridor cases, 0 failures\n";return 0;
+        require(argc==2,"Expected original assets");fade();background(argv[1]);minimapGeometry();live(argv[1]);
+        std::cout<<"4 grouped presentation/live corridor cases, 0 failures\n";return 0;
     }
     catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

@@ -4,6 +4,8 @@
 
 - Save, Load and Replay State slots display the localized field location.
   Native saves record the current banner's map-name ID as optional metadata.
+- The world-map minimap draws in the upper right with a camera-relative
+  terrain view and the original event and player marker rules.
 
 ## Unreleased — Windows full-set repair (no gameplay change)
 

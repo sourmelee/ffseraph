@@ -4,7 +4,7 @@
 
 - [x] Use localized map names throughout the save UI, with optional map-name
   metadata for newly written native saves.
-- [ ] Draw the world-map minimap at the upper right using FFOracle's verified
+- [x] Draw the world-map minimap at the upper right using FFOracle's verified
   camera-relative crop, wrap, marker and visibility rules.
 - [ ] Restore the Map 9 Prologue-to-Chapter 1 Save / Next chapter gate and
   verify loading a numbered save back into that gate.

@@ -2,6 +2,7 @@
 // load without journal replay, continued-gameplay equivalence, determinism,
 // repeated cycles, safe-point refusal, legacy .ffs conversion and timing.
 #include "native_save.h"
+#include "field_minimap.h"
 #include "story_save.h"
 #include "help_story_evidence.h"
 #include <chrono>
@@ -194,6 +195,12 @@ int main(int argc,char** argv) {
         auto live=openingRoute(root,configure,journal,refusedMessage,refusedBattle);const double routeMs=ms(t);
         check(refusedMessage>0&&refusedBattle>0,"Unsafe message/battle frames were not refused");
         check(nativeSaveBlocker(*live).empty(),"Controllable world map refused a native save: "+nativeSaveBlocker(*live));
+        const auto fieldConstants=Bytes::load(root/"field_constant.dat");
+        const auto minimap=fieldMiniMapOverlay(*live,fieldConstants);
+        check(minimap&&minimap->width==120&&minimap->height==120,"Controllable retail Map 1 draws its minimap");
+        check(std::any_of(minimap->rgba.begin(),minimap->rgba.end(),[](auto byte){return byte>110;}),
+            "World minimap draws the floor or markers above the backing");
+        check(fieldMiniMapOverlay(*live,fieldConstants)->rgba==minimap->rgba,"World minimap redraw is deterministic");
         const auto saved=saveOf(*live,data,art);
         formatTests(saved,dir);
         rejects([&]{loadNativeSave(saved,root,configure,data^1);},"Incompatible game data accepted");

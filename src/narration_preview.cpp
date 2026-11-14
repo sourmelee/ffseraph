@@ -8,6 +8,7 @@
 #include "field_story.h"
 #include "field_story_render.h"
 #include "field_map_name.h"
+#include "field_minimap.h"
 #include "field_dialog_control.h"
 #include "battle_render.h"
 #include "battle_hud.h"
@@ -949,6 +950,14 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         layers.fullscreen(Gdiplus::Color(BYTE(battleFadeWhiteAlpha(story->battle)),255,255,255));
     }
     if(!showingBattleArt) {
+    if(auto minimap=fieldMiniMapOverlay(*story,fieldConstants)) {
+        for(std::size_t i=0;i<minimap->rgba.size();i+=4)std::swap(minimap->rgba[i],minimap->rgba[i+2]);
+        auto& ui=layers.ui(UiFamily::overlay,UiAnchor::topRight);
+        Gdiplus::Bitmap bitmap(minimap->width,minimap->height,minimap->width*4,PixelFormat32bppARGB,minimap->rgba.data());
+        ui.SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);
+        ui.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+        ui.DrawImage(&bitmap,514,52,minimap->width,minimap->height);
+    }
     if(const auto name=fieldMapNamePresentation(story->work.mapNameEnabled,story->work.mapNameId,[&](int id){return id>0&&std::size_t(id)<story->mapNames.size()?story->mapNames[std::size_t(id)]:std::string{};})) {
         auto& g=layers.ui(UiFamily::overlay,UiAnchor::top);const auto b=layers.band(8,36);
         Gdiplus::Bitmap window(b.width,36,PixelFormat32bppARGB);Gdiplus::Graphics skin(&window);previewWindow(skin,0,0,b.width,36);
