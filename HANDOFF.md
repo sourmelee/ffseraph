@@ -1,5 +1,21 @@
 # FFSeraph next-session handoff
 
+## Save and field presentation follow-up
+
+- [x] Use localized map names throughout the save UI, with optional map-name
+  metadata for newly written native saves.
+- [ ] Draw the world-map minimap at the upper right using FFOracle's verified
+  camera-relative crop, wrap, marker and visibility rules.
+- [ ] Restore the Map 9 Prologue-to-Chapter 1 Save / Next chapter gate and
+  verify loading a numbered save back into that gate.
+- [ ] Add the experimental Android perspective view for compatible maps.
+- [ ] Verify grounded sprite shading on retail water and world-map forest
+  tiles, including transitions between dry ground and flagged tiles.
+  FFOracle's Android character draw uses terrain bit `0x100` and actor
+  height under 16 to draw the part below the projected waterline at half
+  alpha. Compare the original Mobile draw where applicable and check which
+  retail forest tiles carry the bit before applying the rule.
+
 ## Bomb Self-Destruct verified on 0.1.224
 
 Formation 96 on Map 2014 completes spell 323, victory and field return.

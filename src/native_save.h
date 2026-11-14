@@ -34,6 +34,7 @@ struct NativeSaveState {
     std::int32_t map=-1,layer=0,x=0,y=0,direction=0,facing=0;
     std::uint32_t debugProfile=0;
     std::string leader;                      // Display only.
+    std::optional<int> mapNameId;             // Optional MPNM chunk, display only.
     // BANK: event VM banks that survive init_load (banks 0 and work 0..31 are scratch).
     std::int32_t basePage=0,page=0,story=0,language=1,messageBank=0;
     std::array<std::array<std::uint32_t,16>,6> flags1{},flags3{};
@@ -78,6 +79,7 @@ struct NativeSaveSummary {
     std::uint64_t gameData=0,savedAt=0;
     std::uint32_t frames=0,debugProfile=0;
     int map=-1;
+    std::optional<int> mapNameId;
 };
 // Safe-point predicate. Empty when the runtime is at a stable field state that
 // a native save can represent; otherwise the reason it cannot be saved now.

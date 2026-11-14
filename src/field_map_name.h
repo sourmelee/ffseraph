@@ -1,6 +1,9 @@
 #pragma once
 #include "seraph.h"
 namespace seraph {
+std::vector<std::string> fieldMapNames(const Bytes& systemMessages,int language);
+std::string fieldMapName(const std::vector<std::string>& names,int nameId);
+int fieldMapHeaderName(const Bytes& header);
 void fieldShowMapName(bool& shown,int& currentId,bool replace,int id);
 void fieldMoveMapName(bool& shown,unsigned keyTriggers,bool stepEnded,int steps,unsigned closeAt);
 struct FieldMapNamePresentation {

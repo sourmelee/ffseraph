@@ -88,6 +88,10 @@ bit 0 set makes the file unloadable ("needs a newer FFSeraph"); an unknown
 optional chunk is ignored by the engine and preserved by tools. Files are at
 most 4 MiB; every count and length is bounded before use.
 
+Optional `MPNM` is a signed 32-bit little-endian retail map-name ID for the
+slot label. It is excluded from the persistent gameplay fingerprint. Slots
+without it use the map header and the same localized table as the field banner.
+
 | Chunk | Layout |
 |---|---|
 | `META` | u8 kind (0 normal, 1 quick), u8 0, u16 0, str engine, u64 game-data fingerprint, u64 artwork fingerprint, u64 saved-at (Unix s), u32 frames, i32 map, layer, x, y, direction, facing, u32 debug profile, str leader name |

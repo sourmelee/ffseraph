@@ -154,6 +154,18 @@ void formatTests(const NativeSaveState& good,const std::filesystem::path& dir) {
         check(back.extensions.size()==1&&back.extensions[0].data==e.data&&encodeNativeSave(back)==b,"Optional extension chunk was not preserved");
         auto required=b;const auto at=std::search(required.begin(),required.end(),e.id.begin(),e.id.end())-required.begin();
         required[std::size_t(at)+4]=1;rejects([&]{decodeNativeSave(rewrite(required));},"Unknown required chunk accepted");}
+    {
+        auto old=good;old.mapNameId.reset();
+        const auto oldBytes=encodeNativeSave(old);
+        check(!decodeNativeSaveSummary(oldBytes).mapNameId&&encodeNativeSave(decodeNativeSave(oldBytes))==oldBytes,
+            "Older save has no map-name metadata and still round-trips");
+        auto named=old;named.mapNameId=167;
+        const auto namedBytes=encodeNativeSave(named);
+        check(decodeNativeSaveSummary(namedBytes).mapNameId==167&&encodeNativeSave(decodeNativeSave(namedBytes))==namedBytes,
+            "Map-name display metadata round-trips through both readers");
+        check(nativePersistentFingerprint(named)==nativePersistentFingerprint(old),
+            "Map name metadata must leave the gameplay fingerprint unchanged");
+    }
     const auto path=dir/"atomic.ffsave";writeNativeSave(path,good);const auto before=bytesOf(path);
     {std::ofstream blocker(dir/"not-a-directory");blocker<<"x";}
     rejects([&]{writeNativeSave(dir/"not-a-directory"/"x.ffsave",good);},"Write into an impossible location succeeded");

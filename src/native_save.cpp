@@ -57,6 +57,7 @@ using A=FieldActor;
 constexpr std::size_t headerSize=32,maxFile=4*1024*1024;
 constexpr std::uint32_t requiredChunk=1;
 constexpr std::array<const char*,11> chunkOrder{"META","BANK","BAGS","GILS","PRTY","MEMB","NAME","PERS","WRLD","RAND","PROF"};
+constexpr char mapNameChunk[]="MPNM";
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 struct Fnv {
     std::uint64_t value=14695981039346656037ULL;
@@ -88,9 +89,9 @@ struct In {
     void end(){require(at==n,"Save chunk has unexpected data");}
 };
 bool flagValue(unsigned v){return v<=1;}
-void chunk(Out& file,const char* id,const Out& data) {
+void chunk(Out& file,const char* id,const Out& data,std::uint32_t flags=requiredChunk) {
     for(unsigned i=0;i<4;++i)file.u8(std::uint8_t(id[i]));
-    file.u32(requiredChunk);file.u32(std::uint32_t(data.b.size()));file.b.insert(file.b.end(),data.b.begin(),data.b.end());
+    file.u32(flags);file.u32(std::uint32_t(data.b.size()));file.b.insert(file.b.end(),data.b.begin(),data.b.end());
 }
 Out encodeChunk(const NativeSaveState& s,const std::string& id) {
     Out o;
@@ -154,6 +155,8 @@ void decodeChunk(NativeSaveState& s,const std::string& id,In in) {
         const auto has=in.u8();require(flagValue(has),"Save dungeon marker is invalid");std::array<std::int32_t,4> d{};in.words(d);if(has)s.dungeon=d;in.words(s.miniMapOptions);
     } else if(id=="RAND") {
         s.randomIndex=in.u32();require(s.randomIndex<=PortableMt19937::stateSize,"Save random state is invalid");in.words(s.random);s.randomDraws=in.u32();s.battleRandomUsed=in.u64();
+    } else if(id==mapNameChunk) {
+        const auto name=in.i32();require(name>=-32768&&name<=32767,"Save map name id is invalid");s.mapNameId=name;
     } else if(id=="PROF") {
         const auto a=in.u8(),b=in.u8(),c=in.u8();in.u8();require(flagValue(a)&&flagValue(b)&&flagValue(c),"Save profile is invalid");
         s.legacyFrequencyWaits=a;s.legacyRelativeWaits=b;s.legacyTeleport=c;
@@ -176,7 +179,7 @@ Parsed parse(const std::vector<std::uint8_t>& file) {
         body.need(12);std::array<char,4> raw{};for(auto& c:raw)c=char(body.u8());const auto flags=body.u32(),bytes=body.u32();
         body.need(bytes);const std::string id(raw.begin(),raw.end());require(seen.insert(id).second,"Save repeats a chunk");
         In data(body.p+body.at,bytes);
-        if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end())out.known.emplace_back(id,data);
+        if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk)out.known.emplace_back(id,data);
         else {
             require(!(flags&requiredChunk),"This save needs a newer FFSeraph (unknown required data)");
             out.unknown.push_back({raw,flags,{body.p+body.at,body.p+body.at+bytes}});
@@ -242,14 +245,17 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
 }
 NativeSaveState captureNativeSave(const FieldStoryRuntime& r,NativeSaveKind kind,std::uint64_t gameData,std::uint64_t artwork,std::uint64_t savedAt) {
     const auto why=nativeSaveBlocker(r);if(!why.empty())throw std::runtime_error(why);
-    auto s=capture(r);s.kind=kind;s.engine=checkpointRuntime;s.gameData=gameData;s.artwork=artwork;s.savedAt=savedAt;return s;
+    auto s=capture(r);s.kind=kind;s.engine=checkpointRuntime;s.gameData=gameData;s.artwork=artwork;s.savedAt=savedAt;
+    s.mapNameId=r.work.mapNameId;
+    return s;
 }
 std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
     Out body;unsigned count=0;
     for(const char* id:chunkOrder){chunk(body,id,encodeChunk(s,id));++count;}
+    if(s.mapNameId){Out name;name.i32(*s.mapNameId);chunk(body,mapNameChunk,name,0);++count;}
     for(const auto& e:s.extensions) {
         const std::string id(e.id.begin(),e.id.end());
-        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end(),"Extension repeats a known chunk");
+        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=mapNameChunk,"Extension repeats a known chunk");
         require(!(e.flags&requiredChunk),"Unknown required chunks cannot be written");
         for(char c:e.id)body.u8(std::uint8_t(c));body.u32(e.flags);body.u32(std::uint32_t(e.data.size()));body.b.insert(body.b.end(),e.data.begin(),e.data.end());++count;
     }
@@ -268,9 +274,9 @@ NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>& file) {
 }
 NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>& file) {
     auto parsed=parse(file);NativeSaveState s;
-    for(auto& [id,in]:parsed.known)if(id=="META")decodeChunk(s,id,in);
+    for(auto& [id,in]:parsed.known)if(id=="META"||id==mapNameChunk)decodeChunk(s,id,in);
     NativeSaveSummary out;out.kind=s.kind;out.engine=s.engine;out.leader=s.leader;out.gameData=s.gameData;out.savedAt=s.savedAt;
-    out.frames=s.frames;out.debugProfile=s.debugProfile;out.map=s.map;return out;
+    out.frames=s.frames;out.debugProfile=s.debugProfile;out.map=s.map;out.mapNameId=s.mapNameId;return out;
 }
 NativeSaveState readNativeSave(const std::filesystem::path& path){return decodeNativeSave(readFile(path));}
 NativeSaveSummary readNativeSaveSummary(const std::filesystem::path& path){return decodeNativeSaveSummary(readFile(path));}

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Save, Load and Replay State slots display the localized field location.
+  Native saves record the current banner's map-name ID as optional metadata.
+
 ## Unreleased — Windows full-set repair (no gameplay change)
 
 - Frontend tests no longer crash at exit: `presentationCache` (GDI+ objects)

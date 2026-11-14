@@ -228,7 +228,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     };
     names.defaults=fieldMemberNames(Bytes::load(root/"system_message.msd"),1);names.members=names.defaults;scene.names=&names;
     scene.helpCatalog=fieldHelpCatalog(Bytes::load(root/"system_message.msd"),1);
-    for(const auto& row:battleLocalizedSection(Bytes::load(root/"system_message.msd"),0x2c,1,1))mapNames.push_back(row.at(0));
+    mapNames=fieldMapNames(Bytes::load(root/"system_message.msd"),1);
     scene.showMapName=[this](bool replace,int id){fieldShowMapName(work.mapNameEnabled,work.mapNameId,replace,id);work.mapNameScripted=true;};
     scene.dialogueControl=[this](unsigned opcode,int operand){
         if(opcode==0x30)fieldSetMessageSkipMode(work.messageSkipMode,unsigned(operand));
@@ -616,7 +616,7 @@ void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     record("LoadMap.begin");mapBytes_=readMap(request[0]);map=fieldTileMap(mapBytes_);banks.map=fieldMapReferences(mapBytes_);
     map.retainLegacyWrapBoundary=legacyBoundaryValidation_==fieldWrapLegacyBoundary;
     map.retainLegacyLayerBoundary=legacyBoundaryValidation_==fieldLayerLegacyBoundary;
-    work.headerMapNameEnabled=mapBytes_.u8(5)!=0;work.mapNameId=mapBytes_.sbe16(6);
+    work.headerMapNameEnabled=mapBytes_.u8(5)!=0;work.mapNameId=fieldMapHeaderName(mapBytes_);
     if(!reload) work.mapNameEnabled=work.headerMapNameEnabled;
     if(reload) for(unsigned i:{0U,4U,5U}) banks.map->values[i]=previousReferences->values[i];
     for(int i=0;i<2;++i) resources.setChipImage(i,map.images.ids[std::size_t(i)],map.images.palettes[std::size_t(i)]);

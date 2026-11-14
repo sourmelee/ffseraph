@@ -125,6 +125,13 @@ void activateMenu(HWND);
 void returnFromMenu();
 void displayAdjust(HWND,int,int);
 std::wstring wide(const std::string& text) {return {text.begin(),text.end()};} // Supported ASCII layout only.
+std::wstring wideSaveLabel(const std::string& text) {
+    const int size=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,text.data(),int(text.size()),nullptr,0);
+    if(!size)return wide(text);
+    std::wstring result(std::size_t(size),L'\0');
+    MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,text.data(),int(text.size()),result.data(),size);
+    return result;
+}
 const std::string previewTitle=std::string("FFSeraph ")+checkpointRuntime;
 const std::wstring previewWindowTitle=wide(previewTitle);
 void saveAudioOptions() {
@@ -348,6 +355,37 @@ void advance(bool confirm=false) {
         if(audio)try {audio->synchronize(*scene);pollMusic();}catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';audio.reset();if(scene)scene->playingBgm.reset();}
     } catch(const Unsupported& e) {stopped=e.what();std::cerr<<stopped<<'\n';if(audio)audio->pause(true);prepareBattleArt();retainStopReport();}
 }
+std::string saveLocationName(int mapId,std::optional<int> savedName={}) {
+    struct Locations {
+        std::filesystem::path assets;
+        std::vector<MapPackEntry> index;
+        std::vector<std::string> names;
+        std::map<int,int> headerNames;
+    };
+    static std::optional<Locations> locations;
+    if(!locations||locations->assets!=root) {
+        locations=Locations{root,mapPackIndex(Bytes::load(root/"mpkh0.dat")),
+            fieldMapNames(Bytes::load(root/"system_message.msd"),1),{}};
+    }
+    auto& catalog=*locations;
+    if(const auto name=fieldMapName(catalog.names,savedName.value_or(0));!name.empty())return name;
+    auto header=catalog.headerNames.find(mapId);
+    if(header==catalog.headerNames.end()) {
+        int nameId=0;
+        const auto entry=std::find_if(catalog.index.begin(),catalog.index.end(),
+            [=](const auto& row){return row.mapId==mapId;});
+        if(entry!=catalog.index.end()&&entry->size>=8) {
+            std::ifstream input(root/("mpk0_"+std::to_string(entry->pack)+".dat"),std::ios::binary);
+            Bytes bytes;bytes.data.resize(8);
+            if(input.seekg(std::streamoff(entry->offset))&&
+                input.read(reinterpret_cast<char*>(bytes.data.data()),std::streamsize(bytes.data.size())))
+                nameId=fieldMapHeaderName(bytes);
+        }
+        header=catalog.headerNames.emplace(mapId,nameId).first;
+    }
+    if(const auto name=fieldMapName(catalog.names,header->second);!name.empty())return name;
+    return mapId==1?"World Map":"Unknown location";
+}
 void refreshNativeSlots() {
     for(int i=0;i<totalSaveSlots;++i){auto& slot=saveSlots[i];slot={};if(i==debugSaveSlot)slot.label="Reserved for Sol / Nacht testing";
         if(saveDirectory.empty())continue;
@@ -357,7 +395,7 @@ void refreshNativeSlots() {
             if(!saveSlotAcceptsProfile(i,slot.debug)){slot.label=wrongSaveSlot(slot.debug);continue;}
             slot.valid=s.gameData==checkedReplayData();
             if(!slot.valid){slot.label="This save needs different game data";continue;}
-            slot.label=(s.leader.empty()?std::string("Party"):s.leader)+"  /  Map "+std::to_string(s.map)+"  /  "+std::to_string(s.frames/30/60)+" min";
+            slot.label=(s.leader.empty()?std::string("Party"):s.leader)+"  /  "+saveLocationName(s.map,s.mapNameId)+"  /  "+std::to_string(s.frames/30/60)+" min";
             const auto time=std::time_t(s.savedAt);std::tm date{};
             if(time>0 && localtime_s(&date,&time)==0){char text[32];if(std::strftime(text,sizeof(text),"%Y-%m-%d %H:%M",&date))slot.label+="  /  "+std::string(text);}
         }catch(const std::exception&){slot.label="Save unavailable or incompatible";}
@@ -372,7 +410,7 @@ void refreshSlots() {
             const auto c=readStoryCheckpoint(slotPath(i));
             slot.debug=std::any_of(c.journal.inputs.begin(),c.journal.inputs.end(),[](const StoryInput& a){return a.kind==StoryInput::Kind::debugProfileSolNacht;});
             slot.valid=saveSlotAcceptsProfile(i,slot.debug);
-            slot.label=std::string(slot.debug?"Debug  /  Map ":"Story  /  Map ")+std::to_string(c.map)+"  /  "+std::to_string(c.frame/30/60)+" min";
+            slot.label=std::string(slot.debug?"Debug  /  ":"Story  /  ")+saveLocationName(c.map)+"  /  "+std::to_string(c.frame/30/60)+" min";
             if(!slot.valid){slot.label=wrongSaveSlot(slot.debug);continue;}
             const auto time=std::time_t(c.savedAt);std::tm date{};
             if(time>0 && localtime_s(&date,&time)==0){char text[32];if(std::strftime(text,sizeof(text),"%Y-%m-%d %H:%M",&date))slot.label+="  /  "+std::string(text);}
@@ -605,7 +643,7 @@ void drawSaveScene(Gdiplus::Graphics& g) {
             g.DrawString(name.c_str(),-1,&label,PointF(saveListX+23,float(y+12)),row==front.row?&accent:&ink);
             if(row<totalSaveSlots) {
                 const auto& slot=saveSlots[row];
-                g.DrawString(wide(slot.label).c_str(),-1,&detail,RectF(saveListX+175,float(y+15),410,25),&text,slot.valid?&ink:&muted);
+                g.DrawString(wideSaveLabel(slot.label).c_str(),-1,&detail,RectF(saveListX+175,float(y+15),410,25),&text,slot.valid?&ink:&muted);
             }
         }
         g.DrawString(L"Up / Down select   Left / Right page   Enter confirm   Esc back",-1,&detail,PointF(saveListX+8,savePanelY+344),&muted);
@@ -1347,6 +1385,10 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     check(displayPreferences.expanded && !displayPreferences.debug && displayPreferences.fullscreen,"Display preferences did not persist independently");
     key(VK_F11);key(VK_F9);key(VK_F8);
     check(!story && front.page==FrontPage::title,"Interactive startup did not remain at title");
+    check(saveLocationName(1005)=="Crystal Temple 5F"&&saveLocationName(2014)=="Crystal Temple 2F"&&
+        saveLocationName(1)=="World Map","Save labels use the retail map headers and the unnamed world-map fallback");
+    check(saveLocationName(1005,170)=="Crystal Temple 2F"&&saveLocationName(1005,32767)=="Crystal Temple 5F",
+        "A saved banner ID takes precedence over the header when it names a location");
     for(int i=0;i<5;++i)tick();check(!story,"Title timer started a game");
     snapshot(directory/"title.png",960,736);snapshot(directory/"title-large.png",1280,1000);
     key(VK_DOWN);key(VK_DOWN);key(VK_RETURN);check(front.page==FrontPage::options,"Title Options did not open");
@@ -1453,6 +1495,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
                 "Cross-launcher replay did not publish the same gameplay state using the selected assets");
         };
         selectAssets(alternateAssets);
+        check(saveLocationName(2014)=="Crystal Temple 2F","Alternate launcher map-name lookup");
         const auto alternateHash=checkedAssets();
         check(alternateHash!=sourceHash,"Cross-launcher test requires different asset fingerprints");
         replayStates=true;openMenu(FrontPage::load);front.row=5;key(VK_RETURN);finishLoad();
