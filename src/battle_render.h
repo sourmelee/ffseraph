@@ -11,7 +11,7 @@ struct BattleDrawCommand {
     std::optional<std::array<float,6>> transform; // Local rectangle to canvas: a,b,c,d,x,y.
     bool clampSource=false; // Native static boss fragments may straddle the texture edge.
 };
-std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::array<float,2> anchor,bool boostOrientation=false);
+std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::array<float,2> anchor);
 // DrawBtlBg geometry/color only. Does not run its screen/effect producers.
 BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,
     std::array<int,2> shake={});
@@ -20,7 +20,7 @@ BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,
 void drawBattleRectangle(ImagePixels&,const ImagePixels&,const BattleDrawCommand&,const PaletteColor& = {});
 std::optional<BattleDrawCommand> battleParticleDraw(const ParticleImage&,bool clampSource=false);
 std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel&,
-    std::array<float,2> anchor,std::uint32_t facing=0,bool boostOrientation=false);
+    std::array<float,2> anchor,std::uint32_t facing=0);
 struct BattleRenderAssets {
     int background=-1,palette=-1;
     FieldImage image;

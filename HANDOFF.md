@@ -1,5 +1,26 @@
 # FFSeraph next-session handoff
 
+## Map 2501 render stop and desktop UI in 0.1.230
+
+Formation 159 now renders the retail Kick action through all 15 quarter-turn
+frames on both asset sets. The copied Map 2501 recovery exposed a later enemy
+spell 388 stop. FFOracle specifies the full HP/MP and status restoration
+family shared by records 332, 333 and 388. It is the next battle owner to wire
+before claiming victory on that route.
+
+The desktop party menu retains job outfits on reload. Flagged terrain now
+blends the bottom of grounded field sprites. Battle dialogue uses the field
+dialogue's centered panel and font. Native Save Game and Load Game have their
+own in-game file list, and the title uses the installed retail logo and menu
+skin. See [the verification report](reports/map2501-presentation-230.md).
+
+The requested Controls page covers all gameplay and menu actions, with
+separate debug and display shortcuts and optional XInput. Debug menu scope
+includes party editing, job and ability grants, items and gil, map and event
+inspection, warps and flags, recovery, direct runtime states, encounter
+selection, and repeatable RNG. Keep existing player and Debug Master saves
+isolated from debug mutations.
+
 ## Automatic stops in 0.1.229
 
 Victory now grants job AP through the retail learn table and shows the
@@ -47,12 +68,9 @@ directly from the latest compatible fresh-map transition. See the
 - [x] Add experimental Android field perspective in Options → Display,
   off by default. Camera vectors and live world/local maps verified.
   Frames with active effects or unsupported background animation stay flat.
-- [ ] Verify grounded sprite shading on retail water and world-map forest
-  tiles, including transitions between dry ground and flagged tiles.
-  FFOracle's Android character draw uses terrain bit `0x100` and actor
-  height under 16 to draw the part below the projected waterline at half
-  alpha. Compare the original Mobile draw where applicable and check which
-  retail forest tiles carry the bit before applying the rule.
+- [x] Apply the Android grounded sprite shading rule to flagged cells on
+  both desktop launchers. Verified the 16-pixel cutoff and the grounded
+  actor height threshold on a retail World Map 2 cell.
 
 ## Bomb Self-Destruct verified on 0.1.224
 

@@ -6,10 +6,9 @@
 #include <cmath>
 
 namespace seraph {
-std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::array<float,2> anchor,bool boostOrientation) {
+std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::array<float,2> anchor) {
     if(!std::isfinite(degrees)||std::abs(degrees)>1000000)throw Unsupported("Battle actor rotation outside supported source range");
     if(facing>7)facing=0;
-    if(facing>=4&&!boostOrientation)throw Unsupported("Battle actor raster requires quarter-turn facing");
     // MtxAnmCtrl::Draw: Translate, Flip, RotateRad about the original Z axis.
     // matrix44::RotateRad quantizes both sine and cosine through the retail table.
     const float radians=degrees*0.017453292f,angle=radians*57.29578f;
@@ -90,15 +89,14 @@ std::optional<BattleDrawCommand> battleParticleDraw(const ParticleImage& image,b
     command.sourceUV=std::array<float,4>{particleReal(p,0x1b8),particleReal(p,0x1bc),particleReal(p,0x1b0),particleReal(p,0x1b4)};
     command.clampSource=clampSource;return command;
 }
-std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,std::array<float,2> anchor,std::uint32_t facing,bool boostOrientation) {
+std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,std::array<float,2> anchor,std::uint32_t facing) {
     std::vector<BattleDrawCommand> out;if(!model.visible) return out;
     if(model.disintegration)anchor[0]+=model.disintegration->offsetX;
     // Original Flip transforms only1..7. Effect-facing8/9 are identity.
     if(facing>7) facing=0;
-    if(facing>=4&&!boostOrientation) throw Unsupported("Battle actor raster requires quarter-turn facing");
     if(model.presentation.scale!=std::array<float,3>{1,1,1})
         throw Unsupported("Battle actor raster needs the evaluated rotation/scale transform");
-    const auto transform=battleActorTransform(model.presentation.rotation,facing,anchor,boostOrientation);
+    const auto transform=battleActorTransform(model.presentation.rotation,facing,anchor);
     const bool rotated=transform[0]!=(facing&1?-1.f:1.f)||transform[1]!=0||transform[2]!=0||transform[3]!=(facing&2?-1.f:1.f);
     const auto multiply=[&](std::uint32_t color) {
         std::uint32_t result=0;
@@ -248,8 +246,7 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         const auto& model=s.battleModels[entry.slot];
         const auto facing=model.presentation.valid?model.presentation.flip:
             s.battleAppearance.completed?model.placement.flip:std::uint32_t((a.u32(0xbc)&0x8000)!=0);
-        const bool boostOrientation=a.i32(0x474)==22||a.i32(0x474)==23||a.i32(0x474)==45||(a.i32(0x474)==5&&a.i32(0x47c)==162);
-        auto commands=battleModelDraw(s.battleModels[entry.slot],anchor,facing,boostOrientation);
+        auto commands=battleModelDraw(model,anchor,facing);
         bool drawn=false;
         for(auto& cmd:commands) {
             cmd.actor=int(entry.slot);

@@ -62,6 +62,8 @@ std::unique_ptr<Gdiplus::FontFamily> pixelFamily;
 std::unique_ptr<Gdiplus::Bitmap> measuringImage;
 std::unique_ptr<Gdiplus::Graphics> measuring;
 std::unique_ptr<Gdiplus::StringFormat> format;
+std::filesystem::path loadedLogo;
+std::unique_ptr<Gdiplus::Image> titleLogo;
 unsigned frame=0;
 bool paused=false;
 bool startBattleArt=true,battleArt=true;
@@ -104,7 +106,11 @@ std::uint64_t checkedAssets();
 std::uint64_t checkedReplayData();
 Soundtrack effectiveSoundtrack(){return story&&story->battlePersistent.configSoundtrack>=0?Soundtrack(story->battlePersistent.configSoundtrack):audioSoundtrack;}
 void synchronizeConfigAudio(){if(audio&&story){audio->setCategoryVolumes(story->battlePersistent.configBgmVolume,story->battlePersistent.configSeVolume);audio->setSoundtrack(effectiveSoundtrack());}}
-struct SaveSlot {bool exists=false,valid=false,debug=false;std::string label="Empty slot";};
+struct SaveSlot {
+    bool exists=false,valid=false,debug=false;
+    std::string label="Empty slot";
+    std::string location,leader,playTime;
+};
 std::array<SaveSlot,totalSaveSlots> saveSlots;
 std::filesystem::path slotPath(int slot){
     if(slot<0||slot>=totalSaveSlots)throw std::runtime_error("Save slot is unavailable.");
@@ -403,9 +409,11 @@ void refreshNativeSlots() {
             if(!saveSlotAcceptsProfile(i,slot.debug)){slot.label=wrongSaveSlot(slot.debug);continue;}
             slot.valid=s.gameData==checkedReplayData();
             if(!slot.valid){slot.label="This save needs different game data";continue;}
-            slot.label=(s.leader.empty()?std::string("Party"):s.leader)+"  /  "+saveLocationName(s.map,s.mapNameId)+"  /  "+std::to_string(s.frames/30/60)+" min";
-            const auto time=std::time_t(s.savedAt);std::tm date{};
-            if(time>0 && localtime_s(&date,&time)==0){char text[32];if(std::strftime(text,sizeof(text),"%Y-%m-%d %H:%M",&date))slot.label+="  /  "+std::string(text);}
+            slot.leader=s.leader;
+            slot.location=saveLocationName(s.map,s.mapNameId);
+            const auto minutes=s.frames/(30*60);
+            const auto partial=minutes%60;
+            slot.playTime=std::to_string(minutes/60)+":"+(partial<10?"0":"")+std::to_string(partial);
         }catch(const std::exception&){slot.label="Save unavailable or incompatible";}
     }
 }
@@ -633,15 +641,66 @@ std::vector<std::wstring> menuLabels() {
 }
 constexpr int savePanelX=160,savePanelY=98,savePanelWidth=640;
 constexpr int saveListX=savePanelX+16,saveListY=savePanelY+52,saveListWidth=608,saveRowStep=48,saveRowHeight=44;
+constexpr int fileX=160,fileY=112,fileWidth=640,fileListY=fileY+49,fileRowHeight=56,fileRowStep=58;
 bool showingSaveScene(){return front.slotList() || front.page==FrontPage::overwrite || front.page==FrontPage::loading;}
 int saveSceneRowAt(float x,float y) {
-    if(front.page==FrontPage::loading || x<saveListX || x>=saveListX+saveListWidth || y<saveListY)return -1;
-    const int offset=int((y-saveListY)/saveRowStep);
-    if(offset>=saveRowsPerPage || y>=saveListY+offset*saveRowStep+saveRowHeight)return -1;
+    const int left=replayStates?saveListX:fileX+16, width=replayStates?saveListWidth:fileWidth-32;
+    const int top=replayStates?saveListY:fileListY, step=replayStates?saveRowStep:fileRowStep;
+    const int height=replayStates?saveRowHeight:fileRowHeight;
+    if(front.page==FrontPage::loading || x<left || x>=left+width || y<top)return -1;
+    const int offset=int((y-top)/step);
+    if(offset>=saveRowsPerPage || y>=top+offset*step+height)return -1;
     const int row=(front.slotList()?front.firstSaveRow():0)+offset;
     return row<front.rows()?row:-1;
 }
+void drawGameFiles(Gdiplus::Graphics& g) {
+    using namespace Gdiplus;
+    SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226)),selected(Color(255,255,232,169));
+    Font heading(pixelFamily.get(),16,FontStyleRegular,UnitPixel);
+    StringFormat line;
+    line.SetTrimming(StringTrimmingEllipsisCharacter);line.SetFormatFlags(StringFormatFlagsNoWrap);
+    const auto text=[&](const std::wstring& value,int x,int y,int width,SolidBrush& brush) {
+        g.DrawString(value.c_str(),-1,font.get(),RectF(float(x),float(y),float(width),18),&line,&brush);
+    };
+    const auto row=[&](int index,int top,bool active) {
+        previewWindow(g,fileX+16,top,fileWidth-32,fileRowHeight);
+        if(active)previewSelection(g,fileX+23,top+6,106,fileRowHeight-12);
+        text(index==totalSaveSlots?L"Back":index==debugSaveSlot?L"Debug":L"File "+std::to_wstring(index+1),
+            fileX+39,top+19,92,active?selected:ink);
+        if(index==totalSaveSlots)return;
+        const auto& slot=saveSlots.at(index);
+        if(!slot.valid){text(wideSaveLabel(slot.label),fileX+148,top+19,412,muted);return;}
+        text(wideSaveLabel(slot.location),fileX+148,top+11,386,ink);
+        text(wideSaveLabel(slot.leader),fileX+148,top+32,386,muted);
+        text(wide(slot.playTime),fileX+546,top+19,64,ink);
+    };
+    previewWindow(g,fileX,fileY,fileWidth,384);
+    previewWindow(g,fileX+12,fileY+10,fileWidth-24,32);
+    const auto title=front.page==FrontPage::save?L"Save Game":front.page==FrontPage::load?L"Load Game":
+        front.page==FrontPage::overwrite?L"Overwrite this file?":L"Loading Game";
+    g.DrawString(title,-1,&heading,PointF(fileX+24,fileY+16),&ink);
+    if(front.slotList()) {
+        const int first=front.firstSaveRow();
+        text(std::to_wstring(first/saveRowsPerPage+1)+L" / "+std::to_wstring(front.lastSavePage()+1),
+            fileX+558,fileY+19,58,ink);
+        for(int i=first;i<std::min(first+saveRowsPerPage,front.rows());++i)
+            row(i,fileListY+(i-first)*fileRowStep,i==front.row);
+        previewScroll(g,fileX+626,fileListY,5*fileRowStep-2,front.rows(),first,saveRowsPerPage);
+    }else if(front.page==FrontPage::overwrite) {
+        for(int i=0;i<2;++i) {
+            const int y=fileListY+i*fileRowStep;
+            previewWindow(g,fileX+16,y,fileWidth-32,fileRowHeight);
+            if(i==front.row)previewSelection(g,fileX+23,y+6,fileWidth-46,fileRowHeight-12);
+            text(i==0?L"Overwrite":L"Cancel",fileX+39,y+19,220,i==front.row?selected:ink);
+        }
+        row(front.slot,fileListY+2*fileRowStep+12,false);
+    }
+    if(!frontNotice.empty())text(wideSaveLabel(frontNotice),fileX+24,fileY+350,fileWidth-48,selected);
+    else if(front.slotList())text(front.page==FrontPage::save?L"Choose a file to save to.":L"Choose a file to load.",
+        fileX+24,fileY+350,fileWidth-48,ink);
+}
 void drawSaveScene(Gdiplus::Graphics& g) {
+    if(!replayStates){drawGameFiles(g);return;}
     using namespace Gdiplus;
     SolidBrush ink(Color(255,235,244,255)),muted(Color(255,178,197,221)),accent(Color(255,255,232,169));
     Font heading(pixelFamily.get(),19,FontStyleRegular,UnitPixel);
@@ -695,18 +754,21 @@ void drawSaveScene(Gdiplus::Graphics& g) {
 void drawFront(Gdiplus::Graphics& g) {
     using namespace Gdiplus;
     if(showingSaveScene()){drawSaveScene(g);return;}
-    SolidBrush ink(Color(255,235,244,255)),muted(Color(255,151,174,199)),accent(Color(255,126,217,241)),panel(Color(255,19,32,50)),selected(Color(255,33,65,88));
-    Font logo(L"Segoe UI Light",54,FontStyleRegular,UnitPixel),subtitle(L"Segoe UI",15,FontStyleRegular,UnitPixel),label(L"Segoe UI",22,FontStyleRegular,UnitPixel),captionFont(L"Segoe UI",13,FontStyleRegular,UnitPixel);
-    Pen line(Color(255,51,89,109),1),bright(Color(255,126,217,241),2);
-    const Point crystal[]{{238,125},{284,198},{263,324},{238,380},{213,324},{192,198}};
-    g.FillPolygon(&panel,crystal,6);g.DrawPolygon(&bright,crystal,6);g.DrawLine(&line,238,125,238,380);g.DrawLine(&line,192,198,284,198);g.DrawLine(&line,192,198,238,380);g.DrawLine(&line,284,198,238,380);
-    g.DrawString(L"FFSeraph",-1,&logo,PointF(78,405),&ink);
-    g.DrawString(L"FINAL FANTASY DIMENSIONS",-1,&subtitle,PointF(84,478),&accent);
-    g.DrawLine(&line,84,516,402,516);
+    SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226)),accent(Color(255,255,232,169));
+    Font logo(pixelFamily.get(),26,FontStyleRegular,UnitPixel),subtitle(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
+    Font label(pixelFamily.get(),19,FontStyleRegular,UnitPixel),captionFont(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    const auto logoPath=root/"TitleLogo.png";
+    if(loadedLogo!=logoPath){loadedLogo=logoPath;titleLogo=std::make_unique<Image>(logoPath.c_str());}
+    if(titleLogo&&titleLogo->GetWidth()&&titleLogo->GetHeight()) {
+        const float scale=std::min(378.f/titleLogo->GetWidth(),240.f/titleLogo->GetHeight());
+        const float width=titleLogo->GetWidth()*scale,height=titleLogo->GetHeight()*scale;
+        g.DrawImage(titleLogo.get(),RectF(237-width/2,293-height/2,width,height));
+    }else g.DrawString(L"FFSeraph",-1,&logo,PointF(160,280),&ink);
     const bool displayPage=front.page==FrontPage::display;
     const wchar_t* title=front.page==FrontPage::title?L"Welcome":front.page==FrontPage::pause?L"Game paused":displayPage?L"Display":L"Options";
     g.DrawString(title,-1,&label,PointF(540,displayPage?48.0f:128.0f),&ink);
-    const auto rows=menuLabels();Font compact(L"Segoe UI",17,FontStyleRegular,UnitPixel);
+    const auto rows=menuLabels();Font compact(pixelFamily.get(),14,FontStyleRegular,UnitPixel);
+    previewWindow(g,510,frontRowTop()-10,390,int(rows.size())*frontRowStep()+20);
     for(int i=0;i<int(rows.size());++i){const int y=frontRowTop()+i*frontRowStep();if(i==front.row)previewSelection(g,520,y,370,frontRowStep()-(displayPage?3:6));
         g.DrawString(rows[i].c_str(),-1,displayPage?&compact:&label,PointF(544,float(y+(displayPage?3:6))),i==front.row?&accent:&ink);
     }
@@ -950,16 +1012,19 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         if(icon>=1){const int textWidth=measure(*text);drawIcon(g,icon,320-textWidth/2-22,8);}
     }
     if(showingBattleArt && !story->battleEnd.completed && story->battle.view().u8(0x7d78)) {
-        auto& g=layers.ui(UiFamily::overlay,UiAnchor::bottomLeft);
-        bandWindow(g,0x113,109);
-        Gdiplus::Font dialogueFont(pixelFamily.get(),20,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
-        Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,255,255));
+        constexpr int y=276;
+        auto& g=layers.ui(UiFamily::overlay,UiAnchor::bottom);
+        previewWindow(g,10,y,620,100);
+        const auto clip=g.Save();
+        g.SetClip(Gdiplus::Rect(20,y+4,600,88),Gdiplus::CombineModeIntersect);
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,240,245,255));
         const auto first=story->battle.view().u32(0x7d8c);
         const auto& lines=story->battleScene.bottomMessageLines;
         for(unsigned i=0;i<4&&std::size_t(first)+i<lines.size();++i)
-            g.DrawString(wide(lines[first+i]).c_str(),-1,&dialogueFont,
-                Gdiplus::PointF(120,float(0x11f+i*22)),&ink);
-        if(const auto y=battleBottomMessageArrow(story->battle))drawIcon(g,0x95,580,*y-16);
+            g.DrawString(wide(lines[first+i]).c_str(),-1,font.get(),
+                Gdiplus::PointF(20,float(y+4+i*22)),format.get(),&ink);
+        g.Restore(clip);
+        if(battleBottomMessageArrow(story->battle))previewContinue(g,614,y+89);
     }
     // ScreenEffectDraw B layer: after HUD/menus/results, before item results.
     if(showingBattleArt && !story->battleEnd.completed) if(const auto rgba=battleScreenColor(story->battle,0xa8)) layers.fullscreen(presentationColor(*rgba));
@@ -1841,7 +1906,7 @@ int wmain(int argc,wchar_t** argv) {
             c.savedAt=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
             StoryReplay verify(c,c.assets,c.layout,root,configureStory);while(!verify.step()){}auto verified=verify.take();if(!verified->debugProfile||storyStateFingerprint(*verified)!=c.state)throw std::runtime_error("Debug preparation did not reproduce");
             writeStoryCheckpoint(*debugOutput,c);std::cout<<"DEBUG_SAVE Sol0 Nacht4 level30 frame="<<c.frame<<" map="<<c.map<<" generation="<<c.generation<<" layout="<<c.layout<<" state="<<c.state<<'\n';
-            format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();presentationCache.reset();Gdiplus::GdiplusShutdown(token);return 0;
+            titleLogo.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();presentationCache.reset();Gdiplus::GdiplusShutdown(token);return 0;
         }
         if(!output && !frontendDirectory && !captureDirectory){wchar_t executable[32768];const auto n=GetModuleFileNameW(nullptr,executable,32768);
             if(n && n<32768)captureDirectory=std::filesystem::path(executable).parent_path()/"reports"/"automatic-stops";}
@@ -1914,5 +1979,5 @@ int wmain(int argc,wchar_t** argv) {
             }
         }
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';result=1;}
-    automaticCapture.reset();audio.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();presentationCache.reset();Gdiplus::GdiplusShutdown(token);return result;
+    automaticCapture.reset();audio.reset();titleLogo.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();presentationCache.reset();Gdiplus::GdiplusShutdown(token);return result;
 }

@@ -41,7 +41,7 @@ void mixPixel(std::uint8_t* dst,const std::uint8_t* src,const PaletteColor& colo
 }
 void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int x,int y,
           int flip,const PaletteColor& color,std::uint32_t tint=0xffffffffU,unsigned opacity=255,
-          bool clampTexture=false) {
+          bool clampTexture=false,double waterline=INFINITY) {
     if(src.width==0 || src.height==0) return; // Original absent texture draws nothing.
     const bool outside=sx<0||sy<0||sx>src.width-w||sy>src.height-h;
     if(w<0||h<0||flip<0||flip>3||(outside&&!clampTexture))
@@ -53,7 +53,8 @@ void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int 
     if(left>=right || top>=bottom)return;
     // Ordinary map tiles need no palette arithmetic. Preserve the general
     // blend below for fades/tints, and copy opaque pixels without float work.
-    if(!outside && tint==0xffffffffU && opacity==255 && color.multiply==std::array<float,4>{1,1,1,1} &&
+    if(!outside && tint==0xffffffffU && opacity==255 && y+bottom<=waterline &&
+       color.multiply==std::array<float,4>{1,1,1,1} &&
        color.add[0]==0 && color.add[1]==0 && color.add[2]==0){
         for(int j=top;j<bottom;++j){
             const auto* row=src.rgba.data()+(std::size_t(sy+((flip&2)?h-1-j:j))*src.width+sx)*4;
@@ -74,7 +75,7 @@ void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int 
             const auto col=std::clamp(sx+((flip&1)?w-1-i:i),0,src.width-1);
             const auto at=(std::size_t(row)*src.width+col)*4;
             const auto to=(std::size_t(y+j)*dst.width+x+i)*4;
-            mixPixel(dst.rgba.data()+to,src.rgba.data()+at,color,tint,opacity);
+            mixPixel(dst.rgba.data()+to,src.rgba.data()+at,color,tint,y+j+0.5>=waterline?opacity/2:opacity);
         }
 }
 const ImagePixels* texture(const FieldStoryRuntime& s,int slot) {
@@ -85,7 +86,7 @@ const ImagePixels* texture(const FieldStoryRuntime& s,int slot) {
 }
 struct FieldBillboard {double x=0,y=0,scaleX=1,scaleY=1;};
 bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationBinding& b,int x,int y,unsigned opacity=255,
-               const FieldBillboard* billboard=nullptr) {
+               const FieldBillboard* billboard=nullptr,double waterline=INFINITY) {
     if(!b.data || opacity==0) return false;
     if(b.clock.sequence<0 || std::size_t(b.clock.sequence)>=b.data->sequences.size())
         return false; // Original MtxAnmData::Draw rejects an out-of-range sequence.
@@ -102,7 +103,7 @@ bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationB
             const auto& color=s.resources.palette.controllers.texture(slot).color;
             if(!billboard) {
                 blit(dst,*image,int(rect.x),int(rect.y),int(rect.width),int(rect.height),x+part.x,y+part.y,part.flip,
-                    color,part.color,opacity,true);
+                    color,part.color,opacity,true,waterline);
                 drawn|=rect.width>0 && rect.height>0;
             } else {
                 if(!rect.width||!rect.height||!image->width||!image->height)continue;
@@ -115,7 +116,8 @@ bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationB
                     const int sx=std::clamp(int(rect.x)+((part.flip&1)?int(rect.width)-1-u:u),0,image->width-1);
                     const int sy=std::clamp(int(rect.y)+((part.flip&2)?int(rect.height)-1-v:v),0,image->height-1);
                     mixPixel(dst.rgba.data()+(std::size_t(j)*dst.width+i)*4,
-                             image->rgba.data()+(std::size_t(sy)*image->width+sx)*4,color,part.color,opacity);
+                             image->rgba.data()+(std::size_t(sy)*image->width+sx)*4,
+                             color,part.color,j+0.5>=waterline?opacity/2:opacity);
                 }
                 drawn|=x0<x1&&y0<y1;
             }
@@ -138,7 +140,7 @@ std::uint32_t terrain(const FieldStoryRuntime& s,const A& a) {
 bool shaken(const FieldStoryRuntime& s,unsigned slot) {
     return (s.work.shake[2]&2)!=0 || (std::uint32_t(s.work.shake[13+slot/32])&(1U<<(slot%32)))!=0;
 }
-void actor(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsigned slot,FieldRenderArea area,
+void actor(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsigned slot,unsigned cellFlags,FieldRenderArea area,
            const FieldPerspective* camera) {
     const auto& a=s.actors->at(slot);if(a[A::image]<0) return;
     const auto& plane=s.map.layers.at(std::size_t(a[A::layer]));const auto& scroll=s.scroll.at(std::size_t(a[A::layer])).presented;
@@ -153,11 +155,13 @@ void actor(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsign
     const int firstY=plane.wrapY?int(std::floor(double(area.y-ground-128)/periodY)):0;
     const int lastY=plane.wrapY?int(std::ceil(double(area.y+area.height-ground+128)/periodY)):0;
     bool drawn=false;
+    const bool wading=(cellFlags&0x100U)&&a[A::z]<16;
     for(int iy=firstY;iy<=lastY;++iy)for(int ix=firstX;ix<=lastX;++ix){
         const int dx=x+ix*periodX-area.x,dy=ground+iy*periodY-area.y;
         if(!camera) {
             if(a[A::flags]&8) animation(out.pixels,s,s.shadows[slot],dx,dy,alpha/2);
-            drawn|=animation(out.pixels,s,s.characterAnimations[slot],dx,dy+a[A::offsetY]-a[A::z],alpha);
+            const int bodyY=dy+a[A::offsetY]-a[A::z];
+            drawn|=animation(out.pixels,s,s.characterAnimations[slot],dx,bodyY,alpha,nullptr,wading?bodyY-16.:INFINITY);
             continue;
         }
         const auto groundPoint=camera->project(dx+area.x,dy+area.y,0);
@@ -174,7 +178,7 @@ void actor(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsign
         if(point[2]<1||point[2]>camera->farDepth)continue;
         const double scale=((a[A::flags]&0x20)?camera->scale:1.0)*camera->distance/point[2];
         const FieldBillboard body{point[0]-area.x,point[1]-area.y,scale,scale};
-        drawn|=animation(out.pixels,s,s.characterAnimations[slot],0,0,opacity,&body);
+        drawn|=animation(out.pixels,s,s.characterAnimations[slot],0,0,opacity,&body,wading?body.y-16*body.scaleY:INFINITY);
     }
     if(drawn)out.actors.push_back(slot);
 }
@@ -315,7 +319,7 @@ static FieldStoryImage renderFieldMap(const FieldStoryRuntime& s,const Bytes& c,
     far(out,s,c,area);
     background(out,s,area);
     enum class Kind {effect,layer,character};
-    struct Entry {int key;unsigned index;Kind kind;};std::vector<Entry> entries;
+    struct Entry {int key;unsigned index;Kind kind;unsigned terrain=0;};std::vector<Entry> entries;
     for(int id:s.effectPlayer.runtime->active) {
         const auto& controller=s.effectPlayer.runtime->controllers.at(id);
         if(!controller.externallyDriven) entries.push_back({controller.drawOrder*65536+65535,unsigned(id),Kind::effect});
@@ -332,7 +336,7 @@ static FieldStoryImage renderFieldMap(const FieldStoryRuntime& s,const Bytes& c,
         // BootSceneInit selects edition0 for ver.txt "FFL". Only FF5/edition1
         // assigns layer*3+1; Dimensions normally sorts every actor by ground Y.
         int group=1;if(flags&4096U) group=7;else if(flags&128U) group=4;
-        entries.push_back({group*65536+depth,slot,Kind::character});
+        entries.push_back({group*65536+depth,slot,Kind::character,flags});
     }
     // Original IndexSort compares every later entry and swaps on equality.
     for(std::size_t i=0;i<entries.size();++i) for(std::size_t j=i+1;j<entries.size();++j)
@@ -341,7 +345,7 @@ static FieldStoryImage renderFieldMap(const FieldStoryRuntime& s,const Bytes& c,
     for(const auto& e:entries) switch(e.kind) {
     case Kind::effect:s.effectPlayer.drawEffect(int(e.index),out.pixels,area.x,area.y);break;
     case Kind::layer:if(camera)perspectiveLayer(out,s,c,e.index,rows);else layer(out,s,c,e.index,area);break;
-    case Kind::character:actor(out,s,c,e.index,area,camera);break;
+    case Kind::character:actor(out,s,c,e.index,e.terrain,area,camera);break;
     }
     return out;
     } catch(const std::exception& e) {throw Unsupported("Field presentation frame "+std::to_string(s.frame)+" Map "+std::to_string(s.mapId)+": "+e.what());}

@@ -72,11 +72,15 @@ void FieldMenu::open(const std::filesystem::path& root,const std::array<int,8>& 
     const auto animation=std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root/"btlanm_sp.dat"),0,9));
     auto v=next.state.view();v.put8(0,1);v.put32(0x1c,0xffffffff);v.put32(0x20,2);v.put32(0x44,0xffffffff);
     for(unsigned slot=0;slot<8;++slot){v.put32(0x808+4*slot,0xffffffff);if(ids[slot]==-1)continue;
-        const auto& m=game.members.at(ids[slot]);auto appearance=battlePlayerAppearance(m,tables,m.view().u32(0x120)&0x80,true,false);appearance.animation=9;
+        const auto& m=game.members.at(ids[slot]);const auto status=m.view().u32(0x120)&0x80;
+        auto appearance=battlePlayerAppearance(m,tables,status,true,true);appearance.animation=9;
         const auto path=root/("fldchr"+std::to_string(appearance.image)+"_"+std::to_string(appearance.palette)+"_1.png");
         next.images[slot]=decodeFieldImage(Bytes::load(path));next.images[slot].source=path;
         auto& model=next.models[slot];model.data=animation;model.singleImage=false;model.textures={int(slot)};model.clock.sequence=0;
-        v.put32(0x808+4*slot,appearance.packed());v.put32(0x54+4*slot,slot);
+        // Keep the original menu's logical model key in replay state. Desktop
+        // party portraits show the current job when opening or reloading.
+        auto menuKey=battlePlayerAppearance(m,tables,status,true,false);menuKey.animation=9;
+        v.put32(0x808+4*slot,menuKey.packed());v.put32(0x54+4*slot,slot);
     }
     *this=std::move(next);
 }
