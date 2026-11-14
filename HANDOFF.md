@@ -1,5 +1,14 @@
 # FFSeraph next-session handoff
 
+## Bomb Self-Destruct verified on 0.1.224
+
+Formation 96 on Map 2014 completes spell 323, victory and field return.
+The verification directly entered the real Mud Golem and Bomb formation
+from a copy of the Map 2014 campaign checkpoint. Two Mobile runs and
+one Android run matched. The ordinary Map 2009 story checkpoint remains
+the continuation for Watchbeast and the main route. See the
+[verification report](reports/map2014-bomb-self-destruct-224.md).
+
 ## Watchbeast status check verified on 0.1.223
 
 Formation 153 now passes Watchbeast's BSC status test at PC 6701 and

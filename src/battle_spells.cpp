@@ -574,11 +574,18 @@ bool calcBattleFactorMagicStatus(BattleState& b,unsigned target,unsigned kind,in
     t.put32(0xe8,t.u32(0xe8)|bit);t.put32(0xec+4*kind,liveTargets>=2?duration/2:duration);return true;
 }
 namespace {
+// Scripted Self-Destruct uses SetActionMagicAttack for the HP payload.
+// Special 10 is handled by ChrActionMagicUse only on the unscripted path.
+bool selfDestructPayload(ConstBattleImageView m){
+    return m.i16(0x34)==10&&m.u16(0x22)==1&&m.u16(0x24)==4&&
+        m.i16(0x28)==5&&!(m.u16(0x42)&~0x1b4U)&&!m.u32(0x38)&&!m.u8(0x3e);
+}
 // Payload records outside every direct-cast family: plain HP damage or healing, a status
 // addition and timed statuses, with no special effect, drain or caster-side mode.
 bool scriptPayloadRecord(ConstBattleImageView m){
     const auto kind=m.u16(0x22),mode=m.u16(0x24);
-    return (kind==0||(kind==1&&(mode==1||mode==2)&&!(m.u16(0x42)&2U)))&&!m.i16(0x34)&&m.u8(0x3e)<=2;
+    return selfDestructPayload(m)||
+        ((kind==0||(kind==1&&(mode==1||mode==2)&&!(m.u16(0x42)&2U)))&&!m.i16(0x34)&&m.u8(0x3e)<=2);
 }
 // SetMagicDamage for those records (FFOracle ffd/battle/magic.py set_magic_damage; original
 // ARM images in tests/fixtures/script_payload_arm.txt).
@@ -633,7 +640,8 @@ void generalMagicMP(BattleState& b,BattlePersistentState& g,unsigned k,unsigned 
 // SetMagicDamage for records no family owns (FFOracle ffd/battle/magic.py set_magic_damage).
 void generalMagicDamage(BattleState& b,BattlePersistentState& g,unsigned k,unsigned n){
     auto v=b.view();auto a=b.actor(k),t=b.actor(n);const auto m=magic(g,a);const auto flags=m.u16(0x42);
-    if(m.i16(0x34)||m.u16(0x22)>2||m.u8(0x3e)>2)throw Unsupported("Spell damage family requires its native owner");
+    if((m.i16(0x34)&&!selfDestructPayload(m))||m.u16(0x22)>2||m.u8(0x3e)>2)
+        throw Unsupported("Spell damage family requires its native owner");
     if(flags&0x40U)flag(v,0x7df0,0x10000U);
     if(a.i32(0x468)==1&&(flags&0x200U)&&(t.u32(0xc0)&0x100000U))throw Unsupported("Spell Runic chant interruption requires its native refund owner");
     flag(t,0x1a4,m.u8(0x10)==3?6:2);if(a.i32(0x14)==0)flag(t,0x1a4,0x80);else if(a.i32(0x14)==1)flag(t,0x1a4,0x100);

@@ -90,6 +90,7 @@ int main(){try{
     check(admitted(57),"Unicorn (57) is admitted once its status-removal payload matches the original");
     // 0.1.209: PlayStanEfc is owned, so Aim: Legs (script 147, payload 390) is admitted.
     check(admitted(147),"Aim: Legs is admitted once the stun word effect is owned");
+    check(admitted(323),"Bomb's Self-Destruct runs its retail action script");
 
     const std::string where=": formation 3 from Map 1";
     const std::string script="BattleScene retained Native BattleScriptExec retained pc=6022 opcode=";

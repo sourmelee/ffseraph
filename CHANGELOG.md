@@ -45,6 +45,13 @@
   gameplay invariance). No checkpoint runtime/version bump: saves, Replay
   States and journals are unchanged.
 
+## 0.1.224 — Bomb's Self-Destruct on Map 2014
+
+- Bomb's retail Self-Destruct runs in the shared battle script interpreter,
+  with lost-HP damage applied by the original caster-and-target HP mode.
+  Formation 96 can complete victory and return to the field after the blast.
+- Save loading accepts 0.1.223 checkpoints.
+
 ## 0.1.223 — Watchbeast status condition on Map 2010
 
 - Battle-script status conditions use zero for an out-of-range actor slot
