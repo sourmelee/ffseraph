@@ -635,7 +635,10 @@ void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     map.retainLegacyLayerBoundary=legacyBoundaryValidation_==fieldLayerLegacyBoundary;
     work.headerMapNameEnabled=mapBytes_.u8(5)!=0;work.mapNameId=fieldMapHeaderName(mapBytes_);
     if(!reload) work.mapNameEnabled=work.headerMapNameEnabled;
-    if(reload) for(unsigned i:{0U,4U,5U}) banks.map->values[i]=previousReferences->values[i];
+    if(reload) {
+        for(unsigned i:{0U,4U,5U}) banks.map->values[i]=previousReferences->values[i];
+        banks.map->scriptEnvironment=previousReferences->scriptEnvironment;
+    }
     for(int i=0;i<2;++i) resources.setChipImage(i,map.images.ids[std::size_t(i)],map.images.palettes[std::size_t(i)]);
     const auto at=map.start.afterSpawn;
     if(map.images.farEnabled) loadFar(mapBytes_.u8(at+5),mapBytes_.u8(at+6));

@@ -109,6 +109,7 @@ FieldMapImages fieldMapImages(const Bytes& chunk);
 struct FieldMapReferences {
     std::array<std::int32_t,12> values{};
     std::array<bool,2> flags{};
+    bool scriptEnvironment=false;
     // LoadEncountData: set ID, rate, inclusive x1/y1/x2/y2, six words per area.
     std::vector<std::array<std::int32_t,6>> areas;
 };

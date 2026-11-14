@@ -379,6 +379,13 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     case 0x6c:b.require(0,7);return request({b.sbe16(1),b.sbe16(3),b.u8(5),b.u8(6)});
     case 0x6d:b.require(0,4);return request({b.u8(2),b.u8(3)});
     case 0x0e:b.require(0,5);return request({b.u8(1),b.sbe16(2),b.u8(4)});
+    case 0x39:case 0x3a: {
+        if(!state.map)throw Unsupported("Map environment update requires loaded map metadata");
+        // GetReferenceMap uses indices 5 and 0 for battle BGM and encounter ratio.
+        state.map->values[opcode==0x39?5:0]=b.u8(1);
+        state.map->scriptEnvironment=true;
+        break;
+    }
     case 0x76:b.require(0,4);return request({b.u8(2),b.u8(3),int(b.u8(1)!=0)});
     case 0x61:b.require(0,3);return request({b.u8(1),b.u8(2)}); // SetConnect(type = byte 2, scenario = byte 1).
     case 0x71:b.require(0,4);return request({b.u8(1),b.u8(2),b.u8(3)}); // Party side / item bag (FFOracle events.md, op 0x71).

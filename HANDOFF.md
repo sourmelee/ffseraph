@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Automatic stops in 0.1.228
+
+Crystal Temple 4F's entry script now sets the live encounter ratio. The saved
+Map 1004 recovery returns to field control on both asset sets. A separate live
+Formation 5 run also verified that the already implemented Carrot action
+finishes and returns to Map 1 after victory. See the
+[stop verification report](reports/automatic-stops-228.md).
+
 ## Map 2011 job grants in 0.1.227
 
 Continued from the player's Map 2011 field recovery and reproduced event 11's

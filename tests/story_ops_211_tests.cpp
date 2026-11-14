@@ -20,6 +20,28 @@ template<class F> std::string stopped(F&& f) {try{f();}catch(const Unsupported& 
 }
 int main() {
     try {
+        {   // FFOracle field_flow_vectors.json: MoveScript 0x39 / 0x3a.
+            FieldBanks banks(0);
+            FieldMachine withoutMap({event({0x3a,4,0})},1);
+            check(stopped([&]{withoutMap.step(banks);})=="Map environment update requires loaded map metadata",
+                "The encounter-rate command needs a loaded map");
+            banks.map.emplace();
+            banks.map->values.fill(91);
+            for(const auto& [opcode,value,index]:std::array<std::array<int,3>,2>{{{0x39,228,5},{0x3a,4,0}}}) {
+                const auto packet=event({std::uint8_t(opcode),std::uint8_t(value),0});
+                const auto message="Unimplemented field opcode "+std::to_string(opcode)+" at event 1 block 0";
+                auto expected=banks.map->values;
+                FieldMachine retained({packet},1);
+                check(fieldLegacyUnsupportedOpcode(message)==unsigned(opcode) &&
+                    stopped([&]{retained.step(banks,false,false,false,false,false,false,false,false,opcode);})==message &&
+                    banks.map->values==expected,"Archived map-environment stop is retained before any write");
+                FieldMachine live({packet},1);
+                expected[std::size_t(index)]=value;
+                check(live.step(banks)==FieldOutcome::running && live.location().block==1 && !live.waiting() &&
+                    banks.map->values==expected && banks.map->scriptEnvironment,
+                    "Each map-environment opcode writes only its own reference and advances without waiting");
+            }
+        }
         {   // SetOblique clamps to field_constant 0x9a..0x9b; MoveOblique is the map-zoom tween on words 12..16.
             Bytes c{std::vector<std::uint8_t>(512)};c.data[0x9a]=10;c.data[0x9b]=80;
             std::array<std::uint32_t,22> w{};w[12]=20;std::vector<FieldTrigger> q;
