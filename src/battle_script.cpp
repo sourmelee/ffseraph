@@ -201,13 +201,22 @@ Step ScriptMachine::step(State& s) {
         } else if(kind==2) {
             require(p,11); auto field=bytes_.u8(p+2); auto mask=bytes_.be32(p+3);
             auto mode=bytes_.u8(p+7); operand=p+9;
-            auto actor=std::find_if(s.actors.begin(),s.actors.end(),[&](const Actor& a) { return a.slot==s.selectedSlot; });
-            if(!s.rosterKnown || actor==s.actors.end() || !actor->scriptStatus)
-                throw Unsupported("BSC status condition requires initialized selected-actor status");
-            if(field>=actor->scriptStatus->size()) throw Unsupported("BSC status field " + std::to_string(field));
-            auto& status=actor->scriptStatus->at(field);
+            std::uint32_t* word=nullptr;
+            if(std::uint32_t(s.selectedSlot)<13 && field<10) {
+                auto actor=std::find_if(s.actors.begin(),s.actors.end(),[&](const Actor& a) { return a.slot==s.selectedSlot; });
+                if(!s.rosterKnown || actor==s.actors.end() || !actor->scriptStatus)
+                    throw Unsupported("BSC status condition requires initialized selected-actor status");
+                word=&actor->scriptStatus->at(field);
+            } else if(s.retainStatusConditionBoundary) {
+                if(std::uint32_t(s.selectedSlot)>=13)
+                    throw Unsupported("BSC status condition requires initialized selected-actor status");
+                throw Unsupported("BSC status field " + std::to_string(field));
+            }
+            // BSC_GetStatus returns zero for an invalid slot or field.
+            // BSC_SetStatus ignores the same operands.
+            const auto status=word?*word:0U;
             passed=mode==0 ? (mask&~status)==0 : mode==1 ? (status&mask)!=0 : mode==2 ? (status&mask)==0 : false;
-            if(bytes_.u8(p+8)) status&=~mask;
+            if(word && bytes_.u8(p+8)) *word&=~mask;
         } else if (kind==4) {
             require(p,8); int id=bytes_.sbe16(p+4);
             if (bytes_.u8(p+3)) id=value(s,3,std::uint32_t(id));

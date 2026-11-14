@@ -1,5 +1,15 @@
 # FFSeraph next-session handoff
 
+## Watchbeast status check verified on 0.1.223
+
+Formation 153 now passes Watchbeast's BSC status test at PC 6701 and
+branches to PC 6729 when the preceding SELECT returns -1. Two identical
+replays reached the ordinary defeat sequence, as did an item-assisted
+retry. Continue from `build/chapter-route-221/gate-b-step-1.ffsave`
+on Map 2009 at layer 0, tile (7, 17), and walk north to start the scene.
+The route through victory remains unverified. See the
+[verification report](reports/map2010-watchbeast-status-223.md).
+
 ## Map 2010 reached on 0.1.222
 
 The ordinary Chapter 1 route from the Map 1803 checkpoint now reaches

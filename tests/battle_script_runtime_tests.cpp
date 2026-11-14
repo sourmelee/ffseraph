@@ -646,6 +646,35 @@ void nestedPartyAttack() {
             "The VM resumes after the Attack child without queuing it again");
     }
 }
+void statusConditions() {
+    for(int selected:{-1,5,13}) for(unsigned field:{0U,10U})
+        for(unsigned mask:{0U,1U,3U}) for(unsigned mode=0;mode<4;++mode)
+            for(bool clear:{false,true}) {
+                const auto bytes=script({9,2,std::uint8_t(field),0,0,0,std::uint8_t(mask),
+                    std::uint8_t(mode),std::uint8_t(clear),0,3,0xf0,0xf0});
+                auto b=image();
+                require(startNativeBattleScript(b,bytes,0,5,0,0),"Start status condition");
+                b.view().put32(0x81dc,std::uint32_t(selected));
+                b.actor(5).put32(0xb4,1);
+                BattlePersistentState persistent;BattleScriptRuntimeWork work;
+                const bool bound=selected==5&&field==0;
+                const unsigned status=bound?1:0;
+                const bool passed=mode==0?(mask&~status)==0:mode==1?(status&mask)!=0:mode==2&&(status&mask)==0;
+                require(!execNativeBattleScript(work,b,bytes,persistent,5) &&
+                    work.trace.size()==2 && work.trace[0].next==(passed?39:40) &&
+                    b.actor(5).u32(0xb4)==(bound&&clear?1U&~mask:1U) && !persistent.random.used(),
+                    "Status condition branch and clear differ from the original");
+            }
+    const auto bytes=script({9,2,0,0,0,0,1,1,1,0,3,0xf0,0xf0});
+    auto b=image();
+    require(startNativeBattleScript(b,bytes,0,5,0,0),"Start archived status condition");
+    b.view().put32(0x81dc,UINT32_MAX);
+    BattlePersistentState persistent;BattleScriptRuntimeWork work;
+    BattleScriptVisualServices legacy;legacy.retainStatusConditionBoundary=true;
+    require(unsupported([&]{execNativeBattleScript(work,b,bytes,persistent,5,{}, {}, {},legacy);})==
+        "Native BattleScriptExec retained pc=28 opcode=9 owner=5 selected=-1: BSC status condition requires initialized selected-actor status" &&
+        work.instructions==0,"Archived status condition stop retained");
+}
 void retailVictoryByteSequence(const char* root) {
     if(!root) return;
     BattleScriptBuffer retail;retail.references=1;retail.bytes=Bytes::load(std::filesystem::path(root)/"bsc.dat");
@@ -686,8 +715,8 @@ int main(int argc,char** argv) {
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
         topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
-        stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();
-        std::cout<<"19 grouped battle-script contracts, 0 failures; no new ARM vectors\n";
+        stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();statusConditions();
+        std::cout<<"20 grouped battle-script contracts, 0 failures\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

@@ -35,6 +35,12 @@ inline bool battleScriptBottomWaitLegacyBoundary(const std::string& reason) {
     return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
         reason.find(" opcode=17 ")!=std::string::npos&&reason.find(": Opcode 17 has not been reconstructed: formation ")!=std::string::npos;
 }
+inline bool battleScriptStatusConditionLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=9 ")!=std::string::npos&&
+        (reason.find(": BSC status condition requires initialized selected-actor status: formation ")!=std::string::npos||
+         reason.find(": BSC status field ")!=std::string::npos);
+}
 inline bool battleScriptMoveLegacyBoundary(const std::string& reason) {
     if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
     for(const int opcode:{50,51,80,230}) {
@@ -110,6 +116,7 @@ struct BattleScriptVisualServices {
     bool partyAttack=false; // Explicit-target Attack child on an existing party action.
     bool retainEnemyMagicRequestBoundary=false;
     bool retainDefaultTargetBoundary=false; // Archived "default target selection" stops.
+    bool retainStatusConditionBoundary=false;
     std::function<void(int,unsigned,bool)> animation;
     std::function<void(int,unsigned,unsigned,unsigned,unsigned,bool)> paletteFade;
     std::function<void(int,unsigned)> paletteNormal;

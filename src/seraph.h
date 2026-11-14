@@ -288,6 +288,7 @@ struct State {
     // Opcodes 0xdc / 0xdd SHOW / HIDE and 0xfa / 0xfc EVENT_START_ON / _OFF: selected actor, selector, on.
     std::function<void(int,unsigned,bool)> showActors,eventStart;
     bool statusBits=false; // Opcode 0x37 STATUS_BITS; false retains its archived boundary.
+    bool retainStatusConditionBoundary=false; // Replay an archived IF_STATUS stop.
     // Value bank 1: the selected actor's sixteen script words (BTLACT +0x270 + 4 * key).
     std::function<std::int32_t(int,std::uint32_t)> actorVariableRead;
     std::function<void(int,std::uint32_t,std::int32_t)> actorVariableWrite;

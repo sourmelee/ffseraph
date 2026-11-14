@@ -45,6 +45,13 @@
   gameplay invariance). No checkpoint runtime/version bump: saves, Replay
   States and journals are unchanged.
 
+## 0.1.223 — Watchbeast status condition on Map 2010
+
+- Battle-script status conditions use zero for an out-of-range actor slot
+  or status field and ignore the associated clear. Watchbeast's formation
+  153 can continue through its missing-actor branch.
+- Save loading accepts 0.1.222 checkpoints.
+
 ## 0.1.222 — Timed ATB reset on Map 2010
 
 - Timed status 16 clears the target's command, guard and temporary boosts,
