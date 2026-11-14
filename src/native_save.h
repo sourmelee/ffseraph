@@ -92,6 +92,8 @@ struct NativeSaveSummary {
     std::uint32_t frames=0,debugProfile=0;
     int map=-1;
     std::optional<int> mapNameId;
+    std::array<std::optional<NativeSaveMember>,5> party;
+    int gil=0,story=0;
 };
 // Safe-point predicate. Empty when the runtime is at a stable field state that
 // a native save can represent; otherwise the reason it cannot be saved now.

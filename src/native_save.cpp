@@ -328,9 +328,17 @@ NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>& file) {
 }
 NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>& file) {
     auto parsed=parse(file);NativeSaveState s;
-    for(auto& [id,in]:parsed.known)if(id=="META"||id==mapNameChunk)decodeChunk(s,id,in);
+    for(auto& [id,in]:parsed.known)if(id=="META"||id==mapNameChunk||id=="BANK"||id=="PRTY"||id=="MEMB"||id=="GILS")decodeChunk(s,id,in);
     NativeSaveSummary out;out.kind=s.kind;out.engine=s.engine;out.leader=s.leader;out.gameData=s.gameData;out.savedAt=s.savedAt;
-    out.frames=s.frames;out.debugProfile=s.debugProfile;out.map=s.map;out.mapNameId=s.mapNameId;return out;
+    out.frames=s.frames;out.debugProfile=s.debugProfile;out.map=s.map;out.mapNameId=s.mapNameId;
+    out.gil=s.wallets.at(s.walletSide);out.story=s.story;
+    const auto& group=s.groups.at(s.activeParty);
+    for(unsigned i=0;i<out.party.size();++i){
+        if(group[i]<0)continue;
+        const auto member=std::find_if(s.members.begin(),s.members.end(),[&](const auto& m){return m.id==group[i];});
+        if(member!=s.members.end())out.party[i]=*member;
+    }
+    return out;
 }
 NativeSaveState readNativeSave(const std::filesystem::path& path){return decodeNativeSave(readFile(path));}
 NativeSaveSummary readNativeSaveSummary(const std::filesystem::path& path){return decodeNativeSaveSummary(readFile(path));}

@@ -2,7 +2,7 @@
 #include <algorithm>
 namespace seraph {
 inline constexpr int normalSaveSlots=30,debugSaveSlot=normalSaveSlots,totalSaveSlots=normalSaveSlots+1;
-inline constexpr int saveRowsPerPage=5;
+inline constexpr int saveRowsPerPage=5,gameFileRowsPerPage=3;
 constexpr bool saveSlotAcceptsProfile(int slot,bool debug){return slot>=0&&slot<totalSaveSlots&&((slot==debugSaveSlot)==debug);}
 
 enum class FrontPage {game,title,pause,load,save,overwrite,options,loading,display,controls,debug,debugScenario};
@@ -26,10 +26,10 @@ struct TitleMenu {
     }
     void move(int delta){const int n=rows();if(n)row=(row+delta+n)%n;}
     bool slotList()const{return page==FrontPage::save || page==FrontPage::load;}
-    int firstSaveRow()const{return row/saveRowsPerPage*saveRowsPerPage;}
-    int lastSavePage()const{return (totalSaveSlots/saveRowsPerPage);}
-    void moveSavePage(int delta){
-        row=std::clamp(firstSaveRow()/saveRowsPerPage+delta,0,lastSavePage())*saveRowsPerPage;
+    int firstSaveRow(int pageSize=saveRowsPerPage)const{return row/pageSize*pageSize;}
+    int lastSavePage(int pageSize=saveRowsPerPage)const{return totalSaveSlots/pageSize;}
+    void moveSavePage(int delta,int pageSize=saveRowsPerPage){
+        row=std::clamp(firstSaveRow(pageSize)/pageSize+delta,0,lastSavePage(pageSize))*pageSize;
     }
     void open(FrontPage p){page=p;row=0;}
     bool playing()const{return page==FrontPage::game;}

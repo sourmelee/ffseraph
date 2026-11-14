@@ -141,6 +141,7 @@ int loadingRow=0;
 // Load States (*.ffs replay checkpoints) are F5 / F6, the pause menu and the
 // title's Load State.
 bool replayStates=false;
+bool confirmingGameLoad=false;
 // A session started from a native save can capture map-entry recovery and
 // diagnostics, but has no complete journal for .ffs replay states.
 bool nativeSession=false;
@@ -160,6 +161,8 @@ struct SaveSlot {
     bool exists=false,valid=false,debug=false;
     std::string label="Empty slot";
     std::string location,leader,playTime;
+    std::array<std::optional<NativeSaveMember>,5> party;
+    int gil=0,story=0;
 };
 std::array<SaveSlot,totalSaveSlots> saveSlots;
 std::filesystem::path slotPath(int slot){
@@ -466,13 +469,13 @@ void refreshNativeSlots() {
             slot.exists=std::filesystem::exists(nativeSlotPath(i));if(!slot.exists)continue;
             const auto s=readNativeSaveSummary(nativeSlotPath(i));slot.debug=s.debugProfile!=0;
             if(!saveSlotAcceptsProfile(i,slot.debug)){slot.label=wrongSaveSlot(slot.debug);continue;}
-            slot.valid=s.gameData==checkedReplayData();
-            if(!slot.valid){slot.label="This save needs different game data";continue;}
+            if(s.gameData!=checkedReplayData()){slot.label="This save needs different game data";continue;}
             slot.leader=s.leader;
             slot.location=saveLocationName(s.map,s.mapNameId);
-            const auto minutes=s.frames/(30*60);
+            const auto minutes=std::min(5999U,s.frames/(30*60));
             const auto partial=minutes%60;
             slot.playTime=std::to_string(minutes/60)+":"+(partial<10?"0":"")+std::to_string(partial);
+            slot.party=s.party;slot.gil=s.gil;slot.story=s.story;slot.valid=true;
         }catch(const std::exception&){slot.label="Save unavailable or incompatible";}
     }
 }
@@ -535,7 +538,10 @@ void returnFromMenu() {
     else if(front.page==FrontPage::debug){front.open(debugBack);front.row=debugBackRow;frontNotice.clear();}
     else if(front.page==FrontPage::debugScenario){front.open(FrontPage::debug);front.row=3;frontNotice.clear();debugNumber.reset();}
     else if(front.page==FrontPage::loading){replay.reset();pendingNativeLoad.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
-    else if(front.page==FrontPage::overwrite){front.open(FrontPage::save);front.row=front.slot;}
+    else if(front.page==FrontPage::overwrite){
+        front.open(confirmingGameLoad?FrontPage::load:FrontPage::save);
+        front.row=front.slot;confirmingGameLoad=false;
+    }
     else if(front.page==FrontPage::display){front.page=FrontPage::options;front.row=3;}
     else if(front.page==FrontPage::options){front.open(front.back);front.row=front.optionsRow;front.back=front.optionsParent;}
     else if(front.page==FrontPage::pause){front.open(FrontPage::game);}
@@ -665,15 +671,20 @@ void activateMenu(HWND window) {
             if(row==totalSaveSlots){returnFromMenu();return;}
             if(page==FrontPage::save){
                 if(!story||!saveSlotAcceptsProfile(row,story->debugProfile!=0)){frontNotice=wrongSaveSlot(story&&story->debugProfile);return;}
-                front.slot=row;if(saveSlots[row].exists){front.open(FrontPage::overwrite);front.row=1;}else saveSlot(row);}
+                front.slot=row;if(saveSlots[row].exists){confirmingGameLoad=false;front.open(FrontPage::overwrite);front.row=1;}else saveSlot(row);}
             else {
                 if(!saveSlots[row].valid){frontNotice=saveSlots[row].exists?"This save cannot be loaded by this version.":"No game has been saved in this slot yet.";return;}
-                if(!replayStates){beginNativeLoad(nativeSlotPath(row),FrontPage::load,row);return;}
+                if(!replayStates){
+                    front.slot=row;confirmingGameLoad=true;front.open(FrontPage::overwrite);front.row=0;return;
+                }
                 replay=std::make_unique<StoryReplay>(readStoryCheckpoint(slotPath(row)),checkedAssets(),layoutFingerprint(),root,configureStory,checkedReplayData());loadingReturn=FrontPage::load;loadingRow=row;
                 front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
             }
         }else if(page==FrontPage::overwrite) {
-            if(row==0)saveSlot(front.slot);else returnFromMenu();
+            if(row!=0)returnFromMenu();
+            else if(confirmingGameLoad){
+                confirmingGameLoad=false;beginNativeLoad(nativeSlotPath(front.slot),FrontPage::load,front.slot);
+            }else saveSlot(front.slot);
         }else if(page==FrontPage::debug) {
             const auto path=debugCheckpointPath(debugScenarioActive());
             if(row==0){
@@ -798,63 +809,179 @@ std::vector<std::wstring> menuLabels() {
 }
 constexpr int savePanelX=160,savePanelY=98,savePanelWidth=640;
 constexpr int saveListX=savePanelX+16,saveListY=savePanelY+52,saveListWidth=608,saveRowStep=48,saveRowHeight=44;
-constexpr int fileX=160,fileY=112,fileWidth=640,fileListY=fileY+49,fileRowHeight=56,fileRowStep=58;
+constexpr int fileX=160,fileY=176,fileWidth=640,fileListY=fileY+70,fileRowHeight=88;
+constexpr int fileConfirmX=fileX+376,fileConfirmY=fileY+162,fileConfirmStep=57;
 bool showingSaveScene(){return front.slotList() || front.page==FrontPage::overwrite || front.page==FrontPage::loading;}
+int savePageSize(){return replayStates?saveRowsPerPage:gameFileRowsPerPage;}
 int saveSceneRowAt(float x,float y) {
-    const int left=replayStates?saveListX:fileX+16, width=replayStates?saveListWidth:fileWidth-32;
-    const int top=replayStates?saveListY:fileListY, step=replayStates?saveRowStep:fileRowStep;
+    if(front.page==FrontPage::loading)return -1;
+    if(!replayStates&&front.page==FrontPage::overwrite){
+        for(int i=0;i<2;++i){
+            const int top=fileConfirmY+i*fileConfirmStep;
+            if(x>=fileConfirmX+104&&x<fileConfirmX+256&&y>=top&&y<top+40)return i;
+        }
+        return -1;
+    }
+    const int left=replayStates?saveListX:fileX+2,width=replayStates?saveListWidth:592;
+    const int top=replayStates?saveListY:fileListY,step=replayStates?saveRowStep:fileRowHeight;
     const int height=replayStates?saveRowHeight:fileRowHeight;
-    if(front.page==FrontPage::loading || x<left || x>=left+width || y<top)return -1;
+    if(x<left||x>=left+width||y<top)return -1;
     const int offset=int((y-top)/step);
-    if(offset>=saveRowsPerPage || y>=top+offset*step+height)return -1;
-    const int row=(front.slotList()?front.firstSaveRow():0)+offset;
+    if(offset>=savePageSize()||y>=top+offset*step+height)return -1;
+    const int row=(front.slotList()?front.firstSaveRow(savePageSize()):0)+offset;
     return row<front.rows()?row:-1;
+}
+struct GameFileArt {
+    Bytes layout;
+    BattleMemberTables tables;
+    std::vector<std::vector<std::string>> jobs;
+    std::vector<std::string> messages;
+    std::shared_ptr<const BattleAnimation> animation;
+    std::map<std::pair<int,int>,ImagePixels> portraits;
+
+    std::filesystem::path root;
+    explicit GameFileArt(const std::filesystem::path& assets):layout(Bytes::load(assets/"layout.dat")),
+        tables(battleMemberTables(Bytes::load(assets/"boot_data.dat"))),root(assets){
+        const auto msd=Bytes::load(assets/"system_message.msd");
+        jobs=battleLocalizedSection(msd,0x20,2,1);messages=battleSystemMessages(msd,1);
+        animation=std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(assets/"btlanm_sp.dat"),0,9));
+    }
+    ImagePixels& portrait(const MemberStatusImage& member) {
+        const auto appearance=battlePlayerAppearance(member,tables,member.view().u32(0x120)&0x80,true,true);
+        const auto key=std::make_pair(appearance.image,appearance.palette);
+        if(const auto it=portraits.find(key);it!=portraits.end())return it->second;
+        const auto stem="fldchr"+std::to_string(key.first)+"_"+std::to_string(key.second)+"_1";
+        ImagePixels pixels;
+        for(const char* extension:{".png",".dat"}){
+            const auto path=root/(stem+extension);
+            if(!std::filesystem::is_regular_file(path))continue;
+            const auto sheet=decodeFieldImage(Bytes::load(path));
+            BattlePlayerModel model;
+            model.data=animation;model.singleImage=false;model.textures={0};model.clock.sequence=0;
+            pixels={48,56,std::vector<std::uint8_t>(48*56*4)};
+            for(const auto& command:battleModelDraw(model,{24.f,42.f}))
+                drawBattleRectangle(pixels,sheet.pixels,command);
+            for(std::size_t i=0;i<pixels.rgba.size();i+=4)std::swap(pixels.rgba[i],pixels.rgba[i+2]);
+            break;
+        }
+        return portraits.emplace(key,std::move(pixels)).first->second;
+    }
+};
+GameFileArt& gameFileArt(){
+    static std::filesystem::path artRoot;
+    static std::optional<GameFileArt> art;
+    if(!art||root!=artRoot){art.emplace(root);artRoot=root;}
+    return *art;
 }
 void drawGameFiles(Gdiplus::Graphics& g) {
     using namespace Gdiplus;
-    SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226)),selected(Color(255,255,232,169));
-    Font heading(pixelFamily.get(),16,FontStyleRegular,UnitPixel);
-    StringFormat line;
-    line.SetTrimming(StringTrimmingEllipsisCharacter);line.SetFormatFlags(StringFormatFlagsNoWrap);
-    const auto text=[&](const std::wstring& value,int x,int y,int width,SolidBrush& brush) {
-        g.DrawString(value.c_str(),-1,font.get(),RectF(float(x),float(y),float(width),18),&line,&brush);
+    auto& art=gameFileArt();
+    const auto style=g.Save();
+    g.TranslateTransform(float(fileX),float(fileY));
+    g.SetInterpolationMode(InterpolationModeNearestNeighbor);g.SetPixelOffsetMode(PixelOffsetModeHalf);
+    SolidBrush ink(Color(255,255,255,255)),muted(Color(255,176,196,226)),selected(Color(255,255,232,169));
+    SolidBrush backdrop(Color(255,12,24,58));
+    g.FillRectangle(&backdrop,0,0,640,384);
+    Font labels(pixelFamily.get(),12,FontStyleRegular,UnitPixel);
+    const auto text=[&](const std::wstring& value,int x,int y,int width,SolidBrush& brush,StringAlignment align=StringAlignmentNear) {
+        StringFormat line;line.SetTrimming(StringTrimmingEllipsisCharacter);line.SetFormatFlags(StringFormatFlagsNoWrap);line.SetAlignment(align);
+        g.DrawString(value.c_str(),-1,&labels,RectF(float(x),float(y),float(width),19),&line,&brush);
     };
-    const auto row=[&](int index,int top,bool active) {
-        previewWindow(g,fileX+16,top,fileWidth-32,fileRowHeight);
-        if(active)previewSelection(g,fileX+23,top+6,106,fileRowHeight-12);
-        text(index==totalSaveSlots?L"Back":index==debugSaveSlot?L"Debug":L"File "+std::to_wstring(index+1),
-            fileX+39,top+19,92,active?selected:ink);
+    const auto layout=[&](unsigned id){return fieldMenuLayout(art.layout,id);};
+    const auto block=[&](unsigned id){const auto r=layout(id);previewWindow(g,r.x,r.y,r.width,r.height);};
+    const auto fileLabel=[](int id){return id==totalSaveSlots?std::wstring(L"Back"):id==debugSaveSlot?std::wstring(L"Debug"):L"File "+std::to_wstring(id+1);};
+    const auto portraits=[&](const SaveSlot& slot,int x,int y){
+        for(unsigned i=0;i<slot.party.size();++i){
+            if(!slot.party[i])continue;
+            try{
+                auto& pixels=art.portrait(slot.party[i]->image);
+                if(pixels.rgba.empty())continue;
+                Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());
+                g.DrawImage(&bitmap,x+48*int(i)-24,y-42,pixels.width,pixels.height);
+            }catch(const std::exception&){
+                // Missing custom artwork does not affect save compatibility.
+            }
+        }
+    };
+    const auto row=[&](int index,int y,bool active){
+        previewWindow(g,2,y+70,592,fileRowHeight);
+        if(active)previewSelection(g,8,y+73,100,20);
+        const auto draw=[&](unsigned id,const std::string& value,SolidBrush& color,int maxWidth=120,int dx=0){
+            const auto r=layout(id);const auto align=(r.flags&7)==4?StringAlignmentFar:StringAlignmentNear;
+            text(wideSaveLabel(value),r.x+dx-(align==StringAlignmentFar?maxWidth:0),y+r.y-4,maxWidth,color,align);
+        };
+        const auto number=layout(0x120);
+        text(fileLabel(index),number.x,y+number.y-4,90,active?selected:ink);
         if(index==totalSaveSlots)return;
         const auto& slot=saveSlots.at(index);
-        if(!slot.valid){text(wideSaveLabel(slot.label),fileX+148,top+19,412,muted);return;}
-        text(wideSaveLabel(slot.location),fileX+148,top+11,386,ink);
-        text(wideSaveLabel(slot.leader),fileX+148,top+32,386,muted);
-        text(wide(slot.playTime),fileX+546,top+19,64,ink);
-    };
-    previewWindow(g,fileX,fileY,fileWidth,384);
-    previewWindow(g,fileX+12,fileY+10,fileWidth-24,32);
-    const auto title=front.page==FrontPage::save?L"Save Game":front.page==FrontPage::load?L"Load Game":
-        front.page==FrontPage::overwrite?L"Overwrite this file?":L"Loading Game";
-    g.DrawString(title,-1,&heading,PointF(fileX+24,fileY+16),&ink);
-    if(front.slotList()) {
-        const int first=front.firstSaveRow();
-        text(std::to_wstring(first/saveRowsPerPage+1)+L" / "+std::to_wstring(front.lastSavePage()+1),
-            fileX+558,fileY+19,58,ink);
-        for(int i=first;i<std::min(first+saveRowsPerPage,front.rows());++i)
-            row(i,fileListY+(i-first)*fileRowStep,i==front.row);
-        previewScroll(g,fileX+626,fileListY,5*fileRowStep-2,front.rows(),first,saveRowsPerPage);
-    }else if(front.page==FrontPage::overwrite) {
-        for(int i=0;i<2;++i) {
-            const int y=fileListY+i*fileRowStep;
-            previewWindow(g,fileX+16,y,fileWidth-32,fileRowHeight);
-            if(i==front.row)previewSelection(g,fileX+23,y+6,fileWidth-46,fileRowHeight-12);
-            text(i==0?L"Overwrite":L"Cancel",fileX+39,y+19,220,i==front.row?selected:ink);
+        if(!slot.valid){
+            text(wideSaveLabel(slot.exists||index==debugSaveSlot?slot.label:art.messages.at(layout(0x122).value)),
+                100,y+103,390,muted,StringAlignmentCenter);return;
         }
-        row(front.slot,fileListY+2*fileRowStep+12,false);
+        const auto lead=std::find_if(slot.party.begin(),slot.party.end(),[](const auto& member){return member.has_value();});
+        if(slot.story>=0&&slot.story<=4)draw(0x123,art.messages.at(0x219+slot.story),ink,180,-24);
+        draw(0x137,slot.location,ink,278);
+        const auto time=layout(0x138);
+        text(wide(slot.playTime),time.x-94,y+time.y-4,94,ink,StringAlignmentFar);
+        if(lead!=slot.party.end()){
+            const auto m=(*lead)->image.view();
+            const auto member=[&](int kind){
+                if(kind==0&&!slot.leader.empty())return slot.leader;
+                if(m.u8(0x34)>=art.jobs.size()||m.u8(0x34)>=art.tables.jobs.size())return std::string{};
+                return fieldMenuMemberText(m,art.tables,kind,art.jobs,[&](int id){return art.messages.at(id);});
+            };
+            for(unsigned id:{0x127,0x128,0x12e,0x131})draw(id,art.messages.at(layout(id).value),ink);
+            draw(0x126,art.messages.at(layout(0x126).value),ink,52);
+            for(unsigned id:{0x12a,0x12b,0x12c,0x12f,0x130,0x132})draw(id,member(layout(id).value),ink,
+                id==0x12a?136:id==0x12b?132:68);
+            const int hp=m.i32(0x118);
+            SolidBrush hpColor(hp==0?Color(255,255,0,0):hp<=m.i32(0x1f0)/8?Color(255,242,101,34):Color(255,255,255,255));
+            draw(0x12d,member(4),hpColor);
+            const auto job=m.u8(0x34);
+            if(job<20&&(m.u8(0xbc)&1)&&m.i8(0xc4+job)>=20)draw(0x135,art.messages.at(105),ink);
+            else{draw(0x133,art.messages.at(82),ink,59);draw(0x134,member(3),ink,32);}
+        }
+        const auto anchor=layout(0x136);
+        portraits(slot,anchor.x,y+anchor.y);
+    };
+    if(front.page==FrontPage::overwrite){
+        const auto& slot=saveSlots.at(front.slot);
+        previewWindow(g,0,0,376,336);
+        previewWindow(g,12,76,352,94);
+        text(fileLabel(front.slot),24,88,304,ink);
+        if(slot.valid){
+            text(wideSaveLabel(slot.leader),24,109,304,ink);
+            portraits(slot,47,150);
+        }else text(wideSaveLabel(slot.label),24,120,304,muted);
+        block(0x139);block(0x13a);block(0x13b);
+        text(fileLabel(front.slot),376,14,264,ink,StringAlignmentCenter);
+        text(confirmingGameLoad?L"Load this file?":L"Overwrite this file?",396,64,236,selected);
+        for(int i=0;i<2;++i){
+            const auto r=layout(0x142+i);
+            previewWindow(g,r.x,r.y,r.width,r.height);
+            if(front.row==i)previewSelection(g,r.x+4,r.y+4,r.width-8,r.height-8);
+            text(i==0?L"Yes":L"No",r.x,r.y+11,r.width,ink,StringAlignmentCenter);
+        }
+        if(slot.valid){
+            text(wideSaveLabel(slot.location),392,282,232,ink,StringAlignmentCenter);
+            text(L"Time  "+wide(slot.playTime),390,301,122,ink,StringAlignmentCenter);
+            text(std::to_wstring(slot.gil)+L" gil",508,301,116,ink,StringAlignmentCenter);
+        }
+    }else{
+        block(0x11c);block(0x11d);
+        const auto title=front.page==FrontPage::save?L"Save Game":front.page==FrontPage::load?L"Load Game":L"Loading Game";
+        text(title,0,5,640,ink,StringAlignmentCenter);
+        if(front.slotList()){
+            text(front.page==FrontPage::save?L"Choose a file to save to.":L"Choose a file to load.",2,36,592,ink,StringAlignmentCenter);
+            const int first=front.firstSaveRow(gameFileRowsPerPage);
+            for(int i=first;i<std::min(first+gameFileRowsPerPage,front.rows());++i)
+                row(i,(i-first)*fileRowHeight,i==front.row);
+            previewScroll(g,610,70,264,front.rows(),first,gameFileRowsPerPage);
+            text(std::to_wstring(first/gameFileRowsPerPage+1)+L" / "+std::to_wstring(front.lastSavePage(gameFileRowsPerPage)+1),540,345,84,muted,StringAlignmentFar);
+        }
     }
-    if(!frontNotice.empty())text(wideSaveLabel(frontNotice),fileX+24,fileY+350,fileWidth-48,selected);
-    else if(front.slotList())text(front.page==FrontPage::save?L"Choose a file to save to.":L"Choose a file to load.",
-        fileX+24,fileY+350,fileWidth-48,ink);
+    if(!frontNotice.empty())text(wideSaveLabel(frontNotice),14,345,505,selected);
+    g.Restore(style);
 }
 void drawSaveScene(Gdiplus::Graphics& g) {
     if(!replayStates){drawGameFiles(g);return;}
@@ -1087,8 +1214,8 @@ void menuKey(HWND window,WPARAM key) {
     if(key==VK_UP)front.move(-1);else if(key==VK_DOWN)front.move(1);
     else if(key==VK_RETURN || key==VK_SPACE)activateMenu(window);
     else if(front.slotList()) {
-        if(key==VK_LEFT || key==VK_PRIOR)front.moveSavePage(-1);
-        else if(key==VK_RIGHT || key==VK_NEXT)front.moveSavePage(1);
+        if(key==VK_LEFT || key==VK_PRIOR)front.moveSavePage(-1,savePageSize());
+        else if(key==VK_RIGHT || key==VK_NEXT)front.moveSavePage(1,savePageSize());
         else if(key==VK_HOME)front.row=0;
         else if(key==VK_END)front.row=front.rows()-1;
     }
@@ -1748,7 +1875,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         }
         if(message==WM_MOUSEWHEEL && front.slotList()) {
             const int pages=GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA;
-            if(pages)front.moveSavePage(-pages);
+            if(pages)front.moveSavePage(-pages,savePageSize());
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_MOUSEWHEEL && front.playing() && !audioOptionsOpen && scene && scene->helpInput.active) {

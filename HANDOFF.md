@@ -1,5 +1,14 @@
 # FFSeraph next-session handoff
 
+## Retail save list in 0.1.233
+
+Native Save Game and Load Game use the retail three-row layout, a
+leader summary, saved party sprites, map name, play time and a separate
+confirmation panel. Portraits read the existing native member records
+and use the same saved job appearance as FFSeraph's party menu. Normal
+files retain 30 slots and Debug has its own file. Replay States still
+use the five-row replay list. See [save list verification](reports/retail-save-list-233.md).
+
 ## Isolated Debug Scenario setup in 0.1.232
 
 From an idle field, F4 → Set Up Scenario opens the scenario editor. It

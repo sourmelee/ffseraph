@@ -85,6 +85,17 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     check(front.row==lastSlot,"Party Save could not select the last numbered slot");snapshot(directory/"save-slots.png",960,736);
     key(VK_RETURN);check(front.page==FrontPage::save&&saveSlots[lastSlot].valid&&!replayStates,"Party Save did not write a native save");
     const auto firstNative=Bytes::load(nativeSlotPath(lastSlot)).data;
+    const auto& file=saveSlots[lastSlot];
+    unsigned rendered=0;
+    for(const auto& member:file.party)if(member){
+        const auto& pixels=gameFileArt().portrait(member->image);
+        for(std::size_t offset=3;offset<pixels.rgba.size();offset+=4)if(pixels.rgba[offset]){++rendered;break;}
+    }
+    check(rendered>0&&file.gil==scene->money->wallets.at(scene->money->side)&&!file.location.empty(),
+        "Native save list lost portraits, location, or gil");
+    check(saveSceneRowAt(fileX+40,fileListY+2*fileRowHeight+20)==lastSlot,
+        "Retail three-row paging lost the last numbered file");
+    snapshot(directory/"game-files-portraits.png",960,736);
     key(VK_RETURN);check(front.page==FrontPage::overwrite&&front.row==1,"Overwrite must default to keeping the existing file");key(VK_RETURN);
     check(front.row==lastSlot&&Bytes::load(nativeSlotPath(lastSlot)).data==firstNative,"Keep existing save lost the selected row or file");
     key(VK_RETURN);key(VK_UP);key(VK_RETURN);
@@ -180,6 +191,14 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     check(Bytes::load(nativeQuickSavePath()).data==quickBytes&&Bytes::load(nativeSlotPath(lastSlot)).data==normalNative,
         "Playing a debug scenario changed a normal save or Quick Save");
     slotsUnchanged();
+    replayStates=false;openMenu(FrontPage::load);front.row=lastSlot;
+    enter();check(front.page==FrontPage::overwrite&&confirmingGameLoad,"Native load missed the retail confirmation");
+    snapshot(directory/"game-file-confirm.png",960,736);
+    key(VK_ESCAPE);check(front.page==FrontPage::load&&front.row==lastSlot&&story.get()==previous,
+        "Cancelling native load changed the current game or file selection");
+    enter();enter();
+    check(front.page==FrontPage::loading&&story.get()==previous,"Native confirmation did not stage a load");
+    timer();check(front.playing()&&story->mapId==debugSave.map,"Confirmed native file did not load");
     std::ofstream out(directory/"result.json");out<<"{\"runtime\":\""<<checkpointRuntime<<"\",\"config_rows\":7,\"menu_entries_added\":3,\"town_save_allowed\":false,\"world_save_allowed\":true,\"quick_save_cancelled_without_io\":true,\"quick_save_resumed\":true,\"quick_load_cancel_preserved_live_game\":true,\"quick_save_failure_preserved_previous\":true,\"numbered_slots_preserved_by_quick_save\":"<<normalSaveSlots<<",\"debug_slot_preserved_by_quick_save\":true,\"manual_overwrite_cancel_preserved_file\":true,\"replay_and_tamper_proofs\":"<<replayProofs<<",\"rendering_read_only\":true,\"player_save_writes\":false,\"story_advancement\":false}\n";
     std::cout<<"System menus: Config / Quick Save / Save, original gates, cancellation, I/O failure and "<<replayProofs<<" replay/tamper proofs passed; artifacts="<<directory.string()<<'\n';
 }

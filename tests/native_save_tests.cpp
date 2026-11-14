@@ -129,6 +129,14 @@ void formatTests(const NativeSaveState& good,const std::filesystem::path& dir) {
     const auto bytes=encodeNativeSave(good);
     check(encodeNativeSave(decodeNativeSave(bytes))==bytes,"Decode/encode is not byte-identical");
     const auto summary=decodeNativeSaveSummary(bytes);check(summary.map==good.map&&summary.frames==good.frames&&summary.leader==good.leader,"Summary lost metadata");
+    check(summary.story==good.story&&summary.gil==good.wallets.at(good.walletSide),"Summary lost saved chapter or wallet");
+    for(unsigned slot=0;slot<summary.party.size();++slot){
+        const auto id=good.groups.at(good.activeParty)[slot];
+        if(id<0){check(!summary.party[slot],"Empty party position acquired a portrait");continue;}
+        const auto member=std::find_if(good.members.begin(),good.members.end(),[&](const auto& m){return m.id==id;});
+        check(member!=good.members.end()&&summary.party[slot]&&summary.party[slot]->id==id&&
+            summary.party[slot]->image.words==member->image.words,"Summary lost saved party order or member data");
+    }
     const auto rewrite=[&](std::vector<std::uint8_t> b){ // Recompute the checksum so the semantic check is what rejects.
         std::uint64_t h=14695981039346656037ULL;for(std::size_t i=0;i<b.size();++i)if(i<24||i>=32)h=(h^b[i])*1099511628211ULL;
         for(unsigned i=0;i<8;++i)b[24+i]=std::uint8_t(h>>(8*i));return b;};
