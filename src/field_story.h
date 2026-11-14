@@ -265,6 +265,8 @@ private:
     void loadShadow();
     std::shared_ptr<const BattleAnimation> resourceParent(unsigned entry);
     void loadFar(int entry,int palette);
+    void loadBackground(int entry,int palette,int speedX,int speedY);
+    std::vector<int> bindFieldResourceImages(const BattleAnimation&,int palette);
     void transition();
     void moveActors();
     void moveAutomatic(unsigned slot);

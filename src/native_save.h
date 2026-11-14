@@ -23,6 +23,17 @@ struct NativeSaveMember {
     int id=0;
     MemberStatusImage image;
 };
+struct NativeMapEntry {
+    std::array<std::int32_t,6> request{};
+    std::uint32_t generation=0;
+    std::array<std::uint32_t,4> flags0{};
+    std::array<std::int32_t,128> vars0{};
+    std::uint32_t appearanceObservers=0;
+    std::uint32_t battleResultFlags=0;
+    std::int32_t musicBank=0,musicId=0;
+    std::uint32_t musicStarted=0;
+    std::optional<std::uint32_t> musicStoppedAt;
+};
 struct NativeSaveState {
     // META
     NativeSaveKind kind=NativeSaveKind::normal;
@@ -35,6 +46,7 @@ struct NativeSaveState {
     std::uint32_t debugProfile=0;
     std::string leader;                      // Display only.
     std::optional<int> mapNameId;             // Optional MPNM chunk, display only.
+    std::optional<NativeMapEntry> mapEntry;   // Recovery before a fresh field transition.
     // BANK: event VM banks that survive init_load (banks 0 and work 0..31 are scratch).
     std::int32_t basePage=0,page=0,story=0,language=1,messageBank=0;
     std::array<std::array<std::uint32_t,16>,6> flags1{},flags3{};
@@ -85,6 +97,8 @@ struct NativeSaveSummary {
 // a native save can represent; otherwise the reason it cannot be saved now.
 std::string nativeSaveBlocker(const FieldStoryRuntime&);
 NativeSaveState captureNativeSave(const FieldStoryRuntime&,NativeSaveKind,std::uint64_t gameData,std::uint64_t artwork,std::uint64_t savedAt);
+bool nativeMapEntryReady(const FieldStoryRuntime&);
+NativeSaveState captureNativeMapEntry(const FieldStoryRuntime&,std::uint64_t savedAt);
 std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState&);
 NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>&);
 NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>&);

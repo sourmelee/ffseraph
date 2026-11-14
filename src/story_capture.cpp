@@ -7,6 +7,7 @@
 #include <unistd.h>
 #endif
 #include "story_capture.h"
+#include "native_save.h"
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -16,6 +17,7 @@
 #include <iostream>
 #include <mutex>
 #include <sstream>
+#include <string_view>
 #include <thread>
 
 namespace seraph {
@@ -42,10 +44,11 @@ StoryCheckpoint prefix(const Mark& m,const StoryJournal& j){
     return c;
 }
 struct Job {
-    bool stop=false;
+    bool stop=false,recovery=false;
     StoryCheckpoint location;
     std::optional<StoryCheckpoint> current,before;
     std::optional<StoryInput> attempted;
+    std::optional<NativeSaveState> native;
     StoryStopKind kind=StoryStopKind::host;
     std::string reason,diagnostic;
 };
@@ -119,11 +122,14 @@ public:
             if(!owned){for(const auto& e:std::filesystem::directory_iterator(root_))require(e.path().filename()=="writer.lock","Automatic capture directory changed before ownership");
                 textFile("owner.txt",std::string(magic)+' '+std::to_string(c.recentSlots)+' '+std::to_string(c.stopSlots)+'\n');}
             std::vector<std::string> names{"owner.txt",stopLogName};
-            for(const char* kind:{"recent","stop"})for(unsigned i=1;i<=(kind[0]=='r'?c.recentSlots:c.stopSlots);++i){
-                const auto base=slotName(kind,i);for(const char* suffix:{".meta",".ffs","-before.ffs",".txt"})names.push_back(base+suffix);
+            for(const char* kind:{"recent","stop","recovery"})for(unsigned i=1;i<=(std::string_view(kind)=="recent"?c.recentSlots:std::string_view(kind)=="stop"?c.stopSlots:2);++i){
+                const auto base=slotName(kind,i);for(const char* suffix:{".meta",".ffs","-before.ffs",".txt",".ffsave"})names.push_back(base+suffix);
                 std::ifstream in(root_/(base+".meta"));std::string tag,type;std::uint64_t n=0;int complete=0;
                 if(in>>tag>>type>>n>>complete){require(tag==magic&&type==kind&&(complete==0||complete==1),"Automatic capture metadata differs");
-                    sequence_=std::max(sequence_,n);if(kind[0]=='r'&&n>recentNewest_){recentNewest_=n;recent_=i;}if(kind[0]=='s'&&n>stopNewest_){stopNewest_=n;stop_=i;}}
+                    sequence_=std::max(sequence_,n);
+                    if(std::string_view(kind)=="recent"&&n>recentNewest_){recentNewest_=n;recent_=i;}
+                    if(kind[0]=='s'&&n>stopNewest_){stopNewest_=n;stop_=i;}
+                    if(std::string_view(kind)=="recovery"&&n>recoveryNewest_){recoveryNewest_=n;recovery_=i;}}
             }
             // Only our exact fixed-name temporaries are removed, under the exclusive
             // writer lock. All paths resolve directly inside this owned directory.
@@ -135,7 +141,8 @@ public:
             }
         }catch(...){unlock();throw;}
     }
-    std::uint64_t recentNewest_=0,stopNewest_=0;
+    std::uint64_t recentNewest_=0,stopNewest_=0,recoveryNewest_=0;
+    unsigned recovery_=0;
     void unlock(){
 #ifdef _WIN32
         if(lock_!=INVALID_HANDLE_VALUE){CloseHandle(lock_);lock_=INVALID_HANDLE_VALUE;}
@@ -146,9 +153,18 @@ public:
     ~Files(){unlock();}
     std::filesystem::path write(Job& job,std::uint64_t assets,std::optional<std::uint64_t> replayData){
         require(sequence_!=UINT64_MAX,"Automatic capture sequence is exhausted");const auto id=++sequence_;
-        auto& cursor=job.stop?stop_:recent_;const auto count=job.stop?config_.stopSlots:config_.recentSlots;cursor=cursor%count+1;
-        const auto base=slotName(job.stop?"stop":"recent",cursor);const auto header=std::string(magic)+' '+(job.stop?"stop":"recent")+' '+std::to_string(id);
+        const char* kind=job.recovery?"recovery":job.stop?"stop":"recent";
+        auto& cursor=job.recovery?recovery_:job.stop?stop_:recent_;
+        const auto count=job.recovery?2U:job.stop?config_.stopSlots:config_.recentSlots;cursor=cursor%count+1;
+        const auto base=slotName(kind,cursor);const auto header=std::string(magic)+' '+kind+' '+std::to_string(id);
         textFile(base+".meta",header+" 0\n"); // Invalidate the old bundle before replacing any member.
+        if(job.recovery) {
+            require(replayData.has_value()&&job.native.has_value(),"Recovery is missing its game data identity");
+            job.native->gameData=*replayData;job.native->artwork=assets;
+            const auto path=root_/(base+".ffsave");check(path);writeNativeSave(path,*job.native);
+            textFile(base+".meta",header+" 1\n");
+            return {};
+        }
         for(auto* c:{&job.current,&job.before})if(*c){(*c)->assets=assets;(*c)->replayData=replayData;}
         if(job.current)checkpoint(base+".ffs",*job.current);else remove(base+".ffs");
         if(job.before)checkpoint(base+"-before.ffs",*job.before);else remove(base+"-before.ffs");
@@ -176,6 +192,7 @@ struct StoryCapture::Impl {
     std::deque<Job> queue;
     StoryCaptureStatus status;
     bool closing=false;
+    bool replayable=true;
     std::thread writer;
     explicit Impl(StoryCaptureConfig c):config(std::move(c)){
         require(config.interval>0&&config.recentSlots>0&&config.recentSlots<=8&&config.stopSlots>0&&config.stopSlots<=8,"Invalid automatic capture bounds");
@@ -192,7 +209,7 @@ struct StoryCapture::Impl {
         // Coalesce rolling writes, retaining the newest pending checkpoint. Stop
         // jobs independently retain the newest stopSlots requests; disk has the
         // same bound even during rapid New Game/load cycles.
-        if(!job.stop){const auto old=std::find_if(queue.begin(),queue.end(),[](const auto& j){return !j.stop;});
+        if(!job.stop){const auto old=std::find_if(queue.begin(),queue.end(),[&](const auto& j){return !j.stop&&j.recovery==job.recovery;});
             if(old!=queue.end()){queue.erase(old);++status.droppedRecent;}}
         else if(std::count_if(queue.begin(),queue.end(),[](const auto& j){return j.stop;})>=config.stopSlots)
             queue.erase(std::find_if(queue.begin(),queue.end(),[](const auto& j){return j.stop;}));
@@ -202,8 +219,9 @@ struct StoryCapture::Impl {
         for(;;){Job job;{std::unique_lock<std::mutex> lock(mutex);wake.wait(lock,[this]{return closing||!queue.empty();});if(queue.empty())break;
                 job=std::move(queue.front());queue.pop_front();status.queued=unsigned(queue.size());status.busy=true;}
             try{if(!files)files=std::make_unique<Files>(config);if(!assets)assets=storyAssetFingerprint(config.assets);
-                if(config.portable && !replayData)replayData=storyReplayDataFingerprint(config.assets);
-                const auto report=files->write(job,*assets,replayData);std::lock_guard<std::mutex> lock(mutex);status.warning.clear();if(!report.empty())status.lastReport=report;
+                if((config.portable||config.nativeRecovery) && !replayData)replayData=storyReplayDataFingerprint(config.assets);
+                const auto report=files->write(job,*assets,job.recovery||config.portable?replayData:std::nullopt);
+                std::lock_guard<std::mutex> lock(mutex);status.warning.clear();if(!report.empty())status.lastReport=report;
             }catch(const std::exception& e){warning(e);}
             {std::lock_guard<std::mutex> lock(mutex);status.busy=false;if(queue.empty())idle.notify_all();}
         }
@@ -212,13 +230,22 @@ struct StoryCapture::Impl {
 StoryCapture::StoryCapture(StoryCaptureConfig c):impl_(std::make_unique<Impl>(std::move(c))){}
 StoryCapture::~StoryCapture()=default;
 void StoryCapture::startSession(const FieldStoryRuntime& s,const StoryJournal& j,std::uint32_t seed){
-    try{impl_->seed=seed;impl_->rolledAt=s.frame;impl_->safe.reset();impl_->attempted.reset();impl_->lastStop.clear();
+    try{startNativeSession();impl_->replayable=true;impl_->seed=seed;impl_->rolledAt=s.frame;
         if(!s.retainedBoundary&&!s.pendingService)impl_->safe=mark(s,j,seed,impl_->config.layout);
     }catch(const std::exception& e){impl_->warning(e);}
 }
+void StoryCapture::startNativeSession(){
+    impl_->replayable=false;impl_->safe.reset();impl_->attempted.reset();impl_->lastStop.clear();
+}
 void StoryCapture::attempting(const StoryInput& a){try{impl_->attempted=a;}catch(const std::exception& e){impl_->warning(e);}}
 void StoryCapture::succeeded(const FieldStoryRuntime& s,const StoryJournal& j){
-    try{if(s.retainedBoundary||s.pendingService)return;impl_->safe=mark(s,j,impl_->seed,impl_->config.layout);impl_->attempted.reset();
+    try{if(s.retainedBoundary||s.pendingService)return;impl_->attempted.reset();
+        if(impl_->config.nativeRecovery&&nativeMapEntryReady(s)){
+            const auto now=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+            Job job;job.recovery=true;job.native=captureNativeMapEntry(s,std::uint64_t(now));impl_->push(std::move(job));
+        }
+        if(!impl_->replayable)return;
+        impl_->safe=mark(s,j,impl_->seed,impl_->config.layout);
         if(s.frame-impl_->rolledAt>=impl_->config.interval){Job job;job.location=impl_->safe->checkpoint;job.current=prefix(*impl_->safe,j);impl_->push(std::move(job));impl_->rolledAt=s.frame;}
     }catch(const std::exception& e){impl_->warning(e);}
 }
@@ -228,9 +255,23 @@ void StoryCapture::stopped(const FieldStoryRuntime& s,const StoryJournal& j,cons
         const std::string truncated="\n[Automatic diagnostic truncated at64KiB]\n";
         job.diagnostic=diagnostic.size()>diagnosticLimit?diagnostic.substr(0,diagnosticLimit-truncated.size())+truncated:diagnostic;
         if(impl_->safe)job.before=prefix(*impl_->safe,j);
-        if(kind==StoryStopKind::runtime&&!s.pendingService&&s.retainedBoundary&&*s.retainedBoundary==reason&&reason.size()<=2048){job.current=job.location;job.current->journal=j;job.current->boundary=reason;}
+        if(impl_->replayable&&kind==StoryStopKind::runtime&&!s.pendingService&&s.retainedBoundary&&*s.retainedBoundary==reason&&reason.size()<=2048){job.current=job.location;job.current->journal=j;job.current->boundary=reason;}
         impl_->push(std::move(job));impl_->lastStop=key.str();
     }catch(const std::exception& e){impl_->warning(e);}
+}
+std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem::path& directory,std::uint64_t data) {
+    std::optional<std::filesystem::path> latest;std::uint64_t newest=0;
+    for(unsigned i=1;i<=2;++i) {
+        const auto base=slotName("recovery",i);const auto path=directory/(base+".ffsave");
+        std::ifstream metadata(directory/(base+".meta"));
+        std::string tag,kind;std::uint64_t id=0;int complete=0;
+        if(!(metadata>>tag>>kind>>id>>complete)||tag!=magic||kind!="recovery"||complete!=1||id<=newest)continue;
+        try {
+            const auto s=readNativeSave(path);
+            if(s.mapEntry&&s.gameData==data){latest=path;newest=id;}
+        }catch(const std::exception&){}
+    }
+    return latest;
 }
 StoryCaptureStatus StoryCapture::status()const{std::lock_guard<std::mutex> lock(impl_->mutex);return impl_->status;}
 void StoryCapture::flush(){std::unique_lock<std::mutex> lock(impl_->mutex);impl_->idle.wait(lock,[this]{return impl_->queue.empty()&&!impl_->status.busy;});}

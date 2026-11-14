@@ -8,6 +8,7 @@ struct StoryCaptureConfig {
     std::optional<std::uint64_t> knownAssets;
     unsigned interval=900,recentSlots=3,stopSlots=5;
     bool portable=false;
+    bool nativeRecovery=false;
 };
 struct StoryCaptureStatus {
     std::string warning;
@@ -27,6 +28,7 @@ public:
     StoryCapture(const StoryCapture&)=delete;
     StoryCapture& operator=(const StoryCapture&)=delete;
     void startSession(const FieldStoryRuntime&,const StoryJournal&,std::uint32_t seed);
+    void startNativeSession();
     void attempting(const StoryInput&);
     void succeeded(const FieldStoryRuntime&,const StoryJournal&);
     void stopped(const FieldStoryRuntime&,const StoryJournal&,const std::string& reason,
@@ -34,4 +36,6 @@ public:
     StoryCaptureStatus status()const;
     void flush(); // Tests/shutdown only; live input never waits for disk I/O.
 };
+// Only completed recovery bundles are offered by the launcher.
+std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem::path&,std::uint64_t gameData);
 }

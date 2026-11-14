@@ -83,7 +83,7 @@ const ImagePixels* texture(const FieldStoryRuntime& s,int slot) {
     if(slot>=111 && slot<127) {const auto& v=s.resources.resourceImages().at(std::size_t(slot-111));return v.asset?&v.asset->pixels:nullptr;}
     throw Unsupported("Live field animation has an unsupported texture owner");
 }
-struct FieldBillboard {double x=0,y=0,scale=1;};
+struct FieldBillboard {double x=0,y=0,scaleX=1,scaleY=1;};
 bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationBinding& b,int x,int y,unsigned opacity=255,
                const FieldBillboard* billboard=nullptr) {
     if(!b.data || opacity==0) return false;
@@ -106,11 +106,12 @@ bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationB
                 drawn|=rect.width>0 && rect.height>0;
             } else {
                 if(!rect.width||!rect.height||!image->width||!image->height)continue;
-                const double scale=billboard->scale,left=billboard->x+part.x*scale,top=billboard->y+part.y*scale;
-                const int x0=std::max(0,int(std::ceil(left-0.5))),x1=std::min(dst.width,int(std::ceil(left+rect.width*scale-0.5)));
-                const int y0=std::max(0,int(std::ceil(top-0.5))),y1=std::min(dst.height,int(std::ceil(top+rect.height*scale-0.5)));
+                const double sxScale=billboard->scaleX,syScale=billboard->scaleY;
+                const double left=billboard->x+part.x*sxScale,top=billboard->y+part.y*syScale;
+                const int x0=std::max(0,int(std::ceil(left-0.5))),x1=std::min(dst.width,int(std::ceil(left+rect.width*sxScale-0.5)));
+                const int y0=std::max(0,int(std::ceil(top-0.5))),y1=std::min(dst.height,int(std::ceil(top+rect.height*syScale-0.5)));
                 for(int j=y0;j<y1;++j)for(int i=x0;i<x1;++i) {
-                    const int u=int((i+0.5-left)/scale),v=int((j+0.5-top)/scale);
+                    const int u=int((i+0.5-left)/sxScale),v=int((j+0.5-top)/syScale);
                     const int sx=std::clamp(int(rect.x)+((part.flip&1)?int(rect.width)-1-u:u),0,image->width-1);
                     const int sy=std::clamp(int(rect.y)+((part.flip&2)?int(rect.height)-1-v:v),0,image->height-1);
                     mixPixel(dst.rgba.data()+(std::size_t(j)*dst.width+i)*4,
@@ -165,13 +166,14 @@ void actor(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsign
         const auto opacity=unsigned(alpha*(1-fade));
         if(!opacity)continue;
         if((a[A::flags]&8)&&groundPoint[2]>=1&&groundPoint[2]<=camera->farDepth) {
-            const FieldBillboard shadow{groundPoint[0]-area.x,groundPoint[1]-area.y,camera->distance/groundPoint[2]};
+            const double scale=camera->distance/groundPoint[2];
+            const FieldBillboard shadow{groundPoint[0]-area.x,groundPoint[1]-area.y,scale,scale};
             animation(out.pixels,s,s.shadows[slot],0,0,opacity/2,&shadow);
         }
         const auto point=camera->project(dx+area.x,dy+area.y+a[A::offsetY],-a[A::z]);
         if(point[2]<1||point[2]>camera->farDepth)continue;
-        const double scale=(a[A::flags]&0x20)?camera->scale:1.0;
-        const FieldBillboard body{point[0]-area.x,point[1]-area.y,scale*camera->distance/point[2]};
+        const double scale=((a[A::flags]&0x20)?camera->scale:1.0)*camera->distance/point[2];
+        const FieldBillboard body{point[0]-area.x,point[1]-area.y,scale,scale};
         drawn|=animation(out.pixels,s,s.characterAnimations[slot],0,0,opacity,&body);
     }
     if(drawn)out.actors.push_back(slot);
@@ -270,6 +272,21 @@ void far(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,FieldRen
         ++out.farBindings;
     }
 }
+void background(FieldStoryImage& out,const FieldStoryRuntime& s,FieldRenderArea area) {
+    if(!s.map.images.backgroundAnimationEnabled)return;
+    if(!s.background || !s.background->data)throw Unsupported("Live field background has no owned animation");
+    const auto& bg=s.work.background;
+    const int w=bg[4],h=bg[5],x=320+bg[6],y=192+bg[7];
+    const int firstRow=(y+area.y-192-h)/h,lastRow=(y+area.y+area.height-192+h)/h;
+    const int firstColumn=(x+area.x-320-w)/w,lastColumn=(x+area.x+area.width-320+w)/w;
+    for(int row=firstRow;row<lastRow;++row)
+        for(int column=firstColumn;column<=lastColumn;++column) {
+            // The 2D DrawBGLayerAnime instance scales each axis by
+            // (extent + 1) / extent to overlap neighboring copies.
+            const FieldBillboard copy{double(column*w-bg[6]-area.x),double(row*h-bg[7]-area.y),double(w+1)/w,double(h+1)/h};
+            animation(out.pixels,s,*s.background,0,0,255,&copy);
+        }
+}
 void overlay(ImagePixels& dst,std::uint32_t rgba,unsigned alpha) {
     alpha=std::min(alpha,255U);
     for(std::size_t i=0;i<dst.rgba.size();i+=4) for(unsigned k=0;k<3;++k)
@@ -296,7 +313,7 @@ static FieldStoryImage renderFieldMap(const FieldStoryRuntime& s,const Bytes& c,
     }
     if(s.map.layers.size()!=s.scroll.size()) throw Unsupported("Live field drawing has mismatched map/scroll owners");
     far(out,s,c,area);
-    if(s.background && s.background->data) throw Unsupported("Live field background animation drawing is not connected");
+    background(out,s,area);
     enum class Kind {effect,layer,character};
     struct Entry {int key;unsigned index;Kind kind;};std::vector<Entry> entries;
     for(int id:s.effectPlayer.runtime->active) {

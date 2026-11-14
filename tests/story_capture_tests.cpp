@@ -1,4 +1,6 @@
 #include "story_capture.h"
+#include "native_save.h"
+#include "field_story_render.h"
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -85,6 +87,35 @@ int main(int argc,char** argv){try{
         FieldStoryRuntime custom(root,42);configure(custom);StoryJournal inputs;auto cfg=config("custom-seed");StoryCapture capture(cfg);capture.startSession(custom,inputs,42);
         StoryInput a;capture.attempting(a);inputs.append(a);applyStoryInput(custom,a);capture.succeeded(custom,inputs);capture.flush();const auto cp=readStoryCheckpoint(cfg.directory/"recent-01.ffs");
         check(cp.seed==42&&storyStateFingerprint(*restore(cp))==cp.state,"Automatic capture must preserve nondefault RNG seed");
+    }
+    {
+        FieldStoryRuntime live(root);live.setFieldTextLayout([](const auto& t){return int(t.size())*10;});
+        auto cfg=config("native-map-entry");cfg.nativeRecovery=true;
+        StoryCapture capture(cfg);capture.startNativeSession();
+        // Isolate the original post-Watchbeast request from Map 2010's battle.
+        // The ordinary post-victory story uses this same Map 2011 entry.
+        live.banks.setFlag(0,5,true);live.banks.setVariable(0,90,17);
+        live.scene.eventMode->next=0x10000;
+        live.scene.mapChange->load=std::array<int,6>{2011,0,1,1,0,0};
+        capture.succeeded(live,{});capture.flush();
+        const auto data=storyReplayDataFingerprint(root);
+        const auto path=latestNativeRecovery(cfg.directory,data);
+        check(path.has_value()&&!latestNativeRecovery(cfg.directory,data^1),"Recovery is selected only for matching data");
+        const auto saved=readNativeSave(*path);
+        check(saved.mapEntry&&saved.mapEntry->request==*live.scene.mapChange->load,"Recovery stores the pending destination");
+        auto loaded=loadNativeSave(saved,root,[](auto& s){s.setFieldTextLayout([](const auto& t){return int(t.size())*10;});},data);
+        check(live.tick().outcome==FieldOutcome::transition&&loaded->mapId==2011&&live.mapId==2011,"Both transitions load Map 2011");
+        check(nativeRuntimeFingerprint(*loaded)==nativeRuntimeFingerprint(live)&&loaded->mapGeneration==live.mapGeneration&&
+            loaded->banks.flag(0,5)&&loaded->banks.variable(0,90)==17,"Native recovery preserved location, RNG, banks and persistent owners");
+        const auto constants=Bytes::load(root/"field_constant.dat");
+        const auto image=renderFieldStory(*loaded,constants);
+        check(!image.layers.empty()&&loaded->background->clock.sequence==0&&loaded->background->data&&
+            image.pixels.rgba==renderFieldStory(live,constants).pixels.rgba,"Map 2011 draws its background identically after recovery");
+        capture.stopped(*loaded,{},"native session diagnostic",StoryStopKind::display,"test");
+        capture.flush();
+        check(read(cfg.directory/"stop-history.log").find("native session diagnostic")!=std::string::npos&&
+            !std::filesystem::exists(cfg.directory/"stop-01-before.ffs"),"Native stops retain a log without a bogus journal");
+        check(latestNativeRecovery(cfg.directory,data)==path,"The stop leaves its recovery available");
     }
     std::cout<<"CAPTURE: bounded rolling/stops;deduplicated paints;restart;exclusive writer;64KiB diagnostics;unmarked/asset directory protection;read-only failures;exact109 menu replay;actual completed Poison damage/prefix replay;archived115 failure retained;custom seed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

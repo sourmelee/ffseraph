@@ -31,6 +31,24 @@ struct NativeSaveAccess {
     static const PortableMt19937& random(const FieldStoryRuntime& r){return r.random_;}
     static PortableMt19937& random(FieldStoryRuntime& r){return r.random_;}
     static void battleRandomUsed(BattleRandom& r,std::uint64_t used){r.used_=std::size_t(used);}
+    static void captureMapEntry(const FieldStoryRuntime& r,NativeMapEntry& entry) {
+        entry.request=*r.scene.mapChange->load;entry.generation=r.mapGeneration;
+        entry.flags0=r.banks.flags0_;entry.vars0=r.banks.vars0_;
+        entry.appearanceObservers=r.appearanceObservers;
+        entry.battleResultFlags=r.battle.at(0x7dec)&0x600U; // GetReference(0x10, 3).
+        entry.musicBank=r.musicClock.bank;entry.musicId=r.musicClock.id;
+        entry.musicStarted=r.musicClock.started;entry.musicStoppedAt=r.musicClock.stoppedAt;
+    }
+    static void applyMapEntry(FieldStoryRuntime& r,const NativeMapEntry& entry) {
+        r.banks.flags0_=entry.flags0;r.banks.vars0_=entry.vars0;
+        r.mapGeneration=entry.generation;
+        r.appearanceObservers=entry.appearanceObservers;
+        r.battle.at(0x7dec)=entry.battleResultFlags;
+        r.musicClock.bank=entry.musicBank;r.musicClock.id=entry.musicId;
+        r.musicClock.started=entry.musicStarted;r.musicClock.stoppedAt=entry.musicStoppedAt;
+        if(r.musicClock.playing(r.assetsRoot(),r.frame))r.scene.soundReservation=FieldSoundReservation{entry.musicId,entry.musicBank};
+        *r.scene.eventMode={0x20000,0x10000};r.scene.mapChange->load=entry.request;
+    }
     static bool mapExists(const FieldStoryRuntime& r,int id) {
         return id>=r.constants_.sbe16(0x89)&&id<=r.constants_.sbe16(0x8b)&&
             std::any_of(r.index_.begin(),r.index_.end(),[&](const MapPackEntry& e){return e.mapId==id;});
@@ -58,6 +76,7 @@ constexpr std::size_t headerSize=32,maxFile=4*1024*1024;
 constexpr std::uint32_t requiredChunk=1;
 constexpr std::array<const char*,11> chunkOrder{"META","BANK","BAGS","GILS","PRTY","MEMB","NAME","PERS","WRLD","RAND","PROF"};
 constexpr char mapNameChunk[]="MPNM";
+constexpr char mapEntryChunk[]="MOVE";
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 struct Fnv {
     std::uint64_t value=14695981039346656037ULL;
@@ -157,6 +176,18 @@ void decodeChunk(NativeSaveState& s,const std::string& id,In in) {
         s.randomIndex=in.u32();require(s.randomIndex<=PortableMt19937::stateSize,"Save random state is invalid");in.words(s.random);s.randomDraws=in.u32();s.battleRandomUsed=in.u64();
     } else if(id==mapNameChunk) {
         const auto name=in.i32();require(name>=-32768&&name<=32767,"Save map name id is invalid");s.mapNameId=name;
+    } else if(id==mapEntryChunk) {
+        auto& entry=s.mapEntry.emplace();
+        in.words(entry.request);entry.generation=in.u32();in.words(entry.flags0);in.words(entry.vars0);
+        entry.appearanceObservers=in.u32();entry.battleResultFlags=in.u32();
+        entry.musicBank=in.i32();entry.musicId=in.i32();entry.musicStarted=in.u32();
+        const auto hasStop=in.u8();const auto stop=in.u32();if(hasStop)entry.musicStoppedAt=stop;
+        const auto& a=entry.request;
+        require(a[0]>=0&&a[0]<=9999&&a[1]>=-1&&a[1]<16&&a[2]>=0&&a[2]<1024&&
+            a[3]>=0&&a[3]<1024&&a[4]>=0&&a[4]<8&&a[5]==0&&entry.generation>0&&entry.generation<=s.frames+std::uint64_t(1),
+            "Recovery map entry is invalid");
+        require(!(entry.battleResultFlags&~0x600U)&&hasStop<=1&&entry.musicBank>=0&&entry.musicBank<=1&&entry.musicId>=0&&entry.musicId<=32767&&
+            entry.musicStarted<=s.frames,"Recovery music clock is invalid");
     } else if(id=="PROF") {
         const auto a=in.u8(),b=in.u8(),c=in.u8();in.u8();require(flagValue(a)&&flagValue(b)&&flagValue(c),"Save profile is invalid");
         s.legacyFrequencyWaits=a;s.legacyRelativeWaits=b;s.legacyTeleport=c;
@@ -179,7 +210,7 @@ Parsed parse(const std::vector<std::uint8_t>& file) {
         body.need(12);std::array<char,4> raw{};for(auto& c:raw)c=char(body.u8());const auto flags=body.u32(),bytes=body.u32();
         body.need(bytes);const std::string id(raw.begin(),raw.end());require(seen.insert(id).second,"Save repeats a chunk");
         In data(body.p+body.at,bytes);
-        if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk)out.known.emplace_back(id,data);
+        if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk)out.known.emplace_back(id,data);
         else {
             require(!(flags&requiredChunk),"This save needs a newer FFSeraph (unknown required data)");
             out.unknown.push_back({raw,flags,{body.p+body.at,body.p+body.at+bytes}});
@@ -250,13 +281,35 @@ NativeSaveState captureNativeSave(const FieldStoryRuntime& r,NativeSaveKind kind
     s.mapNameId=r.work.mapNameId;
     return s;
 }
+bool nativeMapEntryReady(const FieldStoryRuntime& r) {
+    if(r.retainedBoundary||r.pendingService||!r.scene.eventMode||!r.scene.mapChange||!r.scene.mapChange->load||
+        r.battleGame.current!=3||r.battleGame.requestFlag||r.fieldSceneReleased||r.fieldMenu.active()||r.fieldShop||
+        r.menuHostAction!=FieldMenuHostAction::none||r.mapId<0||r.banks.story.value_or(-1)!=0)return false;
+    const auto& mode=*r.scene.eventMode;
+    return (mode.current>>16)==2&&mode.next==0x10000&&r.scene.mapChange->load->at(5)==0;
+}
+NativeSaveState captureNativeMapEntry(const FieldStoryRuntime& r,std::uint64_t savedAt) {
+    require(nativeMapEntryReady(r),"Recovery requires a completed field tick with a pending fresh map entry.");
+    auto s=capture(r);s.engine=checkpointRuntime;s.savedAt=savedAt;
+    s.mapNameId=r.work.mapNameId;
+    NativeSaveAccess::captureMapEntry(r,s.mapEntry.emplace());
+    return s;
+}
 std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
     Out body;unsigned count=0;
     for(const char* id:chunkOrder){chunk(body,id,encodeChunk(s,id));++count;}
     if(s.mapNameId){Out name;name.i32(*s.mapNameId);chunk(body,mapNameChunk,name,0);++count;}
+    if(s.mapEntry){
+        const auto& entry=*s.mapEntry;Out move;
+        move.words(entry.request);move.u32(entry.generation);move.words(entry.flags0);move.words(entry.vars0);
+        move.u32(entry.appearanceObservers);move.u32(entry.battleResultFlags);
+        move.i32(entry.musicBank);move.i32(entry.musicId);move.u32(entry.musicStarted);
+        move.u8(entry.musicStoppedAt.has_value());move.u32(entry.musicStoppedAt.value_or(0));
+        chunk(body,mapEntryChunk,move);++count;
+    }
     for(const auto& e:s.extensions) {
         const std::string id(e.id.begin(),e.id.end());
-        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=mapNameChunk,"Extension repeats a known chunk");
+        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=mapNameChunk&&id!=mapEntryChunk,"Extension repeats a known chunk");
         require(!(e.flags&requiredChunk),"Unknown required chunks cannot be written");
         for(char c:e.id)body.u8(std::uint8_t(c));body.u32(e.flags);body.u32(std::uint32_t(e.data.size()));body.b.insert(body.b.end(),e.data.begin(),e.data.end());++count;
     }
@@ -342,6 +395,14 @@ std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const
         const auto& p=r->actors->at(0);c.layer=p[A::layer];c.x=p[A::x];c.y=p[A::y];c.direction=p[A::moveDirection];c.facing=p[A::facing];c.map=r->mapId;return c;}()),
         "Save could not be applied consistently.");
     NativeSaveAccess::initFieldScene(*r);
+    if(s.mapEntry) {
+        const auto& entry=*s.mapEntry;
+        require(NativeSaveAccess::mapExists(*r,entry.request[0]),"Recovery destination is not in the game data.");
+        NativeSaveAccess::applyMapEntry(*r,entry);
+        require(r->tick().outcome==FieldOutcome::transition&&r->mapId==entry.request[0]&&
+            r->mapGeneration==entry.generation+1,"Recovery failed to complete its map transition.");
+        return r;
+    }
     r->enterLoadedGame({s.map,s.layer,s.x,s.y,s.direction,0});
     // init_load: the saved map at the saved spot, with every persistent owner intact.
     const auto& player=r->actors->at(0);

@@ -79,6 +79,7 @@ std::optional<BattleHudAssets> battleHudAssets;
 std::uint32_t storySeed=0x53455241;
 std::filesystem::path saveDirectory;
 std::filesystem::path testDiagnosticDirectory;
+std::filesystem::path recoveryDirectory;
 std::filesystem::path legacyTestCheckpoint,testCheckpoint,debugTestCheckpoint;
 std::optional<std::uint64_t> assetFingerprint,replayDataFingerprint;
 std::unique_ptr<StoryReplay> replay;
@@ -91,12 +92,13 @@ int loadingRow=0;
 // Load States (*.ffs replay checkpoints) are F5 / F6, the pause menu and the
 // title's Load State.
 bool replayStates=false;
-// A session started from a native save has no complete input journal, so it
-// cannot write Replay States or automatic stop captures.
+// A session started from a native save can capture map-entry recovery and
+// diagnostics, but has no complete journal for .ffs replay states.
 bool nativeSession=false;
 std::optional<std::filesystem::path> pendingNativeLoad;
 void handleSystemMenuRequest();
 void refreshQuickSave();
+void refreshRecovery();
 void setHostSoundtrack(Soundtrack);
 std::uint64_t checkedAssets();
 std::uint64_t checkedReplayData();
@@ -183,9 +185,10 @@ void startAudio(bool restore=false) {
     }catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';}
 }
 FieldDispatch recordedInput(const StoryInput& input) {
-    if(automaticCapture&&!nativeSession)automaticCapture->attempting(input);
-    journal.append(input);const auto result=applyStoryInput(*story,input);
-    if(automaticCapture&&!nativeSession&&!result.service)automaticCapture->succeeded(*story,journal);
+    if(automaticCapture)automaticCapture->attempting(input);
+    if(!nativeSession)journal.append(input);
+    const auto result=applyStoryInput(*story,input);
+    if(automaticCapture&&!result.service)automaticCapture->succeeded(*story,journal);
     return result;
 }
 void setHostSoundtrack(Soundtrack value){
@@ -206,7 +209,7 @@ bool showTitleAfterDefeat() {
     heldKeys.fill(false);paused=false;audioOptionsOpen=false;stopped.clear();
     battleArtAssets.reset();battleArtError.clear();
     front.hasGame=false;front.open(FrontPage::title);frontNotice.clear();
-    refreshSlots();refreshQuickSave();
+    refreshSlots();refreshQuickSave();refreshRecovery();
     return true;
 }
 bool battleStop() {return story->battleGame.current==4 && !stopped.empty();}
@@ -226,6 +229,10 @@ void writeStopReport(std::ostream& out) {
     if(!story)return;
     out<<previewTitle<<"\nframe="<<story->frame<<" map="<<story->mapId<<" generation="<<story->mapGeneration
        <<" game_mode="<<story->battleGame.current<<"\n"<<stopped<<'\n';
+    if(story->scene.mapChange&&story->scene.mapChange->load) {
+        const auto& target=*story->scene.mapChange->load;
+        out<<"Pending map="<<target[0]<<" layer="<<target[1]<<" x="<<target[2]<<" y="<<target[3]<<" reload="<<target[5]<<'\n';
+    }
     out<<"Audio enabled="<<audioEnabled<<" available="<<bool(audio)<<" muted="<<audioMuted<<" volume="<<audioVolume<<" error="<<audioError<<'\n';
     out<<"Soundtrack="<<(effectiveSoundtrack()==Soundtrack::chiptune?"chiptune":"original")<<" loading="<<(audio && audio->loading())<<" settings_error="<<settingsError<<'\n';
     if(audio) {
@@ -310,7 +317,7 @@ void retainStopReport(StoryStopKind fallback=StoryStopKind::host) {
         std::ostringstream report;writeStopReport(report);const auto text=report.str();
         wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);
         if(length && length<32768){std::ofstream out((testDiagnosticDirectory.empty()?std::filesystem::path(executable).parent_path():testDiagnosticDirectory)/"opening-preview-last-stop.txt");out<<text;}
-        if(automaticCapture&&!nativeSession){const auto kind=story->pendingService?StoryStopKind::pendingService:
+        if(automaticCapture){const auto kind=story->pendingService?StoryStopKind::pendingService:
             story->retainedBoundary && *story->retainedBoundary==stopped?StoryStopKind::runtime:fallback;
             automaticCapture->stopped(*story,journal,stopped,kind,text);}
     }catch(const std::exception& e){std::cerr<<"Stop report: "<<e.what()<<'\n';}
@@ -428,11 +435,18 @@ void refreshQuickSave(){
 }
 std::uint64_t checkedAssets(){if(!assetFingerprint)assetFingerprint=storyAssetFingerprint(root);return *assetFingerprint;}
 std::uint64_t checkedReplayData(){if(!replayDataFingerprint)replayDataFingerprint=storyReplayDataFingerprint(root);return *replayDataFingerprint;}
+void refreshRecovery() {
+    front.hasRecovery=false;
+    if(recoveryDirectory.empty())return;
+    const bool exists=std::filesystem::exists(recoveryDirectory/"recovery-01.meta")||std::filesystem::exists(recoveryDirectory/"recovery-02.meta");
+    if(exists)front.hasRecovery=latestNativeRecovery(recoveryDirectory,checkedReplayData()).has_value();
+}
 void openMenu(FrontPage page) {
     if(page==FrontPage::options){front.optionsParent=front.back;front.optionsRow=front.row;}
     front.back=front.playing()?FrontPage::pause:front.page;
     front.open(page);frontNotice.clear();heldKeys.fill(false);audioOptionsOpen=false;
     if(page==FrontPage::load || page==FrontPage::save)refreshSlots();
+    if(page==FrontPage::pause||page==FrontPage::title)refreshRecovery();
     updateAudioPause();
 }
 void returnFromMenu() {
@@ -458,6 +472,11 @@ void saveNativeSlot(int slot) {
 }
 void beginNativeLoad(const std::filesystem::path& path,FrontPage returnPage,int row) {
     pendingNativeLoad=path;loadingReturn=returnPage;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
+}
+void beginRecovery(FrontPage page,int row) {
+    const auto path=latestNativeRecovery(recoveryDirectory,checkedReplayData());
+    if(!path){frontNotice="No completed field recovery is available.";return;}
+    beginNativeLoad(*path,page,row);
 }
 void saveSlot(int slot) {
     if(!replayStates){saveNativeSlot(slot);return;}
@@ -496,6 +515,7 @@ void activateMenu(HWND window) {
                 replay=std::make_unique<StoryReplay>(readStoryCheckpoint(quickSavePath()),checkedAssets(),layoutFingerprint(),root,configureStory,checkedReplayData());
                 loadingReturn=FrontPage::title;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
             }
+            else if(front.hasRecovery&&row==front.rows()-3)beginRecovery(page,row);
             else if(row==front.rows()-2){replayStates=true;openMenu(FrontPage::load);}
             else if(window)DestroyWindow(window);
         }else if(page==FrontPage::pause) {
@@ -503,7 +523,8 @@ void activateMenu(HWND window) {
             else if(row==1){replayStates=true;openMenu(FrontPage::save);}
             else if(row==2){replayStates=true;openMenu(FrontPage::load);}
             else if(row==3)openMenu(FrontPage::options);
-            else if(row==4){front.open(FrontPage::title);frontNotice="Use Resume to return. Save your progress before closing.";updateAudioPause();}
+            else if(row==4){front.open(FrontPage::title);refreshRecovery();frontNotice="Use Resume to return. Save your progress before closing.";updateAudioPause();}
+            else if(row==5&&front.hasRecovery)beginRecovery(page,row);
             else if(window)DestroyWindow(window);
         }else if(page==FrontPage::load || page==FrontPage::save) {
             if(row==totalSaveSlots){returnFromMenu();return;}
@@ -538,6 +559,7 @@ void pumpLoad() {
             auto candidate=loadNativeSave(readNativeSave(path),root,configureStory,checkedReplayData());
             audio.reset();story=std::move(candidate);scene=&story->scene;
             journal.clear();stopped.clear();frame=story->frame;paused=false;nativeSession=true;
+            if(automaticCapture)automaticCapture->startNativeSession();
             heldKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;prepareBattleArt();
             front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio(true);updateAudioPause();
         }catch(const std::exception& e){front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
@@ -556,8 +578,8 @@ void pumpLoad() {
         front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio(true);updateAudioPause();if(!stopped.empty())retainStopReport();
     }catch(const std::exception& e){replay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
 }
-// Seven title rows (Resume, Continue Quick Save and Load State) close up to stay above the notice line.
-int frontRowStep(){return front.page==FrontPage::display?29:front.page==FrontPage::options||front.rows()>6?56:66;}
+// The title can show both recovery and Quick Save alongside the current game.
+int frontRowStep(){return front.page==FrontPage::display?29:front.rows()>7?49:front.page==FrontPage::options||front.rows()>6?56:66;}
 int frontRowTop(){return front.page==FrontPage::display?92:180;}
 // Display options (also F7, F8, F11 and the [ ] \\ hotkeys during play). Every
 // change applies immediately and is saved to preview-display.cfg.
@@ -602,8 +624,8 @@ std::vector<std::wstring> displayLabels() {
 }
 std::vector<std::wstring> menuLabels() {
     switch(front.page) {
-    case FrontPage::title:{std::vector<std::wstring> labels{L"New Game",L"Load Game",L"Options"};if(front.hasGame)labels.push_back(L"Resume");if(front.hasQuickSave)labels.push_back(quickSaveValid?L"Continue Quick Save":L"Quick Save unavailable");labels.push_back(L"Load State");labels.push_back(L"Quit");return labels;}
-    case FrontPage::pause:return {L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen",L"Quit"};
+    case FrontPage::title:{std::vector<std::wstring> labels{L"New Game",L"Load Game",L"Options"};if(front.hasGame)labels.push_back(L"Resume");if(front.hasQuickSave)labels.push_back(quickSaveValid?L"Continue Quick Save":L"Quick Save unavailable");if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Load State");labels.push_back(L"Quit");return labels;}
+    case FrontPage::pause:{std::vector<std::wstring> labels{L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen"};if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Quit");return labels;}
     case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display...",L"Back"};
     case FrontPage::display:return displayLabels();
     default:return {};
@@ -1138,7 +1160,7 @@ void drawAdaptiveGame(Gdiplus::Graphics& g,int w,int h,bool showingBattleArt) {
         }
         if(!presentationSceneOnly){GameLayers layers(presentationFrame,layout,presentationCache);drawGameUi(layers,showingBattleArt);}
     } catch(const std::exception& e) {
-        const bool changed=stopped!=e.what();stopped=e.what();paused=true;
+        const bool changed=stopped.empty();if(changed)stopped=e.what();paused=true;
         if(changed) {std::cerr<<stopped<<'\n';retainStopReport(StoryStopKind::display);}
     }
     presentFrame(g,presentationFrame);
@@ -1218,7 +1240,7 @@ void draw(HDC dc,int w,int h) {
     } catch(const std::exception& e) {
         // Complete this paint with its diagnostic, rather than leaving the last
         // successful frame's "running" footer visible after a drawing failure.
-        const bool changed=stopped!=e.what();stopped=e.what();paused=true;
+        const bool changed=stopped.empty();if(changed)stopped=e.what();paused=true;
         if(changed) {std::cerr<<stopped<<'\n';retainStopReport(StoryStopKind::display);}
     }
     }
@@ -1413,6 +1435,22 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     check(displayPreferences.expanded && !displayPreferences.debug && displayPreferences.fullscreen,"Display preferences did not persist independently");
     key(VK_F11);key(VK_F9);key(VK_F8);
     check(!story && front.page==FrontPage::title,"Interactive startup did not remain at title");
+    {
+        FieldStoryRuntime source(root);configureStory(source);
+        source.scene.eventMode->next=0x10000;
+        source.scene.mapChange->load=std::array<int,6>{2011,0,1,1,0,0};
+        StoryCaptureConfig cfg;cfg.directory=directory/"field-recovery";cfg.assets=root;cfg.nativeRecovery=true;
+        StoryCapture capture(cfg);capture.startNativeSession();capture.succeeded(source,{});capture.flush();
+        recoveryDirectory=cfg.directory;refreshRecovery();
+        check(front.hasRecovery,"Title recognizes a committed native recovery");
+        front.row=front.rows()-3;key(VK_RETURN);check(front.page==FrontPage::loading,"Title opens recovery directly");
+        tick();check(nativeSession&&front.playing()&&story&&story->mapId==2011&&story->frame==source.frame+1,
+            "Recovery loads its pending destination in one native step");
+        snapshot(directory/"field-recovery.png",960,736);
+        check(stopped.empty(),"Recovered Map 2011 drew successfully");
+        audio.reset();story.reset();scene=nullptr;nativeSession=false;
+        recoveryDirectory.clear();front={};refreshQuickSave();
+    }
     check(saveLocationName(1005)=="Crystal Temple 5F"&&saveLocationName(2014)=="Crystal Temple 2F"&&
         saveLocationName(1)=="World Map","Save labels use the retail map headers and the unnamed world-map fallback");
     check(saveLocationName(1005,170)=="Crystal Temple 2F"&&saveLocationName(1005,32767)=="Crystal Temple 5F",
@@ -1794,9 +1832,10 @@ int wmain(int argc,wchar_t** argv) {
         }
         if(!output && !frontendDirectory && !captureDirectory){wchar_t executable[32768];const auto n=GetModuleFileNameW(nullptr,executable,32768);
             if(n && n<32768)captureDirectory=std::filesystem::path(executable).parent_path()/"reports"/"automatic-stops";}
-        if(captureDirectory)try{StoryCaptureConfig config;config.directory=*captureDirectory;config.assets=root;config.layout=testCheckpoint.empty()?layoutFingerprint():readStoryCheckpoint(testCheckpoint).layout;config.interval=captureInterval;config.portable=true;
+        if(captureDirectory)try{StoryCaptureConfig config;config.directory=*captureDirectory;config.assets=root;config.layout=testCheckpoint.empty()?layoutFingerprint():readStoryCheckpoint(testCheckpoint).layout;config.interval=captureInterval;config.portable=true;config.nativeRecovery=true;
+            recoveryDirectory=*captureDirectory;
             automaticCapture=std::make_unique<StoryCapture>(std::move(config));}catch(const std::exception& e){std::cerr<<"Automatic capture: "<<e.what()<<'\n';}
-        if(output && frontSnapshot.empty())reset();else {front.open(FrontPage::title);refreshSlots();refreshQuickSave();}
+        if(output && frontSnapshot.empty())reset();else {front.open(FrontPage::title);refreshSlots();refreshQuickSave();refreshRecovery();}
         if(!testCheckpoint.empty()) {
             if(!output || !frontSnapshot.empty())throw std::runtime_error("Test checkpoint requires a gameplay snapshot");
             const auto c=readStoryCheckpoint(testCheckpoint);if(c.layout!=10 && c.layout!=layoutFingerprint())throw std::runtime_error("Snapshot checkpoint needs compatible desktop or fixed-width10 text layout");

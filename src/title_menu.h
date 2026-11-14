@@ -13,9 +13,10 @@ struct TitleMenu {
     int optionsRow=0;
     bool hasGame=false;
     bool hasQuickSave=false;
+    bool hasRecovery=false;
     int row=0,slot=0;
     int rows()const {
-        switch(page){case FrontPage::title:return (hasGame?6:5)+int(hasQuickSave);case FrontPage::pause:return 6; // title includes Load State
+        switch(page){case FrontPage::title:return (hasGame?6:5)+int(hasQuickSave)+int(hasRecovery);case FrontPage::pause:return 6+int(hasRecovery);
         case FrontPage::load:case FrontPage::save:return totalSaveSlots+1;
         case FrontPage::options:return 5; // Soundtrack, Volume, Sound, Display, Back
         case FrontPage::display:return 16;

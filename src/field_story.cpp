@@ -582,16 +582,28 @@ void FieldStoryRuntime::loadShadow() {
     if(player<0) throw Unsupported("Player shadow resource registry exhausted");
     bindAnimation(shadows[64],parent,{111+player},2);
 }
+std::vector<int> FieldStoryRuntime::bindFieldResourceImages(const BattleAnimation& parent,int palette) {
+    std::vector<int> textures;
+    for(const auto& ref:parent.imageReferences) {
+        const int image=resources.loadResourceImage(ref[1],palette);
+        if(image<0) throw Unsupported("Field backdrop resource image registry exhausted");
+        textures.push_back(111+image);
+    }
+    return textures;
+}
 void FieldStoryRuntime::loadFar(int entry,int palette) {
     auto parent=resourceParent(unsigned(entry));
     if(parent->sequences.size()>farAnimations.size()) throw Unsupported("Far animation exceeds original three controllers");
-    std::vector<int> textures;
-    for(const auto& ref:parent->imageReferences) {
-        const int image=resources.loadResourceImage(ref[1],palette);
-        if(image<0) throw Unsupported("Far resource image registry exhausted");textures.push_back(111+image);
-    }
+    const auto textures=bindFieldResourceImages(*parent,palette);
     for(unsigned i=0;i<parent->sequences.size();++i) bindAnimation(*farAnimations[i],parent,textures,int(i));
     const auto rect=animeRect(*parent);std::copy(rect.begin(),rect.end(),work.farWork.begin()+2);
+}
+void FieldStoryRuntime::loadBackground(int entry,int palette,int speedX,int speedY) {
+    auto parent=resourceParent(unsigned(entry));
+    const auto rect=animeRect(*parent);
+    if(rect[2]<=0||rect[3]<=0)throw Unsupported("Field background animation has an empty rectangle");
+    bindAnimation(*background,parent,bindFieldResourceImages(*parent,palette),0);
+    work.background={speedX,speedY,rect[0],rect[1],rect[2],rect[3],0,0};
 }
 void FieldStoryRuntime::bindCharacter(unsigned i) {
     const auto& a=actors->at(i);int entry=a[A::header40];if(entry>=int(characterData_.le32(0))) entry=1;
@@ -626,7 +638,10 @@ void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     for(int i=0;i<2;++i) resources.setChipImage(i,map.images.ids[std::size_t(i)],map.images.palettes[std::size_t(i)]);
     const auto at=map.start.afterSpawn;
     if(map.images.farEnabled) loadFar(mapBytes_.u8(at+5),mapBytes_.u8(at+6));
-    if(map.images.backgroundAnimationEnabled) throw Unsupported("Destination background animation binding is not implemented");
+    if(map.images.backgroundAnimationEnabled) {
+        mapBytes_.require(at,14);
+        loadBackground(mapBytes_.u8(at+8),mapBytes_.u8(at+9),mapBytes_.sbe16(at+10),mapBytes_.sbe16(at+12));
+    }
     scene.currentMapBgm=banks.map->values[4];
     if(!reload) {
     actors->resetForLoadMap(constants_);record("InitChara");
@@ -860,7 +875,13 @@ void FieldStoryRuntime::moveView() {
             {map.start.width,map.start.height},scroll.at(0).base,scroll.at(0).previousPresented);
     // A bound far animation remains the same controller allocated at InitFar.
     for(auto& far:farAnimations) if(far && far->data) far->clock.advance();
-    if(background && background->data) throw Unsupported("Live background animation scroll is not integrated");
+    if(background && background->data) {
+        auto& bg=work.background;
+        const int width=map.start.width*32,height=map.start.height*32;
+        bg[6]=(bg[6]+width-bg[0])%width;
+        bg[7]=(bg[7]+height-bg[1])%height;
+        background->clock.advance();
+    }
 }
 bool FieldStoryRuntime::canOpenFieldMenu()const {
     if(retainedBoundary || pendingService || battleGame.current!=3 || !actors || !loop || !scene.eventMode || fieldMenu.active() || fieldShop)return false;

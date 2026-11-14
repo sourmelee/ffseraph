@@ -1,5 +1,14 @@
 # FFSeraph next-session handoff
 
+## Map 2010 stop and field recovery in 0.1.226
+
+The reported draw failure at frame 203532 followed a failed transition into
+Map 2011. The retail BG animation now loads, advances and draws there.
+The Windows launcher preserves the original runtime error if drawing the
+stopped scene raises another error. The title and pause menus can resume
+directly from the latest compatible fresh-map transition. See the
+[verification report](reports/map2011-field-recovery-226.md).
+
 ## Save and field presentation follow-up
 
 - [x] Use localized map names throughout the save UI, with optional map-name

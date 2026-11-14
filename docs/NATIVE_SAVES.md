@@ -150,14 +150,30 @@ The party menu and the Prologue chapter gate can write native saves.
 | Party menu **Quick Save** | `quick-save.ffsave` (numbered slots untouched; returns to title) |
 | Title **Load Game** | native slots, metadata from `META` only |
 | Title **Continue Quick Save** | `quick-save.ffsave`, else a legacy `quick-save.ffs` replay |
+| **Resume Field Recovery** in the title or pause menu | latest compatible automatic map-entry checkpoint |
 | **F5**, pause **Save State** | save state (`slot-N.ffs`, `slot-4-normal.ffs`, Debug `slot-4.ffs`) |
 | **F6**, pause **Load State**, title **Load State** | load state (the same `.ffs` files) |
 
 Legacy `.ffs` files are read through `StoryReplay` exactly as before and are
 never renamed, rewritten or deleted. To convert one: load it with F6, then use
-the party-menu Save at a safe point. A game started from a native save has no
-complete input journal, so it cannot write Replay States or automatic stop
-captures (the frontend refuses with a message).
+the party-menu Save at a safe point. Native sessions write automatic stop
+diagnostics and direct field recovery. Writing a Replay State still requires
+a complete input journal.
+
+### Field recovery
+
+The automatic-stop directory rotates two recovery saves independently of the
+existing replay bundles and numbered saves. A recovery saves the last complete
+tick before a fresh field map load. The required `MOVE` chunk carries the
+destination, map generation, surviving scratch banks, field observer counter,
+battle result bits read by field events, and logical BGM clock. Loading rebuilds
+the map and runs its pending transition once, including the original map-local
+reset. The menu only offers completed recovery bundles with compatible game data.
+
+Recovery covers fresh map transitions. A stop within an in-progress battle or
+field event can fall back to the last captured transition. Exact mid-event and
+mid-battle state still needs the replay journal, where available. Audio restarts
+the current cue on recovery. The logical clock remains available to event waits.
 
 ## Verification (0.1.205, Linux g++ -O1 harness)
 

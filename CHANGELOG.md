@@ -55,6 +55,14 @@
   gameplay invariance). No checkpoint runtime/version bump: saves, Replay
   States and journals are unchanged.
 
+## 0.1.226 — Watchbeast aftermath and field recovery
+
+- Load and draw the animated field background when the Watchbeast aftermath
+  moves the party from Map 2010 into Map 2011.
+- Keep the original runtime error if painting a stopped scene also fails.
+- Capture direct recovery before a fresh field map load, including sessions
+  started from a native save. Resume it from the title or pause menu.
+
 ## 0.1.225 — Prologue chapter-end save
 
 - Map 9 waits for **Next chapter** or **Save**. The original save notice
