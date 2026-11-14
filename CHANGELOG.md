@@ -52,6 +52,13 @@
   gameplay invariance). No checkpoint runtime/version bump: saves, Replay
   States and journals are unchanged.
 
+## 0.1.225 — Prologue chapter-end save
+
+- Map 9 waits for **Next chapter** or **Save**. The original save notice
+  opens the numbered save scene, and loading that save returns to the gate.
+- Existing replay journals retain the earlier auto-advance along their
+  recorded prefix.
+
 ## 0.1.224 — Bomb's Self-Destruct on Map 2014
 
 - Bomb's retail Self-Destruct runs in the shared battle script interpreter,

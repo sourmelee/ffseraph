@@ -5,11 +5,11 @@
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.1.224";
+inline constexpr const char* checkpointRuntime="0.1.225";
 struct StoryInput {
     // Menu kinds retain their historical capabilities. New openings explicitly
     // record functional Items, Magic and Equipment, even in older journals.
-    enum class Kind {tick,name,restore,scroll,fieldMenu,fieldMenuItems,fieldMenuMagic,fieldMenuEquipment,debugProfileSolNacht,fieldMenuEquipmentAuto,debugDragoonLoadout,debugMemorandomLoadout,actorFrequencyWaitProfile,fieldMenuSystem,menuHostAcknowledgement,menuSoundtrack,fieldMenuFormation,fieldMenuAbility,fieldMenuJob,actorRelativeWaitProfile,fieldTeleportProfile,fieldMenuRest,battleEffectAnchorProfile};
+    enum class Kind {tick,name,restore,scroll,fieldMenu,fieldMenuItems,fieldMenuMagic,fieldMenuEquipment,debugProfileSolNacht,fieldMenuEquipmentAuto,debugDragoonLoadout,debugMemorandomLoadout,actorFrequencyWaitProfile,fieldMenuSystem,menuHostAcknowledgement,menuSoundtrack,fieldMenuFormation,fieldMenuAbility,fieldMenuJob,actorRelativeWaitProfile,fieldTeleportProfile,fieldMenuRest,battleEffectAnchorProfile,chapterGateProfile};
     Kind kind=Kind::tick;
     std::uint32_t keys=0;
     bool confirm=false;
@@ -58,6 +58,7 @@ class StoryReplay {
     bool legacyRelativeJournal_=false;
     bool legacyTeleportJournal_=false;
     bool legacyAnchorJournal_=false;
+    bool legacyChapterGateJournal_=false;
     bool systemMessageCompatibility_=false;
     bool weaponStatusCompatibility_=false;
     bool mapOverheadCompatibility_=false;

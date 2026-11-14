@@ -6,8 +6,9 @@
   metadata for newly written native saves.
 - [x] Draw the world-map minimap at the upper right using FFOracle's verified
   camera-relative crop, wrap, marker and visibility rules.
-- [ ] Restore the Map 9 Prologue-to-Chapter 1 Save / Next chapter gate and
-  verify loading a numbered save back into that gate.
+- [x] Restore the Map 9 Prologue-to-Chapter 1 Save / Next chapter gate.
+  Verified the archived campaign replay, native slot round trip and both
+  branches of continuing to Map 1500 in 0.1.225.
 - [ ] Add the experimental Android perspective view for compatible maps.
 - [ ] Verify grounded sprite shading on retail water and world-map forest
   tiles, including transitions between dry ground and flagged tiles.

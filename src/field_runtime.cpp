@@ -857,14 +857,23 @@ void FieldMachine::applyConnectService(FieldConnect& connect,FieldEventMode& mod
     connect={0,1,service_->arguments.at(0),service_->arguments.at(1)};
     connectWait_=true;mode.next=0x50000;mode.nextParameter=0;++stack_.back().block;service_.reset();
 }
-bool fieldMoveConnect(FieldConnect& c) {
+bool fieldMoveConnect(FieldConnect& c,std::optional<std::uint32_t> pressed) {
     c.current=c.next; // UpdateConnectMode
     switch(c.current) {
     case 1:c.next=2;return true;   // MoveConnectCertify state 1 builds the menu.
-    case 2:c.next=0xb;return true; // Menu item 0 with IsPaymentItemEnable (substituted, see header).
+    case 2:
+        if(!pressed){c.next=0xb;return true;}
+        if(*pressed&0xa0000U)c.selection=1-c.selection;
+        if(*pressed&0x100000U)c.next=c.selection?7:0xb;
+        return true;
+    case 7:
+        if(!pressed)break;
+        if(*pressed&0x100000U)c.next=2;
+        return true; // The host starts its numbered save scene when the notice closes.
     case 10:case 0xb:return false;
-    default:throw Unsupported("Connect certify state requires its native owner");
+    default:break;
     }
+    throw Unsupported("Connect certify state requires its native owner");
 }
 void FieldMachine::applyShopService(const std::function<void(FieldShopDefinition)>& prepare,FieldEventMode& mode) {
     if(!service_||service_->opcode!=0x4f||!service_->shop)throw std::runtime_error("No shop request to service");

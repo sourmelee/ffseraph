@@ -985,6 +985,23 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
     }
     // Original DrawFade: after sentences, before dialogue.
     for(const auto rgba:fieldFadeLayers(scene->fade,fieldConstants))layers.fullscreen(presentationColor(rgba));
+    if(story->chapterGateVisible()) {
+        const auto& gate=*scene->connect;
+        const auto next=story->fieldSystemMessage(0x215),save=story->fieldSystemMessage(0x216);
+        const int width=std::max({80,measure(next)+48,measure(save)+48}),x=std::max(8,614-width);
+        auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,240,245,255));
+        Gdiplus::StringFormat align;
+        align.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+        previewWindow(g,x,192,width+4,100);
+        previewSelection(g,x+4,200+34*gate.selection,width-4,32);
+        g.DrawString(wideSaveLabel(next).c_str(),-1,font.get(),Gdiplus::RectF(float(x+18),200,float(width-22),32),&align,&ink);
+        g.DrawString(wideSaveLabel(save).c_str(),-1,font.get(),Gdiplus::RectF(float(x+18),234,float(width-22),32),&align,&ink);
+        if(gate.current==7) {
+            previewWindow(g,86,120,468,112);
+            g.DrawString(wideSaveLabel(story->chapterGateSaveNotice()).c_str(),-1,font.get(),Gdiplus::RectF(102,130,436,92),&align,&ink);
+        }
+    }
     const auto verticalAnchor=[](int y,int h){return y+h/2<presentationNativeHeight/2?UiAnchor::top:UiAnchor::bottom;};
     if(scene->message.active()) {
         const auto& m=scene->message;const auto& state=m.words;
@@ -1367,6 +1384,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             if(story->fieldShopOpen()&&(wp==VK_UP||wp==VK_DOWN||wp==VK_LEFT||wp==VK_RIGHT||wp==VK_BACK||wp==VK_TAB)){
                 advance();InvalidateRect(window,nullptr,FALSE);return 0;
             }
+            if(story->chapterGateVisible()&&(wp==VK_UP||wp==VK_DOWN)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(scene->yesNo.active&&(wp==VK_UP||wp==VK_DOWN||wp==VK_BACK)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_F2 && scene->nameInput.active) {StoryInput input;input.kind=StoryInput::Kind::restore;recordedInput(input);advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(scene->nameInput.active && wp>=33 && wp<127 && wp!=VK_RETURN && wp!=VK_SPACE)return 0;

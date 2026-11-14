@@ -185,6 +185,9 @@ public:
     void useLegacyFieldTeleport(bool old){legacyFieldTeleport_=old;}
     bool legacyFieldTeleport()const{return legacyFieldTeleport_;}
     bool legacyFieldTeleportEncountered()const{return legacyFieldTeleportEncountered_;}
+    void useLegacyChapterGate(bool old){legacyChapterGate_=old;}
+    bool legacyChapterGate()const{return legacyChapterGate_;}
+    bool legacyChapterGateEncountered()const{return legacyChapterGateEncountered_;}
     void useLegacyEffectAnchors(bool old){legacyEffectAnchors_=old;}
     bool legacyEffectAnchors()const{return legacyEffectAnchors_;}
     bool legacyEffectAnchorsEncountered()const{return legacyEffectAnchorsEncountered_;}
@@ -203,6 +206,10 @@ public:
     bool fieldSystemMenuPending()const{return fieldSystemRequested_;}
     int fieldSystemSoundtrack()const{return fieldSystemSoundtrack_;}
     bool menuHostReady()const;
+    bool chapterGateVisible()const;
+    bool chapterGateSaving()const;
+    std::string chapterGateSaveNotice();
+    const std::string& fieldSystemMessage(int);
     void acknowledgeMenuHostAction(FieldMenuHostAction);
     bool fieldItemsPending()const{return fieldItemsRequested_;}
     bool fieldMagicPending()const{return fieldMagicRequested_;}
@@ -237,6 +244,7 @@ private:
     std::uint32_t previousMessageKeys_=0;
     std::uint32_t previousBattleKeys_=0;
     bool legacyFieldTeleport_=false,legacyFieldTeleportEncountered_=false;
+    bool legacyChapterGate_=false,legacyChapterGateEncountered_=false;
     // Drawn-position battle effect anchors: only while a journal recorded before 0.1.220 (other
     // than 0.1.217's) replays its history; the original's destination anchors otherwise.
     bool legacyEffectAnchors_=false,legacyEffectAnchorsEncountered_=false;

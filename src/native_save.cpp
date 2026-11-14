@@ -235,6 +235,7 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
     if(!r.actors||!r.loop||!r.scene.eventMode||!r.scene.mapChange||!r.banks.inventory||!r.scene.money||r.mapId<0)return "The field is not ready to be saved.";
     if(r.fieldShop)return "Saving is unavailable in a shop.";
     if(r.banks.story.value_or(-1)!=0)return "Saving is not yet supported in this story chapter.";
+    if(r.chapterGateSaving())return {};
     if(r.canOpenFieldMenu())return {};
     // The party menu's Save command: the original eligibility common already
     // enabled it and the menu now waits for the host save scene (state 10).

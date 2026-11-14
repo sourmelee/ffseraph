@@ -37,6 +37,18 @@ int main() {
             FieldConnect bad{0,6,0,0};
             check(stopped([&]{fieldMoveConnect(bad);})=="Connect certify state requires its native owner","Shop and save states stay guarded");
         }
+        {   // The interactive certify menu waits for a selection and returns from Save.
+            constexpr unsigned down=0x80000,up=0x20000,confirm=0x100000;
+            FieldConnect c{0,1,0,0};
+            check(fieldMoveConnect(c,0)&&fieldMoveConnect(c,0)&&c.current==2&&c.next==2,"Chapter choices wait for input");
+            check(fieldMoveConnect(c,down)&&c.selection==1,"Highlight Save");
+            check(fieldMoveConnect(c,confirm)&&c.next==7,"Save opens the retail notice");
+            check(fieldMoveConnect(c,0)&&c.current==7&&c.next==7,"Save notice waits for acknowledgement");
+            check(fieldMoveConnect(c,confirm)&&c.current==7&&c.next==2,"Acknowledged notice requests save, then returns to choices");
+            check(fieldMoveConnect(c,0)&&c.current==2&&c.selection==1,"Return from save with selection retained");
+            check(fieldMoveConnect(c,up)&&fieldMoveConnect(c,confirm)&&c.next==0xb,"Explicitly choose the next chapter");
+            check(!fieldMoveConnect(c,0),"Next chapter ends the connect pause");
+        }
         {   // ModeConnectPause: 0x50000 -> 0x50001 (MoveConnect until done) -> 0x51000: connect_end, main when +0xfbb0 = 0xb.
             for(const int result:{0xb,10}) {
                 Bytes constants{std::vector<std::uint8_t>(512)};FieldBanks banks(0);FieldModeWork work;FieldEventMode mode{0x20000,0x50000};

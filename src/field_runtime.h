@@ -101,10 +101,13 @@ std::uint32_t fieldKeyPush(std::uint32_t& held);
 struct FieldEventMode {int current,next,currentParameter=0,nextParameter=0;};
 // FieldClass +0xfbb0 / +0xfbb4 / +0xfbb8 / +0xfbbc: connect mode, next connect mode, scenario, type.
 // Opcode 0x61 SetConnect starts the chapter-end pause (mode family 0x5xxxx); result 0xb is success.
-struct FieldConnect {int current=0,next=0,scenario=0,type=0;};
-// MoveConnect: UpdateConnectMode, then MoveConnectCertify. Returns busy. FFSeraph has no store and
-// does not draw the chapter-end menu: state 2 takes "Next chapter" at once, with the chapter enabled.
-bool fieldMoveConnect(FieldConnect&);
+struct FieldConnect {
+    int current=0,next=0,scenario=0,type=0;
+    int selection=0;
+};
+// MoveConnect: UpdateConnectMode, then MoveConnectCertify. No input selects
+// the legacy automatic next-chapter path for archived replays.
+bool fieldMoveConnect(FieldConnect&,std::optional<std::uint32_t> pressed={});
 struct FieldMapChange {
     bool inFieldGameMode=false; // Explicit GameClass::ModeCheck(3); other hosts need mode/wipe ownership.
     bool continueSource=false,continuePending=false; // Original +fc21/+fc22 bytes.

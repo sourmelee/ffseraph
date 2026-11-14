@@ -62,13 +62,17 @@ trigger table).
 `MoveConnectCertify` (c:124364) is the retail chapter-end menu: list items
 "Next chapter" and "Save" (system messages 0x215 / 0x216), system buttons
 "Shop" and "To title screen". "Next chapter" succeeds when
-`IsPaymentItemEnable` is true, otherwise it offers the store. FFSeraph has no
-store and does not draw this menu yet. `fieldMoveConnect` takes "Next chapter"
-at once with the chapter enabled: states 1 → 2 → 0xb, three `MoveConnect`
-calls. That is a substitute, not a reconstruction: the Save and title choices
-of the retail menu are missing (LOW for presentation; the state path equals
-the retail success path). Other certify states stop with "Connect certify
-state requires its native owner".
+`IsPaymentItemEnable` is true, otherwise it offers the store.
+
+FFSeraph 0.1.225 presents the two list choices on Map 9. **Save** displays the
+localized notice (0x213 with chapter label 0x219 + scenario), enters state 7
+and opens the numbered native save scene after confirmation. Returning from
+the slot scene leaves the current choice selected. The native file loads
+through retail init_load. At the saved tile (1,1), the same boot-7 root runs
+the lead-in and reopens the gate. **Next chapter** enters state 0xb and lets
+the suspended field root resume. Shop and title buttons are outside this
+desktop menu. Older replay prefixes keep their automatic 1 → 2 → 0xb path
+through a replay profile; other connect sites retain their existing behavior.
 
 First retail use: Map 9, event 1, block 10 (`61 00 00`), the end of the
 Prologue. Save states that stopped at "Unimplemented field opcode 97" keep

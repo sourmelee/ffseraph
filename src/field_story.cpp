@@ -75,6 +75,17 @@ FieldMessageContent FieldStoryRuntime::layoutFieldMessage(int bank,int id,int wi
         legacySystemMessageBoundaryEncountered_=true;
         throw Unsupported(fieldSystemMessageLegacyBoundary);
     }
+    const auto& text=fieldSystemMessage(id);
+    const FieldSystemTextReferences refs{
+        [this](int index){return banks.variable(2,index);},
+        [this](int index) {
+            if(index<0||std::size_t(index)>=fieldItemText_.size())throw Unsupported("Field item text ID outside the localized table");
+            return fieldItemText_[std::size_t(index)].front();
+        }
+    };
+    return {sentenceLines(fieldSystemText(text,names,refs),width,fieldStringWidth),{}};
+}
+const std::string& FieldStoryRuntime::fieldSystemMessage(int id) {
     if(!banks.language)throw Unsupported("Field system message needs the persistent language selector");
     if(systemTextLanguage_!=*banks.language) {
         const auto data=Bytes::load(root_/"system_message.msd");
@@ -83,14 +94,7 @@ FieldMessageContent FieldStoryRuntime::layoutFieldMessage(int bank,int id,int wi
         systemTextLanguage_=*banks.language;
     }
     if(id<0||std::size_t(id)>=fieldSystemMessages_.size())throw Unsupported("Field system message ID outside the localized table");
-    const FieldSystemTextReferences refs{
-        [this](int index){return banks.variable(2,index);},
-        [this](int index) {
-            if(index<0||std::size_t(index)>=fieldItemText_.size())throw Unsupported("Field item text ID outside the localized table");
-            return fieldItemText_[std::size_t(index)].front();
-        }
-    };
-    return {sentenceLines(fieldSystemText(fieldSystemMessages_[std::size_t(id)],names,refs),width,fieldStringWidth),{}};
+    return fieldSystemMessages_[std::size_t(id)];
 }
 std::string FieldStoryRuntime::fieldCurrencyText() const {
     if(!banks.language)throw Unsupported("Field currency needs its persistent language selector");
@@ -893,8 +897,21 @@ void FieldStoryRuntime::requestFieldJobMenu(int soundtrack) {
 void FieldStoryRuntime::requestFieldRestMenu(int soundtrack) {
     requestFieldJobMenu(soundtrack);fieldRestRequested_=true;
 }
+bool FieldStoryRuntime::chapterGateVisible()const {
+    return !legacyChapterGate_&&mapId==9&&scene.connect&&scene.connect->scenario==0&&scene.connect->type==0&&
+        scene.eventMode&&scene.eventMode->current==0x50001&&
+        ((scene.connect->current==2&&scene.connect->next!=0xb)||scene.connect->current==7);
+}
+bool FieldStoryRuntime::chapterGateSaving()const {
+    return chapterGateVisible()&&scene.connect->current==7&&scene.connect->next==2;
+}
+std::string FieldStoryRuntime::chapterGateSaveNotice() {
+    auto text=fieldSystemMessage(0x213);
+    if(const auto p=text.find("%s");p!=std::string::npos)text.replace(p,2,fieldSystemMessage(0x219+scene.connect->scenario));
+    return text;
+}
 bool FieldStoryRuntime::menuHostReady()const {
-    if(menuHostAction==FieldMenuHostAction::save)return fieldMenu.active()&&fieldMenu.state.view().i32(0x10)==10;
+    if(menuHostAction==FieldMenuHostAction::save)return chapterGateSaving()||(fieldMenu.active()&&fieldMenu.state.view().i32(0x10)==10);
     return menuHostAction==FieldMenuHostAction::quickSave&&canOpenFieldMenu();
 }
 void FieldStoryRuntime::acknowledgeMenuHostAction(FieldMenuHostAction action) {
@@ -2013,7 +2030,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     modes.menuTable={0,7,13,15,11};
     const auto& group=party_.groups.at(party_.active);const auto member=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});
     modes.controlPosition=member==group.end()?0:int(member-group.begin()); // GetControlMemberPos returns0 for an empty group too.
-    modes.call=[this](const std::string& name,const std::vector<int>& args) {
+    modes.call=[this,menuPressed,confirm](const std::string& name,const std::vector<int>& args) {
         if(name=="FieldClass::UpdateSoftkey") return 0; // PC presentation has no Android soft-key widgets.
         if(name=="FieldClass::IsMessageActive")return int(scene.message.scriptActive());
         if(name=="SoundCtrlClass::IsPlayBGM")return int(scene.musicPlaying());
@@ -2033,7 +2050,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         }
         if(name=="FieldClass::MoveConnect") {
             if(!scene.connect) throw Unsupported("Live pause mode requires FieldClass::MoveConnect provider");
-            const bool busy=fieldMoveConnect(*scene.connect);modeWork.connectResult=scene.connect->current;
+            const bool prologue=mapId==9&&scene.connect->scenario==0&&scene.connect->type==0;
+            const bool interactive=prologue&&!legacyChapterGate_;
+            if(prologue&&legacyChapterGate_&&scene.connect->next==2)legacyChapterGateEncountered_=true;
+            const bool busy=interactive?fieldMoveConnect(*scene.connect,menuPressed|(confirm?0x100000U:0U)):fieldMoveConnect(*scene.connect);
+            modeWork.connectResult=scene.connect->current;
+            if(chapterGateSaving())menuHostAction=FieldMenuHostAction::save;
             if(!busy)record("ConnectPause.end");
             return int(busy);
         }

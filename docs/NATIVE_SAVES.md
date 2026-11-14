@@ -60,10 +60,12 @@ retail `save.bin`.
   mode 0x20000, no synchronous event, no message / name / help input, no fade,
   no foreground event count, player not mid-step, no menu or shop), or
 * the party menu's **Save** command is waiting on the host save scene (menu
-  state 10, `saveAllowed` from the original eligibility common, menu mode).
+  state 10, `saveAllowed` from the original eligibility common, menu mode), or
+* the Prologue chapter gate opened the numbered save scene. Loading the
+  saved location reruns Map 9's own boot event to reopen the gate.
 
-(The predicate also accepts an idle field so tools and tests can save there;
-the frontend offers native saving only from the party menu.) It is refused in battle, in a shop, with a pending field service or retained
+The predicate also accepts an idle field so tools and tests can save there.
+Saving is refused in battle, in a shop, with a pending field service or retained
 boundary, mid-event, mid-message, and outside story bank 0 (the engine's own
 LoadMap limit). The retail Save command keeps its original eligibility common;
 Quick Save accepts any idle field frame, like the original Suspend command.
@@ -139,11 +141,12 @@ upgrades older versions; unknown optional chunks survive tools.
 
 ## Frontend
 
-The in-game party menu is the only way to write a native save.
+The party menu and the Prologue chapter gate can write native saves.
 
 | Action | Format |
 |---|---|
 | Party menu **Save** (original eligibility) | `save-N.ffsave` (30 slots) / `debug.ffsave` (Debug profile only) |
+| Prologue chapter gate **Save** | `save-N.ffsave` (30 slots) |
 | Party menu **Quick Save** | `quick-save.ffsave` (numbered slots untouched; returns to title) |
 | Title **Load Game** | native slots, metadata from `META` only |
 | Title **Continue Quick Save** | `quick-save.ffsave`, else a legacy `quick-save.ffs` replay |
