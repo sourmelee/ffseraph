@@ -913,6 +913,20 @@ bool FieldStoryRuntime::canUseFieldTeleport()const {
     const int destination=scene.dungeon->at(0);
     return destination>=0&&std::any_of(index_.begin(),index_.end(),[&](const auto& entry){return entry.mapId==destination;});
 }
+void FieldStoryRuntime::startDebugEncounter(int formationId,int backgroundId) {
+    if(!debugProfile||!canOpenFieldMenu()||!scene.battlePartyCount)
+        throw Unsupported("An encounter needs an idle debug field.");
+    const int bank=banks.variable(5,0);
+    if(formationId<0||backgroundId<0||bank<0)throw Unsupported("Invalid encounter selection.");
+    const auto record=formation(Bytes::load(root_/"form.bin"),unsigned(bank),unsigned(formationId));
+    if(!record.found||record.enemyIds.empty())
+        throw Unsupported("This formation has no enemy records in the current bank.");
+    std::array<std::int32_t,10> work{};
+    const auto fieldBgm=scene.currentMapBgm.value_or(17);
+    fieldScriptEncounter(battle,{formationId,backgroundId,0,0,31,fieldBgm,1},banks,constants_,bank,
+        scene.battlePartyCount(),scene.formationSource,work);
+    scene.eventMode->next=0x40000;scene.eventMode->nextParameter=0;
+}
 void FieldStoryRuntime::requestFieldMenu(bool items,bool magic,bool equipment,bool automatic) {
     if(!canOpenFieldMenu())throw Unsupported("Field menu requires an idle controllable field");
     fieldItemsRequested_=items;fieldMagicRequested_=magic;fieldEquipmentRequested_=equipment;fieldEquipmentAutoRequested_=automatic;

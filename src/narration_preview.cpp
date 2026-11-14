@@ -79,6 +79,44 @@ unsigned priorPad=0;
 constexpr LPARAM logicalControllerInput=1L<<27;
 FrontPage controlsBack=FrontPage::options;
 FrontPage debugBack=FrontPage::game;
+int debugBackRow=0;
+DebugScenario debugScenario;
+std::optional<std::string> debugNumber;
+struct DebugField {
+    const wchar_t* label;
+    int DebugScenario::*value;
+    int minimum,maximum;
+    const wchar_t* defaultLabel=nullptr;
+};
+constexpr std::array<DebugField,17> debugFields{{
+    {L"Gil", &DebugScenario::gil,-1,99999999,L"Keep"},
+    {L"Item ID", &DebugScenario::item,0,639,L"Keep"},
+    {L"Item count", &DebugScenario::quantity,0,99},
+    {L"Party slot", &DebugScenario::partySlot,1,5},
+    {L"Member ID", &DebugScenario::member,-2,23,L"Keep"},
+    {L"Unlock jobs and abilities", &DebugScenario::unlock,0,1,L"No"},
+    {L"Restore HP, MP, and status", &DebugScenario::heal,0,1,L"No"},
+    {L"Flag bank", &DebugScenario::flagBank,1,5},
+    {L"Flag index", &DebugScenario::flagIndex,-1,511,L"Keep"},
+    {L"Flag value", &DebugScenario::flagValue,0,1},
+    {L"Map ID", &DebugScenario::map,-1,9999,L"Stay"},
+    {L"Tile X", &DebugScenario::x,0,1023},
+    {L"Tile Y", &DebugScenario::y,0,1023},
+    {L"Facing", &DebugScenario::direction,0,3},
+    {L"RNG seed", &DebugScenario::seed,-1,INT32_MAX,L"Keep"},
+    {L"Formation ID", &DebugScenario::formation,-1,32767,L"Field only"},
+    {L"Battle background", &DebugScenario::background,0,255}
+}};
+struct ParkedGame {
+    std::unique_ptr<FieldStoryRuntime> story;
+    std::unique_ptr<AudioRuntime> audio;
+    StoryJournal journal;
+    std::optional<BattleRenderAssets> battleArtAssets;
+    std::string stopped,battleArtError;
+    bool battleArt=false;
+    bool paused=false,nativeSession=false;
+};
+std::optional<ParkedGame> debugReturn,parkedScenario;
 std::string stopped;
 Bytes fieldConstants;
 PreviewBuffer windowBuffer;
@@ -112,9 +150,11 @@ void refreshQuickSave();
 void refreshRecovery();
 void setHostSoundtrack(Soundtrack);
 void openControls(FrontPage);
+void openDebugTools();
 std::uint64_t checkedAssets();
 std::uint64_t checkedReplayData();
 Soundtrack effectiveSoundtrack(){return story&&story->battlePersistent.configSoundtrack>=0?Soundtrack(story->battlePersistent.configSoundtrack):audioSoundtrack;}
+bool debugScenarioActive(){return story&&story->debugProfile==scenarioDebugProfile;}
 void synchronizeConfigAudio(){if(audio&&story){audio->setCategoryVolumes(story->battlePersistent.configBgmVolume,story->battlePersistent.configSeVolume);audio->setSoundtrack(effectiveSoundtrack());}}
 struct SaveSlot {
     bool exists=false,valid=false,debug=false;
@@ -201,10 +241,10 @@ void startAudio(bool restore=false) {
     }catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';}
 }
 FieldDispatch recordedInput(const StoryInput& input) {
-    if(automaticCapture)automaticCapture->attempting(input);
+    if(automaticCapture&&!debugScenarioActive())automaticCapture->attempting(input);
     if(!nativeSession)journal.append(input);
     const auto result=applyStoryInput(*story,input);
-    if(automaticCapture&&!result.service)automaticCapture->succeeded(*story,journal);
+    if(automaticCapture&&!debugScenarioActive()&&!result.service)automaticCapture->succeeded(*story,journal);
     return result;
 }
 void setHostSoundtrack(Soundtrack value){
@@ -215,6 +255,7 @@ void setHostSoundtrack(Soundtrack value){
 void reset() {
     auto candidate=std::make_unique<FieldStoryRuntime>(root);configureStory(*candidate);
     audio.reset();story=std::move(candidate);scene=&story->scene;heldKeys.fill(false);journal.clear();nativeSession=false;
+    debugReturn.reset();parkedScenario.reset();
     storySeed=0x53455241;if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
     frame=0;paused=false;audioOptionsOpen=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
     front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio();
@@ -225,6 +266,10 @@ bool showTitleAfterDefeat() {
     heldKeys.fill(false);paused=false;audioOptionsOpen=false;stopped.clear();
     battleArtAssets.reset();battleArtError.clear();
     front.hasGame=false;front.open(FrontPage::title);frontNotice.clear();
+    if(debugReturn){
+        openDebugTools();front.row=5;frontNotice="Scenario ended. Resume your previous game.";
+        return true;
+    }
     refreshSlots();refreshQuickSave();refreshRecovery();
     return true;
 }
@@ -332,8 +377,11 @@ void retainStopReport(StoryStopKind fallback=StoryStopKind::host) {
     try {
         std::ostringstream report;writeStopReport(report);const auto text=report.str();
         wchar_t executable[32768];const auto length=GetModuleFileNameW(nullptr,executable,32768);
-        if(length && length<32768){std::ofstream out((testDiagnosticDirectory.empty()?std::filesystem::path(executable).parent_path():testDiagnosticDirectory)/"opening-preview-last-stop.txt");out<<text;}
-        if(automaticCapture){const auto kind=story->pendingService?StoryStopKind::pendingService:
+        if(length && length<32768){
+            const auto filename=debugScenarioActive()?"debug-scenario-last-stop.txt":"opening-preview-last-stop.txt";
+            std::ofstream out((testDiagnosticDirectory.empty()?std::filesystem::path(executable).parent_path():testDiagnosticDirectory)/filename);out<<text;
+        }
+        if(automaticCapture&&!debugScenarioActive()){const auto kind=story->pendingService?StoryStopKind::pendingService:
             story->retainedBoundary && *story->retainedBoundary==stopped?StoryStopKind::runtime:fallback;
             automaticCapture->stopped(*story,journal,stopped,kind,text);}
     }catch(const std::exception& e){std::cerr<<"Stop report: "<<e.what()<<'\n';}
@@ -473,15 +521,19 @@ void openControls(FrontPage back) {
     front.open(FrontPage::controls);frontNotice.clear();
     heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
 }
-std::filesystem::path debugCheckpointPath(){return saveDirectory/"debug-tools"/"field-checkpoint.ffsave";}
+std::filesystem::path debugCheckpointPath(bool scenario=false){
+    return saveDirectory/"debug-tools"/(scenario?"scenario-checkpoint.ffsave":"field-checkpoint.ffsave");
+}
 void openDebugTools() {
-    debugBack=front.page;
+    debugBack=front.page;debugBackRow=front.row;front.hasDebugReturn=debugReturn.has_value();
+    front.hasParkedScenario=parkedScenario.has_value();
     front.open(FrontPage::debug);frontNotice.clear();
     heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
 }
 void returnFromMenu() {
     if(front.page==FrontPage::controls){front.open(controlsBack);if(controlsBack==FrontPage::options)front.row=4;frontNotice.clear();capturingBinding=false;}
-    else if(front.page==FrontPage::debug){front.open(debugBack);frontNotice.clear();}
+    else if(front.page==FrontPage::debug){front.open(debugBack);front.row=debugBackRow;frontNotice.clear();}
+    else if(front.page==FrontPage::debugScenario){front.open(FrontPage::debug);front.row=3;frontNotice.clear();debugNumber.reset();}
     else if(front.page==FrontPage::loading){replay.reset();pendingNativeLoad.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
     else if(front.page==FrontPage::overwrite){front.open(FrontPage::save);front.row=front.slot;}
     else if(front.page==FrontPage::display){front.page=FrontPage::options;front.row=3;}
@@ -498,6 +550,7 @@ NativeSaveState captureCurrentGame(NativeSaveKind kind) {
 }
 void saveNativeSlot(int slot) {
     if(!story)throw std::runtime_error("Save location is unavailable.");
+    if(debugScenarioActive())throw std::runtime_error("Use F4 to save a debug scenario checkpoint.");
     if(!saveSlotAcceptsProfile(slot,story->debugProfile!=0))throw std::runtime_error(wrongSaveSlot(story->debugProfile!=0));
     writeNativeSave(nativeSlotPath(slot),captureCurrentGame(NativeSaveKind::normal));refreshSlots();front.open(FrontPage::save);front.row=slot;
     frontNotice=saveSlotName(slot)+" written.";
@@ -512,6 +565,7 @@ void beginRecovery(FrontPage page,int row) {
 }
 void saveSlot(int slot) {
     if(!replayStates){saveNativeSlot(slot);return;}
+    if(debugScenarioActive())throw std::runtime_error("Use F4 to save a debug scenario checkpoint.");
     if(nativeSession)throw std::runtime_error("Replay States need a game started from New Game or a Replay State.");
     if(!story || saveDirectory.empty())throw std::runtime_error("Save location is unavailable.");
     if(!saveSlotAcceptsProfile(slot,story->debugProfile!=0))throw std::runtime_error(wrongSaveSlot(story->debugProfile!=0));
@@ -529,9 +583,58 @@ void handleSystemMenuRequest(){
     StoryInput ack;ack.kind=StoryInput::Kind::menuHostAcknowledgement;ack.amount=int(action);recordedInput(ack);
     if(action==FieldMenuHostAction::save){replayStates=false;openMenu(FrontPage::save);front.back=FrontPage::game;return;}
     try{
+        if(debugScenarioActive())throw std::runtime_error("Use F4 to save a debug scenario checkpoint.");
         if(saveDirectory.empty())throw std::runtime_error("Quick Save location is unavailable.");
         writeNativeSave(nativeQuickSavePath(),captureCurrentGame(NativeSaveKind::quick));refreshQuickSave();front.open(FrontPage::title);frontNotice="Quick Save complete.";heldKeys.fill(false);updateAudioPause();
     }catch(const std::exception& e){frontNotice=std::string("Quick Save failed: ")+e.what();openMenu(FrontPage::pause);frontNotice=std::string("Quick Save failed: ")+e.what();}
+}
+void openDebugScenario() {
+    if(!story||!story->canOpenFieldMenu()||!stopped.empty())
+        throw Unsupported("Open a field checkpoint or wait for field control before setting up a scenario.");
+    debugNumber.reset();front.open(FrontPage::debugScenario);frontNotice.clear();
+}
+ParkedGame parkCurrentGame() {
+    return {std::move(story),std::move(audio),std::move(journal),std::move(battleArtAssets),
+        std::move(stopped),std::move(battleArtError),battleArt,paused,nativeSession};
+}
+void retainDebugReturn() {
+    if(story&&!debugReturn&&!debugScenarioActive())debugReturn=parkCurrentGame();
+}
+void playDebugScenario() {
+    if(!story||!story->canOpenFieldMenu())throw Unsupported("The scenario needs an idle field.");
+    auto state=prepareDebugScenario(*story,captureCurrentGame(NativeSaveKind::normal),debugScenario);
+    auto candidate=loadNativeSave(state,root,configureStory,checkedReplayData());
+    // Settle init_load before arming the retail battle entrance. These ticks
+    // belong to the candidate, so a failure leaves the source game intact.
+    if(debugScenario.formation>=0){
+        for(int tick=0;tick<180&&!candidate->canOpenFieldMenu();++tick)
+            if(candidate->tick().service)throw Unsupported("The scenario map has a pending field request.");
+        candidate->startDebugEncounter(debugScenario.formation,debugScenario.background);
+    }
+    retainDebugReturn();
+    parkedScenario.reset();
+    audio.reset();
+    story=std::move(candidate);scene=&story->scene;
+    journal.clear();nativeSession=true;stopped.clear();frame=story->frame;paused=false;audioOptionsOpen=false;
+    heldKeys.fill(false);padKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;
+    front.hasGame=true;front.open(FrontPage::game);startAudio(true);updateAudioPause();
+}
+void restoreParkedGame(ParkedGame game) {
+    audio=std::move(game.audio);story=std::move(game.story);scene=&story->scene;
+    journal=std::move(game.journal);paused=game.paused;nativeSession=game.nativeSession;
+    stopped=std::move(game.stopped);battleArtError=std::move(game.battleArtError);
+    battleArtAssets=std::move(game.battleArtAssets);battleArt=game.battleArt;
+    frame=story->frame;heldKeys.fill(false);padKeys.fill(false);audioOptionsOpen=false;
+    front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();updateAudioPause();
+}
+void swapDebugGame() {
+    if(debugReturn){
+        if(debugScenarioActive())parkedScenario=parkCurrentGame();
+        restoreParkedGame(std::move(*debugReturn));debugReturn.reset();
+    }else if(parkedScenario){
+        retainDebugReturn();
+        restoreParkedGame(std::move(*parkedScenario));parkedScenario.reset();
+    }
 }
 void activateMenu(HWND window) {
     try {
@@ -572,15 +675,25 @@ void activateMenu(HWND window) {
         }else if(page==FrontPage::overwrite) {
             if(row==0)saveSlot(front.slot);else returnFromMenu();
         }else if(page==FrontPage::debug) {
-            const auto path=debugCheckpointPath();
+            const auto path=debugCheckpointPath(debugScenarioActive());
             if(row==0){
                 auto s=captureCurrentGame(NativeSaveKind::normal);
                 writeNativeSave(path,s);frontNotice="Field checkpoint captured.";
             }else if(row==1){
-                if(std::filesystem::exists(path))beginNativeLoad(path,page,row);
+                if(std::filesystem::exists(debugCheckpointPath()))beginNativeLoad(debugCheckpointPath(),page,row);
                 else frontNotice="Capture a field checkpoint first.";
             }else if(row==2)beginRecovery(page,row);
+            else if(row==3)openDebugScenario();
+            else if(row==4){
+                const auto savedScenario=debugCheckpointPath(true);
+                if(std::filesystem::exists(savedScenario))beginNativeLoad(savedScenario,page,row);
+                else frontNotice="Capture a field checkpoint while playing a debug scenario first.";
+            }else if(row==5&&(front.hasDebugReturn||front.hasParkedScenario))swapDebugGame();
             else returnFromMenu();
+        }else if(page==FrontPage::debugScenario){
+            if(row==front.rows()-2)playDebugScenario();
+            else if(row==front.rows()-1)returnFromMenu();
+            else debugNumber.emplace();
         }else if(page==FrontPage::display) {
             displayAdjust(window,row,1);
         }else if(page==FrontPage::options) {
@@ -600,9 +713,10 @@ void pumpLoad() {
         const auto path=*pendingNativeLoad;pendingNativeLoad.reset();
         try {
             auto candidate=loadNativeSave(readNativeSave(path),root,configureStory,checkedReplayData());
+            if(candidate->debugProfile==scenarioDebugProfile){retainDebugReturn();parkedScenario.reset();}
             audio.reset();story=std::move(candidate);scene=&story->scene;
             journal.clear();stopped.clear();frame=story->frame;paused=false;nativeSession=true;
-            if(automaticCapture)automaticCapture->startNativeSession();
+            if(!debugScenarioActive()){debugReturn.reset();parkedScenario.reset();if(automaticCapture)automaticCapture->startNativeSession();}
             heldKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;prepareBattleArt();
             front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio(true);updateAudioPause();
         }catch(const std::exception& e){front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
@@ -613,6 +727,7 @@ void pumpLoad() {
         if(!replay->step())return;
         auto loadedJournal=replay->checkpoint().journal;auto boundary=replay->checkpoint().boundary;const auto loadedSeed=replay->checkpoint().seed;
         auto candidate=replay->take();audio.reset();story=std::move(candidate);scene=&story->scene;
+        debugReturn.reset();parkedScenario.reset();
         journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=false;storySeed=loadedSeed;nativeSession=false;
         if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
         heldKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;prepareBattleArt();
@@ -622,8 +737,8 @@ void pumpLoad() {
     }catch(const std::exception& e){replay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
 }
 // The title can show both recovery and Quick Save alongside the current game.
-int frontRowStep(){return front.page==FrontPage::display?29:front.rows()>7?49:front.page==FrontPage::options||front.rows()>6?56:66;}
-int frontRowTop(){return front.page==FrontPage::display?92:180;}
+int frontRowStep(){return front.page==FrontPage::debugScenario?27:front.page==FrontPage::display?29:front.rows()>7?49:front.page==FrontPage::options||front.rows()>6?56:66;}
+int frontRowTop(){return front.page==FrontPage::debugScenario?106:front.page==FrontPage::display?92:180;}
 // Display options (also F7, F8, F11 and the [ ] \\ hotkeys during play). Every
 // change applies immediately and is saved to preview-display.cfg.
 void displayAdjust(HWND window,int row,int d) {
@@ -671,7 +786,13 @@ std::vector<std::wstring> menuLabels() {
     case FrontPage::pause:{std::vector<std::wstring> labels{L"Resume",L"Save State",L"Load State",L"Options",L"Title Screen"};if(front.hasRecovery)labels.push_back(L"Resume Field Recovery");labels.push_back(L"Quit");return labels;}
     case FrontPage::options:return {(effectiveSoundtrack()==Soundtrack::chiptune?L"Soundtrack    Chiptune":L"Soundtrack    Original"),L"Volume    "+std::to_wstring(audioVolume)+L"%",audioMuted?L"Sound    Muted":L"Sound    On",L"Display",L"Controls",L"Back"};
     case FrontPage::display:return displayLabels();
-    case FrontPage::debug:return {L"Capture Field Checkpoint",L"Load Field Checkpoint",L"Resume Field Recovery",L"Back"};
+    case FrontPage::debug:{
+        std::vector<std::wstring> rows{debugScenarioActive()?L"Capture Scenario Checkpoint":L"Capture Field Checkpoint",
+            L"Load Field Checkpoint",L"Resume Field Recovery",L"Set Up Scenario",L"Load Scenario Checkpoint"};
+        if(front.hasDebugReturn)rows.push_back(L"Return to Previous Game");
+        else if(front.hasParkedScenario)rows.push_back(L"Resume Parked Scenario");
+        rows.push_back(L"Back");return rows;
+    }
     default:return {};
     }
 }
@@ -843,6 +964,35 @@ void drawFront(Gdiplus::Graphics& g) {
     SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226)),accent(Color(255,255,232,169));
     Font logo(pixelFamily.get(),26,FontStyleRegular,UnitPixel),subtitle(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
     Font label(pixelFamily.get(),19,FontStyleRegular,UnitPixel),captionFont(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    if(front.page==FrontPage::debugScenario){
+        previewWindow(g,60,96,430,284);
+        g.DrawString(L"Debug Scenario",-1,&label,PointF(82,116),&ink);
+        g.DrawString(L"Creates a copy of the current field.",-1,&captionFont,PointF(82,160),&ink);
+        g.DrawString(L"Left / Right adjusts a value.",-1,&captionFont,PointF(82,188),&muted);
+        g.DrawString(L"Enter lets you type a number.",-1,&captionFont,PointF(82,212),&muted);
+        g.DrawString(L"Member ID -1 clears the selected slot.",-1,&captionFont,PointF(82,244),&muted);
+        g.DrawString(L"F4 offers Return to Previous Game.",-1,&captionFont,PointF(82,268),&muted);
+        if(!frontNotice.empty())g.DrawString(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(82,307,384,56),nullptr,&accent);
+        previewWindow(g,510,96,390,front.rows()*frontRowStep()+20);
+        for(int i=0;i<front.rows();++i){
+            const int y=frontRowTop()+i*frontRowStep();
+            const bool selected=i==front.row;
+            if(selected)previewSelection(g,520,y,370,frontRowStep()-3);
+            const auto* caption=i<int(debugFields.size())?debugFields[i].label:i==int(debugFields.size())?L"Start Scenario":L"Back";
+            g.DrawString(caption,-1,&captionFont,PointF(540,float(y+5)),selected?&accent:&ink);
+            if(i<int(debugFields.size())){
+                const auto& field=debugFields[i];
+                const int n=debugScenario.*field.value;
+                constexpr std::array<const wchar_t*,4> directions{L"Up",L"Down",L"Left",L"Right"};
+                const std::wstring value=selected&&debugNumber?wide(*debugNumber)+L"_":
+                    field.value==&DebugScenario::direction?directions.at(n):
+                    field.defaultLabel&&n==field.minimum?field.defaultLabel:
+                    field.maximum==1&&field.minimum==0&&field.defaultLabel?L"Yes":std::to_wstring(n);
+                g.DrawString(value.c_str(),-1,&captionFont,PointF(798,float(y+5)),selected?&accent:&muted);
+            }
+        }
+        return;
+    }
     if(front.page==FrontPage::debug){
         previewWindow(g,60,170,429,284);
         g.DrawString(L"Debug Tools",-1,&label,PointF(82,190),&ink);
@@ -905,6 +1055,30 @@ void drawFront(Gdiplus::Graphics& g) {
 }
 void menuKey(HWND window,WPARAM key) {
     if(front.page==FrontPage::controls){controlsKey(unsigned(key));return;}
+    if(front.page==FrontPage::debugScenario){
+        if(debugNumber){
+            if(key==VK_ESCAPE)debugNumber.reset();
+            else if(key==VK_RETURN||key==VK_SPACE){
+                const auto& field=debugFields.at(front.row);
+                try{
+                    const auto n=std::stoll(*debugNumber);
+                    if(n<field.minimum||n>field.maximum)throw std::out_of_range("scenario value");
+                    debugScenario.*field.value=int(n);debugNumber.reset();frontNotice.clear();
+                }catch(const std::exception&){
+                    frontNotice="Enter a value from "+std::to_string(field.minimum)+" through "+std::to_string(field.maximum)+".";
+                }
+            }
+        }else if(key==VK_ESCAPE||key==VK_BACK)returnFromMenu();
+        else if(key==VK_UP||key==VK_DOWN)front.move(key==VK_UP?-1:1);
+        else if(key==VK_RETURN||key==VK_SPACE)activateMenu(window);
+        else if((key==VK_LEFT||key==VK_RIGHT)&&front.row<int(debugFields.size())){
+            const auto& field=debugFields[front.row];
+            auto& n=debugScenario.*field.value;
+            if(key==VK_LEFT&&n>field.minimum)--n;
+            if(key==VK_RIGHT&&n<field.maximum)++n;
+        }
+        return;
+    }
     if(key==VK_ESCAPE){returnFromMenu();return;}
     if(front.page==FrontPage::loading)return;
     if(front.page==FrontPage::debug&&key==VK_BACK){returnFromMenu();return;}
@@ -1493,7 +1667,8 @@ void draw(HDC dc,int w,int h) {
     }
     if(story->fieldMenu.active())status=L"Party menu";
     if(story->fieldShopOpen())status=wide(story->fieldShop->title);
-    if(story->debugProfile)status=L"Debug Sol / Nacht | "+status;
+    if(debugScenarioActive())status=L"Debug scenario | "+status;
+    else if(story->debugProfile)status=L"Debug Sol / Nacht | "+status;
     status+=L"  |  Tick "+std::to_wstring(frame)+L"  |  Map "+std::to_wstring(story->mapId);
     g.DrawString(status.c_str(),-1,&body,Gdiplus::PointF(20,632),&white);
     if(!stopped.empty()) {
@@ -1554,6 +1729,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             pointer=std::array<int,2>{int(short(LOWORD(lp))),int(short(HIWORD(lp)))};if(display.debug)InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if((message==WM_LBUTTONUP || message==WM_MOUSEMOVE) && !front.playing()) {
+            if(front.page==FrontPage::debugScenario&&debugNumber)return 0;
             RECT client{};GetClientRect(window,&client);const float fit=std::min(float(client.right)/canvasWidth,float(client.bottom)/canvasHeight);
             if(fit>0){const float x=(short(LOWORD(lp))-(client.right-canvasWidth*fit)/2)/fit;
                 const float y=(short(HIWORD(lp))-(client.bottom-canvasHeight*fit)/2)/fit;
@@ -1578,6 +1754,11 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_MOUSEWHEEL && front.playing() && !audioOptionsOpen && scene && scene->helpInput.active) {
             if(scene->helpInput.stage==1){StoryInput input;input.kind=StoryInput::Kind::scroll;input.amount=-GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA*72;
                 recordedInput(input);}
+            InvalidateRect(window,nullptr,FALSE);return 0;
+        }
+        if(message==WM_CHAR&&front.page==FrontPage::debugScenario&&debugNumber){
+            if(wp==8&&!debugNumber->empty())debugNumber->pop_back();
+            else if((wp>='0'&&wp<='9'&&debugNumber->size()<11)||(wp=='-'&&debugNumber->empty()))debugNumber->push_back(char(wp));
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_CHAR && (!front.playing() || audioOptionsOpen))return 0;
@@ -1608,11 +1789,14 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             if(display.key(window,wp)){heldKeys.fill(false);return 0;}
             if(presentationKey(window,wp)){if(!display.fullscreen)display.applyWindowSize(window);heldKeys.fill(false);return 0;}
             if(!fromController&&wp==VK_F4&&front.page!=FrontPage::loading){
-                if(front.page==FrontPage::debug){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
+                if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
                 else openDebugTools();
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
             const auto physical=wp;
+            if(!fromController&&front.page==FrontPage::debugScenario&&debugNumber&&(physical==VK_RETURN||physical==VK_ESCAPE)){
+                menuKey(window,physical);InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(!fromController)wp=controls.logicalKey(unsigned(wp));
             if(!wp&&!(physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000)))return 0;
             if(!front.playing()){if(wp)menuKey(window,wp);InvalidateRect(window,nullptr,FALSE);return 0;}
@@ -2156,5 +2340,5 @@ int wmain(int argc,wchar_t** argv) {
             }
         }
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';result=1;}
-    automaticCapture.reset();audio.reset();titleLogo.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();presentationCache.reset();Gdiplus::GdiplusShutdown(token);return result;
+    automaticCapture.reset();audio.reset();debugReturn.reset();parkedScenario.reset();titleLogo.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();presentationCache.reset();Gdiplus::GdiplusShutdown(token);return result;
 }

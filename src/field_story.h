@@ -181,6 +181,7 @@ public:
     void enterLoadedGame(const std::array<int,6>& request);
     void setFieldTextLayout(SentenceMeasure);
     bool canOpenFieldMenu()const;
+    void startDebugEncounter(int formationId,int backgroundId);
     bool canUseFieldTeleport()const;
     void useLegacyFieldTeleport(bool old){legacyFieldTeleport_=old;}
     bool legacyFieldTeleport()const{return legacyFieldTeleport_;}

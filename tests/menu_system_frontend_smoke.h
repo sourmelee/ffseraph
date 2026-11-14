@@ -113,6 +113,73 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     check(Bytes::load(nativeQuickSavePath()).data==quickBytes&&Bytes::load(nativeSlotPath(lastSlot)).data==normalNative,
         "Debug Tools changed a normal save or Quick Save");
     slotsUnchanged();
+    for(int i=0;i<120&&!story->canOpenFieldMenu();++i)timer();
+    check(story->canOpenFieldMenu(),"Debug scenario source did not settle");
+    paused=true;
+    auto* previous=story.get();
+    const auto sourceState=storyStateFingerprint(*story);
+    key(VK_F4);front.row=3;key(VK_RETURN);
+    check(front.page==FrontPage::debugScenario,"Debug Tools did not open Scenario Setup");
+    const auto setNumber=[&](int row,const char* value){
+        front.row=row;key(VK_RETURN);
+        for(const char* ch=value;*ch;++ch)SendMessageW(window,WM_CHAR,WPARAM(*ch),0);
+        key(VK_RETURN);
+        check(!debugNumber,"Scenario numeric input failed");
+    };
+    setNumber(0,"1200");setNumber(1,"1");setNumber(2,"2");
+    setNumber(8,"42");setNumber(14,"1234");setNumber(15,"4");
+    snapshot(directory/"debug-scenario.png",960,736);
+    const auto beginScenario=[&]{
+        front.row=front.rows()-2;enter();
+        check(front.playing()&&story.get()!=previous&&debugScenarioActive()&&debugReturn&&debugReturn->story.get()==previous,
+            "Scenario must fork the active game");
+        check(scene->money->wallets.at(scene->money->side)==1200&&story->banks.inventory->stock(1)==2&&story->banks.flag(1,42),
+            "Scenario gil, inventory, or story flag did not reach the live owners");
+        for(int i=0;i<120&&story->battleGame.current!=4;++i)timer();
+        check(story->battleGame.current==4&&story->battle.view().i32(0x7dc4)==4,
+            "Scenario did not start the chosen retail formation");
+        return storyStateFingerprint(*story);
+    };
+    const auto scenarioState=beginScenario();
+    const auto returnToGame=[&]{
+        if(front.page!=FrontPage::debug)key(VK_F4);
+        front.row=5;key(VK_RETURN);
+        check(front.playing()&&story.get()==previous&&paused&&storyStateFingerprint(*story)==sourceState,
+            "Returning from a scenario changed the original game");
+    };
+    returnToGame();
+    key(VK_F4);front.row=5;enter();
+    check(debugScenarioActive()&&storyStateFingerprint(*story)==scenarioState&&story->battleGame.current==4,
+        "Resuming a parked scenario lost the exact in-progress battle");
+    returnToGame();
+    key(VK_F4);front.row=3;key(VK_RETURN);
+    check(beginScenario()==scenarioState,"Identical scenario settings did not reproduce the battle state");
+    returnToGame();
+    key(VK_F4);front.row=3;key(VK_RETURN);
+    setNumber(3,"1");setNumber(4,"4");setNumber(5,"1");setNumber(6,"1");
+    setNumber(10,"501");setNumber(11,"2");setNumber(12,"4");setNumber(13,"2");setNumber(15,"-1");
+    front.row=front.rows()-2;enter();
+    check(debugScenarioActive()&&story->mapId==501&&story->actors->at(0)[FieldActor::x]==2&&
+        story->actors->at(0)[FieldActor::y]==4&&story->scene.partyMembers->ids()[0]==4,
+        "Scenario did not apply its warp and party slot change");
+    const auto member=story->battlePersistent.members.at(4).view();
+    check(member.i32(0x118)==member.i32(0x1f0)&&member.i32(0x11c)==member.i32(0x1f4)&&
+        (member.u8(0x9c)&2U)&&story->battlePersistent.learnedJobs!=0,"Scenario recovery or unlocks did not reach the edited party");
+    for(int i=0;i<120&&!story->canOpenFieldMenu();++i)timer();
+    check(story->canOpenFieldMenu(),"Warped scenario did not regain field control");
+    const auto normalCheckpoint=Bytes::load(debugCheckpointPath()).data;
+    key(VK_F4);key(VK_RETURN);
+    const auto scenarioCheckpoint=readNativeSave(debugCheckpointPath(true));
+    check(scenarioCheckpoint.debugProfile==scenarioDebugProfile&&scenarioCheckpoint.map==501&&
+        Bytes::load(debugCheckpointPath()).data==normalCheckpoint,"Scenario checkpoint did not use its separate file");
+    returnToGame();
+    key(VK_F4);front.row=4;enter();timer();
+    check(debugScenarioActive()&&story->mapId==501&&story->frame==scenarioCheckpoint.frames,
+        "Loading a scenario checkpoint failed to restore the fork");
+    returnToGame();
+    check(Bytes::load(nativeQuickSavePath()).data==quickBytes&&Bytes::load(nativeSlotPath(lastSlot)).data==normalNative,
+        "Playing a debug scenario changed a normal save or Quick Save");
+    slotsUnchanged();
     std::ofstream out(directory/"result.json");out<<"{\"runtime\":\""<<checkpointRuntime<<"\",\"config_rows\":7,\"menu_entries_added\":3,\"town_save_allowed\":false,\"world_save_allowed\":true,\"quick_save_cancelled_without_io\":true,\"quick_save_resumed\":true,\"quick_load_cancel_preserved_live_game\":true,\"quick_save_failure_preserved_previous\":true,\"numbered_slots_preserved_by_quick_save\":"<<normalSaveSlots<<",\"debug_slot_preserved_by_quick_save\":true,\"manual_overwrite_cancel_preserved_file\":true,\"replay_and_tamper_proofs\":"<<replayProofs<<",\"rendering_read_only\":true,\"player_save_writes\":false,\"story_advancement\":false}\n";
     std::cout<<"System menus: Config / Quick Save / Save, original gates, cancellation, I/O failure and "<<replayProofs<<" replay/tamper proofs passed; artifacts="<<directory.string()<<'\n';
 }

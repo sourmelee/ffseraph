@@ -1,4 +1,6 @@
 #include "debug_profile.h"
+#include "battle_equipment.h"
+#include "native_save.h"
 #include <algorithm>
 #include <set>
 
@@ -75,5 +77,96 @@ void applySolNachtDebugProfile(FieldStoryRuntime& s){
     s.battlePersistent.members.at(0)=game.members.at(0);s.battlePersistent.members.at(4)=game.members.at(4);s.battlePersistent.learnedJobs=game.learnedJobs;
     s.banks.inventory->counts.at(bag.activeBag)=counts;s.banks.inventory->slots.at(bag.activeBag)=slots;
     s.scene.partyTable->slots()={0,4,-1,-1,-1,-1,-1,-1};s.scene.partyTable->setControlMember(0);s.debugProfile=solNachtDebugProfile;
+}
+NativeSaveState prepareDebugScenario(const FieldStoryRuntime& source,NativeSaveState state,const DebugScenario& options) {
+    if(state.mapEntry)throw Unsupported("Debug setup needs an idle field checkpoint.");
+    auto& group=state.groups.at(state.activeParty);
+    if(options.member!=-2){
+        if(options.partySlot<1||options.partySlot>5||options.member< -1||
+           (options.member>=0&&!source.battlePersistent.members.count(options.member)))
+            throw Unsupported("Select a valid party slot and member.");
+        const auto slot=group.begin()+options.partySlot-1;
+        auto old=std::find(group.begin(),group.end(),options.member);
+        if(options.member>=0&&old!=group.end())std::iter_swap(slot,old);
+        else *slot=options.member;
+        if(std::none_of(group.begin(),group.begin()+5,[](int id){return id>=0;}))
+            throw Unsupported("Keep at least one member in the first five party slots.");
+    }
+    if(options.unlock||options.heal){
+        FieldPartyMembers party{
+            [&]{return group;},
+            [&](unsigned slot)->MemberStatusImage* {
+                const auto id=group.at(slot);
+                const auto found=std::find_if(state.members.begin(),state.members.end(),[&](const auto& m){return id==m.id;});
+                return found==state.members.end()?nullptr:&found->image;
+            }};
+        if(options.heal)fieldFullHeal(party,-1);
+        if(options.unlock)for(unsigned slot=0;slot<5;++slot){
+            auto* image=party.member(slot);
+            if(!image)continue;
+            auto m=image->view();
+            for(unsigned job:debugPlayableJobs(source.memberTables,m.u8(0x32))){
+                state.learnedJobs|=1U<<job;
+                m.put8(0xc4+job,20);m.put8(0xd8+job,20);
+            }
+            for(unsigned id=1;id<std::min<std::size_t>(128,source.memberTables.initial.passives.size());++id)
+                m.put8(0x9c+id/8,m.u8(0x9c+id/8)|(1U<<(id%8)));
+            for(unsigned id=1;id<std::min(256U,source.battlePersistent.magicCount);++id){
+                const auto kind=source.battlePersistent.magic.at(int(id)).view().u8(0x10);
+                if(kind>=1&&kind<=15)m.put8(0x5c+id/8,m.u8(0x5c+id/8)|(1U<<(id%8)));
+            }
+            for(const auto& recipe:source.battleFusions.recipes)if(recipe.spell>0&&recipe.spell<256){
+                const unsigned id=unsigned(recipe.spell);
+                m.put8(0x5c+id/8,m.u8(0x5c+id/8)|(1U<<(id%8)));
+            }
+        }
+    }
+    if(options.gil>=0)state.wallets.at(state.walletSide)=std::clamp(options.gil,0,99999999);
+    if(options.item>0){
+        const auto found=source.battlePersistent.items.find(options.item);
+        if(found==source.battlePersistent.items.end()||options.item>=640||found->second.view().u8(0x10)==25)
+            throw Unsupported("Select a bag item with a retail record.");
+        auto bag=*source.banks.inventory;
+        bag.activeBag=state.activeBag;bag.slots=state.slots;bag.counts=state.counts;
+        const int delta=std::clamp(options.quantity,0,99)-bag.stock(options.item);
+        addEquipmentInventoryItem(bag,source.battlePersistent,options.item,delta);
+        state.slots=bag.slots;state.counts=bag.counts;
+    }
+    if(options.flagIndex>=0){
+        const auto set=[&](auto& words){
+            const auto word=unsigned(options.flagIndex)/32,mask=1U<<(unsigned(options.flagIndex)%32);
+            if(word>=words.size())throw Unsupported("Flag index is outside the selected bank.");
+            words[word]=options.flagValue?words[word]|mask:words[word]&~mask;
+        };
+        switch(options.flagBank){
+        case 1:set(state.flags1.at(state.page));break;
+        case 2:set(state.flags2);break;
+        case 3:set(state.flags3.at(state.page));break;
+        case 4:case 5:{
+            auto& word=options.flagBank==4?state.flags4.at(state.page):state.flags5;
+            std::array<std::uint32_t,1> value{word};set(value);word=value[0];break;
+        }
+        default:throw Unsupported("Select a persistent flag bank from 1 to 5.");
+        }
+    }
+    if(options.map>=0){
+        const auto index=mapPackIndex(Bytes::load(source.assetsRoot()/"mpkh0.dat"));
+        const auto entry=std::find_if(index.begin(),index.end(),[&](const auto& row){return row.mapId==options.map;});
+        if(entry==index.end())throw Unsupported("This map is absent from the retail index.");
+        const auto bytes=Bytes::load(source.assetsRoot()/("mpk0_"+std::to_string(entry->pack)+".dat"));
+        const auto map=fieldTileMap(mapPackChunk(bytes,*entry));
+        if(options.x<0||options.x>=map.start.width||options.y<0||options.y>=map.start.height||
+           options.direction<0||options.direction>=4)throw Unsupported("Select a tile inside the map and a cardinal direction.");
+        state.map=options.map;state.layer=0;state.x=options.x;state.y=options.y;
+        state.direction=state.facing=options.direction;state.mapNameId.reset();
+    }
+    if(options.seed>=0){
+        const PortableMt19937 random{std::uint32_t(options.seed)};
+        state.random=random.state();state.randomIndex=random.index();state.randomDraws=0;state.battleRandomUsed=0;
+    }
+    const auto leader=std::find_if(group.begin(),group.end(),[](int id){return id>=0;});
+    state.leader=leader==group.end()?std::string{}:state.names.at(*leader);
+    state.debugProfile=scenarioDebugProfile;
+    return state;
 }
 }

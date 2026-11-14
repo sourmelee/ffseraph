@@ -1,5 +1,15 @@
 # FFSeraph next-session handoff
 
+## Isolated Debug Scenario setup in 0.1.232
+
+From an idle field, F4 → Set Up Scenario opens the scenario editor. It
+copies the current game before applying party slots, job/ability
+unlocks, full recovery, items and gil, persistent flags, warp coordinates,
+RNG seed, and a retail encounter. F4 can switch back to the original game
+and resume the parked scenario at the same battle frame while the launcher
+stays open. Scenario field checkpoints use their own save file.
+See [the Debug Scenario report](reports/debug-scenarios-232.md).
+
 ## Map 2503 pot dialogue in 0.1.232
 
 The story text parser now reads live field work variables for temporary
