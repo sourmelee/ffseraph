@@ -121,7 +121,7 @@ def semantic_class(m):
     if hp == 4:
         return 'elemental-resistance-status'
     if hp == 5:
-        return 'weapon-element-enchantment'
+        return 'battlefield-element'
     if m['special']:
         return 'special-death-or-result-flow'
     if m['status_mode'] or m['timed_status']:

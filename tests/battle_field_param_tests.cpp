@@ -1,6 +1,8 @@
 #include "battle_field_param.h"
 #include "battle_physical.h"
 #include "battle_poison.h"
+#include "battle_spells.h"
+#include "battle_tables.h"
 #include <iostream>
 #include <random>
 
@@ -175,13 +177,75 @@ void fieldElementLifecycle() {
         events==std::vector<std::pair<unsigned,bool>>{{1,false},{2,false},{2,true}},
         "ARM expiry reverses the active tint, yields before side work, and restores neutral damage");
 }
+void retailBattlefieldCasts(const std::filesystem::path& assets) {
+    BattlePersistentState p;
+    loadBattleTables(p,Bytes::load(assets/"boot_data.dat"));
+    constexpr unsigned caster=5;
+    for(const int id:{265,266,267,394,484,508}) {
+        const bool enemy=id>=394;
+        const unsigned element=id==265||id==394?1:id==266||id==484?2:4;
+        const int effect=element==1?127:element==2?132:133;
+        // Synthetic roster and RNG, with the original spell record.
+        BattleState b;
+        auto v=b.view(),a=b.actor(caster);
+        v.put32(0x81c0,UINT32_MAX);
+        v.put32(0x7de0,7);
+        for(unsigned i=0;i<13;++i)v.put32(0x8138+4*i,UINT32_MAX);
+        for(unsigned i:{0U,1U,caster}) {
+            auto actor=b.actor(i);
+            actor.put8(0,1);
+            actor.put32(4,i);
+            actor.put32(0x14,i==caster);
+            actor.put32(0x30,100);
+            actor.put32(0x38,50);
+        }
+        b.actor(1).put32(0xb4,0x80);
+        a.put8(0x628,1);
+        a.put32(0x468,1);
+        a.put32(0x46c,id);
+        a.put32(0x434,8);
+        p.random.inject({0});
+        unsigned messages=0,effects=0,tints=0;
+        BattleActionServices action;
+        action.hideStatus=[](unsigned){};
+        action.setAnimation=[](unsigned,int){};
+        action.waitAnimation=[](unsigned){};
+        BattleSpellServices spell;
+        spell.message=[&](const std::string&,int index,int){require(index==-2,"Original spell name");++messages;};
+        spell.effect=[&](int bank,int index,int base,int target,int,int priority,int,bool) {
+            require(bank==4&&index==effect&&base==int(caster)&&target==0&&priority==7,"Original all-actor shared effect");
+            ++effects;
+        };
+        spell.activateParameters=[&](bool wait){
+            require(!wait&&v.i32(0x7db8)==id&&(v.u32(0x7df0)&2U),"Hit queues the original battlefield change");
+            require(v.u32(0x7f08)==2&&v.u64(0x7f10)==battleActorHandle(0)&&v.u64(0x7f18)==battleActorHandle(caster),
+                "All living targets in slot order");
+            activateBattleFieldElement(b,p,wait,[&](unsigned mask,bool expire){require(mask==element&&!expire,"Original tint activation");++tints;});
+        };
+        setBattleStartAction(b,p,caster,2,action);
+        const auto before=b.words;
+        spell.retainHPFamilyBoundary=true;
+        unsupported([&]{execBattleSpellAction(b,p,5,caster,action,spell);});
+        require(b.words==before&&!p.random.used(),"Historical failure retains its pre-cast state");
+        spell.retainHPFamilyBoundary=false;
+        for(unsigned step=0;step<16&&a.u8(0x504);++step)
+            execBattleSpellAction(b,p,5,caster,action,spell);
+        require(!a.u8(0x504)&&messages==1&&tints==1&&effects==1,"Battlefield action retires after one tint and effect");
+        require(v.u32(0x154)==element&&v.i32(0x158)==(enemy?150:125)&&v.i32(0x15c)==(enemy?1120:560)&&!v.i32(0x7db8),
+            "Retail enemy or internal factor and duration");
+        require(a.i32(0x38)==50&&b.actor(0).i32(0x30)==100&&!b.actor(0).i32(0xc8)&&p.random.used()==unsigned(!enemy),
+            "Preserve HP and MP, and consume only the original opposite-side hit roll");
+    }
 }
-int main() {
+}
+int main(int argc,char** argv) {
     try {
         noSongAndWrappingTimers();masksAndOverride();strictStrengthAndIndexedTies();
         independentTablesAndTimerCancellation();signedAmountsAndMasks();nativeOwnerBoundaries();
         fieldElementLifecycle();
-        std::cout<<"7 grouped battle field contracts passed\n";
+        require(argc==2,"Expected retail asset root");
+        retailBattlefieldCasts(argv[1]);
+        std::cout<<"7 grouped battle field contracts and 6 retail casts passed\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

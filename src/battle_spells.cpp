@@ -96,10 +96,13 @@ bool sharedPhysicalMagic(ConstBattleImageView m) {
 // Battlefield element spells apply a global tint and multiplier, with no HP or status payload.
 bool fieldElementMagic(ConstBattleImageView m) {
     const unsigned element=m.u8(0x3d);
-    return m.u8(0x10)==15&&m.u8(0x44)==0x40&&m.u16(0x22)==5&&
+    const auto category=m.u8(0x10);
+    const auto flags=m.u16(0x42);
+    const bool source=(category==15&&flags==4)||(category==17&&flags==0x84)||(category==19&&!flags);
+    return source&&m.u8(0x44)==0x40&&m.u16(0x22)==5&&
         !m.u16(0x24)&&!m.u16(0x26)&&m.i16(0x28)==1&&m.i16(0x2a)>0&&m.i16(0x2c)>0&&
         element&&!(element&(element-1U))&&!m.i16(0x34)&&!m.i16(0x36)&&!m.u32(0x38)&&
-        !m.u8(0x3e)&&!m.u16(0x40)&&m.u16(0x42)==4&&!m.i16(0x46)&&
+        !m.u8(0x3e)&&!m.u16(0x40)&&!m.i16(0x46)&&
         m.i16(0x48)>0&&m.i16(0x4a)>0&&!m.i16(0x4c)&&
         !m.u8(0x52)&&!m.u8(0x53)&&!m.u8(0x54)&&!m.u8(0x55)&&
         (m.u16(0x56)==0x400||m.u16(0x56)==0x600);

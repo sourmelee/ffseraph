@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Enemy and internal battlefield elements in 0.1.240
+
+Magic 394 uses the existing battlefield-element lifecycle. Both asset
+sets complete the cast in Formation 155, then reach Baugauven's BSC
+SHAKE at PC 7234. The three internal and three enemy sibling casts
+pass the native retail-record and original ARM checks. See the
+[battlefield-element verification](reports/battlefield-element-milestone-240.md).
+
 ## DroidDeck campaign recoveries in 0.1.239
 
 Both supplied recoveries load with Android and Mobile assets.
