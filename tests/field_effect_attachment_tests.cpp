@@ -137,6 +137,32 @@ void verifyAttachedAnimation(const std::filesystem::path& assets) {
     check(visible==63,"Teleport attached animation and additive blend frame coverage");
     player.releaseSceneResources();
     check(player.runtime->active.empty()&&player.runtime->objectPool.used.empty(),"Teleport left a borrowed effect object");
+
+    actor(actors.at(4),126,0,0,0,0,360,192);
+    const FieldEffectCommand attached{4,206,1,7,0,0,125,0,0,126,0,0x3c};
+    player.runtime->retainLegacyAttachedAnimationBoundary=true;
+    bool retained=false;
+    try{player.runtime->start(attached);}
+    catch(const Unsupported& e){retained=std::string_view(e.what())==fieldAttachedAnimationLegacyBoundary;}
+    check(retained&&player.runtime->objectPool.used.empty(),"Archived attached animation must stop before allocation");
+    player.runtime->retainLegacyAttachedAnimationBoundary=false;
+    check(player.runtime->start(attached)==0,"Retail three-animation attached effect did not start");
+    const auto duration=player.runtime->controllers.at(player.runtime->records[0].controller).duration;
+    check(duration>0&&player.runtime->animationPool.used.size()==3&&
+        player.runtime->records[0].sourceCharacter==3&&player.runtime->records[0].targetCharacter==4,
+        "Retail attached animation lost a layer or actor binding");
+    bool played=false;
+    for(int frame=0;frame<=duration;++frame){
+        player.runtime->advance([](int,int){});
+        ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4)};
+        player.draw(canvas);
+        played|=std::any_of(canvas.rgba.begin(),canvas.rgba.end(),[](auto channel){return channel!=0;});
+    }
+    check(played,"Retail attached animation produced no visible pixels");
+    player.releaseSceneResources();
+    check(player.runtime->active.empty()&&player.runtime->animationPool.used.empty()&&
+        player.runtime->objectPool.used.empty()&&player.runtime->textureReferences.empty(),
+        "Retail attached animation left borrowed resources");
 }
 void verifyScreenLogoReveal(const std::filesystem::path& assets) {
     FieldEffectPlayer player(assets,1);

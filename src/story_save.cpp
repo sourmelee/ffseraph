@@ -706,6 +706,11 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy attached effect failure has no input");
         legacyInputBoundary_=true;
     }
+    if(versionUpgrade_&&checkpoint_.boundary==fieldAttachedAnimationLegacyBoundary){
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
+            "Legacy attached animation failure has no input");
+        legacyInputBoundary_=true;
+    }
     if(versionUpgrade_&&fieldTitleCardLegacyBoundary(checkpoint_.boundary)){
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy title card failure has no input");
         legacyInputBoundary_=true;

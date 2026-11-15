@@ -2209,6 +2209,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.view.retainLegacyOverheadBoundary=legacyBoundaryValidation_==fieldMapFlagsLegacyBoundary;
         scene.view.retainLegacyTimedOblique=legacyBoundaryValidation_.rfind("Timed oblique changes require frame and wait ownership",0)==0;
         scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;
+        scene.effects->retainLegacyAttachedAnimationBoundary=legacyBoundaryValidation_==fieldAttachedAnimationLegacyBoundary;
         scene.effects->legacyBindingBoundary=(fieldScreenLogoLegacyBoundary(legacyBoundaryValidation_)||fieldTitleCardLegacyBoundary(legacyBoundaryValidation_))?legacyBoundaryValidation_:std::string{};
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};
         const auto& player=actors->at(0);

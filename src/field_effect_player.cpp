@@ -139,7 +139,7 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
     });
     runtime->language=language;
     runtime->sine=&originalEffectSineTable;
-    runtime->validateCommand=[prepare](const FieldEffectCommand& command) {
+    runtime->validateCommand=[prepare](const FieldEffectCommand& command,bool retainLegacyAnimation) {
         const bool attached=(command.sourceMode==0 || command.targetMode==0) &&
             unsigned(command.sourceMode)<=2 && unsigned(command.targetMode)<=2;
         const bool opening=command.bank==7 && (command.entry==72 || command.entry==8 || fieldTitleCardEffect(command.bank,command.entry) || fieldScreenLogoReveal(command.bank,command.entry))
@@ -148,9 +148,14 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
             throw Unsupported(fieldEffectBindingBoundary(command));
         const auto asset=prepare(command); // Resolve assets before mutating the pools or acknowledging the script.
         if(attached) {
-            const bool verifiedAnimation=command.bank==4&&asset->resolvedEntry==50;
-            for(const auto& layer:asset->data.layers) if(layer.category==0 && layer.type!=0 && layer.type!=7 && !(verifiedAnimation&&layer.type==3))
-                throw Unsupported("Attached effect needs a field drawing primitive or image owner");
+            for(std::size_t i=0;i<asset->data.layers.size();++i) {
+                const auto& layer=asset->data.layers[i];
+                if(layer.category!=0 || layer.type==0 || layer.type==7)continue;
+                // Type 3 already draws through the attached affine animation path.
+                if(layer.type==3 && asset->bindings.at(i).animation &&
+                    (!retainLegacyAnimation||(command.bank==4&&asset->resolvedEntry==50)))continue;
+                throw Unsupported(fieldAttachedAnimationLegacyBoundary);
+            }
         }
     };
 }

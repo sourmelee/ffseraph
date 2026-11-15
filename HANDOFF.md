@@ -1,5 +1,25 @@
 # FFSeraph next-session handoff
 
+## Campaign stopper audit in 0.1.235
+
+The ordinary copied Save 8 route now has a reproducible automated drive
+through nine maps to controllable Map 2517 (4, 9), matching on Android
+and Mobile. The Map 3000 entrance event is still unverified on this
+route. The current copied checkpoints are in `build/stoppers-235`.
+
+Five runtime owners were verified in this pass. Field walking handles
+damage floors. Field scripts award JP, and queued actors handle the
+four opacity instructions. Battle scripts assign the original base
+and target effect roles. Field effects with bound type-3 animations now
+use the existing attached renderer. Controlled Map 2603 entry exercises
+the Map 3100 cutscene and its return to Map 2603. The follow-through
+passes Formation 145 and stops on the second Map 3100 visit at a queued
+jump with altitude changes. Controlled Map 2902 entry advances past its
+JP awards to 0x55 (MovePlayer).
+
+See [the campaign stopper audit](reports/campaign-stopper-audit-235.md)
+for checkpoint fingerprints, test coverage, and the remaining gaps.
+
 ## Disk suspend in 0.1.234
 
 F4 → Write Suspend stores a separate file when play started from a native

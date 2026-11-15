@@ -133,7 +133,7 @@ std::optional<int> FieldEffects::start(const FieldEffectCommand& command) {
     if(t<0) return std::nullopt;
     if(!legacyBindingBoundary.empty()&&legacyBindingBoundary==fieldEffectBindingBoundary(command))
         throw Unsupported(legacyBindingBoundary);
-    if(validateCommand) validateCommand(command);
+    if(validateCommand) validateCommand(command,retainLegacyAttachedAnimationBoundary);
     auto r=EffectRecord{};r.index=k;r.state=1;r.flags=command.flags;
     if(!(r.flags&12)) r.flags=1;
     r.observe=(r.flags&2) ? 0 : command.observe;r.sourceActor=s;r.targetActor=t;

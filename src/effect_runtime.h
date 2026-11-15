@@ -8,6 +8,7 @@ class FieldActors;
 struct FieldTileMap;
 struct FieldScrollLayer;
 inline constexpr char fieldAttachedEffectLegacyBoundary[]="Character-attached effects require field actor binding";
+inline constexpr char fieldAttachedAnimationLegacyBoundary[]="Attached effect needs a field drawing primitive or image owner";
 struct EffectFieldScene {
     const FieldActors& actors;
     const FieldTileMap& map;
@@ -49,10 +50,11 @@ public:
     EffectRuntimeView view;
     std::optional<EffectFieldScene> field;
     bool retainLegacyAttachmentBoundary=false;
+    bool retainLegacyAttachedAnimationBoundary=false;
     std::string legacyBindingBoundary;
     int language=0;
     const std::array<float,721>* sine=nullptr;
-    std::function<void(const FieldEffectCommand&)> validateCommand;
+    std::function<void(const FieldEffectCommand&,bool retainLegacyAnimation)> validateCommand;
     std::array<EffectRecord,13> records;
     std::array<int,13> present{},actorObject;
     EffectPool objectPool,controllerPool,animationPool;
