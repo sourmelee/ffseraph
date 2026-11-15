@@ -84,7 +84,8 @@ struct FieldStoryImage {
     std::vector<unsigned> layers,actors;
     unsigned farBindings=0;
 };
-// Live scenario0 host. Owns the scene continuously across ModeInit, with a
+inline constexpr char fieldStoryLoadLegacyBoundary[]="Story-change game-data loading is not implemented";
+// Live field host. Owns the scene continuously across ModeInit, with a
 // keyboard provider and an explicit PC RNG seed (not an Android RNG-parity claim).
 class FieldStoryRuntime {
     friend class StoryReplay;
@@ -226,12 +227,14 @@ public:
     bool legacyActorFrequencyBoundaryEncountered() const;
     const std::string& battleSystemMessage(int id) const {return battleMessages_.at(std::size_t(id));}
     std::array<std::string,3> battleResultMemberText(unsigned slot) const;
+    int loadedStoryBank() const {return loadedStoryBank_;}
 private:
     std::filesystem::path root_;
     Bytes constants_,types_,characterData_,resourceData_,mapBytes_;
     Bytes formationBytes_;
     StartingData starting_;
     InitialParty party_;
+    int loadedStoryBank_=0,commonStoryBank_=-1;
     std::vector<MapPackEntry> index_;
     std::vector<FieldEvent> common_;
     StoryMessages storyMessages_;
@@ -251,6 +254,8 @@ private:
     bool legacyEffectAnchors_=false,legacyEffectAnchorsEncountered_=false;
     std::unique_ptr<FieldActorCommands> actorCommands_;
     Bytes readMap(int id) const;
+    void loadStoryData(int scenario,int destination);
+    void loadCommonEvents();
     FieldMessageContent layoutFieldMessage(int bank,int id,int width);
     std::string parseStoryText(const std::string&,const FieldNames&) const;
     std::string battleMessageText(int id);

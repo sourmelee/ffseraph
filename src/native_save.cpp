@@ -69,6 +69,11 @@ struct NativeSaveAccess {
         for(const auto& phase:r.fieldScene.phases)r.record(("FieldSceneInit."+phase).c_str());
         r.record("FieldSceneInit.complete");
     }
+    static void selectStory(FieldStoryRuntime& r,const NativeSaveState& s) {
+        r.banks.language=s.language;
+        r.loadStoryData(s.story,s.map);
+        r.loadCommonEvents();
+    }
 };
 namespace {
 using A=FieldActor;
@@ -265,7 +270,7 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
     if(r.battleGame.current!=3||r.battleGame.requestFlag)return "Saving is unavailable during battle.";
     if(!r.actors||!r.loop||!r.scene.eventMode||!r.scene.mapChange||!r.banks.inventory||!r.scene.money||r.mapId<0)return "The field is not ready to be saved.";
     if(r.fieldShop)return "Saving is unavailable in a shop.";
-    if(r.banks.story.value_or(-1)!=0)return "Saving is not yet supported in this story chapter.";
+    if(r.banks.story!=r.loadedStoryBank())return "Saving is unavailable during a story-bank transition.";
     if(r.chapterGateSaving())return {};
     if(r.canOpenFieldMenu())return {};
     // The party menu's Save command: the original eligibility common already
@@ -284,7 +289,7 @@ NativeSaveState captureNativeSave(const FieldStoryRuntime& r,NativeSaveKind kind
 bool nativeMapEntryReady(const FieldStoryRuntime& r) {
     if(r.retainedBoundary||r.pendingService||!r.scene.eventMode||!r.scene.mapChange||!r.scene.mapChange->load||
         r.battleGame.current!=3||r.battleGame.requestFlag||r.fieldSceneReleased||r.fieldMenu.active()||r.fieldShop||
-        r.menuHostAction!=FieldMenuHostAction::none||r.mapId<0||r.banks.story.value_or(-1)!=0)return false;
+        r.menuHostAction!=FieldMenuHostAction::none||r.mapId<0||r.banks.story!=r.loadedStoryBank())return false;
     const auto& mode=*r.scene.eventMode;
     return (mode.current>>16)==2&&mode.next==0x10000&&r.scene.mapChange->load->at(5)==0;
 }
@@ -370,9 +375,9 @@ std::uint64_t nativeRuntimeFingerprint(const FieldStoryRuntime& r){return native
 std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData) {
     require(s.gameData==gameData,"This save needs compatible game data.");
-    require(s.story==0,"Loading is not yet supported in this story chapter.");
     auto r=std::make_unique<FieldStoryRuntime>(root);
     if(configure)configure(*r);
+    NativeSaveAccess::selectStory(*r,s);
     // Semantic validation against the retail data this candidate was built from.
     require(NativeSaveAccess::mapExists(*r,s.map),"This save names a map that is not in the game data.");
     std::set<int> live,saved;for(const auto& [id,m]:r->battlePersistent.members)live.insert(id);

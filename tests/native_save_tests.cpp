@@ -211,6 +211,36 @@ int main(int argc,char** argv) {
         check(fieldMiniMapOverlay(*live,fieldConstants)->rgba==minimap->rgba,"World minimap redraw is deterministic");
         const auto saved=saveOf(*live,data,art);
         formatTests(saved,dir);
+        {
+            auto chapter=loadNativeSave(saved,root,configure,data);
+            auto& b=chapter->banks;
+            for(int page=0;page<6;++page){
+                b.setVariable(5,2,page);b.setFlag(1,0,true);b.setFlag(1,1,true);
+                b.setVariable(1,3,100+page);
+            }
+            b.setFlag(0,4,true);b.setFlag(2,4,true);b.setVariable(0,4,12);
+            b.setVariable(2,4,56);b.setVariable(3,4,78);b.story=2;
+            chapter->enterLoadedGame({0,0,1,1,0,0});
+            check(chapter->loadedStoryBank()==2&&b.page()==1&&b.variable(5,0)==2&&chapter->local.size()==2,
+                "Chapter selection did not use scenario 2's original page, index and Map 0");
+            check(!b.flag(0,4)&&!b.flag(2,4)&&!b.variable(0,4)&&!b.variable(2,4)&&!b.variable(3,4),
+                "Chapter selection kept old scratch state");
+            for(int page=0;page<6;++page){
+                b.setVariable(5,2,page);
+                check(!b.flag(1,0)&&b.flag(1,1)&&b.variable(1,3)==100+page,
+                    "Chapter selection changed persistent page data outside the original reset");
+            }
+            b.setVariable(5,2,255);check(b.page()==1,"Chapter selection lost the new default page");
+            auto chapterFile=saved;
+            chapterFile.basePage=chapterFile.page=1;
+            chapterFile.story=chapterFile.messageBank=2;
+            chapterFile.map=0;chapterFile.layer=0;chapterFile.x=chapterFile.y=1;
+            chapterFile.direction=chapterFile.facing=0;
+            auto loadedChapter=loadNativeSave(decodeNativeSave(encodeNativeSave(chapterFile)),root,configure,data);
+            check(loadedChapter->loadedStoryBank()==2&&loadedChapter->local.size()==2&&
+                nativeRuntimeFingerprint(*loadedChapter)==nativePersistentFingerprint(chapterFile),
+                "Native save did not restore scenario 2 and its saved persistent owners");
+        }
         rejects([&]{loadNativeSave(saved,root,configure,data^1);},"Incompatible game data accepted");
         {auto bad=saved;bad.map=9998;rejects([&]{loadNativeSave(bad,root,configure,data);},"Map absent from the data accepted");}
         const auto liveBefore=gameplay(*live);

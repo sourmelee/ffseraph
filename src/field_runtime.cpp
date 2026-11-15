@@ -57,6 +57,13 @@ void FieldBanks::resetForLoad() {
     // page, flag bank 2 and variable bank 3 survive (formats/events.md ModeInit).
     flags0_.fill(0);vars0_.fill(0);std::fill_n(workAndPages_.begin(),32,0);
 }
+void FieldBanks::resetForStoryLoad(int basePage) {
+    bounded(basePage,flags1_.size(),"Field base page outside original six pages");
+    resetForMapSelect();
+    resetForLoad();
+    for(auto& flags:flags1_)flags[0]&=~1U;
+    basePage_=page_=basePage;
+}
 std::uint32_t fieldKeyPush(std::uint32_t& held) {
     static constexpr std::uint32_t observed[]{0x20004,0x80100,0x10010,0x40040,0x100020,0,0x200000,0x400000};
     std::uint32_t result=0;

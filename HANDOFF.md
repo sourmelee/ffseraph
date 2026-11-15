@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Scenario 2 map handoff in 0.1.238
+
+The copied Map 2901 recovery now crosses into scenario 2 on both asset
+sets, runs Maps 0, 100, and 200, and reaches controllable Map 1 at frame
+324742. A new native checkpoint on Map 1 cold-loads on both asset sets.
+The ordinary Save 8 route still stands at Map 2517. See the
+[story-bank verification](reports/story-bank-handoff-238.md).
+
 ## Map 2901 screen logo fade in 0.1.237
 
 The two retail logo fades, 7/69 and 7/73, now render through the

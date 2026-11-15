@@ -405,7 +405,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         changeFieldActorAppearance(*actors,resources,unsigned(args.at(0)),unsigned(args.at(1)),{args.at(2),args.at(3),args.at(4),args.at(5),args.at(6)},owner);
         record("Field.ChangeNPCSprite");
     };
-    common_=fieldEvents(readMap(constants_.sbe16(0x8d)));
+    loadCommonEvents();
     initInit();const auto scenario=start(root);
     // Startup's map header spawn is the existing scenario0 inspection contract.
     loadMap({scenario.map,-1,0,0,0,0});lifecycle.clear();
@@ -418,7 +418,32 @@ int FieldStoryRuntime::drawGameRandom(int bound) {
 Bytes FieldStoryRuntime::readMap(int id) const {
     const auto e=std::find_if(index_.begin(),index_.end(),[&](const auto& row){return row.mapId==id;});
     if(e==index_.end()) throw Unsupported("Requested map is absent from map pack index");
-    return mapPackChunk(Bytes::load(root_/("mpk0_"+std::to_string(e->pack)+".dat")),*e);
+    return mapPackChunk(Bytes::load(root_/("mpk"+std::to_string(loadedStoryBank_)+"_"+std::to_string(e->pack)+".dat")),*e);
+}
+void FieldStoryRuntime::loadStoryData(int scenario,int destination) {
+    if(scenario==loadedStoryBank_)return;
+    const auto descriptors=scenarioStarts(Bytes::load(root_/"boot_data.dat"));
+    if(scenario<0||std::size_t(scenario)>=descriptors.size()||!banks.language)
+        throw Unsupported("Story change has invalid scenario or language");
+    const auto bank=std::to_string(scenario);
+    const auto indexPath=root_/("mpkh"+bank+".dat");
+    const auto textPath=root_/("msg"+bank+".msd");
+    if(!std::filesystem::is_regular_file(indexPath)||!std::filesystem::is_regular_file(textPath))
+        throw Unsupported("Story change needs map and message archives for scenario "+bank);
+    auto nextIndex=mapPackIndex(Bytes::load(indexPath));
+    if(std::none_of(nextIndex.begin(),nextIndex.end(),[=](const auto& row){return row.mapId==destination;}))
+        throw Unsupported("Requested map is absent from scenario "+bank);
+    auto nextText=storyMessages(Bytes::load(textPath),*banks.language);
+    banks.resetForStoryLoad(descriptors[std::size_t(scenario)].metadata[7]);
+    banks.messageBank=scenario;
+    index_=std::move(nextIndex);
+    storyMessages_=std::move(nextText);
+    loadedStoryBank_=scenario;
+}
+void FieldStoryRuntime::loadCommonEvents() {
+    if(commonStoryBank_==loadedStoryBank_)return;
+    common_=fieldEvents(readMap(constants_.sbe16(0x8d)));
+    commonStoryBank_=loadedStoryBank_;
 }
 void FieldStoryRuntime::record(const char* phase) {
     lifecycle.push_back({frame,phase,loop?loop->rootCount():0,loop?loop->eventCount():0,map.layers.size(),
@@ -551,6 +576,7 @@ void FieldStoryRuntime::leaveBattleScene() {
         init.systemMessage=[this](int id){return battleMessages_.at(std::size_t(id));};
         init.stringWidth=fieldStringWidth;
         initFieldSceneOwnership(fieldScene,battleAllocationTags,init);
+        loadCommonEvents();
         for(const auto& phase:fieldScene.phases) record(("FieldSceneInit."+phase).c_str());
         record("FieldSceneInit.complete");
     }
@@ -638,8 +664,11 @@ void FieldStoryRuntime::setControlMember(int position) {
 void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     const bool reload=request[5]==1;
     if(request[5]!=0 && !reload) throw Unsupported("Invalid original map reload flag");
-    if(!banks.story || *banks.story!=0) throw Unsupported("Story-change game-data loading is not implemented");
+    if(!banks.story)throw Unsupported("Map load needs the requested story bank");
+    if(*banks.story!=0&&legacyBoundaryValidation_==fieldStoryLoadLegacyBoundary)
+        throw Unsupported(fieldStoryLoadLegacyBoundary);
     if(request[0]<constants_.sbe16(0x89) || request[0]>constants_.sbe16(0x8b)) throw Unsupported("Map outside original field range");
+    loadStoryData(*banks.story,request[0]);
     const auto previousReferences=banks.map;
     if(reload && !previousReferences) throw Unsupported("Reload requires retained map reference owners");
     record("LoadMap.begin");mapBytes_=readMap(request[0]);map=fieldTileMap(mapBytes_);banks.map=fieldMapReferences(mapBytes_);

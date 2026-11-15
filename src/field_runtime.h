@@ -53,6 +53,8 @@ public:
     void resetForReload(); // Only work0..31; flags and page aliases survive.
     // init_load (ModeInit 0x10001): flag bank 0 and variable banks 0 and 2.
     void resetForLoad();
+    // LoadStoryGameData clears map scratch and each page's first flag.
+    void resetForStoryLoad(int basePage);
     std::optional<std::int32_t> messageBank,story,language,system5,system6,system7;
     std::function<std::int32_t(std::int32_t)> randomReference;
     std::function<std::int32_t(int,int)> encounterReference;

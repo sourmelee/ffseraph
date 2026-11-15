@@ -444,33 +444,40 @@ void advance(bool confirm=false) {
         if(audio)try {audio->synchronize(*scene);pollMusic();}catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';audio.reset();if(scene)scene->playingBgm.reset();}
     } catch(const Unsupported& e) {stopped=e.what();std::cerr<<stopped<<'\n';if(audio)audio->pause(true);prepareBattleArt();retainStopReport();}
 }
-std::string saveLocationName(int mapId,std::optional<int> savedName={}) {
+std::string saveLocationName(int mapId,std::optional<int> savedName={},int storyBank=0) {
     struct Locations {
         std::filesystem::path assets;
-        std::vector<MapPackEntry> index;
         std::vector<std::string> names;
-        std::map<int,int> headerNames;
+        std::map<int,std::vector<MapPackEntry>> indices;
+        std::map<std::pair<int,int>,int> headerNames;
     };
     static std::optional<Locations> locations;
     if(!locations||locations->assets!=root) {
-        locations=Locations{root,mapPackIndex(Bytes::load(root/"mpkh0.dat")),
-            fieldMapNames(Bytes::load(root/"system_message.msd"),1),{}};
+        locations=Locations{root,fieldMapNames(Bytes::load(root/"system_message.msd"),1),{},{}};
     }
     auto& catalog=*locations;
     if(const auto name=fieldMapName(catalog.names,savedName.value_or(0));!name.empty())return name;
-    auto header=catalog.headerNames.find(mapId);
+    const auto key=std::make_pair(storyBank,mapId);
+    auto header=catalog.headerNames.find(key);
     if(header==catalog.headerNames.end()) {
         int nameId=0;
-        const auto entry=std::find_if(catalog.index.begin(),catalog.index.end(),
-            [=](const auto& row){return row.mapId==mapId;});
-        if(entry!=catalog.index.end()&&entry->size>=8) {
-            std::ifstream input(root/("mpk0_"+std::to_string(entry->pack)+".dat"),std::ios::binary);
-            Bytes bytes;bytes.data.resize(8);
-            if(input.seekg(std::streamoff(entry->offset))&&
-                input.read(reinterpret_cast<char*>(bytes.data.data()),std::streamsize(bytes.data.size())))
-                nameId=fieldMapHeaderName(bytes);
+        const auto bank=std::to_string(storyBank);
+        auto index=catalog.indices.find(storyBank);
+        const auto indexPath=root/("mpkh"+bank+".dat");
+        if(index==catalog.indices.end()&&std::filesystem::is_regular_file(indexPath))
+            index=catalog.indices.emplace(storyBank,mapPackIndex(Bytes::load(indexPath))).first;
+        if(index!=catalog.indices.end()){
+            const auto& records=index->second;
+            const auto entry=std::find_if(records.begin(),records.end(),[=](const auto& row){return row.mapId==mapId;});
+            if(entry!=records.end()&&entry->size>=8) {
+                std::ifstream input(root/("mpk"+bank+"_"+std::to_string(entry->pack)+".dat"),std::ios::binary);
+                Bytes bytes;bytes.data.resize(8);
+                if(input.seekg(std::streamoff(entry->offset))&&
+                    input.read(reinterpret_cast<char*>(bytes.data.data()),std::streamsize(bytes.data.size())))
+                    nameId=fieldMapHeaderName(bytes);
+            }
         }
-        header=catalog.headerNames.emplace(mapId,nameId).first;
+        header=catalog.headerNames.emplace(key,nameId).first;
     }
     if(const auto name=fieldMapName(catalog.names,header->second);!name.empty())return name;
     return mapId==1?"World Map":"Unknown location";
@@ -484,7 +491,7 @@ void refreshNativeSlots() {
             if(!saveSlotAcceptsProfile(i,slot.debug)){slot.label=wrongSaveSlot(slot.debug);continue;}
             if(s.gameData!=checkedReplayData()){slot.label="This save needs different game data";continue;}
             slot.leader=s.leader;
-            slot.location=saveLocationName(s.map,s.mapNameId);
+            slot.location=saveLocationName(s.map,s.mapNameId,s.story);
             const auto minutes=std::min(5999U,s.frames/(30*60));
             const auto partial=minutes%60;
             slot.playTime=std::to_string(minutes/60)+":"+(partial<10?"0":"")+std::to_string(partial);
