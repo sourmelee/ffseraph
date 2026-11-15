@@ -287,6 +287,7 @@ private:
     bool advanceGradualStone(unsigned,int);
     void checkBattleActivateParameters(bool);
     void setBattleActorWaitAnimation(unsigned);
+    void refreshBattlePlayerModel(unsigned);
     void releaseBattleActorWaitEffect(unsigned);
     void clearBattleActorWaitEffect(unsigned);
     void hideBattleActorStatus(unsigned);

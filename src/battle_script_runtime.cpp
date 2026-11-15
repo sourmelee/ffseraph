@@ -390,6 +390,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         work.state.statusBits=visuals.statusBits;
         work.state.retainStatusConditionBoundary=visuals.retainStatusConditionBoundary;
         work.state.showActors=visuals.showActors;work.state.eventStart=visuals.eventStart;
+        work.state.eventStartRevive=visuals.eventStartRevive;
         if(visuals.actorVariables){
             work.state.actorVariableRead=[&b](int k,std::uint32_t key){return b.actor(unsigned(k)).i32(0x270+4*key);};
             work.state.actorVariableWrite=[&b](int k,std::uint32_t key,std::int32_t value){b.actor(unsigned(k)).put32(0x270+4*key,std::uint32_t(value));};

@@ -1043,6 +1043,11 @@ void FieldStoryRuntime::setBattleActorWaitAnimation(unsigned slot) {
             battle.actor(slot).put64(0x188,std::uint64_t(id)+1);
         });
 }
+void FieldStoryRuntime::refreshBattlePlayerModel(unsigned slot) {
+    const auto actor=battle.actor(slot);
+    const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
+    setBattlePlayerModel(battleModels[slot],actor,battlePersistent.members.at(actor.i32(0x10)),memberTables,5,*scene.effects,resources,animation);
+}
 void FieldStoryRuntime::setBattleFieldElementPalette(unsigned mask,bool expiring) {
     constexpr unsigned backgroundTexture=12;
     auto& palette=resources.palette.controllers;
@@ -1149,8 +1154,7 @@ void FieldStoryRuntime::killBattleActor(unsigned slot,bool checkHook){
     death.objectVisible=[&,this](unsigned k){object(k);return battleModels[k].visible;};
     death.setObjectVisible=[&,this](unsigned k,bool visible){object(k);battleModels[k].visible=visible;};
     death.setAnimation=[&,this](unsigned k,int sequence){object(k);battleModels[k].clock.sequence=sequence;battleModels[k].clock.phase=0;};
-    death.setPlayerModel=[this](unsigned k){const auto a=battle.actor(k);const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
-        setBattlePlayerModel(battleModels[k],a,battlePersistent.members.at(a.i32(0x10)),memberTables,5,*scene.effects,resources,animation);};
+    death.setPlayerModel=[this](unsigned k){refreshBattlePlayerModel(k);};
     deadBattleCharacter(battle,battlePersistent,5,slot,checkHook,death);
 }
 void FieldStoryRuntime::reviveBattleActor(unsigned slot){
@@ -1162,8 +1166,7 @@ void FieldStoryRuntime::reviveBattleActor(unsigned slot){
     revival.clearWaitEffect=[this](unsigned k){clearBattleActorWaitEffect(k);};
     revival.clearGuard=[&](unsigned k){clearBattleGuard(battle,k,revival);};
     revival.initATBWait=[&](unsigned k){BattleATBServices services;services.clearWaitEffect=revival.clearWaitEffect;services.startAction=revival.startAction;BattleATBWaitWork work;initBattleATBWait(work,battle,k,services);};
-    revival.setPlayerModel=[this](unsigned k){const auto a=battle.actor(k);const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
-        setBattlePlayerModel(battleModels[k],a,battlePersistent.members.at(a.i32(0x10)),memberTables,5,*scene.effects,resources,animation);};
+    revival.setPlayerModel=[this](unsigned k){refreshBattlePlayerModel(k);};
     returnBattleCharacter(battle,slot,revival);
 }
 FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
@@ -1553,8 +1556,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         apply.clearGuard=shape.clearGuard;
                         apply.initATBWait=[this,&apply,&shape](unsigned k){BattleATBServices atb;atb.clearWaitEffect=shape.clearWaitEffect;atb.startAction=apply.startAction;BattleATBWaitWork work;initBattleATBWait(work,battle,k,atb);};
                         apply.reserveSE=[this](int id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};};
-                        apply.setPlayerModel=[this](unsigned k){const auto a=battle.actor(k);const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
-                            setBattlePlayerModel(battleModels[k],a,battlePersistent.members.at(a.i32(0x10)),memberTables,5,*scene.effects,resources,animation);};
+                        apply.setPlayerModel=[this](unsigned k){refreshBattlePlayerModel(k);};
                         apply.setPlayerTransform=[this,&apply](unsigned k){setBattlePlayerTransform(battle,k,apply.setPlayerModel,apply.reserveSE);};
                         apply.setMagicStatus=[this](unsigned slot,unsigned type,int time) {
                             setBattleTimedStatus(slot,type,time);
@@ -1622,7 +1624,15 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         if(!battleScriptEventStartLegacyBoundary(legacyBoundaryValidation_)) {
                             visuals.showActors=[this](int selected,unsigned selector,bool shown){setBattleScriptActorsShown(battle,selected,selector,shown,battleModels);};
                             visuals.eventStart=[this](int selected,unsigned selector,bool on){
-                                setBattleScriptEventStart(battle,selected,selector,on,[this](unsigned slot){setBattleActorWaitAnimation(slot);});};
+                                setBattleScriptEventStart(battle,selected,selector,on,false,{[this](unsigned slot){setBattleActorWaitAnimation(slot);}});};
+                        }
+                        if(!battleScriptEventReviveLegacyBoundary(legacyBoundaryValidation_)) {
+                            visuals.eventStartRevive=[this](int selected,unsigned selector){
+                                setBattleScriptEventStart(battle,selected,selector,true,true,{
+                                    [this](unsigned slot){setBattleActorWaitAnimation(slot);},
+                                    [this](unsigned slot){refreshBattlePlayerModel(slot);},
+                                    [this](unsigned slot){setBattleStatusPalette(battleModels.at(slot),battle.actor(slot),resources.palette.controllers,retainStaticCursePalette());}});
+                            };
                         }
                         visuals.genericTargets=legacyBoundaryValidation_.find("Native BSC_SetTarget mode ")==std::string::npos;
                         visuals.cursorEnemyTarget=[this]()->std::optional<unsigned>{const auto ids=battleTargetIDs(battle,5,4,4,battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};

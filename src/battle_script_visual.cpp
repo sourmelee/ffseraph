@@ -63,13 +63,29 @@ void setBattleScriptActorsShown(BattleState& b,int selected,unsigned selector,bo
     // BattleScriptExec cases 0xdc / 0xdd (libjniproxy.so_new.c:76768): object byte +0x8e.
     for(auto slot:group(b,selected,selector,5,false))if(b.actor(slot).u8(0))models[slot].visible=shown;
 }
-void setBattleScriptEventStart(BattleState& b,int selected,unsigned selector,bool on,const std::function<void(unsigned)>& waitAnimation){
-    // BSC_SetEventStartParam(actor, on, false) (c:103487; FFOracle bsc_exec.set_event_start_param):
-    // act bit 24, then SetChrWaitAnim, which hides the status display while the bit is set.
-    if(!waitAnimation)throw Unsupported("BSC_SetEventStartParam requires SetChrWaitAnim");
+void setBattleScriptEventStart(BattleState& b,int selected,unsigned selector,bool on,bool revive,const BattleScriptEventStartServices& services){
+    // BSC_SetEventStartParam(actor, on, revive), c:103487 and FFOracle bsc_exec.set_event_start_param.
+    constexpr std::uint32_t ko=0x80,stone=0x40,critical=0x20000000;
+    if(!services.waitAnimation)throw Unsupported("BSC_SetEventStartParam requires SetChrWaitAnim");
+    if(on&&revive&&(!services.setPlayerModel||!services.setStatusPalette))
+        throw Unsupported("BSC_SetEventStartParam revival requires its player model and status palette owners");
     const auto slots=group(b,selected,selector,5,false);
-    for(auto slot:slots){auto a=b.actor(slot);if(!a.u8(0))continue;
-        a.put32(0xc0,on?a.u32(0xc0)|0x1000000U:a.u32(0xc0)&~0x1000000U);waitAnimation(slot);}
+    for(auto slot:slots){
+        auto a=b.actor(slot);
+        if(!a.u8(0))continue;
+        a.put32(0xc0,on?a.u32(0xc0)|0x1000000U:a.u32(0xc0)&~0x1000000U);
+        if(on&&revive&&a.i32(0x14)==0&&(a.u32(0xb4)&(ko|stone))){
+            if(a.u32(0xb4)&ko){
+                a.put32(0x30,1);
+                a.put32(0xb4,a.u32(0xb4)&~ko);
+                a.put32(0xb8,(a.u32(0xb8)&~critical)|(a.i32(0x2c)>7?critical:0U));
+                services.setPlayerModel(slot);
+            }
+            a.put32(0xb4,a.u32(0xb4)&~stone);
+            services.setStatusPalette(slot);
+        }
+        services.waitAnimation(slot);
+    }
 }
 void setBattleScriptPaletteNormal(BattleState& b,int selected,unsigned mode,unsigned partySlots,
     std::array<BattlePlayerModel,13>& models,const FieldEffects& effects,PaletteControllers& palettes){

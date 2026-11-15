@@ -290,9 +290,12 @@ Step ScriptMachine::step(State& s) {
         if(!s.showActors)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
         require(p,2);s.showActors(s.selectedSlot,bytes_.u8(p+1),op==0xdc);out.next=p+2;out.detail="original actor draw flag";break;
     case 0xfa:case 0xfc:
-        // EVENT_START_ON / _OFF: BSC_SetEventStartParam without revival (0xfb keeps its stop).
+        // EVENT_START_ON / _OFF: BSC_SetEventStartParam without revival.
         if(!s.eventStart)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
         require(p,2);s.eventStart(s.selectedSlot,bytes_.u8(p+1),op==0xfa);out.next=p+2;out.detail="original event-start flag";break;
+    case 0xfb:
+        if(!s.eventStartRevive)throw Unsupported("Opcode 251 has not been reconstructed");
+        require(p,2);s.eventStartRevive(s.selectedSlot,bytes_.u8(p+1));out.next=p+2;out.detail="original event-start revival";break;
     case 0xe6:
         if(!s.actorOrder)throw Unsupported("Opcode 230 has not been reconstructed");
         require(p,2);s.actorOrder(s.selectedSlot,bytes_.u8(p+1));out.next=p+2;out.detail="original actor draw order";break;

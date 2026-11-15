@@ -96,7 +96,9 @@ int main() {
             check(stopped([&]{vm.step(s);})=="Opcode 251 has not been reconstructed","EVENT_START_REVIVE stays guarded");
             const std::string stop="BattleScene retained Native BattleScriptExec retained pc=114875 opcode=250 owner=0 selected=0: Opcode 250 has not been reconstructed: formation 3 from Map 1";
             check(battleScriptEventStartLegacyBoundary(stop) && !battleScriptMoveLegacyBoundary(stop),"Archived EVENT_START stop");
-            check(!battleScriptEventStartLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=1 opcode=251 owner=0 selected=0: Opcode 251 has not been reconstructed: formation 3 from Map 1"),"0xfb is not part of the boundary");
+            const std::string reviveStop="BattleScene retained Native BattleScriptExec retained pc=9738 opcode=251 owner=5 selected=5: Opcode 251 has not been reconstructed: formation 50 from Map 405";
+            check(battleScriptEventReviveLegacyBoundary(reviveStop)&&!battleScriptEventStartLegacyBoundary(reviveStop)&&
+                !battleScriptEventReviveLegacyBoundary(stop),"Archived revival stop leaves the earlier event-start opcodes enabled");
         }
         {   // Selectors: 0 selected, 1 party, 2 enemies, other all thirteen; absent actors are skipped.
             BattleState b;for(unsigned k:{0U,1U,5U,7U,12U})b.actor(k).put8(0,1);
@@ -107,12 +109,37 @@ int main() {
             setBattleScriptActorsShown(b,7,9,true,models);check(models[0].visible && models[5].visible && models[12].visible,"SHOW everyone");
             setBattleScriptActorsShown(b,1,0,false,models);check(!models[1].visible && models[0].visible,"HIDE the selected actor");
             std::vector<unsigned> waits;b.actor(0).put32(0xc0,0x4);
-            setBattleScriptEventStart(b,7,1,true,[&](unsigned k){waits.push_back(k);});
+            const BattleScriptEventStartServices services{[&](unsigned k){waits.push_back(k);}};
+            setBattleScriptEventStart(b,7,1,true,false,services);
             check(b.actor(0).u32(0xc0)==0x1000004U && (b.actor(1).u32(0xc0)&0x1000000U) && waits==std::vector<unsigned>{0,1},"EVENT_START_ON sets act bit 24, then SetChrWaitAnim");
             check(!(b.actor(2).u32(0xc0)&0x1000000U),"Absent actors are not touched");
-            waits.clear();setBattleScriptEventStart(b,7,1,false,[&](unsigned k){waits.push_back(k);});
+            waits.clear();setBattleScriptEventStart(b,7,1,false,false,services);
             check(b.actor(0).u32(0xc0)==0x4U && waits.size()==2,"EVENT_START_OFF clears act bit 24, then SetChrWaitAnim");
-            check(stopped([&]{setBattleScriptEventStart(b,7,1,true,{});})=="BSC_SetEventStartParam requires SetChrWaitAnim","EVENT_START needs its wait-animation owner");
+            check(stopped([&]{setBattleScriptEventStart(b,7,1,true,false,{});})=="BSC_SetEventStartParam requires SetChrWaitAnim","EVENT_START needs its wait-animation owner");
+        }
+        {   // EVENT_START_REVIVE owns only the story-scene status and visual transition.
+            BattleState b;
+            for(unsigned k:{0U,1U,2U,3U,5U}){
+                auto a=b.actor(k);a.put8(0,1);a.put32(0x2c,k==0?7:8);a.put32(0x30,k==1?5:0);
+                a.put32(0xb4,k==1?0x44:k==2?0xc4:k==3?4:0x84);
+                a.put32(0xb8,0xe0000100);a.put32(0xc0,4);a.put32(0x38,11);
+            }
+            b.actor(5).put32(0x14,1);
+            b.actor(4).put32(0xb4,0x80);
+            std::vector<unsigned> calls;
+            const BattleScriptEventStartServices services{
+                [&](unsigned k){calls.push_back(30+k);},
+                [&](unsigned k){calls.push_back(10+k);check(b.actor(k).u32(0xb4)==(k==2?0x44U:4U),"Model sees KO cleared before Stone");},
+                [&](unsigned k){calls.push_back(20+k);check(b.actor(k).u32(0xb4)==4,"Palette sees both statuses cleared");}};
+            State s;s.selectedSlot=5;
+            s.eventStartRevive=[&](int k,unsigned selector){setBattleScriptEventStart(b,k,selector,true,true,services);};
+            const Bytes code{{0xfb,1,0xff}};ScriptMachine vm(code,0,0,code.data.size());const auto step=vm.step(s);
+            check(step.next==2&&step.outcome==Outcome::running&&calls==std::vector<unsigned>{10,20,30,21,31,12,22,32,33},"EVENT_START_REVIVE advances without yielding and calls the original owners in order");
+            check(b.actor(0).u32(0xb8)==0xc0000100&&b.actor(2).u32(0xb8)==0xe0000100,"Revived critical HP uses the strict maximum-HP threshold");
+            check(b.actor(0).u32(0x30)==1&&b.actor(1).u32(0x30)==5&&b.actor(2).u32(0x30)==1,"Only KO revival sets HP to one");
+            check(b.actor(0).u32(0x38)==11&&b.actor(0).u32(0xc0)==0x1000004&&b.actor(4).u32(0xb4)==0x80,"MP, unrelated action state and absent actors are preserved");
+            calls.clear();setBattleScriptEventStart(b,5,0,true,true,services);
+            check(calls==std::vector<unsigned>{35}&&b.actor(5).u32(0xb4)==0x84&&b.actor(5).u32(0x30)==0,"Enemy revival only sets the event flag and wait animation");
         }
         {   // 0.1.219: event op 0x17 SetPartyLineup (c:139860): empty slots 0..7, 5 x SetPartyMember, PartyMemberAway.
             std::array<int,8> slots{2,5,-1,7,-1,-1,-1,-1};std::array<std::optional<MemberStatusImage>,24> members;std::vector<int> controls;

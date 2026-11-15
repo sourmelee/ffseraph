@@ -26,6 +26,10 @@ inline bool battleScriptEventStartLegacyBoundary(const std::string& reason) {
             reason.find(std::string(": Opcode ")+op+" has not been reconstructed: formation ")!=std::string::npos)return true;
     return false;
 }
+inline bool battleScriptEventReviveLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=251 ")!=std::string::npos&&reason.find(": Opcode 251 has not been reconstructed: formation ")!=std::string::npos;
+}
 // Archived stops at opcode 0x11 BOTTOM_MSG_WAIT, owned from 0.1.209.
 inline bool battleScriptStatusBitsLegacyBoundary(const std::string& reason) {
     return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
@@ -161,6 +165,7 @@ struct BattleScriptVisualServices {
     std::function<void(int,unsigned,unsigned,unsigned,unsigned,bool)> paletteFade;
     std::function<void(int,unsigned)> paletteNormal;
     std::function<void(int,unsigned,bool)> showActors,eventStart;
+    std::function<void(int,unsigned)> eventStartRevive;
     std::function<void(int,int,unsigned,bool,unsigned,int,unsigned,unsigned)> effect;
     std::function<std::string(int)> topMessageText;
     std::function<void(int)> bottomMessage;

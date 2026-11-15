@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Scripted party revival in 0.1.245
+
+Scenario 2 advances through Cave to Deist Maps 400–405 to Drake
+(Formation 50). Both asset sets clear the party-revival opcode and
+stop at the following scripted Esuna, PC 9747. Resume from the copied
+Map 405 entry in `build/scenario2-244`.
+See [the Drake verification](reports/drake-event-revival-milestone-245.md).
+
 ## Scenario 2 world travel in 0.1.244
 
 The first-step stop in common event 267 is resolved by the original

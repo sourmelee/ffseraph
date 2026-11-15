@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.244**.
+Started 2026-09-19. Current version **0.1.245**.
 
 ## Play the campaign
 
@@ -40,8 +40,10 @@ holds recent recovery files and stop bundles. See [automatic capture](docs/AUTOM
   Both asset sets load the resulting native checkpoint.
   [Campaign recovery verification](reports/baugauven-position-milestone-243.md)
 - The scenario 2 checkpoint now walks into Braska on both asset sets.
-  The Android route also reaches the second floor of the Cave to Deist.
+  The Android route continues through the Cave to Deist to Drake. Both asset
+  sets pass the scripted party revival and reach the following Esuna cast.
   [Route verification](reports/scenario2-held-input-milestone-244.md)
+  [Drake verification](reports/drake-event-revival-milestone-245.md)
 
 ## Selected milestones
 
