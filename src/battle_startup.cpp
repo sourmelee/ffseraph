@@ -1,4 +1,5 @@
 #include "battle_startup.h"
+#include <algorithm>
 #include <cmath>
 #include <set>
 
@@ -84,6 +85,30 @@ void setBattlePlayerBasePosition(BattleImageView a,int edition) {
     if(a.i32(0x14)==1)return;
     if(edition==0)a.put32(0x63c,(a.i32(0xa0)?412U:400U)+a.u32(4)*12U);
     else if(edition==1)a.put32(0x63c,(a.i32(0xa0)?460U:440U)+a.u32(4)*8U);
+}
+void setBattleScriptActorPosition(BattleImageView actor,BattlePlayerModel& model,const FieldEffects& effects,
+    unsigned mode,int x,int y,int edition) {
+    const auto handle=actor.u64(0x648);
+    if(!handle||handle>effects.objects.size()||
+        std::find(effects.objectPool.used.begin(),effects.objectPool.used.end(),int(handle-1))==effects.objectPool.used.end())
+        throw Unsupported("SET_POS requires the original actor object");
+    const auto& object=effects.objects[handle-1];
+    switch(mode) {
+    case 0:
+        actor.put32(0x63c,originalFloatInt(object.x+float(x)));
+        actor.put32(0x640,originalFloatInt(object.y+float(y)));
+        break;
+    case 1:
+        setBattlePlayerBasePosition(actor,edition);
+        actor.put32(0x63c,actor.u32(0x63c)+std::uint32_t(x));
+        actor.put32(0x640,actor.u32(4)*42U+80U+std::uint32_t(y));
+        break;
+    case 2:
+        actor.put32(0x63c,std::uint32_t(x));
+        actor.put32(0x640,std::uint32_t(y));
+        break;
+    }
+    model.placement.home={float(actor.i32(0x63c)),float(actor.i32(0x640)),0};
 }
 bool moveBattleActorHome(BattleState& b,unsigned slot,BattlePlayerModel& m,FieldEffects& f,bool restoreFacing,int frames) {
     auto a=b.actor(slot);const auto h=a.u64(0x648);if(!h || h>f.objects.size()) throw Unsupported("MoveBasePos lacks its original actor object");

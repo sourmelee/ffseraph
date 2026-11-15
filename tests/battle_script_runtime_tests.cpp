@@ -929,6 +929,28 @@ void enemyScriptModel() {
             loads==1&&hidden==unsigned(!depth)&&!persistent.random.used(),"Model swap queues the original transform action without changing combat state");
     }
 }
+void actorScriptPosition() {
+    const auto bytes=script({0x53,2,0xff,0xfd,0x00,0x96,0xff});
+    for(const int selected:{-1,4,12,13}) {
+        auto b=image();
+        BattlePersistentState persistent;
+        require(startNativeBattleScript(b,bytes,0,5,100,0),"Position script frame");
+        b.view().put32(0x81dc,std::uint32_t(selected));
+        BattleScriptRuntimeWork retained;
+        require(unsupported([&]{execNativeBattleScript(retained,b,bytes,persistent,5);}).find(
+            "Opcode 83 has not been reconstructed")!=std::string::npos,"Historical position boundary");
+        unsigned positions=0;
+        BattleScriptVisualServices visuals;
+        visuals.position=[&](int slot,unsigned mode,int x,int y) {
+            require(slot==selected&&mode==2&&x==-3&&y==150,"SET_POS passes the selected actor and signed big-endian coordinates");
+            ++positions;
+        };
+        BattleScriptRuntimeWork work;
+        require(!execNativeBattleScript(work,b,bytes,persistent,5,{}, {}, {},visuals)&&work.completedFrames==1&&
+            work.trace.front().next==34&&positions==unsigned(selected>=0&&selected<13)&&!persistent.random.used(),
+            "SET_POS advances six bytes without yielding or drawing RNG");
+    }
+}
 }
 int main(int argc,char** argv) {
     try {
@@ -940,7 +962,8 @@ int main(int argc,char** argv) {
         retailBodySlam(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();
-        std::cout<<"25 grouped battle-script contracts, 0 failures\n";
+        actorScriptPosition();
+        std::cout<<"26 grouped battle-script contracts, 0 failures\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

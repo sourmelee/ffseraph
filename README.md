@@ -1,11 +1,48 @@
 # FFSeraph
 
-Native PC reconstruction of Final Fantasy Dimensions from its decompiled Android
-engine, with Mobile Java, FFOracle and FFSmith as supporting references.
-Started 2026-09-19. Native reconstruction version **0.1.221**.
-Current checkpoint notes updated 2026-11-08.
+Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
+FFOracle's original-game contracts and locally supplied retail assets.
+Started 2026-09-19. Current version **0.1.243**.
 
-**Adaptive presentation (branch `feature/adaptive-presentation-zoom`).**
+## Play the campaign
+
+Build with `./build.ps1 -Retail` in PowerShell 7 with the Visual Studio 2022
+C++ tools and CMake installed. Launch [Opening Preview.cmd](Opening%20Preview.cmd)
+with Android assets in `../Android/proper_obb`, or
+[Opening Preview - Mobile.cmd](Opening%20Preview%20-%20Mobile.cmd) with Mobile
+assets in `../Android/proper_obb_mobile`. Choose **New Game** or **Load Game**.
+Use arrows to move or select, Enter/Space to interact or confirm, and Esc to
+open the party menu on the field. F10 opens the desktop pause menu. Config
+exposes keyboard and XInput bindings.
+
+**Save Game and Load Game** offer 30 numbered native game files (`.ffsave`)
+with map names, party sprites, and play time. The party menu also offers Quick
+Save. The two launchers share these files when their gameplay data is compatible.
+Debug has a separate file. See the [retail save list](reports/retail-save-list-233.md).
+
+**F4** opens Debug Tools. Use **Set Up Scenario** from an idle field to copy the
+session for testing. A session started from a native game file, recovery, or
+Debug Scenario can use **Write Suspend**, then **Load Suspend** from the title
+screen. F5 and F6 open the separate Replay States (`.ffs`) screens. See
+[Debug Scenarios](reports/debug-scenarios-232.md) and [disk suspend](reports/disk-suspend-234.md).
+
+**Automatic stop reports** are stored in
+`build/Release/reports/automatic-stops/stop-history.log`. The same directory
+holds recent recovery files and stop bundles. See [automatic capture](docs/AUTOMATIC_CAPTURE.md).
+
+## Verified campaign progress
+
+- The ordinary copied Save 8 route reaches controllable Map 2517. The Map 3000
+  entrance remains the next step to verify from that route.
+  [Campaign route audit](reports/campaign-stopper-audit-235.md)
+- The copied DroidDeck campaign on Map 2603 completes Final Backdraft and
+  Formation 145, crosses into scenario 2, and reaches controllable Map 1.
+  Both asset sets load the resulting native checkpoint.
+  [Campaign recovery verification](reports/baugauven-position-milestone-243.md)
+
+## Selected milestones
+
+**Adaptive presentation.**
 16:9, 4:3, the original 5:3 and custom aspects at any window size or in
 borderless full screen. Battles keep their native 640×384 composition and use
 integer **Auto Cover** (fills the screen, crops), Auto Fit, Manual or opt-in
@@ -16,17 +53,13 @@ F7 aspect, `[` `]` zoom, `\` battle fit, Shift+`[` `]` UI scale, Options →
 Display. Gameplay, saves and replays are unaffected. See
 [presentation](docs/PRESENTATION.md).
 
-**Opening Preview has 30 numbered saves.** Save and Load use the in-game window
-style and share keyboard and mouse paging. The Debug save has its own entry.
-Both retail launchers can load each other's numbered saves and Quick Save
-with supported artwork replacements.
-Field and battle music use the original sample loop points in both soundtrack
-modes. See [save controls](docs/MENU_SYSTEM.md) and the
-[audio and save milestone](reports/preview-audio-save-milestone-179.md).
+The world map has a minimap. **Options → Display** also offers experimental
+field perspective for compatible maps. Flagged terrain blends the lower part
+of grounded character sprites. See the [field presentation checklist](HANDOFF.md).
 
-**The current story checkpoint is Save 7.** Elgo joins the party and the route
-returns to the world map outside Northern Cave. See the
-[cave milestone](reports/cave-dialogue-milestone-178.md).
+**Audio.** Field and battle music use the original sample loop points in both
+soundtrack modes. F3 opens Original/Chiptune options. M toggles mute and
+plus/minus changes volume. See [audio controls](docs/AUDIO.md).
 
 **Lux's reunion is playable.** Visit Diana's house and return to town to
 reunite the party. The new relative actor commands complete the scene and
@@ -253,25 +286,7 @@ preparation and EXP distribution now run, granting8 gil once and12 EXP per survi
 Original result windows lead back to the field with real HP and Poison preserved.
 See [encounter scope and next boundary](docs/RANDOM_ENCOUNTERS.md).
 
-**The title-screen and walking build is ready.** Double-click [Opening Preview.cmd](Opening%20Preview.cmd).
-Choose **New Game**, **Load Game**, or **Options** with the keyboard or mouse.
-**Esc** opens the original party menu while the field is idle. Select **Status**,
-then a member; Up/Down changes members and Left/Right switches Status pages.
-The other game screens are visibly unavailable for now. **F10** opens the desktop
-pause menu; **F5** opens three local save slots. From the pause
-menu you can save, load, resume, return to the title, or quit. The title keeps
-**Resume** available while a current game remains open.
-
-Enter/Space advances dialogue. Battle uses arrows to select, Enter/Space to
-confirm and Backspace to cancel a target. **F3** opens saved Original/Chiptune
-audio settings; **M** mutes and **+ / -** adjusts volume. The initial volume is
-50%. **P** pauses gameplay/audio. See [audio controls](docs/AUDIO.md).
-
-Local PC checkpoints accept verified 0.1.97–0.1.111 saves, with the
-same original game data and compatible text layout. Load Game shows progress and supports cancellation;
-a damaged or incompatible save leaves your current game intact. Music resumes
-from the beginning of the current track. Original Android save import and
-general cross-version migration remain future work. See [title and save scope](docs/TITLE_SCREEN.md).
+### Early opening and battle verification
 
 Both tested New Game routes complete the first battle, return to Map 300,
 heal Sol, join Diana/Glaive, and enter Map 301. Help displays the original How to
@@ -293,10 +308,8 @@ bundles in `build/Release/reports/automatic-stops/`. A bundle includes the last
 completed state and attempted input, plus the failed state when replay supports
 it. Capture uses a background writer and separate bounded files; user save slots
 remain independent. See [capture details](docs/AUTOMATIC_CAPTURE.md).
-The agreed next batch is battle equipment, Change and spell selection, followed
-by field interactions. See [the subsystem plan](docs/DEVELOPMENT_BATCHES.md).
-The native game image keeps integer-only nearest-neighbor scaling.
-See [opening preview](docs/NARRATION.md).
+See the [early subsystem plan](docs/DEVELOPMENT_BATCHES.md) and
+[opening preview notes](docs/NARRATION.md).
 
 `NPC Preview.cmd` opens the room501 NPC inspection fixture. Walk with arrows/WASD,
 press Space to inspect talk selection, and H to show/hide the NPC. Original
@@ -316,15 +329,6 @@ and timer cadence remain PC choices.
 The intended product is a native executable with recovered original game logic
 and PC implementations of platform services. It will not execute the Android
 binary or use FF5's executable as its host.
-
-## Current result
-
-Framed battle and dialogue UI replaces the temporary panels. Item opens safely
-and returns to commands; the reported field random-query stop is fixed.
-[Menu scope and remaining actions](docs/BATTLE_ITEM_MENU.md).
-
-The title and pause menus provide New Game, three local Save/Load slots, saved
-audio options, Resume and Quit. See [title and checkpoint details](docs/TITLE_SCREEN.md).
 
 ## Historical 0.1.93 audio checkpoint
 
@@ -466,8 +470,8 @@ characters with explicit zero-mastery/empty-shared-state assumptions. Twenty
 produce partial numeric results; character 13 stops at an unreconstructed eighth
 passive-stat target (exit 2). These are not final combat stats or the actual party.
 
-- Android routines are authoritative for Dimensions. Mobile Java clarifies
-  intent but does not override Android differences.
+- FFOracle documents original behavior and provides executable models and
+  ARM/JVM evidence. FFSeraph consumes those contracts in the native runtime.
 - Toolkit parsers, annotations, and extracted assets remain useful evidence.
 - FFSmith remains intact as a separate implementation and visual reference.
 - FFSeraph may implement recovered original resource loaders directly. Its

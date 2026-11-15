@@ -410,6 +410,12 @@ Step ScriptMachine::step(State& s) {
     }
     case 0x52:
         s.pending |= 4; out.outcome=Outcome::yielded; out.detail="battle action wait requested"; break;
+    case 0x53:
+        if(!s.scriptPosition)throw Unsupported("Opcode 83 has not been reconstructed");
+        require(p,6);out.next=p+6;require(out.next,1);
+        if(std::uint32_t(s.selectedSlot)<13)
+            s.scriptPosition(s.selectedSlot,bytes_.u8(p+1),bytes_.sbe16(p+2),bytes_.sbe16(p+4));
+        out.detail="original actor base position";break;
     case 0x64: case 0x65: {
         int type=-1,id=-1;
         if(op==0x64) { require(p,4); type=bytes_.u8(p+1); id=bytes_.sbe16(p+2); out.next=p+4; }

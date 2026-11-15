@@ -225,11 +225,40 @@ void forwardMovement() {
     a.put32(0xb8,0);a.put32(0xbc,0x8000);moveBattleActorForward(f.battle,0,m,f.manager);
     require(p.home[0]==400 && !p.moving,"Reverse-facing party destination uses400");
 }
+void scriptedBasePosition() {
+    for(const auto fixture:std::array<std::array<int,6>,6>{{
+        {0,0,0,0,168,-18}, {1,0,0,0,412,78}, {1,0,1,1,472,78},
+        {1,5,0,0,206,288}, {2,0,0,0,12,-2}, {255,0,0,0,194,191}}}) {
+        const auto [mode,slot,edition,row,x,y]=fixture;
+        Fixture f;
+        auto actor=f.battle.actor(slot);
+        auto& model=f.models[slot];
+        auto& p=model.placement;
+        auto& object=f.manager.objects[actor.u64(0x648)-1];
+        object.x=156.875f;object.y=-16.75f;
+        actor.put32(0x63c,194);actor.put32(0x640,191);actor.put32(0xa0,row);
+        p.from={55,60,5};p.to={12,-2,0};p.elapsed=1;p.duration=5;p.moving=true;p.flip=1;
+        p.home={401,214,3};p.current={156.875f,-16.75f,6};model.clock.sequence=13;
+        const auto before=p;
+        setBattleScriptActorPosition(actor,model,f.manager,unsigned(mode),12,-2,edition);
+        require(actor.i32(0x63c)==x&&actor.i32(0x640)==y&&p.home==std::array<float,3>{float(x),float(y),0},
+            "SET_POS updates the original base and home coordinates");
+        require(p.current==before.current&&p.from==before.from&&p.to==before.to&&p.elapsed==1&&p.duration==5&&
+            p.moving&&p.flip==1&&model.clock.sequence==13&&object.x==before.current[0]&&object.y==before.current[1],
+            "SET_POS preserves current coordinates, facing, and queued motion");
+    }
+    Fixture missing;
+    auto actor=missing.battle.actor(0);
+    actor.put64(0x648,0);
+    const auto before=missing.battle.words;
+    unsupported([&]{setBattleScriptActorPosition(actor,missing.models[0],missing.manager,2,360,150,0);});
+    require(missing.battle.words==before,"Missing object fails before updating base coordinates");
+}
 }
 int main() {
     try {
-        allocationTags();soundReservation();completeTail();retainedResume();managerGates();movementTiming();forwardMovement();
-        std::cout<<"7 grouped source/category/BGM/tail/manager/movement contracts, 0 failures; no new ARM vectors\n";
+        allocationTags();soundReservation();completeTail();retainedResume();managerGates();movementTiming();forwardMovement();scriptedBasePosition();
+        std::cout<<"8 grouped source/category/BGM/tail/manager/movement contracts, 0 failures\n";
         return 0;
     } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

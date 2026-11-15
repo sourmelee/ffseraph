@@ -1629,6 +1629,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.actorOrder=[this](int k,unsigned order){setBattleScriptActorOrder(battle,k,order,5,battleModels,*scene.effects);};
                         if(!battleScriptMoveLegacyBoundary(legacyBoundaryValidation_))
                             visuals.move=[this](int k,unsigned mode,int x,int y,unsigned frames){moveBattleActorScript(battle,unsigned(k),battleModels.at(unsigned(k)),*scene.effects,mode,x,y,int(frames));};
+                        if(!battleScriptPositionLegacyBoundary(legacyBoundaryValidation_))
+                            visuals.position=[this](int k,unsigned mode,int x,int y){
+                                const auto slot=unsigned(k);
+                                setBattleScriptActorPosition(battle.actor(slot),battleModels.at(slot),*scene.effects,mode,x,y,0);
+                            };
                         if(!battleScriptEnemyModelLegacyBoundary(legacyBoundaryValidation_))
                             visuals.enemyModel=[this](int slot,int image,int palette,bool animate){
                                 BattleEnemyTransformServices transform;transform.model=[this](unsigned k,int model,int variant){loadEnemyTransformModel(k,model,variant);};

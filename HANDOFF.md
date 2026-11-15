@@ -1,5 +1,15 @@
 # FFSeraph next-session handoff
 
+## Final Backdraft and scenario 2 field control in 0.1.243
+
+The copied DroidDeck Map 2603 recovery completes Formation 155,
+passes Formation 145 and the chapter transition cutscenes, and
+returns control on scenario 2 Map 1 at (78, 27). The byte-identical
+Android and Mobile native checkpoints cold-load and are in
+`build/baugauven-position-243`. Continue the story from there.
+The ordinary copied Save 8 route remains verified through Map 2517.
+See the [campaign verification](reports/baugauven-position-milestone-243.md).
+
 ## Scripted enemy model replacement in 0.1.242
 
 Baugauven now completes the animated swap to model 89 in Formation
