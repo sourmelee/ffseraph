@@ -102,12 +102,19 @@ void run(const std::filesystem::path& root,bool counter) {
         require(s.battle.words==battle && s.scene.partyMembers->ids()==party && s.battlePersistent.random.used()==230,"Field queries changed battle RNG or ownership");
         std::cout<<"WORLD RANDOM queries="<<randomQueries<<" frame="<<s.frame<<" cell="<<s.actors->at(0)[A::x]<<','<<s.actors->at(0)[A::y]<<" RNG="<<s.randomDraws<<" next="<<boundary<<'\n';
     } else {
-        // Separate in-memory hazard fixture, not a retail asset/story mutation.
+        // Isolate a damage cell on the established live walking route.
         auto& a=s.actors->at(0);const auto tile=s.map.layers[unsigned(a[A::layer])].tiles[std::size_t(a[A::y])*s.map.start.width+a[A::x]];
         s.chipAttributes[tile>>8][tile&255].b|=16U;
         a[A::action]=2;a[A::duration]=6;a[A::elapsed]=5;a[A::origin]=a[A::x]|(a[A::y]<<8);a[A::moveDirection]=0;
-        try{s.tick();}catch(const Unsupported& e){boundary=e.what();}
-        require(boundary=="Live damage-floor effects are not integrated","Damage-floor service must remain explicit");
+        auto member=s.scene.partyMembers->member(0)->view();
+        member.put32(0x118,40);member.put32(0x1f0,160);member.put32(0x120,0U);
+        s.scene.secondarySoundEffectReservation.reset();
+        const auto damageFrame=s.frame;
+        require(!s.tick().service&&s.frame==damageFrame+1&&member.i32(0x118)==36,
+            "Live damage-floor step must use current HP and retire normally");
+        require(s.scene.secondarySoundEffectReservation&&s.scene.secondarySoundEffectReservation->id==12,
+            "Live damage-floor step missed the secondary sound channel");
+        require(!s.tick().service&&member.i32(0x118)==36,"Idle tick reapplied floor damage without a completed step");
     }
     std::cout<<(boundary.empty()?"CONTINUE frame=":"RETAIN frame=")<<s.frame<<" player="<<s.actors->at(0)[A::x]<<','<<s.actors->at(0)[A::y]<<" rng="<<s.randomDraws<<" why="<<boundary<<'\n';
     if(boundary.empty())return;

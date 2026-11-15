@@ -767,12 +767,16 @@ void FieldStoryRuntime::finishPlayerInput(bool selectPressed) {
     if(scene.eventMode->current!=0x20000 || scene.eventMode->current!=scene.eventMode->next ||
         player[A::state]==4 || (moving && player[A::elapsed]<player[A::duration]) || loop->synchronousActive())return;
     if(playerControl.moveEnded) {
-        const auto anyMember=[&](unsigned mask,unsigned value) {
-            for(int id:scene.partyMembers->ids())if(id!=-1 && (battlePersistent.members.at(id).view().u32(0x120)&mask)==value)return true;
-            return false;
-        };
-        if((player[A::flags]&0x40) && (fieldCellCollision(map,chipAttributes,unsigned(player[A::layer]),player[A::x],player[A::y]).effects&0x10) && anyMember(0x20c0,0))
-            throw Unsupported("Live damage-floor effects are not integrated");
+        if(player[A::flags]&0x40){
+            const auto cell=fieldCellCollision(map,chipAttributes,unsigned(player[A::layer]),player[A::x],player[A::y]);
+            if(fieldFloorDamageDue(player[A::flags],cell.effects,*scene.partyMembers)){
+                if(legacyBoundaryValidation_==fieldDamageFloorLegacyBoundary)throw Unsupported(fieldDamageFloorLegacyBoundary);
+                damageFieldFloor(*scene.partyMembers,constants_.u8(0x84),[this](int id){
+                    scene.secondarySoundEffectReservation=FieldSoundEffectReservation{id,2,true,false};
+                });
+                record("MovePlayer.DamagedFloor");
+            }
+        }
         const bool disease=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x21),banks,scene)==1;
         const int steps=banks.variable(0,constants_.u8(0x2f)),period=constants_.u8(0x85);
         if(disease){
