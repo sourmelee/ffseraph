@@ -142,7 +142,7 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
     runtime->validateCommand=[prepare](const FieldEffectCommand& command,bool retainLegacyAnimation) {
         const bool attached=(command.sourceMode==0 || command.targetMode==0) &&
             unsigned(command.sourceMode)<=2 && unsigned(command.targetMode)<=2;
-        const bool opening=command.bank==7 && (command.entry==72 || command.entry==8 || fieldTitleCardEffect(command.bank,command.entry) || fieldScreenLogoReveal(command.bank,command.entry))
+        const bool opening=command.bank==7 && (command.entry==72 || command.entry==8 || fieldTitleCardEffect(command.bank,command.entry) || fieldScreenLogoAnimation(command.bank,command.entry))
             && command.sourceMode==2 && command.targetMode==2;
         if(command.variant!=0 || (!attached&&!opening))
             throw Unsupported(fieldEffectBindingBoundary(command));
@@ -205,6 +205,7 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
     const bool attached=std::any_of(runtime->records.begin(),runtime->records.end(),[&](const auto& record){
         return record.state&&record.controller==id&&(record.sourceCharacter>=0||record.targetCharacter>=0);
     });
+    const bool affineAnimation=attached||fieldScreenLogoAnimation(prepared.command.bank,prepared.resolvedEntry);
     for(std::size_t i=0;i<dc.bound.size();++i) dc.bound[i]=c.animations[i]>=0 || prepared.bindings.at(i).image.has_value();
     std::vector<Transform> stack;Transform m;m.origin.x-=originX;m.origin.y-=originY;int blend=1;
     for(const auto& op:effectDrawOps(*c.data,c.keys,dc)) {
@@ -246,9 +247,9 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
             const auto& asset=prepared.animations.at(*binding.animation);const auto& seq=asset.data.sequences.at(std::size_t(integral(a.at(1))));
             const double time=a.at(2);
             if(!std::isfinite(time)||time<0||time>INT32_MAX)throw Unsupported("Field animation time outside the original frame range");
-            const int tick=attached||logoReveal?int(time):integral(time);
+            const int tick=affineAnimation?int(time):integral(time);
             const auto& key=seq.keys.at(animationKeyAt(seq,tick));const int flip=integral(a.at(3));
-            if(attached||logoReveal) {
+            if(affineAnimation) {
                 if(flip<0||flip>3)throw Unsupported("Field effect animation flip");
                 const Point x=m.linear(flip&1?-1.:1.,0),y=m.linear(0,flip&2?-1.:1.);
                 for(const auto& part:key.parts) {

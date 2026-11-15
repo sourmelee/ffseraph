@@ -35,6 +35,10 @@ bool fieldScreenLogoReveal(int bank,int entry) {
     // Map 9's two logo variants share the affine animation and colour-fan layout.
     return bank==7&&(entry==2||entry==74);
 }
+bool fieldScreenLogoAnimation(int bank,int entry) {
+    // Map 2901's two logo fades share the Map 9 affine animation path.
+    return bank==7&&(entry==69||entry==73||fieldScreenLogoReveal(bank,entry));
+}
 std::string fieldEffectBindingBoundary(const FieldEffectCommand& c) {
     return "Opening effect binding unavailable for "+std::to_string(c.bank)+"/"+std::to_string(c.entry)+" variant "+std::to_string(c.variant);
 }
@@ -60,7 +64,7 @@ bool fieldTitleCardLegacyBoundary(const std::string& reason) {
 bool fieldScreenLogoLegacyBoundary(const std::string& reason) {
     if(reason.empty())return false;
     FieldEffectCommand c;c.bank=7;
-    for(int entry:{2,74}){c.entry=entry;if(reason==fieldEffectBindingBoundary(c))return true;}
+    for(int entry:{2,69,73,74}){c.entry=entry;if(reason==fieldEffectBindingBoundary(c))return true;}
     return false;
 }
 int localizedFieldEffect(int bank,int entry,int language) {

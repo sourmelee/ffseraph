@@ -209,6 +209,66 @@ void verifyScreenLogoReveal(const std::filesystem::path& assets) {
             effects.objectPool.used.empty()&&effects.textureReferences.empty()&&render()==baseline,"logo reveal release");
     }
 }
+void verifyScreenLogoFade(const std::filesystem::path& assets) {
+    FieldEffectPlayer player(assets,1);
+    auto& effects=*player.runtime;
+    const auto render=[&] {
+        ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4,32)};
+        player.draw(canvas);
+        return canvas.rgba;
+    };
+    const auto baseline=render();
+    std::vector<std::uint8_t> firstLogo;
+    for(int entry:{69,73}) {
+        FieldEvent event{};
+        event.commands={{0,{0x25,7,std::uint8_t(entry),1,3,0,2,1,64,0,150,2,0,0,0,0,5}},
+            {17,{0x26,1}},{19,{0x57}}};
+        FieldMachine vm({event},0);
+        FieldBanks banks(0);
+        check(vm.step(banks)==FieldOutcome::service,"Logo fade field command");
+        const auto command=*vm.service()->effect;
+        effects.legacyBindingBoundary=fieldEffectBindingBoundary(command);
+        bool retained=false;
+        try{vm.applyEffectService(effects);}
+        catch(const Unsupported& e){retained=effects.legacyBindingBoundary==e.what();}
+        check(retained&&fieldScreenLogoLegacyBoundary(effects.legacyBindingBoundary)&&effects.active.empty()&&effects.objectPool.used.empty(),
+            "Legacy logo fade must retain its failed input before allocating resources");
+        effects.legacyBindingBoundary.clear();
+        vm.applyEffectService(effects);
+        check(vm.waiting()&&effects.observe(1)==0&&effects.active.size()==1,"Logo fade owns its record and wait");
+        const auto& controller=effects.controllers.at(effects.active.front());
+        check(controller.duration==30&&controller.drawOrder==3&&effects.animationPool.used.size()==4&&
+            effects.objectPool.used.size()==2,"Logo fade original resource ownership");
+        std::vector<FieldTrigger> triggers;
+        std::vector<std::uint8_t> faded;
+        for(int frame=0;frame<=30;++frame) {
+            effects.advance([&](int type,int index){triggers.push_back({type,index});});
+            if(frame==0)check(render()==baseline,"Logo fade starts transparent");
+            if(frame==5)faded=render();
+        }
+        const auto shown=render();
+        check(faded!=baseline&&shown!=baseline&&shown!=faded,"Logo fade renders the intermediate opacity and final pose");
+        if(entry==69)firstLogo=shown;
+        else check(firstLogo!=shown,"Logo fade records must retain their own artwork");
+        check(triggers.size()==1&&triggers.front().type==16&&triggers.front().parameter==0&&
+            !vm.tickWait(nullptr,&triggers),"Logo fade wait follows the original trigger");
+        check(vm.step(banks)==FieldOutcome::service,"Logo fade removal field command");
+        vm.applyEffectService(effects);
+        effects.advance([](int,int){});
+        player.releaseSceneResources();
+        const auto released=[&] {
+            return !effects.observe(1)&&effects.active.empty()&&effects.controllerPool.used.empty()&&
+                effects.animationPool.used.empty()&&effects.objectPool.used.empty()&&effects.textureReferences.empty()&&render()==baseline;
+        };
+        check(released(),"Logo fade releases every scene resource after explicit removal");
+        if(entry==73){
+            check(effects.start(command)==0,"The released logo can be started again");
+            effects.advance([](int,int){});
+            effects.resetForFieldInit();
+            check(released(),"Field initialization releases the previous map's logo resources");
+        }
+    }
+}
 }
 
 int main(int argc,char** argv) {
@@ -218,7 +278,8 @@ int main(int argc,char** argv) {
             verifyCircle(argv[2]);
             verifyAttachedAnimation(argv[2]);
             verifyScreenLogoReveal(argv[2]);
-            std::cout<<"Attached torch, Teleport, and both screen logos rendered and released\n";
+            verifyScreenLogoFade(argv[2]);
+            std::cout<<"Attached torch, Teleport, and logo reveals and fades rendered and released\n";
             return 0;
         }
         check(argc==2,"expected attachment fixture");

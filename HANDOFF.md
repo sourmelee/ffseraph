@@ -1,5 +1,14 @@
 # FFSeraph next-session handoff
 
+## Map 2901 screen logo fade in 0.1.237
+
+The two retail logo fades, 7/69 and 7/73, now render through the
+existing affine path. Both asset sets render all 30 frames of the
+live Map 2901 fade. The cutscene then requests scenario 2 Map 0
+at (1, 1) and reaches the missing story-bank load at frame 322793.
+Copied direct Map 2901 entry recoveries are in `build/screen-effect-237`.
+See [the logo verification](reports/map2901-logo-fade-237.md).
+
 ## Field jump altitude in 0.1.236
 
 The controlled Map 2603 recovery now passes actor 15's altitude-changing

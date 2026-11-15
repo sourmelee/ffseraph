@@ -11,6 +11,7 @@ struct FieldEffectCommand {
 FieldEffectCommand fieldEffectCommand(const Bytes&);
 int localizedFieldEffect(int bank,int entry,int language);
 bool fieldScreenLogoReveal(int bank,int entry);
+bool fieldScreenLogoAnimation(int bank,int entry);
 std::string fieldEffectBindingBoundary(const FieldEffectCommand&);
 bool fieldScreenLogoLegacyBoundary(const std::string&);
 // Bank-7 entries of SetEffect's localisation table (DAT_00419024): the chapter title cards, each an
