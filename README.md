@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.243**.
+Started 2026-09-19. Current version **0.1.244**.
 
 ## Play the campaign
 
@@ -39,6 +39,9 @@ holds recent recovery files and stop bundles. See [automatic capture](docs/AUTOM
   Formation 145, crosses into scenario 2, and reaches controllable Map 1.
   Both asset sets load the resulting native checkpoint.
   [Campaign recovery verification](reports/baugauven-position-milestone-243.md)
+- The scenario 2 checkpoint now walks into Braska on both asset sets.
+  The Android route also reaches the second floor of the Cave to Deist.
+  [Route verification](reports/scenario2-held-input-milestone-244.md)
 
 ## Selected milestones
 

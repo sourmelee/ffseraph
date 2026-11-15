@@ -1,5 +1,14 @@
 # FFSeraph next-session handoff
 
+## Scenario 2 world travel in 0.1.244
+
+The first-step stop in common event 267 is resolved by the original
+held-key reference. Both asset sets walk from Map 1 into Braska
+(Map 300) and cold-load the resulting checkpoint. The Android
+route through the Cave to Deist reaches B2F (Map 401). Checkpoint
+copies are in `build/scenario2-244`.
+See [the route verification](reports/scenario2-held-input-milestone-244.md).
+
 ## Final Backdraft and scenario 2 field control in 0.1.243
 
 The copied DroidDeck Map 2603 recovery completes Formation 155,

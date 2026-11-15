@@ -330,6 +330,11 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     scene.formationSource.release=[this]{formationBytes_.data.clear();};
     scene.battlePartyCount=[this]{const auto& g=party_.groups.at(party_.active);return int(std::count_if(g.begin(),g.end(),[](int id){return id!=-1;}));};
     scene.heldKeys=0;scene.eventMode=FieldEventMode{0x20000,0x20000};scene.mapChange=FieldMapChange{true};
+    banks.heldKeyReference=[this] {
+        if(legacyBoundaryValidation_==fieldHeldKeyReferenceLegacyBoundary)
+            throw Unsupported(fieldHeldKeyReferenceBoundary);
+        return scene.heldKeys.value();
+    };
     scene.scriptButtons.emplace();scene.bgmFade.emplace();
     scene.observeMusic=[this](int bank,int id,bool restart){musicClock.reserve(bank,id,frame,restart);};
     scene.observeMusicFade=[this](const FieldBgmFade& fade){musicClock.fade(fade,frame);};

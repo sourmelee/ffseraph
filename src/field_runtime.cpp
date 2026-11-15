@@ -217,11 +217,15 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
         return fieldBattleReference(state,*state.battleConstants,*state.battleReferences,type,index);
     case 9:case 10:return index;
     case 11:
+        if(type==4 && index==0 && state.heldKeyReference) {
+            auto held=state.heldKeyReference();
+            return int(fieldKeyPush(held));
+        }
         if(type==4 && index==4) {
             if(!state.sceneEffectReference) throw Unsupported("Scene-effect reference requires live scene owners");
             return state.sceneEffectReference(); // Original ignores parameter for this leaf.
         }
-        throw Unsupported("Field reference target 11 requires an unimplemented service");
+        throw Unsupported(fieldHeldKeyReferenceBoundary);
     case 14:
         if(unsigned(type)>=7)return 0;
         if(!state.mapPositionReference)throw Unsupported("Map-position reference requires the loaded map owner");

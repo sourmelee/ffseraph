@@ -55,5 +55,20 @@ void frozen(const std::filesystem::path& file) {
     }
     require(count==1,"Frozen scene-effect subset inventory");std::cout<<count<<" unchanged prescribed subref record; no whole-family promotion\n";
 }
+void heldKeyReference() {
+    FieldBanks banks(0);
+    bool stopped=false;
+    try{fieldReference(banks,11,0,4,0);}catch(const Unsupported&){stopped=true;}
+    require(stopped,"Held key reference requires its live input provider");
+    std::uint32_t keys=0;
+    banks.heldKeyReference=[&]{return keys;};
+    auto transaction=banks;
+    transaction.resetForMapSelect();
+    for(const auto [input,expected]:{std::pair<std::uint32_t,int>{0,0},{0x20004,1},{0x80100,2},{0x10010,4},
+        {0x40040,8},{0x100020,16},{0x680000,194},{0xffffffffU,223}}){
+        keys=input;
+        require(fieldReference(transaction,11,987,4,0)==expected&&keys==input,"Held input bits match original script masks without mutating the owner");
+    }
 }
-int main(int argc,char** argv){try{require(argc==3,"Expected ARM fixture and frozen subref transport");arm(argv[1]);ownership();frozen(argv[2]);return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+}
+int main(int argc,char** argv){try{require(argc==3,"Expected ARM fixture and frozen subref transport");arm(argv[1]);ownership();frozen(argv[2]);heldKeyReference();return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
