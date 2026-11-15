@@ -26,6 +26,7 @@ struct FieldActorCommands {
     bool retainLegacyDiagonalBoundary=false;
     bool retainLegacyFlyBoundary=false;
     bool retainLegacyRandomTurnBoundary=false;
+    bool retainLegacyOpacityBoundary=false;
     bool retainLegacyRelativeWaits=false,legacyRelativeWaitsEncountered=false;
     bool retainLegacyStationaryCollision=false;
     std::vector<FieldTrigger>* passiveContacts=nullptr;
@@ -47,6 +48,7 @@ private:
 };
 bool fieldActorActionActive(const FieldActors&,int owner);
 bool fieldActorFrequencyLegacyBoundary(const std::string&);
+bool fieldActorOpacityLegacyBoundary(const std::string&);
 bool fieldActorRelativeLegacyBoundary(const std::string&);
 bool fieldActorDiagonalLegacyBoundary(const std::string&);
 bool fieldActorFlyLegacyBoundary(const std::string&);
@@ -54,6 +56,6 @@ bool fieldActorRandomTurnLegacyBoundary(const std::string&);
 // CommandToMoveDir cases 6 / 7 (queue commands 0x1a / 0x1b): one GameClass::Rand draw; look is +0x60.
 int fieldRandomTurnDirection(int look,int cmd,const std::function<int(int)>& random);
 int fieldActorQueueFrequency(int current,int base,int command,const Bytes&);
-// Original frequency0x20..0x24, jump-end, speed, pose and flag property rows.
+// Original frequency, jump-end, speed, opacity, pose and flag property rows.
 void fieldActorStateCommand(FieldActor&,FieldActorAnimationState&,int,const Bytes&,const Bytes&);
 }

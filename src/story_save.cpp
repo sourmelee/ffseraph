@@ -715,6 +715,10 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
         legacyInputBoundary_=true;
     }
     if(versionUpgrade_&&fieldActorFrequencyLegacyBoundary(checkpoint_.boundary)){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy actor frequency failure has no input");legacyInputBoundary_=true;}
+    if(versionUpgrade_&&fieldActorOpacityLegacyBoundary(checkpoint_.boundary)){
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy actor opacity failure has no input");
+        legacyInputBoundary_=true;
+    }
     if(versionUpgrade_&&fieldActorRelativeLegacyBoundary(checkpoint_.boundary)){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy relative actor failure has no input");legacyInputBoundary_=true;}
     if(versionUpgrade_&&checkpoint_.boundary.rfind("Timed oblique changes require frame and wait ownership at event ",0)==0){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy timed oblique failure has no input");legacyInputBoundary_=true;}
     if(versionUpgrade_&&checkpoint_.boundary.find("BattleMenuMain requires queued actor switching")!=std::string::npos){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy actor switch has no failed tick");legacyInputBoundary_=true;}

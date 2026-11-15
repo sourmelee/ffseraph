@@ -1165,6 +1165,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     actorCommands_->retainLegacyStationaryCollision=legacyBoundaryValidation_==fieldStationaryJumpLegacyBoundary;
     actorCommands_->retainLegacyPassiveHitBoundary=fieldPassiveHitLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyFrequencyBoundary=fieldActorFrequencyLegacyBoundary(legacyBoundaryValidation_);
+    actorCommands_->retainLegacyOpacityBoundary=fieldActorOpacityLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyRelativeBoundary=fieldActorRelativeLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyDiagonalBoundary=fieldActorDiagonalLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyFlyBoundary=fieldActorFlyLegacyBoundary(legacyBoundaryValidation_);

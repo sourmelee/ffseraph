@@ -37,6 +37,10 @@ bool fieldActorFrequencyLegacyBoundary(const std::string& reason) {
     for(int cmd=0x20;cmd<=0x24;++cmd)if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
     return false;
 }
+bool fieldActorOpacityLegacyBoundary(const std::string& reason) {
+    for(int cmd=0x2a;cmd<=0x2d;++cmd)if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
+    return false;
+}
 bool fieldActorRelativeLegacyBoundary(const std::string& reason) {
     for(int cmd:{0x08,0x09,0x0a,0x1c,0x1d})
         if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
@@ -93,7 +97,8 @@ void fieldActorStateCommand(A& a,FieldActorAnimationState& clock,int cmd,const B
     const bool pose=cmd>=0x40 && cmd<=0x44;
     const bool speed=cmd>=0x25 && cmd<=0x29;
     const bool frequency=cmd>=0x20 && cmd<=0x24;
-    if(!pose && !speed && !frequency && !endJump && (cmd<0x80 || cmd>0x8d)) throw Unsupported("Unsupported actor state command");
+    const bool opacity=cmd>=0x2a && cmd<=0x2d;
+    if(!pose && !speed && !frequency && !opacity && !endJump && (cmd<0x80 || cmd>0x8d)) throw Unsupported("Unsupported actor state command");
     A next=a;auto animation=clock;
     if(std::uint32_t(next[A::speed])>=0xfffffffeU) next[A::speed]=next[A::normalSpeed];
     if(frequency)next[A::frequency]=fieldActorQueueFrequency(a[A::frequency],a[A::baseFrequency],cmd,c);
@@ -104,6 +109,14 @@ void fieldActorStateCommand(A& a,FieldActorAnimationState& clock,int cmd,const B
         case 0x27:next[A::speed]=int(c.u8(0x33))-1;break;
         case 0x28:next[A::speed]=c.u8(0x32);break;
         case 0x29:next[A::speed]=a[A::baseSpeed];break;
+        }
+    } else if(opacity) {
+        // CommandToAlpha uses the high command-table nibble and the field alpha limits.
+        switch(cmd) {
+        case 0x2a:next[A::alpha]=std::min(fieldCalculate(a[A::alpha],1,1),int(c.u8(0x58)));break;
+        case 0x2b:next[A::alpha]=std::max(fieldCalculate(a[A::alpha],2,1),int(c.u8(0x57)));break;
+        case 0x2c:next[A::alpha]=c.u8(0x58);break;
+        case 0x2d:next[A::alpha]=c.u8(0x57);break;
         }
     } else if(!pose && !endJump) {
         constexpr unsigned masks[]{0x100,0x40,2,0x200,0x400,8,16};
@@ -160,7 +173,9 @@ void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,bo
         fieldActorKeyboardCommand(a,clock,0x10+fieldRandomTurnDirection(a[A::look],cmd,random),constants,animationTypes);
     else if(cmd==0xb || cmd==0x45 || cmd==0x91)
         fieldAppearanceCommand(a,cmd,constants,animationTypes,[&](unsigned,int seq,unsigned rate,bool preserve) {clock.select(seq,rate,preserve);},nativeWait);
-    else if(cmd==0x31 || cmd==0x33 || (cmd>=0x25 && cmd<=0x29) || (cmd>=0x40 && cmd<=0x44) || (cmd>=0x80 && cmd<=0x8d))
+    else if(cmd==0x31 || cmd==0x33 || (cmd>=0x25 && cmd<=0x29) ||
+            (cmd>=0x2a && cmd<=0x2d && !retainLegacyOpacityBoundary) ||
+            (cmd>=0x40 && cmd<=0x44) || (cmd>=0x80 && cmd<=0x8d))
         fieldActorStateCommand(a,clock,cmd,constants,animationTypes);
     else throw Unsupported("Actor queue command "+std::to_string(cmd)+" is not implemented for actor "+std::to_string(a[A::id])+" slot "+std::to_string(a[A::slot])+" owner "+std::to_string(a[A::eventOwner])+" index "+std::to_string(a[A::commandIndex]-1));
 }
@@ -174,9 +189,9 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
         const bool diagonal=diagonalWalk(cmd)&&!retainLegacyDiagonalBoundary;
         const bool nativeWait=currentParameters(queue,a[A::commandCount],a[A::commandIndex]);
         if(a[A::action]==4) {
-            // The original table marks frequency0x20..0x24 as action0 properties.
+            // The original table marks frequency, speed, and opacity as action-0 properties.
             if(retainLegacyFrequencyWaits&&cmd>=0x20&&cmd<=0x24){legacyFrequencyBoundaryEncountered=true;throw Unsupported("Jump continuation needs the next command's original action kind");}
-            const bool property=cmd==0x31 || cmd==0x33 || (cmd>=0x20 && cmd<=0x29) || (cmd>=0x80 && cmd<=0x8d);
+            const bool property=cmd==0x31 || cmd==0x33 || (cmd>=0x20 && cmd<=0x2d) || (cmd>=0x80 && cmd<=0x8d);
             const bool known=property || (cmd>=0 && cmd<=3) || (cmd>=16 && cmd<=19) || cmd==0x30 || cmd==0x32 ||
                 (cmd>=0x40 && cmd<=0x45) || cmd==0xb || cmd==0x90 || cmd==0x91;
             if(!known) throw Unsupported("Jump continuation needs the next command's original action kind");

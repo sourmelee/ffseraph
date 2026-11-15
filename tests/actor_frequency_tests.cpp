@@ -21,7 +21,18 @@ int main(int argc,char** argv){try{
   }else if(kind=='H'){
    int cmd,frequency,alpha;row>>cmd>>frequency>>alpha;
    if(cmd>=0x20&&cmd<=0x24){check(fieldActorQueueFrequency(2,1,cmd,c)==frequency&&alpha==2,"Original functions disprove the stale alpha label");}
-   else{check(alpha!=2&&frequency==2,"Original alpha family is distinct");bool refused=false;try{fieldActorQueueFrequency(2,1,cmd,c);}catch(const Unsupported&){refused=true;}check(refused,"Frequency owner must not admit alpha commands");}++labels;
+   else{
+    A actor;
+    actor[A::frequency]=2;actor[A::baseFrequency]=1;actor[A::alpha]=2;
+    actor[A::action]=5;actor[A::x]=3;actor[A::y]=4;actor[A::look]=1;
+    FieldActorAnimationState clock{2,7.25f,1.5f,true};
+    fieldActorStateCommand(actor,clock,cmd,c,types);
+    check(actor[A::alpha]==alpha&&actor[A::frequency]==frequency&&actor[A::action]==0&&
+        actor[A::elapsed]==0&&actor[A::duration]==0&&actor[A::look]==1&&clock.sequence==2&&clock.phase==7.25f,
+        "Original alpha commands change opacity without changing frequency or the animation controller");
+    bool refused=false;try{fieldActorQueueFrequency(2,1,cmd,c);}catch(const Unsupported&){refused=true;}
+    check(refused,"Frequency owner must not admit alpha commands");
+   }++labels;
   }else if(kind=='O'||kind=='Q'){
    int command=0,n=0;std::vector<int> q;
    if(kind=='O'){int lower,levels;row>>lower>>levels>>command;c.data[0x3f]=std::uint8_t(lower);c.data[0x40]=std::uint8_t(levels);}
@@ -46,5 +57,7 @@ int main(int argc,char** argv){try{
  check(journal.ticks==0&&journal.inputs.size()==2&&int(StoryInput::Kind::debugMemorandomLoadout)==11&&int(profile.kind)==12,"Profile metadata has no game ticks and preserves old kind numbering");
  profile.amount=2;bool invalid=false;try{journal.append(profile);}catch(const std::exception&){invalid=true;}check(invalid&&journal.inputs.size()==2,"Invalid replay profile cannot enter a journal");
  for(int cmd=0x20;cmd<=0x24;++cmd){check(fieldActorFrequencyLegacyBoundary("Actor queue command "+std::to_string(cmd)+" is not implemented for actor 11 slot 8 owner 10 index 2"),"Named archived boundary");}check(!fieldActorFrequencyLegacyBoundary("Unimplemented field opcode 32 at event 10"),"Separate opcode surfaces");
+ for(int cmd=0x2a;cmd<=0x2d;++cmd)check(fieldActorOpacityLegacyBoundary("Actor queue command "+std::to_string(cmd)+" is not implemented for actor 12 slot 8 owner 13 index 0"),"Named archived alpha boundary");
+ check(!fieldActorOpacityLegacyBoundary("Jump continuation needs the next command's original action kind"),"An ambiguous jump stop is not an alpha checkpoint");
  std::cout<<direct<<" original full actor / "<<queues<<" original queue / "<<values<<" original scalar / "<<labels<<" label-correction cases matched\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}
