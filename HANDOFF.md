@@ -1,5 +1,16 @@
 # FFSeraph next-session handoff
 
+## DroidDeck campaign recoveries in 0.1.239
+
+Both supplied recoveries load with Android and Mobile assets.
+Recovery 104 returns field control on Map 2606. Recovery 105 passes
+Body Slam in Formation 154 on the shared BSC executor and advances
+through Maps 2610 and 2700 to Formation 155 on Map 2603. Its new stop
+is magic 394, a weapon-element enchantment. A copied Map 2603 entry
+immediately before this sequence is in `build/droiddeck-intake-238`.
+The archive's old Watchbeast MOVE stop was resolved in 0.1.207.
+See the [DroidDeck verification](reports/droiddeck-body-slam-239.md).
+
 ## Scenario 2 map handoff in 0.1.238
 
 The copied Map 2901 recovery now crosses into scenario 2 on both asset

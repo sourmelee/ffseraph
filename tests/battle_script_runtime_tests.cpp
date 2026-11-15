@@ -777,6 +777,65 @@ void retailVictoryByteSequence(const char* root) {
         work.trace[i].owner==5 && work.trace[i].selected==-1,"Retail tail trace lost source order or native ownership");
     std::cout<<"RETAIL_BSC_TAIL isolated actual PCs6890/6895/6900: victory bit100 set, byte6e7b clear, F0 phase6 request; frame retained;0 RNG\n";
 }
+void retailBodySlam(const char* root) {
+    if(!root)return;
+    BattleScriptBuffer retail;
+    retail.references=1;
+    retail.bytes=Bytes::load(std::filesystem::path(root)/"bsc.dat");
+    auto battle=image();
+    require(startNativeBattleScript(battle,retail,1,5,4,363)&&battleSharedActionScriptFrame(battle,retail),
+        "Body Slam must use the shared retail action-script owner");
+    const auto entry=mainEntry(retail.bytes,1,363);
+    for(const auto [hit,roll]:std::array<std::pair<bool,unsigned>,3>{{{false,0},{true,30},{true,31}}}) {
+        State state;
+        state.ownerSlot=state.selectedSlot=5;
+        state.rosterKnown=true;
+        unsigned draws=0;
+        std::vector<int> calls;
+        state.randomWord=[&]{++draws;return roll;};
+        state.selectTargets=[&](unsigned){
+            state.targetSlots=std::vector<int>{0};
+            calls.push_back(1);
+        };
+        state.actorFlagRead=[&](int slot,int key){
+            require(slot==0&&key==0x2000,"Body Slam checks the first target's hit result");
+            return hit;
+        };
+        state.actorEffect=[&](unsigned spread,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
+            require(spread==1&&!hitOnly&&kind==3&&id==1&&variant==0&&priority==7,"Body Slam effect request differs");
+            calls.push_back(2);
+        };
+        state.scriptMagicAttack=[&](int slot,int id,int power){
+            require(slot==5&&((id==363&&power==85)||(id==11&&power==100)),"Body Slam payload or caster differs");
+            calls.push_back(id);
+        };
+        state.attackModifiers=[&](int slot,unsigned element,unsigned race,int status){
+            require(slot==5&&!element&&!race&&status==1,"Body Slam Confuse modifier differs");
+            calls.push_back(3);
+        };
+        state.clearAttackModifiers=[&](int slot){
+            require(slot==5,"Body Slam must clear the caster's modifiers");
+            calls.push_back(4);
+        };
+        state.scriptDamagePhase=[&]{calls.push_back(5);};
+        state.scriptApplyPhase=[&]{calls.push_back(6);};
+        ScriptMachine vm(retail.bytes,entry.pc,entry.section,entry.sectionEnd);
+        std::vector<unsigned> yields;
+        bool finished=false;
+        for(unsigned i=0;i<20&&!finished;++i) {
+            const auto step=vm.step(state);
+            if(step.outcome==Outcome::yielded) {
+                yields.push_back(step.opcode);
+                require(state.pending==(step.opcode==0x1c?8U:0U),"Body Slam effect wait flag differs");
+                state.pending=0; // The isolated VM advances after the scheduler clears the wait.
+            }
+            finished=step.outcome==Outcome::finished;
+        }
+        const auto expected=hit&&roll<=30?std::vector<int>{1,2,363,3,11,4,5,6}:std::vector<int>{1,2,363,5,6};
+        require(finished&&calls==expected&&draws==unsigned(hit)&&yields==std::vector<unsigned>{0x1c,0xf5,0x1c,0xf6},
+            "Body Slam must gate Confuse and drain both effect waits before ending");
+    }
+}
 }
 int main(int argc,char** argv) {
     try {
@@ -785,7 +844,8 @@ int main(int argc,char** argv) {
         topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();statusConditions();scriptImpactOverride();
-        std::cout<<"22 grouped battle-script contracts, 0 failures\n";
+        retailBodySlam(argc>1?argv[1]:nullptr);
+        std::cout<<"23 grouped battle-script contracts, 0 failures\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }
