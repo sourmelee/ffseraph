@@ -32,7 +32,7 @@ void replay(const std::string& line,const Bytes& constants,const Bytes& types) {
     const auto other=w.actors.slots();std::vector<FieldTrigger> triggers;
     if(mode=='D') {
         if(command==0x30 || command==0x32) fieldActorJumpCommand(w.actors.at(slot),w.clocks[slot],command,
-            fieldJumpDestination(a,queue,a[A::commandIndex],w.map,w.chips),c,types);
+            fieldJumpDestination(a,queue,a[A::commandIndex],w.map,w.chips,c),c,types);
         else fieldActorStateCommand(w.actors.at(slot),w.clocks[slot],command,c,types);
         for(int i=0;i<ticks;++i) fieldActorMotor(w.actors.at(slot),w.clocks[slot],w.map,w.chips,types);
     } else {
@@ -55,7 +55,7 @@ void boundaries(const Bytes& c,const Bytes& types) {
     World w(c,types);auto& a=w.actors.at(7);a=initialFieldActor(c,7);a[A::id]=8;a[A::flags]=0x4c03;
     a[A::x]=a[A::y]=4;a[A::pixelX]=a[A::pixelY]=144;a[A::state]=2;a[A::animeType]=0;
     a[A::speed]=a[A::baseSpeed]=a[A::normalSpeed]=2;a[A::baseFrequency]=4;
-    for(const auto& values:std::vector<std::vector<std::int32_t>>{{0x30,4,0x31},{0x30,0xc,0x31},{0x30,0x14,0x31},{0x30,0x1a,0x31}}) {
+    for(const auto& values:std::vector<std::vector<std::int32_t>>{{0x30,4,0x31},{0x30,0x14,0x31},{0x30,0x1a,0x31}}) {
         const auto before=a.words;const auto queue=w.actors.commands(7);const auto clock=w.clocks[7];bool refused=false;
         try {w.commands.start(8,5,4,3,values);} catch(const Unsupported&) {refused=true;}
         require(refused && a.words==before && w.actors.commands(7)==queue && w.clocks[7].sequence==clock.sequence && w.clocks[7].phase==clock.phase && w.clocks[7].rate==clock.rate,"unsupported moving jump mutated owners");

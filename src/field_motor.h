@@ -20,10 +20,14 @@ bool fieldActorMotor(FieldActor&,FieldActorAnimationState&,const FieldTileMap&,
     const std::array<std::vector<FieldChip>,2>&,const Bytes& animationTypes);
 // Original GameClass::GetParabolaY signed32 arithmetic, not a synthetic table.
 int fieldParabola(int amplitude,int tick,int duration);
-// Flat cardinal lookahead through 0x31/0x33 or queue end.
-FieldCell fieldJumpDestination(const FieldActor&,const std::array<std::int32_t,32>&,int cursor,
-    const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&);
-void fieldActorJumpCommand(FieldActor&,FieldActorAnimationState&,int command,FieldCell destination,
+struct FieldJumpDestination {
+    FieldCell cell;
+    int altitudeDelta=0; // 32-pixel cells, independent of the terrain layer.
+};
+// Cardinal and altitude lookahead through 0x31/0x33 or queue end.
+FieldJumpDestination fieldJumpDestination(const FieldActor&,const std::array<std::int32_t,32>&,int cursor,
+    const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,const Bytes& constants);
+void fieldActorJumpCommand(FieldActor&,FieldActorAnimationState&,int command,FieldJumpDestination destination,
     const Bytes&,const Bytes& animationTypes);
 // Queue commands 0x0c / 0x0d: rise / descend one cell of height (actions 7 / 8).
 void fieldActorFlyCommand(FieldActor&,FieldActorAnimationState&,int command,const Bytes& constants,const Bytes& animationTypes);

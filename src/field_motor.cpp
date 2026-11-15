@@ -53,7 +53,7 @@ FieldCell fieldActorDestination(const A& a,const FieldTileMap& map,const std::ar
         return fieldWalkDestination(map,chips,cell,unsigned(a[A::moveDirection]));
     motorLayer(map,a[A::layer]);
     if(a[A::action]==4) {
-        if(a.words[8]||a.words[37])throw Unsupported("Vertical/turning actor jump destination not implemented");
+        if(a.words[37])throw Unsupported("Vertical/turning actor jump destination not implemented");
         const auto x=std::int64_t(cell.x)+a.words[35],y=std::int64_t(cell.y)+a.words[36];
         if(x<0 || y<0 || x>=map.start.width || y>=map.start.height)
             throw Unsupported("Actor jump destination outside map");
@@ -69,7 +69,7 @@ bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMa
         throw Unsupported("Non-flat actor action not implemented");
     if(a[A::elapsed]<0 || a[A::elapsed]==std::numeric_limits<int>::max() || a[A::duration]<0)
         throw Unsupported("Actor motor clock outside supported range");
-    if(a[A::action]==4 && (a.words[8] || a.words[37])) throw Unsupported("Vertical/turning actor jump motor not implemented");
+    if(a[A::action]==4 && a.words[37]) throw Unsupported("Vertical/turning actor jump motor not implemented");
     A next=a;auto animation=controller;++next[A::elapsed];
     if(next[A::action]==2||next[A::action]==4) {
         const bool walking=next[A::action]==2;
@@ -90,7 +90,12 @@ bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMa
     }
     if(next[A::action]==4) {
         const int t=std::min(next[A::elapsed],next[A::duration]),previous=std::min(std::max(t-1,0),next[A::duration]-1);
-        next[A::z]=fieldCalculate(fieldCalculate(a[A::z],2,fieldParabola(a.words[9],previous,next[A::duration])),1,fieldParabola(a.words[9],t,next[A::duration]));
+        const auto height=[&](int elapsed){
+            const int displacement=next[A::duration]
+                ?fieldCalculate(fieldCalculate(fieldCalculate(a.words[8],3,32),3,elapsed),4,next[A::duration]):0;
+            return fieldCalculate(displacement,1,fieldParabola(a.words[9],elapsed,next[A::duration]));
+        };
+        next[A::z]=fieldCalculate(fieldCalculate(a[A::z],2,height(previous)),1,height(t));
         if(t==next[A::duration])next[A::z]=(next[A::z]>=0?next[A::z]:fieldCalculate(next[A::z],1,31))&~31;
     }
     if(next[A::action]==7||next[A::action]==8) {
@@ -123,28 +128,34 @@ int fieldParabola(int amplitude,int tick,int duration) {
     const int line=fieldCalculate(fieldCalculate(amplitude,3,tick),3,4);
     return fieldCalculate(fieldCalculate(curved,1,line),4,duration);
 }
-FieldCell fieldJumpDestination(const A& a,const std::array<std::int32_t,32>& queue,int cursor,
-    const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips) {
+FieldJumpDestination fieldJumpDestination(const A& a,const std::array<std::int32_t,32>& queue,int cursor,
+    const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,const Bytes& constants) {
     if(cursor<0 || cursor>a[A::commandCount] || a[A::commandCount]>32)
         throw Unsupported("Jump destination needs native moving/turning queue evaluation");
     motorLayer(map,a[A::layer]);
     FieldCell destination{a[A::layer],a[A::x],a[A::y]};
+    const int startAltitude=(a[A::z]/32)&15; // GetAfterPosition unpacks the saved origin's Z nibble.
+    int altitude=startAltitude;
     for(int i=cursor;i<a[A::commandCount];++i){
         const auto next=queue.at(std::size_t(i));if(next==0x31 || next==0x33)break;
         if(next>=0&&next<=3) {
             destination=stepCell(map,destination,unsigned(next));
             terrainLayer(map,chips,destination,false);
-        }else if((next>=4 && next<=0xa) || next==0xc || next==0xd || (next>=0x14 && next<=0x1d))
+        }else if(next==0xc) {
+            altitude=std::min(altitude+1,int(constants.u8(0x5b))-1);
+        }else if(next==0xd) {
+            altitude=std::max(altitude-1,0);
+        }else if((next>=4 && next<=0xa) || (next>=0x14 && next<=0x1d))
             throw Unsupported("Jump destination needs native moving/turning queue evaluation");
     }
-    return destination;
+    return {destination,(altitude&15)-startAltitude};
 }
-void fieldActorJumpCommand(A& a,FieldActorAnimationState& clock,int cmd,FieldCell destination,const Bytes& c,const Bytes& types) {
+void fieldActorJumpCommand(A& a,FieldActorAnimationState& clock,int cmd,FieldJumpDestination destination,const Bytes& c,const Bytes& types) {
     if(cmd!=0x30 && cmd!=0x32) throw Unsupported("Unknown jump start command");
     A next=a;auto animation=clock;fieldActorKeyboardCommand(next,animation,0x90,c,types);
     next[A::action]=4;next[A::duration]=fieldWalkDuration(c,next[A::speed]);
-    next.words[8]=next.words[37]=0;
-    next.words[35]=destination.x-a[A::x];next.words[36]=destination.y-a[A::y];
+    next.words[8]=destination.altitudeDelta;next.words[37]=0;
+    next.words[35]=destination.cell.x-a[A::x];next.words[36]=destination.cell.y-a[A::y];
     next.words[9]=cmd==0x32?0:c.u8(0x5a);
     a=next;clock=animation;
 }

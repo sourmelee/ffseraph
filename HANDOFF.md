@@ -1,5 +1,17 @@
 # FFSeraph next-session handoff
 
+## Field jump altitude in 0.1.236
+
+The controlled Map 2603 recovery now passes actor 15's altitude-changing
+jump after Formation 145 on both launchers. The actor lands at Map 3100
+(83, 23), Z 0, and the cutscene continues to Maps 3101 and 2900. A
+copied Map 2900 entry in `build/jump-236` replays directly to the next
+stop, Map 2901 event 2 block 3 on screen effect 7/73. The ordinary Save 8
+route remains at Map 2517.
+
+See [the altitude-jump proof](reports/field-altitude-jump-236.md) for
+the preserved recovery, original ARM comparisons, and exact boundary.
+
 ## Campaign stopper audit in 0.1.235
 
 The ordinary copied Save 8 route now has a reproducible automated drive

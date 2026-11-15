@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.235 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.236 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -765,7 +765,8 @@ target_link_libraries(seraph_field_actor_appearance_story_tests PRIVATE seraph_c
 add_test(NAME field_actor_appearance_live_story COMMAND seraph_field_actor_appearance_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports")
 add_executable(seraph_queued_jumps_tests tests/queued_jumps_tests.cpp)
 target_link_libraries(seraph_queued_jumps_tests PRIVATE seraph_core)
-add_test(NAME field_queued_jump_contracts COMMAND seraph_queued_jumps_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/queued_jumps_arm.txt")
+add_test(NAME field_queued_jump_contracts COMMAND seraph_queued_jumps_tests
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/queued_jumps_arm.txt" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/altitude_jumps_arm.txt")
 add_executable(seraph_queued_jumps_story_tests tests/queued_jumps_story_tests.cpp)
 target_link_libraries(seraph_queued_jumps_story_tests PRIVATE seraph_core)
 add_test(NAME field_queued_jumps_live_story COMMAND seraph_queued_jumps_story_tests "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb" "${CMAKE_CURRENT_SOURCE_DIR}/reports")
