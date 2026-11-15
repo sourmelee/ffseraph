@@ -1,11 +1,12 @@
 #pragma once
 #include "field_story.h"
+#include "native_save.h"
 #include <memory>
 
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.1.233";
+inline constexpr const char* checkpointRuntime="0.1.234";
 struct StoryInput {
     // Menu kinds retain their historical capabilities. New openings explicitly
     // record functional Items, Magic and Equipment, even in older journals.
@@ -28,6 +29,34 @@ FieldDispatch applyStoryInput(FieldStoryRuntime&,const StoryInput&);
 std::uint64_t storyStateFingerprint(const FieldStoryRuntime&);
 std::uint64_t storyAssetFingerprint(const std::filesystem::path&);
 std::uint64_t storyReplayDataFingerprint(const std::filesystem::path&);
+
+// A short input suffix from a known native load, optionally with an armed
+// retail encounter. The saved endpoint is verified before it becomes live.
+struct StorySuspend {
+    static constexpr unsigned maxInputs=12000;
+    NativeSaveState anchor;
+    int formation=-1,background=0;
+    StoryJournal journal;
+    std::uint64_t layout=0,state=0;
+    unsigned frame=0;
+    int map=-1;
+};
+std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend&,const std::filesystem::path&,
+    const std::function<void(FieldStoryRuntime&)>&,std::uint64_t gameData);
+StorySuspend readStorySuspend(const std::filesystem::path&);
+void writeStorySuspend(const std::filesystem::path&,const StorySuspend&);
+class StorySuspendReplay {
+    StorySuspend save_;
+    std::unique_ptr<FieldStoryRuntime> candidate_;
+    std::size_t index_=0;
+    unsigned repetition_=0;
+public:
+    StorySuspendReplay(StorySuspend,const std::filesystem::path&,
+        const std::function<void(FieldStoryRuntime&)>&,std::uint64_t gameData,std::uint64_t layout);
+    bool step(unsigned maxActions=256);
+    std::unique_ptr<FieldStoryRuntime> take(bool verify=true);
+    StorySuspend releaseSave(){return std::move(save_);}
+};
 struct StoryCheckpoint {
     std::string runtime=checkpointRuntime;
     std::uint64_t assets=0,layout=0,state=0,savedAt=0;

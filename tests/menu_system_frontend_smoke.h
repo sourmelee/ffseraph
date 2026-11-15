@@ -2,7 +2,8 @@
 // Included inside the preview's private namespace. Runs only with an explicit
 // test directory; normal save paths are never opened or changed by this test.
 void systemMenuTest(HWND window,const std::filesystem::path& directory,
-    const std::filesystem::path& townSource,const std::filesystem::path& worldSource) {
+    const std::filesystem::path& townSource,const std::filesystem::path& worldSource,
+    const std::filesystem::path& alternateAssets) {
     const auto check=[](bool ok,const char* why){if(!ok)throw std::runtime_error(why);};
     check(!townSource.empty()&&!worldSource.empty(),"System-menu test needs both verified sources");
     const auto timer=[&]{SendMessageW(window,WM_TIMER,1,0);check(stopped.empty(),"Menu test reached a gameplay boundary");};
@@ -85,7 +86,7 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     check(front.row==lastSlot,"Party Save could not select the last numbered slot");snapshot(directory/"save-slots.png",960,736);
     key(VK_RETURN);check(front.page==FrontPage::save&&saveSlots[lastSlot].valid&&!replayStates,"Party Save did not write a native save");
     const auto firstNative=Bytes::load(nativeSlotPath(lastSlot)).data;
-    const auto& file=saveSlots[lastSlot];
+    const auto file=saveSlots[lastSlot];
     unsigned rendered=0;
     for(const auto& member:file.party)if(member){
         const auto& pixels=gameFileArt().portrait(member->image);
@@ -165,6 +166,41 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     returnToGame();
     key(VK_F4);front.row=3;key(VK_RETURN);
     check(beginScenario()==scenarioState,"Identical scenario settings did not reproduce the battle state");
+    for(int i=0;i<120&&!story->battleInitTail.completed;++i)timer();
+    check(story->battleInitTail.completed,"Suspend test did not reach the active retail battle");
+    for(int i=0;i<31;++i)timer();
+    key(VK_F4);front.row=front.rows()-3;
+    const auto suspendState=storyStateFingerprint(*story);
+    key(VK_RETURN);
+    check(frontNotice=="Suspend written."&&storyStateFingerprint(*story)==suspendState,"Suspend write did not preserve the live battle");
+    const auto savedSuspend=readStorySuspend(debugSuspendPath());
+    check(savedSuspend.state==suspendState&&savedSuspend.journal.ticks>0&&savedSuspend.anchor.frames<savedSuspend.frame,
+        "Suspend did not write the battle and its native anchor");
+    const auto suspendBytes=Bytes::load(debugSuspendPath()).data;
+    key(VK_ESCAPE);
+    for(int i=0;i<20;++i)timer();
+    const auto continued=storyStateFingerprint(*story);
+    const auto continuedFrame=story->frame;
+    check(suspendState!=continued,"Battle did not advance after writing suspend");
+    returnToGame();
+    parkedScenario.reset(); // Drop the battle instance before testing its disk reconstruction.
+    key(VK_F4);front.row=front.rows()-2;enter();
+    check(front.page==FrontPage::loading&&story.get()==previous,"Suspend load did not stage a candidate");
+    key(VK_ESCAPE);check(story.get()==previous&&storyStateFingerprint(*story)==sourceState,"Cancel changed the previous game");
+    auto tampered=savedSuspend;tampered.state^=1;writeStorySuspend(debugSuspendPath(),tampered);
+    enter();
+    for(int i=0;i<120&&front.page==FrontPage::loading;++i)timer();
+    check(front.page==FrontPage::debug&&story.get()==previous&&frontNotice.find("could not reproduce")!=std::string::npos,
+        "Suspend with a bad endpoint replaced the previous game");
+    writeStorySuspend(debugSuspendPath(),savedSuspend);
+    enter();
+    for(int i=0;i<120&&front.page==FrontPage::loading;++i)timer();
+    check(front.playing()&&paused&&debugScenarioActive()&&storyStateFingerprint(*story)==suspendState&&story->battleInitTail.completed,
+        "Suspend load did not restore the active battle and pause it");
+    paused=false;
+    for(unsigned i=savedSuspend.frame;i<continuedFrame;++i)timer();
+    check(storyStateFingerprint(*story)==continued,"Continued battle diverged from its uninterrupted run");
+    check(Bytes::load(debugSuspendPath()).data==suspendBytes,"Loading suspend changed the saved file");
     returnToGame();
     key(VK_F4);front.row=3;key(VK_RETURN);
     setNumber(3,"1");setNumber(4,"4");setNumber(5,"1");setNumber(6,"1");
@@ -199,6 +235,30 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     enter();enter();
     check(front.page==FrontPage::loading&&story.get()==previous,"Native confirmation did not stage a load");
     timer();check(front.playing()&&story->mapId==debugSave.map,"Confirmed native file did not load");
+    check(suspendRecording&&suspendRecording->save.anchor.debugProfile==0,"Normal Game File load missed its suspend anchor");
+    if(!alternateAssets.empty()){
+        root=alternateAssets;assetFingerprint.reset();replayDataFingerprint.reset();
+        fieldConstants=Bytes::load(root/"field_constant.dat");
+        openMenu(FrontPage::load);front.row=lastSlot;
+        const auto& mobile=saveSlots[lastSlot];
+        check(mobile.valid&&mobile.location==file.location&&mobile.leader==file.leader&&mobile.gil==file.gil,
+            "Mobile did not summarize the Android native file");
+        unsigned mobileRendered=0;
+        for(unsigned i=0;i<mobile.party.size();++i){
+            const auto& member=mobile.party[i];const auto& android=file.party[i];
+            check(bool(member)==bool(android)&&(!member||(member->id==android->id&&member->image.words==android->image.words)),
+                "Mobile did not display the Android file's saved party order and appearance");
+            if(!member)continue;
+            const auto& pixels=gameFileArt().portrait(member->image);
+            for(std::size_t offset=3;offset<pixels.rgba.size();offset+=4)if(pixels.rgba[offset]){++mobileRendered;break;}
+        }
+        check(mobileRendered==rendered,"Mobile lost a saved party portrait");
+        snapshot(directory/"mobile-game-files-portraits.png",960,736);
+        enter();snapshot(directory/"mobile-game-file-confirm.png",960,736);
+        enter();timer();
+        check(front.playing()&&story->assetsRoot()==root&&story->mapId==debugSave.map&&
+            Bytes::load(nativeSlotPath(lastSlot)).data==normalNative,"Mobile did not load the unchanged Android Game File");
+    }
     std::ofstream out(directory/"result.json");out<<"{\"runtime\":\""<<checkpointRuntime<<"\",\"config_rows\":7,\"menu_entries_added\":3,\"town_save_allowed\":false,\"world_save_allowed\":true,\"quick_save_cancelled_without_io\":true,\"quick_save_resumed\":true,\"quick_load_cancel_preserved_live_game\":true,\"quick_save_failure_preserved_previous\":true,\"numbered_slots_preserved_by_quick_save\":"<<normalSaveSlots<<",\"debug_slot_preserved_by_quick_save\":true,\"manual_overwrite_cancel_preserved_file\":true,\"replay_and_tamper_proofs\":"<<replayProofs<<",\"rendering_read_only\":true,\"player_save_writes\":false,\"story_advancement\":false}\n";
     std::cout<<"System menus: Config / Quick Save / Save, original gates, cancellation, I/O failure and "<<replayProofs<<" replay/tamper proofs passed; artifacts="<<directory.string()<<'\n';
 }

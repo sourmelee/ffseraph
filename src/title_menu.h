@@ -20,7 +20,7 @@ struct TitleMenu {
         case FrontPage::load:case FrontPage::save:return totalSaveSlots+1;
         case FrontPage::options:return 6; // Soundtrack, Volume, Sound, Display, Controls, Back
         case FrontPage::display:return 16;
-        case FrontPage::debug:return 6+int(hasDebugReturn||hasParkedScenario);
+        case FrontPage::debug:return 8+int(hasDebugReturn||hasParkedScenario);
         case FrontPage::debugScenario:return 19;
         case FrontPage::overwrite:return 2;default:return 0;}
     }

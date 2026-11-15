@@ -72,7 +72,7 @@ int main(int argc,char** argv) {
             menu.moveSavePage(1);require(menu.row==debugSaveSlot,"Debug save is separate from the numbered pages");
             menu.moveSavePage(1);require(menu.row==debugSaveSlot,"Last save page does not wrap");
         }
-        menu.open(FrontPage::options);require(menu.rows()==5,"Save slot count must not change options (Soundtrack, Volume, Sound, Display, Back)");
+        menu.open(FrontPage::options);require(menu.rows()==6,"Options include Soundtrack, Volume, Sound, Display, Controls and Back");
         menu.open(FrontPage::display);require(menu.rows()==16,"Display options list every presentation setting and Back");
         for(int slot=-1;slot<=totalSaveSlots;++slot){require(saveSlotAcceptsProfile(slot,false)==(slot>=0&&slot<normalSaveSlots),"Normal session must only accept story slots");require(saveSlotAcceptsProfile(slot,true)==(slot==debugSaveSlot),"Debug session must only accept the reserved slot");}
         const auto assets=storyAssetFingerprint(root);route(root,dir,assets,true);route(root,dir,assets,false);

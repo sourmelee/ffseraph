@@ -107,10 +107,22 @@ constexpr std::array<DebugField,17> debugFields{{
     {L"Formation ID", &DebugScenario::formation,-1,32767,L"Field only"},
     {L"Battle background", &DebugScenario::background,0,255}
 }};
+struct SuspendRecording {
+    StorySuspend save;
+    unsigned actions=0;
+
+    void append(const StoryInput& input) {
+        if(actions<StorySuspend::maxInputs){save.journal.append(input);++actions;}
+        else actions=StorySuspend::maxInputs+1;
+    }
+};
+std::optional<SuspendRecording> suspendRecording;
+std::unique_ptr<StorySuspendReplay> suspendReplay;
 struct ParkedGame {
     std::unique_ptr<FieldStoryRuntime> story;
     std::unique_ptr<AudioRuntime> audio;
     StoryJournal journal;
+    std::optional<SuspendRecording> suspendRecording;
     std::optional<BattleRenderAssets> battleArtAssets;
     std::string stopped,battleArtError;
     bool battleArt=false;
@@ -247,6 +259,7 @@ FieldDispatch recordedInput(const StoryInput& input) {
     if(automaticCapture&&!debugScenarioActive())automaticCapture->attempting(input);
     if(!nativeSession)journal.append(input);
     const auto result=applyStoryInput(*story,input);
+    if(suspendRecording&&!result.service)suspendRecording->append(input);
     if(automaticCapture&&!debugScenarioActive()&&!result.service)automaticCapture->succeeded(*story,journal);
     return result;
 }
@@ -258,14 +271,14 @@ void setHostSoundtrack(Soundtrack value){
 void reset() {
     auto candidate=std::make_unique<FieldStoryRuntime>(root);configureStory(*candidate);
     audio.reset();story=std::move(candidate);scene=&story->scene;heldKeys.fill(false);journal.clear();nativeSession=false;
-    debugReturn.reset();parkedScenario.reset();
+    debugReturn.reset();parkedScenario.reset();suspendRecording.reset();
     storySeed=0x53455241;if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
     frame=0;paused=false;audioOptionsOpen=false;stopped.clear();battleArt=startBattleArt;battleArtAssets.reset();battleArtError.clear();
     front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio();
 }
 bool showTitleAfterDefeat() {
     if(!story || story->battleGame.current!=1)return false;
-    audio.reset();scene=nullptr;story.reset();journal.clear();
+    audio.reset();scene=nullptr;story.reset();journal.clear();suspendRecording.reset();
     heldKeys.fill(false);paused=false;audioOptionsOpen=false;stopped.clear();
     battleArtAssets.reset();battleArtError.clear();
     front.hasGame=false;front.open(FrontPage::title);frontNotice.clear();
@@ -527,6 +540,9 @@ void openControls(FrontPage back) {
 std::filesystem::path debugCheckpointPath(bool scenario=false){
     return saveDirectory/"debug-tools"/(scenario?"scenario-checkpoint.ffsave":"field-checkpoint.ffsave");
 }
+std::filesystem::path debugSuspendPath(){
+    return saveDirectory/"debug-tools"/"suspend.ffsuspend";
+}
 void openDebugTools() {
     debugBack=front.page;debugBackRow=front.row;front.hasDebugReturn=debugReturn.has_value();
     front.hasParkedScenario=parkedScenario.has_value();
@@ -537,7 +553,7 @@ void returnFromMenu() {
     if(front.page==FrontPage::controls){front.open(controlsBack);if(controlsBack==FrontPage::options)front.row=4;frontNotice.clear();capturingBinding=false;}
     else if(front.page==FrontPage::debug){front.open(debugBack);front.row=debugBackRow;frontNotice.clear();}
     else if(front.page==FrontPage::debugScenario){front.open(FrontPage::debug);front.row=3;frontNotice.clear();debugNumber.reset();}
-    else if(front.page==FrontPage::loading){replay.reset();pendingNativeLoad.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
+    else if(front.page==FrontPage::loading){replay.reset();pendingNativeLoad.reset();suspendReplay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
     else if(front.page==FrontPage::overwrite){
         front.open(confirmingGameLoad?FrontPage::load:FrontPage::save);
         front.row=front.slot;confirmingGameLoad=false;
@@ -563,6 +579,26 @@ void saveNativeSlot(int slot) {
 }
 void beginNativeLoad(const std::filesystem::path& path,FrontPage returnPage,int row) {
     pendingNativeLoad=path;loadingReturn=returnPage;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
+}
+void captureSuspend() {
+    if(!story||!suspendRecording)throw Unsupported("Load a Game File or start a Debug Scenario to begin suspend recording.");
+    if(suspendRecording->actions>StorySuspend::maxInputs)
+        throw Unsupported("Suspend recording reached its input limit. Load a recent field checkpoint or start a new scenario.");
+    auto save=suspendRecording->save;
+    StorySuspendReplay verify(save,root,configureStory,checkedReplayData(),layoutFingerprint());
+    while(!verify.step()){}
+    const auto candidate=verify.take(false);
+    save.state=storyStateFingerprint(*candidate);save.frame=candidate->frame;save.map=candidate->mapId;
+    if(stopped.empty()&&(save.state!=storyStateFingerprint(*story)||save.frame!=story->frame||save.map!=story->mapId))
+        throw Unsupported("The current state did not reproduce from its suspend recording.");
+    writeStorySuspend(debugSuspendPath(),save);
+    frontNotice=stopped.empty()?"Suspend written.":"Suspend written at the last completed input before the stop.";
+}
+void beginSuspendLoad(FrontPage page,int row) {
+    if(!std::filesystem::exists(debugSuspendPath()))throw Unsupported("Write a suspend first.");
+    suspendReplay=std::make_unique<StorySuspendReplay>(readStorySuspend(debugSuspendPath()),root,configureStory,
+        checkedReplayData(),layoutFingerprint());
+    loadingReturn=page;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
 }
 void beginRecovery(FrontPage page,int row) {
     const auto path=latestNativeRecovery(recoveryDirectory,checkedReplayData());
@@ -600,7 +636,7 @@ void openDebugScenario() {
     debugNumber.reset();front.open(FrontPage::debugScenario);frontNotice.clear();
 }
 ParkedGame parkCurrentGame() {
-    return {std::move(story),std::move(audio),std::move(journal),std::move(battleArtAssets),
+    return {std::move(story),std::move(audio),std::move(journal),std::move(suspendRecording),std::move(battleArtAssets),
         std::move(stopped),std::move(battleArtError),battleArt,paused,nativeSession};
 }
 void retainDebugReturn() {
@@ -608,19 +644,15 @@ void retainDebugReturn() {
 }
 void playDebugScenario() {
     if(!story||!story->canOpenFieldMenu())throw Unsupported("The scenario needs an idle field.");
-    auto state=prepareDebugScenario(*story,captureCurrentGame(NativeSaveKind::normal),debugScenario);
-    auto candidate=loadNativeSave(state,root,configureStory,checkedReplayData());
-    // Settle init_load before arming the retail battle entrance. These ticks
-    // belong to the candidate, so a failure leaves the source game intact.
-    if(debugScenario.formation>=0){
-        for(int tick=0;tick<180&&!candidate->canOpenFieldMenu();++tick)
-            if(candidate->tick().service)throw Unsupported("The scenario map has a pending field request.");
-        candidate->startDebugEncounter(debugScenario.formation,debugScenario.background);
-    }
+    StorySuspend save;
+    save.anchor=prepareDebugScenario(*story,captureCurrentGame(NativeSaveKind::normal),debugScenario);
+    save.formation=debugScenario.formation;save.background=debugScenario.background;save.layout=layoutFingerprint();
+    auto candidate=loadStorySuspendAnchor(save,root,configureStory,checkedReplayData());
     retainDebugReturn();
     parkedScenario.reset();
     audio.reset();
     story=std::move(candidate);scene=&story->scene;
+    suspendRecording=SuspendRecording{std::move(save)};
     journal.clear();nativeSession=true;stopped.clear();frame=story->frame;paused=false;audioOptionsOpen=false;
     heldKeys.fill(false);padKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;
     front.hasGame=true;front.open(FrontPage::game);startAudio(true);updateAudioPause();
@@ -628,6 +660,7 @@ void playDebugScenario() {
 void restoreParkedGame(ParkedGame game) {
     audio=std::move(game.audio);story=std::move(game.story);scene=&story->scene;
     journal=std::move(game.journal);paused=game.paused;nativeSession=game.nativeSession;
+    suspendRecording=std::move(game.suspendRecording);
     stopped=std::move(game.stopped);battleArtError=std::move(game.battleArtError);
     battleArtAssets=std::move(game.battleArtAssets);battleArt=game.battleArt;
     frame=story->frame;heldKeys.fill(false);padKeys.fill(false);audioOptionsOpen=false;
@@ -700,6 +733,8 @@ void activateMenu(HWND window) {
                 if(std::filesystem::exists(savedScenario))beginNativeLoad(savedScenario,page,row);
                 else frontNotice="Capture a field checkpoint while playing a debug scenario first.";
             }else if(row==5&&(front.hasDebugReturn||front.hasParkedScenario))swapDebugGame();
+            else if(row==front.rows()-3)captureSuspend();
+            else if(row==front.rows()-2)beginSuspendLoad(page,row);
             else returnFromMenu();
         }else if(page==FrontPage::debugScenario){
             if(row==front.rows()-2)playDebugScenario();
@@ -718,19 +753,28 @@ void activateMenu(HWND window) {
     }catch(const std::exception& e){frontNotice=e.what();}
 }
 void pumpLoad() {
-    if(pendingNativeLoad) {
-        // Native load: one bounded step, no journal replay. The live game is
-        // replaced only after the candidate has been built and verified.
-        const auto path=*pendingNativeLoad;pendingNativeLoad.reset();
+    if(pendingNativeLoad||suspendReplay) {
         try {
-            auto candidate=loadNativeSave(readNativeSave(path),root,configureStory,checkedReplayData());
+            SuspendRecording recording;
+            std::unique_ptr<FieldStoryRuntime> candidate;
+            const bool suspended=bool(suspendReplay);
+            if(suspended){
+                if(!suspendReplay->step())return;
+                candidate=suspendReplay->take();recording.save=suspendReplay->releaseSave();suspendReplay.reset();
+                for(const auto& input:recording.save.journal.inputs)recording.actions+=input.repeat;
+            }else{
+                const auto path=*pendingNativeLoad;pendingNativeLoad.reset();
+                recording.save.anchor=readNativeSave(path);recording.save.layout=layoutFingerprint();
+                candidate=loadStorySuspendAnchor(recording.save,root,configureStory,checkedReplayData());
+            }
             if(candidate->debugProfile==scenarioDebugProfile){retainDebugReturn();parkedScenario.reset();}
             audio.reset();story=std::move(candidate);scene=&story->scene;
-            journal.clear();stopped.clear();frame=story->frame;paused=false;nativeSession=true;
+            suspendRecording=std::move(recording);
+            journal.clear();stopped.clear();frame=story->frame;paused=suspended;nativeSession=true;
             if(!debugScenarioActive()){debugReturn.reset();parkedScenario.reset();if(automaticCapture)automaticCapture->startNativeSession();}
             heldKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;prepareBattleArt();
             front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio(true);updateAudioPause();
-        }catch(const std::exception& e){front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
+        }catch(const std::exception& e){suspendReplay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
         return;
     }
     if(!replay)return;
@@ -738,7 +782,7 @@ void pumpLoad() {
         if(!replay->step())return;
         auto loadedJournal=replay->checkpoint().journal;auto boundary=replay->checkpoint().boundary;const auto loadedSeed=replay->checkpoint().seed;
         auto candidate=replay->take();audio.reset();story=std::move(candidate);scene=&story->scene;
-        debugReturn.reset();parkedScenario.reset();
+        debugReturn.reset();parkedScenario.reset();suspendRecording.reset();
         journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=false;storySeed=loadedSeed;nativeSession=false;
         if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
         heldKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;prepareBattleArt();
@@ -748,7 +792,7 @@ void pumpLoad() {
     }catch(const std::exception& e){replay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
 }
 // The title can show both recovery and Quick Save alongside the current game.
-int frontRowStep(){return front.page==FrontPage::debugScenario?27:front.page==FrontPage::display?29:front.rows()>7?49:front.page==FrontPage::options||front.rows()>6?56:66;}
+int frontRowStep(){return front.page==FrontPage::debug?48:front.page==FrontPage::debugScenario?27:front.page==FrontPage::display?29:front.rows()>7?49:front.page==FrontPage::options||front.rows()>6?56:66;}
 int frontRowTop(){return front.page==FrontPage::debugScenario?106:front.page==FrontPage::display?92:180;}
 // Display options (also F7, F8, F11 and the [ ] \\ hotkeys during play). Every
 // change applies immediately and is saved to preview-display.cfg.
@@ -802,6 +846,7 @@ std::vector<std::wstring> menuLabels() {
             L"Load Field Checkpoint",L"Resume Field Recovery",L"Set Up Scenario",L"Load Scenario Checkpoint"};
         if(front.hasDebugReturn)rows.push_back(L"Return to Previous Game");
         else if(front.hasParkedScenario)rows.push_back(L"Resume Parked Scenario");
+        rows.push_back(L"Write Suspend");rows.push_back(L"Load Suspend");
         rows.push_back(L"Back");return rows;
     }
     default:return {};
@@ -1149,7 +1194,7 @@ void drawFront(Gdiplus::Graphics& g) {
             if(i==front.row)previewSelection(g,520,y,370,frontRowStep()-6);
             g.DrawString(rows[i].c_str(),-1,&captionFont,PointF(544,float(y+17)),i==front.row?&accent:&ink);
         }
-        if(!frontNotice.empty())g.DrawString(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(82,479,790,94),nullptr,&accent);
+        if(!frontNotice.empty())g.DrawString(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(82,479,405,94),nullptr,&accent);
         return;
     }
     const auto logoPath=root/"TitleLogo.png";
@@ -2460,7 +2505,7 @@ int wmain(int argc,wchar_t** argv) {
             auto window=CreateWindowW(type.lpszClassName,previewWindowTitle.c_str(),WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
             if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
-            if(frontendDirectory){if(jobMenuSmoke)jobMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(abilityMenuSmoke)abilityMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(rowMenuSmoke)rowMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(systemMenuSmoke)systemMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else frontendTest(window,*frontendDirectory,alternateTestAssets);DestroyWindow(window);}
+            if(frontendDirectory){if(jobMenuSmoke)jobMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(abilityMenuSmoke)abilityMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(rowMenuSmoke)rowMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(systemMenuSmoke)systemMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource,alternateTestAssets);else frontendTest(window,*frontendDirectory,alternateTestAssets);DestroyWindow(window);}
             else {display.applyWindowSize(window);ShowWindow(window,SW_SHOW);display.applyFullscreen(window);UpdateWindow(window);MSG msg;BOOL status;
             while((status=GetMessageW(&msg,nullptr,0,0))>0) {TranslateMessage(&msg);DispatchMessageW(&msg);}
             if(status<0) throw std::runtime_error("Window loop failed");

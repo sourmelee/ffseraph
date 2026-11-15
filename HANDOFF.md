@@ -1,5 +1,19 @@
 # FFSeraph next-session handoff
 
+## Disk suspend in 0.1.234
+
+F4 → Write Suspend stores a separate file when play started from a native
+Game File, a native recovery, or a Debug Scenario. F4 → Load Suspend is
+available from the title and restores the game paused. Use the configured
+Pause key (P by default) to continue. At a gameplay stop the file captures
+the last completed input so the failed step can be retried.
+
+The file contains the native starting checkpoint and at most 12,000
+subsequent inputs. It reconstructs gameplay without replaying the campaign
+from New Game. Long sessions that exceed the limit need a newer native
+starting checkpoint. Existing Game Files and Replay States keep their
+formats. See [the suspend verification report](reports/disk-suspend-234.md).
+
 ## Retail save list in 0.1.233
 
 Native Save Game and Load Game use the retail three-row layout, a

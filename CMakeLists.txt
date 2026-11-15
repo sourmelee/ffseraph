@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(FFSeraph VERSION 0.1.233 LANGUAGES CXX)
+project(FFSeraph VERSION 0.1.234 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -1272,7 +1272,7 @@ if(TARGET ffseraph_narration AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../Android/
     add_test(NAME system_menu_frontend COMMAND ffseraph_narration "${CMAKE_CURRENT_SOURCE_DIR}/../Android/proper_obb"
         --system-menu-test "${CMAKE_BINARY_DIR}/menu-system-frontend-156"
         --menu-town-source "${CMAKE_CURRENT_SOURCE_DIR}/reports/actor-frequency-arrival-155.ffs"
-        --menu-world-source "${CMAKE_CURRENT_SOURCE_DIR}/reports/map-name-world-150.ffs")
+        --menu-world-source "${CMAKE_CURRENT_SOURCE_DIR}/reports/map-name-world-150.ffs" ${preview_alternate_test_args})
     # Adaptive presentation over real field and battle states: gameplay
     # invariance, exact scene mapping, UI independence and comparison captures.
     foreach(state field:tests/fixtures/pc_checkpoint_0_1_108_field.ffs battle:tests/fixtures/pc_checkpoint_0_1_100_attack.ffs)
