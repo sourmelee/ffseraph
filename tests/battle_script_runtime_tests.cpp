@@ -1,6 +1,7 @@
 #include "battle_script_runtime.h"
 #include "battle_action_exec.h"
 #include "battle_equipment.h"
+#include "battle_enemy_transform.h"
 #include "battle_main.h"
 #include "battle_message.h"
 #include "battle_scheduler_start.h"
@@ -872,6 +873,62 @@ void enemyScriptShake() {
         require(!b.view().u32(backgroundShake+4*i)&&b.view().u32(actorShake+4*i)==original[i],
             "SHAKE_STOP clears only the original background shake table");
 }
+void enemyScriptModel() {
+    for(const bool animate:{false,true})for(const int depth:{0,1}) {
+        const auto bytes=script({0x35,0,89,0x83,std::uint8_t(animate),0xff});
+        BattleState b;
+        BattlePersistentState persistent;
+        auto v=b.view(), enemy=b.actor(5);
+        v.put32(0x81c0,UINT32_MAX);
+        v.put32(0x8130,UINT32_MAX);
+        for(unsigned i=0;i<13;++i)v.put32(0x8138+4*i,UINT32_MAX);
+        enemy.put32(4,5);
+        enemy.put32(0x14,1);
+        enemy.put8(0,1);
+        enemy.put32(0x30,2700);
+        enemy.put32(0xbc,0x10);
+        enemy.put32(0x608,depth);
+        if(depth) {
+            v.put32(0x8134,1);
+            v.put32(0x8138,5);
+            enemy.put8(0x504,1);
+            enemy.put32(0x528,11);
+        }
+        unsigned loads=0,hidden=0;
+        BattleActionServices actions;
+        actions.hideStatus=[&](unsigned slot){require(slot==5,"Hide status for the selected enemy");++hidden;};
+        BattleEnemyTransformServices transform;
+        transform.model=[&](unsigned slot,int model,int variant) {
+            require(slot==5&&model==89&&variant==0x83&&(enemy.u32(0xbc)&0x4000U),"Original model word, unsigned variation and result bit");
+            ++loads;
+        };
+        const auto before=b.words;
+        require(!setBattleScriptEnemyModel(b,persistent,-1,89,0,animate,actions,transform)&&
+            !setBattleScriptEnemyModel(b,persistent,0,89,0,animate,actions,transform)&&b.words==before,
+            "Invalid selections and party actors leave the battle unchanged");
+        enemy.put8(0,0);
+        require(setBattleScriptEnemyModel(b,persistent,5,89,0,animate,actions,transform)&&
+            enemy.u32(0xbc)==0x4010&&!loads&&!hidden&&enemy.i32(0x608)==depth,
+            "An absent enemy yields with its result flag and without loading a model");
+        enemy.put8(0,1);
+        enemy.put32(0xbc,0x10);
+        require(startNativeBattleScript(b,bytes,0,5,100,0),"Enemy model script frame");
+        BattleScriptRuntimeWork retained;
+        require(unsupported([&]{execNativeBattleScript(retained,b,bytes,persistent,5);}).find(
+            "Opcode 53 has not been reconstructed")!=std::string::npos&&!loads,"Historical model boundary remains available");
+        BattleScriptVisualServices visuals;
+        visuals.enemyModel=[&](int slot,int model,int variant,bool flicker){
+            return setBattleScriptEnemyModel(b,persistent,slot,model,variant,flicker,actions,transform);
+        };
+        BattleScriptRuntimeWork work;
+        require(execNativeBattleScript(work,b,bytes,persistent,5,{}, {}, {},visuals)&&work.instructions==1&&
+            v.i32(0x81c0)==0&&v.i32(0x81e0)==33,"Model swap yields with the next script PC");
+        const unsigned record=0x508+32*(depth?2:0);
+        require(enemy.i32(record)==21&&enemy.i32(record+8)==(animate?0:100)&&enemy.i32(0x608)==(depth?2:0)&&
+            (!depth||enemy.i32(0x528)==11)&&enemy.u32(0xbc)==0x10&&enemy.i32(0x30)==2700&&
+            loads==1&&hidden==unsigned(!depth)&&!persistent.random.used(),"Model swap queues the original transform action without changing combat state");
+    }
+}
 }
 int main(int argc,char** argv) {
     try {
@@ -882,7 +939,8 @@ int main(int argc,char** argv) {
         stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();statusConditions();scriptImpactOverride();
         retailBodySlam(argc>1?argv[1]:nullptr);
         enemyScriptShake();
-        std::cout<<"24 grouped battle-script contracts, 0 failures\n";
+        enemyScriptModel();
+        std::cout<<"25 grouped battle-script contracts, 0 failures\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

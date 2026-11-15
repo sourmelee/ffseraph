@@ -1,6 +1,17 @@
 #include "battle_enemy_transform.h"
 namespace seraph {
-namespace {unsigned record(ConstBattleImageView a){const auto p=std::int64_t(0x508)+std::int64_t(a.i32(0x608))*32;if(p<0||p+32>std::int64_t(a.size()))throw Unsupported("Enemy transformation action record outside actor");return unsigned(p);}}
+namespace {
+unsigned record(ConstBattleImageView a){const auto p=std::int64_t(0x508)+std::int64_t(a.i32(0x608))*32;if(p<0||p+32>std::int64_t(a.size()))throw Unsupported("Enemy transformation action record outside actor");return unsigned(p);}
+void startEnemyTransform(BattleState& b,const BattlePersistentState& game,unsigned slot,int image,int variant,bool animate,
+    const BattleActionServices& actions,const BattleEnemyTransformServices& services) {
+    if(!services.model)throw Unsupported("Enemy transformation requires original alternate model ownership");
+    auto a=b.actor(slot);
+    services.model(slot,image,variant);
+    if(a.i32(0x608)<1)setBattleStartAction(b,game,slot,21,actions);else setBattlePlayAction(b,game,slot,21,actions);
+    a.put32(record(a)+8,animate?0:100);
+    a.put32(0xbc,a.u32(0xbc)&~0x4000U);
+}
+}
 void setBattleEnemyTransformStatus(BattleState& b,const BattlePersistentState& game,unsigned slot,bool animate,const BattleActionServices& actions,const BattleEnemyTransformServices& services){
     auto a=b.actor(slot);if(!a.u8(0)||a.i32(0x14)!=1||!(a.u32(0xbc)&0x4000U))return;
     if(!services.model)throw Unsupported("Enemy transformation requires original alternate model ownership");
@@ -9,9 +20,17 @@ void setBattleEnemyTransformStatus(BattleState& b,const BattlePersistentState& g
     else if(a.u32(0xb4)&0x20U)image=82;
     else if(a.u32(0xb4)&0x10U)image=83;
     else{const auto it=game.monsters.find(a.i32(0x10));if(it==game.monsters.end())throw Unsupported("Enemy transformation requires its original monster definition");const auto m=it->second.view();image=m.i16(0x46);palette=m.i8(0x48);}
-    services.model(slot,image,palette);
-    if(a.i32(0x608)<1)setBattleStartAction(b,game,slot,21,actions);else setBattlePlayAction(b,game,slot,21,actions);
-    a.put32(record(a)+8,animate?0:100);a.put32(0xbc,a.u32(0xbc)&~0x4000U);
+    startEnemyTransform(b,game,slot,image,palette,animate,actions,services);
+}
+bool setBattleScriptEnemyModel(BattleState& b,const BattlePersistentState& game,int selected,int image,int variant,bool animate,
+    const BattleActionServices& actions,const BattleEnemyTransformServices& services) {
+    if(std::uint32_t(selected)>=BattleState::actorCount)return false;
+    const auto slot=unsigned(selected);
+    auto a=b.actor(slot);
+    if(a.i32(0x14)!=1)return false;
+    a.put32(0xbc,a.u32(0xbc)|0x4000U);
+    if(a.u8(0))startEnemyTransform(b,game,slot,image,variant,animate,actions,services);
+    return true;
 }
 void execBattleEnemyTransform(BattleState& b,unsigned slot,const BattleActionServices& actions,const BattleEnemyTransformServices& services){
     auto a=b.actor(slot);const unsigned r=record(a);const int step=a.i32(r+8),bank=a.i32(0x830);

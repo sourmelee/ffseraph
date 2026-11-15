@@ -1,5 +1,13 @@
 # FFSeraph next-session handoff
 
+## Scripted enemy model replacement in 0.1.242
+
+Baugauven now completes the animated swap to model 89 in Formation
+155 on both asset sets. His script resumes, clears the screen shake,
+and advances to Elgo's SET_POS at PC 7276. Continue from the copied
+DroidDeck Map 2603 entry in `build/battlefield-element-240`.
+See the [model-swap verification](reports/baugauven-transform-milestone-242.md).
+
 ## Enemy battle-script screen shake in 0.1.241
 
 The copied DroidDeck Map 2603 entry now passes Baugauven's SHAKE,

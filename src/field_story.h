@@ -292,6 +292,7 @@ private:
     void hideBattleActorStatus(unsigned);
     void setBattleFieldElementPalette(unsigned mask,bool expiring);
     void transformEnemy(unsigned,bool);
+    void loadEnemyTransformModel(unsigned,int,int);
     void stepEnemyTransformation(unsigned);
     void killBattleActor(unsigned,bool);
     void reviveBattleActor(unsigned);

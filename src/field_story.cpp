@@ -1107,10 +1107,12 @@ bool FieldStoryRuntime::advanceGradualStone(unsigned slot,int step){
     death.setMagicStatus=[this](unsigned k,unsigned type,int time){setBattleTimedStatus(k,type,time);};
     return addBattleGradualStone(battle,slot,step,death,[this](unsigned k,bool hook){killBattleActor(k,hook);});
 }
+void FieldStoryRuntime::loadEnemyTransformModel(unsigned slot,int image,int palette) {
+    const auto loader=[this](unsigned id){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,id));};
+    setBattleEnemyModel(battleEnemies.templates.at(slot-5),battle.actor(slot),image,palette,true,*scene.effects,resources,loader,&battleModels.at(slot));
+}
 void FieldStoryRuntime::transformEnemy(unsigned slot,bool animate){
-    BattleEnemyTransformServices transform;transform.model=[this](unsigned k,int image,int palette){
-        const auto loader=[this](unsigned id){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,id));};
-        setBattleEnemyModel(battleEnemies.templates.at(k-5),battle.actor(k),image,palette,true,*scene.effects,resources,loader,&battleModels.at(k));};
+    BattleEnemyTransformServices transform;transform.model=[this](unsigned k,int image,int palette){loadEnemyTransformModel(k,image,palette);};
     BattleActionServices action;action.hideStatus=[this](unsigned k){hideBattleActorStatus(k);};
     setBattleEnemyTransformStatus(battle,battlePersistent,slot,animate,action,transform);
 }
@@ -1627,6 +1629,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.actorOrder=[this](int k,unsigned order){setBattleScriptActorOrder(battle,k,order,5,battleModels,*scene.effects);};
                         if(!battleScriptMoveLegacyBoundary(legacyBoundaryValidation_))
                             visuals.move=[this](int k,unsigned mode,int x,int y,unsigned frames){moveBattleActorScript(battle,unsigned(k),battleModels.at(unsigned(k)),*scene.effects,mode,x,y,int(frames));};
+                        if(!battleScriptEnemyModelLegacyBoundary(legacyBoundaryValidation_))
+                            visuals.enemyModel=[this](int slot,int image,int palette,bool animate){
+                                BattleEnemyTransformServices transform;transform.model=[this](unsigned k,int model,int variant){loadEnemyTransformModel(k,model,variant);};
+                                BattleActionServices action;action.hideStatus=[this](unsigned k){hideBattleActorStatus(k);};
+                                return setBattleScriptEnemyModel(battle,battlePersistent,slot,image,palette,animate,action,transform);
+                            };
                         visuals.paletteEffect=[this](int k,unsigned who,unsigned kind,unsigned color){setBattleScriptPaletteEffect(battle,k,who,kind,color,battleModels,*scene.effects,resources.palette.controllers);};
                         visuals.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
                         visuals.money=scene.money?&*scene.money:nullptr;
