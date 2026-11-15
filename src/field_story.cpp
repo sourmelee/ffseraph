@@ -1597,6 +1597,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         BattleScriptVisualServices visuals;visuals.actorFields=true;visuals.scriptedRevival=isMegaRaiseScriptFrame(battle,battleScene.script);visuals.scriptedPhysical=battlePhysicalScriptFrame(battle,battleScene.script);visuals.scriptedStrikes=battleStrikeScriptFrame(battle,battleScene.script);visuals.boostJump=battleBoostJumpScriptFrame(battle,battleScene.script);
                         visuals.dragoonJump=battleDragoonJumpScriptFrame(battle,battleScene.script);
                         visuals.sharedAction=battleSharedActionScriptFrame(battle,battleScene.script);
+                        visuals.shake=!battleScriptMoveLegacyBoundary(legacyBoundaryValidation_);
                         visuals.impact=!battleScriptImpactLegacyBoundary(legacyBoundaryValidation_);
                         if(!battleScriptDeathEndLegacyBoundary(legacyBoundaryValidation_))
                             visuals.finishScriptedDeath=[this](unsigned slot){killBattleActor(slot,false);};

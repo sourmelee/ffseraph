@@ -120,6 +120,7 @@ struct BattleScriptVisualServices {
     bool scriptEscape=false; // Native battle start flags and phase-5 transition.
     bool sharedAction=false;
     bool impact=false; // Shared attack modifiers and monster damage-phase services.
+    bool shake=false; // SHAKE / SHAKE_STOP use the battle background owner in either bank.
     std::function<void(unsigned)> finishScriptedDeath;
     bool bottomMessageWait=false; // Opcode 0x11; false retains its archived boundary.
     bool statusBits=false; // Opcode 0x37; false retains its archived boundary.

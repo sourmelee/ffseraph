@@ -1,5 +1,14 @@
 # FFSeraph next-session handoff
 
+## Enemy battle-script screen shake in 0.1.241
+
+The copied DroidDeck Map 2603 entry now passes Baugauven's SHAKE,
+Heat Wave, and battle dialogue in Formation 155 on both asset sets.
+It reaches enemy model replacement at PC 7250 with model 89, variant
+0 and animated transform. Continue from the copied entry in
+`build/battlefield-element-240`. See the
+[Formation 155 verification](reports/baugauven-shake-milestone-241.md).
+
 ## Enemy and internal battlefield elements in 0.1.240
 
 Magic 394 uses the existing battlefield-element lifecycle. Both asset

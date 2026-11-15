@@ -836,6 +836,42 @@ void retailBodySlam(const char* root) {
             "Body Slam must gate Confuse and drain both effect waits before ending");
     }
 }
+void enemyScriptShake() {
+    // Baugauven's SHAKE operands. The isolated wait lets us inspect the
+    // live shake table before the following SHAKE_STOP.
+    const auto bytes=script({0x32,3,0,2,0x02,1,0x33,0xff});
+    auto b=image();
+    constexpr unsigned backgroundShake=0xe4, actorShake=0x100;
+    const std::array<std::uint32_t,7> started{1,0,0,3,0,0,2}, original{1,2,3,4,5,6,7};
+    for(unsigned i=0;i<original.size();++i) {
+        b.view().put32(backgroundShake+4*i,original[i]);
+        b.view().put32(actorShake+4*i,original[i]);
+    }
+    require(startNativeBattleScript(b,bytes,0,5,100,0),"Enemy shake frame");
+    BattlePersistentState persistent;
+    BattleScriptRuntimeWork archived;
+    require(unsupported([&]{execNativeBattleScript(archived,b,bytes,persistent,5);})==
+        "Native BattleScriptExec retained pc=28 opcode=50 owner=5 selected=5: Opcode 50 has not been reconstructed",
+        "Archived enemy shake boundary");
+    for(unsigned i=0;i<original.size();++i)
+        require(b.view().u32(backgroundShake+4*i)==original[i],"Missing shake service leaves background intact");
+
+    BattleScriptVisualServices services;
+    services.shake=true;
+    BattleScriptRuntimeWork work;
+    require(execNativeBattleScript(work,b,bytes,persistent,5,{}, {}, {},services),"Enemy shake runs before the scripted wait");
+    for(unsigned i=0;i<started.size();++i)
+        require(b.view().u32(backgroundShake+4*i)==started[i]&&b.view().u32(actorShake+4*i)==original[i],
+            "SHAKE writes only the original background fields");
+
+    b.view().put32(0x7df4,b.view().u32(0x7df4)&~2U);
+    b.view().put32(0x7df8,0);
+    require(!execNativeBattleScript(work,b,bytes,persistent,5,{}, {}, {},services)&&work.completedFrames==1&&!persistent.random.used(),
+        "Enemy shake clears and retires without an RNG draw");
+    for(unsigned i=0;i<original.size();++i)
+        require(!b.view().u32(backgroundShake+4*i)&&b.view().u32(actorShake+4*i)==original[i],
+            "SHAKE_STOP clears only the original background shake table");
+}
 }
 int main(int argc,char** argv) {
     try {
@@ -845,7 +881,8 @@ int main(int argc,char** argv) {
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();statusConditions();scriptImpactOverride();
         retailBodySlam(argc>1?argv[1]:nullptr);
-        std::cout<<"23 grouped battle-script contracts, 0 failures\n";
+        enemyScriptShake();
+        std::cout<<"24 grouped battle-script contracts, 0 failures\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

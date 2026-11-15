@@ -133,6 +133,7 @@ int main(int argc,char** argv){try{
     }
    }
    if(genericPresentation){
+    v.shake=true;
     v.topMessageText=[&](int message){
      if(message<0||std::size_t(message)>=messages.size())throw Unsupported("BSC top-message ID outside the localized table");
      BattleResultTextReferences result;

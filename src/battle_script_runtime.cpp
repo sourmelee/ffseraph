@@ -401,6 +401,8 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         work.state.actorAnimation=visuals.animation;work.state.paletteFade=visuals.paletteFade;work.state.paletteNormal=visuals.paletteNormal;
         work.state.secondarySound=visuals.secondarySound;
         work.state.scriptMove=visuals.move;
+        if(visuals.shake||visuals.boostJump==845||(visuals.sharedAction&&visuals.move))
+            work.state.scriptShake=[&b](bool active,unsigned x,unsigned y,unsigned frequency){setBattleScriptShake(b,active,x,y,frequency);};
         if(visuals.topMessageText){
             work.state.topMessage=[&b,text=visuals.topMessageText](int id,int duration){
                 startBattleTopMessage(b,text(id),duration);
@@ -446,7 +448,6 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             }
             if(visuals.scriptedStrikes==161||(visuals.sharedAction&&visuals.move))work.state.actorOrder=visuals.actorOrder;
             if(visuals.boostJump==162||visuals.dragoonJump==822)work.state.commandChange=visuals.commandChange;
-            if(visuals.boostJump==845||(visuals.sharedAction&&visuals.move))work.state.scriptShake=[&b](bool active,unsigned x,unsigned y,unsigned frequency){setBattleScriptShake(b,active,x,y,frequency);};
             if(visuals.boostJump!=162&&visuals.dragoonJump!=822)work.state.scriptDamagePhase=[&b]{requestBattleScriptDamagePhase(b);};
             if(!visuals.boostJump&&!visuals.dragoonJump)work.state.scriptApplyPhase=[&b]{requestBattleScriptApplyPhase(b);};
         }
