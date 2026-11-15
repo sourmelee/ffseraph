@@ -203,6 +203,45 @@ void unsupportedEndAndInstructionRetention() {
     auto expected=b;expected.actor(5).put32(0x19c,0);expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,0xfe);work={};
     require(!execNativeBattleScript(work,b,bytes,persistent,5) && b.words==expected.words,"Mode0 END_TURN must clear owner turn count before real pop");
 }
+void effectActorRoles() {
+    const auto bytes=script({
+        0x1e,0,3,1,0,1,  // Base = resolved target at index var[1].
+        0x1e,2,2,0,0,49, // A nonzero selector assigns the effect target.
+        0x1e,0,1,0,0,99, // The party lookup misses and preserves the base.
+        2,3,             // Force native frame persistence before using the roles.
+        0x1b,1,0,3,0,25,0,255,
+        0xff
+    });
+    auto b=image();auto v=b.view();
+    auto enemy=b.actor(6);enemy.put8(0,1);enemy.put32(0x10,49);enemy.put32(0x14,1);
+    v.put32(0x87d0,0);v.put32(0x7e9c,1);v.put64(0x7ea0,battleActorHandle(0));
+    require(startNativeBattleScript(b,bytes,0,5,0,0),"Effect role script did not start");
+    const std::string boundary="Native BattleScriptExec retained pc=28 opcode=30 owner=5 selected=5: Opcode 30 has not been reconstructed";
+    auto legacy=b;BattlePersistentState legacyPersistent;BattleScriptRuntimeWork legacyWork;BattleScriptVisualServices legacyVisuals;
+    legacyVisuals.retainEffectRoleBoundary=battleScriptEffectRoleLegacyBoundary("BattleScene retained "+boundary+": formation 160 from Map 2512");
+    require(legacyVisuals.retainEffectRoleBoundary&&
+        !battleScriptEffectRoleLegacyBoundary("BattleScene retained "+boundary+": before formation 160")&&
+        unsupported([&]{execNativeBattleScript(legacyWork,legacy,bytes,legacyPersistent,5,{},{},{},legacyVisuals);})==boundary&&
+        legacy.view().i32(0x81e8)==5&&legacy.view().i32(0x81ec)==5,
+        "Archived SET_ROLE stop must retain the failed instruction and both role words");
+    auto expected=b;
+    expected.view().put32(0x81e8,0);expected.view().put32(0x81ec,6);
+    expected.view().put32(0x7df4,2);expected.view().put32(0x7df8,3);
+    expected.view().put32(0x81e0,48);expected.view().put32(0x81e4,2);
+    BattlePersistentState persistent;BattleScriptRuntimeWork work;
+    BattleScriptVisualServices visuals;unsigned effects=0;
+    visuals.effect=[&](int base,int target,unsigned mode,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
+        require(base==0&&target==6&&mode==1&&!hitOnly&&kind==3&&id==25&&!variant&&priority==7,
+            "The effect owner did not receive the assigned native roles");
+        ++effects;
+    };
+    require(execNativeBattleScript(work,b,bytes,persistent,5,{},{},{},visuals)&&b.words==expected.words&&
+        !effects&&work.instructions==4,"SET_ROLE changed state outside the effect roles before WAIT");
+    v.put32(0x7df4,0);v.put32(0x7df8,0);expected=b;
+    expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,255);
+    require(!execNativeBattleScript(work,b,bytes,persistent,5,{},{},{},visuals)&&b.words==expected.words&&
+        effects==1&&work.completedFrames==1&&!persistent.random.used(),"Effect roles did not survive the yield");
+}
 void topMessagesAndSecondarySound() {
     BattlePersistentState persistent;
     for(const auto mode:{std::uint8_t(0),std::uint8_t(0x80)}) {
@@ -743,10 +782,10 @@ int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
-        topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();
+        topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();statusConditions();scriptImpactOverride();
-        std::cout<<"21 grouped battle-script contracts, 0 failures\n";
+        std::cout<<"22 grouped battle-script contracts, 0 failures\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

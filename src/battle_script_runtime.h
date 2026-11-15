@@ -96,6 +96,7 @@ std::optional<std::int32_t> battleScriptActorParameter(const BattleState&,int se
 void setBattleScriptActorParameter(BattleState&,int selected,std::uint32_t key,std::int32_t,bool plainFields=true);
 bool battleScriptScalarLegacyBoundary(const std::string&);
 bool battleScriptFormulaLegacyBoundary(const std::string&);
+bool battleScriptEffectRoleLegacyBoundary(const std::string&);
 bool battleScriptRecoveryFrame(const BattleState&,const BattleScriptBuffer&);
 bool battleScriptEscapeFrame(const BattleState&,const BattleScriptBuffer&);
 bool battleScriptEscapeLegacyBoundary(const std::string&);
@@ -109,6 +110,7 @@ struct BattleScriptVisualServices {
     bool steal=false;
     std::function<void(int,int)> addItem;
     bool retainOtherValueBoundary=false;
+    bool retainEffectRoleBoundary=false;
     bool formulaAttack=false; // Scoped owner for ATTACK sub-op 4.
     bool formulaRecovery=false; // The verified HP/MP recovery scripts share their presentation and damage phase.
     bool scriptEscape=false; // Native battle start flags and phase-5 transition.

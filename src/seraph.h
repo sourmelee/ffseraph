@@ -240,6 +240,7 @@ struct State {
     std::array<std::uint8_t, 128> flags{}; // type 2: +0x874c to +0x87cb
     std::vector<Actor> actors;
     int ownerSlot = -1, selectedSlot = -1;
+    std::array<int,2> effectRoles{-1,-1}; // BSC frame +0x1c / +0x20, base and target.
     bool rosterKnown = false;
     std::uint32_t pending = 0; // +0x7df4, NOT a frame countdown
     bool schedulerOwnsPending=false;

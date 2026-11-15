@@ -330,6 +330,15 @@ Step ScriptMachine::step(State& s) {
     case 0x1c:
         if(!s.actorEffect)throw Unsupported("Opcode 28 has not been reconstructed");
         s.pending|=8;out.outcome=Outcome::yielded;out.detail="original effect wait";break;
+    case 0x1e: {
+        require(p,6);
+        int id=bytes_.sbe16(p+4);
+        if(bytes_.u8(p+3))id=value(s,3,std::uint32_t(id));
+        const int slot=findActor(s,bytes_.u8(p+2),id);
+        // BSC_SearchCharacter failure leaves the role unchanged.
+        if(slot>=0)s.effectRoles[bytes_.u8(p+1)!=0]=slot;
+        out.next=p+6;out.detail="original script effect actor role";break;
+    }
     case 0x47: case 0x48:
         if(op==0x47?!s.targetSave:!s.targetLoad)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
         require(p,2);if(op==0x47)s.targetSave(bytes_.u8(p+1));else s.targetLoad(bytes_.u8(p+1));out.next=p+2;out.detail="native target list save/load";break;

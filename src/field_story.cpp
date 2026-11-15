@@ -1610,6 +1610,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             visuals.secondarySound=[this](unsigned id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{int(id),2,true,false};};
                         }
                         visuals.retainOtherValueBoundary=legacyBoundaryValidation_.find(battleScriptOtherValueLegacyReason)!=std::string::npos;
+                        visuals.retainEffectRoleBoundary=battleScriptEffectRoleLegacyBoundary(legacyBoundaryValidation_);
                         visuals.partyAttack=true;
                         visuals.retainEnemyMagicRequestBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos;
                         visuals.retainDefaultTargetBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction default target selection is not integrated")!=std::string::npos;

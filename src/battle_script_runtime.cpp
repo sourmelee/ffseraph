@@ -168,6 +168,7 @@ State snapshot(BattleState& b,unsigned partySlots,int top,bool actorFields,bool 
     const auto v=b.view();const unsigned at=frameBase+frameSize*unsigned(top);State s;
     s.rosterKnown=true;s.partySize=partySlots;
     s.ownerSlot=v.i32(at+0xc);s.selectedSlot=v.i32(at+0x10);s.scriptMode=v.i32(at+4);
+    s.effectRoles={v.i32(at+0x1c),v.i32(at+0x20)};
     for(unsigned i=0;i<128;++i) {s.flags[i]=v.u8(0x874c+i);s.variables[i]=battleScriptVariable(b,int(i));}
     s.pending=v.u32(0x7df4);s.waitAmount=v.i32(0x7df8);s.controlFlags=v.u32(0x7dec);
     s.battleByteFlags=std::array<std::uint8_t,4>{};
@@ -202,6 +203,8 @@ State snapshot(BattleState& b,unsigned partySlots,int top,bool actorFields,bool 
 }
 void sync(const State& s,const State& before,BattleState& b,unsigned at) {
     auto v=b.view();v.put32(at+0x10,std::uint32_t(s.selectedSlot));
+    for(unsigned role=0;role<s.effectRoles.size();++role)
+        if(s.effectRoles[role]!=before.effectRoles[role])v.put32(at+0x1c+4*role,std::uint32_t(s.effectRoles[role]));
     for(unsigned i=0;i<128;++i) {
         if(s.flags[i]!=before.flags[i]) v.put8(0x874c+i,s.flags[i]);
         if(s.variables[i]!=before.variables[i]) v.put32(0x87cc+4*i,std::uint32_t(s.variables[i]));
@@ -289,6 +292,10 @@ bool battleScriptScalarLegacyBoundary(const std::string& reason){
 bool battleScriptFormulaLegacyBoundary(const std::string& reason){
     return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
         reason.find(" opcode=110 ")!=std::string::npos&&reason.find(": Opcode 110 has not been reconstructed: formation ")!=std::string::npos;
+}
+bool battleScriptEffectRoleLegacyBoundary(const std::string& reason){
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=30 ")!=std::string::npos&&reason.find(": Opcode 30 has not been reconstructed: formation ")!=std::string::npos;
 }
 namespace {
 // The next table entry bounds a record; the bank's last script (bank 1 script 848) ends at the
@@ -519,6 +526,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
                 throw Unsupported("Native mode100 END_TURN owner-turn reset is not integrated");
             if(visuals.retainOtherValueBoundary && opcode==8 && script.bytes.u8(pc+1)==6)
                 throw Unsupported("BSC_SetValue type 6");
+            if(visuals.retainEffectRoleBoundary&&opcode==0x1e)throw Unsupported("Opcode 30 has not been reconstructed");
             const auto before=work.state;const auto step=work.machine->step(work.state);
             sync(work.state,before,b,at);trace.next=step.next;trace.outcome=step.outcome;
             trace.selectedAfter=work.state.selectedSlot;trace.completed=true;++work.instructions;work.cursor=step.next;

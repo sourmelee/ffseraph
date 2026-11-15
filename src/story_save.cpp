@@ -564,6 +564,11 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
             "Legacy BSC value-bank boundary has no failed tick");
         legacyInputBoundary_=true;
     }
+    if(versionUpgrade_ && battleScriptEffectRoleLegacyBoundary(checkpoint_.boundary)) {
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
+            "Legacy battle effect role boundary has no failed input");
+        legacyInputBoundary_=true;
+    }
     if(versionUpgrade_ && fieldLegacyUnsupportedOpcode(checkpoint_.boundary)) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy field command has no failed tick");
         legacyInputBoundary_=true;
