@@ -155,6 +155,40 @@ int main() {
             check(fieldLegacyUnsupportedOpcode("Unimplemented field opcode 109 at event 11 block 5 at event 11 block 5 offset 17009")==0x6d,
                 "Archived job-grant stop remains recognizable");
         }
-        std::cout<<"Story ops: oblique, equipment, battle visibility, lineup, and scripted job/magic knowledge matched\n";return 0;
+        {   // AddJP frozen FFOracle ARM field_prog_vectors.json, cases 43, 53, 153, 158 and 166.
+            Bytes constants{std::vector<std::uint8_t>(512)};
+            FieldBanks banks(0);FieldSceneServices scene(constants);BattlePersistentState game;
+            const auto run=[&](const std::vector<std::uint8_t>& packet){
+                FieldEventLoop vm({event(packet)});
+                check(!vm.tick(banks,{},scene).service&&vm.rootCount()==0,
+                    "AddJP applies immediately with no pending service or wait");
+            };
+            FieldEventLoop withoutOwner({event({0x73,0,11,1})});
+            check(withoutOwner.tick(banks,{},scene).service.has_value(),"AddJP requires the persistent member owner");
+            scene.progression=&game;
+            const auto member=[&](int id,int job,int jp){
+                auto image=game.members[id].view();
+                image.put8(0xbc,job);image.put32(0xc0,jp);image.put32(0x118,600+id);
+            };
+            const auto jp=[&](int id){return game.members.at(id).view().i32(0xc0);};
+            member(11,173,5);run({0x73,0,11,1});
+            check(jp(11)==6&&game.members.at(11).view().i32(0x118)==611,"AddJP only updates the member's JP");
+            member(4,39,0);banks.setVariable(2,17,4);banks.setVariable(2,22,7);
+            run({0x73,0x0c,17,22});check(jp(4)==7,"AddJP reads the selected member and amount from bank 2");
+            banks.setVariable(2,22,-100);run({0x73,0x0c,17,22});
+            check(jp(4)==0,"AddJP floors a negative result to zero");
+            member(10,1,250);run({0x73,0,10,200});check(jp(10)==255,"AddJP caps JP at 255");
+            member(5,1,0);run({0x73,0,5,255});check(jp(5)==255,"AddJP reads direct amount 255 as unsigned");
+            member(1,0,255);member(3,221,250);member(4,1,0);member(8,23,90);member(23,1,237);
+            run({0x73,1,12,5});
+            check(jp(1)==255&&jp(3)==255&&jp(4)==5&&jp(8)==95&&jp(23)==242,
+                "AddJP applies to eligible members across the full member table, including member 23");
+            const auto archived="Unimplemented field opcode 115 at event 0 block 7";
+            FieldEventLoop legacy({event({0x73,0,4,5})});
+            scene.retainOpcodeBoundary=fieldLegacyUnsupportedOpcode(archived);
+            check(scene.retainOpcodeBoundary==0x73&&stopped([&]{legacy.tick(banks,{},scene);}).find("Unimplemented field opcode 115")==0&&jp(4)==5,
+                "AddJP preserves the archived pre-write opcode boundary");
+        }
+        std::cout<<"Story ops: oblique, equipment, battle visibility, lineup, and scripted job/magic knowledge and JP matched\n";return 0;
     } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

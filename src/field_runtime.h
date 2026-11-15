@@ -157,6 +157,7 @@ inline unsigned fieldLegacyUnsupportedOpcode(std::string_view boundary) {
     if(boundary.rfind("Unimplemented field opcode 23 at event ",0)==0)return 0x17;
     if(boundary.rfind("Unimplemented field opcode 109 at event ",0)==0)return 0x6d;
     if(boundary.rfind("Unimplemented field opcode 14 at event ",0)==0)return 0x0e;
+    if(boundary.rfind("Unimplemented field opcode 115 at event ",0)==0)return 0x73;
     if(boundary.rfind("Unimplemented field opcode 57 at event ",0)==0)return 0x39;
     if(boundary.rfind("Unimplemented field opcode 58 at event ",0)==0)return 0x3a;
     return 0;

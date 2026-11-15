@@ -379,6 +379,13 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     case 0x6c:b.require(0,7);return request({b.sbe16(1),b.sbe16(3),b.u8(5),b.u8(6)});
     case 0x6d:b.require(0,4);return request({b.u8(2),b.u8(3)});
     case 0x0e:b.require(0,5);return request({b.u8(1),b.sbe16(2),b.u8(4)});
+    case 0x73: {
+        b.require(0,4);
+        const auto flags=b.u8(1);
+        const bool all=(flags&1)!=0;
+        const int member=all?0:indirect(b.u8(2),(flags&4)!=0);
+        return request({all,member,indirect(b.u8(3),(flags&8)!=0)});
+    }
     case 0x39:case 0x3a: {
         if(!state.map)throw Unsupported("Map environment update requires loaded map metadata");
         // GetReferenceMap uses indices 5 and 0 for battle BGM and encounter ratio.
@@ -1076,6 +1083,25 @@ void FieldMachine::applyMapChangeService(FieldMapChange& change,FieldEventMode& 
     ++stack_.back().block;service_.reset();
 }
 bool FieldSceneServices::apply(const FieldService& request) {
+    if(request.opcode==0x73) {
+        if(!progression)return false;
+        const auto& args=request.arguments;
+        const auto grant=[amount=args.at(2)](MemberStatusImage& image){
+            auto member=image.view();
+            if(member.u8(0xbc)&1)
+                member.put32(0xc0,std::clamp(fieldCalculate(member.i32(0xc0),1,amount),0,255));
+        };
+        if(args.at(0)) {
+            for(auto& [id,member]:progression->members)
+                if(id>=0&&id<24)grant(member);
+        } else {
+            const auto member=progression->members.find(args.at(1));
+            if(args.at(1)<0||args.at(1)>=24||member==progression->members.end())
+                throw Unsupported("Field AddJP requires its original member record");
+            grant(member->second);
+        }
+        return true;
+    }
     if(request.opcode==0x6d||request.opcode==0x0e) {
         if(!progression)return false;
         const auto& args=request.arguments;
