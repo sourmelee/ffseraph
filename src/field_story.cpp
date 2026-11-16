@@ -368,6 +368,10 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         }
         if(name=="GameClass::GetMemberNum") return int(std::count_if(group.begin(),group.end(),[](int id){return id!=-1;}));
         if(name=="GameClass::IsLearnJob")return unsigned(arg)<20?int((battlePersistent.learnedJobs>>unsigned(arg))&1U):0;
+        if(name=="GameClass::IsLearnMagicGlobal") {
+            if(legacyBoundaryValidation_.rfind(fieldSharedMagicLegacyPrefix,0)==0)throw Unsupported(fieldSharedMagicLegacyPrefix);
+            return int(fieldSharedMagicLearned(battlePersistent.sharedMagic.at(battlePersistent.bagSide),arg));
+        }
         if(name=="GameClass::GetMoney") {
             if(!scene.money || scene.money->side>=scene.money->wallets.size()) throw Unsupported("Party money requires actual wallet owner");
             return scene.money->wallets[scene.money->side];

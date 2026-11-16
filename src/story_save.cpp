@@ -13,6 +13,7 @@
 #include <windows.h>
 #endif
 #include "story_save.h"
+#include "field_party_reference.h"
 #include "field_auto.h"
 #include "field_actor_commands.h"
 #include "field_poison.h"
@@ -550,6 +551,10 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     }
     if(versionUpgrade_ && checkpoint_.boundary.rfind(fieldScreenFilterLegacyPrefix,0)==0) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy screen filter boundary has no failed tick");
+        legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && checkpoint_.boundary.rfind(fieldSharedMagicLegacyPrefix,0)==0) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy shared magic query boundary has no failed tick");
         legacyInputBoundary_=true;
     }
     if(versionUpgrade_ && checkpoint_.boundary==fieldRandomShakeLegacyBoundary) {
