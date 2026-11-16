@@ -492,6 +492,10 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             work.state.scriptMagicAttack=[&b,&persistent,families=visuals.castPayloads](int k,int id,int power){
                 applyBattleScriptMagicAttack(b,persistent,unsigned(k),id,power,families);
             };
+        if(visuals.scenePhysical&&v.u32(at)==0&&!work.state.scriptPhysicalAttack)
+            work.state.scriptPhysicalAttack=[&b,&persistent](int k,int power,unsigned element,unsigned race,int status,bool heal){
+                applyBattleScriptPhysicalAttack(b,persistent,k,power,element,race,status,heal);
+            };
         if(visuals.join&&v.u32(at)==0)
             work.state.joinParty=[&b,&work,partySlots,&join=visuals.join,&initATBWait](unsigned character){
                 if(!joinBattleScriptParty(b,partySlots,character,join,initATBWait))return;

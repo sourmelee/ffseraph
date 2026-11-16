@@ -166,6 +166,9 @@ struct BattleScriptVisualServices {
     bool normalMagic=false; // ATTACK sub-ops 1 / 2; false retains the archived sub-operation boundary.
     bool castPayloads=false; // ATK_CAST payloads from every owned spell family; false retains the archived HP-only boundary.
     bool sceneCast=false; // ATK_CAST in bank-0 AI and encounter scripts.
+    // ATK_PHYSICAL (sub-op 0) in bank-0 scripts; false retains the archived
+    // "ATTACK sub-operation requires its native owner" boundary.
+    bool scenePhysical=false;
     BattleScriptJoinServices join; // JOIN_PARTY; unset retains the archived opcode-61 boundary.
     bool genericTargets=false; // Explicit contract owner; false retains the archived adapter.
     std::function<std::optional<unsigned>()> cursorEnemyTarget;
