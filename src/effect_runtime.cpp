@@ -30,7 +30,8 @@ int FieldEffects::toScreen(int x,unsigned axis) const {
 int FieldEffects::toFieldScreen(int layer,int value,unsigned axis) const {
     const auto& map=field->map;
     const auto& plane=map.layers.at(std::size_t(layer));
-    const auto origin=field->scroll.at(std::size_t(layer)).presented[axis];
+    // ToScreenX / ToScreenY (libjniproxy_c.c 101953) read the scroll record's base, as DrawChara does.
+    const auto origin=field->scroll.at(std::size_t(layer)).base[axis];
     const bool wraps=axis?plane.wrapY:plane.wrapX;
     const auto width=(axis?map.start.height:map.start.width)*32;
     auto delta=word(std::uint32_t(value)-std::uint32_t(origin));

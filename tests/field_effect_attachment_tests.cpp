@@ -38,7 +38,9 @@ void project(std::istringstream& row) {
     map.layers[0].wrapX=map.layers[1].wrapY=geometry>=1;
     map.layers[0].wrapY=map.layers[1].wrapX=geometry==2;
     std::vector<FieldScrollLayer> scroll(2);
-    scroll[0].presented={81,51};scroll[1].presented={-43,67};
+    // The ARM harness writes layer 1's scroll record +0 / +4 (tools/field_effect_attachment_contract.py:
+    // scroll + 0x30 / + 0x34), the GetScrollPos base. The presented origin (+0x28 / +0x2c) is a decoy here.
+    scroll[0].base={81,51};scroll[1].base={-43,67};scroll[0].presented={9081,9051};scroll[1].presented={7043,7067};
     std::array<int,16> shake{};
     auto data=std::make_shared<EffectData>();data->duration=30;
     FieldEffects effects([&](int bank,int entry){check(bank==0&&entry==0,"wrong effect resource");return data;},{});
@@ -58,7 +60,7 @@ void project(std::istringstream& row) {
     for(int tick=0;tick<2;++tick) {
         source[FieldActor::pixelX]=429+17*tick;
         target[FieldActor::pixelY]=170-24*tick;
-        scroll[1].presented[0]=-43+21*tick;
+        scroll[1].base[0]=-43+21*tick;
         shake[6]=-7;shake[7]=9;shake[13]=tick?1<<7:0;
         int state=0,triggerCount=0;float elapsed=0;std::array<float,4> positions{};
         row>>state>>triggerCount>>elapsed;

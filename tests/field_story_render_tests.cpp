@@ -114,7 +114,34 @@ void live(const std::filesystem::path& root) {
     };
     const std::set<unsigned> inputs{533,700,800,1360,2000,2200,3000,3200,3600,3800,4000,4200};
     std::set<int> maps,perspectiveMaps;unsigned renders=0;bool stopped=false;
+    // DrawChara subtracts the layer's scroll base; the presented origin (automatic layer scroll,
+    // map shake) moves the chips only. Map 2603's helm stands on an automatically scrolling layer.
+    bool scrollBaseChecked=false;
+    auto actorBox=[&](unsigned slot) {
+        auto& a=s.actors->at(slot);const auto with=renderFieldView(s,c).pixels;
+        const auto alpha=a[FieldActor::alpha];a[FieldActor::alpha]=0;const auto without=renderFieldView(s,c).pixels;a[FieldActor::alpha]=alpha;
+        std::array<int,4> box{with.width,with.height,-1,-1};
+        for(int y=0;y<with.height;++y)for(int x=0;x<with.width;++x) {
+            const auto at=(std::size_t(y)*with.width+x)*4;
+            if(!std::equal(with.rgba.begin()+at,with.rgba.begin()+at+4,without.rgba.begin()+at))
+                box={std::min(box[0],x),std::min(box[1],y),std::max(box[2],x),std::max(box[3],y)};
+        }
+        return box;
+    };
+    auto checkScrollBase=[&] {
+        if(scrollBaseChecked||s.battleGame.current==4||s.mapId!=100)return;
+        const auto& player=s.actors->at(0);
+        if(player[FieldActor::image]<0||player[FieldActor::alpha]<=0)return;
+        const auto before=actorBox(0);if(before[2]<0)return;
+        auto& scroll=s.scroll.at(std::size_t(player[FieldActor::layer]));
+        const auto chips=renderFieldView(s,c).pixels;const auto kept=scroll.presented;
+        scroll.presented[0]+=7;scroll.presented[1]+=5;
+        const auto after=actorBox(0);const auto shifted=renderFieldView(s,c).pixels;scroll.presented=kept;
+        require(before==after&&shifted.rgba!=chips.rgba,"Actors follow the scroll base while chips follow the presented origin");
+        scrollBaseChecked=true;
+    };
     auto render=[&] {
+        checkScrollBase();
         const auto frame=s.frame,generation=s.mapGeneration,draws=s.randomDraws;const auto battle=s.battle.words;
         const auto actors=s.actors->slots();const auto triggers=s.scene.nextFrameTriggers;const auto* loop=s.loop.get();
         std::array<float,64> phases{};for(unsigned i=0;i<64;++i) phases[i]=s.characterAnimations[i].clock.phase;
@@ -164,6 +191,7 @@ void live(const std::filesystem::path& root) {
     }
     require(stopped && s.frame==4369 && s.mapId==300 && s.battleGame.current==4 && s.mapGeneration==9 && s.battleFade.frames==10 && s.battleFade.groupPreparations==10 && !s.battleFade.mainPending && s.battleMain.completedFrames==84 && !s.battleMain.schedulerPending && s.battle.view().i32(0x6de8)==2 && s.battle.view().i32(0x6dec)==2 && s.battle.view().u32(0x7dbc)==94 && !s.battle.view().u64(0x6df0) && !s.battle.view().u32(0x6df8),"Rendering changed the actual completed fade/caller boundary");
     require(maps==std::set<int>{0,1,100,101,200,300},"Rendered a synthetic or missing map");
+    require(scrollBaseChecked,"Actor scroll-base case did not run");
     require(perspectiveMaps.count(1)&&perspectiveMaps.size()>1,"Perspective exercised both the world and a local retail map");
     const auto image=renderFieldStory(s,c);require(image.pixels.rgba==renderFieldStory(s,c).pixels.rgba,"Repeated retained-boundary drawing differs");
     require(!image.layers.empty() && s.battlePersistent.members.size()==21,"Retained Map300 scene or member provenance lost");
