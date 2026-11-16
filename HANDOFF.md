@@ -1,5 +1,36 @@
 # FFSeraph next-session handoff
 
+## Sprint state on 2026-11-16 (0.1.247, branch `sprint/0.1.246-drake`)
+
+Start here. Details and the test list are in
+[the sprint report](reports/sprint-2026-11-16.md).
+
+- **Campaign.** The copied Map 405 entry now finishes Drake
+  (Formation 50) and stops at frame 396479 in Map 405 event 7 block 25:
+  "Jump destination needs native moving/turning queue evaluation".
+  That is the next blocker on the scenario 2 route.
+- **Map 2603 helm.** Actors are drawn from the layer's scroll base, so
+  the steering wheel no longer climbs with the sky layer.
+- **Play-session stops** (`build/Release/reports/automatic-stops`):
+  the shared-magic query on Map 801 and the spell random-target
+  fallback in Formation 154 have owners. Still open: "Field reference
+  target 11" at common event 267 block 262 offset 10692 on Map 2. It is
+  `GetReferenceEtc`; only type 4 index 0 and index 4 are owned. The
+  type and index used at that offset were not decoded.
+- **Windows is unverified.** Everything on this branch was built and
+  tested with g++ 11 on Linux (306 of 306 tests). Run `.\build.ps1`
+  before merging. Nine CTest entries exist only on Windows.
+- **Linux build.** `cmake -S . -B build -G Ninja
+  -DCMAKE_BUILD_TYPE=Release && cmake --build build && ctest --test-dir
+  build`. Tools assume the build directory is `<repo>/build`; the
+  frozen oracle folders under `build/` (for example
+  `field-runtime-0.13.0`, `oracle`, `effect-oracle`) must be present.
+  The route driver `build/drake-245/route.cpp` compiles unchanged with
+  g++ against `libseraph_core.a`.
+- **Version bumps.** Raise `checkpointLastArchivedPatch` in
+  `src/story_save.h` to the outgoing patch. The per-version lists are
+  gone.
+
 ## Drake completed in 0.1.247
 
 `JOIN_PARTY` adds Barbara to the battle party in Formation 50. Both
