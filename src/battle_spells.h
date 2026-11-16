@@ -50,6 +50,10 @@ bool battleMegaRaiseMagicFamily(ConstBattleImageView magic);
 bool battleScriptedPhysicalFamily(ConstBattleImageView magic);
 void applyBattleScriptThunderAttack(BattleState&,BattlePersistentState&,unsigned caster,int magic,int power);
 void applyBattleScriptRaiseAttack(BattleState&,BattlePersistentState&,unsigned caster,int magic,int power);
+struct BattleSpellServices;
+// SetMagicTarget's SetAtkTargetBuf for the caster's current pass: action targets, mask, cleared lists.
+void setBattleSpellTargets(BattleState&,BattlePersistentState&,unsigned partySlots,unsigned caster,
+    const BattleActionServices&,const BattleSpellServices&);
 void applyBattleScriptMagicAttack(BattleState&,BattlePersistentState&,unsigned caster,int magic,int power,bool ownedFamilies=false);
 // SetTargetNormalMagicAttack: BSC ATTACK sub-ops 1 (INT) and 2 (MND) on the resolved targets.
 void applyBattleTargetNormalMagicAttack(BattleState&,BattlePersistentState&,unsigned caster,bool useInt,bool heal,int base);
@@ -68,6 +72,7 @@ bool calcBattleControlMagicStatus(BattleState&,unsigned target,unsigned type,int
 bool calcBattleRegenMagicStatus(BattleState&,unsigned target,int duration,unsigned liveTargets);
 bool calcBattleFactorMagicStatus(BattleState&,unsigned target,unsigned kind,int duration,unsigned liveTargets);
 void calcBattlePlainMagicHPDamage(BattleState&,BattlePersistentState&,unsigned attacker,unsigned target);
+inline constexpr char battleSpellRandomFallbackLegacyPrefix[]="BattleScene retained Spell requires original random target fallback: formation ";
 struct BattleSpellServices {
     std::function<void(const std::string&,int,int)> message;
     // bank, entry, base, target, variant, priority, weapon, flip
@@ -77,6 +82,7 @@ struct BattleSpellServices {
     std::function<void(unsigned,unsigned,int)> targetPalette;
     std::function<std::vector<int>(unsigned,int,unsigned)> targetList;
     bool retainHPFamilyBoundary=false;
+    bool retainRandomFallback=false; // Archived "Spell requires original random target fallback" stop.
     // Moogle Dance (script 186) runs only with destination effect anchors (the default since
     // 0.1.220); with an older journal's drawn-position anchors its caster drifts, so it stops.
     bool destinationAnchors=false;

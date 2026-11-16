@@ -553,6 +553,10 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy screen filter boundary has no failed tick");
         legacyInputBoundary_=true;
     }
+    if(versionUpgrade_ && checkpoint_.boundary.rfind(battleSpellRandomFallbackLegacyPrefix,0)==0) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy spell random target boundary has no failed tick");
+        legacyInputBoundary_=true;
+    }
     if(versionUpgrade_ && checkpoint_.boundary.rfind(fieldSharedMagicLegacyPrefix,0)==0) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy shared magic query boundary has no failed tick");
         legacyInputBoundary_=true;

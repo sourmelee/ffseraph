@@ -1516,6 +1516,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             spell.retainTargetMode6=legacyBoundaryValidation_.find("Spell action target mode 6 requires its native owner")!=std::string::npos;
                             spell.retainHPFamilyBoundary=legacyBoundaryValidation_.rfind("BattleScene retained Spell ",0)==0&&
                                 legacyBoundaryValidation_.find(" execution requires its native family owner: formation ")!=std::string::npos;
+                            spell.retainRandomFallback=legacyBoundaryValidation_.rfind(battleSpellRandomFallbackLegacyPrefix,0)==0;
                             spell.retainGroupFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainStatusFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainRegenFamilyBoundary=spell.retainHPFamilyBoundary;
