@@ -61,10 +61,11 @@ void FieldStoryRuntime::setFieldTextLayout(SentenceMeasure measure) {
     scene.choiceMeasure=[this](const std::string& text){return fieldStringWidth(text);};
     scene.sentenceLayout=[this](int id,int width) {
         if(id<0||std::size_t(id)>=storyMessages_.records.size())throw Unsupported("Story message outside loaded table");
-        return sentenceLines(parseStoryText(storyMessages_.records[std::size_t(id)].text,names),width,fieldStringWidth);
+        return sentenceLines(parseStoryText(storyMessages_.records[std::size_t(id)].text,names),width,fieldStringWidth,retainAsciiSentences());
     };
     scene.messageLayout=[this](int bank,int id,int width){return layoutFieldMessage(bank,id,width);};
 }
+bool FieldStoryRuntime::retainAsciiSentences() const {return legacyBoundaryValidation_.rfind(sentenceAsciiLegacyBoundary,0)==0;}
 std::string FieldStoryRuntime::parseStoryText(const std::string& text,const FieldNames& owner) const {
     if(fieldTemporaryTextLegacyBoundary(legacyBoundaryValidation_))return fieldNameText(text,owner);
     return fieldNameText(text,owner,[this](int index){return banks.variable(2,index);});
@@ -73,7 +74,7 @@ FieldMessageContent FieldStoryRuntime::layoutFieldMessage(int bank,int id,int wi
     if(bank==0) {
         if(id<0||std::size_t(id)>=storyMessages_.records.size())throw Unsupported(fieldSystemMessageLegacyBoundary);
         const auto& record=storyMessages_.records[std::size_t(id)];
-        return {sentenceLines(parseStoryText(record.text,names),width,fieldStringWidth),parseStoryText(record.speaker,names)};
+        return {sentenceLines(parseStoryText(record.text,names),width,fieldStringWidth,retainAsciiSentences()),parseStoryText(record.speaker,names)};
     }
     if(legacyBoundaryValidation_==fieldSystemMessageLegacyBoundary) {
         legacySystemMessageBoundaryEncountered_=true;
@@ -87,7 +88,7 @@ FieldMessageContent FieldStoryRuntime::layoutFieldMessage(int bank,int id,int wi
             return fieldItemText_[std::size_t(index)].front();
         }
     };
-    return {sentenceLines(fieldSystemText(text,names,refs),width,fieldStringWidth),{}};
+    return {sentenceLines(fieldSystemText(text,names,refs),width,fieldStringWidth,retainAsciiSentences()),{}};
 }
 const std::string& FieldStoryRuntime::fieldSystemMessage(int id) {
     if(!banks.language)throw Unsupported("Field system message needs the persistent language selector");

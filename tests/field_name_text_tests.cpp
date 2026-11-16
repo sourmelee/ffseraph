@@ -1,3 +1,4 @@
+#include "text_utf8.h"
 #include "field_name.h"
 #include "battle_members.h"
 #include "field_modes.h"
@@ -122,6 +123,27 @@ void textboxWait(const std::filesystem::path& root) {
         "Scene pause must stop at the native cap and deliver exactly one completion");
 }
 }
+void utf8Sentences() {
+    // Highwind Tower, story bank 2 message 373: two em dashes (E2 80 94) open the line.
+    const std::string dash="\xe2\x80\x94";
+    const auto glyphs=[](const std::string& text){int n=0;for(unsigned char c:text)n+=(c&0xc0)!=0x80;return n*10;};
+    const auto one=sentenceLines(dash+dash+"wanted to protect the dragoons.",200,glyphs);
+    require(one==std::vector<std::string>{dash+dash+"wanted to protect ","the dragoons."},"UTF-8 text wraps by glyph width at the original word breaks");
+    require(sentenceLines(dash+"a "+dash+"b",-1,glyphs)==std::vector<std::string>{dash+"a "+dash+"b"},"Unbounded UTF-8 line");
+    bool retained=false;try{sentenceLines(dash,100,glyphs,true);}catch(const Unsupported& e){retained=std::string(e.what())==sentenceAsciiLegacyBoundary;}
+    require(retained,"Archived replays keep the pre-0.1.247 non-ASCII stop");
+    for(const std::string bad:{std::string("\xe2\x80"),std::string("\x80x"),std::string("\xc0\xaf"),std::string("\xff"),std::string("a\x7f"),std::string("<b>")}){
+        bool stopped=false;try{sentenceLines(bad,100,glyphs);}catch(const Unsupported&){stopped=true;}
+        require(stopped,"Malformed UTF-8, DEL and unparsed tags stay explicit");
+    }
+    require(sentenceLines("plain ASCII text here",100,glyphs)==sentenceLines("plain ASCII text here",100,glyphs,true),"ASCII layout is unchanged");
+    // Windows text path: UTF-16 conversion, ASCII byte-identical to the old widening.
+    std::string ascii;for(int c=1;c<128;++c)ascii.push_back(char(c));
+    require(utf8ToWide(ascii)==std::wstring(ascii.begin(),ascii.end()),"ASCII widens exactly as before");
+    require(utf8ToWide(dash+dash+"w")==std::wstring{wchar_t(0x2014),wchar_t(0x2014),L'w'},"Em dashes decode to U+2014");
+    require(utf8ToWide("\xc3\xa9\xf0\x9f\x98\x80")==std::wstring{wchar_t(0xe9),wchar_t(0xd83d),wchar_t(0xde00)},"Two- and four-byte sequences decode");
+    require(utf8ToWide("\xe2\x80")==std::wstring{wchar_t(0xe2),wchar_t(0x80)},"A truncated sequence widens byte by byte");
+}
 int main(int argc,char** argv) {
     int pass=0,fail=0;
     try {
@@ -139,7 +161,7 @@ int main(int argc,char** argv) {
                 require(names.members==before,"Text parser changed member records");++pass;
             } catch(const std::exception& e) {++fail;std::cout<<"FAIL row"<<rows<<": "<<e.what()<<'\n';}++rows;
         }
-        require(rows==192,"Original text fixture inventory");ownership();systemText();pass+=2;
+        require(rows==192,"Original text fixture inventory");ownership();systemText();utf8Sentences();pass+=3;
     } catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
     std::cout<<pass<<" member-name text cases, "<<fail<<" failures\n";return fail?1:0;
 }

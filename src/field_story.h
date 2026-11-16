@@ -288,6 +288,7 @@ private:
     void checkBattleActivateParameters(bool);
     void setBattleActorWaitAnimation(unsigned);
     void refreshBattlePlayerModel(unsigned);
+    bool retainAsciiSentences() const;
     void setBattleJoinPartyMember(int slot,int character);
     void setBattleJoinPlayer(unsigned slot,int character);
     void enterBattleJoinActor(unsigned slot);

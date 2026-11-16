@@ -1,3 +1,4 @@
+#include "text_utf8.h"
 #include "battle_spells.h"
 #define NOMINMAX
 #include <windows.h>
@@ -198,7 +199,7 @@ void refreshSlots();
 void activateMenu(HWND);
 void returnFromMenu();
 void displayAdjust(HWND,int,int);
-std::wstring wide(const std::string& text) {return {text.begin(),text.end()};} // Supported ASCII layout only.
+std::wstring wide(const std::string& text) {return utf8ToWide(text);} // msd text is UTF-8; ASCII is unchanged.
 std::wstring wideSaveLabel(const std::string& text) {
     const int size=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,text.data(),int(text.size()),nullptr,0);
     if(!size)return wide(text);
@@ -224,8 +225,8 @@ void pollMusic() {
 int measure(const std::string& text) {
     // Original glyph drawing advances one glyph at a time. Do not introduce kerning.
     int width=0;
-    for(char c:text) if(c!='\n') {
-        wchar_t wc=wchar_t(static_cast<unsigned char>(c));Gdiplus::RectF bounds;
+    for(const wchar_t wc:utf8ToWide(text)) if(wc!=L'\n') {
+        Gdiplus::RectF bounds;
         if(measuring->MeasureString(&wc,1,layoutFont.get(),Gdiplus::PointF(0,0),format.get(),&bounds)!=Gdiplus::Ok)
             throw std::runtime_error("Windows glyph measurement failed");
         width+=int(bounds.Width);

@@ -7,7 +7,12 @@ struct StoryMessages {std::vector<StoryMessage> records;std::size_t consumed=0;}
 StoryMessages storyMessages(const Bytes&,int language); // Six languages, text/name pair per language.
 using SentenceMeasure=std::function<int(const std::string&)>;
 // Recovered ASCII English word/newline boundaries. Tags and other scripts stop explicitly.
-std::vector<std::string> sentenceLines(const std::string&,int width,const SentenceMeasure&);
+inline constexpr char sentenceAsciiLegacyBoundary[]="Sentence needs unimplemented tag or non-ASCII font layout";
+// UTF-8 text (the msd strings) laid out as DrawStringR: words end at a space, a newline or after a
+// hyphen, which never fall inside a multibyte character. Controls other than newline, DEL,
+// malformed UTF-8 and unparsed '<' tags stay explicit. retainAsciiBoundary keeps the archived
+// pre-0.1.247 stop for any byte above 0x7e.
+std::vector<std::string> sentenceLines(const std::string&,int width,const SentenceMeasure&,bool retainAsciiBoundary=false);
 struct SentenceCommand {
     int message,enterTicks,holdTicks,mode,alignment,spacing,x,y,width,height;
     bool wait;
