@@ -6,6 +6,23 @@
 #include <windows.h>
 #include <objidl.h>
 #include <gdiplus.h>
+#else
+// Other platforms decode with the vendored stb_image (third_party/stb/stb_image.SOURCE.json).
+#define STB_IMAGE_IMPLEMENTATION
+#define STB_IMAGE_STATIC
+#define STBI_ONLY_PNG
+#define STBI_NO_STDIO
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic ignored "-Wsign-compare"
+#pragma GCC diagnostic ignored "-Wmissing-field-initializers"
+#pragma GCC diagnostic ignored "-Wpedantic"
+#endif
+#include "../third_party/stb/stb_image.h"
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 #endif
 
 namespace seraph {
@@ -57,7 +74,15 @@ ImagePixels decodePng(const Bytes& b) {
     }
     return out;
 #else
-    (void)count;throw Unsupported("Native PNG platform decoder is currently implemented for Windows");
+    // Straight (non-premultiplied) 8-bit RGBA, the layout the Windows path produces.
+    if(b.data.size()>std::size_t(INT32_MAX)) throw Unsupported("PNG exceeds native size bound");
+    int dw=0,dh=0,channels=0;
+    const auto release=[](stbi_uc* p){stbi_image_free(p);};
+    std::unique_ptr<stbi_uc,decltype(release)> decoded(stbi_load_from_memory(b.data.data(),int(b.data.size()),&dw,&dh,&channels,4),release);
+    if(!decoded || dw!=int(w) || dh!=int(h)) throw std::runtime_error("PNG decoding failed");
+    ImagePixels out{int(w),int(h),std::vector<std::uint8_t>(count*4)};
+    std::copy(decoded.get(),decoded.get()+count*4,out.rgba.begin());
+    return out;
 #endif
 }
 FieldImage decodeIcpPixels(const Bytes& b,const ImagePixels& embedded) {
