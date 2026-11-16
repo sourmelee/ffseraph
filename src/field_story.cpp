@@ -380,6 +380,17 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     };
     scene.view={actors.get(),&map,&lookActorSlot,&work.selection,&constants_,&work.miniMapMode,&work.nextMiniMapMode};
     banks.sceneEffectReference=[this]{return scene.sceneEffectActive();};
+    // GetPushScriptButtonID (libjniproxy_c.c 123000): the selected widget item's id & 0xffff when the
+    // widget is in its selected state and the id carries bit 16, else -1. Only AddScriptButton creates
+    // items with bit 16 (id | 0x10000), so with all eight script-button slots empty the answer is -1.
+    banks.scriptButtonReference=[this]()->std::int32_t {
+        if(legacyBoundaryValidation_.rfind(fieldEtcReferenceLegacyPrefix,0)==0&&legacyBoundaryValidation_!=fieldHeldKeyReferenceLegacyBoundary)
+            throw Unsupported(fieldHeldKeyReferenceBoundary);
+        if(!scene.scriptButtons)throw Unsupported("Script button reference requires InitScriptButton ownership");
+        if(std::any_of(scene.scriptButtons->begin(),scene.scriptButtons->end(),[](const auto& b){return bool(b);}))
+            throw Unsupported("Script button selection requires widget ownership");
+        return -1;
+    };
     banks.eventActiveReference=[this](const FieldBanks& read,int id) {
         if(!loop) throw Unsupported("Event-state query requires the current field loop");
         return loop->eventActiveState(read,id,scene.controlEventId);

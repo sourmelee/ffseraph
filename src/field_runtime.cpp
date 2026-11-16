@@ -225,6 +225,7 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
             if(!state.sceneEffectReference) throw Unsupported("Scene-effect reference requires live scene owners");
             return state.sceneEffectReference(); // Original ignores parameter for this leaf.
         }
+        if(type==4 && index==5 && state.scriptButtonReference) return state.scriptButtonReference(); // Parameter is ignored.
         throw Unsupported(fieldHeldKeyReferenceBoundary);
     case 14:
         if(unsigned(type)>=7)return 0;

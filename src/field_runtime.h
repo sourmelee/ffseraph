@@ -19,6 +19,8 @@
 namespace seraph {
 inline constexpr char fieldFillRectLegacyPrefix[]="Unimplemented field opcode 47 at event ";
 inline constexpr char fieldHeldKeyReferenceBoundary[]="Field reference target 11 requires an unimplemented service";
+// Any archived target-11 stop; the held-key one is the exact string below.
+inline constexpr char fieldEtcReferenceLegacyPrefix[]="Field reference target 11 requires an unimplemented service at event ";
 inline constexpr char fieldHeldKeyReferenceLegacyBoundary[]="Field reference target 11 requires an unimplemented service at event 267 block 226 offset 10219";
 struct FieldMoney;
 // InitGameData clears three640-word count arrays followed by three slot arrays.
@@ -72,6 +74,8 @@ public:
     // GetReferenceEtc(?,4,4), borrowed from the live scene. Bank transactions
     // retain the provider; they must not capture a stale scene-effect mask.
     std::function<std::int32_t()> sceneEffectReference;
+    // GetReferenceEtc type 4 index 5, GetPushScriptButtonID: the pushed script button's id or -1.
+    std::function<std::int32_t()> scriptButtonReference;
     std::function<std::uint32_t()> heldKeyReference;
     std::function<std::int32_t(const FieldBanks&,int)> eventActiveReference; // Borrow live event/actor/trigger owners; read this transaction's banks.
     std::function<std::int32_t(const FieldBanks&,int,int,int)> eventReference;

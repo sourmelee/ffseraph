@@ -615,7 +615,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
             "Legacy BSC presentation or damage boundary has no failed tick");
         legacyInputBoundary_=true;
     }
-    if(versionUpgrade_ && checkpoint_.boundary==fieldHeldKeyReferenceLegacyBoundary) {
+    if(versionUpgrade_ && (checkpoint_.boundary==fieldHeldKeyReferenceLegacyBoundary||checkpoint_.boundary.rfind(fieldEtcReferenceLegacyPrefix,0)==0)) {
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy field held-key reference has no failed tick");
         legacyInputBoundary_=true;
