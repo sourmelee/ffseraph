@@ -59,6 +59,15 @@ void route(const std::filesystem::path& root,const std::filesystem::path& dir,st
 int main(int argc,char** argv) {
     try {
         require(argc==4,"Expected assets, scratch directory and legacy fixtures");const std::filesystem::path root=argv[1];
+        // Archived runtimes: 0.1.97..the outgoing version without 0.1.176, plus the current one.
+        for(int patch=0;patch<1200;++patch){
+            const auto name="0.1."+std::to_string(patch);
+            const bool archived=patch>=97&&patch<=checkpointLastArchivedPatch&&patch!=176;
+            require(storyCheckpointRuntimeSupported(name)==(archived||name==checkpointRuntime),"Checkpoint runtime range");
+        }
+        require(std::string(checkpointRuntime)=="0.1."+std::to_string(checkpointLastArchivedPatch+1),"The outgoing runtime is the last archived patch");
+        for(const char* bad:{"","0.1.","0.1.097","0.1.99x","0.1.2 45","0.2.200","1.1.200","0.1.-97","0.1.200.1"," 0.1.200","0.1.0245"})
+            require(!storyCheckpointRuntimeSupported(bad),"Malformed checkpoint runtime is rejected");
         const auto dir=std::filesystem::path(argv[2])/("checkpoint-tests-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));std::filesystem::create_directories(dir);
         TitleMenu menu;require(menu.page==FrontPage::title && menu.rows()==5,"Default startup must be title");menu.move(-1);require(menu.row==4,"Title navigation wraps");menu.move(1);require(menu.row==0,"Title navigation wraps back");menu.hasGame=true;require(menu.rows()==6,"Current game has Resume");menu.open(FrontPage::pause);require(menu.rows()==6 && !menu.playing(),"Pause holds gameplay");
         for(const auto page:{FrontPage::load,FrontPage::save}){
