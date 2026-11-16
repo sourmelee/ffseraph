@@ -1043,6 +1043,36 @@ void FieldStoryRuntime::setBattleActorWaitAnimation(unsigned slot) {
             battle.actor(slot).put64(0x188,std::uint64_t(id)+1);
         });
 }
+// FieldClass::SetPartyMember(int, int) (libjniproxy_c.c 107978): an occupied slot keeps its
+// member's row for the newcomer, an empty slot uses row 0.
+void FieldStoryRuntime::setBattleJoinPartyMember(int slot,int character) {
+    if(!scene.partyTable)throw Unsupported("JOIN_PARTY requires actual party table ownership");
+    auto& party=*scene.partyTable;
+    if(slot<0||slot>=8)return;
+    const int current=party.slots()[unsigned(slot)];
+    fieldSetPartyMember(party,slot,character,current==-1?0:party.member(current)->view().i32(0x134));
+}
+// SetBtlPlayerParam on a live battle: the InitBtlPlayerParam member sequence for one slot.
+void FieldStoryRuntime::setBattleJoinPlayer(unsigned slot,int character) {
+    if(slot>=5)throw Unsupported("JOIN_PARTY actor outside the original party slots");
+    if(!battlePersistent.members.count(character))throw Unsupported("JOIN_PARTY lacks persistent member ownership");
+    const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
+    const auto object=setBattlePlayerBeforeModel(battle,slot,character,0,5,battlePersistent,memberTables,*scene.effects);
+    battleInit.object(slot)=BattlePlayerObject{object,int(slot),character,true,true,false};
+    auto& model=battleModels[slot];
+    setBattlePlayerModel(model,battle.actor(slot),battlePersistent.members.at(character),memberTables,5,*scene.effects,resources,animation);
+    setBattleStatusPalette(model,battle.actor(slot),resources.palette.controllers,retainStaticCursePalette());
+    finishBattlePlayer(model,*battleInit.object(slot),battle,battlePersistent);
+}
+void FieldStoryRuntime::enterBattleJoinActor(unsigned slot) {
+    auto actor=battle.actor(slot);auto& model=battleModels.at(slot);
+    const auto handle=actor.u64(0x648);
+    if(!handle||handle>scene.effects->objects.size())throw Unsupported("JOIN_PARTY lacks its original actor object");
+    const int x=actor.i32(0x63c),y=actor.i32(0x640);
+    model.placement.home={float(x),float(y),0};
+    model.placement.current={float(std::int32_t(std::uint32_t(x)+0x110U)),float(y),0};
+    moveBattleActorHome(battle,slot,model,*scene.effects,false,12);
+}
 void FieldStoryRuntime::refreshBattlePlayerModel(unsigned slot) {
     const auto actor=battle.actor(slot);
     const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
@@ -1650,6 +1680,13 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 const auto slot=unsigned(k);
                                 setBattleScriptActorPosition(battle.actor(slot),battleModels.at(slot),*scene.effects,mode,x,y,0);
                             };
+                        if(!battleScriptJoinLegacyBoundary(legacyBoundaryValidation_)) {
+                            visuals.join.setPartyMember=[this](int slot,int character){setBattleJoinPartyMember(slot,character);};
+                            visuals.join.setPlayerParam=[this](unsigned slot,int character){setBattleJoinPlayer(slot,character);};
+                            visuals.join.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
+                            visuals.join.hideStatus=[this](unsigned slot){hideBattleActorStatus(slot);};
+                            visuals.join.enter=[this](unsigned slot){enterBattleJoinActor(slot);};
+                        }
                         if(!battleScriptEnemyModelLegacyBoundary(legacyBoundaryValidation_))
                             visuals.enemyModel=[this](int slot,int image,int palette,bool animate){
                                 BattleEnemyTransformServices transform;transform.model=[this](unsigned k,int model,int variant){loadEnemyTransformModel(k,model,variant);};

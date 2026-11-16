@@ -1,5 +1,17 @@
 # FFSeraph next-session handoff
 
+## Drake completed in 0.1.247
+
+`JOIN_PARTY` adds Barbara to the battle party in Formation 50. Both
+asset sets finish Drake's scripted scene, return to Map 405 at frame
+396297 and stop in the following cutscene at frame 396479: event 7
+block 25, "Jump destination needs native moving/turning queue
+evaluation". Resume from the copied Map 405 entry in
+`build/scenario2-244`. Checkpoint runtimes are now accepted by range
+(`storyCheckpointRuntimeSupported`); raise `checkpointLastArchivedPatch`
+with each version. Built and run with g++ on Linux only.
+See [the join verification](reports/drake-join-party-milestone-247.md).
+
 ## Bank-0 scripted casts in 0.1.246
 
 Drake (Formation 50) passes the scripted Esuna at PC 9747, the damage

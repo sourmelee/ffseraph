@@ -216,6 +216,25 @@ sub-operations stay explicit in bank 0 unless their own service is bound.
 A replay archived at the old "Opcode 110" stop keeps that stop
 (`battleScriptSceneCastLegacyBoundary`).
 
+## JOIN_PARTY (0.1.247)
+
+Opcode `0x3D`, two bytes: character id. `joinBattleScriptParty` follows
+`BattleScriptExec` case 0x3d (libjniproxy_c.c 69669) and FFOracle
+`bsc_exec._join_party`. Nothing happens when a present actor below the active
+party count already has the id, or when no such actor slot is absent.
+Otherwise, for the first absent slot: `FieldClass::SetPartyMember(actor +4,
+id)`, `SetBtlPlayerParam`, `BC+0x7dfc += 1`, `ResetChrAction`, `+0x638 = 0`,
+`SetChrWaitAnim`, `SetChrStatusNoDisp`, `SetPlayerBasePos`, the object's
+reference point at the base position with its drawn position at base x + 272,
+`MoveBasePos(actor, 12, true)` and `InitATBWait`. `SetBtlPlayerParam` is the
+InitBtl member sequence for one slot and reads the joining character's own
+persistent member record. The decoder's roster gains the newcomer in the same
+step, so the following `SELECT party_chara` finds it. Bound for bank 0 only
+(retail users: monster scripts 80, 220, 577). Decompile and FFOracle model
+agree (HIGH for the call order); no original ARM image was compared for this
+case in FFSeraph, and battle edition 0 is assumed for the base position as in
+InitBtl (MEDIUM).
+
 ## SHOW / HIDE and EVENT_START (0.1.212)
 
 `0xdc` / `0xdd` (one selector byte) set or clear the scene object's draw byte

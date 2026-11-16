@@ -305,6 +305,7 @@ struct State {
     std::function<void(int,int)> scriptPower;
     std::function<void(int,unsigned,unsigned,unsigned)> paletteEffect;
     std::function<void()> scriptDamagePhase,scriptApplyPhase;
+    std::function<void(unsigned)> joinParty; // JOIN_PARTY (0x3D): character id.
     int scriptMode=100;
     bool actionQueued=false;
     bool escapePhaseOwned=false;

@@ -600,7 +600,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
         legacyInputBoundary_=true;
     }
     if(versionUpgrade_ && (battleScriptMoveLegacyBoundary(checkpoint_.boundary)||battleScriptEnemyModelLegacyBoundary(checkpoint_.boundary)||
-        battleScriptPositionLegacyBoundary(checkpoint_.boundary)||
+        battleScriptPositionLegacyBoundary(checkpoint_.boundary)||battleScriptJoinLegacyBoundary(checkpoint_.boundary)||
         battleScriptImpactLegacyBoundary(checkpoint_.boundary)||battleScriptDeathEndLegacyBoundary(checkpoint_.boundary))) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy BSC presentation or damage boundary has no failed tick");

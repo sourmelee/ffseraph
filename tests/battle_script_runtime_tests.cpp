@@ -1026,6 +1026,77 @@ void sceneScriptCast() {
         "Other stops are not mistaken for the archived scene-cast boundary");
 }
 }
+void joinPartyScript() {
+    // Drake's JOIN_PARTY 9 followed by SELECT party_chara(9) and a one-frame wait.
+    const auto bytes=script({0x3d,9,0x0b,1,0,0,9,0x02,1,0xff});
+    struct Calls {std::vector<std::string> order;};
+    const auto services=[](BattleState& b,Calls& calls){
+        BattleScriptVisualServices visuals;
+        visuals.join.setPartyMember=[&calls](int slot,int id){calls.order.push_back("party "+std::to_string(slot)+" "+std::to_string(id));};
+        visuals.join.setPlayerParam=[&b,&calls](unsigned slot,int id){
+            auto a=b.actor(slot);a.put8(0,1);a.put32(0x10,std::uint32_t(id));a.put32(0x14,0);a.put32(0xa0,0);
+            calls.order.push_back("param "+std::to_string(slot));};
+        visuals.join.waitAnimation=[&calls](unsigned slot){calls.order.push_back("wait "+std::to_string(slot));};
+        visuals.join.hideStatus=[&calls](unsigned slot){calls.order.push_back("hide "+std::to_string(slot));};
+        visuals.join.enter=[&b,&calls](unsigned slot){calls.order.push_back("enter "+std::to_string(slot)+" "+std::to_string(b.actor(slot).i32(0x63c)));};
+        return visuals;
+    };
+    const auto arrange=[]{
+        auto b=image();auto a=b.actor(1);
+        for(unsigned i=0;i<0x100;i+=4)a.put32(0x508+i,0x5a5a5a5aU);
+        a.put32(0x608,0);a.put8(0x504,1);a.put8(0x506,1);a.put32(0x638,77);a.put32(0x63c,1);
+        b.view().put32(0x7dfc,1);b.view().put32(0x6ce8,3);
+        return b;
+    };
+    {
+        auto b=arrange();BattlePersistentState game;Calls calls;const auto visuals=services(b,calls);
+        std::vector<unsigned> atb;const auto resetATB=[&](unsigned slot){atb.push_back(slot);calls.order.push_back("atb "+std::to_string(slot));};
+        require(startNativeBattleScript(b,bytes,0,5,100,0),"JOIN_PARTY frame");
+        BattleScriptRuntimeWork work;
+        require(execNativeBattleScript(work,b,bytes,game,5,{}, {},resetATB,visuals),"JOIN_PARTY runs to the scripted wait");
+        const std::vector<std::string> expected{"party 1 9","param 1","wait 1","hide 1","enter 1 412","atb 1"};
+        require(calls.order==expected,"JOIN_PARTY calls its owners in the original order for the first absent slot");
+        const auto a=b.actor(1);const auto v=b.view();
+        require(v.u32(0x7dfc)==2&&a.i32(0x638)==0&&a.i32(0x608)==-1&&!a.u8(0x504)&&!a.u8(0x506)&&v.u32(0x6ce8)==2,
+            "JOIN_PARTY counts the member and applies ResetChrAction");
+        for(unsigned i=0;i<0x100;i+=4)require(a.u32(0x508+i)==(i<0x20?0U:0x5a5a5a5aU),"ResetChrAction clears only the current 32-byte record");
+        require(work.trace.at(0).pc==28&&work.trace.at(0).next==30&&v.i32(0x81cc+0x10)==1&&!game.random.used(),
+            "JOIN_PARTY takes two bytes, draws no RNG, and the next SELECT finds the newcomer");
+    }
+    {   // A present party actor already has the character: nothing happens.
+        auto b=arrange();b.actor(0).put32(0x10,9);const auto before=b;BattlePersistentState game;Calls calls;const auto visuals=services(b,calls);
+        require(!joinBattleScriptParty(b,5,9,visuals.join,[](unsigned){})&&calls.order.empty()&&b.words==before.words,
+            "JOIN_PARTY ignores a character already in the battle party");
+    }
+    {   // No absent party slot: nothing happens. Enemy slots are not candidates.
+        auto b=arrange();for(unsigned k=0;k<5;++k){b.actor(k).put8(0,1);b.actor(k).put32(0x10,k);}b.actor(7).put8(0,0);
+        const auto before=b;BattlePersistentState game;Calls calls;const auto visuals=services(b,calls);
+        require(!joinBattleScriptParty(b,5,9,visuals.join,[](unsigned){})&&calls.order.empty()&&b.words==before.words,
+            "JOIN_PARTY without a free party slot is a no-op");
+        require(!joinBattleScriptParty(b,0,9,visuals.join,[](unsigned){})&&calls.order.empty(),"An empty active party joins nobody");
+    }
+    {   // A record address outside the actor has no owner here.
+        auto b=arrange();b.actor(1).put32(0x608,100);BattlePersistentState game;Calls calls;const auto visuals=services(b,calls);
+        require(unsupported([&]{joinBattleScriptParty(b,5,9,visuals.join,[](unsigned){});})==
+            "JOIN_PARTY ResetChrAction record lies outside the actor image","Out-of-image ResetChrAction stays explicit");
+    }
+    {   // Archived boundary without the services; bank 1 is not admitted.
+        auto b=arrange();const auto before=b.actor(1).u8(0);BattlePersistentState game;
+        require(startNativeBattleScript(b,bytes,0,5,100,0),"Archived JOIN_PARTY frame");
+        BattleScriptRuntimeWork work;
+        require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5);})==
+            "Native BattleScriptExec retained pc=28 opcode=61 owner=5 selected=5: Opcode 61 has not been reconstructed"&&
+            b.actor(1).u8(0)==before&&b.view().u32(0x7dfc)==1,"Archived JOIN_PARTY boundary");
+        auto other=arrange();Calls calls;const auto visuals=services(other,calls);
+        require(startNativeBattleScript(other,bytes,1,5,100,0),"Bank-1 JOIN_PARTY frame");
+        BattleScriptRuntimeWork second;
+        require(unsupported([&]{execNativeBattleScript(second,other,bytes,game,5,{}, {},[](unsigned){},visuals);})
+            .find("Opcode 61 has not been reconstructed")!=std::string::npos&&calls.order.empty(),"JOIN_PARTY is admitted for bank 0 only");
+    }
+    require(battleScriptJoinLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=9766 opcode=61 owner=5 selected=5: Opcode 61 has not been reconstructed: formation 50 from Map 405")&&
+        !battleScriptJoinLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=9747 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed: formation 50 from Map 405"),
+        "Archived JOIN_PARTY stop is recognized");
+}
 int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
@@ -1038,7 +1109,8 @@ int main(int argc,char** argv) {
         enemyScriptModel();
         actorScriptPosition();
         sceneScriptCast();
-        std::cout<<"27 grouped battle-script contracts, 0 failures\n";
+        joinPartyScript();
+        std::cout<<"28 grouped battle-script contracts, 0 failures\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }
