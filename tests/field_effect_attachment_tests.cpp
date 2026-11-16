@@ -271,6 +271,46 @@ void verifyScreenLogoFade(const std::filesystem::path& assets) {
         }
     }
 }
+void verifyScreenTint(const std::filesystem::path& assets) {
+    // Map 1000 event 32: 6/37 holds a full-screen orange quad (0x9a4e006e) under blend mode 6
+    // (GL_ONE_MINUS_DST_COLOR, GL_ONE); 6/39 fades it in and 6/38 out.
+    FieldEffectPlayer player(assets,1);
+    auto& effects=*player.runtime;
+    const auto render=[&] {
+        ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4,32)};
+        player.draw(canvas);
+        return canvas.rgba;
+    };
+    const auto baseline=render();
+    FieldEvent event{};
+    event.commands={{0,{0x25,6,37,1,4,0,2,0,0,0,0,2,0,0,0,0,4}},{17,{0x26,1}},{19,{0x57}}};
+    FieldMachine vm({event},0);
+    FieldBanks banks(0);
+    check(vm.step(banks)==FieldOutcome::service,"Tint field command");
+    const auto command=*vm.service()->effect;
+    check(command.bank==6&&command.entry==37&&command.sourceMode==2&&command.targetMode==2,"Tint packet decode");
+    effects.legacyBindingBoundary=fieldEffectBindingBoundary(command);
+    check(fieldScreenRectLegacyBoundary(effects.legacyBindingBoundary)&&!fieldScreenRectLegacyBoundary("Opening effect binding unavailable for 7/72 variant 0")&&
+        !fieldScreenRectLegacyBoundary("Opening effect binding unavailable for 6/37 variant 1"),"Tint legacy boundary predicate");
+    bool retained=false;
+    try{vm.applyEffectService(effects);}
+    catch(const Unsupported& e){retained=effects.legacyBindingBoundary==e.what();}
+    check(retained&&effects.active.empty()&&effects.objectPool.used.empty(),"Legacy tint stop retains its failed input before allocating resources");
+    effects.legacyBindingBoundary.clear();
+    vm.applyEffectService(effects);
+    check(effects.active.size()==1&&effects.textureReferences.empty(),"Tint owns one controller and no textures");
+    effects.advance([](int,int){});
+    const auto tinted=render();
+    const std::uint8_t want[3]={167,100,32}; // src*(1-dst)+dst with dst 32/255.
+    for(const std::size_t at:{std::size_t(0),std::size_t((640*384-1)*4),std::size_t((192*640+320)*4)})
+        for(unsigned c=0;c<3;++c)check(tinted.at(at+c)==want[c],"Tint covers the screen with the screen-blend colour");
+    check(tinted!=baseline,"Tint changes the frame");
+    // A screen packet whose effect draws images keeps its binding stop.
+    FieldEffectCommand encounter=command;encounter.entry=44;
+    bool stopped=false;
+    try{effects.start(encounter);}catch(const Unsupported& e){stopped=std::string(e.what())==fieldEffectBindingBoundary(encounter);}
+    check(stopped,"Non-rectangle screen effect keeps its binding stop");
+}
 }
 
 int main(int argc,char** argv) {
@@ -281,7 +321,8 @@ int main(int argc,char** argv) {
             verifyAttachedAnimation(argv[2]);
             verifyScreenLogoReveal(argv[2]);
             verifyScreenLogoFade(argv[2]);
-            std::cout<<"Attached torch, Teleport, and logo reveals and fades rendered and released\n";
+            verifyScreenTint(argv[2]);
+            std::cout<<"Attached torch, Teleport, logo reveals and fades, and the screen tint rendered and released\n";
             return 0;
         }
         check(argc==2,"expected attachment fixture");

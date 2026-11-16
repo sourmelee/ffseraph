@@ -61,6 +61,20 @@ bool fieldTitleCardLegacyBoundary(const std::string& reason) {
     for(const auto& row:titleCardRows)for(int entry:row){if(entry==8)continue;c.entry=entry;if(reason==fieldEffectBindingBoundary(c))return true;}
     return false;
 }
+bool fieldScreenRectEffect(const EffectData& d) {
+    bool drawn=false;
+    for(const auto& l:d.layers) {
+        if(l.category!=0) continue;
+        if(l.type!=5 || l.bank>=0 || l.entry>=0) return false;
+        drawn=true;
+    }
+    return drawn;
+}
+bool fieldScreenRectLegacyBoundary(const std::string& reason) {
+    static const std::string prefix="Opening effect binding unavailable for ";
+    return reason.rfind(prefix,0)==0 && reason.compare(prefix.size(),2,"7/")!=0 &&
+        reason.size()>10 && reason.compare(reason.size()-10,10," variant 0")==0;
+}
 bool fieldScreenLogoLegacyBoundary(const std::string& reason) {
     if(reason.empty())return false;
     FieldEffectCommand c;c.bank=7;

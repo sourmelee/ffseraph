@@ -18,6 +18,8 @@ bool fieldScreenLogoLegacyBoundary(const std::string&);
 // event layer and one efcimg bank-3 image layer, like the opening's 7/8.
 bool fieldTitleCardEffect(int bank,int entry);
 bool fieldTitleCardLegacyBoundary(const std::string&);
+// Archived stops at a non-bank-7 screen effect, owned from 0.1.249.
+bool fieldScreenRectLegacyBoundary(const std::string&);
 struct EffectKey {int frame=0,interpolate=0,value=0;};
 struct EffectTrack {
     int kind=0;
@@ -37,6 +39,8 @@ struct EffectData {
     std::vector<std::int32_t> variants;
 };
 EffectData effectData(const Bytes&,unsigned bank,unsigned entry);
+// Screen-space effect whose drawn layers are all solid type-5 rectangles (no image resources).
+bool fieldScreenRectEffect(const EffectData&);
 int effectTrackFrame(const EffectTrack&,int frame);
 std::optional<std::size_t> effectTrackKey(const EffectTrack&,int frame);
 // Field GetEffectState's original comparison is intentionally preserved. Inputs

@@ -25,6 +25,20 @@ std::array<float,2> circleDirection(float angle) {
     return {effectSine(int(cosine*8)),effectSine(int(sine*8))};
 }
 
+// MtxGraphics blend modes (libjniproxy_c.c:43490): glBlendFunc(src,dst) per mode, mode 0 disables
+// blending. Channels are 0..1; `alpha` is the source alpha. glAlphaFunc(GL_GREATER,0.01) applies
+// whenever blending is on.
+double blendChannel(int mode,double src,double alpha,double dst) {
+    switch(mode) {
+    case 1:case 3:return src*alpha+dst*(1-alpha);  // SRC_ALPHA, ONE_MINUS_SRC_ALPHA
+    case 2:return src*alpha+dst;                  // SRC_ALPHA, ONE
+    case 4:return dst*src;                        // ZERO, SRC_COLOR
+    case 5:return src*(1-dst);                    // ONE_MINUS_DST_COLOR, ZERO
+    case 6:return src*(1-dst)+dst;                // ONE_MINUS_DST_COLOR, ONE
+    case 7:return src*(1-dst)+dst*(1-src);        // ONE_MINUS_DST_COLOR, ONE_MINUS_SRC_COLOR
+    }
+    return src;
+}
 double edge(Point a,Point b,Point p) {return (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);}
 bool covered(double e,Point a,Point b) {return e>0 || (e==0&&(b.y<a.y||(b.y==a.y&&b.x>a.x)));}
 
@@ -51,15 +65,7 @@ void drawColorFan(ImagePixels& out,Point o,int count,std::uint32_t rim,std::uint
             if(blend!=0 && alpha<=0.01) continue;
             const auto offset=(std::size_t(y)*out.width+x)*4;
             for(unsigned c=0;c<3;++c) {
-                const double src=color(24-8*c),dst=double(out.rgba[offset+c])/255.0;
-                double ink=src;
-                switch(blend) {
-                case 1:case 3:ink=src*alpha+dst*(1-alpha);break;
-                case 2:ink=src*alpha+dst;break;
-                case 4:case 5:ink=src*dst;break;
-                case 6:ink=src*dst+dst;break;
-                case 7:ink=dst;break;
-                }
+                const double ink=blendChannel(blend,color(24-8*c),alpha,double(out.rgba[offset+c])/255.0);
                 out.rgba[offset+c]=std::uint8_t(std::lround(std::clamp(ink,0.,1.)*255));
             }
         }
@@ -144,7 +150,12 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
             unsigned(command.sourceMode)<=2 && unsigned(command.targetMode)<=2;
         const bool opening=command.bank==7 && (command.entry==72 || command.entry==8 || fieldTitleCardEffect(command.bank,command.entry) || fieldScreenLogoAnimation(command.bank,command.entry))
             && command.sourceMode==2 && command.targetMode==2;
-        if(command.variant!=0 || (!attached&&!opening))
+        bool screenRect=false;
+        if(!attached&&!opening&&command.variant==0&&command.sourceMode==2&&command.targetMode==2) {
+            // Any other effect keeps its binding stop text, so a failed preparation is not a new stop.
+            try {screenRect=fieldScreenRectEffect(prepare(command)->data);} catch(const std::exception&) {}
+        }
+        if(command.variant!=0 || (!attached&&!opening&&!screenRect))
             throw Unsupported(fieldEffectBindingBoundary(command));
         const auto asset=prepare(command); // Resolve assets before mutating the pools or acknowledging the script.
         if(attached) {
@@ -221,6 +232,27 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
             const auto first=std::uint32_t(a.at(1)),second=std::uint32_t(a.at(2));
             // The retail graphics call takes the first colour at the centre.
             drawCircleFan(out,m,a.at(0),integral(a.at(3)),logoReveal?second:first,logoReveal?first:second,blend,logoReveal);
+        }
+        else if(op.name=="rect" || op.name=="rect_fill") {
+            // Type-5 layer: a solid quad in the vertex colour (screen tints such as Map 1000's 6/37..39).
+            const int ox=integral(m.origin.x),oy=integral(m.origin.y),sx=integral(m.x.x),sy=integral(m.y.y);
+            if(sx!=1||sy!=1||m.x.y!=0||m.y.x!=0) throw Unsupported("Field effect rectangle transform");
+            const int left=integral(a.at(0)),top=integral(a.at(1)),w=integral(a.at(2)),h=integral(a.at(3));
+            const auto color=std::uint32_t(a.at(4));
+            const double alpha=double(color&255U)/255.0;
+            if(w<=0||h<=0||(blend!=0&&alpha<=0.01)) continue;
+            const auto fill=[&](int x0,int y0,int width,int height) {
+                for(int y=std::max(0,oy+y0);y<std::min(out.height,oy+y0+height);++y)
+                    for(int x=std::max(0,ox+x0);x<std::min(out.width,ox+x0+width);++x) {
+                        const auto dst=(std::size_t(y)*out.width+x)*4;
+                        for(unsigned c=0;c<3;++c) {
+                            const double ink=blendChannel(blend,double((color>>(24-8*c))&255U)/255.0,alpha,double(out.rgba[dst+c])/255.0);
+                            out.rgba[dst+c]=std::uint8_t(std::lround(std::clamp(ink,0.,1.)*255));
+                        }
+                    }
+            };
+            if(op.name=="rect_fill") fill(left,top,w,h);
+            else {fill(left,top,w,1);fill(left,top+h-1,w,1);fill(left,top,1,h);fill(left+w-1,top,1,h);}
         }
         else if(op.name=="image") {
             const int ox=integral(m.origin.x),oy=integral(m.origin.y),sx=integral(m.x.x),sy=integral(m.y.y);
