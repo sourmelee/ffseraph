@@ -1,5 +1,6 @@
 #include "image_assets.h"
 #include <algorithm>
+#include <cstdlib>
 #include <memory>
 #ifdef _WIN32
 #define NOMINMAX
@@ -33,6 +34,51 @@ std::size_t pixelCount(int width,int height) {
         throw Unsupported("Invalid image dimensions or image exceeds native 16M-pixel bound");
     return std::size_t(width)*height;
 }
+#ifndef _WIN32
+// Five converted retail images (mon129_0, mon129_1, mc34_0, mc60_0, efcimg0_0_0) hold a complete
+// zlib stream that ends before the last scanline. GDI+ loads them; stb_image refuses. Keep the
+// bytes present and leave the remainder transparent black. Only the shape those files have is
+// admitted: 8-bit RGBA, not interlaced. Parity with GDI+ on the partial scanline is unverified.
+ImagePixels decodeShortPng(const Bytes& b,std::uint32_t w,std::uint32_t h,std::size_t count) {
+    const auto fail=[]{return std::runtime_error("PNG decoding failed");};
+    if(b.u8(24)!=8 || b.u8(25)!=6 || b.u8(26)!=0 || b.u8(27)!=0 || b.u8(28)!=0) throw fail();
+    std::vector<std::uint8_t> packed;
+    for(std::size_t at=8;at+12<=b.data.size();) {
+        const std::size_t length=b.be32(at);const auto type=b.be32(at+4);
+        if(length>b.data.size()-at-12) throw fail();
+        if(type==0x49444154) packed.insert(packed.end(),b.data.begin()+std::ptrdiff_t(at+8),b.data.begin()+std::ptrdiff_t(at+8+length));
+        if(type==0x49454e44) break;
+        at+=12+length;
+    }
+    int length=0;
+    const auto release=[](char* p){stbi_image_free(p);};
+    std::unique_ptr<char,decltype(release)> raw(stbi_zlib_decode_malloc_guesssize_headerflag(
+        reinterpret_cast<const char*>(packed.data()),int(packed.size()),16384,&length,1),release);
+    const std::size_t stride=std::size_t(w)*4,need=(stride+1)*h;
+    // A stream of full length that stb_image still rejected is some other fault.
+    if(!raw || length<=0 || std::size_t(length)>=need) throw fail();
+    std::vector<std::uint8_t> lines(need);
+    std::copy(raw.get(),raw.get()+length,lines.begin());
+    ImagePixels out{int(w),int(h),std::vector<std::uint8_t>(count*4)};
+    for(std::size_t y=0;y<h;++y) {
+        const auto filter=lines[y*(stride+1)];const auto* in=&lines[y*(stride+1)+1];
+        auto* row=&out.rgba[y*stride];const auto* above=y ? row-stride : nullptr;
+        for(std::size_t i=0;i<stride;++i) {
+            const int left=i>=4 ? row[i-4] : 0,up=above ? above[i] : 0,corner=above && i>=4 ? above[i-4] : 0;
+            int predicted=0;
+            if(filter==1) predicted=left;
+            else if(filter==2) predicted=up;
+            else if(filter==3) predicted=(left+up)/2;
+            else if(filter==4) {
+                const int p=left+up-corner,pa=std::abs(p-left),pb=std::abs(p-up),pc=std::abs(p-corner);
+                predicted=pa<=pb && pa<=pc ? left : pb<=pc ? up : corner;
+            }else if(filter!=0) throw fail();
+            row[i]=std::uint8_t(in[i]+predicted);
+        }
+    }
+    return out;
+}
+#endif
 int signedLittle(const Bytes& b,std::size_t at) {
     const auto value=int(b.u8(at))+(int(b.u8(at+1))<<8);return value<32768 ? value : value-65536;
 }
@@ -79,7 +125,8 @@ ImagePixels decodePng(const Bytes& b) {
     int dw=0,dh=0,channels=0;
     const auto release=[](stbi_uc* p){stbi_image_free(p);};
     std::unique_ptr<stbi_uc,decltype(release)> decoded(stbi_load_from_memory(b.data.data(),int(b.data.size()),&dw,&dh,&channels,4),release);
-    if(!decoded || dw!=int(w) || dh!=int(h)) throw std::runtime_error("PNG decoding failed");
+    if(!decoded) return decodeShortPng(b,w,h,count);
+    if(dw!=int(w) || dh!=int(h)) throw std::runtime_error("PNG decoding failed");
     ImagePixels out{int(w),int(h),std::vector<std::uint8_t>(count*4)};
     std::copy(decoded.get(),decoded.get()+count*4,out.rgba.begin());
     return out;
