@@ -81,7 +81,7 @@ void abilityMenuTest(HWND window,const std::filesystem::path& directory,const st
     const int innate=member(0).i16(0x2f4);
     const auto owned=[&](int id){
         auto items=story->banks.inventory->counts.at(story->banks.inventory->activeBag);
-        for(unsigned part=0;part<5;++part)if(const int item=member(id).u16(0x4e+2*part))++items.at(item);
+        for(unsigned part=0;part<5;++part)if(const int item=member(id).u16(0x4e +2*part))++items.at(item);
         return items;
     };
     const auto items=owned(0);

@@ -25,7 +25,7 @@ int quantity(const FieldItemInventory& bag,int id) {
 }
 }
 bool equipmentTakesBothHands(const BattlePersistentState& g,ConstBattleImageView m,int part) {
-    if(part<0 || part>=2)return false;const int id=m.i16(0x4e+2*part);return id!=0 && both(g,m,id);
+    if(part<0 || part>=2)return false;const int id=m.i16(0x4e +2*part);return id!=0 && both(g,m,id);
 }
 bool equipmentPartSelectable(const BattlePersistentState& g,ConstBattleImageView m,int part) {
     if(part<0 || part>=5)return false;
@@ -40,7 +40,7 @@ bool equipmentAllowed(const BattlePersistentState& g,ConstBattleImageView m,unsi
     if(jobs && !jobAllowed)return false;
     const unsigned type=it.u8(0x10);
     if(type>=1 && type<=14) {
-        if(part>=2)return false;const int other=m.i16(0x4e+2*int(part==0));
+        if(part>=2)return false;const int other=m.i16(0x4e +2*int(part==0));
         const bool dual=m.u8(0x12c)&4U;
         if(it.u16(0x26)&1U) {
             if(battle && other)return false;
@@ -48,7 +48,7 @@ bool equipmentAllowed(const BattlePersistentState& g,ConstBattleImageView m,unsi
         }
         if(other && weapon(item(g,other).u8(0x10)) && (!dual || (battle && !(it.u16(0x26)&4U))))return false;
     } else if(type==16) {
-        if(part>=2)return false;const int other=m.i16(0x4e+2*int(part==0));
+        if(part>=2)return false;const int other=m.i16(0x4e +2*int(part==0));
         if(other && item(g,other).u8(0x10)==16)return false;
     } else if(type>=17 && type<=19) {if(part!=2)return false;}
     else if(type>=20 && type<=22) {if(part!=3)return false;}
@@ -68,12 +68,12 @@ int addEquipmentInventoryItem(FieldItemInventory& bag,const BattlePersistentStat
 EquipmentResult equipMemberItem(FieldItemInventory& bag,BattlePersistentState& g,MemberStatusImage& member,unsigned jobClass,int id,int part) {
     auto m=member.view();if(!equipmentAllowed(g,m,jobClass,id,part,false) || !quantity(bag,id))return {};
     if(part<2 && both(g,m,id)) {
-        const unsigned other=0x4e+2*unsigned(part==0);const int old=m.i16(other);
+        const unsigned other=0x4e +2*unsigned(part==0);const int old=m.i16(other);
         if(old){if(addEquipmentInventoryItem(bag,g,old,1))return {false,true};m.put16(other,0);}
     }
-    addEquipmentInventoryItem(bag,g,id,-1);const int old=m.i16(0x4e+2*part);
+    addEquipmentInventoryItem(bag,g,id,-1);const int old=m.i16(0x4e +2*part);
     if(old && addEquipmentInventoryItem(bag,g,old,1)) {addEquipmentInventoryItem(bag,g,id,1);return {false,true};}
-    m.put16(0x4e+2*part,id);return {true,false};
+    m.put16(0x4e +2*part,id);return {true,false};
 }
 void checkBattleEquipmentMenu(BattleState& b,const BattlePersistentState& g,const FieldItemInventory& bag,unsigned jobClass) {
     auto v=b.view();const int mode=v.i32(0x6e18),count=v.i32(0x6fc8);
@@ -95,7 +95,7 @@ void startBattleEquipmentMenu(BattleState& b,const BattlePersistentState& g,cons
     for(const int id:bag.slots.at(bag.activeBag))if(id>0 && quantity(bag,id)>0 && equipmentAllowed(g,m,jobClass,id,hand,true)) {
         if(n>=640)throw Unsupported("Battle equipment candidate list exceeds its owner");v.put32(0x6fcc+4*n++,id);
     }
-    const int old=m.i16(0x4e+2*hand);
+    const int old=m.i16(0x4e +2*hand);
     if(old>0 && quantity(bag,old)<99){const unsigned at=n+(~n&1U);if(at>=640)throw Unsupported("Battle equipment Remove row exceeds its owner");v.put32(0x6fcc+4*at,0);n=at+1;}
     n=std::max(n,2U);n+=n&1U;v.put32(0x6fc8,n);
     checkBattleEquipmentMenu(b,g,bag,jobClass);
@@ -105,8 +105,8 @@ EquipmentResult changeBattleEquipment(BattleState& b,BattlePersistentState& g,Fi
     if(part<0 || part>1)throw Unsupported("Battle equipment commit requires the selected hand");
     auto& member=g.members.at(a.i32(0x10));auto m=member.view();if(m.u32(0x58)&(1U<<part))return {};
     const auto jobClass=tables.jobs.at(m.u8(0x34)).equipClass;EquipmentResult result;
-    if(id==0){const int old=m.i16(0x4e+2*part);result.bagFull=addEquipmentInventoryItem(bag,g,old,1)!=0;
-        if(!result.bagFull){m.put16(0x4e+2*part,0);result.changed=true;}}
+    if(id==0){const int old=m.i16(0x4e +2*part);result.bagFull=addEquipmentInventoryItem(bag,g,old,1)!=0;
+        if(!result.bagFull){m.put16(0x4e +2*part,0);result.changed=true;}}
     else if(id>0 && quantity(bag,id)>0 && equipmentAllowed(g,m,jobClass,id,part,true))result=equipMemberItem(bag,g,member,jobClass,id,part);
     if(result.changed) {
         refreshBattleMemberEquipment(g,member,tables);setBattleMemberStatus(a,member,a.i32(0x10));

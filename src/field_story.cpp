@@ -204,12 +204,12 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
             if(item<0 || item>=640 || !battlePersistent.items.count(item)) throw Unsupported("EquipItem hand item lacks its original record");
             return (battlePersistent.items.at(item).view().u16(0x26)&1U)!=0;
         };
-        if(id==0) {if(!unequip(slot) && force) m.put16(0x4e+2*unsigned(slot),0);return;}
+        if(id==0) {if(!unequip(slot) && force) m.put16(0x4e +2*unsigned(slot),0);return;}
         if(!battlePersistent.items.count(id)) throw Unsupported("EquipItem item lacks its original record");
         const unsigned jobClass=memberTables.jobs.at(m.u8(0x34)).equipClass;
         if(equipMemberItem(bag,battlePersistent,image,jobClass,id,slot).changed || !force) return;
         addEquipmentInventoryItem(bag,battlePersistent,id,-1);
-        m.put16(0x4e+2*unsigned(slot),std::uint16_t(id));
+        m.put16(0x4e +2*unsigned(slot),std::uint16_t(id));
         if(!twoHanded(id)) {
             if(slot==0) {if(twoHanded(m.i16(0x50)) && !unequip(1)) m.put16(0x50,0);return;}
             if(slot!=1 || !twoHanded(m.i16(0x4e))) return;
@@ -1777,7 +1777,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                     const auto separator=(*banks.language==0||*banks.language==5)?"":" ";
                                     if(kind==1)return battleMessageText(0x13d)+" "+battleControls.abilities.at(id)+separator+battleMessageText(0x107);
                                     const int category=battlePersistent.magic.at(id).view().u8(0x10);
-                                    return battleMessageText(0x13e+category)+" "+battleControls.spells.at(id)[0]+separator+battleMessageText(0x106);
+                                    return battleMessageText(0x13e +category)+" "+battleControls.spells.at(id)[0]+separator+battleMessageText(0x106);
                                 };
                             }
                             stepBattleVictoryContinuation(battle,end);record("BattleScaduleWin.distribute");return;

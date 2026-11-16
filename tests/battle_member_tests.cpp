@@ -20,7 +20,7 @@ void retail(const std::filesystem::path& root) {
     for(unsigned id=0;id<21;++id) {
         const auto v=s.battlePersistent.members.at(int(id)).view();const auto& c=start.characters[id];check(v.u8(0x30)==id && v.u8(0x34)==c.job && v.u8(0x32)==c.rawIdentity[1],"Original member identity/job/side association");
         for(unsigned j=0;j<20;++j) check(v.u8(0xd8+j)==3 && v.u8(0xc4+j)==0 && v.u16(0xec+2*j)==0,"Original New Game caps/levels/AP");
-        for(unsigned j=0;j<5;++j) check(v.u16(0x4e+2*j)==c.equipment[j],"Original equipped item provenance");
+        for(unsigned j=0;j<5;++j) check(v.u16(0x4e +2*j)==c.equipment[j],"Original equipped item provenance");
         for(unsigned j=0;j<16;++j) check(v.u8(0x9c+j)==learned[id].abilityBits[j],"Original learned ability provenance");for(unsigned j=0;j<32;++j) check(v.u8(0x5c+j)==learned[id].magicBits[j],"Original learned magic provenance");
         check(v.i32(0x118)==v.i32(0x1f0) && v.i32(0x11c)==v.i32(0x1f4) && v.i32(0x120)==0 && v.u32(0xac)==0,"Original current vitals/status/command enable");
         check(v.u32(0x49c)==0xffffffff && v.u16(0x4a8)==0x0101 && v.u32(0x4aa)==0xffff0101 && v.u32(0x4c0)==0xffffffff,"InitGameData last-command sentinels");

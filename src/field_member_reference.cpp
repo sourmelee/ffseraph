@@ -34,7 +34,7 @@ std::int32_t fieldMemberReference(FieldMemberReferences& owner,int id,int type,s
     case 3:{const auto offset=0x304LL+2LL*i;
         if(offset<0 || offset+2>MemberStatusImage::size) throw Unsupported("Member magic reference aliases outside owned status image");
         return v.i16(std::size_t(offset));}
-    case 4:return v.i16(0x4e+2*i);
+    case 4:return v.i16(0x4e +2*i);
     case 6:return v.i32(0x134);
     case 7:return int((v.u32(0x58)>>i)&1);
     default:throw std::logic_error("Unreachable member reference");

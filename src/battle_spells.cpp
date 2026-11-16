@@ -260,7 +260,7 @@ void effect(BattleState& b,const BattlePersistentState& g,unsigned k,const Battl
     bool perTarget=true;
     if(shared&&count){const auto first=slotOf(v.u64(0x7ea0));const int side=b.actor(first).i32(0x14);const int selected=side==0?1:side==1?2:0;
         if(selected&&m.i16(0x46+2*selected)>0&&(count>1||m.i16(0x46)<1)){
-            if(reflected<count)call(s.effect,"shared target effect",4,m.i16(0x46+2*selected)-1,int(k),int(first),int(m.u8(0x4e+selected)),(flags&2U)?0:7,a.i32(0x17c),a.u8(0x83c)||((v.u32(0x7de8)&4U)&&(flags&4U)));
+            if(reflected<count)call(s.effect,"shared target effect",4,m.i16(0x46+2*selected)-1,int(k),int(first),int(m.u8(0x4e +selected)),(flags&2U)?0:7,a.i32(0x17c),a.u8(0x83c)||((v.u32(0x7de8)&4U)&&(flags&4U)));
             if(reflected<count&&m.u8(0x52))for(unsigned i=0;i<count;++i){const auto target=slotOf(v.u64(0x7ea0+8*i));if(b.actor(target).u32(0xbc)&0x3f0U)call(s.targetPalette,"shared target palettes",target,unsigned(m.u8(0x52)-1),0);}
             perTarget=false;
         }

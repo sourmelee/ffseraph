@@ -15,7 +15,7 @@ bool equipped(const BattlePersistentState& game,ConstBattleImageView a) {
     const auto it=game.members.find(a.i32(0x10));
     if(it==game.members.end()) throw Unsupported("CheckEquipFlag requires actual persistent member");
     for(unsigned k=0;k<5;++k) {
-        const auto id=it->second.view().i16(0x4e+2*k);if(id<1) continue;
+        const auto id=it->second.view().i16(0x4e +2*k);if(id<1) continue;
         const auto item=game.items.find(id);
         if(item==game.items.end()) throw Unsupported("CheckEquipFlag requires actual equipped item");
         if(item->second.view().u16(0x26)&0x4000U) return true;

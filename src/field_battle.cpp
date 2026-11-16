@@ -6,7 +6,7 @@ namespace {int word(std::uint32_t n) {return n<=INT32_MAX?int(n):int(std::int64_
 std::int32_t fieldBattleReference(const FieldBanks& b,const Bytes& c,const BattleEncounter& battle,int type,int index,unsigned* diagnostics) {
     const auto v=[&](unsigned at){const auto i=c.u8(at);return std::uint32_t(b.variable(i<128?0:2,i<128?int(i):int(i)-128));}; // Byte indices can alias the contiguous work bank.
     switch(type) {
-    case 0:if(index>=0 && index<3) return word(v(0x2e-unsigned(index)));break;
+    case 0:if(index>=0 && index<3) return word(v(0x2e -unsigned(index)));break;
     case 1:
         if(index==0) return word(v(0x29)|(v(0x2a)<<8)|(v(0x2b)<<20));
         if(index>=1 && index<=3) return word(v(0x28+unsigned(index)));break;

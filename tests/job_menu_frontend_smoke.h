@@ -71,7 +71,7 @@ void jobMenuTest(HWND window,const std::filesystem::path& directory,const std::f
     const auto owned=[&](int id){
         auto items=story->banks.inventory->counts.at(story->banks.inventory->activeBag);
         items[0]=0;
-        for(unsigned part=0;part<5;++part)if(const int item=member(id).u16(0x4e+2*part))++items.at(item);
+        for(unsigned part=0;part<5;++part)if(const int item=member(id).u16(0x4e +2*part))++items.at(item);
         return items;
     };
     const auto gear=owned(0);

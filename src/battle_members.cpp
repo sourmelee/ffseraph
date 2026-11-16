@@ -243,7 +243,7 @@ void refreshBattleMemberEquipment(BattlePersistentState& game,MemberStatusImage&
     for(unsigned i=0;i<bits.size();++i)bits[i]=v.u8(0x5c+i);
     const auto known=resolvedMagicKnowledge(tables.initial.categories,tables.initial.links,game.sharedMagic.at(game.bagSide),bits);
     std::vector<int> itemAbilities;
-    for(unsigned j=0;j<5;++j){const auto item=v.u16(0x4e+2*j);if(item)itemAbilities.push_back(game.items.at(item).view().u8(0x19));}
+    for(unsigned j=0;j<5;++j){const auto item=v.u16(0x4e +2*j);if(item)itemAbilities.push_back(game.items.at(item).view().u8(0x19));}
     setMemberEquipmentStatus(m,game,tables.initial.passives,tables.jobs.at(v.u8(0x34)).base.flags,game.recollect,[&]{
         setMemberPassiveStatus(m,tables,itemAbilities,known,game.sharedAbilities.at(game.bagSide));
     });
@@ -253,7 +253,7 @@ void refreshBattleMember(BattlePersistentState& game,MemberStatusImage& m,const 
     for(unsigned i=0;i<bits.size();++i) bits[i]=v.u8(0x5c+i);
     const auto known=resolvedMagicKnowledge(tables.initial.categories,tables.initial.links,game.sharedMagic.at(game.bagSide),bits);
     std::vector<int> itemAbilities;
-    for(unsigned j=0;j<5;++j) {const auto item=v.u16(0x4e+2*j);if(item) itemAbilities.push_back(game.items.at(item).view().u8(0x19));}
+    for(unsigned j=0;j<5;++j) {const auto item=v.u16(0x4e +2*j);if(item) itemAbilities.push_back(game.items.at(item).view().u8(0x19));}
     setMemberJobStatus(m,tables,[&]{
         setMemberEquipmentStatus(m,game,tables.initial.passives,tables.jobs.at(v.u8(0x34)).base.flags,game.recollect,[&]{
             setMemberPassiveStatus(m,tables,itemAbilities,known,game.sharedAbilities.at(game.bagSide));
@@ -267,7 +267,7 @@ void initializeNewGameMembers(BattlePersistentState& game,const BattleMemberTabl
     const auto learned=startingKnowledge(start);std::map<int,MemberStatusImage> members;
     auto equip=[&](MemberStatusImage& m) {
         auto v=m.view();const auto known=knowledge(v,tables);std::vector<int> itemAbilities;
-        for(unsigned j=0;j<5;++j) {const auto item=v.u16(0x4e+2*j);if(item) itemAbilities.push_back(game.items.at(item).view().u8(0x19));}
+        for(unsigned j=0;j<5;++j) {const auto item=v.u16(0x4e +2*j);if(item) itemAbilities.push_back(game.items.at(item).view().u8(0x19));}
         setMemberEquipmentStatus(m,game,tables.initial.passives,tables.jobs.at(v.u8(0x34)).base.flags,{10,10,10,10,10},[&]{setMemberPassiveStatus(m,tables,itemAbilities,known,{});});
         setMemberMagicStatus(m,tables,known);
     };
@@ -286,7 +286,7 @@ void initializeNewGameMembers(BattlePersistentState& game,const BattleMemberTabl
         // ReadStartData initially calls SetJobStatus(true) before reading any
         // equipment. Job levels are all zero, so no learned-level regrant occurs.
         setMemberJobStatus(m,tables,[&]{equip(m);},[&]{initMemberAbilitySlots(m,tables,{},true);});
-        v.put8(0x33,c.rawEquipmentFlag);for(unsigned j=0;j<5;++j) v.put16(0x4e+2*j,c.equipment[j]);v.put32(0x58,c.rawAbilityFlag);
+        v.put8(0x33,c.rawEquipmentFlag);for(unsigned j=0;j<5;++j) v.put16(0x4e +2*j,c.equipment[j]);v.put32(0x58,c.rawAbilityFlag);
         AbilitySlots slots;slots.capacity=v.u16(0x302);for(int aid:c.abilities) addAbilitySlot(slots,aid,tables.initial.passives);
         for(unsigned j=0;j<6;++j) v.put16(0x304+2*j,slots.cells[j]);
         v.put16(0xb6,c.rawAppearance[0]);for(unsigned j=1;j<5;++j) v.put8(0xb7+j,c.rawAppearance[j]);v.put32(0xbc,c.rawAppearance[5]);v.put32(0xac,0);

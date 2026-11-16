@@ -31,7 +31,7 @@ void loadMember(MemberStatusImage& member,int id,const Node& record){
     for(unsigned i=0;i<innate.size();++i)m.put16(0x2f6+2*i,int(innate[i].number()));
     const auto& bits=record.at("personal").string();
     for(unsigned i=0;i<16;++i)m.put8(0x9c+i,std::stoi(bits.substr(2*i,2),nullptr,16));
-    for(unsigned i=0;i<5;++i)m.put16(0x4e+2*i,int(record.at("gear").at(i).number()));
+    for(unsigned i=0;i<5;++i)m.put16(0x4e +2*i,int(record.at("gear").at(i).number()));
 }
 void checkSlots(const AbilitySlots& slots,const Node& record){
     check(int(slots.capacity)==number(record,"capacity"),"Capacity");
