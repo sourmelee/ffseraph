@@ -953,31 +953,77 @@ void actorScriptPosition() {
     }
 }
 void sceneScriptCast() {
+    // Drake's scripted Esuna shape (bank 0, PC 9747): 6E 03 flag p3 ind power:be16 magic:be16.
     const auto bytes=script({0x6e,3,0,0,0,0,75,0,70,0xff});
     BattleScriptVisualServices visuals;visuals.sceneCast=true;visuals.castPayloads=true;
-    for(unsigned bank:{0U,1U}){
-        BattleState b;auto caster=b.actor(5);caster.put8(0,1);caster.put32(4,5);caster.put32(0x14,1);caster.put32(0x38,17);
+    const auto arrange=[](BattleState& b,BattlePersistentState& game){
+        auto caster=b.actor(5);caster.put8(0,1);caster.put32(4,5);caster.put32(0x14,1);caster.put32(0x38,17);
         auto target=b.actor(0);target.put8(0,1);target.put32(4,0);target.put32(0x30,19);target.put32(0xb4,4);
         b.view().put32(0x81c0,UINT32_MAX);b.view().put32(0x7f08,1);b.view().put64(0x7f10,battleActorHandle(0));
-        BattlePersistentState game;game.magic[70].view().put16(0x40,4);game.random.inject({11,13,17,19});
+        game.magic[70].view().put16(0x40,4);game.random.inject({11,13,17,19});
+    };
+    for(unsigned bank:{0U,1U}){
+        BattleState b;BattlePersistentState game;arrange(b,game);
         require(startNativeBattleScript(b,bytes,bank,5,4,0),"Scripted scene cast did not start");
         auto expected=b;auto expectedGame=game;
         BattleScriptRuntimeWork work;
         if(bank==0){
             applyBattleScriptMagicAttack(expected,expectedGame,5,70,75,true);
-            require(!execNativeBattleScript(work,b,bytes,game,5,{}, {}, {},visuals)&&work.completedFrames==1&&
+            std::vector<unsigned> atbResets;
+            const auto resetATB=[&](unsigned slot){atbResets.push_back(slot);};
+            require(!execNativeBattleScript(work,b,bytes,game,5,{}, {},resetATB,visuals)&&work.completedFrames==1&&
                 work.trace.front().next==37&&work.trace.front().completed,"Bank-0 ATK_CAST executes and consumes nine bytes");
+            // The following END_ACTION pops the frame and resets the owner's ATB (mode 4).
             expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,255);
-            require(b.words==expected.words&&game.random.used()==expectedGame.random.used()&&caster.i32(0x38)==17,
+            require(b.words==expected.words&&game.random.used()==expectedGame.random.used()&&b.actor(5).i32(0x38)==17,
                 "Bank-0 ATK_CAST uses the same resolver and leaves MP unchanged");
+            require(atbResets==std::vector<unsigned>{5},"Mode-4 END_ACTION resets only the owner's ATB");
         }else{
             const auto stop=unsupported([&]{execNativeBattleScript(work,b,bytes,game,5,{}, {}, {},visuals);});
             require(stop.find("Opcode 110 has not been reconstructed")!=std::string::npos&&!game.random.used(),
                 "Bank-0 cast support leaves bank-1 admission unchanged");
         }
     }
+    {   // Without the service the archived boundary is unchanged: no write, no RNG draw.
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,bytes,0,5,4,0),"Archived scene cast did not start");
+        BattleScriptRuntimeWork work;
+        require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5);})==
+            "Native BattleScriptExec retained pc=28 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed"&&
+            !game.random.used()&&b.actor(0).i32(0x30)==19&&b.actor(0).u32(0xb4)==4&&b.actor(0).u32(0xbc)==0&&
+            b.actor(5).i32(0x46c)==0&&b.actor(5).i32(0xa8)==0,"Archived bank-0 ATK_CAST boundary");
+    }
+    {   // Original guard: magic <= 0 casts nothing but still consumes the nine-byte instruction.
+        const auto none=script({0x6e,3,0,0,0,0,75,0,0,0x02,1,0xff});
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,none,0,5,4,0),"Empty scene cast did not start");
+        BattleScriptRuntimeWork work;
+        require(execNativeBattleScript(work,b,none,game,5,{}, {}, {},visuals)&&work.trace.front().next==37&&
+            !game.random.used()&&b.actor(0).i32(0x30)==19&&b.actor(0).u32(0xb4)==4&&b.actor(5).i32(0x46c)==0,
+            "ATK_CAST with magic 0 leaves the caster, targets and RNG untouched");
+    }
+    {   // A payload family no native owner holds stays an explicit stop.
+        BattleState b;BattlePersistentState game;arrange(b,game);game.magic[70].view().put16(0x22,7);
+        require(startNativeBattleScript(b,bytes,0,5,4,0),"Unowned scene cast did not start");
+        BattleScriptRuntimeWork work;
+        require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5,{}, {}, {},visuals);})
+            .find("Script ATTACK magic requires its native damage payload owner")!=std::string::npos&&!game.random.used(),
+            "Unowned bank-0 payload family is not approximated");
+    }
+    {   // Sibling ATTACK sub-operations are not admitted by the cast service.
+        const auto physical=script({0x6e,0,0,0,0,0,150,0,0,0,1,0xff});
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,physical,0,5,4,0),"Scene physical did not start");
+        BattleScriptRuntimeWork work;
+        require(unsupported([&]{execNativeBattleScript(work,b,physical,game,5,{}, {}, {},visuals);})
+            .find("Battle script ATTACK sub-operation requires its native owner")!=std::string::npos&&!game.random.used(),
+            "Bank-0 cast service leaves ATK_PHYSICAL explicit");
+    }
     require(battleScriptSceneCastLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=9747 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed: formation 50 from Map 405"),
         "Archived missing scene-cast owner is recognized");
+    require(!battleScriptSceneCastLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=9766 opcode=61 owner=5 selected=5: Opcode 61 has not been reconstructed: formation 50 from Map 405")&&
+        !battleScriptSceneCastLegacyBoundary("Native BattleScriptExec retained pc=9747 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed"),
+        "Other stops are not mistaken for the archived scene-cast boundary");
 }
 }
 int main(int argc,char** argv) {

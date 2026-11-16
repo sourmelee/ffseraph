@@ -61,7 +61,7 @@
   },
   "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
   "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
-  "exporter_sha256": "8fd43d236ee90935024ace23afea544c71c5d74418c40cb0045f62953b5bc03e",
+  "exporter_sha256": "2634f1b550741266714e1d39c43f3d94b5784d15fc73133ccce9e4c259156470",
   "fixture_sha256": "93a2c45d2a970378801240bb16fccabdd8f4724e2579ea002c3b6a5e7ff9b623",
   "scope": "BattleClass::SetActionMagicAttack on synthetic original-layout actors with the retail magic record of every ATK_CAST payload used by player action scripts: whole battle image, RNG draws and ordered animation requests.",
   "seams": [

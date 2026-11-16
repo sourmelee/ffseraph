@@ -1,5 +1,15 @@
 # FFSeraph next-session handoff
 
+## Bank-0 scripted casts in 0.1.246
+
+Drake (Formation 50) passes the scripted Esuna at PC 9747, the damage
+and apply phases and bottom message 147 on both asset sets. The new
+stop is `JOIN_PARTY` for Barbara (PC 9766, opcode `0x3d`) at frame
+396168. Resume from the copied Map 405 entry in `build/scenario2-244`.
+This milestone was built and run with g++ on Linux only; the Windows
+build and full CTest set have not been run on it yet.
+See [the cast verification](reports/drake-scene-cast-milestone-246.md).
+
 ## Scripted party revival in 0.1.245
 
 Scenario 2 advances through Cave to Deist Maps 400–405 to Drake

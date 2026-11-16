@@ -201,6 +201,21 @@ the selected actor's script words `+0x270 + 4k`, k < 16 (the next field,
 `+0x2b0`, is the command count); HIGH for the mapping (FFOracle value-bank
 table), the k < 16 bound is this engine's own guard.
 
+## Bank-0 ATK_CAST (0.1.246)
+
+Monster AI and formation scripts (bank 0) cast through the same
+`applyBattleScriptMagicAttack` resolver as bank-1 action scripts
+(`BattleScriptVisualServices::sceneCast`). The decoder is unchanged: nine
+bytes, nothing when the selected slot is not an actor or the magic id is not
+positive, no MP payment. Retail has 73 bank-0 sites over 15 payload records
+(16, 20, 22, 34, 35, 39, 44, 72, 342, 386, 388, 410, 426, 436, 474).
+`tests/fixtures/script_payload_bank0_arm.txt` holds 630 original
+`SetActionMagicAttack` runs over those records and all match (HIGH;
+`tools/export_script_payload_arm.py --bank0`). The other ATTACK
+sub-operations stay explicit in bank 0 unless their own service is bound.
+A replay archived at the old "Opcode 110" stop keeps that stop
+(`battleScriptSceneCastLegacyBoundary`).
+
 ## SHOW / HIDE and EVENT_START (0.1.212)
 
 `0xdc` / `0xdd` (one selector byte) set or clear the scene object's draw byte
