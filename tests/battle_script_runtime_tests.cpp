@@ -1,3 +1,4 @@
+#include "battle_script_revival.h"
 #include "battle_script_runtime.h"
 #include "battle_action_exec.h"
 #include "battle_equipment.h"
@@ -1158,6 +1159,39 @@ void joinPartyScript() {
         !battleScriptJoinLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=9747 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed: formation 50 from Map 405"),
         "Archived JOIN_PARTY stop is recognized");
 }
+void sceneAttackModifiers() {
+    // Formation 93 (Map 1012, bank 0 script 101, PC 13533): 71 element race status:be16, then
+    // ACTION by the owner. The service is the bank-1 owner (setBattleScriptAttackModifiers).
+    const auto bytes=script({0x71,0,0,0,3,0xff});
+    const auto arrange=[](BattleState& b,BattlePersistentState&){
+        auto owner=b.actor(5);owner.put8(0,1);owner.put32(4,5);owner.put32(0x10,95);owner.put32(0x14,1);
+        owner.put32(0x2c,9200);owner.put32(0x30,9200);owner.put32(0xac,7);owner.put32(0xb0,9);
+        b.view().put32(0x81c0,UINT32_MAX);
+    };
+    BattleScriptVisualServices visuals;visuals.sceneModifiers=true;
+    {
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,bytes,0,5,4,0),"Scene modifiers did not start");
+        auto expected=b;setBattleScriptAttackModifiers(expected,5,0,0,3);
+        BattleScriptRuntimeWork work;
+        require(!execNativeBattleScript(work,b,bytes,game,5,{}, {}, [](unsigned){},visuals)&&work.trace.front().next==33&&work.trace.front().completed,
+            "Bank-0 ATTACK_MODS executes and consumes five bytes");
+        expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,255);
+        require(b.actor(5).u32(0xac)==0&&b.actor(5).u32(0xb0)==0&&b.view().u32(0x81c8)==3&&b.words==expected.words,
+            "Bank-0 ATTACK_MODS writes the owner's element, race and status modifiers");
+    }
+    {   // Without the service the archived stop text is kept and nothing is written.
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,bytes,0,5,4,0),"Archived scene modifiers did not start");
+        BattleScriptRuntimeWork work;
+        require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5);})==
+            "Native BattleScriptExec retained pc=28 opcode=113 owner=5 selected=5: Opcode 113 has not been reconstructed"&&
+            b.actor(5).u32(0xac)==7&&b.view().u32(0x81c8)==0,"Archived bank-0 ATTACK_MODS boundary");
+    }
+    require(battleScriptSceneModifierLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=13533 opcode=113 owner=5 selected=5: Opcode 113 has not been reconstructed: formation 93 from Map 1012")&&
+        !battleScriptSceneModifierLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=13533 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed: formation 93 from Map 1012"),
+        "Scene modifier legacy boundary predicate");
+}
 int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
@@ -1172,7 +1206,8 @@ int main(int argc,char** argv) {
         sceneScriptCast();
         joinPartyScript();
         scenePhysicalAttack();
-        std::cout<<"29 grouped battle-script contracts, 0 failures\n";
+        sceneAttackModifiers();
+        std::cout<<"30 grouped battle-script contracts, 0 failures\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

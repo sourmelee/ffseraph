@@ -14,6 +14,11 @@ inline bool battleScriptSceneCastLegacyBoundary(const std::string& reason) {
     return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
         reason.find(" opcode=110 ")!=std::string::npos&&reason.find(": Opcode 110 has not been reconstructed: formation ")!=std::string::npos;
 }
+// Archived stops at ATTACK_MODS (0x71) in a bank-0 frame, owned from 0.1.249.
+inline bool battleScriptSceneModifierLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=113 ")!=std::string::npos&&reason.find(": Opcode 113 has not been reconstructed: formation ")!=std::string::npos;
+}
 // Archived stops at ATTACK sub-operations 1 / 2 (ATK_MAGIC), owned from 0.1.208.
 inline bool battleScriptNormalMagicLegacyBoundary(const std::string& reason) {
     return reason.find(": Battle script ATTACK sub-operation requires its native owner: formation ")!=std::string::npos;
@@ -169,6 +174,7 @@ struct BattleScriptVisualServices {
     // ATK_PHYSICAL (sub-op 0) in bank-0 scripts; false retains the archived
     // "ATTACK sub-operation requires its native owner" boundary.
     bool scenePhysical=false;
+    bool sceneModifiers=false; // ATTACK_MODS / ATTACK_MODS_CLEAR (0x71 / 0x72) in bank-0 scripts.
     BattleScriptJoinServices join; // JOIN_PARTY; unset retains the archived opcode-61 boundary.
     bool genericTargets=false; // Explicit contract owner; false retains the archived adapter.
     std::function<std::optional<unsigned>()> cursorEnemyTarget;

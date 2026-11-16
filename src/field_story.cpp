@@ -1661,6 +1661,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.sceneCast=!battleScriptSceneCastLegacyBoundary(legacyBoundaryValidation_);
                         visuals.normalMagic=!battleScriptNormalMagicLegacyBoundary(legacyBoundaryValidation_);
                         visuals.scenePhysical=visuals.normalMagic; // Same archived stop text.
+                        visuals.sceneModifiers=!battleScriptSceneModifierLegacyBoundary(legacyBoundaryValidation_);
                         visuals.actorVariables=!battleScriptActorVariableLegacyBoundary(legacyBoundaryValidation_);
                         visuals.bottomMessageWait=!battleScriptBottomWaitLegacyBoundary(legacyBoundaryValidation_);
                         if(!battleScriptBottomMessageLegacyBoundary(legacyBoundaryValidation_)) {

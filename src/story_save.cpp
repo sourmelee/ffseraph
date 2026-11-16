@@ -672,7 +672,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
             "Legacy scripted magic attack boundary has no failed tick");
         legacyInputBoundary_=true;
     }
-    if(versionUpgrade_ && (battleScriptCastLegacyBoundary(checkpoint_.boundary)||battleScriptSceneCastLegacyBoundary(checkpoint_.boundary))) {
+    if(versionUpgrade_ && (battleScriptCastLegacyBoundary(checkpoint_.boundary)||battleScriptSceneCastLegacyBoundary(checkpoint_.boundary)||battleScriptSceneModifierLegacyBoundary(checkpoint_.boundary))) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy scripted cast payload boundary has no failed tick");
         legacyInputBoundary_=true;

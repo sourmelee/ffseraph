@@ -496,6 +496,10 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             work.state.scriptPhysicalAttack=[&b,&persistent](int k,int power,unsigned element,unsigned race,int status,bool heal){
                 applyBattleScriptPhysicalAttack(b,persistent,k,power,element,race,status,heal);
             };
+        if(visuals.sceneModifiers&&v.u32(at)==0&&!work.state.attackModifiers) {
+            work.state.attackModifiers=[&b](int k,unsigned element,unsigned race,int status){setBattleScriptAttackModifiers(b,k,element,race,status);};
+            work.state.clearAttackModifiers=[&b](int k){clearBattleScriptAttackModifiers(b,k);};
+        }
         if(visuals.join&&v.u32(at)==0)
             work.state.joinParty=[&b,&work,partySlots,&join=visuals.join,&initATBWait](unsigned character){
                 if(!joinBattleScriptParty(b,partySlots,character,join,initATBWait))return;
