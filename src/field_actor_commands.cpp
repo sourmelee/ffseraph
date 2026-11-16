@@ -192,8 +192,8 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
             // The original table marks frequency, speed, and opacity as action-0 properties.
             if(retainLegacyFrequencyWaits&&cmd>=0x20&&cmd<=0x24){legacyFrequencyBoundaryEncountered=true;throw Unsupported("Jump continuation needs the next command's original action kind");}
             const bool property=cmd==0x31 || cmd==0x33 || (cmd>=0x20 && cmd<=0x2d) || (cmd>=0x80 && cmd<=0x8d);
-            const bool known=property || (cmd>=0 && cmd<=7) || cmd==0xc || cmd==0xd || (cmd>=16 && cmd<=19) || cmd==0x30 || cmd==0x32 ||
-                (cmd>=0x40 && cmd<=0x45) || cmd==0xb || cmd==0x90 || cmd==0x91;
+            // Every other command-table row has a nonzero action kind (walk, turn, jump, pose, ...).
+            const bool known=property || fieldJumpCommandRow(cmd);
             if(!known) throw Unsupported("Jump continuation needs the next command's original action kind");
             if(!property) {++a[A::commandIndex];continue;} // Original skips nonzero action rows while leaving jump4.
         }
@@ -209,7 +209,8 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
             const int cursor=a[A::commandIndex]+1;
             if(retainLegacyJumpBoundary&&(cursor>=a[A::commandCount]||(queue.at(cursor)!=0x31&&queue.at(cursor)!=0x33)))
                 throw Unsupported("Jump destination needs native moving/turning queue evaluation");
-            const auto destination=fieldJumpDestination(a,queue,cursor,map,chips,constants);
+            const auto& control=actors.at(controlSlot);
+            const auto destination=fieldJumpDestination(a,queue,cursor,map,chips,constants,cellOf(control));
             if(checkJump) {
                 auto collision=actors.collision(map,chips);
                 const auto slot=std::size_t(a[A::slot]);

@@ -38,6 +38,13 @@ if "--diagonal" in sys.argv:
     sys.argv.remove("--diagonal")
     queues = ([4, 2, 0x31, 0x11, 0x86], [5, 0x33], [6, 6, 0x31], [7, 3, 0xc, 0x31],
               [4, 5, 6, 7, 0x33], [7, 7, 7, 7, 7, 0x31])
+# --turns: turn rows 0x14..0x19, toward / away 0x1c / 0x1d and relative walks 8..0xa inside the
+# jump (CommandToMoveDir's running direction; the controlled actor is slot 0 at (0, 0)). The first
+# tail is the retail queue of Map 1000 event 27 block 90 (actor 1) after its 0x30.
+if "--turns" in sys.argv:
+    sys.argv.remove("--turns")
+    queues = ([0x19, 0x19, 0x31], [0x14, 0xa, 0x31], [0x15, 0x16, 0xa, 0xa, 0x33],
+              [8, 0x31], [0x1c, 0xa, 9, 0x31], [0x17, 0x18, 0xa, 0xd, 0xc, 0x31])
 rows, calls = [], 0
 for mode in (0, 1):
     for profile, tail in enumerate(queues):

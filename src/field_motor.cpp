@@ -53,7 +53,6 @@ FieldCell fieldActorDestination(const A& a,const FieldTileMap& map,const std::ar
         return fieldWalkDestination(map,chips,cell,unsigned(a[A::moveDirection]));
     motorLayer(map,a[A::layer]);
     if(a[A::action]==4) {
-        if(a.words[37])throw Unsupported("Vertical/turning actor jump destination not implemented");
         const auto x=std::int64_t(cell.x)+a.words[35],y=std::int64_t(cell.y)+a.words[36];
         if(x<0 || y<0 || x>=map.start.width || y>=map.start.height)
             throw Unsupported("Actor jump destination outside map");
@@ -69,7 +68,6 @@ bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMa
         throw Unsupported("Non-flat actor action not implemented");
     if(a[A::elapsed]<0 || a[A::elapsed]==std::numeric_limits<int>::max() || a[A::duration]<0)
         throw Unsupported("Actor motor clock outside supported range");
-    if(a[A::action]==4 && a.words[37]) throw Unsupported("Vertical/turning actor jump motor not implemented");
     A next=a;auto animation=controller;++next[A::elapsed];
     if(next[A::action]==2||next[A::action]==4) {
         const bool walking=next[A::action]==2;
@@ -97,6 +95,19 @@ bool fieldActorMotor(A& a,FieldActorAnimationState& controller,const FieldTileMa
         };
         next[A::z]=fieldCalculate(fieldCalculate(a[A::z],2,height(previous)),1,height(t));
         if(t==next[A::duration])next[A::z]=(next[A::z]>=0?next[A::z]:fieldCalculate(next[A::z],1,31))&~31;
+        // MoveCharaActionOfJump (libjniproxy_c.c 104525): the look turns in quarter steps as
+        // word 37 (turn total - 8) is spread over the duration.
+        const int d=next[A::duration];
+        const int now=d?int(std::int64_t(next.words[37])*t/d):0,before=d?int(std::int64_t(next.words[37])*previous/d):0;
+        if(now!=before) {
+            static constexpr int sides[4][2]{{2,3},{3,2},{1,0},{0,1}}; // DAT_001798c0
+            const int side=now!=0&&now>=0?1:0,old=next[A::look];int look=old;
+            for(int n=std::abs(now-before);n>0;--n) {
+                if(look<0||look>3)throw Unsupported("Jump turn requires a cardinal look");
+                look=sides[look][side];
+            }
+            if(!(next[A::flags]&0x100)) {next[A::look]=look;next[A::previousLook]=old;}
+        }
     }
     if(next[A::action]==7||next[A::action]==8) {
         // MoveCharaAction (libjniproxy.so_new.c:115950): one cell of height over the duration,
@@ -128,36 +139,88 @@ int fieldParabola(int amplitude,int tick,int duration) {
     const int line=fieldCalculate(fieldCalculate(amplitude,3,tick),3,4);
     return fieldCalculate(fieldCalculate(curved,1,line),4,duration);
 }
+namespace {
+// FieldClass command table (libjniproxy.so 0x418d40, 68 rows): command and the low 12 bits of its
+// word. Bits 0..3 are the action kind (2 walk, 4 jump, 7 / 8 altitude up / down, 1 turn); bits 4..11
+// select CommandToMoveDir's case.
+struct FieldCommandRow {int command,word;};
+constexpr FieldCommandRow fieldCommandRows[]{
+    {0x0,0x002},{0x1,0x012},{0x2,0x022},{0x3,0x032},{0x4,0x042},{0x5,0x052},{0x6,0x062},{0x7,0x072},
+    {0x8,0x102},{0x9,0x112},{0xa,0x122},{0xb,0x123},{0xc,0x127},{0xd,0x128},{0x10,0x001},{0x11,0x011},
+    {0x12,0x021},{0x13,0x031},{0x14,0x081},{0x15,0x091},{0x16,0x081},{0x17,0x091},{0x18,0x081},{0x19,0x091},
+    {0x1a,0x0e1},{0x1b,0x0f1},{0x1c,0x101},{0x1d,0x111},{0x20,0x120},{0x21,0x120},{0x22,0x120},{0x23,0x120},
+    {0x24,0x120},{0x25,0x120},{0x26,0x120},{0x27,0x120},{0x28,0x120},{0x29,0x120},{0x2a,0x120},{0x2b,0x120},
+    {0x2c,0x120},{0x2d,0x120},{0x30,0x124},{0x31,0x120},{0x32,0x124},{0x33,0x120},{0x40,0x005},{0x41,0x005},
+    {0x42,0x005},{0x43,0x005},{0x44,0x005},{0x45,0x126},{0x80,0x120},{0x81,0x120},{0x82,0x120},{0x83,0x120},
+    {0x84,0x120},{0x85,0x120},{0x86,0x120},{0x87,0x120},{0x88,0x120},{0x89,0x120},{0x8a,0x120},{0x8b,0x120},
+    {0x8c,0x120},{0x8d,0x120},{0x90,0x121},{0x91,0x129}};
+std::optional<int> fieldCommandWord(int command) {
+    for(const auto& row:fieldCommandRows)if(row.command==command)return row.word;
+    return std::nullopt;
+}
+// FieldClass::CommandToMoveDir(int, int, int, int) (libjniproxy_c.c 105716). `from` is the running
+// cell; toward / away read the controlled actor's cell (FieldClass+0x9a68 words 3 / 4).
+int fieldCommandToMoveDir(int direction,FieldCell from,int command,const std::optional<FieldCell>& player) {
+    if(direction<0||direction>7)throw Unsupported("Jump lookahead requires an original direction");
+    static constexpr int cardinal[8]{0,1,2,3,0,1,0,1};      // DAT_001797e0
+    static constexpr int sides[4][2]{{2,3},{3,2},{1,0},{0,1}}; // DAT_001798c0
+    const auto word=fieldCommandWord(command);if(!word)return 0; // No row: the default returns 0.
+    const int select=*word&0xff0,c=cardinal[direction];
+    switch(select) {
+    case 0x080:return sides[c][0];
+    case 0x090:return sides[c][1];
+    case 0x0a0:case 0x0b0:return c^1;
+    case 0x0c0:case 0x0d0:return c;
+    case 0x0e0:case 0x0f0:
+        // Cases 6 / 7 draw GameClass::Rand, and the original repeats this lookahead outside the jump start.
+        throw Unsupported("Jump destination needs native moving/turning queue evaluation");
+    case 0x100:case 0x110: {
+        if(!player)throw Unsupported("Jump lookahead toward / away needs the controlled actor");
+        const int toward=int(fieldDirectionToward(from,*player));
+        return select==0x110?toward^1:toward;
+    }
+    case 0x120:return direction;
+    default:return select>>4; // Rows below 0x80: absolute direction.
+    }
+}
+}
 FieldJumpDestination fieldJumpDestination(const A& a,const std::array<std::int32_t,32>& queue,int cursor,
-    const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,const Bytes& constants) {
+    const FieldTileMap& map,const std::array<std::vector<FieldChip>,2>& chips,const Bytes& constants,
+    const std::optional<FieldCell>& player) {
+    // FieldClass::GetAfterPositionOfJump (libjniproxy_c.c 106081): every row passes through
+    // CommandToMoveDir with the running direction (from the actor's move direction); walk rows
+    // step in it, altitude rows clamp, the turn total is not part of the cell.
     if(cursor<0 || cursor>a[A::commandCount] || a[A::commandCount]>32)
         throw Unsupported("Jump destination needs native moving/turning queue evaluation");
     motorLayer(map,a[A::layer]);
     FieldCell destination{a[A::layer],a[A::x],a[A::y]};
     const int startAltitude=(a[A::z]/32)&15; // GetAfterPosition unpacks the saved origin's Z nibble.
-    int altitude=startAltitude;
+    int altitude=startAltitude,direction=a[A::moveDirection],turn=8;
     for(int i=cursor;i<a[A::commandCount];++i){
-        const auto next=queue.at(std::size_t(i));if(next==0x31 || next==0x33)break;
-        // Walk rows 0..7 carry their own direction (command table 0x418d40, bits 4..11);
-        // 4..7 are the diagonals of s_MoveDirToMoves, which fieldWalkOffset mirrors.
-        if(next>=0&&next<=7) {
-            destination=stepCell(map,destination,unsigned(next));
+        const auto next=queue.at(std::size_t(i));if((std::uint32_t(next)&~2U)==0x31)break;
+        direction=fieldCommandToMoveDir(direction,destination,next,player);
+        // GetCommandTurnCount (DAT_00418f7c): 0x14..0x19 add -1, 1, -2, 2, -4, 4; the total stays in 0..16.
+        static constexpr int turns[6]{-1,1,-2,2,-4,4};
+        turn=std::min(std::max((next>=0x14&&next<=0x19?turns[next-0x14]:0)+turn,0),16);
+        const auto word=fieldCommandWord(next);if(!word)continue;
+        const int kind=*word&15;
+        if(kind==2) {
+            destination=stepCell(map,destination,unsigned(direction));
             terrainLayer(map,chips,destination,false);
-        }else if(next==0xc) {
+        }else if(kind==7) {
             altitude=std::min(altitude+1,int(constants.u8(0x5b))-1);
-        }else if(next==0xd) {
+        }else if(kind==8) {
             altitude=std::max(altitude-1,0);
-        }else if((next>=8 && next<=0xa) || (next>=0x14 && next<=0x1d))
-            // Toward / away / forward walks and the turn rows need CommandToMoveDir's running direction.
-            throw Unsupported("Jump destination needs native moving/turning queue evaluation");
+        }
     }
-    return {destination,(altitude&15)-startAltitude};
+    return {destination,(altitude&15)-startAltitude,turn};
 }
+bool fieldJumpCommandRow(int command) {return fieldCommandWord(command).has_value();}
 void fieldActorJumpCommand(A& a,FieldActorAnimationState& clock,int cmd,FieldJumpDestination destination,const Bytes& c,const Bytes& types) {
     if(cmd!=0x30 && cmd!=0x32) throw Unsupported("Unknown jump start command");
     A next=a;auto animation=clock;fieldActorKeyboardCommand(next,animation,0x90,c,types);
     next[A::action]=4;next[A::duration]=fieldWalkDuration(c,next[A::speed]);
-    next.words[8]=destination.altitudeDelta;next.words[37]=0;
+    next.words[8]=destination.altitudeDelta;next.words[37]=(destination.turn&15)-8; // CompressToTurnCount - 8.
     next.words[35]=destination.cell.x-a[A::x];next.words[36]=destination.cell.y-a[A::y];
     next.words[9]=cmd==0x32?0:c.u8(0x5a);
     a=next;clock=animation;

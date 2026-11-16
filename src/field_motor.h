@@ -23,10 +23,15 @@ int fieldParabola(int amplitude,int tick,int duration);
 struct FieldJumpDestination {
     FieldCell cell;
     int altitudeDelta=0; // 32-pixel cells, independent of the terrain layer.
+    int turn=8; // GetAfterPositionOfJump's turn total, 0..16; the jump stores (turn & 15) - 8.
 };
-// Cardinal, diagonal and altitude lookahead through 0x31/0x33 or queue end.
+// Rows of the original command table (CommandToAction finds them).
+bool fieldJumpCommandRow(int command);
+// GetAfterPositionOfJump: walk, turn and altitude lookahead through 0x31/0x33 or queue end. `player`
+// is the controlled actor's cell for toward / away rows; random turns stay explicit.
 FieldJumpDestination fieldJumpDestination(const FieldActor&,const std::array<std::int32_t,32>&,int cursor,
-    const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,const Bytes& constants);
+    const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,const Bytes& constants,
+    const std::optional<FieldCell>& player=std::nullopt);
 void fieldActorJumpCommand(FieldActor&,FieldActorAnimationState&,int command,FieldJumpDestination destination,
     const Bytes&,const Bytes& animationTypes);
 // Queue commands 0x0c / 0x0d: rise / descend one cell of height (actions 7 / 8).
