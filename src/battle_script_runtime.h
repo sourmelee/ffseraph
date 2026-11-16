@@ -10,6 +10,10 @@ inline constexpr const char* battleScriptOtherValueLegacyReason=": BSC_SetValue 
 inline bool battleScriptCastLegacyBoundary(const std::string& reason) {
     return reason.find(": Script ATTACK magic requires its native damage payload owner: formation ")!=std::string::npos;
 }
+inline bool battleScriptSceneCastLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=110 ")!=std::string::npos&&reason.find(": Opcode 110 has not been reconstructed: formation ")!=std::string::npos;
+}
 // Archived stops at ATTACK sub-operations 1 / 2 (ATK_MAGIC), owned from 0.1.208.
 inline bool battleScriptNormalMagicLegacyBoundary(const std::string& reason) {
     return reason.find(": Battle script ATTACK sub-operation requires its native owner: formation ")!=std::string::npos;
@@ -141,6 +145,7 @@ struct BattleScriptVisualServices {
     bool actorVariables=false; // Value bank 1; false retains the archived value-bank boundaries.
     bool normalMagic=false; // ATTACK sub-ops 1 / 2; false retains the archived sub-operation boundary.
     bool castPayloads=false; // ATK_CAST payloads from every owned spell family; false retains the archived HP-only boundary.
+    bool sceneCast=false; // ATK_CAST in bank-0 AI and encounter scripts.
     bool genericTargets=false; // Explicit contract owner; false retains the archived adapter.
     std::function<std::optional<unsigned>()> cursorEnemyTarget;
     int dragoonJump=0; // Exact ordinary Jump takeoff822 and landing823 frames.

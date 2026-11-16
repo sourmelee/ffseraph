@@ -1611,6 +1611,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         if(!battleScriptDeathEndLegacyBoundary(legacyBoundaryValidation_))
                             visuals.finishScriptedDeath=[this](unsigned slot){killBattleActor(slot,false);};
                         visuals.castPayloads=!battleScriptCastLegacyBoundary(legacyBoundaryValidation_);
+                        visuals.sceneCast=!battleScriptSceneCastLegacyBoundary(legacyBoundaryValidation_);
                         visuals.normalMagic=!battleScriptNormalMagicLegacyBoundary(legacyBoundaryValidation_);
                         visuals.actorVariables=!battleScriptActorVariableLegacyBoundary(legacyBoundaryValidation_);
                         visuals.bottomMessageWait=!battleScriptBottomWaitLegacyBoundary(legacyBoundaryValidation_);

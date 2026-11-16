@@ -5,6 +5,7 @@
 #include "battle_main.h"
 #include "battle_message.h"
 #include "battle_scheduler_start.h"
+#include "battle_spells.h"
 #include "field_runtime.h"
 #include <algorithm>
 #include <iostream>
@@ -951,6 +952,33 @@ void actorScriptPosition() {
             "SET_POS advances six bytes without yielding or drawing RNG");
     }
 }
+void sceneScriptCast() {
+    const auto bytes=script({0x6e,3,0,0,0,0,75,0,70,0xff});
+    BattleScriptVisualServices visuals;visuals.sceneCast=true;visuals.castPayloads=true;
+    for(unsigned bank:{0U,1U}){
+        BattleState b;auto caster=b.actor(5);caster.put8(0,1);caster.put32(4,5);caster.put32(0x14,1);caster.put32(0x38,17);
+        auto target=b.actor(0);target.put8(0,1);target.put32(4,0);target.put32(0x30,19);target.put32(0xb4,4);
+        b.view().put32(0x81c0,UINT32_MAX);b.view().put32(0x7f08,1);b.view().put64(0x7f10,battleActorHandle(0));
+        BattlePersistentState game;game.magic[70].view().put16(0x40,4);game.random.inject({11,13,17,19});
+        require(startNativeBattleScript(b,bytes,bank,5,4,0),"Scripted scene cast did not start");
+        auto expected=b;auto expectedGame=game;
+        BattleScriptRuntimeWork work;
+        if(bank==0){
+            applyBattleScriptMagicAttack(expected,expectedGame,5,70,75,true);
+            require(!execNativeBattleScript(work,b,bytes,game,5,{}, {}, {},visuals)&&work.completedFrames==1&&
+                work.trace.front().next==37&&work.trace.front().completed,"Bank-0 ATK_CAST executes and consumes nine bytes");
+            expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,255);
+            require(b.words==expected.words&&game.random.used()==expectedGame.random.used()&&caster.i32(0x38)==17,
+                "Bank-0 ATK_CAST uses the same resolver and leaves MP unchanged");
+        }else{
+            const auto stop=unsupported([&]{execNativeBattleScript(work,b,bytes,game,5,{}, {}, {},visuals);});
+            require(stop.find("Opcode 110 has not been reconstructed")!=std::string::npos&&!game.random.used(),
+                "Bank-0 cast support leaves bank-1 admission unchanged");
+        }
+    }
+    require(battleScriptSceneCastLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=9747 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed: formation 50 from Map 405"),
+        "Archived missing scene-cast owner is recognized");
+}
 }
 int main(int argc,char** argv) {
     try {
@@ -963,7 +991,8 @@ int main(int argc,char** argv) {
         enemyScriptShake();
         enemyScriptModel();
         actorScriptPosition();
-        std::cout<<"26 grouped battle-script contracts, 0 failures\n";
+        sceneScriptCast();
+        std::cout<<"27 grouped battle-script contracts, 0 failures\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

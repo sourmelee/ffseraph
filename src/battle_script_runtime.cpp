@@ -454,6 +454,10 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             if(visuals.boostJump!=162&&visuals.dragoonJump!=822)work.state.scriptDamagePhase=[&b]{requestBattleScriptDamagePhase(b);};
             if(!visuals.boostJump&&!visuals.dragoonJump)work.state.scriptApplyPhase=[&b]{requestBattleScriptApplyPhase(b);};
         }
+        if(visuals.sceneCast&&v.u32(at)==0&&!work.state.scriptMagicAttack)
+            work.state.scriptMagicAttack=[&b,&persistent,families=visuals.castPayloads](int k,int id,int power){
+                applyBattleScriptMagicAttack(b,persistent,unsigned(k),id,power,families);
+            };
         if(visuals.steal) {
             work.state.actorParameterRead=[&b,&persistent,base=std::move(work.state.actorParameterRead)](int slot,std::uint32_t key) {
                 const auto value=stealActorParameter(b,persistent,slot,key);
