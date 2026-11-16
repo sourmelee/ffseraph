@@ -28,7 +28,7 @@ void replay(const std::string& line,const Bytes& constants,const Bytes& types){
 }
 void guards(const Bytes& c,const Bytes& types){
  World w(c,types);auto& a=w.actors.at(7);a=initialFieldActor(c,7);a[A::id]=8;a[A::flags]=0x4c03;a[A::x]=a[A::y]=4;a[A::pixelX]=a[A::pixelY]=144;a[A::state]=2;a[A::speed]=a[A::normalSpeed]=a[A::baseSpeed]=2;a[A::baseFrequency]=4;
- for(int value:{4,0x14,0x19,0x1a,0x1b,0x1c,0x1d}){const auto before=a.words;const auto queue=w.actors.commands(7);bool refused=false;try{w.commands.start(8,5,4,3,{0x30,value,0x31});}catch(const Unsupported&){refused=true;}check(refused&&a.words==before&&w.actors.commands(7)==queue,"Diagonal/turn/random/relative provider must retain its boundary before committing owners");}
+ for(int value:{8,9,0xa,0x14,0x19,0x1a,0x1b,0x1c,0x1d}){const auto before=a.words;const auto queue=w.actors.commands(7);bool refused=false;try{w.commands.start(8,5,4,3,{0x30,value,0x31});}catch(const Unsupported&){refused=true;}check(refused&&a.words==before&&w.actors.commands(7)==queue,"Turn/random/relative provider must retain its boundary before committing owners");}
  w.commands.retainLegacyJumpBoundary=true;
  const std::array<std::vector<std::int32_t>,2> legacyQueues{{{0x30,0x30},{0x32,0xd,0xd,0x33}}};
  for(const auto& q:legacyQueues){
@@ -50,8 +50,9 @@ void fixture(const char* path,const char* schema,unsigned expected,bool checkGua
 }
 }
 int main(int argc,char** argv){try{
- check(argc==2||argc==3,"Expected original queued-jump fixtures");
+ check(argc>=2&&argc<=4,"Expected original queued-jump fixtures");
  fixture(argv[1],"SERAPH_QUEUED_JUMPS_ARM_V1",512,true);
- if(argc==3)fixture(argv[2],"SERAPH_ALTITUDE_JUMPS_ARM_V1",48,false);
- std::cout<<(argc==3?560:512)<<" complete original jump profiles, owner release, RNG and triggers match\n";return 0;
+ if(argc==4)fixture(argv[3],"SERAPH_ALTITUDE_JUMPS_ARM_V1",48,false); // In-jump diagonal walk rows 4..7.
+ if(argc>=3)fixture(argv[2],"SERAPH_ALTITUDE_JUMPS_ARM_V1",48,false);
+ std::cout<<512+48*(argc-2)<<" complete original jump profiles, owner release, RNG and triggers match\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

@@ -24,7 +24,7 @@ struct FieldJumpDestination {
     FieldCell cell;
     int altitudeDelta=0; // 32-pixel cells, independent of the terrain layer.
 };
-// Cardinal and altitude lookahead through 0x31/0x33 or queue end.
+// Cardinal, diagonal and altitude lookahead through 0x31/0x33 or queue end.
 FieldJumpDestination fieldJumpDestination(const FieldActor&,const std::array<std::int32_t,32>&,int cursor,
     const FieldTileMap&,const std::array<std::vector<FieldChip>,2>&,const Bytes& constants);
 void fieldActorJumpCommand(FieldActor&,FieldActorAnimationState&,int command,FieldJumpDestination destination,

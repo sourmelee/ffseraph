@@ -138,14 +138,17 @@ FieldJumpDestination fieldJumpDestination(const A& a,const std::array<std::int32
     int altitude=startAltitude;
     for(int i=cursor;i<a[A::commandCount];++i){
         const auto next=queue.at(std::size_t(i));if(next==0x31 || next==0x33)break;
-        if(next>=0&&next<=3) {
+        // Walk rows 0..7 carry their own direction (command table 0x418d40, bits 4..11);
+        // 4..7 are the diagonals of s_MoveDirToMoves, which fieldWalkOffset mirrors.
+        if(next>=0&&next<=7) {
             destination=stepCell(map,destination,unsigned(next));
             terrainLayer(map,chips,destination,false);
         }else if(next==0xc) {
             altitude=std::min(altitude+1,int(constants.u8(0x5b))-1);
         }else if(next==0xd) {
             altitude=std::max(altitude-1,0);
-        }else if((next>=4 && next<=0xa) || (next>=0x14 && next<=0x1d))
+        }else if((next>=8 && next<=0xa) || (next>=0x14 && next<=0x1d))
+            // Toward / away / forward walks and the turn rows need CommandToMoveDir's running direction.
             throw Unsupported("Jump destination needs native moving/turning queue evaluation");
     }
     return {destination,(altitude&15)-startAltitude};

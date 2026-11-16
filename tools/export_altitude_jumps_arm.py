@@ -32,6 +32,12 @@ h.write(types, t)
 queues = ([0xc, 0xc, 0xc, 0x31], [0xd, 0xd, 2, 2, 0x33],
           [0xd, 0xd, 0xc, 0x31, 0xd], [0xc, 0xc, 0xd],
           [0xc, 0xd, 0xc, 0x33], [0xd, 0xc, 0x31, 0x30, 0xc, 0x31])
+# --diagonal: walk rows 4..7 inside the jump (s_MoveDirToMoves up-left, down-left, up-right,
+# down-right). The first tail is the retail queue of Map 405 event 7 (actor 6) after its 0x30.
+if "--diagonal" in sys.argv:
+    sys.argv.remove("--diagonal")
+    queues = ([4, 2, 0x31, 0x11, 0x86], [5, 0x33], [6, 6, 0x31], [7, 3, 0xc, 0x31],
+              [4, 5, 6, 7, 0x33], [7, 7, 7, 7, 7, 0x31])
 rows, calls = [], 0
 for mode in (0, 1):
     for profile, tail in enumerate(queues):

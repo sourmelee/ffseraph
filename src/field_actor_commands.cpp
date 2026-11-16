@@ -192,7 +192,7 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
             // The original table marks frequency, speed, and opacity as action-0 properties.
             if(retainLegacyFrequencyWaits&&cmd>=0x20&&cmd<=0x24){legacyFrequencyBoundaryEncountered=true;throw Unsupported("Jump continuation needs the next command's original action kind");}
             const bool property=cmd==0x31 || cmd==0x33 || (cmd>=0x20 && cmd<=0x2d) || (cmd>=0x80 && cmd<=0x8d);
-            const bool known=property || (cmd>=0 && cmd<=3) || cmd==0xc || cmd==0xd || (cmd>=16 && cmd<=19) || cmd==0x30 || cmd==0x32 ||
+            const bool known=property || (cmd>=0 && cmd<=7) || cmd==0xc || cmd==0xd || (cmd>=16 && cmd<=19) || cmd==0x30 || cmd==0x32 ||
                 (cmd>=0x40 && cmd<=0x45) || cmd==0xb || cmd==0x90 || cmd==0x91;
             if(!known) throw Unsupported("Jump continuation needs the next command's original action kind");
             if(!property) {++a[A::commandIndex];continue;} // Original skips nonzero action rows while leaving jump4.
