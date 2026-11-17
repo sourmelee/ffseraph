@@ -79,6 +79,8 @@ public:
     std::function<std::int32_t()> sceneEffectReference;
     // GetReferenceEtc type 4 index 5, GetPushScriptButtonID: the pushed script button's id or -1.
     std::function<std::int32_t()> scriptButtonReference;
+    // GetPassFlags(chara, layer, x, y, 0xf) for the actor in this slot (event reference type 4).
+    std::function<std::uint32_t(std::size_t,int,int,int)> passFlagsReference;
     std::function<std::int32_t()> saveSceneResultReference; // GetReferenceEtc(4,3): GameClass+0x4e100.
     std::function<std::uint32_t()> heldKeyReference;
     std::function<std::int32_t(const FieldBanks&,int)> eventActiveReference; // Borrow live event/actor/trigger owners; read this transaction's banks.

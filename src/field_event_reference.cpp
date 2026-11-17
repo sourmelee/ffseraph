@@ -33,6 +33,16 @@ std::int32_t fieldEventRecordReference(const std::vector<FieldEvent>& events,std
     if(index==5 || index==7)return events.at(r[0]).id();
     return std::int32_t(r[1]);
 }
+std::array<int,3> fieldPassFlagsQuery(int index,int x,int y,int layer,const std::array<int,16>& dirs) {
+    const auto step=std::uint32_t(index-3);
+    if(step<8)return {int(step>>2),word(std::uint32_t(x)+std::uint32_t(dirs[step&3])),word(std::uint32_t(y)+std::uint32_t(dirs[8+(step&3)]))};
+    const int chosen=index-1;
+    return {std::uint32_t(chosen)>1?layer:chosen,x,y};
+}
+std::int32_t fieldPassFlagsValue(std::uint32_t raw) {
+    const auto v=word(raw);const int shifted=(v<0?v+15:v)>>4;
+    return word(std::uint32_t(v&~shifted&0xf));
+}
 std::int32_t fieldEventReference(const FieldBanks& banks,int id,int type,int index,int controlId,
     const std::vector<FieldEvent>& events,const FieldActors* actors,const FieldTileMap* map,
     const FieldResources* resources,const FieldEventRecordQuery& record,unsigned* diagnostics) {
@@ -90,10 +100,13 @@ std::int32_t fieldEventReference(const FieldBanks& banks,int id,int type,int ind
         const auto& info=resources->characters()[image];return index==1?info.image:info.palette;
     }
     if(type==4) {
-        if(!actor())return bad();
-        // GetPassFlags also needs actor-pattern bounds, collision and wrap owners.
-        // Preserve this boundary until that complete collision slice is verified.
-        throw Unsupported("Field event reference requires owned actor/root state: target="+std::to_string(id)+" type="+std::to_string(type)+" index="+std::to_string(index));
+        // GetPassFlags(chara, layer, x, y, 0xf) (FFOracle events.md "Target 6", c:117339): index 1 / 2
+        // layer 0 / 1 at the chara; 3..10 one unwrapped step in direction (i-3)&3 on layer (i-3)>>2;
+        // else the chara's layer. Returned as v & ~(v >> 4) & 0xf, the shift of v + 15 when negative.
+        const auto* a=actor();if(!a)return bad();
+        if(!banks.passFlagsReference)throw Unsupported("Event pass-flag reference requires the live collision owner");
+        const auto q=fieldPassFlagsQuery(index,(*a)[FieldActor::x],(*a)[FieldActor::y],(*a)[FieldActor::layer]);
+        return fieldPassFlagsValue(banks.passFlagsReference(std::size_t(a-actors->slots().data()),q[0],q[1],q[2]));
     }
     return bad(); // Original diagnostic-only invalid type/index path.
 }

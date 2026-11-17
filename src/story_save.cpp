@@ -545,7 +545,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     if(versionUpgrade_ && checkpoint_.boundary=="Battle spell/category lists are not integrated") {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy spell boundary has no failed input");legacyInputBoundary_=true;
     }
-    if(versionUpgrade_ && checkpoint_.boundary.rfind("Field event reference requires owned actor/root state: target=",0)==0 && checkpoint_.boundary.find(" type=4 ")==std::string::npos) {
+    if(versionUpgrade_ && checkpoint_.boundary.rfind("Field event reference requires owned actor/root state: target=",0)==0) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy event query has no failed input");legacyInputBoundary_=true;
     }
     if(versionUpgrade_ && checkpoint_.boundary=="Live walking poison damage is not integrated") {

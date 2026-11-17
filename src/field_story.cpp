@@ -403,6 +403,20 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         if(!loop) throw Unsupported("Event-state query requires the current field loop");
         return loop->eventActiveState(read,id,scene.controlEventId);
     };
+    banks.passFlagsReference=[this](std::size_t slot,int layer,int x,int y)->std::uint32_t {
+        // GetPassFlags from an explicit cell: CheckMovePass per direction from (layer, x, y), the
+        // actor's own event rectangle bounding pattern-2 actors (decompile c:117339, MEDIUM).
+        if(!actors||slot>=actors->slots().size())throw Unsupported("Pass-flag reference requires its actor");
+        const auto& a=actors->slots()[slot];
+        std::optional<FieldActorRect> rectangle;
+        if(a[A::pattern]==2) {
+            if(a[A::eventIndex]<0 || std::size_t(a[A::eventIndex])>=local.size()) throw Unsupported("Pass-flag reference has no event-index rectangle");
+            const auto& h=local[std::size_t(a[A::eventIndex])].header;rectangle=FieldActorRect{h[2],h[3],h[4],h[5]};
+        }
+        auto snapshot=actors->collision(map,chipAttributes);snapshot.at(slot).cell={layer,x,y};
+        const auto events=[&](FieldCell cell){return fieldAppearingEventAt(local,snapshot,cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});};
+        return fieldActorPassFlags(map,a,{layer,x,y},15,rectangle,[&](unsigned d){return fieldMovePass(map,chipAttributes,snapshot,slot,0,d,events);});
+    };
     banks.eventReference=[this](const FieldBanks& read,int id,int type,int index) {
         if(!legacyBoundaryValidation_.empty() && legacyBoundaryValidation_.rfind("Field event reference requires owned actor/root state: target=",0)==0)
             throw Unsupported("Field event reference requires owned actor/root state: target="+std::to_string(id)+" type="+std::to_string(type)+" index="+std::to_string(index));
