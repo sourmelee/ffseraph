@@ -66,6 +66,13 @@ int main(int argc,char** argv) {
             require(storyCheckpointRuntimeSupported(name)==(archived||name==checkpointRuntime),"Checkpoint runtime range");
         }
         require(std::string(checkpointRuntime)=="0.1."+std::to_string(checkpointLastArchivedPatch+1),"The outgoing runtime is the last archived patch");
+        {   // Battle pointer rows: list*0x10000 + row*2 + pick; only lists 0..6 and rows below 640.
+            StoryJournal j;StoryInput p;p.kind=StoryInput::Kind::battlePointer;
+            for(int amount:{0,1,6*0x10000+639*2+1})(p.amount=amount,j.append(p));
+            for(int amount:{-1,7*0x10000,640*2}){bool rejected=false;p.amount=amount;try{j.append(p);}catch(const std::runtime_error&){rejected=true;}require(rejected,"Invalid battle pointer accepted");}
+            p.amount=2;p.text="X";bool rejected=false;try{j.append(p);}catch(const std::runtime_error&){rejected=true;}require(rejected,"Battle pointer carries no text");
+            require(j.inputs.size()==3,"Battle pointers are recorded one by one");
+        }
         for(const char* bad:{"","0.1.","0.1.097","0.1.99x","0.1.2 45","0.2.200","1.1.200","0.1.-97","0.1.200.1"," 0.1.200","0.1.0245"})
             require(!storyCheckpointRuntimeSupported(bad),"Malformed checkpoint runtime is rejected");
         const auto dir=std::filesystem::path(argv[2])/("checkpoint-tests-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));std::filesystem::create_directories(dir);

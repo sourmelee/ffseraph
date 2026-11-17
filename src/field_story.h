@@ -188,6 +188,11 @@ public:
     bool legacyFieldTeleport()const{return legacyFieldTeleport_;}
     bool legacyFieldTeleportEncountered()const{return legacyFieldTeleportEncountered_;}
     void useLegacyChapterGate(bool old){legacyChapterGate_=old;}
+    // A mouse row for the open battle menu, consumed by the next battle frame.
+    struct BattlePointer {int list=-1,row=-1;bool pick=false;};
+    void pointBattleMenu(int list,int row,bool pick);
+    bool battleMenuPointable()const;
+    const std::optional<BattlePointer>& pendingBattlePointer()const{return battlePointer_;}
     bool legacyChapterGate()const{return legacyChapterGate_;}
     bool legacyChapterGateEncountered()const{return legacyChapterGateEncountered_;}
     void useLegacyEffectAnchors(bool old){legacyEffectAnchors_=old;}
@@ -248,6 +253,7 @@ private:
     int drawGameRandom(int bound);
     std::uint32_t previousMessageKeys_=0;
     std::uint32_t previousBattleKeys_=0;
+    std::optional<BattlePointer> battlePointer_;
     bool legacyFieldTeleport_=false,legacyFieldTeleportEncountered_=false;
     bool legacyChapterGate_=false,legacyChapterGateEncountered_=false;
     bool saveSceneOpen_=false; // GameClass::StartSaveScene(0) until the host acknowledges.

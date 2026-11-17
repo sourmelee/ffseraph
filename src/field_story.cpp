@@ -548,7 +548,7 @@ void FieldStoryRuntime::enterBattleScene() {
             battleInit={};battleModels={};battleEnemies={};battleAppearance={};battleEnemyRowsChecked=false;
             battleStartATB={};battleInitTail={};battleEnd={};battleSceneEnd={};battleFade={};battleMain={};
             battleEffects={};battleSchedulerStart={};battleSchedulerMain={};battleScriptRuntime=BattleScriptRuntimeWork{};
-            battleSceneActorPrefixApplied=false;previousBattleKeys_=0;
+            battleSceneActorPrefixApplied=false;previousBattleKeys_=0;battlePointer_.reset();
             record("BattleScene.nextLifecycle");
         }
         if(!battleSceneActorPrefixApplied) {
@@ -1028,6 +1028,16 @@ bool FieldStoryRuntime::menuHostReady()const {
     if(menuHostAction==FieldMenuHostAction::save)return saveSceneOpen_||chapterGateSaving()||(fieldMenu.active()&&fieldMenu.state.view().i32(0x10)==10);
     return menuHostAction==FieldMenuHostAction::quickSave&&canOpenFieldMenu();
 }
+bool FieldStoryRuntime::battleMenuPointable()const {
+    if(battleGame.current!=4||!battleInitTail.completed)return false;
+    const auto v=battle.view();return v.i32(0x6de8)==2&&v.i32(0x6dfc)==2&&v.u8(0x6e0d);
+}
+void FieldStoryRuntime::pointBattleMenu(int list,int row,bool pick) {
+    if(!battleMenuPointable())throw Unsupported("Battle pointer has no open command menu");
+    if(list<0||list>6||row<0)throw Unsupported("Battle pointer row");
+    if(battlePointer_&&battlePointer_->pick&&!pick)return; // A lift waiting for its frame outlasts a later hover.
+    battlePointer_=BattlePointer{list,row,pick};
+}
 void FieldStoryRuntime::acknowledgeMenuHostAction(FieldMenuHostAction action) {
     if(action==FieldMenuHostAction::none||action!=menuHostAction||!menuHostReady())throw Unsupported("Menu host acknowledgement has no matching request");
     menuHostAction=FieldMenuHostAction::none;saveSceneOpen_=false;
@@ -1341,6 +1351,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 BattleMainInput input;input.confirm=confirm || (pressed&0x100000U)!=0;
                 BattleMenuInput menuInput{bool(pressed&0x20000U),bool(pressed&0x80000U),
                     bool(pressed&0x10000U),bool(pressed&0x40000U),input.confirm,bool(pressed&0x400000U)};
+                if(battlePointer_){menuInput.list=battlePointer_->list;menuInput.row=battlePointer_->row;menuInput.pick=battlePointer_->pick;battlePointer_.reset();}
                 const bool held=stepBattleMainGate(battle,battleScene,battleGame,input,gates);
                 ++battleMain.gateCalls;
                 if(!held) {
