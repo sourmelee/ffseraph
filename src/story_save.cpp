@@ -113,6 +113,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
             h.number(w.active);h.number(w.selected);h.number(w.dragRow);h.number(w.dragItem);h.words(w.marks);}
     }
     if(s.debugProfile){h.text("DebugProfile122");h.number(s.debugProfile);h.number(s.battlePersistent.learnedJobs);}
+    if(s.saveSceneOpen()){h.text("SaveScene249");h.number(int(s.menuHostAction));} // Absent from every earlier state.
     if(s.debugProfile==3){h.text("Memorandom149");h.number(s.battlePersistent.configCommandMemory);}
     if(s.systemMenusAdopted){
         h.text("SystemMenus156");const auto& g=s.battlePersistent;

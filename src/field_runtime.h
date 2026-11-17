@@ -76,6 +76,7 @@ public:
     std::function<std::int32_t()> sceneEffectReference;
     // GetReferenceEtc type 4 index 5, GetPushScriptButtonID: the pushed script button's id or -1.
     std::function<std::int32_t()> scriptButtonReference;
+    std::function<std::int32_t()> saveSceneResultReference; // GetReferenceEtc(4,3): GameClass+0x4e100.
     std::function<std::uint32_t()> heldKeyReference;
     std::function<std::int32_t(const FieldBanks&,int)> eventActiveReference; // Borrow live event/actor/trigger owners; read this transaction's banks.
     std::function<std::int32_t(const FieldBanks&,int,int,int)> eventReference;
@@ -169,6 +170,8 @@ inline unsigned fieldLegacyUnsupportedOpcode(std::string_view boundary) {
     if(boundary.rfind("Unimplemented field opcode 115 at event ",0)==0)return 0x73;
     if(boundary.rfind("Unimplemented field opcode 57 at event ",0)==0)return 0x39;
     if(boundary.rfind("Unimplemented field opcode 58 at event ",0)==0)return 0x3a;
+    if(boundary.rfind("Unimplemented field opcode 110 at event ",0)==0)return 0x6e;
+    if(boundary.rfind("Unimplemented field opcode 81 at event ",0)==0)return 0x51;
     return 0;
 }
 // A single original root/call stack. Cross-root arbitration is a separate boundary.
@@ -201,6 +204,7 @@ public:
     void applyPartyLineupService(FieldPartyTable&,const std::function<void()>& afterMutation={});
     void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
     void applyHelpService(FieldHelpInput&,const FieldHelpCatalog&,FieldEventMode&);
+    void applySaveSceneService(FieldEventMode&);
     void applyConnectService(FieldConnect&,FieldEventMode&);
     void applyEquipService(const std::function<void(bool,int,int,int)>&);
     void applyLayerScrollService(const std::function<void(unsigned,int,int)>&);
@@ -341,6 +345,7 @@ struct FieldSceneServices {
     bool retainShopBoundary=false;
     bool retainActorParametersBoundary=false;
     unsigned retainOpcodeBoundary=0;
+    bool saveSceneOwned=false; // Op 0x51: the host save scene answers GameClass::StartSaveScene(0).
     std::function<void(FieldShopDefinition)> prepareShop;
     std::function<void(unsigned,int)> dialogueControl;
     bool retainDialogueControlBoundary=false; // Archived failed-state validation only.

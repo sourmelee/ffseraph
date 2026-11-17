@@ -213,6 +213,7 @@ public:
     std::string chapterGateSaveNotice();
     const std::string& fieldSystemMessage(int);
     void acknowledgeMenuHostAction(FieldMenuHostAction);
+    bool saveSceneOpen() const {return saveSceneOpen_;}
     bool fieldItemsPending()const{return fieldItemsRequested_;}
     bool fieldMagicPending()const{return fieldMagicRequested_;}
     bool fieldEquipmentPending()const{return fieldEquipmentRequested_;}
@@ -249,6 +250,7 @@ private:
     std::uint32_t previousBattleKeys_=0;
     bool legacyFieldTeleport_=false,legacyFieldTeleportEncountered_=false;
     bool legacyChapterGate_=false,legacyChapterGateEncountered_=false;
+    bool saveSceneOpen_=false; // GameClass::StartSaveScene(0) until the host acknowledges.
     // Drawn-position battle effect anchors: only while a journal recorded before 0.1.220 (other
     // than 0.1.217's) replays its history; the original's destination anchors otherwise.
     bool legacyEffectAnchors_=false,legacyEffectAnchorsEncountered_=false;

@@ -392,6 +392,15 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
             throw Unsupported("Script button selection requires widget ownership");
         return -1;
     };
+    // GameClass::GetSaveSceneResultCode (libjniproxy_c.c 146166) returns GameClass+0x4e100: InitSaveScene
+    // sets 0 and SaveSceneExec sets 1 only on its cancel path (c:130970). The host save page has no
+    // cancel result, so the word stays 0 (the field continues as after a save). Map 1201 event 0
+    // re-asks "Save your progress?" on 1.
+    banks.saveSceneResultReference=[this]()->std::int32_t {
+        if(legacyBoundaryValidation_.rfind(fieldEtcReferenceLegacyPrefix,0)==0&&legacyBoundaryValidation_!=fieldHeldKeyReferenceLegacyBoundary)
+            throw Unsupported(fieldHeldKeyReferenceBoundary);
+        return 0;
+    };
     banks.eventActiveReference=[this](const FieldBanks& read,int id) {
         if(!loop) throw Unsupported("Event-state query requires the current field loop");
         return loop->eventActiveState(read,id,scene.controlEventId);
@@ -1016,12 +1025,12 @@ std::string FieldStoryRuntime::chapterGateSaveNotice() {
     return text;
 }
 bool FieldStoryRuntime::menuHostReady()const {
-    if(menuHostAction==FieldMenuHostAction::save)return chapterGateSaving()||(fieldMenu.active()&&fieldMenu.state.view().i32(0x10)==10);
+    if(menuHostAction==FieldMenuHostAction::save)return saveSceneOpen_||chapterGateSaving()||(fieldMenu.active()&&fieldMenu.state.view().i32(0x10)==10);
     return menuHostAction==FieldMenuHostAction::quickSave&&canOpenFieldMenu();
 }
 void FieldStoryRuntime::acknowledgeMenuHostAction(FieldMenuHostAction action) {
     if(action==FieldMenuHostAction::none||action!=menuHostAction||!menuHostReady())throw Unsupported("Menu host acknowledgement has no matching request");
-    menuHostAction=FieldMenuHostAction::none;
+    menuHostAction=FieldMenuHostAction::none;saveSceneOpen_=false;
 }
 void FieldStoryRuntime::releaseBattleActorWaitEffect(unsigned slot) {
     auto actor=battle.actor(slot);
@@ -2246,6 +2255,13 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(name=="FieldClass::SetControlMember") {
             setControlMember(args.at(0));return 0;
         }
+        if(name=="GameClass::StartSaveScene") {
+            // The original leaves the field for the numbered save scene and resumes at mode 0x31000.
+            // Here the host shows its save page; the field waits until it acknowledges.
+            if(args.at(0)!=0)throw Unsupported("Save scene kind "+std::to_string(args.at(0))+" requires its native owner");
+            if(menuHostAction!=FieldMenuHostAction::none)throw Unsupported("Save scene opened over a pending host request");
+            saveSceneOpen_=true;menuHostAction=FieldMenuHostAction::save;record("SaveScene.start");return 0;
+        }
         if(name=="FieldClass::MoveConnect") {
             if(!scene.connect) throw Unsupported("Live pause mode requires FieldClass::MoveConnect provider");
             const bool prologue=mapId==9&&scene.connect->scenario==0&&scene.connect->type==0;
@@ -2296,7 +2312,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.retainShopBoundary=legacyBoundaryValidation_.rfind(fieldShopLegacyPrefix,0)==0;
         scene.retainScreenFilterBoundary=legacyBoundaryValidation_.rfind(fieldScreenFilterLegacyPrefix,0)==0;
         scene.retainActorParametersBoundary=legacyBoundaryValidation_.rfind(fieldActorParametersLegacyPrefix,0)==0;
-        scene.retainOpcodeBoundary=fieldLegacyUnsupportedOpcode(legacyBoundaryValidation_);
+        scene.retainOpcodeBoundary=fieldLegacyUnsupportedOpcode(legacyBoundaryValidation_);scene.saveSceneOwned=true;
         if(!scene.connect)scene.connect.emplace();
         if(!scene.partyConfig)scene.partyConfig=[this](unsigned flags,int side,int bag) {
             // FFOracle events.md "Op 0x71": bit 0 SetUsePartyNumber + InitControlMember, bit 1 SetUseItemBagNo.
