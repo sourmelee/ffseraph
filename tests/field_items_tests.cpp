@@ -6,7 +6,24 @@ namespace {
 void check(bool ok,const std::string& why){if(!ok)throw std::runtime_error(why);}
 template<class T>std::uint64_t hash(const T& words){std::uint64_t n=14695981039346656037ULL;for(auto w:words)for(unsigned i=0;i<4;++i)n=(n^((std::uint32_t(w)>>(8*i))&255))*1099511628211ULL;return n;}
 }
+void sortItems(){
+ // SortItem (field_use.md 6): groups rotate with the sort mode; use category orders consumables,
+ // stats order equipment; a stocked type >= 0x19 loses its count; slots past the list are 0.
+ BattlePersistentState game;FieldItemInventory bag;
+ const auto item=[&](int id,int type,int category,int a,int b,int count){auto v=game.items[id].view();v.put8(0x10,type);v.put8(0x18,category);v.put16(0x38,a);v.put16(0x3a,b);bag.counts[0][id]=count;};
+ item(2,24,1,0,0,3);item(6,24,2,0,0,1);item(3,1,0,7,0,1);item(7,1,0,9,0,1);item(4,0x10,0,5,0,2);item(5,0x19,0,0,0,1);
+ bag.slots[0]={5,4,3,2,6,7};
+ BattleImage<0xc70> menu;auto v=menu.view();v.put32(0x28,5);v.put32(0x30,2);
+ fieldSortItemScreen(v,bag,game);
+ check((std::vector<int>(bag.slots[0].begin(),bag.slots[0].begin()+6)==std::vector<int>{2,6,3,7,4,0}),"Sort mode 0: items, weapons by attack, armour");
+ check(bag.counts[0][5]==0&&v.i32(0x28)==0&&v.i32(0x30)==0&&v.i32(0x2cc)==0&&bag.sortMode==1&&v.i32(0x2c8)==6,"Sort resets the cursor and cycles the mode");
+ fieldSortItemScreen(v,bag,game);
+ check((std::vector<int>(bag.slots[0].begin(),bag.slots[0].begin()+5)==std::vector<int>{3,7,4,2,6}),"Sort mode 1: weapons first");
+ fieldSortItemScreen(v,bag,game);
+ check((std::vector<int>(bag.slots[0].begin(),bag.slots[0].begin()+5)==std::vector<int>{4,2,6,3,7})&&bag.sortMode==0,"Sort mode 2: armour first");
+}
 int main(int argc,char** argv){try{
+ sortItems();
  check(argc==2,"Expected ARM fixture");std::ifstream in(argv[1]);std::string header;std::getline(in,header);check(header=="SERAPH_FIELD_ITEMS_ARM_V1","Fixture version");char tag;unsigned selects=0,effects=0,lists=0;
  while(in>>tag){
   if(tag=='S'){unsigned type,flags,no,sf,save,result;in>>type>>flags>>no>>sf>>save>>result;BattleItemImage i;i.view().put8(0x10,type);i.view().put16(0x20,flags);check(fieldItemSelectable(i.view(),no,sf,save)==bool(result),"Native eligibility");++selects;}

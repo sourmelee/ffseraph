@@ -1034,7 +1034,7 @@ bool FieldStoryRuntime::battleMenuPointable()const {
 }
 void FieldStoryRuntime::pointBattleMenu(int list,int row,bool pick) {
     if(!battleMenuPointable())throw Unsupported("Battle pointer has no open command menu");
-    if(list<0||list>6||row<0)throw Unsupported("Battle pointer row");
+    if(list<0||list>8||row<0)throw Unsupported("Battle pointer row");
     if(battlePointer_&&battlePointer_->pick&&!pick)return; // A lift waiting for its frame outlasts a later hover.
     battlePointer_=BattlePointer{list,row,pick};
 }

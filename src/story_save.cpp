@@ -49,8 +49,8 @@ void validate(const StoryInput& a) {
     else require(a.repeat==1 && !a.keys && !a.confirm,"Invalid checkpoint edit");
     if(a.kind==StoryInput::Kind::debugDragoonLoadout)require(a.text.empty(),"Invalid Dragoon loadout input");
     if(a.kind==StoryInput::Kind::debugMemorandomLoadout)require(a.text.empty(),"Invalid Memorandom loadout input");
-    // Battle pointer row: list*0x10000 + row*2 + pick (lists 0..6, rows below 640).
-    if(a.kind==StoryInput::Kind::battlePointer)require(a.text.empty()&&a.amount>=0&&(a.amount>>16)<=6&&((a.amount&0xffff)>>1)<640,"Invalid battle pointer");
+    // Battle pointer: list*0x10000 + row*2 + pick (lists 0..8: rows, hand boxes, sprites, target buttons).
+    if(a.kind==StoryInput::Kind::battlePointer)require(a.text.empty()&&a.amount>=0&&(a.amount>>16)<=8&&((a.amount&0xffff)>>1)<640,"Invalid battle pointer");
     else if(a.kind==StoryInput::Kind::actorFrequencyWaitProfile||a.kind==StoryInput::Kind::actorRelativeWaitProfile||a.kind==StoryInput::Kind::fieldTeleportProfile||a.kind==StoryInput::Kind::battleEffectAnchorProfile||a.kind==StoryInput::Kind::chapterGateProfile||a.kind==StoryInput::Kind::fieldMenuSystem||a.kind==StoryInput::Kind::menuSoundtrack||a.kind==StoryInput::Kind::fieldMenuFormation||a.kind==StoryInput::Kind::fieldMenuAbility||a.kind==StoryInput::Kind::fieldMenuJob||a.kind==StoryInput::Kind::fieldMenuRest)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid replay preference");
     else if(a.kind==StoryInput::Kind::menuHostAcknowledgement)require(a.text.empty()&&(a.amount==1||a.amount==2),"Invalid menu host acknowledgement");
     else if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
@@ -233,6 +233,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     }
     if(s.actors)for(unsigned i=0;i<64;++i)h.words(s.actors->at(i).words);
     if(s.scene.partyMembers)h.words(s.scene.partyMembers->ids());
+    if(s.banks.inventory&&s.banks.inventory->sortMode){h.text("ItemSort248");h.number(s.banks.inventory->sortMode);} // Absent before 0.1.248.
     if(s.banks.inventory){h.number(s.banks.inventory->activeBag);for(const auto& a:s.banks.inventory->counts)h.words(a);for(const auto& a:s.banks.inventory->slots)h.words(a);}
     if(s.scene.money){h.words(s.scene.money->wallets);h.number(s.scene.money->side);}
     for(const auto& name:s.names.members)h.text(name);

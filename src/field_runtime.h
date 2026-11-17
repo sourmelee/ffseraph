@@ -29,6 +29,9 @@ struct FieldItemInventory {
     std::vector<EquipmentRecord> catalog;
     std::array<std::array<std::int32_t,640>,3> counts{},slots{};
     unsigned activeBag=0;
+    // GameClass+0x21420: SortItem's group order, cycled 0..2 by each Item-screen sort.
+    // Runtime only: native saves do not carry it (a loaded game sorts from 0).
+    int sortMode=0;
     std::int32_t stock(int item) const;
 };
 FieldItemInventory newGameFieldItems(const ScenarioStart&,const Bytes& boot);

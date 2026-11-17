@@ -280,7 +280,50 @@ bool stepBattleTargetSelection(BattleControls& c,BattleSceneWork& scene,BattleSt
     if(ids.size()!=c.rows[index].values.size()) {
         targetCursor(c,scene,b,v.i32(0x7c54),partySlots,models,label,cancel);v.put32(0x7c68,1);return false;
     }
-    if(input.cancel) {if(!sound) throw Unsupported("Target cancellation sound service");sound(1);v.put8(0x7c4c,0);return false;}
+    const bool backButton=input.list==8&&input.row==10&&input.pick;
+    if(input.cancel||backButton) {if(!sound) throw Unsupported("Target cancellation sound service");sound(1);v.put8(0x7c4c,0);return false;}
+    auto& r=c.rows[unsigned(index)];auto& l=*scene.subLists[unsigned(index)];
+    const auto highlight=[&](int row) {
+        r.cursor=row;for(unsigned i=0;i<l.buttons.size();++i)l.buttons[i]->selected=int(i)==row;
+        const int top=row*r.itemHeight,bottom=top+r.itemHeight;
+        if(top+l.scroll[1]<0)l.scroll[1]=float(-top);
+        if(bottom+l.scroll[1]>l.rect[3]-4)l.scroll[1]=float(l.rect[3]-4-bottom);
+    };
+    const auto rowOf=[&](int id){const auto it=std::find(r.values.begin(),r.values.end(),id);return it==r.values.end()?-1:int(it-r.values.begin());};
+    if(input.list==8 && input.pick) {
+        // Widget events of SelectTargetExec (battle_menu.md §3.3); only buttons this cursor built.
+        const int id=input.row-8;const auto& buttons=c.targetButtons[unsigned(index)];
+        if(std::none_of(buttons.begin(),buttons.end(),[&](const auto& b){return b&&b->id==id;}))return false;
+        if(id==-5||id==-3){targetCursor(c,scene,b,id==-5?4:0,partySlots,models,label,cancel);v.put32(0x7c68,1);return false;}
+        if(id==-4||id==-2) {
+            // ChangeTargetOne_or_All: an "All" row returns to the remembered single row, a single row to the first "All".
+            if(r.values.empty())return false;
+            const int current=std::clamp(r.cursor,0,int(r.values.size())-1);
+            if(r.values[std::size_t(current)]<0)highlight(r.remembered>=0&&r.remembered<int(r.values.size())?r.remembered:0);
+            else{const auto all=std::find_if(r.values.begin(),r.values.end(),[](int v){return v<0;});
+                if(all==r.values.end())return false;r.remembered=current;highlight(int(all-r.values.begin()));}
+            if(sound)sound(1);return false;
+        }
+        return false;
+    }
+    if(input.list==7 && input.row>=0 && input.row<13) {
+        // A sprite (§3.5): an "All" row that covers it confirms on the lift with the sprite as cursor actor;
+        // a sprite that is a row highlights on the press and confirms on the lift; a sprite of the
+        // other side switches the list when the class allows a single target there.
+        const int slot=input.row;const auto actor=b.actor(unsigned(slot));const bool party=actor.i32(0x14)==0;
+        const int current=r.cursor>=0&&r.cursor<int(r.values.size())?r.values[std::size_t(r.cursor)]:0;
+        if(current==-6||(current==-4&&!party)||(current==-2&&party)) {
+            if(!input.pick)return false;
+            setTarget(b,current);v.put64(0x7c60,battleActorHandle(unsigned(slot)));resetResult(*scene.subWidgets[unsigned(index)]);return true;
+        }
+        if(const int row=rowOf(slot);row>=0){highlight(row);if(!input.pick)return false;setTarget(b,slot);resetResult(*scene.subWidgets[unsigned(index)]);return true;}
+        const int mode=v.i32(0x7c54);const auto flags=v.u32(0x7c50);
+        if(input.pick && ((party&&(mode==4||mode==5)&&(flags&1U))||(!party&&mode<2&&(flags&4U)))) {
+            targetCursor(c,scene,b,party?0:4,partySlots,models,label,cancel);v.put32(0x7c68,1);
+            if(const int row=rowOf(slot);row>=0){highlight(row);setTarget(b,slot);resetResult(*scene.subWidgets[unsigned(index)]);return true;}
+        }
+        return false;
+    }
     if(input.left!=input.right) {
         const int mode=v.i32(0x7c54);const auto flags=v.u32(0x7c50);
         if((mode<2 && (flags&12U)) || ((mode==4 || mode==5) && (flags&3U))) {

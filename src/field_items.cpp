@@ -43,6 +43,34 @@ void fieldItemListCount(BattleImageView v,const FieldItemInventory& bag){
     n=std::max(2U,(n+1)&~1U);v.put32(0x2c8,n);
     if(v.i32(0x28)>=int(n)-1)v.put32(0x28,n-1);v.put32(0xbe8,n/2);
 }
+void fieldSortItems(FieldItemInventory& bag,const BattlePersistentState& game){
+    // g_NormalItemSortOrderTable (.so 0x45e984): the order of use categories 0..17.
+    static constexpr std::array<int,18> order{255,0,1,2,3,4,5,100,100,100,6,7,100,100,100,100,100,8};
+    auto& counts=bag.counts.at(bag.activeBag);auto& slots=bag.slots.at(bag.activeBag);
+    std::vector<std::pair<std::int64_t,int>> keyed;
+    for(int id=0;id<int(counts.size());++id){
+        if(counts[std::size_t(id)]<=0)continue;
+        const auto it=game.items.find(id);if(it==game.items.end())throw Unsupported("SortItem requires the stocked item's record");
+        const auto r=it->second.view();const unsigned t=r.u8(0x10);
+        if(t>=0x19){counts[std::size_t(id)]=0;continue;}
+        std::uint64_t group=0;
+        if(t==0){const unsigned f=r.u16(0x20);group=0x30000000000ULL;if(f&8)group=0x10000000000ULL;if(f&1)group=0;if(f&0x200)group=0x20000000000ULL;}
+        std::int32_t value;
+        if(t<1||t>23){const unsigned c=r.u8(0x18);value=c<0x12?order[c]<<8:0xffff;}
+        else value=std::int32_t(std::uint32_t(std::int32_t(r.i16(0x3a))+std::int32_t(r.i16(0x38))*0x100));
+        const int l2=(t&0xf8)==0x10?5:3,l3=(t>=1&&t<=14)?4:l2;
+        const int x=l3-bag.sortMode;const std::uint64_t row=std::uint32_t(x-3*(x/3));
+        const std::uint64_t key=(std::uint64_t(id)|(std::uint64_t(t)<<52))+group+(row<<60)+std::uint64_t(std::int64_t(value)*0x400);
+        keyed.emplace_back(std::int64_t(key),id);
+    }
+    std::sort(keyed.begin(),keyed.end());
+    for(std::size_t k=0;k<slots.size();++k)slots[k]=k<keyed.size()?keyed[k].second:0;
+}
+void fieldSortItemScreen(BattleImageView v,FieldItemInventory& bag,const BattlePersistentState& game){
+    v.put64(0x28,0);v.put32(0x30,0);v.put32(0xbe4,0);
+    fieldSortItems(bag,game);fieldItemListCount(v,bag);
+    v.put32(0x2cc,bag.sortMode);bag.sortMode=(bag.sortMode+1)%3;
+}
 bool fieldMagicEffect(BattleImageView menu,FieldItemServices& s,int spell,bool fromMenu){
     const auto g=s.game.magic.at(spell).view();bool did=false;
     auto member=[&](int p){return s.game.members.at(s.party.at(p)).view();};
