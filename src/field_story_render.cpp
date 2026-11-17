@@ -206,7 +206,11 @@ void perspectiveLayer(FieldStoryImage& out,const FieldStoryRuntime& s,const Byte
                       const std::vector<PerspectiveScanline>& rows) {
     const auto& plane=s.map.layers.at(index);
     const auto& scroll=s.scroll.at(index).presented;
-    const auto fog=s.work.selection[0];
+    // FieldClass::Set3DFog (libjniproxy_c.c:109534) colours with bytes 2 / 1 / 0 of FC+0xf9d0. InitFog
+    // stores GetColor(r, g, b, 255) = r<<24 | g<<16 | b<<8 | 255 there, so the default fog is
+    // (const[0xa6], const[0xa7], 255); SetFogColor scripts (op 0x6e) write 0x??RRGGBB.
+    const auto word=s.work.selection[0];
+    const auto fog=((word&0xffffffU)<<8)|255U;
     for(std::size_t y=0;y<rows.size();++y) {
         const auto& row=rows[y];if(!row.visible)continue;
         const int wy=int(std::floor(row.mapY))+scroll[1];
