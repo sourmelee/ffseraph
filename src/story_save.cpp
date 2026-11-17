@@ -807,7 +807,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     for(int id:{36,38,334,400,426,485,492})controlBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
     if(versionUpgrade_&&controlBoundary){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy control spell has no failed tick");legacyInputBoundary_=true;}
     bool sharedBoundary=false;
-    for(int id:{43,45,252,317,320,324,325,329,399,405,420,430,439,440,443,456,487,490})sharedBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    for(int id:{43,45,252,317,320,324,325,329,399,402,405,420,430,439,440,443,456,487,490})sharedBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
     if(versionUpgrade_&&sharedBoundary){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy shared spell has no failed tick");legacyInputBoundary_=true;}
     bool ailmentBoundary=false;
     for(int id:{5,20,28,44,48,95,96,115,147,225,232,350,374,429,474})ailmentBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
