@@ -56,6 +56,21 @@ bool fieldActorRandomTurnLegacyBoundary(const std::string& reason) {
         if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
     return false;
 }
+bool fieldActorSideTurnLegacyBoundary(const std::string& reason) {
+    for(int cmd=0x14;cmd<=0x19;++cmd)
+        if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
+    return false;
+}
+int fieldSideTurnDirection(int look,int cmd) {
+    // SetCharaCommand passes the look (word 24) to CommandToMoveDir. Rows 0x14 / 0x16 / 0x18 are
+    // table word 0x081 and 0x15 / 0x17 / 0x19 are 0x091: a turn to DAT_001798c0[cardinal][0 / 1].
+    // The turn totals at 0x418f7c belong to jump lookahead only; a turn action has no duration.
+    if(look<0||look>7)throw Unsupported("Side actor turn requires an original look value");
+    if(cmd<0x14||cmd>0x19)throw Unsupported("Side actor turn outside 0x14..0x19");
+    static constexpr int cardinal[8]{0,1,2,3,0,1,0,1};      // DAT_001797e0
+    static constexpr int sides[4][2]{{2,3},{3,2},{1,0},{0,1}}; // DAT_001798c0
+    return sides[cardinal[look]][cmd&1];
+}
 int fieldRandomTurnDirection(int look,int cmd,const std::function<int(int)>& random) {
     // FieldClass::CommandToMoveDir (libjniproxy.so_new.c:118146), checked on 40 original ARM runs.
     if(look<0||look>7)throw Unsupported("Random actor turn requires an original look value");
@@ -171,6 +186,8 @@ void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,bo
     else if((cmd==0x1a || cmd==0x1b) && !retainLegacyRandomTurnBoundary)
         // Same table entry as face 0x10..0x13 except the direction: a face with a random direction.
         fieldActorKeyboardCommand(a,clock,0x10+fieldRandomTurnDirection(a[A::look],cmd,random),constants,animationTypes);
+    else if(cmd>=0x14 && cmd<=0x19 && !retainLegacySideTurnBoundary)
+        fieldActorKeyboardCommand(a,clock,0x10+fieldSideTurnDirection(a[A::look],cmd),constants,animationTypes);
     else if(cmd==0xb || cmd==0x45 || cmd==0x91)
         fieldAppearanceCommand(a,cmd,constants,animationTypes,[&](unsigned,int seq,unsigned rate,bool preserve) {clock.select(seq,rate,preserve);},nativeWait);
     else if(cmd==0x31 || cmd==0x33 || (cmd>=0x25 && cmd<=0x29) ||
