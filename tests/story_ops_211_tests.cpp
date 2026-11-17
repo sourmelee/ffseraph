@@ -4,6 +4,7 @@
 // MoveScript case 9; BattleScriptExec cases 0xdc / 0xdd c:76768, 0xfa / 0xfc c:76943;
 // BSC_SetEventStartParam c:103487) and FFOracle (formats/events.md "Oblique, map zoom",
 // "Equipping"; ffd/battle/bsc_exec.py set_event_start_param, _show, _selector).
+#include "field_view.h"
 #include "battle_script_runtime.h"
 #include "battle_script_visual.h"
 #include "field_runtime.h"
@@ -240,6 +241,17 @@ int main() {
             check(stopped([&]{fieldReference(banks,11,0,4,3);})==fieldHeldKeyReferenceBoundary,"Save result needs its owner");
             banks.saveSceneResultReference=[]{return 0;};
             check(fieldReference(banks,11,0,4,3)==0,"Save scene result reads the owner (0 after a save)");
+        }
+        {   // 0.1.249: map-flag selector bit 4 = DAT_00419524[4] = 0x800 (FC+0xdc31), World of Darkness event 8.
+            FieldTileMap map;FieldViewServices view;view.map=&map;
+            FieldService flags;flags.opcode=0x64;flags.arguments={0x50,0x800};
+            map.optionDc33=true;map.scriptFlags=0x200U;
+            check(view.apply(flags)&&(map.scriptFlags&0x800U)&&map.optionDc31&&!(map.scriptFlags&0x200U)&&!map.optionDc33,
+                "Selectors 4 and 6 set 0x800 and clear 0x200");
+            flags.arguments={0x10,0};check(view.apply(flags)&&!(map.scriptFlags&0x800U)&&!map.optionDc31,"Selector 4 clears 0x800");
+            flags.arguments={0x02,0x10};check(stopped([&]{view.apply(flags);})==fieldMapFlagsLegacyBoundary,"Selector 1 stays explicit");
+            view.retainLegacyOverheadBoundary=true;flags.arguments={0x10,0x800};
+            check(stopped([&]{view.apply(flags);})==fieldMapFlagsLegacyBoundary&&!map.optionDc31,"An archived map-flag stop keeps selector 4");
         }
         std::cout<<"Story ops: oblique, equipment, battle visibility, lineup, and scripted job/magic knowledge and JP matched\n";return 0;
     } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}

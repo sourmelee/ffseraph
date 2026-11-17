@@ -21,6 +21,7 @@ struct FieldTileMap {
     // LoadMapInfo initializes the raw flag word independently of serialized
     // mirrors. Map flag selectors update only the selected live owners.
     std::uint32_t scriptFlags=0;
+    bool optionDc31=false;
     bool optionDc33=false;
     bool optionDc34=false;
     std::vector<FieldTileLayer> layers;
