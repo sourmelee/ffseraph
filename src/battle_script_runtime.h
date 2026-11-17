@@ -14,7 +14,7 @@ inline bool battleScriptSceneCastLegacyBoundary(const std::string& reason) {
     return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
         reason.find(" opcode=110 ")!=std::string::npos&&reason.find(": Opcode 110 has not been reconstructed: formation ")!=std::string::npos;
 }
-// Archived stops at ATTACK_MODS (0x71) in a bank-0 frame, owned from 0.1.249.
+// Archived stops at ATTACK_MODS (0x71) in a bank-0 frame, owned from 0.1.248.
 inline bool battleScriptSceneModifierLegacyBoundary(const std::string& reason) {
     return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
         reason.find(" opcode=113 ")!=std::string::npos&&reason.find(": Opcode 113 has not been reconstructed: formation ")!=std::string::npos;

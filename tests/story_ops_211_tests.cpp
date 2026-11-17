@@ -217,7 +217,7 @@ int main() {
             check(scene.retainOpcodeBoundary==0x73&&stopped([&]{legacy.tick(banks,{},scene);}).find("Unimplemented field opcode 115")==0&&jp(4)==5,
                 "AddJP preserves the archived pre-write opcode boundary");
         }
-        {   // 0.1.249: SetFogColor (0x6e) and the chapter-end save scene (0x51, GetReferenceEtc(4,3)).
+        {   // 0.1.248: SetFogColor (0x6e) and the chapter-end save scene (0x51, GetReferenceEtc(4,3)).
             Bytes constants{std::vector<std::uint8_t>(512)};
             FieldBanks banks(0);FieldSceneServices scene(constants);
             std::array<std::uint32_t,22> selection{};selection[0]=0xc0d0ffffU;
@@ -242,7 +242,7 @@ int main() {
             banks.saveSceneResultReference=[]{return 0;};
             check(fieldReference(banks,11,0,4,3)==0,"Save scene result reads the owner (0 after a save)");
         }
-        {   // 0.1.249: map-flag selector bit 4 = DAT_00419524[4] = 0x800 (FC+0xdc31), World of Darkness event 8.
+        {   // 0.1.248: map-flag selector bit 4 = DAT_00419524[4] = 0x800 (FC+0xdc31), World of Darkness event 8.
             FieldTileMap map;FieldViewServices view;view.map=&map;
             FieldService flags;flags.opcode=0x64;flags.arguments={0x50,0x800};
             map.optionDc33=true;map.scriptFlags=0x200U;

@@ -26,7 +26,7 @@ struct FieldActorCommands {
     bool retainLegacyDiagonalBoundary=false;
     bool retainLegacyFlyBoundary=false;
     bool retainLegacyRandomTurnBoundary=false;
-    bool retainLegacySideTurnBoundary=false; // 0x14..0x19, owned from 0.1.249.
+    bool retainLegacySideTurnBoundary=false; // 0x14..0x19, owned from 0.1.248.
     bool retainLegacyOpacityBoundary=false;
     bool retainLegacyRelativeWaits=false,legacyRelativeWaitsEncountered=false;
     bool retainLegacyStationaryCollision=false;

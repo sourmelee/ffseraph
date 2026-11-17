@@ -11,7 +11,7 @@ inline constexpr char sentenceAsciiLegacyBoundary[]="Sentence needs unimplemente
 // UTF-8 text (the msd strings) laid out as DrawStringR: words end at a space, a newline or after a
 // hyphen, which never fall inside a multibyte character. Controls other than newline, DEL,
 // malformed UTF-8 and unparsed '<' tags stay explicit. retainAsciiBoundary keeps the archived
-// pre-0.1.247 stop for any byte above 0x7e.
+// pre-0.1.248 stop for any byte above 0x7e.
 std::vector<std::string> sentenceLines(const std::string&,int width,const SentenceMeasure&,bool retainAsciiBoundary=false);
 struct SentenceCommand {
     int message,enterTicks,holdTicks,mode,alignment,spacing,x,y,width,height;

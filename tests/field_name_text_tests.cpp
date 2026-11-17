@@ -131,7 +131,7 @@ void utf8Sentences() {
     require(one==std::vector<std::string>{dash+dash+"wanted to protect ","the dragoons."},"UTF-8 text wraps by glyph width at the original word breaks");
     require(sentenceLines(dash+"a "+dash+"b",-1,glyphs)==std::vector<std::string>{dash+"a "+dash+"b"},"Unbounded UTF-8 line");
     bool retained=false;try{sentenceLines(dash,100,glyphs,true);}catch(const Unsupported& e){retained=std::string(e.what())==sentenceAsciiLegacyBoundary;}
-    require(retained,"Archived replays keep the pre-0.1.247 non-ASCII stop");
+    require(retained,"Archived replays keep the pre-0.1.248 non-ASCII stop");
     for(const std::string bad:{std::string("\xe2\x80"),std::string("\x80x"),std::string("\xc0\xaf"),std::string("\xff"),std::string("a\x7f"),std::string("<b>")}){
         bool stopped=false;try{sentenceLines(bad,100,glyphs);}catch(const Unsupported&){stopped=true;}
         require(stopped,"Malformed UTF-8, DEL and unparsed tags stay explicit");

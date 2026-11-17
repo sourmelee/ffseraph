@@ -18,7 +18,7 @@ bool fieldScreenLogoLegacyBoundary(const std::string&);
 // event layer and one efcimg bank-3 image layer, like the opening's 7/8.
 bool fieldTitleCardEffect(int bank,int entry);
 bool fieldTitleCardLegacyBoundary(const std::string&);
-// Archived stops at a non-bank-7 screen effect, owned from 0.1.249.
+// Archived stops at a non-bank-7 screen effect, owned from 0.1.248.
 bool fieldScreenRectLegacyBoundary(const std::string&);
 struct EffectKey {int frame=0,interpolate=0,value=0;};
 struct EffectTrack {

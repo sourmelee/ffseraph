@@ -113,7 +113,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
             h.number(w.active);h.number(w.selected);h.number(w.dragRow);h.number(w.dragItem);h.words(w.marks);}
     }
     if(s.debugProfile){h.text("DebugProfile122");h.number(s.debugProfile);h.number(s.battlePersistent.learnedJobs);}
-    if(s.saveSceneOpen()){h.text("SaveScene249");h.number(int(s.menuHostAction));} // Absent from every earlier state.
+    if(s.saveSceneOpen()){h.text("SaveScene248");h.number(int(s.menuHostAction));} // Absent from every earlier state.
     if(s.debugProfile==3){h.text("Memorandom149");h.number(s.battlePersistent.configCommandMemory);}
     if(s.systemMenusAdopted){
         h.text("SystemMenus156");const auto& g=s.battlePersistent;
@@ -185,7 +185,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
         h.text("FieldMapOverhead168");h.number(s.map.overhead);h.number(s.map.scriptFlags&4U);
     }
     if(s.map.scriptFlags&0x2000U)h.text("FieldMapEventStartsDisabled190");
-    if(s.map.scriptFlags&0x800U)h.text("FieldMapDc31_249"); // Script-set save-menu gate bit; absent before.
+    if(s.map.scriptFlags&0x800U)h.text("FieldMapDc31_248"); // Script-set save-menu gate bit; absent before.
     if(s.map.scriptRectChanged) {
         h.text("FieldFillMapRect165");
         h.number(s.map.layers.size());
