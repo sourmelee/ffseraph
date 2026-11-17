@@ -214,7 +214,8 @@ void saveAudioOptions() {
     try{saveAudioPreferences(audioSettingsFile,{audioVolume,audioMuted,audioSoundtrack});settingsError.clear();}
     catch(const std::exception& e){settingsError=e.what();std::cerr<<"Audio settings: "<<settingsError<<'\n';}
 }
-void updateAudioPause(){if(audio)audio->pause(paused || !stopped.empty() || (!front.playing() && ((front.page!=FrontPage::options&&front.page!=FrontPage::display) || front.back==FrontPage::title)));}
+bool inGameFiles();
+void updateAudioPause(){if(audio)audio->pause(paused || !stopped.empty() || (!front.playing() && !inGameFiles() && ((front.page!=FrontPage::options&&front.page!=FrontPage::display) || front.back==FrontPage::title)));}
 void pollMusic() {
     if(!audio)return;
     try {
@@ -532,9 +533,9 @@ void refreshRecovery() {
     const bool exists=std::filesystem::exists(recoveryDirectory/"recovery-01.meta")||std::filesystem::exists(recoveryDirectory/"recovery-02.meta");
     if(exists)front.hasRecovery=latestNativeRecovery(recoveryDirectory,checkedReplayData()).has_value();
 }
-void openMenu(FrontPage page) {
+void openMenu(FrontPage page,std::optional<FrontPage> back=std::nullopt) {
     if(page==FrontPage::options){front.optionsParent=front.back;front.optionsRow=front.row;}
-    front.back=front.playing()?FrontPage::pause:front.page;
+    front.back=back?*back:front.playing()?FrontPage::pause:front.page;
     front.open(page);frontNotice.clear();heldKeys.fill(false);audioOptionsOpen=false;
     if(page==FrontPage::load || page==FrontPage::save)refreshSlots();
     if(page==FrontPage::pause||page==FrontPage::title)refreshRecovery();
@@ -631,7 +632,7 @@ void saveSlot(int slot) {
 void handleSystemMenuRequest(){
     if(!story||!story->menuHostReady())return;const auto action=story->menuHostAction;
     StoryInput ack;ack.kind=StoryInput::Kind::menuHostAcknowledgement;ack.amount=int(action);recordedInput(ack);
-    if(action==FieldMenuHostAction::save){replayStates=false;openMenu(FrontPage::save);front.back=FrontPage::game;return;}
+    if(action==FieldMenuHostAction::save){replayStates=false;openMenu(FrontPage::save,FrontPage::game);return;}
     try{
         if(debugScenarioActive())throw std::runtime_error("Use F4 to save a debug scenario checkpoint.");
         if(saveDirectory.empty())throw std::runtime_error("Quick Save location is unavailable.");
@@ -864,7 +865,12 @@ constexpr int savePanelX=160,savePanelY=98,savePanelWidth=640;
 constexpr int saveListX=savePanelX+16,saveListY=savePanelY+52,saveListWidth=608,saveRowStep=48,saveRowHeight=44;
 constexpr int fileX=160,fileY=176,fileWidth=640,fileListY=fileY+70,fileRowHeight=88;
 constexpr int fileConfirmX=fileX+376,fileConfirmY=fileY+162,fileConfirmStep=57;
+// Original presentation: window pixel -> logical 640x384 transform of the last painted game image.
+std::optional<std::array<float,6>> originalUiTransform;
 bool showingSaveScene(){return front.slotList() || front.page==FrontPage::overwrite || front.page==FrontPage::loading;}
+// Save Game opened from the running game (field menu Save, the chapter-end save scene) and its
+// overwrite confirmation: drawn in the game's UI layer like the party menu, with the music playing.
+bool inGameFiles(){return story && !replayStates && front.back==FrontPage::game && (front.slotList() || front.page==FrontPage::overwrite);}
 int savePageSize(){return replayStates?saveRowsPerPage:gameFileRowsPerPage;}
 int saveSceneRowAt(float x,float y) {
     if(front.page==FrontPage::loading)return -1;
@@ -911,8 +917,10 @@ struct GameFileArt {
             const auto sheet=decodeFieldImage(Bytes::load(path));
             BattlePlayerModel model;
             model.data=animation;model.singleImage=false;model.textures={0};model.clock.sequence=0;
-            pixels={48,56,std::vector<std::uint8_t>(48*56*4)};
-            for(const auto& command:battleModelDraw(model,{24.f,42.f}))
+            // Battle stand pose spans origin -24..+23 rows, -16..+16 columns (all party sheets);
+            // the old 48x56 raster with its origin at row 42 cut the feet off.
+            pixels={56,48,std::vector<std::uint8_t>(56*48*4)};
+            for(const auto& command:battleModelDraw(model,{28.f,24.f}))
                 drawBattleRectangle(pixels,sheet.pixels,command);
             for(std::size_t i=0;i<pixels.rgba.size();i+=4)std::swap(pixels.rgba[i],pixels.rgba[i+2]);
             break;
@@ -926,11 +934,11 @@ GameFileArt& gameFileArt(){
     if(!art||root!=artRoot){art.emplace(root);artRoot=root;}
     return *art;
 }
-void drawGameFiles(Gdiplus::Graphics& g) {
+void drawGameFiles(Gdiplus::Graphics& g,int originX=fileX,int originY=fileY) {
     using namespace Gdiplus;
     auto& art=gameFileArt();
     const auto style=g.Save();
-    g.TranslateTransform(float(fileX),float(fileY));
+    g.TranslateTransform(float(originX),float(originY));
     g.SetInterpolationMode(InterpolationModeNearestNeighbor);g.SetPixelOffsetMode(PixelOffsetModeHalf);
     SolidBrush ink(Color(255,255,255,255)),muted(Color(255,176,196,226)),selected(Color(255,255,232,169));
     SolidBrush backdrop(Color(255,12,24,58));
@@ -950,7 +958,7 @@ void drawGameFiles(Gdiplus::Graphics& g) {
                 auto& pixels=art.portrait(slot.party[i]->image);
                 if(pixels.rgba.empty())continue;
                 Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());
-                g.DrawImage(&bitmap,x+48*int(i)-24,y-42,pixels.width,pixels.height);
+                g.DrawImage(&bitmap,x+48*int(i)-28,y-24,pixels.width,pixels.height);
             }catch(const std::exception&){
                 // Missing custom artwork does not affect save compatibility.
             }
@@ -1000,7 +1008,7 @@ void drawGameFiles(Gdiplus::Graphics& g) {
     if(front.page==FrontPage::overwrite){
         const auto& slot=saveSlots.at(front.slot);
         previewWindow(g,0,0,376,336);
-        previewWindow(g,12,76,352,94);
+        previewWindow(g,12,76,352,100); // Holds the full stand pose (origin 150, feet +23).
         text(fileLabel(front.slot),24,88,304,ink);
         if(slot.valid){
             text(wideSaveLabel(slot.leader),24,109,304,ink);
@@ -1319,6 +1327,13 @@ PresentationFrame presentationFrame; // reused physical frame (no per-frame real
 bool presentationSceneOnly=false; // presentation matrix: scene layer only
 std::optional<PresentationLayout> lastLayout; // last painted layout: input mapping and status
 bool lastLayoutBattle=false;
+std::optional<std::array<double,2>> gameUiPoint(int px,int py) {
+    if(lastLayout){const auto d=lastLayout->panel.toDesign(px,py,UiAnchor::center);return std::array<double,2>{d[0],d[1]};}
+    if(!originalUiTransform)return std::nullopt;
+    const auto& m=*originalUiTransform;const double det=double(m[0])*m[3]-double(m[1])*m[2];if(det==0)return std::nullopt;
+    const double x=px-m[4],y=py-m[5];
+    return std::array<double,2>{(x*m[3]-y*m[2])/det,(y*m[0]-x*m[1])/det};
+}
 int lastCroppedCombatants=0;
 bool fieldExpansionAllowed() {
     return story->battleGame.current==3 && !story->battleOpeningStage && !story->fieldSceneReleased && !story->fieldShopOpen();
@@ -1706,6 +1721,12 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             g.DrawString(wide(t.text).c_str(),-1,t.fontSize==12?&compactFont:&menuFont,Gdiplus::RectF(float(x),float(y),float(width?width:640-x),float(t.height)),&alignment,&ink);
         }
     }
+    if(inGameFiles()) {
+        // Same layer, scale and backdrop as the party menu; the file list keeps its 640x384 layout.
+        auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
+        Gdiplus::SolidBrush background(Gdiplus::Color(255,12,24,58));const auto all=layers.canvas();g.FillRectangle(&background,all.x,all.y,all.width,all.height);
+        drawGameFiles(g,0,0);
+    }
     layers.finish();
 }
 // Adaptive presentation: scene and UI with independent transforms.
@@ -1714,7 +1735,7 @@ void drawAdaptiveGame(Gdiplus::Graphics& g,int w,int h,bool showingBattleArt) {
     const bool expandField=!showingBattleArt && display.expanded && fieldExpansionAllowed();
     std::vector<SceneBox> boxes;std::optional<SceneBox> focus;
     if(showingBattleArt && !story->battleEnd.completed){boxes=battleCombatantBoxes();focus=presentationUnion(boxes);}
-    lastLayout=computePresentationLayout(region,display.presentation,expandField,focus);lastLayoutBattle=showingBattleArt;
+    lastLayout=computePresentationLayout(region,display.presentation,expandField,focus);lastLayoutBattle=showingBattleArt;originalUiTransform.reset();
     const auto& layout=*lastLayout;
     lastCroppedCombatants=showingBattleArt?presentationCroppedBoxes(layout.battle,boxes):0;
     // Unused presentation space (aspect bars, letterbox, pillarbox) is black.
@@ -1794,7 +1815,7 @@ void draw(HDC dc,int w,int h) {
     const std::wstring style=(effectiveSoundtrack()==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
     g.DrawString(style.c_str(),-1,&body,Gdiplus::PointF(760,28),&muted);
     }
-    if(!front.playing()){drawFront(g);return;}
+    if(!front.playing()&&!inGameFiles()){drawFront(g);return;}
     const bool showingBattleArt=story->battleGame.current==4 && battleArt && battleArtAssets.has_value();
     if(display.presentation.mode==PresentationMode::original) {
     // Original compatibility: one logical surface, one integer transform.
@@ -1821,6 +1842,7 @@ void draw(HDC dc,int w,int h) {
     }
     }
     const auto saved=g.Save();expandedPreviewTransform(g,viewport);
+    {Gdiplus::Matrix m;g.GetTransform(&m);std::array<float,6> e{};m.GetElements(e.data());originalUiTransform=e;}
     g.DrawImage(&gameImage,Gdiplus::Rect(area.x,area.y,area.width,area.height),0,0,area.width,area.height,Gdiplus::UnitPixel);g.Restore(saved);
     } else drawAdaptiveGame(g,w,h,showingBattleArt);
     if(display.debug) {
@@ -1907,6 +1929,17 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_MOUSEMOVE && front.playing()) {
             // Debug readout of the inverse scene/UI transforms; no gameplay input.
             pointer=std::array<int,2>{int(short(LOWORD(lp))),int(short(HIWORD(lp)))};if(display.debug)InvalidateRect(window,nullptr,FALSE);return 0;
+        }
+        if((message==WM_LBUTTONUP || message==WM_MOUSEMOVE) && inGameFiles()) {
+            // Pointer through the game UI transform into the list's 640x384 layout.
+            if(const auto d=gameUiPoint(short(LOWORD(lp)),short(HIWORD(lp)))) {
+                const int row=saveSceneRowAt(float((*d)[0])+fileX,float((*d)[1])+fileY);
+                if(row>=0){
+                    if(front.row!=row){front.row=row;InvalidateRect(window,nullptr,FALSE);}
+                    if(message==WM_LBUTTONUP){activateMenu(window);InvalidateRect(window,nullptr,FALSE);}
+                }
+            }
+            return 0;
         }
         if((message==WM_LBUTTONUP || message==WM_MOUSEMOVE) && !front.playing()) {
             if(front.page==FrontPage::debugScenario&&debugNumber)return 0;
