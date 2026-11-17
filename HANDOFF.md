@@ -1,5 +1,62 @@
 # FFSeraph next-session handoff
 
+## State on 2026-11-17, afternoon (0.1.248 + `bc9aafa`)
+
+Start here. The morning state follows below. It is detailed in
+[the sprint report](reports/sprint-2026-11-17.md).
+
+- **No engine stop is open on the route.** `bc9aafa` clears the three
+  stops in the Mazewood scene (Map 105 event 3):
+  - effect layers bound to the effect's own base / target object
+    (bank 0 / 1)
+  - nested (kind-4) effects
+  - the texture-manager references that a palette change with target
+    bit 2 selects
+
+  All three keep archived stops in place. Bound objects are MEDIUM
+  (decompile only), and an ARM family for `SetViewParam` on a field
+  object is a follow-up you agreed to. Rendered frames:
+  `build/sprint-shots/maze-fx.png`.
+- **Campaign (Linux, Android OBB):**
+  - Mazewood is done: flag1[205], then 106 → 100 → 107 → World of
+    Darkness.
+  - Alfheim, then Yggdrasil Base. Talk to the elf at (14,15); the scene
+    at (14,23) sets flag1[156].
+  - Northern Mountain (talk to Gramps at (17,15)), then Cave to
+    Yggdrasil 1200–1204. The Map 1204 boss, Formation 100 at (24,27),
+    is won (flag1[101]).
+  - Yggdrasil Underground / Lower Level 1301 → 1303 → 1302 → 1305.
+- **Current blocker is gameplay, not the engine.** Talking to the
+  Green Keeper at Map 1305 (20,9) starts Formation 116 (monster 136,
+  2800 HP, heals itself). The route driver's party loses at full HP
+  after an inn rest. It gets the boss to 172 HP, then runs out of MP.
+  The party needs levels or better tactics. Do not change anything to
+  force this fight.
+- **Checkpoints** (`build/play-248/checkpoints/`):
+  - `c2-world-66-50.ffsave` (after Mazewood)
+  - `c2-alfheim-inn.ffsave`
+  - `c2-1204-before-boss.ffsave`, `c2-1204-after-boss.ffsave`
+  - `c2-1305-rested.ffsave`: in front of the Green Keeper, rested
+- **Route driver** (`build/play-248/route.cpp`) additions:
+  - Black Magic casts fire first against any enemy with at least 2000
+    max HP, or after 2400 frames.
+  - Casters drink Ethers below 15 MP.
+  - `ROUTE_FLEE=<maxHP>` uses Nacht's Flee (command 29). It does not
+    escape the Green Keeper.
+  - `rest_alfheim.sh` walks from Yggdrasil to the Alfheim inn (Map
+    1103, 200 gil).
+- **Your folder on 2026-11-17 at 11:42.** `src/field_story.h` had lost
+  six lines after the GitHub Desktop branch switch (deletions only).
+  It was restored from `74235d2`. The damaged copy is
+  `build/sprint-shots/field_story.h.damaged-2026-11-17`. The GitHub
+  Desktop stash on `main` (one added line in `src/seraph.h`) was left
+  untouched.
+- **Tests (Linux):** quick suite 247/247 at `bc9aafa`. Also passed:
+  `field_effect_attachment_render`, `random_encounter_live_story`,
+  `below_castle_lux_live_story`, `lux_reunion_live_story` and
+  `field_story_render_contracts`. The full long suite was last run at
+  `42858d3` (58/59). Windows is still unverified.
+
 ## Sprint state on 2026-11-17 (0.1.248, branch `sprint/0.1.246-drake`)
 
 Start here. Commits, tests and findings are in
