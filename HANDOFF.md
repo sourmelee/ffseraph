@@ -1,5 +1,41 @@
 # FFSeraph next-session handoff
 
+## Sprint state on 2026-11-17 (0.1.248, branch `sprint/0.1.246-drake`)
+
+Start here. Commits, tests and findings are in
+[the sprint report](reports/sprint-2026-11-17.md).
+
+- **Campaign.** Chapter 1 is complete and Chapter 2 is in Mazewood.
+  The current stop is Map 105 event 3 block 71 (offset 9906), the scene
+  at (29,19) that sets flag1[205]: "Effect animation requires
+  actor/weapon/special image ownership". Effect 3/0 is attached to
+  actor 7. Its layer 8 is a type-3 layer on bank 0, the base object's
+  own animation. Field effects need bound-object layers and
+  `MtxObjCtrl` updates, as battle effects already have. Resume from
+  `build/play-248/checkpoints/c2-mazewood-105-before-npc.ffsave` and
+  talk to (29,19) from (29,18), facing down.
+- **New owners in this sprint:**
+  - UTF-8 story text
+  - bank-0 `ATK_PHYSICAL` and `ATTACK_MODS`
+  - turning and diagonal jumps
+  - queue side turns 0x14..0x19
+  - screen tints and the original blend modes 4–7
+  - Dragon Sword's script 402
+  - `SetFogColor`
+  - the chapter-end save scene and its result
+  - map-flag selector 4
+
+  Each one keeps archived stops where they were.
+- **Needs a visual check on Windows:** `9cacfea` reads the fog colour
+  as `Set3DFog` does. The default fog becomes (208,255,255). It shows
+  only in the oblique world-map view.
+- **Windows is unverified.** Linux: quick suite 247/247 and long suite
+  58/59 (`blue_live_story` is over 165 s here). Run `.\build.ps1`;
+  `narration_preview.cpp` (UTF-8 drawing) has not been compiled.
+- **Route tooling** is in `build/play-248`: `route.cpp` (`ROUTE_HEAL`,
+  `ROUTE_SHOT`, `ROUTE_CMDS`, `ROUTE_HP`), `climb.sh` / `exits.py` with
+  `STORY=3`, `rest_ship.sh` and the grind scripts.
+
 ## Sprint state on 2026-11-16 (0.1.247, branch `sprint/0.1.246-drake`)
 
 Start here. Details and the test list are in
