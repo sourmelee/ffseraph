@@ -1466,6 +1466,17 @@ bool fieldTextWaiting() {
     if(scene->nameInput.active||scene->helpInput.active||scene->yesNo.active||story->fieldMenu.active()||story->fieldShopOpen()||story->chapterGateVisible())return false;
     return scene->message.active()||scene->sentences.awaitingInput()||story->loop->awaitingKey();
 }
+// The field HUD script button under the pointer (drawn at its rect, anchored like other overlay UI).
+std::optional<int> scriptButtonAt(int px,int py) {
+    if(!gameMouseReady()||story->battleGame.current==4||!story->scriptButtonsShown())return {};
+    for(const auto& b:*story->scene.scriptButtons) {
+        if(!b)continue;const std::array<int,4> r{b->x,b->y,b->width,b->height};
+        if(const auto p=gameUiPoint(px,py,UiFamily::overlay,anchorFor(r)))
+            if((*p)[0]>=r[0]&&(*p)[0]<r[0]+r[2]&&(*p)[1]>=r[1]&&(*p)[1]<r[1]+r[3])return b->id;
+    }
+    return {};
+}
+void pressScriptButton(int id){StoryInput a;a.kind=StoryInput::Kind::scriptButton;a.amount=id;recordedInput(a);}
 // A key pressed for one frame (right-click Back, wheel in the field menu).
 void pulseKey(unsigned key){heldKeys[key]=true;advance();heldKeys[key]=false;}
 FieldMenuPresentation fieldMenuView() {
@@ -1874,6 +1885,19 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         g.DrawString(L"Type up to 6 characters.\nEnter confirms. F2 restores default.",-1,font.get(),Gdiplus::RectF(120,245,400,50),format.get(),&ink);
     }
     }
+    if(story->battleGame.current!=4&&story->scriptButtonsShown()) {
+        // Field HUD script buttons (op 0xa0, e.g. Embark / Disembark) at their scripted rects.
+        Gdiplus::Font buttonFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::StringFormat centered;centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);centered.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,245,248,255)),hint(Gdiplus::Color(255,169,188,212));bool first=true;
+        for(const auto& b:*story->scene.scriptButtons) {
+            if(!b)continue;const std::array<int,4> r{b->x,b->y,b->width,b->height};auto& g=layers.ui(UiFamily::overlay,anchorFor(r));
+            previewWindow(g,r[0],r[1],r[2],r[3]);
+            g.DrawString(wide(story->scriptButtonLabel(*b)).c_str(),-1,&buttonFont,Gdiplus::RectF(float(r[0]),float(r[1]),float(r[2]),float(r[3])),&centered,&ink);
+            if(first)g.DrawString(L"Tab",-1,&buttonFont,Gdiplus::RectF(float(r[0]),float(r[1]+r[3]),float(r[2]),14.0f),&centered,&hint);
+            first=false;
+        }
+    }
     if(story->fieldMenu.active()||story->fieldShopOpen()) {
         const auto menu=story->fieldShopOpen()?story->fieldShop->presentation(*scene->money,*story->banks.inventory,story->battlePersistent):
             story->fieldMenu.presentation(story->scene.partyMembers->ids(),story->battlePersistent,story->memberTables,
@@ -2108,7 +2132,8 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         }
         if(message==WM_LBUTTONUP && front.playing()) {
             const int x=short(LOWORD(lp)),y=short(HIWORD(lp));
-            if(!pointBattle(x,y,true)&&!fieldMenuMouse(x,y,true)&&gameMouseReady()) {
+            if(const auto button=scriptButtonAt(x,y))pressScriptButton(*button);
+            else if(!pointBattle(x,y,true)&&!fieldMenuMouse(x,y,true)&&gameMouseReady()) {
                 // Elsewhere a click is the confirm key: waiting field text, or a battle with no command menu open.
                 if(fieldTextWaiting()||(story->battleGame.current==4&&!story->battleMenuPointable()))advance(true);
             }
@@ -2232,6 +2257,11 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
             // Replay States: deterministic *.ffs checkpoints for debugging and regression.
+            if(wp==VK_TAB&&!story->fieldShopOpen()&&story->battleGame.current!=4&&story->scriptButtonsShown()) {
+                // Tab presses the first shown script button (Embark / Disembark).
+                for(const auto& b:*story->scene.scriptButtons)if(b){pressScriptButton(b->id);break;}
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(wp==VK_F5){replayStates=true;openMenu(FrontPage::save);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_F6){replayStates=true;openMenu(FrontPage::load);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(!fromController&&wp<heldKeys.size()) heldKeys[wp]=true;

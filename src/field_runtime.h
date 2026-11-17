@@ -158,7 +158,9 @@ struct FieldService {
     std::optional<FieldShopDefinition> shop;
 };
 inline constexpr const char* fieldActorParametersLegacyPrefix="Unimplemented field opcode 122 at event ";
+struct FieldScriptButton {int id=-1,bank=0,message=0,x=0,y=0,width=0,height=0;bool select=false,follow=false;};
 inline unsigned fieldLegacyUnsupportedOpcode(std::string_view boundary) {
+    if(boundary.rfind("Unimplemented field opcode 160 at event ",0)==0)return 0xa0;
     if(boundary.rfind("Unimplemented field opcode 18 at event ",0)==0)return 0x12;
     if(boundary.rfind("Unimplemented field opcode 60 at event ",0)==0)return 0x3c;
     if(boundary.rfind("Unimplemented field opcode 119 at event ",0)==0)return 0x77;
@@ -374,8 +376,11 @@ struct FieldSceneServices {
     FieldViewServices view; // Borrows the live map, look slot and existing selection work.
     FieldActorCommands* actorCommands=nullptr;
     std::function<void(const FieldService&)> actorAppearance;
-    // InitScriptButton's eight empty slots. An occupied widget still needs UI ownership.
-    std::optional<std::array<std::optional<int>,8>> scriptButtons;
+    // InitScriptButton's eight slots (FFOracle maps.md "The field HUD", ARM): a button per
+    // AddScriptButton (op 0xa0), emptied by RemoveScriptButton (0xa1) and ReleaseScriptButton.
+    std::optional<std::array<std::optional<FieldScriptButton>,8>> scriptButtons;
+    // GetPushScriptButtonID: the id of the script button released on this frame.
+    std::optional<int> pushedScriptButton;
     std::vector<FieldTrigger> nextFrameTriggers;
     void finishFrame(bool sentenceConfirm=false,const std::function<void()>& viewTail={}); // Sentence, view, fade, effect, palette.
     explicit FieldSceneServices(const Bytes& fieldConstants);

@@ -383,14 +383,12 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     banks.sceneEffectReference=[this]{return scene.sceneEffectActive();};
     // GetPushScriptButtonID (libjniproxy_c.c 123000): the selected widget item's id & 0xffff when the
     // widget is in its selected state and the id carries bit 16, else -1. Only AddScriptButton creates
-    // items with bit 16 (id | 0x10000), so with all eight script-button slots empty the answer is -1.
+    // items with bit 16 (id | 0x10000): the button released on this frame (pressScriptButton), else -1.
     banks.scriptButtonReference=[this]()->std::int32_t {
         if(legacyBoundaryValidation_.rfind(fieldEtcReferenceLegacyPrefix,0)==0&&legacyBoundaryValidation_!=fieldHeldKeyReferenceLegacyBoundary)
             throw Unsupported(fieldHeldKeyReferenceBoundary);
         if(!scene.scriptButtons)throw Unsupported("Script button reference requires InitScriptButton ownership");
-        if(std::any_of(scene.scriptButtons->begin(),scene.scriptButtons->end(),[](const auto& b){return bool(b);}))
-            throw Unsupported("Script button selection requires widget ownership");
-        return -1;
+        return scene.pushedScriptButton.value_or(-1);
     };
     // GameClass::GetSaveSceneResultCode (libjniproxy_c.c 146166) returns GameClass+0x4e100: InitSaveScene
     // sets 0 and SaveSceneExec sets 1 only on its cancel path (c:130970). The host save page has no
@@ -484,8 +482,7 @@ void FieldStoryRuntime::releaseProcess() {
     record("ReleaseProcess.begin");
     // The opening never constructs script widgets; their services stop before
     // allocation. Refuse an externally injected widget before releasing anything.
-    if(!scene.scriptButtons || std::any_of(scene.scriptButtons->begin(),scene.scriptButtons->end(),[](const auto& b){return bool(b);}))
-        throw Unsupported("ReleaseScriptButton needs widget ownership");
+    if(!scene.scriptButtons)throw Unsupported("ReleaseScriptButton needs widget ownership");
     scene.scriptButtons->fill({});record("ReleaseScriptButton");
     map.layers.clear();for(auto& c:chipAttributes) c.clear();mapBytes_.data.clear();
     work.miniMapMode=work.nextMiniMapMode=0;record("ReleaseMap");
@@ -506,8 +503,7 @@ void FieldStoryRuntime::releaseProcess() {
 void FieldStoryRuntime::endFieldScene() {
     if(fieldSceneReleased) throw Unsupported("FieldSceneEnd repeated without field reinitialization");
     record("FieldSceneEnd.begin");
-    if(!scene.scriptButtons || std::any_of(scene.scriptButtons->begin(),scene.scriptButtons->end(),[](const auto& b){return bool(b);}))
-        throw Unsupported("FieldSceneEnd requires script button ownership");
+    if(!scene.scriptButtons)throw Unsupported("FieldSceneEnd requires script button ownership");
     scene.scriptButtons->fill({});record("FieldSceneEnd.ReleaseScriptButton");
     if(fieldScene.secondaryWidget && !fieldScene.secondaryWidget->items.empty())
         throw Unsupported("FieldSceneEnd requires attached script menu owners");
@@ -1234,8 +1230,28 @@ void FieldStoryRuntime::reviveBattleActor(unsigned slot){
     revival.setPlayerModel=[this](unsigned k){refreshBattlePlayerModel(k);};
     returnBattleCharacter(battle,slot,revival);
 }
+bool FieldStoryRuntime::scriptButtonsShown()const {
+    // SyncScriptButton: shown while no event waits, no mode change is pending and the player can move.
+    return scene.scriptButtons&&std::any_of(scene.scriptButtons->begin(),scene.scriptButtons->end(),[](const auto& b){return bool(b);})&&canOpenFieldMenu();
+}
+void FieldStoryRuntime::pressScriptButton(int id) {
+    if(!scriptButtonsShown())throw Unsupported("Script button press without a shown button");
+    const auto& slots=*scene.scriptButtons;
+    const auto it=std::find_if(slots.begin(),slots.end(),[&](const auto& b){return b&&b->id==id;});
+    if(it==slots.end())throw Unsupported("Script button press names no button");
+    pendingScriptButton_=PendingScriptButton{id,(*it)->select};
+}
+std::string FieldStoryRuntime::scriptButtonLabel(const FieldScriptButton& b) {
+    if(b.bank==0)return b.message>=0&&std::size_t(b.message)<storyMessages_.records.size()?parseStoryText(storyMessages_.records[std::size_t(b.message)].text,names):std::string{};
+    return fieldSystemMessage(b.message);
+}
 FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(retainedBoundary) throw Unsupported(*retainedBoundary);
+    // A released script button is read by GetPushScriptButtonID for this frame only; a *select*
+    // button also triggers the confirm key (MoveMainProcess's quiet touch block).
+    const auto pushed=std::exchange(pendingScriptButton_,std::nullopt);
+    if(pushed){scene.pushedScriptButton=pushed->id;if(pushed->select)confirm=true;}
+    struct ClearPush{FieldSceneServices& s;~ClearPush(){s.pushedScriptButton.reset();}} clearPush{scene};
     if(battleGame.current==1)return {FieldOutcome::transition,{}};
     if(menuHostReady())return {FieldOutcome::waiting,{}};
     try {

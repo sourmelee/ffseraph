@@ -596,6 +596,8 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         return request({b.u8(1),std::int32_t(b.be32(2)),std::int32_t(b.be32(6)),b.u8(10)!=0,b.u8(11)!=0,b.sbe16(12)!=0,
             std::int32_t(b.be32(14)),std::int32_t(b.be32(18))});
     case 0xa1:b.require(0,2);return request({b.u8(1)});
+    // AddScriptButton [id, bank, msg s16, x, y, w, h s16, select, follow] (FFOracle events.md, ARM).
+    case 0xa0:b.require(0,15);return request({b.u8(1),b.u8(2),b.sbe16(3),b.sbe16(5),b.sbe16(7),b.sbe16(9),b.sbe16(11),b.u8(13)!=0,b.u8(14)!=0});
     case 0x41: {
         b.require(0,12);std::vector<std::int32_t> args;
         for(unsigned i=0;i<5;++i) args.push_back(indirect(b.sbe16(2+i*2),(b.u8(1)&(1U<<i))!=0));
@@ -1188,9 +1190,18 @@ bool FieldSceneServices::apply(const FieldService& request) {
     }
     if(request.opcode==0xa1) {
         if(!scriptButtons) return false;
-        // RemoveScriptButton returns without changes when no allocated slot has this ID.
-        // Removing an existing MenuItem requires its widget and input lifecycle.
-        return std::none_of(scriptButtons->begin(),scriptButtons->end(),[&](const std::optional<int>& id){return id && *id==request.arguments.at(0);});
+        // RemoveScriptButton: the slot holding this id is emptied (id -1, flags clear); none: no change.
+        for(auto& b:*scriptButtons)if(b&&b->id==request.arguments.at(0)){b.reset();break;}
+        return true;
+    }
+    if(request.opcode==0xa0) {
+        if(!scriptButtons) return false;
+        const auto& a=request.arguments;auto& slots=*scriptButtons;
+        // An id in use is relabelled and moved; a new one takes the first free slot (none: nothing).
+        auto it=std::find_if(slots.begin(),slots.end(),[&](const auto& b){return b&&b->id==a.at(0);});
+        if(it==slots.end())it=std::find_if(slots.begin(),slots.end(),[](const auto& b){return !b;});
+        if(it!=slots.end())*it=FieldScriptButton{a.at(0),a.at(1),a.at(2),a.at(3),a.at(4),a.at(5),a.at(6),a.at(7)!=0,a.at(8)!=0};
+        return true;
     }
     if(request.opcode==0x74) {
         static constexpr std::array<int,4> times{15,15,30,15},flags{8,15,15,15};

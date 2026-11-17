@@ -42,7 +42,7 @@ struct Fingerprint {
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void validate(const StoryInput& a) {
     require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
-    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::battlePointer),"Unknown checkpoint input");
+    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::scriptButton),"Unknown checkpoint input");
     require((a.keys&~(0x7f0e80U|fieldMenuGridInput))==0,"Unknown checkpoint key");
     require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
     if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
@@ -50,7 +50,8 @@ void validate(const StoryInput& a) {
     if(a.kind==StoryInput::Kind::debugDragoonLoadout)require(a.text.empty(),"Invalid Dragoon loadout input");
     if(a.kind==StoryInput::Kind::debugMemorandomLoadout)require(a.text.empty(),"Invalid Memorandom loadout input");
     // Battle pointer: list*0x10000 + row*2 + pick (lists 0..8: rows, hand boxes, sprites, target buttons).
-    if(a.kind==StoryInput::Kind::battlePointer)require(a.text.empty()&&a.amount>=0&&(a.amount>>16)<=8&&((a.amount&0xffff)>>1)<640,"Invalid battle pointer");
+    if(a.kind==StoryInput::Kind::scriptButton)require(a.text.empty()&&a.amount>=0&&a.amount<256,"Invalid script button");
+    else if(a.kind==StoryInput::Kind::battlePointer)require(a.text.empty()&&a.amount>=0&&(a.amount>>16)<=8&&((a.amount&0xffff)>>1)<640,"Invalid battle pointer");
     else if(a.kind==StoryInput::Kind::actorFrequencyWaitProfile||a.kind==StoryInput::Kind::actorRelativeWaitProfile||a.kind==StoryInput::Kind::fieldTeleportProfile||a.kind==StoryInput::Kind::battleEffectAnchorProfile||a.kind==StoryInput::Kind::chapterGateProfile||a.kind==StoryInput::Kind::fieldMenuSystem||a.kind==StoryInput::Kind::menuSoundtrack||a.kind==StoryInput::Kind::fieldMenuFormation||a.kind==StoryInput::Kind::fieldMenuAbility||a.kind==StoryInput::Kind::fieldMenuJob||a.kind==StoryInput::Kind::fieldMenuRest)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid replay preference");
     else if(a.kind==StoryInput::Kind::menuHostAcknowledgement)require(a.text.empty()&&(a.amount==1||a.amount==2),"Invalid menu host acknowledgement");
     else if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
@@ -80,6 +81,7 @@ FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
     case StoryInput::Kind::fieldTeleportProfile:s.useLegacyFieldTeleport(a.amount!=0);break;
     case StoryInput::Kind::battleEffectAnchorProfile:s.useLegacyEffectAnchors(a.amount!=0);break;
     case StoryInput::Kind::chapterGateProfile:s.useLegacyChapterGate(a.amount!=0);break;
+    case StoryInput::Kind::scriptButton:s.pressScriptButton(a.amount);break;
     case StoryInput::Kind::battlePointer:s.pointBattleMenu(a.amount>>16,(a.amount&0xffff)>>1,(a.amount&1)!=0);break;
     case StoryInput::Kind::tick:return s.tick(a.keys,a.confirm);
     case StoryInput::Kind::fieldMenu:s.requestFieldMenu(false,false,false,false);break;
@@ -117,6 +119,10 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     }
     if(s.debugProfile){h.text("DebugProfile122");h.number(s.debugProfile);h.number(s.battlePersistent.learnedJobs);}
     if(const auto p=s.pendingBattlePointer()){h.text("BattlePointer248");h.number(p->list);h.number(p->row);h.number(p->pick);} // Transient; absent before 0.1.248.
+    if(s.scene.scriptButtons&&std::any_of(s.scene.scriptButtons->begin(),s.scene.scriptButtons->end(),[](const auto& b){return bool(b);})){
+        h.text("ScriptButtons248");for(const auto& b:*s.scene.scriptButtons){h.number(bool(b));if(b)for(int n:{b->id,b->bank,b->message,b->x,b->y,b->width,b->height,int(b->select),int(b->follow)})h.number(n);}
+    }
+    if(const auto& p=s.pendingScriptButton()){h.text("ScriptButtonPress248");h.number(p->id);h.number(p->select);}
     if(s.saveSceneOpen()){h.text("SaveScene248");h.number(int(s.menuHostAction));} // Absent from every earlier state.
     if(s.debugProfile==3){h.text("Memorandom149");h.number(s.battlePersistent.configCommandMemory);}
     if(s.systemMenusAdopted){
