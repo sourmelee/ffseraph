@@ -184,7 +184,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     const auto begin=boot.le32(0x38),end=boot.le32(0x3c);
     if(end<begin) throw std::runtime_error("Invalid animation-type section");boot.require(begin,end-begin);
     types_={{boot.data.begin()+begin,boot.data.begin()+end}};
-    banks.language=1;banks.story=0;scene.effects=effectPlayer.runtime;scene.actorPalette=&resources.palette;
+    banks.language=1;banks.story=0;scene.effects=effectPlayer.runtime;effectPlayer.palettes=&resources.palette.controllers;scene.actorPalette=&resources.palette;
     scene.money=FieldMoney{{0,0},start(root).beforeStory};
     battlePersistent.bagSide=scene.money->side;
     banks.inventory=std::make_shared<FieldItemInventory>(newGameFieldItems(start(root),boot));
@@ -2342,6 +2342,10 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.view.retainLegacyTimedOblique=legacyBoundaryValidation_.rfind("Timed oblique changes require frame and wait ownership",0)==0;
         scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;
         scene.effects->retainLegacyAttachedAnimationBoundary=legacyBoundaryValidation_==fieldAttachedAnimationLegacyBoundary;
+        scene.effects->retainLegacyNestedBoundary=legacyBoundaryValidation_==fieldNestedEffectLegacyBoundary;
+        scene.effects->retainLegacyEffectPaletteBoundary=legacyBoundaryValidation_==fieldEffectPaletteLegacyBoundary;
+        scene.effects->acquireTexture=[this](const EffectImageKey& key){return resources.acquireEffectImage(root_,key.bank,key.entry,key.variant);};
+        scene.effects->retainLegacyBoundObjectBoundary=legacyBoundaryValidation_==fieldBoundObjectImageLegacyBoundary||legacyBoundaryValidation_==fieldBoundObjectUpdateLegacyBoundary;
         scene.effects->legacyBindingBoundary=(fieldScreenLogoLegacyBoundary(legacyBoundaryValidation_)||fieldTitleCardLegacyBoundary(legacyBoundaryValidation_)||fieldScreenRectLegacyBoundary(legacyBoundaryValidation_))?legacyBoundaryValidation_:std::string{};
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};
         const auto& player=actors->at(0);

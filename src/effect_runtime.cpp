@@ -45,9 +45,9 @@ void FieldEffects::resetForFieldInit() {
     objectPool=EffectPool(int(objects.size()));controllerPool=EffectPool(int(controllers.size()));
     animationPool=EffectPool(int(animationPool.free.size()+animationPool.used.size()));
     for(auto& o:objects) o={};for(auto& c:controllers) c={};
-    present.fill(0);actorObject.fill(-1);records={};
+    present.fill(0);actorObject.fill(-1);records={};leakedObjects.clear();
     for(int i=0;i<13;++i) records[i].index=i;
-    textureReferences.clear();
+    textureReferences.clear();textureSlots.clear();
     particlePool=EffectPool(int(particlePool.free.size()+particlePool.used.size()));
     particles.resize(particlePool.free.size());for(auto& p:particles){initializeParticle(p.image);p.disappearance=false;p.bossFragment=false;}
 }
@@ -58,7 +58,7 @@ void FieldEffects::initBattleManagers() {
     animationPool=EffectPool(int(animationPool.free.size()+animationPool.used.size()));
     objectPool=EffectPool(int(objects.size()));for(auto& o:objects) o={};
     controllerPool=EffectPool(int(controllers.size()));for(auto& c:controllers) c={};
-    active.clear();textureReferences.clear();
+    active.clear();textureReferences.clear();textureSlots.clear();
     particlePool=EffectPool(int(particlePool.free.size()+particlePool.used.size()));
     particles.resize(particlePool.free.size());for(auto& p:particles){initializeParticle(p.image);p.disappearance=false;p.bossFragment=false;}
 }
@@ -193,16 +193,30 @@ int FieldEffects::play(int bank,int entry,int base,int target,int variant,int dr
                 // references bound by BattleEffects, not effect-image packs.
                 c.animations[li]=animationPool.allocate();
                 if(c.animations[li]>=0 && l.bank!=2 && l.bank!=5 && !(l.bank==6 && l.entry==0))
-                    for(const auto& ref:(preparedImages ? preparedImages : images_)(l.bank,l.entry)) textureReferences.push_back({ref[0],ref[1],0});
+                    for(const auto& ref:(preparedImages ? preparedImages : images_)(l.bank,l.entry)) referenceTexture({ref[0],ref[1],0});
             }
         } else if(l.type==4) {
             const int sub=play(l.bank,l.entry,base,target,0,draw,depth+1);c.nested[li]=sub;
             if(sub>=0) {erase(active,sub);controllers[sub].autoRelease=1;controllers[sub].active=0;}
-        } else if(l.type==1) textureReferences.push_back({l.bank,l.entry,0});
+        } else if(l.type==1) referenceTexture({l.bank,l.entry,0});
     }
     return i;
 }
+void FieldEffects::referenceTexture(const EffectImageKey& key) {
+    textureReferences.push_back(key);
+    // EffectPlay's ReadPackBufferImage(group, entry, 0): a texture-manager reference that effect
+    // teardown never returns (FFOracle effects.md §2.4). BattleEffects takes its own references.
+    if(acquireTexture&&!preparedPlay_) {
+        const int slot=acquireTexture(key);
+        if(slot>=0) textureSlots[(unsigned(key.bank+1)<<24)|unsigned(key.entry)|(unsigned(key.variant)<<16)]=slot;
+    }
+}
+int FieldEffects::textureSlot(const EffectImageKey& key) const {
+    const auto found=textureSlots.find((unsigned(key.bank+1)<<24)|unsigned(key.entry)|(unsigned(key.variant)<<16));
+    return found==textureSlots.end()?-1:found->second;
+}
 int FieldEffects::playPrepared(std::shared_ptr<const EffectData> data,int base,int target,int variant,int draw,const Images& images) {
+    struct Prepared{bool& f;explicit Prepared(bool& v):f(v){f=true;}~Prepared(){f=false;}} prepared(preparedPlay_);
     const int i=play(0,0,base,target,variant,draw,0,std::move(data),images);
     if(i>=0) controllers[i].externallyDriven=true;
     return i;
@@ -238,6 +252,7 @@ void FieldEffects::remove(int k) {
         const auto& c=controllers.at(r.controller);const int obj=actorObject[actor];
         if(obj<0) throw Unsupported("Original NULL dereference: RemoveEffect without object");
         if(std::find(c.boundObjects.begin(),c.boundObjects.end(),obj)==c.boundObjects.end()) objectPool.release(obj);
+        else leakedObjects.push_back(obj);
         present[actor]=0;actorObject[actor]=-1;
     }
     if(r.controller>=0) {auto& c=controllers[r.controller];c.autoRelease=1;c.elapsed=float(c.duration+1);}
@@ -278,9 +293,15 @@ void FieldEffects::advance(const std::function<void(int,int)>& trigger) {
     const auto list=active;
     for(const int i:list) {
         auto& c=controllers[i];if(!c.active || c.externallyDriven) continue;
+        // MtxEfcData::SetViewParam (libjniproxy_c.c 39384) writes a bound layer into its MtxObjCtrl:
+        // drawn position +0x28 (not the anchor +0x1c that CalcAnchorPosition reads), colour, rotation,
+        // scale and, for kind 3, visibility, sequence, frame and flip of the object's MtxAnmCtrl.
+        // FieldClass::SetEffect takes field objects from the pool, which FreeObjCtrl / FreeObjCtrlWork
+        // leave Finalized and Initialized: their MtxAnmCtrl holds no data, so the writes draw nothing
+        // and no later layer reads them. The field keeps no copy of them (MEDIUM: decompile).
         for(std::size_t li=0;li<c.boundObjects.size();++li)
-            if(c.boundObjects[li]>=0 && !c.data->layers[li].tracks.empty())
-                throw Unsupported("Effect layer object updates require MtxObjCtrl execution");
+            if(c.boundObjects[li]>=0 && !c.data->layers[li].tracks.empty() && (!field || retainLegacyBoundObjectBoundary))
+                throw Unsupported(fieldBoundObjectUpdateLegacyBoundary);
         EffectView v;v.base=c.base<0 ? std::nullopt : std::optional<EffectObjectView>(objects[c.base]);v.target=c.target<0 ? std::nullopt : std::optional<EffectObjectView>(objects[c.target]);v.baseStart=c.baseStart;v.targetStart=c.targetStart;v.sine=sine;
         evaluateEffect(*c.data,c.keys,trunc32(c.elapsed),v);
         if(c.playing) c.elapsed+=c.speed;

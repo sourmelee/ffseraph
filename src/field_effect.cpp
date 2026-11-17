@@ -183,7 +183,10 @@ PreparedFieldEffect prepareFieldEffect(const FieldEffectCommand& command,int lan
         if(layer.category==0 && layer.bank>=0 && layer.entry>=0) {
             if(layer.type==1) binding.image=image(layer.bank,layer.entry);
             else if(layer.type==2 || layer.type==3) {
-                if(layer.bank<3 || layer.bank==5 || (layer.bank==6 && layer.entry==0))
+                // Banks 0 / 1 bind the base / target object itself (BattleClass::EffectPlay c:77002); the
+                // field's effect objects carry no animation, so there is no resource to prepare.
+                if(layer.bank<2){out.bindings.push_back(binding);continue;}
+                if(layer.bank==2 || layer.bank==5 || (layer.bank==6 && layer.entry==0))
                     throw Unsupported("Effect animation requires actor/weapon/special image ownership");
                 std::size_t index=0;
                 for(;index<out.animations.size();++index) if(out.animations[index].bank==layer.bank && out.animations[index].entry==layer.entry) break;
@@ -193,7 +196,7 @@ PreparedFieldEffect prepareFieldEffect(const FieldEffectCommand& command,int lan
                     out.animations.push_back(std::move(a));
                 }
                 binding.animation=index;
-            } else if(layer.type==4) throw Unsupported("Nested effect ownership is not implemented");
+            } else if(layer.type==4) {} // Plays bank / entry as a nested controller; FieldEffectPlayer prepares it.
             else throw Unsupported("Effect layer resource type is not implemented");
         }
         out.bindings.push_back(binding);

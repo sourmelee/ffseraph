@@ -1497,8 +1497,11 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                 }
                 if(vm.service()->opcode==0x27 && palette) {
                     const auto& a=vm.service()->arguments;
-                    if(services.effects && !services.effects->textureReferences.empty() && a.at(6)==0 && (a.at(7)&4))
-                        throw Unsupported("Effect palette changes require texture-manager palette bindings");
+                    // Mask bit 2 selects texture-manager slots with more than one reference, which
+                    // includes field effect textures; they are tracked when acquireTexture owns them.
+                    if(services.effects && !services.effects->textureReferences.empty() && a.at(6)==0 && (a.at(7)&4) &&
+                       (!services.effects->acquireTexture||services.effects->retainLegacyEffectPaletteBoundary))
+                        throw Unsupported(fieldEffectPaletteLegacyBoundary);
                     vm.applyPaletteService(*palette);
                     if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
