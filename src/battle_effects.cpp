@@ -346,12 +346,12 @@ void sprite(ImagePixels& dst,const ImagePixels& src,Matrix m,int x,int y,int wid
 }
 }
 void drawAffineEffectSprite(ImagePixels& out,const ImagePixels& image,const std::array<double,6>& transform,
-    const std::array<int,4>& crop,int flip,std::uint32_t layerColor,std::uint32_t partColor,int blend) {
+    const std::array<int,4>& crop,int flip,std::uint32_t layerColor,std::uint32_t partColor,int blend,const PaletteColor* texturePalette) {
     const auto [a,b,c,d,x,y]=transform;
     const auto [u,v,width,height]=crop;
     PaletteColor neutral;neutral.blend=0x2100;neutral.multiply={1,1,1,1};neutral.add={0,0,0,0};
     (void)battleEffectBlendFactors(blend);
-    sprite(out,image,{a,b,c,d,x,y},u,v,width,height,flip,multiplyColor(layerColor,partColor),neutral,{},blend);
+    sprite(out,image,{a,b,c,d,x,y},u,v,width,height,flip,multiplyColor(layerColor,partColor),texturePalette?*texturePalette:neutral,{},blend);
 }
 void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const FieldResources& resources,bool mirrored) const {
     std::function<void(int,Matrix,const std::vector<EffectKeyState>*,bool,int,std::uint32_t)> render;

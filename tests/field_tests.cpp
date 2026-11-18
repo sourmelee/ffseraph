@@ -284,8 +284,20 @@ void contextTests() {
     const FieldService remove{{1,0,100},0xa1,{1}};
     check(!services.apply(remove),"button removal cannot acknowledge unknown UI state");
     services.scriptButtons.emplace();check(services.apply(remove),"original empty startup button slots allow removal of absent ID");
-    (*services.scriptButtons)[0]=1;
-    check(!services.apply(remove) && services.apply({{1,0,100},0xa1,{2}}),"existing widget removal remains pending while unrelated absent ID is harmless");
+    services.apply({{1,0,100},0xa0,{1,1,0x1e4,436,6,96,40,1,1}});
+    check((*services.scriptButtons)[0]&&(*services.scriptButtons)[0]->id==1&&(*services.scriptButtons)[0]->message==0x1e4&&(*services.scriptButtons)[0]->select,"AddScriptButton fills the first free slot");
+    services.apply({{1,0,100},0xa0,{1,1,0x1e8,400,6,96,40,0,1}});
+    check((*services.scriptButtons)[0]->message==0x1e8&&(*services.scriptButtons)[0]->x==400&&!(*services.scriptButtons)[0]->select&&!(*services.scriptButtons)[1],"An id in use is relabelled and moved");
+    check(services.apply({{1,0,100},0xa1,{2}})&&(*services.scriptButtons)[0]&&services.apply(remove)&&!(*services.scriptButtons)[0],"RemoveScriptButton empties only its own slot");
+    for(int id=0;id<9;++id)services.apply({{1,0,100},0xa0,{id,1,0x1e4,0,0,96,40,0,0}});
+    check(std::all_of(services.scriptButtons->begin(),services.scriptButtons->end(),[](const auto& b){return bool(b);})&&(*services.scriptButtons)[7]->id==7,"A ninth button finds no slot");
+    services.scriptButtons->fill({});
+    {   // The retail Disembark button (common 267 block 119) decodes to AddScriptButton's operands.
+        FieldMachine add({event(1,{{0xa0,0x00,0x01,0x01,0xe4,0x01,0xb4,0x00,0x06,0x00,0x60,0x00,0x28,0x01,0x01},{0x57}})},1);add.step(banks);
+        check(add.service()&&add.service()->opcode==0xa0&&add.service()->arguments==std::vector<std::int32_t>{0,1,0x1e4,436,6,96,40,1,1},"AddScriptButton operands");
+        check(services.apply(*add.service())&&(*services.scriptButtons)[0]->id==0&&(*services.scriptButtons)[0]->width==96,"AddScriptButton applies");
+        services.scriptButtons->fill({});
+    }
     FieldMachine effect({event(1,{{0x74,3,0xff,0xff},{0x57}})},1);effect.step(banks);
     check(effect.service()->arguments==std::vector<std::int32_t>{3,-1} && services.apply(*effect.service())
         && services.encounterEffect->duration==22 && services.encounterEffect->flags==15 && services.encounterEffect->elapsed==0,

@@ -100,7 +100,7 @@ bool checkBattleEquipFlag(const BattlePersistentState& g,ConstBattleImageView a,
     if(!a.u8(0) || a.i32(0x14)!=0) return false;
     const auto m=member(g,a);if(!m) return false;
     for(unsigned k=0;k<5;++k) {
-        const int id=m->view().i16(0x4e+2*k);if(id<1) continue;
+        const int id=m->view().i16(0x4e +2*k);if(id<1) continue;
         const auto it=g.items.find(id&0xffff);
         if(it!=g.items.end() && (it->second.view().u16(0x26)&mask)) return true;
     }
@@ -134,7 +134,7 @@ bool battleIsBothHand(const BattlePersistentState& g,unsigned hand,int memberInd
     if(hand>=2) return false;
     const auto found=g.members.find(memberIndex);
     if(found==g.members.end()) throw Unsupported("IsBothHand requires its original indexed member");
-    const auto m=found->second.view();const int id=m.i16(0x4e+2*hand);if(!id) return false;
+    const auto m=found->second.view();const int id=m.i16(0x4e +2*hand);if(!id) return false;
     const auto item=g.items.find(id);if(item==g.items.end()) throw Unsupported("IsBothHand requires the original equipped item");
     const auto flags=item->second.view().u16(0x26);
     return (flags&1U) || ((m.u8(0x12c)&2U) && (flags&2U));

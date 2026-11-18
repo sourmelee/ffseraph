@@ -163,6 +163,15 @@ void setActorFlag(BattleState& b,int selected,int key,bool value) {
     if(selected<0 || selected>=13) return;
     (void)actorFlag(b,selected,key);b.actor(unsigned(selected)).put8(0x62f,value);
 }
+Actor snapshotActor(const BattleState& b,unsigned slot) {
+    const auto a=b.actor(slot);
+    if(a.i32(4)!=int(slot)) throw Unsupported("Native BSC actor slot identity differs from its owner");
+    Actor actor{int(slot),a.i32(0x14),a.i32(0x10),true,{},{}};
+    actor.vitals=Vitals{a.i32(0x28),a.i32(0x2c),a.i32(0x30),a.i32(0x34),a.i32(0x38)};
+    actor.scriptStatus=std::array<std::uint32_t,10>{};
+    for(unsigned k=0;k<10;++k) actor.scriptStatus->at(k)=a.u32(statusOffsets[k]);
+    return actor;
+}
 State snapshot(BattleState& b,unsigned partySlots,int top,bool actorFields,bool retainScalarBoundary) {
     if(partySlots>5) throw Unsupported("Native BSC party partition exceeds original five slots");
     const auto v=b.view();const unsigned at=frameBase+frameSize*unsigned(top);State s;
@@ -174,13 +183,8 @@ State snapshot(BattleState& b,unsigned partySlots,int top,bool actorFields,bool 
     s.battleByteFlags=std::array<std::uint8_t,4>{};
     for(unsigned i=0;i<byteFlagOffsets.size();++i) s.battleByteFlags->at(i)=v.u8(byteFlagOffsets[i]);
     for(unsigned slot=0;slot<13;++slot) {
-        const auto a=b.actor(slot);if(!a.u8(0)) continue;
-        if(a.i32(4)!=int(slot)) throw Unsupported("Native BSC actor slot identity differs from its owner");
-        Actor actor{int(slot),a.i32(0x14),a.i32(0x10),true,{},{}};
-        actor.vitals=Vitals{a.i32(0x28),a.i32(0x2c),a.i32(0x30),a.i32(0x34),a.i32(0x38)};
-        actor.scriptStatus=std::array<std::uint32_t,10>{};
-        for(unsigned k=0;k<10;++k) actor.scriptStatus->at(k)=a.u32(statusOffsets[k]);
-        s.actors.push_back(actor);
+        if(!b.actor(slot).u8(0)) continue;
+        s.actors.push_back(snapshotActor(b,slot));
     }
     const int targets=v.i32(0x7e9c);
     if(targets<0 || targets>13) throw Unsupported("Native BSC target list exceeds its original owner");
@@ -218,9 +222,13 @@ void sync(const State& s,const State& before,BattleState& b,unsigned at) {
             v.put8(byteFlagOffsets[i],s.battleByteFlags->at(i));
     if(s.schedulerTransition)
         for(unsigned i=0;i<4;++i) v.put32(0x6dfc+4*i,std::uint32_t(s.schedulerTransition->at(i)));
-    for(unsigned i=0;i<s.actors.size();++i) if(s.actors[i].scriptStatus)
-        for(unsigned k=0;k<10;++k) if(s.actors[i].scriptStatus->at(k)!=before.actors[i].scriptStatus->at(k))
-            b.actor(unsigned(s.actors[i].slot)).put32(statusOffsets[k],s.actors[i].scriptStatus->at(k));
+    // Matched by slot: JOIN_PARTY adds an actor during a step, and its image is already current.
+    for(const auto& actor:s.actors) if(actor.scriptStatus) {
+        const auto old=std::find_if(before.actors.begin(),before.actors.end(),[&](const Actor& x){return x.slot==actor.slot;});
+        if(old==before.actors.end()||!old->scriptStatus) continue;
+        for(unsigned k=0;k<10;++k) if(actor.scriptStatus->at(k)!=old->scriptStatus->at(k))
+            b.actor(unsigned(actor.slot)).put32(statusOffsets[k],actor.scriptStatus->at(k));
+    }
 }
 // Original inline FF/FE lifecycle, source70544..70567. The shared pop follows
 // this branch. Mode 3 completes death without invoking the hook again.
@@ -242,6 +250,32 @@ void endAction(BattleState& b,unsigned at,unsigned opcode,const std::function<vo
         auto a=b.actor(unsigned(owner));a.put32(0xc0,a.u32(0xc0)&~0x200U);
     }
 }
+}
+bool joinBattleScriptParty(BattleState& b,unsigned partySlots,unsigned character,const BattleScriptJoinServices& s,
+    const std::function<void(unsigned)>& initATBWait){
+    if(partySlots>5)throw Unsupported("Battle party exceeds original five actor slots");
+    for(unsigned k=0;k<partySlots;++k){const auto a=b.actor(k);if(a.u8(0)&&a.u32(0x10)==character)return false;}
+    for(unsigned k=0;k<partySlots;++k){
+        auto a=b.actor(k);if(a.u8(0))continue;
+        if(!s||!initATBWait)throw Unsupported("JOIN_PARTY requires its native party, model and movement owners");
+        s.setPartyMember(a.i32(4),int(character));
+        s.setPlayerParam(k,int(character));
+        auto v=b.view();v.put32(0x7dfc,v.u32(0x7dfc)+1);
+        // ResetChrAction (libjniproxy_c.c 79965): clear the current record, pop one level. The
+        // record address is unchecked in the original; only addresses inside this actor are owned.
+        const int depth=a.i32(0x608);const std::int64_t record=0x508+0x20*std::int64_t(depth);
+        if(record<0||record>0x840-0x20)throw Unsupported("JOIN_PARTY ResetChrAction record lies outside the actor image");
+        for(unsigned i=0;i<32;i+=8)a.put64(unsigned(record)+i,0);
+        a.put32(0x608,std::uint32_t(depth)-1);
+        if(depth<1){a.put8(0x504,0);if(a.u8(0x506)){a.put8(0x506,0);v.put32(0x6ce8,v.u32(0x6ce8)-1);}}
+        a.put32(0x638,0);
+        s.waitAnimation(k);s.hideStatus(k);
+        setBattlePlayerBasePosition(a,0);
+        s.enter(k);
+        initATBWait(k);
+        return true;
+    }
+    return false;
 }
 bool battleScriptActorFlag(const BattleState& b,int selected,int key){
     if(std::uint32_t(selected)>=13)return false;const auto a=b.actor(unsigned(selected));
@@ -457,6 +491,25 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         if(visuals.sceneCast&&v.u32(at)==0&&!work.state.scriptMagicAttack)
             work.state.scriptMagicAttack=[&b,&persistent,families=visuals.castPayloads](int k,int id,int power){
                 applyBattleScriptMagicAttack(b,persistent,unsigned(k),id,power,families);
+            };
+        if(visuals.scenePhysical&&v.u32(at)==0&&!work.state.scriptPhysicalAttack)
+            work.state.scriptPhysicalAttack=[&b,&persistent](int k,int power,unsigned element,unsigned race,int status,bool heal){
+                applyBattleScriptPhysicalAttack(b,persistent,k,power,element,race,status,heal);
+            };
+        if(visuals.sceneModifiers&&v.u32(at)==0&&!work.state.attackModifiers) {
+            work.state.attackModifiers=[&b](int k,unsigned element,unsigned race,int status){setBattleScriptAttackModifiers(b,k,element,race,status);};
+            work.state.clearAttackModifiers=[&b](int k){clearBattleScriptAttackModifiers(b,k);};
+        }
+        if(visuals.join&&v.u32(at)==0)
+            work.state.joinParty=[&b,&work,partySlots,&join=visuals.join,&initATBWait](unsigned character){
+                if(!joinBattleScriptParty(b,partySlots,character,join,initATBWait))return;
+                // The decoder selects from its roster; add the newcomer in slot order.
+                for(unsigned k=0;k<partySlots;++k){
+                    if(!b.actor(k).u8(0)||b.actor(k).u32(0x10)!=character)continue;
+                    auto& actors=work.state.actors;
+                    actors.insert(std::find_if(actors.begin(),actors.end(),[k](const Actor& x){return x.slot>int(k);}),snapshotActor(b,k));
+                    break;
+                }
             };
         if(visuals.steal) {
             work.state.actorParameterRead=[&b,&persistent,base=std::move(work.state.actorParameterRead)](int slot,std::uint32_t key) {

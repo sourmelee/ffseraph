@@ -159,7 +159,7 @@ void debugSelectJob(Session& session,unsigned actor,int job,bool removeEquipment
         for(unsigned i=0;i<15&&v.i32(0x40)!=1;++i)session.tick();
         debugFieldPulse(session,0x800);
         const auto m=s.battlePersistent.members.at(member).view();
-        for(unsigned part=0;part<5;++part)require(!m.i16(0x4e+2*part),"Remove gear using the actual Equipment screen");
+        for(unsigned part=0;part<5;++part)require(!m.i16(0x4e +2*part),"Remove gear using the actual Equipment screen");
     }
     for(unsigned i=0;i<60&&!s.canOpenFieldMenu();++i)debugFieldPulse(session,cancelKey);
     require(s.canOpenFieldMenu(),"Close actual party menu after job change");

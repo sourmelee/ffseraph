@@ -1,3 +1,4 @@
+#include "text_utf8.h"
 #include "battle_spells.h"
 #define NOMINMAX
 #include <windows.h>
@@ -37,6 +38,7 @@
 #include <chrono>
 #include <ctime>
 #include <algorithm>
+#include <tuple>
 #include <iostream>
 #include <memory>
 #include <fstream>
@@ -198,7 +200,7 @@ void refreshSlots();
 void activateMenu(HWND);
 void returnFromMenu();
 void displayAdjust(HWND,int,int);
-std::wstring wide(const std::string& text) {return {text.begin(),text.end()};} // Supported ASCII layout only.
+std::wstring wide(const std::string& text) {return utf8ToWide(text);} // msd text is UTF-8; ASCII is unchanged.
 std::wstring wideSaveLabel(const std::string& text) {
     const int size=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,text.data(),int(text.size()),nullptr,0);
     if(!size)return wide(text);
@@ -213,7 +215,8 @@ void saveAudioOptions() {
     try{saveAudioPreferences(audioSettingsFile,{audioVolume,audioMuted,audioSoundtrack});settingsError.clear();}
     catch(const std::exception& e){settingsError=e.what();std::cerr<<"Audio settings: "<<settingsError<<'\n';}
 }
-void updateAudioPause(){if(audio)audio->pause(paused || !stopped.empty() || (!front.playing() && ((front.page!=FrontPage::options&&front.page!=FrontPage::display) || front.back==FrontPage::title)));}
+bool inGameFiles();
+void updateAudioPause(){if(audio)audio->pause(paused || !stopped.empty() || (!front.playing() && !inGameFiles() && ((front.page!=FrontPage::options&&front.page!=FrontPage::display) || front.back==FrontPage::title)));}
 void pollMusic() {
     if(!audio)return;
     try {
@@ -224,8 +227,8 @@ void pollMusic() {
 int measure(const std::string& text) {
     // Original glyph drawing advances one glyph at a time. Do not introduce kerning.
     int width=0;
-    for(char c:text) if(c!='\n') {
-        wchar_t wc=wchar_t(static_cast<unsigned char>(c));Gdiplus::RectF bounds;
+    for(const wchar_t wc:utf8ToWide(text)) if(wc!=L'\n') {
+        Gdiplus::RectF bounds;
         if(measuring->MeasureString(&wc,1,layoutFont.get(),Gdiplus::PointF(0,0),format.get(),&bounds)!=Gdiplus::Ok)
             throw std::runtime_error("Windows glyph measurement failed");
         width+=int(bounds.Width);
@@ -402,6 +405,11 @@ void retainStopReport(StoryStopKind fallback=StoryStopKind::host) {
             automaticCapture->stopped(*story,journal,stopped,kind,text);}
     }catch(const std::exception& e){std::cerr<<"Stop report: "<<e.what()<<'\n';}
 }
+// The Item screen's list (or its just-sorted state), where S is Sort.
+bool itemSortScreen() {
+    if(!story||!story->fieldMenu.active()||!story->fieldMenu.itemsEnabled)return false;
+    const auto m=story->fieldMenu.state.view();return m.i32(0x10)==3&&(m.i32(0x40)==0||m.i32(0x40)==12);
+}
 void advance(bool confirm=false) {
     if(!story || !stopped.empty()) return;
     try {
@@ -413,6 +421,7 @@ void advance(bool confirm=false) {
         if(story->fieldMenu.active()&&((story->fieldMenu.magicEnabled&&story->fieldMenu.state.view().i32(0x10)==4&&story->fieldMenu.state.view().i32(0x40)<=1)||(story->fieldMenu.equipmentEnabled&&story->fieldMenu.state.view().i32(0x10)==5&&(story->fieldMenu.state.view().i32(0x40)==1||story->fieldMenu.state.view().i32(0x40)==10))))
             *scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U);
         if(story->fieldMenu.active()&&story->fieldMenu.equipmentEnabled&&story->fieldMenu.state.view().i32(0x10)==5) *scene->heldKeys|=pressed('S')?0x200000U:0U;
+        if(itemSortScreen()) *scene->heldKeys|=pressed('S')?0x200000U:0U;
         if(story->fieldMenu.active()&&story->fieldMenu.abilityEnabled&&story->fieldMenu.state.view().i32(0x10)==2){
             const int phase=story->fieldMenu.state.view().i32(0x40);
             if(!story->fieldMenu.jobFollow&&(phase==0||phase==0x14))*scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U);
@@ -531,9 +540,9 @@ void refreshRecovery() {
     const bool exists=std::filesystem::exists(recoveryDirectory/"recovery-01.meta")||std::filesystem::exists(recoveryDirectory/"recovery-02.meta");
     if(exists)front.hasRecovery=latestNativeRecovery(recoveryDirectory,checkedReplayData()).has_value();
 }
-void openMenu(FrontPage page) {
+void openMenu(FrontPage page,std::optional<FrontPage> back=std::nullopt) {
     if(page==FrontPage::options){front.optionsParent=front.back;front.optionsRow=front.row;}
-    front.back=front.playing()?FrontPage::pause:front.page;
+    front.back=back?*back:front.playing()?FrontPage::pause:front.page;
     front.open(page);frontNotice.clear();heldKeys.fill(false);audioOptionsOpen=false;
     if(page==FrontPage::load || page==FrontPage::save)refreshSlots();
     if(page==FrontPage::pause||page==FrontPage::title)refreshRecovery();
@@ -630,7 +639,7 @@ void saveSlot(int slot) {
 void handleSystemMenuRequest(){
     if(!story||!story->menuHostReady())return;const auto action=story->menuHostAction;
     StoryInput ack;ack.kind=StoryInput::Kind::menuHostAcknowledgement;ack.amount=int(action);recordedInput(ack);
-    if(action==FieldMenuHostAction::save){replayStates=false;openMenu(FrontPage::save);front.back=FrontPage::game;return;}
+    if(action==FieldMenuHostAction::save){replayStates=false;openMenu(FrontPage::save,FrontPage::game);return;}
     try{
         if(debugScenarioActive())throw std::runtime_error("Use F4 to save a debug scenario checkpoint.");
         if(saveDirectory.empty())throw std::runtime_error("Quick Save location is unavailable.");
@@ -863,7 +872,12 @@ constexpr int savePanelX=160,savePanelY=98,savePanelWidth=640;
 constexpr int saveListX=savePanelX+16,saveListY=savePanelY+52,saveListWidth=608,saveRowStep=48,saveRowHeight=44;
 constexpr int fileX=160,fileY=176,fileWidth=640,fileListY=fileY+70,fileRowHeight=88;
 constexpr int fileConfirmX=fileX+376,fileConfirmY=fileY+162,fileConfirmStep=57;
+// Original presentation: window pixel -> logical 640x384 transform of the last painted game image.
+std::optional<std::array<float,6>> originalUiTransform;
 bool showingSaveScene(){return front.slotList() || front.page==FrontPage::overwrite || front.page==FrontPage::loading;}
+// Save Game opened from the running game (field menu Save, the chapter-end save scene) and its
+// overwrite confirmation: drawn in the game's UI layer like the party menu, with the music playing.
+bool inGameFiles(){return story && !replayStates && front.back==FrontPage::game && (front.slotList() || front.page==FrontPage::overwrite);}
 int savePageSize(){return replayStates?saveRowsPerPage:gameFileRowsPerPage;}
 int saveSceneRowAt(float x,float y) {
     if(front.page==FrontPage::loading)return -1;
@@ -910,8 +924,10 @@ struct GameFileArt {
             const auto sheet=decodeFieldImage(Bytes::load(path));
             BattlePlayerModel model;
             model.data=animation;model.singleImage=false;model.textures={0};model.clock.sequence=0;
-            pixels={48,56,std::vector<std::uint8_t>(48*56*4)};
-            for(const auto& command:battleModelDraw(model,{24.f,42.f}))
+            // Battle stand pose spans origin -24..+23 rows, -16..+16 columns (all party sheets);
+            // the old 48x56 raster with its origin at row 42 cut the feet off.
+            pixels={56,48,std::vector<std::uint8_t>(56*48*4)};
+            for(const auto& command:battleModelDraw(model,{28.f,24.f}))
                 drawBattleRectangle(pixels,sheet.pixels,command);
             for(std::size_t i=0;i<pixels.rgba.size();i+=4)std::swap(pixels.rgba[i],pixels.rgba[i+2]);
             break;
@@ -925,11 +941,11 @@ GameFileArt& gameFileArt(){
     if(!art||root!=artRoot){art.emplace(root);artRoot=root;}
     return *art;
 }
-void drawGameFiles(Gdiplus::Graphics& g) {
+void drawGameFiles(Gdiplus::Graphics& g,int originX=fileX,int originY=fileY) {
     using namespace Gdiplus;
     auto& art=gameFileArt();
     const auto style=g.Save();
-    g.TranslateTransform(float(fileX),float(fileY));
+    g.TranslateTransform(float(originX),float(originY));
     g.SetInterpolationMode(InterpolationModeNearestNeighbor);g.SetPixelOffsetMode(PixelOffsetModeHalf);
     SolidBrush ink(Color(255,255,255,255)),muted(Color(255,176,196,226)),selected(Color(255,255,232,169));
     SolidBrush backdrop(Color(255,12,24,58));
@@ -949,7 +965,7 @@ void drawGameFiles(Gdiplus::Graphics& g) {
                 auto& pixels=art.portrait(slot.party[i]->image);
                 if(pixels.rgba.empty())continue;
                 Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());
-                g.DrawImage(&bitmap,x+48*int(i)-24,y-42,pixels.width,pixels.height);
+                g.DrawImage(&bitmap,x+48*int(i)-28,y-24,pixels.width,pixels.height);
             }catch(const std::exception&){
                 // Missing custom artwork does not affect save compatibility.
             }
@@ -999,7 +1015,7 @@ void drawGameFiles(Gdiplus::Graphics& g) {
     if(front.page==FrontPage::overwrite){
         const auto& slot=saveSlots.at(front.slot);
         previewWindow(g,0,0,376,336);
-        previewWindow(g,12,76,352,94);
+        previewWindow(g,12,76,352,100); // Holds the full stand pose (origin 150, feet +23).
         text(fileLabel(front.slot),24,88,304,ink);
         if(slot.valid){
             text(wideSaveLabel(slot.leader),24,109,304,ink);
@@ -1318,14 +1334,27 @@ PresentationFrame presentationFrame; // reused physical frame (no per-frame real
 bool presentationSceneOnly=false; // presentation matrix: scene layer only
 std::optional<PresentationLayout> lastLayout; // last painted layout: input mapping and status
 bool lastLayoutBattle=false;
+std::optional<std::array<double,2>> gameUiPoint(int px,int py,UiFamily family=UiFamily::panel,UiAnchor anchor=UiAnchor::center) {
+    if(lastLayout){const auto d=(family==UiFamily::panel?lastLayout->panel:lastLayout->overlay).toDesign(px,py,anchor);return std::array<double,2>{d[0],d[1]};}
+    if(!originalUiTransform)return std::nullopt;
+    const auto& m=*originalUiTransform;const double det=double(m[0])*m[3]-double(m[1])*m[2];if(det==0)return std::nullopt;
+    const double x=px-m[4],y=py-m[5];
+    return std::array<double,2>{(x*m[3]-y*m[2])/det,(y*m[0]-x*m[1])/det};
+}
 int lastCroppedCombatants=0;
 bool fieldExpansionAllowed() {
     return story->battleGame.current==3 && !story->battleOpeningStage && !story->fieldSceneReleased && !story->fieldShopOpen();
 }
 // Read-only combatant boxes (scene pixels) for the crop hint and the optional
 // visibility-safe pan. Same position source as the ailment overlay.
+std::vector<std::pair<unsigned,SceneBox>> battleSlotBoxes();
 std::vector<SceneBox> battleCombatantBoxes() {
-    std::vector<SceneBox> boxes;if(!story || !story->scene.effects)return boxes;
+    std::vector<SceneBox> boxes;for(const auto& [slot,box]:battleSlotBoxes())boxes.push_back(box);
+    return boxes;
+}
+// Drawn combatant boxes in battle scene coordinates, with their actor slots.
+std::vector<std::pair<unsigned,SceneBox>> battleSlotBoxes() {
+    std::vector<std::pair<unsigned,SceneBox>> boxes;if(!story || !story->scene.effects)return boxes;
     const bool back=(story->battle.view().u32(0x7de8)&4U)!=0;
     for(unsigned slot=0;slot<13;++slot) {
         const auto a=story->battle.actor(slot);const auto handle=a.u64(0x648);
@@ -1335,7 +1364,7 @@ std::vector<SceneBox> battleCombatantBoxes() {
         float x=model.presentation.valid?model.presentation.position[0]:object.x;const float y=model.presentation.valid?model.presentation.position[1]:object.y;
         if(back)x=490-x;
         const float w=std::max(8.0f,model.box[0]),h=std::max(8.0f,model.box[1]);
-        boxes.push_back({x-w/2,y-h,x+w/2,y});
+        boxes.emplace_back(slot,SceneBox{x-w/2,y-h,x+w/2,y});
     }
     return boxes;
 }
@@ -1343,6 +1372,170 @@ UiAnchor anchorFor(const std::array<int,4>& r) {
     const int cx=r[0]+r[2]/2,cy=r[1]+r[3]/2;
     const bool right=cx>=presentationNativeWidth/2,bottom=cy>=presentationNativeHeight/2;
     return bottom?(right?UiAnchor::bottomRight:UiAnchor::bottomLeft):(right?UiAnchor::topRight:UiAnchor::topLeft);
+}
+std::optional<std::pair<int,int>> battleRowAt(int px,int py);
+std::optional<unsigned> drawnBattleList();
+std::wstring targetButtonLabel(unsigned index,const BattleMenuButton& b) {
+    if(b.image==0xa1){const auto& r=story->battleControls.rows.at(index);
+        const bool all=r.cursor>=0&&r.cursor<int(r.values.size())&&r.values[std::size_t(r.cursor)]<0;return all?L"One":L"All";}
+    return b.id==-5||b.id==-4?L"Enemies":L"Allies";
+}
+// The battle list drawGameUi shows: 0 commands, depth+1 spells/items, depth+3 targets, 5 equipment.
+std::optional<unsigned> drawnBattleList() {
+    if(!story||story->battleGame.current!=4||!battleArt||!battleArtAssets.has_value()||!story->battleMenuPointable())return {};
+    const auto v=story->battle.view();if(v.u8(0x7d78))return {};
+    const auto actor=battleActorSlot(v.u64(0x6e20));if(!actor)return {};
+    const int depth=story->battle.actor(unsigned(*actor)).i32(0x478);
+    if(v.u8(0x7c4c))return depth>=0&&depth<3?std::optional<unsigned>(unsigned(depth+3)):std::nullopt;
+    if(v.i32(0x6e18)==4||v.i32(0x6e18)==5)return 5U;
+    if(v.i32(0x6e18)==2||v.i32(0x6e18)==3)return depth>=0&&depth<4?std::optional<unsigned>(unsigned(depth+1)):std::nullopt;
+    return 0U;
+}
+// Pointer hit on the drawn battle list (the rects drawGameUi uses): {list, row}; list 6 = a hand box.
+std::optional<std::pair<int,int>> battleRowAt(int px,int py) {
+    const auto index=drawnBattleList();if(!index)return {};
+    if(*index==5) if(const auto p=gameUiPoint(px,py,UiFamily::overlay,UiAnchor::topLeft)) {
+        for(int hand=0;hand<2;++hand){const double x=hand*294+2;if((*p)[0]>=x&&(*p)[0]<x+294&&(*p)[1]>=56&&(*p)[1]<95)return std::make_pair(6,hand);}
+    }
+    if(*index>=3) {
+        for(const auto& button:story->battleControls.targetButtons.at(*index)) {
+            if(!button)continue;const auto& r=button->rect;
+            if(const auto p=gameUiPoint(px,py,UiFamily::overlay,anchorFor(r)))
+                if((*p)[0]>=r[0]&&(*p)[0]<r[0]+r[2]&&(*p)[1]>=r[1]&&(*p)[1]<r[1]+r[3])return std::make_pair(8,button->id+8);
+        }
+    }
+    const auto& rows=story->battleControls.rows.at(*index);const auto* list=story->battleScene.subLists.at(*index).get();
+    if(!list||list->buttons.empty())return {};
+    const auto p=gameUiPoint(px,py,UiFamily::overlay,anchorFor(list->rect));if(!p)return {};
+    const double x=(*p)[0],y=(*p)[1];const auto& r=list->rect;
+    if(x<r[0]+4||x>=r[0]+r[2]-4||y<r[1]+4||y>=r[1]+r[3]-4)return {};
+    for(unsigned i=0;i<list->buttons.size()&&i<rows.values.size();++i) {
+        const auto& b=*list->buttons[i];if(!b.visible||b.text.empty())continue;
+        const double top=b.rect[1]+int(list->scroll[1]);
+        if(x>=b.rect[0]&&x<b.rect[0]+b.rect[2]&&y>=top&&y<top+b.rect[3])return std::make_pair(int(*index),int(i));
+    }
+    return {};
+}
+// A combatant under the pointer while the target cursor is open: {7, slot}, nearest centre wins.
+std::optional<std::pair<int,int>> battleSpriteAt(int px,int py) {
+    const auto index=drawnBattleList();if(!index||*index<3)return {};
+    std::array<double,2> at{};
+    if(lastLayout&&lastLayoutBattle)at=lastLayout->battle.toScene(px,py);
+    else if(!lastLayout&&originalUiTransform){const auto p=gameUiPoint(px,py);if(!p)return {};at=*p;}
+    else return {};
+    std::optional<std::pair<int,int>> best;double bestDistance=0;
+    for(const auto& [slot,box]:battleSlotBoxes()) {
+        if(at[0]<box.left||at[0]>=box.right||at[1]<box.top||at[1]>=box.bottom)continue;
+        const double dx=at[0]-(box.left+box.right)/2,dy=at[1]-(box.top+box.bottom)/2,d=dx*dx+dy*dy;
+        if(!best||d<bestDistance){best=std::make_pair(7,int(slot));bestDistance=d;}
+    }
+    return best;
+}
+std::optional<std::pair<int,int>> lastBattleHover;
+bool gameMouseReady(){return front.playing()&&story&&scene&&!paused&&!audioOptionsOpen&&stopped.empty();}
+void sendBattlePointer(int list,int row,bool pick) {
+    StoryInput a;a.kind=StoryInput::Kind::battlePointer;a.amount=(list<<16)|(row<<1)|int(pick);recordedInput(a);
+}
+// Hover highlights a row (recorded once per row change); a click picks it. True when over a row.
+bool pointBattle(int px,int py,bool pick) {
+    if(!gameMouseReady())return false;
+    auto hit=battleRowAt(px,py);if(!hit)hit=battleSpriteAt(px,py);
+    if(!hit){lastBattleHover.reset();return false;}
+    if(!pick) {
+        if(lastBattleHover==hit)return true;
+        lastBattleHover=hit;
+        if(hit->first==6||hit->first==8)return true; // Buttons act on the click only.
+        if(hit->first<6&&story->battleControls.rows.at(unsigned(hit->first)).cursor==hit->second)return true;
+    }
+    sendBattlePointer(hit->first,hit->second,pick);return true;
+}
+// The wheel steps the drawn battle list's highlight like Up/Down, without spending a frame.
+bool wheelBattle(int notches) {
+    if(!gameMouseReady()||!notches)return false;
+    const auto index=drawnBattleList();if(!index)return false;
+    const auto& rows=story->battleControls.rows.at(*index);const int n=int(rows.values.size());
+    if(!n||rows.cursor<0)return true;
+    const int step=std::max(1,rows.columns);
+    const int row=std::clamp(rows.cursor-notches*step,0,n-1);
+    if(row!=rows.cursor)sendBattlePointer(int(*index),row,false);
+    return true;
+}
+// Field text waiting for a key: a click is the confirm key, as a released tap is on Android.
+bool fieldTextWaiting() {
+    if(!gameMouseReady()||story->battleGame.current==4)return false;
+    if(scene->nameInput.active||scene->helpInput.active||scene->yesNo.active||story->fieldMenu.active()||story->fieldShopOpen()||story->chapterGateVisible())return false;
+    return scene->message.active()||scene->sentences.awaitingInput()||story->loop->awaitingKey();
+}
+// The field HUD script button under the pointer (drawn at its rect, anchored like other overlay UI).
+std::optional<int> scriptButtonAt(int px,int py) {
+    if(!gameMouseReady()||story->battleGame.current==4||!story->scriptButtonsShown())return {};
+    for(const auto& b:*story->scene.scriptButtons) {
+        if(!b)continue;const std::array<int,4> r{b->x,b->y,b->width,b->height};
+        if(const auto p=gameUiPoint(px,py,UiFamily::overlay,anchorFor(r)))
+            if((*p)[0]>=r[0]&&(*p)[0]<r[0]+r[2]&&(*p)[1]>=r[1]&&(*p)[1]<r[1]+r[3])return b->id;
+    }
+    return {};
+}
+void pressScriptButton(int id){StoryInput a;a.kind=StoryInput::Kind::scriptButton;a.amount=id;recordedInput(a);}
+// A key pressed for one frame (right-click Back, wheel in the field menu).
+void pulseKey(unsigned key){heldKeys[key]=true;advance();heldKeys[key]=false;}
+FieldMenuPresentation fieldMenuView() {
+    return story->fieldShopOpen()?story->fieldShop->presentation(*scene->money,*story->banks.inventory,story->battlePersistent):
+        story->fieldMenu.presentation(story->scene.partyMembers->ids(),story->battlePersistent,story->memberTables,
+        story->scene.money->wallets.at(story->scene.money->side),[](int id){return story->battleSystemMessage(id);},story->banks.inventory.get());
+}
+// Field menu and shop mouse: the menus are keyboard-driven, so a pointer becomes the arrow
+// presses that walk the highlight onto the pointed entry (each a recorded key frame and a
+// release frame), and a click on the highlighted entry is Enter. Only inside the window that
+// holds the highlight; it stops when a press makes no progress or would turn back.
+std::optional<std::tuple<std::array<int,4>,int,int>> fieldHoverMiss;
+bool fieldMenuMouse(int px,int py,bool click) {
+    const auto open=[]{return gameMouseReady()&&(story->fieldMenu.active()||story->fieldShopOpen());};
+    if(!open())return false;
+    const auto p=gameUiPoint(px,py);if(!p)return false;
+    const double x=(*p)[0],y=(*p)[1];
+    const auto inside=[&](const std::array<int,4>& r){return x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3];};
+    const auto nearest=[&](const FieldMenuPresentation& m) {
+        std::array<int,4> best=m.selections.front();double bestDistance=1e18;
+        for(const auto& r:m.selections){const double dx=x-std::clamp(x,double(r[0]),double(r[0]+r[2])),dy=y-std::clamp(y,double(r[1]),double(r[1]+r[3]));
+            if(dx*dx+dy*dy<bestDistance){bestDistance=dx*dx+dy*dy;best=r;}}
+        return best;
+    };
+    {   // Labels that stand for a key: "S: sort" (Item, Equip screens) and the shop's Buy / Sell tabs.
+        const auto m=fieldMenuView();
+        if(click)for(const auto& t:m.text)if(t.text.find("S: sort")!=std::string::npos){
+            const int left=(t.flags&7)==4?t.x-(t.width?t.width:300):t.x,width=t.width?t.width:300;
+            if(x>=left&&x<left+width&&y>=t.y&&y<t.y+t.height){pulseKey('S');return true;}
+        }
+        if(story->fieldShopOpen()&&y>=32&&y<55&&((x>=12&&x<110)||(x>=120&&x<218))) {
+            const bool sell=x>=120,selling=!m.selections.empty()&&m.selections.front()[0]==120;
+            if(click&&sell!=selling)pulseKey(VK_TAB);
+            return true;
+        }
+    }
+    unsigned last=0;
+    for(int step=0;step<32&&open();++step) {
+        auto m=fieldMenuView();
+        if(story->fieldShopOpen())m.selections.erase(std::remove_if(m.selections.begin(),m.selections.end(),[](const auto& r){return r[1]<62;}),m.selections.end());
+        if(m.selections.empty())return false;
+        if(std::any_of(m.selections.begin(),m.selections.end(),inside)){fieldHoverMiss.reset();if(click)advance(true);return true;}
+        const auto s=nearest(m);
+        // The window that holds the highlight (the smallest one around its centre) bounds the walk.
+        std::optional<std::array<int,4>> frame;const double cx=s[0]+s[2]/2.0,cy=s[1]+s[3]/2.0;
+        for(const auto& w:m.windows)if(cx>=w[0]&&cx<w[0]+w[2]&&cy>=w[1]&&cy<w[1]+w[3]&&(!frame||w[2]*w[3]<(*frame)[2]*(*frame)[3]))frame=w;
+        if(!frame||!inside(*frame))return false;
+        const auto miss=std::make_tuple(s,int(x)/16,int(y)/16);
+        if(!click&&step==0&&fieldHoverMiss==miss)return true;
+        const double dx=x<s[0]?x-s[0]:x>=s[0]+s[2]?x-(s[0]+s[2]):0,dy=y<s[1]?y-s[1]:y>=s[1]+s[3]?y-(s[1]+s[3]):0;
+        const unsigned key=dy!=0?(dy<0?VK_UP:VK_DOWN):(dx<0?VK_LEFT:VK_RIGHT);
+        const auto opposite=[](unsigned k){return k==VK_UP?VK_DOWN:k==VK_DOWN?VK_UP:k==VK_LEFT?VK_RIGHT:VK_LEFT;};
+        if(last&&key==opposite(last)){fieldHoverMiss=miss;return true;}
+        pulseKey(key);if(!open())return true;advance();last=key;
+        auto after=fieldMenuView();
+        if(story->fieldShopOpen())after.selections.erase(std::remove_if(after.selections.begin(),after.selections.end(),[](const auto& r){return r[1]<62;}),after.selections.end());
+        if(after.selections.empty()||nearest(after)==s){fieldHoverMiss=miss;return true;}
+    }
+    return true;
 }
 // Scene raster (BGRA for GDI+). Battle images include the actor-attached
 // ailment sprites, so they follow the battle transform with their actors.
@@ -1427,6 +1620,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             Gdiplus::SolidBrush ink(Gdiplus::Color(255,245,248,255)),disabled(Gdiplus::Color(255,133,154,186)),accent(Gdiplus::Color(255,255,232,169));
             Gdiplus::Font menuFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
             Gdiplus::StringFormat middle;middle.SetLineAlignment(Gdiplus::StringAlignmentCenter);middle.SetTrimming(Gdiplus::StringTrimmingEllipsisCharacter);middle.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+            Gdiplus::StringFormat centered;centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
             {auto& g=layers.ui(UiFamily::overlay,UiAnchor::topRight);previewWindow(g,500,8,136,40);g.DrawString(wide(rows.heading).c_str(),-1,&menuFont,Gdiplus::RectF(510,8,116,40),&middle,&ink);}
             {auto& g=layers.ui(UiFamily::overlay,anchorFor(list.rect));
             previewWindow(g,list.rect[0],list.rect[1],list.rect[2],list.rect[3]);
@@ -1446,6 +1640,14 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             previewScroll(g,list.rect[0]+list.rect[2]-7,list.rect[1]+7,list.rect[3]-14,int(list.contentSize[1]),-int(list.scroll[1]),list.rect[3]-8);
             if(!v.u8(0x7c4c) && v.i32(0x6e18)==3 && std::none_of(rows.values.begin(),rows.values.end(),[](int id){return id>0;}))
                 g.DrawString(L"No usable items.",-1,font.get(),Gdiplus::PointF(18,152),format.get(),&disabled);
+            }
+            if(index>=3&&index<6) {
+                // SelectTargetExec's own buttons: side switch (0xa3) and one-or-all (0xa1), at their original rects.
+                for(const auto& button:story->battleControls.targetButtons.at(index)) {
+                    if(!button)continue;const auto& r=button->rect;auto& g=layers.ui(UiFamily::overlay,anchorFor(r));
+                    previewWindow(g,r[0],r[1],r[2],r[3]);
+                    g.DrawString(targetButtonLabel(index,*button).c_str(),-1,&menuFont,Gdiplus::RectF(float(r[0]),float(r[1]),float(r[2]),float(r[3])),&centered,&ink);
+                }
             }
             if(equipment) {
                 const auto a=story->battle.actor(unsigned(*battleActorSlot(v.u64(0x6e20))));const auto m=story->battlePersistent.members.at(a.i32(0x10)).view();
@@ -1683,6 +1885,19 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         g.DrawString(L"Type up to 6 characters.\nEnter confirms. F2 restores default.",-1,font.get(),Gdiplus::RectF(120,245,400,50),format.get(),&ink);
     }
     }
+    if(story->battleGame.current!=4&&story->scriptButtonsShown()) {
+        // Field HUD script buttons (op 0xa0, e.g. Embark / Disembark) at their scripted rects.
+        Gdiplus::Font buttonFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::StringFormat centered;centered.SetAlignment(Gdiplus::StringAlignmentCenter);centered.SetLineAlignment(Gdiplus::StringAlignmentCenter);centered.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,245,248,255)),hint(Gdiplus::Color(255,169,188,212));bool first=true;
+        for(const auto& b:*story->scene.scriptButtons) {
+            if(!b)continue;const std::array<int,4> r{b->x,b->y,b->width,b->height};auto& g=layers.ui(UiFamily::overlay,anchorFor(r));
+            previewWindow(g,r[0],r[1],r[2],r[3]);
+            g.DrawString(wide(story->scriptButtonLabel(*b)).c_str(),-1,&buttonFont,Gdiplus::RectF(float(r[0]),float(r[1]),float(r[2]),float(r[3])),&centered,&ink);
+            if(first)g.DrawString(L"Tab",-1,&buttonFont,Gdiplus::RectF(float(r[0]),float(r[1]+r[3]),float(r[2]),14.0f),&centered,&hint);
+            first=false;
+        }
+    }
     if(story->fieldMenu.active()||story->fieldShopOpen()) {
         const auto menu=story->fieldShopOpen()?story->fieldShop->presentation(*scene->money,*story->banks.inventory,story->battlePersistent):
             story->fieldMenu.presentation(story->scene.partyMembers->ids(),story->battlePersistent,story->memberTables,
@@ -1705,6 +1920,12 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             g.DrawString(wide(t.text).c_str(),-1,t.fontSize==12?&compactFont:&menuFont,Gdiplus::RectF(float(x),float(y),float(width?width:640-x),float(t.height)),&alignment,&ink);
         }
     }
+    if(inGameFiles()) {
+        // Same layer, scale and backdrop as the party menu; the file list keeps its 640x384 layout.
+        auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
+        Gdiplus::SolidBrush background(Gdiplus::Color(255,12,24,58));const auto all=layers.canvas();g.FillRectangle(&background,all.x,all.y,all.width,all.height);
+        drawGameFiles(g,0,0);
+    }
     layers.finish();
 }
 // Adaptive presentation: scene and UI with independent transforms.
@@ -1713,7 +1934,7 @@ void drawAdaptiveGame(Gdiplus::Graphics& g,int w,int h,bool showingBattleArt) {
     const bool expandField=!showingBattleArt && display.expanded && fieldExpansionAllowed();
     std::vector<SceneBox> boxes;std::optional<SceneBox> focus;
     if(showingBattleArt && !story->battleEnd.completed){boxes=battleCombatantBoxes();focus=presentationUnion(boxes);}
-    lastLayout=computePresentationLayout(region,display.presentation,expandField,focus);lastLayoutBattle=showingBattleArt;
+    lastLayout=computePresentationLayout(region,display.presentation,expandField,focus);lastLayoutBattle=showingBattleArt;originalUiTransform.reset();
     const auto& layout=*lastLayout;
     lastCroppedCombatants=showingBattleArt?presentationCroppedBoxes(layout.battle,boxes):0;
     // Unused presentation space (aspect bars, letterbox, pillarbox) is black.
@@ -1793,7 +2014,7 @@ void draw(HDC dc,int w,int h) {
     const std::wstring style=(effectiveSoundtrack()==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
     g.DrawString(style.c_str(),-1,&body,Gdiplus::PointF(760,28),&muted);
     }
-    if(!front.playing()){drawFront(g);return;}
+    if(!front.playing()&&!inGameFiles()){drawFront(g);return;}
     const bool showingBattleArt=story->battleGame.current==4 && battleArt && battleArtAssets.has_value();
     if(display.presentation.mode==PresentationMode::original) {
     // Original compatibility: one logical surface, one integer transform.
@@ -1820,6 +2041,7 @@ void draw(HDC dc,int w,int h) {
     }
     }
     const auto saved=g.Save();expandedPreviewTransform(g,viewport);
+    {Gdiplus::Matrix m;g.GetTransform(&m);std::array<float,6> e{};m.GetElements(e.data());originalUiTransform=e;}
     g.DrawImage(&gameImage,Gdiplus::Rect(area.x,area.y,area.width,area.height),0,0,area.width,area.height,Gdiplus::UnitPixel);g.Restore(saved);
     } else drawAdaptiveGame(g,w,h,showingBattleArt);
     if(display.debug) {
@@ -1904,8 +2126,35 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_KEYUP) {const auto key=controls.logicalKey(unsigned(wp));if(key<heldKeys.size()) heldKeys[key]=false;return 0;}
         if(message==WM_KILLFOCUS) {heldKeys.fill(false);padKeys.fill(false);return 0;}
         if(message==WM_MOUSEMOVE && front.playing()) {
-            // Debug readout of the inverse scene/UI transforms; no gameplay input.
-            pointer=std::array<int,2>{int(short(LOWORD(lp))),int(short(HIWORD(lp)))};if(display.debug)InvalidateRect(window,nullptr,FALSE);return 0;
+            // Debug readout of the inverse scene/UI transforms, and the battle list hover.
+            pointer=std::array<int,2>{int(short(LOWORD(lp))),int(short(HIWORD(lp)))};
+            if(pointBattle((*pointer)[0],(*pointer)[1],false)||fieldMenuMouse((*pointer)[0],(*pointer)[1],false)||display.debug)InvalidateRect(window,nullptr,FALSE);return 0;
+        }
+        if(message==WM_LBUTTONUP && front.playing()) {
+            const int x=short(LOWORD(lp)),y=short(HIWORD(lp));
+            if(const auto button=scriptButtonAt(x,y))pressScriptButton(*button);
+            else if(!pointBattle(x,y,true)&&!fieldMenuMouse(x,y,true)&&gameMouseReady()) {
+                // Elsewhere a click is the confirm key: waiting field text, or a battle with no command menu open.
+                if(fieldTextWaiting()||(story->battleGame.current==4&&!story->battleMenuPointable()))advance(true);
+            }
+            InvalidateRect(window,nullptr,FALSE);return 0;
+        }
+        if(message==WM_RBUTTONUP && front.playing()) {
+            // Back, where Escape/Backspace is Back: the battle command menu, the field menu, shops, yes/no.
+            if(gameMouseReady()&&(story->battleMenuPointable()||story->fieldMenu.active()||story->fieldShopOpen()||scene->yesNo.active))
+                pulseKey(VK_ESCAPE);
+            InvalidateRect(window,nullptr,FALSE);return 0;
+        }
+        if((message==WM_LBUTTONUP || message==WM_MOUSEMOVE) && inGameFiles()) {
+            // Pointer through the game UI transform into the list's 640x384 layout.
+            if(const auto d=gameUiPoint(short(LOWORD(lp)),short(HIWORD(lp)))) {
+                const int row=saveSceneRowAt(float((*d)[0])+fileX,float((*d)[1])+fileY);
+                if(row>=0){
+                    if(front.row!=row){front.row=row;InvalidateRect(window,nullptr,FALSE);}
+                    if(message==WM_LBUTTONUP){activateMenu(window);InvalidateRect(window,nullptr,FALSE);}
+                }
+            }
+            return 0;
         }
         if((message==WM_LBUTTONUP || message==WM_MOUSEMOVE) && !front.playing()) {
             if(front.page==FrontPage::debugScenario&&debugNumber)return 0;
@@ -1933,6 +2182,11 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_MOUSEWHEEL && front.playing() && !audioOptionsOpen && scene && scene->helpInput.active) {
             if(scene->helpInput.stage==1){StoryInput input;input.kind=StoryInput::Kind::scroll;input.amount=-GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA*72;
                 recordedInput(input);}
+            InvalidateRect(window,nullptr,FALSE);return 0;
+        }
+        if(message==WM_MOUSEWHEEL && front.playing()) {
+            const int notches=GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA;
+            if(!wheelBattle(notches)&&notches&&gameMouseReady()&&(story->fieldMenu.active()||story->fieldShopOpen()))pulseKey(notches>0?VK_UP:VK_DOWN);
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_CHAR&&front.page==FrontPage::debugScenario&&debugNumber){
@@ -2003,12 +2257,17 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
             // Replay States: deterministic *.ffs checkpoints for debugging and regression.
+            if(wp==VK_TAB&&!story->fieldShopOpen()&&story->battleGame.current!=4&&story->scriptButtonsShown()) {
+                // Tab presses the first shown script button (Embark / Disembark).
+                for(const auto& b:*story->scene.scriptButtons)if(b){pressScriptButton(b->id);break;}
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(wp==VK_F5){replayStates=true;openMenu(FrontPage::save);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_F6){replayStates=true;openMenu(FrontPage::load);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(!fromController&&wp<heldKeys.size()) heldKeys[wp]=true;
             const auto fm=story->fieldMenu.state.view();const bool equip=story->fieldMenu.equipmentEnabled&&fm.i32(0x10)==5;
             const bool casterKey=((story->fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10)))&&(wp=='Q'||wp=='E');
-            const bool sortKey=equip&&wp=='S';
+            const bool sortKey=(equip||itemSortScreen())&&wp=='S';
             const bool automaticKey=equip&&story->fieldMenu.equipmentAutoEnabled&&(fm.i32(0x40)==1||fm.i32(0x40)==10)&&(wp=='O'||wp=='R');
             if(story->fieldMenu.active() && (wp==VK_UP || wp==VK_DOWN || wp==VK_LEFT || wp==VK_RIGHT || wp==VK_BACK || casterKey || sortKey || automaticKey)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(story->fieldShopOpen()&&(wp==VK_UP||wp==VK_DOWN||wp==VK_LEFT||wp==VK_RIGHT||wp==VK_BACK||wp==VK_TAB)){

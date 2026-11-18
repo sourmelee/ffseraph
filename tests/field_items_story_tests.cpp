@@ -47,6 +47,11 @@ int main(int argc,char** argv){try{
  const auto fingerprint=storyStateFingerprint(*s);const auto image=s->fieldMenu.presentation(ids,s->battlePersistent,s->memberTables,money[0],[&](int id){return s->battleSystemMessage(id);},s->banks.inventory.get());check(!image.text.empty()&&storyStateFingerprint(*s)==fingerprint,"Items presentation must be read-only");
  auto loaded=restore(cp());check(storyStateFingerprint(*loaded)==fingerprint,"Items save replay");
  press(0x100000);check(!s->fieldMenu.notice.empty()&&s->fieldMenu.state.view().i32(0x40)==0,"Empty bag confirmation must remain navigable");
+ // Sort through the live tick path (S = 0x200000): state 12, the mode cycles, any key returns, and it replays.
+ press(0x200000);check(s->fieldMenu.state.view().i32(0x40)==12&&s->banks.inventory->sortMode==1,"Item Sort must reach the just-sorted state");
+ loaded=restore(cp());check(storyStateFingerprint(*loaded)==storyStateFingerprint(*s),"Item Sort replay");
+ press(0x200000);check(s->fieldMenu.state.view().i32(0x40)==12&&s->banks.inventory->sortMode==2,"Sort again from the just-sorted state");
+ press(0x400000);check(s->fieldMenu.state.view().i32(0x10)==3&&s->fieldMenu.state.view().i32(0x40)==0,"Any key leaves the just-sorted state for the list");
  press(0x400000);check(s->fieldMenu.state.view().i32(0x10)==0,"Items Back returns to main");press(0x400000);for(int i=0;i<25;++i)tick();check(s->canOpenFieldMenu(),"Menu must restore field control");
  check(s->actors->at(0).words==actor&&s->battlePersistent.random.used()==rng&&s->randomDraws==fieldRng&&s->scene.money->wallets==money,"Browsing advanced field or RNG owners");
  writeStoryCheckpoint(out/"field-items-return-119.ffs",cp());loaded=restore(cp());check(storyStateFingerprint(*loaded)==storyStateFingerprint(*s),"Returned-field replay");

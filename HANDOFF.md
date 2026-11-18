@@ -1,5 +1,151 @@
 # FFSeraph next-session handoff
 
+## State on 2026-11-17, afternoon (0.1.248 + `bc9aafa`)
+
+Start here. The morning state follows below. It is detailed in
+[the sprint report](reports/sprint-2026-11-17.md).
+
+- **No engine stop is open on the route.** `bc9aafa` clears the three
+  stops in the Mazewood scene (Map 105 event 3):
+  - effect layers bound to the effect's own base / target object
+    (bank 0 / 1)
+  - nested (kind-4) effects
+  - the texture-manager references that a palette change with target
+    bit 2 selects
+
+  All three keep archived stops in place. Bound objects are MEDIUM
+  (decompile only), and an ARM family for `SetViewParam` on a field
+  object is a follow-up you agreed to. Rendered frames:
+  `build/sprint-shots/maze-fx.png`.
+- **Campaign (Linux, Android OBB):**
+  - Mazewood is done: flag1[205], then 106 → 100 → 107 → World of
+    Darkness.
+  - Alfheim, then Yggdrasil Base. Talk to the elf at (14,15); the scene
+    at (14,23) sets flag1[156].
+  - Northern Mountain (talk to Gramps at (17,15)), then Cave to
+    Yggdrasil 1200–1204. The Map 1204 boss, Formation 100 at (24,27),
+    is won (flag1[101]).
+  - Yggdrasil Underground / Lower Level 1301 → 1303 → 1302 → 1305.
+- **Current blocker is gameplay, not the engine.** Talking to the
+  Green Keeper at Map 1305 (20,9) starts Formation 116 (monster 136,
+  2800 HP, heals itself). The route driver's party loses at full HP
+  after an inn rest. It gets the boss to 172 HP, then runs out of MP.
+  The party needs levels or better tactics. Do not change anything to
+  force this fight.
+- **Checkpoints** (`build/play-248/checkpoints/`):
+  - `c2-world-66-50.ffsave` (after Mazewood)
+  - `c2-alfheim-inn.ffsave`
+  - `c2-1204-before-boss.ffsave`, `c2-1204-after-boss.ffsave`
+  - `c2-1305-rested.ffsave`: in front of the Green Keeper, rested
+- **Route driver** (`build/play-248/route.cpp`) additions:
+  - Black Magic casts fire first against any enemy with at least 2000
+    max HP, or after 2400 frames.
+  - Casters drink Ethers below 15 MP.
+  - `ROUTE_FLEE=<maxHP>` uses Nacht's Flee (command 29). It does not
+    escape the Green Keeper.
+  - `rest_alfheim.sh` walks from Yggdrasil to the Alfheim inn (Map
+    1103, 200 gil).
+- **Your folder on 2026-11-17 at 11:42.** `src/field_story.h` had lost
+  six lines after the GitHub Desktop branch switch (deletions only).
+  It was restored from `74235d2`. The damaged copy is
+  `build/sprint-shots/field_story.h.damaged-2026-11-17`. The GitHub
+  Desktop stash on `main` (one added line in `src/seraph.h`) was left
+  untouched.
+- **Tests (Linux):** quick suite 247/247 at `bc9aafa`. Also passed:
+  `field_effect_attachment_render`, `random_encounter_live_story`,
+  `below_castle_lux_live_story`, `lux_reunion_live_story` and
+  `field_story_render_contracts`. The full long suite was last run at
+  `42858d3` (58/59). Windows is still unverified.
+
+## Sprint state on 2026-11-17 (0.1.248, branch `sprint/0.1.246-drake`)
+
+Start here. Commits, tests and findings are in
+[the sprint report](reports/sprint-2026-11-17.md).
+
+- **Campaign.** Chapter 1 is complete and Chapter 2 is in Mazewood.
+  The current stop is Map 105 event 3 block 71 (offset 9906), the scene
+  at (29,19) that sets flag1[205]: "Effect animation requires
+  actor/weapon/special image ownership". Effect 3/0 is attached to
+  actor 7. Its layer 8 is a type-3 layer on bank 0, the base object's
+  own animation. Field effects need bound-object layers and
+  `MtxObjCtrl` updates, as battle effects already have. Resume from
+  `build/play-248/checkpoints/c2-mazewood-105-before-npc.ffsave` and
+  talk to (29,19) from (29,18), facing down.
+- **New owners in this sprint:**
+  - UTF-8 story text
+  - bank-0 `ATK_PHYSICAL` and `ATTACK_MODS`
+  - turning and diagonal jumps
+  - queue side turns 0x14..0x19
+  - screen tints and the original blend modes 4–7
+  - Dragon Sword's script 402
+  - `SetFogColor`
+  - the chapter-end save scene and its result
+  - map-flag selector 4
+
+  Each one keeps archived stops where they were.
+- **Needs a visual check on Windows:** `9cacfea` reads the fog colour
+  as `Set3DFog` does. The default fog becomes (208,255,255). It shows
+  only in the oblique world-map view.
+- **Windows is unverified.** Linux: quick suite 247/247 and long suite
+  58/59 (`blue_live_story` is over 165 s here). Run `.\build.ps1`;
+  `narration_preview.cpp` (UTF-8 drawing) has not been compiled.
+- **Route tooling** is in `build/play-248`: `route.cpp` (`ROUTE_HEAL`,
+  `ROUTE_SHOT`, `ROUTE_CMDS`, `ROUTE_HP`), `climb.sh` / `exits.py` with
+  `STORY=3`, `rest_ship.sh` and the grind scripts.
+
+## Sprint state on 2026-11-16 (0.1.247, branch `sprint/0.1.246-drake`)
+
+Start here. Details and the test list are in
+[the sprint report](reports/sprint-2026-11-16.md).
+
+- **Campaign.** The copied Map 405 entry now finishes Drake
+  (Formation 50) and stops at frame 396479 in Map 405 event 7 block 25:
+  "Jump destination needs native moving/turning queue evaluation".
+  That is the next blocker on the scenario 2 route.
+- **Map 2603 helm.** Actors are drawn from the layer's scroll base, so
+  the steering wheel no longer climbs with the sky layer.
+- **Play-session stops** (`build/Release/reports/automatic-stops`):
+  the shared-magic query on Map 801 and the spell random-target
+  fallback in Formation 154 have owners. Still open: "Field reference
+  target 11" at common event 267 block 262 offset 10692 on Map 2. It is
+  `GetReferenceEtc`; only type 4 index 0 and index 4 are owned. The
+  type and index used at that offset were not decoded.
+- **Windows is unverified.** Everything on this branch was built and
+  tested with g++ 11 on Linux (306 of 306 tests). Run `.\build.ps1`
+  before merging. Nine CTest entries exist only on Windows.
+- **Linux build.** `cmake -S . -B build -G Ninja
+  -DCMAKE_BUILD_TYPE=Release && cmake --build build && ctest --test-dir
+  build`. Tools assume the build directory is `<repo>/build`; the
+  frozen oracle folders under `build/` (for example
+  `field-runtime-0.13.0`, `oracle`, `effect-oracle`) must be present.
+  The route driver `build/drake-245/route.cpp` compiles unchanged with
+  g++ against `libseraph_core.a`.
+- **Version bumps.** Raise `checkpointLastArchivedPatch` in
+  `src/story_save.h` to the outgoing patch. The per-version lists are
+  gone.
+
+## Drake completed in 0.1.247
+
+`JOIN_PARTY` adds Barbara to the battle party in Formation 50. Both
+asset sets finish Drake's scripted scene, return to Map 405 at frame
+396297 and stop in the following cutscene at frame 396479: event 7
+block 25, "Jump destination needs native moving/turning queue
+evaluation". Resume from the copied Map 405 entry in
+`build/scenario2-244`. Checkpoint runtimes are now accepted by range
+(`storyCheckpointRuntimeSupported`); raise `checkpointLastArchivedPatch`
+with each version. Built and run with g++ on Linux only.
+See [the join verification](reports/drake-join-party-milestone-247.md).
+
+## Bank-0 scripted casts in 0.1.246
+
+Drake (Formation 50) passes the scripted Esuna at PC 9747, the damage
+and apply phases and bottom message 147 on both asset sets. The new
+stop is `JOIN_PARTY` for Barbara (PC 9766, opcode `0x3d`) at frame
+396168. Resume from the copied Map 405 entry in `build/scenario2-244`.
+This milestone was built and run with g++ on Linux only; the Windows
+build and full CTest set have not been run on it yet.
+See [the cast verification](reports/drake-scene-cast-milestone-246.md).
+
 ## Scripted party revival in 0.1.245
 
 Scenario 2 advances through Cave to Deist Maps 400–405 to Drake

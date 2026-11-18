@@ -63,8 +63,11 @@ bool FieldViewServices::apply(const FieldService& request) {
     if(request.opcode==0x64) {
         if(!map) return false;
         const auto selectors=std::uint32_t(a.at(0))&0x3ffU;
-        if(selectors&~0x341U) throw Unsupported(fieldMapFlagsLegacyBoundary);
-        if((selectors&0x201U)&&retainLegacyOverheadBoundary) {
+        // MoveScript case 100 (libjniproxy_c.c 126746): selector bit i takes DAT_00419524[i] =
+        // {4,0x10,0x40,0x20,0x800,0x100,0x200,0x80,0x1000,0x2000} from the value into FC+0xdc28.
+        // Bits 1..3 also rewrite FC+0xdc40 records and bits 5 / 7 other bytes; they stay explicit.
+        if(selectors&~0x351U) throw Unsupported(fieldMapFlagsLegacyBoundary);
+        if((selectors&0x211U)&&retainLegacyOverheadBoundary) {
             legacyOverheadBoundaryEncountered=true;
             throw Unsupported(fieldMapFlagsLegacyBoundary);
         }
@@ -73,6 +76,11 @@ bool FieldViewServices::apply(const FieldService& request) {
             map->scriptFlags=(map->scriptFlags&~4U)|value;
             map->overhead=value!=0;
             map->scriptOverheadChanged=true;
+        }
+        if(selectors&0x10U) { // 0x800: FC+0xdc31, read by IsSaveMenuEnabled / IsSaveMenuVisible.
+            const auto value=std::uint32_t(a.at(1))&0x800U;
+            map->scriptFlags=(map->scriptFlags&~0x800U)|value;
+            map->optionDc31=value!=0;
         }
         if(selectors&0x40U) {
             const auto value=std::uint32_t(a.at(1))&0x200U;

@@ -1,6 +1,11 @@
 #include "field_party_reference.h"
 #include "field_actors.h"
 namespace seraph {
+bool fieldSharedMagicLearned(const std::array<std::uint8_t,32>& bank,int magic) {
+    if(magic>0xff)return false;
+    if(magic<0)throw Unsupported("IsLearnMagicGlobal negative magic id reads outside the shared bank");
+    return (bank[std::size_t(magic)>>3]>>(unsigned(magic)&7U))&1U;
+}
 std::int32_t fieldPartyReference(FieldPartyReferences& w,int parameter,int type,std::int32_t index) {
     const auto call=[&](const char* name,int arg=0) {
         if(!w.game) throw Unsupported("Party reference requires game provider: "+std::string(name));

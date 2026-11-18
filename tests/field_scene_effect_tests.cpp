@@ -69,6 +69,16 @@ void heldKeyReference() {
         keys=input;
         require(fieldReference(transaction,11,987,4,0)==expected&&keys==input,"Held input bits match original script masks without mutating the owner");
     }
+    // Type 4 index 5 is GetPushScriptButtonID: the provider's id or -1, parameter ignored.
+    stopped=false;try{fieldReference(transaction,11,0,4,5);}catch(const Unsupported& e){stopped=std::string(e.what())==fieldHeldKeyReferenceBoundary;}
+    require(stopped,"Script button reference keeps the archived stop without its provider");
+    int pushed=-1;transaction.scriptButtonReference=[&]{return pushed;};
+    require(fieldReference(transaction,11,321,4,5)==-1,"No pushed script button reads -1");
+    pushed=7;require(fieldReference(transaction,11,0,4,5)==7,"A pushed script button reads its id");
+    for(int index:{1,2,3}){stopped=false;try{fieldReference(transaction,11,0,4,index);}catch(const Unsupported&){stopped=true;}
+        require(stopped,"Other key and save-scene leaves stay explicit");}
+    require(std::string("Field reference target 11 requires an unimplemented service at event 267 block 262 offset 10692").rfind(fieldEtcReferenceLegacyPrefix,0)==0&&
+        std::string(fieldHeldKeyReferenceLegacyBoundary).rfind(fieldEtcReferenceLegacyPrefix,0)==0,"Archived target-11 stops share the prefix");
 }
 }
 int main(int argc,char** argv){try{require(argc==3,"Expected ARM fixture and frozen subref transport");arm(argv[1]);ownership();frozen(argv[2]);heldKeyReference();return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

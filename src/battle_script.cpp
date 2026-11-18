@@ -391,6 +391,10 @@ Step ScriptMachine::step(State& s) {
         if(!s.commandChange)throw Unsupported("Opcode 104 has not been reconstructed");
         require(p,2);out.next=p+2;if(s.commandChange(s.selectedSlot,bytes_.u8(p+1)))out.outcome=Outcome::finished;
         out.detail="original command transfer and frame retirement";break;
+    case 0x3d:
+        if(!s.joinParty)throw Unsupported("Opcode 61 has not been reconstructed");
+        require(p,2);out.next=p+2;s.joinParty(bytes_.u8(p+1));
+        out.detail="original mid-battle party join";break;
     case 0x35:
         if(!s.scriptEnemyModel)throw Unsupported("Opcode 53 has not been reconstructed");
         require(p,5);out.next=p+5;require(out.next,1);

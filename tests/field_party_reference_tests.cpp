@@ -70,8 +70,17 @@ void battleBoundary() {
     for(unsigned size=1;size<22;++size) {auto truncated=e;truncated.commands[0].bytes.resize(size);FieldMachine shortVm({truncated},5);refused=false;try{shortVm.step(banks);}catch(const std::exception&){refused=true;}require(refused && shortVm.location().block==0,"Truncated battle packet advanced PC");}
 }
 }
+void sharedMagicBank() {
+    // GameClass::IsLearnMagicGlobal: bit id of the active side's 32-byte bank; 256 and above are never learned.
+    std::array<std::uint8_t,32> bank{};bank[0]=0x01;bank[2]=0x90;bank[31]=0x80;
+    for(int id=0;id<256;++id)
+        require(fieldSharedMagicLearned(bank,id)==(id==0||id==20||id==23||id==255),"Shared magic bit layout");
+    for(int id:{256,257,1000,INT32_MAX})require(!fieldSharedMagicLearned(bank,id),"Shared magic ids above 255 are not learned");
+    bool stopped=false;try{fieldSharedMagicLearned(bank,-1);}catch(const Unsupported&){stopped=true;}
+    require(stopped,"A negative shared magic id stays explicit");
+}
 int main(int argc,char** argv) {
-    int pass=0,fail=0;try{require(argc==2,"Expected frozen subref transport");pass+=replay(argv[1]);ownership();++pass;caller();++pass;battleBoundary();++pass;}
+    int pass=0,fail=0;try{require(argc==2,"Expected frozen subref transport");pass+=replay(argv[1]);ownership();++pass;caller();++pass;battleBoundary();++pass;sharedMagicBank();++pass;}
     catch(const std::exception& e){++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
     std::cout<<pass<<" party-reference cases, "<<fail<<" failures (66 complete party-query records; full subref200 pending)\n";return fail?1:0;
 }

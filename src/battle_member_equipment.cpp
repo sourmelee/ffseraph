@@ -25,7 +25,7 @@ void setMemberEquipmentStatus(MemberStatusImage& m,const BattlePersistentState& 
     v.put32(0x25c,v.u32(0x124));bool unarmed=true;std::array<int,5> items{};
     auto item=[&](int id){const auto found=game.items.find(id&0xffff);if(found==game.items.end()) throw Unsupported("Member equipment item lacks native table ownership");return found->second.view();};
     for(unsigned slot=0;slot<5;++slot) {
-        const int id=items[slot]=v.i16(0x4e+2*slot);if(!id) continue;const auto it=item(id);const unsigned type=it.u8(0x10);
+        const int id=items[slot]=v.i16(0x4e +2*slot);if(!id) continue;const auto it=item(id);const unsigned type=it.u8(0x10);
         if(type>=0x10 && type<0x18) {
             for(unsigned k=0;k<4;++k) {const unsigned off=0x214+4*k;v.put32(off,wrap(std::int64_t(v.i32(off))+it.i16(0x38+2*k)));}
             for(unsigned k=0;k<4;++k) {const unsigned off=0x246+2*k;v.put16(off,v.u16(off)|it.u8(0x29+k));}

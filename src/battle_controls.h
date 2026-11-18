@@ -5,9 +5,19 @@
 namespace seraph {
 // Desktop keys produce the same list result consumed by BattleMenuMain and
 // SelectTargetExec. They are a platform adapter, not emulated Android touches.
-struct BattleMenuInput {bool up=false,down=false,left=false,right=false,confirm=false,cancel=false;};
+// A pointer (mouse) row stands for the list widget's own row event: the list control
+// highlights on press and the lift picks the highlighted row (battle_menu.md §5/§6, the
+// widget geometry being presentation). `list` is the widget index (0 commands, depth+1
+// spell/item, depth+3 targets, 5 equipment, 6 the equipment-change hand boxes, 7 a
+// combatant sprite (row = slot) and 8 a target-cursor button (row = id + 8)).
+struct BattleMenuInput {
+    bool up=false,down=false,left=false,right=false,confirm=false,cancel=false;
+    int list=-1,row=-1;bool pick=false;
+    bool pointerOn(int index,int count)const{return list==index && row>=0 && row<count;}
+};
 struct BattleMenuRows {
     int cursor=0,fontSize=18,itemHeight=43,columns=1;
+    int remembered=-1; // JobsMenuListControl +0xe8: the single row ChangeTargetOne_or_All returns to
     std::vector<int> values;
     std::string heading;
 };

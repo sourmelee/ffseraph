@@ -14,6 +14,11 @@ inline bool battleScriptSceneCastLegacyBoundary(const std::string& reason) {
     return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
         reason.find(" opcode=110 ")!=std::string::npos&&reason.find(": Opcode 110 has not been reconstructed: formation ")!=std::string::npos;
 }
+// Archived stops at ATTACK_MODS (0x71) in a bank-0 frame, owned from 0.1.248.
+inline bool battleScriptSceneModifierLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=113 ")!=std::string::npos&&reason.find(": Opcode 113 has not been reconstructed: formation ")!=std::string::npos;
+}
 // Archived stops at ATTACK sub-operations 1 / 2 (ATK_MAGIC), owned from 0.1.208.
 inline bool battleScriptNormalMagicLegacyBoundary(const std::string& reason) {
     return reason.find(": Battle script ATTACK sub-operation requires its native owner: formation ")!=std::string::npos;
@@ -69,6 +74,11 @@ inline bool battleScriptEnemyModelLegacyBoundary(const std::string& reason) {
         reason.find(" opcode=53 ")!=std::string::npos&&
         reason.find(": Opcode 53 has not been reconstructed: formation ")!=std::string::npos;
 }
+inline bool battleScriptJoinLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=61 ")!=std::string::npos&&
+        reason.find(": Opcode 61 has not been reconstructed: formation ")!=std::string::npos;
+}
 inline bool battleScriptPositionLegacyBoundary(const std::string& reason) {
     return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
         reason.find(" opcode=83 ")!=std::string::npos&&
@@ -121,12 +131,27 @@ bool battleScriptEscapeLegacyBoundary(const std::string&);
 // Audited bank-1 action scripts that use the shared physical, magic and visual owners.
 // 48, 92, 95, 111 and 145 were admitted in 0.1.204, 40 more in 0.1.207 and 86, 89, 90, 97, 101, 110, 114, 121, 127, 134, 148, 165, 175, 177,
 // 184, 188 and 193 in 0.1.208 (reports/player-abilities-milestone-207.md, -208.md).
-inline constexpr std::array<unsigned,90> sharedBattleActionScripts{
+inline constexpr std::array<unsigned,91> sharedBattleActionScripts{
     47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,83,84,85,86,88,89,90,91,92,94,95,96,97,98,
     100,101,107,109,110,111,112,113,114,116,121,127,128,129,134,135,136,137,138,139,140,141,142,143,144,145,
     146,147,148,149,150,151,165,166,169,170,172,173,175,176,177,178,180,181,184,185,186,188,192,193,194,195,
-    196,197,198,201,203,323,363,848};
+    196,197,198,201,203,323,363,402,848};
 bool battleSharedActionScriptFrame(const BattleState&,const BattleScriptBuffer&);
+// JOIN_PARTY (0x3D) callees outside the battle image, in the order BattleScriptExec case 0x3d
+// calls them (libjniproxy_c.c 69669; FFOracle bsc_exec._join_party).
+struct BattleScriptJoinServices {
+    std::function<void(int,int)> setPartyMember;    // FieldClass::SetPartyMember(actor +4, character)
+    std::function<void(unsigned,int)> setPlayerParam; // SetBtlPlayerParam(actor, character)
+    std::function<void(unsigned)> waitAnimation;    // SetChrWaitAnim
+    std::function<void(unsigned)> hideStatus;       // SetChrStatusNoDisp
+    // Object reference point at the base position, drawn from base x + 272, then MoveBasePos(actor, 12, true).
+    std::function<void(unsigned)> enter;
+    explicit operator bool() const {return setPartyMember&&setPlayerParam&&waitAnimation&&hideStatus&&enter;}
+};
+// True when a character joined. Nothing happens when a present party actor already has the
+// character id or no party actor slot is absent.
+bool joinBattleScriptParty(BattleState&,unsigned partySlots,unsigned character,const BattleScriptJoinServices&,
+    const std::function<void(unsigned)>& initATBWait);
 struct BattleScriptVisualServices {
     FieldMoney* money=nullptr;
     bool steal=false;
@@ -146,6 +171,11 @@ struct BattleScriptVisualServices {
     bool normalMagic=false; // ATTACK sub-ops 1 / 2; false retains the archived sub-operation boundary.
     bool castPayloads=false; // ATK_CAST payloads from every owned spell family; false retains the archived HP-only boundary.
     bool sceneCast=false; // ATK_CAST in bank-0 AI and encounter scripts.
+    // ATK_PHYSICAL (sub-op 0) in bank-0 scripts; false retains the archived
+    // "ATTACK sub-operation requires its native owner" boundary.
+    bool scenePhysical=false;
+    bool sceneModifiers=false; // ATTACK_MODS / ATTACK_MODS_CLEAR (0x71 / 0x72) in bank-0 scripts.
+    BattleScriptJoinServices join; // JOIN_PARTY; unset retains the archived opcode-61 boundary.
     bool genericTargets=false; // Explicit contract owner; false retains the archived adapter.
     std::function<std::optional<unsigned>()> cursorEnemyTarget;
     int dragoonJump=0; // Exact ordinary Jump takeoff822 and landing823 frames.

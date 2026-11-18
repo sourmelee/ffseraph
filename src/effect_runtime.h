@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include "effect_keyframe.h"
 #include "particle_runtime.h"
 #include <memory>
@@ -9,6 +10,13 @@ struct FieldTileMap;
 struct FieldScrollLayer;
 inline constexpr char fieldAttachedEffectLegacyBoundary[]="Character-attached effects require field actor binding";
 inline constexpr char fieldAttachedAnimationLegacyBoundary[]="Attached effect needs a field drawing primitive or image owner";
+// Archived stops at an effect layer bound to the base / target object (bank 0 / 1, kind 2 / 3),
+// owned in the field from 0.1.248.
+inline constexpr char fieldBoundObjectImageLegacyBoundary[]="Effect animation requires actor/weapon/special image ownership";
+inline constexpr char fieldBoundObjectUpdateLegacyBoundary[]="Effect layer object updates require MtxObjCtrl execution";
+inline constexpr char fieldEffectPaletteLegacyBoundary[]="Effect palette changes require texture-manager palette bindings";
+// Archived stops at a kind-4 (nested effect) layer in a field effect, owned from 0.1.248.
+inline constexpr char fieldNestedEffectLegacyBoundary[]="Nested effect ownership is not implemented";
 struct EffectFieldScene {
     const FieldActors& actors;
     const FieldTileMap& map;
@@ -51,6 +59,10 @@ public:
     std::optional<EffectFieldScene> field;
     bool retainLegacyAttachmentBoundary=false;
     bool retainLegacyAttachedAnimationBoundary=false;
+    bool retainLegacyBoundObjectBoundary=false;
+    bool retainLegacyNestedBoundary=false;
+    // RemoveEffect keeps an object a layer is bound to; nothing frees it before FreeObjCtrlWork.
+    std::vector<int> leakedObjects;
     std::string legacyBindingBoundary;
     int language=0;
     const std::array<float,721>* sine=nullptr;
@@ -65,6 +77,11 @@ public:
     std::vector<EffectController> controllers;
     std::vector<int> active;
     std::vector<EffectImageKey> textureReferences;
+    // Field owner of EffectPlay's texture references (FieldResources slots); slot per packed key.
+    std::function<int(const EffectImageKey&)> acquireTexture;
+    std::map<std::uint32_t,int> textureSlots;
+    int textureSlot(const EffectImageKey&) const;
+    bool retainLegacyEffectPaletteBoundary=false;
     std::optional<int> start(const FieldEffectCommand&);
     int playPrepared(std::shared_ptr<const EffectData>,int base,int target,int variant,int draw,const Images&);
     int playControlled(int bank,int entry); // EffectPlay without synthetic field actors.
@@ -81,6 +98,8 @@ public:
     void advance(const std::function<void(int,int)>& trigger);
     int state(int record) const;
 private:
+    void referenceTexture(const EffectImageKey&);
+    bool preparedPlay_=false;
     Definition definition_;Images images_;
     int play(int bank,int entry,int base,int target,int variant,int draw,unsigned depth=0,std::shared_ptr<const EffectData> prepared={},Images preparedImages={});
     void finalize(int controller);

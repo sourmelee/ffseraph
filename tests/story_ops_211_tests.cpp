@@ -4,6 +4,7 @@
 // MoveScript case 9; BattleScriptExec cases 0xdc / 0xdd c:76768, 0xfa / 0xfc c:76943;
 // BSC_SetEventStartParam c:103487) and FFOracle (formats/events.md "Oblique, map zoom",
 // "Equipping"; ffd/battle/bsc_exec.py set_event_start_param, _show, _selector).
+#include "field_view.h"
 #include "battle_script_runtime.h"
 #include "battle_script_visual.h"
 #include "field_runtime.h"
@@ -215,6 +216,42 @@ int main() {
             scene.retainOpcodeBoundary=fieldLegacyUnsupportedOpcode(archived);
             check(scene.retainOpcodeBoundary==0x73&&stopped([&]{legacy.tick(banks,{},scene);}).find("Unimplemented field opcode 115")==0&&jp(4)==5,
                 "AddJP preserves the archived pre-write opcode boundary");
+        }
+        {   // 0.1.248: SetFogColor (0x6e) and the chapter-end save scene (0x51, GetReferenceEtc(4,3)).
+            Bytes constants{std::vector<std::uint8_t>(512)};
+            FieldBanks banks(0);FieldSceneServices scene(constants);
+            std::array<std::uint32_t,22> selection{};selection[0]=0xc0d0ffffU;
+            FieldEventLoop withoutOwner({event({0x6e,0xff,0x58,0x81,0x79})});
+            check(withoutOwner.tick(banks,{},scene).service.has_value()&&selection[0]==0xc0d0ffffU,"SetFogColor needs the selection work");
+            scene.view.selectionWork=&selection;
+            FieldEventLoop fog({event({0x6e,0xff,0x58,0x81,0x79})});
+            check(!fog.tick(banks,{},scene).service&&fog.rootCount()==0&&selection[0]==0xff588179U,"SetFogColor stores Map 1203's word unchanged");
+            const auto archivedFog="Unimplemented field opcode 110 at event 8 block 2 at event 8 block 2 offset 3124";
+            scene.retainOpcodeBoundary=fieldLegacyUnsupportedOpcode(archivedFog);selection[0]=1;
+            FieldEventLoop legacyFog({event({0x6e,0xff,0x58,0x81,0x79})});
+            check(scene.retainOpcodeBoundary==0x6e&&stopped([&]{legacyFog.tick(banks,{},scene);}).find("Unimplemented field opcode 110")==0&&selection[0]==1,
+                "Archived SetFogColor stop is retained before the write");
+            scene.retainOpcodeBoundary=0;
+            scene.eventMode=FieldEventMode{0x20000,0x20000};scene.saveSceneOwned=true;
+            FieldEventLoop save({event({0x51})});
+            const auto dispatched=save.tick(banks,{},scene);
+            check(!dispatched.service&&scene.eventMode->next==0x30005,"Op 0x51 waits for the save scene, mode 0x30005");
+            check(fieldLegacyUnsupportedOpcode("Unimplemented field opcode 81 at event 0 block 13 at event 0 block 13 offset 273")==0x51,
+                "Archived save-scene stop is recognised");
+            check(stopped([&]{fieldReference(banks,11,0,4,3);})==fieldHeldKeyReferenceBoundary,"Save result needs its owner");
+            banks.saveSceneResultReference=[]{return 0;};
+            check(fieldReference(banks,11,0,4,3)==0,"Save scene result reads the owner (0 after a save)");
+        }
+        {   // 0.1.248: map-flag selector bit 4 = DAT_00419524[4] = 0x800 (FC+0xdc31), World of Darkness event 8.
+            FieldTileMap map;FieldViewServices view;view.map=&map;
+            FieldService flags;flags.opcode=0x64;flags.arguments={0x50,0x800};
+            map.optionDc33=true;map.scriptFlags=0x200U;
+            check(view.apply(flags)&&(map.scriptFlags&0x800U)&&map.optionDc31&&!(map.scriptFlags&0x200U)&&!map.optionDc33,
+                "Selectors 4 and 6 set 0x800 and clear 0x200");
+            flags.arguments={0x10,0};check(view.apply(flags)&&!(map.scriptFlags&0x800U)&&!map.optionDc31,"Selector 4 clears 0x800");
+            flags.arguments={0x02,0x10};check(stopped([&]{view.apply(flags);})==fieldMapFlagsLegacyBoundary,"Selector 1 stays explicit");
+            view.retainLegacyOverheadBoundary=true;flags.arguments={0x10,0x800};
+            check(stopped([&]{view.apply(flags);})==fieldMapFlagsLegacyBoundary&&!map.optionDc31,"An archived map-flag stop keeps selector 4");
         }
         std::cout<<"Story ops: oblique, equipment, battle visibility, lineup, and scripted job/magic knowledge and JP matched\n";return 0;
     } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}

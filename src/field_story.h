@@ -188,6 +188,17 @@ public:
     bool legacyFieldTeleport()const{return legacyFieldTeleport_;}
     bool legacyFieldTeleportEncountered()const{return legacyFieldTeleportEncountered_;}
     void useLegacyChapterGate(bool old){legacyChapterGate_=old;}
+    // Field HUD script buttons (op 0xa0): shown like SyncScriptButton; a press is read next frame.
+    bool scriptButtonsShown()const;
+    void pressScriptButton(int id);
+    std::string scriptButtonLabel(const FieldScriptButton&);
+    struct PendingScriptButton {int id=-1;bool select=false;};
+    const std::optional<PendingScriptButton>& pendingScriptButton()const{return pendingScriptButton_;}
+    // A mouse row for the open battle menu, consumed by the next battle frame.
+    struct BattlePointer {int list=-1,row=-1;bool pick=false;};
+    void pointBattleMenu(int list,int row,bool pick);
+    bool battleMenuPointable()const;
+    const std::optional<BattlePointer>& pendingBattlePointer()const{return battlePointer_;}
     bool legacyChapterGate()const{return legacyChapterGate_;}
     bool legacyChapterGateEncountered()const{return legacyChapterGateEncountered_;}
     void useLegacyEffectAnchors(bool old){legacyEffectAnchors_=old;}
@@ -213,6 +224,7 @@ public:
     std::string chapterGateSaveNotice();
     const std::string& fieldSystemMessage(int);
     void acknowledgeMenuHostAction(FieldMenuHostAction);
+    bool saveSceneOpen() const {return saveSceneOpen_;}
     bool fieldItemsPending()const{return fieldItemsRequested_;}
     bool fieldMagicPending()const{return fieldMagicRequested_;}
     bool fieldEquipmentPending()const{return fieldEquipmentRequested_;}
@@ -247,8 +259,11 @@ private:
     int drawGameRandom(int bound);
     std::uint32_t previousMessageKeys_=0;
     std::uint32_t previousBattleKeys_=0;
+    std::optional<BattlePointer> battlePointer_;
+    std::optional<PendingScriptButton> pendingScriptButton_;
     bool legacyFieldTeleport_=false,legacyFieldTeleportEncountered_=false;
     bool legacyChapterGate_=false,legacyChapterGateEncountered_=false;
+    bool saveSceneOpen_=false; // GameClass::StartSaveScene(0) until the host acknowledges.
     // Drawn-position battle effect anchors: only while a journal recorded before 0.1.220 (other
     // than 0.1.217's) replays its history; the original's destination anchors otherwise.
     bool legacyEffectAnchors_=false,legacyEffectAnchorsEncountered_=false;
@@ -288,6 +303,10 @@ private:
     void checkBattleActivateParameters(bool);
     void setBattleActorWaitAnimation(unsigned);
     void refreshBattlePlayerModel(unsigned);
+    bool retainAsciiSentences() const;
+    void setBattleJoinPartyMember(int slot,int character);
+    void setBattleJoinPlayer(unsigned slot,int character);
+    void enterBattleJoinActor(unsigned slot);
     void releaseBattleActorWaitEffect(unsigned);
     void clearBattleActorWaitEffect(unsigned);
     void hideBattleActorStatus(unsigned);

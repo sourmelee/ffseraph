@@ -2,6 +2,7 @@
 #include "effect_sine_table.h"
 #include <algorithm>
 #include <cmath>
+#include <functional>
 
 namespace seraph {
 namespace {
@@ -25,6 +26,20 @@ std::array<float,2> circleDirection(float angle) {
     return {effectSine(int(cosine*8)),effectSine(int(sine*8))};
 }
 
+// MtxGraphics blend modes (libjniproxy_c.c:43490): glBlendFunc(src,dst) per mode, mode 0 disables
+// blending. Channels are 0..1; `alpha` is the source alpha. glAlphaFunc(GL_GREATER,0.01) applies
+// whenever blending is on.
+double blendChannel(int mode,double src,double alpha,double dst) {
+    switch(mode) {
+    case 1:case 3:return src*alpha+dst*(1-alpha);  // SRC_ALPHA, ONE_MINUS_SRC_ALPHA
+    case 2:return src*alpha+dst;                  // SRC_ALPHA, ONE
+    case 4:return dst*src;                        // ZERO, SRC_COLOR
+    case 5:return src*(1-dst);                    // ONE_MINUS_DST_COLOR, ZERO
+    case 6:return src*(1-dst)+dst;                // ONE_MINUS_DST_COLOR, ONE
+    case 7:return src*(1-dst)+dst*(1-src);        // ONE_MINUS_DST_COLOR, ONE_MINUS_SRC_COLOR
+    }
+    return src;
+}
 double edge(Point a,Point b,Point p) {return (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);}
 bool covered(double e,Point a,Point b) {return e>0 || (e==0&&(b.y<a.y||(b.y==a.y&&b.x>a.x)));}
 
@@ -51,15 +66,7 @@ void drawColorFan(ImagePixels& out,Point o,int count,std::uint32_t rim,std::uint
             if(blend!=0 && alpha<=0.01) continue;
             const auto offset=(std::size_t(y)*out.width+x)*4;
             for(unsigned c=0;c<3;++c) {
-                const double src=color(24-8*c),dst=double(out.rgba[offset+c])/255.0;
-                double ink=src;
-                switch(blend) {
-                case 1:case 3:ink=src*alpha+dst*(1-alpha);break;
-                case 2:ink=src*alpha+dst;break;
-                case 4:case 5:ink=src*dst;break;
-                case 6:ink=src*dst+dst;break;
-                case 7:ink=dst;break;
-                }
+                const double ink=blendChannel(blend,color(24-8*c),alpha,double(out.rgba[offset+c])/255.0);
                 out.rgba[offset+c]=std::uint8_t(std::lround(std::clamp(ink,0.,1.)*255));
             }
         }
@@ -115,17 +122,28 @@ void drawFieldVignette(ImagePixels& out,int originX,int originY,std::uint32_t ce
         return Point{double(vertices[i][0])-originX,double(vertices[i][1])-originY};
     });
 }
+namespace {
+// Prepares an effect and, for its kind-4 layers, the effects they play as nested controllers
+// (EffectPlay's recursion), so the runtime's definition lookup finds them.
+std::shared_ptr<PreparedFieldEffect> preparedFieldAsset(std::vector<std::shared_ptr<PreparedFieldEffect>>& p,
+    const std::filesystem::path& root,int language,const FieldEffectCommand& command,unsigned depth) {
+    if(depth>64) throw Unsupported("Nested effect depth exceeds safety bound");
+    const int entry=localizedFieldEffect(command.bank,command.entry,language);
+    for(const auto& asset:p) if(asset->command.bank==command.bank && asset->resolvedEntry==entry) return asset;
+    auto asset=std::make_shared<PreparedFieldEffect>(prepareFieldEffect(command,language,
+        Bytes::load(root/"btlefc_sp.dat"),Bytes::load(root/"btlanm_sp.dat"),[&](const EffectImageKey& key){return loadEffectImage(root,key);}));
+    p.push_back(asset);
+    for(const auto& layer:asset->data.layers)
+        if(layer.category==0&&layer.type==4&&layer.bank>=0&&layer.entry>=0) {
+            FieldEffectCommand nested;nested.bank=layer.bank;nested.entry=layer.entry;preparedFieldAsset(p,root,language,nested,depth+1);
+        }
+    return asset;
+}
+}
 
 FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int language) {
     prepared_=std::make_shared<std::vector<std::shared_ptr<PreparedFieldEffect>>>();
-    auto prepare=[p=prepared_,root,language](const FieldEffectCommand& command) {
-        const int entry=localizedFieldEffect(command.bank,command.entry,language);
-        for(const auto& asset:*p) if(asset->command.bank==command.bank && asset->resolvedEntry==entry) return asset;
-        auto asset=std::make_shared<PreparedFieldEffect>(prepareFieldEffect(command,language,
-            Bytes::load(root/"btlefc_sp.dat"),Bytes::load(root/"btlanm_sp.dat"),[&](const EffectImageKey& key){return loadEffectImage(root,key);}));
-        p->push_back(asset);
-        return asset;
-    };
+    auto prepare=[p=prepared_,root,language](const FieldEffectCommand& command){return preparedFieldAsset(*p,root,language,command,0);};
     prepare_=prepare;FieldEffectCommand c;c.bank=7;c.entry=72;prepare(c);
     // Shared ownership keeps callbacks valid even if a scene outlives this wrapper.
     auto p=prepared_;
@@ -139,23 +157,43 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
     });
     runtime->language=language;
     runtime->sine=&originalEffectSineTable;
-    runtime->validateCommand=[prepare](const FieldEffectCommand& command,bool retainLegacyAnimation) {
+    runtime->validateCommand=[prepare,rt=runtime.get()](const FieldEffectCommand& command,bool retainLegacyAnimation) {
         const bool attached=(command.sourceMode==0 || command.targetMode==0) &&
             unsigned(command.sourceMode)<=2 && unsigned(command.targetMode)<=2;
         const bool opening=command.bank==7 && (command.entry==72 || command.entry==8 || fieldTitleCardEffect(command.bank,command.entry) || fieldScreenLogoAnimation(command.bank,command.entry))
             && command.sourceMode==2 && command.targetMode==2;
-        if(command.variant!=0 || (!attached&&!opening))
+        bool screenRect=false;
+        if(!attached&&!opening&&command.variant==0&&command.sourceMode==2&&command.targetMode==2) {
+            // Any other effect keeps its binding stop text, so a failed preparation is not a new stop.
+            try {screenRect=fieldScreenRectEffect(prepare(command)->data);} catch(const std::exception&) {}
+        }
+        if(command.variant!=0 || (!attached&&!opening&&!screenRect))
             throw Unsupported(fieldEffectBindingBoundary(command));
         const auto asset=prepare(command); // Resolve assets before mutating the pools or acknowledging the script.
+        const auto boundObject=[](const EffectLayer& l){return l.category==0&&(l.type==2||l.type==3)&&l.bank>=0&&l.bank<2&&l.entry>=0;};
+        if(rt->retainLegacyBoundObjectBoundary&&std::any_of(asset->data.layers.begin(),asset->data.layers.end(),boundObject))
+            throw Unsupported(fieldBoundObjectImageLegacyBoundary);
+        const auto nestedLayer=[](const EffectLayer& l){return l.category==0&&l.type==4&&l.bank>=0&&l.entry>=0;};
+        if(rt->retainLegacyNestedBoundary&&std::any_of(asset->data.layers.begin(),asset->data.layers.end(),nestedLayer))
+            throw Unsupported(fieldNestedEffectLegacyBoundary);
         if(attached) {
-            for(std::size_t i=0;i<asset->data.layers.size();++i) {
-                const auto& layer=asset->data.layers[i];
-                if(layer.category!=0 || layer.type==0 || layer.type==7)continue;
-                // Type 3 already draws through the attached affine animation path.
-                if(layer.type==3 && asset->bindings.at(i).animation &&
-                    (!retainLegacyAnimation||(command.bank==4&&asset->resolvedEntry==50)))continue;
-                throw Unsupported(fieldAttachedAnimationLegacyBoundary);
-            }
+            std::function<void(const PreparedFieldEffect&,int,unsigned)> check=[&](const PreparedFieldEffect& owned,int bank,unsigned depth) {
+                for(std::size_t i=0;i<owned.data.layers.size();++i) {
+                    const auto& layer=owned.data.layers[i];
+                    if(layer.category!=0 || layer.type==0 || layer.type==7 || boundObject(layer))continue;
+                    if(nestedLayer(layer)) {
+                        // Nested controllers draw through the same attached affine paths.
+                        FieldEffectCommand nested;nested.bank=layer.bank;nested.entry=layer.entry;
+                        if(depth>64)throw Unsupported("Nested effect depth exceeds safety bound");
+                        check(*prepare(nested),layer.bank,depth+1);continue;
+                    }
+                    // Type 3 already draws through the attached affine animation path.
+                    if(layer.type==3 && owned.bindings.at(i).animation &&
+                        (!retainLegacyAnimation||(bank==4&&owned.resolvedEntry==50)))continue;
+                    throw Unsupported(fieldAttachedAnimationLegacyBoundary);
+                }
+            };
+            check(*asset,command.bank,0);
         }
     };
 }
@@ -164,7 +202,7 @@ void FieldEffectPlayer::releaseSceneResources() {
     for(const auto& record:runtime->records)
         if(record.state&&(record.sourceCharacter>=0||record.targetCharacter>=0)) attached.push_back(record.index);
     if(runtime->active.size()!=attached.size() || runtime->controllerPool.used.size()!=attached.size() ||
-       runtime->objectPool.used.size()!=2*attached.size())
+       runtime->objectPool.used.size()!=2*attached.size()+runtime->leakedObjects.size())
         throw Unsupported("Field effect resource release requires completed controller/object owners");
     for(int index:attached) {
         const int controller=runtime->records[index].controller;
@@ -176,10 +214,10 @@ void FieldEffectPlayer::releaseSceneResources() {
         runtime->remove(index);
         runtime->releaseControlled(controller);
     }
-    // textureReferences records image keys for prepared field effects; it is
-    // not the shared battle texture manager's reference-counted slot table.
-    // The prepared assets own these actual pixels/animations. No live binding
-    // may borrow them when the scene releases this cache.
+    // textureReferences records image keys for prepared field effects. The prepared assets own
+    // their pixels and animations, and no live binding may borrow them after the scene releases
+    // this cache. The texture-manager references (runtime->textureSlots, FieldResources) stay:
+    // effect teardown never returns them in the original.
     prepared_->clear();runtime->textureReferences.clear();
 }
 int FieldEffectPlayer::playEncounter(int bank,int entry) {
@@ -195,20 +233,36 @@ void FieldEffectPlayer::draw(ImagePixels& out,int originX,int originY) const {
 void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int originY) const {
     if(out.width<1 || out.height<1 || out.rgba.size()!=std::size_t(out.width)*out.height*4) throw Unsupported("Invalid opening effect canvas");
     auto integral=[](double x) {if(!std::isfinite(x) || x<INT32_MIN || x>INT32_MAX || x!=std::trunc(x)) throw Unsupported("Opening effect needs a noninteger transform");return int(x);};
-    const auto& c=runtime->controllers.at(id);
-    if(c.externallyDriven) return; // Encounter drawing is a separate presentation seam.
-    EffectDrawControl dc;dc.variant=c.variant;dc.bound.resize(c.keys.size());
-    const auto found=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& asset){return &asset->data==c.data.get();});
-    if(found==prepared_->end()) throw Unsupported("Effect controller lacks prepared resources");
-    const auto& prepared=**found;
-    const bool logoReveal=fieldScreenLogoReveal(prepared.command.bank,prepared.resolvedEntry);
+    const auto& root=runtime->controllers.at(id);
+    if(root.externallyDriven) return; // Encounter drawing is a separate presentation seam.
+    const auto preparedOf=[&](const EffectController& c)->const PreparedFieldEffect& {
+        const auto found=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& asset){return &asset->data==c.data.get();});
+        if(found==prepared_->end()) throw Unsupported("Effect controller lacks prepared resources");
+        return **found;
+    };
+    const auto& rootPrepared=preparedOf(root);
+    const bool logoReveal=fieldScreenLogoReveal(rootPrepared.command.bank,rootPrepared.resolvedEntry);
     const bool attached=std::any_of(runtime->records.begin(),runtime->records.end(),[&](const auto& record){
         return record.state&&record.controller==id&&(record.sourceCharacter>=0||record.targetCharacter>=0);
     });
-    const bool affineAnimation=attached||fieldScreenLogoAnimation(prepared.command.bank,prepared.resolvedEntry);
-    for(std::size_t i=0;i<dc.bound.size();++i) dc.bound[i]=c.animations[i]>=0 || prepared.bindings.at(i).image.has_value();
-    std::vector<Transform> stack;Transform m;m.origin.x-=originX;m.origin.y-=originY;int blend=1;
-    for(const auto& op:effectDrawOps(*c.data,c.keys,dc)) {
+    const bool affineAnimation=attached||fieldScreenLogoAnimation(rootPrepared.command.bank,rootPrepared.resolvedEntry);
+    // MtxEfcCtrl::Draw draws a kind-4 layer's nested controller at the layer's frame inside the
+    // layer's transform (battle_effects.cpp render; FFOracle effects.md §3.4).
+    std::function<void(int,const std::vector<EffectKeyState>*,bool,int,std::uint32_t,Transform)> render;
+    render=[&](int owner,const std::vector<EffectKeyState>* local,bool nestedDraw,int drawFlip,std::uint32_t tint,Transform m) {
+    const auto& c=runtime->controllers.at(owner);const auto& keys=local?*local:c.keys;
+    const auto& prepared=preparedOf(c);
+    EffectDrawControl dc;dc.variant=c.variant;dc.flip=drawFlip;dc.nested=nestedDraw;dc.nestedDraw=true;dc.color=tint;dc.bound.resize(keys.size());
+    for(std::size_t i=0;i<dc.bound.size();++i) dc.bound[i]=c.animations[i]>=0 || c.nested[i]>=0 || prepared.bindings.at(i).image.has_value();
+    std::vector<Transform> stack;int blend=1;
+    // The palette slot colour of an image EffectPlay referenced; nullptr while it is unchanged.
+    const auto texturePalette=[&](const EffectImageKey& key)->const PaletteColor* {
+        if(!palettes)return nullptr;const int slot=runtime->textureSlot(key);if(slot<0)return nullptr;
+        const auto& p=palettes->texture(slot).color;
+        const bool neutral=p.blend==0x2100&&p.multiply==std::array<float,4>{1,1,1,1}&&p.add[0]==0&&p.add[1]==0&&p.add[2]==0;
+        return neutral?nullptr:&p;
+    };
+    for(const auto& op:effectDrawOps(*c.data,keys,dc)) {
         const auto& a=op.args;
         if(op.name=="push") stack.push_back(m);
         else if(op.name=="pop") {if(stack.empty()) throw std::runtime_error("Effect matrix stack underflow");m=stack.back();stack.pop_back();}
@@ -222,11 +276,40 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
             // The retail graphics call takes the first colour at the centre.
             drawCircleFan(out,m,a.at(0),integral(a.at(3)),logoReveal?second:first,logoReveal?first:second,blend,logoReveal);
         }
+        else if(op.name=="nested") {
+            const int child=c.nested.at(std::size_t(integral(a.at(0))));if(child<0)continue;
+            const auto& childData=*runtime->controllers.at(child).data;std::vector<EffectKeyState> childKeys(childData.layers.size());
+            EffectView view;view.nested=true;view.width=view.height=0;view.sine=runtime->sine;
+            evaluateEffect(childData,childKeys,int(a.at(1)),view);
+            render(child,&childKeys,true,integral(a.at(2)),std::uint32_t(a.at(3)),m);
+        }
+        else if(op.name=="rect" || op.name=="rect_fill") {
+            // Type-5 layer: a solid quad in the vertex colour (screen tints such as Map 1000's 6/37..39).
+            const int ox=integral(m.origin.x),oy=integral(m.origin.y),sx=integral(m.x.x),sy=integral(m.y.y);
+            if(sx!=1||sy!=1||m.x.y!=0||m.y.x!=0) throw Unsupported("Field effect rectangle transform");
+            const int left=integral(a.at(0)),top=integral(a.at(1)),w=integral(a.at(2)),h=integral(a.at(3));
+            const auto color=std::uint32_t(a.at(4));
+            const double alpha=double(color&255U)/255.0;
+            if(w<=0||h<=0||(blend!=0&&alpha<=0.01)) continue;
+            const auto fill=[&](int x0,int y0,int width,int height) {
+                for(int y=std::max(0,oy+y0);y<std::min(out.height,oy+y0+height);++y)
+                    for(int x=std::max(0,ox+x0);x<std::min(out.width,ox+x0+width);++x) {
+                        const auto dst=(std::size_t(y)*out.width+x)*4;
+                        for(unsigned c=0;c<3;++c) {
+                            const double ink=blendChannel(blend,double((color>>(24-8*c))&255U)/255.0,alpha,double(out.rgba[dst+c])/255.0);
+                            out.rgba[dst+c]=std::uint8_t(std::lround(std::clamp(ink,0.,1.)*255));
+                        }
+                    }
+            };
+            if(op.name=="rect_fill") fill(left,top,w,h);
+            else {fill(left,top,w,1);fill(left,top+h-1,w,1);fill(left,top,1,h);fill(left+w-1,top,1,h);}
+        }
         else if(op.name=="image") {
             const int ox=integral(m.origin.x),oy=integral(m.origin.y),sx=integral(m.x.x),sy=integral(m.y.y);
             if(blend!=1||std::abs(sx)!=1||std::abs(sy)!=1||m.x.y!=0||m.y.x!=0) throw Unsupported("Field effect image transform");
             const auto& binding=prepared.bindings.at(std::size_t(op.layer));
             if(!binding.image) throw Unsupported("Effect image layer lacks texture");
+            if(texturePalette(prepared.images.at(*binding.image).key))throw Unsupported("Field effect image with a changed texture palette");
             const auto& image=prepared.images.at(*binding.image).asset.pixels;
             const int left=integral(a.at(0)),top=integral(a.at(1)),w=integral(a.at(2)),h=integral(a.at(3)),u=integral(a.at(4)),v=integral(a.at(5)),flip=integral(a.at(6));
             const auto color=std::uint32_t(a.at(7));
@@ -243,6 +326,9 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
         }
         else if(op.name=="anm") {
             const auto li=std::size_t(integral(a.at(0)));const auto& binding=prepared.bindings.at(li);
+            const auto& layer=prepared.data.layers.at(li);
+            // A second bank-0 / bank-1 layer gets a child MtxAnmCtrl of the object's empty animation.
+            if(!binding.animation&&layer.bank>=0&&layer.bank<2)continue;
             if(!binding.animation) throw Unsupported("Opening layer lacks animation");
             const auto& asset=prepared.animations.at(*binding.animation);const auto& seq=asset.data.sequences.at(std::size_t(integral(a.at(1))));
             const double time=a.at(2);
@@ -258,10 +344,11 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
                     const double cosine=std::cos(angle),sine=std::sin(angle);
                     const Point origin{m.origin.x+x.x*part.x+y.x*part.y,m.origin.y+x.y*part.x+y.y*part.y};
                     const auto& frame=asset.data.frames[part.sprite];
-                    const auto& image=prepared.images.at(asset.images.at(frame.texture)).asset.pixels;
+                    const auto& texture=prepared.images.at(asset.images.at(frame.texture));const auto& image=texture.asset.pixels;
                     drawAffineEffectSprite(out,image,{x.x*cosine+y.x*sine,x.y*cosine+y.y*sine,
                         -x.x*sine+y.x*cosine,-x.y*sine+y.y*cosine,origin.x,origin.y},
-                        {int(frame.x),int(frame.y),int(frame.width),int(frame.height)},part.flip,std::uint32_t(a.at(4)),part.color,blend);
+                        {int(frame.x),int(frame.y),int(frame.width),int(frame.height)},part.flip,std::uint32_t(a.at(4)),part.color,blend,
+                        texturePalette(texture.key));
                 }
                 continue;
             }
@@ -272,7 +359,9 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
             for(const auto& part:key.parts) {
                 if(part.sprite<0 || std::size_t(part.sprite)>=asset.data.frames.size()) continue;
                 if(part.rotation!=0 || part.color!=0xffffffffU || part.flip<0 || part.flip>3) throw Unsupported("Opening sprite rotation/color/orientation");
-                const auto& f=asset.data.frames[part.sprite];const auto& image=prepared.images.at(asset.images.at(f.texture)).asset.pixels;
+                const auto& f=asset.data.frames[part.sprite];
+                if(texturePalette(prepared.images.at(asset.images.at(f.texture)).key))throw Unsupported("Field effect animation with a changed texture palette");
+                const auto& image=prepared.images.at(asset.images.at(f.texture)).asset.pixels;
                 if(f.x>unsigned(image.width) || f.width>unsigned(image.width)-f.x || f.y>unsigned(image.height) || f.height>unsigned(image.height)-f.y) throw Unsupported("Opening sprite exceeds texture");
                 for(unsigned y=0;y<f.height;++y) for(unsigned x=0;x<f.width;++x) {
                     const int px=ox+sx*(part.x+int(x))+(sx<0 ? -1 : 0),py=oy+sy*(part.y+int(y))+(sy<0 ? -1 : 0);
@@ -284,5 +373,8 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
             }
         } else throw Unsupported("Opening effect draw primitive is not implemented");
     }
+    };
+    Transform origin;origin.origin.x-=originX;origin.origin.y-=originY;
+    render(id,nullptr,false,0,0xffffffffU,origin);
 }
 }

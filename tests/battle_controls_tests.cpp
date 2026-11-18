@@ -32,6 +32,13 @@ void controlsAndTargets(const Bytes& data) {
     b.view().put32(0x6e84,1);updateBattleCommandRows(c,s,b);
     BattleMenuInput key;key.down=true;selectBattleCommandRow(c,s,b,key);key={};key.confirm=true;
     require(selectBattleCommandRow(c,s,b,key)==1 && c.rows[0].cursor==1 && !s.subWidgets[0]->resultType,"Desktop row result/reset protocol");
+    // Pointer rows: a hover highlights without a result, a pick on the same widget returns the row,
+    // a pointer aimed at another widget or past the rows leaves the list alone.
+    key={};key.list=0;key.row=0;require(!selectBattleCommandRow(c,s,b,key) && c.rows[0].cursor==0,"Pointer hover must highlight without picking");
+    key.pick=true;require(selectBattleCommandRow(c,s,b,key)==0,"Pointer pick must pick its own row");
+    key={};key.list=1;key.row=1;key.pick=true;require(!selectBattleCommandRow(c,s,b,key) && c.rows[0].cursor==0,"Pointer for another widget must not pick here");
+    key={};key.list=0;key.row=9;key.pick=true;require(!selectBattleCommandRow(c,s,b,key) && c.rows[0].cursor==0,"Pointer past the rows must be ignored");
+    key={};key.list=0;key.row=1;selectBattleCommandRow(c,s,b,key);key={};key.confirm=true;
     std::array<BattlePlayerModel,13> models;
     b.actor(6).put32(0xb4,0x80);models[7].box[0]=100;
     require(battleTargetIDs(b,5,4,12,models)==std::vector<int>{5,7,-4},"Cursor must sort descending left edges and exclude KO enemies");
@@ -41,9 +48,31 @@ void controlsAndTargets(const Bytes& data) {
     require(b.view().i32(0x7c54)==4 && c.rows[3].values==std::vector<int>{5,7},"Attack target flags prioritize enemy side");
     require(c.targetButtons[3].size()==1 && c.targetButtons[3][0]->id==-3 && c.targetButtons[3][0]->image==0xa3 && c.targetButtons[3][0]->rect==std::array<int,4>{4,233,64,40} && s.subWidgets[3]->items==std::vector<std::uint64_t>{103,448,203},"Target side button must be owned between list and cancel heading");
     key={};key.down=true;stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,{});
-    key={};key.confirm=true;require(stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,{}),"Selected target did not confirm");
+    key={};key.list=4;key.row=0;key.pick=true;require(!stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,{}) && c.rows[3].cursor==1,"Target pointer of another depth must not act");
+    key={};key.list=3;key.row=0;require(!stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,{}) && c.rows[3].cursor==0,"Target pointer hover");
+    key={};key.list=3;key.row=1;
+    key.pick=true;require(stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,{}),"Selected target did not confirm");
     require(b.view().u64(0x7c60)==battleActorHandle(7) && b.view().i32(0x7c5c)==7 && b.view().i32(0x7c54)==4,"SetSelectTarget stores");
     key={};key.cancel=true;int sounds=0;require(!stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,[&](int n){require(n==1,"Cancel sound");++sounds;}) && sounds==1 && !b.view().u8(0x7c4c),"Target cancel must not submit");
+    {   // Sprites and target buttons (battle_menu.md §3.3/§3.5).
+        const auto run=[&](int list,int row,bool pick){key={};key.list=list;key.row=row;key.pick=pick;return stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,[](int){});};
+        startBattleTargetSelection(c,s,b,0x85,5,models,label,"Cancel");
+        require(!run(7,7,false) && c.rows[3].cursor==1 && b.view().u8(0x7c4c),"Sprite hover highlights its row");
+        require(run(7,5,true) && b.view().i32(0x7c5c)==5 && b.view().u64(0x7c60)==battleActorHandle(5),"Sprite click confirms its row");
+        startBattleTargetSelection(c,s,b,0x85,5,models,label,"Cancel");
+        require(!run(7,0,false) && b.view().i32(0x7c54)==4,"Hovering the other side does not switch it");
+        require(run(7,0,true) && b.view().i32(0x7c54)==0 && b.view().i32(0x7c5c)==0,"Clicking a party sprite switches to the allies and confirms");
+        startBattleTargetSelection(c,s,b,0x84,5,models,label,"Cancel");
+        require(!run(7,0,true) && b.view().i32(0x7c54)==4,"No single ally target: a party sprite is ignored");
+        startBattleTargetSelection(c,s,b,0x0c,5,models,label,"Cancel");
+        require(c.rows[3].values==std::vector<int>{5,7,-4} && c.targetButtons[3].size()==1 && c.targetButtons[3][0]->id==-4,"One-or-all button");
+        run(7,7,false);require(!run(8,-4+8,true) && c.rows[3].cursor==2,"One-or-all moves to All");
+        require(!run(8,-4+8,true) && c.rows[3].cursor==1,"One-or-all returns to the remembered single row");
+        require(!run(8,-3+8,true) && b.view().i32(0x7c54)==4,"A button this cursor did not build does nothing");
+        run(8,-4+8,true);require(run(7,7,true) && b.view().i32(0x7c5c)==-4 && b.view().i32(0x7c54)==5 && b.view().u64(0x7c60)==battleActorHandle(7),"A sprite under All confirms All");
+        startBattleTargetSelection(c,s,b,0x0c,5,models,label,"Cancel");
+        require(!run(8,10,true) && !b.view().u8(0x7c4c),"The Back button closes the cursor");
+    }
     startBattleTargetSelection(c,s,b,0x85,5,models,label,"Cancel");b.actor(5).put8(0,0);key={};key.confirm=true;
     require(!stepBattleTargetSelection(c,s,b,5,models,label,"Cancel",key,{}) && c.rows[3].values==std::vector<int>{7} && b.view().i32(0x7c68)==1,"Changed target count must rebuild and defer confirmation");
     const auto* list=s.subLists[0].get();const auto* widget=s.subWidgets[0].get();releaseBattleControlList(c,s,0);

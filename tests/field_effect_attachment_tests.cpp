@@ -1,3 +1,4 @@
+#include <map>
 #include "effect_runtime.h"
 #include "field_actors.h"
 #include "field_effect_player.h"
@@ -38,7 +39,9 @@ void project(std::istringstream& row) {
     map.layers[0].wrapX=map.layers[1].wrapY=geometry>=1;
     map.layers[0].wrapY=map.layers[1].wrapX=geometry==2;
     std::vector<FieldScrollLayer> scroll(2);
-    scroll[0].presented={81,51};scroll[1].presented={-43,67};
+    // The ARM harness writes layer 1's scroll record +0 / +4 (tools/field_effect_attachment_contract.py:
+    // scroll + 0x30 / + 0x34), the GetScrollPos base. The presented origin (+0x28 / +0x2c) is a decoy here.
+    scroll[0].base={81,51};scroll[1].base={-43,67};scroll[0].presented={9081,9051};scroll[1].presented={7043,7067};
     std::array<int,16> shake{};
     auto data=std::make_shared<EffectData>();data->duration=30;
     FieldEffects effects([&](int bank,int entry){check(bank==0&&entry==0,"wrong effect resource");return data;},{});
@@ -58,7 +61,7 @@ void project(std::istringstream& row) {
     for(int tick=0;tick<2;++tick) {
         source[FieldActor::pixelX]=429+17*tick;
         target[FieldActor::pixelY]=170-24*tick;
-        scroll[1].presented[0]=-43+21*tick;
+        scroll[1].base[0]=-43+21*tick;
         shake[6]=-7;shake[7]=9;shake[13]=tick?1<<7:0;
         int state=0,triggerCount=0;float elapsed=0;std::array<float,4> positions{};
         row>>state>>triggerCount>>elapsed;
@@ -269,6 +272,99 @@ void verifyScreenLogoFade(const std::filesystem::path& assets) {
         }
     }
 }
+void verifyScreenTint(const std::filesystem::path& assets) {
+    // Map 1000 event 32: 6/37 holds a full-screen orange quad (0x9a4e006e) under blend mode 6
+    // (GL_ONE_MINUS_DST_COLOR, GL_ONE); 6/39 fades it in and 6/38 out.
+    FieldEffectPlayer player(assets,1);
+    auto& effects=*player.runtime;
+    const auto render=[&] {
+        ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4,32)};
+        player.draw(canvas);
+        return canvas.rgba;
+    };
+    const auto baseline=render();
+    FieldEvent event{};
+    event.commands={{0,{0x25,6,37,1,4,0,2,0,0,0,0,2,0,0,0,0,4}},{17,{0x26,1}},{19,{0x57}}};
+    FieldMachine vm({event},0);
+    FieldBanks banks(0);
+    check(vm.step(banks)==FieldOutcome::service,"Tint field command");
+    const auto command=*vm.service()->effect;
+    check(command.bank==6&&command.entry==37&&command.sourceMode==2&&command.targetMode==2,"Tint packet decode");
+    effects.legacyBindingBoundary=fieldEffectBindingBoundary(command);
+    check(fieldScreenRectLegacyBoundary(effects.legacyBindingBoundary)&&!fieldScreenRectLegacyBoundary("Opening effect binding unavailable for 7/72 variant 0")&&
+        !fieldScreenRectLegacyBoundary("Opening effect binding unavailable for 6/37 variant 1"),"Tint legacy boundary predicate");
+    bool retained=false;
+    try{vm.applyEffectService(effects);}
+    catch(const Unsupported& e){retained=effects.legacyBindingBoundary==e.what();}
+    check(retained&&effects.active.empty()&&effects.objectPool.used.empty(),"Legacy tint stop retains its failed input before allocating resources");
+    effects.legacyBindingBoundary.clear();
+    vm.applyEffectService(effects);
+    check(effects.active.size()==1&&effects.textureReferences.empty(),"Tint owns one controller and no textures");
+    effects.advance([](int,int){});
+    const auto tinted=render();
+    const std::uint8_t want[3]={167,100,32}; // src*(1-dst)+dst with dst 32/255.
+    for(const std::size_t at:{std::size_t(0),std::size_t((640*384-1)*4),std::size_t((192*640+320)*4)})
+        for(unsigned c=0;c<3;++c)check(tinted.at(at+c)==want[c],"Tint covers the screen with the screen-blend colour");
+    check(tinted!=baseline,"Tint changes the frame");
+    // A screen packet whose effect draws images keeps its binding stop.
+    FieldEffectCommand encounter=command;encounter.entry=44;
+    bool stopped=false;
+    try{effects.start(encounter);}catch(const Unsupported& e){stopped=std::string(e.what())==fieldEffectBindingBoundary(encounter);}
+    check(stopped,"Non-rectangle screen effect keeps its binding stop");
+}
+void verifyMazewoodEffects(const std::filesystem::path& assets) {
+    // Map 105 event 3 (Mazewood): 3/0 on actor 7 has a kind-3 layer on bank 0 (the base object), and
+    // 4/33 on actor 3 plays 4/279 twice as nested kind-4 layers. Both packets carry flags 0x0e.
+    Bytes constants{std::vector<std::uint8_t>(256)};
+    FieldResources resources([](const auto&,int,int)->FieldImage {throw std::runtime_error("unexpected actor image load");});
+    FieldActors actors(constants,resources,{});
+    actor(actors.at(5),7,0,0,0,0,320,192);actor(actors.at(6),3,0,0,0,0,280,192);
+    FieldTileMap map;map.start.width=20;map.start.height=12;map.layers.resize(1);
+    const std::vector<FieldScrollLayer> scroll(1);
+    const std::array<int,16> shake{};
+    FieldEffectPlayer player(assets,1);
+    player.runtime->field.emplace(EffectFieldScene{actors,map,scroll,shake});
+    std::vector<EffectImageKey> acquired;
+    std::map<std::tuple<int,int,int>,int> slots; // Like FieldResources: one slot per key while referenced.
+    player.runtime->acquireTexture=[&](const EffectImageKey& key){
+        acquired.push_back(key);const auto at=slots.emplace(std::tuple{key.bank,key.entry,key.variant},201+int(slots.size()));return at.first->second;};
+    const auto flash=fieldEffectCommand(Bytes{{0x25,3,0,1,0,0,0,0,7,0,0,0,0,7,0,0,0x0e}});
+    const auto nested=fieldEffectCommand(Bytes{{0x25,4,0x21,1,1,0,0,0,3,0,0,0,0,3,0,0,0x0e}});
+    for(const auto& [command,legacy]:{std::pair{flash,fieldBoundObjectImageLegacyBoundary},std::pair{nested,fieldNestedEffectLegacyBoundary}}) {
+        bool retained=false;
+        player.runtime->retainLegacyBoundObjectBoundary=true;player.runtime->retainLegacyNestedBoundary=true;
+        try{player.runtime->start(command);}catch(const Unsupported& e){retained=std::string_view(e.what())==legacy;}
+        check(retained&&player.runtime->objectPool.used.empty(),"Archived Mazewood effect stop must come before allocation");
+        player.runtime->retainLegacyBoundObjectBoundary=false;player.runtime->retainLegacyNestedBoundary=false;
+    }
+    check(player.runtime->start(flash)==0,"3/0 with a bound base-object layer did not start");
+    const auto& c=player.runtime->controllers.at(player.runtime->records[0].controller);
+    check(std::count_if(c.boundObjects.begin(),c.boundObjects.end(),[](int o){return o>=0;})==1,"3/0 binds its base object once");
+    check(!acquired.empty()&&player.runtime->textureSlot(acquired.front())==201,"EffectPlay texture references are owned");
+    check(player.runtime->start(nested)==1,"4/33 with nested 4/279 did not start");
+    const auto& n=player.runtime->controllers.at(player.runtime->records[1].controller);
+    check(std::count_if(n.nested.begin(),n.nested.end(),[](int i){return i>=0;})==2,"4/33 plays two nested controllers");
+    bool drawn=false;
+    for(int frame=0;frame<=60;++frame) {
+        player.runtime->advance([](int,int){});
+        ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4)};
+        player.draw(canvas);
+        drawn|=std::any_of(canvas.rgba.begin(),canvas.rgba.end(),[](auto channel){return channel!=0;});
+    }
+    check(drawn,"Mazewood effects drew nothing");
+    // Both packets auto-release; 3/0's bound base object stays allocated, as RemoveEffect leaks it.
+    // Auto-release frees the controller first; RemoveEffect then reads its reset layer count and frees
+    // both objects (FFOracle effects.md §2.4).
+    check(player.runtime->active.empty()&&player.runtime->leakedObjects.empty()&&player.runtime->objectPool.used.empty(),
+        "Auto-released Mazewood effects leave no objects");
+    // Without auto-release, RemoveEffect (op 0x26) keeps the object a layer is bound to.
+    const auto held=fieldEffectCommand(Bytes{{0x25,3,0,1,0,0,0,0,7,0,0,0,0,7,0,0,0x0c}});
+    const int k=*player.runtime->start(held);
+    for(int frame=0;frame<3;++frame)player.runtime->advance([](int,int){});
+    player.runtime->remove(k);player.runtime->advance([](int,int){});
+    check(player.runtime->leakedObjects.size()==1&&player.runtime->objectPool.used.size()==1,"RemoveEffect keeps exactly the bound object");
+    player.releaseSceneResources();
+}
 }
 
 int main(int argc,char** argv) {
@@ -279,7 +375,9 @@ int main(int argc,char** argv) {
             verifyAttachedAnimation(argv[2]);
             verifyScreenLogoReveal(argv[2]);
             verifyScreenLogoFade(argv[2]);
-            std::cout<<"Attached torch, Teleport, and logo reveals and fades rendered and released\n";
+            verifyScreenTint(argv[2]);
+            verifyMazewoodEffects(argv[2]);
+            std::cout<<"Attached torch, Teleport, logo reveals and fades, and the screen tint rendered and released\n";
             return 0;
         }
         check(argc==2,"expected attachment fixture");

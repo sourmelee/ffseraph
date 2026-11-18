@@ -1,3 +1,4 @@
+#include "battle_script_revival.h"
 #include "battle_script_runtime.h"
 #include "battle_action_exec.h"
 #include "battle_equipment.h"
@@ -6,6 +7,7 @@
 #include "battle_message.h"
 #include "battle_scheduler_start.h"
 #include "battle_spells.h"
+#include "battle_script_physical.h"
 #include "field_runtime.h"
 #include <algorithm>
 #include <iostream>
@@ -953,32 +955,242 @@ void actorScriptPosition() {
     }
 }
 void sceneScriptCast() {
+    // Drake's scripted Esuna shape (bank 0, PC 9747): 6E 03 flag p3 ind power:be16 magic:be16.
     const auto bytes=script({0x6e,3,0,0,0,0,75,0,70,0xff});
     BattleScriptVisualServices visuals;visuals.sceneCast=true;visuals.castPayloads=true;
-    for(unsigned bank:{0U,1U}){
-        BattleState b;auto caster=b.actor(5);caster.put8(0,1);caster.put32(4,5);caster.put32(0x14,1);caster.put32(0x38,17);
+    const auto arrange=[](BattleState& b,BattlePersistentState& game){
+        auto caster=b.actor(5);caster.put8(0,1);caster.put32(4,5);caster.put32(0x14,1);caster.put32(0x38,17);
         auto target=b.actor(0);target.put8(0,1);target.put32(4,0);target.put32(0x30,19);target.put32(0xb4,4);
         b.view().put32(0x81c0,UINT32_MAX);b.view().put32(0x7f08,1);b.view().put64(0x7f10,battleActorHandle(0));
-        BattlePersistentState game;game.magic[70].view().put16(0x40,4);game.random.inject({11,13,17,19});
+        game.magic[70].view().put16(0x40,4);game.random.inject({11,13,17,19});
+    };
+    for(unsigned bank:{0U,1U}){
+        BattleState b;BattlePersistentState game;arrange(b,game);
         require(startNativeBattleScript(b,bytes,bank,5,4,0),"Scripted scene cast did not start");
         auto expected=b;auto expectedGame=game;
         BattleScriptRuntimeWork work;
         if(bank==0){
             applyBattleScriptMagicAttack(expected,expectedGame,5,70,75,true);
-            require(!execNativeBattleScript(work,b,bytes,game,5,{}, {}, {},visuals)&&work.completedFrames==1&&
+            std::vector<unsigned> atbResets;
+            const auto resetATB=[&](unsigned slot){atbResets.push_back(slot);};
+            require(!execNativeBattleScript(work,b,bytes,game,5,{}, {},resetATB,visuals)&&work.completedFrames==1&&
                 work.trace.front().next==37&&work.trace.front().completed,"Bank-0 ATK_CAST executes and consumes nine bytes");
+            // The following END_ACTION pops the frame and resets the owner's ATB (mode 4).
             expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,255);
-            require(b.words==expected.words&&game.random.used()==expectedGame.random.used()&&caster.i32(0x38)==17,
+            require(b.words==expected.words&&game.random.used()==expectedGame.random.used()&&b.actor(5).i32(0x38)==17,
                 "Bank-0 ATK_CAST uses the same resolver and leaves MP unchanged");
+            require(atbResets==std::vector<unsigned>{5},"Mode-4 END_ACTION resets only the owner's ATB");
         }else{
             const auto stop=unsupported([&]{execNativeBattleScript(work,b,bytes,game,5,{}, {}, {},visuals);});
             require(stop.find("Opcode 110 has not been reconstructed")!=std::string::npos&&!game.random.used(),
                 "Bank-0 cast support leaves bank-1 admission unchanged");
         }
     }
+    {   // Without the service the archived boundary is unchanged: no write, no RNG draw.
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,bytes,0,5,4,0),"Archived scene cast did not start");
+        BattleScriptRuntimeWork work;
+        require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5);})==
+            "Native BattleScriptExec retained pc=28 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed"&&
+            !game.random.used()&&b.actor(0).i32(0x30)==19&&b.actor(0).u32(0xb4)==4&&b.actor(0).u32(0xbc)==0&&
+            b.actor(5).i32(0x46c)==0&&b.actor(5).i32(0xa8)==0,"Archived bank-0 ATK_CAST boundary");
+    }
+    {   // Original guard: magic <= 0 casts nothing but still consumes the nine-byte instruction.
+        const auto none=script({0x6e,3,0,0,0,0,75,0,0,0x02,1,0xff});
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,none,0,5,4,0),"Empty scene cast did not start");
+        BattleScriptRuntimeWork work;
+        require(execNativeBattleScript(work,b,none,game,5,{}, {}, {},visuals)&&work.trace.front().next==37&&
+            !game.random.used()&&b.actor(0).i32(0x30)==19&&b.actor(0).u32(0xb4)==4&&b.actor(5).i32(0x46c)==0,
+            "ATK_CAST with magic 0 leaves the caster, targets and RNG untouched");
+    }
+    {   // A payload family no native owner holds stays an explicit stop.
+        BattleState b;BattlePersistentState game;arrange(b,game);game.magic[70].view().put16(0x22,7);
+        require(startNativeBattleScript(b,bytes,0,5,4,0),"Unowned scene cast did not start");
+        BattleScriptRuntimeWork work;
+        require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5,{}, {}, {},visuals);})
+            .find("Script ATTACK magic requires its native damage payload owner")!=std::string::npos&&!game.random.used(),
+            "Unowned bank-0 payload family is not approximated");
+    }
+    {   // Sibling ATTACK sub-operations are not admitted by the cast service.
+        const auto physical=script({0x6e,0,0,0,0,0,150,0,0,0,1,0xff});
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,physical,0,5,4,0),"Scene physical did not start");
+        BattleScriptRuntimeWork work;
+        require(unsupported([&]{execNativeBattleScript(work,b,physical,game,5,{}, {}, {},visuals);})
+            .find("Battle script ATTACK sub-operation requires its native owner")!=std::string::npos&&!game.random.used(),
+            "Bank-0 cast service leaves ATK_PHYSICAL explicit");
+    }
     require(battleScriptSceneCastLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=9747 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed: formation 50 from Map 405"),
         "Archived missing scene-cast owner is recognized");
+    require(!battleScriptSceneCastLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=9766 opcode=61 owner=5 selected=5: Opcode 61 has not been reconstructed: formation 50 from Map 405")&&
+        !battleScriptSceneCastLegacyBoundary("Native BattleScriptExec retained pc=9747 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed"),
+        "Other stops are not mistaken for the archived scene-cast boundary");
 }
+}
+void scenePhysicalAttack() {
+    // Monster 94's "Jump" (bank 0, PC 12416): 6E 00 flag p3 ind power:be16 element race status:be16.
+    const auto bytes=script({0x6e,0,0,0,0,0,200,0,0,0,5,0xff});
+    BattleScriptVisualServices visuals;visuals.scenePhysical=true;
+    const auto arrange=[](BattleState& b,BattlePersistentState& game){
+        auto attacker=b.actor(5);attacker.put8(0,1);attacker.put32(4,5);attacker.put32(0x10,94);attacker.put32(0x14,1);
+        attacker.put32(0x28,30);attacker.put32(0x2c,1000);attacker.put32(0x30,700);attacker.put32(0xa8,100);attacker.put32(0x174,UINT32_MAX);
+        for(unsigned off:{0x140U,0x144U,0x14cU})attacker.put32(off,32);attacker.put32(0x148,100);attacker.put32(0x150,100);
+        attacker.put32(0x1f4,20);attacker.put32(0x1f8,4);
+        auto target=b.actor(0);target.put8(0,1);target.put32(4,0);target.put32(0x10,0);target.put32(0x14,0);
+        target.put32(0x28,30);target.put32(0x2c,2000);target.put32(0x30,1900);target.put32(0xa8,100);target.put32(0x174,UINT32_MAX);
+        for(unsigned off:{0x140U,0x144U,0x14cU})target.put32(off,32);target.put32(0x148,100);target.put32(0x150,100);
+        b.view().put32(0x81c0,UINT32_MAX);b.view().put32(0x7f08,1);b.view().put64(0x7f10,battleActorHandle(0));
+        game.members[0];game.random.inject({11,1234,9000,43,8127,9999,4321,9});
+    };
+    {
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,bytes,0,5,4,0),"Scene physical did not start");
+        auto expected=b;auto expectedGame=game;
+        applyBattleScriptPhysicalAttack(expected,expectedGame,5,200,0,0,5,false);
+        std::vector<unsigned> atb;
+        BattleScriptRuntimeWork work;
+        require(!execNativeBattleScript(work,b,bytes,game,5,{}, {},[&](unsigned slot){atb.push_back(slot);},visuals)&&
+            work.trace.front().next==39&&work.trace.front().completed,"Bank-0 ATK_PHYSICAL executes and consumes eleven bytes");
+        expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,255);
+        require(b.words==expected.words&&game.random.used()==expectedGame.random.used()&&expectedGame.random.used()>0,
+            "Bank-0 ATK_PHYSICAL uses the ARM-verified physical owner with its RNG draws");
+        require(atb==std::vector<unsigned>{5},"Mode-4 END_ACTION resets only the owner's ATB");
+    }
+    {   // Without the service: the archived boundary, no write, no draw.
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,bytes,0,5,4,0),"Archived scene physical did not start");
+        const auto before=b.actor(0).i32(0x30);BattleScriptRuntimeWork work;
+        require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5);})==
+            "Native BattleScriptExec retained pc=28 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed"&&
+            !game.random.used()&&b.actor(0).i32(0x30)==before,"Archived bank-0 ATK_PHYSICAL boundary");
+        BattleScriptVisualServices castOnly;castOnly.sceneCast=true;
+        BattleState c;BattlePersistentState other;arrange(c,other);
+        require(startNativeBattleScript(c,bytes,0,5,4,0),"Cast-only scene physical did not start");
+        BattleScriptRuntimeWork second;
+        require(unsupported([&]{execNativeBattleScript(second,c,bytes,other,5,{}, {}, {},castOnly);})
+            .find("Battle script ATTACK sub-operation requires its native owner")!=std::string::npos&&!other.random.used(),
+            "The cast service alone keeps ATK_PHYSICAL at its archived stop");
+    }
+    {   // Bank 1 is not admitted by the bank-0 service; sub-op 1 stays explicit in bank 0.
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,bytes,1,5,4,0),"Bank-1 scene physical did not start");
+        BattleScriptRuntimeWork work;
+        require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5,{}, {}, {},visuals);})
+            .find("Opcode 110 has not been reconstructed")!=std::string::npos&&!game.random.used(),"Bank-0 physical leaves bank 1 unchanged");
+        const auto magic=script({0x6e,1,0,0,0,0,100,0,0,50,0,0,0,0,0xff});
+        BattleState c;BattlePersistentState other;arrange(c,other);
+        require(startNativeBattleScript(c,magic,0,5,4,0),"Bank-0 sub-op 1 did not start");
+        BattleScriptRuntimeWork second;
+        require(unsupported([&]{execNativeBattleScript(second,c,magic,other,5,{}, {}, {},visuals);})
+            .find("Battle script ATTACK sub-operation requires its native owner")!=std::string::npos,"Bank-0 sub-op 1 stays explicit");
+    }
+    require(battleScriptNormalMagicLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=12416 opcode=110 owner=5 selected=5: Battle script ATTACK sub-operation requires its native owner: formation 65 from Map 805"),
+        "Archived Formation 65 stop is recognized");
+}
+void joinPartyScript() {
+    // Drake's JOIN_PARTY 9 followed by SELECT party_chara(9) and a one-frame wait.
+    const auto bytes=script({0x3d,9,0x0b,1,0,0,9,0x02,1,0xff});
+    struct Calls {std::vector<std::string> order;};
+    const auto services=[](BattleState& b,Calls& calls){
+        BattleScriptVisualServices visuals;
+        visuals.join.setPartyMember=[&calls](int slot,int id){calls.order.push_back("party "+std::to_string(slot)+" "+std::to_string(id));};
+        visuals.join.setPlayerParam=[&b,&calls](unsigned slot,int id){
+            auto a=b.actor(slot);a.put8(0,1);a.put32(0x10,std::uint32_t(id));a.put32(0x14,0);a.put32(0xa0,0);
+            calls.order.push_back("param "+std::to_string(slot));};
+        visuals.join.waitAnimation=[&calls](unsigned slot){calls.order.push_back("wait "+std::to_string(slot));};
+        visuals.join.hideStatus=[&calls](unsigned slot){calls.order.push_back("hide "+std::to_string(slot));};
+        visuals.join.enter=[&b,&calls](unsigned slot){calls.order.push_back("enter "+std::to_string(slot)+" "+std::to_string(b.actor(slot).i32(0x63c)));};
+        return visuals;
+    };
+    const auto arrange=[]{
+        auto b=image();auto a=b.actor(1);
+        for(unsigned i=0;i<0x100;i+=4)a.put32(0x508+i,0x5a5a5a5aU);
+        a.put32(0x608,0);a.put8(0x504,1);a.put8(0x506,1);a.put32(0x638,77);a.put32(0x63c,1);
+        b.view().put32(0x7dfc,1);b.view().put32(0x6ce8,3);
+        return b;
+    };
+    {
+        auto b=arrange();BattlePersistentState game;Calls calls;const auto visuals=services(b,calls);
+        std::vector<unsigned> atb;const auto resetATB=[&](unsigned slot){atb.push_back(slot);calls.order.push_back("atb "+std::to_string(slot));};
+        require(startNativeBattleScript(b,bytes,0,5,100,0),"JOIN_PARTY frame");
+        BattleScriptRuntimeWork work;
+        require(execNativeBattleScript(work,b,bytes,game,5,{}, {},resetATB,visuals),"JOIN_PARTY runs to the scripted wait");
+        const std::vector<std::string> expected{"party 1 9","param 1","wait 1","hide 1","enter 1 412","atb 1"};
+        require(calls.order==expected,"JOIN_PARTY calls its owners in the original order for the first absent slot");
+        const auto a=b.actor(1);const auto v=b.view();
+        require(v.u32(0x7dfc)==2&&a.i32(0x638)==0&&a.i32(0x608)==-1&&!a.u8(0x504)&&!a.u8(0x506)&&v.u32(0x6ce8)==2,
+            "JOIN_PARTY counts the member and applies ResetChrAction");
+        for(unsigned i=0;i<0x100;i+=4)require(a.u32(0x508+i)==(i<0x20?0U:0x5a5a5a5aU),"ResetChrAction clears only the current 32-byte record");
+        require(work.trace.at(0).pc==28&&work.trace.at(0).next==30&&v.i32(0x81cc+0x10)==1&&!game.random.used(),
+            "JOIN_PARTY takes two bytes, draws no RNG, and the next SELECT finds the newcomer");
+    }
+    {   // A present party actor already has the character: nothing happens.
+        auto b=arrange();b.actor(0).put32(0x10,9);const auto before=b;BattlePersistentState game;Calls calls;const auto visuals=services(b,calls);
+        require(!joinBattleScriptParty(b,5,9,visuals.join,[](unsigned){})&&calls.order.empty()&&b.words==before.words,
+            "JOIN_PARTY ignores a character already in the battle party");
+    }
+    {   // No absent party slot: nothing happens. Enemy slots are not candidates.
+        auto b=arrange();for(unsigned k=0;k<5;++k){b.actor(k).put8(0,1);b.actor(k).put32(0x10,k);}b.actor(7).put8(0,0);
+        const auto before=b;BattlePersistentState game;Calls calls;const auto visuals=services(b,calls);
+        require(!joinBattleScriptParty(b,5,9,visuals.join,[](unsigned){})&&calls.order.empty()&&b.words==before.words,
+            "JOIN_PARTY without a free party slot is a no-op");
+        require(!joinBattleScriptParty(b,0,9,visuals.join,[](unsigned){})&&calls.order.empty(),"An empty active party joins nobody");
+    }
+    {   // A record address outside the actor has no owner here.
+        auto b=arrange();b.actor(1).put32(0x608,100);BattlePersistentState game;Calls calls;const auto visuals=services(b,calls);
+        require(unsupported([&]{joinBattleScriptParty(b,5,9,visuals.join,[](unsigned){});})==
+            "JOIN_PARTY ResetChrAction record lies outside the actor image","Out-of-image ResetChrAction stays explicit");
+    }
+    {   // Archived boundary without the services; bank 1 is not admitted.
+        auto b=arrange();const auto before=b.actor(1).u8(0);BattlePersistentState game;
+        require(startNativeBattleScript(b,bytes,0,5,100,0),"Archived JOIN_PARTY frame");
+        BattleScriptRuntimeWork work;
+        require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5);})==
+            "Native BattleScriptExec retained pc=28 opcode=61 owner=5 selected=5: Opcode 61 has not been reconstructed"&&
+            b.actor(1).u8(0)==before&&b.view().u32(0x7dfc)==1,"Archived JOIN_PARTY boundary");
+        auto other=arrange();Calls calls;const auto visuals=services(other,calls);
+        require(startNativeBattleScript(other,bytes,1,5,100,0),"Bank-1 JOIN_PARTY frame");
+        BattleScriptRuntimeWork second;
+        require(unsupported([&]{execNativeBattleScript(second,other,bytes,game,5,{}, {},[](unsigned){},visuals);})
+            .find("Opcode 61 has not been reconstructed")!=std::string::npos&&calls.order.empty(),"JOIN_PARTY is admitted for bank 0 only");
+    }
+    require(battleScriptJoinLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=9766 opcode=61 owner=5 selected=5: Opcode 61 has not been reconstructed: formation 50 from Map 405")&&
+        !battleScriptJoinLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=9747 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed: formation 50 from Map 405"),
+        "Archived JOIN_PARTY stop is recognized");
+}
+void sceneAttackModifiers() {
+    // Formation 93 (Map 1012, bank 0 script 101, PC 13533): 71 element race status:be16, then
+    // ACTION by the owner. The service is the bank-1 owner (setBattleScriptAttackModifiers).
+    const auto bytes=script({0x71,0,0,0,3,0xff});
+    const auto arrange=[](BattleState& b,BattlePersistentState&){
+        auto owner=b.actor(5);owner.put8(0,1);owner.put32(4,5);owner.put32(0x10,95);owner.put32(0x14,1);
+        owner.put32(0x2c,9200);owner.put32(0x30,9200);owner.put32(0xac,7);owner.put32(0xb0,9);
+        b.view().put32(0x81c0,UINT32_MAX);
+    };
+    BattleScriptVisualServices visuals;visuals.sceneModifiers=true;
+    {
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,bytes,0,5,4,0),"Scene modifiers did not start");
+        auto expected=b;setBattleScriptAttackModifiers(expected,5,0,0,3);
+        BattleScriptRuntimeWork work;
+        require(!execNativeBattleScript(work,b,bytes,game,5,{}, {}, [](unsigned){},visuals)&&work.trace.front().next==33&&work.trace.front().completed,
+            "Bank-0 ATTACK_MODS executes and consumes five bytes");
+        expected.view().put32(0x81c0,UINT32_MAX);expected.view().put32(0x81e4,255);
+        require(b.actor(5).u32(0xac)==0&&b.actor(5).u32(0xb0)==0&&b.view().u32(0x81c8)==3&&b.words==expected.words,
+            "Bank-0 ATTACK_MODS writes the owner's element, race and status modifiers");
+    }
+    {   // Without the service the archived stop text is kept and nothing is written.
+        BattleState b;BattlePersistentState game;arrange(b,game);
+        require(startNativeBattleScript(b,bytes,0,5,4,0),"Archived scene modifiers did not start");
+        BattleScriptRuntimeWork work;
+        require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5);})==
+            "Native BattleScriptExec retained pc=28 opcode=113 owner=5 selected=5: Opcode 113 has not been reconstructed"&&
+            b.actor(5).u32(0xac)==7&&b.view().u32(0x81c8)==0,"Archived bank-0 ATTACK_MODS boundary");
+    }
+    require(battleScriptSceneModifierLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=13533 opcode=113 owner=5 selected=5: Opcode 113 has not been reconstructed: formation 93 from Map 1012")&&
+        !battleScriptSceneModifierLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=13533 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed: formation 93 from Map 1012"),
+        "Scene modifier legacy boundary predicate");
 }
 int main(int argc,char** argv) {
     try {
@@ -992,7 +1204,10 @@ int main(int argc,char** argv) {
         enemyScriptModel();
         actorScriptPosition();
         sceneScriptCast();
-        std::cout<<"27 grouped battle-script contracts, 0 failures\n";
+        joinPartyScript();
+        scenePhysicalAttack();
+        sceneAttackModifiers();
+        std::cout<<"30 grouped battle-script contracts, 0 failures\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

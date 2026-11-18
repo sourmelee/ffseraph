@@ -34,5 +34,17 @@ int main(int argc,char** argv) {
         }
         if(fieldActorRandomTurnLegacyBoundary("Actor queue command 27 is not implemented for actor 4 slot 3 owner 1 index 3")&&!fieldActorFlyLegacyBoundary("Actor queue command 27 is not implemented for actor 4 slot 3 owner 1 index 3"))++pass;else{++fail;std::cout<<"FAIL random turn legacy boundary\n";}
     }
+    // 0.1.248: side turns 0x14..0x19 (table words 0x081 / 0x091) use the same DAT_001798c0 row as
+    // the ARM-checked 0x1a draws, with the side fixed by the command's low bit.
+    {   for(int look=0;look<8;++look)for(int cmd=0x14;cmd<=0x19;++cmd){
+            const int d=fieldSideTurnDirection(look,cmd);
+            const int arm=fieldRandomTurnDirection(look,0x1a,[&](int){return cmd&1;});
+            if(d==arm)++pass;else{++fail;std::cout<<"FAIL side turn "<<cmd<<" look "<<look<<'\n';}
+        }
+        const std::string stop="Actor queue command 25 is not implemented for actor 10 slot 9 owner 20 index 0";
+        if(fieldActorSideTurnLegacyBoundary(stop)&&!fieldActorRandomTurnLegacyBoundary(stop)&&
+           !fieldActorSideTurnLegacyBoundary("Actor queue command 26 is not implemented for actor 10 slot 9 owner 20 index 0"))++pass;
+        else{++fail;std::cout<<"FAIL side turn legacy boundary\n";}
+    }
     std::cout<<pass<<" original rise / descend and random turn actor cases, "<<fail<<" failures\n";return fail?1:0;
 }

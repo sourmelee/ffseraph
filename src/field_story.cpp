@@ -61,10 +61,11 @@ void FieldStoryRuntime::setFieldTextLayout(SentenceMeasure measure) {
     scene.choiceMeasure=[this](const std::string& text){return fieldStringWidth(text);};
     scene.sentenceLayout=[this](int id,int width) {
         if(id<0||std::size_t(id)>=storyMessages_.records.size())throw Unsupported("Story message outside loaded table");
-        return sentenceLines(parseStoryText(storyMessages_.records[std::size_t(id)].text,names),width,fieldStringWidth);
+        return sentenceLines(parseStoryText(storyMessages_.records[std::size_t(id)].text,names),width,fieldStringWidth,retainAsciiSentences());
     };
     scene.messageLayout=[this](int bank,int id,int width){return layoutFieldMessage(bank,id,width);};
 }
+bool FieldStoryRuntime::retainAsciiSentences() const {return legacyBoundaryValidation_.rfind(sentenceAsciiLegacyBoundary,0)==0;}
 std::string FieldStoryRuntime::parseStoryText(const std::string& text,const FieldNames& owner) const {
     if(fieldTemporaryTextLegacyBoundary(legacyBoundaryValidation_))return fieldNameText(text,owner);
     return fieldNameText(text,owner,[this](int index){return banks.variable(2,index);});
@@ -73,7 +74,7 @@ FieldMessageContent FieldStoryRuntime::layoutFieldMessage(int bank,int id,int wi
     if(bank==0) {
         if(id<0||std::size_t(id)>=storyMessages_.records.size())throw Unsupported(fieldSystemMessageLegacyBoundary);
         const auto& record=storyMessages_.records[std::size_t(id)];
-        return {sentenceLines(parseStoryText(record.text,names),width,fieldStringWidth),parseStoryText(record.speaker,names)};
+        return {sentenceLines(parseStoryText(record.text,names),width,fieldStringWidth,retainAsciiSentences()),parseStoryText(record.speaker,names)};
     }
     if(legacyBoundaryValidation_==fieldSystemMessageLegacyBoundary) {
         legacySystemMessageBoundaryEncountered_=true;
@@ -87,7 +88,7 @@ FieldMessageContent FieldStoryRuntime::layoutFieldMessage(int bank,int id,int wi
             return fieldItemText_[std::size_t(index)].front();
         }
     };
-    return {sentenceLines(fieldSystemText(text,names,refs),width,fieldStringWidth),{}};
+    return {sentenceLines(fieldSystemText(text,names,refs),width,fieldStringWidth,retainAsciiSentences()),{}};
 }
 const std::string& FieldStoryRuntime::fieldSystemMessage(int id) {
     if(!banks.language)throw Unsupported("Field system message needs the persistent language selector");
@@ -183,7 +184,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     const auto begin=boot.le32(0x38),end=boot.le32(0x3c);
     if(end<begin) throw std::runtime_error("Invalid animation-type section");boot.require(begin,end-begin);
     types_={{boot.data.begin()+begin,boot.data.begin()+end}};
-    banks.language=1;banks.story=0;scene.effects=effectPlayer.runtime;scene.actorPalette=&resources.palette;
+    banks.language=1;banks.story=0;scene.effects=effectPlayer.runtime;effectPlayer.palettes=&resources.palette.controllers;scene.actorPalette=&resources.palette;
     scene.money=FieldMoney{{0,0},start(root).beforeStory};
     battlePersistent.bagSide=scene.money->side;
     banks.inventory=std::make_shared<FieldItemInventory>(newGameFieldItems(start(root),boot));
@@ -204,12 +205,12 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
             if(item<0 || item>=640 || !battlePersistent.items.count(item)) throw Unsupported("EquipItem hand item lacks its original record");
             return (battlePersistent.items.at(item).view().u16(0x26)&1U)!=0;
         };
-        if(id==0) {if(!unequip(slot) && force) m.put16(0x4e+2*unsigned(slot),0);return;}
+        if(id==0) {if(!unequip(slot) && force) m.put16(0x4e +2*unsigned(slot),0);return;}
         if(!battlePersistent.items.count(id)) throw Unsupported("EquipItem item lacks its original record");
         const unsigned jobClass=memberTables.jobs.at(m.u8(0x34)).equipClass;
         if(equipMemberItem(bag,battlePersistent,image,jobClass,id,slot).changed || !force) return;
         addEquipmentInventoryItem(bag,battlePersistent,id,-1);
-        m.put16(0x4e+2*unsigned(slot),std::uint16_t(id));
+        m.put16(0x4e +2*unsigned(slot),std::uint16_t(id));
         if(!twoHanded(id)) {
             if(slot==0) {if(twoHanded(m.i16(0x50)) && !unequip(1)) m.put16(0x50,0);return;}
             if(slot!=1 || !twoHanded(m.i16(0x4e))) return;
@@ -368,6 +369,10 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         }
         if(name=="GameClass::GetMemberNum") return int(std::count_if(group.begin(),group.end(),[](int id){return id!=-1;}));
         if(name=="GameClass::IsLearnJob")return unsigned(arg)<20?int((battlePersistent.learnedJobs>>unsigned(arg))&1U):0;
+        if(name=="GameClass::IsLearnMagicGlobal") {
+            if(legacyBoundaryValidation_.rfind(fieldSharedMagicLegacyPrefix,0)==0)throw Unsupported(fieldSharedMagicLegacyPrefix);
+            return int(fieldSharedMagicLearned(battlePersistent.sharedMagic.at(battlePersistent.bagSide),arg));
+        }
         if(name=="GameClass::GetMoney") {
             if(!scene.money || scene.money->side>=scene.money->wallets.size()) throw Unsupported("Party money requires actual wallet owner");
             return scene.money->wallets[scene.money->side];
@@ -376,9 +381,41 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     };
     scene.view={actors.get(),&map,&lookActorSlot,&work.selection,&constants_,&work.miniMapMode,&work.nextMiniMapMode};
     banks.sceneEffectReference=[this]{return scene.sceneEffectActive();};
+    // GetPushScriptButtonID (libjniproxy_c.c 123000): the selected widget item's id & 0xffff when the
+    // widget is in its selected state and the id carries bit 16, else -1. Only AddScriptButton creates
+    // items with bit 16 (id | 0x10000): the button released on this frame (pressScriptButton), else -1.
+    banks.scriptButtonReference=[this]()->std::int32_t {
+        if(legacyBoundaryValidation_.rfind(fieldEtcReferenceLegacyPrefix,0)==0&&legacyBoundaryValidation_!=fieldHeldKeyReferenceLegacyBoundary)
+            throw Unsupported(fieldHeldKeyReferenceBoundary);
+        if(!scene.scriptButtons)throw Unsupported("Script button reference requires InitScriptButton ownership");
+        return scene.pushedScriptButton.value_or(-1);
+    };
+    // GameClass::GetSaveSceneResultCode (libjniproxy_c.c 146166) returns GameClass+0x4e100: InitSaveScene
+    // sets 0 and SaveSceneExec sets 1 only on its cancel path (c:130970). The host save page has no
+    // cancel result, so the word stays 0 (the field continues as after a save). Map 1201 event 0
+    // re-asks "Save your progress?" on 1.
+    banks.saveSceneResultReference=[this]()->std::int32_t {
+        if(legacyBoundaryValidation_.rfind(fieldEtcReferenceLegacyPrefix,0)==0&&legacyBoundaryValidation_!=fieldHeldKeyReferenceLegacyBoundary)
+            throw Unsupported(fieldHeldKeyReferenceBoundary);
+        return 0;
+    };
     banks.eventActiveReference=[this](const FieldBanks& read,int id) {
         if(!loop) throw Unsupported("Event-state query requires the current field loop");
         return loop->eventActiveState(read,id,scene.controlEventId);
+    };
+    banks.passFlagsReference=[this](std::size_t slot,int layer,int x,int y)->std::uint32_t {
+        // GetPassFlags from an explicit cell: CheckMovePass per direction from (layer, x, y), the
+        // actor's own event rectangle bounding pattern-2 actors (decompile c:117339, MEDIUM).
+        if(!actors||slot>=actors->slots().size())throw Unsupported("Pass-flag reference requires its actor");
+        const auto& a=actors->slots()[slot];
+        std::optional<FieldActorRect> rectangle;
+        if(a[A::pattern]==2) {
+            if(a[A::eventIndex]<0 || std::size_t(a[A::eventIndex])>=local.size()) throw Unsupported("Pass-flag reference has no event-index rectangle");
+            const auto& h=local[std::size_t(a[A::eventIndex])].header;rectangle=FieldActorRect{h[2],h[3],h[4],h[5]};
+        }
+        auto snapshot=actors->collision(map,chipAttributes);snapshot.at(slot).cell={layer,x,y};
+        const auto events=[&](FieldCell cell){return fieldAppearingEventAt(local,snapshot,cell,[this](const FieldEvent& e){return fieldEventAppears(e,banks);});};
+        return fieldActorPassFlags(map,a,{layer,x,y},15,rectangle,[&](unsigned d){return fieldMovePass(map,chipAttributes,snapshot,slot,0,d,events);});
     };
     banks.eventReference=[this](const FieldBanks& read,int id,int type,int index) {
         if(!legacyBoundaryValidation_.empty() && legacyBoundaryValidation_.rfind("Field event reference requires owned actor/root state: target=",0)==0)
@@ -459,8 +496,7 @@ void FieldStoryRuntime::releaseProcess() {
     record("ReleaseProcess.begin");
     // The opening never constructs script widgets; their services stop before
     // allocation. Refuse an externally injected widget before releasing anything.
-    if(!scene.scriptButtons || std::any_of(scene.scriptButtons->begin(),scene.scriptButtons->end(),[](const auto& b){return bool(b);}))
-        throw Unsupported("ReleaseScriptButton needs widget ownership");
+    if(!scene.scriptButtons)throw Unsupported("ReleaseScriptButton needs widget ownership");
     scene.scriptButtons->fill({});record("ReleaseScriptButton");
     map.layers.clear();for(auto& c:chipAttributes) c.clear();mapBytes_.data.clear();
     work.miniMapMode=work.nextMiniMapMode=0;record("ReleaseMap");
@@ -481,8 +517,7 @@ void FieldStoryRuntime::releaseProcess() {
 void FieldStoryRuntime::endFieldScene() {
     if(fieldSceneReleased) throw Unsupported("FieldSceneEnd repeated without field reinitialization");
     record("FieldSceneEnd.begin");
-    if(!scene.scriptButtons || std::any_of(scene.scriptButtons->begin(),scene.scriptButtons->end(),[](const auto& b){return bool(b);}))
-        throw Unsupported("FieldSceneEnd requires script button ownership");
+    if(!scene.scriptButtons)throw Unsupported("FieldSceneEnd requires script button ownership");
     scene.scriptButtons->fill({});record("FieldSceneEnd.ReleaseScriptButton");
     if(fieldScene.secondaryWidget && !fieldScene.secondaryWidget->items.empty())
         throw Unsupported("FieldSceneEnd requires attached script menu owners");
@@ -523,7 +558,7 @@ void FieldStoryRuntime::enterBattleScene() {
             battleInit={};battleModels={};battleEnemies={};battleAppearance={};battleEnemyRowsChecked=false;
             battleStartATB={};battleInitTail={};battleEnd={};battleSceneEnd={};battleFade={};battleMain={};
             battleEffects={};battleSchedulerStart={};battleSchedulerMain={};battleScriptRuntime=BattleScriptRuntimeWork{};
-            battleSceneActorPrefixApplied=false;previousBattleKeys_=0;
+            battleSceneActorPrefixApplied=false;previousBattleKeys_=0;battlePointer_.reset();
             record("BattleScene.nextLifecycle");
         }
         if(!battleSceneActorPrefixApplied) {
@@ -1000,12 +1035,22 @@ std::string FieldStoryRuntime::chapterGateSaveNotice() {
     return text;
 }
 bool FieldStoryRuntime::menuHostReady()const {
-    if(menuHostAction==FieldMenuHostAction::save)return chapterGateSaving()||(fieldMenu.active()&&fieldMenu.state.view().i32(0x10)==10);
+    if(menuHostAction==FieldMenuHostAction::save)return saveSceneOpen_||chapterGateSaving()||(fieldMenu.active()&&fieldMenu.state.view().i32(0x10)==10);
     return menuHostAction==FieldMenuHostAction::quickSave&&canOpenFieldMenu();
+}
+bool FieldStoryRuntime::battleMenuPointable()const {
+    if(battleGame.current!=4||!battleInitTail.completed)return false;
+    const auto v=battle.view();return v.i32(0x6de8)==2&&v.i32(0x6dfc)==2&&v.u8(0x6e0d);
+}
+void FieldStoryRuntime::pointBattleMenu(int list,int row,bool pick) {
+    if(!battleMenuPointable())throw Unsupported("Battle pointer has no open command menu");
+    if(list<0||list>8||row<0)throw Unsupported("Battle pointer row");
+    if(battlePointer_&&battlePointer_->pick&&!pick)return; // A lift waiting for its frame outlasts a later hover.
+    battlePointer_=BattlePointer{list,row,pick};
 }
 void FieldStoryRuntime::acknowledgeMenuHostAction(FieldMenuHostAction action) {
     if(action==FieldMenuHostAction::none||action!=menuHostAction||!menuHostReady())throw Unsupported("Menu host acknowledgement has no matching request");
-    menuHostAction=FieldMenuHostAction::none;
+    menuHostAction=FieldMenuHostAction::none;saveSceneOpen_=false;
 }
 void FieldStoryRuntime::releaseBattleActorWaitEffect(unsigned slot) {
     auto actor=battle.actor(slot);
@@ -1042,6 +1087,36 @@ void FieldStoryRuntime::setBattleActorWaitAnimation(unsigned slot) {
             controller.autoRelease=0;controller.releaseProtected=true;
             battle.actor(slot).put64(0x188,std::uint64_t(id)+1);
         });
+}
+// FieldClass::SetPartyMember(int, int) (libjniproxy_c.c 107978): an occupied slot keeps its
+// member's row for the newcomer, an empty slot uses row 0.
+void FieldStoryRuntime::setBattleJoinPartyMember(int slot,int character) {
+    if(!scene.partyTable)throw Unsupported("JOIN_PARTY requires actual party table ownership");
+    auto& party=*scene.partyTable;
+    if(slot<0||slot>=8)return;
+    const int current=party.slots()[unsigned(slot)];
+    fieldSetPartyMember(party,slot,character,current==-1?0:party.member(current)->view().i32(0x134));
+}
+// SetBtlPlayerParam on a live battle: the InitBtlPlayerParam member sequence for one slot.
+void FieldStoryRuntime::setBattleJoinPlayer(unsigned slot,int character) {
+    if(slot>=5)throw Unsupported("JOIN_PARTY actor outside the original party slots");
+    if(!battlePersistent.members.count(character))throw Unsupported("JOIN_PARTY lacks persistent member ownership");
+    const auto animation=[this](unsigned entry){return std::make_shared<const BattleAnimation>(battleAnimation(Bytes::load(root_/"btlanm_sp.dat"),0,entry));};
+    const auto object=setBattlePlayerBeforeModel(battle,slot,character,0,5,battlePersistent,memberTables,*scene.effects);
+    battleInit.object(slot)=BattlePlayerObject{object,int(slot),character,true,true,false};
+    auto& model=battleModels[slot];
+    setBattlePlayerModel(model,battle.actor(slot),battlePersistent.members.at(character),memberTables,5,*scene.effects,resources,animation);
+    setBattleStatusPalette(model,battle.actor(slot),resources.palette.controllers,retainStaticCursePalette());
+    finishBattlePlayer(model,*battleInit.object(slot),battle,battlePersistent);
+}
+void FieldStoryRuntime::enterBattleJoinActor(unsigned slot) {
+    auto actor=battle.actor(slot);auto& model=battleModels.at(slot);
+    const auto handle=actor.u64(0x648);
+    if(!handle||handle>scene.effects->objects.size())throw Unsupported("JOIN_PARTY lacks its original actor object");
+    const int x=actor.i32(0x63c),y=actor.i32(0x640);
+    model.placement.home={float(x),float(y),0};
+    model.placement.current={float(std::int32_t(std::uint32_t(x)+0x110U)),float(y),0};
+    moveBattleActorHome(battle,slot,model,*scene.effects,false,12);
 }
 void FieldStoryRuntime::refreshBattlePlayerModel(unsigned slot) {
     const auto actor=battle.actor(slot);
@@ -1169,8 +1244,28 @@ void FieldStoryRuntime::reviveBattleActor(unsigned slot){
     revival.setPlayerModel=[this](unsigned k){refreshBattlePlayerModel(k);};
     returnBattleCharacter(battle,slot,revival);
 }
+bool FieldStoryRuntime::scriptButtonsShown()const {
+    // SyncScriptButton: shown while no event waits, no mode change is pending and the player can move.
+    return scene.scriptButtons&&std::any_of(scene.scriptButtons->begin(),scene.scriptButtons->end(),[](const auto& b){return bool(b);})&&canOpenFieldMenu();
+}
+void FieldStoryRuntime::pressScriptButton(int id) {
+    if(!scriptButtonsShown())throw Unsupported("Script button press without a shown button");
+    const auto& slots=*scene.scriptButtons;
+    const auto it=std::find_if(slots.begin(),slots.end(),[&](const auto& b){return b&&b->id==id;});
+    if(it==slots.end())throw Unsupported("Script button press names no button");
+    pendingScriptButton_=PendingScriptButton{id,(*it)->select};
+}
+std::string FieldStoryRuntime::scriptButtonLabel(const FieldScriptButton& b) {
+    if(b.bank==0)return b.message>=0&&std::size_t(b.message)<storyMessages_.records.size()?parseStoryText(storyMessages_.records[std::size_t(b.message)].text,names):std::string{};
+    return fieldSystemMessage(b.message);
+}
 FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     if(retainedBoundary) throw Unsupported(*retainedBoundary);
+    // A released script button is read by GetPushScriptButtonID for this frame only; a *select*
+    // button also triggers the confirm key (MoveMainProcess's quiet touch block).
+    const auto pushed=std::exchange(pendingScriptButton_,std::nullopt);
+    if(pushed){scene.pushedScriptButton=pushed->id;if(pushed->select)confirm=true;}
+    struct ClearPush{FieldSceneServices& s;~ClearPush(){s.pushedScriptButton.reset();}} clearPush{scene};
     if(battleGame.current==1)return {FieldOutcome::transition,{}};
     if(menuHostReady())return {FieldOutcome::waiting,{}};
     try {
@@ -1198,7 +1293,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     const bool abilitySort=ability&&(fm.i32(0x40)==0||fm.i32(0x40)==1||fm.i32(0x40)==0x14||fm.i32(0x40)==0x15);
     const bool abilityMember=ability&&(fm.i32(0x40)==0||fm.i32(0x40)==0x14);
     const bool jobMember=fieldMenu.active()&&fieldMenu.jobEnabled&&fm.i32(0x10)==1&&fm.i32(0x40)<=1;
-    if((keys&0x200000U)&&!abilitySort&&!(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==2||fm.i32(0x40)==10||fm.i32(0x40)==11)))throw Unsupported("Sort key requires the active Equipment screen");
+    const bool itemSort=fieldMenu.active()&&fieldMenu.itemsEnabled&&fm.i32(0x10)==3&&(fm.i32(0x40)==0||fm.i32(0x40)==12);
+    if((keys&0x200000U)&&!abilitySort&&!itemSort&&!(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==2||fm.i32(0x40)==10||fm.i32(0x40)==11)))throw Unsupported("Sort key requires the Item, Ability or Equipment screen");
     if((keys&0x280U)&&!jobMember&&!abilityMember&&!((fieldMenu.active()&&fieldMenu.magicEnabled&&fm.i32(0x10)==4&&fm.i32(0x40)<=1)||(equip&&(fm.i32(0x40)==1||fm.i32(0x40)==10))))throw Unsupported("Caster keys require the active Magic command or spell list");
     actorCommands_->retainLegacyJumpBoundary=legacyBoundaryValidation_=="Jump destination needs native moving/turning queue evaluation";
     actorCommands_->retainLegacyStationaryCollision=legacyBoundaryValidation_==fieldStationaryJumpLegacyBoundary;
@@ -1209,6 +1305,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     actorCommands_->retainLegacyDiagonalBoundary=fieldActorDiagonalLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyFlyBoundary=fieldActorFlyLegacyBoundary(legacyBoundaryValidation_);
     actorCommands_->retainLegacyRandomTurnBoundary=fieldActorRandomTurnLegacyBoundary(legacyBoundaryValidation_);
+    actorCommands_->retainLegacySideTurnBoundary=fieldActorSideTurnLegacyBoundary(legacyBoundaryValidation_);
     if(pendingService) return {FieldOutcome::service,pendingService};
     if(battleGame.requestFlag) throw Unsupported("Unapplied game scene request at frame entry");
     if(fieldMenu.active()){
@@ -1285,6 +1382,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                 BattleMainInput input;input.confirm=confirm || (pressed&0x100000U)!=0;
                 BattleMenuInput menuInput{bool(pressed&0x20000U),bool(pressed&0x80000U),
                     bool(pressed&0x10000U),bool(pressed&0x40000U),input.confirm,bool(pressed&0x400000U)};
+                if(battlePointer_){menuInput.list=battlePointer_->list;menuInput.row=battlePointer_->row;menuInput.pick=battlePointer_->pick;battlePointer_.reset();}
                 const bool held=stepBattleMainGate(battle,battleScene,battleGame,input,gates);
                 ++battleMain.gateCalls;
                 if(!held) {
@@ -1482,6 +1580,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                             spell.retainTargetMode6=legacyBoundaryValidation_.find("Spell action target mode 6 requires its native owner")!=std::string::npos;
                             spell.retainHPFamilyBoundary=legacyBoundaryValidation_.rfind("BattleScene retained Spell ",0)==0&&
                                 legacyBoundaryValidation_.find(" execution requires its native family owner: formation ")!=std::string::npos;
+                            spell.retainRandomFallback=legacyBoundaryValidation_.rfind(battleSpellRandomFallbackLegacyPrefix,0)==0;
                             spell.retainGroupFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainStatusFamilyBoundary=spell.retainHPFamilyBoundary;
                             spell.retainRegenFamilyBoundary=spell.retainHPFamilyBoundary;
@@ -1613,6 +1712,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.castPayloads=!battleScriptCastLegacyBoundary(legacyBoundaryValidation_);
                         visuals.sceneCast=!battleScriptSceneCastLegacyBoundary(legacyBoundaryValidation_);
                         visuals.normalMagic=!battleScriptNormalMagicLegacyBoundary(legacyBoundaryValidation_);
+                        visuals.scenePhysical=visuals.normalMagic; // Same archived stop text.
+                        visuals.sceneModifiers=!battleScriptSceneModifierLegacyBoundary(legacyBoundaryValidation_);
                         visuals.actorVariables=!battleScriptActorVariableLegacyBoundary(legacyBoundaryValidation_);
                         visuals.bottomMessageWait=!battleScriptBottomWaitLegacyBoundary(legacyBoundaryValidation_);
                         if(!battleScriptBottomMessageLegacyBoundary(legacyBoundaryValidation_)) {
@@ -1650,6 +1751,13 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 const auto slot=unsigned(k);
                                 setBattleScriptActorPosition(battle.actor(slot),battleModels.at(slot),*scene.effects,mode,x,y,0);
                             };
+                        if(!battleScriptJoinLegacyBoundary(legacyBoundaryValidation_)) {
+                            visuals.join.setPartyMember=[this](int slot,int character){setBattleJoinPartyMember(slot,character);};
+                            visuals.join.setPlayerParam=[this](unsigned slot,int character){setBattleJoinPlayer(slot,character);};
+                            visuals.join.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
+                            visuals.join.hideStatus=[this](unsigned slot){hideBattleActorStatus(slot);};
+                            visuals.join.enter=[this](unsigned slot){enterBattleJoinActor(slot);};
+                        }
                         if(!battleScriptEnemyModelLegacyBoundary(legacyBoundaryValidation_))
                             visuals.enemyModel=[this](int slot,int image,int palette,bool animate){
                                 BattleEnemyTransformServices transform;transform.model=[this](unsigned k,int model,int variant){loadEnemyTransformModel(k,model,variant);};
@@ -1777,7 +1885,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                     const auto separator=(*banks.language==0||*banks.language==5)?"":" ";
                                     if(kind==1)return battleMessageText(0x13d)+" "+battleControls.abilities.at(id)+separator+battleMessageText(0x107);
                                     const int category=battlePersistent.magic.at(id).view().u8(0x10);
-                                    return battleMessageText(0x13e+category)+" "+battleControls.spells.at(id)[0]+separator+battleMessageText(0x106);
+                                    return battleMessageText(0x13e +category)+" "+battleControls.spells.at(id)[0]+separator+battleMessageText(0x106);
                                 };
                             }
                             stepBattleVictoryContinuation(battle,end);record("BattleScaduleWin.distribute");return;
@@ -2189,6 +2297,13 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(name=="FieldClass::SetControlMember") {
             setControlMember(args.at(0));return 0;
         }
+        if(name=="GameClass::StartSaveScene") {
+            // The original leaves the field for the numbered save scene and resumes at mode 0x31000.
+            // Here the host shows its save page; the field waits until it acknowledges.
+            if(args.at(0)!=0)throw Unsupported("Save scene kind "+std::to_string(args.at(0))+" requires its native owner");
+            if(menuHostAction!=FieldMenuHostAction::none)throw Unsupported("Save scene opened over a pending host request");
+            saveSceneOpen_=true;menuHostAction=FieldMenuHostAction::save;record("SaveScene.start");return 0;
+        }
         if(name=="FieldClass::MoveConnect") {
             if(!scene.connect) throw Unsupported("Live pause mode requires FieldClass::MoveConnect provider");
             const bool prologue=mapId==9&&scene.connect->scenario==0&&scene.connect->type==0;
@@ -2239,7 +2354,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.retainShopBoundary=legacyBoundaryValidation_.rfind(fieldShopLegacyPrefix,0)==0;
         scene.retainScreenFilterBoundary=legacyBoundaryValidation_.rfind(fieldScreenFilterLegacyPrefix,0)==0;
         scene.retainActorParametersBoundary=legacyBoundaryValidation_.rfind(fieldActorParametersLegacyPrefix,0)==0;
-        scene.retainOpcodeBoundary=fieldLegacyUnsupportedOpcode(legacyBoundaryValidation_);
+        scene.retainOpcodeBoundary=fieldLegacyUnsupportedOpcode(legacyBoundaryValidation_);scene.saveSceneOwned=true;
         if(!scene.connect)scene.connect.emplace();
         if(!scene.partyConfig)scene.partyConfig=[this](unsigned flags,int side,int bag) {
             // FFOracle events.md "Op 0x71": bit 0 SetUsePartyNumber + InitControlMember, bit 1 SetUseItemBagNo.
@@ -2269,7 +2384,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.view.retainLegacyTimedOblique=legacyBoundaryValidation_.rfind("Timed oblique changes require frame and wait ownership",0)==0;
         scene.effects->retainLegacyAttachmentBoundary=legacyBoundaryValidation_==fieldAttachedEffectLegacyBoundary;
         scene.effects->retainLegacyAttachedAnimationBoundary=legacyBoundaryValidation_==fieldAttachedAnimationLegacyBoundary;
-        scene.effects->legacyBindingBoundary=(fieldScreenLogoLegacyBoundary(legacyBoundaryValidation_)||fieldTitleCardLegacyBoundary(legacyBoundaryValidation_))?legacyBoundaryValidation_:std::string{};
+        scene.effects->retainLegacyNestedBoundary=legacyBoundaryValidation_==fieldNestedEffectLegacyBoundary;
+        scene.effects->retainLegacyEffectPaletteBoundary=legacyBoundaryValidation_==fieldEffectPaletteLegacyBoundary;
+        scene.effects->acquireTexture=[this](const EffectImageKey& key){return resources.acquireEffectImage(root_,key.bank,key.entry,key.variant);};
+        scene.effects->retainLegacyBoundObjectBoundary=legacyBoundaryValidation_==fieldBoundObjectImageLegacyBoundary||legacyBoundaryValidation_==fieldBoundObjectUpdateLegacyBoundary;
+        scene.effects->legacyBindingBoundary=(fieldScreenLogoLegacyBoundary(legacyBoundaryValidation_)||fieldTitleCardLegacyBoundary(legacyBoundaryValidation_)||fieldScreenRectLegacyBoundary(legacyBoundaryValidation_))?legacyBoundaryValidation_:std::string{};
         scene.moveMapName=[this,menuPressed]{const bool ended=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x13&&t.parameter==0;});fieldMoveMapName(work.mapNameEnabled,menuPressed,ended,ended?banks.variable(0,constants_.u8(0x2f)):0,constants_.u8(0x87));};
         const auto& player=actors->at(0);
         const bool moveEnded=std::any_of(scene.nextFrameTriggers.begin(),scene.nextFrameTriggers.end(),[](const FieldTrigger& t){return t.type==0x13 && t.parameter==0;});

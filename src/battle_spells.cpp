@@ -149,7 +149,8 @@ void copyTargets(BattleState& b){auto v=b.view();clearResolved(v);v.put32(0x7e9c
 void stamp(BattleState& b,unsigned k){auto v=b.view();const auto a=b.actor(k);if(v.u32(0x7df0)&0x200U)return;for(unsigned i=0;i<v.u32(0x7e9c);++i){auto t=b.actor(slotOf(v.u64(0x7ea0+8*i)));t.put64(0x4f0,battleActorHandle(int(k)));t.put32(0x4f8,a.u32(0x418));t.put32(0x4fc,a.u32(0x46c));}}
 void allWait(BattleState& b,const BattleActionServices& s){for(unsigned i=0;i<13;++i)if(b.actor(i).u8(0)&&!b.actor(i).u8(0x504))call(s.waitAnimation,"SetChrWaitAnim",i);}
 void applyRequest(BattleState& b){auto v=b.view();resolveBattleAttackTargets(b);v.put16(0x7db0,0x101);if(!v.u8(0x6e7c))v.put16(0x7db4,0x101);wait(b,8);}
-void targets(BattleState& b,BattlePersistentState& g,unsigned partySlots,unsigned k,const BattleActionServices& s,const BattleSpellServices& p){
+}
+void setBattleSpellTargets(BattleState& b,BattlePersistentState& g,unsigned partySlots,unsigned k,const BattleActionServices& s,const BattleSpellServices& p){
     auto v=b.view();const auto a=b.actor(k);const auto m=magic(g,a);const int pass=a.i32(0x41c);if(pass<0||pass>1)throw Unsupported("Spell target pass range");
     const auto mode=a.u32(0x434+4*pass);const auto chosen=a.u64(0x448+8*pass);unsigned mask=0;
     if(a.i32(0x468)==1&&(m.u16(0x42)&0x200U))for(unsigned i=0;i<13;++i){const auto t=b.actor(i);if(t.u8(0)&&(t.u32(0xb8)&0x10000000U)&&!(t.u32(0xb4)&0xc0U)&&!(t.u32(0xb8)&0x20400U))throw Unsupported("Spell Runic interception requires its native effect/refund owner");}
@@ -182,10 +183,17 @@ void targets(BattleState& b,BattlePersistentState& g,unsigned partySlots,unsigne
     }else if(mode==1){for(unsigned i=0;i<partySlots;++i)add(i);}else if(mode==5){for(unsigned i=5;i<13;++i)add(i);}else if(chosen){const auto i=slotOf(chosen);if(mode==9||b.actor(i).i32(0x14)==int(mode==4))add(i);}
     if(!v.u32(0x7f08)&&!(mask&1)){
         if(mode==4&&a.i32(0x14)==0){if(!s.enemyFallback)throw Unsupported("Spell requires original enemy fallback");const auto next=s.enemyFallback(k);if(next){v.put64(0x7f10,battleActorHandle(int(*next)));v.put32(0x7f08,1);}}
-        else if(mode==0||mode==4)throw Unsupported("Spell requires original random target fallback");
+        else if(mode==0||mode==4){
+            if(p.retainRandomFallback)throw Unsupported("Spell requires original random target fallback");
+            // SetAtkTargetBuf (FFOracle auto.set_atk_target_buf): without a usable chosen target and
+            // with mask bit 0 clear, SetRandomTarget draws from the mode's side with the same mask.
+            if(setBattleRandomTarget(b,g,partySlots,mode==4?1:0,mask)){v.put64(0x7f10,v.u64(0x7ea0));v.put32(0x7f08,1);}
+            clearResolved(v);
+        }
     }
     v.put32(0x7e98,mask);
 }
+namespace {
 void generalMagicDamage(BattleState& b,BattlePersistentState& g,unsigned k,unsigned n);
 void targetDamage(BattleState& b,BattlePersistentState& g,unsigned k,unsigned n){
     auto v=b.view();auto a=b.actor(k),t=b.actor(n);const auto m=magic(g,a);if(!(t.u32(0xbc)&1U))return;
@@ -260,7 +268,7 @@ void effect(BattleState& b,const BattlePersistentState& g,unsigned k,const Battl
     bool perTarget=true;
     if(shared&&count){const auto first=slotOf(v.u64(0x7ea0));const int side=b.actor(first).i32(0x14);const int selected=side==0?1:side==1?2:0;
         if(selected&&m.i16(0x46+2*selected)>0&&(count>1||m.i16(0x46)<1)){
-            if(reflected<count)call(s.effect,"shared target effect",4,m.i16(0x46+2*selected)-1,int(k),int(first),int(m.u8(0x4e+selected)),(flags&2U)?0:7,a.i32(0x17c),a.u8(0x83c)||((v.u32(0x7de8)&4U)&&(flags&4U)));
+            if(reflected<count)call(s.effect,"shared target effect",4,m.i16(0x46+2*selected)-1,int(k),int(first),int(m.u8(0x4e +selected)),(flags&2U)?0:7,a.i32(0x17c),a.u8(0x83c)||((v.u32(0x7de8)&4U)&&(flags&4U)));
             if(reflected<count&&m.u8(0x52))for(unsigned i=0;i<count;++i){const auto target=slotOf(v.u64(0x7ea0+8*i));if(b.actor(target).u32(0xbc)&0x3f0U)call(s.targetPalette,"shared target palettes",target,unsigned(m.u8(0x52)-1),0);}
             perTarget=false;
         }
@@ -816,7 +824,7 @@ void execBattleSpellAction(BattleState& b,BattlePersistentState& g,unsigned part
         if(step==400){call(s.setAnimation,"SetAnimeID",k,8);call(p.message,"MP message",std::string{},0x10d,40);wait(b,0x100);a.put32(r+8,100);}return;
     }
     if(action==11){
-        if(step==0||step==1){a.put32(r+8,1);targets(b,g,partySlots,k,s,p);if(!v.u32(0x7f08)){v.put32(0x7df8,std::max(8,v.i32(0x7df8)));wait(b,2);a.put32(r+8,100);return;}hitAndDamage(b,g,partySlots,k,p.retainReflectionBoundary);if(p.activateParameters)p.activateParameters(false);copyTargets(b);setBattlePlayAction(b,g,k,12,s);a.put32(r+8,2);return;}
+        if(step==0||step==1){a.put32(r+8,1);setBattleSpellTargets(b,g,partySlots,k,s,p);if(!v.u32(0x7f08)){v.put32(0x7df8,std::max(8,v.i32(0x7df8)));wait(b,2);a.put32(r+8,100);return;}hitAndDamage(b,g,partySlots,k,p.retainReflectionBoundary);if(p.activateParameters)p.activateParameters(false);copyTargets(b);setBattlePlayAction(b,g,k,12,s);a.put32(r+8,2);return;}
         if(step==2){selectBattleReflectedTargets(b);if(v.u32(0x7e9c))setBattlePlayAction(b,g,k,12,s);a.put32(r+8,100);return;}
         if(step==100){resolveBattleAttackTargets(b);stamp(b,k);if(m.i16(0x34)==6)setBattlePlayAction(b,g,k,14,s);a.put32(r+8,200);return;}
         if(step==200){applyRequest(b);a.put32(r+8,201);return;}

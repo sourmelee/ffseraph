@@ -19,6 +19,8 @@
 namespace seraph {
 inline constexpr char fieldFillRectLegacyPrefix[]="Unimplemented field opcode 47 at event ";
 inline constexpr char fieldHeldKeyReferenceBoundary[]="Field reference target 11 requires an unimplemented service";
+// Any archived target-11 stop; the held-key one is the exact string below.
+inline constexpr char fieldEtcReferenceLegacyPrefix[]="Field reference target 11 requires an unimplemented service at event ";
 inline constexpr char fieldHeldKeyReferenceLegacyBoundary[]="Field reference target 11 requires an unimplemented service at event 267 block 226 offset 10219";
 struct FieldMoney;
 // InitGameData clears three640-word count arrays followed by three slot arrays.
@@ -27,6 +29,9 @@ struct FieldItemInventory {
     std::vector<EquipmentRecord> catalog;
     std::array<std::array<std::int32_t,640>,3> counts{},slots{};
     unsigned activeBag=0;
+    // GameClass+0x21420: SortItem's group order, cycled 0..2 by each Item-screen sort.
+    // Runtime only: native saves do not carry it (a loaded game sorts from 0).
+    int sortMode=0;
     std::int32_t stock(int item) const;
 };
 FieldItemInventory newGameFieldItems(const ScenarioStart&,const Bytes& boot);
@@ -72,6 +77,11 @@ public:
     // GetReferenceEtc(?,4,4), borrowed from the live scene. Bank transactions
     // retain the provider; they must not capture a stale scene-effect mask.
     std::function<std::int32_t()> sceneEffectReference;
+    // GetReferenceEtc type 4 index 5, GetPushScriptButtonID: the pushed script button's id or -1.
+    std::function<std::int32_t()> scriptButtonReference;
+    // GetPassFlags(chara, layer, x, y, 0xf) for the actor in this slot (event reference type 4).
+    std::function<std::uint32_t(std::size_t,int,int,int)> passFlagsReference;
+    std::function<std::int32_t()> saveSceneResultReference; // GetReferenceEtc(4,3): GameClass+0x4e100.
     std::function<std::uint32_t()> heldKeyReference;
     std::function<std::int32_t(const FieldBanks&,int)> eventActiveReference; // Borrow live event/actor/trigger owners; read this transaction's banks.
     std::function<std::int32_t(const FieldBanks&,int,int,int)> eventReference;
@@ -150,7 +160,9 @@ struct FieldService {
     std::optional<FieldShopDefinition> shop;
 };
 inline constexpr const char* fieldActorParametersLegacyPrefix="Unimplemented field opcode 122 at event ";
+struct FieldScriptButton {int id=-1,bank=0,message=0,x=0,y=0,width=0,height=0;bool select=false,follow=false;};
 inline unsigned fieldLegacyUnsupportedOpcode(std::string_view boundary) {
+    if(boundary.rfind("Unimplemented field opcode 160 at event ",0)==0)return 0xa0;
     if(boundary.rfind("Unimplemented field opcode 18 at event ",0)==0)return 0x12;
     if(boundary.rfind("Unimplemented field opcode 60 at event ",0)==0)return 0x3c;
     if(boundary.rfind("Unimplemented field opcode 119 at event ",0)==0)return 0x77;
@@ -165,6 +177,8 @@ inline unsigned fieldLegacyUnsupportedOpcode(std::string_view boundary) {
     if(boundary.rfind("Unimplemented field opcode 115 at event ",0)==0)return 0x73;
     if(boundary.rfind("Unimplemented field opcode 57 at event ",0)==0)return 0x39;
     if(boundary.rfind("Unimplemented field opcode 58 at event ",0)==0)return 0x3a;
+    if(boundary.rfind("Unimplemented field opcode 110 at event ",0)==0)return 0x6e;
+    if(boundary.rfind("Unimplemented field opcode 81 at event ",0)==0)return 0x51;
     return 0;
 }
 // A single original root/call stack. Cross-root arbitration is a separate boundary.
@@ -197,6 +211,7 @@ public:
     void applyPartyLineupService(FieldPartyTable&,const std::function<void()>& afterMutation={});
     void applyNameService(FieldNameInput&,FieldNames&,const std::function<std::string(int,const FieldNames&)>&,FieldEventMode&);
     void applyHelpService(FieldHelpInput&,const FieldHelpCatalog&,FieldEventMode&);
+    void applySaveSceneService(FieldEventMode&);
     void applyConnectService(FieldConnect&,FieldEventMode&);
     void applyEquipService(const std::function<void(bool,int,int,int)>&);
     void applyLayerScrollService(const std::function<void(unsigned,int,int)>&);
@@ -337,6 +352,7 @@ struct FieldSceneServices {
     bool retainShopBoundary=false;
     bool retainActorParametersBoundary=false;
     unsigned retainOpcodeBoundary=0;
+    bool saveSceneOwned=false; // Op 0x51: the host save scene answers GameClass::StartSaveScene(0).
     std::function<void(FieldShopDefinition)> prepareShop;
     std::function<void(unsigned,int)> dialogueControl;
     bool retainDialogueControlBoundary=false; // Archived failed-state validation only.
@@ -362,8 +378,11 @@ struct FieldSceneServices {
     FieldViewServices view; // Borrows the live map, look slot and existing selection work.
     FieldActorCommands* actorCommands=nullptr;
     std::function<void(const FieldService&)> actorAppearance;
-    // InitScriptButton's eight empty slots. An occupied widget still needs UI ownership.
-    std::optional<std::array<std::optional<int>,8>> scriptButtons;
+    // InitScriptButton's eight slots (FFOracle maps.md "The field HUD", ARM): a button per
+    // AddScriptButton (op 0xa0), emptied by RemoveScriptButton (0xa1) and ReleaseScriptButton.
+    std::optional<std::array<std::optional<FieldScriptButton>,8>> scriptButtons;
+    // GetPushScriptButtonID: the id of the script button released on this frame.
+    std::optional<int> pushedScriptButton;
     std::vector<FieldTrigger> nextFrameTriggers;
     void finishFrame(bool sentenceConfirm=false,const std::function<void()>& viewTail={}); // Sentence, view, fade, effect, palette.
     explicit FieldSceneServices(const Bytes& fieldConstants);

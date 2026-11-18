@@ -56,6 +56,21 @@ bool fieldActorRandomTurnLegacyBoundary(const std::string& reason) {
         if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
     return false;
 }
+bool fieldActorSideTurnLegacyBoundary(const std::string& reason) {
+    for(int cmd=0x14;cmd<=0x19;++cmd)
+        if(reason.rfind("Actor queue command "+std::to_string(cmd)+" is not implemented for actor ",0)==0)return true;
+    return false;
+}
+int fieldSideTurnDirection(int look,int cmd) {
+    // SetCharaCommand passes the look (word 24) to CommandToMoveDir. Rows 0x14 / 0x16 / 0x18 are
+    // table word 0x081 and 0x15 / 0x17 / 0x19 are 0x091: a turn to DAT_001798c0[cardinal][0 / 1].
+    // The turn totals at 0x418f7c belong to jump lookahead only; a turn action has no duration.
+    if(look<0||look>7)throw Unsupported("Side actor turn requires an original look value");
+    if(cmd<0x14||cmd>0x19)throw Unsupported("Side actor turn outside 0x14..0x19");
+    static constexpr int cardinal[8]{0,1,2,3,0,1,0,1};      // DAT_001797e0
+    static constexpr int sides[4][2]{{2,3},{3,2},{1,0},{0,1}}; // DAT_001798c0
+    return sides[cardinal[look]][cmd&1];
+}
 int fieldRandomTurnDirection(int look,int cmd,const std::function<int(int)>& random) {
     // FieldClass::CommandToMoveDir (libjniproxy.so_new.c:118146), checked on 40 original ARM runs.
     if(look<0||look>7)throw Unsupported("Random actor turn requires an original look value");
@@ -171,6 +186,8 @@ void FieldActorCommands::command(A& a,FieldActorAnimationState& clock,int cmd,bo
     else if((cmd==0x1a || cmd==0x1b) && !retainLegacyRandomTurnBoundary)
         // Same table entry as face 0x10..0x13 except the direction: a face with a random direction.
         fieldActorKeyboardCommand(a,clock,0x10+fieldRandomTurnDirection(a[A::look],cmd,random),constants,animationTypes);
+    else if(cmd>=0x14 && cmd<=0x19 && !retainLegacySideTurnBoundary)
+        fieldActorKeyboardCommand(a,clock,0x10+fieldSideTurnDirection(a[A::look],cmd),constants,animationTypes);
     else if(cmd==0xb || cmd==0x45 || cmd==0x91)
         fieldAppearanceCommand(a,cmd,constants,animationTypes,[&](unsigned,int seq,unsigned rate,bool preserve) {clock.select(seq,rate,preserve);},nativeWait);
     else if(cmd==0x31 || cmd==0x33 || (cmd>=0x25 && cmd<=0x29) ||
@@ -192,8 +209,8 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
             // The original table marks frequency, speed, and opacity as action-0 properties.
             if(retainLegacyFrequencyWaits&&cmd>=0x20&&cmd<=0x24){legacyFrequencyBoundaryEncountered=true;throw Unsupported("Jump continuation needs the next command's original action kind");}
             const bool property=cmd==0x31 || cmd==0x33 || (cmd>=0x20 && cmd<=0x2d) || (cmd>=0x80 && cmd<=0x8d);
-            const bool known=property || (cmd>=0 && cmd<=3) || cmd==0xc || cmd==0xd || (cmd>=16 && cmd<=19) || cmd==0x30 || cmd==0x32 ||
-                (cmd>=0x40 && cmd<=0x45) || cmd==0xb || cmd==0x90 || cmd==0x91;
+            // Every other command-table row has a nonzero action kind (walk, turn, jump, pose, ...).
+            const bool known=property || fieldJumpCommandRow(cmd);
             if(!known) throw Unsupported("Jump continuation needs the next command's original action kind");
             if(!property) {++a[A::commandIndex];continue;} // Original skips nonzero action rows while leaving jump4.
         }
@@ -209,7 +226,8 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
             const int cursor=a[A::commandIndex]+1;
             if(retainLegacyJumpBoundary&&(cursor>=a[A::commandCount]||(queue.at(cursor)!=0x31&&queue.at(cursor)!=0x33)))
                 throw Unsupported("Jump destination needs native moving/turning queue evaluation");
-            const auto destination=fieldJumpDestination(a,queue,cursor,map,chips,constants);
+            const auto& control=actors.at(controlSlot);
+            const auto destination=fieldJumpDestination(a,queue,cursor,map,chips,constants,cellOf(control));
             if(checkJump) {
                 auto collision=actors.collision(map,chips);
                 const auto slot=std::size_t(a[A::slot]);

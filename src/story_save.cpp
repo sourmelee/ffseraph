@@ -13,6 +13,8 @@
 #include <windows.h>
 #endif
 #include "story_save.h"
+#include "field_party_reference.h"
+#include "field_sentence.h"
 #include "field_auto.h"
 #include "field_actor_commands.h"
 #include "field_poison.h"
@@ -40,14 +42,17 @@ struct Fingerprint {
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void validate(const StoryInput& a) {
     require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
-    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::chapterGateProfile),"Unknown checkpoint input");
+    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::scriptButton),"Unknown checkpoint input");
     require((a.keys&~(0x7f0e80U|fieldMenuGridInput))==0,"Unknown checkpoint key");
     require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
     if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
     else require(a.repeat==1 && !a.keys && !a.confirm,"Invalid checkpoint edit");
     if(a.kind==StoryInput::Kind::debugDragoonLoadout)require(a.text.empty(),"Invalid Dragoon loadout input");
     if(a.kind==StoryInput::Kind::debugMemorandomLoadout)require(a.text.empty(),"Invalid Memorandom loadout input");
-    if(a.kind==StoryInput::Kind::actorFrequencyWaitProfile||a.kind==StoryInput::Kind::actorRelativeWaitProfile||a.kind==StoryInput::Kind::fieldTeleportProfile||a.kind==StoryInput::Kind::battleEffectAnchorProfile||a.kind==StoryInput::Kind::chapterGateProfile||a.kind==StoryInput::Kind::fieldMenuSystem||a.kind==StoryInput::Kind::menuSoundtrack||a.kind==StoryInput::Kind::fieldMenuFormation||a.kind==StoryInput::Kind::fieldMenuAbility||a.kind==StoryInput::Kind::fieldMenuJob||a.kind==StoryInput::Kind::fieldMenuRest)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid replay preference");
+    // Battle pointer: list*0x10000 + row*2 + pick (lists 0..8: rows, hand boxes, sprites, target buttons).
+    if(a.kind==StoryInput::Kind::scriptButton)require(a.text.empty()&&a.amount>=0&&a.amount<256,"Invalid script button");
+    else if(a.kind==StoryInput::Kind::battlePointer)require(a.text.empty()&&a.amount>=0&&(a.amount>>16)<=8&&((a.amount&0xffff)>>1)<640,"Invalid battle pointer");
+    else if(a.kind==StoryInput::Kind::actorFrequencyWaitProfile||a.kind==StoryInput::Kind::actorRelativeWaitProfile||a.kind==StoryInput::Kind::fieldTeleportProfile||a.kind==StoryInput::Kind::battleEffectAnchorProfile||a.kind==StoryInput::Kind::chapterGateProfile||a.kind==StoryInput::Kind::fieldMenuSystem||a.kind==StoryInput::Kind::menuSoundtrack||a.kind==StoryInput::Kind::fieldMenuFormation||a.kind==StoryInput::Kind::fieldMenuAbility||a.kind==StoryInput::Kind::fieldMenuJob||a.kind==StoryInput::Kind::fieldMenuRest)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid replay preference");
     else if(a.kind==StoryInput::Kind::menuHostAcknowledgement)require(a.text.empty()&&(a.amount==1||a.amount==2),"Invalid menu host acknowledgement");
     else if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
     else require(a.amount>=-10000 && a.amount<=10000 && a.text.empty(),"Invalid checkpoint scroll");
@@ -76,6 +81,8 @@ FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
     case StoryInput::Kind::fieldTeleportProfile:s.useLegacyFieldTeleport(a.amount!=0);break;
     case StoryInput::Kind::battleEffectAnchorProfile:s.useLegacyEffectAnchors(a.amount!=0);break;
     case StoryInput::Kind::chapterGateProfile:s.useLegacyChapterGate(a.amount!=0);break;
+    case StoryInput::Kind::scriptButton:s.pressScriptButton(a.amount);break;
+    case StoryInput::Kind::battlePointer:s.pointBattleMenu(a.amount>>16,(a.amount&0xffff)>>1,(a.amount&1)!=0);break;
     case StoryInput::Kind::tick:return s.tick(a.keys,a.confirm);
     case StoryInput::Kind::fieldMenu:s.requestFieldMenu(false,false,false,false);break;
     case StoryInput::Kind::fieldMenuItems:s.requestFieldMenu(true,false,false,false);break;
@@ -111,6 +118,12 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
             h.number(w.active);h.number(w.selected);h.number(w.dragRow);h.number(w.dragItem);h.words(w.marks);}
     }
     if(s.debugProfile){h.text("DebugProfile122");h.number(s.debugProfile);h.number(s.battlePersistent.learnedJobs);}
+    if(const auto p=s.pendingBattlePointer()){h.text("BattlePointer248");h.number(p->list);h.number(p->row);h.number(p->pick);} // Transient; absent before 0.1.248.
+    if(s.scene.scriptButtons&&std::any_of(s.scene.scriptButtons->begin(),s.scene.scriptButtons->end(),[](const auto& b){return bool(b);})){
+        h.text("ScriptButtons248");for(const auto& b:*s.scene.scriptButtons){h.number(bool(b));if(b)for(int n:{b->id,b->bank,b->message,b->x,b->y,b->width,b->height,int(b->select),int(b->follow)})h.number(n);}
+    }
+    if(const auto& p=s.pendingScriptButton()){h.text("ScriptButtonPress248");h.number(p->id);h.number(p->select);}
+    if(s.saveSceneOpen()){h.text("SaveScene248");h.number(int(s.menuHostAction));} // Absent from every earlier state.
     if(s.debugProfile==3){h.text("Memorandom149");h.number(s.battlePersistent.configCommandMemory);}
     if(s.systemMenusAdopted){
         h.text("SystemMenus156");const auto& g=s.battlePersistent;
@@ -182,6 +195,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
         h.text("FieldMapOverhead168");h.number(s.map.overhead);h.number(s.map.scriptFlags&4U);
     }
     if(s.map.scriptFlags&0x2000U)h.text("FieldMapEventStartsDisabled190");
+    if(s.map.scriptFlags&0x800U)h.text("FieldMapDc31_248"); // Script-set save-menu gate bit; absent before.
     if(s.map.scriptRectChanged) {
         h.text("FieldFillMapRect165");
         h.number(s.map.layers.size());
@@ -225,6 +239,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     }
     if(s.actors)for(unsigned i=0;i<64;++i)h.words(s.actors->at(i).words);
     if(s.scene.partyMembers)h.words(s.scene.partyMembers->ids());
+    if(s.banks.inventory&&s.banks.inventory->sortMode){h.text("ItemSort248");h.number(s.banks.inventory->sortMode);} // Absent before 0.1.248.
     if(s.banks.inventory){h.number(s.banks.inventory->activeBag);for(const auto& a:s.banks.inventory->counts)h.words(a);for(const auto& a:s.banks.inventory->slots)h.words(a);}
     if(s.scene.money){h.words(s.scene.money->wallets);h.number(s.scene.money->side);}
     for(const auto& name:s.names.members)h.text(name);
@@ -373,12 +388,23 @@ void validateSuspend(const StorySuspend& s) {
     }
 }
 }
+bool storyCheckpointRuntimeSupported(const std::string& runtime) {
+    if(runtime==checkpointRuntime)return true;
+    static constexpr std::string_view prefix="0.1.";
+    if(runtime.size()<=prefix.size()||runtime.size()>prefix.size()+3||runtime.compare(0,prefix.size(),prefix)!=0||runtime[prefix.size()]=='0')return false;
+    int patch=0;
+    for(std::size_t i=prefix.size();i<runtime.size();++i){
+        if(runtime[i]<'0'||runtime[i]>'9')return false;
+        patch=patch*10+(runtime[i]-'0');
+    }
+    return patch>=checkpointFirstArchivedPatch&&patch<=checkpointLastArchivedPatch&&patch!=checkpointAbsentPatch;
+}
 StoryCheckpoint readStoryCheckpoint(const std::filesystem::path& path) {
     const auto payload=readCheckedPayload(path);
     std::string extra;
     std::istringstream data(payload);std::string magic;unsigned format=0,count=0;StoryCheckpoint c;
     require(bool(data>>magic>>format>>std::quoted(c.runtime)) && magic=="FFSERAPH_CHECKPOINT" && (format==1 || format==2),"Save format is not supported");
-    require(c.runtime==checkpointRuntime || c.runtime=="0.1.245" || c.runtime=="0.1.244" || c.runtime=="0.1.243" || c.runtime=="0.1.242" || c.runtime=="0.1.241" || c.runtime=="0.1.240" || c.runtime=="0.1.239" || c.runtime=="0.1.238" || c.runtime=="0.1.237" || c.runtime=="0.1.236" || c.runtime=="0.1.235" || c.runtime=="0.1.234" || c.runtime=="0.1.233" || c.runtime=="0.1.232" || c.runtime=="0.1.231" || c.runtime=="0.1.230" || c.runtime=="0.1.229" || c.runtime=="0.1.228" || c.runtime=="0.1.227" || c.runtime=="0.1.226" || c.runtime=="0.1.225" || c.runtime=="0.1.224" || c.runtime=="0.1.223" || c.runtime=="0.1.222" || c.runtime=="0.1.221" || c.runtime=="0.1.220" || c.runtime=="0.1.219" || c.runtime=="0.1.218" || c.runtime=="0.1.217" || c.runtime=="0.1.216" || c.runtime=="0.1.215" || c.runtime=="0.1.214" || c.runtime=="0.1.213" || c.runtime=="0.1.212" || c.runtime=="0.1.211" || c.runtime=="0.1.210" || c.runtime=="0.1.209" || c.runtime=="0.1.208" || c.runtime=="0.1.207" || c.runtime=="0.1.206" || c.runtime=="0.1.205" || c.runtime=="0.1.204" || c.runtime=="0.1.203" || c.runtime=="0.1.202" || c.runtime=="0.1.201" || c.runtime=="0.1.200" || c.runtime=="0.1.199" || c.runtime=="0.1.198" || c.runtime=="0.1.197" || c.runtime=="0.1.196" || c.runtime=="0.1.195" || c.runtime=="0.1.194" || c.runtime=="0.1.193" || c.runtime=="0.1.192" || c.runtime=="0.1.191" || c.runtime=="0.1.190" || c.runtime=="0.1.189" || c.runtime=="0.1.188" || c.runtime=="0.1.187" || c.runtime=="0.1.186" || c.runtime=="0.1.185" || c.runtime=="0.1.184" || c.runtime=="0.1.183" || c.runtime=="0.1.182" || c.runtime=="0.1.181" || c.runtime=="0.1.180" || c.runtime=="0.1.179" || c.runtime=="0.1.178" || c.runtime=="0.1.177" || c.runtime=="0.1.175" || c.runtime=="0.1.174" || c.runtime=="0.1.173" || c.runtime=="0.1.172" || c.runtime=="0.1.171" || c.runtime=="0.1.170" || c.runtime=="0.1.169" || c.runtime=="0.1.168" || c.runtime=="0.1.167" || c.runtime=="0.1.166" || c.runtime=="0.1.165" || c.runtime=="0.1.164" || c.runtime=="0.1.163" || c.runtime=="0.1.162" || c.runtime=="0.1.161" || c.runtime=="0.1.160" || c.runtime=="0.1.159" || c.runtime=="0.1.158" || c.runtime=="0.1.157" || c.runtime=="0.1.156" || c.runtime=="0.1.155" || c.runtime=="0.1.154" || c.runtime=="0.1.153" || c.runtime=="0.1.152" || c.runtime=="0.1.151" || c.runtime=="0.1.150" || c.runtime=="0.1.149" || c.runtime=="0.1.148" || c.runtime=="0.1.147" || c.runtime=="0.1.97" || c.runtime=="0.1.98" || c.runtime=="0.1.99" || c.runtime=="0.1.100" || c.runtime=="0.1.101" || c.runtime=="0.1.102" || c.runtime=="0.1.103" || c.runtime=="0.1.104" || c.runtime=="0.1.105" || c.runtime=="0.1.106" || c.runtime=="0.1.107" || c.runtime=="0.1.108" || c.runtime=="0.1.109" || c.runtime=="0.1.110" || c.runtime=="0.1.111" || c.runtime=="0.1.112" || c.runtime=="0.1.113" || c.runtime=="0.1.114" || c.runtime=="0.1.115" || c.runtime=="0.1.116" || c.runtime=="0.1.117" || c.runtime=="0.1.118" || c.runtime=="0.1.119" || c.runtime=="0.1.120" || c.runtime=="0.1.121" || c.runtime=="0.1.122" || c.runtime=="0.1.123" || c.runtime=="0.1.124" || c.runtime=="0.1.125" || c.runtime=="0.1.126" || c.runtime=="0.1.146" || c.runtime=="0.1.145" || c.runtime=="0.1.144" || c.runtime=="0.1.143" || c.runtime=="0.1.142" || c.runtime=="0.1.141" || c.runtime=="0.1.140" || c.runtime=="0.1.139" || c.runtime=="0.1.138" || c.runtime=="0.1.137" || c.runtime=="0.1.136" || c.runtime=="0.1.135" || c.runtime=="0.1.134" || c.runtime=="0.1.133" || c.runtime=="0.1.132" || c.runtime=="0.1.131" || c.runtime=="0.1.130" || c.runtime=="0.1.129" || c.runtime=="0.1.128" || c.runtime=="0.1.127","Save belongs to a different FFSeraph version");
+    require(storyCheckpointRuntimeSupported(c.runtime),"Save belongs to a different FFSeraph version");
     require(bool(data>>c.assets>>c.layout>>c.state>>c.savedAt>>c.seed>>c.frame>>c.map>>c.generation>>std::quoted(c.boundary)>>count),"Save file is incomplete");
     if(format==2) {
         std::uint64_t replayData=0;
@@ -466,7 +492,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     const std::function<void(FieldStoryRuntime&)>& configure,std::optional<std::uint64_t> replayData)
     :checkpoint_(std::move(c)),selectedAssets_(assets),selectedReplayData_(replayData),root_(root),configure_(configure) {
     legacy_=checkpoint_.runtime=="0.1.97";versionUpgrade_=checkpoint_.runtime!=checkpointRuntime;
-    require((checkpoint_.runtime==checkpointRuntime || checkpoint_.runtime=="0.1.245" || checkpoint_.runtime=="0.1.244" || checkpoint_.runtime=="0.1.243" || checkpoint_.runtime=="0.1.242" || checkpoint_.runtime=="0.1.241" || checkpoint_.runtime=="0.1.240" || checkpoint_.runtime=="0.1.239" || checkpoint_.runtime=="0.1.238" || checkpoint_.runtime=="0.1.237" || checkpoint_.runtime=="0.1.236" || checkpoint_.runtime=="0.1.235" || checkpoint_.runtime=="0.1.234" || checkpoint_.runtime=="0.1.233" || checkpoint_.runtime=="0.1.232" || checkpoint_.runtime=="0.1.231" || checkpoint_.runtime=="0.1.230" || checkpoint_.runtime=="0.1.229" || checkpoint_.runtime=="0.1.228" || checkpoint_.runtime=="0.1.227" || checkpoint_.runtime=="0.1.226" || checkpoint_.runtime=="0.1.225" || checkpoint_.runtime=="0.1.224" || checkpoint_.runtime=="0.1.223" || checkpoint_.runtime=="0.1.222" || checkpoint_.runtime=="0.1.221" || checkpoint_.runtime=="0.1.220" || checkpoint_.runtime=="0.1.219" || checkpoint_.runtime=="0.1.218" || checkpoint_.runtime=="0.1.217" || checkpoint_.runtime=="0.1.216" || checkpoint_.runtime=="0.1.215" || checkpoint_.runtime=="0.1.214" || checkpoint_.runtime=="0.1.213" || checkpoint_.runtime=="0.1.212" || checkpoint_.runtime=="0.1.211" || checkpoint_.runtime=="0.1.210" || checkpoint_.runtime=="0.1.209" || checkpoint_.runtime=="0.1.208" || checkpoint_.runtime=="0.1.207" || checkpoint_.runtime=="0.1.206" || checkpoint_.runtime=="0.1.205" || checkpoint_.runtime=="0.1.204" || checkpoint_.runtime=="0.1.203" || checkpoint_.runtime=="0.1.202" || checkpoint_.runtime=="0.1.201" || checkpoint_.runtime=="0.1.200" || checkpoint_.runtime=="0.1.199" || checkpoint_.runtime=="0.1.198" || checkpoint_.runtime=="0.1.197" || checkpoint_.runtime=="0.1.196" || checkpoint_.runtime=="0.1.195" || checkpoint_.runtime=="0.1.194" || checkpoint_.runtime=="0.1.193" || checkpoint_.runtime=="0.1.192" || checkpoint_.runtime=="0.1.191" || checkpoint_.runtime=="0.1.190" || checkpoint_.runtime=="0.1.189" || checkpoint_.runtime=="0.1.188" || checkpoint_.runtime=="0.1.187" || checkpoint_.runtime=="0.1.186" || checkpoint_.runtime=="0.1.185" || checkpoint_.runtime=="0.1.184" || checkpoint_.runtime=="0.1.183" || checkpoint_.runtime=="0.1.182" || checkpoint_.runtime=="0.1.181" || checkpoint_.runtime=="0.1.180" || checkpoint_.runtime=="0.1.179" || checkpoint_.runtime=="0.1.178" || checkpoint_.runtime=="0.1.177" || checkpoint_.runtime=="0.1.175" || checkpoint_.runtime=="0.1.174" || checkpoint_.runtime=="0.1.173" || checkpoint_.runtime=="0.1.172" || checkpoint_.runtime=="0.1.171" || checkpoint_.runtime=="0.1.170" || checkpoint_.runtime=="0.1.169" || checkpoint_.runtime=="0.1.168" || checkpoint_.runtime=="0.1.167" || checkpoint_.runtime=="0.1.166" || checkpoint_.runtime=="0.1.165" || checkpoint_.runtime=="0.1.164" || checkpoint_.runtime=="0.1.163" || checkpoint_.runtime=="0.1.162" || checkpoint_.runtime=="0.1.161" || checkpoint_.runtime=="0.1.160" || checkpoint_.runtime=="0.1.159" || checkpoint_.runtime=="0.1.158" || checkpoint_.runtime=="0.1.157" || checkpoint_.runtime=="0.1.156" || checkpoint_.runtime=="0.1.155" || checkpoint_.runtime=="0.1.154" || checkpoint_.runtime=="0.1.153" || checkpoint_.runtime=="0.1.152" || checkpoint_.runtime=="0.1.151" || checkpoint_.runtime=="0.1.150" || checkpoint_.runtime=="0.1.149" || checkpoint_.runtime=="0.1.148" || checkpoint_.runtime=="0.1.147" || legacy_ || checkpoint_.runtime=="0.1.98" || checkpoint_.runtime=="0.1.99" || checkpoint_.runtime=="0.1.100" || checkpoint_.runtime=="0.1.101" || checkpoint_.runtime=="0.1.102" || checkpoint_.runtime=="0.1.103" || checkpoint_.runtime=="0.1.104" || checkpoint_.runtime=="0.1.105" || checkpoint_.runtime=="0.1.106" || checkpoint_.runtime=="0.1.107" || checkpoint_.runtime=="0.1.108" || checkpoint_.runtime=="0.1.109" || checkpoint_.runtime=="0.1.110" || checkpoint_.runtime=="0.1.111" || checkpoint_.runtime=="0.1.112" || checkpoint_.runtime=="0.1.113" || checkpoint_.runtime=="0.1.114" || checkpoint_.runtime=="0.1.115" || checkpoint_.runtime=="0.1.116" || checkpoint_.runtime=="0.1.117" || checkpoint_.runtime=="0.1.118" || checkpoint_.runtime=="0.1.119" || checkpoint_.runtime=="0.1.120" || checkpoint_.runtime=="0.1.121" || checkpoint_.runtime=="0.1.122" || checkpoint_.runtime=="0.1.123" || checkpoint_.runtime=="0.1.124" || checkpoint_.runtime=="0.1.125" || checkpoint_.runtime=="0.1.126" || checkpoint_.runtime=="0.1.146" || checkpoint_.runtime=="0.1.145" || checkpoint_.runtime=="0.1.144" || checkpoint_.runtime=="0.1.143" || checkpoint_.runtime=="0.1.142" || checkpoint_.runtime=="0.1.141" || checkpoint_.runtime=="0.1.140" || checkpoint_.runtime=="0.1.139" || checkpoint_.runtime=="0.1.138" || checkpoint_.runtime=="0.1.137" || checkpoint_.runtime=="0.1.136" || checkpoint_.runtime=="0.1.135" || checkpoint_.runtime=="0.1.134" || checkpoint_.runtime=="0.1.133" || checkpoint_.runtime=="0.1.132" || checkpoint_.runtime=="0.1.131" || checkpoint_.runtime=="0.1.130" || checkpoint_.runtime=="0.1.129" || checkpoint_.runtime=="0.1.128" || checkpoint_.runtime=="0.1.127") && storyReplayAssetsMatch(checkpoint_,selectedAssets_,selectedReplayData_) && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
+    require(storyCheckpointRuntimeSupported(checkpoint_.runtime) && storyReplayAssetsMatch(checkpoint_,selectedAssets_,selectedReplayData_) && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
     if(legacy_ && checkpoint_.boundary=="Live player input movement is not integrated") {
         require(!checkpoint_.journal.inputs.empty(),"Legacy input boundary has no input");
         const auto& last=checkpoint_.journal.inputs.back();
@@ -519,7 +545,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     if(versionUpgrade_ && checkpoint_.boundary=="Battle spell/category lists are not integrated") {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy spell boundary has no failed input");legacyInputBoundary_=true;
     }
-    if(versionUpgrade_ && checkpoint_.boundary.rfind("Field event reference requires owned actor/root state: target=",0)==0 && checkpoint_.boundary.find(" type=4 ")==std::string::npos) {
+    if(versionUpgrade_ && checkpoint_.boundary.rfind("Field event reference requires owned actor/root state: target=",0)==0) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy event query has no failed input");legacyInputBoundary_=true;
     }
     if(versionUpgrade_ && checkpoint_.boundary=="Live walking poison damage is not integrated") {
@@ -539,6 +565,18 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     }
     if(versionUpgrade_ && checkpoint_.boundary.rfind(fieldScreenFilterLegacyPrefix,0)==0) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy screen filter boundary has no failed tick");
+        legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && checkpoint_.boundary.rfind(sentenceAsciiLegacyBoundary,0)==0) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy non-ASCII sentence boundary has no failed tick");
+        legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && checkpoint_.boundary.rfind(battleSpellRandomFallbackLegacyPrefix,0)==0) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy spell random target boundary has no failed tick");
+        legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_ && checkpoint_.boundary.rfind(fieldSharedMagicLegacyPrefix,0)==0) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy shared magic query boundary has no failed tick");
         legacyInputBoundary_=true;
     }
     if(versionUpgrade_ && checkpoint_.boundary==fieldRandomShakeLegacyBoundary) {
@@ -589,13 +627,13 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
         legacyInputBoundary_=true;
     }
     if(versionUpgrade_ && (battleScriptMoveLegacyBoundary(checkpoint_.boundary)||battleScriptEnemyModelLegacyBoundary(checkpoint_.boundary)||
-        battleScriptPositionLegacyBoundary(checkpoint_.boundary)||
+        battleScriptPositionLegacyBoundary(checkpoint_.boundary)||battleScriptJoinLegacyBoundary(checkpoint_.boundary)||
         battleScriptImpactLegacyBoundary(checkpoint_.boundary)||battleScriptDeathEndLegacyBoundary(checkpoint_.boundary))) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy BSC presentation or damage boundary has no failed tick");
         legacyInputBoundary_=true;
     }
-    if(versionUpgrade_ && checkpoint_.boundary==fieldHeldKeyReferenceLegacyBoundary) {
+    if(versionUpgrade_ && (checkpoint_.boundary==fieldHeldKeyReferenceLegacyBoundary||checkpoint_.boundary.rfind(fieldEtcReferenceLegacyPrefix,0)==0)) {
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy field held-key reference has no failed tick");
         legacyInputBoundary_=true;
@@ -647,7 +685,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
             "Legacy scripted magic attack boundary has no failed tick");
         legacyInputBoundary_=true;
     }
-    if(versionUpgrade_ && (battleScriptCastLegacyBoundary(checkpoint_.boundary)||battleScriptSceneCastLegacyBoundary(checkpoint_.boundary))) {
+    if(versionUpgrade_ && (battleScriptCastLegacyBoundary(checkpoint_.boundary)||battleScriptSceneCastLegacyBoundary(checkpoint_.boundary)||battleScriptSceneModifierLegacyBoundary(checkpoint_.boundary))) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy scripted cast payload boundary has no failed tick");
         legacyInputBoundary_=true;
@@ -719,6 +757,11 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy attached effect failure has no input");
         legacyInputBoundary_=true;
     }
+    if(versionUpgrade_&&(checkpoint_.boundary==fieldBoundObjectImageLegacyBoundary||checkpoint_.boundary==fieldBoundObjectUpdateLegacyBoundary||
+        checkpoint_.boundary==fieldNestedEffectLegacyBoundary||checkpoint_.boundary==fieldEffectPaletteLegacyBoundary)){
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy bound-object effect failure has no input");
+        legacyInputBoundary_=true;
+    }
     if(versionUpgrade_&&checkpoint_.boundary==fieldAttachedAnimationLegacyBoundary){
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy attached animation failure has no input");
@@ -728,7 +771,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy title card failure has no input");
         legacyInputBoundary_=true;
     }
-    if(versionUpgrade_&&fieldScreenLogoLegacyBoundary(checkpoint_.boundary)){
+    if(versionUpgrade_&&(fieldScreenLogoLegacyBoundary(checkpoint_.boundary)||fieldScreenRectLegacyBoundary(checkpoint_.boundary))){
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy screen effect failure has no input");
         legacyInputBoundary_=true;
     }
@@ -742,7 +785,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     if(versionUpgrade_&&checkpoint_.boundary.find("BattleMenuMain requires queued actor switching")!=std::string::npos){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy actor switch has no failed tick");legacyInputBoundary_=true;}
     if(versionUpgrade_&&checkpoint_.boundary.find("Native BSC_SetAction default target selection is not integrated")!=std::string::npos){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy default target has no failed tick");legacyInputBoundary_=true;}
     if(versionUpgrade_&&checkpoint_.boundary.rfind("BattleScene retained Spell action target mode 6 requires its native owner: formation ",0)==0){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy spell target mode 6 has no failed tick");legacyInputBoundary_=true;}
-    if(versionUpgrade_&&fieldActorRandomTurnLegacyBoundary(checkpoint_.boundary)){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy random turn failure has no input");legacyInputBoundary_=true;}
+    if(versionUpgrade_&&(fieldActorRandomTurnLegacyBoundary(checkpoint_.boundary)||fieldActorSideTurnLegacyBoundary(checkpoint_.boundary))){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy random turn failure has no input");legacyInputBoundary_=true;}
     if(versionUpgrade_&&fieldActorFlyLegacyBoundary(checkpoint_.boundary)){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy fly actor failure has no input");legacyInputBoundary_=true;}
     if(versionUpgrade_&&fieldActorDiagonalLegacyBoundary(checkpoint_.boundary)){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy diagonal actor failure has no input");legacyInputBoundary_=true;}
     if(versionUpgrade_&&checkpoint_.boundary.rfind("Unimplemented field opcode 2 at event ",0)==0){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy map-name failure has no input");legacyInputBoundary_=true;}
@@ -782,7 +825,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     for(int id:{36,38,334,400,426,485,492})controlBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
     if(versionUpgrade_&&controlBoundary){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy control spell has no failed tick");legacyInputBoundary_=true;}
     bool sharedBoundary=false;
-    for(int id:{43,45,252,317,320,324,325,329,399,405,420,430,439,440,443,456,487,490})sharedBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
+    for(int id:{43,45,252,317,320,324,325,329,399,402,405,420,430,439,440,443,456,487,490})sharedBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
     if(versionUpgrade_&&sharedBoundary){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy shared spell has no failed tick");legacyInputBoundary_=true;}
     bool ailmentBoundary=false;
     for(int id:{5,20,28,44,48,95,96,115,147,225,232,350,374,429,474})ailmentBoundary|=checkpoint_.boundary.rfind("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;

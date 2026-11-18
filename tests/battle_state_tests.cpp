@@ -37,7 +37,7 @@ void handles() {
     require(battleActorHandle(-1)==0,"Minus-one null target encoding");
     bounds([]{battleActorHandle(13);});bounds([]{battleActorHandle(-7);});bounds([]{battleActorSlot(14);});
 }
-void random() {
+void randomStream() {
     BattleRandom r;require(r.rand(0)==0 && r.used()==0,"Rand0 consumed production input");
     try {r.rand(10);throw std::runtime_error("Missing production RNG silently used fixture zero");} catch(const Unsupported&) {}
     require(r.used()==0,"Missing RNG consumed input");
@@ -67,7 +67,7 @@ Node equipRoundtrip(const Node& d) {
 int main(int argc,char** argv) {
     unsigned decoded=0,failed=0;std::map<std::string,unsigned> counts;
     try {
-        require(argc==2,"Expected frozen routine FOV");ownership();handles();random();
+        require(argc==2,"Expected frozen routine FOV");ownership();handles();randomStream();
         std::cout<<"Native owner/alias/bounds, portable handles and RNG edge groups passed\n";
         const auto package=oracle::load(argv[1]);const auto& d=package.at("document");
         require(package.at("sha256").string()=="110ecec1b9354f9f135f8e462fff848668a112ce884fd52f5de4e87fecb166ae","Routine input differs from frozen checkpoint");

@@ -26,6 +26,7 @@ struct FieldActorCommands {
     bool retainLegacyDiagonalBoundary=false;
     bool retainLegacyFlyBoundary=false;
     bool retainLegacyRandomTurnBoundary=false;
+    bool retainLegacySideTurnBoundary=false; // 0x14..0x19, owned from 0.1.248.
     bool retainLegacyOpacityBoundary=false;
     bool retainLegacyRelativeWaits=false,legacyRelativeWaitsEncountered=false;
     bool retainLegacyStationaryCollision=false;
@@ -53,6 +54,8 @@ bool fieldActorRelativeLegacyBoundary(const std::string&);
 bool fieldActorDiagonalLegacyBoundary(const std::string&);
 bool fieldActorFlyLegacyBoundary(const std::string&);
 bool fieldActorRandomTurnLegacyBoundary(const std::string&);
+bool fieldActorSideTurnLegacyBoundary(const std::string&);
+int fieldSideTurnDirection(int look,int cmd);
 // CommandToMoveDir cases 6 / 7 (queue commands 0x1a / 0x1b): one GameClass::Rand draw; look is +0x60.
 int fieldRandomTurnDirection(int look,int cmd,const std::function<int(int)>& random);
 int fieldActorQueueFrequency(int current,int base,int command,const Bytes&);

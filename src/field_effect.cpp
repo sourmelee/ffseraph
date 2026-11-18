@@ -61,6 +61,20 @@ bool fieldTitleCardLegacyBoundary(const std::string& reason) {
     for(const auto& row:titleCardRows)for(int entry:row){if(entry==8)continue;c.entry=entry;if(reason==fieldEffectBindingBoundary(c))return true;}
     return false;
 }
+bool fieldScreenRectEffect(const EffectData& d) {
+    bool drawn=false;
+    for(const auto& l:d.layers) {
+        if(l.category!=0) continue;
+        if(l.type!=5 || l.bank>=0 || l.entry>=0) return false;
+        drawn=true;
+    }
+    return drawn;
+}
+bool fieldScreenRectLegacyBoundary(const std::string& reason) {
+    static const std::string prefix="Opening effect binding unavailable for ";
+    return reason.rfind(prefix,0)==0 && reason.compare(prefix.size(),2,"7/")!=0 &&
+        reason.size()>10 && reason.compare(reason.size()-10,10," variant 0")==0;
+}
 bool fieldScreenLogoLegacyBoundary(const std::string& reason) {
     if(reason.empty())return false;
     FieldEffectCommand c;c.bank=7;
@@ -169,7 +183,10 @@ PreparedFieldEffect prepareFieldEffect(const FieldEffectCommand& command,int lan
         if(layer.category==0 && layer.bank>=0 && layer.entry>=0) {
             if(layer.type==1) binding.image=image(layer.bank,layer.entry);
             else if(layer.type==2 || layer.type==3) {
-                if(layer.bank<3 || layer.bank==5 || (layer.bank==6 && layer.entry==0))
+                // Banks 0 / 1 bind the base / target object itself (BattleClass::EffectPlay c:77002); the
+                // field's effect objects carry no animation, so there is no resource to prepare.
+                if(layer.bank<2){out.bindings.push_back(binding);continue;}
+                if(layer.bank==2 || layer.bank==5 || (layer.bank==6 && layer.entry==0))
                     throw Unsupported("Effect animation requires actor/weapon/special image ownership");
                 std::size_t index=0;
                 for(;index<out.animations.size();++index) if(out.animations[index].bank==layer.bank && out.animations[index].entry==layer.entry) break;
@@ -179,7 +196,7 @@ PreparedFieldEffect prepareFieldEffect(const FieldEffectCommand& command,int lan
                     out.animations.push_back(std::move(a));
                 }
                 binding.animation=index;
-            } else if(layer.type==4) throw Unsupported("Nested effect ownership is not implemented");
+            } else if(layer.type==4) {} // Plays bank / entry as a nested controller; FieldEffectPlayer prepares it.
             else throw Unsupported("Effect layer resource type is not implemented");
         }
         out.bindings.push_back(binding);

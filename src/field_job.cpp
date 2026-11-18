@@ -50,8 +50,8 @@ void previewJob(BattleImageView menu,FieldItemServices& s,const BattleMemberTabl
     auto m=member.view();
     std::array<int,5> equipment{};
     for(unsigned part=0;part<equipment.size();++part){
-        equipment[part]=m.i16(0x4e+2*part);
-        m.put16(0x4e+2*part,0);
+        equipment[part]=m.i16(0x4e +2*part);
+        m.put16(0x4e +2*part,0);
     }
     const auto saved=readAbilitySlots(m);
     const int hp=m.i32(0x118),mp=m.i32(0x11c),old=m.u8(0x34);
@@ -63,7 +63,7 @@ void previewJob(BattleImageView menu,FieldItemServices& s,const BattleMemberTabl
     for(unsigned cell=0;cell<slots.cells.size();++cell)
         if(saved.cells[cell])setAbilitySlot(slots,int(cell),saved.cells[cell],tables.initial.passives);
     for(unsigned cell=0;cell<slots.cells.size();++cell)m.put16(0x304+2*cell,slots.cells[cell]);
-    for(unsigned part=0;part<equipment.size();++part)m.put16(0x4e+2*part,equipment[part]);
+    for(unsigned part=0;part<equipment.size();++part)m.put16(0x4e +2*part,equipment[part]);
     m.put32(0x118,hp);
     m.put32(0x11c,mp);
     refreshEquipment(s.game,member,tables);
@@ -113,8 +113,8 @@ void changeFieldJob(MemberStatusImage& member,FieldItemInventory& bag,BattlePers
     if(job<0||std::size_t(job)>=tables.jobs.size()||job>=20)throw Unsupported("Job is outside the original member table");
     auto m=member.view();
     for(unsigned part=0;part<5;++part){
-        addEquipmentInventoryItem(bag,game,m.i16(0x4e+2*part),1);
-        m.put16(0x4e+2*part,0);
+        addEquipmentInventoryItem(bag,game,m.i16(0x4e +2*part),1);
+        m.put16(0x4e +2*part,0);
     }
     m.put8(0x34,job);
     initializeBattleMemberJob(game,member,tables,equipStatus);

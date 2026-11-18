@@ -143,7 +143,10 @@ bool shaken(const FieldStoryRuntime& s,unsigned slot) {
 void actor(FieldStoryImage& out,const FieldStoryRuntime& s,const Bytes& c,unsigned slot,unsigned cellFlags,FieldRenderArea area,
            const FieldPerspective* camera) {
     const auto& a=s.actors->at(slot);if(a[A::image]<0) return;
-    const auto& plane=s.map.layers.at(std::size_t(a[A::layer]));const auto& scroll=s.scroll.at(std::size_t(a[A::layer])).presented;
+    // DrawChara (libjniproxy_c.c 110217) subtracts the layer's scroll record +0 / +4, the
+    // GetScrollPos base. The presented origin (+0x28 / +0x2c) adds the layer's automatic scroll
+    // and the map shake, which move the chips only.
+    const auto& plane=s.map.layers.at(std::size_t(a[A::layer]));const auto& scroll=s.scroll.at(std::size_t(a[A::layer])).base;
     const int shakeX=shaken(s,slot)?s.work.shake[6]:0,shakeY=shaken(s,slot)?s.work.shake[7]:0;
     int x=a[A::pixelX]+a[A::offsetX]+shakeX-scroll[0],ground=a[A::pixelY]+16+shakeY-scroll[1];
     if(plane.wrapX) x=repeat(x,s.map.start.width*32);
@@ -203,7 +206,11 @@ void perspectiveLayer(FieldStoryImage& out,const FieldStoryRuntime& s,const Byte
                       const std::vector<PerspectiveScanline>& rows) {
     const auto& plane=s.map.layers.at(index);
     const auto& scroll=s.scroll.at(index).presented;
-    const auto fog=s.work.selection[0];
+    // FieldClass::Set3DFog (libjniproxy_c.c:109534) colours with bytes 2 / 1 / 0 of FC+0xf9d0. InitFog
+    // stores GetColor(r, g, b, 255) = r<<24 | g<<16 | b<<8 | 255 there, so the default fog is
+    // (const[0xa6], const[0xa7], 255); SetFogColor scripts (op 0x6e) write 0x??RRGGBB.
+    const auto word=s.work.selection[0];
+    const auto fog=((word&0xffffffU)<<8)|255U;
     for(std::size_t y=0;y<rows.size();++y) {
         const auto& row=rows[y];if(!row.visible)continue;
         const int wy=int(std::floor(row.mapY))+scroll[1];

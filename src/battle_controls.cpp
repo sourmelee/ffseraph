@@ -37,14 +37,16 @@ std::optional<int> keyboardRow(BattleControls& c,BattleSceneWork& scene,unsigned
     auto& r=c.rows[index];auto& l=*scene.subLists[index];auto& w=*scene.subWidgets[index];
     w.active=false;w.resultType=w.resultItem=w.resultParam=0;
     if(r.values.empty()) return {};
-    if(input.up!=input.down) r.cursor=std::clamp(r.cursor+(input.down?1:-1),0,int(r.values.size())-1);
+    const bool pointer=input.pointerOn(int(index),int(r.values.size()));
+    if(pointer) r.cursor=input.row;
+    else if(input.up!=input.down) r.cursor=std::clamp(r.cursor+(input.down?1:-1),0,int(r.values.size())-1);
     for(unsigned i=0;i<l.buttons.size();++i) l.buttons[i]->selected=int(i)==r.cursor;
     // Keep the selected row visible; this is the keyboard equivalent of the
     // original SetViewEnableItemID, not a change to the game's selection rule.
     const int top=r.cursor*r.itemHeight,bottom=top+r.itemHeight;
     if(top+l.scroll[1]<0) l.scroll[1]=float(-top);
     if(bottom+l.scroll[1]>l.rect[3]-4) l.scroll[1]=float(l.rect[3]-4-bottom);
-    if(!input.confirm) return {};
+    if(!input.confirm && !(pointer && input.pick)) return {};
     w.resultType=1;w.resultItem=l.id;w.resultParam=r.cursor;return r.cursor;
 }
 void resetResult(BattleMenuWidget& w) {w.resultType=w.resultItem=w.resultParam=0;w.active=false;}
@@ -173,14 +175,18 @@ std::optional<int> selectBattleItemRow(BattleControls& c,BattleSceneWork& scene,
     requireOwners(scene,b);const auto a=b.actor(slotOf(b.view().u64(0x6e20)));const unsigned index=unsigned(a.i32(0x478)+1);
     auto& r=c.rows.at(index);auto& l=*scene.subLists.at(index);if(r.values.empty())return {};
     const int cols=r.columns,n=int(r.values.size()),row=r.cursor/cols,col=r.cursor%cols;
-    const int nextRow=std::clamp(row+int(input.down)-int(input.up),0,(n-1)/cols);
-    const int nextCol=std::clamp(col+int(input.right)-int(input.left),0,cols-1);
-    r.cursor=std::min(n-1,nextRow*cols+nextCol);
+    const bool pointer=input.pointerOn(int(index),n);
+    if(pointer)r.cursor=input.row;
+    else{
+        const int nextRow=std::clamp(row+int(input.down)-int(input.up),0,(n-1)/cols);
+        const int nextCol=std::clamp(col+int(input.right)-int(input.left),0,cols-1);
+        r.cursor=std::min(n-1,nextRow*cols+nextCol);
+    }
     if(b.view().i32(0x6e18)!=2 && (b.view().u32(0x6e14)&2U) && r.cursor<cols)r.cursor=0;
     const int top=(r.cursor/cols)*r.itemHeight,bottom=top+r.itemHeight;
     if(top+l.scroll[1]<0)l.scroll[1]=float(-top);
     if(bottom+l.scroll[1]>l.rect[3]-4)l.scroll[1]=float(l.rect[3]-4-bottom);
-    if(input.confirm)return r.cursor;return {};
+    if(input.confirm || (pointer && input.pick))return r.cursor;return {};
 }
 void prepareBattleEquipmentList(BattleControls& c,BattleSceneWork& scene,BattleState& b,const std::string& remove,const std::string& back) {
     requireOwners(scene,b);const auto v=b.view();const int n=v.i32(0x6fc8);std::vector<int> ids;
@@ -200,6 +206,18 @@ void updateBattleEquipmentRows(BattleControls& c,BattleSceneWork& scene,const Ba
 }
 BattleEquipmentSelection selectBattleEquipmentRow(BattleControls& c,BattleSceneWork& scene,const BattleState& b,const BattleMenuInput& input) {
     requireOwners(scene,b);auto& r=c.rows[5];auto& l=*scene.subLists[5];BattleEquipmentSelection out;
+    if(input.pointerOn(6,2)) {
+        // A hand box: the other hand switches; the current hand highlights it, a lift uses it.
+        if(input.row!=b.view().i32(0x6e18)-4){if(input.pick)out.hand=input.row;return out;}
+        r.cursor=-1;out.useEquipped=input.pick;return out;
+    }
+    if(input.pointerOn(5,int(r.values.size()))) {
+        r.cursor=input.row;
+        const int top=r.cursor/2*r.itemHeight,bottom=top+r.itemHeight;
+        if(top+l.scroll[1]<0)l.scroll[1]=float(-top);
+        if(bottom+l.scroll[1]>l.rect[3]-4)l.scroll[1]=float(l.rect[3]-4-bottom);
+        if(input.pick)out.row=r.cursor;return out;
+    }
     if(r.cursor<0) {
         if(input.left!=input.right)out.hand=input.right?1:0;
         else if(input.down)r.cursor=0;
@@ -262,7 +280,50 @@ bool stepBattleTargetSelection(BattleControls& c,BattleSceneWork& scene,BattleSt
     if(ids.size()!=c.rows[index].values.size()) {
         targetCursor(c,scene,b,v.i32(0x7c54),partySlots,models,label,cancel);v.put32(0x7c68,1);return false;
     }
-    if(input.cancel) {if(!sound) throw Unsupported("Target cancellation sound service");sound(1);v.put8(0x7c4c,0);return false;}
+    const bool backButton=input.list==8&&input.row==10&&input.pick;
+    if(input.cancel||backButton) {if(!sound) throw Unsupported("Target cancellation sound service");sound(1);v.put8(0x7c4c,0);return false;}
+    auto& r=c.rows[unsigned(index)];auto& l=*scene.subLists[unsigned(index)];
+    const auto highlight=[&](int row) {
+        r.cursor=row;for(unsigned i=0;i<l.buttons.size();++i)l.buttons[i]->selected=int(i)==row;
+        const int top=row*r.itemHeight,bottom=top+r.itemHeight;
+        if(top+l.scroll[1]<0)l.scroll[1]=float(-top);
+        if(bottom+l.scroll[1]>l.rect[3]-4)l.scroll[1]=float(l.rect[3]-4-bottom);
+    };
+    const auto rowOf=[&](int id){const auto it=std::find(r.values.begin(),r.values.end(),id);return it==r.values.end()?-1:int(it-r.values.begin());};
+    if(input.list==8 && input.pick) {
+        // Widget events of SelectTargetExec (battle_menu.md §3.3); only buttons this cursor built.
+        const int id=input.row-8;const auto& buttons=c.targetButtons[unsigned(index)];
+        if(std::none_of(buttons.begin(),buttons.end(),[&](const auto& b){return b&&b->id==id;}))return false;
+        if(id==-5||id==-3){targetCursor(c,scene,b,id==-5?4:0,partySlots,models,label,cancel);v.put32(0x7c68,1);return false;}
+        if(id==-4||id==-2) {
+            // ChangeTargetOne_or_All: an "All" row returns to the remembered single row, a single row to the first "All".
+            if(r.values.empty())return false;
+            const int current=std::clamp(r.cursor,0,int(r.values.size())-1);
+            if(r.values[std::size_t(current)]<0)highlight(r.remembered>=0&&r.remembered<int(r.values.size())?r.remembered:0);
+            else{const auto all=std::find_if(r.values.begin(),r.values.end(),[](int v){return v<0;});
+                if(all==r.values.end())return false;r.remembered=current;highlight(int(all-r.values.begin()));}
+            if(sound)sound(1);return false;
+        }
+        return false;
+    }
+    if(input.list==7 && input.row>=0 && input.row<13) {
+        // A sprite (§3.5): an "All" row that covers it confirms on the lift with the sprite as cursor actor;
+        // a sprite that is a row highlights on the press and confirms on the lift; a sprite of the
+        // other side switches the list when the class allows a single target there.
+        const int slot=input.row;const auto actor=b.actor(unsigned(slot));const bool party=actor.i32(0x14)==0;
+        const int current=r.cursor>=0&&r.cursor<int(r.values.size())?r.values[std::size_t(r.cursor)]:0;
+        if(current==-6||(current==-4&&!party)||(current==-2&&party)) {
+            if(!input.pick)return false;
+            setTarget(b,current);v.put64(0x7c60,battleActorHandle(unsigned(slot)));resetResult(*scene.subWidgets[unsigned(index)]);return true;
+        }
+        if(const int row=rowOf(slot);row>=0){highlight(row);if(!input.pick)return false;setTarget(b,slot);resetResult(*scene.subWidgets[unsigned(index)]);return true;}
+        const int mode=v.i32(0x7c54);const auto flags=v.u32(0x7c50);
+        if(input.pick && ((party&&(mode==4||mode==5)&&(flags&1U))||(!party&&mode<2&&(flags&4U)))) {
+            targetCursor(c,scene,b,party?0:4,partySlots,models,label,cancel);v.put32(0x7c68,1);
+            if(const int row=rowOf(slot);row>=0){highlight(row);setTarget(b,slot);resetResult(*scene.subWidgets[unsigned(index)]);return true;}
+        }
+        return false;
+    }
     if(input.left!=input.right) {
         const int mode=v.i32(0x7c54);const auto flags=v.u32(0x7c50);
         if((mode<2 && (flags&12U)) || ((mode==4 || mode==5) && (flags&3U))) {

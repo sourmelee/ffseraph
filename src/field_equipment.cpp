@@ -47,13 +47,13 @@ void setFieldEquipmentStats(BattleImageView menu,ConstBattleImageView m){const a
 void previewFieldEquipment(BattleImageView menu,BattlePersistentState& g,int id,int part,int item,const std::function<void(int)>& refresh){
     if(part<0||part>=5||!refresh)throw Unsupported("Equipment comparison requires original slot and refresh owners");
     auto m=g.members.at(id).view();const int otherPart=part==0?1:0;int other=0;
-    if(part<2&&both(m,g.items.at(item).view())){other=m.i16(0x4e+2*otherPart);if(other)m.put16(0x4e+2*otherPart,0);}
-    const int old=m.i16(0x4e+2*part);m.put16(0x4e+2*part,item);refresh(id);setFieldEquipmentStats(menu,g.members.at(id).view());m.put16(0x4e+2*part,old);if(other)m.put16(0x4e+2*otherPart,other);refresh(id);
+    if(part<2&&both(m,g.items.at(item).view())){other=m.i16(0x4e +2*otherPart);if(other)m.put16(0x4e +2*otherPart,0);}
+    const int old=m.i16(0x4e +2*part);m.put16(0x4e +2*part,item);refresh(id);setFieldEquipmentStats(menu,g.members.at(id).view());m.put16(0x4e +2*part,old);if(other)m.put16(0x4e +2*otherPart,other);refresh(id);
     // Native preview restores the slots, while the first HP/MP clamp persists.
 }
 EquipmentResult removeFieldEquipment(FieldItemInventory& bag,BattlePersistentState& g,MemberStatusImage& member,int part){
-    if(part<0||part>=5)return {};auto m=member.view();const int old=m.i16(0x4e+2*part);if(!old)return {};
-    if(addEquipmentInventoryItem(bag,g,old,1))return {false,true};m.put16(0x4e+2*part,0);return {true,false};
+    if(part<0||part>=5)return {};auto m=member.view();const int old=m.i16(0x4e +2*part);if(!old)return {};
+    if(addEquipmentInventoryItem(bag,g,old,1))return {false,true};m.put16(0x4e +2*part,0);return {true,false};
 }
 void stepFieldEquipment(BattleImageView v,FieldEquipmentList& list,FieldItemServices& s,const BattleMemberTables& tables,unsigned key,unsigned repeat,std::string& notice){
     auto sound=[&](int id){if(s.sound)s.sound(id,false);};

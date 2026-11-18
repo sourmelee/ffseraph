@@ -223,8 +223,14 @@ FieldMenuPresentation FieldShop::presentation(const FieldMoney& money,const Fiel
         text(std::to_string(total)+" "+currency,425,325,199,4);
         text(spells?"Enter confirm   Esc cancel":"Left/Right +/-1   Up/Down +/-10   Enter confirm   Esc cancel",16,351,608);
     } else {
-        text(notice.empty()?(selling()?"Choose an item to sell.":"Choose an offer."):notice,16,325,608);
-        text("Arrows select   Enter choose   Tab Buy / Sell   Esc leave",16,351,608);
+        // The highlighted offer's description (system_message.msd, up to two lines) when there is no notice.
+        const int id=cursor>=0&&cursor<int(rows.size())?rows[std::size_t(cursor)]:-1;
+        const std::string description=notice.empty()&&id>=0&&std::size_t(id)<names.size()&&names[std::size_t(id)].size()>1?names[std::size_t(id)][1]:"";
+        if(!description.empty())out.text.push_back({description,16,322,608,56,0,0xffffffffU});
+        else{
+            text(notice.empty()?(selling()?"Choose an item to sell.":"Choose an offer."):notice,16,325,608);
+            text("Arrows select   Enter choose   Tab Buy / Sell   Esc leave",16,351,608);
+        }
     }
     return out;
 }

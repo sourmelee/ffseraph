@@ -25,9 +25,17 @@ StoryMessages storyMessages(const Bytes& b,int language) {
     }
     out.consumed=at;return out; // Original count governs parsing; trailing bytes are not extra records.
 }
-std::vector<std::string> sentenceLines(const std::string& text,int width,const SentenceMeasure& measure) {
-    for(const unsigned char c:text) if((c<32 && c!='\n') || c>=127 || c=='<')
-        throw Unsupported("Sentence needs unimplemented tag or non-ASCII font layout");
+std::vector<std::string> sentenceLines(const std::string& text,int width,const SentenceMeasure& measure,bool retainAsciiBoundary) {
+    for(std::size_t i=0;i<text.size();) {
+        const unsigned char c=text[i];
+        if((c<32 && c!='\n') || c==127 || c=='<' || (c>127 && retainAsciiBoundary))
+            throw Unsupported(sentenceAsciiLegacyBoundary);
+        // GetUTF8Size: 0xC2..0xDF two bytes, 0xE0..0xEF three, 0xF0..0xF4 four (Unicode range).
+        const std::size_t n=c<0x80?1:c>=0xc2&&c<=0xdf?2:c>=0xe0&&c<=0xef?3:c>=0xf0&&c<=0xf4?4:0;
+        if(!n||i+n>text.size())throw Unsupported("Sentence holds malformed UTF-8");
+        for(std::size_t k=1;k<n;++k)if((static_cast<unsigned char>(text[i+k])&0xc0)!=0x80)throw Unsupported("Sentence holds malformed UTF-8");
+        i+=n;
+    }
     std::vector<std::string> lines;std::size_t start=0,cursor=0;
     auto emit=[&](std::size_t end) {
         if(end-start>=1024) throw Unsupported("Sentence line exceeds original 1024-byte buffer");

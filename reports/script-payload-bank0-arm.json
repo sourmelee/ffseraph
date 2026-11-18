@@ -1,0 +1,34 @@
+{
+  "payloads": [
+    16,
+    20,
+    22,
+    34,
+    35,
+    39,
+    44,
+    72,
+    342,
+    386,
+    388,
+    410,
+    426,
+    436,
+    474
+  ],
+  "profiles": 630,
+  "null_hits": 0,
+  "observed_stubs": {
+    "_ZN9GameClass10GetMgcDataEi": 1467,
+    "_Z7GetRandv": 507
+  },
+  "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "exporter_sha256": "2634f1b550741266714e1d39c43f3d94b5784d15fc73133ccce9e4c259156470",
+  "fixture_sha256": "b1bb5538c6f463ce70b1b6cd3b7ba7c548c11f57f7114e70c7e6d01f3467bd91",
+  "scope": "BattleClass::SetActionMagicAttack on synthetic original-layout actors with the retail magic record of every ATK_CAST payload used by bank-0 monster AI and formation scripts: whole battle image, RNG draws and ordered animation requests.",
+  "seams": [
+    "One or two chosen targets; hit, miss, sure hit, immunity, existing status, KO, Float, Reflect, boss, undead and petrified targets.",
+    "Effects, messages and the surrounding script are outside this routine."
+  ]
+}

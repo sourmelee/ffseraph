@@ -201,6 +201,40 @@ the selected actor's script words `+0x270 + 4k`, k < 16 (the next field,
 `+0x2b0`, is the command count); HIGH for the mapping (FFOracle value-bank
 table), the k < 16 bound is this engine's own guard.
 
+## Bank-0 ATK_CAST (0.1.246)
+
+Monster AI and formation scripts (bank 0) cast through the same
+`applyBattleScriptMagicAttack` resolver as bank-1 action scripts
+(`BattleScriptVisualServices::sceneCast`). The decoder is unchanged: nine
+bytes, nothing when the selected slot is not an actor or the magic id is not
+positive, no MP payment. Retail has 73 bank-0 sites over 15 payload records
+(16, 20, 22, 34, 35, 39, 44, 72, 342, 386, 388, 410, 426, 436, 474).
+`tests/fixtures/script_payload_bank0_arm.txt` holds 630 original
+`SetActionMagicAttack` runs over those records and all match (HIGH;
+`tools/export_script_payload_arm.py --bank0`). The other ATTACK
+sub-operations stay explicit in bank 0 unless their own service is bound.
+A replay archived at the old "Opcode 110" stop keeps that stop
+(`battleScriptSceneCastLegacyBoundary`).
+
+## JOIN_PARTY (0.1.247)
+
+Opcode `0x3D`, two bytes: character id. `joinBattleScriptParty` follows
+`BattleScriptExec` case 0x3d (libjniproxy_c.c 69669) and FFOracle
+`bsc_exec._join_party`. Nothing happens when a present actor below the active
+party count already has the id, or when no such actor slot is absent.
+Otherwise, for the first absent slot: `FieldClass::SetPartyMember(actor +4,
+id)`, `SetBtlPlayerParam`, `BC+0x7dfc += 1`, `ResetChrAction`, `+0x638 = 0`,
+`SetChrWaitAnim`, `SetChrStatusNoDisp`, `SetPlayerBasePos`, the object's
+reference point at the base position with its drawn position at base x + 272,
+`MoveBasePos(actor, 12, true)` and `InitATBWait`. `SetBtlPlayerParam` is the
+InitBtl member sequence for one slot and reads the joining character's own
+persistent member record. The decoder's roster gains the newcomer in the same
+step, so the following `SELECT party_chara` finds it. Bound for bank 0 only
+(retail users: monster scripts 80, 220, 577). Decompile and FFOracle model
+agree (HIGH for the call order); no original ARM image was compared for this
+case in FFSeraph, and battle edition 0 is assumed for the base position as in
+InitBtl (MEDIUM).
+
 ## SHOW / HIDE and EVENT_START (0.1.212)
 
 `0xdc` / `0xdd` (one selector byte) set or clear the scene object's draw byte

@@ -225,6 +225,8 @@ std::int32_t fieldReference(const FieldBanks& state,int target,int parameter,int
             if(!state.sceneEffectReference) throw Unsupported("Scene-effect reference requires live scene owners");
             return state.sceneEffectReference(); // Original ignores parameter for this leaf.
         }
+        if(type==4 && index==5 && state.scriptButtonReference) return state.scriptButtonReference(); // Parameter is ignored.
+        if(type==4 && index==3 && state.saveSceneResultReference) return state.saveSceneResultReference();
         throw Unsupported(fieldHeldKeyReferenceBoundary);
     case 14:
         if(unsigned(type)>=7)return 0;
@@ -405,6 +407,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         break;
     }
     case 0x76:b.require(0,4);return request({b.u8(2),b.u8(3),int(b.u8(1)!=0)});
+    case 0x51:return request({}); // Save scene (FFOracle modes.py: mode 0x30005 = StartSaveScene(0)).
     case 0x61:b.require(0,3);return request({b.u8(1),b.u8(2)}); // SetConnect(type = byte 2, scenario = byte 1).
     case 0x71:b.require(0,4);return request({b.u8(1),b.u8(2),b.u8(3)}); // Party side / item bag (FFOracle events.md, op 0x71).
     case 0x17: { // SetPartyLineup: 5 x (chara s8, value u8) (FFOracle events.md, op 0x17; c:139860).
@@ -495,6 +498,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     case 0x34:b.require(0,5);return request({b.u8(1),b.u8(2),b.sbe16(3)});
     case 0x37:return request({});
     case 0x67:b.require(0,5);return request({signedWord(b.be32(1))});
+    case 0x6e:b.require(0,5);return request({signedWord(b.be32(1))}); // SetFogColor: FC+0xf9d0.
     case 0x26:b.require(0,2);return request({b.u8(1)});
     case 0x25: {
         const auto command=fieldEffectCommand(b);
@@ -592,6 +596,8 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         return request({b.u8(1),std::int32_t(b.be32(2)),std::int32_t(b.be32(6)),b.u8(10)!=0,b.u8(11)!=0,b.sbe16(12)!=0,
             std::int32_t(b.be32(14)),std::int32_t(b.be32(18))});
     case 0xa1:b.require(0,2);return request({b.u8(1)});
+    // AddScriptButton [id, bank, msg s16, x, y, w, h s16, select, follow] (FFOracle events.md, ARM).
+    case 0xa0:b.require(0,15);return request({b.u8(1),b.u8(2),b.sbe16(3),b.sbe16(5),b.sbe16(7),b.sbe16(9),b.sbe16(11),b.u8(13)!=0,b.u8(14)!=0});
     case 0x41: {
         b.require(0,12);std::vector<std::int32_t> args;
         for(unsigned i=0;i<5;++i) args.push_back(indirect(b.sbe16(2+i*2),(b.u8(1)&(1U<<i))!=0));
@@ -861,6 +867,11 @@ void FieldMachine::applyHelpService(FieldHelpInput& input,const FieldHelpCatalog
     const auto& args=service_->arguments;input.set(args.at(0),args.at(1),args.at(2)!=0,catalog);
     menuWait_=true;mode.next=0x30004;mode.nextParameter=0;++stack_.back().block;service_.reset();
 }
+void FieldMachine::applySaveSceneService(FieldEventMode& mode) {
+    if(!service_ || service_->opcode!=0x51) throw std::runtime_error("No save-scene request to service");
+    // MoveScript: wait kind 0x14 and next mode 0x30005; the pause mode calls GameClass::StartSaveScene(0).
+    menuWait_=true;mode.next=0x30005;mode.nextParameter=0;++stack_.back().block;service_.reset();
+}
 void FieldMachine::applyPartyLineupService(FieldPartyTable& party,const std::function<void()>& afterMutation) {
     if(!service_ || service_->opcode!=0x17) throw std::runtime_error("No party lineup request to service");
     std::array<std::int32_t,10> pairs{};const auto& a=service_->arguments;for(unsigned i=0;i<10;++i)pairs[i]=a.at(i);
@@ -1094,6 +1105,12 @@ void FieldMachine::applyMapChangeService(FieldMapChange& change,FieldEventMode& 
     ++stack_.back().block;service_.reset();
 }
 bool FieldSceneServices::apply(const FieldService& request) {
+    if(request.opcode==0x6e) {
+        // MoveScript stores the word as it is; Set3DFog reads bytes 2 / 1 / 0 as red / green / blue.
+        if(!view.selectionWork)return false;
+        (*view.selectionWork)[0]=std::uint32_t(request.arguments.at(0));
+        return true;
+    }
     if(request.opcode==0x73) {
         if(!progression)return false;
         const auto& args=request.arguments;
@@ -1173,9 +1190,18 @@ bool FieldSceneServices::apply(const FieldService& request) {
     }
     if(request.opcode==0xa1) {
         if(!scriptButtons) return false;
-        // RemoveScriptButton returns without changes when no allocated slot has this ID.
-        // Removing an existing MenuItem requires its widget and input lifecycle.
-        return std::none_of(scriptButtons->begin(),scriptButtons->end(),[&](const std::optional<int>& id){return id && *id==request.arguments.at(0);});
+        // RemoveScriptButton: the slot holding this id is emptied (id -1, flags clear); none: no change.
+        for(auto& b:*scriptButtons)if(b&&b->id==request.arguments.at(0)){b.reset();break;}
+        return true;
+    }
+    if(request.opcode==0xa0) {
+        if(!scriptButtons) return false;
+        const auto& a=request.arguments;auto& slots=*scriptButtons;
+        // An id in use is relabelled and moved; a new one takes the first free slot (none: nothing).
+        auto it=std::find_if(slots.begin(),slots.end(),[&](const auto& b){return b&&b->id==a.at(0);});
+        if(it==slots.end())it=std::find_if(slots.begin(),slots.end(),[](const auto& b){return !b;});
+        if(it!=slots.end())*it=FieldScriptButton{a.at(0),a.at(1),a.at(2),a.at(3),a.at(4),a.at(5),a.at(6),a.at(7)!=0,a.at(8)!=0};
+        return true;
     }
     if(request.opcode==0x74) {
         static constexpr std::array<int,4> times{15,15,30,15},flags{8,15,15,15};
@@ -1338,6 +1364,10 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;
                 }
+                if(vm.service()->opcode==0x51 && services.saveSceneOwned && services.eventMode) {
+                    vm.applySaveSceneService(*services.eventMode);
+                    return {FieldOutcome::waiting,{}};
+                }
                 if(vm.service()->opcode==0x76 && !services.helpCatalog.columns.empty() && services.eventMode) {
                     vm.applyHelpService(services.helpInput,services.helpCatalog,*services.eventMode);
                     return {FieldOutcome::waiting,{}};
@@ -1478,8 +1508,11 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                 }
                 if(vm.service()->opcode==0x27 && palette) {
                     const auto& a=vm.service()->arguments;
-                    if(services.effects && !services.effects->textureReferences.empty() && a.at(6)==0 && (a.at(7)&4))
-                        throw Unsupported("Effect palette changes require texture-manager palette bindings");
+                    // Mask bit 2 selects texture-manager slots with more than one reference, which
+                    // includes field effect textures; they are tracked when acquireTexture owns them.
+                    if(services.effects && !services.effects->textureReferences.empty() && a.at(6)==0 && (a.at(7)&4) &&
+                       (!services.effects->acquireTexture||services.effects->retainLegacyEffectPaletteBoundary))
+                        throw Unsupported(fieldEffectPaletteLegacyBoundary);
                     vm.applyPaletteService(*palette);
                     if(vm.waiting()) {requestWaitMode();anyWait=true;permitSync=parallel && permitSync;stopped=true;break;}
                     continue;

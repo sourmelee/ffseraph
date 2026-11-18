@@ -22,6 +22,13 @@ std::string fieldItemUnavailable(const BattlePersistentState&,int);
 // with use bit 4. Returns true when the menu must close (FFOracle field_use.md 3.3).
 bool fieldUseEventItem(FieldItemServices&,int item);
 void fieldItemListCount(BattleImageView,const FieldItemInventory&);
+// GameClass::SortItem over the bag in use (FFOracle field_use.md 6, ARM): stocked items of
+// type < 0x19 ordered by group (consumables / weapons / armour, rotated by sortMode), weapon
+// class, type, CalcSortValue and id; other stocked types lose their count.
+void fieldSortItems(FieldItemInventory&,const BattlePersistentState&);
+// The Item screen's Sort: cursor, target and scroll reset, SortItem, the row count, and the
+// shown order (+0x2cc) = sortMode, which then cycles.
+void fieldSortItemScreen(BattleImageView,FieldItemInventory&,const BattlePersistentState&);
 bool fieldMagicEffect(BattleImageView,FieldItemServices&,int spell,bool fromMenu);
 bool fieldItemEffect(BattleImageView,FieldItemServices&,int item,int target);
 }

@@ -20,7 +20,7 @@ void replay(const std::string& line,const Bytes& constants,const Bytes& types){
  int seq,triggerCount;float phase,rate;row>>seq>>phase>>rate>>triggerCount;std::vector<FieldTrigger> triggers;
  for(int i=0;i<triggerCount;i++){FieldTrigger t;row>>t.type>>t.parameter;triggers.push_back(t);}unsigned draws;row>>draws;check(bool(row),"Truncated original jump profile");std::string extra;check(!(row>>extra),"Unexpected fixture suffix");
  auto c=constants;c.data[0x5a]=std::uint8_t(height);World w(c,types);const auto slot=unsigned(input[A::slot]);w.actors.at(slot)=input;w.actors.commands(slot)=queue;w.clocks[slot]={2,7.25f,1.5f,enabled!=0};const auto other=w.actors.slots();std::vector<FieldTrigger> actual;
- if(mode==0){fieldActorJumpCommand(w.actors.at(slot),w.clocks[slot],command,fieldJumpDestination(input,queue,input[A::commandIndex],w.map,w.chips,c),c,types);for(int i=0;i<ticks;i++)fieldActorMotor(w.actors.at(slot),w.clocks[slot],w.map,w.chips,types);}
+ if(mode==0){fieldActorJumpCommand(w.actors.at(slot),w.clocks[slot],command,fieldJumpDestination(input,queue,input[A::commandIndex],w.map,w.chips,c,FieldCell{w.actors.at(0)[A::layer],w.actors.at(0)[A::x],w.actors.at(0)[A::y]}),c,types);for(int i=0;i<ticks;i++)fieldActorMotor(w.actors.at(slot),w.clocks[slot],w.map,w.chips,types);}
  else {check(w.commands.start(6,5,frequency,unsigned(flags),{queue.begin(),queue.begin()+count}),"Original target must be found");for(int i=0;i<ticks;i++)if(const auto t=w.commands.tick(slot))actual.push_back(*t);}
  if(w.actors.at(slot).words!=expected.words){std::cerr<<"Original case="<<id<<" mode="<<mode<<'\n';for(unsigned i=0;i<50;i++)if(w.actors.at(slot).words[i]!=expected.words[i])std::cerr<<" word="<<i<<" actual="<<w.actors.at(slot).words[i]<<" expected="<<expected.words[i]<<'\n';throw std::runtime_error("Complete native actor differs");}
  check(w.actors.commands(slot)==queue,"Original queue storage differs");check(w.clocks[slot].sequence==seq&&w.clocks[slot].phase==phase&&w.clocks[slot].rate==rate&&w.clocks[slot].enabled==(enabled!=0),"Original controller scalar state differs");check(w.draws==draws,"Original post-completion RNG count differs");check(actual.size()==triggers.size(),"Original completion-trigger count differs");for(unsigned i=0;i<actual.size();i++)check(actual[i].type==triggers[i].type&&actual[i].parameter==triggers[i].parameter,"Original ordered completion trigger differs");
@@ -28,7 +28,7 @@ void replay(const std::string& line,const Bytes& constants,const Bytes& types){
 }
 void guards(const Bytes& c,const Bytes& types){
  World w(c,types);auto& a=w.actors.at(7);a=initialFieldActor(c,7);a[A::id]=8;a[A::flags]=0x4c03;a[A::x]=a[A::y]=4;a[A::pixelX]=a[A::pixelY]=144;a[A::state]=2;a[A::speed]=a[A::normalSpeed]=a[A::baseSpeed]=2;a[A::baseFrequency]=4;
- for(int value:{4,0x14,0x19,0x1a,0x1b,0x1c,0x1d}){const auto before=a.words;const auto queue=w.actors.commands(7);bool refused=false;try{w.commands.start(8,5,4,3,{0x30,value,0x31});}catch(const Unsupported&){refused=true;}check(refused&&a.words==before&&w.actors.commands(7)==queue,"Diagonal/turn/random/relative provider must retain its boundary before committing owners");}
+ for(int value:{0x1a,0x1b}){const auto before=a.words;const auto queue=w.actors.commands(7);bool refused=false;try{w.commands.start(8,5,4,3,{0x30,value,0x31});}catch(const Unsupported&){refused=true;}check(refused&&a.words==before&&w.actors.commands(7)==queue,"Random-turn lookahead must retain its boundary before committing owners");}
  w.commands.retainLegacyJumpBoundary=true;
  const std::array<std::vector<std::int32_t>,2> legacyQueues{{{0x30,0x30},{0x32,0xd,0xd,0x33}}};
  for(const auto& q:legacyQueues){
@@ -50,8 +50,10 @@ void fixture(const char* path,const char* schema,unsigned expected,bool checkGua
 }
 }
 int main(int argc,char** argv){try{
- check(argc==2||argc==3,"Expected original queued-jump fixtures");
+ check(argc>=2&&argc<=5,"Expected original queued-jump fixtures");
  fixture(argv[1],"SERAPH_QUEUED_JUMPS_ARM_V1",512,true);
- if(argc==3)fixture(argv[2],"SERAPH_ALTITUDE_JUMPS_ARM_V1",48,false);
- std::cout<<(argc==3?560:512)<<" complete original jump profiles, owner release, RNG and triggers match\n";return 0;
+ if(argc>=4)fixture(argv[3],"SERAPH_ALTITUDE_JUMPS_ARM_V1",48,false); // In-jump diagonal walk rows 4..7.
+ if(argc==5)fixture(argv[4],"SERAPH_ALTITUDE_JUMPS_ARM_V1",48,false); // In-jump turns, toward / away, relative walks.
+ if(argc>=3)fixture(argv[2],"SERAPH_ALTITUDE_JUMPS_ARM_V1",48,false);
+ std::cout<<512+48*(argc-2)<<" complete original jump profiles, owner release, RNG and triggers match\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

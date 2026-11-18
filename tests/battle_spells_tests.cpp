@@ -208,8 +208,60 @@ void scriptedMagicPayload(){
         "The scripted parent reaches damage apply after a child clears its source mode");
 }
 }
+// SetAtkTargetBuf mode 0 from a monster (mask bit 0 clear): no usable chosen party member falls
+// back to SetRandomTarget on the party side (FFOracle auto.set_atk_target_buf).
+void randomTargetFallback(){
+    const auto arrange=[](BattleState& b,BattlePersistentState& g,std::uint64_t chosen,unsigned magicStatus=0){
+        for(unsigned k=0;k<13;++k)b.actor(k).put32(4,k);
+        for(unsigned k:{0U,1U,2U}){auto t=b.actor(k);t.put8(0,1);t.put32(0x10,k);t.put32(0x14,0);t.put32(0xa0,k==1?1U:0U);g.members[int(k)];}
+        auto a=b.actor(5);a.put8(0,1);a.put32(0x14,1);a.put32(0x46c,1);a.put32(0x41c,0);a.put32(0x434,0);a.put64(0x448,chosen);
+        auto m=g.magic[1].view();m.put8(0x3e,magicStatus);m.put16(0x40,magicStatus==2?0xc0:0);
+        auto v=b.view();v.put32(0x7e9c,2);v.put64(0x7ea0,battleActorHandle(7));v.put64(0x7f80,battleActorHandle(8));v.put64(0x7f74,3);
+        g.random.inject({1,4,9,2,7});
+    };
+    const BattleActionServices actions;
+    for(const bool fallen:{false,true}){
+        BattleState b;BattlePersistentState g;arrange(b,g,fallen?battleActorHandle(1):0);
+        if(fallen)b.actor(1).put32(0xb4,0x80);
+        auto expected=b;auto expectedGame=g;
+        check(setBattleRandomTarget(expected,expectedGame,5,0,0),"Reference random party draw");
+        const auto winner=expected.view().u64(0x7ea0);
+        setBattleSpellTargets(b,g,5,5,actions,{});
+        const auto v=b.view();
+        check(v.u32(0x7f08)==1&&v.u64(0x7f10)==winner&&g.random.used()==expectedGame.random.used()&&g.random.used()>0,
+            "Monster spell without a usable chosen target draws the original random party member");
+        check(!v.u32(0x7e9c)&&!v.u64(0x7f80)&&!v.u64(0x7f74)&&v.u32(0x7e98)==0,"Fallback leaves the resolved, alternate and Cover owners cleared");
+        check(!fallen||winner!=battleActorHandle(1),"A fallen chosen member is not drawn without the KO mask bit");
+    }
+    {   // A usable chosen member is kept and draws nothing.
+        BattleState b;BattlePersistentState g;arrange(b,g,battleActorHandle(2));
+        setBattleSpellTargets(b,g,5,5,actions,{});
+        check(b.view().u32(0x7f08)==1&&b.view().u64(0x7f10)==battleActorHandle(2)&&!g.random.used(),"A usable chosen target needs no fallback");
+    }
+    {   // Status-removal spells carry their Stone / KO bits into the mask and the draw.
+        BattleState b;BattlePersistentState g;arrange(b,g,0,2);for(unsigned k:{0U,2U})b.actor(k).put8(0,0);b.actor(1).put32(0xb4,0x80);
+        setBattleSpellTargets(b,g,5,5,actions,{});
+        check(b.view().u32(0x7f08)==1&&b.view().u64(0x7f10)==battleActorHandle(1)&&b.view().u32(0x7e98)==6,"The removal mask admits the fallen member");
+    }
+    {   // Nobody eligible: an empty list, as SetRandomTarget returns none.
+        BattleState b;BattlePersistentState g;arrange(b,g,0);for(unsigned k:{0U,1U,2U})b.actor(k).put32(0xb4,0x80);
+        setBattleSpellTargets(b,g,5,5,actions,{});
+        check(!b.view().u32(0x7f08)&&!b.view().u32(0x7e9c),"No candidate leaves the action list empty");
+    }
+    {   // A party caster's own-side spell has mask bit 0: no fallback and no draw.
+        BattleState b;BattlePersistentState g;arrange(b,g,0);auto a=b.actor(0);a.put32(0x46c,1);a.put32(0x41c,0);a.put32(0x434,0);a.put64(0x448,0);
+        setBattleSpellTargets(b,g,5,0,actions,{});
+        check(!b.view().u32(0x7f08)&&b.view().u32(0x7e98)==1&&!g.random.used(),"Own-side casts never fall back to a random target");
+    }
+    {   // Archived stop.
+        BattleState b;BattlePersistentState g;arrange(b,g,0);BattleSpellServices retained;retained.retainRandomFallback=true;bool stopped=false;
+        try{setBattleSpellTargets(b,g,5,5,actions,retained);}catch(const Unsupported& e){stopped=std::string(e.what())=="Spell requires original random target fallback";}
+        check(stopped&&!g.random.used(),"Archived random-fallback boundary is retained on request");
+        check(std::string("BattleScene retained Spell requires original random target fallback: formation 154 from Map 2603").rfind(battleSpellRandomFallbackLegacyPrefix,0)==0,"Archived stop prefix");
+    }
+}
 int main(int argc,char** argv){try{
-    check(argc==2,"Expected original ARM fixture");std::ifstream in(argv[1]);std::string line;std::getline(in,line);check(line=="SERAPH_BATTLE_SPELLS_ARM_V1","Fixture version");unsigned cases=0;
+    check(argc==2,"Expected original ARM fixture");randomTargetFallback();std::ifstream in(argv[1]);std::string line;std::getline(in,line);check(line=="SERAPH_BATTLE_SPELLS_ARM_V1","Fixture version");unsigned cases=0;
     while(std::getline(in,line)){std::istringstream row(line);char tag;row>>tag;std::vector<std::int64_t> x;std::int64_t n;while(row>>n)x.push_back(n);
         BattleState b;BattlePersistentState g;auto a=b.actor(0),t=b.actor(5),v=b.view();auto m=g.magic[1].view(),p=g.members[0].view();a.put8(0,1);a.put64(8,1);a.put32(0xa8,100);a.put32(0x150,100);t.put32(0x150,100);t.put32(0x14c,32);a.put32(0x46c,1);a.put32(0x468,1);t.put8(0,1);t.put32(4,5);
         const auto set=[&](BattleImageView view,unsigned at,std::int64_t value){view.put32(at,value);};
