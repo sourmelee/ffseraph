@@ -12,7 +12,9 @@ follows `c2d4442`. The separate FFOracle integration is being validated.
 | Formation 113 / Asmodai | HIGH: resumed the copied Map 1327 entry save, won the battle, and rendered 136 Cursed Miasma frames and 4,277 post-battle field frames (`field_render_recovery_final.log`). The user's original #670 stopped battle snapshot has not been independently replayed. |
 | Chapter-ending save, Map 1401 | HIGH for FFSeraph: a copied continuation wrote `chapter-end-249.ffsave`, reloaded it from disk, and both paths reached story bank 4, Map 0 with matching persistent party, member, inventory, money, flag and variable state (`chapter-save.log`). Exact Android retail reload behavior is unverified. |
 | Story bank 4, Map 1 | HIGH: the reloaded chapter save proceeded through Maps 101, 100, 103, 201, 208 and 102 to the world map; `world-map-reloaded.ffsave` records frame 769207, (74,49). |
-| Story bank 4, Map 300 | HIGH: walking from that reloaded world-map checkpoint entered Map 300; `map300-reloaded.ffsave` records frame 769275, (44,8). The mandatory route beyond this point remains to be played. |
+| Story bank 4, Map 300 | HIGH: walking from the reloaded world-map checkpoint entered Capo; `map300-reloaded.ffsave` records frame 769275, (44,8). Talking to the nearby rift character leads to Map 900 / story 2; its necessity is unverified and it was not used for the continuation. |
+| Capo pirate encounter | HIGH for FFSeraph: from a copied Map 302 pub checkpoint, normal dialogue and battle inputs defeated the pirates; 68 battle frames were rendered, the pirate events no longer appeared on reload, and `pirates-cleared.ffsave` records frame 772695. |
+| Capo harbor and ship | HIGH for FFSeraph: the post-battle route returned to Map 300, played the harbor scene, entered Map 400, and sailed through Map 1 back to Map 400. `map-400-talk.ffsave` records frame 775166, (17,23); the pre-boarding harbor image `harbor.png` was inspected. Further ship progression is not yet verified. |
 
 These named evidence files are under
 `C:\Users\sourm\.copilot\session-state\5af28303-7092-429c-a0c1-d3594332f7b7\files\release-249-campaign`,
@@ -30,8 +32,9 @@ build initially lacked frozen oracle inputs, and its zoom generator writes to
 allowed the zoom test to pass. That pre-existing build-directory mismatch is
 not fixed in source.
 
-**Next:** continue legitimately from `map300-reloaded.ffsave`. Do not assume the Map 300 → 400 →
-1 → 201 static hypothesis is a played route, or generalize the Map 1401 save
+**Next:** continue legitimately from the copied ship checkpoint, checking that
+the native reload preserved the intended continuation. Do not assume the
+remaining route to Map 201 is played, or generalize the Map 1401 save
 exception to other scripted save sites. Preserve original user saves and the
 unrelated modified `reports/battle-death-source-manifest.json`.
 
