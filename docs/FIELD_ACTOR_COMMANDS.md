@@ -109,6 +109,10 @@ MoveScript0x1f/CalcCharaAnimeSpeed evidence covers unsigned bytes,0xff, clamp or
 player-global mutation and unrelated-word preservation.128 native ARM records
 and64 stationary elevated motor records use no stubs and clean NULL guards.
 The latter permits hidden actor6's stationary z64 without dropping its actor tick.
+Special walking-speed indices128-255 read
+`field_constant.dat[0x11e + (speed & 0x0f)]`; native zero values remain valid.
+Sentinel-1/-2 durations continue to require the live cached player duration and
+do not gain a constant fallback.
 
 Live actor/view tail integration remains partial and throws on unsupported
 state paths, elevated movement, far/BG behavior or player input. Read the

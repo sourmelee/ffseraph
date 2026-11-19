@@ -60,8 +60,12 @@ void synthetic() {
     check(fieldWalkPosition(6,10,0,1,6)==std::array<int,2>{208,331} && fieldWalkPosition(6,10,0,5,6)==std::array<int,2>{208,310} && fieldWalkPosition(6,10,0,6,6)==std::array<int,2>{208,304},"upward walk uses signed truncation and exact sixth-tick center");
     check(fieldWalkPosition(6,10,1,1,6)==std::array<int,2>{208,341} && fieldWalkPosition(6,10,2,6,6)==std::array<int,2>{176,336} && fieldWalkPosition(6,10,3,6,6)==std::array<int,2>{240,336},"down/left/right end at neighboring cell centers");
     rejects([&]{fieldWalkPosition(6,10,0,7,6);},"walking cannot overrun completed step");
-    Bytes constants;constants.data.resize(160);constants.data[0x34]=8;constants.data[0x3a]=6;constants.data[0x3e]=6;
+    Bytes constants;constants.data.resize(0x130);constants.data[0x34]=8;constants.data[0x3a]=6;constants.data[0x3e]=6;
     check(fieldWalkDuration(constants,3)==6 && fieldWalkDuration(constants,20)==6,"normal speed clamps to original table range");
+    constants.data[0x11e+(129&15)]=15;
+    check(fieldWalkDuration(constants,129)==15,"special speed reads field_constant.dat nibble table");
+    constants.data[0x11e+(128&15)]=0;
+    check(fieldWalkDuration(constants,128)==0,"native zero special duration remains valid");
     rejects([&]{fieldWalkDuration(constants,-1);},"special contextual speed does not invent game state");
     constants.data[0x92]=30;FieldChip fire{256|(3<<11)|(1<<15),1};
     check(fieldChipFrame(fire,256,29,constants)==256 && fieldChipFrame(fire,256,30,constants)==257 && fieldChipFrame(fire,256,60,constants)==258 && fieldChipFrame(fire,256,90,constants)==256,"chip loop reads actual30-tick cadence and wraps three frames");

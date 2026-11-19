@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Field walking durations now support native special-speed indices 128-255
+  and preserve native zero-duration values; sentinel durations remain tied to
+  live cached game state.
 - Save, Load and Replay State slots display the localized field location.
   Native saves record the current banner's map-name ID as optional metadata.
 - The world-map minimap draws in the upper right with a camera-relative

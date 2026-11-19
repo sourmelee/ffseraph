@@ -4,12 +4,12 @@
 
 namespace seraph {
 int fieldWalkDuration(const Bytes& constants,int speed) {
-    if(speed<0 || speed>=128) throw Unsupported("Only normal field walking speed indices are implemented");
+    if(speed>=128 && speed<=255) return constants.u8(0x11e+std::size_t(speed&15));
+    if(speed<0) throw Unsupported("Sentinel field walking speed requires a live cached duration");
+    if(speed>255) throw Unsupported("Field walking speed is outside the native unsigned byte range");
     const int low=constants.u8(0x32),high=constants.u8(0x34)-1;
     if(high<low) throw std::runtime_error("Invalid field speed interval");
-    auto result=constants.u8(0x37+std::clamp(speed,low,high));
-    if(!result) throw Unsupported("Zero walking duration");
-    return result;
+    return constants.u8(0x37+std::clamp(speed,low,high));
 }
 FieldControlActor fieldKeyboardAction(FieldControlActor actor,int command,const Bytes& constants) {
     if(actor.facing>=4) throw Unsupported("Noncardinal field keyboard facing");
