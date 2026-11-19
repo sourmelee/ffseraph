@@ -110,6 +110,14 @@ int main(int argc,char** argv) {
         }
         const auto file=dir/"counter.ffs";const auto good=readStoryCheckpoint(file);
         {
+            auto old=good;old.runtime="0.1.249";
+            old.boundary="BattleScene retained Spell 409 execution requires its native family owner: formation 42 from Map 524";
+            old.journal.clear();
+            std::string reason;
+            try{StoryReplay replay(old,assets,10,root,[](auto&){});}catch(const std::exception& e){reason=e.what();}
+            require(reason=="Legacy shared spell has no failed tick","Archived Eye Gouge stop must require its failed tick");
+        }
+        {
             std::vector<std::string> failures;
             for(int id=412;id<=419;++id)
                 failures.push_back("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation 113 from Map 1327");

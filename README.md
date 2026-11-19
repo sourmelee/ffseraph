@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.249**.
+Started 2026-09-19. Current version **0.1.250**.
 
 ## Play the campaign
 

@@ -1187,6 +1187,41 @@ void retailMissing(const char* root) {
                 "Missing queues per-target maximum MP damage and preserves its conditional result handling");
     }
 }
+void retailEyeGouge(const char* root) {
+    if(!root)return;
+    const auto assets=std::filesystem::path(root);
+    BattleScriptBuffer retail;retail.references=1;retail.bytes=Bytes::load(assets/"bsc.dat");
+    struct Case {unsigned roll,evade,lock,immunity;bool hit,blind;};
+    for(const Case c:std::array<Case,6>{{{0,0,0,0,true,true},{70,0,0,0,true,true},{71,0,0,0,true,false},
+                      {0,255,0,0,false,false},{0,0,0x10000,0,true,false},{0,0,0,4,true,false}}}) {
+        BattlePersistentState game;loadBattleTables(game,Bytes::load(assets/"boot_data.dat"));
+        BattleState b;auto v=b.view();v.put32(0x81c0,UINT32_MAX);v.put32(0x8130,UINT32_MAX);
+        for(unsigned k:{0U,5U}) {
+            auto a=b.actor(k);a.put8(0,1);a.put32(4,k);a.put32(0x14,k==5?1:0);
+            a.put32(0x28,30);a.put32(0x2c,1000);a.put32(0x30,700);
+            a.put32(0x4c,40);a.put32(0x50,20);a.put32(0xa8,100);a.put32(0x140,32);a.put32(0x144,32);
+            a.put32(0x148,100);a.put32(0x14c,32);a.put32(0x150,100);
+            a.put32(0x174,UINT32_MAX);a.put32(0x58,18);a.put32(0x5c,22);
+        }
+        b.actor(0).put32(0x64,c.evade);b.actor(0).put32(0xb8,c.lock);b.actor(0).put32(0x94,c.immunity);
+        b.actor(5).put32(0x434,1);game.random.inject(std::vector<std::uint32_t>(64,c.roll));
+        require(startNativeBattleScript(b,retail,1,5,4,409)&&battleSharedActionScriptFrame(b,retail),
+            "Eye Gouge must use the shared retail action-script owner");
+        BattleScriptVisualServices services;services.sharedAction=true;services.castPayloads=true;
+        services.genericTargets=true;services.actorFields=true;
+        services.effect=[](int,int,unsigned,bool,unsigned,int,unsigned,unsigned){};
+        services.paletteEffect=[](int,unsigned,unsigned,unsigned){};
+        services.paletteNormal=[](int,unsigned){};
+        BattleScriptRuntimeWork work;
+        for(unsigned i=0;i<64&&v.i32(0x81c0)>=0;++i) {
+            execNativeBattleScript(work,b,retail,game,5,{}, {}, {},services);
+            v.put32(0x7df4,0);v.put32(0x7df8,0);
+        }
+        require(v.i32(0x81c0)==-1&&work.completedFrames==1,"Eye Gouge script retires");
+        require((b.actor(0).i32(0xc8)<0)==c.hit,"Eye Gouge queues physical-formula HP damage only on a hit");
+        require(bool(b.actor(0).u32(0xe0)&4U)==c.blind,"Eye Gouge gates Flash by hit, threshold and immunity");
+    }
+}
 void retailCausticSpittle(const char* root) {
     if(!root)return;
     const auto assets=std::filesystem::path(root);
@@ -1663,7 +1698,7 @@ int main(int argc,char** argv) {
         topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();standalonePartyAction();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
-        retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);retailDecisiveShot(argc>1?argv[1]:nullptr);retailMissing(argc>1?argv[1]:nullptr);retailCausticSpittle(argc>1?argv[1]:nullptr);
+        retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);retailDecisiveShot(argc>1?argv[1]:nullptr);retailMissing(argc>1?argv[1]:nullptr);retailEyeGouge(argc>1?argv[1]:nullptr);retailCausticSpittle(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();playerScriptModel();
         actorScriptPosition();

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.250 - 2026-11-19
+
+### Fixed
+
+- Route Eye Gouge through its retail battle script and shared physical-damage
+  and conditional Blind payloads; retain archived Spell 409 stop validation.
+
 ## 0.1.249 - 2026-11-19
 
 ### Fixed

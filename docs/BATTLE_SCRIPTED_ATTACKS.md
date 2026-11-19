@@ -1,5 +1,15 @@
 # Thunder Slash and Gale Crescent — 0.1.145
 
+## Eye Gouge scripted action — 0.1.250
+
+HIGH: retail bank-1 script 409 casts formula-8 physical damage on its preset
+target. On a hit, an inclusive 0..70 roll out of 0..100 triggers a sure-hit
+Flash (magic 72), which applies Blind unless locked or immune. An independent
+ARM/FFOracle script replay and payload differentials matched for synthetic
+actors, including hit, miss, threshold, lock and immunity; encounter-specific
+damage and retail presentation remain unverified. FFSeraph's retail-script
+regression exercises those paths with presentation waits advanced at test seams.
+
 ## Caustic Spittle scripted action
 
 Retail bank-1 script 413 casts its own damage payload, then visits the preset
