@@ -468,6 +468,13 @@ void formulaAttackOwner() {
     require(!execNativeBattleScript(work,b,code,persistent,5,{},{},{},services)&&b.words==expected.words&&
         work.trace.front().next==43&&work.trace.front().selectedAfter==-1&&!persistent.random.used(),
         "Formula decodes indirect rate, reads each resolved actor, and retains selection");
+    const auto zero=script({0x6e,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0xff});b=image();work={};persistent={};
+    b.view().put32(0x7e9c,1);b.view().put64(0x7ea0,battleActorHandle(0));b.actor(0).put32(0xc8,1234);b.actor(0).put32(0xbc,0);
+    require(startNativeBattleScript(b,zero,0,5,0,0),"Zero formula script did not start");
+    b.view().put32(0x81dc,UINT32_MAX);
+    require(!execNativeBattleScript(work,b,zero,persistent,5,{},{},{},services)&&
+        b.actor(0).i32(0xc8)==1234&&(b.actor(0).u32(0xbc)&0x19U)==0x19U&&!persistent.random.used(),
+        "Zero formula preserves pending HP while signaling the native result without advancing RNG");
     const auto unrelated=script({0x6e,1,0,0,0,0,0,0xff});b=image();work={};
     require(startNativeBattleScript(b,unrelated,0,5,0,0),"Unowned attack sub-op did not start");
     require(unsupported([&]{execNativeBattleScript(work,b,unrelated,persistent,5,{},{},{},services);}).find(
@@ -943,6 +950,61 @@ void retailStatusActionScripts(const char* root) {
         }
     }
 }
+void retailUpheaval(const char* root) {
+    if(!root)return;
+    const auto assets=std::filesystem::path(root);
+    BattleScriptBuffer retail;retail.references=1;retail.bytes=Bytes::load(assets/"bsc.dat");
+    for(int formation:{113,0}) {
+        BattlePersistentState game;loadBattleTables(game,Bytes::load(assets/"boot_data.dat"));
+        BattleState b;auto v=b.view();v.put32(0x81c0,UINT32_MAX);v.put32(0x8130,UINT32_MAX);v.put32(0x8bc4,formation);
+        for(unsigned k:{0U,1U,2U,3U,5U}) {
+            auto a=b.actor(k);a.put8(0,1);a.put32(4,k);a.put32(0x10,k==5?132:k);a.put32(0x14,k==5?1:0);
+            a.put32(0x28,30);a.put32(0x2c,1000);a.put32(0x30,700);a.put32(0x38,100);
+            a.put32(0xa8,100);a.put32(0x140,32);a.put32(0x144,32);a.put32(0x148,100);a.put32(0x14c,32);
+            a.put32(0x150,100);a.put32(0x174,UINT32_MAX);a.put32(0x58,18);a.put32(0x5c,22);
+        }
+        b.actor(5).put32(0x468,1);b.actor(5).put32(0x46c,412);b.actor(5).put32(0x434,1);
+        game.random.inject({0,0,0,0,0,0,0,0,0,0,0,0});
+        for(unsigned i=0;i<13;++i)v.put32(0x8138+4*i,UINT32_MAX);
+        BattleActionServices action;
+        action.flashPalette=[](unsigned){};action.restoreStatusPalette=[](unsigned){};
+        action.setAnimation=[](unsigned,int){};action.waitAnimation=[](unsigned){};
+        action.startScript=[&](unsigned bank,unsigned actor,int mode,int id) {
+            require(startNativeBattleScript(b,retail,bank,actor,mode,id),"Upheaval action frame");
+        };
+        BattleSpellServices spell;spell.message=[](const std::string&,int,int){};
+        setBattleStartAction(b,game,5,2,action,true);
+        for(unsigned i=0;i<3;++i)execBattleSpellAction(b,game,5,5,action,spell);
+        require(battleSharedActionScriptFrame(b,retail),"Upheaval must have an audited script owner");
+        BattleScriptVisualServices services;services.sharedAction=true;services.castPayloads=true;
+        services.genericTargets=true;services.actorFields=true;services.formulaAttack=true;services.shake=true;
+        unsigned effects=0;
+        services.effect=[&](int owner,int target,unsigned spread,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority) {
+            require(owner==5&&target==5&&!spread&&!hitOnly&&kind==0&&id==77&&!variant&&priority==7,"Upheaval effect operands");
+            ++effects;
+        };
+        BattleScriptRuntimeWork work;
+        for(unsigned i=0;i<20&&v.i32(0x81c0)>=0;++i) {
+            execNativeBattleScript(work,b,retail,game,5,{}, {}, {},services);
+            v.put32(0x7df4,0);v.put32(0x7df8,0);
+        }
+        require(v.i32(0x81c0)==-1&&work.completedFrames==1&&effects==1,"Upheaval executes and retires");
+        std::vector<unsigned> yields;
+        for(const auto& trace:work.trace)if(trace.outcome==Outcome::yielded)yields.push_back(trace.opcode);
+        require(yields==(formation==113?std::vector<unsigned>{0x02,0xf6,0x1c,0xf5,0xf6}:
+            std::vector<unsigned>{0x02,0x1c,0xf5,0xf6}),"Upheaval preserves its formation-specific phase order");
+        if(formation==113) {
+            require((b.actor(0).u32(0xbc)&0x819U)==0x819U,"Formation 113 marks and signals the first target");
+            for(unsigned k:{0U,1U,2U,3U})require(!b.actor(k).i32(0xc8),"Formation 113 formula queues zero HP change");
+            require(!game.random.used(),"The zero-spread formula consumes no RNG");
+        } else {
+            for(unsigned k:{0U,1U,2U,3U})require(b.actor(k).i32(0xc8)<0,"Upheaval's default branch queues real damage");
+            require(game.random.used()>0,"Upheaval's direct payload consumes RNG");
+        }
+        execBattleSpellAction(b,game,5,5,action,spell);execBattleSpellAction(b,game,5,5,action,spell);
+        require(v.i32(0x8134)==0&&b.actor(5).i32(0x608)==-1,"Upheaval parent action retires");
+    }
+}
 void enemyScriptShake() {
     // Baugauven's SHAKE operands. The isolated wait lets us inspect the
     // live shake table before the following SHAKE_STOP.
@@ -1332,7 +1394,7 @@ int main(int argc,char** argv) {
         topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
-        retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);
+        retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();
         actorScriptPosition();

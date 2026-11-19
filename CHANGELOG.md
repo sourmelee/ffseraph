@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Route the retail Upheaval action script through the shared battle-script
+  owners, including its formation-specific formula and damage branches.
 - Route the related Stunner and Silence status-action scripts through the same
   per-target battle-script owners, including their formation-specific branches.
 - Route the retail Blindga action script through the shared battle-script

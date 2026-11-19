@@ -35,7 +35,28 @@ battle snapshot or a completed battle.
 
 On the same copied-save route, script 419 cast its four payloads at frames
 752373–752382 and ended at 752454; script 417 cast at 752735–752744 and ended
-at 752816. The next retained boundary is Spell 412 at frame 752960.
+at 752816.
+
+## Upheaval scripted action
+
+Retail bank-1 script 412 uses the shared action owners. Formation 113 selects
+the first target, marks it, and requests a zero-valued formula attack; other
+formations cast magic 412 on the preset targets. Both branches request effect
+77 and retain the scripted shake, waits, damage phase and completion sequence.
+The retail-backed runtime regression exercises both branches with visual
+waits advanced at test seams, not full effect-rendering conformance. The
+default branch's payload matches 42 original ARM survey profiles, including
+state and RNG, from `build/script-payload-all-arm.txt`; the survey manifest
+pins ARM binary SHA-256 `4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e`
+and harness SHA-256 `8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104`.
+An original ARM `bscatk` check of the zero formula preserves pending HP,
+sets result bits `0x19` and consumes no random draw; APPLY remains a
+separate scheduler request.
+
+The copied map-entry continuation executes the formation-113 formula packet
+at frame 752981 and ends script 412 at 753064. It next retains bank-0 script
+132 at opcode 0x38, frame 753070. This is not an exact replay of the original
+stopped battle or a completed encounter.
 
 Thunder Slash (magic 158, F-Ability category 16, base 9 MP) executes bank 1,
 script 158, record [121688,121738), entry 121696. It resolves the original

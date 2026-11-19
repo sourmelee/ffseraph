@@ -16,10 +16,11 @@ void put(BattleImageView v,unsigned off,unsigned width,std::uint64_t value){
 }
 }
 int main(int argc,char** argv){try{
-    check(argc==2||argc==3,"Expected original script payload fixture");
-    // Optional second argument: "survey" tallies outcomes per payload; a number is the fixture's profile count.
+    check(argc>=2&&argc<=4,"Expected original script payload fixture");
+    // Optional arguments: "survey", or the profile count and minimum matched count.
     const bool survey=argc==3&&std::string(argv[2])=="survey";
-    const unsigned required=argc==3&&!survey?unsigned(std::stoul(argv[2])):2184U;
+    const unsigned required=argc>=3&&!survey?unsigned(std::stoul(argv[2])):2184U;
+    const unsigned requiredMatched=argc==4?unsigned(std::stoul(argv[3])):0U;
     std::ifstream in(argv[1]);std::string line;std::getline(in,line);
     check(line=="SERAPH_SCRIPT_PAYLOAD_ARM_V1","script payload fixture version");
     BattleState b;BattlePersistentState game;int payload=0,variant=0;unsigned attacker=0,target=0,profiles=0,matched=0;
@@ -48,5 +49,6 @@ int main(int argc,char** argv){try{
     }
     if(survey){for(const auto& [id,counts]:results){std::cout<<"PAYLOAD "<<id;for(const auto& [name,n]:counts)std::cout<<" | "<<n<<" "<<name;std::cout<<'\n';}return 0;}
     check(profiles==required,"Complete original script payload matrix");
+    check(matched>=requiredMatched,"Required original payload profiles must be owned and match");
     std::cout<<matched<<" original ATK_CAST payload images and RNG counts matched; "<<guarded.size()<<" payload records stay guarded\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}
