@@ -1767,6 +1767,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 BattleActionServices action;action.hideStatus=[this](unsigned k){hideBattleActorStatus(k);};
                                 return setBattleScriptEnemyModel(battle,battlePersistent,slot,image,palette,animate,action,transform);
                             };
+                        if(!battleScriptPlayerModelLegacyBoundary(legacyBoundaryValidation_))
+                            visuals.playerModel=[this](int slot,unsigned image,unsigned palette,unsigned animation){
+                                setBattleScriptPlayerModel(battle,battlePersistent,slot,image,palette,animation,
+                                    [this](unsigned k){refreshBattlePlayerModel(k);},
+                                    [this](unsigned k){setBattleActorWaitAnimation(k);});
+                            };
                         visuals.paletteEffect=[this](int k,unsigned who,unsigned kind,unsigned color){setBattleScriptPaletteEffect(battle,k,who,kind,color,battleModels,*scene.effects,resources.palette.controllers);};
                         visuals.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
                         visuals.money=scene.money?&*scene.money:nullptr;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Support the battle-script player-model operation using the live model and
+  wait-animation owners, including appearance override removal.
 - Route the retail Upheaval action script through the shared battle-script
   owners, including its formation-specific formula and damage branches.
 - Route the related Stunner and Silence status-action scripts through the same

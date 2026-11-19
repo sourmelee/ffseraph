@@ -10,6 +10,8 @@ void setBattleScriptPaletteEffect(BattleState&,int selected,unsigned who,unsigne
     const std::array<BattlePlayerModel,13>&,const FieldEffects&,PaletteControllers&);
 void setBattleScriptAnimation(BattleState&,unsigned slot,unsigned sequence,bool reverse,
     BattlePlayerModel&,FieldEffects&,PaletteControllers&);
+void setBattleScriptPlayerModel(BattleState&,BattlePersistentState&,int selected,unsigned image,unsigned palette,unsigned animation,
+    const std::function<void(unsigned)>& setModel,const std::function<void(unsigned)>& waitAnimation);
 void setBattleScriptPaletteFade(const BattleState&,int selected,unsigned mode,unsigned color,unsigned strength,unsigned duration,bool reverse,
     unsigned partySlots,const std::array<BattlePlayerModel,13>&,const FieldEffects&,PaletteControllers&);
 // SHOW / HIDE and BSC_SetEventStartParam. Selector: 0 the selected actor, 1 the party,

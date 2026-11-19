@@ -269,6 +269,7 @@ struct State {
     std::function<void(int,unsigned,int,int,unsigned)> scriptMove; // selected slot, mode 0..3, x, y, frames
     std::function<void(int,unsigned,int,int)> scriptPosition;
     std::function<bool(int,int,int,bool)> scriptEnemyModel; // selected slot, image, variant, animate; returns whether to yield
+    std::function<void(int,unsigned,unsigned,unsigned)> scriptPlayerModel;
     std::function<void(int,unsigned)> actorOrder;
     std::function<void(int,unsigned,bool)> actorAnimation;
     std::function<void(int,unsigned,unsigned,unsigned,unsigned,bool)> paletteFade;

@@ -438,6 +438,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         work.state.scriptMove=visuals.move;
         work.state.scriptPosition=visuals.position;
         work.state.scriptEnemyModel=visuals.enemyModel;
+        work.state.scriptPlayerModel=visuals.playerModel;
         if(visuals.shake||visuals.boostJump==845||(visuals.sharedAction&&visuals.move))
             work.state.scriptShake=[&b](bool active,unsigned x,unsigned y,unsigned frequency){setBattleScriptShake(b,active,x,y,frequency);};
         if(visuals.topMessageText){

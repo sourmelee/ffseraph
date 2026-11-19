@@ -52,6 +52,19 @@ void setBattleScriptAnimation(BattleState& b,unsigned slot,unsigned sequence,boo
     else {model.clock.sequence=int(sequence);model.clock.phase=0;}
     model.placement.flip=reverse?1:0;
 }
+void setBattleScriptPlayerModel(BattleState& b,BattlePersistentState& game,int selected,unsigned image,unsigned palette,unsigned animation,
+    const std::function<void(unsigned)>& setModel,const std::function<void(unsigned)>& waitAnimation){
+    if(std::uint32_t(selected)>=13)return;
+    auto actor=b.actor(unsigned(selected));
+    if(actor.i32(0x14)!=0)return;
+    const auto handle=actor.u64(8);
+    if(!handle||handle>std::uint64_t(INT32_MAX)+1||!game.members.count(int(handle-1))||
+        actor.i32(0x10)!=int(handle-1))throw Unsupported("BSC player model requires its persistent member owner");
+    if(!setModel||!waitAnimation)throw Unsupported("BSC player model requires model and wait-animation owners");
+    auto member=game.members.at(int(handle-1)).view();
+    member.put16(0xb2,image);member.put8(0xb0,image!=0);member.put8(0xb4,palette);member.put8(0xb5,animation);
+    setModel(unsigned(selected));waitAnimation(unsigned(selected));
+}
 void setBattleScriptPaletteFade(const BattleState& b,int selected,unsigned mode,unsigned color,unsigned strength,unsigned duration,bool reverse,
     unsigned partySlots,const std::array<BattlePlayerModel,13>& models,const FieldEffects& effects,PaletteControllers& palettes){
     if(color>=colors.size() || partySlots>5)throw Unsupported("Battle script palette selector exceeds its original table");

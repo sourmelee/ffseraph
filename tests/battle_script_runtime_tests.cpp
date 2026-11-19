@@ -1,5 +1,6 @@
 #include "battle_script_revival.h"
 #include "battle_script_runtime.h"
+#include "battle_script_visual.h"
 #include "battle_action_exec.h"
 #include "battle_equipment.h"
 #include "battle_enemy_transform.h"
@@ -1041,6 +1042,43 @@ void enemyScriptShake() {
         require(!b.view().u32(backgroundShake+4*i)&&b.view().u32(actorShake+4*i)==original[i],
             "SHAKE_STOP clears only the original background shake table");
 }
+void playerScriptModel() {
+    for(unsigned model:{0U,17U,65535U}) {
+        const auto bytes=script({0x38,std::uint8_t(model>>8),std::uint8_t(model),0x83,0x24,0xff});
+        BattleState b;BattlePersistentState game;auto v=b.view();auto a=b.actor(0);
+        v.put32(0x81c0,UINT32_MAX);v.put32(0x8130,UINT32_MAX);
+        a.put8(0,1);a.put32(4,0);a.put32(0x10,7);a.put32(0x14,0);a.put64(8,8);
+        auto member=game.members[7].view();
+        require(startNativeBattleScript(b,bytes,0,0,0,0),"Player model script frame");
+        BattleScriptRuntimeWork retained;
+        require(unsupported([&]{execNativeBattleScript(retained,b,bytes,game,5);}).find("Opcode 56 has not been reconstructed")!=std::string::npos,
+            "Missing player model service preserves the archived boundary");
+        std::vector<unsigned> calls;
+        BattleScriptVisualServices services;
+        services.playerModel=[&](int selected,unsigned image,unsigned palette,unsigned animation){
+            setBattleScriptPlayerModel(b,game,selected,image,palette,animation,
+                [&](unsigned slot){
+                    require(slot==0&&member.u16(0xb2)==model&&member.u8(0xb0)==(model!=0)&&
+                        member.u8(0xb4)==0x83&&member.u8(0xb5)==0x24,"Player model operands precede refresh");
+                    calls.push_back(1);
+                },[&](unsigned slot){require(slot==0,"Wait animation targets selected player");calls.push_back(2);});
+        };
+        BattleScriptRuntimeWork work;
+        require(!execNativeBattleScript(work,b,bytes,game,5,{},{},{},services)&&work.completedFrames==1&&
+            calls==std::vector<unsigned>{1,2}&&!game.random.used(),
+            "Player model refreshes and restores wait animation before script completion");
+        a.put8(0,0);services.playerModel(0,model,0x83,0x24);
+        require(calls==std::vector<unsigned>{1,2,1,2},"Player model operation does not test the actor's present flag");
+        const auto saved=member.bytes().data;const auto callsBefore=calls;
+        setBattleScriptPlayerModel(b,game,-1,1,2,3,{},{});
+        b.actor(5).put32(0x14,1);
+        setBattleScriptPlayerModel(b,game,5,1,2,3,{},{});
+        require(member.bytes().data==saved&&calls==callsBefore,"Invalid selection and enemy leave the player model unchanged");
+        a.put64(8,0);
+        require(unsupported([&]{setBattleScriptPlayerModel(b,game,0,1,2,3,[](unsigned){},[](unsigned){});}).find("persistent member")!=std::string::npos&&member.bytes().data==saved,
+            "A missing persistent member retains an explicit boundary");
+    }
+}
 void enemyScriptModel() {
     for(const bool animate:{false,true})for(const int depth:{0,1}) {
         const auto bytes=script({0x35,0,89,0x83,std::uint8_t(animate),0xff});
@@ -1396,7 +1434,7 @@ int main(int argc,char** argv) {
         stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
         retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);
         enemyScriptShake();
-        enemyScriptModel();
+        enemyScriptModel();playerScriptModel();
         actorScriptPosition();
         sceneScriptCast();
         joinPartyScript();

@@ -1,5 +1,19 @@
 # Native character appearance on the real opening (0.1.68)
 
+## Battle-script player model
+
+HIGH: BattleScriptExec opcode `0x38` replaces the selected party member's
+appearance override, refreshes the player model and then its wait animation.
+Model zero disables the override; invalid selections and enemy actors do
+nothing. The opcode does not test actor presence or consume RNG
+(`libjniproxy.so_new.c:75067`; ARM `bsc_oracle.py`, loader calls stubbed).
+Missing persistent or live presentation owners remain explicit boundaries.
+
+On a copied Map 1327 entry save, the runtime executes all four original model
+operations at frame 753071, then returns to field mode at 753090. The next
+observed stop is field effect cleanup at 755147. This continuation is not an
+exact replay of the original battle snapshot.
+
 Current0.1.70 completes InitBtl on the real formation150 request at4274.
 Retain **frame4275 / Map300 / generation9 / game4 before the next BattleScene
 caller adopts state1 and starts fade-in**; current/requested0/1. Caller entry is source62647;

@@ -401,6 +401,11 @@ Step ScriptMachine::step(State& s) {
         if(s.scriptEnemyModel(s.selectedSlot,bytes_.sbe16(p+1),bytes_.u8(p+3),bytes_.u8(p+4)!=0))
             out.outcome=Outcome::yielded;
         out.detail="original enemy model replacement";break;
+    case 0x38:
+        if(!s.scriptPlayerModel)throw Unsupported("Opcode 56 has not been reconstructed");
+        require(p,5);out.next=p+5;require(out.next,1);
+        s.scriptPlayerModel(s.selectedSlot,bytes_.be16(p+1),bytes_.u8(p+3),bytes_.u8(p+4));
+        out.detail="original player model replacement";break;
     case 0x32: case 0x33:
         if(!s.scriptShake)throw Unsupported("Opcode "+std::to_string(op)+" has not been reconstructed");
         if(op==0x32){require(p,4);s.scriptShake(true,bytes_.u8(p+1),bytes_.u8(p+2),bytes_.u8(p+3));out.next=p+4;}else s.scriptShake(false,0,0,0);

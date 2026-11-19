@@ -74,6 +74,11 @@ inline bool battleScriptEnemyModelLegacyBoundary(const std::string& reason) {
         reason.find(" opcode=53 ")!=std::string::npos&&
         reason.find(": Opcode 53 has not been reconstructed: formation ")!=std::string::npos;
 }
+inline bool battleScriptPlayerModelLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=56 ")!=std::string::npos&&
+        reason.find(": Opcode 56 has not been reconstructed: formation ")!=std::string::npos;
+}
 inline bool battleScriptJoinLegacyBoundary(const std::string& reason) {
     return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
         reason.find(" opcode=61 ")!=std::string::npos&&
@@ -186,6 +191,7 @@ struct BattleScriptVisualServices {
     std::function<void(int,unsigned,int,int,unsigned)> move; // Opcode 0x50; unset retains its archived boundary.
     std::function<void(int,unsigned,int,int)> position;
     std::function<bool(int,int,int,bool)> enemyModel;
+    std::function<void(int,unsigned,unsigned,unsigned)> playerModel;
     int scriptedPhysical=0; // Only exact bank1/script158 or159 frames in live play.
     std::function<void(int,unsigned,unsigned,unsigned)> paletteEffect;
     bool scriptedRevival=false; // Explicitly enabled only for the admitted bank1/script202 frame.
