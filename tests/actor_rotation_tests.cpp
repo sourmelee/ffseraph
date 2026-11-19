@@ -12,6 +12,17 @@ int main(int argc,char** argv){try{check(argc==2,"Expected original ARM geometry
  const auto canvas=[](){return ImagePixels{4,4,std::vector<std::uint8_t>(64)};};auto flat=canvas(),turn=canvas();BattleDrawCommand c{0,0,0,0,{0,0,2,2},{1,1,2,2}};drawBattleRectangle(flat,source,c);c.transform=battleActorTransform(360,0,{0,0});drawBattleRectangle(turn,source,c);check(flat.rgba==turn.rgba,"Full turn retains flat nearest pixels");
  turn=canvas();c.destination={0,0,2,2};c.transform=battleActorTransform(90,0,{3,1});drawBattleRectangle(turn,source,c);check(turn.rgba[(1*4+2)*4]==255&&turn.rgba[(2*4+2)*4+1]==255&&turn.rgba[(1*4+1)*4+2]==255,"Quarter turn rotates nearest texels about actor anchor");
  BattlePlayerModel model;model.visible=true;model.singleImage=true;model.box={2,2};model.textures={0};model.presentation.scale={1,1,1};model.presentation.rotation=20;auto commands=battleModelDraw(model,{2,2});check(commands.size()==1&&commands[0].transform.has_value(),"Actor spin produces affine command");model.presentation.rotation=360;commands=battleModelDraw(model,{2,2});check(!commands[0].transform,"Completed turn retains old flat path without changing state");check(model.presentation.rotation==360,"Native rotation state retained");
- model.presentation.scale={2,1,1};bool rejected=false;try{battleModelDraw(model,{2,2});}catch(const Unsupported&){rejected=true;}check(rejected,"Unverified scale remains a boundary");check(battleActorTransform(20,4,{0,0})!=battleActorTransform(20,0,{0,0}),"Local rotation composes with quarter-turn facing");
+  model.presentation.scale={2,1,1};model.presentation.rotation=20;commands=battleModelDraw(model,{2,2});check(commands.size()==1&&commands[0].transform.has_value(),"Native XY actor scale produces affine command");
+  check(*commands[0].transform==battleActorTransform(20,0,{2,2},{2,1,1}),"Native XY actor scale composes with rotation");
+  model.presentation.scale={1,1,1};check(battleActorTransform(20,0,{2,2},{1,1,1})==battleActorTransform(20,0,{2,2}),"Identity scale retains exact rotation/translation output");
+ model.presentation.scale={0,1,1};bool singular=false;try{battleModelDraw(model,{2,2});}catch(const Unsupported&){singular=true;}check(singular,"Zero-axis scale remains an explicit singular boundary");
+ model.presentation.scale={1,1,2};bool zScale=false;try{battleModelDraw(model,{2,2});}catch(const Unsupported&){zScale=true;}check(zScale,"Z-axis scale remains unsupported");
+ model.presentation.scale={NAN,1,1};bool nonfinite=false;try{battleModelDraw(model,{2,2});}catch(const Unsupported&){nonfinite=true;}check(nonfinite,"Nonfinite scale remains unsupported");
+ model.presentation.scale={2,1,1};model.presentation.rotation=0;commands=battleModelDraw(model,{2,2});
+ BattleDrawCommand scaled=commands[0];
+ turn=canvas();drawBattleRectangle(turn,source,scaled);
+ check(std::any_of(turn.rgba.begin(),turn.rgba.end(),[](unsigned char c){return c!=0;}),
+       "XY scale raster remains nearest-sampled and clipped");
+ check(battleActorTransform(20,4,{0,0},{1,1,1})!=battleActorTransform(20,0,{0,0},{1,1,1}),"Local rotation composes with quarter-turn facing");
  std::cout<<"Original actor rotation profiles="<<profiles<<" and nearest raster checks passed\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

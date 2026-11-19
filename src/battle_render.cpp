@@ -19,6 +19,28 @@ std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::arra
     if(facing<4)return {fx*c,fy*s,-fx*s,fy*c,anchor[0],anchor[1]};
     const auto f=battleBoostEffectOrientation(int(facing));return {float(f[0])*c+float(f[2])*s,float(f[1])*c+float(f[3])*s,-float(f[0])*s+float(f[2])*c,-float(f[1])*s+float(f[3])*c,anchor[0],anchor[1]};
 }
+std::array<float,6> battleActorTransform(float degrees,unsigned facing,std::array<float,2> anchor,
+    std::array<float,3> scale) {
+    for(float value:scale) if(!std::isfinite(value)||std::abs(value)>1000000)
+        throw Unsupported("Battle actor scale outside supported source range");
+    if(scale[2]!=1)throw Unsupported("Battle actor Z-axis scale is not a supported native 2D transform");
+    if(scale[0]==0||scale[1]==0)throw Unsupported("Battle actor affine transform is singular");
+    if(!std::isfinite(anchor[0])||!std::isfinite(anchor[1])||
+       std::abs(anchor[0])>1000000||std::abs(anchor[1])>1000000)
+        throw Unsupported("Battle actor anchor outside supported source range");
+    auto transform=battleActorTransform(degrees,facing,anchor);
+    if(scale==std::array<float,3>{1,1,1})return transform;
+    // Native Scale is applied after Flip and Z Rotate: premultiply the
+    // presentation scale into the rotated/flipped basis columns.
+    const double sx=scale[0],sy=scale[1];
+    transform[0]=float(double(transform[0])*sx);transform[1]=float(double(transform[1])*sx);
+    transform[2]=float(double(transform[2])*sy);transform[3]=float(double(transform[3])*sy);
+    const double det=double(transform[0])*transform[3]-double(transform[1])*transform[2];
+    if(std::abs(det)<1e-12||!std::isfinite(transform[0])||!std::isfinite(transform[1])||
+       !std::isfinite(transform[2])||!std::isfinite(transform[3]))
+        throw Unsupported("Battle actor affine transform is singular");
+    return transform;
+}
 BattleDrawCommand battleBackgroundDraw(int width,int height,int phase,int timer,std::array<int,2> shake) {
     if(width<=0 || height<=0 || width>32767 || height>32767 || timer<0 || timer>32767)
         throw Unsupported("Battle background extent/timer outside supported source range");
@@ -94,10 +116,8 @@ std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,st
     if(model.disintegration)anchor[0]+=model.disintegration->offsetX;
     // Original Flip transforms only1..7. Effect-facing8/9 are identity.
     if(facing>7) facing=0;
-    if(model.presentation.scale!=std::array<float,3>{1,1,1})
-        throw Unsupported("Battle actor raster needs the evaluated rotation/scale transform");
-    const auto transform=battleActorTransform(model.presentation.rotation,facing,anchor);
-    const bool rotated=transform[0]!=(facing&1?-1.f:1.f)||transform[1]!=0||transform[2]!=0||transform[3]!=(facing&2?-1.f:1.f);
+    const auto transform=battleActorTransform(model.presentation.rotation,facing,anchor,model.presentation.scale);
+    const bool transformed=transform[0]!=(facing&1?-1.f:1.f)||transform[1]!=0||transform[2]!=0||transform[3]!=(facing&2?-1.f:1.f);
     const auto multiply=[&](std::uint32_t color) {
         std::uint32_t result=0;
         for(unsigned shift:{24U,16U,8U,0U}) result|=((color>>shift&255U)*(model.presentation.color>>shift&255U)/255U)<<shift;
@@ -113,7 +133,7 @@ std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,st
         out.push_back({model.textures[0],-1,model.objectPriority,int(facing),{0,0,w,h},
             {anchor[0]-model.box[0]*0.5f,anchor[1]-height*0.5f,model.box[0],height},model.presentation.color});
         if(model.disintegration)out.back().source[1]=int(model.disintegration->top);
-        if(rotated){auto& c=out.back();c.destination[0]=-model.box[0]*.5f;c.destination[1]=-height*.5f;c.flip=0;c.transform=transform;}
+        if(transformed){auto& c=out.back();c.destination[0]=-model.box[0]*.5f;c.destination[1]=-height*.5f;c.flip=0;c.transform=transform;}
         return out;
     }
     if(!model.data || model.clock.sequence<0 || std::size_t(model.clock.sequence)>=model.data->sequences.size()) return out;
@@ -131,7 +151,7 @@ std::vector<BattleDrawCommand> battleModelDraw(const BattlePlayerModel& model,st
         out.push_back({model.textures[r.texture],-1,model.objectPriority,part.flip^int(facing),
             {int(r.x),int(r.y),int(r.width),int(r.height)},
             {anchor[0]+x,anchor[1]+y,float(r.width),float(r.height)},multiply(part.color)});
-        if(rotated){auto& c=out.back();c.destination[0]=float(part.x);c.destination[1]=float(part.y);c.flip=part.flip;c.transform=transform;}
+        if(transformed){auto& c=out.back();c.destination[0]=float(part.x);c.destination[1]=float(part.y);c.flip=part.flip;c.transform=transform;}
     }
     return out;
 }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Battle actor rendering now composes native XY presentation scale after
+  flip and Z rotation, preserves identity, and retains explicit Z-scale,
+  zero-scale and nonfinite-scale boundaries.
 - Repair field member appearance after merge: item offset28, member offset31
   with target32-33, timer offset34, and live party ownership through
   `FieldBanks::partyReferences`. Matching members do not bypass later conditions.
