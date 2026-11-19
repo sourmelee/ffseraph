@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Route the retail Decisive Shot script through the shared formula and
+  damage-phase owners for its target and self attacks.
 - Route the retail Doubleshot script through the shared physical-action owners
   for its six scripted attacks.
 - Start standalone scripted party Attack, magic and item actions through the

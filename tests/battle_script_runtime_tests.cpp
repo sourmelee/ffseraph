@@ -1095,6 +1095,43 @@ void retailDoubleshot(const char* root) {
         !(b.actor(2).u32(0xb8)&0xe000U)&&!v.u32(0x81c8),
         "Doubleshot executes six physical packets and clears its attack modifiers");
 }
+void retailDecisiveShot(const char* root) {
+    if(!root)return;
+    const auto assets=std::filesystem::path(root);
+    BattleScriptBuffer retail;retail.references=1;retail.bytes=Bytes::load(assets/"bsc.dat");
+    BattlePersistentState game;loadBattleTables(game,Bytes::load(assets/"boot_data.dat"));
+    BattleState b;auto v=b.view();v.put32(0x81c0,UINT32_MAX);v.put32(0x8130,UINT32_MAX);
+    for(unsigned k:{2U,5U}) {
+        auto a=b.actor(k);a.put8(0,1);a.put32(4,k);a.put32(0x14,k==5?1:0);
+        a.put32(0x2c,20000);a.put32(0x30,20000);a.put32(0xa8,100);
+    }
+    b.actor(2).put32(0x434,4);b.actor(2).put64(0x448,battleActorHandle(5));
+    require(startNativeBattleScript(b,retail,1,2,4,415)&&battleSharedActionScriptFrame(b,retail),
+        "Decisive Shot must use the shared retail action-script owner");
+    BattleScriptVisualServices services;services.sharedAction=true;services.genericTargets=true;
+    services.actorFields=true;services.formulaAttack=true;
+    unsigned effects=0;
+    services.effect=[&](int owner,int target,unsigned spread,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority) {
+        require(owner==2&&target==2&&spread==1&&!hitOnly&&kind==0&&id==72&&!variant&&priority==7,
+            "Decisive Shot effect operands");
+        ++effects;
+    };
+    BattleScriptRuntimeWork work;
+    for(unsigned i=0;i<20&&v.i32(0x81c0)>=0;++i) {
+        execNativeBattleScript(work,b,retail,game,5,{}, {}, {},services);
+        v.put32(0x7df4,0);v.put32(0x7df8,0);
+    }
+    require(v.i32(0x81c0)==-1&&work.completedFrames==1&&effects==1,"Decisive Shot script retires");
+    unsigned attacks=0,phases=0;
+    for(const auto& trace:work.trace) {
+        if(trace.opcode==0x6e)++attacks;
+        if(trace.opcode==0xf5)++phases;
+    }
+    require(attacks==2&&phases==2&&b.actor(5).i32(0xc8)==-9999&&b.actor(2).i32(0xc8)==-9999&&
+        (b.actor(5).u32(0xbc)&0x19U)==0x19U&&(b.actor(2).u32(0xbc)&0x19U)==0x19U&&
+        !(b.actor(2).u32(0xb8)&0xe000U)&&!v.u32(0x81c8)&&!game.random.used(),
+        "Decisive Shot queues its original damage for target and caster without consuming RNG");
+}
 void enemyScriptShake() {
     // Baugauven's SHAKE operands. The isolated wait lets us inspect the
     // live shake table before the following SHAKE_STOP.
@@ -1521,7 +1558,7 @@ int main(int argc,char** argv) {
         topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();standalonePartyAction();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
-        retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);
+        retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);retailDecisiveShot(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();playerScriptModel();
         actorScriptPosition();

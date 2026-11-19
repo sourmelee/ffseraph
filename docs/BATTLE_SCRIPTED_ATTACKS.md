@@ -1,5 +1,18 @@
 # Thunder Slash and Gale Crescent — 0.1.145
 
+## Decisive Shot scripted action
+
+Retail bank-1 script 415 requests effect 72 and a fixed 9999 HP damage
+formula against the preset target, clears modifier 7, then requests the same
+formula against the caster before applying damage. The runtime regression
+checks both pending HP deltas, result flags, phase count and zero RNG draws
+while advancing visual waits at test seams.
+
+On the copied map-entry continuation, the two formula packets execute at
+frames 756814 and 756831, and script 415 ends at 756844. Formation 115 exits
+to the field at 757201; the next retained boundary is magic 414 in formation
+114 at frame 757778. This is not an exact replay of the original stopped battle.
+
 ## Doubleshot scripted action
 
 Retail bank-1 script 416 requests effect 73, then executes six preset-target
@@ -20,6 +33,9 @@ fresh path starts an action and hides the actor's status display; a pending
 actor retains the nested-action path. This follows `BSC_SetAction` and
 `SetPlayAction` in `libjniproxy.so_new.c` and `ffd/battle/action.py`. Default
 target selection and missing live owners remain explicit boundaries.
+An independent original ARM probe of the retail Attack instruction with an
+idle party actor confirmed the target, pending slot, action stack and sequence;
+presentation calls were stubbed.
 
 The copied map-entry continuation executes a standalone party Attack at
 frame 755511 and resumes its script at frame 755525. It next retains
