@@ -50,6 +50,7 @@ int main(int argc,char** argv) {
         check(fieldEventAppears(memberEvent(-1),banks),"empty party slots preserve native -1 matching");
         check(!fieldEventAppears(memberEvent(10),banks),"empty party does not match member 10");
 
+        ids={0,4,10,-1,-1,-1,-1,-1};controlPosition=2;
         FieldEvent variable=memberEvent(10);
         variable.header[19]=1;variable.header[20]=0;
         variable.header[21]=0;variable.header[22]=0;
@@ -57,38 +58,66 @@ int main(int argc,char** argv) {
         variable.header[27]=1;
         banks.setVariable(0,0,0);
         check(!fieldEventAppears(variable,banks),"member match does not bypass enabled variable condition");
-        FieldEvent combined=memberEvent(10);
-        combined.header[9]=1;combined.header[10]=0;combined.header[12]=7;combined.header[13]=1;
-        combined.header[19]=1;combined.header[20]=0;combined.header[21]=0;
-        combined.header[27]=1;
-        banks.setFlag(0,7,false);banks.setVariable(0,0,0);
-        check(!fieldEventAppears(combined,banks),"matching member remains blocked by flag and variable conditions");
+        FieldEvent flag=memberEvent(10);
+        flag.header[9]=1;flag.header[10]=0;flag.header[12]=7;flag.header[13]=1;
+        flag.header[19]=0;
+        banks.setFlag(0,7,false);
+        check(!fieldEventAppears(flag,banks),"matching member cannot bypass a failed flag condition");
+        FieldEvent timer=memberEvent(10);timer.header[34]=1;
+        rejects([&]{fieldEventAppears(timer,banks);},"matching member cannot bypass an enabled timer boundary");
+        FieldEvent independentVariable=memberEvent(10);
+        independentVariable.header[19]=1;independentVariable.header[20]=0;
+        independentVariable.header[21]=0;independentVariable.header[22]=0;
+        for(unsigned i=23;i<28;++i)independentVariable.header[i]=0;
+        independentVariable.header[27]=1;
+        banks.setVariable(0,0,0);
+        check(!fieldEventAppears(independentVariable,banks),"matching member cannot bypass an independent failed variable condition");
 
         FieldEvent item{};item.header[28]=1;
         rejects([&]{fieldEventAppears(item,banks);},"item appearance at offset 28 remains unsupported");
-        FieldEvent timer{};timer.header[34]=1;
+        timer.header[34]=1;
         rejects([&]{fieldEventAppears(timer,banks);},"timer appearance at offset 34 remains unsupported");
 
         if(argc==2) {
             const std::filesystem::path root=argv[1];
-            const auto constants=Bytes::load(root/"field_constant.dat");
-            const auto index=mapPackIndex(Bytes::load(root/"mpkh0.dat"));
-            const int commonMap=constants.sbe16(0x8d);
-            const auto commonEntry=std::find_if(index.begin(),index.end(),[&](const MapPackEntry& entry){return entry.mapId==commonMap;});
-            check(commonEntry!=index.end(),"story bank 3 common event map is indexed");
-            if(commonEntry!=index.end()) {
-                const auto chunk=mapPackChunk(Bytes::load(root/("mpk0_"+std::to_string(commonEntry->pack)+".dat")),*commonEntry);
-                const auto common=fieldEvents(chunk);
+            const auto index=mapPackIndex(Bytes::load(root/"mpkh3.dat"));
+            const auto mapEntry=std::find_if(index.begin(),index.end(),[](const MapPackEntry& entry){return entry.mapId==1000;});
+            check(mapEntry!=index.end(),"story bank 3 Map 1000 is indexed");
+            if(mapEntry!=index.end()) {
+                const auto chunk=mapPackChunk(Bytes::load(root/("mpk3_"+std::to_string(mapEntry->pack)+".dat")),*mapEntry);
+                const auto local=fieldEvents(chunk);
                 const FieldEvent* candidate=nullptr;
-                for(const auto& event:common)if(event.id()==25){candidate=&event;break;}
-                if(!candidate&&common.size()>25)candidate=&common[25];
-                check(candidate!=nullptr,"story bank 3 Event 25 record exists");
+                for(const auto& event:local)if(event.id()==25){candidate=&event;break;}
                 if(candidate) {
+                    std::cout<<"RETAIL_MAP1000_EVENT25 at28="<<int(candidate->header[28])
+                        <<" at31="<<int(candidate->header[31])<<" at32="<<int(candidate->header[32])
+                        <<" at33="<<int(candidate->header[33])<<" at34="<<int(candidate->header[34])
+                        <<" flagPresent="<<int(candidate->header[9])
+                        <<" variablePresent="<<int(candidate->header[19])<<'\n';
+                    check(candidate->header[31]!=0,"Map 1000 Event 25 has native member appearance enabled");
+                    check(candidate->header[32]==0&&candidate->header[33]==10,"Map 1000 Event 25 targets member ID 10");
                     ids={0,4,10,-1,-1,-1,-1,-1};controlPosition=2;
-                    FieldEvent retailMember=memberEvent(10);
-                    retailMember.header[28]=0;
-                    check(fieldEventAppears(retailMember,banks),
-                        "Map 1000 story bank 3 Event 25 member-10 regression uses live party owner");
+                    check(fieldEventAppears(*candidate,banks),"Map 1000 Event 25 evaluates against live member 10");
+                } else {
+                    const auto commonEntry=std::find_if(index.begin(),index.end(),[](const MapPackEntry& entry){return entry.mapId==10000;});
+                    check(commonEntry!=index.end(),"story bank 3 common map 10000 is indexed");
+                    if(commonEntry!=index.end()) {
+                        const auto commonChunk=mapPackChunk(Bytes::load(root/("mpk3_"+std::to_string(commonEntry->pack)+".dat")),*commonEntry);
+                        const auto common=fieldEvents(commonChunk);
+                        for(const auto& event:common)if(event.id()==25){candidate=&event;break;}
+                        check(candidate!=nullptr,"story bank 3 common Event 25 exists");
+                        if(candidate) {
+                            std::cout<<"RETAIL_COMMON_EVENT25 at28="<<int(candidate->header[28])
+                                <<" at31="<<int(candidate->header[31])<<" at32="<<int(candidate->header[32])
+                                <<" at33="<<int(candidate->header[33])<<" at34="<<int(candidate->header[34])
+                                <<" flagPresent="<<int(candidate->header[9])
+                                <<" variablePresent="<<int(candidate->header[19])<<'\n';
+                            check(candidate->header[31]!=0,"common Event 25 has native member appearance enabled");
+                            check(candidate->header[32]==0&&candidate->header[33]==10,"common Event 25 targets member ID 10");
+                            ids={0,4,10,-1,-1,-1,-1,-1};controlPosition=2;
+                            check(fieldEventAppears(*candidate,banks),"common Event 25 evaluates against live member 10");
+                        }
+                    }
                 }
             }
         }

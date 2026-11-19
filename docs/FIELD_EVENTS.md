@@ -65,6 +65,8 @@ member ID at32-33. It uses live party slots0-4, the control-member position,
 and live member count through `FieldBanks::partyReferences`. Empty slots return
 -1 and may satisfy native -1 targets. Item appearance remains at offset28 and
 timer appearance at offset34; both remain explicit unsupported boundaries.
+Story-bank3 Map1000 Event25 is confirmed with member ID10 at32-33 and no
+enabled flag, variable or timer appearance condition.
 
 Both global `GetBuffToWord` (ELF VA 0x382114) and
 `GameClass::GetBuffToWord` (0x3e1c88) use LDRSB for the high byte followed by

@@ -274,8 +274,8 @@ bool fieldEventAppears(const FieldEvent& event,const FieldBanks& state) {
         if(!state.partyReferences)throw Unsupported("Member appearance requires live party owner");
         const int target=b.sbe16(32);
         bool matched=false;
-        for(unsigned slot=0;slot<5;++slot)
-            if(fieldPartyReference(*state.partyReferences,0,2,int(slot))==target)matched=true;
+        for(unsigned slot=0;slot<5&&!matched;++slot)
+            matched=fieldPartyReference(*state.partyReferences,0,2,int(slot))==target;
         if(!matched) {
             const int controlPosition=fieldPartyReference(*state.partyReferences,0,2,5);
             if(controlPosition==target)matched=true;
