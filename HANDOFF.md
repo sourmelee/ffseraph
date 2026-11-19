@@ -3,7 +3,9 @@
 ## State on 2026-11-19: Asmodai integration (0.1.249)
 
 The current commit is obtained with `git rev-parse HEAD`; the release work
-follows `c2d4442`. The separate FFOracle integration is being validated.
+follows `c2d4442`. FFOracle 0.38.2 was integrated at `4b4e8be` (181
+targeted tests passed, two skipped; one Windows output-decoding failure in the
+full suite also reproduces on its previous main).
 
 **Campaign ledger (copied continuations, not an uninterrupted playthrough):**
 
@@ -16,6 +18,7 @@ follows `c2d4442`. The separate FFOracle integration is being validated.
 | Capo pirate encounter | HIGH for FFSeraph: from a copied Map 302 pub checkpoint, normal dialogue and battle inputs defeated the pirates; 68 battle frames were rendered, the pirate events no longer appeared on reload, and `pirates-cleared.ffsave` records frame 772695. |
 | Capo harbor and ship | HIGH for FFSeraph: the post-battle route returned to Map 300, played the harbor scene, entered Map 400, and sailed through Map 1 back to Map 400. From `map-400-route.ffsave`, `island/continuous-voyage.log` records sailing, the cabin instruction, entering Map 402, walking through the cabin, and returning to Map 400 in one runtime, without intervening reloads. `island/continuous-deck.ffsave` records frame 775693, (19,17). A separately resumed route reached the same location and matching dumped state apart from RNG counters and its fingerprint. Harbor, cabin and deck images were inspected, not checked against retail. Further progression is unverified. |
 | Pirate Island arrival | HIGH for FFSeraph: the resumed route went through Map 402 to the Map 403 bedroom, played the sleep scene, then traveled via Map 1 to Map 500. `island/bedroom-state2.log` records the arrival dialogue and `map-500-route.ffsave` records frame 776918, (8,11). The Map 500 image `island/map500.png` was inspected; retail visual equivalence was not established. The first driver omitted normal key-wait confirmation and stalled; that was a driver defect, not an engine failure. |
+| Pirate Hideout / Bikke | HIGH for FFSeraph: from Map 500 the copied route traversed Maps 505, 506 and 507, winning ordinary encounters, reached the hideout on Map 520 and entered Bikke's room on Map 524. `island/map-524-route.ffsave` is the pre-battle checkpoint (frame 785406); `island/bikke-battle.log` records normal dialogue and formation 42. The battle stops at `BattleScene retained Spell 409 execution requires its native family owner: formation 42 from Map 524`. Images `island/hideout.png` and `island/bossroom.png` were inspected, not compared to retail. |
 
 These named evidence files are under
 `C:\Users\sourm\.copilot\session-state\5af28303-7092-429c-a0c1-d3594332f7b7\files\release-249-campaign`,
@@ -26,6 +29,13 @@ passed, not visual equivalence; interactive save/load and chapter presentation
 remain pending. The 0.1.249 checkpoint classification and synthetic old-guard
 tests do not substitute for a real archived #670 replay.
 
+The retail ship script writes persistent flag 1/232 after the cabin
+instruction; the normal save format does not preserve the event stack.
+The FFSeraph resumed and continuous routes reached the same deck state, but
+the exact save-time retail event PC and retail reload behavior remain
+unverified. The sleep scene is the Map 403 interaction, not the incidental
+Map 402 dialogue.
+
 **Build/test note:** the 0.1.249 Release build, 12 focused save/checkpoint
 tests and 138 battle, field and presentation tests passed. An out-of-source `build-670`
 build initially lacked frozen oracle inputs, and its zoom generator writes to
@@ -33,8 +43,9 @@ build initially lacked frozen oracle inputs, and its zoom generator writes to
 allowed the zoom test to pass. That pre-existing build-directory mismatch is
 not fixed in source.
 
-**Next:** continue from the copied Pirate Island checkpoint toward the hideout
-and its boss. Do not assume the remaining route to Map 201 is played, or generalize the Map 1401 save
+**Next:** recover and implement Spell 409's native family with oracle evidence,
+compatibility guards and targeted tests, then replay Bikke from the copied Map
+524 checkpoint. Do not generalize the Map 1401 save
 exception to other scripted save sites. Preserve original user saves and the
 unrelated modified `reports/battle-death-source-manifest.json`.
 
