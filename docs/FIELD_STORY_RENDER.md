@@ -9,6 +9,10 @@ The source rectangle retains texture-edge clamping, and the renderer retains
 its existing top-left placement, tint, opacity and waterline handling.
 Original ARM `DrawImageEx` GL traces were checked against FFOracle
 `tools/gl_oracle.py` for modes 0–9, 12, -1 and -4, including top-left anchor 9.
+The original `MtxAnmCtrl::Draw` record path calls `MtxAnmData::Draw`, which
+passes anchor 9 to `DrawImageEx` for each animation part
+(`libjniproxy.so_new.c:37049,36203-36205`). The reported slot 57's exact
+runtime animation binding has not been established.
 `tests/field_story_render_tests.cpp` checks non-square pixel orientations,
 identity fallback, clipping and scaled billboards; these are not a claim of
 complete Android GL pixel equivalence.
