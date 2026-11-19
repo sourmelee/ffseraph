@@ -15,6 +15,7 @@ follows `c2d4442`. The separate FFOracle integration is being validated.
 | Story bank 4, Map 300 | HIGH: walking from the reloaded world-map checkpoint entered Capo; `map300-reloaded.ffsave` records frame 769275, (44,8). Talking to the nearby rift character leads to Map 900 / story 2; its necessity is unverified and it was not used for the continuation. |
 | Capo pirate encounter | HIGH for FFSeraph: from a copied Map 302 pub checkpoint, normal dialogue and battle inputs defeated the pirates; 68 battle frames were rendered, the pirate events no longer appeared on reload, and `pirates-cleared.ffsave` records frame 772695. |
 | Capo harbor and ship | HIGH for FFSeraph: the post-battle route returned to Map 300, played the harbor scene, entered Map 400, and sailed through Map 1 back to Map 400. From `map-400-route.ffsave`, `island/continuous-voyage.log` records sailing, the cabin instruction, entering Map 402, walking through the cabin, and returning to Map 400 in one runtime, without intervening reloads. `island/continuous-deck.ffsave` records frame 775693, (19,17). A separately resumed route reached the same location and matching dumped state apart from RNG counters and its fingerprint. Harbor, cabin and deck images were inspected, not checked against retail. Further progression is unverified. |
+| Pirate Island arrival | HIGH for FFSeraph: the resumed route went through Map 402 to the Map 403 bedroom, played the sleep scene, then traveled via Map 1 to Map 500. `island/bedroom-state2.log` records the arrival dialogue and `map-500-route.ffsave` records frame 776918, (8,11). The Map 500 image `island/map500.png` was inspected; retail visual equivalence was not established. The first driver omitted normal key-wait confirmation and stalled; that was a driver defect, not an engine failure. |
 
 These named evidence files are under
 `C:\Users\sourm\.copilot\session-state\5af28303-7092-429c-a0c1-d3594332f7b7\files\release-249-campaign`,
@@ -32,10 +33,8 @@ build initially lacked frozen oracle inputs, and its zoom generator writes to
 allowed the zoom test to pass. That pre-existing build-directory mismatch is
 not fixed in source.
 
-**Next:** establish the ship-to-island route using native event evidence; a
-direct walk east from the deck stalled at (22,15), and the source of the
-block is not yet established. Do not assume the remaining route to Map 201
-is played, or generalize the Map 1401 save
+**Next:** continue from the copied Pirate Island checkpoint toward the hideout
+and its boss. Do not assume the remaining route to Map 201 is played, or generalize the Map 1401 save
 exception to other scripted save sites. Preserve original user saves and the
 unrelated modified `reports/battle-death-source-manifest.json`.
 
