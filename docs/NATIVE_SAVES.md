@@ -76,11 +76,20 @@ boundary, and during other mid-event or mid-message states. The retail Save
 command keeps its original eligibility common;
 Quick Save accepts any idle field frame, like the original Suspend command.
 
-**HIGH:** The Map 1401 chapter-ending save can be written and loaded; its
-retail entry script advances the restored game into story bank 4, Map 0.
+**HIGH:** FFSeraph's Map 1401 chapter-ending save can be written and loaded;
+its replayed entry script advances the restored game into story bank 4, Map 0.
 `tests/native_save_tests.cpp` checks the host acknowledgement, disk round trip,
 next-bank transition and persistent flags, variables, members and resources.
 Other scripted save scenes remain refused until their reload behavior is verified.
+
+**HIGH:** The original `FieldClass::MoveScript` opcode `0x51` requests
+`GameClass::StartSaveScene(0)` through mode `0x30005`; it resumes the waiting
+event in memory after the save scene closes. A normal Android save does not
+preserve that event stack; the exact native Map 1401 reload route remains
+unverified. The `OpenItemBag` name in FFOracle's `ffd/field/dialog_ops.py` and
+`docs/formats/events.md` is an unresolved naming/semantic mismatch with this
+call path. Original evidence: `libjniproxy.so_new.c`, `FieldClass::MoveScript`
+and `FieldClass::ModeInit`; retail script: `mpkh3`, Map 1401 event 0 block 13.
 
 ## File format (version 1)
 
