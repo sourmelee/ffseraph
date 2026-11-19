@@ -60,10 +60,9 @@ References use `Decomp/Functions/libjniproxy_c.c` and the supplied ARM64 library
   the CLI identify the header; `payload_offset` identifies the opcode byte
   after the command's length prefix. The independent static report instead
   records prefix offsets, one byte earlier.
-Member appearance is at event-header offset31, with the signed BE16 target
-member ID at32-33. It uses live party slots0-4, the control-member position,
-and live member count. Empty slots return -1 and may satisfy native -1 targets.
-Item appearance remains at offset28 and timer appearance at offset34; both
+Member appearance checks use live party slots0-4, the control-member position,
+and live member count. The original signed BE16 target member ID is matched
+without constructing a fallback party. Item and timer appearance predicates
 remain explicit unsupported boundaries until independently reconstructed.
 
 Both global `GetBuffToWord` (ELF VA 0x382114) and

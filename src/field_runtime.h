@@ -105,7 +105,8 @@ std::int32_t fieldCalculate(std::int32_t left,int operation,std::int32_t right);
 bool fieldCompare(std::int32_t left,int operation,std::int32_t right);
 std::int32_t fieldReference(const FieldBanks&,int target,int parameter,int type,std::int32_t index);
 std::int32_t fieldEncounterReference(const FieldMapReferences&,int area,int element);
-bool fieldEventAppears(const FieldEvent&,const FieldBanks&);
+struct FieldPartyMembers;
+bool fieldEventAppears(const FieldEvent&,const FieldBanks&,const FieldPartyMembers* party=nullptr);
 struct FieldTrigger { int type,parameter; };
 std::int32_t fieldEventActiveState(const FieldBanks&,int eventId,int controlEventId,
     const std::vector<FieldEvent>&,const FieldActors*,const std::vector<FieldTrigger>&,

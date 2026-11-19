@@ -17,6 +17,7 @@ struct FieldActor {
     std::int32_t& operator[](Word w) {return words[w];}
     std::int32_t operator[](Word w) const {return words[w];}
 };
+struct FieldPartyMembers;
 FieldActor initialFieldActor(const Bytes& constants,unsigned slot);
 // Only the three commands emitted by appearance initialization/transitions.
 // Animation controller execution remains an explicit service: receives final
@@ -67,7 +68,7 @@ public:
     void setControlImage(int image,int palette,int animation);
     void setAppearanceImage(unsigned slot,int image,int palette);
     void reloadImage(const FieldEvent&);
-    void update(const std::vector<FieldEvent>&,const FieldBanks&);
+    void update(const std::vector<FieldEvent>&,const FieldBanks&,const FieldPartyMembers* party=nullptr);
     void update(const FieldEvent&,bool appears);
     // Snapshot keeps original slot indices; stationary destinations come from
     // the saved action origin. Moving actors require a motor-owned destination.
