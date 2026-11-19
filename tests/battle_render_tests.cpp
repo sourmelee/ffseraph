@@ -105,6 +105,21 @@ void live(const std::filesystem::path& root) {
     const auto objects=s.scene.effects->objects;const auto field=s.actors->slots();const auto* loop=s.loop.get();const auto draws=s.battlePersistent.random.used();const auto lifecycle=s.lifecycle.size();
     const auto image=renderBattleStory(s,assets,BattleRenderMode::setupInspection);
     require(image.actors==std::vector<unsigned>{5,0} && image.commands.size()==3,"Original enemy/player object priority order");
+    const auto originalModel=s.battleModels[0];
+    auto scaledModel=originalModel;
+    scaledModel.presentation.rotation=90;
+    scaledModel.presentation.scale={2,1,1};
+    s.battleModels[0]=scaledModel;
+    const auto liveScaled=renderBattleStory(s,assets,BattleRenderMode::setupInspection);
+    s.battleModels[0]=originalModel;
+    bool foundScaled=false;
+    for(const auto& command:liveScaled.commands) if(command.actor==0) {
+        require(command.transform==std::optional<std::array<float,6>>(
+            std::array<float,6>{0,2,-1,0,400,80}),
+            "Live player presentation did not publish the native 90-degree XY scale transform");
+        foundScaled=true;
+    }
+    require(foundScaled,"Live scaled actor presentation produced no player command");
     unsupported([&]{renderBattleStory(s,assets);});
     require(renderBattleStory(s,assets,BattleRenderMode::startupInspection).pixels.rgba==image.pixels.rgba,"Finished startup inspection must preserve the current scoped battle raster");
     s.battleInit.playerBeforeModel->autoRelease=true;s.battleEnemies.objects[0]->autoRelease=true;

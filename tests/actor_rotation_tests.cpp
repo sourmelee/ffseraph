@@ -1,4 +1,5 @@
 #include "battle_render.h"
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -29,8 +30,12 @@ int main(int argc,char** argv){try{check(argc==3,"Expected unit-scale and scale 
  model.presentation.scale={2,1,1};model.presentation.rotation=0;commands=battleModelDraw(model,{2,2});
  BattleDrawCommand scaled=commands[0];
  turn=canvas();drawBattleRectangle(turn,source,scaled);
- check(std::any_of(turn.rgba.begin(),turn.rgba.end(),[](unsigned char c){return c!=0;}),
-       "XY scale raster remains nearest-sampled and clipped");
+ const std::vector<std::uint8_t> exact={
+   0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,
+   255,0,0,255, 255,0,0,255, 0,255,0,255, 0,255,0,255,
+   0,0,255,255, 0,0,255,255, 255,255,255,255, 255,255,255,255,
+   0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0};
+ check(turn.rgba==exact,"XY scale raster preserves exact nearest texels and clipping");
  check(battleActorTransform(20,4,{0,0},{1,1,1})!=battleActorTransform(20,0,{0,0},{1,1,1}),"Local rotation composes with quarter-turn facing");
  std::cout<<"Original actor rotation profiles="<<profiles<<" and nearest raster checks passed\n";return 0;
  }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
