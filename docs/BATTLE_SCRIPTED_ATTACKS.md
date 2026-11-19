@@ -1,5 +1,29 @@
 # Thunder Slash and Gale Crescent — 0.1.145
 
+## Blindga scripted action
+
+Retail bank-1 script 418 is admitted to the existing shared action-script
+owner. In formation 113 it visits each preset target, uses the caster's
+sure-hit attack modifier, and casts Flash (magic 72), which queues Blind only
+when the target is eligible and not immune. The other formation branches
+remain in the retail script. Native `BSC_SetAttackStatus` and `IsMagicHit`
+show that this modifier avoids the hit RNG draw; the status is not a direct
+payload of magic 418 (`libjniproxy.so_new.c`, BSC_SetAttackStatus and
+IsMagicHit; `ffd/battle/script_attack.py` and `magic.py`).
+
+The retail-backed runtime regression exercises four targets, immunity,
+formation 113, formation 115 and the random-gated branch, script-frame and
+parent-action retirement. It advances visual waits at explicit test seams;
+it is not a full scheduler, effect-rendering or gameplay replay. Flash payload
+handling is separately covered by the original ARM script-payload fixtures.
+
+A copied map-entry recovery was driven through the actual field and battle
+runtime: the baseline retained Spell 418 at frame 751801. With this change,
+four Flash calls completed at frames 751825–751834 and the action script
+ended at 751881. The same continuation retained Spell 419 at frame 752354.
+This is a new route from the recovery, not an exact replay of the earlier
+battle snapshot or a completed battle.
+
 Thunder Slash (magic 158, F-Ability category 16, base 9 MP) executes bank 1,
 script 158, record [121688,121738), entry 121696. It resolves the original
 chosen target, installs impact override EFD 4:51, invokes direct Thundara 27

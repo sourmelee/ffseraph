@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Route the retail Blindga action script through the shared battle-script
+  owners, including its per-target Flash payload and formation-specific paths.
 - Battle actor rendering now composes native XY presentation scale after
   flip and Z rotation, preserves identity, and retains explicit Z-scale,
   zero-scale and nonfinite-scale boundaries.

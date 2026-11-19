@@ -8,6 +8,7 @@
 #include "battle_scheduler_start.h"
 #include "battle_spells.h"
 #include "battle_script_physical.h"
+#include "battle_tables.h"
 #include "field_runtime.h"
 #include <algorithm>
 #include <iostream>
@@ -856,6 +857,83 @@ void retailBodySlam(const char* root) {
             "Body Slam must gate Confuse and drain both effect waits before ending");
     }
 }
+void retailBlindga(const char* root) {
+    if(!root)return;
+    const auto assets=std::filesystem::path(root);
+    BattleScriptBuffer retail;retail.references=1;retail.bytes=Bytes::load(assets/"bsc.dat");
+    for(const auto scenario:std::array<std::pair<int,bool>,4>{{{113,true},{115,true},{0,true},{0,false}}}) {
+        BattlePersistentState game;loadBattleTables(game,Bytes::load(assets/"boot_data.dat"));
+        BattleState b;auto v=b.view();v.put32(0x81c0,UINT32_MAX);v.put32(0x8130,UINT32_MAX);
+        v.put32(0x8bc4,scenario.first);
+        for(unsigned k:{0U,1U,2U,3U,5U}) {
+            auto a=b.actor(k);a.put8(0,1);a.put32(4,k);a.put32(0x10,k==5?132:k);
+            a.put32(0x14,k==5?1:0);a.put32(0x28,30);a.put32(0x2c,1000);a.put32(0x30,700);
+            a.put32(0x38,100);a.put32(0xa8,100);a.put32(0x140,32);a.put32(0x144,32);
+            a.put32(0x148,100);a.put32(0x14c,32);a.put32(0x150,100);a.put32(0x174,UINT32_MAX);
+            a.put32(0x58,18);a.put32(0x5c,22);
+        }
+        b.actor(5).put32(0x468,1);b.actor(5).put32(0x46c,418);
+        b.actor(5).put32(0x434,1);b.actor(1).put32(0x94,4);
+        game.random.inject(scenario.second?std::vector<std::uint32_t>{0,0,0,0,0,0,0,0}:
+            std::vector<std::uint32_t>{100,100,100,100});
+        for(unsigned i=0;i<13;++i)v.put32(0x8138+4*i,UINT32_MAX);
+        BattleActionServices action;
+        action.flashPalette=[](unsigned){};
+        action.restoreStatusPalette=[](unsigned){};
+        action.setAnimation=[](unsigned,int){};
+        action.waitAnimation=[](unsigned){};
+        action.startScript=[&](unsigned bank,unsigned actor,int mode,int id) {
+            require(startNativeBattleScript(b,retail,bank,actor,mode,id),"Retail Blindga action frame");
+        };
+        BattleSpellServices spell;
+        spell.message=[](const std::string&,int,int){};
+        setBattleStartAction(b,game,5,2,action,true);
+        for(unsigned i=0;i<3;++i)execBattleSpellAction(b,game,5,5,action,spell);
+        require(b.actor(5).i32(0x510)==100&&v.i32(0x8134)==1,"Blindga parent action starts its retail script");
+        require(battleSharedActionScriptFrame(b,retail),"Blindga must have an audited action-script owner");
+        BattleScriptVisualServices services;services.sharedAction=true;services.castPayloads=true;
+        services.genericTargets=true;services.actorFields=true;
+        unsigned effects=0;std::vector<int> palettes,resets;
+        services.effect=[&](int owner,int target,unsigned spread,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
+            require(owner==5&&target==5&&spread==1&&!hitOnly&&kind==0&&id==74&&!variant&&priority==7,
+                "Blindga retail effect operands and original roles");
+            ++effects;
+        };
+        services.paletteEffect=[&](int slot,unsigned who,unsigned kind,unsigned color){
+            require(slot>=0&&slot<4&&who==1&&kind==1&&color==6,"Blindga target palette");
+            palettes.push_back(slot);
+        };
+        services.paletteNormal=[&](int slot,unsigned who){require(slot>=0&&slot<4&&who==3,"Blindga palette reset");resets.push_back(slot);};
+        BattleScriptRuntimeWork work;
+        unsigned yields=0;
+        for(unsigned i=0;i<32&&v.i32(0x81c0)>=0;++i) {
+            if(execNativeBattleScript(work,b,retail,game,5,{}, {}, {},services))++yields;
+            v.put32(0x7df4,0);v.put32(0x7df8,0);
+        }
+        require(v.i32(0x81c0)==-1&&work.completedFrames==1,"Blindga script retires");
+        if(!(effects==4&&palettes==std::vector<int>{0,1,2,3}&&resets==palettes&&yields==9))
+            throw std::runtime_error("Blindga visits: effects="+std::to_string(effects)+" palettes="+
+                std::to_string(palettes.size())+" resets="+std::to_string(resets.size())+" yields="+std::to_string(yields));
+        std::vector<unsigned> yieldedOpcodes;
+        for(const auto& trace:work.trace)if(trace.outcome==Outcome::yielded)yieldedOpcodes.push_back(trace.opcode);
+        require(yieldedOpcodes==std::vector<unsigned>{0x1a,0x02,0x02,0x02,0x02,0x1c,0xf5,0xf6,0x1a},
+            "Blindga yields through the retail fade, target, effect and phase waits");
+        const bool casts=scenario.first!=115&&scenario.second;
+        require(bool(b.actor(0).u32(0xe0)&4U)==casts&&!(b.actor(1).u32(0xe0)&4U)&&
+            bool(b.actor(2).u32(0xe0)&4U)==casts&&bool(b.actor(3).u32(0xe0)&4U)==casts,
+            "Blindga queues Blind only when the nonimmune target is cast on");
+        if(scenario.first==115)
+            for(unsigned k:{0U,1U,2U,3U})require(b.actor(k).u32(0xbc)&2U,"Formation 115 sets the selected target flags");
+        require(game.random.used()==(scenario.first==0?(scenario.second?8U:4U):0U),
+            "Blindga's formation-dependent gate and sure-hit modifier consume native RNG draws");
+        require(b.actor(5).i32(0x46c)==(casts?72:418)&&b.actor(5).i32(0xa8)==100&&b.actor(5).i32(0x38)==100,
+            "Script payload retains its original owner without extra MP payment");
+        require(v.u8(0x7db0)==1&&v.u16(0x7db4)==1,"Blindga requests damage and apply phases");
+        execBattleSpellAction(b,game,5,5,action,spell);
+        execBattleSpellAction(b,game,5,5,action,spell);
+        require(v.i32(0x8134)==0&&b.actor(5).i32(0x608)==-1,"Blindga parent action retires after the script");
+    }
+}
 void enemyScriptShake() {
     // Baugauven's SHAKE operands. The isolated wait lets us inspect the
     // live shake table before the following SHAKE_STOP.
@@ -1245,7 +1323,7 @@ int main(int argc,char** argv) {
         topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
-        retailBodySlam(argc>1?argv[1]:nullptr);
+        retailBodySlam(argc>1?argv[1]:nullptr);retailBlindga(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();
         actorScriptPosition();
