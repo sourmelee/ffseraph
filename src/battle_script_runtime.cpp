@@ -561,13 +561,13 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             for(unsigned k=0;k<image.u32(0x7e9c);++k)
                 work.state.targetSlots->push_back(image.u64(0x7ea0+8*k)?*battleActorSlot(image.u64(0x7ea0+8*k)):-1);
         };
-        work.state.queueAction=[&b,&persistent,at,checkEnemyPosition,physical=visuals.scriptedPhysical,strikes=visuals.scriptedStrikes,partyAttack=visuals.partyAttack,retain=visuals.retainEnemyMagicRequestBoundary,retainDefault=visuals.retainDefaultTargetBoundary,&work](int type,int id) {
-            if(physical==158||strikes==164){if(type!=0||id!=1)throw Unsupported("Scripted strike requires its native Attack child");return requestBattleScriptPartyAttack(b,persistent,checkEnemyPosition);}
+        work.state.queueAction=[&b,&persistent,at,checkEnemyPosition,physical=visuals.scriptedPhysical,strikes=visuals.scriptedStrikes,partyAttack=visuals.partyAttack,hide=visuals.partyActionHideStatus,retain=visuals.retainEnemyMagicRequestBoundary,retainDefault=visuals.retainDefaultTargetBoundary,&work](int type,int id) {
+            if(physical==158||strikes==164){if(type!=0||id!=1)throw Unsupported("Scripted strike requires its native Attack child");return requestBattleScriptPartyAttack(b,persistent,checkEnemyPosition,hide);}
             const int selected=b.view().i32(at+0x10);
             if(partyAttack&&!retain&&type==0&&id==1&&std::uint32_t(selected)<13&&b.actor(unsigned(selected)).i32(0x14)==0)
-                return requestBattleScriptPartyAttack(b,persistent,checkEnemyPosition);
+                return requestBattleScriptPartyAttack(b,persistent,checkEnemyPosition,hide);
             if(partyAttack&&!retain&&(type==1||type==2)&&std::uint32_t(selected)<13&&b.actor(unsigned(selected)).i32(0x14)==0)
-                return requestBattleScriptPartyUse(b,persistent,type,id,checkEnemyPosition);
+                return requestBattleScriptPartyUse(b,persistent,type,id,checkEnemyPosition,hide);
             return requestBattleScriptEnemyCommand(b,persistent,type,id,checkEnemyPosition,retain,
                 [&work](unsigned mode){work.state.selectTargets(mode);},retainDefault);
         };

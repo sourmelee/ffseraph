@@ -693,6 +693,54 @@ void byteFlagBoundaryRetention() {
     }
     std::cout<<"BYTE_BOUNDARY 18 isolated missing-owner/unknown-key cases and six full-image native retained-key cases\n";
 }
+void standalonePartyAction() {
+    for(unsigned type:{0U,1U,2U}) {
+        const unsigned id=type==0?1:type==1?5:9;
+        const auto bytes=script({0x64,std::uint8_t(type),0,std::uint8_t(id),0xff});
+        BattleState b;BattlePersistentState game;auto v=b.view();auto a=b.actor(2);
+        v.put32(0x81c0,UINT32_MAX);v.put32(0x8130,UINT32_MAX);
+        for(unsigned k=0;k<13;++k)v.put32(0x8138+4*k,UINT32_MAX);
+        a.put8(0,1);a.put32(4,2);a.put32(0x14,0);a.put32(0x608,UINT32_MAX);a.put32(0x41c,0);
+        game.commands[1].view().put8(0x26,1);game.magic[5];game.items[9];
+        require(startNativeBattleScript(b,bytes,0,2,0,0),"Standalone party action frame");
+        v.put32(0x81f0,4);v.put32(0x81f4,5);
+        BattleScriptRuntimeWork work;BattleScriptVisualServices services;services.partyAttack=true;
+        std::vector<unsigned> calls;
+        services.partyActionHideStatus=[&](unsigned slot){require(slot==2,"Hide the acting party member");calls.push_back(1);};
+        const auto position=[&]{calls.push_back(2);};
+        require(execNativeBattleScript(work,b,bytes,game,5,{},position,{},services)&&calls==std::vector<unsigned>{1,2},
+            "Standalone party action starts before checking enemy positions");
+        require(v.i32(0x8134)==1&&v.i32(0x8138)==2&&a.i32(0x608)==0&&a.u8(0x504)&&
+            a.i32(0x508)==(type==0?1:2)&&a.i32(0x434)==4&&a.u64(0x448)==battleActorHandle(5)&&
+            a.u64(0x618)==battleActorHandle(5)&&a.i32(0x468)==int(type)&&
+            (type==0?a.i32(0x418)==1:a.i32(0x46c)==int(id)&&a.i32(0x424)==int(id)),
+            "Standalone party action owns the original pending stack and target");
+        require(checkBattleActionWait(b)&&!execNativeBattleScript(work,b,bytes,game,5,{},position,{},services),
+            "Script waits for the standalone action");
+        resetBattleAction(b,2);require(checkBattleActionWait(b),"Script remains scheduled after the action");
+        BattleMainGateServices gate;gate.effectsPlaying=[] {return false;};
+        require(!pollBattleMainWait(b,{},gate),"The effect wait clears when no effects are playing");
+        require(!execNativeBattleScript(work,b,bytes,game,5,{},position,{},services)&&v.i32(0x81c0)==-1&&
+            v.i32(0x8134)==0&&calls==std::vector<unsigned>{1,2}&&!game.random.used(),
+            "Script resumes once and retires after standalone action");
+    }
+    {
+        BattleState b;BattlePersistentState game;auto v=b.view();auto a=b.actor(2);
+        v.put32(0x81c0,0);v.put32(0x81dc,2);v.put32(0x81f0,4);v.put32(0x81f4,5);
+        for(unsigned k=0;k<13;++k)v.put32(0x8138+4*k,UINT32_MAX);
+        a.put8(0,1);a.put32(4,2);a.put32(0x608,UINT32_MAX);game.commands[1].view().put8(0x26,1);
+        const auto before=b;
+        require(unsupported([&]{requestBattleScriptPartyAttack(b,game,[]{});})==
+            "Party BSC attack requires its existing parent action"&&b.words==before.words,
+            "A fresh action without the status owner retains its boundary without mutation");
+        for(unsigned k=0;k<13;++k)v.put32(0x8138+4*k,0);
+        v.put32(0x8134,13);unsigned hidden=0,positioned=0;
+        require(requestBattleScriptPartyAttack(b,game,[&]{++positioned;},[&](unsigned){++hidden;})&&
+            positioned==1&&!hidden&&v.u32(0x8134)==13&&a.i32(0x608)==-1&&!a.u8(0x504)&&
+            (v.u32(0x7df4)&8U),
+            "A full pending table leaves the fresh action unstarted after setting the effect wait");
+    }
+}
 void nestedPartyAttack() {
     const auto bytes=script({0x64,0,0,1,0xff});
     for(bool retain:{false,true}) {
@@ -1431,7 +1479,7 @@ int main(int argc,char** argv) {
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
         topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
-        stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
+        stealActorParameters();stealAttackAwards();nestedPartyAttack();standalonePartyAction();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
         retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();playerScriptModel();

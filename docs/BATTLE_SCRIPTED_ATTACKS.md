@@ -1,5 +1,19 @@
 # Thunder Slash and Gale Crescent — 0.1.145
 
+## Standalone scripted party actions
+
+With an explicit target, party Attack, magic and item requests now use the
+existing `SetPlayAction` owner even when the actor has no pending action. The
+fresh path starts an action and hides the actor's status display; a pending
+actor retains the nested-action path. This follows `BSC_SetAction` and
+`SetPlayAction` in `libjniproxy.so_new.c` and `ffd/battle/action.py`. Default
+target selection and missing live owners remain explicit boundaries.
+
+The copied map-entry continuation executes a standalone party Attack at
+frame 755511 and resumes its script at frame 755525. It next retains
+Doubleshot (magic 416) at frame 756091 in formation 115. This continuation is
+not an exact replay of the original stopped battle or a completed encounter.
+
 ## Blindga scripted action
 
 The related retail action scripts 417 and 419 use the same target loop and

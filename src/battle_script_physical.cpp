@@ -54,12 +54,13 @@ void applyBattleScriptNormalMagicAttack(BattleState& b,BattlePersistentState& g,
 }
 void setBattleScriptImpact(BattleState& b,bool active,unsigned kind,int entry,unsigned variant){auto v=b.view();v.put8(0x81a8,active);if(active){v.put32(0x81ac,kind+1U);v.put32(0x81b0,std::uint32_t(entry));v.put32(0x81b4,variant);}}
 void setBattleScriptPower(BattleState& b,int selected,int power){if(std::uint32_t(selected)<13)b.actor(unsigned(selected)).put32(0xa8,std::uint32_t(power));}
-bool requestBattleScriptPartyUse(BattleState& b,const BattlePersistentState& g,int type,int id,const std::function<void()>& position){
+bool requestBattleScriptPartyUse(BattleState& b,const BattlePersistentState& g,int type,int id,const std::function<void()>& position,
+ const std::function<void(unsigned)>& hideStatus){
  // BattleClass::BSC_SetAction (libjniproxy.so_new.c:101313), side-0 branch.
  auto v=b.view();const int top=v.i32(0x81c0);if(top<0||top>=32)throw Unsupported("Party BSC action requires its live frame");const unsigned at=0x81cc+0x2c*unsigned(top);const int k=v.i32(at+0x10);if(std::uint32_t(k)>=13)return false;
  auto a=b.actor(unsigned(k));const int pass=a.i32(0x41c),target=v.i32(at+0x28);
  bool pending=false;for(unsigned j=0;j<13;++j)pending|=v.i32(0x8138+4*j)==a.i32(4);
- if(a.i32(0x14)!=0||!pending||a.i32(0x608)<0||a.i32(0x608)>=24)throw Unsupported("Party BSC action requires its existing parent action");
+ if(a.i32(0x14)!=0||(pending&&(a.i32(0x608)<0||a.i32(0x608)>=24))||(!pending&&!hideStatus))throw Unsupported("Party BSC action requires its existing parent action");
  if(type!=1&&type!=2)throw Unsupported("Party BSC action type outside magic and item");
  if((type==1&&!g.magic.count(id))||(type==2&&!g.items.count(id)))throw Unsupported("Party BSC action requires its original record");
  if(v.i32(at+0x24)==-1)throw Unsupported("Native BSC_SetAction default target selection is not integrated");
@@ -73,16 +74,17 @@ bool requestBattleScriptPartyUse(BattleState& b,const BattlePersistentState& g,i
  for(unsigned j=0;j<bits.size();++j) if(mods&(1U<<(j+3))) a.put32(0xc0,a.u32(0xc0)|bits[j]);
  if(mods&0x1000U) a.put32(0xc0,a.u32(0xc0)&~0x800U);
  a.put32(0x46c,std::uint32_t(id));a.put32(0x468,std::uint32_t(type));a.put32(0x424+4*unsigned(pass),std::uint32_t(id));
- BattleActionServices services;setBattlePlayAction(b,g,unsigned(k),2,services);position();return true;
+ BattleActionServices services;services.hideStatus=hideStatus;setBattlePlayAction(b,g,unsigned(k),2,services);position();return true;
 }
-bool requestBattleScriptPartyAttack(BattleState& b,const BattlePersistentState& g,const std::function<void()>& position){
+bool requestBattleScriptPartyAttack(BattleState& b,const BattlePersistentState& g,const std::function<void()>& position,
+ const std::function<void(unsigned)>& hideStatus){
  auto v=b.view();const int top=v.i32(0x81c0);if(top<0||top>=32)throw Unsupported("Party BSC attack requires its live frame");const unsigned at=0x81cc+0x2c*unsigned(top);const int k=v.i32(at+0x10);if(std::uint32_t(k)>=13)return false;
  auto a=b.actor(unsigned(k));const int pass=a.i32(0x41c),target=v.i32(at+0x28);const auto command=g.commands.find(1);
  bool pending=false;for(unsigned j=0;j<13;++j)pending|=v.i32(0x8138+4*j)==a.i32(4);
- if(a.i32(0x14)!=0||!pending||a.i32(0x608)<0||a.i32(0x608)>=24)throw Unsupported("Party BSC attack requires its existing parent action");
+ if(a.i32(0x14)!=0||(pending&&(a.i32(0x608)<0||a.i32(0x608)>=24))||(!pending&&!hideStatus))throw Unsupported("Party BSC attack requires its existing parent action");
  if(pass<0||pass>1||target>=13||v.i32(at+0x24)==-1||command==g.commands.end()||command->second.view().u8(0x26)!=1||!position)throw Unsupported("Party BSC attack requires its explicit native target/command owners");
  const auto handle=target<0?0:battleActorHandle(target);a.put32(0x434+4*unsigned(pass),v.u32(at+0x24));a.put64(0x448+8*unsigned(pass),handle);a.put64(0x618,handle);
  const auto mods=v.u32(0x81c8),element=a.u32(0xac),race=a.u32(0xb0);clearBattleScriptAttackModifiers(b,k);setBattleScriptAttackModifiers(b,k,element,race,int(mods));
- a.put32(0x418,1);a.put32(0x468,0);BattleActionServices services;setBattlePlayAction(b,g,unsigned(k),1,services);position();return true;
+ a.put32(0x418,1);a.put32(0x468,0);BattleActionServices services;services.hideStatus=hideStatus;setBattlePlayAction(b,g,unsigned(k),1,services);position();return true;
 }
 }

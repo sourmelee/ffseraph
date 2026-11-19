@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Start standalone scripted party Attack, magic and item actions through the
+  existing action scheduler and live status-display cleanup owner.
 - Finalize retained field-effect endpoint objects during field-scene cleanup,
   while preserving explicit boundaries for objects without field ownership.
 - Support the battle-script player-model operation using the live model and

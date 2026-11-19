@@ -1792,6 +1792,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         visuals.retainOtherValueBoundary=legacyBoundaryValidation_.find(battleScriptOtherValueLegacyReason)!=std::string::npos;
                         visuals.retainEffectRoleBoundary=battleScriptEffectRoleLegacyBoundary(legacyBoundaryValidation_);
                         visuals.partyAttack=true;
+                        if(legacyBoundaryValidation_.find("Party BSC attack requires its existing parent action")==std::string::npos&&
+                           legacyBoundaryValidation_.find("Party BSC action requires its existing parent action")==std::string::npos)
+                            visuals.partyActionHideStatus=[this](unsigned slot){hideBattleActorStatus(slot);};
                         visuals.retainEnemyMagicRequestBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos;
                         visuals.retainDefaultTargetBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction default target selection is not integrated")!=std::string::npos;
                         visuals.retainStatusConditionBoundary=battleScriptStatusConditionLegacyBoundary(legacyBoundaryValidation_);

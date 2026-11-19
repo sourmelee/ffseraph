@@ -198,7 +198,8 @@ struct BattleScriptVisualServices {
     std::function<void(unsigned)> waitAnimation;
     bool actorFields=false; // Explicit live owner for the newly integrated raw fields/flag family.
     bool retainScalarBoundary=false;
-    bool partyAttack=false; // Explicit-target Attack child on an existing party action.
+    bool partyAttack=false; // Explicit-target party Attack, magic and item actions.
+    std::function<void(unsigned)> partyActionHideStatus; // SetStartAction for a party actor without a pending action.
     bool retainEnemyMagicRequestBoundary=false;
     bool retainDefaultTargetBoundary=false; // Archived "default target selection" stops.
     bool retainStatusConditionBoundary=false;
