@@ -402,7 +402,16 @@ int main(int argc,char** argv) {
         check(fieldEventStarts({e},0,s,{},false),"appearance flag enables auto event");
         auto duplicate=e;duplicate.header[9]=0;s.setFlag(0,7,false);
         check(!fieldEventStarts({e,duplicate},1,s,{},false),"duplicate event IDs use first local/common appearance record");
-        e.header[9]=0;e.header[31]=1;rejects([&]{fieldEventAppears(e,s);},"unknown member appearance predicate cannot be skipped");
+        e.header[9]=0;e.header[31]=1;rejects([&]{fieldEventAppears(e,s);},"item appearance predicate remains unsupported");
+        e.header[31]=0;e.header[28]=1;e.header[29]=0;e.header[30]=10;
+        FieldPartyMembers party{[&]{return std::array<int,8>{0,4,10,-1,-1,-1,-1,-1};},{},[&]{return 5;}};
+        check(fieldEventAppears(e,s,&party),"member appearance finds target in normal party slots");
+        party.ids=[&]{return std::array<int,8>{0,4,-1,-1,-1,10,-1,-1};};
+        check(fieldEventAppears(e,s,&party),"member appearance resolves control-party special case");
+        party.ids=[&]{return std::array<int,8>{0,4,-1,-1,-1,-1,-1,-1};};
+        party.controlPosition=[&]{return 7;};
+        check(!fieldEventAppears(e,s,&party),"invalid control position stays outside live party slots");
+        e.header[28]=0;e.header[34]=1;rejects([&]{fieldEventAppears(e,s,&party);},"timer appearance predicate remains unsupported");
         auto caller=event(1,{{0x66,1,0,1,4,0,0},{0x6b,2,1,0,0,0,0,0,9},{0x57}});
         auto callee=event(260,{{0x32,0,2},{0x6b,2,1,0,0,0,0,0,5},{0x57}});
         FieldMachine vm({caller,callee},1);

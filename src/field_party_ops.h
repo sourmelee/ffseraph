@@ -7,6 +7,7 @@ namespace seraph {
 struct FieldPartyMembers {
     std::function<std::array<int,8>()> ids;
     std::function<MemberStatusImage*(unsigned)> member;
+    std::function<int()> controlPosition;
 };
 void fieldPartyCondition(const FieldPartyMembers&,unsigned flags,int character,std::uint32_t mask);
 void fieldFullHeal(const FieldPartyMembers&,int character);
