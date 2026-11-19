@@ -1,11 +1,46 @@
 # FFSeraph next-session handoff
 
-## State on 2026-11-19: Eye Gouge (0.1.250)
+## State on 2026-11-19: Mt. Rusalka descent (0.1.250)
 
-The current commit is obtained with `git rev-parse HEAD`; the release work
-follows `c2d4442`. FFOracle 0.38.2 was integrated at `4b4e8be` (181
+FFSeraph main contains release `f159137`; use `git rev-parse HEAD` for the
+current documentation-inclusive HEAD. FFOracle 0.38.2 is at `4b4e8be` (181
 targeted tests passed, two skipped; one Windows output-decoding failure in the
 full suite also reproduces on its previous main).
+
+**Finalization / Codex handoff:** stop campaign exploration to protect the
+requested credit reserve. The user's last available usage reading was
+1,346/1,500; a newer reading could not be obtained. Both releases are integrated
+into their local `main` branches; check `git status` before further work. No
+original save or retail asset was intentionally changed.
+
+The evidence archive is
+`C:\Users\sourm\Desktop\FFSeraph-campaign-evidence-2026-11-19`. It contains
+391 copied saves, logs, images, probe sources/binaries and prior session
+checkpoints, with `SHA256-manifest.csv`; each copied session file was verified
+against its source. It is private local evidence, **not** a repository artifact:
+do not commit saves or retail assets. The copied checkpoints are not event-stack
+snapshots; treat scene reloads as separate continuations unless a continuous
+replay is recorded.
+
+To reproduce the last stable town event, use the archived `event-route.exe`
+with Android `proper_obb`, input
+`release-249-campaign\island\after-bikke\return-rusalka\night-continuous\map-200-route.ffsave`,
+and route `33300000000030033300000022222111222222222211111122`. The driver
+writes next to its input and refuses to overwrite an existing checkpoint, so
+copy the input into a fresh private directory first. Its source is
+`event_route_probe.cpp`. The harbor's initial message and the later bubbling
+interaction are recorded separately; the next story trigger is unresolved.
+
+**Final regressions:** on FFSeraph 0.1.250, nine selected CTest save,
+checkpoint, battle-script, spell and payload tests passed; the tenth,
+`battle_spell_menu_contracts`, initially could not run because its executable
+was not built. Building that target and rerunning it passed. The focused set
+therefore passed 10/10 across the two runs. `battle_spells_live_story` and
+the full FFSeraph suite were not rerun in finalization. FFOracle's final
+deterministic selection passed 6 battle and 5 lifecycle cases; its full suite
+was not rerun. An initial broader effects selection emitted optional Unicorn
+access-violation traces, so it is not claimed as a clean pass. Original #670,
+interactive milestone presentation and retail equivalence remain unverified.
 
 **Campaign ledger (copied continuations, not an uninterrupted playthrough):**
 
@@ -22,10 +57,13 @@ full suite also reproduces on its previous main).
 | Rested Bikke continuation | HIGH for FFSeraph: from the earlier Map 520 checkpoint, the party paid 300 gil at the inn; both KO members were restored. Normal inputs then won both successive fights and played the aftermath (`island/rest/bikke-rested.log`, 264 inspection frames). `island/rest/battle-cleared.ffsave` records frame 796953 on Map 524, and the Bikke encounter event no longer appears on reload. This sequence did not exercise Spell 409; the separate replay above did. |
 | Rusalka harbor | HIGH for FFSeraph: the resumed post-Bikke route returned through the cavern to the island ship, spoke with Bikke, and sailed via Maps 400 and 1 to Map 201. `island/after-bikke/upper/sail-capo.log` records the change-of-course and arrival dialogue; `island/after-bikke/upper/map-201-route.ffsave` records frame 805364, (13,16). The `rusalka.png` field rendering was inspected, not compared to retail. |
 | Rusalka town | HIGH for FFSeraph: the resumed harbor checkpoint entered Map 200 (`island/after-bikke/upper/map-200-route.ffsave`, frame 805681). A separate exploration reached the southern watchman, who requests that the party avoid trouble until directed by the bartender (`island/after-bikke/upper/rusalka-edge.log`). A separately resumed route entered Map 202 (`island/after-bikke/rusalka-buildings/map-202-route.ffsave`, frame 806849); its interior and story purpose remain to be verified. |
+| Rusalka and Mt. Rusalka | HIGH for FFSeraph: the resumed party spoke to the bartender and his contact, then climbed Maps 600, 601, 602, 603, 605, 606, 609, 607 and 608. The lower Map 603 entrance led to a blocked dead end; the ascent was resumed from Map 602 via the upper entrance. A first summit fight was lost; another resumed attempt used four Tents at the Map 607 save point, defeated the weresoldier and played its aftermath (`island/after-bikke/save-point/rested-boss.log`, `battle-cleared.ffsave`, frame 832558). A HUD-free battle frame was inspected, not compared to retail; interactive battle presentation remains unverified. |
+| Mountain descent | HIGH for FFSeraph: after leaving Map 608, the resumed party used four remaining Tents at the Map 607 save point, reviving the KO members and restoring HP (`island/after-bikke/return-rusalka/tents.log`, `rested.ffsave`, frame 834821). Normal movement and battle inputs descended through Maps 609, 606, 605, 603, 602, 601 and 600 to the world map and Rusalka (`descent1.log` through `descent8.log`, `rusalka-return.log`). This is a resumed continuation, not a continuous playthrough. |
+| Rusalka night | HIGH for FFSeraph: the resumed party accepted the innkeeper's free room; Sol woke at night. `night-continuous/continuous.log` replays the inn interaction and exit in one runtime, ending at Map 200 (frame 854366). After a separate reload, the town event played “Wait, was that--?” (`night-event-stable.log`), and the harbor scene played “What's that sound?”; examining the water reported strange bubbling. The latest exploratory checkpoint is `night-continuous/bubbling/map-202-walk.ffsave`, frame 858727, Map 202 (3,5), after returning to the inn. The next mandatory trigger and sewer route are not established. The harbor-entry save was captured after its initial dialogue, but exact event-stack/reload equivalence is unverified. Town and harbor renderings were inspected; they do not prove retail visual equivalence or interactive presentation. |
 
 These named evidence files are under
-`C:\Users\sourm\.copilot\session-state\5af28303-7092-429c-a0c1-d3594332f7b7\files\release-249-campaign`,
-except `field_render_recovery_final.log`, which is in its parent `files` directory.
+`C:\Users\sourm\Desktop\FFSeraph-campaign-evidence-2026-11-19\release-249-campaign`,
+except `field_render_recovery_final.log`, which is in the archive root.
 The source is the copied `recovery-01-copy.ffsave` in that parent directory.
 Rendered frames establish that the previously reported drawing boundaries are
 passed, not visual equivalence; interactive save/load and chapter presentation
@@ -46,8 +84,9 @@ build initially lacked frozen oracle inputs, and its zoom generator writes to
 allowed the zoom test to pass. That pre-existing build-directory mismatch is
 not fixed in source.
 
-**Next:** continue the separate resumed route from Rusalka and investigate the
-bartender and Mt. Rusalka. The original #670 stopped battle replay remains
+**Next:** identify and follow the remaining Rusalka night/sewer trigger from
+the copied inn checkpoint; if event-stack continuity matters, replay from the
+earlier night checkpoints. The original #670 stopped battle replay remains
 unverified. Do not generalize the Map 1401 save
 exception to other scripted save sites. Preserve original user saves and the
 unrelated modified `reports/battle-death-source-manifest.json`.
