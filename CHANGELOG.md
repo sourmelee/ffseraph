@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Field event appearance now supports the native member predicate at header
+  offsets31-33 across party slots0-4, control-member position, and live count.
+  Item and timer appearance predicates remain unsupported boundaries.
 - Field walking durations now support native special-speed indices 128-255
   and preserve native zero-duration values; sentinel durations remain tied to
   live cached game state.

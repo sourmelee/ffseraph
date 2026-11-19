@@ -2,6 +2,7 @@
 #include "field_event_reference.h"
 #include "field_actors.h"
 #include "field_actor_commands.h"
+#include "field_party_reference.h"
 #include "battle_state.h"
 #include <algorithm>
 #include <limits>
@@ -268,8 +269,26 @@ bool fieldEventAppears(const FieldEvent& event,const FieldBanks& state) {
     // s_AppearIndexMaxs = {4,4,8,2,2,5}; each slot includes its presence byte.
     for(auto at:{9U,14U}) if(b.u8(at) && state.flag(b.u8(at+1),b.sbe16(at+2))!=(b.u8(at+4)!=0)) return false;
     if(b.u8(19) && !fieldCompare(state.variable(b.u8(20),b.sbe16(21)),b.u8(27),signedWord(b.be32(23)))) return false;
-    for(auto at:{28U,31U,34U}) if(b.u8(at))
-        throw Unsupported("Field item/member/timer appearance service is not implemented");
+    if(b.u8(28))throw Unsupported("Field item appearance service is not implemented");
+    if(b.u8(31)) {
+        if(!state.partyReferences)throw Unsupported("Member appearance requires live party owner");
+        const int target=b.sbe16(32);
+        bool matched=false;
+        for(unsigned slot=0;slot<5;++slot) {
+            const int id=fieldPartyReference(*state.partyReferences,0,2,int(slot));
+            if(id==target)matched=true;
+        }
+        if(!matched) {
+            const int controlPosition=fieldPartyReference(*state.partyReferences,0,2,5);
+            if(controlPosition==target)matched=true;
+        }
+        if(!matched) {
+            const int memberCount=fieldPartyReference(*state.partyReferences,0,2,6);
+            if(memberCount==target)matched=true;
+        }
+        if(!matched)return false;
+    }
+    if(b.u8(34))throw Unsupported("Field timer appearance service is not implemented");
     return true;
 }
 std::int32_t fieldEventActiveState(const FieldBanks& banks,int id,int controlId,

@@ -365,7 +365,10 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
             return group[std::size_t(arg)];
         }
         if(name=="GameClass::GetControlMemberPos") {
-            const auto first=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});return first==group.end()?0:int(first-group.begin());
+            const auto found=std::find(group.begin(),group.end(),controlMember);
+            if(found!=group.end())return int(found-group.begin());
+            const auto first=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});
+            return first==group.end()?0:int(first-group.begin());
         }
         if(name=="GameClass::GetMemberNum") return int(std::count_if(group.begin(),group.end(),[](int id){return id!=-1;}));
         if(name=="GameClass::IsLearnJob")return unsigned(arg)<20?int((battlePersistent.learnedJobs>>unsigned(arg))&1U):0;
