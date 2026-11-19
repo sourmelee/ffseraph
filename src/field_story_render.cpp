@@ -39,21 +39,32 @@ void mixPixel(std::uint8_t* dst,const std::uint8_t* src,const PaletteColor& colo
         dst[k]=std::uint8_t((ink*alpha+dst[k]*(255-alpha)+127)/255);
     }
 }
+std::array<int,2> spriteSample(int u,int v,int w,int h,int flip) {
+    if(flip<4)return {(flip&1)?w-1-u:u,(flip&2)?h-1-v:v};
+    switch(flip) {
+    case 4:return {w-1-v,u};
+    case 5:return {v,u};
+    case 6:return {w-1-v,h-1-u};
+    default:return {v,h-1-u};
+    }
+}
 void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int x,int y,
           int flip,const PaletteColor& color,std::uint32_t tint=0xffffffffU,unsigned opacity=255,
           bool clampTexture=false,double waterline=INFINITY) {
     if(src.width==0 || src.height==0) return; // Original absent texture draws nothing.
     const bool outside=sx<0||sy<0||sx>src.width-w||sy>src.height-h;
-    if(w<0||h<0||flip<0||flip>3||(outside&&!clampTexture))
+    if(flip<0||flip>7)flip=0; // DrawImageEx uses identity geometry outside its eight cases.
+    if(w<0||h<0||(outside&&!clampTexture))
         throw Unsupported("Live field presentation rectangle "+std::to_string(sx)+","+std::to_string(sy)
             +" "+std::to_string(w)+"x"+std::to_string(h)+" exceeds texture "+std::to_string(src.width)+"x"
             +std::to_string(src.height)+" (flip "+std::to_string(flip)+")");
-    const int left=std::max(0,-x),right=std::min(w,dst.width-x);
-    const int top=std::max(0,-y),bottom=std::min(h,dst.height-y);
+    const int destWidth=flip&4?h:w,destHeight=flip&4?w:h;
+    const int left=std::max(0,-x),right=std::min(destWidth,dst.width-x);
+    const int top=std::max(0,-y),bottom=std::min(destHeight,dst.height-y);
     if(left>=right || top>=bottom)return;
     // Ordinary map tiles need no palette arithmetic. Preserve the general
     // blend below for fades/tints, and copy opaque pixels without float work.
-    if(!outside && tint==0xffffffffU && opacity==255 && y+bottom<=waterline &&
+    if(flip<4 && !outside && tint==0xffffffffU && opacity==255 && y+bottom<=waterline &&
        color.multiply==std::array<float,4>{1,1,1,1} &&
        color.add[0]==0 && color.add[1]==0 && color.add[2]==0){
         for(int j=top;j<bottom;++j){
@@ -71,8 +82,9 @@ void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int 
     // GL_CLAMP_TO_EDGE. The destination still covers the full frame.
     for(int j=top;j<bottom;++j)
         for(int i=left;i<right;++i) {
-            const auto row=std::clamp(sy+((flip&2)?h-1-j:j),0,src.height-1);
-            const auto col=std::clamp(sx+((flip&1)?w-1-i:i),0,src.width-1);
+            const auto sample=spriteSample(i,j,w,h,flip);
+            const auto row=std::clamp(sy+sample[1],0,src.height-1);
+            const auto col=std::clamp(sx+sample[0],0,src.width-1);
             const auto at=(std::size_t(row)*src.width+col)*4;
             const auto to=(std::size_t(y+j)*dst.width+x+i)*4;
             mixPixel(dst.rgba.data()+to,src.rgba.data()+at,color,tint,y+j+0.5>=waterline?opacity/2:opacity);
@@ -107,14 +119,17 @@ bool animation(ImagePixels& dst,const FieldStoryRuntime& s,const FieldAnimationB
                 drawn|=rect.width>0 && rect.height>0;
             } else {
                 if(!rect.width||!rect.height||!image->width||!image->height)continue;
+                const int flip=part.flip>=0&&part.flip<=7?part.flip:0;
                 const double sxScale=billboard->scaleX,syScale=billboard->scaleY;
                 const double left=billboard->x+part.x*sxScale,top=billboard->y+part.y*syScale;
-                const int x0=std::max(0,int(std::ceil(left-0.5))),x1=std::min(dst.width,int(std::ceil(left+rect.width*sxScale-0.5)));
-                const int y0=std::max(0,int(std::ceil(top-0.5))),y1=std::min(dst.height,int(std::ceil(top+rect.height*syScale-0.5)));
+                const int destWidth=flip&4?rect.height:rect.width,destHeight=flip&4?rect.width:rect.height;
+                const int x0=std::max(0,int(std::ceil(left-0.5))),x1=std::min(dst.width,int(std::ceil(left+destWidth*sxScale-0.5)));
+                const int y0=std::max(0,int(std::ceil(top-0.5))),y1=std::min(dst.height,int(std::ceil(top+destHeight*syScale-0.5)));
                 for(int j=y0;j<y1;++j)for(int i=x0;i<x1;++i) {
                     const int u=int((i+0.5-left)/sxScale),v=int((j+0.5-top)/syScale);
-                    const int sx=std::clamp(int(rect.x)+((part.flip&1)?int(rect.width)-1-u:u),0,image->width-1);
-                    const int sy=std::clamp(int(rect.y)+((part.flip&2)?int(rect.height)-1-v:v),0,image->height-1);
+                    const auto sample=spriteSample(u,v,rect.width,rect.height,flip);
+                    const int sx=std::clamp(int(rect.x)+sample[0],0,image->width-1);
+                    const int sy=std::clamp(int(rect.y)+sample[1],0,image->height-1);
                     mixPixel(dst.rgba.data()+(std::size_t(j)*dst.width+i)*4,
                              image->rgba.data()+(std::size_t(sy)*image->width+sx)*4,
                              color,part.color,j+0.5>=waterline?opacity/2:opacity);

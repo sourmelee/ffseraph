@@ -1,5 +1,18 @@
 # Live opening field presentation — 0.1.58
 
+Audit snapshot: 2026-11-19.
+
+**HIGH:** Field animation sprites now use the eight `DrawImageEx` orientation
+geometries in both flat and perspective billboard rendering; modes 4–7 swap
+the destination extent. Other signed orientation values use identity geometry.
+The source rectangle retains texture-edge clamping, and the renderer retains
+its existing top-left placement, tint, opacity and waterline handling.
+Original ARM `DrawImageEx` GL traces were checked against FFOracle
+`tools/gl_oracle.py` for modes 0–9, 12, -1 and -4, including top-left anchor 9.
+`tests/field_story_render_tests.cpp` checks non-square pixel orientations,
+identity fallback, clipping and scaled billboards; these are not a claim of
+complete Android GL pixel equivalence.
+
 Current 0.1.61: battle scene entry captures the actual Map300 raster before
 releasing shared textures35–511. Stopped drawing uses that read-only capture;
 field image payloads are genuinely released while old field records/registry

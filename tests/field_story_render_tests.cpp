@@ -105,6 +105,52 @@ void background(const std::filesystem::path& root) {
     s.actors->at(0)[FieldActor::flags]|=0xc00;s.characterAnimations[0].clock.sequence=100000;
     image=renderFieldStory(s,c).pixels;require(image.rgba[0]==0,"Original invalid-sequence drawing guard failed");
 }
+void spriteOrientations(const std::filesystem::path& root) {
+    FieldStoryRuntime s(root);const auto c=Bytes::load(root/"field_constant.dat");
+    const ImagePixels sprite{2,3,{10,0,0,255,20,0,0,255,30,0,0,255,40,0,0,255,50,0,0,255,60,0,0,255}};
+    s.resources=FieldResources([&](const std::string&,int,int){return FieldImage{sprite};});
+    s.resources.setCharacterImage(0,0,0);
+    for(auto& plane:s.map.layers)plane.enabled=false;
+    for(unsigned i=0;i<64;++i)s.actors->at(i)[FieldActor::flags]=0;
+    s.map.images.farEnabled=false;s.map.images.backgroundAnimationEnabled=false;s.map.color=0xff000000U;
+    s.chipAttributes={};s.scroll.at(0).base={0,0};
+    auto& a=s.actors->at(0);a[FieldActor::flags]=0xc00;a[FieldActor::image]=0;a[FieldActor::layer]=0;
+    a[FieldActor::pixelX]=320;a[FieldActor::pixelY]=176;a[FieldActor::offsetX]=a[FieldActor::offsetY]=a[FieldActor::z]=0;
+    a[FieldActor::alpha]=c.u8(0x58);a[FieldActor::drawBias]=0;
+    auto animation=std::make_shared<BattleAnimation>();
+    animation->frames.push_back({0,0,0,2,3});
+    animation->sequences.push_back({{{1,{{0,0,0,0,0xffffffffU,0}}}},{}});
+    s.characterAnimations[0].data=animation;s.characterAnimations[0].textures={44};
+    s.characterAnimations[0].clock.sequence=0;s.characterAnimations[0].clock.phase=0;
+    s.lookActorSlot=0;s.work.selection[12]=0;s.work.selection[17]=4096;
+    require(fieldPerspectiveAvailable(s),"Synthetic actor must exercise the perspective billboard renderer");
+    const std::array<std::vector<int>,8> expected{{
+        {10,20,30,40,50,60},{20,10,40,30,60,50},{50,60,30,40,10,20},{60,50,40,30,20,10},
+        {20,40,60,10,30,50},{10,30,50,20,40,60},{60,40,20,50,30,10},{50,30,10,60,40,20}}};
+    for(int flip:{0,1,2,3,4,5,6,7,8,9,12,-1,-4}) {
+        const int effective=flip>=0&&flip<=7?flip:0;
+        animation->sequences[0].keys[0].parts[0].flip=flip;
+        const auto flat=renderFieldStory(s,c).pixels;
+        const auto perspective=renderFieldPerspective(s,c,{}).pixels;
+        const int width=effective&4?3:2,height=effective&4?2:3;
+        for(int y=0;y<height;++y)for(int x=0;x<width;++x) {
+            const auto at=(std::size_t(192+y)*640+320+x)*4;
+            require(flat.rgba[at]==expected[effective][y*width+x],"Field sprite orientation differs from original DrawImageEx");
+            require(perspective.rgba[at]==flat.rgba[at],"Perspective billboard orientation differs from flat rendering");
+        }
+        require(flat.rgba[(std::size_t(192)*640+320+width)*4]==0&&flat.rgba[(std::size_t(192+height)*640+320)*4]==0,
+            "Field sprite orientation changed the destination extent");
+        a[FieldActor::flags]|=0x20;s.work.selection[17]=2304;
+        const auto scaled=renderFieldPerspective(s,c,{}).pixels;
+        for(int y=0;y<height*2;++y)for(int x=0;x<width*2;++x)
+            require(scaled.rgba[(std::size_t(192+y)*640+320+x)*4]==expected[effective][(y/2)*width+x/2],
+                "Scaled perspective billboard orientation or dimensions differ");
+        a[FieldActor::flags]&=~0x20;s.work.selection[17]=4096;
+    }
+    animation->sequences[0].keys[0].parts[0].flip=4;
+    const auto clipped=renderFieldStoryArea(s,c,{321,193,2,1}).pixels;
+    require(clipped.rgba[0]==30&&clipped.rgba[4]==50,"Clipped rotated sprite has incorrect source pixels");
+}
 void live(const std::filesystem::path& root) {
     FieldStoryRuntime s(root);const auto c=Bytes::load(root/"field_constant.dat");const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
     s.scene.sentenceLayout=[&](int id,int width){return sentenceLines(fieldNameText(messages.records.at(std::size_t(id)).text,s.names),width,[](const auto& t){return int(t.size())*10;});};
@@ -239,8 +285,8 @@ void minimapGeometry() {
 int main(int argc,char** argv) {
     try {
         if(argc==3 && std::string(argv[1])=="--filter") {filterFixture(argv[2]);filterPixels();return 0;}
-        require(argc==2,"Expected original assets");fade();background(argv[1]);minimapGeometry();perspectiveCamera();live(argv[1]);
-        std::cout<<"5 grouped presentation/live corridor cases, 0 failures\n";return 0;
+        require(argc==2,"Expected original assets");fade();background(argv[1]);spriteOrientations(argv[1]);minimapGeometry();perspectiveCamera();live(argv[1]);
+        std::cout<<"6 grouped presentation/live corridor cases, 0 failures\n";return 0;
     }
     catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Draw all eight native field-sprite orientations in flat and perspective
+  rendering, fixing the quarter-turn stop after Asmodai.
 - Draw all eight native battle-effect animation orientations, fixing the
   quarter-turn rendering boundary encountered during the Asmodai battle.
 - Route the retail Caustic Spittle script through shared damage, status and
