@@ -212,6 +212,61 @@ int main(int argc,char** argv) {
         const auto saved=saveOf(*live,data,art);
         formatTests(saved,dir);
         {
+            auto chapterFile=saved;
+            chapterFile.story=chapterFile.messageBank=3;
+            chapterFile.basePage=chapterFile.page=2;
+            chapterFile.map=1401;chapterFile.layer=chapterFile.x=chapterFile.y=chapterFile.direction=chapterFile.facing=0;
+            const auto chapterConfig=[](FieldStoryRuntime& r){r.setFieldTextLayout([](const std::string& text){return int(text.size())*10;});};
+            auto chapter=loadNativeSave(chapterFile,root,chapterConfig,data);
+            chapter->banks.setVariable(0,fieldConstants.u8(0x27),0);
+            for(unsigned i=0;i<500&&!chapter->menuHostReady();++i) {
+                const auto result=advance(*chapter,i%30==0?0x100000U:0U);
+                check(result.stop.empty()&&!result.service,"Chapter save setup stopped: "+result.stop);
+            }
+            check(chapter->menuHostReady()&&chapter->saveSceneOpen()&&chapter->mapId==1401,
+                "Retail chapter-ending event did not open its scripted save scene");
+            check(nativeSaveBlocker(*chapter).empty(),"Chapter save scene refused before host acknowledgement");
+            chapter->acknowledgeMenuHostAction(FieldMenuHostAction::save);
+            check(nativeSaveBlocker(*chapter).empty(),"Chapter save scene refused after host acknowledgement");
+            const auto nextMode=chapter->scene.eventMode->next;chapter->scene.eventMode->next=0x20000;
+            check(!nativeSaveBlocker(*chapter).empty(),"Unrelated active script was accepted as a chapter save");
+            chapter->scene.eventMode->next=nextMode;
+            chapter->mapId=1400;
+            check(!nativeSaveBlocker(*chapter).empty(),"Unverified scripted save scene was accepted");
+            chapter->mapId=1401;
+            const auto captured=saveOf(*chapter,data,art);
+            const auto path=dir/"chapter-end.ffsave";writeNativeSave(path,captured);
+            auto reloaded=loadNativeSave(readNativeSave(path),root,chapterConfig,data);
+            const auto reachNextChapter=[](FieldStoryRuntime& r) {
+                for(unsigned i=0;i<500&&!(r.banks.story==4&&r.mapId==0);++i) {
+                    if(r.menuHostReady())r.acknowledgeMenuHostAction(r.menuHostAction);
+                    const auto result=advance(r,i%30==0?0x100000U:0U);
+                    check(result.stop.empty()&&!result.service,"Chapter continuation stopped: "+result.stop);
+                }
+                check(r.banks.story==4&&r.mapId==0,"Chapter save did not continue into the next story bank");
+            };
+            reachNextChapter(*chapter);reachNextChapter(*reloaded);
+            check(chapter->banks.inventory->counts==reloaded->banks.inventory->counts&&
+                chapter->banks.inventory->slots==reloaded->banks.inventory->slots&&
+                chapter->scene.money->wallets==reloaded->scene.money->wallets&&
+                chapter->scene.partyMembers->ids()==reloaded->scene.partyMembers->ids()&&
+                chapter->battlePersistent.members.size()==reloaded->battlePersistent.members.size(),
+                "Reloading the chapter save changed persistent party resources");
+            for(const auto& [id,member]:chapter->battlePersistent.members)
+                check(member.words==reloaded->battlePersistent.members.at(id).words,
+                    "Reloading the chapter save changed a member");
+            for(int page=0;page<6;++page) {
+                chapter->banks.setVariable(5,2,page);reloaded->banks.setVariable(5,2,page);
+                for(int bank:{1,3,4})for(int i=0;i<(bank==4?32:512);++i)
+                    check(chapter->banks.flag(bank,i)==reloaded->banks.flag(bank,i),"Chapter save changed a persistent flag");
+                for(int bank:{1,4})for(int i=0;i<(bank==4?8:80);++i)
+                    check(chapter->banks.variable(bank,i)==reloaded->banks.variable(bank,i),"Chapter save changed a persistent variable");
+            }
+            for(int i=0;i<32;++i)check(chapter->banks.flag(5,i)==reloaded->banks.flag(5,i),"Chapter save changed a global flag");
+            for(int i=0;i<96;++i)check(chapter->banks.flag(2,i)==reloaded->banks.flag(2,i),"Chapter save changed a global flag");
+            for(int i=0;i<24;++i)check(chapter->banks.variable(3,i)==reloaded->banks.variable(3,i),"Chapter save changed a global variable");
+        }
+        {
             auto chapter=loadNativeSave(saved,root,configure,data);
             auto& b=chapter->banks;
             for(int page=0;page<6;++page){

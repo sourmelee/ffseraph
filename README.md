@@ -16,7 +16,8 @@ open the party menu on the field. F10 opens the desktop pause menu. Config
 exposes keyboard and XInput bindings.
 
 **Save Game and Load Game** offer 30 numbered native game files (`.ffsave`)
-with map names, party sprites, and play time. The party menu also offers Quick
+with map names, party sprites, and play time. The post-Asmodai chapter-ending
+save prompt can also write these files. The party menu also offers Quick
 Save. The two launchers share these files when their gameplay data is compatible.
 Debug has a separate file. See the [retail save list](reports/retail-save-list-233.md).
 

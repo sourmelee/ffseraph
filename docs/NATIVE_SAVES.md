@@ -1,5 +1,7 @@
 # Native saves (`*.ffsave`)
 
+Audit snapshot: 2026-11-19.
+
 *FFSeraph 0.1.205. Code: `src/native_save.{h,cpp}`, `src/portable_random.h`,
 `FieldStoryRuntime::enterLoadedGame`. Tests: `tests/native_save_tests.cpp`
 (CTest `native_save_contracts`). Independent reader: FFOracle
@@ -61,14 +63,24 @@ retail `save.bin`.
   no foreground event count, player not mid-step, no menu or shop), or
 * the party menu's **Save** command is waiting on the host save scene (menu
   state 10, `saveAllowed` from the original eligibility common, menu mode), or
+* **HIGH:** the story-bank-3 Map 1401 script-requested save scene is waiting
+  at field mode `0x30005` with next mode `0x31000`, including after host
+  acknowledgement (`FieldStoryRuntime::menuHostReady`, `fieldModeFrame`,
+  `nativeSaveBlocker`), or
 * the Prologue chapter gate opened the numbered save scene. Loading the
   saved location reruns Map 9's own boot event to reopen the gate.
 
 The predicate also accepts an idle field so tools and tests can save there.
 Saving is refused in battle, in a shop, with a pending field service or retained
-boundary, mid-event, mid-message, and outside story bank 0 (the engine's own
-LoadMap limit). The retail Save command keeps its original eligibility common;
+boundary, and during other mid-event or mid-message states. The retail Save
+command keeps its original eligibility common;
 Quick Save accepts any idle field frame, like the original Suspend command.
+
+**HIGH:** The Map 1401 chapter-ending save can be written and loaded; its
+retail entry script advances the restored game into story bank 4, Map 0.
+`tests/native_save_tests.cpp` checks the host acknowledgement, disk round trip,
+next-bank transition and persistent flags, variables, members and resources.
+Other scripted save scenes remain refused until their reload behavior is verified.
 
 ## File format (version 1)
 
@@ -141,11 +153,13 @@ upgrades older versions; unknown optional chunks survive tools.
 
 ## Frontend
 
-The party menu and the Prologue chapter gate can write native saves.
+The party menu, the post-Asmodai chapter save scene and the Prologue chapter
+gate can write native saves.
 
 | Action | Format |
 |---|---|
 | Party menu **Save** (original eligibility) | `save-N.ffsave` (30 slots) / `debug.ffsave` (Debug profile only) |
+| Post-Asmodai chapter-ending **Save** | `save-N.ffsave` (30 slots) |
 | Prologue chapter gate **Save** | `save-N.ffsave` (30 slots) |
 | Party menu **Quick Save** | `quick-save.ffsave` (numbered slots untouched; returns to title) |
 | Title **Load Game** | native slots, metadata from `META` only |

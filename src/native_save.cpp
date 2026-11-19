@@ -272,6 +272,12 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
     if(r.fieldShop)return "Saving is unavailable in a shop.";
     if(r.banks.story!=r.loadedStoryBank())return "Saving is unavailable during a story-bank transition.";
     if(r.chapterGateSaving())return {};
+    // The host acknowledges StartSaveScene before displaying its save page.
+    // Only the chapter transition with a verified init_load continuation is safe.
+    if(r.scene.eventMode->current==0x30005&&r.scene.eventMode->next==0x31000) {
+        if(r.mapId==1401&&r.banks.story==3)return {};
+        return "Saving in this scripted scene is not yet verified.";
+    }
     if(r.canOpenFieldMenu())return {};
     // The party menu's Save command: the original eligibility common already
     // enabled it and the menu now waits for the host save scene (state 10).

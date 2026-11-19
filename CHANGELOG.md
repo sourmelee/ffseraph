@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Allow saving at the scripted chapter-ending save scene after Asmodai.
 - Draw all eight native field-sprite orientations in flat and perspective
   rendering, fixing the quarter-turn stop after Asmodai.
 - Draw all eight native battle-effect animation orientations, fixing the
