@@ -122,6 +122,18 @@ void FieldEffects::releaseBattleManagers(const std::function<void(int)>& finaliz
     for(std::size_t id=0;id<objects.size();++id) if(occupied(objectPool,int(id)) && finalizeObject) finalizeObject(int(id));
     objectPool=EffectPool(int(objects.size()));for(auto& o:objects) o={};
 }
+void FieldEffects::releaseFieldManagers() {
+    // FieldEffect::start creates empty endpoint objects; bank 0/1 layers borrow
+    // those objects, not a loaded actor model. RemoveEffect can retain a bound
+    // endpoint until ReleaseEffectWork finalizes its embedded empty controller.
+    auto owned=leakedObjects,used=objectPool.used;
+    std::sort(owned.begin(),owned.end());std::sort(used.begin(),used.end());
+    if(owned!=used||std::adjacent_find(owned.begin(),owned.end())!=owned.end()||
+        std::any_of(present.begin(),present.end(),[](int value){return value!=0;}))
+        throw Unsupported("Field effect cleanup requires its retained endpoint object owners");
+    releaseBattleManagers([this](int object){objects.at(std::size_t(object))={};});
+    leakedObjects.clear();
+}
 std::optional<int> FieldEffects::start(const FieldEffectCommand& command) {
     const bool attached=command.sourceMode==0 || command.targetMode==0;
     if(attached&&(!field || retainLegacyAttachmentBoundary)) throw Unsupported(fieldAttachedEffectLegacyBoundary);

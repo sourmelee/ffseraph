@@ -539,7 +539,10 @@ void FieldStoryRuntime::endFieldScene() {
     releaseProcess();
     // Complete or release scene-owned effects before returning the shared pools.
     effectPlayer.releaseSceneResources();
-    scene.effects->releaseBattleManagers();scene.effects->records={};
+    if(legacyBoundaryValidation_=="ReleaseEffectWork requires the object animation owner finalizer")
+        scene.effects->releaseBattleManagers();
+    else scene.effects->releaseFieldManagers();
+    scene.effects->records={};
     for(int i=0;i<13;++i) scene.effects->records[i].index=i;
     record("FieldSceneEnd.ReleaseEffect");
     resources.disposeFieldSceneImages();

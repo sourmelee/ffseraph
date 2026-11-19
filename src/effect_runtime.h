@@ -93,6 +93,7 @@ public:
     // ReleaseEffectWork: particle/effect/object physical slot order. Object
     // payloads held outside this pool are finalized by their actual owner.
     void releaseBattleManagers(const std::function<void(int)>& finalizeObject={});
+    void releaseFieldManagers(); // Field effect endpoint objects, after scene resources are released.
     std::optional<int> observe(int id) const;
     // Caller appends returned scan triggers to the shared bounded field queue.
     void advance(const std::function<void(int,int)>& trigger);

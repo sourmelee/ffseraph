@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Finalize retained field-effect endpoint objects during field-scene cleanup,
+  while preserving explicit boundaries for objects without field ownership.
 - Support the battle-script player-model operation using the live model and
   wait-animation owners, including appearance override removal.
 - Route the retail Upheaval action script through the shared battle-script

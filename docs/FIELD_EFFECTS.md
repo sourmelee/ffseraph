@@ -1,5 +1,20 @@
 # Native field effect resources (0.1.23)
 
+## Field-scene endpoint cleanup
+
+HIGH: `FieldClass::SetEffect` creates two otherwise empty endpoint objects;
+effect layers may borrow one, causing `RemoveEffect` to retain it until manager
+teardown. `ReleaseEffectWork` finalizes occupied objects after effects, including
+their embedded animation controllers, then reinitializes the pool
+(`libjniproxy.so_new.c:130216, 129742, 63410, 49719, 85555`).
+The portable field endpoints have no independently loaded object animation;
+cleanup resets their represented state and rejects unrecognized object owners.
+This is source-derived, not a whole-manager ARM execution test.
+
+A copied Map 1327 entry-save continuation passes this cleanup at frame 755147
+and enters formation 115 at 755148. It next stops on a scripted party attack
+at frame 755510. This is a new continuation, not a replay of the original stop.
+
 Historical resource-preparation checkpoint. As of0.1.29, opening effect7/72 has
 native evaluation, ownership and playback. See [EFFECT_PLAYBACK.md](EFFECT_PLAYBACK.md)
 for the current scope, evidence and new frame697 boundary. The pending statements

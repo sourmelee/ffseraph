@@ -364,6 +364,9 @@ void verifyMazewoodEffects(const std::filesystem::path& assets) {
     player.runtime->remove(k);player.runtime->advance([](int,int){});
     check(player.runtime->leakedObjects.size()==1&&player.runtime->objectPool.used.size()==1,"RemoveEffect keeps exactly the bound object");
     player.releaseSceneResources();
+    player.runtime->releaseFieldManagers();
+    check(player.runtime->leakedObjects.empty()&&player.runtime->objectPool.used.empty(),
+        "Field scene cleanup finalizes the retained endpoint object");
 }
 }
 

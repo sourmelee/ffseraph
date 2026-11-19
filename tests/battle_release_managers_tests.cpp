@@ -78,10 +78,25 @@ void emptyAndRepeatedRelease() {
     live.releaseBattleManagers();live.releaseBattleManagers();
     require(live.animationPool.free==free && live.animationPool.used==used,"Repeated release reset unrelated animation ownership");
 }
+void fieldEndpointRelease() {
+    auto e=effects();const int id=e.objectPool.allocate();
+    e.objects[id].x=71;e.objects[id].origin=std::array<float,2>{3,4};e.leakedObjects.push_back(id);
+    e.releaseFieldManagers();
+    require(e.objectPool.used.empty()&&e.leakedObjects.empty()&&e.objects[id].x==0&&!e.objects[id].origin,
+        "Field cleanup finalizes and releases a retained endpoint");
+    e.releaseFieldManagers();
+    const int other=e.objectPool.allocate();e.objects[other].x=39;
+    bool rejected=false;try{e.releaseFieldManagers();}catch(const Unsupported&){rejected=true;}
+    require(rejected&&e.objectPool.used==std::vector<int>{other}&&e.objects[other].x==39,
+        "Field cleanup preserves unowned objects");
+    e.leakedObjects={other,other};rejected=false;
+    try{e.releaseFieldManagers();}catch(const Unsupported&){rejected=true;}
+    require(rejected&&e.objects[other].x==39,"Duplicate endpoint ownership is rejected");
+}
 }
 int main() {
     try {
-        physicalOrderAndBorrowedState();nestedAndSharedOwnership();explicitBoundaries();emptyAndRepeatedRelease();
-        std::cout<<"4 grouped battle manager release contracts, 0 failures; source-derived ownership, not whole ARM execution\n";return 0;
+        physicalOrderAndBorrowedState();nestedAndSharedOwnership();explicitBoundaries();emptyAndRepeatedRelease();fieldEndpointRelease();
+        std::cout<<"5 grouped manager release contracts, 0 failures; source-derived ownership, not whole ARM execution\n";return 0;
     } catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }
