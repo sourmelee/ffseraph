@@ -7,6 +7,23 @@
 using namespace seraph;
 namespace {
 void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
+void archivedSharedAction(){
+    BattleState b;BattlePersistentState game;
+    auto actor=b.actor(0);auto magic=game.magic[418].view();
+    actor.put32(0x14,1);actor.put8(0x628,1);actor.put32(0x46c,418);
+    actor.put32(0x468,1);actor.put32(0x508,2);magic.put16(0x36,418);
+    BattleActionServices action;action.setAnimation=[](unsigned,int){};
+    BattleSpellServices spell;spell.message=[](const std::string&,int,int){};
+    const auto before=b.words;
+    spell.retainHPFamilyBoundary=true;
+    std::string reason;
+    try{execBattleSpellAction(b,game,5,0,action,spell);}catch(const Unsupported& e){reason=e.what();}
+    check(reason=="Spell 418 execution requires its native family owner"&&b.words==before&&!game.random.used(),
+        "Archived shared action reproduces the pre-payment boundary");
+    spell.retainHPFamilyBoundary=false;
+    execBattleSpellAction(b,game,5,0,action,spell);
+    check(actor.i32(0x510)==2,"Current shared action advances after the legacy guard is removed");
+}
 void directTechniqueProfiles(){
     BattleState b;
     BattlePersistentState game;
@@ -283,6 +300,7 @@ int main(int argc,char** argv){try{
     check(cases==1280,"Complete native fixture");
     // Unsupported removals remain explicit, and do not clear an unrelated ailment.
     BattleState b;b.actor(0).put32(0xb4,8);b.actor(0).put32(0xdc,8);bool stopped=false;try{clearBattlePoisonStatus(b,0);}catch(const Unsupported&){stopped=true;}check(stopped&&b.actor(0).u32(0xb4)==8,"Unowned status clearing boundary");
+    archivedSharedAction();
     directTechniqueProfiles();
     directKOProfiles();
     fullRestoration();

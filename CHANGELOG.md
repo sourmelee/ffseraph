@@ -2,11 +2,24 @@
 
 ## Unreleased
 
-- Allow saving at the scripted chapter-ending save scene after Asmodai.
+## 0.1.249 - 2026-11-19
+
+### Fixed
+
+- Preserve archived Asmodai scripted-action, player-model and field-cleanup
+  stop validation when upgrading replay checkpoints.
+- Synchronize the research harness version display with the checkpoint runtime.
 - Draw all eight native field-sprite orientations in flat and perspective
   rendering, fixing the quarter-turn stop after Asmodai.
 - Draw all eight native battle-effect animation orientations, fixing the
   quarter-turn rendering boundary encountered during the Asmodai battle.
+- Repair field member appearance after merge: item offset28, member offset31
+  with target32-33, timer offset34, and live party ownership through
+  `FieldBanks::partyReferences`. Matching members do not bypass later conditions.
+
+### Added
+
+- Allow saving at the scripted chapter-ending save scene after Asmodai.
 - Route the retail Caustic Spittle script through shared damage, status and
   presentation owners, with original ARM payload profiles.
 - Route the retail Missing script through shared per-target MP formula,
@@ -30,9 +43,6 @@
 - Battle actor rendering now composes native XY presentation scale after
   flip and Z rotation, preserves identity, and retains explicit Z-scale,
   zero-scale and nonfinite-scale boundaries.
-- Repair field member appearance after merge: item offset28, member offset31
-  with target32-33, timer offset34, and live party ownership through
-  `FieldBanks::partyReferences`. Matching members do not bypass later conditions.
 - Verify Map 1000 story-bank3 Event25 against retail `mpkh3.dat`/`mpk3_*`
   archives and add independent flag, variable, and timer appearance tests.
   Item and timer appearance predicates remain unsupported boundaries.

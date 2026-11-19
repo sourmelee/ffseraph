@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.247**.
+Started 2026-09-19. Current version **0.1.249**.
 
 ## Play the campaign
 
@@ -33,6 +33,9 @@ holds recent recovery files and stop bundles. See [automatic capture](docs/AUTOM
 
 ## Verified campaign progress
 
+- A copied Asmodai continuation passes the chapter-ending save and reloads
+  into story bank 4, reaching Map 300. The original stopped battle snapshot
+  has not been replayed; see [handoff](HANDOFF.md) for evidence and limits.
 - The ordinary copied Save 8 route reaches controllable Map 2517. The Map 3000
   entrance remains the next step to verify from that route.
   [Campaign route audit](reports/campaign-stopper-audit-235.md)

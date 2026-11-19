@@ -1,5 +1,42 @@
 # FFSeraph next-session handoff
 
+## State on 2026-11-19: Asmodai integration (0.1.249)
+
+The current commit is obtained with `git rev-parse HEAD`; the release work
+follows `c2d4442`. The separate FFOracle integration is being validated.
+
+**Campaign ledger (copied continuations, not an uninterrupted playthrough):**
+
+| Milestone | Evidence and confidence |
+|---|---|
+| Formation 113 / Asmodai | HIGH: resumed the copied Map 1327 entry save, won the battle, and rendered 136 Cursed Miasma frames and 4,277 post-battle field frames (`field_render_recovery_final.log`). The user's original #670 stopped battle snapshot has not been independently replayed. |
+| Chapter-ending save, Map 1401 | HIGH for FFSeraph: a copied continuation wrote `chapter-end-249.ffsave`, reloaded it from disk, and both paths reached story bank 4, Map 0 with matching persistent party, member, inventory, money, flag and variable state (`chapter-save.log`). Exact Android retail reload behavior is unverified. |
+| Story bank 4, Map 1 | HIGH: the reloaded chapter save proceeded through Maps 101, 100, 103, 201, 208 and 102 to the world map; `world-map-reloaded.ffsave` records frame 769207, (74,49). |
+| Story bank 4, Map 300 | HIGH: walking from that reloaded world-map checkpoint entered Map 300; `map300-reloaded.ffsave` records frame 769275, (44,8). The mandatory route beyond this point remains to be played. |
+
+These named evidence files are under
+`C:\Users\sourm\.copilot\session-state\5af28303-7092-429c-a0c1-d3594332f7b7\files\release-249-campaign`,
+except `field_render_recovery_final.log`, which is in its parent `files` directory.
+The source is the copied `recovery-01-copy.ffsave` in that parent directory.
+Rendered frames establish that the previously reported drawing boundaries are
+passed, not visual equivalence; interactive save/load and chapter presentation
+remain pending. The 0.1.249 checkpoint classification and synthetic old-guard
+tests do not substitute for a real archived #670 replay.
+
+**Build/test note:** the 0.1.249 Release build, 12 focused save/checkpoint
+tests and 138 battle, field and presentation tests passed. An out-of-source `build-670`
+build initially lacked frozen oracle inputs, and its zoom generator writes to
+`build` while CTest reads `build-670`; staging hash-verified generated inputs
+allowed the zoom test to pass. That pre-existing build-directory mismatch is
+not fixed in source.
+
+**Next:** continue legitimately from `map300-reloaded.ffsave`. Do not assume the Map 300 → 400 →
+1 → 201 static hypothesis is a played route, or generalize the Map 1401 save
+exception to other scripted save sites. Preserve original user saves and the
+unrelated modified `reports/battle-death-source-manifest.json`.
+
+## Historical state on 2026-11-17
+
 ## State on 2026-11-17, afternoon (0.1.248 + `bc9aafa`)
 
 Start here. The morning state follows below. It is detailed in

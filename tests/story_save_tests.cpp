@@ -109,6 +109,22 @@ int main(int argc,char** argv) {
             require(storyStateFingerprint(*resumed)==old.state && resumed->actors->at(0)[FieldActor::x]==70,"0.1.98 completed walking checkpoint changed");
         }
         const auto file=dir/"counter.ffs";const auto good=readStoryCheckpoint(file);
+        {
+            std::vector<std::string> failures;
+            for(int id=412;id<=419;++id)
+                failures.push_back("BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation 113 from Map 1327");
+            failures.push_back("BattleScene retained Native BattleScriptExec retained pc=17262 opcode=56 : Opcode 56 has not been reconstructed: formation 113 from Map 1327");
+            failures.push_back("BattleScene retained Native BattleScriptExec retained: Party BSC attack requires its existing parent action");
+            failures.push_back("BattleScene retained Native BattleScriptExec retained: Party BSC action requires its existing parent action");
+            failures.push_back("ReleaseEffectWork requires the object animation owner finalizer");
+            for(const auto& failure:failures) {
+                auto old=good;old.runtime="0.1.248";old.boundary=failure;old.journal.clear();
+                std::string reason;
+                try{StoryReplay replay(old,assets,10,root,[](auto&){});}catch(const std::exception& e){reason=e.what();}
+                require(reason=="Legacy scripted ability has no failed tick"||reason=="Legacy Asmodai boundary has no failed tick",
+                    "Archived Asmodai stop must require its failed tick");
+            }
+        }
         rejects([&]{StoryReplay r(good,assets^1,10,root,[](auto&){});},"Changed assets must reject before runtime construction");
         const auto pack=dir/"replay-data";std::filesystem::create_directory(pack);
         {std::ofstream out(pack/"bsc.dat");out<<"gameplay";}

@@ -691,13 +691,21 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
         legacyInputBoundary_=true;
     }
     bool sharedScriptBoundary=false;
-    for(int id:{47,49,50,51,52,53,54,55,56,57,58,59,60,61,62,71,72,83,84,85,86,87,91,97,98,99,100,105,106,108,109,110,111,112,113,114,116,117,121,122,125,127,128,129,131,133,134,135,136,137,138,139,140,141,142,143,144,145,146,148,149,150,151,152,153,165,168,169,171,172,175,176,177,178,180,181,183,184,185,186,188,192,193,194,195,196,197,198,200,203,213,220,221,222,223,224,229,231,233,385})sharedScriptBoundary|=checkpoint_.boundary.rfind(
+    for(int id:{47,49,50,51,52,53,54,55,56,57,58,59,60,61,62,71,72,83,84,85,86,87,91,97,98,99,100,105,106,108,109,110,111,112,113,114,116,117,121,122,125,127,128,129,131,133,134,135,136,137,138,139,140,141,142,143,144,145,146,148,149,150,151,152,153,165,168,169,171,172,175,176,177,178,180,181,183,184,185,186,188,192,193,194,195,196,197,198,200,203,213,220,221,222,223,224,229,231,233,385,412,413,414,415,416,417,418,419})sharedScriptBoundary|=checkpoint_.boundary.rfind(
         "BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
     if(versionUpgrade_&&checkpoint_.boundary.rfind("BattleScene retained DamageActionExec requires PlayStanEfc: formation ",0)==0){
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy stun effect boundary has no failed tick");legacyInputBoundary_=true;
     }
     if(versionUpgrade_&&sharedScriptBoundary){
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy scripted ability has no failed tick");legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_&&(battleScriptPlayerModelLegacyBoundary(checkpoint_.boundary)||
+        checkpoint_.boundary.find("Party BSC attack requires its existing parent action")!=std::string::npos||
+        checkpoint_.boundary.find("Party BSC action requires its existing parent action")!=std::string::npos||
+        checkpoint_.boundary=="ReleaseEffectWork requires the object animation owner finalizer")) {
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
+            "Legacy Asmodai boundary has no failed tick");
+        legacyInputBoundary_=true;
     }
     if(versionUpgrade_ && battleScriptMessageLegacyBoundary(checkpoint_.boundary)) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
