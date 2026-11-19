@@ -538,12 +538,13 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         // attack Midareyuki tests. BattleInitiative owns the word, so shared scripts read it as is.
         if(visuals.scriptEscape||visuals.sharedAction)work.state.battleStartFlags=v.u32(0x7de8);
         if(visuals.scriptEscape)work.state.escapePhaseOwned=true;
-        if(visuals.scriptEscape||visuals.sharedAction){
-            work.state.screenFade=[&b](unsigned layer,unsigned color,unsigned from,unsigned to,unsigned frames,bool continuous){
-                setBattleScriptScreenFade(b,layer,color,from,to,frames,continuous);
-            };
-            work.state.clearScreenFade=[&b](unsigned layer){clearBattleScriptScreenFade(b,layer);};
-        }
+        // Screen fade and fade wait are ordinary BattleScript family operations,
+        // not exclusive to escape/shared-action scripts. The live BattleState
+        // owns the 0x50/0xa8 fade words in all bank 0/1 script frames.
+        work.state.screenFade=[&b](unsigned layer,unsigned color,unsigned from,unsigned to,unsigned frames,bool continuous){
+            setBattleScriptScreenFade(b,layer,color,from,to,frames,continuous);
+        };
+        work.state.clearScreenFade=[&b](unsigned layer){clearBattleScriptScreenFade(b,layer);};
         work.state.randomWord=[&persistent]{return persistent.random.word();};
         if(visuals.genericTargets){
             work.state.targetSave=[&b](unsigned index){saveBattleScriptTargets(b,index);};
