@@ -11,6 +11,8 @@ at test seams. All 126 existing original ARM survey profiles for the three
 payloads match battle state and RNG counts; the survey manifest pins ARM
 binary SHA-256 `4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e`
 and harness SHA-256 `8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104`.
+Independent original ARM whole-script scenarios also matched FFOracle on
+lethal and surviving targets and the Poison threshold.
 
 The copied map-entry continuation executes script 413 twice at frames
 759099-759188 and 759567-759656, exits formation 114 to the field at 762021,
@@ -26,6 +28,8 @@ successful cast can request effect 21 and clear the target's result bit when
 MP damage is pending. The retail-backed regression checks both sides of the
 inclusive random threshold, per-target MP values, status and result handling;
 visual waits advance at test seams.
+Independent original ARM whole-script scenarios matched FFOracle on per-target
+MP damage and the Confuse threshold.
 
 On the copied map-entry continuation, the MP formula executes at frame 757788
 and script 414 ends at 757870. The next retained boundary is Caustic Spittle
