@@ -5,9 +5,17 @@
 #include <sstream>
 using namespace seraph;
 void check(bool ok,const char* text){if(!ok)throw std::runtime_error(text);}
-int main(int argc,char** argv){try{check(argc==2,"Expected original ARM geometry fixture");std::ifstream in(argv[1]);std::string line;std::getline(in,line);check(line=="SERAPH_ACTOR_ROTATION_ARM_V1","Fixture header");unsigned profiles=0;
+int main(int argc,char** argv){try{check(argc==3,"Expected unit-scale and scale ARM geometry fixtures");std::ifstream in(argv[1]);std::string line;std::getline(in,line);check(line=="SERAPH_ACTOR_ROTATION_ARM_V1","Fixture header");unsigned profiles=0;
  while(std::getline(in,line)){std::istringstream row(line);float angle,x,y;unsigned facing;row>>angle>>facing>>x>>y;const auto m=battleActorTransform(angle,facing,{x,y});for(float value:m){float expected;row>>expected;check(value==expected,"Original actor matrix basis/anchor");}float cx,cy;row>>cx>>cy;check(bool(row),"Complete native geometry row");check(std::abs((m[0]*-16+m[2]*-48+m[4])-cx)<=.000062f&&std::abs((m[1]*-16+m[3]*-48+m[5])-cy)<=.000062f,"Original translated sprite corner");++profiles;}
  check(profiles==336,"Every original geometry profile");
+ std::ifstream scale(argv[2]);std::getline(scale,line);check(line=="SERAPH_ACTOR_SCALE_ARM_V1","Scale fixture header");unsigned scales=0;
+ while(std::getline(scale,line)){std::istringstream row(line);float angle,x,y,sx,sy,sz;unsigned facing;row>>angle>>facing>>x>>y>>sx>>sy>>sz;std::array<float,16> native{};for(float& value:native)row>>value;check(bool(row),"Complete native scale matrix row");
+  const auto m=battleActorTransform(angle,facing,{x,y},{sx,sy,sz});
+  const std::array<float,6> expected{native[0],native[1],native[4],native[5],native[12],native[13]};
+  for(unsigned i=0;i<6;++i)check(std::abs(m[i]-expected[i])<=.000125f,"FFSeraph scale matrix differs from native MtxGraphics3D");
+  ++scales;
+ }
+ check(scales==160,"Every native nonidentity scale profile");
  const ImagePixels source{2,2,{255,0,0,255,0,255,0,255,0,0,255,255,255,255,255,255}};
  const auto canvas=[](){return ImagePixels{4,4,std::vector<std::uint8_t>(64)};};auto flat=canvas(),turn=canvas();BattleDrawCommand c{0,0,0,0,{0,0,2,2},{1,1,2,2}};drawBattleRectangle(flat,source,c);c.transform=battleActorTransform(360,0,{0,0});drawBattleRectangle(turn,source,c);check(flat.rgba==turn.rgba,"Full turn retains flat nearest pixels");
  turn=canvas();c.destination={0,0,2,2};c.transform=battleActorTransform(90,0,{3,1});drawBattleRectangle(turn,source,c);check(turn.rgba[(1*4+2)*4]==255&&turn.rgba[(2*4+2)*4+1]==255&&turn.rgba[(1*4+1)*4+2]==255,"Quarter turn rotates nearest texels about actor anchor");

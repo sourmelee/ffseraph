@@ -1,12 +1,14 @@
 {
   "profiles": 336,
-  "original_top_level_invocations": 1344,
+  "scale_profiles": 160,
+  "original_top_level_invocations": 2144,
   "null_hits": 0,
   "binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
   "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
   "decompile_sha256": "9e58d36a1f5586ef8d26b50580f9262c81db51e9d9461ea0d35dc221069c8d12",
-  "exporter_sha256": "6763a80c5f61c31f2eb5384e3354e14114fda0f3fa4fcaf4039195cb189085ab",
+  "exporter_sha256": "dc21e8a075f31461a4f6e8c5e5e59f558e5df661fc8f5308b1e1df78d9798479",
   "fixture_sha256": "714196b9b1bde0fe3ebfc5d6861b693ec1821ca740b4a37bf0d99fb9a9a52aed",
+  "scale_fixture_sha256": "83137540fbce261014892a385c198951858f4afef227887fe0c3751403ed295b",
   "sine_table_elf_offset": "0x317480",
   "axis_elf_offset": "0x318034",
   "axis": [
@@ -14,7 +16,7 @@
     0,
     1
   ],
-  "scope": "Unit-scale actor T/Flip/RotateRad and local sprite translation. Four mirror facings, Gale spin/falloff and angle edge cases. Basis compares exactly; translated corner within 0.000062 canvas pixels. Raster uses desktop pixel centers; no original GPU/filtering parity claim.",
+  "scope": "Unit-scale actor T/Flip/RotateRad and local sprite translation plus native presentation/embedded Scale composition. Four mirror facings, native scale 2/1/1, negative/nonuniform axes and identity. Original glLoadMatrixf matrices compare exactly; translated corner checks remain separate. Raster uses desktop pixel centers; no original GPU/filtering parity claim.",
   "seams": [
     "Original-layout graphics matrix with identity stack0. Only glLoadMatrixf is recorded; all matrix arithmetic and retail sine lookup execute unchanged. No runtime state mutation or newer Oracle adoption."
   ]

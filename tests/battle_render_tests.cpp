@@ -53,8 +53,20 @@ void model() {
     }
     m.clock.sequence=100;require(battleModelDraw(m,{0,0}).empty(),"Original invalid sequence guard");m.clock.sequence=0;m.clock.phase=0;
     data->sequences[0].keys[0].parts[0].rotation=90;unsupported([&]{battleModelDraw(m,{0,0});});data->sequences[0].keys[0].parts[0].rotation=0;
+    m.presentation.rotation=90;m.presentation.scale={2,1,1};
+    c=battleModelDraw(m,{10,20},0);
+    require(c.size()==1&&c[0].transform==std::array<float,6>{0,2,-1,0,10,20},"Animated actor native 90-degree XY scale basis");
+    require(c[0].source==std::array<int,4>{1,2,2,3}&&c[0].flip==1,
+        "Animated scaled actor preserves source and facing0 flip");
+    c=battleModelDraw(m,{10,20},1);
+    require(c.size()==1&&c[0].transform==std::array<float,6>{0,2,1,0,10,20},"Animated actor native 90-degree facing1 scale composition");
     m.textures.clear();unsupported([&]{battleModelDraw(m,{0,0});});m.visible=false;require(battleModelDraw(m,{0,0}).empty(),"Hidden controller draw guard");
-    m.visible=true;m.singleImage=true;m.textures={19};m.box={32,48};c=battleModelDraw(m,{156,140});require(c[0].destination==std::array<float,4>{140,116,32,48},"Static controller half-box layout");
+    m.visible=true;m.singleImage=true;m.textures={19};m.box={32,48};
+    m.presentation.rotation=0;m.presentation.scale={1,1,1};
+    c=battleModelDraw(m,{156,140});require(c[0].destination==std::array<float,4>{140,116,32,48},"Static controller half-box layout");
+    m.presentation.rotation=90;m.presentation.scale={2,1,1};
+    c=battleModelDraw(m,{156,140},0);
+    require(c.size()==1&&c[0].transform==std::array<float,6>{0,2,-1,0,156,140},"Single-image actor native 90-degree XY scale basis");
 }
 void live(const std::filesystem::path& root) {
     FieldStoryRuntime s(root);const auto constants=Bytes::load(root/"field_constant.dat"),messages=Bytes::load(root/"msg0.msd");const auto text=storyMessages(messages,1);
