@@ -25,7 +25,7 @@ persistent wait-effect handles keep their existing release boundary.
 
 EFD 1:2 lasts 30 frames; EFD 1:3 lasts 40. The existing original eight-way
 orientation matrices also apply to these two bindings and their Jump actor.
-Other effects, custom images and unrelated actor orientations retain their
+All battle effect animations now use these matrices; custom images retain their
 guards. Desktop rasterization remains integer nearest-neighbor; this does not
 claim original Android GPU parity.
 

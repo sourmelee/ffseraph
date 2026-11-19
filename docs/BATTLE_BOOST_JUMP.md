@@ -42,11 +42,11 @@ layers and existing render boundaries remain explicit.
 Retail takeoff EFD 1:30 lasts 60 frames; landing 1:29 lasts 36. Takeoff uses
 animation orientation 7. Original MtxGraphics3D::Flip/CalcFlipMatrix produces
 the exact basis (0,1,-1,0); eight native matrices compare independently.
-The two Boost bindings and the actor executing magic 162/command 45 receive
-the additional orientation range. Field
-effects, other battle bindings, custom images and per-part sprite flips
-retain their existing guards. Raster sampling is the desktop's existing
-integer nearest-neighbor path; geometry evidence is not original GPU parity.
+Battle effect animations use all eight matrices; the actor executing magic
+162/command 45 also receives the additional orientation range. Field effects
+and custom images retain their existing guards. Raster sampling is the
+desktop's existing integer nearest-neighbor path; geometry evidence is not
+original GPU parity.
 
 Four independently regenerated native fixture/metadata pairs cover 4,272
 top-level calls with zero NULL accesses: 1,024 landing/command/shake cases,

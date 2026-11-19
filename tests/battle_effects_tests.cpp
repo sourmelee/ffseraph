@@ -218,6 +218,56 @@ void bossDeathEffect(const std::filesystem::path& root) {
     require(drawn>0&&effects.bindings.empty()&&f.active.empty()&&f.objectPool.used==std::vector<int>{object},
         "Boss effect must draw and release only its owned resources");
 }
+void quarterTurnRetailEffect(const std::filesystem::path& root) {
+    FieldResources resources([&](const std::string& name,int id,int palette){return loadFieldImage(root,name,id,palette);});
+    resources.initBattleTextureWork(35,511);
+    FieldEffects f({},{});f.sine=&originalEffectSineTable;
+    BattleState battle;BattlePersistentState game;
+    std::array<BattlePlayerModel,13> models;BattleEffects effects;
+    const int object=f.objectPool.allocate();
+    f.objects[object]={150,160,144,96};battle.actor(5).put64(0x648,object+1);
+    const int id=effects.play(root,f,resources,battle,game,models,1,75,5,5,-1,7,0);
+    require(id>=0,"Effect 1/75 needs a controller");
+    const int duration=f.controllers.at(id).duration;
+    ImagePixels image{640,384,std::vector<std::uint8_t>(640*384*4)};
+    bool quarterTurn=false,identityChecked=false,drawn=false;
+    for(int tick=0;tick<duration;++tick) {
+        effects.exec(f,resources,battle,models,[](int){});
+        if(!effects.bindings.count(id))continue;
+        auto& c=f.controllers.at(id);
+        EffectDrawControl control;control.variant=c.variant;control.flip=effects.bindings.at(id).flip;control.nestedDraw=true;
+        control.bound.resize(c.keys.size());
+        for(std::size_t i=0;i<c.keys.size();++i)control.bound[i]=c.animations[i]>=0||c.nested[i]>=0;
+        int quarterLayer=-1;
+        for(const auto& op:effectDrawOps(*c.data,c.keys,control))
+            if(op.name=="anm"&&op.args[3]>=4&&op.args[3]<=7) {quarterTurn=true;quarterLayer=op.layer;}
+        if(quarterLayer>=0&&!identityChecked) {
+            const auto saved=c.keys.at(quarterLayer);
+            const auto setFlip=[&](int flip) {
+                const auto bits=std::uint32_t(saved.integer(8)&0xffff)|(std::uint32_t(std::uint16_t(flip))<<16);
+                int word;std::memcpy(&word,&bits,sizeof(word));c.keys[quarterLayer].integer(8,word);
+            };
+            setFlip(0);
+            ImagePixels identity{640,384,std::vector<std::uint8_t>(640*384*4)};
+            effects.draw(id,identity,f,resources);
+            for(int flip:{-1,8,9}) {
+                setFlip(flip);
+                ImagePixels actual{640,384,std::vector<std::uint8_t>(640*384*4)};
+                effects.draw(id,actual,f,resources);
+                require(actual.rgba==identity.rgba,"Out-of-range animation orientation must use the native identity matrix");
+            }
+            c.keys[quarterLayer]=saved;
+            identityChecked=true;
+        }
+        std::fill(image.rgba.begin(),image.rgba.end(),0);
+        const auto state=battle.words;
+        effects.draw(id,image,f,resources);
+        require(battle.words==state,"Drawing effect 1/75 changed battle state");
+        drawn|=std::any_of(image.rgba.begin(),image.rgba.end(),[](std::uint8_t p){return p!=0;});
+    }
+    require(quarterTurn&&identityChecked&&drawn&&effects.bindings.empty()&&f.active.empty()&&f.objectPool.used==std::vector<int>{object},
+        "Effect 1/75 must draw its quarter-turn animation and release its owned resources");
+}
 void sustainedWaitEffect(const std::filesystem::path& root) {
     FieldResources resources([&](const std::string& name,int id,int palette){return loadFieldImage(root,name,id,palette);});
     resources.initBattleTextureWork(35,511);
@@ -241,4 +291,4 @@ void sustainedWaitEffect(const std::filesystem::path& root) {
     for(int texture:owned)require(resources.effectReferenceCount(texture)==0,"Wait effect release leaked a texture reference");
 }
 }
-int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");unblendedSprite();boundLifetime(false);boundLifetime(true);fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);stunEffects(argv[1]);bossDeathEffect(argv[1]);sustainedWaitEffect(argv[1]);std::cout<<"10 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");unblendedSprite();boundLifetime(false);boundLifetime(true);fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);stunEffects(argv[1]);bossDeathEffect(argv[1]);quarterTurnRetailEffect(argv[1]);sustainedWaitEffect(argv[1]);std::cout<<"11 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

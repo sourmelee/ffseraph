@@ -384,8 +384,10 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
             const auto& animation=binding.animations.at(li);if(!animation) continue;
             const int seq=int(a[1]);if(seq<0 || std::size_t(seq)>=animation->sequences.size()) continue;
             const auto& sequence=animation->sequences[seq];const auto& key=sequence.keys.at(animationKeyAt(sequence,int(a[2])));
-            const int flip=int(a[3]);Matrix orientation{flip&1?-1.:1.,0,0,flip&2?-1.:1.,0,0};
-            if(flip<0 || flip>3){if(binding.bank!=1||(binding.entry!=2&&binding.entry!=3&&binding.entry!=29&&binding.entry!=30))throw Unsupported("Effect animation flip");const auto basis=battleBoostEffectOrientation(flip);orientation={basis[0],basis[1],basis[2],basis[3],0,0};}
+            const int flip=int(a[3]);
+            // CalcFlipMatrix leaves the identity for values outside its eight orientations.
+            const auto basis=flip>=0&&flip<=7?battleBoostEffectOrientation(flip):std::array<double,4>{1,0,0,1};
+            const Matrix orientation{basis[0],basis[1],basis[2],basis[3],0,0};
             const auto am=product(m,orientation);
             for(const auto& part:key.parts) {
                 if(part.sprite<0 || std::size_t(part.sprite)>=animation->frames.size()) continue;

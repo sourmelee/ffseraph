@@ -87,7 +87,8 @@ not an exact replay of the original stopped battle or a completed encounter.
 ## Blindga scripted action
 
 The related retail action scripts 417 and 419 use the same target loop and
-shared owners. Script 417 casts Stunner (magic 229); script 419 casts Silence
+shared owners. Script 417 (Cursed Miasma) casts Stunner (magic 229) and plays
+effect 1/75; script 419 casts Silence
 (magic 5). Formation 113 uses the sure-hit modifier, formation 115 marks each
 target, and the remaining branch uses each script's own random threshold and
 result handling. Script 419 also requests a hit-only effect on successful
@@ -120,6 +121,15 @@ battle snapshot or a completed battle.
 On the same copied-save route, script 419 cast its four payloads at frames
 752373–752382 and ended at 752454; script 417 cast at 752735–752744 and ended
 at 752816.
+
+The desktop battle renderer previously stopped on the copied route at frame
+752749 when effect 1/75 used animation orientation 4. Battle effect animations
+now use the shared eight-way `MtxGraphics3D::Flip` basis (HIGH: original ARM
+orientation fixture); original ARM uses identity for values outside 0–7. A
+fresh copied-save continuation rendered every active battle effect, including
+136 full battle render frames while effect 1/75 was active, and reached map 300
+at frame 769222. This is not a replay of the screenshot's exact battle or a
+claim of original GPU pixel equivalence.
 
 ## Upheaval scripted action
 

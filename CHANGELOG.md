@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Draw all eight native battle-effect animation orientations, fixing the
+  quarter-turn rendering boundary encountered during the Asmodai battle.
 - Route the retail Caustic Spittle script through shared damage, status and
   presentation owners, with original ARM payload profiles.
 - Route the retail Missing script through shared per-target MP formula,
