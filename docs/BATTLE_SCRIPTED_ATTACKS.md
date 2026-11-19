@@ -16,9 +16,10 @@ lethal and surviving targets and the Poison threshold.
 
 The copied map-entry continuation executes script 413 twice at frames
 759099-759188 and 759567-759656, exits formation 114 to the field at 762021,
-and reaches map 300 after acknowledging the save host without writing a save.
-This is not an exact replay of the original stopped battle or a completed
-campaign.
+with enemy slot 5 at 0 HP and field result 3, and reaches story bank 4, map
+300 after acknowledging the save host. A separate diagnostic save was then
+captured at a stable field point. This is not an exact replay of the original
+stopped battle or a completed campaign.
 
 ## Missing scripted action
 
