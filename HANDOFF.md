@@ -19,6 +19,7 @@ full suite also reproduces on its previous main).
 | Capo harbor and ship | HIGH for FFSeraph: the post-battle route returned to Map 300, played the harbor scene, entered Map 400, and sailed through Map 1 back to Map 400. From `map-400-route.ffsave`, `island/continuous-voyage.log` records sailing, the cabin instruction, entering Map 402, walking through the cabin, and returning to Map 400 in one runtime, without intervening reloads. `island/continuous-deck.ffsave` records frame 775693, (19,17). A separately resumed route reached the same location and matching dumped state apart from RNG counters and its fingerprint. Harbor, cabin and deck images were inspected, not checked against retail. Further progression is unverified. |
 | Pirate Island arrival | HIGH for FFSeraph: the resumed route went through Map 402 to the Map 403 bedroom, played the sleep scene, then traveled via Map 1 to Map 500. `island/bedroom-state2.log` records the arrival dialogue and `map-500-route.ffsave` records frame 776918, (8,11). The Map 500 image `island/map500.png` was inspected; retail visual equivalence was not established. The first driver omitted normal key-wait confirmation and stalled; that was a driver defect, not an engine failure. |
 | Pirate Hideout / Bikke | HIGH for FFSeraph: from Map 500 the copied route traversed Maps 505, 506 and 507, winning ordinary encounters, reached the hideout on Map 520 and entered Bikke's room on Map 524. `island/map-524-route.ffsave` is the pre-battle checkpoint (frame 785406); `island/bikke-battle.log` records normal dialogue and formation 42. The battle stops at `BattleScene retained Spell 409 execution requires its native family owner: formation 42 from Map 524`. Images `island/hideout.png`, `island/bossroom.png` and the stationary, HUD-free battle inspection `island/bikke-inspection.png` were inspected, not compared to retail. The headless scene-visibility renderer requires a HUD owner; interactive battle presentation is unverified. |
+| Rested Bikke continuation | HIGH for FFSeraph: from the earlier Map 520 checkpoint, the party paid 300 gil at the inn; both KO members were restored. Normal inputs then won both successive fights and played the aftermath (`island/rest/bikke-rested.log`, 264 inspection frames). `island/rest/battle-cleared.ffsave` records frame 796953 on Map 524, and the Bikke encounter event no longer appears on reload. This different sequence did not exercise Spell 409 and **does not fix or validate** its retained boundary on the original copied route. |
 
 These named evidence files are under
 `C:\Users\sourm\.copilot\session-state\5af28303-7092-429c-a0c1-d3594332f7b7\files\release-249-campaign`,
@@ -44,8 +45,8 @@ allowed the zoom test to pass. That pre-existing build-directory mismatch is
 not fixed in source.
 
 **Next:** recover and implement Spell 409's native family with oracle evidence,
-compatibility guards and targeted tests, then replay Bikke from the copied Map
-524 checkpoint. Do not generalize the Map 1401 save
+compatibility guards and targeted tests, then replay the original copied Map
+524 boundary. The rested post-Bikke continuation can proceed separately. Do not generalize the Map 1401 save
 exception to other scripted save sites. Preserve original user saves and the
 unrelated modified `reports/battle-death-source-manifest.json`.
 
