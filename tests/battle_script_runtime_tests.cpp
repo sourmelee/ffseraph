@@ -508,10 +508,26 @@ void scriptedFadeClear() {
     BattlePersistentState game;
     BattleScriptRuntimeWork work;
     BattleScriptVisualServices visuals;
-    visuals.sharedAction=true;
     require(!execNativeBattleScript(work,b,code,game,5,{},{},{},visuals)&&
         b.words==expected.words&&work.instructions==3&&!game.random.used(),
         "FADE_CLEAR clears the low six screen effect bits and keeps the other owners");
+}
+void asmodaiFadeOrdinaryScript() {
+    // Actual bank0/script132 bytes containing the PC17445 FADE_SCREEN instruction:
+    // 18 00 01 00 ff 0a 00, followed by 1a 00.
+    const auto code=script({0x18,0,1,0,255,10,0,0x1a,0,0xff});
+    auto b=image();
+    BattlePersistentState game;
+    BattleScriptRuntimeWork work;
+    require(startNativeBattleScript(b,code,0,5,4,0),"Ordinary Asmodai fade script frame did not start");
+    BattleScriptVisualServices visuals;
+    require(execNativeBattleScript(work,b,code,game,5,{},{},{},visuals),
+        "Ordinary FADE_WAIT did not yield without the shared/escape visual gate");
+    auto v=b.view();
+    require((v.u32(0x50)&7U)==3&&
+        v.u32(0x5c)==0&&v.u32(0x60)==255&&v.u32(0x64)==10&&v.u32(0x68)==10,
+        "Ordinary FADE_SCREEN did not write the native 0x50 layer operands");
+    require(v.u32(0x7df4)&0x10U,"FADE_WAIT 0 did not set the native 0x10 wait bit");
 }
 void otherValueBank() {
     Bytes program;
@@ -1192,13 +1208,43 @@ void sceneAttackModifiers() {
         !battleScriptSceneModifierLegacyBoundary("BattleScene retained Native BattleScriptExec retained pc=13533 opcode=110 owner=5 selected=5: Opcode 110 has not been reconstructed: formation 93 from Map 1012"),
         "Scene modifier legacy boundary predicate");
 }
+void asmodaiRetailScript(const char* root) {
+   if(!root)return;
+   BattleScriptBuffer retail;retail.references=1;
+   retail.bytes=Bytes::load(std::filesystem::path(root)/"bsc.dat");
+   const auto f=formation(Bytes::load(std::filesystem::path(root)/"form.bin"),0,113);
+   require(f.found&&f.script==0&&f.enemyIds.size()==3,"Actual formation113 hook or enemy count differs");
+   const auto entry=mainEntry(retail.bytes,0,132);
+   require(entry.record==17148,"Actual Asmodai script132 record differs");
+   require(retail.bytes.data.at(17445)==0x18&&retail.bytes.data.at(17446)==0&&
+       retail.bytes.data.at(17447)==1&&retail.bytes.data.at(17448)==0&&
+       retail.bytes.data.at(17449)==255&&retail.bytes.data.at(17450)==10&&
+       retail.bytes.data.at(17451)==0&&retail.bytes.data.at(17452)==0x1a&&
+       retail.bytes.data.at(17453)==0,
+       "Actual Asmodai PC17445 packet differs");
+   State state;state.selectedSlot=5;std::array<unsigned,6> fadeArgs{};
+   state.screenFade=[&](unsigned layer,unsigned color,unsigned from,unsigned to,unsigned frames,bool continuous){
+       fadeArgs={layer,color,from,to,frames,unsigned(continuous)};
+   };
+   state.clearScreenFade=[&](unsigned layer){require(layer==0,"Actual FADE_CLEAR layer differs");};
+   ScriptMachine fadeMachine(retail.bytes,17445,entry.section,entry.sectionEnd);
+   const auto first=fadeMachine.step(state);
+   require(first.next==17452&&first.outcome==Outcome::running&&
+       fadeArgs==std::array<unsigned,6>{0,1,0,255,10,0},
+       "Actual FADE_SCREEN packet did not execute native operands");
+   ScriptMachine wait(retail.bytes,17452,entry.section,entry.sectionEnd);
+   const auto second=wait.step(state);
+   require(second.next==17454&&second.outcome==Outcome::yielded&&(state.pending&0x10U),
+       "Actual FADE_WAIT 0 packet did not set the native wait owner");
+}
 int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
+        asmodaiRetailScript(argc>1?argv[1]:nullptr);
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
         topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
-        stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();statusConditions();scriptImpactOverride();
+        stealActorParameters();stealAttackAwards();nestedPartyAttack();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
         retailBodySlam(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();
