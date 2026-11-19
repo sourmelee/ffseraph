@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Route the related Stunner and Silence status-action scripts through the same
+  per-target battle-script owners, including their formation-specific branches.
 - Route the retail Blindga action script through the shared battle-script
   owners, including its per-target Flash payload and formation-specific paths.
 - Battle actor rendering now composes native XY presentation scale after

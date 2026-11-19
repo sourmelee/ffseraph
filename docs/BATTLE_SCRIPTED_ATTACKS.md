@@ -2,6 +2,15 @@
 
 ## Blindga scripted action
 
+The related retail action scripts 417 and 419 use the same target loop and
+shared owners. Script 417 casts Stunner (magic 229); script 419 casts Silence
+(magic 5). Formation 113 uses the sure-hit modifier, formation 115 marks each
+target, and the remaining branch uses each script's own random threshold and
+result handling. Script 419 also requests a hit-only effect on successful
+targets. Their payloads are covered by the original ARM script-payload
+fixtures. The retail-backed runtime regression includes the branch thresholds
+and their immediately adjacent values.
+
 Retail bank-1 script 418 is admitted to the existing shared action-script
 owner. In formation 113 it visits each preset target, uses the caster's
 sure-hit attack modifier, and casts Flash (magic 72), which queues Blind only
@@ -23,6 +32,10 @@ four Flash calls completed at frames 751825–751834 and the action script
 ended at 751881. The same continuation retained Spell 419 at frame 752354.
 This is a new route from the recovery, not an exact replay of the earlier
 battle snapshot or a completed battle.
+
+On the same copied-save route, script 419 cast its four payloads at frames
+752373–752382 and ended at 752454; script 417 cast at 752735–752744 and ended
+at 752816. The next retained boundary is Spell 412 at frame 752960.
 
 Thunder Slash (magic 158, F-Ability category 16, base 9 MP) executes bank 1,
 script 158, record [121688,121738), entry 121696. It resolves the original
