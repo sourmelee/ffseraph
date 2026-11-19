@@ -1,5 +1,19 @@
 # Thunder Slash and Gale Crescent — 0.1.145
 
+## Missing scripted action
+
+Retail bank-1 script 414 queues MP damage equal to 12% of each preset target's
+maximum MP, then independently rolls each target for a Confuse cast. A
+successful cast can request effect 21 and clear the target's result bit when
+MP damage is pending. The retail-backed regression checks both sides of the
+inclusive random threshold, per-target MP values, status and result handling;
+visual waits advance at test seams.
+
+On the copied map-entry continuation, the MP formula executes at frame 757788
+and script 414 ends at 757870. The next retained boundary is Caustic Spittle
+(magic 413) in formation 114 at frame 759089. This is not an exact replay of
+the original stopped battle.
+
 ## Decisive Shot scripted action
 
 Retail bank-1 script 415 requests effect 72 and a fixed 9999 HP damage
