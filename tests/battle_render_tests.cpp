@@ -53,8 +53,20 @@ void model() {
     }
     m.clock.sequence=100;require(battleModelDraw(m,{0,0}).empty(),"Original invalid sequence guard");m.clock.sequence=0;m.clock.phase=0;
     data->sequences[0].keys[0].parts[0].rotation=90;unsupported([&]{battleModelDraw(m,{0,0});});data->sequences[0].keys[0].parts[0].rotation=0;
+    m.presentation.rotation=90;m.presentation.scale={2,1,1};
+    c=battleModelDraw(m,{10,20},0);
+    require(c.size()==1&&c[0].transform==std::array<float,6>{0,2,-1,0,10,20},"Animated actor native 90-degree XY scale basis");
+    require(c[0].source==std::array<int,4>{1,2,2,3}&&c[0].flip==1,
+        "Animated scaled actor preserves source and facing0 flip");
+    c=battleModelDraw(m,{10,20},1);
+    require(c.size()==1&&c[0].transform==std::array<float,6>{0,2,1,0,10,20},"Animated actor native 90-degree facing1 scale composition");
     m.textures.clear();unsupported([&]{battleModelDraw(m,{0,0});});m.visible=false;require(battleModelDraw(m,{0,0}).empty(),"Hidden controller draw guard");
-    m.visible=true;m.singleImage=true;m.textures={19};m.box={32,48};c=battleModelDraw(m,{156,140});require(c[0].destination==std::array<float,4>{140,116,32,48},"Static controller half-box layout");
+    m.visible=true;m.singleImage=true;m.textures={19};m.box={32,48};
+    m.presentation.rotation=0;m.presentation.scale={1,1,1};
+    c=battleModelDraw(m,{156,140});require(c[0].destination==std::array<float,4>{140,116,32,48},"Static controller half-box layout");
+    m.presentation.rotation=90;m.presentation.scale={2,1,1};
+    c=battleModelDraw(m,{156,140},0);
+    require(c.size()==1&&c[0].transform==std::array<float,6>{0,2,-1,0,156,140},"Single-image actor native 90-degree XY scale basis");
 }
 void live(const std::filesystem::path& root) {
     FieldStoryRuntime s(root);const auto constants=Bytes::load(root/"field_constant.dat"),messages=Bytes::load(root/"msg0.msd");const auto text=storyMessages(messages,1);
@@ -93,6 +105,21 @@ void live(const std::filesystem::path& root) {
     const auto objects=s.scene.effects->objects;const auto field=s.actors->slots();const auto* loop=s.loop.get();const auto draws=s.battlePersistent.random.used();const auto lifecycle=s.lifecycle.size();
     const auto image=renderBattleStory(s,assets,BattleRenderMode::setupInspection);
     require(image.actors==std::vector<unsigned>{5,0} && image.commands.size()==3,"Original enemy/player object priority order");
+    const auto originalModel=s.battleModels[0];
+    auto scaledModel=originalModel;
+    scaledModel.presentation.rotation=90;
+    scaledModel.presentation.scale={2,1,1};
+    s.battleModels[0]=scaledModel;
+    const auto liveScaled=renderBattleStory(s,assets,BattleRenderMode::setupInspection);
+    s.battleModels[0]=originalModel;
+    bool foundScaled=false;
+    for(const auto& command:liveScaled.commands) if(command.actor==0) {
+        require(command.transform==std::optional<std::array<float,6>>(
+            std::array<float,6>{0,2,-1,0,400,80}),
+            "Live player presentation did not publish the native 90-degree XY scale transform");
+        foundScaled=true;
+    }
+    require(foundScaled,"Live scaled actor presentation produced no player command");
     unsupported([&]{renderBattleStory(s,assets);});
     require(renderBattleStory(s,assets,BattleRenderMode::startupInspection).pixels.rgba==image.pixels.rgba,"Finished startup inspection must preserve the current scoped battle raster");
     s.battleInit.playerBeforeModel->autoRelease=true;s.battleEnemies.objects[0]->autoRelease=true;
