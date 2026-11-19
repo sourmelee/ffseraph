@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Route the retail Doubleshot script through the shared physical-action owners
+  for its six scripted attacks.
 - Start standalone scripted party Attack, magic and item actions through the
   existing action scheduler and live status-display cleanup owner.
 - Finalize retained field-effect endpoint objects during field-scene cleanup,

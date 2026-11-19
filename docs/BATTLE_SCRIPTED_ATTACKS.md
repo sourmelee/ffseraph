@@ -1,5 +1,17 @@
 # Thunder Slash and Gale Crescent — 0.1.145
 
+## Doubleshot scripted action
+
+Retail bank-1 script 416 requests effect 73, then executes six preset-target
+physical attacks, each with attack modifier 5, a damage phase and a seven-frame
+wait, before clearing the modifiers. The retail-backed runtime regression
+checks the six packets, target, phase and wait counts at scheduler test seams.
+
+On the copied map-entry continuation, the six packets execute at frames
+756099-756144 and the script ends at frame 756153. The first subsequent
+retained boundary is Decisive Shot (magic 415) at frame 756631. This is not an
+exact replay of the original stopped battle or a completed encounter.
+
 ## Standalone scripted party actions
 
 With an explicit target, party Attack, magic and item requests now use the
