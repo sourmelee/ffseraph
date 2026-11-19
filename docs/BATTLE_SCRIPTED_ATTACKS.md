@@ -1,5 +1,23 @@
 # Thunder Slash and Gale Crescent — 0.1.145
 
+## Caustic Spittle scripted action
+
+Retail bank-1 script 413 casts its own damage payload, then visits the preset
+targets. Survivors receive Semislow (magic 425) and an independently
+random-gated Poison (magic 28), including the hit-only effect when applicable.
+The retail-backed runtime regression exercises lethal and surviving targets
+and both sides of the inclusive Poison threshold, with visual waits advanced
+at test seams. All 126 existing original ARM survey profiles for the three
+payloads match battle state and RNG counts; the survey manifest pins ARM
+binary SHA-256 `4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e`
+and harness SHA-256 `8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104`.
+
+The copied map-entry continuation executes script 413 twice at frames
+759099-759188 and 759567-759656, exits formation 114 to the field at 762021,
+and reaches map 300 after acknowledging the save host without writing a save.
+This is not an exact replay of the original stopped battle or a completed
+campaign.
+
 ## Missing scripted action
 
 Retail bank-1 script 414 queues MP damage equal to 12% of each preset target's
@@ -21,6 +39,8 @@ formula against the preset target, clears modifier 7, then requests the same
 formula against the caster before applying damage. The runtime regression
 checks both pending HP deltas, result flags, phase count and zero RNG draws
 while advancing visual waits at test seams.
+An independent original ARM retail-script scenario matched FFOracle's target,
+self-target, HP and RNG results; presentation was not a full gameplay replay.
 
 On the copied map-entry continuation, the two formula packets execute at
 frames 756814 and 756831, and script 415 ends at 756844. Formation 115 exits
@@ -33,6 +53,9 @@ Retail bank-1 script 416 requests effect 73, then executes six preset-target
 physical attacks, each with attack modifier 5, a damage phase and a seven-frame
 wait, before clearing the modifiers. The retail-backed runtime regression
 checks the six packets, target, phase and wait counts at scheduler test seams.
+An independent original ARM retail-script scenario matched FFOracle's six
+physical packets and RNG count; its detached script has no APPLY, so it does
+not by itself verify parent-command damage application.
 
 On the copied map-entry continuation, the six packets execute at frames
 756099-756144 and the script ends at frame 756153. The first subsequent

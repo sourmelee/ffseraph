@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Route the retail Caustic Spittle script through shared damage, status and
+  presentation owners, with original ARM payload profiles.
 - Route the retail Missing script through shared per-target MP formula,
   status and presentation owners.
 - Route the retail Decisive Shot script through the shared formula and

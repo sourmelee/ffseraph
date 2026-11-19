@@ -1187,6 +1187,56 @@ void retailMissing(const char* root) {
                 "Missing queues per-target maximum MP damage and preserves its conditional result handling");
     }
 }
+void retailCausticSpittle(const char* root) {
+    if(!root)return;
+    const auto assets=std::filesystem::path(root);
+    BattleScriptBuffer retail;retail.references=1;retail.bytes=Bytes::load(assets/"bsc.dat");
+    for(unsigned roll:{0U,50U,51U,100U}) {
+        BattlePersistentState game;loadBattleTables(game,Bytes::load(assets/"boot_data.dat"));
+        BattleState b;auto v=b.view();v.put32(0x81c0,UINT32_MAX);v.put32(0x8130,UINT32_MAX);
+        for(unsigned k:{0U,1U,2U,3U,5U}) {
+            auto a=b.actor(k);a.put8(0,1);a.put32(4,k);a.put32(0x14,k==5?1:0);
+            a.put32(0x28,30);a.put32(0x2c,1000);a.put32(0x30,k==0?1:700);
+            a.put32(0x38,100);a.put32(0xa8,100);a.put32(0x140,32);a.put32(0x144,32);
+            a.put32(0x148,100);a.put32(0x14c,32);a.put32(0x150,100);a.put32(0x174,UINT32_MAX);
+            a.put32(0x58,18);a.put32(0x5c,22);
+        }
+        b.actor(5).put32(0x434,1);game.random.inject(std::vector<std::uint32_t>(64,roll));
+        require(startNativeBattleScript(b,retail,1,5,4,413)&&battleSharedActionScriptFrame(b,retail),
+            "Caustic Spittle must use the shared retail action-script owner");
+        BattleScriptVisualServices services;services.sharedAction=true;services.castPayloads=true;
+        services.genericTargets=true;services.actorFields=true;
+        unsigned effects=0,poisonEffects=0,palettes=0,resets=0;
+        services.effect=[&](int owner,int target,unsigned spread,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority) {
+            require(owner==5&&spread==1&&kind==3&&!variant&&priority==7,"Caustic Spittle effect roles");
+            if(!hitOnly&&id==194&&target==5)++effects;
+            else if(hitOnly&&id==38&&target==5)++poisonEffects;
+            else throw std::runtime_error("Unexpected Caustic Spittle effect target="+std::to_string(target)+
+                " id="+std::to_string(id)+" hitOnly="+std::to_string(hitOnly));
+        };
+        services.paletteEffect=[&](int slot,unsigned who,unsigned kind,unsigned color) {
+            require(slot==5&&who==1&&kind==1&&color==3,"Caustic Spittle palette");++palettes;
+        };
+        services.paletteNormal=[&](int slot,unsigned who) {
+            require(slot>=0&&slot<4&&who==3,"Caustic Spittle palette reset");++resets;
+        };
+        BattleScriptRuntimeWork work;
+        for(unsigned i=0;i<32&&v.i32(0x81c0)>=0;++i) {
+            execNativeBattleScript(work,b,retail,game,5,{}, {}, {},services);
+            v.put32(0x7df4,0);v.put32(0x7df8,0);
+        }
+        require(v.i32(0x81c0)==-1&&work.completedFrames==1&&effects==1&&palettes==1&&resets==1,
+            "Caustic Spittle visits its retail targets and retires");
+        unsigned damage=0,slow=0,poison=0;
+        for(const auto& trace:work.trace) {
+            if(trace.pc==132709)++damage;
+            if(trace.pc==132816)++slow;
+            if(trace.pc==132842)++poison;
+        }
+        require(damage==1&&slow==3&&poison==(roll<=50?3U:0U)&&poisonEffects==(roll<=50?3U:0U),
+            "Caustic Spittle skips lethal targets and applies its random-gated Poison");
+    }
+}
 void enemyScriptShake() {
     // Baugauven's SHAKE operands. The isolated wait lets us inspect the
     // live shake table before the following SHAKE_STOP.
@@ -1613,7 +1663,7 @@ int main(int argc,char** argv) {
         topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();standalonePartyAction();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
-        retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);retailDecisiveShot(argc>1?argv[1]:nullptr);retailMissing(argc>1?argv[1]:nullptr);
+        retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);retailDecisiveShot(argc>1?argv[1]:nullptr);retailMissing(argc>1?argv[1]:nullptr);retailCausticSpittle(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();playerScriptModel();
         actorScriptPosition();
