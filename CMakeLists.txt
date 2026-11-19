@@ -1190,7 +1190,7 @@ set_tests_properties(scripted_physical_live_story PROPERTIES COST 1500)
 
 add_executable(seraph_actor_rotation_tests tests/actor_rotation_tests.cpp)
 target_link_libraries(seraph_actor_rotation_tests PRIVATE seraph_core)
-add_test(NAME actor_rotation_contracts COMMAND seraph_actor_rotation_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/actor_rotation_arm.txt")
+add_test(NAME actor_rotation_contracts COMMAND seraph_actor_rotation_tests "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/actor_rotation_arm.txt" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/actor_scale_arm.txt")
 
 add_executable(seraph_strike_attack_tests tests/strike_attack_tests.cpp)
 target_link_libraries(seraph_strike_attack_tests PRIVATE seraph_core)
