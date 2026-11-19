@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Field event appearance now supports the native member predicate across
-  party slots 0-4, the control-member position, and live member count.
+- Repair field member appearance after merge: item offset28, member offset31
+  with target32-33, timer offset34, and live party ownership through
+  `FieldBanks::partyReferences`. Matching members do not bypass later conditions.
   Item and timer appearance predicates remain unsupported boundaries.
 - Field walking durations now support native special-speed indices 128-255
   and preserve native zero-duration values; sentinel durations remain tied to

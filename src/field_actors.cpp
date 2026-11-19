@@ -243,8 +243,8 @@ void FieldActors::update(const FieldEvent& e,bool appears) {
     if(appears!=previous) {if(appears) fieldActorAppear(a,services_);else fieldActorHide(a,services_);}
     sync(*i);
 }
-void FieldActors::update(const std::vector<FieldEvent>& events,const FieldBanks& banks,const FieldPartyMembers* party) {
-    for(const auto& e:events) update(e,fieldEventAppears(e,banks,party));
+void FieldActors::update(const std::vector<FieldEvent>& events,const FieldBanks& banks) {
+    for(const auto& e:events) update(e,fieldEventAppears(e,banks));
 }
 std::vector<FieldCollisionActor> FieldActors::collision() const {
     std::vector<FieldCollisionActor> out;out.reserve(64);

@@ -283,13 +283,6 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
             const auto member=battlePersistent.members.find(id);
             if(member==battlePersistent.members.end()) throw Unsupported("Active party member lacks persistent status ownership");
             return &member->second;
-        },[this]() {
-            const auto& group=party_.groups.at(party_.active);
-            const auto first=std::find_if(group.begin(),group.end(),[](int id){return id!=-1;});
-            if(first==group.end())return 0;
-            const int position=int(first-group.begin());
-            if(controlMember==*first)for(unsigned slot=0;slot<group.size();++slot)if(group[slot]==controlMember)return int(slot);
-            return position;
         }};
     scene.partyTable=FieldPartyTable{
         [this]()->std::array<int,8>& {return party_.groups.at(party_.active);},

@@ -2,6 +2,7 @@
 #include "field_event_reference.h"
 #include "field_actors.h"
 #include "field_actor_commands.h"
+#include "field_party_reference.h"
 #include "battle_state.h"
 #include <algorithm>
 #include <limits>
@@ -263,23 +264,28 @@ std::int32_t FieldMachine::readReference(const FieldBanks& banks,int target,int 
     return fieldReference(banks,target,parameter,type,index);
 }
 FieldControlMotion startingFieldControl(const Bytes& constants) {return {constants.u8(11),0,0,false};}
-bool fieldEventAppears(const FieldEvent& event,const FieldBanks& state,const FieldPartyMembers* party) {
+bool fieldEventAppears(const FieldEvent& event,const FieldBanks& state) {
     const Bytes b{{event.header.begin(),event.header.end()}};
     // s_AppearIndexMaxs = {4,4,8,2,2,5}; each slot includes its presence byte.
     for(auto at:{9U,14U}) if(b.u8(at) && state.flag(b.u8(at+1),b.sbe16(at+2))!=(b.u8(at+4)!=0)) return false;
     if(b.u8(19) && !fieldCompare(state.variable(b.u8(20),b.sbe16(21)),b.u8(27),signedWord(b.be32(23)))) return false;
-    if(b.u8(28)) {
-        if(!party||!party->ids||!party->controlPosition)throw Unsupported("Member appearance requires live party ownership");
-        const int target=b.sbe16(29);
-        const auto ids=party->ids();
-        for(unsigned slot=0;slot<5;++slot)if(ids[slot]!=-1&&ids[slot]==target)return true;
-        const int control=party->controlPosition();
-        if(control>=0&&control<8&&ids[unsigned(control)]!=-1&&ids[unsigned(control)]==target)return true;
-        int count=0;for(int id:ids)if(id!=-1)++count;
-        if(count==target)return true;
-        return false;
+    if(b.u8(28))throw Unsupported("Field item appearance service is not implemented");
+    if(b.u8(31)) {
+        if(!state.partyReferences)throw Unsupported("Member appearance requires live party owner");
+        const int target=b.sbe16(32);
+        bool matched=false;
+        for(unsigned slot=0;slot<5;++slot)
+            if(fieldPartyReference(*state.partyReferences,0,2,int(slot))==target)matched=true;
+        if(!matched) {
+            const int controlPosition=fieldPartyReference(*state.partyReferences,0,2,5);
+            if(controlPosition==target)matched=true;
+        }
+        if(!matched) {
+            const int memberCount=fieldPartyReference(*state.partyReferences,0,2,6);
+            if(memberCount==target)matched=true;
+        }
+        if(!matched)return false;
     }
-    if(b.u8(31))throw Unsupported("Field item appearance service is not implemented");
     if(b.u8(34))throw Unsupported("Field timer appearance service is not implemented");
     return true;
 }
@@ -1294,7 +1300,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             if(services.palette || (services.actorPalette && services.actorPalette!=&actors_->palette()))
                 throw Unsupported("Actor event loop requires its live resource palette, not a separate snapshot");
             services.actorPalette=&actors_->palette();
-            actors_->update(events_,banks,services.partyMembers?&*services.partyMembers:nullptr); // MoveEvent entry, before root dispatch.
+            actors_->update(events_,banks); // MoveEvent entry, before root dispatch.
         }
     }
     auto* palette=services.paletteState();
@@ -1347,7 +1353,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
             else if(opcode==8) mask=8;
             else if(opcode==0x17 || opcode==0x18) mask=16;
             else if(opcode==0x6f || opcode==0x71) mask=24;
-            if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks,services.partyMembers?&*services.partyMembers:nullptr);
+            if(actors_ && outcome!=FieldOutcome::service && (mask&appearanceObservers_)) actors_->update(events_,banks);
             if(outcome==FieldOutcome::finished) {dormantRecords_[i]=vm.record(0);roots_[i].reset();stopped=true;break;}
             if(outcome==FieldOutcome::service) {
                 if(vm.service()->opcode==0x7a && actors_) {
@@ -1385,7 +1391,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                 }
                 if(vm.service()->opcode==0x71 && services.partyConfig) {
                     vm.applyPartyConfigService(services.partyConfig,[&] {
-                        if(actors_ && (appearanceObservers_&24)) actors_->update(events_,banks,services.partyMembers?&*services.partyMembers:nullptr);
+                        if(actors_ && (appearanceObservers_&24)) actors_->update(events_,banks);
                     });continue;
                 }
                 if(vm.service()->opcode==0x2e && services.layerScrollSpeed) {
@@ -1442,7 +1448,7 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                 }
                 if(vm.service()->opcode==0x08 && services.addItem) {
                     vm.applyItemService(services.addItem);
-                    if(actors_&&(appearanceObservers_&8))actors_->update(events_,banks,services.partyMembers?&*services.partyMembers:nullptr);
+                    if(actors_&&(appearanceObservers_&8))actors_->update(events_,banks);
                     continue;
                 }
                 if(vm.service()->opcode==0x12 && services.partyMembers) {vm.applyMemberConditionService(*services.partyMembers);continue;}
@@ -1450,12 +1456,12 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                 if(vm.service()->opcode==0x13 && services.partyMembers) {vm.applyFullHealService(*services.partyMembers);continue;}
                 if(vm.service()->opcode==0x17 && services.partyTable) {
                     vm.applyPartyLineupService(*services.partyTable,[&] {
-                        if(actors_ && (appearanceObservers_&16)) actors_->update(events_,banks,services.partyMembers?&*services.partyMembers:nullptr);
+                        if(actors_ && (appearanceObservers_&16)) actors_->update(events_,banks);
                     });continue;
                 }
                 if(vm.service()->opcode==0x18 && services.partyTable) {
                     vm.applyPartyMemberService(*services.partyTable,[&] {
-                        if(actors_ && (appearanceObservers_&16)) actors_->update(events_,banks,services.partyMembers?&*services.partyMembers:nullptr);
+                        if(actors_ && (appearanceObservers_&16)) actors_->update(events_,banks);
                     });continue;
                 }
                 if(vm.service()->opcode==0x5e) {vm.applyDungeonService(services.dungeon);continue;}
