@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.1.253 - 2026-11-20
+
+### Added
+
+- Store new bounded suspended sessions in native `.ffsave` containers using
+  a required, versioned `SUSP` continuation. Ordinary saves remain unchanged.
+  Ordinary loading refuses to discard a session; the frontend stages and
+  verifies its endpoint before publishing it. Keep legacy suspend readers.
+- Expose session purpose to summaries and the canonical dump. FFOracle 0.39.0
+  independently inspects and losslessly preserves these files, and refuses
+  edits that would invalidate their anchor or continuation.
+- Verify active-battle suspend, cancellation, corruption rejection, continued
+  determinism and historical checkpoints. Reproduce the original weapon
+  comparison fingerprints against the current engine.
+- Continue the five-member copied route through Faerie Forest to the Gypsy
+  scene on Map 801. Preserve its map-flag implementation gap as a bounded
+  native session, before the failed input.
+
 ## 0.1.252 - 2026-11-20
 
 ### Added

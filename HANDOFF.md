@@ -1,5 +1,11 @@
 # FFSeraph next-session handoff
 
+The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
+the historical entries below for versions, checkpoints and immediate tasks.
+The 0.1.253 save milestone and regression limitations are in
+[save consolidation](reports/save-consolidation-253.md). Keep the historical
+handoff and its evidence intact.
+
 ## Latest campaign checkpoint — Eduardo joins, 2026-11-20
 
 Functional HEAD is `df2f704e883e9384e3c22fd53a01880cbdee712e`

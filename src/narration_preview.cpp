@@ -500,7 +500,7 @@ void refreshNativeSlots() {
             if(!saveSlotAcceptsProfile(i,slot.debug)){slot.label=wrongSaveSlot(slot.debug);continue;}
             if(s.gameData!=checkedReplayData()){slot.label="This save needs different game data";continue;}
             slot.leader=s.leader;
-            slot.location=saveLocationName(s.map,s.mapNameId,s.story);
+            slot.location=(s.suspended?"Session from ":"")+saveLocationName(s.map,s.mapNameId,s.story);
             const auto minutes=std::min(5999U,s.frames/(30*60));
             const auto partial=minutes%60;
             slot.playTime=std::to_string(minutes/60)+":"+(partial<10?"0":"")+std::to_string(partial);
@@ -557,7 +557,7 @@ std::filesystem::path debugCheckpointPath(bool scenario=false){
     return saveDirectory/"debug-tools"/(scenario?"scenario-checkpoint.ffsave":"field-checkpoint.ffsave");
 }
 std::filesystem::path debugSuspendPath(){
-    return saveDirectory/"debug-tools"/"suspend.ffsuspend";
+    return saveDirectory/"debug-tools"/"suspend.ffsave";
 }
 void openDebugTools() {
     debugBack=front.page;debugBackRow=front.row;front.hasDebugReturn=debugReturn.has_value();
@@ -607,12 +607,14 @@ void captureSuspend() {
     save.state=storyStateFingerprint(*candidate);save.frame=candidate->frame;save.map=candidate->mapId;
     if(stopped.empty()&&(save.state!=storyStateFingerprint(*story)||save.frame!=story->frame||save.map!=story->mapId))
         throw Unsupported("The current state did not reproduce from its suspend recording.");
-    writeStorySuspend(debugSuspendPath(),save);
+    writeNativeStorySuspend(debugSuspendPath(),save);
     frontNotice=stopped.empty()?"Suspend written.":"Suspend written at the last completed input before the stop.";
 }
 void beginSuspendLoad(FrontPage page,int row) {
-    if(!std::filesystem::exists(debugSuspendPath()))throw Unsupported("Write a suspend first.");
-    suspendReplay=std::make_unique<StorySuspendReplay>(readStorySuspend(debugSuspendPath()),root,configureStory,
+    auto path=debugSuspendPath();
+    if(!std::filesystem::exists(path))path.replace_extension(".ffsuspend");
+    if(!std::filesystem::exists(path))throw Unsupported("Write a suspend first.");
+    suspendReplay=std::make_unique<StorySuspendReplay>(readStorySuspend(path),root,configureStory,
         checkedReplayData(),layoutFingerprint());
     loadingReturn=page;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
 }
@@ -781,6 +783,10 @@ void pumpLoad() {
             }else{
                 const auto path=*pendingNativeLoad;pendingNativeLoad.reset();
                 recording.save.anchor=readNativeSave(path);recording.save.layout=layoutFingerprint();
+                if(recording.save.anchor.suspend){
+                    suspendReplay=std::make_unique<StorySuspendReplay>(storySuspendFromNativeSave(std::move(recording.save.anchor)),root,configureStory,checkedReplayData(),layoutFingerprint());
+                    return;
+                }
                 candidate=loadStorySuspendAnchor(recording.save,root,configureStory,checkedReplayData());
             }
             if(candidate->debugProfile==scenarioDebugProfile){retainDebugReturn();parkedScenario.reset();}

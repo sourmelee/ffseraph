@@ -1,6 +1,7 @@
 // Canonical text dump of a native *.ffsave for cross-checking independent
 // readers (FFOracle ffd/formats/ffseraph_save.py prints the same lines).
 #include "native_save.h"
+#include "story_save.h"
 #include <iostream>
 using namespace seraph;
 int main(int argc,char** argv) {
@@ -20,6 +21,9 @@ int main(int argc,char** argv) {
         std::cout<<"pers jobs="<<s.learnedJobs<<" config=";for(auto c:s.config)std::cout<<c<<',';std::cout<<" bagSide="<<s.bagSide<<" rates="<<s.rates[0]<<','<<s.rates[1]<<','<<s.rates[2]<<'\n';
         std::cout<<"rand index="<<s.randomIndex<<" draws="<<s.randomDraws<<" battle="<<s.battleRandomUsed<<" first="<<s.random[0]<<" last="<<s.random[623]<<'\n';
         std::cout<<"world dungeon="<<(s.dungeon?std::to_string((*s.dungeon)[0]):std::string("none"))<<" profiles="<<s.legacyFrequencyWaits<<s.legacyRelativeWaits<<s.legacyTeleport<<" extensions="<<s.extensions.size()<<'\n';
+        if(s.suspend){const auto session=storySuspendFromNativeSave(s);
+            std::cout<<"session runtime="<<session.runtime<<" frame="<<session.frame<<" map="<<session.map<<" inputs="<<session.journal.inputs.size()
+                <<" ticks="<<session.journal.ticks<<" endpoint="<<session.state<<" layout="<<session.layout<<'\n';}
         std::cout<<"persistent="<<nativePersistentFingerprint(s)<<'\n';
         return 0;
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

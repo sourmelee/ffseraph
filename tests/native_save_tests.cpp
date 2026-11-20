@@ -125,6 +125,45 @@ unsigned drawLoadedMenus(FieldStoryRuntime& s) {
     return screens;
 }
 NativeSaveState saveOf(const FieldStoryRuntime& s,std::uint64_t data,std::uint64_t art){return captureNativeSave(s,NativeSaveKind::normal,data,art,1700000000);}
+// Keep large native-state specimens off the Windows test process stack.
+void sessionTests(const NativeSaveState& saved,const std::filesystem::path& root,
+    const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t data,const std::filesystem::path& dir) {
+    struct Cases {StorySuspend session,restored,nested,wrong,longSession;NativeSaveState container,invalid;};
+    auto cases=std::make_unique<Cases>();
+    auto& session=cases->session;session.anchor=saved;session.layout=10;
+    auto uninterrupted=loadStorySuspendAnchor(session,root,configure,data);
+    for(unsigned n=0;n<90;++n){StoryInput input;session.journal.append(input);check(!applyStoryInput(*uninterrupted,input).service,"Session setup service");}
+    session.frame=uninterrupted->frame;session.map=uninterrupted->mapId;session.state=storyStateFingerprint(*uninterrupted);
+    const auto path=dir/"session.ffsave";writeNativeStorySuspend(path,session);
+    const auto raw=bytesOf(path);cases->container=readNativeSave(path);const auto& container=cases->container;
+    check(container.suspend&&std::memcmp(raw.data(),"FFSV",4)==0,"Session did not use the native container");
+    check(encodeNativeSave(container)==raw&&nativePersistentFingerprint(container)==nativePersistentFingerprint(saved),"Session changed its persistent anchor or failed byte round trip");
+    check(readNativeSaveSummary(path).suspended,"Summary concealed the session purpose");
+    {auto optional=raw;
+        const auto word=[&](std::size_t at){return unsigned(optional[at])|(unsigned(optional[at+1])<<8)|(unsigned(optional[at+2])<<16)|(unsigned(optional[at+3])<<24);};
+        std::size_t at=32;while(at+12<=optional.size()&&std::memcmp(optional.data()+at,"SUSP",4))at+=12+word(at+8);
+        check(at+12<=optional.size(),"Missing required session chunk");
+        std::fill_n(optional.begin()+at+4,4,0);
+        std::uint64_t hash=14695981039346656037ULL;for(std::size_t i=0;i<optional.size();++i)if(i<24||i>=32)hash=(hash^optional[i])*1099511628211ULL;
+        for(unsigned i=0;i<8;++i)optional[24+i]=std::uint8_t(hash>>(8*i));
+        rejects([&]{decodeNativeSave(optional);},"A session chunk that older engines could silently drop was accepted");}
+    rejects([&]{loadNativeSave(container,root,configure,data);},"Ordinary loading silently discarded the required session");
+    cases->restored=readStorySuspend(path);auto& restored=cases->restored;check(!restored.anchor.suspend&&restored.journal.ticks==90&&restored.frame==session.frame,"Session codec lost its endpoint or inputs");
+    StorySuspendReplay replay(restored,root,configure,data,10);while(!replay.step()){}auto resumed=replay.take();
+    check(storyStateFingerprint(*resumed)==session.state,"Native session failed exact endpoint restoration");
+    for(unsigned n=0;n<90;++n){check(!uninterrupted->tick().service&&!resumed->tick().service,"Session continuation service");check(storyStateFingerprint(*uninterrupted)==storyStateFingerprint(*resumed),"Native session diverged after restoration");}
+    auto& nested=cases->nested;nested=session;nested.anchor=container;rejects([&]{writeNativeStorySuspend(dir/"nested.ffsave",nested);},"Nested suspended session accepted");
+    auto& invalid=cases->invalid;invalid=container;invalid.suspend="FFSERAPH_SESSION 99";writeNativeSave(dir/"future-session.ffsave",invalid);
+    rejects([&]{readStorySuspend(dir/"future-session.ffsave");},"Unknown session version accepted");
+    invalid=container;*invalid.suspend+="unexpected";writeNativeSave(dir/"trailing-session.ffsave",invalid);
+    rejects([&]{readStorySuspend(dir/"trailing-session.ffsave");},"Trailing session data accepted");
+    auto& wrong=cases->wrong;wrong=restored;wrong.state^=1;StorySuspendReplay bad(wrong,root,configure,data,10);while(!bad.step()){}
+    rejects([&]{bad.take();},"Bad native session endpoint accepted");
+    rejects([&]{StorySuspendReplay badLayout(restored,root,configure,data,11);},"Incompatible session layout accepted");
+    auto& longSession=cases->longSession;longSession=session;longSession.journal.clear();StoryInput input;input.repeat=StorySuspend::maxInputs+1;
+    longSession.journal.inputs.push_back(input);longSession.journal.ticks=input.repeat; // Deliberately forged file input, not a live append.
+    rejects([&]{writeNativeStorySuspend(dir/"long.ffsave",longSession);},"Unbounded session accepted");
+}
 void formatTests(const NativeSaveState& good,const std::filesystem::path& dir) {
     const auto bytes=encodeNativeSave(good);
     check(encodeNativeSave(decodeNativeSave(bytes))==bytes,"Decode/encode is not byte-identical");
@@ -211,6 +250,7 @@ int main(int argc,char** argv) {
         check(fieldMiniMapOverlay(*live,fieldConstants)->rgba==minimap->rgba,"World minimap redraw is deterministic");
         const auto saved=saveOf(*live,data,art);
         formatTests(saved,dir);
+        sessionTests(saved,root,configure,data,dir);
         {   // Version-1 suspends predate the weapon-flag correction. Both formats remain readable.
             StorySuspend suspend;suspend.anchor=saved;suspend.runtime="0.1.250";suspend.layout=10;
             auto state=loadStorySuspendAnchor(suspend,root,configure,data);

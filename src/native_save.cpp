@@ -82,6 +82,7 @@ constexpr std::uint32_t requiredChunk=1;
 constexpr std::array<const char*,11> chunkOrder{"META","BANK","BAGS","GILS","PRTY","MEMB","NAME","PERS","WRLD","RAND","PROF"};
 constexpr char mapNameChunk[]="MPNM";
 constexpr char mapEntryChunk[]="MOVE";
+constexpr char suspendChunk[]="SUSP";
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 struct Fnv {
     std::uint64_t value=14695981039346656037ULL;
@@ -193,6 +194,9 @@ void decodeChunk(NativeSaveState& s,const std::string& id,In in) {
             "Recovery map entry is invalid");
         require(!(entry.battleResultFlags&~0x600U)&&hasStop<=1&&entry.musicBank>=0&&entry.musicBank<=1&&entry.musicId>=0&&entry.musicId<=32767&&
             entry.musicStarted<=s.frames,"Recovery music clock is invalid");
+    } else if(id==suspendChunk) {
+        require(in.n>0,"Session continuation is empty");
+        s.suspend=std::string(reinterpret_cast<const char*>(in.p),in.n);in.at=in.n;
     } else if(id=="PROF") {
         const auto a=in.u8(),b=in.u8(),c=in.u8();in.u8();require(flagValue(a)&&flagValue(b)&&flagValue(c),"Save profile is invalid");
         s.legacyFrequencyWaits=a;s.legacyRelativeWaits=b;s.legacyTeleport=c;
@@ -215,7 +219,10 @@ Parsed parse(const std::vector<std::uint8_t>& file) {
         body.need(12);std::array<char,4> raw{};for(auto& c:raw)c=char(body.u8());const auto flags=body.u32(),bytes=body.u32();
         body.need(bytes);const std::string id(raw.begin(),raw.end());require(seen.insert(id).second,"Save repeats a chunk");
         In data(body.p+body.at,bytes);
-        if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk)out.known.emplace_back(id,data);
+        if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk||id==suspendChunk){
+            if(id==suspendChunk)require(flags==requiredChunk,"Session continuation must be required data");
+            out.known.emplace_back(id,data);
+        }
         else {
             require(!(flags&requiredChunk),"This save needs a newer FFSeraph (unknown required data)");
             out.unknown.push_back({raw,flags,{body.p+body.at,body.p+body.at+bytes}});
@@ -318,9 +325,13 @@ std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
         move.u8(entry.musicStoppedAt.has_value());move.u32(entry.musicStoppedAt.value_or(0));
         chunk(body,mapEntryChunk,move);++count;
     }
+    if(s.suspend){
+        require(!s.suspend->empty(),"Session continuation is empty");
+        Out session;session.b.assign(s.suspend->begin(),s.suspend->end());chunk(body,suspendChunk,session);++count;
+    }
     for(const auto& e:s.extensions) {
         const std::string id(e.id.begin(),e.id.end());
-        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=mapNameChunk&&id!=mapEntryChunk,"Extension repeats a known chunk");
+        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=mapNameChunk&&id!=mapEntryChunk&&id!=suspendChunk,"Extension repeats a known chunk");
         require(!(e.flags&requiredChunk),"Unknown required chunks cannot be written");
         for(char c:e.id)body.u8(std::uint8_t(c));body.u32(e.flags);body.u32(std::uint32_t(e.data.size()));body.b.insert(body.b.end(),e.data.begin(),e.data.end());++count;
     }
@@ -340,7 +351,8 @@ NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>& file) {
 NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>& file) {
     auto parsed=parse(file);NativeSaveState s;
     for(auto& [id,in]:parsed.known)if(id=="META"||id==mapNameChunk||id=="BANK"||id=="PRTY"||id=="MEMB"||id=="GILS")decodeChunk(s,id,in);
-    NativeSaveSummary out;out.kind=s.kind;out.engine=s.engine;out.leader=s.leader;out.gameData=s.gameData;out.savedAt=s.savedAt;
+    NativeSaveSummary out;out.suspended=std::any_of(parsed.known.begin(),parsed.known.end(),[](const auto& c){return c.first==suspendChunk;});
+    out.kind=s.kind;out.engine=s.engine;out.leader=s.leader;out.gameData=s.gameData;out.savedAt=s.savedAt;
     out.frames=s.frames;out.debugProfile=s.debugProfile;out.map=s.map;out.mapNameId=s.mapNameId;
     out.gil=s.wallets.at(s.walletSide);out.story=s.story;
     const auto& group=s.groups.at(s.activeParty);
@@ -380,6 +392,7 @@ std::uint64_t nativePersistentFingerprint(const NativeSaveState& s) {
 std::uint64_t nativeRuntimeFingerprint(const FieldStoryRuntime& r){return nativePersistentFingerprint(capture(r));}
 std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData) {
+    require(!s.suspend,"This file is a suspended session; restore its verified continuation instead of loading only its anchor.");
     require(s.gameData==gameData,"This save needs compatible game data.");
     auto r=std::make_unique<FieldStoryRuntime>(root);
     if(configure)configure(*r);

@@ -187,12 +187,13 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     key(VK_F4);front.row=front.rows()-2;enter();
     check(front.page==FrontPage::loading&&story.get()==previous,"Suspend load did not stage a candidate");
     key(VK_ESCAPE);check(story.get()==previous&&storyStateFingerprint(*story)==sourceState,"Cancel changed the previous game");
-    auto tampered=savedSuspend;tampered.state^=1;writeStorySuspend(debugSuspendPath(),tampered);
+    check(debugSuspendPath().extension()==".ffsave"&&readNativeSave(debugSuspendPath()).suspend.has_value(),"New session capture is not a native FFSV container");
+    auto tampered=savedSuspend;tampered.state^=1;writeNativeStorySuspend(debugSuspendPath(),tampered);
     enter();
     for(int i=0;i<120&&front.page==FrontPage::loading;++i)timer();
     check(front.page==FrontPage::debug&&story.get()==previous&&frontNotice.find("could not reproduce")!=std::string::npos,
         "Suspend with a bad endpoint replaced the previous game");
-    writeStorySuspend(debugSuspendPath(),savedSuspend);
+    writeNativeStorySuspend(debugSuspendPath(),savedSuspend);
     enter();
     for(int i=0;i<120&&front.page==FrontPage::loading;++i)timer();
     check(front.playing()&&paused&&debugScenarioActive()&&storyStateFingerprint(*story)==suspendState&&story->battleInitTail.completed,

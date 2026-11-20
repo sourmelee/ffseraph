@@ -2,6 +2,10 @@
 
 Audit snapshot: 2026-11-19.
 
+Current extension: 0.1.253 adds required `SUSP` continuations below. The
+historical persistent-save evidence remains intact. See `CURRENT.md` for
+current implementation and test scope.
+
 *FFSeraph 0.1.205. Code: `src/native_save.{h,cpp}`, `src/portable_random.h`,
 `FieldStoryRuntime::enterLoadedGame`. Tests: `tests/native_save_tests.cpp`
 (CTest `native_save_contracts`). Independent reader: FFOracle
@@ -129,6 +133,39 @@ without it use the map header and the same localized table as the field banner.
 | `RAND` | u32 MT19937 position (0..624), 624 u32 state words, u32 field draw count, u64 battle draw count |
 | `PROF` | u8 legacy frequency waits, u8 legacy relative waits, u8 legacy teleport, u8 0 |
 
+### Required session continuation (`SUSP`, 0.1.253)
+
+A file with `SUSP` has a different restoration purpose: its ordinary chunks
+are a persistent anchor, not a complete endpoint. `META.kind` retains the
+anchor's normal/quick kind. The presence of **required** `SUSP` distinguishes
+the session. Older readers reject it. `loadNativeSave` refuses anchor-only
+loading; `readStorySuspend` / `StorySuspendReplay` own restoration. The
+persistent fingerprint remains the anchor's fingerprint; `SUSP.state` is the
+separate full runtime endpoint fingerprint.
+
+The chunk is ASCII, with whitespace-separated fields and C++ `std::quoted`
+strings (double quotes, backslash escape). Layout:
+
+```text
+FFSERAPH_SESSION 1 "runtime"
+layout_u64 state_u64 frame_u32 map_i32 formation_i32 background_i32 input_count
+kind repeat keys confirm amount "text"
+... input_count records ...
+```
+
+The input enum and semantic validation are shared with historical story
+journals; all repetitions together are limited to 12,000 actions. Runtime,
+layout and endpoint verification are required before publication. Unknown
+versions, trailing data, nested sessions and invalid inputs are refused.
+The outer native checksum and 4 MiB bound cover the continuation too.
+Ordinary persistent-save bytes and their format version remain unchanged.
+
+This schema preserves the existing bounded suspend capability. It is not
+direct event/battle/effect serialization and does not retire whole-journal
+legacy fixtures. FFOracle 0.39.0 inspects/round-trips sessions, but refuses
+edits to either the anchor or continuation. Only FFSeraph executes the journal
+and validates runtime availability, resource/layout identity and final state.
+
 `str` = u16 length + bytes. The MEMBER_STATUS image uses the ARM byte layout
 (`battle_state.h` views): name +0, job +0x34, EXP +0x38, permanent bonuses
 +0x3c/+0x3e, equipment +0x4e.., learned magic +0x5c, learned abilities +0x9c,
@@ -136,8 +173,8 @@ JP +0xc0, job levels +0xc4, caps +0xd8, AP +0xec, HP/MP +0x118/+0x11c, status
 +0x120, max HP/MP +0x1f0/+0x1f4, ability cells +0x302/+0x304.
 
 **Compatibility.** Three separate notions: the *format version* (this table),
-the *engine version* (`META` engine string, informational only — any build that
-reads format 1 loads the file), and *gameplay-data compatibility* (the
+the *engine version* (`META` engine string, informational for persistent saves;
+the reader must also understand every required chunk), and *gameplay-data compatibility* (the
 `storyReplayDataFingerprint`, which ignores artwork, so changing compatible
 art or switching between the Android and converted Mobile extracts keeps saves
 loadable). The artwork fingerprint is stored for information only. A future

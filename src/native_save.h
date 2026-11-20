@@ -47,6 +47,10 @@ struct NativeSaveState {
     std::string leader;                      // Display only.
     std::optional<int> mapNameId;             // Optional MPNM chunk, display only.
     std::optional<NativeMapEntry> mapEntry;   // Recovery before a fresh field transition.
+    // Required SUSP chunk: a versioned bounded session continuation owned by
+    // story_save. Persistent chunks are its native anchor, not its endpoint.
+    // Ordinary init_load must refuse this file rather than discard the session.
+    std::optional<std::string> suspend;
     // BANK: event VM banks that survive init_load (banks 0 and work 0..31 are scratch).
     std::int32_t basePage=0,page=0,story=0,language=1,messageBank=0;
     std::array<std::array<std::uint32_t,16>,6> flags1{},flags3{};
@@ -86,6 +90,7 @@ struct NativeSaveState {
     std::vector<NativeSaveChunk> extensions;
 };
 struct NativeSaveSummary {
+    bool suspended=false;
     NativeSaveKind kind=NativeSaveKind::normal;
     std::string engine,leader;
     std::uint64_t gameData=0,savedAt=0;

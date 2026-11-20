@@ -6,11 +6,11 @@
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.1.252";
+inline constexpr const char* checkpointRuntime="0.1.253";
 // Archived runtimes a checkpoint may carry besides the current one: 0.1.97 through this
 // patch, without 0.1.176 (absent from the per-version lists this range replaces). Raise the
 // last patch to the outgoing version whenever checkpointRuntime changes.
-inline constexpr int checkpointFirstArchivedPatch=97,checkpointLastArchivedPatch=251,checkpointAbsentPatch=176;
+inline constexpr int checkpointFirstArchivedPatch=97,checkpointLastArchivedPatch=252,checkpointAbsentPatch=176;
 bool storyCheckpointRuntimeSupported(const std::string& runtime);
 struct StoryInput {
     // Menu kinds retain their historical capabilities. New openings explicitly
@@ -50,6 +50,10 @@ struct StorySuspend {
 std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend&,const std::filesystem::path&,
     const std::function<void(FieldStoryRuntime&)>&,std::uint64_t gameData);
 StorySuspend readStorySuspend(const std::filesystem::path&);
+// Unified FFSV container: native persistent anchor plus required SUSP continuation.
+StorySuspend storySuspendFromNativeSave(NativeSaveState);
+void writeNativeStorySuspend(const std::filesystem::path&,const StorySuspend&);
+// Historical text writer retained for fixtures/tools; new frontend captures use FFSV.
 void writeStorySuspend(const std::filesystem::path&,const StorySuspend&);
 class StorySuspendReplay {
     StorySuspend save_;

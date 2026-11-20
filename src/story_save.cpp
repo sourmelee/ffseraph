@@ -13,6 +13,7 @@
 #include <windows.h>
 #endif
 #include "story_save.h"
+#include <cstring>
 #include "field_party_reference.h"
 #include "field_sentence.h"
 #include "field_auto.h"
@@ -385,6 +386,7 @@ void writeInputs(std::ostream& data,const StoryJournal& journal) {
     for(const auto& a:journal.inputs){validate(a);data<<int(a.kind)<<' '<<a.repeat<<' '<<a.keys<<' '<<a.confirm<<' '<<a.amount<<' '<<std::quoted(a.text)<<'\n';}
 }
 void validateSuspend(const StorySuspend& s) {
+    require(!s.anchor.suspend,"A session cannot contain another suspended session");
     require(storyCheckpointRuntimeSupported(s.runtime),"Unsupported suspend runtime");
     require(s.formation>=-1&&s.formation<=32767&&s.background>=0&&s.background<=255,"Invalid suspend encounter");
     unsigned actions=0;
@@ -428,6 +430,8 @@ void writeStoryCheckpoint(const std::filesystem::path& path,const StoryCheckpoin
     writeCheckedPayload(path,data.str());
 }
 StorySuspend readStorySuspend(const std::filesystem::path& path) {
+    {std::ifstream file(path,std::ios::binary);char magic[4]{};file.read(magic,4);
+        if(file.gcount()==4&&std::memcmp(magic,"FFSV",4)==0)return storySuspendFromNativeSave(readNativeSave(path));}
     std::istringstream data(readCheckedPayload(path));
     std::string magic,anchor,extra;unsigned version=0,count=0;
     StorySuspend s;
@@ -449,6 +453,21 @@ StorySuspend readStorySuspend(const std::filesystem::path& path) {
     require(!(data>>extra),"Unexpected data in suspend");
     validateSuspend(s);
     return s;
+}
+StorySuspend storySuspendFromNativeSave(NativeSaveState anchor) {
+    require(anchor.suspend.has_value(),"This game file has no suspended session");
+    std::istringstream data(*anchor.suspend);std::string magic,extra;unsigned version=0,count=0;
+    StorySuspend s;
+    require(bool(data>>magic>>version>>std::quoted(s.runtime))&&magic=="FFSERAPH_SESSION"&&version==1,"Unsupported native session continuation");
+    require(bool(data>>s.layout>>s.state>>s.frame>>s.map>>s.formation>>s.background>>count),"Session metadata is incomplete");
+    s.journal=readInputs(data,count,s.maxInputs);require(!(data>>extra),"Unexpected data in session");
+    anchor.suspend.reset();s.anchor=std::move(anchor);validateSuspend(s);return s;
+}
+void writeNativeStorySuspend(const std::filesystem::path& path,const StorySuspend& s) {
+    validateSuspend(s);std::ostringstream data;
+    data<<"FFSERAPH_SESSION 1 "<<std::quoted(s.runtime)<<'\n'<<s.layout<<' '<<s.state<<' '<<s.frame<<' '<<s.map<<' '
+        <<s.formation<<' '<<s.background<<' '<<s.journal.inputs.size()<<'\n';
+    writeInputs(data,s.journal);auto file=s.anchor;file.suspend=data.str();writeNativeSave(path,file);
 }
 void writeStorySuspend(const std::filesystem::path& path,const StorySuspend& s) {
     validateSuspend(s);
