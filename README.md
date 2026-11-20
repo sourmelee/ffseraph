@@ -38,7 +38,9 @@ holds recent recovery files and stop bundles. See [automatic capture](docs/AUTOM
   See the [weapon and development audit](reports/development-audit-2026-11-20.md).
 - The copied Chapter 4 route completes the Rusalka night sequence and enters
   the sewers. Formation initialization runs through the live battle-script
-  owner, and the route reaches Map 702 after two Toad encounters.
+  owner. The route passes Toad encounters and reaches Map 705, where Eduardo
+  joins as the fifth member and the party receives 3 JP. Android and Mobile
+  cold-load and render the resulting native save with matching state.
   These saves use 20× reward rates. See [handoff](HANDOFF.md) for provenance.
   [Sewer verification](reports/formation-init-milestone-252.md)
 - A copied Asmodai continuation passes the chapter-ending save and reloads

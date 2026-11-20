@@ -142,3 +142,48 @@ night sequence, and independent save/event continuity. A proper runtime
 snapshot should follow as a separate bounded subsystem. It needs explicit
 serialization of event, battle, scheduler and effect owners and recovery of
 resource references.
+
+## Follow-through and current priorities
+
+The two functional corrections are committed as
+`df9044e6db81c80e245c02b8da412edd324e06a8` (0.1.251, weapon flags) and
+`df2f704e883e9384e3c22fd53a01880cbdee712e` (0.1.252, formation initialization).
+The latter consumes mature FFOracle authority for the per-present-actor
+initialization hook, with 32 original ARM call-order profiles, three retail
+script records and seven focused CTests. Its completed live reproduction
+passes Formations 71/72/74. See
+[the milestone](formation-init-milestone-252.md) for the evidence tiers.
+
+Normal inputs now complete the night return, restore the party, enter the
+sewers, and reach Eduardo's joining scene on Map 705, frame 873172.
+The final native checkpoint cold-loads and renders on both asset sets with
+matching persistent state and subsequent RNG. The party has five members;
+the scene awards the existing members exactly 3 JP and conserves inventory
+and gil. No new engine stop is currently reproduced on that continuation.
+The next mandatory objective is finding Bubbly Water. This remains a copied
+route with 20× reward rates, not proof of continuous campaign equivalence.
+
+During the session, user commit `2100de08b03b918d45419c07804152422856b131`
+added the previously untracked narration build script. It was preserved.
+A later live remote check matched that commit, including both functional
+corrections. This agent did not push. FFOracle main stayed unchanged.
+
+The next three targets, in order of expected value, are:
+
+1. Continue the ordinary five-member Bubbly Water route from the new native
+   checkpoint, preserving the next actual unsupported boundary. No unknown
+   original behavior currently blocks route execution.
+2. Build bounded full runtime snapshots as a separate subsystem, including
+   event stacks, scheduler/action cursors, RNG and owned presentation resources.
+   Keep old `.ffs` readers and frozen fixtures; switch new debugging captures
+   only after save/resume equivalence tests cover field and active battle.
+3. Refresh the corpus census against the current runtime and rank remaining
+   common script owners. The canonical census still labels itself 0.1.150;
+   later milestone counts cannot establish a fresh whole-corpus result.
+   No new learned-ability admissions or full-corpus counts are claimed here.
+
+Remaining risks include the unavailable original #670 snapshot, narrowly
+verified scripted-save exceptions, campaign copies that rebuild event
+initialization rather than preserving its PC, inherited boosted rewards,
+unverified interactive/retail visual equivalence, and the unrun full suite.
+All 36 original player/Debug save hashes still match after the continuation.

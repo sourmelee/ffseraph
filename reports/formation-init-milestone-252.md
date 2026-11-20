@@ -79,7 +79,48 @@ Its persistent fingerprint `7969038558555642279` matches after cold
 load. It also returns field control and renders at frame 865108.
 Logs, raw renderings, PNGs and checkpoint copies are under
 `build/formation-init-252`. These are copied continuations with the
-source's 20× EXP/gil/AP rates. The next sewer floors remain to be verified.
+source's 20× EXP/gil/AP rates.
+
+## Further ordinary-input continuation
+
+The following routes use copies of the preceding native file. Digits mean
+0 up, 1 down, 2 left and 3 right. All battle commands use the ordinary
+default Attack controls. No story flags, items or rewards were injected.
+
+| Source | Inputs | Result |
+|---|---|---|
+| Map 702 | `000033333300033333311131` | Formation 71 victory, Map 703 at frame 867422 |
+| Map 703 | `111111222200` | Side room Map 704, frame 867714; inspected separately |
+| Map 703 | `11111133333111111311111133333330000` | Formations 72 and 74 victories, Map 705 at frame 870276 |
+| Map 705 | `0000333333300333000222222212112`, face up and interact | Eduardo's full joining conversation, field control at frame 873172 |
+
+The final file is
+`build/formation-init-252/eduardo-join/map-705-talk.ffsave`.
+SHA-256 is `5307d3d5245bf19097d03dd4bb129180ea42ad27e322828bc1bed975b6082d81`.
+Its persistent fingerprint is `9282663000395928187`. It contains party
+`[0,3,1,2,11,-1,-1,-1]`, at (6,5), layer 1. Canonical Python decoding and
+byte-identical encoding pass. Compared with the Map 705 entry, the four
+existing members' JP at `+0xc0` changes from 17 to 20, Eduardo's `+0x134`
+changes from 0 to 1, and story flag 1:114 is set. Inventory and gil are
+unchanged. This is a completed joining event, not merely a dispatch result.
+
+Both asset sets load the same final file with an exact persistent match.
+After 180 identical idle ticks, both reach frame 873352, full state
+`2107063016480758943`, persistent state `5840046058364557776`, RNG count
+201680, and render a 640×384 field image without mutating gameplay state.
+The Android image was inspected. These are headless native engine and
+renderer checks; interactive and original-retail visual parity are not claimed.
+Logs, images and a checkpoint hash manifest are beside the final copy.
+All 36 protected original player/Debug save hashes still match.
+
+Exploration limitations are retained in the local logs. The Map 704
+conditional interaction was not forced. A separate copy spent one existing
+Maiden's Kiss while investigating that room; it is not the campaign source.
+The first Eduardo probe used a battle-wait mode, completed the conversation,
+then exhausted its budget because no battle occurs there. Rerunning with
+dialogue completion produced the checkpoint above. Neither was an engine stop.
+The next objective is the conversation's Bubbly Water request; its route
+and the following mandatory event remain unverified.
 
 The original #670 battle snapshot, complete runtime snapshots and
 full mandatory campaign completion remain outstanding. The new

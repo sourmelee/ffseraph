@@ -1,5 +1,37 @@
 # FFSeraph next-session handoff
 
+## Latest campaign checkpoint — Eduardo joins, 2026-11-20
+
+Functional HEAD is `df2f704e883e9384e3c22fd53a01880cbdee712e`
+(0.1.252). The subsequent user commit
+`2100de08b03b918d45419c07804152422856b131` adds `build-narration.ps1`;
+it was preserved. Live GitHub main matched that commit when rechecked.
+FFOracle remains clean at `4b4e8be6f99f668a59a54ff3ea9e2ab044b393ae`.
+This agent did not push.
+
+The copied ordinary-input route now reaches Map 705 and completes Eduardo's
+joining conversation. The active party is `[0,3,1,2,11,-1,-1,-1]`.
+Existing members' JP changes from 17 to 20, flag 1:114 is set, and the scene
+leaves inventory and money unchanged. The new native checkpoint is
+`build/formation-init-252/eduardo-join/map-705-talk.ffsave`, frame 873172,
+position (6,5), layer 1. Its persistent fingerprint is
+`9282663000395928187`, SHA-256
+`5307d3d5245bf19097d03dd4bb129180ea42ad27e322828bc1bed975b6082d81`.
+Both Android and Mobile cold-load that exact file, preserve its fingerprint,
+and produce identical state/RNG after 180 idle ticks. The Android field
+render was inspected. These remain native-save continuations with inherited
+20× reward rates, not an uninterrupted retail-difficulty campaign.
+
+The next story objective from the completed conversation is to find Bubbly
+Water. No new engine stop has been found on this continuation. Do not set
+Map 704's conditional flags to force its interaction: that side-room route
+was inspected, but returning to Map 703 and using its other exit reaches
+the actual Eduardo scene. See the updated
+[formation milestone](reports/formation-init-milestone-252.md) for routes,
+driver limitations and state checks. All 36 protected player/Debug save
+hashes still match. Complete runtime snapshots and original #670 replay
+remain outstanding.
+
 ## Formation initialization and Rusalka sewers in 0.1.252
 
 Starting functional HEAD `df9044e6db81c80e245c02b8da412edd324e06a8`.

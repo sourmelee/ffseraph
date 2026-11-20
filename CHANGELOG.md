@@ -15,6 +15,9 @@
 - Continue the copied Rusalka route through the frog scene, party restoration,
   sewer entrance and Formations 71/72 to Map 702. Android and Mobile
   produce matching persistent Map 701 state and cold-load/render it.
+- Further ordinary-input verification passes Formation 74 and reaches
+  Eduardo's Map 705 joining scene. Five-member party state and the 3 JP
+  award survive cold load on both asset sets with matching state and RNG.
 
 ## 0.1.251 - 2026-11-20
 
