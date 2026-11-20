@@ -6,16 +6,16 @@
 namespace seraph {
 // PC session checkpoints reconstruct the real runtime from its seed and input
 // journal. No pointers, resource owners or original Android save data are dumped.
-inline constexpr const char* checkpointRuntime="0.1.250";
+inline constexpr const char* checkpointRuntime="0.1.251";
 // Archived runtimes a checkpoint may carry besides the current one: 0.1.97 through this
 // patch, without 0.1.176 (absent from the per-version lists this range replaces). Raise the
 // last patch to the outgoing version whenever checkpointRuntime changes.
-inline constexpr int checkpointFirstArchivedPatch=97,checkpointLastArchivedPatch=249,checkpointAbsentPatch=176;
+inline constexpr int checkpointFirstArchivedPatch=97,checkpointLastArchivedPatch=250,checkpointAbsentPatch=176;
 bool storyCheckpointRuntimeSupported(const std::string& runtime);
 struct StoryInput {
     // Menu kinds retain their historical capabilities. New openings explicitly
     // record functional Items, Magic and Equipment, even in older journals.
-    enum class Kind {tick,name,restore,scroll,fieldMenu,fieldMenuItems,fieldMenuMagic,fieldMenuEquipment,debugProfileSolNacht,fieldMenuEquipmentAuto,debugDragoonLoadout,debugMemorandomLoadout,actorFrequencyWaitProfile,fieldMenuSystem,menuHostAcknowledgement,menuSoundtrack,fieldMenuFormation,fieldMenuAbility,fieldMenuJob,actorRelativeWaitProfile,fieldTeleportProfile,fieldMenuRest,battleEffectAnchorProfile,chapterGateProfile,battlePointer,scriptButton};
+    enum class Kind {tick,name,restore,scroll,fieldMenu,fieldMenuItems,fieldMenuMagic,fieldMenuEquipment,debugProfileSolNacht,fieldMenuEquipmentAuto,debugDragoonLoadout,debugMemorandomLoadout,actorFrequencyWaitProfile,fieldMenuSystem,menuHostAcknowledgement,menuSoundtrack,fieldMenuFormation,fieldMenuAbility,fieldMenuJob,actorRelativeWaitProfile,fieldTeleportProfile,fieldMenuRest,battleEffectAnchorProfile,chapterGateProfile,battlePointer,scriptButton,weaponFlagsProfile};
     Kind kind=Kind::tick;
     std::uint32_t keys=0;
     bool confirm=false;
@@ -40,6 +40,7 @@ std::uint64_t storyReplayDataFingerprint(const std::filesystem::path&);
 struct StorySuspend {
     static constexpr unsigned maxInputs=12000;
     NativeSaveState anchor;
+    std::string runtime=checkpointRuntime;
     int formation=-1,background=0;
     StoryJournal journal;
     std::uint64_t layout=0,state=0;
@@ -93,6 +94,7 @@ class StoryReplay {
     bool legacyTeleportJournal_=false;
     bool legacyAnchorJournal_=false;
     bool legacyChapterGateJournal_=false;
+    bool legacyWeaponFlagsJournal_=false;
     bool systemMessageCompatibility_=false;
     bool weaponStatusCompatibility_=false;
     bool mapOverheadCompatibility_=false;

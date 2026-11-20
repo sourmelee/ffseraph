@@ -89,6 +89,9 @@ struct BattleState : BattleImage<0x8bc8> {
 // allocation is not New Game initialization or actor derivation. Those routines
 // must populate and bind this state before BattleSceneInit can run.
 struct BattlePersistentState {
+    // Replay-only compatibility. Native game files always reconstruct current weapon semantics.
+    bool legacyWeaponPriceFlags=false;
+    mutable bool legacyWeaponPriceFlagsEncountered=false;
     std::map<int,MemberStatusImage> members;
     std::map<int,BattleItemImage> items;
     std::map<int,BattleMagicImage> magic;

@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.250**.
+Started 2026-09-19. Current version **0.1.251**.
 
 ## Play the campaign
 
@@ -33,6 +33,12 @@ holds recent recovery files and stop bundles. See [automatic capture](docs/AUTOM
 
 ## Verified campaign progress
 
+- Ordinary weapon attacks now read the original item flags. Mythril Sword
+  no longer produces unintended HP recovery, and Blood Lance retains its drain.
+  See the [weapon and development audit](reports/development-audit-2026-11-20.md).
+- The copied Chapter 4 route reaches nighttime Rusalka. Its next encounter
+  with the singing frog is reproduced through normal movement and interaction.
+  These saves use 20× reward rates. See [handoff](HANDOFF.md) for provenance.
 - A copied Asmodai continuation passes the chapter-ending save and reloads
   into story bank 4, reaching Map 300. The original stopped battle snapshot
   has not been replayed; see [handoff](HANDOFF.md) for evidence and limits.

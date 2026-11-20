@@ -211,6 +211,26 @@ int main(int argc,char** argv) {
         check(fieldMiniMapOverlay(*live,fieldConstants)->rgba==minimap->rgba,"World minimap redraw is deterministic");
         const auto saved=saveOf(*live,data,art);
         formatTests(saved,dir);
+        {   // Version-1 suspends predate the weapon-flag correction. Both formats remain readable.
+            StorySuspend suspend;suspend.anchor=saved;suspend.runtime="0.1.250";suspend.layout=10;
+            auto state=loadStorySuspendAnchor(suspend,root,configure,data);
+            check(state->battlePersistent.legacyWeaponPriceFlags,"Older suspend starts with its historical weapon profile");
+            suspend.state=storyStateFingerprint(*state);suspend.frame=state->frame;suspend.map=state->mapId;
+            const auto path=dir/"weapon-profile.ffsuspend";writeStorySuspend(path,suspend);
+            auto restored=readStorySuspend(path);check(restored.runtime=="0.1.250","Suspend records its runtime epoch");
+            auto payload=Bytes::load(path).data;std::string text(payload.begin(),payload.end());
+            text.erase(text.rfind("checksum "));text.replace(0,text.find('\n'),"FFSERAPH_SUSPEND 1");
+            std::uint64_t hash=14695981039346656037ULL;
+            for(unsigned i=0;i<8;++i)hash=(hash^((std::uint64_t(text.size())>>(8*i))&255U))*1099511628211ULL;
+            for(unsigned char c:text)hash=(hash^c)*1099511628211ULL;
+            {std::ofstream out(path,std::ios::binary|std::ios::trunc);out<<text<<"checksum "<<hash<<'\n';}
+            restored=readStorySuspend(path);check(restored.runtime=="0.1.250","Original suspend format adopts the pre-fix epoch");
+            StorySuspendReplay replay(restored,root,configure,data,10);while(!replay.step()){}auto resumed=replay.take();
+            check(!resumed->battlePersistent.legacyWeaponPriceFlags&&storyStateFingerprint(*resumed)==suspend.state,
+                "Verified old suspend resumes with current weapon semantics and identical gameplay state");
+            auto upgraded=replay.releaseSave();check(upgraded.runtime==checkpointRuntime,"Suspend upgrades after verifying the endpoint");
+            writeStorySuspend(path,upgraded);check(readStorySuspend(path).runtime==checkpointRuntime,"Upgraded suspend keeps its explicit epoch");
+        }
         {
             auto chapterFile=saved;
             chapterFile.story=chapterFile.messageBank=3;

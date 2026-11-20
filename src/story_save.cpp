@@ -42,7 +42,7 @@ struct Fingerprint {
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void validate(const StoryInput& a) {
     require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
-    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::scriptButton),"Unknown checkpoint input");
+    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::weaponFlagsProfile),"Unknown checkpoint input");
     require((a.keys&~(0x7f0e80U|fieldMenuGridInput))==0,"Unknown checkpoint key");
     require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
     if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
@@ -52,7 +52,7 @@ void validate(const StoryInput& a) {
     // Battle pointer: list*0x10000 + row*2 + pick (lists 0..8: rows, hand boxes, sprites, target buttons).
     if(a.kind==StoryInput::Kind::scriptButton)require(a.text.empty()&&a.amount>=0&&a.amount<256,"Invalid script button");
     else if(a.kind==StoryInput::Kind::battlePointer)require(a.text.empty()&&a.amount>=0&&(a.amount>>16)<=8&&((a.amount&0xffff)>>1)<640,"Invalid battle pointer");
-    else if(a.kind==StoryInput::Kind::actorFrequencyWaitProfile||a.kind==StoryInput::Kind::actorRelativeWaitProfile||a.kind==StoryInput::Kind::fieldTeleportProfile||a.kind==StoryInput::Kind::battleEffectAnchorProfile||a.kind==StoryInput::Kind::chapterGateProfile||a.kind==StoryInput::Kind::fieldMenuSystem||a.kind==StoryInput::Kind::menuSoundtrack||a.kind==StoryInput::Kind::fieldMenuFormation||a.kind==StoryInput::Kind::fieldMenuAbility||a.kind==StoryInput::Kind::fieldMenuJob||a.kind==StoryInput::Kind::fieldMenuRest)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid replay preference");
+    else if(a.kind==StoryInput::Kind::actorFrequencyWaitProfile||a.kind==StoryInput::Kind::actorRelativeWaitProfile||a.kind==StoryInput::Kind::fieldTeleportProfile||a.kind==StoryInput::Kind::battleEffectAnchorProfile||a.kind==StoryInput::Kind::chapterGateProfile||a.kind==StoryInput::Kind::weaponFlagsProfile||a.kind==StoryInput::Kind::fieldMenuSystem||a.kind==StoryInput::Kind::menuSoundtrack||a.kind==StoryInput::Kind::fieldMenuFormation||a.kind==StoryInput::Kind::fieldMenuAbility||a.kind==StoryInput::Kind::fieldMenuJob||a.kind==StoryInput::Kind::fieldMenuRest)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid replay preference");
     else if(a.kind==StoryInput::Kind::menuHostAcknowledgement)require(a.text.empty()&&(a.amount==1||a.amount==2),"Invalid menu host acknowledgement");
     else if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
     else require(a.amount>=-10000 && a.amount<=10000 && a.text.empty(),"Invalid checkpoint scroll");
@@ -81,6 +81,7 @@ FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
     case StoryInput::Kind::fieldTeleportProfile:s.useLegacyFieldTeleport(a.amount!=0);break;
     case StoryInput::Kind::battleEffectAnchorProfile:s.useLegacyEffectAnchors(a.amount!=0);break;
     case StoryInput::Kind::chapterGateProfile:s.useLegacyChapterGate(a.amount!=0);break;
+    case StoryInput::Kind::weaponFlagsProfile:s.battlePersistent.legacyWeaponPriceFlags=a.amount!=0;break;
     case StoryInput::Kind::scriptButton:s.pressScriptButton(a.amount);break;
     case StoryInput::Kind::battlePointer:s.pointBattleMenu(a.amount>>16,(a.amount&0xffff)>>1,(a.amount&1)!=0);break;
     case StoryInput::Kind::tick:return s.tick(a.keys,a.confirm);
@@ -381,6 +382,7 @@ void writeInputs(std::ostream& data,const StoryJournal& journal) {
     for(const auto& a:journal.inputs){validate(a);data<<int(a.kind)<<' '<<a.repeat<<' '<<a.keys<<' '<<a.confirm<<' '<<a.amount<<' '<<std::quoted(a.text)<<'\n';}
 }
 void validateSuspend(const StorySuspend& s) {
+    require(storyCheckpointRuntimeSupported(s.runtime),"Unsupported suspend runtime");
     require(s.formation>=-1&&s.formation<=32767&&s.background>=0&&s.background<=255,"Invalid suspend encounter");
     unsigned actions=0;
     for(const auto& a:s.journal.inputs){
@@ -426,7 +428,9 @@ StorySuspend readStorySuspend(const std::filesystem::path& path) {
     std::istringstream data(readCheckedPayload(path));
     std::string magic,anchor,extra;unsigned version=0,count=0;
     StorySuspend s;
-    require(bool(data>>magic>>version)&&magic=="FFSERAPH_SUSPEND"&&version==1,"Unsupported suspend format");
+    require(bool(data>>magic>>version)&&magic=="FFSERAPH_SUSPEND"&&(version==1||version==2),"Unsupported suspend format");
+    if(version==1)s.runtime="0.1.250";
+    else require(bool(data>>std::quoted(s.runtime))&&storyCheckpointRuntimeSupported(s.runtime),"Unsupported suspend runtime");
     require(bool(data>>s.layout>>s.state>>s.frame>>s.map>>s.formation>>s.background>>count>>anchor)
         && anchor.size()%2==0,"Suspend metadata is incomplete");
     const auto digit=[](char c){
@@ -446,7 +450,7 @@ StorySuspend readStorySuspend(const std::filesystem::path& path) {
 void writeStorySuspend(const std::filesystem::path& path,const StorySuspend& s) {
     validateSuspend(s);
     std::ostringstream data;
-    data<<"FFSERAPH_SUSPEND 1\n"<<s.layout<<' '<<s.state<<' '<<s.frame<<' '<<s.map<<' '
+    data<<"FFSERAPH_SUSPEND 2 "<<std::quoted(s.runtime)<<'\n'<<s.layout<<' '<<s.state<<' '<<s.frame<<' '<<s.map<<' '
         <<s.formation<<' '<<s.background<<' '<<s.journal.inputs.size()<<'\n';
     const auto bytes=encodeNativeSave(s.anchor);
     decodeNativeSave(bytes);
@@ -459,6 +463,7 @@ void writeStorySuspend(const std::filesystem::path& path,const StorySuspend& s) 
 std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend& s,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData) {
     auto candidate=loadNativeSave(s.anchor,root,configure,gameData);
+    candidate->battlePersistent.legacyWeaponPriceFlags=std::stoi(s.runtime.substr(4))<251;
     if(s.formation>=0){
         for(int tick=0;tick<180&&!candidate->canOpenFieldMenu();++tick)
             require(!candidate->tick().service,"The scenario map has a pending field request.");
@@ -486,6 +491,16 @@ std::unique_ptr<FieldStoryRuntime> StorySuspendReplay::take(bool verify) {
     require(candidate_&&index_==save_.journal.inputs.size(),"Suspend replay is incomplete.");
     if(verify)require(candidate_->frame==save_.frame&&candidate_->mapId==save_.map&&
         storyStateFingerprint(*candidate_)==save_.state,"Suspend could not reproduce its saved state.");
+    if(candidate_->battlePersistent.legacyWeaponPriceFlags){
+        if(candidate_->battlePersistent.legacyWeaponPriceFlagsEncountered){
+            StoryInput old;old.kind=StoryInput::Kind::weaponFlagsProfile;old.amount=1;
+            save_.journal.inputs.insert(save_.journal.inputs.begin(),old);
+            StoryInput adopt;adopt.kind=StoryInput::Kind::weaponFlagsProfile;
+            save_.journal.append(adopt);
+        }
+        candidate_->battlePersistent.legacyWeaponPriceFlags=false;
+    }
+    save_.runtime=checkpointRuntime;
     return std::move(candidate_);
 }
 StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t layout,const std::filesystem::path& root,
@@ -876,12 +891,14 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     // with the drawn-position anchors, then adopt at the save point (docs/BATTLE_RENDER.md).
     legacyAnchorJournal_=version<220&&version!=217;
     legacyChapterGateJournal_=version<225;
+    legacyWeaponFlagsJournal_=version<251;
     candidate_=std::make_unique<FieldStoryRuntime>(root,checkpoint_.seed);
     candidate_->useLegacyActorFrequencyWaits(legacyFrequencyJournal_);
     candidate_->useLegacyActorRelativeWaits(legacyRelativeJournal_);
     candidate_->useLegacyFieldTeleport(legacyTeleportJournal_);
     candidate_->useLegacyEffectAnchors(legacyAnchorJournal_);
     candidate_->useLegacyChapterGate(legacyChapterGateJournal_);
+    candidate_->battlePersistent.legacyWeaponPriceFlags=legacyWeaponFlagsJournal_;
     configure(*candidate_);
 }
 bool StoryReplay::step(unsigned budget) {
@@ -971,6 +988,7 @@ bool StoryReplay::step(unsigned budget) {
         candidate_->useLegacyFieldTeleport(legacyTeleportJournal_);
         candidate_->useLegacyEffectAnchors(legacyAnchorJournal_);
         candidate_->useLegacyChapterGate(legacyChapterGateJournal_);
+        candidate_->battlePersistent.legacyWeaponPriceFlags=legacyWeaponFlagsJournal_;
         configure_(*candidate_);return false;
     }
     // Record a profile epoch only when the old successful prefix used this seam.
@@ -1027,6 +1045,16 @@ bool StoryReplay::step(unsigned budget) {
             StoryInput adopt;adopt.kind=StoryInput::Kind::chapterGateProfile;
             checkpoint_.journal.append(adopt);applyStoryInput(*candidate_,adopt);
         }else candidate_->useLegacyChapterGate(false);
+    }
+    if(legacyWeaponFlagsJournal_&&candidate_->battlePersistent.legacyWeaponPriceFlagsEncountered){
+        StoryInput old;old.kind=StoryInput::Kind::weaponFlagsProfile;old.amount=1;
+        checkpoint_.journal.inputs.insert(checkpoint_.journal.inputs.begin(),old);
+    }
+    if(boundary_.empty()&&candidate_->battlePersistent.legacyWeaponPriceFlags){
+        if(candidate_->battlePersistent.legacyWeaponPriceFlagsEncountered){
+            StoryInput adopt;adopt.kind=StoryInput::Kind::weaponFlagsProfile;
+            checkpoint_.journal.append(adopt);applyStoryInput(*candidate_,adopt);
+        }else candidate_->battlePersistent.legacyWeaponPriceFlags=false;
     }
     if(versionUpgrade_){checkpoint_.runtime=checkpointRuntime;checkpoint_.boundary=boundary_;checkpoint_.state=storyStateFingerprint(*candidate_);}
     checkpoint_.assets=selectedAssets_;

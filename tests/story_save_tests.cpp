@@ -66,6 +66,13 @@ int main(int argc,char** argv) {
             require(storyCheckpointRuntimeSupported(name)==(archived||name==checkpointRuntime),"Checkpoint runtime range");
         }
         require(std::string(checkpointRuntime)=="0.1."+std::to_string(checkpointLastArchivedPatch+1),"The outgoing runtime is the last archived patch");
+        {   // The profile is explicit journal state and has a boolean payload.
+            FieldStoryRuntime state(root);StoryInput profile;profile.kind=StoryInput::Kind::weaponFlagsProfile;
+            const auto before=storyStateFingerprint(state);profile.amount=1;applyStoryInput(state,profile);
+            require(state.battlePersistent.legacyWeaponPriceFlags&&storyStateFingerprint(state)==before,"Legacy weapon profile preserves existing gameplay bytes");
+            profile.amount=0;applyStoryInput(state,profile);require(!state.battlePersistent.legacyWeaponPriceFlags,"Weapon profile adopts the corrected owner");
+            profile.amount=2;rejects([&]{StoryJournal journal;journal.append(profile);},"Invalid weapon profile accepted");
+        }
         {   // Battle pointers: list*0x10000 + row*2 + pick; only lists 0..8 and rows below 640.
             StoryJournal j;StoryInput p;p.kind=StoryInput::Kind::battlePointer;
             for(int amount:{0,1,8*0x10000+639*2+1})(p.amount=amount,j.append(p));

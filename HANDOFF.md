@@ -1,5 +1,35 @@
 # FFSeraph next-session handoff
 
+## Independent audit and weapon flags in 0.1.251 — 2026-11-20
+
+Audit starting HEAD `56acdf398c8b1c1b47471b9ac99baec4e54df619`
+matched live GitHub main. FFOracle main and GitHub both matched
+`4b4e8be6f99f668a59a54ff3ea9e2ab044b393ae` (0.38.2).
+All local topic branches were merged. The untracked `build-narration.ps1`
+and `FFSeraph-670`'s modified death-source manifest belong to prior work.
+
+Weapon flags read the price field in `setBattleUseWeaponParam` since
+`f8df79d`. Both original ARM and current FFOracle read `item+0x26`.
+The correction and replay compatibility are documented in
+[the audit](reports/development-audit-2026-11-20.md).
+Private copies and live before/after logs are in `build/audit-251`.
+
+The 391 entries of the desktop campaign archive's manifest all matched.
+The original #670 battle snapshot remains unavailable in the active stop
+bundle. Neither the archive nor user saves were rewritten.
+
+The night route missed the singing frog. Harbor event 0 places actor 8
+at (20,12), while its static event header says (9,0). From the archived
+`night-continuous/bubbling/map-201-talk.ffsave`, route
+`11113330303`, then face right and interact. The normal scene plays
+“A-a frog? Singing!?” and produces
+`build/audit-251/night-contact/map-201-talk.ffsave` at frame 857157.
+Continue back to Map 200, whose initialization handles flag 166 and
+returns Sol to the inn. The later archived Map 202 frame 858727 has
+flag 166 clear, so its higher frame number does not establish that scene.
+Campaign files inherit 20× EXP/gil/AP rates. Continuous retail-difficulty
+campaign completion remains unverified.
+
 ## State on 2026-11-19: Mt. Rusalka descent (0.1.250)
 
 FFSeraph main contains release `f159137`; use `git rev-parse HEAD` for the

@@ -124,7 +124,12 @@ void setBattleUseWeaponParam(BattleImageView a,const MemberStatusImage* member,c
     a.put32(0x178,h);
     if(!(a.u32(0xb4)&0x30) && a.i32(0x16c+4*h)!=0) {
         const auto id=a.i32(0x164+4*h);a.put32(0x17c,id);
-        if(id && (act&0x8000)) {const auto found=g.items.find(id);const auto flags=found==g.items.end()?0:found->second.view().u32(0x14);
+        if(id && (act&0x8000)) {const auto found=g.items.find(id);unsigned flags=found==g.items.end()?0:found->second.view().u16(0x26);
+            if(g.legacyWeaponPriceFlags&&found!=g.items.end()){
+                const auto price=found->second.view().u32(0x14);
+                if((price^flags)&0x1800U)g.legacyWeaponPriceFlagsEncountered=true;
+                flags=price;
+            }
             if(flags&0x800) a.put32(0xc0,a.u32(0xc0)|0x20000);if(flags&0x1000) a.put32(0xc0,a.u32(0xc0)|0x10000);}
     } else a.put32(0x17c,0);
     if(a.i32(0x14)!=0) return;

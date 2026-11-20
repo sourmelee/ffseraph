@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.1.251 - 2026-11-20
+
+### Fixed
+
+- Read weapon healing and drain flags from the original 16-bit item field
+  at `+0x26`. Previously the item price at `+0x14` could cause ordinary weapons,
+  including Mythril Sword, to heal or drain and could disable Blood Lance's drain.
+- Preserve historical price-derived behavior during old checkpoint validation,
+  with an explicit profile transition for continued play. New native save loads
+  use corrected item flags. Suspend format 2 records its runtime epoch and
+  continues to read format 1.
+
+### Verification
+
+- Added 128 original ARM weapon/physical-attack image pairs, all 231 retail
+  weapons, and Iron/Mythril/Blood Lance HP-transfer and number-display checks.
+- Reproduced the reported recovery from a copy of Save 1 through an ordinary
+  field encounter. The correction removes it. Save 19's encounter reaches the
+  same final fingerprint before and after the correction.
+
 ## 0.1.250 - 2026-11-19
 
 ### Fixed
