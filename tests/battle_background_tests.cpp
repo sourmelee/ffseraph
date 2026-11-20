@@ -57,8 +57,28 @@ void retail(const std::filesystem::path& root) {
     require(missing && !r.battleBackground() && !r.palette.controllers.texture(12).valid && b.words==untouched,"Missing requested palette must fail after disposal, not fall back or run later phases");
     std::cout<<"RETAIL_BACKGROUND texture12 btlbg0_0 650x398; script1000 record108010 hook0=-1; main108018 deferred\n";
 }
+void formationHooks(){
+    Bytes bytes;bytes.data.resize(48);bytes.data[0]=1;bytes.data[4]=12;bytes.data[8]=48;bytes.data[15]=8;bytes.data[19]=8;
+    BattleState b;b.view().put32(0x8bc0,1);b.actor(0).put8(0,1);b.actor(5).put8(0,1);b.actor(12).put8(0,1);
+    BattleInitWork work;std::vector<unsigned> order;unsigned selected=99;bool fail=true;
+    const auto start=[&](unsigned slot,int script){require(script==1,"Formation hook script identity");order.push_back(slot);selected=slot;return true;};
+    const auto execute=[&]{
+        if(fail)throw Unsupported("test missing owner");
+        if(selected==0){b.actor(5).put8(0,0);b.actor(7).put8(0,1);}
+    };
+    bool stopped=false;try{runBattleFormationInit(work,b,bytes,start,execute);}catch(const Unsupported&){stopped=true;}
+    require(stopped&&work.nextFormationActor==0&&work.formationScriptPending&&order==std::vector<unsigned>{0},"Retained hook keeps its started frame");
+    fail=false;
+    require(runBattleFormationInit(work,b,bytes,start,execute)&&work.formationInitChecked&&work.nextFormationActor==13&&
+        !work.formationScriptPending&&order==std::vector<unsigned>{0,7,12},"Formation hooks run in live present-actor order and retry without pushing twice");
+    BattleInitWork rejected;unsigned attempts=0;
+    runBattleFormationInit(rejected,b,bytes,[&](unsigned,int){++attempts;return false;},[]{throw std::runtime_error("Rejected frame executed");});
+    require(attempts==3&&rejected.formationInitChecked,"A rejected frame does not execute");
+    bytes.data[20]=255;bytes.data[21]=255;BattleInitWork absent;
+    require(!runBattleFormationInit(absent,b,bytes,{},{} )&&absent.formationInitChecked&&!absent.nextFormationActor,"Absent hook completes without executing main or changing actor cursor");
+}
 }
 int main(int argc,char** argv) {
-    try {require(argc==2,"Expected actual asset root");resources();gate();retail(argv[1]);std::cout<<"3 grouped source/resource/hook/retail background contracts, 0 failures; no new ARM vectors\n";return 0;}
+    try {require(argc==2,"Expected actual asset root");resources();gate();retail(argv[1]);formationHooks();std::cout<<"4 grouped source/resource/hook/retail background contracts, 0 failures; no new ARM vectors\n";return 0;}
     catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}
 }

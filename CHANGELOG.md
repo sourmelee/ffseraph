@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.1.252 - 2026-11-20
+
+### Added
+
+- Run formation battle-script initialization through the live VM before
+  character appearance. Each present actor starts its own mode-0 frame,
+  with first-frame execution in original slot order and retry ownership.
+- Cover all three distinct formation records with initialization hooks,
+  including appearance changes, Toad and the solo-Sarah no-death branch.
+  Verify original ARM call ordering over 32 synthetic profiles.
+- Continue the copied Rusalka route through the frog scene, party restoration,
+  sewer entrance and Formations 71/72 to Map 702. Android and Mobile
+  produce matching persistent Map 701 state and cold-load/render it.
+
 ## 0.1.251 - 2026-11-20
 
 ### Fixed

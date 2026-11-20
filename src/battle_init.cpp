@@ -11,6 +11,20 @@ std::optional<std::size_t> battleFormationInitEntry(const BattleState& b,const B
     if(hook<0) return {};
     const auto entry=record+std::size_t(hook);script.require(entry,1);return entry;
 }
+bool runBattleFormationInit(BattleInitWork& work,const BattleState& b,const Bytes& script,
+    const std::function<bool(unsigned,int)>& start,const std::function<void()>& execute) {
+    const auto entry=battleFormationInitEntry(b,script);
+    if(!entry){work.formationInitChecked=true;return false;}
+    if(!start||!execute)throw Unsupported("Formation initialization requires the live battle-script owner");
+    while(work.nextFormationActor<13){
+        const auto slot=work.nextFormationActor;
+        if(!work.formationScriptPending&&b.actor(slot).u8(0))
+            work.formationScriptPending=start(slot,b.view().i32(0x8bc0));
+        if(work.formationScriptPending){execute();work.formationScriptPending=false;}
+        ++work.nextFormationActor;
+    }
+    work.formationInitChecked=true;return true;
+}
 void initBattleWorkPrefix(BattleState& b,const BattlePersistentState& game) {
     auto v=b.view();v.put64(0x7dbc,0);
     for(unsigned i=0;i<13;++i) initBattleActor(b.actor(i));

@@ -5,6 +5,7 @@
 #include "field_resources.h"
 
 namespace seraph {
+inline constexpr const char* battleFormationInitLegacyPrefix="BattleScene::InitBtl retained before formation init hook: script ";
 // Ordered slices of InitBtl, ending before the first player model service.
 // Completing a slice is never a claim that the whole initializer ran.
 void initBattleWorkPrefix(BattleState&,const BattlePersistentState&);
@@ -28,6 +29,8 @@ struct BattleInitWork {
     bool statusCompleted=false;
     bool backgroundCompleted=false,fieldElementReset=false,formationInitChecked=false;
     unsigned nextPartySlot=0;
+    unsigned nextFormationActor=0;
+    bool formationScriptPending=false;
     std::optional<BattlePlayerObject> playerBeforeModel;
     std::array<std::optional<BattlePlayerObject>,4> otherPlayers;
     std::optional<BattlePlayerObject>& object(unsigned slot) {
@@ -39,4 +42,7 @@ struct BattleInitWork {
         return slot?otherPlayers[slot-1]:playerBeforeModel;
     }
 };
+// InitBtl starts the formation's hook0 for each present actor, then executes its first frame.
+bool runBattleFormationInit(BattleInitWork&,const BattleState&,const Bytes&,
+    const std::function<bool(unsigned,int)>& start,const std::function<void()>& execute);
 }

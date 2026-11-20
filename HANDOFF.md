@@ -1,5 +1,27 @@
 # FFSeraph next-session handoff
 
+## Formation initialization and Rusalka sewers in 0.1.252
+
+Starting functional HEAD `df9044e6db81c80e245c02b8da412edd324e06a8`.
+FFOracle stays at `4b4e8be6f99f668a59a54ff3ea9e2ab044b393ae`.
+
+The Rusalka night sequence is complete on the copied continuation.
+Sol's return conversation restores all four party members and sets
+flags 166/167/168. The normal vent interaction changes the party into
+Toads and enters Map 700. The next encounter stopped at the formation
+initialization hook, which is now implemented through the same live
+battle-script owner used by normal actions.
+
+Both asset sets pass Formation 71 and reach Map 701 at frame 863284.
+The original persistent fingerprint `7987959024969136387` survives
+cold load on both, and both render the Toad party in the sewer.
+The Android branch continues through Formation 72 to Map 702 at
+frame 864928, (7,13). Its copy is
+`build/formation-init-252/sewer-702/map-702-route.ffsave`.
+These are resumed copies with inherited 20× reward rates.
+See [the milestone](reports/formation-init-milestone-252.md) for the
+route, native comparisons, tests and remaining scope.
+
 ## Independent audit and weapon flags in 0.1.251 — 2026-11-20
 
 Audit starting HEAD `56acdf398c8b1c1b47471b9ac99baec4e54df619`

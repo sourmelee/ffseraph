@@ -302,6 +302,7 @@ private:
     bool advanceGradualStone(unsigned,int);
     void checkBattleActivateParameters(bool);
     void setBattleActorWaitAnimation(unsigned);
+    bool executeBattleScript();
     void refreshBattlePlayerModel(unsigned);
     bool retainAsciiSentences() const;
     void setBattleJoinPartyMember(int slot,int character);

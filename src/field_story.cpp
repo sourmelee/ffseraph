@@ -1079,6 +1079,128 @@ void FieldStoryRuntime::clearBattleActorWaitEffect(unsigned slot) {
 void FieldStoryRuntime::hideBattleActorStatus(unsigned slot) {
     releaseBattleActorWaitEffect(slot);hideBattleStatusDisplay(battle.actor(slot));
 }
+bool FieldStoryRuntime::executeBattleScript() {
+    BattleScriptVisualServices visuals;visuals.actorFields=true;visuals.scriptedRevival=isMegaRaiseScriptFrame(battle,battleScene.script);visuals.scriptedPhysical=battlePhysicalScriptFrame(battle,battleScene.script);visuals.scriptedStrikes=battleStrikeScriptFrame(battle,battleScene.script);visuals.boostJump=battleBoostJumpScriptFrame(battle,battleScene.script);
+    visuals.dragoonJump=battleDragoonJumpScriptFrame(battle,battleScene.script);
+    visuals.sharedAction=battleSharedActionScriptFrame(battle,battleScene.script);
+    visuals.shake=!battleScriptMoveLegacyBoundary(legacyBoundaryValidation_);
+    visuals.impact=!battleScriptImpactLegacyBoundary(legacyBoundaryValidation_);
+    if(!battleScriptDeathEndLegacyBoundary(legacyBoundaryValidation_))
+        visuals.finishScriptedDeath=[this](unsigned slot){killBattleActor(slot,false);};
+    visuals.castPayloads=!battleScriptCastLegacyBoundary(legacyBoundaryValidation_);
+    visuals.sceneCast=!battleScriptSceneCastLegacyBoundary(legacyBoundaryValidation_);
+    visuals.normalMagic=!battleScriptNormalMagicLegacyBoundary(legacyBoundaryValidation_);
+    visuals.scenePhysical=visuals.normalMagic; // Same archived stop text.
+    visuals.sceneModifiers=!battleScriptSceneModifierLegacyBoundary(legacyBoundaryValidation_);
+    visuals.actorVariables=!battleScriptActorVariableLegacyBoundary(legacyBoundaryValidation_);
+    visuals.bottomMessageWait=!battleScriptBottomWaitLegacyBoundary(legacyBoundaryValidation_);
+    if(!battleScriptBottomMessageLegacyBoundary(legacyBoundaryValidation_)) {
+        visuals.bottomMessage=[this](int id){
+            startBattleBottomMessage(battle,battleScene.bottomMessageLines,battleScriptMessageText(id));
+        };
+        visuals.closeBottomMessage=[this]{endBattleBottomMessage(battle,battleScene.bottomMessageLines);};
+    }
+    visuals.statusBits=!battleScriptStatusBitsLegacyBoundary(legacyBoundaryValidation_);
+    if(!battleScriptEventStartLegacyBoundary(legacyBoundaryValidation_)) {
+        visuals.showActors=[this](int selected,unsigned selector,bool shown){setBattleScriptActorsShown(battle,selected,selector,shown,battleModels);};
+        visuals.eventStart=[this](int selected,unsigned selector,bool on){
+            setBattleScriptEventStart(battle,selected,selector,on,false,{[this](unsigned slot){setBattleActorWaitAnimation(slot);}});};
+    }
+    if(!battleScriptEventReviveLegacyBoundary(legacyBoundaryValidation_)) {
+        visuals.eventStartRevive=[this](int selected,unsigned selector){
+            setBattleScriptEventStart(battle,selected,selector,true,true,{
+                [this](unsigned slot){setBattleActorWaitAnimation(slot);},
+                [this](unsigned slot){refreshBattlePlayerModel(slot);},
+                [this](unsigned slot){setBattleStatusPalette(battleModels.at(slot),battle.actor(slot),resources.palette.controllers,retainStaticCursePalette());}});
+        };
+    }
+    visuals.genericTargets=legacyBoundaryValidation_.find("Native BSC_SetTarget mode ")==std::string::npos;
+    visuals.cursorEnemyTarget=[this]()->std::optional<unsigned>{const auto ids=battleTargetIDs(battle,5,4,4,battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};
+    if(legacyBoundaryValidation_.find("pc=142862 opcode=104 ")!=std::string::npos)visuals.dragoonJump=0;
+    visuals.commandChange=[this,dragoon=visuals.dragoonJump](int k,unsigned command){BattleCommandCommitServices commit;
+        commit.clearWaitEffect=[this](unsigned slot){clearBattleActorWaitEffect(slot);};
+        commit.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
+        return dragoon?transferBattleDragoonJumpCommand(battle,battlePersistent,k,command,commit):transferBattleBoostJumpCommand(battle,battlePersistent,k,command,commit);};
+    visuals.actorOrder=[this](int k,unsigned order){setBattleScriptActorOrder(battle,k,order,5,battleModels,*scene.effects);};
+    if(!battleScriptMoveLegacyBoundary(legacyBoundaryValidation_))
+        visuals.move=[this](int k,unsigned mode,int x,int y,unsigned frames){moveBattleActorScript(battle,unsigned(k),battleModels.at(unsigned(k)),*scene.effects,mode,x,y,int(frames));};
+    if(!battleScriptPositionLegacyBoundary(legacyBoundaryValidation_))
+        visuals.position=[this](int k,unsigned mode,int x,int y){
+            const auto slot=unsigned(k);
+            setBattleScriptActorPosition(battle.actor(slot),battleModels.at(slot),*scene.effects,mode,x,y,0);
+        };
+    if(!battleScriptJoinLegacyBoundary(legacyBoundaryValidation_)) {
+        visuals.join.setPartyMember=[this](int slot,int character){setBattleJoinPartyMember(slot,character);};
+        visuals.join.setPlayerParam=[this](unsigned slot,int character){setBattleJoinPlayer(slot,character);};
+        visuals.join.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
+        visuals.join.hideStatus=[this](unsigned slot){hideBattleActorStatus(slot);};
+        visuals.join.enter=[this](unsigned slot){enterBattleJoinActor(slot);};
+    }
+    if(!battleScriptEnemyModelLegacyBoundary(legacyBoundaryValidation_))
+        visuals.enemyModel=[this](int slot,int image,int palette,bool animate){
+            BattleEnemyTransformServices transform;transform.model=[this](unsigned k,int model,int variant){loadEnemyTransformModel(k,model,variant);};
+            BattleActionServices action;action.hideStatus=[this](unsigned k){hideBattleActorStatus(k);};
+            return setBattleScriptEnemyModel(battle,battlePersistent,slot,image,palette,animate,action,transform);
+        };
+    if(!battleScriptPlayerModelLegacyBoundary(legacyBoundaryValidation_))
+        visuals.playerModel=[this](int slot,unsigned image,unsigned palette,unsigned animation){
+            setBattleScriptPlayerModel(battle,battlePersistent,slot,image,palette,animation,
+                [this](unsigned k){refreshBattlePlayerModel(k);},
+                [this](unsigned k){setBattleActorWaitAnimation(k);});
+        };
+    visuals.paletteEffect=[this](int k,unsigned who,unsigned kind,unsigned color){setBattleScriptPaletteEffect(battle,k,who,kind,color,battleModels,*scene.effects,resources.palette.controllers);};
+    visuals.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
+    visuals.money=scene.money?&*scene.money:nullptr;
+    visuals.steal=!battleScriptStealLegacyBoundary(legacyBoundaryValidation_);
+    visuals.retainScalarBoundary=battleScriptScalarLegacyBoundary(legacyBoundaryValidation_);
+    visuals.formulaAttack=!visuals.retainScalarBoundary&&!battleScriptFormulaLegacyBoundary(legacyBoundaryValidation_);
+    visuals.formulaRecovery=visuals.formulaAttack&&battleScriptRecoveryFrame(battle,battleScene.script);
+    visuals.scriptEscape=!battleScriptEscapeLegacyBoundary(legacyBoundaryValidation_)&&battleScriptEscapeFrame(battle,battleScene.script);
+    if(banks.inventory)visuals.addItem=scene.addItem;
+    if(!battleScriptMessageLegacyBoundary(legacyBoundaryValidation_)){
+        visuals.topMessageText=[this](int id){return battleScriptMessageText(id);};
+        visuals.secondarySound=[this](unsigned id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{int(id),2,true,false};};
+    }
+    visuals.retainOtherValueBoundary=legacyBoundaryValidation_.find(battleScriptOtherValueLegacyReason)!=std::string::npos;
+    visuals.retainEffectRoleBoundary=battleScriptEffectRoleLegacyBoundary(legacyBoundaryValidation_);
+    visuals.partyAttack=true;
+    if(legacyBoundaryValidation_.find("Party BSC attack requires its existing parent action")==std::string::npos&&
+       legacyBoundaryValidation_.find("Party BSC action requires its existing parent action")==std::string::npos)
+        visuals.partyActionHideStatus=[this](unsigned slot){hideBattleActorStatus(slot);};
+    visuals.retainEnemyMagicRequestBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos;
+    visuals.retainDefaultTargetBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction default target selection is not integrated")!=std::string::npos;
+    visuals.retainStatusConditionBoundary=battleScriptStatusConditionLegacyBoundary(legacyBoundaryValidation_);
+    visuals.animation=[this](int slot,unsigned sequence,bool reverse){
+        if(legacyBoundaryValidation_.find(" opcode=21 ")!=std::string::npos)
+            throw Unsupported("Opcode 21 has not been reconstructed");
+        setBattleScriptAnimation(battle,unsigned(slot),sequence,reverse,battleModels.at(slot),*scene.effects,resources.palette.controllers);
+    };
+    visuals.paletteFade=[this](int slot,unsigned mode,unsigned color,unsigned strength,unsigned duration,bool reverse){
+        setBattleScriptPaletteFade(battle,slot,mode,color,strength,duration,reverse,5,battleModels,*scene.effects,resources.palette.controllers);
+    };
+    visuals.paletteNormal=[this](int slot,unsigned mode){setBattleScriptPaletteNormal(battle,slot,mode,5,battleModels,*scene.effects,resources.palette.controllers);};
+    visuals.effect=[this](int base,int target,unsigned mode,bool hitOnly,unsigned kind,int entry,unsigned variant,unsigned priority){
+        dispatchBattleScriptEffect(battle,battlePersistent,base,target,mode,hitOnly,kind,entry,variant,priority,
+            [this](unsigned bank,int entry,int base,int target,unsigned variant,unsigned priority,int weapon,bool flip){
+                const int id=battleEffects.play(root_,*scene.effects,resources,battle,battlePersistent,battleModels,
+                    int(bank),entry,base,target,int(variant),int(priority),weapon);
+                if(id>=0&&flip)battleEffects.bindings.at(id).flip=1;
+            });
+    };
+    return execNativeBattleScript(battleScriptRuntime,battle,battleScene.script,
+        battlePersistent,5,[this](const char* phase) {record(phase);},[this] {
+            checkBattleEnemyPosition(battle,[this](unsigned slot) {
+                const auto handle=battle.actor(slot).u64(0x648);
+                if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
+                    std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
+                    throw Unsupported("CheckEnemyPosition requires the live enemy object/model owner");
+                return battleModels[slot].box;
+            });
+        },[this](unsigned slot) {
+            BattleATBServices atb;atb.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleActorStatus(n);};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
+        BattleATBWaitWork work;initBattleATBWait(work,battle,slot,atb);
+        },visuals);
+}
 void FieldStoryRuntime::setBattleActorWaitAnimation(unsigned slot) {
     auto actor=battle.actor(slot);
     setBattleWaitAnimation(battle,actor,battleModels.at(slot),resources.palette.controllers,retainStaticCursePalette(),
@@ -1707,128 +1829,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                         apply.calcActivateParam=[this](bool wait){checkBattleActivateParameters(wait);};
                         return reflectBattleDamage(battle,battlePersistent,apply);
                     };
-                    services.executeScript=[this] {
-                        BattleScriptVisualServices visuals;visuals.actorFields=true;visuals.scriptedRevival=isMegaRaiseScriptFrame(battle,battleScene.script);visuals.scriptedPhysical=battlePhysicalScriptFrame(battle,battleScene.script);visuals.scriptedStrikes=battleStrikeScriptFrame(battle,battleScene.script);visuals.boostJump=battleBoostJumpScriptFrame(battle,battleScene.script);
-                        visuals.dragoonJump=battleDragoonJumpScriptFrame(battle,battleScene.script);
-                        visuals.sharedAction=battleSharedActionScriptFrame(battle,battleScene.script);
-                        visuals.shake=!battleScriptMoveLegacyBoundary(legacyBoundaryValidation_);
-                        visuals.impact=!battleScriptImpactLegacyBoundary(legacyBoundaryValidation_);
-                        if(!battleScriptDeathEndLegacyBoundary(legacyBoundaryValidation_))
-                            visuals.finishScriptedDeath=[this](unsigned slot){killBattleActor(slot,false);};
-                        visuals.castPayloads=!battleScriptCastLegacyBoundary(legacyBoundaryValidation_);
-                        visuals.sceneCast=!battleScriptSceneCastLegacyBoundary(legacyBoundaryValidation_);
-                        visuals.normalMagic=!battleScriptNormalMagicLegacyBoundary(legacyBoundaryValidation_);
-                        visuals.scenePhysical=visuals.normalMagic; // Same archived stop text.
-                        visuals.sceneModifiers=!battleScriptSceneModifierLegacyBoundary(legacyBoundaryValidation_);
-                        visuals.actorVariables=!battleScriptActorVariableLegacyBoundary(legacyBoundaryValidation_);
-                        visuals.bottomMessageWait=!battleScriptBottomWaitLegacyBoundary(legacyBoundaryValidation_);
-                        if(!battleScriptBottomMessageLegacyBoundary(legacyBoundaryValidation_)) {
-                            visuals.bottomMessage=[this](int id){
-                                startBattleBottomMessage(battle,battleScene.bottomMessageLines,battleScriptMessageText(id));
-                            };
-                            visuals.closeBottomMessage=[this]{endBattleBottomMessage(battle,battleScene.bottomMessageLines);};
-                        }
-                        visuals.statusBits=!battleScriptStatusBitsLegacyBoundary(legacyBoundaryValidation_);
-                        if(!battleScriptEventStartLegacyBoundary(legacyBoundaryValidation_)) {
-                            visuals.showActors=[this](int selected,unsigned selector,bool shown){setBattleScriptActorsShown(battle,selected,selector,shown,battleModels);};
-                            visuals.eventStart=[this](int selected,unsigned selector,bool on){
-                                setBattleScriptEventStart(battle,selected,selector,on,false,{[this](unsigned slot){setBattleActorWaitAnimation(slot);}});};
-                        }
-                        if(!battleScriptEventReviveLegacyBoundary(legacyBoundaryValidation_)) {
-                            visuals.eventStartRevive=[this](int selected,unsigned selector){
-                                setBattleScriptEventStart(battle,selected,selector,true,true,{
-                                    [this](unsigned slot){setBattleActorWaitAnimation(slot);},
-                                    [this](unsigned slot){refreshBattlePlayerModel(slot);},
-                                    [this](unsigned slot){setBattleStatusPalette(battleModels.at(slot),battle.actor(slot),resources.palette.controllers,retainStaticCursePalette());}});
-                            };
-                        }
-                        visuals.genericTargets=legacyBoundaryValidation_.find("Native BSC_SetTarget mode ")==std::string::npos;
-                        visuals.cursorEnemyTarget=[this]()->std::optional<unsigned>{const auto ids=battleTargetIDs(battle,5,4,4,battleModels);return !ids.empty()&&ids.front()>=0?std::optional<unsigned>(unsigned(ids.front())):std::nullopt;};
-                        if(legacyBoundaryValidation_.find("pc=142862 opcode=104 ")!=std::string::npos)visuals.dragoonJump=0;
-                        visuals.commandChange=[this,dragoon=visuals.dragoonJump](int k,unsigned command){BattleCommandCommitServices commit;
-                            commit.clearWaitEffect=[this](unsigned slot){clearBattleActorWaitEffect(slot);};
-                            commit.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
-                            return dragoon?transferBattleDragoonJumpCommand(battle,battlePersistent,k,command,commit):transferBattleBoostJumpCommand(battle,battlePersistent,k,command,commit);};
-                        visuals.actorOrder=[this](int k,unsigned order){setBattleScriptActorOrder(battle,k,order,5,battleModels,*scene.effects);};
-                        if(!battleScriptMoveLegacyBoundary(legacyBoundaryValidation_))
-                            visuals.move=[this](int k,unsigned mode,int x,int y,unsigned frames){moveBattleActorScript(battle,unsigned(k),battleModels.at(unsigned(k)),*scene.effects,mode,x,y,int(frames));};
-                        if(!battleScriptPositionLegacyBoundary(legacyBoundaryValidation_))
-                            visuals.position=[this](int k,unsigned mode,int x,int y){
-                                const auto slot=unsigned(k);
-                                setBattleScriptActorPosition(battle.actor(slot),battleModels.at(slot),*scene.effects,mode,x,y,0);
-                            };
-                        if(!battleScriptJoinLegacyBoundary(legacyBoundaryValidation_)) {
-                            visuals.join.setPartyMember=[this](int slot,int character){setBattleJoinPartyMember(slot,character);};
-                            visuals.join.setPlayerParam=[this](unsigned slot,int character){setBattleJoinPlayer(slot,character);};
-                            visuals.join.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
-                            visuals.join.hideStatus=[this](unsigned slot){hideBattleActorStatus(slot);};
-                            visuals.join.enter=[this](unsigned slot){enterBattleJoinActor(slot);};
-                        }
-                        if(!battleScriptEnemyModelLegacyBoundary(legacyBoundaryValidation_))
-                            visuals.enemyModel=[this](int slot,int image,int palette,bool animate){
-                                BattleEnemyTransformServices transform;transform.model=[this](unsigned k,int model,int variant){loadEnemyTransformModel(k,model,variant);};
-                                BattleActionServices action;action.hideStatus=[this](unsigned k){hideBattleActorStatus(k);};
-                                return setBattleScriptEnemyModel(battle,battlePersistent,slot,image,palette,animate,action,transform);
-                            };
-                        if(!battleScriptPlayerModelLegacyBoundary(legacyBoundaryValidation_))
-                            visuals.playerModel=[this](int slot,unsigned image,unsigned palette,unsigned animation){
-                                setBattleScriptPlayerModel(battle,battlePersistent,slot,image,palette,animation,
-                                    [this](unsigned k){refreshBattlePlayerModel(k);},
-                                    [this](unsigned k){setBattleActorWaitAnimation(k);});
-                            };
-                        visuals.paletteEffect=[this](int k,unsigned who,unsigned kind,unsigned color){setBattleScriptPaletteEffect(battle,k,who,kind,color,battleModels,*scene.effects,resources.palette.controllers);};
-                        visuals.waitAnimation=[this](unsigned slot){setBattleActorWaitAnimation(slot);};
-                        visuals.money=scene.money?&*scene.money:nullptr;
-                        visuals.steal=!battleScriptStealLegacyBoundary(legacyBoundaryValidation_);
-                        visuals.retainScalarBoundary=battleScriptScalarLegacyBoundary(legacyBoundaryValidation_);
-                        visuals.formulaAttack=!visuals.retainScalarBoundary&&!battleScriptFormulaLegacyBoundary(legacyBoundaryValidation_);
-                        visuals.formulaRecovery=visuals.formulaAttack&&battleScriptRecoveryFrame(battle,battleScene.script);
-                        visuals.scriptEscape=!battleScriptEscapeLegacyBoundary(legacyBoundaryValidation_)&&battleScriptEscapeFrame(battle,battleScene.script);
-                        if(banks.inventory)visuals.addItem=scene.addItem;
-                        if(!battleScriptMessageLegacyBoundary(legacyBoundaryValidation_)){
-                            visuals.topMessageText=[this](int id){return battleScriptMessageText(id);};
-                            visuals.secondarySound=[this](unsigned id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{int(id),2,true,false};};
-                        }
-                        visuals.retainOtherValueBoundary=legacyBoundaryValidation_.find(battleScriptOtherValueLegacyReason)!=std::string::npos;
-                        visuals.retainEffectRoleBoundary=battleScriptEffectRoleLegacyBoundary(legacyBoundaryValidation_);
-                        visuals.partyAttack=true;
-                        if(legacyBoundaryValidation_.find("Party BSC attack requires its existing parent action")==std::string::npos&&
-                           legacyBoundaryValidation_.find("Party BSC action requires its existing parent action")==std::string::npos)
-                            visuals.partyActionHideStatus=[this](unsigned slot){hideBattleActorStatus(slot);};
-                        visuals.retainEnemyMagicRequestBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos;
-                        visuals.retainDefaultTargetBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction default target selection is not integrated")!=std::string::npos;
-                        visuals.retainStatusConditionBoundary=battleScriptStatusConditionLegacyBoundary(legacyBoundaryValidation_);
-                        visuals.animation=[this](int slot,unsigned sequence,bool reverse){
-                            if(legacyBoundaryValidation_.find(" opcode=21 ")!=std::string::npos)
-                                throw Unsupported("Opcode 21 has not been reconstructed");
-                            setBattleScriptAnimation(battle,unsigned(slot),sequence,reverse,battleModels.at(slot),*scene.effects,resources.palette.controllers);
-                        };
-                        visuals.paletteFade=[this](int slot,unsigned mode,unsigned color,unsigned strength,unsigned duration,bool reverse){
-                            setBattleScriptPaletteFade(battle,slot,mode,color,strength,duration,reverse,5,battleModels,*scene.effects,resources.palette.controllers);
-                        };
-                        visuals.paletteNormal=[this](int slot,unsigned mode){setBattleScriptPaletteNormal(battle,slot,mode,5,battleModels,*scene.effects,resources.palette.controllers);};
-                        visuals.effect=[this](int base,int target,unsigned mode,bool hitOnly,unsigned kind,int entry,unsigned variant,unsigned priority){
-                            dispatchBattleScriptEffect(battle,battlePersistent,base,target,mode,hitOnly,kind,entry,variant,priority,
-                                [this](unsigned bank,int entry,int base,int target,unsigned variant,unsigned priority,int weapon,bool flip){
-                                    const int id=battleEffects.play(root_,*scene.effects,resources,battle,battlePersistent,battleModels,
-                                        int(bank),entry,base,target,int(variant),int(priority),weapon);
-                                    if(id>=0&&flip)battleEffects.bindings.at(id).flip=1;
-                                });
-                        };
-                        return execNativeBattleScript(battleScriptRuntime,battle,battleScene.script,
-                            battlePersistent,5,[this](const char* phase) {record(phase);},[this] {
-                                checkBattleEnemyPosition(battle,[this](unsigned slot) {
-                                    const auto handle=battle.actor(slot).u64(0x648);
-                                    if(!handle || handle>scene.effects->objects.size() || !modelPayload(battleModels[slot]) ||
-                                        std::find(scene.effects->objectPool.used.begin(),scene.effects->objectPool.used.end(),int(handle-1))==scene.effects->objectPool.used.end())
-                                        throw Unsupported("CheckEnemyPosition requires the live enemy object/model owner");
-                                    return battleModels[slot].box;
-                                });
-                            },[this](unsigned slot) {
-                                BattleATBServices atb;atb.startAction=[this](unsigned k,int id,bool keep){BattleActionServices action;action.hideStatus=[this](unsigned n){hideBattleActorStatus(n);};setBattleStartAction(battle,battlePersistent,k,id,action,keep);};
-                            BattleATBWaitWork work;initBattleATBWait(work,battle,slot,atb);
-                            },visuals);
-                    };
+                    services.executeScript=[this]{return executeBattleScript();};
                     services.checkEnd=[this] {
                         if(legacyBoundaryValidation_=="BattleScene retained CheckBattleEnd retained before EndBattleMenu victory/defeat ownership: formation 4 from Map 1")
                             throw Unsupported("CheckBattleEnd retained before EndBattleMenu victory/defeat ownership");
@@ -2239,8 +2240,12 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         }
         if(!battleInit.formationInitChecked) {
             const auto entry=battleFormationInitEntry(battle,battleScene.script.bytes);
-            if(entry) throw Unsupported("BattleScene::InitBtl retained before formation init hook: script "+std::to_string(battle.view().i32(0x8bc0))+" payload "+std::to_string(*entry));
-            battleInit.formationInitChecked=true;record("InitBtl.formationInitHookAbsent");
+            if(entry&&legacyBoundaryValidation_.rfind(battleFormationInitLegacyPrefix,0)==0)
+                throw Unsupported(std::string(battleFormationInitLegacyPrefix)+std::to_string(battle.view().i32(0x8bc0))+" payload "+std::to_string(*entry));
+            const bool invoked=runBattleFormationInit(battleInit,battle,battleScene.script.bytes,
+                [this](unsigned slot,int script){return startNativeBattleScript(battle,battleScene.script,0,slot,0,script,[this](const char* phase){record(phase);});},
+                [this]{executeBattleScript();});
+            record(invoked?"InitBtl.formationInitHookComplete":"InitBtl.formationInitHookAbsent");
         }
         if(!battleAppearance.completed) {
             BattleAppearanceTimedStatus timedStatus;

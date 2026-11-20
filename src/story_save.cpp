@@ -224,6 +224,9 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
         }
     }
     h.number(s.battleGame.current);h.number(s.battleGame.requested);h.number(s.battlePersistent.random.used());h.words(s.battle.words);
+    if(s.battleInit.nextFormationActor||s.battleInit.formationScriptPending){
+        h.text("BattleFormationInit252");h.number(s.battleInit.nextFormationActor);h.number(s.battleInit.formationScriptPending);
+    }
     if(!s.battleScene.bottomMessageLines.empty()){
         h.text("BattleBottomMessage229");
         for(const auto& line:s.battleScene.bottomMessageLines)h.text(line);
@@ -507,6 +510,10 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     const std::function<void(FieldStoryRuntime&)>& configure,std::optional<std::uint64_t> replayData)
     :checkpoint_(std::move(c)),selectedAssets_(assets),selectedReplayData_(replayData),root_(root),configure_(configure) {
     legacy_=checkpoint_.runtime=="0.1.97";versionUpgrade_=checkpoint_.runtime!=checkpointRuntime;
+    if(versionUpgrade_&&checkpoint_.boundary.rfind(battleFormationInitLegacyPrefix,0)==0){
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy formation hook has no failed tick");
+        legacyInputBoundary_=true;
+    }
     require(storyCheckpointRuntimeSupported(checkpoint_.runtime) && storyReplayAssetsMatch(checkpoint_,selectedAssets_,selectedReplayData_) && checkpoint_.layout==layout,"Save needs compatible game data and text layout");
     if(legacy_ && checkpoint_.boundary=="Live player input movement is not integrated") {
         require(!checkpoint_.journal.inputs.empty(),"Legacy input boundary has no input");

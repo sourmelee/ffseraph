@@ -7,6 +7,8 @@
 #include "battle_main.h"
 #include "battle_message.h"
 #include "battle_scheduler_start.h"
+#include "battle_init.h"
+#include "battle_script_visual.h"
 #include "battle_spells.h"
 #include "battle_script_physical.h"
 #include "battle_tables.h"
@@ -1690,6 +1692,44 @@ void asmodaiRetailScript(const char* root) {
    require(second.next==17454&&second.outcome==Outcome::yielded&&(state.pending&0x10U),
        "Actual FADE_WAIT 0 packet did not set the native wait owner");
 }
+void retailFormationInit(const char* root){
+    if(!root)return;
+    BattleScriptBuffer retail;retail.references=1;retail.bytes=Bytes::load(std::filesystem::path(root)/"bsc.dat");
+    for(int script:{1001,1002}){
+        BattleState b;BattlePersistentState game;BattleInitWork init;BattleScriptRuntimeWork work;
+        b.view().put32(0x81c0,UINT32_MAX);b.view().put32(0x8130,UINT32_MAX);b.view().put32(0x8bc0,script);
+        for(unsigned k=0;k<13;++k)b.actor(k).put32(4,k);
+        for(unsigned k:{0U,1U,5U,12U}){auto a=b.actor(k);a.put8(0,1);a.put32(0x14,k<5?0:1);a.put32(0x10,k<5?k:48);if(k<5){a.put64(8,k+1);game.members[k];}}
+        unsigned models=0,waits=0;std::vector<unsigned> owners;
+        BattleScriptVisualServices visuals;visuals.actorFields=true;visuals.statusBits=true;
+        visuals.playerModel=[&](int slot,unsigned image,unsigned palette,unsigned animation){
+            setBattleScriptPlayerModel(b,game,slot,image,palette,animation,[&](unsigned){++models;},[&](unsigned){++waits;});};
+        const auto start=[&](unsigned slot,int id){owners.push_back(slot);return startNativeBattleScript(b,retail,0,slot,0,id);};
+        const auto execute=[&]{execNativeBattleScript(work,b,retail,game,5,{},{},{},visuals);};
+        require(runBattleFormationInit(init,b,retail.bytes,start,execute)&&owners==std::vector<unsigned>{0,1,5,12}&&
+            init.formationInitChecked&&b.view().i32(0x81c0)==-1&&work.completedFrames==4&&!game.random.used(),
+            "Retail appearance/Toad formation hooks execute all present actors and retire their mode-0 frames");
+        const unsigned modelCount=script==1001?4:8;
+        require(models==modelCount&&waits==modelCount,"Each retail hook refreshes the selected party models in original order");
+        const unsigned status=script==1001?0:0x20;
+        require((b.actor(0).u32(0xb4)&0x20)==status&&(b.actor(1).u32(0xb4)&0x20)==status&&
+            !b.actor(5).u32(0xb4)&&!b.actor(12).u32(0xb4),"Formation status applies to the original party-character selections");
+    }
+    for(unsigned partyCount:{1U,2U}){
+        BattleState b;BattlePersistentState game;BattleInitWork init;BattleScriptRuntimeWork work;
+        b.view().put32(0x81c0,UINT32_MAX);b.view().put32(0x8130,UINT32_MAX);b.view().put32(0x8bc0,1004);
+        for(unsigned k=0;k<13;++k){auto a=b.actor(k);a.put32(4,k);a.put32(0x10,k);a.put32(0x14,k<5?0:1);a.put32(0x30,100);a.put32(0x2c,100);}
+        for(unsigned k=0;k<partyCount;++k)b.actor(k).put8(0,1);
+        b.actor(0).put32(0x10,3); // This hook explicitly selects Sarah before counting targets.
+        for(unsigned k:{5U,12U})b.actor(k).put8(0,1);
+        BattleScriptVisualServices visuals;visuals.actorFields=true;visuals.actorVariables=true;visuals.genericTargets=true;
+        runBattleFormationInit(init,b,retail.bytes,
+            [&](unsigned slot,int id){return startNativeBattleScript(b,retail,0,slot,0,id);},
+            [&]{execNativeBattleScript(work,b,retail,game,5,{},{},{},visuals);});
+        require(init.formationInitChecked&&work.completedFrames==partyCount+2&&!game.random.used(),"Formation 1004 retires each hook without RNG");
+        for(unsigned k:{0U,5U,12U})require(bool(b.actor(k).u8(0x62f))==(partyCount==1),"Formation 1004 no-death branch uses the actual party count");
+    }
+}
 int main(int argc,char** argv) {
     try {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
@@ -1706,7 +1746,8 @@ int main(int argc,char** argv) {
         joinPartyScript();
         scenePhysicalAttack();
         sceneAttackModifiers();
-        std::cout<<"30 grouped battle-script contracts, 0 failures\n";
+        retailFormationInit(argc>1?argv[1]:nullptr);
+        std::cout<<"Battle-script contracts passed with zero failures\n";
         return 0;
     }catch(const std::exception& e) {std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }
