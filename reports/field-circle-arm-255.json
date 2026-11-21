@@ -1,0 +1,11 @@
+{
+  "profiles": 24,
+  "fans": 32,
+  "original_binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "effects_sha256": "334662ec415dd07dfc2d8e6010c680f25f38a868898cc4828d5512f468e73d6c",
+  "oracle_commit": "52b77fd52e7ba1e5c389b61d50e22796eefc70f8",
+  "oracle_tool_sha256": "2a00f2701315d45b53848061b1f9ddfc114001dcc157387f047c0853dce8842a",
+  "graphics_tool_sha256": "c0488953a7147740a3e2bbafff929f8f9d890b7df19e9a7cadfc5669b8d81ddd",
+  "fixture_sha256": "e88e0a688d9031ccb55de4d1a42b6e3973f1a1bda6160ebe87e72c6ff24fb75d",
+  "scope": "Retail 6/51, 6/52, 6/58: native effect initialization, keyframe evaluation and draw to GL; first fan colour is centre, second rim. GL arrays, not GPU pixel parity."
+}

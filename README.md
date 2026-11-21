@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.254**.
+Started 2026-09-19. Current version **0.1.255**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -90,6 +90,11 @@ Display. Gameplay, saves and replays are unaffected. See
 The world map has a minimap. **Options → Display** also offers experimental
 field perspective for compatible maps. Flagged terrain blends the lower part
 of grounded character sprites. See the [field presentation checklist](HANDOFF.md).
+
+The Chapter 2 Mazewood campfire now uses the original warm light falloff.
+The shared circle renderer had reversed its center and rim colors, producing
+bright rings. The correction also applies to battle circle effects.
+See [campfire verification](reports/campfire-illumination-255.md).
 
 **Audio.** Field and battle music use the original sample loop points in both
 soundtrack modes. F3 opens Original/Chiptune options. M toggles mute and

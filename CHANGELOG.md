@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 0.1.255 - 2026-11-21
+
+### Fixed
+
+- Preserve the original FillCircle color argument order in field and shared
+  battle rendering: first color at the center, second at the rim. The Mazewood
+  campfire's retail 6/51 light now fades outward instead of forming bright rings.
+  No map-specific light, asset change, palette change or gameplay change.
+- Correct the earlier torch test's reversed falloff expectation using original
+  ARM GL arrays. Keep historical fixtures intact and retain the existing logo path.
+
+### Verification
+
+- Reproduce Map 103, story bank 3, event 1 through normal controls from an
+  archived native save. Check Diana's line, Gramps's approach and completed
+  entrance, cleanup, expanded views and deterministic `.ffsave` restoration
+  on both supported asset variants. Pre-fix gameplay fingerprints remain exact.
+- Verify 24 original retail controller states / 32 circle fans and pass 10
+  focused CTests plus 31 relevant FFOracle tests. Full 325-test suite not run.
+- Preserve before/after native frames. Alba's pre-existing silhouette remains
+  unresolved; no complete screenshot or original Mobile JVM parity is claimed.
+
 ## 0.1.254 - 2026-11-21
 
 ### Fixed

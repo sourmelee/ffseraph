@@ -97,8 +97,9 @@ void verifyCircle(const std::filesystem::path& assets) {
     };
     const auto ink=[](const ImagePixels& canvas,int x,int y){return canvas.rgba.at((std::size_t(y)*640+x)*4);};
     const auto first=draw();
-    check(ink(first,320,192)==0&&ink(first,340,192)>0&&ink(first,360,192)>0&&ink(first,370,192)==0,
-          "torch must draw a bounded circle with an outward alpha gradient");
+    // ARM GL arrays place the opaque colour at the centre, not the rim.
+    check(ink(first,320,192)>ink(first,340,192)&&ink(first,340,192)>ink(first,360,192)&&ink(first,360,192)>0&&ink(first,370,192)==0,
+          "torch must fade from the native centre alpha to the transparent rim");
     for(int frame=1;frame<=8;++frame) player.runtime->advance(trigger);
     const auto smaller=draw();
     check(ink(smaller,340,192)>0&&ink(smaller,360,192)==0,"torch keyframe scaling did not reach the renderer");

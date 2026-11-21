@@ -2,7 +2,10 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
-The current 0.1.254 camera and Bubbly Water milestone is in
+The current 0.1.255 rendering milestone is in
+[campfire illumination](reports/campfire-illumination-255.md). It reproduces
+the earlier Mazewood scene separately and leaves the primary campaign intact.
+The 0.1.254 camera and Bubbly Water milestone is in
 [camera and quest verification](reports/map-camera-milestone-254.md).
 The earlier [save consolidation](reports/save-consolidation-253.md) documents
 bounded reconstruction and its limitations. Keep the historical handoff and

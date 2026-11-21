@@ -96,7 +96,7 @@ void drawCircleFan(ImagePixels& out,const Transform& m,double radius,int count,s
 }
 
 void drawEffectCircleFan(ImagePixels& out,const std::array<double,6>& transform,double radius,int vertices,
-    std::uint32_t rim,std::uint32_t centre,int blend) {
+    std::uint32_t centre,std::uint32_t rim,int blend) {
     const auto [a,b,c,d,x,y]=transform;
     Transform m;m.x={a,b};m.y={c,d};m.origin={x,y};
     drawCircleFan(out,m,radius,vertices,rim,centre,blend);
@@ -274,7 +274,7 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
         else if(op.name=="circle_fill") {
             const auto first=std::uint32_t(a.at(1)),second=std::uint32_t(a.at(2));
             // The retail graphics call takes the first colour at the centre.
-            drawCircleFan(out,m,a.at(0),integral(a.at(3)),logoReveal?second:first,logoReveal?first:second,blend,logoReveal);
+            drawCircleFan(out,m,a.at(0),integral(a.at(3)),second,first,blend,logoReveal);
         }
         else if(op.name=="nested") {
             const int child=c.nested.at(std::size_t(integral(a.at(0))));if(child<0)continue;
