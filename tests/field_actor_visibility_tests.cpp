@@ -27,14 +27,14 @@ void initializeActors(FieldActors& actors,FieldResources& resources,std::uint32_
     for(unsigned i=0;i<64;++i) actors.at(i)[A::id]=1000+int(i);
     actors.at(5)[A::id]=-1;
     if(slot>=0) {actors.at(std::size_t(slot))[A::id]=target;if(slot==17) actors.at(63)[A::id]=target;}
-    for(unsigned i=0;i<64;++i) resources.palette.targets.actors[i]={actors.at(i)[A::id],int(i),(actors.at(i)[A::flags]&0x400)!=0};
+    for(unsigned i=0;i<64;++i) resources.palette.targets.actors[i]={actors.at(i)[A::id],int(i),(actors.at(i)[A::flags]&0x800)!=0};
 }
 void verifyActors(FieldActors& actors,FieldResources& resources,const std::array<FieldActor,64>& expected,
                   const decltype(FieldResources::palette.targets.actors)& targets,int slot) {
     for(unsigned i=0;i<64;++i) {
         require(actors.at(i).words==expected[i].words,"native ARM full actor-record mismatch");
         const auto& actual=resources.palette.targets.actors[i];
-        const bool active=int(i)==slot ? (expected[i][A::flags]&0x400)!=0 : targets[i].active;
+        const bool active=int(i)==slot ? (expected[i][A::flags]&0x800)!=0 : targets[i].active;
         require(actual.eventId==targets[i].eventId && actual.imageInfo==targets[i].imageInfo && actual.active==active,"palette selection mirror or unrelated target changed");
     }
 }
@@ -108,6 +108,8 @@ void ownership() {
     int loads=0;FieldResources r([&](const auto&,int,int){++loads;return FieldImage{{1,1,{1,2,3,255}},{},{},{}};});
     FieldActors actors(constants(),r,{});
     actors.at(0)[A::id]=6;actors.at(1)[A::id]=125;
+    actors.at(0)[A::flags]=0x800;
+    actors.at(1)[A::flags]=0x800;
     r.setCharacterImage(0,77,0);r.setCharacterImage(1,77,0);
     actors.at(0)[A::image]=actors.at(1)[A::image]=0;
     actors.setVisible(6,true);actors.setVisible(125,true);
@@ -117,9 +119,12 @@ void ownership() {
     require(actors.setVisible(6,false),"existing NPC lookup failed");
     auto expected=before;expected[A::flags]&=~0x400;
     require(actors.at(0).words==expected.words,"visibility changed appearance/action/position/image words");
-    require(r.palette.targets.select(1,6,r.palette.controllers).none() && r.palette.targets.select(0,2,r.palette.controllers).test(44),"hidden actor or visible shared owner palette selection");
-    actors.setVisible(125,false);require(r.palette.targets.select(0,2,r.palette.controllers).none(),"both hidden still selected character texture");
-    actors.setVisible(6,true);require(r.palette.targets.select(1,6,r.palette.controllers).test(44),"show did not restore palette selection");
+    require(r.palette.targets.select(1,6,r.palette.controllers).test(44),"hiding an enabled actor dropped its named palette target");
+    actors.setVisible(125,false);
+    const auto hiddenTargets=r.palette.targets.select(0,2,r.palette.controllers);
+    require(hiddenTargets.count()==1 && hiddenTargets.test(44),"two hidden enabled owners must still select their shared image once");
+    actors.setVisible(6,true);
+    require(r.palette.targets.select(1,6,r.palette.controllers).test(44),"show changed the palette target of an enabled actor");
     const auto& actual=r.palette.controllers.controller(44);const auto& tex=r.palette.controllers.texture(44);
     require(actual.flags==controller.flags && actual.elapsed==controller.elapsed && actual.duration==controller.duration && actual.loops==controller.loops && actual.reverse==controller.reverse && actual.target.blend==controller.target.blend && actual.target.multiply==controller.target.multiply && actual.target.add==controller.target.add,"visibility changed palette controller");
     require(tex.valid==texture.valid && tex.references==texture.references && tex.color.blend==texture.color.blend && tex.color.multiply==texture.color.multiply && tex.color.add==texture.color.add,"visibility changed texture state");
@@ -131,7 +136,8 @@ void appearance() {
     FieldEvent e{};e.header[1]=6;
     actors.setVisible(6,false);const auto before=actors.at(0);
     actors.update(e,true);
-    require(actors.at(0).words==before.words && !r.palette.targets.actors[0].active,"appearance refresh undid script visibility");
+    require(actors.at(0).words==before.words && !(actors.at(0)[A::flags]&0x400),"appearance refresh undid script visibility");
+    require(r.palette.targets.actors[0].active,"appearance refresh dropped the hidden enabled palette target");
 }
 void missingRegistry() {
     const auto c=constants();FieldBanks banks(0);FieldSceneServices scene(c);

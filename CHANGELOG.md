@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.1.256 - 2026-11-21
+
+### Fixed
+
+- Select field character palette targets by native enabled bit 0x800, rather
+  than visibility bit 0x400. Hidden enabled actors now receive palette resets.
+  This restores Alba at the Mazewood campfire and the player after Bubbly Water.
+- Preserve the original endpoint fingerprints when replaying the archived
+  0.1.255 campfire and 0.1.254 quest sessions; no save-format change is needed.
+
+### Verification
+
+- Freeze 64 original ARM group/named palette-target profiles. Both campfire
+  routes check all four character palettes, rendering, restoration and cleanup.
+- Original Mobile scene inspection finds no Android 6/51 light request;
+  32 original JVM fire frames and 36 palette cases match FFOracle.
+- Verified all 326 Release CTest cases across the full run and a focused rerun.
+  Four older tests needed their palette eligibility assertions corrected to
+  follow the original enabled bit. Their actor state checks were preserved.
+
 ## 0.1.255 - 2026-11-21
 
 ### Fixed

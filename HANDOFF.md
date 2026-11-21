@@ -2,7 +2,10 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
-The current 0.1.255 rendering milestone is in
+The current 0.1.256 palette correction is in
+[palette selection](reports/field-palette-selection-256.md). It closes the
+campfire and post-quest silhouettes without changing their saved gameplay.
+The earlier 0.1.255 rendering milestone is in
 [campfire illumination](reports/campfire-illumination-255.md). It reproduces
 the earlier Mazewood scene separately and leaves the primary campaign intact.
 The 0.1.254 camera and Bubbly Water milestone is in

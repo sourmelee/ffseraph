@@ -38,6 +38,13 @@ int main(int argc,char**argv){try{
                 r->actors->at(found->sourceCharacter)[FieldActor::id]==8&&r->actors->at(found->targetCharacter)[FieldActor::id]==8&&found->flags==60,
                 "Light is not attached to the original fire actor");
             if(stage==1){
+                for(int id:{2,3,4,5}){
+                    const auto slot=r->actors->find(id);check(bool(slot),"Campfire party actor missing");
+                    const auto&actor=r->actors->at(*slot);
+                    const auto&color=r->resources.palette.controllers.texture(44+actor[FieldActor::image]).color;
+                    check(color.multiply==std::array<float,4>{1,1,1,1}&&color.add==std::array<float,4>{0,0,0,1},
+                        "Campfire character retained the pre-scene black palette");
+                }
                 const auto&base=fx.objects.at(c.base);const auto&target=fx.objects.at(c.target);
                 std::cout<<"live endpoints "<<base.x<<','<<base.y<<' '<<target.x<<','<<target.y<<'\n';
                 check(base.x==0&&base.y==0&&target.x==0&&target.y==0,"Campfire light centre moved away from the fire");

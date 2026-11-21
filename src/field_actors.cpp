@@ -96,7 +96,9 @@ std::optional<std::size_t> FieldActors::find(int id) const {
 }
 void FieldActors::sync(std::size_t i) {
     const auto& a=slots_[i];auto& target=resources_.palette.targets.actors[i];
-    target.eventId=a[A::id];target.active=(a[A::flags]&0x400)!=0;
+    // SetPaletteChangeTarget reads enabled bit 0x800, including hidden actors.
+    // Visibility (0x400) must not prevent a later original-palette restoration.
+    target.eventId=a[A::id];target.active=(a[A::flags]&0x800)!=0;
 }
 bool FieldActors::setVisible(int eventId,bool visible) {
     const auto i=find(eventId);if(!i) return false;

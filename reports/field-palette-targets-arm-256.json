@@ -1,0 +1,7 @@
+{
+  "profiles": 64,
+  "original_binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "fixture_sha256": "c85b9ae51b9ffab7814d5cf4cc8818558abd71dd2e2cd755ac20b5fb1acdc413",
+  "scope": "Original SetPaletteChangeTarget for group/named actor targets, visibility/enabled flags and absent images or registry slots 0/3/63; no intercepted callees or unrelated field writes."
+}

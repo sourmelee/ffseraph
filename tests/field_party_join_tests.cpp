@@ -124,8 +124,10 @@ void postServiceAppearance() {
         require(!done.service && loop.rootCount()==0 && p.tables[0][0]==6 && p.controls==std::vector<int>{0},"Observed party service did not complete");
         require(draws==(observed?1U:0U) && actor[A::state]==(observed?2:5) && bool(actor[A::flags]&0x4000)==observed,
             "Party appearance refresh ignored its observer bit or ran before the mutation");
-        require(!(actor[A::flags]&0x400) && !resources.palette.targets.actors[0].active,
+        require(!(actor[A::flags]&0x400),
             "Party appearance refresh ran after the following explicit hide instruction");
+        require(resources.palette.targets.actors[0].active==observed,
+            "Palette eligibility must follow the enabled bit after party appearance refresh");
     }
     FieldBanks banks(0);FieldMachine vm({event({0x18,1,0,6,1,7,0})},10);Party p;p.members[6]=member(0,0xc0,3);auto owner=p.owner();
     require(vm.step(banks)==FieldOutcome::service,"Pre-PC appearance request missing");bool refused=false,observedAfterRepair=false;

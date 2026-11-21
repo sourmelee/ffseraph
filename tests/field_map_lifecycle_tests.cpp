@@ -119,7 +119,8 @@ void opening(const std::filesystem::path& root) {
     require(moving[A::id]==8 && moving[A::state]==4 && moving[A::eventOwner]==10 && moving[A::frequency]==4 && moving[A::commandIndex]==1 && moving[A::commandCount]==14 && moving[A::action]==2 && moving[A::elapsed]==1 && moving[A::duration]==14 && moving[A::facing]==0 && moving[A::moveDirection]==0,"live actor8 first motor tick");
     require(moving[A::x]==12 && moving[A::y]==34 && moving[A::pixelX]==400 && moving[A::pixelY]==1102 && s.actors->commands(7)==std::array<std::int32_t,32>{},"live actor8 first pixel delta");
     const auto actor6=*s.actors->find(6);const auto saved=s.actors->at(actor6);
-    require(saved[A::flags]==18442 && saved[A::z]==64 && !s.resources.palette.targets.actors[actor6].active,"actor6 visibility/elevation");
+    require(saved[A::flags]==18442 && saved[A::z]==64,"actor6 visibility/elevation");
+    require(s.resources.palette.targets.actors[actor6].active,"hidden enabled actor6 lost its palette target");
     require(saved[A::layer]==0 && saved[A::x]==0 && saved[A::y]==21 && saved[A::pixelX]==16 && saved[A::pixelY]==688 && saved[A::origin]==0x21500 && saved[A::moveDirection]==3 && saved[A::facing]==3,"actor6 native position bookkeeping");
     require(s.characterAnimations[actor6].data && s.resources.characters()[1].owners==1 && s.resources.characters()[1].asset,"hidden actor lost animation/image ownership");
     const auto oldMap101Parent=std::weak_ptr<const BattleAnimation>(s.characterAnimations[7].data);

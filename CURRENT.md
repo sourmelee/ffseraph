@@ -2,11 +2,13 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.255**. Previous functional commit:
-  `e5b1fb95373738d193a4d93b924690db62c57460` (0.1.254).
+- FFSeraph main: **0.1.256**. Previous functional commit:
+  `465589f1e2651db9992256bd6d910304251aaf18` (0.1.255).
   This mission started at `304b0754ec673e11681230e9f75af8d485671bd7`,
   then matching live GitHub. Use `git rev-parse HEAD` for the current commit.
-- FFOracle **0.40.1**:
+- FFOracle checkout is **0.40.1 plus unreleased Character Lab work** at
+  `238575e8618da6a626f8b368d99e0be3e599309c`, preserved read-only here.
+  Adopted circle authority remains
   `a8b7fe7054478d259ec2dbe4f6a356b80e242215`.
   Corrected FillCircle contract labels and an explicit native GL color test;
   its existing graphics model was already correct. Camera authority remains
@@ -39,10 +41,15 @@ hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
 
-- Current rendering milestone: **10 distinct focused CTests passed**, including
+- Current palette milestone: **64 original ARM target profiles**, 32 original
+  JVM fire frames and 36 JVM palette cases pass. All **326 Release CTest cases**
+  passed across the full run and the focused rerun after correcting four older
+  test expectations. See
+  [palette evidence](reports/field-palette-selection-256.md).
+- Earlier 0.1.255 rendering milestone: **10 distinct focused CTests passed**, including
   both native campfire story routes, and **31 FFOracle tests passed**. Original
   ARM comparisons cover 24 retail controller states / 32 colored circle fans.
-  The full current 325-test local suite has not been run. See
+  That full 325-test suite was not run at 0.1.255. See
   [campfire evidence](reports/campfire-illumination-255.md).
 - Complete starting 0.1.252 baseline: **321/321 CTests passed**.
 - Earlier 0.1.254 focused selection: **8/8 passed**; full 322 not run.
@@ -54,9 +61,11 @@ hashes are in [the milestone](reports/map-camera-milestone-254.md).
 - Retail camera census: 101 newly supported packets in 91 bank/map contexts;
   552 packets total, no remaining dispatch-mask gap. Event completion and
   learned-ability admissions are separate; no ability admissions added.
-- Field/battle renderers run without changing state. The exact quest endpoint
-  shows a black player sprite; ordinary reload renders it normally. Native
-  visual parity and an interactive route remain unverified.
+- The exact quest and campfire endpoints now render the player and Alba with
+  neutral palettes. Both archived fingerprints are unchanged. Original Mobile
+  does not request Android's procedural 6/51 campfire light; both FFSeraph asset
+  variants continue using the Android engine. Pixel-perfect whole-scene device
+  parity and an interactive route are not claimed.
 
 New suspend captures use `.ffsave` plus required `SUSP` data: native anchor
 and at most 12,000 continuation inputs. This is bounded reconstruction,
@@ -65,12 +74,9 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Inspect the exact post-quest sprite tint without losing its saved endpoint.
-   The separate Map 103 campfire also shows Alba as a silhouette before and
-   after the light correction. Its palette/appearance cause is not established.
-2. Return Bubbly Water to Eduardo through normal story interactions.
-3. Address the next reproducible mandatory engine boundary from that route.
-4. Extend direct runtime snapshots only with explicit owner schemas and
+1. Return Bubbly Water to Eduardo through normal story interactions.
+2. Address the next reproducible mandatory engine boundary from that route.
+3. Extend direct runtime snapshots only with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 
 Original #670 snapshot, continuous normal-difficulty campaign proof, complete

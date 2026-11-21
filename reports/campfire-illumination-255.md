@@ -1,5 +1,9 @@
 # Mazewood campfire illumination — 0.1.255
 
+Follow-up in 0.1.256: [the palette-selection correction](field-palette-selection-256.md)
+resolves Alba's silhouette and establishes the original Mobile scene's different
+light instructions. The 0.1.255 captures and findings below remain historical evidence.
+
 2026-11-21. FFSeraph starts at
 `e5b1fb95373738d193a4d93b924690db62c57460` (0.1.254), matching live GitHub.
 FFOracle starts at `52b77fd52e7ba1e5c389b61d50e22796eefc70f8` (0.40.0),

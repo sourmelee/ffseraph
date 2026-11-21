@@ -1,5 +1,9 @@
 # Camera clamp and Bubbly Water — 0.1.254
 
+Follow-up in 0.1.256: [native palette targeting](field-palette-selection-256.md)
+fixes the black player at the exact post-quest endpoint. The original checkpoint
+bytes and its gameplay fingerprint remain unchanged.
+
 2026-11-21. Starting FFSeraph commit
 `deed5b0a8567a97b0023a365369f625d6663b48d` (0.1.253).
 FFOracle authority adopted for this owner:

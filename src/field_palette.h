@@ -75,7 +75,7 @@ private:
 };
 struct FieldPaletteActor {
     int eventId=-1,imageInfo=-1;
-    bool active=false;
+    bool active=false; // Native actor enabled bit 0x800, independent of visibility 0x400.
 };
 // This snapshot must come from native field resource ownership. Constructing it
 // empty is useful for tests but is not evidence of the retail startup state.
