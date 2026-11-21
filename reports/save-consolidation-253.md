@@ -1,5 +1,11 @@
 # Unified native-container sessions — 0.1.253
 
+Follow-up, 2026-11-21: the baseline regression run mentioned below finished:
+**321/321 passed**, 3034.14 seconds, with no failed tests. Its binaries are
+from starting 0.1.252, not a full current-version build. Current focused
+verification and subsequent campaign evidence are in
+[the 0.1.254 milestone](map-camera-milestone-254.md).
+
 Starting HEAD `304b0754ec673e11681230e9f75af8d485671bd7` matched GitHub.
 FFOracle baseline was `4b4e8be6f99f668a59a54ff3ea9e2ab044b393ae` (0.38.2).
 No other main-worktree changes were present; linked worktrees were preserved.

@@ -2,54 +2,67 @@
 
 ## Repository baseline
 
-- FFSeraph main: 0.1.253; this session started at
-  `304b0754ec673e11681230e9f75af8d485671bd7`, matching live GitHub.
-- FFOracle: 0.39.0 at `5d7d8ab7d581425038a5a9f3221062aa1f8d9c3e`,
-  starting from `4b4e8be6f99f668a59a54ff3ea9e2ab044b393ae`, which matched GitHub.
-- Use `git rev-parse HEAD` for the documentation-inclusive current commit.
-  Existing linked worktrees and unrelated changes were preserved. No push.
+- FFSeraph main: **0.1.254**. Previous functional commit:
+  `deed5b0a8567a97b0023a365369f625d6663b48d` (0.1.253).
+  This mission started at `304b0754ec673e11681230e9f75af8d485671bd7`,
+  then matching live GitHub. Use `git rev-parse HEAD` for the current commit.
+- FFOracle **0.40.0**:
+  `52b77fd52e7ba1e5c389b61d50e22796eefc70f8`.
+  The camera projection, original ARM vectors and corrected opcode layout
+  are adopted separately from older gameplay/presentation pins.
+- No push. Existing worktrees and all 36 protected player/Debug save hashes
+  are preserved.
 
-## Campaign and next blocker
+## Campaign checkpoint
 
-The copied five-member route leaves Rusalka, crosses Faerie Forest and
-reaches the Gypsy on Map 801. The next genuine stop is
-`Map flag selection requires unsupported field owners`, during event 3.
-The latest ordinary checkpoint is
-`build/campaign-253/forest-clearing/map-801-route.ffsave`, frame 886298.
-From it: route `0000000333333`, face up and interact.
+Normal inputs complete the Gypsy scene, Formation 88 and the Bubbly Water
+award on Map 801. Android and Mobile produce identical endpoint state.
 
-The verified pre-failure session is
-`build/campaign-253/gypsy-stop/stopped-session.ffsave`, frame 887513,
-state `12674510444184179934`, 1,215 recorded ticks. The failed next input
-is keys 0, confirm false, kept separately in `retry-input.txt`.
-No story flags, items or rewards were injected. Reward rates remain 20×.
-These are copied continuations, not an uninterrupted retail-difficulty run.
+- Ordinary: `build/map-camera-254/faerie-battle/bubbly-water.ffsave`
+- Exact bounded session: `build/map-camera-254/faerie-battle/bubbly-session.ffsave`
+- Frame **891738**, position **(27,23), layer 0**.
+- Persistent fingerprint **7949714096542159657**;
+  exact runtime fingerprint **7270567208659901932**, RNG draws **205511**.
+- Flag 1:229 is set; temporary battle flags clear. The award is represented
+  by story state, with unchanged inventory bags. Formation rewards add
+  120,000 gil under inherited 20× rates. Reloads duplicate neither award nor
+  rewards and preserve members, bags, gil and bank state.
 
-## Saving and verification
+These are copied native-save continuations, not an uninterrupted
+retail-difficulty playthrough. No flags, items or rewards were injected.
+The exact session uses headless text layout 10, not the desktop GDI layout.
+Use the ordinary file for interactive continuation. Local drivers/logs and
+hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
-New suspend captures use `.ffsave` with required `SUSP` data. Persistent
-chunks describe the anchor; a bounded continuation reconstructs the endpoint.
-This is not direct serialization of all runtime owners. Ordinary saves retain
-their existing bytes and init_load semantics. Legacy readers/fixtures remain.
+## Verification and limits
 
-Seven distinct focused C++ tests pass across the final runs. FFOracle passes
-19 save/session tests, including independent C++ dump comparisons. The
-128 weapon ARM profiles and 32 formation-order profiles were independently
-regenerated/checked. Live Save 1/19 results reproduce the archived corrected
-fingerprints. The full 321-test baseline run is still in progress; do not
-claim a complete current-version suite from these focused results.
-See [the milestone](reports/save-consolidation-253.md) and local logs under
-`build/verification-253`.
+- Complete starting 0.1.252 baseline: **321/321 CTests passed**.
+- Current 0.1.254 focused selection: **8/8 passed**; full 322 not run.
+- FFOracle current relevant selection: **59/59 passed**, including independent
+  C++ native-save interoperability. Earlier 171-case selection and four
+  enabled live ARM tests remain separately documented.
+- Original regeneration: **256 camera profiles**, **128 weapon profiles**,
+  **32 formation-order profiles**, with old evidence unchanged.
+- Retail camera census: 101 newly supported packets in 91 bank/map contexts;
+  552 packets total, no remaining dispatch-mask gap. Event completion and
+  learned-ability admissions are separate; no ability admissions added.
+- Field/battle renderers run without changing state. The exact quest endpoint
+  shows a black player sprite; ordinary reload renders it normally. Native
+  visual parity and an interactive route remain unverified.
+
+New suspend captures use `.ffsave` plus required `SUSP` data: native anchor
+and at most 12,000 continuation inputs. This is bounded reconstruction,
+not direct serialization of every runtime owner. Legacy readers/fixtures
+remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Resume the Gypsy session; implement the missing generic map-flag owner
-   from original source and native evidence, retaining archived boundaries.
-2. Finish and classify the complete baseline regression run.
-3. Continue Bubbly Water and mandatory story progression.
-4. Extend unified saving toward direct event/battle/scheduler/resource
-   snapshots; retire older writers only after equivalent coverage exists.
+1. Inspect the exact post-quest sprite tint without losing its saved endpoint.
+2. Return Bubbly Water to Eduardo through normal story interactions.
+3. Address the next reproducible mandatory engine boundary from that route.
+4. Extend direct runtime snapshots only with explicit owner schemas and
+   restoration tests; retire older writers after equivalent coverage exists.
 
-Still outstanding: original #670 snapshot, normal-difficulty continuous
-campaign proof, complete direct runtime snapshots, and interactive retail
-visual comparison. Original player/Debug saves remain protected.
+Original #670 snapshot, continuous normal-difficulty campaign proof, complete
+direct runtime snapshots and interactive retail visual comparison remain
+outstanding. No new genuine original-behavior RE blocker was found.

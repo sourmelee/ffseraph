@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 0.1.254 - 2026-11-21
+
+### Fixed
+
+- Implement the original field map-flag camera-clamp owner: selector 5
+  updates flag 0x100, camera bounds and the live map-reference query.
+  Preserve archived unsupported-boundary validation before adopting it.
+- Check 256 original ARM profiles and the retail opcode corpus: 101 packets
+  in 91 bank/map contexts gain dispatch support, with no remaining selector
+  gap in the 552-packet corpus. This is not a count of completed events.
+- Resume the exact Gypsy stop, defeat Formation 88 and complete the Bubbly
+  Water scene on both asset sets. Verify matching state and reward-safe reload.
+
+### Added
+
+- A native-session probe that restores matching headless checkpoints,
+  checks rendering for state changes, and captures the next failed input's
+  successful prefix in a fresh `.ffsave` output directory.
+
+### Verification
+
+- Eight focused current-version CTests and 59 relevant FFOracle tests pass.
+  The complete starting 0.1.252 baseline also passes all 321 CTests.
+  The full current 322-test suite has not been run.
+- The exact cutscene endpoint renders the player black; ordinary reload
+  restores normal appearance. Gameplay completion does not close that issue.
+
 ## 0.1.253 - 2026-11-20
 
 ### Added

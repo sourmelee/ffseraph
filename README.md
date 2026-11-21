@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.253**.
+Started 2026-09-19. Current version **0.1.254**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -53,6 +53,11 @@ holds recent recovery files and stop bundles. See [automatic capture](docs/AUTOM
   cold-load and render the resulting native save with matching state.
   These saves use 20× reward rates. See [handoff](HANDOFF.md) for provenance.
   [Sewer verification](reports/formation-init-milestone-252.md)
+- The same five-member route crosses Faerie Forest, passes the Gypsy camera
+  stop, defeats Formation 88 and receives Bubbly Water. Android and Mobile
+  produce identical quest state; ordinary reloads preserve rewards without
+  duplicating them. A cutscene-end sprite tint remains under investigation.
+  [Camera and quest verification](reports/map-camera-milestone-254.md)
 - A copied Asmodai continuation passes the chapter-ending save and reloads
   into story bank 4, reaching Map 300. The original stopped battle snapshot
   has not been replayed; see [handoff](HANDOFF.md) for evidence and limits.

@@ -65,12 +65,13 @@ bool FieldViewServices::apply(const FieldService& request) {
         const auto selectors=std::uint32_t(a.at(0))&0x3ffU;
         // MoveScript case 100 (libjniproxy_c.c 126746): selector bit i takes DAT_00419524[i] =
         // {4,0x10,0x40,0x20,0x800,0x100,0x200,0x80,0x1000,0x2000} from the value into FC+0xdc28.
-        // Bits 1..3 also rewrite FC+0xdc40 records and bits 5 / 7 other bytes; they stay explicit.
-        if(selectors&~0x351U) throw Unsupported(fieldMapFlagsLegacyBoundary);
-        if((selectors&0x211U)&&retainLegacyOverheadBoundary) {
+        // Bits 1..3 rewrite layer records and bit 7 another byte; those remain explicit.
+        if(selectors&~0x371U) throw Unsupported(fieldMapFlagsLegacyBoundary);
+        if((selectors&0x231U)&&retainLegacyOverheadBoundary) {
             legacyOverheadBoundaryEncountered=true;
             throw Unsupported(fieldMapFlagsLegacyBoundary);
         }
+        if((selectors&0x20U)&&cameraClampMirror)cameraClampMirror((std::uint32_t(a.at(1))&0x100U)!=0);
         if(selectors&1U) {
             const auto value=std::uint32_t(a.at(1))&4U;
             map->scriptFlags=(map->scriptFlags&~4U)|value;
@@ -81,6 +82,12 @@ bool FieldViewServices::apply(const FieldService& request) {
             const auto value=std::uint32_t(a.at(1))&0x800U;
             map->scriptFlags=(map->scriptFlags&~0x800U)|value;
             map->optionDc31=value!=0;
+        }
+        if(selectors&0x20U) { // Selector 5 -> flag 0x100 -> FC+0xdc30, GetScrollPosX/Y clamp owner.
+            const auto value=std::uint32_t(a.at(1))&0x100U;
+            map->scriptFlags=(map->scriptFlags&~0x100U)|value;
+            map->clampCamera=value!=0;
+            map->scriptCameraClampChanged=true;
         }
         if(selectors&0x40U) {
             const auto value=std::uint32_t(a.at(1))&0x200U;

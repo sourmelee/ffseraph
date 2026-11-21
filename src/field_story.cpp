@@ -383,6 +383,10 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         throw Unsupported("Live party reference requires "+name+" owner");
     };
     scene.view={actors.get(),&map,&lookActorSlot,&work.selection,&constants_,&work.miniMapMode,&work.nextMiniMapMode};
+    scene.view.cameraClampMirror=[this](bool value){
+        if(!banks.map)throw Unsupported("Camera clamp flag requires the live map reference owner");
+        banks.map->flags[0]=value;
+    };
     banks.sceneEffectReference=[this]{return scene.sceneEffectActive();};
     // GetPushScriptButtonID (libjniproxy_c.c 123000): the selected widget item's id & 0xffff when the
     // widget is in its selected state and the id carries bit 16, else -1. Only AddScriptButton creates

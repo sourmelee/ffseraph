@@ -27,6 +27,7 @@ struct FieldTileMap {
     std::vector<FieldTileLayer> layers;
     bool scriptRectChanged=false;
     bool scriptOverheadChanged=false;
+    bool scriptCameraClampChanged=false;
     bool retainLegacyWrapBoundary=false;
     bool retainLegacyLayerBoundary=false;
 };

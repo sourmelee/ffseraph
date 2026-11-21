@@ -196,6 +196,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     if(s.map.scriptOverheadChanged) {
         h.text("FieldMapOverhead168");h.number(s.map.overhead);h.number(s.map.scriptFlags&4U);
     }
+    if(s.map.scriptCameraClampChanged){h.text("FieldCameraClamp254");h.number(s.map.clampCamera);}
     if(s.map.scriptFlags&0x2000U)h.text("FieldMapEventStartsDisabled190");
     if(s.map.scriptFlags&0x800U)h.text("FieldMapDc31_248"); // Script-set save-menu gate bit; absent before.
     if(s.map.scriptRectChanged) {

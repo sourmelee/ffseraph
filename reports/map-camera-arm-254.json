@@ -1,0 +1,10 @@
+{
+  "profiles": 256,
+  "original_binary_sha256": "4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e",
+  "harness_sha256": "8e189f3b7044463fbda3eafd39a990ef972f8bc94562fd54d1d41e68a9df6104",
+  "exporter_lf_sha256": "58aac5afe74a83252b5f7d7447076aeecb00211e659632c6b3a02cdaf9f1a1ac",
+  "fixture_lf_sha256": "ea323ccb3e1135fec001d1b5bb99cdd8cdfdf43a61f9557194a7a120ead6f431",
+  "scope": "Original MoveScript opcode 0x64; raw flags, overhead, camera clamp, save, minimap and camera-option mirrors. No layer selectors, no callee stubs or RNG; other FieldClass bytes unchanged.",
+  "authority_fixture": "Python/tests/fixtures/field_map_camera_arm.txt",
+  "authority_lf_sha256": "ea323ccb3e1135fec001d1b5bb99cdd8cdfdf43a61f9557194a7a120ead6f431"
+}

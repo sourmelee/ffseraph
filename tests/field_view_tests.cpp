@@ -72,7 +72,9 @@ void guardedScopes() {
         require(refused && work==before,"timed oblique boundary mutated state");
     }
     // Selector 16 (0x800, FC+0xdc31) is owned from 0.1.248; 0x12 mixes it with an explicit bit and still refuses before writing.
-    for(int selector:{2,4,8,32,128,0x43,0x103,0x12}) {
+    // Selector 5 (32) now has a native-verified camera owner; its positive and
+    // archived negative cases are covered by field_camera_clamp_contracts.
+    for(int selector:{2,4,8,128,0x43,0x103,0x12}) {
         bool refused=false;try {scene.apply({{0,0,0},0x64,{selector,0}});} catch(const Unsupported&) {refused=true;}
         require(refused && map.scriptFlags==0xdeadbeef && map.optionDc33,"unsupported map flag owner mutated state");
     }

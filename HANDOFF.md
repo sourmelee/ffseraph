@@ -2,9 +2,11 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
-The 0.1.253 save milestone and regression limitations are in
-[save consolidation](reports/save-consolidation-253.md). Keep the historical
-handoff and its evidence intact.
+The current 0.1.254 camera and Bubbly Water milestone is in
+[camera and quest verification](reports/map-camera-milestone-254.md).
+The earlier [save consolidation](reports/save-consolidation-253.md) documents
+bounded reconstruction and its limitations. Keep the historical handoff and
+its evidence intact.
 
 ## Latest campaign checkpoint — Eduardo joins, 2026-11-20
 

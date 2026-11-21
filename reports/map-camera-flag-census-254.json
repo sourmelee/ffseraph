@@ -1,0 +1,983 @@
+{
+  "scope": "Static Android field opcode 0x64 packets; repeated common records remain separate bank/map contexts. Supported dispatch is not event completion.",
+  "source_indexes": [
+    {
+      "bank": 0,
+      "index_sha256": "63e1af5ebe1dd50575d0dc596ad5fd3e23ba89309339ecea4e79f6e69fcb0f4d"
+    },
+    {
+      "bank": 1,
+      "index_sha256": "abb4aab0100584822b4b5720ffedeeeb1156d028dc4e0da454892508084975ad"
+    },
+    {
+      "bank": 10,
+      "index_sha256": "5bb76ac008a548e125e4807e2507668e536519b9d7ab4eac7834ef520a2309cb"
+    },
+    {
+      "bank": 11,
+      "index_sha256": "76dc0fd6e9ead04da2113bbc91e2c587900a002832a5ab27b7958092247f97dc"
+    },
+    {
+      "bank": 12,
+      "index_sha256": "040e8402f5206705473e0069ee25cdb9e2add6283a856931da0521c22518cebc"
+    },
+    {
+      "bank": 14,
+      "index_sha256": "43bf674d51c1875b887b3b43a91d842721c5090c42118c305e3169eebd167ea0"
+    },
+    {
+      "bank": 15,
+      "index_sha256": "52aa60205c7b0e843a4152a1a83ddffd2b789abccec381f1059e0a7cc4e1e1de"
+    },
+    {
+      "bank": 2,
+      "index_sha256": "d40468b8d4be66ee7fe96d6967ef6b165e398cb0609b07fc3885749fd08d3881"
+    },
+    {
+      "bank": 3,
+      "index_sha256": "7d7e30258d717f1290121a3ee411b1d2df4ff099e6f6926e5344d961fa1781a0"
+    },
+    {
+      "bank": 4,
+      "index_sha256": "8df20a51fc8b63d42d2ea76e3277237157ba606d7230931bef9034802ce9f685"
+    },
+    {
+      "bank": 5,
+      "index_sha256": "1ff46feac07f36753b83bead57a0747f37c79de2c63a387d36c783aa9b7bdae0"
+    },
+    {
+      "bank": 6,
+      "index_sha256": "22f6c0f6b54d77e31106eabb5d9a9f3791690dfdbeb1800b7038f31905a74afc"
+    },
+    {
+      "bank": 7,
+      "index_sha256": "9c5920e4119aa4d540bc3ace4423feb42ad818ce1e4b2c32b635ec4f2dcec423"
+    },
+    {
+      "bank": 8,
+      "index_sha256": "9d4ab3081b774f0f35a0c00f79db7b84ff8cbf88e1984ace7dfb5370aab0087d"
+    },
+    {
+      "bank": 9,
+      "index_sha256": "e0494116f7d5e86d350b2d6b6554b9bb24f04de8a19a70b346ece6834bee5dbd"
+    }
+  ],
+  "totals": {
+    "already_supported": 451,
+    "new_camera_owner": 101,
+    "remaining_owner_gap": 0
+  },
+  "packet_count": 552,
+  "new_map_contexts": 91,
+  "new_sites": [
+    {
+      "bank": 11,
+      "map": 2430,
+      "event": 0,
+      "block": 5,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 11,
+      "map": 2430,
+      "event": 3,
+      "block": 6,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 11,
+      "map": 2430,
+      "event": 8,
+      "block": 10,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 11,
+      "map": 2435,
+      "event": 0,
+      "block": 5,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 11,
+      "map": 2435,
+      "event": 3,
+      "block": 6,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 11,
+      "map": 2435,
+      "event": 8,
+      "block": 10,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 801,
+      "event": 0,
+      "block": 18,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 801,
+      "event": 3,
+      "block": 243,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 801,
+      "event": 12,
+      "block": 219,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1000,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1001,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1002,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1003,
+      "event": 0,
+      "block": 7,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1004,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1005,
+      "event": 0,
+      "block": 7,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1006,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1007,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1008,
+      "event": 0,
+      "block": 6,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1009,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1010,
+      "event": 0,
+      "block": 5,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1011,
+      "event": 0,
+      "block": 7,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1012,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1013,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1014,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1015,
+      "event": 0,
+      "block": 24,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1015,
+      "event": 0,
+      "block": 29,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1016,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1017,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1018,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1019,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1020,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1021,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 4,
+      "map": 1022,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 600,
+      "event": 0,
+      "block": 5,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 601,
+      "event": 0,
+      "block": 2,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 602,
+      "event": 0,
+      "block": 8,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 603,
+      "event": 0,
+      "block": 2,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 604,
+      "event": 0,
+      "block": 10,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 604,
+      "event": 9,
+      "block": 59,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 605,
+      "event": 0,
+      "block": 2,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 606,
+      "event": 0,
+      "block": 12,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 607,
+      "event": 0,
+      "block": 14,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 608,
+      "event": 0,
+      "block": 8,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 608,
+      "event": 8,
+      "block": 138,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 609,
+      "event": 0,
+      "block": 2,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 610,
+      "event": 0,
+      "block": 2,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 611,
+      "event": 0,
+      "block": 11,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 6,
+      "map": 625,
+      "event": 0,
+      "block": 2,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 500,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 501,
+      "event": 0,
+      "block": 13,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 502,
+      "event": 0,
+      "block": 1,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 503,
+      "event": 0,
+      "block": 8,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 504,
+      "event": 0,
+      "block": 1,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 505,
+      "event": 0,
+      "block": 23,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 506,
+      "event": 0,
+      "block": 11,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 507,
+      "event": 0,
+      "block": 18,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 508,
+      "event": 0,
+      "block": 8,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 509,
+      "event": 0,
+      "block": 2,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 510,
+      "event": 0,
+      "block": 1,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 511,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 553,
+      "event": 0,
+      "block": 8,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 600,
+      "event": 0,
+      "block": 23,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 601,
+      "event": 0,
+      "block": 2,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 602,
+      "event": 0,
+      "block": 2,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 603,
+      "event": 0,
+      "block": 2,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 604,
+      "event": 0,
+      "block": 2,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 605,
+      "event": 0,
+      "block": 20,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 606,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 607,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 608,
+      "event": 0,
+      "block": 6,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 609,
+      "event": 0,
+      "block": 25,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 610,
+      "event": 0,
+      "block": 11,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 611,
+      "event": 0,
+      "block": 7,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 7,
+      "map": 612,
+      "event": 0,
+      "block": 7,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 707,
+      "event": 0,
+      "block": 14,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 707,
+      "event": 19,
+      "block": 70,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1100,
+      "event": 0,
+      "block": 17,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1110,
+      "event": 0,
+      "block": 17,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1111,
+      "event": 0,
+      "block": 16,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1113,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1115,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1116,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1120,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1121,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1122,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1123,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1124,
+      "event": 0,
+      "block": 6,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1125,
+      "event": 0,
+      "block": 24,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1130,
+      "event": 0,
+      "block": 16,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1135,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1136,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1137,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1138,
+      "event": 0,
+      "block": 3,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1139,
+      "event": 0,
+      "block": 6,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1141,
+      "event": 0,
+      "block": 11,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1151,
+      "event": 0,
+      "block": 1,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1152,
+      "event": 0,
+      "block": 10,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1153,
+      "event": 0,
+      "block": 4,
+      "selectors": 32,
+      "values": 0,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1300,
+      "event": 0,
+      "block": 10,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1303,
+      "event": 0,
+      "block": 7,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    },
+    {
+      "bank": 8,
+      "map": 1304,
+      "event": 0,
+      "block": 7,
+      "selectors": 32,
+      "values": 256,
+      "classification": "new_camera_owner"
+    }
+  ]
+}
