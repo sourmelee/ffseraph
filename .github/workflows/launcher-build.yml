@@ -1,0 +1,104 @@
+name: FFSeraph desktop build
+on:
+  push:
+    branches: [main, 'feature/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  launcher-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s launcher/tests -v
+
+  windows-x64:
+    needs: launcher-tests
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure game
+        run: cmake -S . -B build-ci -G "Visual Studio 17 2022" -A x64
+      - name: Compile FFSeraphGame
+        run: cmake --build build-ci --config Release --target ffseraph_narration --parallel 4
+      - name: Pin FFOracle and copy its runtime/approved recipe catalog
+        shell: pwsh
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/sourmelee/ffl-ffd-analysis.git vendor/fforacle-source
+          git -C vendor/fforacle-source checkout 00e5599a3ff7c848d612da490dcda090ee80f514
+          New-Item -ItemType Directory -Force vendor/fforacle | Out-Null
+          Copy-Item vendor/fforacle-source/ffd vendor/fforacle/ffd -Recurse
+          Copy-Item vendor/fforacle-source/data vendor/fforacle/data -Recurse
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Bundle Python GUI and FFOracle without requiring Python from users
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller pillow numpy pygame
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name FFSeraphLauncher --paths launcher --hidden-import PIL.Image --hidden-import numpy --hidden-import pygame --add-data "vendor/fforacle;fforacle" launcher/ffseraph_launcher.py
+      - name: Create distributable Windows ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release/FFSeraph/LICENSES | Out-Null
+          Copy-Item build-ci/Release/FFSeraphGame.exe release/FFSeraph/
+          Copy-Item dist/FFSeraphLauncher.exe release/FFSeraph/
+          Copy-Item (Get-Command gh -ErrorAction Stop).Source release/FFSeraph/gh.exe
+          Invoke-WebRequest https://raw.githubusercontent.com/cli/cli/trunk/LICENSE -OutFile release/FFSeraph/LICENSES/GitHub-CLI-LICENSE
+          $v = '${{ github.ref_name }}'
+          if ($v -match '^v\d+\.\d+\.\d+$') { $v = $v.Substring(1) }
+          else { $v = (Select-String '^project\(FFSeraph VERSION ([0-9.]+)' CMakeLists.txt).Matches.Groups[1].Value }
+          @{ version=$v; oracle_commit='00e5599a3ff7c848d612da490dcda090ee80f514' } | ConvertTo-Json | Set-Content release/FFSeraph/version.json
+          Compress-Archive -Path release/FFSeraph/* -DestinationPath release/FFSeraph-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FFSeraph-Windows-x64
+          path: release/FFSeraph-Windows-x64.zip
+          if-no-files-found: error
+
+  linux-core-x64:
+    needs: launcher-tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile native core; the Windows frontend has not been ported
+        run: |
+          cmake -S . -B build-linux -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-linux --target ffseraph seraph_native_session_probe -j 4
+      - name: Package non-playable research/core binaries
+        run: |
+          mkdir -p release/linux-core
+          cp build-linux/ffseraph build-linux/seraph_native_session_probe release/linux-core/
+          echo 'Research/core only: a playable Linux desktop frontend is not implemented.' > release/linux-core/README.txt
+          cd release/linux-core && zip -r ../FFSeraph-Linux-x64-core.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FFSeraph-Linux-x64-core
+          path: release/FFSeraph-Linux-x64-core.zip
+          if-no-files-found: error
+
+  publish-private-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows-x64, linux-core-x64]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: FFSeraph-*
+          merge-multiple: true
+          path: release
+      - name: Publish tagged stable build in private GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" release/FFSeraph-Windows-x64.zip release/FFSeraph-Linux-x64-core.zip \
+            --repo "${GITHUB_REPOSITORY}" --title "FFSeraph ${GITHUB_REF_NAME}" --generate-notes --verify-tag
