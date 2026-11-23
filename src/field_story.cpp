@@ -22,6 +22,7 @@
 #include "battle_target_order.h"
 #include "battle_disappearance.h"
 #include "field_story.h"
+#include <utility>
 #include "debug_profile.h"
 #include "battle_script_visual.h"
 #include "battle_script_revival.h"
