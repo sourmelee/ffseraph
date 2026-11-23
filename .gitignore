@@ -1,3 +1,12 @@
 /build/
 Run FFSeraph.cmd
 /build*/
+
+/obb_data/
+/sp_data/
+/raw_data/
+/launcher.json
+/vendor/
+/dist/
+/FFSeraphLauncher.spec
+/reports/mobile-conversion.json
