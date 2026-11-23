@@ -2424,6 +2424,17 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     key(VK_F3);key(VK_ESCAPE);check(front.page==FrontPage::load && front.back==FrontPage::title,"Nested Options lost Load Game's return page");
     key(VK_RETURN);check(!frontNotice.empty() && !story,"Empty slot started a game");snapshot(directory/"load-empty.png",960,736);key(VK_ESCAPE);
     key(VK_RETURN);check(story && front.playing() && story->frame==0,"New Game did not start the actual runtime");
+    {
+        const auto oldProfile=mobileGraphicsEnabled();
+        const auto state=storyStateFingerprint(*story);
+        const auto frameBefore=story->frame;
+        key(VK_F1);
+        check(storyStateFingerprint(*story)==state && story->frame==frameBefore,
+            "Graphics F1 changed gameplay state or frame");
+        if(mobileGraphicsEnabled()!=oldProfile)key(VK_F1);
+        check(storyStateFingerprint(*story)==state && story->frame==frameBefore,
+            "Returning to Android graphics changed gameplay state");
+    }
     for(int i=0;i<533;++i)tick();const auto savedFrame=story->frame;const auto savedState=storyStateFingerprint(*story);
     key(VK_F5);check(front.page==FrontPage::save,"F5 did not open Save Game");tick();check(story->frame==savedFrame,"Save menu advanced gameplay");
     key(VK_RETURN);check(saveSlots[0].valid,"Save Game did not write slot one");const auto original=Bytes::load(slotPath(0)).data;
