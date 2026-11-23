@@ -199,6 +199,15 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
         }
     };
 }
+void FieldEffectPlayer::refreshPresentationImages(const std::filesystem::path& androidRoot) {
+    // Prepare every replacement before touching live image owners. Active effect
+    // controller timelines and shared pointers remain exactly where they are.
+    struct Replacement {FieldImage* destination;FieldImage image;};
+    std::vector<Replacement> replacements;
+    for(const auto& prepared:*prepared_)for(auto& image:prepared->images)
+        if(!image.asset.source.empty())replacements.push_back({&image.asset,reloadPresentationImage(androidRoot,image.asset)});
+    for(auto& item:replacements)*item.destination=std::move(item.image);
+}
 void FieldEffectPlayer::releaseSceneResources() {
     std::vector<int> attached;
     for(const auto& record:runtime->records)
