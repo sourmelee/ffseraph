@@ -85,9 +85,13 @@ struct DesktopControls {
                 // button gameplay binding would otherwise produce a chord in
                 // the gameplay slot; unbind that shortcut instead.
                 if(gamepad && int(found-bindings.begin())<legacyControlCount &&
-                   int(action)>=legacyControlCount)
-                    *found=bindings[action];
-                else std::swap(*found,bindings.at(action));
+                   int(action)>=legacyControlCount &&
+                   !validControllerMask(bindings[action],int(found-bindings.begin()))) {
+                    // Do not silently remove a gameplay button to assign a
+                    // shortcut; use an available two-button chord instead.
+                    return;
+                }
+                std::swap(*found,bindings.at(action));
             }
         }
         bindings.at(action)=code;
