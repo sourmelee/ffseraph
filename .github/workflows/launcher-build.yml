@@ -92,9 +92,65 @@ jobs:
           path: release/FFSeraph-Linux-x64-core.zip
           if-no-files-found: error
 
+  linux-wine-x64:
+    # Fully playable via Wine, not the still-unported native GDI+ frontend.
+    needs: [launcher-tests, windows-x64]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: FFSeraph-Windows-x64
+          path: downloaded-windows
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install native Linux launcher prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller pillow numpy pygame
+      - name: Prepare pinned FFOracle for the Linux launcher
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/sourmelee/ffl-ffd-analysis.git vendor/fforacle-source
+          git -C vendor/fforacle-source checkout 00e5599a3ff7c848d612da490dcda090ee80f514
+          mkdir -p vendor/fforacle
+          cp -r vendor/fforacle-source/ffd vendor/fforacle/ffd
+          cp -r vendor/fforacle-source/data vendor/fforacle/data
+      - name: Bundle native Linux launcher
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed \
+            --name FFSeraphLauncher --paths launcher \
+            --hidden-import PIL.Image --hidden-import numpy --hidden-import pygame \
+            --add-data 'vendor/fforacle:fforacle' launcher/ffseraph_launcher.py
+      - name: Package playable Linux Wine compatibility distribution
+        run: |
+          mkdir -p release/FFSeraph-Linux
+          unzip -q downloaded-windows/FFSeraph-Windows-x64.zip -d release/FFSeraph-Linux
+          rm release/FFSeraph-Linux/FFSeraphLauncher.exe release/FFSeraph-Linux/gh.exe
+          cp dist/FFSeraphLauncher release/FFSeraph-Linux/
+          cp "$(command -v gh)" release/FFSeraph-Linux/gh
+          cat > release/FFSeraph-Linux/launch-ffseraph.sh <<'SCRIPT'
+          #!/bin/sh
+          cd "$(dirname "$0")"
+          exec ./FFSeraphLauncher "$@"
+          SCRIPT
+          chmod +x release/FFSeraph-Linux/FFSeraphLauncher release/FFSeraph-Linux/gh release/FFSeraph-Linux/launch-ffseraph.sh
+          printf '%s\n' 'The playable game runs through Wine on Linux; install wine and winepath.' \
+            'This package includes a native Linux launcher and a Windows x64 game executable.' \
+            'The native Linux FFSeraph game frontend is not yet ported.' > release/FFSeraph-Linux/LINUX_README.txt
+          cd release/FFSeraph-Linux
+          zip -q -r ../FFSeraph-Linux-x64.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FFSeraph-Linux-x64
+          path: release/FFSeraph-Linux-x64.zip
+          if-no-files-found: error
+
   publish-private-release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows-x64, linux-core-x64]
+    needs: [windows-x64, linux-core-x64, linux-wine-x64]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -108,5 +164,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" release/FFSeraph-Windows-x64.zip release/FFSeraph-Linux-x64-core.zip \
+          gh release create "${GITHUB_REF_NAME}" release/FFSeraph-Windows-x64.zip release/FFSeraph-Linux-x64.zip release/FFSeraph-Linux-x64-core.zip \
             --repo "${GITHUB_REPOSITORY}" --title "FFSeraph ${GITHUB_REF_NAME}" --generate-notes --verify-tag
