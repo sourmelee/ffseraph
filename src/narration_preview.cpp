@@ -937,7 +937,6 @@ struct GameFileArt {
             for(const auto& command:battleModelDraw(model,{28.f,24.f}))
                 drawBattleRectangle(pixels,sheet.pixels,command);
             for(std::size_t i=0;i<pixels.rgba.size();i+=4)std::swap(pixels.rgba[i],pixels.rgba[i+2]);
-            break;
         }
         return portraits.emplace(key,std::move(pixels)).first->second;
     }
