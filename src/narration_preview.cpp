@@ -1988,6 +1988,36 @@ std::wstring presentationStatus() {
     if(!display.saveError.empty())text+="   (preferences not saved)";
     return wide(text);
 }
+// Graphics changes affect presentation only. The live FieldStoryRuntime and
+// replay journal stay untouched. Both original and Mobile textures are decoded
+// through the same Android-owned image keys.
+void toggleGraphics(HWND window) {
+    if(!std::filesystem::is_directory(root.parent_path()/"sp_data")) {
+        frontNotice="No sp_data directory: import approved Mobile graphics in the launcher.";
+        InvalidateRect(window,nullptr,FALSE);return;
+    }
+    const bool previous=mobileGraphicsEnabled();
+    setMobileGraphics(!previous);
+    try {
+        if(story) {
+            story->resources.refreshPresentationImages(root);
+            story->effectPlayer.refreshPresentationImages(root);
+        }
+    }catch(const std::exception& e){
+        setMobileGraphics(previous);
+        // Restore the earlier set if a conversion was malformed. Game data,
+        // frame and RNG were never touched.
+        if(story){story->resources.refreshPresentationImages(root);story->effectPlayer.refreshPresentationImages(root);}
+        frontNotice=std::string("Graphics switch rejected: ")+e.what();
+        InvalidateRect(window,nullptr,FALSE);return;
+    }
+    battleArtAssets.reset();battleHudAssets.reset();battleArtError.clear();
+    gameFileArt().portraits.clear();presentationCache.reset();
+    loadedLogo.clear();titleLogo.reset();
+    if(story && story->battleGame.current==4)prepareBattleArt();
+    frontNotice=mobileGraphicsEnabled()?"Mobile PNG graphics (Android fallback)":"Original Android PNG graphics";
+    InvalidateRect(window,nullptr,FALSE);
+}
 // Presentation hotkeys. They never reach gameplay input or the journal.
 bool presentationKey(HWND window,WPARAM key) {
     auto& p=display.presentation;const bool shift=GetKeyState(VK_SHIFT)<0;
@@ -2227,6 +2257,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             }
             if(display.key(window,wp)){heldKeys.fill(false);return 0;}
             if(presentationKey(window,wp)){if(!display.fullscreen)display.applyWindowSize(window);heldKeys.fill(false);return 0;}
+            if(!fromController&&wp==VK_F1){toggleGraphics(window);heldKeys.fill(false);return 0;}
             if(!fromController&&wp==VK_F4&&front.page!=FrontPage::loading){
                 if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
                 else openDebugTools();
