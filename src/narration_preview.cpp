@@ -77,6 +77,8 @@ std::array<bool,256> padKeys{};
 DesktopControls controls;
 int bindingRow=0;
 bool bindController=false,capturingBinding=false;
+bool padCaptureArmed=false;
+unsigned capturedPadMask=0;
 unsigned priorPad=0;
 constexpr LPARAM logicalControllerInput=1L<<27;
 FrontPage controlsBack=FrontPage::options;
@@ -1125,37 +1127,54 @@ void controlsKey(unsigned key) {
     if(key==VK_UP)bindingRow=(bindingRow+controlCount+2)%(controlCount+3);
     else if(key==VK_DOWN)bindingRow=(bindingRow+1)%(controlCount+3);
     else if(key==VK_RETURN){
-        if(bindingRow<controlCount){if(!bindController||controls.controller)capturingBinding=true;}
+        if(bindingRow<controlCount){if(!bindController||controls.controller){capturingBinding=true;padCaptureArmed=bindController;capturedPadMask=0;}}
         else if(bindingRow==controlCount){controls.controller=!controls.controller;saveControls();}
         else if(bindingRow==controlCount+1){controls.reset();saveControls();}
         else returnFromMenu();
     }
 }
+std::wstring controllerBindingName(unsigned mask){
+    static constexpr std::array<std::pair<unsigned,const wchar_t*>,14> names{{
+        {XINPUT_GAMEPAD_DPAD_UP,L"Up"},{XINPUT_GAMEPAD_DPAD_DOWN,L"Down"},
+        {XINPUT_GAMEPAD_DPAD_LEFT,L"Left"},{XINPUT_GAMEPAD_DPAD_RIGHT,L"Right"},
+        {XINPUT_GAMEPAD_START,L"Start"},{XINPUT_GAMEPAD_BACK,L"Back"},
+        {XINPUT_GAMEPAD_LEFT_THUMB,L"L3"},{XINPUT_GAMEPAD_RIGHT_THUMB,L"R3"},
+        {XINPUT_GAMEPAD_LEFT_SHOULDER,L"LB"},{XINPUT_GAMEPAD_RIGHT_SHOULDER,L"RB"},
+        {XINPUT_GAMEPAD_A,L"A"},{XINPUT_GAMEPAD_B,L"B"},
+        {XINPUT_GAMEPAD_X,L"X"},{XINPUT_GAMEPAD_Y,L"Y"}
+    }};
+    if(!mask)return L"Unassigned";
+    std::wstring out;
+    for(const auto& [key,name]:names)if(mask&key){
+        if(!out.empty())out+=L" + ";
+        out+=name;
+    }
+    return out;
+}
 void drawControls(Gdiplus::Graphics& g) {
     using namespace Gdiplus;
-    static constexpr std::array<const wchar_t*,controlCount> padNames{
-        L"D-pad Up",L"D-pad Down",L"D-pad Left",L"D-pad Right",L"A",L"B",L"Start",L"LB",L"RB",
-        L"Y",L"X",L"L3",L"R3",L"Back"};
     SolidBrush ink(Color(255,240,245,255)),accent(Color(255,255,232,169));
     Font heading(pixelFamily.get(),18,FontStyleRegular,UnitPixel);
     const auto draw=[&](const std::wstring& text,int x,int y,Font* face){g.DrawString(text.c_str(),-1,face,PointF(float(x),float(y)),&ink);};
     previewWindow(g,170,86,620,573);
     draw(L"Controls",194,101,&heading);
     draw(bindController?L"Controller":L"Keyboard",639,107,font.get());
-    for(int row=0;row<controlCount+3;++row){
-        const int y=140+row*27;
+    const int total=controlCount+3,visible=16;
+    const int first=std::clamp(bindingRow-visible/2,0,std::max(0,total-visible));
+    for(int position=0;position<visible&&first+position<total;++position){
+        const int row=first+position;
+        const int y=140+position*27;
         if(row==bindingRow)previewSelection(g,185,y,588,25);
         if(row<controlCount){
             draw(controlActions[row].label,209,y+5,font.get());
-            const auto pad=std::find_if(controlActions.begin(),controlActions.end(),
-                [&](const auto& action){return action.pad==controls.pad[row];});
-            draw(bindController?padNames[pad-controlActions.begin()]:controlKeyName(controls.keys[row]),639,y+5,font.get());
+            draw(bindController?controllerBindingName(controls.pad[row]):controlKeyName(controls.keys[row]),630,y+5,font.get());
         }else if(row==controlCount)draw(controls.controller?L"Controller enabled":L"Controller disabled",209,y+5,font.get());
         else draw(row==controlCount+1?L"Restore defaults":L"Back",209,y+5,font.get());
     }
-    const auto hint=capturingBinding?(bindController?L"Press a controller button.":L"Press a keyboard key."):
-        L"Left / Right: device    Confirm: select";
-    g.DrawString(hint,-1,font.get(),PointF(194,609),&accent);
+    const auto hint=capturingBinding?(bindController?L"Hold a button or two-button chord, then release.":L"Press a keyboard key."):
+        L"Up / Down scroll    Left / Right device    Confirm selects";
+    g.DrawString(hint,-1,font.get(),PointF(194,596),&accent);
+    draw(std::to_wstring(bindingRow+1)+L" / "+std::to_wstring(total),713,107,font.get());
     if(!frontNotice.empty())draw(wide(frontNotice),194,632,font.get());
 }
 void drawFront(Gdiplus::Graphics& g) {
@@ -1311,22 +1330,33 @@ void menuKey(HWND window,WPARAM key) {
 void pollController(HWND window) {
     if(!controls.controller||GetForegroundWindow()!=window){padKeys.fill(false);priorPad=0;return;}
     const unsigned buttons=controllerButtons(),edge=buttons&~priorPad;
+    const unsigned oldPad=priorPad;
     priorPad=buttons;
     if(front.page==FrontPage::controls&&capturingBinding) {
-        if(bindController)for(const auto& action:controlActions)if(edge&action.pad){
-            controls.bind(bindingRow,action.pad,true);capturingBinding=false;saveControls();break;
+        if(bindController) {
+            if(padCaptureArmed) {if(!buttons)padCaptureArmed=false;}
+            else if(buttons)capturedPadMask|=buttons&supportedPadButtons;
+            else if(capturedPadMask) {
+                const unsigned selected=capturedPadMask;
+                capturedPadMask=0;
+                if(validControllerMask(selected,bindingRow)){
+                    controls.bind(bindingRow,selected,true);capturingBinding=false;saveControls();
+                }else frontNotice="Use one button or a two-button chord.";
+            }
         }
         padKeys.fill(false);return;
     }
     const bool game=front.playing()&&!audioOptionsOpen;
     padKeys.fill(false);
-    if(game)for(int i=0;i<controlCount;++i)
+    if(game)for(int i=0;i<legacyControlCount;++i)
         padKeys[controlActions[i].key]=bool(buttons&controls.pad[i]);
-    for(int i=0;i<controlCount;++i)if(edge&controls.pad[i]) {
+    for(int i=0;i<controlCount;++i)if(controls.pad[i] &&
+        (buttons&controls.pad[i])==controls.pad[i] &&
+        (oldPad&controls.pad[i])!=controls.pad[i]) {
         const auto key=controlActions[i].key;
         // Continuous gameplay held directions and context actions use the
         // next simulation tick. Modal navigation and host actions need edges.
-        if(!game||key==VK_ESCAPE||key==VK_RETURN||key==VK_F2)
+        if(!game||key==VK_ESCAPE||key==VK_RETURN||(key>=VK_F1&&key<=VK_F12))
             SendMessageW(window,WM_KEYDOWN,key,logicalControllerInput);
         if(!game||!front.playing())break;
     }
@@ -2255,19 +2285,19 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 }
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
-            if(display.key(window,wp)){heldKeys.fill(false);return 0;}
-            if(presentationKey(window,wp)){if(!display.fullscreen)display.applyWindowSize(window);heldKeys.fill(false);return 0;}
-            if(!fromController&&wp==VK_F1){toggleGraphics(window);heldKeys.fill(false);return 0;}
-            if(!fromController&&wp==VK_F4&&front.page!=FrontPage::loading){
+            const auto physical=wp;
+            if(!fromController)wp=controls.logicalKey(unsigned(wp));
+            if(front.page!=FrontPage::controls && display.key(window,wp)){heldKeys.fill(false);return 0;}
+            if(front.page!=FrontPage::controls && presentationKey(window,wp)){if(!display.fullscreen)display.applyWindowSize(window);heldKeys.fill(false);return 0;}
+            if(wp==VK_F1&&front.page!=FrontPage::controls){toggleGraphics(window);heldKeys.fill(false);return 0;}
+            if(wp==VK_F4&&front.page!=FrontPage::loading&&front.page!=FrontPage::controls){
                 if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
                 else openDebugTools();
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
-            const auto physical=wp;
             if(!fromController&&front.page==FrontPage::debugScenario&&debugNumber&&(physical==VK_RETURN||physical==VK_ESCAPE)){
                 menuKey(window,physical);InvalidateRect(window,nullptr,FALSE);return 0;
             }
-            if(!fromController)wp=controls.logicalKey(unsigned(wp));
             if(!wp&&!(physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000)))return 0;
             if(!front.playing()){if(wp)menuKey(window,wp);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(((physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000))||(fromController&&wp==VK_F2))&&story->fieldMenu.active()&&
@@ -2275,6 +2305,17 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 openControls(FrontPage::game);InvalidateRect(window,nullptr,FALSE);return 0;
             }
             if(!wp)return 0;
+            if(wp==VK_F12) {
+                try {
+                    const auto directory=root.parent_path()/"screenshots";
+                    std::filesystem::create_directories(directory);
+                    const auto moment=std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::system_clock::now().time_since_epoch()).count();
+                    snapshot(directory/("ffseraph-"+std::to_string(moment)+".png"),960,736);
+                    frontNotice="Screenshot saved in screenshots/";
+                }catch(const std::exception& e){frontNotice=std::string("Screenshot failed: ")+e.what();}
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(wp==VK_F3) {audioOptionsOpen=!audioOptionsOpen;heldKeys.fill(false);updateAudioPause();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(audioOptionsOpen) {
                 if(wp==VK_ESCAPE || wp==VK_RETURN || wp==VK_SPACE) {audioOptionsOpen=false;heldKeys.fill(false);updateAudioPause();}
