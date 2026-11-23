@@ -17,6 +17,8 @@ public:
     void draw(ImagePixels& opaqueCanvas,int originX=0,int originY=0) const;
     void drawEffect(int controller,ImagePixels& opaqueCanvas,int originX,int originY) const;
     int playEncounter(int bank,int entry);
+    // Preserve running effect clocks and game state while refreshing PNG pixels.
+    void refreshPresentationImages(const std::filesystem::path& androidRoot);
     void releaseSceneResources(); // Completed field effects' prepared image owners.
     const PaletteControllers* palettes=nullptr; // Texture palette colours of the slots EffectPlay referenced.
 private:
