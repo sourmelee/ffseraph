@@ -64,7 +64,7 @@ def replace_after_exit(root,archive,parent_pid):
             except ProcessLookupError: break
             time.sleep(1)
     allowed={"FFSeraphLauncher.exe","FFSeraphGame.exe","gh.exe","version.json",
-             "FFSeraphLauncher","FFSeraphGame"}
+             "FFSeraphLauncher","FFSeraphGame","gh","launch-ffseraph.sh"}
     stage=Path(tempfile.mkdtemp(prefix="ffseraph-payload-"))
     try:
         with zipfile.ZipFile(archive) as z:
@@ -79,6 +79,8 @@ def replace_after_exit(root,archive,parent_pid):
                 dest=stage/p
                 dest.parent.mkdir(exist_ok=True,parents=True)
                 dest.write_bytes(z.read(info))
+                if os.name!="nt" and p.name in {"FFSeraphLauncher","FFSeraphGame","gh","launch-ffseraph.sh"}:
+                    dest.chmod(0o755)
         if not (stage/"version.json").is_file() or not (stage/("FFSeraphLauncher.exe" if os.name=="nt" else "FFSeraphLauncher")).is_file():
             raise RuntimeError("Incomplete update package")
         changes=[]
