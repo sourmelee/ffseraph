@@ -926,9 +926,8 @@ struct GameFileArt {
         if(const auto it=portraits.find(key);it!=portraits.end())return it->second;
         const auto stem="fldchr"+std::to_string(key.first)+"_"+std::to_string(key.second)+"_1";
         ImagePixels pixels;
-        for(const char* extension:{".png",".dat"}){
-            const auto path=root/(stem+extension);
-            if(!std::filesystem::is_regular_file(path))continue;
+        const auto path=selectGraphicFile(root,stem);
+        if(!path.empty()){
             const auto sheet=decodeFieldImage(Bytes::load(path));
             BattlePlayerModel model;
             model.data=animation;model.singleImage=false;model.textures={0};model.clock.sequence=0;
