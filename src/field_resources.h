@@ -12,6 +12,9 @@ public:
     using Loader=std::function<FieldImage(const std::string&,int,int)>;
     explicit FieldResources(Loader loader):loader_(std::move(loader)) {}
     FieldPaletteScene palette;
+    // Rebuild only live image pixels, preserving ownership, texture IDs and
+    // palette controllers; never reload game data or change simulation state.
+    void refreshPresentationImages(const std::filesystem::path& androidRoot);
     void loadSystemNumberImage(); // Startup sysimg1_0 -> persistent texture2.
     const std::optional<FieldImage>& systemNumberImage() const {return systemNumberImage_;}
     const std::array<FieldCharacterImage,64>& characters() const {return characters_;}
