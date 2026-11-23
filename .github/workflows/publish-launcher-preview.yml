@@ -1,0 +1,70 @@
+name: Publish FFSeraph launcher preview release
+on:
+  push:
+    branches:
+      - 'release/ffseraph-launcher-preview-*'
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: ffseraph-launcher-preview-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Retrieve three verified build ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 45288553165 \
+            --repo "${GITHUB_REPOSITORY}" --dir artifacts
+          for target in FFSeraph-Windows-x64 FFSeraph-Linux-x64 FFSeraph-Linux-x64-core; do
+            test -s "artifacts/${target}/${target}.zip"
+            mkdir -p release
+            cp "artifacts/${target}/${target}.zip" "release/${target}.zip"
+          done
+          cd release
+          sha256sum *.zip > SHA256SUMS.txt
+
+      - name: Create private prerelease with ZIP attachments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > /tmp/release-notes.md <<'NOTES'
+          Windows launcher preview built from draft PR #8.
+          
+          Includes FFSeraphLauncher.exe, FFSeraphGame.exe, a version-pinned FFOracle
+          converter, PNG-only Mobile graphics overlay support, F1 live graphics
+          selection, and configurable F1–F12 shortcuts.
+          
+          Downloads:
+          - FFSeraph-Windows-x64.zip — playable Windows build
+          - FFSeraph-Linux-x64.zip — native Linux launcher, Windows game via Wine
+          - FFSeraph-Linux-x64-core.zip — native Linux C++ core; NOT a playable game
+          - SHA256SUMS.txt — checksums for the three ZIPs
+          
+          These binaries were produced by successful GitHub Actions run #45288553165
+          from commit aa4a6351b2b9ca8868f85a810341a4b9922accba.
+          Original Android OBB and Mobile SP game assets are NOT included.
+          
+          This is a prerelease. End-to-end retail asset import, controller behavior,
+          self-updating, and complete campaign runtime checks are not yet verified.
+          The launcher only checks STABLE tagged releases and will not offer this
+          preview as an automatic update. Branch main remains unchanged.
+          NOTES
+          gh release create v0.1.257-launcher-preview.1 \
+            release/FFSeraph-Windows-x64.zip \
+            release/FFSeraph-Linux-x64.zip \
+            release/FFSeraph-Linux-x64-core.zip \
+            release/SHA256SUMS.txt \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target aa4a6351b2b9ca8868f85a810341a4b9922accba \
+            --title 'FFSeraph Launcher Preview 0.1.257.1' \
+            --notes-file /tmp/release-notes.md \
+            --prerelease
