@@ -170,11 +170,40 @@ FieldImage decodeFieldImage(const Bytes& b) {
     }
     FieldImage out;out.pixels=decodePng(b);return out; // Converted PNG lacks original ICP metadata.
 }
+namespace {
+bool mobilePresentation=false;
+}
+void setMobileGraphics(bool enabled){mobilePresentation=enabled;}
+bool mobileGraphicsEnabled(){return mobilePresentation;}
+std::filesystem::path selectGraphicFile(const std::filesystem::path& androidRoot,const std::string& stem) {
+    // Never read or write gameplay archives from the Mobile overlay.
+    if(mobilePresentation) {
+        const auto mobile=androidRoot.parent_path()/"sp_data"/(stem+".png");
+        if(std::filesystem::is_regular_file(mobile))return mobile;
+    }
+    for(const auto* ext:{".dat",".png"}) {
+        const auto original=androidRoot/(stem+ext);
+        if(std::filesystem::is_regular_file(original))return original;
+    }
+    return {};
+}
+FieldImage reloadPresentationImage(const std::filesystem::path& androidRoot,const FieldImage& original) {
+    if(original.source.empty())return original;
+    const auto selected=selectGraphicFile(androidRoot,original.source.stem().string());
+    if(selected.empty())throw std::runtime_error("Missing original presentation image: "+original.source.filename().string());
+    auto image=decodeFieldImage(Bytes::load(selected));
+    image.source=selected;
+    // ICP logical sprite bounds belong to Android's gameplay presentation contract,
+    // not to whichever PNG is currently shown. Do not rewrite model geometry.
+    if(original.logicalSize && !image.logicalSize)image.logicalSize=original.logicalSize;
+    if(original.nearest && !image.nearest)image.nearest=original.nearest;
+    return image;
+}
 FieldImage loadFieldImage(const std::filesystem::path& root,const std::string& prefix,int image,int palette,bool allowMissing) {
     if((prefix!="fldchr" && prefix!="mc" && prefix!="feimg" && prefix!="mon" && prefix!="btlbg" && prefix!="sysimg") || image<0 || palette<0) throw Unsupported("Invalid field image key");
     auto find=[&](int pal) -> std::optional<std::filesystem::path> {
         const auto stem=prefix+std::to_string(image)+"_"+std::to_string(pal);
-        for(const auto* ext:{".dat",".png"}) {auto path=root/(stem+ext);if(std::filesystem::is_regular_file(path)) return path;}
+        auto path=selectGraphicFile(root,stem);if(!path.empty()) return path;
         return std::nullopt;
     };
     auto path=find(palette);if(!path && prefix!="feimg" && prefix!="mon" && prefix!="btlbg") path=find(0);
