@@ -12,6 +12,12 @@ struct FieldImage {
     std::optional<bool> nearest;
     std::filesystem::path source;
 };
+// The Android asset root is immutable. When enabled, only PNG files from
+// sibling sp_data/ can override the corresponding Android image.
+void setMobileGraphics(bool enabled);
+bool mobileGraphicsEnabled();
+std::filesystem::path selectGraphicFile(const std::filesystem::path& androidRoot,const std::string& stem);
+FieldImage reloadPresentationImage(const std::filesystem::path& androidRoot,const FieldImage& original);
 ImagePixels decodePng(const Bytes&);
 // Pure original ICP unpacking, separated from the platform PNG decoder.
 FieldImage decodeIcpPixels(const Bytes& header,const ImagePixels& embedded);
