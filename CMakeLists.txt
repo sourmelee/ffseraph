@@ -97,6 +97,13 @@ if(WIN32)
   add_executable(ffseraph_narration src/narration_preview.cpp)
   # Keep the CMake target for internal tests; ship the desktop player under its real name.
   set_target_properties(ffseraph_narration PROPERTIES OUTPUT_NAME FFSeraphGame)
+  # Temporary compatibility for legacy .cmd scripts and developer agents.
+  # Release ZIPs ship only FFSeraphGame.exe; this copy can be removed once
+  # the launcher replaces every historical entry point.
+  add_custom_command(TARGET ffseraph_narration POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "$<TARGET_FILE:ffseraph_narration>"
+      "$<TARGET_FILE_DIR:ffseraph_narration>/ffseraph_narration.exe")
   target_sources(ffseraph_narration PRIVATE src/preview_font.rc)
   target_link_libraries(ffseraph_narration PRIVATE seraph_audio gdiplus gdi32 user32)
   if(MSVC)
