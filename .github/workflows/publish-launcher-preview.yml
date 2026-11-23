@@ -1,4 +1,5 @@
 name: Publish FFSeraph launcher preview release
+# One-time prerelease from already verified CI artifacts; do not rebuild game.
 on:
   push:
     branches:
