@@ -47,7 +47,7 @@ class Launcher:
         self.play.pack(side="left",padx=4)
         ttk.Button(row,text="Import / convert",command=self._import).pack(side="left",padx=4)
         ttk.Button(row,text="Select source files",command=self._choose).pack(side="left",padx=4)
-        ttk.Label(outer,text="Android gameplay is always authoritative. In-game F1 PNG switching is not yet integrated.",wraplength=700).pack(anchor="w")
+        ttk.Label(outer,text="Android gameplay data is authoritative. In-game F1 switches only approved Mobile PNG graphics.",wraplength=700).pack(anchor="w")
         tabs=ttk.Notebook(outer);tabs.pack(fill="both",expand=True,pady=10)
         recipe=ttk.Frame(tabs,padding=8);tabs.add(recipe,text="Optional approved recipes")
         self.recipes=tk.Listbox(recipe,selectmode=tk.MULTIPLE,exportselection=False)
@@ -147,16 +147,33 @@ class Launcher:
         self._work("Importing FFOracle assets",action)
 
     def _play(self):
-        game=ROOT/("FFSeraphGame.exe" if sys.platform=="win32" else "FFSeraphGame")
         assets=ROOT/"obb_data"
         if not (assets/"field_constant.dat").is_file():
             messagebox.showwarning("Assets missing","Import your original Android OBB first")
             return
-        if not game.is_file():
-            messagebox.showerror("Game missing",f"Cannot find {game.name}")
+        native=ROOT/("FFSeraphGame.exe" if sys.platform=="win32" else "FFSeraphGame")
+        windows=ROOT/"FFSeraphGame.exe"
+        if native.is_file():
+            command=[str(native),str(assets)]
+        elif sys.platform!="win32" and windows.is_file():
+            # Compatibility distribution: Windows game through system Wine.
+            # Keep this explicit; Linux's native playable frontend is future work.
+            wine=shutil.which("wine")
+            winepath=shutil.which("winepath")
+            if not wine or not winepath:
+                messagebox.showerror("Wine required","This Linux compatibility build requires Wine and winepath from your package manager.")
+                return
+            try:
+                converted=subprocess.check_output([winepath,"-w",str(assets)],text=True,timeout=15).strip()
+            except (OSError,subprocess.SubprocessError) as error:
+                messagebox.showerror("Wine path conversion failed",str(error))
+                return
+            command=[wine,str(windows),converted]
+        else:
+            messagebox.showerror("Game missing","FFSeraphGame executable not found")
             return
-        try:subprocess.Popen([str(game),str(assets)],cwd=ROOT)
-        except OSError as e:messagebox.showerror("Launch error",str(e))
+        try:subprocess.Popen(command,cwd=ROOT)
+        except OSError as error:messagebox.showerror("Launch error",str(error))
 
     def _login(self):
         if not self.gh:
