@@ -9,14 +9,28 @@ save-system scope and next blocker. Historical evidence stays in [handoff](HANDO
 
 ## Play the campaign
 
-Build with `./build.ps1 -Retail` in PowerShell 7 with the Visual Studio 2022
-C++ tools and CMake installed. Launch [Opening Preview.cmd](Opening%20Preview.cmd)
-with Android assets in `../Android/proper_obb`, or
-[Opening Preview - Mobile.cmd](Opening%20Preview%20-%20Mobile.cmd) with Mobile
-assets in `../Android/proper_obb_mobile`. Choose **New Game** or **Load Game**.
-Use arrows to move or select, Enter/Space to interact or confirm, and Esc to
-open the party menu on the field. F10 opens the desktop pause menu. Config
-exposes keyboard and XInput bindings.
+**Preferred distribution:** extract the Windows x64 ZIP and open
+`FFSeraphLauncher.exe`. The launcher detects original `.obb` files and Mobile
+`.sp` scratchpads beside itself, uses a version-pinned FFOracle conversion
+worker, installs the original Android asset set in `obb_data/`, generates only
+approved Mobile PNG graphics in `sp_data/`, and archives the source files in
+`raw_data/`. Existing Android gameplay files are never modified by conversion.
+Choose **Play FFSeraph** to start `FFSeraphGame.exe`; no `.cmd` entry point is
+required. F1 toggles Android versus Mobile PNGs with automatic Android fallback,
+and F1–F12 plus optional controller shortcuts can be remapped under **Controls**.
+
+A Linux x64 compatibility ZIP uses a native Linux launcher and Wine for the
+Windows game executable; the actual native Linux game frontend is still pending.
+
+**Developer builds:** `./build.ps1 -Retail` requires PowerShell 7, Visual
+Studio 2022 C++ and CMake. The previous `Opening Preview.cmd` scripts remain
+available temporarily for automated testing and migration, and the CMake target
+`ffseraph_narration` still builds a legacy-named compatibility alias. That
+fallback is not the intended player launcher.
+
+Choose **New Game** or **Load Game**. Use arrows to move or select,
+Enter/Space to interact or confirm, and Esc to open the party menu.
+F10 opens the desktop pause menu. Config exposes keyboard and XInput bindings.
 
 **Save Game and Load Game** offer 30 numbered native game files (`.ffsave`)
 with map names, party sprites, and play time. The post-Asmodai chapter-ending
