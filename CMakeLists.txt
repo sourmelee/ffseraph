@@ -95,6 +95,8 @@ if(WIN32)
   add_executable(ffseraph_preview src/preview.cpp)
   target_link_libraries(ffseraph_preview PRIVATE seraph_core gdiplus gdi32 user32)
   add_executable(ffseraph_narration src/narration_preview.cpp)
+  # Keep the CMake target for internal tests; ship the desktop player under its real name.
+  set_target_properties(ffseraph_narration PROPERTIES OUTPUT_NAME FFSeraphGame)
   target_sources(ffseraph_narration PRIVATE src/preview_font.rc)
   target_link_libraries(ffseraph_narration PRIVATE seraph_audio gdiplus gdi32 user32)
   if(MSVC)
