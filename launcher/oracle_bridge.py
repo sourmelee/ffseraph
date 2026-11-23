@@ -148,7 +148,14 @@ def convert(root, optional=None, log=print):
     stage=Path(tempfile.mkdtemp(prefix=".sp-stage-",dir=root))
     backup=root/(".sp-backup-"+uuid.uuid4().hex)
     try:
-        if target.is_dir(): shutil.copytree(target,stage,dirs_exist_ok=True)
+        if target.is_dir():
+            # Preserve prior approved PNGs, never retain stale DAT or arbitrary
+            # files from a legacy Mobile overlay when merging new chapters.
+            for old in target.iterdir():
+                if old.is_file() and safe_png(old.name):
+                    payload=old.read_bytes()
+                    if payload.startswith(PNG) and (root/"obb_data"/old.name).is_file():
+                        (stage/old.name).write_bytes(payload)
         for name,data in images.items(): (stage/name).write_bytes(data)
         if target.exists(): target.rename(backup)
         try: stage.rename(target)
