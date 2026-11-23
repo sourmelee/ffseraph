@@ -2,7 +2,10 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
-The current 0.1.256 palette correction is in
+The 0.1.257 field renderer fix for stop #748 is in
+[field effect depth](reports/field-effect-depth-257.md). Both asset sets
+reach controllable Map 900 from a copy of the user's nearby recovery save.
+The earlier 0.1.256 palette correction is in
 [palette selection](reports/field-palette-selection-256.md). It closes the
 campfire and post-quest silhouettes without changing their saved gameplay.
 The earlier 0.1.255 rendering milestone is in

@@ -100,6 +100,25 @@ void verifyCircle(const std::filesystem::path& assets) {
     // ARM GL arrays place the opaque colour at the centre, not the rim.
     check(ink(first,320,192)>ink(first,340,192)&&ink(first,340,192)>ink(first,360,192)&&ink(first,360,192)>0&&ink(first,370,192)==0,
           "torch must fade from the native centre alpha to the transparent rim");
+    // Override only evaluated depth for a flat, visible primitive. The original
+    // 2D orthographic projection maps eye Z [−1024, 0] to NDC [+1, −1].
+    auto& controller=player.runtime->controllers.at(player.runtime->records[0].controller);
+    const auto keys=controller.keys;
+    for(float depth:{1.f,-1.f,-1024.f,-1025.f}) {
+        controller.keys.at(2).real(0xac,depth);
+        const auto rendered=draw();
+        if(depth==-1.f || depth==-1024.f)
+            check(rendered.rgba==first.rgba,"Visible depth changed the flat projection or prevented drawing");
+        else
+            check(std::none_of(rendered.rgba.begin(),rendered.rgba.end(),[](auto channel){return channel!=0;}),
+                "Primitive outside the flat projection's depth planes wrote pixels");
+    }
+    controller.keys=keys;
+    controller.keys.at(1).real(0xac,2.f); // Parent starts outside the near plane.
+    controller.keys.at(1).real(0x68,2.f);
+    controller.keys.at(2).real(0xac,-2.f); // Child at 2 + 2*(-2) must still render.
+    check(draw().rgba==first.rgba,"Child clipping did not use the composed parent/child depth");
+    controller.keys=keys;
     for(int frame=1;frame<=8;++frame) player.runtime->advance(trigger);
     const auto smaller=draw();
     check(ink(smaller,340,192)>0&&ink(smaller,360,192)==0,"torch keyframe scaling did not reach the renderer");

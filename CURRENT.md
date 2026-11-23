@@ -2,12 +2,11 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.256**. Previous functional commit:
-  `465589f1e2651db9992256bd6d910304251aaf18` (0.1.255).
+- FFSeraph main: **0.1.257**. Previous functional commit:
+  `19f588ae9b1d3d8fa1bdeb5e80baac9f18b7f572` (0.1.256).
   This mission started at `304b0754ec673e11681230e9f75af8d485671bd7`,
   then matching live GitHub. Use `git rev-parse HEAD` for the current commit.
-- FFOracle checkout is **0.40.1 plus unreleased Character Lab work** at
-  `238575e8618da6a626f8b368d99e0be3e599309c`, preserved read-only here.
+- FFOracle checkout is **0.41.0** (`00e5599`), read-only for this change.
   Adopted circle authority remains
   `a8b7fe7054478d259ec2dbe4f6a356b80e242215`.
   Corrected FillCircle contract labels and an explicit native GL color test;
@@ -41,7 +40,11 @@ hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
 
-- Current palette milestone: **64 original ARM target profiles**, 32 original
+- Stop #748 passes from its copied ordinary recovery on both asset sets. The
+  rift route reaches Map 900 at frame 867613 and runtime fingerprint
+  `18315299318958023028`. This is a separate branch of play from the main
+  campaign checkpoint above. See [the stop report](reports/field-effect-depth-257.md).
+- Earlier palette milestone: **64 original ARM target profiles**, 32 original
   JVM fire frames and 36 JVM palette cases pass. All **326 Release CTest cases**
   passed across the full run and the focused rerun after correcting four older
   test expectations. See

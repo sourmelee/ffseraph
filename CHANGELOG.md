@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.1.257 - 2026-11-23
+
+### Fixed
+
+- Apply the flat camera's depth clipping to field effects. The renderer now
+  accepts visible nonzero depth, composes depth through child effects, and
+  keeps the existing draw order. This fixes stop #748 during the Map 300 rift.
+
+### Verification
+
+- Reproduced the old error from a copied recovery save and continued the
+  same interaction to controllable Map 900 on both asset sets. Verified the
+  old suspended effect frame, both depth planes, and parent/child transforms.
+  See [the stop report](reports/field-effect-depth-257.md).
+
 ## 0.1.256 - 2026-11-21
 
 ### Fixed

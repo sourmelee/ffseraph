@@ -9,8 +9,10 @@ namespace {
 struct Point {double x=0,y=0;};
 struct Transform {
     Point origin{320,192},x{1,0},y{0,1};
+    float depth=0,depthScale=1;
     Point linear(double a,double b) const {return {x.x*a+y.x*b,x.y*a+y.y*b};}
     Point at(double a,double b) const {const auto p=linear(a,b);return {origin.x+p.x,origin.y+p.y};}
+    bool depthVisible() const {return depth>=-1024.f && depth<=0.f;}
 };
 
 float effectSine(int index) {
@@ -266,11 +268,21 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
         const auto& a=op.args;
         if(op.name=="push") stack.push_back(m);
         else if(op.name=="pop") {if(stack.empty()) throw std::runtime_error("Effect matrix stack underflow");m=stack.back();stack.pop_back();}
-        else if(op.name=="translate" || op.name=="transpose") {m.origin=m.at(a.at(0),a.at(1));if(a.at(2)!=0) throw Unsupported("Field effect depth transform");}
+        else if(op.name=="translate" || op.name=="transpose") {
+            // In the flat field view the transpose basis is identity. The Z axis
+            // affects orthographic clipping but has no influence on screen X/Y.
+            m.origin=m.at(a.at(0),a.at(1));
+            m.depth=std::fma(m.depthScale,float(a.at(2)),m.depth);
+        }
         else if(op.name=="flip") {const int f=integral(a.at(0));if(f<0 || f>3) throw Unsupported("Field effect quarter-turn transform");m.x=m.linear(f&1?-1.:1.,0);m.y=m.linear(0,f&2?-1.:1.);}
         else if(op.name=="rotate") {const auto sine=std::sin(a.at(0)),cosine=std::cos(a.at(0));const auto x=m.linear(cosine,sine);m.y=m.linear(-sine,cosine);m.x=x;}
-        else if(op.name=="scale") {m.x=m.linear(a.at(0),0);m.y=m.linear(0,a.at(1));}
+        else if(op.name=="scale") {m.x=m.linear(a.at(0),0);m.y=m.linear(0,a.at(1));m.depthScale*=float(a.at(2));}
         else if(op.name=="blend") {blend=integral(a.at(0));if(blend<0 || blend>7) throw Unsupported("Field effect blend mode");}
+        // The field disables depth testing before each sorted entry. Its flat
+        // projection still clips geometry between the near (0) and far (1024)
+        // planes. Nested effects must step into their children before clipping.
+        else if((op.name=="image" || op.name=="anm" || op.name=="rect" || op.name=="rect_fill" ||
+                 op.name=="circle" || op.name=="circle_fill") && !m.depthVisible()) continue;
         else if(op.name=="circle_fill") {
             const auto first=std::uint32_t(a.at(1)),second=std::uint32_t(a.at(2));
             // The retail graphics call takes the first colour at the centre.
