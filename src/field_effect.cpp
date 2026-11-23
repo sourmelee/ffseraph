@@ -161,10 +161,8 @@ int fieldEffectState(std::optional<EffectActorClock> source,std::optional<Effect
 FieldImage loadEffectImage(const std::filesystem::path& root,const EffectImageKey& key) {
     if(key.bank<0 || key.entry<0 || key.variant<0) throw Unsupported("Negative effect image key");
     const auto stem="efcimg"+std::to_string(key.bank)+"_"+std::to_string(key.entry)+"_"+std::to_string(key.variant);
-    for(const auto* ext:{".dat",".png"}) {
-        const auto path=root/(stem+ext);
-        if(std::filesystem::is_regular_file(path)) {auto asset=decodeFieldImage(Bytes::load(path));asset.source=path;return asset;}
-    }
+    const auto path=selectGraphicFile(root,stem);
+    if(!path.empty()) {auto asset=decodeFieldImage(Bytes::load(path));asset.source=path;return asset;}
     throw std::runtime_error("Missing effect image: "+stem); // No guessed alternate variant.
 }
 PreparedFieldEffect prepareFieldEffect(const FieldEffectCommand& command,int language,
