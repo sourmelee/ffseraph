@@ -1,8 +1,9 @@
 # FFSeraph desktop launcher — first implementation
 
-This branch introduces a standalone Windows launcher foundation, FFOracle import
-bridge, private-release updater, Windows CI packaging and Linux native-core CI.
-It does not yet complete every requested runtime feature.
+This branch introduces the standalone Windows launcher, FFOracle import bridge,
+private-release updater, PNG-only live graphics resolver, F1–F12 remappable
+Controls menu, Windows CI packaging, and Linux core and Wine compatibility CI.
+The integration tests and first release remain unfinished.
 
 ## Installation rules
 
@@ -12,8 +13,14 @@ It does not yet complete every requested runtime feature.
 - sp_data/ contains only converted PNG replacement images.
 - raw_data/ retains the user's original OBB and Mobile SP scratchpads after successful import.
 - saves/, logs/, reports/, controls.cfg and launcher.json are local persistent user data.
-- Missing Mobile graphics should use the Android baseline automatically once the runtime
-  image resolver is integrated. Current game still runs against obb_data only.
+- Missing Mobile PNG graphics fall back automatically to Android files. F1
+  switches live field, battle and effect graphic resources without changing
+  gameplay data, simulation state, saves or the input journal.
+- All default F1–F12 shortcuts are exposed in a scrollable native Controls
+  menu; keyboard keys and optional gamepad button chords can be reassigned.
+- The Linux x64 **playable compatibility package** includes a native Linux
+  launcher and uses Wine to run FFSeraphGame.exe. A native Linux game frontend
+  is a separate future milestone.
 
 ## FFOracle and recipes
 
@@ -63,15 +70,16 @@ replacing Windows-only GDI+, XInput and audio frontend dependencies.
 
 ## Outstanding before a public-ready release
 
-1. Add the in-game PNG resolver to the native rendering code and reset the
-   appropriate sprite, field, battle, portrait and HUD caches on F1.
-2. Unify keyboard and controller action bindings, migrate controls.cfg, expose
-   F1–F12 actions in Controls, and support an optional two-button pad chord.
-3. Run a legitimate OBB/SP import against retail assets in the actual Windows
-   packaged executable and test conversion output with FFOracle fixtures.
-4. Test Windows GitHub Actions, private browser login, updates and rollback
-   end-to-end; verify PyInstaller's complete pinned dependency bundle.
-5. Implement the Linux playable frontend as a separate follow-on milestone.
+1. Run an original OBB/SP import against retail assets in the packaged Windows
+   launcher and validate every PNG produced by the pinned FFOracle recipe set.
+2. Exercise the real F1 switch in field, battle, cutscene, menu and saves with
+   the converted Mobile chapter set (the automated image tests use tiny fixtures).
+3. Complete Windows CI and Linux Wine packaging checks; test browser sign-in,
+   update-download, self-replacement and rollback end-to-end on both platforms.
+4. Port the native game renderer, audio and XInput frontend to Linux (the Wine
+   compatibility package is playable, but is not a native engine frontend).
+5. Check all GUI/controller interactions on real hardware and complete release
+   licensing and provenance checks.
 
 No game archives, dumped assets or copyright-protected files are shipped or
 uploaded through CI.
