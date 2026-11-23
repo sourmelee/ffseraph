@@ -64,7 +64,7 @@ def replace_after_exit(root,archive,parent_pid):
             except ProcessLookupError: break
             time.sleep(1)
     allowed={"FFSeraphLauncher.exe","FFSeraphGame.exe","gh.exe","version.json",
-             "FFSeraphLauncher","FFSeraphGame","gh","launch-ffseraph.sh"}
+             "FFSeraphLauncher","FFSeraphGame","gh","launch-ffseraph.sh","LINUX_README.txt"}
     stage=Path(tempfile.mkdtemp(prefix="ffseraph-payload-"))
     try:
         with zipfile.ZipFile(archive) as z:
