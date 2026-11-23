@@ -35,7 +35,7 @@ int gauge(int current,int maximum,int width){
 BattleHudAssets prepareBattleHudAssets(const std::filesystem::path& root){
     BattleHudAssets a;const auto data=Bytes::load(root/"sysanm.dat");a.animation=fieldAnimation(data,0);
     a.statusAnimation=std::make_shared<BattleAnimation>(fieldAnimation(data,3));
-    for(unsigned i=0;i<4;++i){const auto p=root/("sysimg"+std::to_string(i)+"_0.png");a.images[i]=decodeFieldImage(Bytes::load(p));a.images[i].source=p;}return a;
+    for(unsigned i=0;i<4;++i){const auto p=selectGraphicFile(root,"sysimg"+std::to_string(i)+"_0");a.images[i]=decodeFieldImage(Bytes::load(p));a.images[i].source=p;}return a;
 }
 bool battlePartyHudVisible(const BattleState& b){
     const auto v=b.view();if(v.i32(0x6de8)==0||v.u8(0x7d78))return false;
