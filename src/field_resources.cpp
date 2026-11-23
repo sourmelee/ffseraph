@@ -4,6 +4,25 @@
 #include <algorithm>
 
 namespace seraph {
+void FieldResources::refreshPresentationImages(const std::filesystem::path& androidRoot) {
+    // Collect in a temporary staging vector. If any decoded PNG is corrupt,
+    // none of the resource owners or palette-controller state changes.
+    struct Replacement {FieldImage* destination;FieldImage image;};
+    std::vector<Replacement> ready;
+    auto prepare=[&](std::optional<FieldImage>& asset) {
+        if(asset && !asset->source.empty())
+            ready.push_back({&*asset,reloadPresentationImage(androidRoot,*asset)});
+    };
+    prepare(systemNumberImage_);
+    prepare(battleBackground_);
+    for(auto& item:characters_)prepare(item.asset);
+    for(auto& item:chips_)prepare(item);
+    for(auto& item:resourceImages_)prepare(item.asset);
+    for(auto& item:battleCharacters_)prepare(item);
+    for(auto& item:battleEnemies_)prepare(item);
+    for(auto& item:effectTextures_)prepare(item.image);
+    for(auto& item:ready)*item.destination=std::move(item.image);
+}
 void FieldResources::loadSystemNumberImage() {
     auto image=loader_("sysimg",1,0);
     palette.controllers.disposeImage(2);systemNumberImage_=std::move(image);
