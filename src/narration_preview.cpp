@@ -1328,7 +1328,7 @@ void menuKey(HWND window,WPARAM key) {
 }
 void pollController(HWND window) {
     if(!controls.controller||GetForegroundWindow()!=window){padKeys.fill(false);priorPad=0;return;}
-    const unsigned buttons=controllerButtons(),edge=buttons&~priorPad;
+    const unsigned buttons=controllerButtons();
     const unsigned oldPad=priorPad;
     priorPad=buttons;
     if(front.page==FrontPage::controls&&capturingBinding) {
@@ -1346,12 +1346,20 @@ void pollController(HWND window) {
         padKeys.fill(false);return;
     }
     const bool game=front.playing()&&!audioOptionsOpen;
+    // A completed two-button shortcut takes precedence over its constituent
+    // gameplay buttons for the current frame.
+    unsigned chordButtons=0;
+    for(int i=legacyControlCount;i<controlCount;++i) {
+        const auto mask=controls.pad[i];
+        if(mask && (mask&(mask-1)) && (buttons&mask)==mask)chordButtons|=mask;
+    }
     padKeys.fill(false);
     if(game)for(int i=0;i<legacyControlCount;++i)
-        padKeys[controlActions[i].key]=bool(buttons&controls.pad[i]);
+        padKeys[controlActions[i].key]=bool(buttons&controls.pad[i]) && !(chordButtons&controls.pad[i]);
     for(int i=0;i<controlCount;++i)if(controls.pad[i] &&
         (buttons&controls.pad[i])==controls.pad[i] &&
-        (oldPad&controls.pad[i])!=controls.pad[i]) {
+        (oldPad&controls.pad[i])!=controls.pad[i] &&
+        !(i<legacyControlCount && (chordButtons&controls.pad[i]))) {
         const auto key=controlActions[i].key;
         // Continuous gameplay held directions and context actions use the
         // next simulation tick. Modal navigation and host actions need edges.
