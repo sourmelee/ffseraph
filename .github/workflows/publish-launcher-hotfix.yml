@@ -1,0 +1,102 @@
+name: Publish launcher hotfix v0.1.258
+on:
+  push:
+    branches: ['release/launcher-hotfix-v0.1.258']
+    paths: ['.github/workflows/publish-launcher-hotfix.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-launcher-hotfix-v0.1.258
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '45346197029'
+      BUILD_SHA: '35148acd4d61422a50103461d998b3739f3cef60'
+      RELEASE_TAG: 'v0.1.258'
+    steps:
+      - name: Verify hotfix build and frozen converter tests
+        run: |
+          set -euo pipefail
+          gh run watch "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --exit-status --interval 15
+          gh run view "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --json conclusion,headSha,jobs > build.json
+          python - <<'PY'
+          import json, os
+          d=json.load(open("build.json"))
+          assert d["conclusion"]=="success" and d["headSha"]==os.environ["BUILD_SHA"],d
+          jobs={j["name"]:j for j in d["jobs"]}
+          for name in ("launcher-tests","windows-x64","linux-core-x64","linux-wine-x64"):
+              assert jobs[name]["conclusion"]=="success",jobs[name]
+          for name,step in (("windows-x64","Run frozen Windows converter self-test"),("linux-wine-x64","Run frozen Linux converter self-test")):
+              assert any(s["name"]==step and s["conclusion"]=="success" for s in jobs[name]["steps"]),jobs[name]
+          PY
+      - name: Retrieve and version verified packages
+        run: |
+          set -euo pipefail
+          gh run download "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --dir artifacts
+          mkdir release
+          python - <<'PY'
+          import json, os, pathlib, shutil, zipfile
+          version=os.environ["RELEASE_TAG"].removeprefix("v")
+          for target in ("FFSeraph-Windows-x64","FFSeraph-Linux-x64","FFSeraph-Linux-x64-core"):
+              name=target+".zip"
+              src=pathlib.Path("artifacts")/target/name
+              dst=pathlib.Path("release")/name
+              assert src.is_file(),src
+              if target.endswith("-core"):
+                  shutil.copyfile(src,dst)
+                  continue
+              required={"version.json","FFSeraphGame.exe"}
+              required|={"FFSeraphLauncher.exe","gh.exe"} if "Windows" in target else {"FFSeraphLauncher","gh","launch-ffseraph.sh"}
+              allowed=required|{"LINUX_README.txt"}
+              with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst,"w") as zout:
+                  names=set(zin.namelist())
+                  assert required<=names,(target,names)
+                  assert zin.testzip() is None,src
+                  for info in zin.infolist():
+                      name=info.filename
+                      if info.is_dir():
+                          assert name=="LICENSES/",name
+                      else:
+                          assert name in allowed or (name.startswith("LICENSES/") and len(name.split("/"))==2 and name.split("/")[1] not in ("",".","..")),name
+                      payload=zin.read(info)
+                      if name=="version.json":
+                          manifest=json.loads(payload.decode("utf-8-sig"))
+                          manifest["engine_version"]=manifest["version"]
+                          manifest["version"]=version
+                          manifest.pop("launcher_preview",None)
+                          manifest["build_commit"]=os.environ["BUILD_SHA"]
+                          payload=(json.dumps(manifest,indent=2)+"\n").encode()
+                      zout.writestr(info,payload)
+              with zipfile.ZipFile(dst) as z:
+                  assert z.testzip() is None and json.loads(z.read("version.json"))["version"]==version
+          PY
+          (cd release && sha256sum *.zip > SHA256SUMS.txt)
+      - name: Publish private numeric release for launcher updates
+        run: |
+          set -euo pipefail
+          cat > /tmp/notes.md <<'NOTES'
+          **Launcher conversion hotfix (update channel v0.1.258).**
+
+          Same tested game engine build as Launcher Preview 2; launcher package version incremented so Preview 1 installations can discover the update. Engine campaign status has not changed. This is a stable-channel maintenance release for the launcher, not a declaration of full retail campaign validation.
+
+          - Complete Pillow packaging (including ImageDraw).
+          - Canonical FFOracle chapter identifiers for character, monster and tileset recipes.
+          - Optional original Mobile JAR discovery and validation.
+          - Selected optional approved recipes actually enabled.
+          - Improved import reporting and frozen-converter self-tests.
+
+          Close the game, sign into GitHub in the launcher if necessary, then select Check stable releases and accept the update. After restarting, run Import / convert. Existing obb_data, sp_data, raw_data, saves and source scratchpads are not part of the update ZIP and should be retained. If automatic replacement fails, extract the Windows or Linux package manually over the previous installation with the game and launcher closed.
+
+          Linux gameplay uses Wine. The native Linux core ZIP is not a playable game.
+          No copyrighted game assets are distributed. Main remains unchanged.
+          NOTES
+          gh release create "$RELEASE_TAG" release/*.zip release/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" \
+            --title 'FFSeraph v0.1.258 — Launcher conversion hotfix' \
+            --notes-file /tmp/notes.md --latest
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isPrerelease,isDraft,assets,url
