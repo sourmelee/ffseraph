@@ -83,3 +83,19 @@ replacing Windows-only GDI+, XInput and audio frontend dependencies.
 
 No game archives, dumped assets or copyright-protected files are shipped or
 uploaded through CI.
+
+## Launcher Preview 2 conversion repair
+
+The frozen executable now bundles all Pillow modules and has a noninteractive
+`--self-test <report.json>` command that exercises real FFOracle conversion
+functions with synthetic artwork. Windows and Linux packaging must pass this
+check. Source filenames are normalized against canonical catalog slots
+(e.g. Chapter 3.sp and Chapter3.sp both resolve to Chapter3). An optional
+original Mobile JAR beside the launcher or in raw_data is validated by the
+presence of icon_all.bmp and btl_system.bmp. Unrelated JARs are ignored.
+
+The conversion report identifies discovered scratchpads, resolved/missing
+slots, the selected JAR, selected recipes by kind, actual written filenames,
+and the overlay total. If any recipe fails, retain inputs and retry after
+correcting the cause. Successful PNGs remain in sp_data; the Android baseline
+is never edited. Optional selected approved recipes are enabled explicitly.

@@ -20,7 +20,9 @@ def installed_version():
 class Launcher:
     def __init__(self,window):
         self.window=window
-        window.title("FFSeraph Launcher · "+installed_version())
+        try: preview=json.loads((ROOT/"version.json").read_text(encoding="utf-8")).get("launcher_preview")
+        except (OSError,ValueError): preview=None
+        window.title("FFSeraph Launcher · "+installed_version()+(f" · Preview {preview}" if preview else ""))
         window.geometry("780x600")
         window.minsize(660,450)
         self.events=queue.Queue()
@@ -97,6 +99,12 @@ class Launcher:
                     self.status.set("Completed: "+title)
                     self._log(f"{title}: {value}")
                     if title=="Checking stable releases":self._offer(value)
+                    if title=="Importing FFOracle assets" and isinstance(value,dict) and "mobile" in value:
+                        report=value["mobile"]
+                        errors=len(report.get("errors",[]))
+                        skipped=len(report.get("skipped",[]))
+                        self.status.set(f"PNG import: {report.get('written',0)} written, {errors} errors, {skipped} skipped. See reports/mobile-conversion.json.")
+                        if errors: messagebox.showwarning("Partial conversion","Some recipes failed. Original scratchpads are retained; see reports/mobile-conversion.json and retry Import / convert.")
                 if kind=="error":
                     self.busy=False
                     self.status.set("Operation failed; source files were retained")
@@ -109,16 +117,18 @@ class Launcher:
 
     def _startup(self):
         obbs,sps=bridge.find_inputs(ROOT)
+        jars=bridge.find_jars(ROOT)
         ready=(ROOT/"obb_data"/"field_constant.dat").is_file()
-        self.status.set(f"Android data: {'ready' if ready else 'missing'} | Mobile scratchpads: {len(sps)}")
+        self.status.set(f"Android data: {'ready' if ready else 'missing'} | Mobile scratchpads: {len(sps)} | JAR candidates: {len(jars)}")
         fresh_obb=any(p.parent==ROOT for p in obbs)
         fresh_sp=any(p.parent==ROOT for p in sps)
-        if (fresh_obb and not ready) or fresh_sp:
-            if messagebox.askyesno("FFSeraph",f"Detected original files ({len(obbs)} OBB, {len(sps)} scratchpads). Import now?"):
+        fresh_jar=any(p.parent==ROOT for p in jars)
+        if (fresh_obb and not ready) or fresh_sp or (fresh_jar and sps):
+            if messagebox.askyesno("FFSeraph",f"Detected original files ({len(obbs)} OBB, {len(sps)} scratchpads, {len(jars)} JAR candidates). Import now?"):
                 self._import()
 
     def _choose(self):
-        selected=filedialog.askopenfilenames(title="Add OBB or SP files",filetypes=[("Game archives","*.obb *.sp"),("All","*.*")])
+        selected=filedialog.askopenfilenames(title="Add original OBB, SP or JAR files",filetypes=[("Game archives","*.obb *.sp *.jar"),("All","*.*")])
         if not selected:return
         for item in selected:
             src=Path(item);dst=ROOT/src.name
@@ -239,6 +249,13 @@ class Launcher:
         except Exception as exc:self._log(f"Gamepad disconnected: {exc}");self.pad=None
 
 def main():
+    if len(sys.argv)==3 and sys.argv[1]=="--self-test":
+        import traceback
+        try: report=bridge.self_test()
+        except Exception:
+            report={"ok":False,"error":traceback.format_exc()}
+        Path(sys.argv[2]).write_text(json.dumps(report,indent=2),encoding="utf-8")
+        raise SystemExit(0 if report["ok"] else 1)
     if len(sys.argv)==5 and sys.argv[1]=="--apply-update":
         updater.replace_after_exit(Path(sys.argv[2]),Path(sys.argv[3]),int(sys.argv[4]))
         return

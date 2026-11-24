@@ -1,7 +1,7 @@
 name: FFSeraph desktop build
 on:
   push:
-    branches: [main, 'feature/**']
+    branches: [main, 'feature/**', 'release/launcher-preview-0.1.257.2']
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -50,7 +50,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install pyinstaller pillow numpy pygame
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name FFSeraphLauncher --paths launcher --hidden-import PIL.Image --hidden-import numpy --hidden-import pygame --add-data "vendor/fforacle;fforacle" launcher/ffseraph_launcher.py
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name FFSeraphLauncher --paths launcher --collect-all PIL --hidden-import numpy --hidden-import pygame --add-data "vendor/fforacle;fforacle" launcher/ffseraph_launcher.py
+      - name: Run frozen Windows converter self-test
+        shell: pwsh
+        run: |
+          $report = Join-Path (Get-Location) "frozen-converter-report.json"
+          $proc = Start-Process -FilePath (Join-Path (Get-Location) "dist/FFSeraphLauncher.exe") -ArgumentList @("--self-test", "`"$report`"") -Wait -PassThru
+          if (Test-Path $report) { Get-Content $report }
+          if ($proc.ExitCode -ne 0 -or !(Test-Path $report)) { throw "Frozen converter self-test failed" }
       - name: Create distributable Windows ZIP
         shell: pwsh
         run: |
@@ -62,7 +69,7 @@ jobs:
           $v = '${{ github.ref_name }}'
           if ($v -match '^v\d+\.\d+\.\d+$') { $v = $v.Substring(1) }
           else { $v = (Select-String '^project\(FFSeraph VERSION ([0-9.]+)' CMakeLists.txt).Matches.Groups[1].Value }
-          @{ version=$v; oracle_commit='00e5599a3ff7c848d612da490dcda090ee80f514' } | ConvertTo-Json | Set-Content release/FFSeraph/version.json
+          @{ version=$v; launcher_preview=2; oracle_commit='00e5599a3ff7c848d612da490dcda090ee80f514' } | ConvertTo-Json | Set-Content release/FFSeraph/version.json
           Compress-Archive -Path release/FFSeraph/* -DestinationPath release/FFSeraph-Windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
@@ -122,8 +129,12 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --clean --onefile --windowed \
             --name FFSeraphLauncher --paths launcher \
-            --hidden-import PIL.Image --hidden-import numpy --hidden-import pygame \
+            --collect-all PIL --hidden-import numpy --hidden-import pygame \
             --add-data 'vendor/fforacle:fforacle' launcher/ffseraph_launcher.py
+      - name: Run frozen Linux converter self-test
+        run: |
+          dist/FFSeraphLauncher --self-test frozen-converter-report.json
+          cat frozen-converter-report.json
       - name: Package playable Linux Wine compatibility distribution
         run: |
           mkdir -p release/FFSeraph-Linux
@@ -149,7 +160,7 @@ jobs:
           if-no-files-found: error
 
   publish-private-release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
     needs: [windows-x64, linux-core-x64, linux-wine-x64]
     runs-on: ubuntu-24.04
     permissions:
@@ -166,3 +177,43 @@ jobs:
         run: |
           gh release create "${GITHUB_REF_NAME}" release/FFSeraph-Windows-x64.zip release/FFSeraph-Linux-x64.zip release/FFSeraph-Linux-x64-core.zip \
             --repo "${GITHUB_REPOSITORY}" --title "FFSeraph ${GITHUB_REF_NAME}" --generate-notes --verify-tag
+
+  publish-launcher-preview-2:
+    # Explicitly requested private preview, never advertised by stable-only updater.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/release/launcher-preview-0.1.257.2'
+    needs: [windows-x64, linux-core-x64, linux-wine-x64]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: FFSeraph-*
+          merge-multiple: true
+          path: release
+      - name: Publish verified launcher hotfix preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd release && sha256sum *.zip > SHA256SUMS.txt)
+          cat > /tmp/notes.md <<'NOTES'
+          Launcher Preview 0.1.257.2 — fixes the conversion failures reported in Preview 1.
+          - Bundle all Pillow modules, including ImageDraw, on Windows and Linux.
+          - Resolve chapter filenames to exact FFOracle catalog slot names.
+          - Detect a valid original Mobile JAR and use its battle UI bitmap resources.
+          - Actually enable explicitly selected optional approved recipes.
+          - Report detected/missing slots, JAR candidates, selected recipe counts and written files.
+          - Test real character/monster/tileset and JAR bitmap operations in the packaged converter.
+          
+          Extract the new ZIP over the previous installation after closing the launcher/game.
+          Retain obb_data, sp_data, raw_data, saves and original scratchpads.
+          Press Import / convert to retry. The Android data baseline remains unchanged.
+          The Mobile JAR is optional; without it only the JAR-dependent recipe is skipped.
+          
+          This is a private prerelease. Linux gameplay still uses Wine; the Linux core
+          ZIP is not a playable game. No copyrighted game assets are distributed.
+          NOTES
+          gh release create v0.1.257-launcher-preview.2 release/*.zip release/SHA256SUMS.txt \
+            --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" \
+            --title 'FFSeraph Launcher Preview 0.1.257.2' --notes-file /tmp/notes.md --prerelease
