@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <vector>
 
 namespace seraph {
 struct ControlAction {
@@ -22,15 +23,32 @@ inline constexpr std::array controlActions{
     ControlAction{L"Optimize equipment",'O',0,XINPUT_GAMEPAD_LEFT_THUMB},
     ControlAction{L"Remove equipment",'R',0,XINPUT_GAMEPAD_RIGHT_THUMB},
     ControlAction{L"Restore default name",VK_F2,0,XINPUT_GAMEPAD_BACK},
-    ControlAction{L"Field dash (hold)",VK_SHIFT,0,XINPUT_GAMEPAD_LEFT_SHOULDER}
+    ControlAction{L"Field dash (hold)",VK_SHIFT,0,XINPUT_GAMEPAD_LEFT_SHOULDER},
+    ControlAction{L"Switch artwork",VK_F1,0,0},
+    ControlAction{L"Audio options",VK_F3,0,0},
+    ControlAction{L"Debug tools",VK_F4,0,0},
+    ControlAction{L"Save replay state",VK_F5,0,0},
+    ControlAction{L"Load replay state",VK_F6,0,0},
+    ControlAction{L"Aspect ratio",VK_F7,0,0},
+    ControlAction{L"Expanded map",VK_F8,0,0},
+    ControlAction{L"Debug panels",VK_F9,0,0},
+    ControlAction{L"Pause menu",VK_F10,0,0},
+    ControlAction{L"Fullscreen",VK_F11,0,0},
+    ControlAction{L"Screenshot",VK_F12,0,0}
 };
 inline constexpr int controlCount=int(controlActions.size());
-inline constexpr int dashControl=controlCount-1;
+inline constexpr int dashControl=14,gameplayControlCount=dashControl+1;
+inline constexpr std::array<const char*,controlCount> controlIds{
+    "up","down","left","right","confirm","cancel","party_menu","previous_member","next_member",
+    "sort","shop_mode","optimize","remove_equipment","restore_name","field_dash",
+    "artwork","audio","debug","save_state","load_state","aspect","expanded","panels","pause","fullscreen","screenshot"};
+inline constexpr unsigned supportedPadButtons=0xf3ffU;
+inline bool onePadButton(unsigned code){return code&&!(code&(code-1));}
+inline bool twoPadButtons(unsigned code){return code&&onePadButton(code&(code-1));}
 inline bool bindableControlKey(unsigned key) {
-    // Gameplay owns these physical keys. Display, audio and debug shortcuts stay separate.
     return (key>='0'&&key<='9')||(key>='A'&&key<='Z'&&key!='B'&&key!='M'&&key!='N'&&key!='P')||
         (key>=VK_LEFT&&key<=VK_DOWN)||key==VK_ESCAPE||key==VK_RETURN||key==VK_SPACE||
-        key==VK_BACK||key==VK_TAB||key==VK_F2||key==VK_INSERT||key==VK_DELETE||key==VK_SHIFT;
+        key==VK_BACK||key==VK_TAB||(key>=VK_F1&&key<=VK_F12)||key==VK_INSERT||key==VK_DELETE||key==VK_SHIFT;
 }
 struct DesktopControls {
     std::array<unsigned,controlCount> keys{},pad{};
@@ -59,53 +77,108 @@ struct DesktopControls {
         }
         return true;
     }
+    static bool validPad(unsigned code,int action) {
+        return !(code&~supportedPadButtons)&&(action<gameplayControlCount?onePadButton(code):!code||twoPadButtons(code));
+    }
+    static bool validBindings(const std::array<unsigned,controlCount>& keys,const std::array<unsigned,controlCount>& pad) {
+        for(int i=0;i<controlCount;++i) {
+            if(!bindableControlKey(keys[i])||!validPad(pad[i],i)||
+                std::count(keys.begin(),keys.end(),keys[i])!=1)return false;
+            if(pad[i]&&i!=dashControl&&std::find(pad.begin(),pad.begin()+i,pad[i])!=pad.begin()+i)return false;
+        }
+        return validDashPad(pad);
+    }
     bool bind(int action,unsigned code,bool gamepad) {
+        if(action<0||action>=controlCount||(gamepad?!validPad(code,action):!bindableControlKey(code)))return false;
         auto bindings=gamepad?pad:keys;
-        if(gamepad&&action==dashControl)bindings.at(action)=code;
+        if(gamepad&&(action==dashControl||!code))bindings.at(action)=code;
         else {
-            const auto end=bindings.begin()+(gamepad?dashControl:controlCount);
-            const auto found=std::find(bindings.begin(),end,code);
+            const auto begin=bindings.begin()+(gamepad&&action>=gameplayControlCount?gameplayControlCount:0);
+            const auto end=bindings.begin()+(gamepad&&action<dashControl?dashControl:controlCount);
+            const auto found=std::find(begin,end,code);
             if(found!=end)std::swap(*found,bindings.at(action));
             else bindings.at(action)=code;
         }
-        if(gamepad&&!validDashPad(bindings))return false;
+        if(!validBindings(gamepad?keys:bindings,gamepad?bindings:pad))return false;
         (gamepad?pad:keys)=bindings;return true;
     }
     bool load() {
         if(file.empty()||!std::filesystem::exists(file))return true;
         std::ifstream in(file);std::string tag;int enabled=0;
-        std::array<unsigned,controlCount> nextKeys{},nextPad{};
+        DesktopControls defaults;
+        auto nextKeys=defaults.keys,nextPad=defaults.pad;
         if(!(in>>tag>>enabled)||(enabled!=0&&enabled!=1))return false;
-        const bool legacy=tag=="FFSERAPH_CONTROLS_1";
-        if(!legacy&&tag!="FFSERAPH_CONTROLS_2")return false;
-        for(int i=0;i<(legacy?dashControl:controlCount);++i) {
-            if(!(in>>nextKeys[i]>>nextPad[i])||!bindableControlKey(nextKeys[i]))return false;
-            const auto supported=std::any_of(controlActions.begin(),controlActions.end(),
-                [&](const ControlAction& entry){return entry.pad==nextPad[i];});
-            if(!supported||std::count(nextKeys.begin(),nextKeys.end(),nextKeys[i])!=1||
-                (i<dashControl&&std::count(nextPad.begin(),nextPad.begin()+dashControl,nextPad[i])!=1))return false;
-        }
-        if(legacy) {
-            nextKeys[dashControl]=controlActions[dashControl].key;
-            nextPad[dashControl]=controlActions[dashControl].pad;
-            if(!validDashPad(nextPad)) {
-                const auto previous=std::find_if(controlActions.begin(),controlActions.end(),
-                    [](const ControlAction& action){return action.key=='Q';});
-                nextPad[dashControl]=nextPad[previous-controlActions.begin()];
+        if(tag=="FFSERAPH_CONTROLS_3"){
+            std::array<bool,controlCount> seen{};
+            for(int row=0;row<controlCount;++row){
+                std::string id;if(!(in>>id))return false;
+                const auto index=std::find(controlIds.begin(),controlIds.end(),id)-controlIds.begin();
+                if(index==controlCount||seen[index]||!(in>>nextKeys[index]>>nextPad[index]))return false;
+                seen[index]=true;
             }
+        }else {
+            if(tag!="FFSERAPH_CONTROLS_1"&&tag!="FFSERAPH_CONTROLS_2")return false;
+            std::vector<std::pair<unsigned,unsigned>> rows;
+            unsigned key=0,button=0;
+            while(in>>key){
+                if(rows.size()>=controlCount||!(in>>button))return false;
+                rows.emplace_back(key,button);
+            }
+            if(!in.eof())return false;
+            const auto count=rows.size();
+            const bool archive=tag=="FFSERAPH_CONTROLS_2"&&count==controlCount-1;
+            if(count!=(tag=="FFSERAPH_CONTROLS_1"?dashControl:gameplayControlCount)&&!archive)return false;
+            for(std::size_t i=0;i<count;++i){
+                const auto index=i+unsigned(archive&&i>=dashControl);
+                nextKeys[index]=rows[i].first;nextPad[index]=rows[i].second;
+            }
+            if((archive||count==dashControl)&&!validDashPad(nextPad))nextPad[dashControl]=nextPad[7];
         }
-        if(!validDashPad(nextPad)||std::count(nextKeys.begin(),nextKeys.end(),nextKeys[dashControl])!=1)return false;
-        if(in>>tag)return false;
+        if((in>>tag)||!validBindings(nextKeys,nextPad))return false;
         keys=nextKeys;pad=nextPad;controller=enabled!=0;return true;
     }
     bool save()const {
         if(file.empty())return true;
         auto temp=file;temp+=L".tmp";
-        std::ofstream out(temp,std::ios::trunc);out<<"FFSERAPH_CONTROLS_2 "<<controller<<'\n';
-        for(int i=0;i<controlCount;++i)out<<keys[i]<<' '<<pad[i]<<'\n';
+        std::ofstream out(temp,std::ios::trunc);out<<"FFSERAPH_CONTROLS_3 "<<controller<<'\n';
+        for(int i=0;i<controlCount;++i)out<<controlIds[i]<<' '<<keys[i]<<' '<<pad[i]<<'\n';
         out.close();
         return out&&MoveFileExW(temp.c_str(),file.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);
     }
+};
+struct ControllerSample {
+    unsigned held=0,pressed=0;
+    std::array<bool,controlCount> shortcuts{};
+};
+class ControllerChords {
+public:
+    ControllerSample sample(unsigned buttons,const DesktopControls& controls) {
+        ControllerSample result;
+        // Deliver a short standalone tap when it was released inside the
+        // chord window. A consumed chord never leaks its constituent taps.
+        const auto taps=raw_&~buttons&~standalone_&~consumed_;
+        standalone_&=buttons;
+        consumed_&=buttons;
+        unsigned chordButtons=0;
+        for(int action=gameplayControlCount;action<controlCount;++action){
+            const auto mask=controls.pad[action];
+            chordButtons|=mask;
+            if(mask&&(buttons&mask)==mask&&(raw_&mask)!=mask&&!((standalone_|consumed_)&mask)){
+                result.shortcuts[action]=true;consumed_|=mask;
+            }
+        }
+        for(unsigned i=0;i<age_.size();++i){
+            const unsigned bit=1U<<i;
+            if(!(buttons&bit)||(consumed_&bit)){age_[i]=0;continue;}
+            if(!(standalone_&bit)&&(!(chordButtons&bit)||++age_[i]>=3))standalone_|=bit;
+        }
+        result.held=standalone_|taps;result.pressed=result.held&~held_;
+        held_=result.held;raw_=buttons;
+        return result;
+    }
+private:
+    unsigned raw_=0,held_=0,standalone_=0,consumed_=0;
+    std::array<unsigned,16> age_{};
 };
 inline unsigned controllerButtons(){
     // Windows includes XInput 9.1.0. Launchers also work if the DLL or pad is absent.

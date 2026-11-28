@@ -85,6 +85,9 @@ DesktopControls controls;
 int bindingRow=0;
 bool bindController=false,capturingBinding=false;
 unsigned priorPad=0;
+ControllerChords controllerChords;
+bool waitForPadRelease=false;
+unsigned capturedChord=0;
 constexpr LPARAM logicalControllerInput=1L<<27;
 FrontPage controlsBack=FrontPage::options;
 FrontPage debugBack=FrontPage::game;
@@ -1135,8 +1138,15 @@ void controlsKey(unsigned key) {
     if(key==VK_LEFT||key==VK_RIGHT){bindController=!bindController;return;}
     if(key==VK_UP)bindingRow=(bindingRow+controlCount+2)%(controlCount+3);
     else if(key==VK_DOWN)bindingRow=(bindingRow+1)%(controlCount+3);
+    else if(key==VK_DELETE&&bindController&&bindingRow>=gameplayControlCount&&bindingRow<controlCount){
+        controls.bind(bindingRow,0,true);saveControls();
+    }
     else if(key==VK_RETURN){
-        if(bindingRow<controlCount){if(!bindController||controls.controller)capturingBinding=true;}
+        if(bindingRow<controlCount){
+            if(!bindController||controls.controller){
+                capturingBinding=true;waitForPadRelease=priorPad!=0;capturedChord=0;
+            }
+        }
         else if(bindingRow==controlCount){controls.controller=!controls.controller;saveControls();}
         else if(bindingRow==controlCount+1){controls.reset();saveControls();}
         else returnFromMenu();
@@ -1144,28 +1154,33 @@ void controlsKey(unsigned key) {
 }
 void drawControls(Gdiplus::Graphics& g) {
     using namespace Gdiplus;
-    static constexpr std::array<const wchar_t*,controlCount> padNames{
-        L"D-pad Up",L"D-pad Down",L"D-pad Left",L"D-pad Right",L"A",L"B",L"Start",L"LB",L"RB",
-        L"Y",L"X",L"L3",L"R3",L"Back",L"LB"};
+    static constexpr const wchar_t* padNames[]{
+        L"D-pad Up",L"D-pad Down",L"D-pad Left",L"D-pad Right",L"Start",L"Back",L"L3",L"R3",
+        L"LB",L"RB",L"",L"",L"A",L"B",L"X",L"Y"};
     SolidBrush ink(Color(255,240,245,255)),accent(Color(255,255,232,169));
     Font heading(pixelFamily.get(),18,FontStyleRegular,UnitPixel);
     const auto draw=[&](const std::wstring& text,int x,int y,Font* face){g.DrawString(text.c_str(),-1,face,PointF(float(x),float(y)),&ink);};
     previewWindow(g,170,86,620,600);
     draw(L"Controls",194,101,&heading);
     draw(bindController?L"Controller":L"Keyboard",639,107,font.get());
-    for(int row=0;row<controlCount+3;++row){
-        const int y=140+row*27;
+    constexpr int visible=16;
+    const int first=std::clamp(bindingRow-visible+1,0,controlCount+3-visible);
+    for(int row=first;row<std::min(first+visible,controlCount+3);++row){
+        const int y=140+(row-first)*27;
         if(row==bindingRow)previewSelection(g,185,y,588,25);
         if(row<controlCount){
             draw(controlActions[row].label,209,y+5,font.get());
-            const auto pad=std::find_if(controlActions.begin(),controlActions.end(),
-                [&](const auto& action){return action.pad==controls.pad[row];});
-            draw(bindController?padNames[pad-controlActions.begin()]:controlKeyName(controls.keys[row]),639,y+5,font.get());
+            std::wstring pad;
+            for(unsigned i=0;i<16;++i)if(controls.pad[row]&(1U<<i)){
+                if(!pad.empty())pad+=L" + ";
+                pad+=padNames[i];
+            }
+            draw(bindController?(pad.empty()?L"Unassigned":pad):controlKeyName(controls.keys[row]),575,y+5,font.get());
         }else if(row==controlCount)draw(controls.controller?L"Controller enabled":L"Controller disabled",209,y+5,font.get());
         else draw(row==controlCount+1?L"Restore defaults":L"Back",209,y+5,font.get());
     }
-    const auto hint=capturingBinding?(bindController?L"Press a controller button.":L"Press a keyboard key."):
-        L"Left / Right: device    Confirm: select";
+    const auto hint=capturingBinding?(bindController?(bindingRow>=gameplayControlCount?L"Hold two buttons together, then release.":L"Press a controller button."):L"Press a keyboard key."):
+        (bindController?L"Left / Right switches device. Delete clears a shortcut chord.":L"Left / Right switches device. Confirm changes the binding.");
     g.DrawString(hint,-1,font.get(),PointF(194,636),&accent);
     if(!frontNotice.empty())draw(wide(frontNotice),194,659,font.get());
 }
@@ -1326,7 +1341,19 @@ void handleController(HWND window,unsigned buttons) {
     const unsigned edge=buttons&~priorPad;
     priorPad=buttons;
     if(front.page==FrontPage::controls&&capturingBinding) {
-        if(bindController)for(const auto& action:controlActions)if(edge&action.pad){
+        controllerChords={};
+        if(bindController&&bindingRow>=gameplayControlCount) {
+            if(waitForPadRelease)waitForPadRelease=buttons!=0;
+            else if(buttons){
+                const unsigned held=buttons&supportedPadButtons;
+                if(!twoPadButtons(capturedChord)||!onePadButton(held))capturedChord=held;
+            }
+            else if(capturedChord){
+                if(controls.bind(bindingRow,capturedChord,true)){capturingBinding=false;saveControls();}
+                else frontNotice="Hold exactly two supported buttons together.";
+                capturedChord=0;
+            }
+        }else if(bindController)for(const auto& action:controlActions)if(edge&action.pad){
             if(controls.bind(bindingRow,action.pad,true)){capturingBinding=false;saveControls();}
             else frontNotice="That button conflicts with a field control.";
             break;
@@ -1334,10 +1361,15 @@ void handleController(HWND window,unsigned buttons) {
         padKeys.fill(false);return;
     }
     const bool game=front.playing()&&!audioOptionsOpen;
+    const auto sampled=controllerChords.sample(buttons,controls);
     padKeys.fill(false);
-    if(game)for(int i=0;i<controlCount;++i)
-        padKeys[controlActions[i].key]=bool(buttons&controls.pad[i]);
-    for(int i=0;i<dashControl;++i)if(edge&controls.pad[i]) {
+    if(game)for(int i=0;i<gameplayControlCount;++i)
+        padKeys[controlActions[i].key]=bool(sampled.held&controls.pad[i]);
+    for(int i=gameplayControlCount;i<controlCount;++i)if(sampled.shortcuts[i]){
+        SendMessageW(window,WM_KEYDOWN,controlActions[i].key,logicalControllerInput);
+        return;
+    }
+    for(int i=0;i<dashControl;++i)if(sampled.pressed&controls.pad[i]) {
         const auto key=controlActions[i].key;
         // Continuous gameplay held directions and context actions use the
         // next simulation tick. Modal navigation and host actions need edges.
@@ -1347,7 +1379,7 @@ void handleController(HWND window,unsigned buttons) {
     }
 }
 void pollController(HWND window) {
-    if(!controls.controller||GetForegroundWindow()!=window){padKeys.fill(false);priorPad=0;return;}
+    if(!controls.controller||GetForegroundWindow()!=window){padKeys.fill(false);priorPad=0;controllerChords={};return;}
     handleController(window,controllerButtons());
 }
 // ---- Presentation (docs/PRESENTATION.md) ----------------------------------
@@ -2255,18 +2287,27 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 }
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
-            if(display.key(window,wp)){heldKeys.fill(false);return 0;}
-            if(presentationKey(window,wp)){if(!display.fullscreen)display.applyWindowSize(window);heldKeys.fill(false);return 0;}
-            if(!fromController&&wp==VK_F4&&front.page!=FrontPage::loading){
-                if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
-                else openDebugTools();
-                InvalidateRect(window,nullptr,FALSE);return 0;
-            }
             const auto physical=wp;
             if(!fromController&&front.page==FrontPage::debugScenario&&debugNumber&&(physical==VK_RETURN||physical==VK_ESCAPE)){
                 menuKey(window,physical);InvalidateRect(window,nullptr,FALSE);return 0;
             }
             if(!fromController)wp=controls.logicalKey(unsigned(wp));
+            if(display.key(window,wp)){heldKeys.fill(false);return 0;}
+            if(presentationKey(window,wp)){if(!display.fullscreen&&wp!=VK_F1)display.applyWindowSize(window);if(wp!=VK_F1)heldKeys.fill(false);return 0;}
+            if(wp==VK_F12){
+                RECT client{};GetClientRect(window,&client);
+                if(client.right<=0||client.bottom<=0)return 0;
+                const auto directory=audioSettingsFile.parent_path()/"screenshots";
+                std::filesystem::create_directories(directory);
+                const auto stamp=std::chrono::steady_clock::now().time_since_epoch().count();
+                snapshot(directory/("ffseraph-"+std::to_string(stamp)+".png"),client.right,client.bottom);
+                return 0;
+            }
+            if(wp==VK_F4&&front.page!=FrontPage::loading){
+                if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
+                else openDebugTools();
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(!wp&&!(physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000)))return 0;
             if(!front.playing()){if(wp)menuKey(window,wp);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(((physical==VK_RETURN&&(GetKeyState(VK_CONTROL)&0x8000))||(fromController&&wp==VK_F2))&&story->fieldMenu.active()&&
@@ -2398,6 +2439,11 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     check(!capturingBinding&&persisted.load()&&persisted.keys[dashControl]=='D'&&
         persisted.pad[dashControl]==XINPUT_GAMEPAD_RIGHT_SHOULDER&&persisted.pad[8]==XINPUT_GAMEPAD_RIGHT_SHOULDER,
         "Dash controller preference did not persist independently of the menu action");
+    key(VK_LEFT);bindingRow=controlCount-2;key(VK_RETURN);key('H');
+    const bool previousFullscreen=display.fullscreen;
+    key(VK_F11);check(display.fullscreen==previousFullscreen,"Old fullscreen key still dispatched after remap");
+    key('H');check(display.fullscreen!=previousFullscreen,"Remapped fullscreen shortcut did not dispatch");
+    key('H');check(display.fullscreen==previousFullscreen,"Remapped fullscreen shortcut could not restore the window");
     snapshot(directory/"controls.png",960,736);
     bindingRow=controlCount+1;key(VK_RETURN);check(controls.logicalKey(VK_DOWN)==VK_DOWN,"Controls restored defaults");
     key(VK_ESCAPE);check(front.page==FrontPage::title,"Controls returned to its caller");

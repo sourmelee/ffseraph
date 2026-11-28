@@ -2,8 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.262**. Previous functional commit:
-  `61fcef193c9280b0f06749d3ec899c60bb7df826` (0.1.261).
+- FFSeraph main: **0.1.263**. Previous functional commit:
+  `1cd55994607a1b92305e8830725eafba01783057` (0.1.262).
   This mission started at `304b0754ec673e11681230e9f75af8d485671bd7`,
   then matching live GitHub. Use `git rev-parse HEAD` for the current commit.
 - FFOracle checkout is **0.41.0** (`00e5599`), read-only for this change.
@@ -39,6 +39,9 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- 0.1.263 adds configurable function-key actions and two-button controller
+  shortcuts. See [desktop controls](reports/desktop-shortcuts-263.md).
 
 - 0.1.262 separates artwork from the game-data directory. The copied
   portable saves identify the established Android and Mobile asset set.

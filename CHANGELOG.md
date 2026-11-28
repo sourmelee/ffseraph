@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.1.263 - 2026-11-28
+
+- Remap desktop function-key actions in Controls and assign two-button
+  controller shortcuts. Migrate both earlier version 2 Controls layouts
+  to named bindings while retaining Dash.
+
 ## 0.1.262 - 2026-11-28
 
 - Switch artwork with F1 during play. Presentation uses a validated PNG

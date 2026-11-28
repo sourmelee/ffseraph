@@ -28,6 +28,11 @@ If an import uses different game data from the original save, use
 **Choose folder** to select the original extracted Android directory.
 `FFSeraphLauncher.exe --use-game-data imported` returns to the imported data.
 
+Open **Config → Controls** in the game to remap F1–F12. On the Controller
+page, select a desktop shortcut and hold both buttons together, then release
+them. Delete clears a shortcut's chord. Gameplay retains single-button
+bindings, including the contextual field Dash button.
+
 ## Build locally
 
 Build the Release game and use a build environment with Python 3.11 or

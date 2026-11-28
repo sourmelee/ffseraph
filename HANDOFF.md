@@ -2,6 +2,7 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.263 adds [remappable desktop shortcuts and controller chords](reports/desktop-shortcuts-263.md).
 Version 0.1.262 adds [live artwork switching and game-data selection](reports/live-artwork-262.md).
 Version 0.1.261 packages the launcher and pinned converter as separate
 Windows executables. See [the current launcher workflow](launcher/README.md).

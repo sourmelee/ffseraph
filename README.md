@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.262**.
+Started 2026-09-19. Current version **0.1.263**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -23,6 +23,8 @@ open the party menu on the field. F10 opens the desktop pause menu. Config
 exposes keyboard and XInput bindings. Hold **Shift** or the controller's
 **left bumper** while moving to dash. Release it to walk from the next tile.
 The **Field dash (hold)** action has its own keyboard and controller bindings.
+Config → Controls also remaps **F1–F12 actions** and assigns two-button
+controller shortcuts to desktop actions.
 
 **Save Game and Load Game** offer 30 numbered native game files (`.ffsave`)
 with map names, party sprites, and play time. The post-Asmodai chapter-ending
