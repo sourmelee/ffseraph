@@ -1,0 +1,47 @@
+"""Shared layout for the portable launcher and the import worker."""
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+
+REPO = Path(__file__).resolve().parents[1]
+REQUIRED = ("boot_data.dat", "field_constant.dat", "layout.dat", "system_message.msd")
+
+
+def installation():
+    return Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else REPO
+
+
+def sha256(path):
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def ready(root):
+    return all((root / name).is_file() for name in REQUIRED)
+
+
+def read_profile(workspace):
+    path = workspace / "active.json"
+    if not path.is_file():
+        return None
+    profile = json.loads(path.read_text(encoding="utf-8"))
+    if profile.get("format") != 1:
+        raise ValueError("Unrecognized launcher profile format")
+    return profile
+
+
+def profile_path(workspace, value):
+    path = (workspace / value).resolve()
+    if not path.is_relative_to(workspace.resolve()):
+        raise ValueError("Imported profile is outside the launcher workspace")
+    return path
+
+
+def changed_artwork(root, entries):
+    for asset in entries:
+        path = profile_path(root, asset["file"])
+        if not path.is_file() or sha256(path) != asset["sha256"]:
+            return asset["file"]
+    return None

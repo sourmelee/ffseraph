@@ -1,0 +1,101 @@
+"""Discover original files and run FFOracle's approved imports."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+from asset_import import catalog_choices, import_profile
+from profile_store import REPO, installation, read_profile, sha256
+
+
+ORACLE_COMMIT = "00e5599a3ff7c848d612da490dcda090ee80f514"
+
+
+def normalized(name):
+    return re.sub(r"[^a-z0-9]", "", name.casefold())
+
+
+def discover(sources, slots, previous=None):
+    """Search one folder at a time so a new source overrides a remembered one."""
+    names = {normalized(slot): slot for slot in slots if slot != "Android leftovers"}
+    found = {}
+    ignored = set()
+    for root in dict.fromkeys(folder.resolve() for folder in sources):
+        if not root.is_dir():
+            continue
+        candidates = {}
+        for path in sorted(root.iterdir()):
+            if not path.is_file():
+                continue
+            if path.suffix.casefold() == ".obb":
+                key = "obb"
+            elif path.suffix.casefold() == ".sp":
+                stem = re.sub(r"-[0-9a-f]{12}$", "", path.stem, flags=re.I)
+                key = names.get(normalized(stem))
+                if not key:
+                    ignored.add(path.name)
+                    continue
+            else:
+                continue
+            if key not in found:
+                candidates.setdefault(key, []).append(path)
+        for key, choices in candidates.items():
+            if len(choices) > 1 and len({sha256(path) for path in choices}) != 1:
+                files = ", ".join(path.name for path in choices)
+                raise ValueError(f"Found different files for {key} in {root}: {files}. "
+                                 "Choose a folder containing the intended version.")
+            found[key] = choices[0]
+    if previous:
+        inputs = previous["inputs"]
+        for key, source in {"obb": inputs["obb"], **inputs["chapters"]}.items():
+            path = Path(source["path"])
+            if key not in found and (key == "obb" or key in slots) and path.is_file():
+                found[key] = path
+    obb = found.pop("obb", None)
+    return {"obb": str(obb) if obb else None,
+            "chapters": {key: str(path) for key, path in sorted(found.items())},
+            "ignored_scratchpads": sorted(ignored)}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    internal = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else (
+        Path(os.environ.get("FFSERAPH_ORACLE_DIR", REPO.parent / "Python")))
+    parser.add_argument("--oracle", type=Path, default=internal)
+    parser.add_argument("--install", type=Path, default=installation())
+    parser.add_argument("--workspace", type=Path)
+    parser.add_argument("--folder", type=Path)
+    parser.add_argument("--recipe", action="append", default=None)
+    parser.add_argument("--version", action="version", version=f"FFOracleConverter 0.41.0 ({ORACLE_COMMIT})")
+    parser.add_argument("action", choices=("scan", "import"))
+    args = parser.parse_args(argv)
+    try:
+        install = args.install.resolve()
+        workspace = (args.workspace or install / "launcher-data").resolve()
+        previous = read_profile(workspace)
+        slots, optional = catalog_choices(args.oracle)
+        folders = [args.folder] if args.folder else []
+        selection = discover([*folders, install, install / "raw_data"], slots, previous)
+        if args.action == "scan":
+            print(json.dumps({**selection, "optional": optional,
+                              "enabled": previous["inputs"]["optional"] if previous else []}))
+            return 0
+        if not selection["obb"]:
+            raise ValueError("No Android OBB found. Place it beside the launcher or choose its folder.")
+        recipes = args.recipe if args.recipe is not None else previous["inputs"]["optional"] if previous else []
+        profile = import_profile(workspace, args.oracle, selection["obb"], selection["chapters"], None,
+                                 [recipe for recipe in recipes if recipe], log=lambda _: None)
+        print(json.dumps({"png_count": len(profile["assets"]), "skipped": len(profile["skipped"]),
+                          "excluded": len(profile["excluded"])}))
+    except (ValueError, OSError) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

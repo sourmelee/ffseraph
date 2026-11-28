@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.1.261 - 2026-11-28
+
+### Changed
+
+- Package the Windows launcher and the pinned FFOracle converter as
+  separate executables. Discover OBB and Mobile scratchpad files beside
+  the launcher or in a chosen folder. Select artwork before starting the game.
+
 ## 0.1.260 - 2026-11-28
 
 ### Added

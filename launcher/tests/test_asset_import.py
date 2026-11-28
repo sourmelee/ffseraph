@@ -1,5 +1,4 @@
-from contextlib import redirect_stdout
-from io import BytesIO, StringIO
+from io import BytesIO
 import json
 from pathlib import Path
 import sys
@@ -12,7 +11,8 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import asset_import as assets
-from ffseraph_launcher import chapter_args, game_root, main
+from asset_converter import discover
+from ffseraph_launcher import game_root
 
 
 def png(color, size=(3, 3)):
@@ -71,9 +71,7 @@ class ImportTests(unittest.TestCase):
         self.assertEqual((hybrid / "mon1_0.png").read_bytes(), png("blue"))
         self.assertEqual((hybrid / "boot_data.dat").read_bytes(), b"game data")
         self.assertIn("boot_data.dat", initial["excluded"])
-        with redirect_stdout(StringIO()):
-            self.assertEqual(main(["--workspace", str(self.store), "--oracle", str(self.oracle), "import", "--repeat"]), 0)
-        self.assertEqual(initial, assets.read_profile(self.store))
+        self.assertEqual(initial, run())
         self.chapter.write_bytes(b"revised")
         revised = run()
         self.assertEqual(initial["android"], revised["android"])
@@ -117,10 +115,25 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(excluded, {})
         self.assertEqual(len(errors), 1)
 
-    def test_explicit_selection_and_workspace_boundary(self):
-        self.assertEqual(chapter_args(["Chapter3=a=b.sp"]), {"Chapter3": "a=b.sp"})
-        with self.assertRaises(ValueError):
-            chapter_args(["Chapter3=a.sp", "Chapter3=b.sp"])
+    def test_discover_normalized_sources_and_ignored_files(self):
+        (self.root / "Chapter 3.SP").write_bytes(b"three")
+        (self.root / "Final_Fantasy_Legends.jar").write_bytes(b"irrelevant")
+        result = discover([self.root], ["Chapter3"])
+        self.assertEqual(Path(result["obb"]), self.obb)
+        self.assertEqual(list(result["chapters"]), ["Chapter3"])
+        self.assertEqual(result["ignored_scratchpads"], [self.chapter.name])
+
+    def test_discovery_prefers_chosen_folder_and_reports_distinct_duplicates(self):
+        secondary = self.root / "chosen"
+        secondary.mkdir()
+        target = secondary / "Chapter_3.sp"
+        target.write_bytes(b"selected")
+        (self.root / "Chapter 3.sp").write_bytes(b"one")
+        (self.root / "Chapter3.sp").write_bytes(b"two")
+        with self.assertRaisesRegex(ValueError, "different files for Chapter3"):
+            discover([self.root], ["Chapter3"])
+        result = discover([secondary, self.root], ["Chapter3"])
+        self.assertEqual(Path(result["chapters"]["Chapter3"]), target)
         with self.assertRaises(ValueError):
             assets.profile_path(self.store, "../other")
 

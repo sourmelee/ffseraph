@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.261 packages the launcher and pinned converter as separate
+Windows executables. See [the current launcher workflow](launcher/README.md).
 Version 0.1.260 adds the [asset importer and startup profiles](reports/launcher-profiles-260.md).
 The next launcher milestone is live artwork switching.
 Version 0.1.259 fixes the title-screen Options panel. The

@@ -1,52 +1,42 @@
-# FFSeraph desktop launcher
+# FFSeraph Windows launcher
 
-Build FFSeraph and run `FFSeraph Launcher.cmd`. The source launcher uses
-Python 3.11 or later with Tk. Install Pillow and NumPy into the same Python
-environment for conversions. The script uses the Python configured by CMake
-when available. Set `FFSERAPH_LAUNCHER_PYTHON` to point it to a specific
-Python executable.
+1. Keep `FFSeraphLauncher.exe`, `FFOracleConverter.exe` and
+   `FFSeraphGame.exe` in the same folder.
+2. Put your Android OBB and any original Mobile `.sp` files beside the
+   launcher, in its `raw_data` folder, or use **Choose folder** once to
+   select their location. Chapter names such as `Chapter 3.sp` and
+   `Chapter3.sp` map to the same FFOracle catalog slot.
+3. Select **Import found files**. Add future chapters the same way. The
+   converter also uses remembered sources that are still available.
+4. Select **Play**. **Use Mobile artwork** chooses the validated Mobile
+   replacements at startup. An existing `obb_data` directory can be used
+   to start the Android game.
 
-The launcher finds FFOracle at `../Python` by default. Set
-`FFSERAPH_ORACLE_DIR` to use a different local checkout. The verified
-converter is FFOracle `00e5599a3ff7c848d612da490dcda090ee80f514`.
+The converter preserves source files in place. New imports keep an
+unchanged Android base and separate PNG replacements under
+`launcher-data/profiles`. The game reads a separate composed directory
+when Mobile artwork is selected. Unsupported artwork stays on Android.
+Import errors leave the previous profile available.
 
-## Choose a profile
+The Mobile JAR contains two bitmaps used by the optional Mobile HUD
+conversion. This startup profile uses the Android HUD layout, so the
+launcher imports the OBB and scratchpads alone.
 
-- **Android** uses the imported OBB or the existing `../Android/proper_obb`.
-- **Mobile** uses the existing `../Android/proper_obb_mobile`.
-- **Android with Mobile artwork** uses the imported Android game with
-  compatible artwork from your selected Mobile scratchpads.
+Game saves and preferences live beside `FFSeraphGame.exe`. Keep your
+existing saves when updating an existing installation. Compatible saves
+can be opened by either artwork choice for the same Android base.
 
-Choose an Android OBB, select a scratchpad for each chapter you have, and
-optionally select the Mobile JAR. The launcher remembers the paths of the
-active selection. Enabled approved recipes run automatically. The Optional
-Artwork tab offers additional recipes from that catalog.
+## Build locally
 
-The launcher activates a new profile after conversion and validation finish.
-It checks PNG decoding and requires the Android canvas dimensions. Assets that
-would need new game data or coupled layout changes are listed in
-`launcher-data/active.json`. Failed conversions leave the active profile
-available and record recipe errors in `launcher-data/last-import.json`.
-Recipes with missing donor chapters stay on Android artwork until those
-scratchpads are included. The launcher keeps source files in place and stores
-imported profiles under `launcher-data/profiles`.
-
-Choose the artwork when starting the game. The hybrid profile occupies a
-second copy of the game directory so the existing runtime can read it directly.
-Old profiles remain available on disk for game processes that started from them.
-The launcher starts the main executable from its usual location, so the
-existing save and preferences directory applies to every profile.
-Save compatibility still depends on the selected game data. For older
-checkpoints, use the asset directory that produced them.
-
-## Command line
+Build the Release game and use a build environment with Python 3.11 or
+later, Tk, Pillow, NumPy and PyInstaller 6.16.0. Run:
 
 ```powershell
-& '.\FFSeraph Launcher.cmd' import --obb 'D:\My Files\main.obb' --chapter 'Chapter3=D:\My Files\Chapter 3.sp'
-& '.\FFSeraph Launcher.cmd' import --repeat
-& '.\FFSeraph Launcher.cmd' import --repeat --rebuild
-& '.\FFSeraph Launcher.cmd' play hybrid
+./build-launcher.ps1 -Python 'C:\path\to\python.exe'
 ```
 
-Use `--workspace PATH` before a command to isolate test imports. The existing
-Opening Preview scripts remain usable.
+The build writes the three executables under `build/portable-launcher`.
+It packages FFOracle from commit
+`00e5599a3ff7c848d612da490dcda090ee80f514`. The resulting launcher and
+converter can run without an installed Python or FFOracle checkout.
+The package contains application binaries and converter recipe metadata.

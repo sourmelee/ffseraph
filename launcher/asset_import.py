@@ -11,21 +11,11 @@ import shutil
 import sys
 import tempfile
 import uuid
+from profile_store import REQUIRED, changed_artwork, profile_path, read_profile, ready, sha256
 
 
-REPO = Path(__file__).resolve().parents[1]
-REQUIRED = ("boot_data.dat", "field_constant.dat", "layout.dat", "system_message.msd")
 PNG = b"\x89PNG\r\n\x1a\n"
 IMAGE_NAME = re.compile(r"(?:fldchr|mc|feimg|mon|btlbg|sysimg|efcimg)[0-9]+(?:_[0-9]+)+\.png")
-
-
-def sha256(path):
-    with path.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest()
-
-
-def ready(root):
-    return all((root / name).is_file() for name in REQUIRED)
 
 
 def android_signature(root):
@@ -39,7 +29,7 @@ def android_signature(root):
 def catalog_at(oracle):
     oracle = oracle.resolve()
     catalog = oracle / "data" / "approved_ports.json"
-    if not catalog.is_file() or not (oracle / "ffd" / "__init__.py").is_file():
+    if not catalog.is_file() or (not getattr(sys, "frozen", False) and not (oracle / "ffd" / "__init__.py").is_file()):
         raise ValueError(f"FFOracle source and approved catalog are required at {oracle}")
     return catalog
 
@@ -222,31 +212,6 @@ def convert(oracle, inputs, base_root, destination, log):
             "errors": result.errors + errors, "warnings": result.warnings, "assets": assets}
 
 
-def read_profile(workspace):
-    path = workspace / "active.json"
-    if not path.is_file():
-        return None
-    profile = json.loads(path.read_text(encoding="utf-8"))
-    if profile.get("format") != 1:
-        raise ValueError("Unrecognized launcher profile format")
-    return profile
-
-
-def profile_path(workspace, value):
-    path = (workspace / value).resolve()
-    if not path.is_relative_to(workspace.resolve()):
-        raise ValueError("Imported profile is outside the launcher workspace")
-    return path
-
-
-def changed_artwork(root, entries):
-    for asset in entries:
-        path = profile_path(root, asset["file"])
-        if not path.is_file() or sha256(path) != asset["sha256"]:
-            return asset["file"]
-    return None
-
-
 def write_profile(path, profile):
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
                                      delete=False, prefix=".manifest-") as out:
@@ -296,14 +261,14 @@ def import_profile(workspace, oracle, obb, chapters, jar, optional=(), rebuild=F
         publication = Path(temp) / "profile"
         publication.mkdir()
         if base_root is None:
-            base_root = publication / "android"
+            base_root = publication / "obb_data"
             log(f"Extracted {extract_obb(inputs['obb']['path'], base_root)} Android files")
-            android = generation / "android"
+            android = generation / "obb_data"
         else:
             android = base_root
         base_hash = android_signature(base_root)
         report = {"assets": [], "selected": [], "errors": [], "skipped": {}, "excluded": {}, "warnings": []}
-        overlay = publication / "overlay"
+        overlay = publication / "sp_data"
         if chapters or jar:
             report = convert(oracle, inputs, base_root, overlay, log)
         if report["errors"]:

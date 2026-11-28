@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.260**.
+Started 2026-09-19. Current version **0.1.261**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -14,10 +14,9 @@ C++ tools and CMake installed. Launch [Opening Preview.cmd](Opening%20Preview.cm
 with Android assets in `../Android/proper_obb`, or
 [Opening Preview - Mobile.cmd](Opening%20Preview%20-%20Mobile.cmd) with Mobile
 assets in `../Android/proper_obb_mobile`. Choose **New Game** or **Load Game**.
-For OBB and Mobile scratchpad imports, open [FFSeraph Launcher.cmd](FFSeraph%20Launcher.cmd).
-It can start either profile or use Android game data with compatible Mobile
-artwork. The source launcher requires Python 3.11 or later, Tk, Pillow and NumPy
-for conversion. See [launcher setup](launcher/README.md).
+For OBB and Mobile scratchpad imports, open **FFSeraphLauncher.exe** from the
+Windows package. Place the files beside it or choose their folder. Select
+**Import found files**, then **Play**. See [launcher setup](launcher/README.md).
 Use arrows to move or select, Enter/Space to interact or confirm, and Esc to
 open the party menu on the field. F10 opens the desktop pause menu. Config
 exposes keyboard and XInput bindings. Hold **Shift** or the controller's
