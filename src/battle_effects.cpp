@@ -1,4 +1,5 @@
 #include "battle_effects.h"
+#include "artwork_overlay.h"
 #include "field_effect_player.h"
 #include <algorithm>
 #include <cmath>
@@ -379,7 +380,7 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
                 const int flip=int(a[3]);if(flip<0 || flip>3) throw Unsupported("Custom image animation flip");
                 auto nm=product(m,{flip&1?-1.:1.,0,0,flip&2?-1.:1.,r.offset,0});
                 nm=product(nm,{1,0,0,1,-r.width*.5,-r.height*.5});
-                sprite(out,img->pixels,nm,r.x,r.y,r.width,r.height,0,std::uint32_t(a[4]),resources.palette.controllers.texture(2).color,environment,blend);continue;
+                sprite(out,artworkPixels(*img),nm,r.x,r.y,r.width,r.height,0,std::uint32_t(a[4]),resources.palette.controllers.texture(2).color,environment,blend);continue;
             }
             const auto& animation=binding.animations.at(li);if(!animation) continue;
             const int seq=int(a[1]);if(seq<0 || std::size_t(seq)>=animation->sequences.size()) continue;
@@ -394,7 +395,7 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
                 const auto& frame=animation->frames[part.sprite];const int t=binding.textures.at(li).at(frame.texture);const auto* image=texture(resources,t);if(!image) continue;
                 auto pm=product(am,{1,0,0,1,double(part.x),double(part.y)});const double angle=double(part.rotation)*0.017453292;
                 pm=product(pm,{std::cos(angle),std::sin(angle),-std::sin(angle),std::cos(angle),0,0});
-                sprite(out,image->pixels,pm,int(frame.x),int(frame.y),int(frame.width),int(frame.height),part.flip,multiplyColor(part.color,std::uint32_t(a[4])),resources.palette.controllers.texture(t).color,environment,blend);
+                sprite(out,artworkPixels(*image),pm,int(frame.x),int(frame.y),int(frame.width),int(frame.height),part.flip,multiplyColor(part.color,std::uint32_t(a[4])),resources.palette.controllers.texture(t).color,environment,blend);
             }
         } else if(op.name=="nested") {
             const int child=c.nested.at(std::size_t(a[0]));if(child<0)continue;

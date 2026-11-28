@@ -12,7 +12,8 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import asset_import as assets
 from asset_converter import discover
-from ffseraph_launcher import game_root
+from ffseraph_launcher import game_root, select_game_data
+from profile_store import artwork_path, changed_artwork
 
 
 def png(color, size=(3, 3)):
@@ -64,26 +65,34 @@ class ImportTests(unittest.TestCase):
 
         initial = run()
         android = game_root(self.store, "android")
-        hybrid = game_root(self.store, "hybrid")
+        hybrid = artwork_path(self.store, initial)
+        self.assertEqual(game_root(self.store, "hybrid"), android)
         self.assertEqual(assets.sha256(self.obb), initial["inputs"]["obb"]["sha256"])
         self.assertEqual(assets.android_signature(android), initial["android_sha256"])
         self.assertEqual((android / "mon1_0.png").read_bytes(), png("red"))
         self.assertEqual((hybrid / "mon1_0.png").read_bytes(), png("blue"))
-        self.assertEqual((hybrid / "boot_data.dat").read_bytes(), b"game data")
+        self.assertFalse((hybrid / "boot_data.dat").exists())
         self.assertIn("boot_data.dat", initial["excluded"])
         self.assertEqual(initial, run())
         self.chapter.write_bytes(b"revised")
         revised = run()
         self.assertEqual(initial["android"], revised["android"])
-        self.assertNotEqual(initial["hybrid"], revised["hybrid"])
-        self.assertEqual((game_root(self.store, "hybrid") / "mon1_0.png").read_bytes(), png("green"))
+        self.assertNotEqual(initial["overlay"], revised["overlay"])
+        revised_art = artwork_path(self.store, revised)
+        self.assertEqual((revised_art / "mon1_0.png").read_bytes(), png("green"))
         self.assertEqual((hybrid / "mon1_0.png").read_bytes(), png("blue"))
-        (game_root(self.store, "hybrid") / "mon1_0.png").write_bytes(b"broken")
-        with self.assertRaisesRegex(ValueError, "Artwork changed"):
-            game_root(self.store, "hybrid")
+        (revised_art / "mon1_0.png").write_bytes(b"broken")
+        self.assertEqual(changed_artwork(revised_art, revised["assets"]), "mon1_0.png")
         repaired = run()
-        self.assertNotEqual(repaired["hybrid"], revised["hybrid"])
-        self.assertEqual((game_root(self.store, "hybrid") / "mon1_0.png").read_bytes(), png("green"))
+        self.assertNotEqual(repaired["overlay"], revised["overlay"])
+        self.assertEqual((artwork_path(self.store, repaired) / "mon1_0.png").read_bytes(), png("green"))
+        existing = self.root / "existing"
+        self.extract(self.obb,existing)
+        select_game_data(self.store,str(existing))
+        self.assertEqual(game_root(self.store,"android"),existing)
+        self.assertEqual(game_root(self.store,"hybrid"),existing)
+        select_game_data(self.store,"imported")
+        self.assertEqual(game_root(self.store,"android"),android)
 
     @patch.object(assets, "extract_obb", extract)
     def test_failed_reimport_leaves_current_profile(self):

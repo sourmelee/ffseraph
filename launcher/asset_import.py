@@ -7,11 +7,10 @@ import io
 import json
 from pathlib import Path, PureWindowsPath
 import re
-import shutil
 import sys
 import tempfile
 import uuid
-from profile_store import REQUIRED, changed_artwork, profile_path, read_profile, ready, sha256
+from profile_store import REQUIRED, artwork_path, changed_artwork, profile_path, read_profile, ready, sha256
 
 
 PNG = b"\x89PNG\r\n\x1a\n"
@@ -252,8 +251,8 @@ def import_profile(workspace, oracle, obb, chapters, jar, optional=(), rebuild=F
         base_root = None
     if (not rebuild and base_root and previous["inputs"] == inputs
             and previous["catalog_sha256"] == catalog_hash):
-        hybrid = profile_path(workspace, previous["hybrid"]) if previous["hybrid"] else None
-        if hybrid is None or (ready(hybrid) and changed_artwork(hybrid, previous["assets"]) is None):
+        artwork = artwork_path(workspace, previous)
+        if artwork is None or changed_artwork(artwork, previous["assets"]) is None:
             log("The selected sources already match the active profile")
             return previous
     generation = store / uuid.uuid4().hex
@@ -274,15 +273,7 @@ def import_profile(workspace, oracle, obb, chapters, jar, optional=(), rebuild=F
         if report["errors"]:
             write_profile(workspace / "last-import.json", {"inputs": inputs, **report})
             raise ValueError(f"{len(report['errors'])} conversion errors. See last-import.json for details.")
-        hybrid = None
-        if report["assets"]:
-            # Keep both the proven Android base and an independent game-readable
-            # hybrid directory. Copies avoid modifying the base through a hard link.
-            shutil.copytree(base_root, publication / "hybrid")
-            for asset in report["assets"]:
-                name = asset["file"]
-                shutil.copyfile(overlay / name, publication / "hybrid" / name)
-            hybrid = str((generation / "hybrid").relative_to(workspace))
+        artwork = str((generation / "sp_data").relative_to(workspace)) if report["assets"] else None
         sources = [inputs["obb"], *inputs["chapters"].values()]
         if inputs["jar"]:
             sources.append(inputs["jar"])
@@ -290,7 +281,7 @@ def import_profile(workspace, oracle, obb, chapters, jar, optional=(), rebuild=F
             if sha256(Path(source["path"])) != source["sha256"]:
                 raise ValueError(f"Source changed during import: {source['path']}. Retry with the intended file.")
         profile = {"format": 1, "catalog_sha256": catalog_hash, "inputs": inputs, "android_sha256": base_hash,
-                   "android": str(android.relative_to(workspace)), "hybrid": hybrid, **report}
+                   "android": str(android.relative_to(workspace)), "overlay": artwork, **report}
         publication.rename(generation)
         write_profile(workspace / "active.json", profile)
     log(f"Activated profile with {len(report['assets'])} Mobile PNGs")

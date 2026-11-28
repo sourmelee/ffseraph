@@ -1,5 +1,6 @@
 #include "text_utf8.h"
 #include "battle_spells.h"
+#include "artwork_overlay.h"
 #define NOMINMAX
 #include <windows.h>
 #include <gdiplus.h>
@@ -72,6 +73,11 @@ unsigned frame=0;
 bool paused=false;
 bool startBattleArt=true,battleArt=true;
 std::optional<BattleRenderAssets> battleArtAssets;
+std::optional<ArtworkOverlay> mobileArtwork;
+bool useMobileArtwork=false;
+std::string artworkError;
+std::wstring artworkNotice;
+std::chrono::steady_clock::time_point artworkNoticeUntil;
 std::string battleArtError;
 std::array<bool,256> heldKeys{};
 std::array<bool,256> padKeys{};
@@ -914,7 +920,7 @@ struct GameFileArt {
     std::vector<std::vector<std::string>> jobs;
     std::vector<std::string> messages;
     std::shared_ptr<const BattleAnimation> animation;
-    std::map<std::pair<int,int>,ImagePixels> portraits;
+    std::map<std::tuple<int,int,bool>,ImagePixels> portraits;
 
     std::filesystem::path root;
     explicit GameFileArt(const std::filesystem::path& assets):layout(Bytes::load(assets/"layout.dat")),
@@ -925,21 +931,21 @@ struct GameFileArt {
     }
     ImagePixels& portrait(const MemberStatusImage& member) {
         const auto appearance=battlePlayerAppearance(member,tables,member.view().u32(0x120)&0x80,true,true);
-        const auto key=std::make_pair(appearance.image,appearance.palette);
+        const auto key=std::make_tuple(appearance.image,appearance.palette,artworkActive());
         if(const auto it=portraits.find(key);it!=portraits.end())return it->second;
-        const auto stem="fldchr"+std::to_string(key.first)+"_"+std::to_string(key.second)+"_1";
+        const auto stem="fldchr"+std::to_string(appearance.image)+"_"+std::to_string(appearance.palette)+"_1";
         ImagePixels pixels;
         for(const char* extension:{".png",".dat"}){
             const auto path=root/(stem+extension);
             if(!std::filesystem::is_regular_file(path))continue;
-            const auto sheet=decodeFieldImage(Bytes::load(path));
+            auto sheet=decodeFieldImage(Bytes::load(path));sheet.source=path;
             BattlePlayerModel model;
             model.data=animation;model.singleImage=false;model.textures={0};model.clock.sequence=0;
             // Battle stand pose spans origin -24..+23 rows, -16..+16 columns (all party sheets);
             // the old 48x56 raster with its origin at row 42 cut the feet off.
             pixels={56,48,std::vector<std::uint8_t>(56*48*4)};
             for(const auto& command:battleModelDraw(model,{28.f,24.f}))
-                drawBattleRectangle(pixels,sheet.pixels,command);
+                drawBattleRectangle(pixels,artworkPixels(sheet),command);
             for(std::size_t i=0;i<pixels.rgba.size();i+=4)std::swap(pixels.rgba[i],pixels.rgba[i+2]);
             break;
         }
@@ -1572,7 +1578,7 @@ ImagePixels renderGameScene(bool showingBattleArt,FieldRenderArea area) {
             if(const auto d=battleBasicAilmentDraw(story->battle,slot,model.visible,position,{0,model.statusOffsetY},flip))
                 for(const auto& cmd:battleBasicAilmentSprites(*d,battleHudAssets->statusAnimation)){
                     if(cmd.texture<1||cmd.texture>4)throw Unsupported("Basic ailment icon requires its original borrowed system image");
-                    drawBattleBasicAilmentSprite(image,battleHudAssets->images.at(unsigned(cmd.texture-1)).pixels,cmd);
+                    drawBattleBasicAilmentSprite(image,artworkPixels(battleHudAssets->images.at(unsigned(cmd.texture-1))),cmd);
                 }
         }
     }
@@ -1588,7 +1594,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         if(!battleHudAssets)battleHudAssets=prepareBattleHudAssets(root);
         BattleHudDraw d;d.kind=BattleHudKind::icon;d.value=icon;d.rect={x,y,0,0};auto cmd=battleHudIcon(*battleHudAssets,d);const auto position=cmd.destination;cmd.destination[0]=cmd.destination[1]=0;
         ImagePixels pixels{cmd.source[2],cmd.source[3],std::vector<std::uint8_t>(std::size_t(cmd.source[2])*cmd.source[3]*4)};
-        drawBattleRectangle(pixels,battleHudAssets->images.at(cmd.texture).pixels,cmd);for(std::size_t i=0;i<pixels.rgba.size();i+=4)std::swap(pixels.rgba[i],pixels.rgba[i+2]);
+        drawBattleRectangle(pixels,artworkPixels(battleHudAssets->images.at(cmd.texture)),cmd);for(std::size_t i=0;i<pixels.rgba.size();i+=4)std::swap(pixels.rgba[i],pixels.rgba[i+2]);
         Gdiplus::Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());g.DrawImage(&bitmap,int(position[0]),int(position[1]),pixels.width,pixels.height);
     };
     const auto hud=[&](Gdiplus::Graphics& g,const std::vector<BattleHudDraw>& commands){
@@ -1598,7 +1604,7 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             if(d.kind==BattleHudKind::border){if(d.value==2)previewSelection(g,r[0],r[1],r[2],r[3]);continue;}
             if(d.kind==BattleHudKind::icon){auto cmd=battleHudIcon(*battleHudAssets,d);const auto position=cmd.destination;cmd.destination[0]=cmd.destination[1]=0;
                 ImagePixels pixels{cmd.source[2],cmd.source[3],std::vector<std::uint8_t>(std::size_t(cmd.source[2])*cmd.source[3]*4)};
-                drawBattleRectangle(pixels,battleHudAssets->images.at(cmd.texture).pixels,cmd);for(std::size_t i=0;i<pixels.rgba.size();i+=4)std::swap(pixels.rgba[i],pixels.rgba[i+2]);
+                drawBattleRectangle(pixels,artworkPixels(battleHudAssets->images.at(cmd.texture)),cmd);for(std::size_t i=0;i<pixels.rgba.size();i+=4)std::swap(pixels.rgba[i],pixels.rgba[i+2]);
                 Gdiplus::Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());g.DrawImage(&bitmap,int(position[0]),int(position[1]),pixels.width,pixels.height);continue;}
             Gdiplus::SolidBrush ink(Gdiplus::Color(d.color&255U,d.color>>24,(d.color>>16)&255U,(d.color>>8)&255U));
             if(d.kind==BattleHudKind::fill){g.FillRectangle(&ink,r[0],r[1],r[2],r[3]);continue;}
@@ -2001,8 +2007,16 @@ std::wstring presentationStatus() {
     if(!display.saveError.empty())text+="   (preferences not saved)";
     return wide(text);
 }
-// Presentation hotkeys. They never reach gameplay input or the journal.
+void toggleArtwork() {
+    if(mobileArtwork) {
+        useMobileArtwork=!useMobileArtwork;
+        artworkNotice=useMobileArtwork?L"Mobile artwork":L"Android artwork";
+    }else artworkNotice=artworkError.empty()?L"Import Mobile artwork in the launcher first.":wide(artworkError);
+    artworkNoticeUntil=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+}
+// Presentation hotkeys stay outside gameplay input and the journal.
 bool presentationKey(HWND window,WPARAM key) {
+    if(key==VK_F1){toggleArtwork();InvalidateRect(window,nullptr,FALSE);return true;}
     auto& p=display.presentation;const bool shift=GetKeyState(VK_SHIFT)<0;
     if(key==VK_F7){
         if(shift)p.mode=p.mode==PresentationMode::adaptive?PresentationMode::original:PresentationMode::adaptive;
@@ -2021,6 +2035,7 @@ bool presentationKey(HWND window,WPARAM key) {
     display.changed(window);return true;
 }
 void draw(HDC dc,int w,int h) {
+    const ArtworkFrame artwork(useMobileArtwork&&mobileArtwork?&*mobileArtwork:nullptr);
     Gdiplus::Graphics g(dc);g.Clear(Gdiplus::Color(255,0,0,0));if(w<=0 || h<=0) return;
     const float scale=std::min(float(w)/canvasWidth,float(h)/canvasHeight);
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
@@ -2033,6 +2048,8 @@ void draw(HDC dc,int w,int h) {
     const std::wstring style=(effectiveSoundtrack()==Soundtrack::chiptune?L"Chiptune":L"Original")+std::wstring(audio && audio->loading()?L" / loading":L" / F3");
     g.DrawString(style.c_str(),-1,&body,Gdiplus::PointF(760,28),&muted);
     }
+    if(std::chrono::steady_clock::now()<artworkNoticeUntil)
+        g.DrawString(artworkNotice.c_str(),-1,&body,Gdiplus::RectF(20,39,910,23),nullptr,&white);
     if(!front.playing()&&!inGameFiles()){drawFront(g);return;}
     const bool showingBattleArt=story->battleGame.current==4 && battleArt && battleArtAssets.has_value();
     if(display.presentation.mode==PresentationMode::original) {
@@ -2661,7 +2678,7 @@ int wmain(int argc,wchar_t** argv) {
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) return 1;
     int result=0;
     try {
-        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory,stateReport,debugSource,debugOutput;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false;std::string frontSnapshot;
+        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory,stateReport,debugSource,debugOutput,artworkDirectory;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false,artworkCycle=false;std::string frontSnapshot;
         bool systemMenuSmoke=false,rowMenuSmoke=false,abilityMenuSmoke=false,jobMenuSmoke=false;std::filesystem::path menuTownSource,menuWorldSource,alternateTestAssets;int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;unsigned benchmarkFrames=0;std::optional<std::filesystem::path> presentationMatrixDirectory;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
@@ -2689,6 +2706,7 @@ int wmain(int argc,wchar_t** argv) {
             if(option==L"--debug-source"){debugSource=argv[i+1];continue;}
             if(option==L"--create-debug-save"){debugOutput=argv[i+1];continue;}
             if(option==L"--snapshot") {output=argv[i+1];continue;}
+            if(option==L"--artwork-overlay"){artworkDirectory=argv[i+1];continue;}
             if(option==L"--state-report") {stateReport=argv[i+1];continue;}
             if(option==L"--frontend-test") {frontendDirectory=argv[i+1];continue;}
             if(option==L"--alternate-test-assets") {alternateTestAssets=argv[i+1];continue;}
@@ -2706,6 +2724,8 @@ int wmain(int argc,wchar_t** argv) {
             std::size_t used=0;const std::wstring number=argv[i+1];const auto n=std::stoll(number,&used);
             if(used!=number.size() || n<0 || n>100000) throw std::runtime_error("Invalid preview tick");
             if(option==L"--benchmark-frames"){if(n<1 || n>1000)throw std::runtime_error("Benchmark frames must be 1..1000");benchmarkFrames=unsigned(n);}
+            else if(option==L"--mobile-art"){if(n>1)throw std::runtime_error("Invalid artwork selection");useMobileArtwork=n!=0;}
+            else if(option==L"--artwork-cycle"){if(n>1)throw std::runtime_error("Invalid artwork test option");artworkCycle=n!=0;}
             else if(option==L"--capture-interval"){if(n<1)throw std::runtime_error("Capture interval must be positive");captureInterval=unsigned(n);}
             else if(option==L"--tick") ticks=unsigned(n);else if(option==L"--confirm-tick") confirmTick=unsigned(n);else if(option==L"--key-tick") keyTicks.push_back(unsigned(n));
             else if(option==L"--right-tick") rightTicks.push_back(unsigned(n));
@@ -2723,6 +2743,11 @@ int wmain(int argc,wchar_t** argv) {
             else if(option==L"--show-audio-options") {if(n>1)throw std::runtime_error("Audio options must be 0 or 1");showAudioOptions=n!=0;}
             else throw std::runtime_error("Unknown preview option");
         }
+        if(artworkDirectory)try {
+            mobileArtwork.emplace(*artworkDirectory);
+            if(mobileArtwork->empty())mobileArtwork.reset();
+        }catch(const std::exception& e){artworkError=std::string("Mobile artwork rejected: ")+e.what();std::cerr<<artworkError<<'\n';}
+        if(artworkCycle&&(!output||!mobileArtwork))throw std::runtime_error("Artwork cycle test requires a snapshot and validated overlay");
         layoutFont=std::make_unique<Gdiplus::Font>(L"Segoe UI",16.0f,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         if(layoutFont->GetLastStatus()!=Gdiplus::Ok) throw std::runtime_error("Windows replay font unavailable");
         const auto module=GetModuleHandleW(nullptr);const auto resource=FindResourceW(module,MAKEINTRESOURCEW(101),MAKEINTRESOURCEW(10));
@@ -2811,6 +2836,17 @@ int wmain(int argc,wchar_t** argv) {
                     <<" presentation="<<presentationModeName(display.presentation.mode)<<" battle="<<battleZoomName(display.presentation.battleZoom)<<" field="<<fieldZoomName(display.presentation.fieldZoom)<<" ui_allocations="<<presentationCache.allocations<<'\n';
             }
             snapshot(*output,outputWidth,outputHeight);
+            if(artworkCycle){
+                if(!story)throw std::runtime_error("Artwork cycle test requires a game scene");
+                const auto before=storyStateFingerprint(*story);const auto inputs=journal.ticks;
+                auto alternate=*output;alternate.replace_extension(".alternate.png");
+                auto restored=*output;restored.replace_extension(".restored.png");
+                toggleArtwork();artworkNoticeUntil={};snapshot(alternate,outputWidth,outputHeight);
+                toggleArtwork();artworkNoticeUntil={};snapshot(restored,outputWidth,outputHeight);
+                if(before!=storyStateFingerprint(*story)||inputs!=journal.ticks||!stopped.empty())
+                    throw std::runtime_error("Live artwork changed story state or introduced a stop");
+                std::cout<<"ARTWORK_CYCLE state="<<before<<" inputs="<<inputs<<'\n';
+            }
             if(presentationMatrixDirectory)presentationMatrix(*presentationMatrixDirectory);
             if(stateReport){std::ofstream out(*stateReport);if(!out)throw std::runtime_error("Cannot write snapshot state report");writeStopReport(out);}
             if(story){

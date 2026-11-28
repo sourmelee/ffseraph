@@ -8,14 +8,13 @@
    `Chapter3.sp` map to the same FFOracle catalog slot.
 3. Select **Import found files**. Add future chapters the same way. The
    converter also uses remembered sources that are still available.
-4. Select **Play**. **Use Mobile artwork** chooses the validated Mobile
-   replacements at startup. An existing `obb_data` directory can be used
-   to start the Android game.
+4. Select **Play**. **Use Mobile artwork** sets the initial artwork.
+   Press **F1** in the game to switch artwork at any time.
 
-The converter preserves source files in place. New imports keep an
-unchanged Android base and separate PNG replacements under
-`launcher-data/profiles`. The game reads a separate composed directory
-when Mobile artwork is selected. Unsupported artwork stays on Android.
+The converter preserves source files in place. New imports keep the
+Android base and separate PNG replacements under `launcher-data/profiles`.
+The renderer draws eligible replacement PNGs using the Android texture
+geometry. Missing or mismatched replacements fall back to Android.
 Import errors leave the previous profile available.
 
 The Mobile JAR contains two bitmaps used by the optional Mobile HUD
@@ -25,6 +24,9 @@ launcher imports the OBB and scratchpads alone.
 Game saves and preferences live beside `FFSeraphGame.exe`. Keep your
 existing saves when updating an existing installation. Compatible saves
 can be opened by either artwork choice for the same Android base.
+If an import uses different game data from the original save, use
+**Choose folder** to select the original extracted Android directory.
+`FFSeraphLauncher.exe --use-game-data imported` returns to the imported data.
 
 ## Build locally
 

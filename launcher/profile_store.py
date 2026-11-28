@@ -45,3 +45,13 @@ def changed_artwork(root, entries):
         if not path.is_file() or sha256(path) != asset["sha256"]:
             return asset["file"]
     return None
+
+
+def artwork_path(workspace, profile):
+    if not profile or not profile["assets"]:
+        return None
+    if profile.get("overlay"):
+        return profile_path(workspace, profile["overlay"])
+    old = profile_path(workspace, profile["hybrid"]).parent
+    path = old / "sp_data"
+    return path if path.is_dir() else old / "overlay"

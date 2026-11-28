@@ -1,4 +1,5 @@
 #include "battle_render.h"
+#include "artwork_overlay.h"
 #include "battle_disappearance.h"
 #include "battle_control_draw.h"
 #include "effect_sine_table.h"
@@ -204,7 +205,7 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
     // Converted PNGs supply desktop presentation extents, not recovered ICP metadata.
     auto bg=battleBackgroundDraw(size[0],size[1],s.battle.view().i32(0x6de8),s.battle.view().i32(0x6df0),
         s.battle.view().u32(0xe4)&1?std::array<int,2>{s.battle.view().i32(0xe8),s.battle.view().i32(0xec)}:std::array<int,2>{});
-    drawBattleRectangle(out.pixels,background->pixels,bg,s.resources.palette.controllers.texture(12).color);out.commands.push_back(bg);
+    drawBattleRectangle(out.pixels,artworkPixels(*background),bg,s.resources.palette.controllers.texture(12).color);out.commands.push_back(bg);
     // DrawBtlBg owns the magic screen layer at+50 before any actors/effects.
     // It must not tint the later party UI or be applied a second time there.
     if(const auto rgba=battleScreenColor(s.battle,0x50)){
@@ -223,7 +224,7 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         const auto& image=s.resources.battleEnemies().at(std::size_t(command->texture-19));
         if(!image||!s.resources.palette.controllers.texture(command->texture).valid)throw Unsupported("Disappearance particle lost its borrowed image owner");
         if(s.battle.view().u32(0x7de8)&4U){command->destination[0]=490-command->destination[0]-command->destination[2];command->flip^=1;}
-        drawBattleRectangle(out.pixels,image->pixels,*command,s.resources.palette.controllers.texture(command->texture).color);out.commands.push_back(*command);
+        drawBattleRectangle(out.pixels,artworkPixels(*image),*command,s.resources.palette.controllers.texture(command->texture).color);out.commands.push_back(*command);
     }
     struct Actor {unsigned slot;int object,priority,effect=-1;};std::vector<Actor> order;
     for(int object:s.scene.effects->objectPool.used) for(unsigned slot=0;slot<13;++slot) {
@@ -276,7 +277,7 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
             else if(cmd.texture>=19 && cmd.texture<35) {const auto& p=s.resources.battleEnemies()[std::size_t(cmd.texture-19)];if(p) image=&*p;}
             else throw Unsupported("Battle drawing has an unsupported texture owner");
             if(image && s.resources.palette.controllers.texture(cmd.texture).valid) {
-                drawBattleRectangle(out.pixels,image->pixels,cmd,s.resources.palette.controllers.texture(cmd.texture).color);drawn=true;
+                drawBattleRectangle(out.pixels,artworkPixels(*image),cmd,s.resources.palette.controllers.texture(cmd.texture).color);drawn=true;
             }
             out.commands.push_back(cmd);
         }
@@ -286,7 +287,7 @@ BattleRenderImage renderBattleStory(const FieldStoryRuntime& s,const BattleRende
         const auto a=s.battle.actor(slot);const auto handle=a.u64(0x648);if(!a.u8(0)||!handle||handle>s.scene.effects->objects.size())continue;
         const auto& object=s.scene.effects->objects[std::size_t(handle-1)];const auto position=model.presentation.valid?std::array<float,2>{model.presentation.position[0],model.presentation.position[1]}:std::array<float,2>{object.x,object.y};
         for(auto cmd:battleDoomNumberDraw(a,s.battle.view().u32(0x7de8),model.visible,position,model.box,model.statusOffsetY)){
-            drawBattleRectangle(out.pixels,s.resources.systemNumberImage()->pixels,cmd,s.resources.palette.controllers.texture(2).color);out.commands.push_back(cmd);}
+            drawBattleRectangle(out.pixels,artworkPixels(*s.resources.systemNumberImage()),cmd,s.resources.palette.controllers.texture(2).color);out.commands.push_back(cmd);}
     }
     if(mode==BattleRenderMode::startupInspection) {
         const unsigned alpha=battleFadeWhiteAlpha(s.battle);

@@ -8,10 +8,29 @@ import os
 import subprocess
 import sys
 
-from profile_store import REPO, changed_artwork, installation, profile_path, read_profile, ready
+from profile_store import REPO, artwork_path, changed_artwork, installation, profile_path, read_profile, ready
 
 
 PROFILES = {"android": "Android", "mobile": "Mobile", "hybrid": "Android with Mobile artwork"}
+
+
+def existing_game_data(workspace):
+    setting = workspace / "game-data.json"
+    return Path(json.loads(setting.read_text(encoding="utf-8"))["folder"]) if setting.is_file() else None
+
+
+def select_game_data(workspace, folder):
+    path = Path(folder).resolve()
+    if folder != "imported" and not ready(path):
+        raise ValueError("Choose an extracted Android game-data directory.")
+    workspace.mkdir(parents=True, exist_ok=True)
+    setting = workspace / "game-data.json"
+    if folder == "imported":
+        setting.unlink(missing_ok=True)
+    else:
+        temp = setting.with_suffix(".tmp")
+        temp.write_text(json.dumps({"folder": str(path)}), encoding="utf-8")
+        temp.replace(setting)
 
 
 def game_root(workspace, mode, install=REPO):
@@ -19,20 +38,14 @@ def game_root(workspace, mode, install=REPO):
     packaged_base = install / "obb_data"
     if mode == "mobile":
         root = install.parent / "Android" / "proper_obb_mobile"
-    elif mode == "android":
-        if profile:
+    else:
+        root = existing_game_data(workspace)
+        if root is None and profile:
             root = profile_path(workspace, profile["android"])
-        else:
+        elif root is None:
             root = packaged_base
             if not ready(root) and not getattr(sys, "frozen", False):
                 root = REPO.parent / "Android" / "proper_obb"
-    else:
-        if not profile or not profile["hybrid"]:
-            raise ValueError("Import Mobile scratchpads to create the Mobile artwork profile")
-        root = profile_path(workspace, profile["hybrid"])
-        changed = changed_artwork(root, profile["assets"])
-        if changed is not None:
-            raise ValueError(f"Artwork changed since import: {changed}. Import the original files again to repair it.")
     if not ready(root):
         raise ValueError("Import your Android OBB before playing." if mode == "android" else
                          f"{PROFILES[mode]} game files are missing at {root}")
@@ -42,7 +55,14 @@ def game_root(workspace, mode, install=REPO):
 def start_game(workspace, mode, executable, install, args=()):
     if not executable.is_file():
         raise ValueError(f"Game executable is missing at {executable}")
-    return subprocess.Popen([str(executable), str(game_root(workspace, mode, install)), *args], cwd=install,
+    profile = read_profile(workspace)
+    overlay = artwork_path(workspace, profile) if mode != "mobile" else None
+    corrupt = changed_artwork(overlay, profile["assets"]) if overlay else None
+    if mode == "hybrid" and (overlay is None or corrupt):
+        raise ValueError(f"Artwork changed since import: {corrupt}. Import the original files again."
+                         if corrupt else "Import Mobile scratchpads first.")
+    art_args = ["--artwork-overlay", str(overlay), "--mobile-art", str(int(mode == "hybrid"))] if overlay and not corrupt else []
+    return subprocess.Popen([str(executable), str(game_root(workspace, mode, install)), *art_args, *args], cwd=install,
                             creationflags=0 if args else getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
@@ -103,7 +123,7 @@ def gui(install, workspace, executable, smoke=None):
     status = tk.StringVar(value="Looking for game files…")
     details = tk.StringVar()
     profile = read_profile(workspace)
-    use_mobile = tk.BooleanVar(value=bool(profile and profile.get("hybrid")))
+    use_mobile = tk.BooleanVar(value=bool(artwork_path(workspace, profile)))
     folder = None
     selection = {}
     recipes = None
@@ -127,11 +147,15 @@ def gui(install, workspace, executable, smoke=None):
 
         def update():
             profile = read_profile(workspace)
-            mobile.state(["!disabled" if profile and profile["hybrid"] else "disabled"])
-            if not profile or not profile["hybrid"]:
+            has_artwork = bool(artwork_path(workspace, profile))
+            mobile.state(["!disabled" if has_artwork else "disabled"])
+            if not has_artwork:
                 use_mobile.set(False)
-            preset_root = profile_path(workspace, profile["android"]) if profile else install / "obb_data"
-            available = ready(preset_root) or (install == REPO and ready(REPO.parent / "Android" / "proper_obb"))
+            try:
+                game_root(workspace, "android", install)
+                available = True
+            except ValueError:
+                available = False
             play_button.state(["!disabled" if available else "disabled"])
             import_button.state(["!disabled" if selection.get("obb") else "disabled"])
             folder_button.state(["!disabled"])
@@ -192,6 +216,11 @@ def gui(install, workspace, executable, smoke=None):
             nonlocal folder
             chosen = filedialog.askdirectory(initialdir=folder or install)
             if chosen:
+                if ready(Path(chosen)):
+                    select_game_data(workspace, chosen)
+                    details.set(f"Play uses existing game data in {chosen}")
+                    update()
+                    return
                 folder = Path(chosen)
             work("scan")
 
@@ -278,6 +307,7 @@ def main(argv=None):
                     REPO / "build" / "Release" / "ffseraph_narration.exe")
     parser.add_argument("--workspace", type=Path, default=install / "launcher-data")
     parser.add_argument("--game", type=Path, default=default_game)
+    parser.add_argument("--use-game-data", metavar="FOLDER", help="Remember an extracted game-data folder, or use 'imported'")
     parser.add_argument("--smoke-report", type=Path, help=argparse.SUPPRESS)
     actions = parser.add_subparsers(dest="action")
     launch = actions.add_parser("play")
@@ -285,6 +315,8 @@ def main(argv=None):
     launch.add_argument("game_args", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     try:
+        if args.use_game_data:
+            select_game_data(args.workspace, args.use_game_data)
         if args.action == "play":
             game_args = args.game_args[1:] if args.game_args[:1] == ["--"] else args.game_args
             return start_game(args.workspace, args.profile, args.game.resolve(), install, game_args).wait()

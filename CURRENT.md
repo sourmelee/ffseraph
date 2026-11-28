@@ -2,8 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.261**. Previous functional commit:
-  `2f959948c15bab37a2e3c1a11bc21fc97aa6bd65` (0.1.260).
+- FFSeraph main: **0.1.262**. Previous functional commit:
+  `61fcef193c9280b0f06749d3ec899c60bb7df826` (0.1.261).
   This mission started at `304b0754ec673e11681230e9f75af8d485671bd7`,
   then matching live GitHub. Use `git rev-parse HEAD` for the current commit.
 - FFOracle checkout is **0.41.0** (`00e5599`), read-only for this change.
@@ -39,6 +39,10 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- 0.1.262 separates artwork from the game-data directory. The copied
+  portable saves identify the established Android and Mobile asset set.
+  See [live artwork and save recovery](reports/live-artwork-262.md).
 
 - 0.1.261 restores automatic asset discovery and a standalone Windows
   launcher. The converter runs as a separate executable and no JAR is

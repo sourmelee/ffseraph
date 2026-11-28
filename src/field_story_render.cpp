@@ -1,4 +1,5 @@
 #include "field_story_render.h"
+#include "artwork_overlay.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -91,9 +92,9 @@ void blit(ImagePixels& dst,const ImagePixels& src,int sx,int sy,int w,int h,int 
         }
 }
 const ImagePixels* texture(const FieldStoryRuntime& s,int slot) {
-    if(slot>=44 && slot<108) {const auto& v=s.resources.characters().at(std::size_t(slot-44));return v.asset?&v.asset->pixels:nullptr;}
-    if(slot>=108 && slot<110) {const auto& v=s.resources.chips().at(std::size_t(slot-108));return v?&v->pixels:nullptr;}
-    if(slot>=111 && slot<127) {const auto& v=s.resources.resourceImages().at(std::size_t(slot-111));return v.asset?&v.asset->pixels:nullptr;}
+    if(slot>=44 && slot<108) {const auto& v=s.resources.characters().at(std::size_t(slot-44));return v.asset?&artworkPixels(*v.asset):nullptr;}
+    if(slot>=108 && slot<110) {const auto& v=s.resources.chips().at(std::size_t(slot-108));return v?&artworkPixels(*v):nullptr;}
+    if(slot>=111 && slot<127) {const auto& v=s.resources.resourceImages().at(std::size_t(slot-111));return v.asset?&artworkPixels(*v.asset):nullptr;}
     throw Unsupported("Live field animation has an unsupported texture owner");
 }
 struct FieldBillboard {double x=0,y=0,scaleX=1,scaleY=1;};

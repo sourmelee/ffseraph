@@ -1,4 +1,5 @@
 #include "field_effect_player.h"
+#include "artwork_overlay.h"
 #include "effect_sine_table.h"
 #include <algorithm>
 #include <cmath>
@@ -322,7 +323,7 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
             const auto& binding=prepared.bindings.at(std::size_t(op.layer));
             if(!binding.image) throw Unsupported("Effect image layer lacks texture");
             if(texturePalette(prepared.images.at(*binding.image).key))throw Unsupported("Field effect image with a changed texture palette");
-            const auto& image=prepared.images.at(*binding.image).asset.pixels;
+            const auto& image=artworkPixels(prepared.images.at(*binding.image).asset);
             const int left=integral(a.at(0)),top=integral(a.at(1)),w=integral(a.at(2)),h=integral(a.at(3)),u=integral(a.at(4)),v=integral(a.at(5)),flip=integral(a.at(6));
             const auto color=std::uint32_t(a.at(7));
             if((color>>8)!=0xffffffU || flip<0 || flip>3) throw Unsupported("Effect image tint/orientation");
@@ -356,7 +357,7 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
                     const double cosine=std::cos(angle),sine=std::sin(angle);
                     const Point origin{m.origin.x+x.x*part.x+y.x*part.y,m.origin.y+x.y*part.x+y.y*part.y};
                     const auto& frame=asset.data.frames[part.sprite];
-                    const auto& texture=prepared.images.at(asset.images.at(frame.texture));const auto& image=texture.asset.pixels;
+                    const auto& texture=prepared.images.at(asset.images.at(frame.texture));const auto& image=artworkPixels(texture.asset);
                     drawAffineEffectSprite(out,image,{x.x*cosine+y.x*sine,x.y*cosine+y.y*sine,
                         -x.x*sine+y.x*cosine,-x.y*sine+y.y*cosine,origin.x,origin.y},
                         {int(frame.x),int(frame.y),int(frame.width),int(frame.height)},part.flip,std::uint32_t(a.at(4)),part.color,blend,
@@ -373,7 +374,7 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
                 if(part.rotation!=0 || part.color!=0xffffffffU || part.flip<0 || part.flip>3) throw Unsupported("Opening sprite rotation/color/orientation");
                 const auto& f=asset.data.frames[part.sprite];
                 if(texturePalette(prepared.images.at(asset.images.at(f.texture)).key))throw Unsupported("Field effect animation with a changed texture palette");
-                const auto& image=prepared.images.at(asset.images.at(f.texture)).asset.pixels;
+                const auto& image=artworkPixels(prepared.images.at(asset.images.at(f.texture)).asset);
                 if(f.x>unsigned(image.width) || f.width>unsigned(image.width)-f.x || f.y>unsigned(image.height) || f.height>unsigned(image.height)-f.y) throw Unsupported("Opening sprite exceeds texture");
                 for(unsigned y=0;y<f.height;++y) for(unsigned x=0;x<f.width;++x) {
                     const int px=ox+sx*(part.x+int(x))+(sx<0 ? -1 : 0),py=oy+sy*(part.y+int(y))+(sy<0 ? -1 : 0);

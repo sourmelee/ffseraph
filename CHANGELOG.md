@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.262 - 2026-11-28
+
+- Switch artwork with F1 during play. Presentation uses a validated PNG
+  overlay while the game retains its original data and texture owners.
+- Allow Play to use an existing extracted game-data directory so saves
+  can load with their original data fingerprints.
+
 ## 0.1.261 - 2026-11-28
 
 ### Changed
