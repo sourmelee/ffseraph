@@ -820,6 +820,7 @@ void pumpLoad() {
 // The title can show both recovery and Quick Save alongside the current game.
 int frontRowStep(){return front.page==FrontPage::debug?48:front.page==FrontPage::debugScenario?27:front.page==FrontPage::display?29:front.rows()>7?49:front.page==FrontPage::options||front.rows()>6?56:66;}
 int frontRowTop(){return front.page==FrontPage::debugScenario?106:front.page==FrontPage::display?92:180;}
+int frontRowsBottom(){return frontRowTop()+front.rows()*frontRowStep();}
 // Display options (also F7, F8, F11 and the [ ] \\ hotkeys during play). Every
 // change applies immediately and is saved to preview-display.cfg.
 void displayAdjust(HWND window,int row,int d) {
@@ -1237,11 +1238,13 @@ void drawFront(Gdiplus::Graphics& g) {
         const float width=titleLogo->GetWidth()*scale,height=titleLogo->GetHeight()*scale;
         g.DrawImage(titleLogo.get(),RectF(237-width/2,293-height/2,width,height));
     }else g.DrawString(L"FFSeraph",-1,&logo,PointF(160,280),&ink);
-    const bool displayPage=front.page==FrontPage::display;
+    const bool displayPage=front.page==FrontPage::display,optionsPage=front.page==FrontPage::options;
     const wchar_t* title=front.page==FrontPage::title?L"Welcome":front.page==FrontPage::pause?L"Game paused":displayPage?L"Display":L"Options";
     g.DrawString(title,-1,&label,PointF(540,displayPage?48.0f:128.0f),&ink);
     const auto rows=menuLabels();Font compact(pixelFamily.get(),14,FontStyleRegular,UnitPixel);
-    previewWindow(g,510,frontRowTop()-10,390,int(rows.size())*frontRowStep()+20);
+    constexpr int footerStep=20,footerGap=6;
+    const int optionsFooter=optionsPage?footerGap+3*footerStep:0;
+    previewWindow(g,510,frontRowTop()-10,390,frontRowsBottom()-frontRowTop()+20+optionsFooter);
     for(int i=0;i<int(rows.size());++i){const int y=frontRowTop()+i*frontRowStep();if(i==front.row)previewSelection(g,520,y,370,frontRowStep()-(displayPage?3:6));
         g.DrawString(rows[i].c_str(),-1,displayPage?&compact:&label,PointF(544,float(y+(displayPage?3:6))),i==front.row?&accent:&ink);
     }
@@ -1249,10 +1252,11 @@ void drawFront(Gdiplus::Graphics& g) {
         g.DrawString(L"Left / Right change   Enter next   Esc back",-1,&captionFont,PointF(540,562),&muted);
         g.DrawString(display.saveError.empty()?L"Applies immediately; not part of saves or replays.":L"Display preferences could not be saved.",-1,&captionFont,PointF(540,582),&muted);
     }
-    if(front.page==FrontPage::options) {
-        g.DrawString(L"Left / Right to change the selected option",-1,&captionFont,PointF(540,465),&muted);
-        g.DrawString(L"Original music fills any missing Chiptune tracks.",-1,&captionFont,PointF(540,490),&muted);
-        g.DrawString(settingsError.empty()?L"Preferences save automatically.":L"Preferences could not be saved.",-1,&captionFont,PointF(540,515),&muted);
+    if(optionsPage) {
+        const float y=float(frontRowsBottom()+footerGap);
+        g.DrawString(L"Left / Right to change the selected option",-1,&captionFont,PointF(540,y),&muted);
+        g.DrawString(L"Original music fills any missing Chiptune tracks.",-1,&captionFont,PointF(540,y+footerStep),&muted);
+        g.DrawString(settingsError.empty()?L"Preferences save automatically.":L"Preferences could not be saved.",-1,&captionFont,PointF(540,y+2*footerStep),&muted);
     }
     if(!frontNotice.empty())g.DrawString(wide(frontNotice).c_str(),-1,&subtitle,RectF(84,579,800,70),nullptr,&accent);
     else if(story)g.DrawString((L"Current game: Map "+std::to_wstring(story->mapId)).c_str(),-1,&subtitle,PointF(84,579),&muted);
@@ -2342,7 +2346,13 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     key(VK_RIGHT);key(VK_DOWN);key(VK_LEFT);key(VK_DOWN);key(VK_RETURN);
     const auto preferences=loadAudioPreferences(audioSettingsFile);
     check(preferences.soundtrack==Soundtrack::chiptune && preferences.volume==40 && preferences.muted,"Title options did not persist");
-    snapshot(directory/"options.png",960,736);key(VK_ESCAPE);
+    snapshot(directory/"options.png",960,736);
+    const int optionsRow=front.row;
+    const auto footerPoint=MAKELPARAM(560,frontRowsBottom()+10);
+    SendMessageW(window,WM_MOUSEMOVE,0,footerPoint);SendMessageW(window,WM_LBUTTONUP,0,footerPoint);
+    check(front.page==FrontPage::options&&front.row==optionsRow,"Options footer selected or activated a row");
+    SendMessageW(window,WM_LBUTTONUP,0,MAKELPARAM(560,frontRowsBottom()-frontRowStep()/2));
+    check(front.page==FrontPage::title,"Clicking the Options Back row did not return to the title");
     openControls(FrontPage::title);key(VK_DOWN);key(VK_RETURN);key('K');
     check(controls.logicalKey('K')==VK_DOWN&&controls.logicalKey(VK_DOWN)==0,"Rebound keyboard action");
     DesktopControls persisted;persisted.file=controls.file;

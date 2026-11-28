@@ -2,8 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.258**. Previous functional commit:
-  `f637bebbc937416f764b82b7552fc1f7d0afe09c` (0.1.257).
+- FFSeraph main: **0.1.259**. Previous functional commit:
+  `6291ecf7b82c6bfa54d806fad2f59d919321d03f` (0.1.258).
   This mission started at `304b0754ec673e11681230e9f75af8d485671bd7`,
   then matching live GitHub. Use `git rev-parse HEAD` for the current commit.
 - FFOracle checkout is **0.41.0** (`00e5599`), read-only for this change.
@@ -39,6 +39,11 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- 0.1.259 separates Options help text from the menu rows. Android and Mobile
+  snapshots show the full panel. The Windows frontend and archived checkpoint
+  suites passed. The [launcher audit](reports/launcher-hotfix-audit-259.md)
+  records the proposed integration order.
 
 - 0.1.258 desktop frame probe measured **29.98 Hz**, up from **21.27 Hz**
   with the prior Windows timer. Android's original frame counts and

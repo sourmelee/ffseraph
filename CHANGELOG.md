@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.259 - 2026-11-28
+
+### Fixed
+
+- Give the title-screen Options help text its own space below Back and
+  keep the instructions inside the panel at desktop window sizes.
+
 ## 0.1.258 - 2026-11-28
 
 ### Fixed

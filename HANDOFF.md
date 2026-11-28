@@ -2,6 +2,9 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.259 fixes the title-screen Options panel. The
+[launcher audit](reports/launcher-hotfix-audit-259.md) recommends integrating
+the importer and launch profiles first.
 Version 0.1.258 corrects the [Windows frame clock and adds field dash](reports/desktop-frame-pacing-258.md).
 The desktop input is journaled and uses the existing collision,
 tile-completion and event paths.
