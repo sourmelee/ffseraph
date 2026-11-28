@@ -23,6 +23,27 @@ def png(color, size=(3, 3)):
 
 
 class ImportTests(unittest.TestCase):
+    def test_review_choices_are_optional_and_preserve_catalog_promotions(self):
+        def recipe(key, kind="picture", enabled=False):
+            return {"id": key, "kind": kind, "enabled": enabled, "source": {"slot": "Chapter3"},
+                    "target": {"stem": "efcimg2_0_1", "mode": "replace"}}
+
+        catalog = self.oracle / "data" / "approved_ports.json"
+        catalog.write_text(json.dumps({"items": [recipe("promoted", enabled=True)]}), encoding="utf-8")
+        drafts = [recipe("proposal"), recipe("promoted"), recipe("record", kind="effect"),
+                  recipe("accidentally-enabled", enabled=True)]
+        assets.review_catalog(catalog).write_text(json.dumps({"format": "fforacle-ports", "version": 1,
+                                                              "items": drafts}), encoding="utf-8")
+        self.assertEqual(assets.catalog_choices(self.oracle),
+                         (["Chapter3"], [("proposal", "review draft, picture")]))
+        from dataclasses import make_dataclass
+        item_type = make_dataclass("Item", ["id", "kind", "enabled", "source", "target", "options"])
+        promoted = item_type("promoted", "picture", True, {"slot": "Chapter3"}, {}, {})
+        selected, skipped = assets.select_recipes([promoted], ["promoted"], {"Chapter3": {}}, "leftovers",
+                                                  catalog.parent, {})
+        self.assertEqual(selected, [promoted])
+        self.assertEqual(skipped, {})
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory(prefix="launcher-contract-")
         self.addCleanup(temp.cleanup)

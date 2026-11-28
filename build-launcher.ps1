@@ -6,7 +6,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = $PSScriptRoot
-$pin = '00e5599a3ff7c848d612da490dcda090ee80f514'
+$recipeSource = Join-Path $repo 'launcher/recipe-source.json'
+$pin = (Get-Content -Raw -LiteralPath $recipeSource | ConvertFrom-Json).commit
 $game = Join-Path $repo 'build/Release/ffseraph_narration.exe'
 if (-not (Test-Path -LiteralPath $game -PathType Leaf)) {
     throw 'Build ffseraph_narration in Release before packaging.'
@@ -26,6 +27,7 @@ try {
     & $Python -m PyInstaller @shared --windowed --name FFSeraphLauncher 'launcher/ffseraph_launcher.py'
     if ($LASTEXITCODE -ne 0) { throw 'FFSeraphLauncher packaging failed.' }
     $converter = @('--console', '--name', 'FFOracleConverter', '--paths', $oracle, '--collect-all', 'PIL',
+                   '--add-data', "${recipeSource}:.",
                    '--add-data', "$(Join-Path $oracle 'data'):data",
                    '--add-data', "$(Join-Path $oracle 'ffd/sprites/mappings'):ffd/sprites/mappings",
                    'launcher/asset_converter.py')

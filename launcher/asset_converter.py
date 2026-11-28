@@ -12,9 +12,6 @@ from asset_import import catalog_choices, import_profile
 from profile_store import REPO, installation, read_profile, sha256
 
 
-ORACLE_COMMIT = "00e5599a3ff7c848d612da490dcda090ee80f514"
-
-
 def normalized(name):
     return re.sub(r"[^a-z0-9]", "", name.casefold())
 
@@ -70,7 +67,9 @@ def main(argv=None):
     parser.add_argument("--workspace", type=Path)
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--recipe", action="append", default=None)
-    parser.add_argument("--version", action="version", version=f"FFOracleConverter 0.41.0 ({ORACLE_COMMIT})")
+    pin = json.loads(Path(__file__).with_name("recipe-source.json").read_text(encoding="utf-8"))
+    parser.add_argument("--version", action="version",
+                        version=f"FFOracleConverter {pin['fforacle_version']} ({pin['commit']})")
     parser.add_argument("action", choices=("scan", "import"))
     args = parser.parse_args(argv)
     try:

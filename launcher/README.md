@@ -17,6 +17,13 @@ The renderer draws eligible replacement PNGs using the Android texture
 geometry. Missing or mismatched replacements fall back to Android.
 Import errors leave the previous profile available.
 
+The November 28 catalog adds 197 effect textures verified against two Android
+OBBs. The converter checks those pixels again for the files you supply.
+**Optional artwork** also offers 90 monster palettes and 24 effect textures
+labelled **review draft**. Select an individual draft and import again to try
+it. Use FFOracle's permanent Unified graphics review to compare the images,
+record a decision or export a proposed fix.
+
 The Mobile JAR contains two bitmaps used by the optional Mobile HUD
 conversion. This startup profile uses the Android HUD layout, so the
 launcher imports the OBB and scratchpads alone.
@@ -43,7 +50,9 @@ later, Tk, Pillow, NumPy and PyInstaller 6.16.0. Run:
 ```
 
 The build writes the three executables under `build/portable-launcher`.
-It packages FFOracle from commit
-`00e5599a3ff7c848d612da490dcda090ee80f514`. The resulting launcher and
+The recipe source manifest pins the FFOracle commit shared by the build and
+the converter's `--version` output. [Recipe source](recipe-source.json)
+
+The resulting launcher and
 converter can run without an installed Python or FFOracle checkout.
 The package contains application binaries and converter recipe metadata.

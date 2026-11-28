@@ -33,10 +33,30 @@ def catalog_at(oracle):
     return catalog
 
 
+def review_catalog(catalog):
+    return catalog.with_name("palette_shape_candidates.json")
+
+
+def review_items(catalog):
+    path = review_catalog(catalog)
+    if not path.is_file():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("format") != "fforacle-ports" or data.get("version") != 1:
+        raise ValueError("Unsupported palette and shape review catalog")
+    return [item for item in data["items"] if item.get("enabled") is False
+            and item["kind"] in {"picture", "monster"}
+            and item["target"].get("mode", "replace") == "replace"]
+
+
 def catalog_choices(oracle):
-    items = json.loads(catalog_at(oracle).read_text(encoding="utf-8"))["items"]
-    slots = sorted({item["source"]["slot"] for item in items if item["source"].get("slot")})
+    catalog = catalog_at(oracle)
+    items = json.loads(catalog.read_text(encoding="utf-8"))["items"]
+    known = {item["id"] for item in items}
+    drafts = [item for item in review_items(catalog) if item["id"] not in known]
+    slots = sorted({item["source"]["slot"] for item in [*items, *drafts] if item["source"].get("slot")})
     optional = [(item["id"], item["kind"]) for item in items if not item.get("enabled", True)]
+    optional.extend((item["id"], "review draft, " + item["kind"]) for item in drafts)
     return slots, optional
 
 
@@ -107,9 +127,10 @@ def tile_chapters(options, data_dir, recipes):
 
 
 def select_recipes(items, optional, available, leftover_slot, data_dir, recipes):
-    unknown = set(optional) - {item.id for item in items if not item.enabled}
+    # A remembered draft may have become an enabled recipe in a newer catalog.
+    unknown = set(optional) - {item.id for item in items}
     if unknown:
-        raise ValueError("Unknown optional approved recipes: " + ", ".join(sorted(unknown)))
+        raise ValueError("Unknown optional artwork recipes: " + ", ".join(sorted(unknown)))
     selected = []
     skipped = {}
     for item in items:
@@ -183,12 +204,14 @@ def convert(oracle, inputs, base_root, destination, log):
     from ffd.maps.mc_overrides import load_custom_palettes
     from ffd.ports.android import AndroidBase
     from ffd.ports.build import plan
-    from ffd.ports.model import LEFTOVER_SLOT, PortSet, load_portset
+    from ffd.ports.model import LEFTOVER_SLOT, PortItem, PortSet, load_portset
     from ffd.ports.sources import MobileSources, jar_files
     from ffd.tilesets.recipes import recipes
 
     catalog = catalog_at(oracle)
     items = load_portset(catalog).items
+    known = {item.id for item in items}
+    items.extend(PortItem.from_json(row) for row in review_items(catalog) if row["id"] not in known)
     slots = {slot: info["path"] for slot, info in inputs["chapters"].items()}
     valid_slots = {item.source.get("slot") for item in items} - {None, LEFTOVER_SLOT}
     if set(slots) - valid_slots:
@@ -204,7 +227,7 @@ def convert(oracle, inputs, base_root, destination, log):
         selected = [item for item in selected if item.kind != "battle_ui"]
     palettes = catalog.parent / "custom_palettes.json"
     context = {"tileset_builds": load_custom_palettes(palettes)} if palettes.is_file() else {}
-    log(f"Converting {len(selected)} approved recipes")
+    log(f"Converting {len(selected)} selected recipes")
     result = plan(PortSet(items=selected, sources=slots), source, base, context)
     assets, excluded, errors = stage_overlay(result, base_root, destination)
     return {"selected": [item.id for item in selected], "skipped": skipped, "excluded": excluded,
@@ -242,7 +265,9 @@ def import_profile(workspace, oracle, obb, chapters, jar, optional=(), rebuild=F
               "chapters": {slot: describe_source(path, ".sp") for slot, path in sorted(chapters.items())},
               "jar": describe_source(jar, ".jar") if jar else None, "optional": sorted(set(optional))}
     previous = read_profile(workspace)
-    catalog_hash = sha256(catalog)
+    review = review_catalog(catalog)
+    catalog_hash = (hashlib.sha256((sha256(catalog) + sha256(review)).encode("ascii")).hexdigest()
+                    if review.is_file() else sha256(catalog))
     store = workspace / "profiles"
     store.mkdir(parents=True, exist_ok=True)
     base_root = profile_path(workspace, previous["android"]) if previous else None
@@ -268,7 +293,7 @@ def import_profile(workspace, oracle, obb, chapters, jar, optional=(), rebuild=F
         base_hash = android_signature(base_root)
         report = {"assets": [], "selected": [], "errors": [], "skipped": {}, "excluded": {}, "warnings": []}
         overlay = publication / "sp_data"
-        if chapters or jar:
+        if chapters or jar or optional:
             report = convert(oracle, inputs, base_root, overlay, log)
         if report["errors"]:
             write_profile(workspace / "last-import.json", {"inputs": inputs, **report})
