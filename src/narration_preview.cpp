@@ -22,6 +22,7 @@
 #include "preview_scale.h"
 #include "preview_display.h"
 #include "preview_controls.h"
+#include "preview_clock.h"
 #include "presentation.h"
 #include "presentation_layers.h"
 #include "preview_ui.h"
@@ -433,6 +434,9 @@ void advance(bool confirm=false) {
             *scene->heldKeys|=(pressed('O')?0x400U:0U)|(pressed('R')?0x800U:0U);
         if(story->fieldShopOpen()&&pressed(VK_TAB))*scene->heldKeys|=fieldShopTabKey;
         StoryInput input;input.keys=*scene->heldKeys;input.confirm=confirm;
+        if(pressed(VK_SHIFT)&&(input.keys&0xf0000U)&&story->battleGame.current==3&&
+            scene->eventMode->current==0x20000&&scene->eventMode->next==0x20000)
+            input.keys|=fieldDashInput;
         if(story->fieldMenu.active()&&(input.keys&0xf0000U)){
             const auto menu=story->fieldMenu.state.view();
             if((menu.i32(0x10)==0&&menu.i32(0x40)==0)||(menu.i32(0x10)==1&&menu.i32(0x40)==1))
@@ -1135,11 +1139,11 @@ void drawControls(Gdiplus::Graphics& g) {
     using namespace Gdiplus;
     static constexpr std::array<const wchar_t*,controlCount> padNames{
         L"D-pad Up",L"D-pad Down",L"D-pad Left",L"D-pad Right",L"A",L"B",L"Start",L"LB",L"RB",
-        L"Y",L"X",L"L3",L"R3",L"Back"};
+        L"Y",L"X",L"L3",L"R3",L"Back",L"LB"};
     SolidBrush ink(Color(255,240,245,255)),accent(Color(255,255,232,169));
     Font heading(pixelFamily.get(),18,FontStyleRegular,UnitPixel);
     const auto draw=[&](const std::wstring& text,int x,int y,Font* face){g.DrawString(text.c_str(),-1,face,PointF(float(x),float(y)),&ink);};
-    previewWindow(g,170,86,620,573);
+    previewWindow(g,170,86,620,600);
     draw(L"Controls",194,101,&heading);
     draw(bindController?L"Controller":L"Keyboard",639,107,font.get());
     for(int row=0;row<controlCount+3;++row){
@@ -1155,8 +1159,8 @@ void drawControls(Gdiplus::Graphics& g) {
     }
     const auto hint=capturingBinding?(bindController?L"Press a controller button.":L"Press a keyboard key."):
         L"Left / Right: device    Confirm: select";
-    g.DrawString(hint,-1,font.get(),PointF(194,609),&accent);
-    if(!frontNotice.empty())draw(wide(frontNotice),194,632,font.get());
+    g.DrawString(hint,-1,font.get(),PointF(194,636),&accent);
+    if(!frontNotice.empty())draw(wide(frontNotice),194,659,font.get());
 }
 void drawFront(Gdiplus::Graphics& g) {
     using namespace Gdiplus;
@@ -1308,13 +1312,14 @@ void menuKey(HWND window,WPARAM key) {
         }
     }
 }
-void pollController(HWND window) {
-    if(!controls.controller||GetForegroundWindow()!=window){padKeys.fill(false);priorPad=0;return;}
-    const unsigned buttons=controllerButtons(),edge=buttons&~priorPad;
+void handleController(HWND window,unsigned buttons) {
+    const unsigned edge=buttons&~priorPad;
     priorPad=buttons;
     if(front.page==FrontPage::controls&&capturingBinding) {
         if(bindController)for(const auto& action:controlActions)if(edge&action.pad){
-            controls.bind(bindingRow,action.pad,true);capturingBinding=false;saveControls();break;
+            if(controls.bind(bindingRow,action.pad,true)){capturingBinding=false;saveControls();}
+            else frontNotice="That button conflicts with a field control.";
+            break;
         }
         padKeys.fill(false);return;
     }
@@ -1322,7 +1327,7 @@ void pollController(HWND window) {
     padKeys.fill(false);
     if(game)for(int i=0;i<controlCount;++i)
         padKeys[controlActions[i].key]=bool(buttons&controls.pad[i]);
-    for(int i=0;i<controlCount;++i)if(edge&controls.pad[i]) {
+    for(int i=0;i<dashControl;++i)if(edge&controls.pad[i]) {
         const auto key=controlActions[i].key;
         // Continuous gameplay held directions and context actions use the
         // next simulation tick. Modal navigation and host actions need edges.
@@ -1330,6 +1335,10 @@ void pollController(HWND window) {
             SendMessageW(window,WM_KEYDOWN,key,logicalControllerInput);
         if(!game||!front.playing())break;
     }
+}
+void pollController(HWND window) {
+    if(!controls.controller||GetForegroundWindow()!=window){padKeys.fill(false);priorPad=0;return;}
+    handleController(window,controllerButtons());
 }
 // ---- Presentation (docs/PRESENTATION.md) ----------------------------------
 // Rendering reads the live owners only. Presentation settings are never part
@@ -2338,6 +2347,30 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     check(controls.logicalKey('K')==VK_DOWN&&controls.logicalKey(VK_DOWN)==0,"Rebound keyboard action");
     DesktopControls persisted;persisted.file=controls.file;
     check(persisted.load()&&persisted.keys==controls.keys,"Controls persisted outside the save");
+    check(persisted.keys[dashControl]==VK_SHIFT&&persisted.pad[dashControl]==XINPUT_GAMEPAD_LEFT_SHOULDER,
+        "Dash defaults must be Shift and left bumper");
+    {
+        DesktopControls legacy;legacy.file=directory/"legacy-controls.cfg";
+        auto old=controls;
+        check(old.bind(4,XINPUT_GAMEPAD_LEFT_SHOULDER,true)==false,
+            "Live confirm cannot share the dash button");
+        std::swap(old.pad[4],old.pad[7]); // Legacy player had assigned LB to Confirm.
+        std::ofstream out(legacy.file);out<<"FFSERAPH_CONTROLS_1 1\n";
+        for(int i=0;i<dashControl;++i)out<<old.keys[i]<<' '<<old.pad[i]<<'\n';
+        out.close();
+        check(legacy.load()&&legacy.logicalKey('K')==VK_DOWN&&legacy.pad[4]==XINPUT_GAMEPAD_LEFT_SHOULDER&&
+            legacy.pad[dashControl]==old.pad[7],"Dash migration changed an existing custom gameplay binding");
+    }
+    bindingRow=dashControl;key(VK_RETURN);key('D');
+    check(controls.logicalKey('D')==VK_SHIFT&&controls.logicalKey(VK_SHIFT)==0,"Dash remaps separately on keyboard");
+    key(VK_RIGHT);key(VK_RETURN);
+    handleController(window,XINPUT_GAMEPAD_A);
+    check(capturingBinding&&!frontNotice.empty()&&controls.pad[dashControl]==XINPUT_GAMEPAD_LEFT_SHOULDER,
+        "Dash capture accepted a conflicting field button");
+    handleController(window,XINPUT_GAMEPAD_RIGHT_SHOULDER);handleController(window,0);
+    check(!capturingBinding&&persisted.load()&&persisted.keys[dashControl]=='D'&&
+        persisted.pad[dashControl]==XINPUT_GAMEPAD_RIGHT_SHOULDER&&persisted.pad[8]==XINPUT_GAMEPAD_RIGHT_SHOULDER,
+        "Dash controller preference did not persist independently of the menu action");
     snapshot(directory/"controls.png",960,736);
     bindingRow=controlCount+1;key(VK_RETURN);check(controls.logicalKey(VK_DOWN)==VK_DOWN,"Controls restored defaults");
     key(VK_ESCAPE);check(front.page==FrontPage::title,"Controls returned to its caller");
@@ -2345,6 +2378,14 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     key(VK_F3);key(VK_ESCAPE);check(front.page==FrontPage::load && front.back==FrontPage::title,"Nested Options lost Load Game's return page");
     key(VK_RETURN);check(!frontNotice.empty() && !story,"Empty slot started a game");snapshot(directory/"load-empty.png",960,736);key(VK_ESCAPE);
     key(VK_RETURN);check(story && front.playing() && story->frame==0,"New Game did not start the actual runtime");
+    SendMessageW(window,WM_KEYDOWN,VK_SHIFT,0);
+    check(heldKeys[VK_SHIFT]&&story->frame==0,"Holding Dash alone advanced gameplay");
+    SendMessageW(window,WM_KEYUP,VK_SHIFT,0);
+    handleController(window,XINPUT_GAMEPAD_LEFT_SHOULDER);
+    check(!heldKeys[VK_SHIFT]&&padKeys[VK_SHIFT]&&padKeys['Q']&&story->frame==0,
+        "Default left bumper should hold Dash and preserve the menu shortcut");
+    handleController(window,0);
+    check(!padKeys[VK_SHIFT]&&!padKeys['Q'],"Releasing left bumper left a stale held action");
     for(int i=0;i<533;++i)tick();const auto savedFrame=story->frame;const auto savedState=storyStateFingerprint(*story);
     key(VK_F5);check(front.page==FrontPage::save,"F5 did not open Save Game");tick();check(story->frame==savedFrame,"Save menu advanced gameplay");
     key(VK_RETURN);check(saveSlots[0].valid,"Save Game did not write slot one");const auto original=Bytes::load(slotPath(0)).data;
@@ -2776,11 +2817,10 @@ int wmain(int argc,wchar_t** argv) {
             RECT rect{0,0,canvasWidth,canvasHeight};AdjustWindowRect(&rect,WS_OVERLAPPEDWINDOW,FALSE);
             auto window=CreateWindowW(type.lpszClassName,previewWindowTitle.c_str(),WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,rect.right-rect.left,rect.bottom-rect.top,nullptr,nullptr,instance,nullptr);
             if(!window) throw std::runtime_error("Window creation failed");
-            if(!SetTimer(window,1,33,nullptr)) {DestroyWindow(window);throw std::runtime_error("Preview timer failed");}
             if(frontendDirectory){if(jobMenuSmoke)jobMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(abilityMenuSmoke)abilityMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(rowMenuSmoke)rowMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource);else if(systemMenuSmoke)systemMenuTest(window,*frontendDirectory,menuTownSource,menuWorldSource,alternateTestAssets);else frontendTest(window,*frontendDirectory,alternateTestAssets);DestroyWindow(window);}
-            else {display.applyWindowSize(window);ShowWindow(window,SW_SHOW);display.applyFullscreen(window);UpdateWindow(window);MSG msg;BOOL status;
-            while((status=GetMessageW(&msg,nullptr,0,0))>0) {TranslateMessage(&msg);DispatchMessageW(&msg);}
-            if(status<0) throw std::runtime_error("Window loop failed");
+            else {
+                display.applyWindowSize(window);ShowWindow(window,SW_SHOW);display.applyFullscreen(window);UpdateWindow(window);
+                runPreviewLoop([&]{SendMessageW(window,WM_TIMER,1,0);});
             }
         }
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';result=1;}

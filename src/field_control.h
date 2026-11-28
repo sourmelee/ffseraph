@@ -8,6 +8,8 @@ unsigned fieldControlPassFlags(unsigned mapFlags,unsigned eventDirections);
 using FieldControlRandom=std::function<int(unsigned)>;
 int fieldControlCommand(unsigned passFlags,unsigned facing,const FieldControlRandom& random);
 unsigned fieldKeyboardDirection(std::uint32_t originalKeys);
+// Desktop journal modifier. Keep it out of the original game's key state.
+inline constexpr std::uint32_t fieldDashInput=0x02000000U;
 
 struct FieldControlActor {
     int elapsed=0,duration=0,action=1,speed=3,normalSpeed=3;

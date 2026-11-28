@@ -2,6 +2,9 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.258 corrects the [Windows frame clock and adds field dash](reports/desktop-frame-pacing-258.md).
+The desktop input is journaled and uses the existing collision,
+tile-completion and event paths.
 The 0.1.257 field renderer fix for stop #748 is in
 [field effect depth](reports/field-effect-depth-257.md). Both asset sets
 reach controllable Map 900 from a copy of the user's nearby recovery save.

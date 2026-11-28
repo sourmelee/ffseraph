@@ -21,14 +21,16 @@ inline constexpr std::array controlActions{
     ControlAction{L"Sort",'S',0,XINPUT_GAMEPAD_Y},ControlAction{L"Buy / sell",VK_TAB,0,XINPUT_GAMEPAD_X},
     ControlAction{L"Optimize equipment",'O',0,XINPUT_GAMEPAD_LEFT_THUMB},
     ControlAction{L"Remove equipment",'R',0,XINPUT_GAMEPAD_RIGHT_THUMB},
-    ControlAction{L"Restore default name",VK_F2,0,XINPUT_GAMEPAD_BACK}
+    ControlAction{L"Restore default name",VK_F2,0,XINPUT_GAMEPAD_BACK},
+    ControlAction{L"Field dash (hold)",VK_SHIFT,0,XINPUT_GAMEPAD_LEFT_SHOULDER}
 };
 inline constexpr int controlCount=int(controlActions.size());
+inline constexpr int dashControl=controlCount-1;
 inline bool bindableControlKey(unsigned key) {
     // Gameplay owns these physical keys. Display, audio and debug shortcuts stay separate.
     return (key>='0'&&key<='9')||(key>='A'&&key<='Z'&&key!='B'&&key!='M'&&key!='N'&&key!='P')||
         (key>=VK_LEFT&&key<=VK_DOWN)||key==VK_ESCAPE||key==VK_RETURN||key==VK_SPACE||
-        key==VK_BACK||key==VK_TAB||key==VK_F2||key==VK_INSERT||key==VK_DELETE;
+        key==VK_BACK||key==VK_TAB||key==VK_F2||key==VK_INSERT||key==VK_DELETE||key==VK_SHIFT;
 }
 struct DesktopControls {
     std::array<unsigned,controlCount> keys{},pad{};
@@ -48,31 +50,58 @@ struct DesktopControls {
         for(const auto& action:controlActions)if(physical==action.key||physical==action.alternate)return 0;
         return physical;
     }
-    void bind(int action,unsigned code,bool gamepad) {
-        auto& bindings=gamepad?pad:keys;
-        const auto found=std::find(bindings.begin(),bindings.end(),code);
-        if(found!=bindings.end())std::swap(*found,bindings.at(action));
-        else bindings.at(action)=code;
+    static bool validDashPad(const std::array<unsigned,controlCount>& bindings) {
+        // Dash can share a menu-only button. Field controls retain exclusive
+        // ownership so that dashing cannot also interact, move or open a menu.
+        for(int i=0;i<dashControl;++i)if(bindings[i]==bindings[dashControl]) {
+            const auto key=controlActions[i].key;
+            return key=='Q'||key=='E'||key=='S'||key=='O'||key=='R';
+        }
+        return true;
+    }
+    bool bind(int action,unsigned code,bool gamepad) {
+        auto bindings=gamepad?pad:keys;
+        if(gamepad&&action==dashControl)bindings.at(action)=code;
+        else {
+            const auto end=bindings.begin()+(gamepad?dashControl:controlCount);
+            const auto found=std::find(bindings.begin(),end,code);
+            if(found!=end)std::swap(*found,bindings.at(action));
+            else bindings.at(action)=code;
+        }
+        if(gamepad&&!validDashPad(bindings))return false;
+        (gamepad?pad:keys)=bindings;return true;
     }
     bool load() {
         if(file.empty()||!std::filesystem::exists(file))return true;
         std::ifstream in(file);std::string tag;int enabled=0;
         std::array<unsigned,controlCount> nextKeys{},nextPad{};
-        if(!(in>>tag>>enabled)||tag!="FFSERAPH_CONTROLS_1"||(enabled!=0&&enabled!=1))return false;
-        for(int i=0;i<controlCount;++i) {
+        if(!(in>>tag>>enabled)||(enabled!=0&&enabled!=1))return false;
+        const bool legacy=tag=="FFSERAPH_CONTROLS_1";
+        if(!legacy&&tag!="FFSERAPH_CONTROLS_2")return false;
+        for(int i=0;i<(legacy?dashControl:controlCount);++i) {
             if(!(in>>nextKeys[i]>>nextPad[i])||!bindableControlKey(nextKeys[i]))return false;
             const auto supported=std::any_of(controlActions.begin(),controlActions.end(),
                 [&](const ControlAction& entry){return entry.pad==nextPad[i];});
             if(!supported||std::count(nextKeys.begin(),nextKeys.end(),nextKeys[i])!=1||
-                std::count(nextPad.begin(),nextPad.end(),nextPad[i])!=1)return false;
+                (i<dashControl&&std::count(nextPad.begin(),nextPad.begin()+dashControl,nextPad[i])!=1))return false;
         }
+        if(legacy) {
+            nextKeys[dashControl]=controlActions[dashControl].key;
+            nextPad[dashControl]=controlActions[dashControl].pad;
+            if(!validDashPad(nextPad)) {
+                const auto previous=std::find_if(controlActions.begin(),controlActions.end(),
+                    [](const ControlAction& action){return action.key=='Q';});
+                nextPad[dashControl]=nextPad[previous-controlActions.begin()];
+            }
+        }
+        if(!validDashPad(nextPad)||std::count(nextKeys.begin(),nextKeys.end(),nextKeys[dashControl])!=1)return false;
         if(in>>tag)return false;
         keys=nextKeys;pad=nextPad;controller=enabled!=0;return true;
     }
     bool save()const {
         if(file.empty())return true;
         auto temp=file;temp+=L".tmp";
-        std::ofstream out(temp,std::ios::trunc);out<<"FFSERAPH_CONTROLS_1 "<<controller<<'\n';
+        std::ofstream out(temp,std::ios::trunc);out<<"FFSERAPH_CONTROLS_2 "<<controller<<'\n';
         for(int i=0;i<controlCount;++i)out<<keys[i]<<' '<<pad[i]<<'\n';
         out.close();
         return out&&MoveFileExW(temp.c_str(),file.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);

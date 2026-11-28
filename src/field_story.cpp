@@ -811,7 +811,7 @@ void FieldStoryRuntime::transition() {
     }
     mode.next=0x20000;mode.nextParameter=0;scene.mapChange->load.reset();record("ModeInit.complete");
 }
-void FieldStoryRuntime::movePlayer(unsigned slot) {
+void FieldStoryRuntime::movePlayer(unsigned slot,bool dash) {
     auto& a=actors->at(slot);auto& animation=characterAnimations[slot].clock;
     const auto read=[&]{return FieldControlActor{a[A::elapsed],a[A::duration],a[A::action],a[A::speed],a[A::normalSpeed],unsigned(a[A::facing])};};
     auto control=read();FieldControlContext context;
@@ -832,8 +832,14 @@ void FieldStoryRuntime::movePlayer(unsigned slot) {
     services.random=[this](unsigned count){if(!count)throw Unsupported("Player direction selection requires a nonzero RNG bound");++randomDraws;return int((random_()&0x7fffffffU)%count);};
     services.command=[&](int command) {
         a[A::speed]=control.speed;a[A::normalSpeed]=control.normalSpeed;
-        fieldActorKeyboardCommand(a,animation,command,constants_,types_);control=read();
-        if(command>=0 && command<4 && fieldScene.slidePad)fieldScene.slidePad->workA2[2]=1;
+        fieldActorKeyboardCommand(a,animation,command,constants_,types_);
+        if(command>=0 && command<4) {
+            // Decide the speed when a tile is accepted. Keep the motor, its
+            // collision checks and the move-end event on their normal paths.
+            if(dash)a[A::duration]=(a[A::duration]+1)/2;
+            if(fieldScene.slidePad)fieldScene.slidePad->workA2[2]=1;
+        }
+        control=read();
     };
     services.activeHit=[&]{if(const auto hit=fieldActiveHit(map,chipAttributes,actors->collision(map,chipAttributes),slot,0,events))trigger(*hit);};
     services.moveAction=[&]{a[A::speed]=control.speed;a[A::normalSpeed]=control.normalSpeed;fieldActorMotor(a,animation,map,chipAttributes,types_);control=read();};
@@ -914,7 +920,7 @@ void FieldStoryRuntime::moveAutomatic(unsigned slot) {
     fieldAutoStep(a,maximumFrequency,services);
     owner=a;characterAnimations[slot].clock=clock;
 }
-void FieldStoryRuntime::moveActors() {
+void FieldStoryRuntime::moveActors(bool dash) {
     playerControl.moveEnded=false;if(scene.mapChange)scene.mapChange->continueSource=false;
     const auto command=[&](A& a,FieldActorAnimationState& clock,int cmd) {
         if(cmd==0x90) fieldActorKeyboardCommand(a,clock,cmd,constants_,types_);
@@ -931,7 +937,7 @@ void FieldStoryRuntime::moveActors() {
             if(legacyWalkingValidation_ && owner[A::elapsed]>=owner[A::duration] && banks.system5.value_or(0)<=0 &&
                 !loop->synchronousActive() && scene.eventMode->current==scene.eventMode->next && (scene.heldKeys.value_or(0)&0xf0000))
                 throw Unsupported("Live player input movement is not integrated");
-            movePlayer(i);continue;
+            movePlayer(i,dash);continue;
         }
         if(owner[A::state]==2 && (owner[A::pattern]&~1)==2) {moveAutomatic(i);continue;}
         auto a=owner;auto clock=characterAnimations[i].clock;
@@ -1404,7 +1410,8 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
     map.retainLegacyWrapBoundary=legacyBoundaryValidation_==fieldWrapLegacyBoundary;
     map.retainLegacyLayerBoundary=legacyBoundaryValidation_==fieldLayerLegacyBoundary;
     const bool desktopGrid=fieldMenu.active()&&(keys&fieldMenuGridInput);
-    keys&=~fieldMenuGridInput;
+    const bool dash=(keys&fieldDashInput)!=0;
+    keys&=~(fieldMenuGridInput|fieldDashInput);
     if(fieldShop&&fieldShop->active) {
         const auto pressed=(keys&~previousMessageKeys_)|(confirm?0x100000U:0U);
         previousMessageKeys_=keys;
@@ -2369,7 +2376,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(mode==0x40004) record("SetWipe.Battle");
         result={FieldOutcome::transition,{}};
     };
-    modes.main=[this,confirm,menuPressed,&result] {
+    modes.main=[this,confirm,menuPressed,dash,&result] {
         scene.retainMapNameBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 2 at event ",0)==0;
         scene.retainFlashBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 43 at event ",0)==0;
         scene.retainDialogueControlBoundary=legacyBoundaryValidation_.rfind("Unimplemented field opcode 48 at event ",0)==0||legacyBoundaryValidation_.rfind("Unimplemented field opcode 49 at event ",0)==0;
@@ -2424,7 +2431,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
             record("ScriptEncount");
         }
         if(result.service) {pendingService=result.service;throw Unsupported("Live service requires native owner at event "+std::to_string(result.service->location.event)+" block "+std::to_string(result.service->location.block)+" offset "+std::to_string(result.service->location.sourceOffset)+" opcode "+std::to_string(result.service->opcode));}
-        moveActors();
+        moveActors(dash&&scene.eventMode->current==0x20000&&scene.eventMode->next==0x20000);
         if(banks.system5) banks.system5=fieldCalculate(*banks.system5,2,1);
         if(banks.system7 && *banks.system7>1)fieldScene.fbd0=0;
         if(banks.system7) banks.system7=fieldCalculate(*banks.system7,2,1);

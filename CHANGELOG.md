@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.1.258 - 2026-11-28
+
+### Fixed
+
+- Pace the Windows campaign window with a 30 Hz frame clock. Field and
+  battle keep their existing frame counts, including during replay.
+
+### Added
+
+- Hold Shift or left bumper to dash in controllable field areas. Release
+  resumes ordinary walking when the current tile finishes. Config exposes
+  separate bindings and imports existing controls preferences.
+
 ## 0.1.257 - 2026-11-23
 
 ### Fixed

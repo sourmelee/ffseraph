@@ -1,6 +1,7 @@
 #include "preview_buffer.h"
 #include "preview_scale.h"
 #include "preview_display.h"
+#include "preview_clock.h"
 #include "preview_ui.h"
 #include <cstdint>
 #include <vector>
@@ -9,6 +10,25 @@
 namespace {
 int checks=0,failures=0;
 void check(bool ok,const char* label) {++checks;if(!ok) ++failures;std::cout<<(ok ? "PASS " : "FAIL ")<<label<<'\n';}
+void framePacing() {
+    using namespace std::chrono;
+    using seraph::PreviewFrameClock;
+    const PreviewFrameClock::Clock::time_point start{};
+    const auto period=PreviewFrameClock::period;
+    PreviewFrameClock clock(start);
+    check(!clock.due(start)&&clock.due(start+period+milliseconds(1))&&
+        clock.deadline()==start+2*period,"Desktop frame clock corrects ordinary wake-up jitter");
+    const auto overrun=start+seconds(2);
+    check(clock.due(overrun)&&!clock.due(overrun)&&clock.deadline()==overrun+period,
+        "Desktop frame clock resumes after an overrun with one frame");
+
+    unsigned frames=0;
+    const auto began=PreviewFrameClock::Clock::now();
+    seraph::runPreviewLoop([&]{if(++frames==60)PostQuitMessage(0);});
+    const auto elapsed=duration<double>(PreviewFrameClock::Clock::now()-began).count();
+    std::cout<<"Desktop timer probe: "<<frames<<" frames in "<<elapsed<<" s ("<<frames/elapsed<<" Hz)\n";
+    check(frames==60&&elapsed>=1.95&&elapsed<4,"Windows pump delivers the scheduled frames and receives quit");
+}
 void fill(HDC dc,int w,int h,COLORREF color) {
     SetDCBrushColor(dc,color);RECT rect{0,0,w,h};
     if(!FillRect(dc,&rect,static_cast<HBRUSH>(GetStockObject(DC_BRUSH)))) throw std::runtime_error("Test fill failed");
@@ -120,6 +140,7 @@ int main() {
         }
         check(GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS)==resources,"buffer destruction releases the rebuilt surface");
         integerPixels();
+        framePacing();
     } catch(const std::exception& e) {++failures;std::cout<<"ERROR "<<e.what()<<'\n';}
     std::cout<<checks<<" Windows presentation checks, "<<failures<<" failures\n";return failures ? 1 : 0;
 }

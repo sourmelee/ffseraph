@@ -132,7 +132,21 @@ void sessionTests(const NativeSaveState& saved,const std::filesystem::path& root
     auto cases=std::make_unique<Cases>();
     auto& session=cases->session;session.anchor=saved;session.layout=10;
     auto uninterrupted=loadStorySuspendAnchor(session,root,configure,data);
-    for(unsigned n=0;n<90;++n){StoryInput input;session.journal.append(input);check(!applyStoryInput(*uninterrupted,input).service,"Session setup service");}
+    const auto step=[&](std::uint32_t keys=0){
+        StoryInput input;input.keys=keys;session.journal.append(input);
+        check(!applyStoryInput(*uninterrupted,input).service,"Session setup service");
+    };
+    for(unsigned n=0;n<90;++n)step();
+    const auto& player=uninterrupted->actors->at(0);
+    const int px=player[A::pixelX];
+    const auto rng=uninterrupted->randomDraws;
+    constexpr std::uint32_t right=0x40000U;
+    step(fieldDashInput);
+    check(player[A::pixelX]==px&&uninterrupted->randomDraws==rng,"Dash by itself moved or consumed direction RNG");
+    step(right|fieldDashInput);
+    check(player[A::duration]==3&&player[A::pixelX]==px+10&&uninterrupted->randomDraws==rng+1,
+        "Normal six-tick step did not dash in three ticks");
+    check(uninterrupted->scene.heldKeys.value_or(0)==right,"Desktop modifier leaked into native key state");
     session.frame=uninterrupted->frame;session.map=uninterrupted->mapId;session.state=storyStateFingerprint(*uninterrupted);
     const auto path=dir/"session.ffsave";writeNativeStorySuspend(path,session);
     const auto raw=bytesOf(path);cases->container=readNativeSave(path);const auto& container=cases->container;
@@ -148,10 +162,22 @@ void sessionTests(const NativeSaveState& saved,const std::filesystem::path& root
         for(unsigned i=0;i<8;++i)optional[24+i]=std::uint8_t(hash>>(8*i));
         rejects([&]{decodeNativeSave(optional);},"A session chunk that older engines could silently drop was accepted");}
     rejects([&]{loadNativeSave(container,root,configure,data);},"Ordinary loading silently discarded the required session");
-    cases->restored=readStorySuspend(path);auto& restored=cases->restored;check(!restored.anchor.suspend&&restored.journal.ticks==90&&restored.frame==session.frame,"Session codec lost its endpoint or inputs");
+    cases->restored=readStorySuspend(path);auto& restored=cases->restored;
+    check(!restored.anchor.suspend&&restored.journal.ticks==92&&restored.frame==session.frame&&
+        restored.journal.inputs.back().keys==(right|fieldDashInput),"Session codec lost its mid-dash endpoint or inputs");
     StorySuspendReplay replay(restored,root,configure,data,10);while(!replay.step()){}auto resumed=replay.take();
     check(storyStateFingerprint(*resumed)==session.state,"Native session failed exact endpoint restoration");
-    for(unsigned n=0;n<90;++n){check(!uninterrupted->tick().service&&!resumed->tick().service,"Session continuation service");check(storyStateFingerprint(*uninterrupted)==storyStateFingerprint(*resumed),"Native session diverged after restoration");}
+    for(unsigned n=0;n<90;++n){
+        const auto keys=n<3?right:0U;
+        check(!uninterrupted->tick(keys).service&&!resumed->tick(keys).service,"Session continuation service");
+        check(storyStateFingerprint(*uninterrupted)==storyStateFingerprint(*resumed),"Native session diverged after restoration");
+        if(n==1)check(uninterrupted->playerControl.moveEnded&&player[A::pixelX]==px+32&&uninterrupted->randomDraws==rng+1&&
+            std::count_if(uninterrupted->scene.nextFrameTriggers.begin(),uninterrupted->scene.nextFrameTriggers.end(),
+                [](const auto& t){return t.type==0x13&&t.parameter==0;})==1,
+            "Releasing Dash must finish the current tile once at the latched speed");
+        if(n==2)check(player[A::duration]==6&&player[A::pixelX]==px+37&&uninterrupted->randomDraws==rng+2,
+            "Next tile after release must restore the original walk speed");
+    }
     auto& nested=cases->nested;nested=session;nested.anchor=container;rejects([&]{writeNativeStorySuspend(dir/"nested.ffsave",nested);},"Nested suspended session accepted");
     auto& invalid=cases->invalid;invalid=container;invalid.suspend="FFSERAPH_SESSION 99";writeNativeSave(dir/"future-session.ffsave",invalid);
     rejects([&]{readStorySuspend(dir/"future-session.ffsave");},"Unknown session version accepted");

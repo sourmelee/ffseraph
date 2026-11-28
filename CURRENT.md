@@ -2,8 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.257**. Previous functional commit:
-  `19f588ae9b1d3d8fa1bdeb5e80baac9f18b7f572` (0.1.256).
+- FFSeraph main: **0.1.258**. Previous functional commit:
+  `f637bebbc937416f764b82b7552fc1f7d0afe09c` (0.1.257).
   This mission started at `304b0754ec673e11681230e9f75af8d485671bd7`,
   then matching live GitHub. Use `git rev-parse HEAD` for the current commit.
 - FFOracle checkout is **0.41.0** (`00e5599`), read-only for this change.
@@ -39,6 +39,10 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- 0.1.258 desktop frame probe measured **29.98 Hz**, up from **21.27 Hz**
+  with the prior Windows timer. Android's original frame counts and
+  the ordinary walk are unchanged. See [field dash and pacing](reports/desktop-frame-pacing-258.md).
 
 - Stop #748 passes from its copied ordinary recovery on both asset sets. The
   rift route reaches Map 900 at frame 867613 and runtime fingerprint
