@@ -116,6 +116,18 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(game_root(self.store,"android"),android)
 
     @patch.object(assets, "extract_obb", extract)
+    def test_obb_only_import_uses_enabled_exact_embedded_recipes(self):
+        catalog = self.oracle / "data" / "approved_ports.json"
+        catalog.write_text(json.dumps({"items": [{"id": "texture", "enabled": True,
+                           "source": {"slot": "Android leftovers"}, "options": {"verify_pixels": True}}]}),
+                           encoding="utf-8")
+        report = {"assets": [], "errors": [], "warnings": [], "selected": ["texture"], "excluded": {}, "skipped": {}}
+        with patch.object(assets, "convert", return_value=report) as converter:
+            profile = assets.import_profile(self.store, self.oracle, self.obb, {}, None, log=lambda _: None)
+        converter.assert_called_once()
+        self.assertEqual(profile["selected"], ["texture"])
+
+    @patch.object(assets, "extract_obb", extract)
     def test_failed_reimport_leaves_current_profile(self):
         initial = assets.import_profile(self.store, self.oracle, self.obb, {}, None, log=lambda _: None)
         failure = {"assets": [], "errors": ["fixture error"], "warnings": [], "selected": [],

@@ -19,6 +19,8 @@ Import errors leave the previous profile available.
 
 The November 28 catalog adds 197 effect textures verified against two Android
 OBBs. The converter checks those pixels again for the files you supply.
+An OBB-only import can use 191 exact textures from its retained Mobile picture
+packs. The other six use the Chapter 1 scratchpad.
 **Optional artwork** also offers 90 monster palettes and 24 effect textures
 labelled **review draft**. Select an individual draft and import again to try
 it. Use FFOracle's permanent Unified graphics review to compare the images,

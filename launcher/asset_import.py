@@ -213,6 +213,11 @@ def convert(oracle, inputs, base_root, destination, log):
     known = {item.id for item in items}
     items.extend(PortItem.from_json(row) for row in review_items(catalog) if row["id"] not in known)
     slots = {slot: info["path"] for slot, info in inputs["chapters"].items()}
+    if not slots and not inputs["jar"]:
+        # The OBB contains its own Mobile picture packs. Preserve the base-only
+        # import for other artwork unless the user explicitly selected a draft.
+        items = [item for item in items if item.id in inputs["optional"] or
+                 (item.enabled and item.source.get("slot") == LEFTOVER_SLOT and item.options.get("verify_pixels"))]
     valid_slots = {item.source.get("slot") for item in items} - {None, LEFTOVER_SLOT}
     if set(slots) - valid_slots:
         raise ValueError("Unknown chapter slots: " + ", ".join(sorted(set(slots) - valid_slots)))
@@ -293,7 +298,10 @@ def import_profile(workspace, oracle, obb, chapters, jar, optional=(), rebuild=F
         base_hash = android_signature(base_root)
         report = {"assets": [], "selected": [], "errors": [], "skipped": {}, "excluded": {}, "warnings": []}
         overlay = publication / "sp_data"
-        if chapters or jar or optional:
+        embedded = any(row.get("enabled", True) and row["source"].get("slot") == "Android leftovers"
+                       and row.get("options", {}).get("verify_pixels")
+                       for row in json.loads(catalog.read_text(encoding="utf-8"))["items"])
+        if chapters or jar or optional or embedded:
             report = convert(oracle, inputs, base_root, overlay, log)
         if report["errors"]:
             write_profile(workspace / "last-import.json", {"inputs": inputs, **report})
