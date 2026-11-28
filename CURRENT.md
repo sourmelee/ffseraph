@@ -2,8 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.259**. Previous functional commit:
-  `6291ecf7b82c6bfa54d806fad2f59d919321d03f` (0.1.258).
+- FFSeraph main: **0.1.260**. Previous functional commit:
+  `fb7ee0e609fb29b4a45495d8a8ea7a5e10c70e66` (0.1.259).
   This mission started at `304b0754ec673e11681230e9f75af8d485671bd7`,
   then matching live GitHub. Use `git rev-parse HEAD` for the current commit.
 - FFOracle checkout is **0.41.0** (`00e5599`), read-only for this change.
@@ -39,6 +39,12 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- 0.1.260 adds three launcher profiles and a validated FFOracle importer.
+  A copied retail import produced **1,040 PNG replacements** with no
+  conversion errors. The same native save restored and continued with
+  equal fingerprints under Android and hybrid artwork.
+  See [launcher profile verification](reports/launcher-profiles-260.md).
 
 - 0.1.259 separates Options help text from the menu rows. Android and Mobile
   snapshots show the full panel. The Windows frontend and archived checkpoint

@@ -1,0 +1,157 @@
+from contextlib import redirect_stdout
+from io import BytesIO, StringIO
+import json
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import asset_import as assets
+from ffseraph_launcher import chapter_args, game_root, main
+
+
+def png(color, size=(3, 3)):
+    with BytesIO() as out:
+        Image.new("RGBA", size, color).save(out, format="PNG")
+        return out.getvalue()
+
+
+class ImportTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="launcher-contract-")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.oracle = self.root / "oracle"
+        (self.oracle / "data").mkdir(parents=True)
+        (self.oracle / "data" / "approved_ports.json").write_text('{"items":[]}', encoding="utf-8")
+        (self.oracle / "ffd").mkdir()
+        (self.oracle / "ffd" / "__init__.py").touch()
+        self.obb = self.root / "my Android.obb"
+        self.obb.write_bytes(b"original fixture")
+        self.chapter = self.root / "chapter selection.sp"
+        self.chapter.write_bytes(b"first")
+        self.store = self.root / "workspace"
+
+    @staticmethod
+    def extract(_obb, root):
+        root.mkdir()
+        for name in assets.REQUIRED:
+            (root / name).write_bytes(b"game data")
+        (root / "mon1_0.png").write_bytes(png("red"))
+        return len(assets.REQUIRED) + 1
+
+    @staticmethod
+    def convert(_oracle, inputs, root, overlay, _log):
+        converted = SimpleNamespace(stem="mon1_0", item_id="fixture")
+        data = png("blue" if Path(inputs["chapters"]["Chapter3"]["path"]).read_bytes() == b"first" else "green")
+        result = SimpleNamespace(converted=[converted], ui=None, weapons=None,
+                                 proper={"mon1_0.png": data, "boot_data.dat": b"changed game data"})
+        good, excluded, errors = assets.stage_overlay(result, root, overlay)
+        return {"assets": good, "excluded": excluded, "errors": errors, "warnings": [],
+                "selected": ["fixture"], "skipped": {}}
+
+    @patch.object(assets, "extract_obb", extract)
+    @patch.object(assets, "convert", convert)
+    def test_clean_repeat_and_changed_chapter(self):
+        def run():
+            return assets.import_profile(self.store, self.oracle, self.obb, {"Chapter3": self.chapter},
+                                         None, log=lambda _: None)
+
+        initial = run()
+        android = game_root(self.store, "android")
+        hybrid = game_root(self.store, "hybrid")
+        self.assertEqual(assets.sha256(self.obb), initial["inputs"]["obb"]["sha256"])
+        self.assertEqual(assets.android_signature(android), initial["android_sha256"])
+        self.assertEqual((android / "mon1_0.png").read_bytes(), png("red"))
+        self.assertEqual((hybrid / "mon1_0.png").read_bytes(), png("blue"))
+        self.assertEqual((hybrid / "boot_data.dat").read_bytes(), b"game data")
+        self.assertIn("boot_data.dat", initial["excluded"])
+        with redirect_stdout(StringIO()):
+            self.assertEqual(main(["--workspace", str(self.store), "--oracle", str(self.oracle), "import", "--repeat"]), 0)
+        self.assertEqual(initial, assets.read_profile(self.store))
+        self.chapter.write_bytes(b"revised")
+        revised = run()
+        self.assertEqual(initial["android"], revised["android"])
+        self.assertNotEqual(initial["hybrid"], revised["hybrid"])
+        self.assertEqual((game_root(self.store, "hybrid") / "mon1_0.png").read_bytes(), png("green"))
+        self.assertEqual((hybrid / "mon1_0.png").read_bytes(), png("blue"))
+        (game_root(self.store, "hybrid") / "mon1_0.png").write_bytes(b"broken")
+        with self.assertRaisesRegex(ValueError, "Artwork changed"):
+            game_root(self.store, "hybrid")
+        repaired = run()
+        self.assertNotEqual(repaired["hybrid"], revised["hybrid"])
+        self.assertEqual((game_root(self.store, "hybrid") / "mon1_0.png").read_bytes(), png("green"))
+
+    @patch.object(assets, "extract_obb", extract)
+    def test_failed_reimport_leaves_current_profile(self):
+        initial = assets.import_profile(self.store, self.oracle, self.obb, {}, None, log=lambda _: None)
+        failure = {"assets": [], "errors": ["fixture error"], "warnings": [], "selected": [],
+                   "excluded": {}, "skipped": {}}
+        with patch.object(assets, "convert", return_value=failure):
+            with self.assertRaisesRegex(ValueError, "conversion errors"):
+                assets.import_profile(self.store, self.oracle, self.obb, {"Chapter3": self.chapter}, None,
+                                      log=lambda _: None)
+        self.assertEqual(initial, assets.read_profile(self.store))
+        details = json.loads((self.store / "last-import.json").read_text(encoding="utf-8"))
+        self.assertEqual(details["errors"], ["fixture error"])
+        self.assertEqual(self.chapter.read_bytes(), b"first")
+
+    def test_overlay_checks_decoding_and_canvas(self):
+        root = self.root / "android"
+        self.extract(self.obb, root)
+        converted = SimpleNamespace(stem="mon1_0", item_id="validation")
+        result = SimpleNamespace(converted=[converted], weapons=None, ui=None,
+                                 proper={"mon1_0.png": png("blue", (4, 3))})
+        accepted, excluded, errors = assets.stage_overlay(result, root, self.root / "wrong-size")
+        self.assertEqual(accepted, [])
+        self.assertIn("canvas", excluded["mon1_0.png"])
+        self.assertEqual(errors, [])
+        result.proper["mon1_0.png"] = assets.PNG + b"invalid pixels"
+        accepted, excluded, errors = assets.stage_overlay(result, root, self.root / "invalid-png")
+        self.assertEqual(accepted, [])
+        self.assertEqual(excluded, {})
+        self.assertEqual(len(errors), 1)
+
+    def test_explicit_selection_and_workspace_boundary(self):
+        self.assertEqual(chapter_args(["Chapter3=a=b.sp"]), {"Chapter3": "a=b.sp"})
+        with self.assertRaises(ValueError):
+            chapter_args(["Chapter3=a.sp", "Chapter3=b.sp"])
+        with self.assertRaises(ValueError):
+            assets.profile_path(self.store, "../other")
+
+    @patch.object(assets, "extract_obb", extract)
+    def test_source_changes_during_conversion(self):
+        def modified(*args):
+            report = self.convert(*args)
+            self.chapter.write_bytes(b"another source")
+            return report
+
+        with patch.object(assets, "convert", side_effect=modified):
+            with self.assertRaisesRegex(ValueError, "Source changed during import"):
+                assets.import_profile(self.store, self.oracle, self.obb, {"Chapter3": self.chapter},
+                                      None, log=lambda _: None)
+        self.assertIsNone(assets.read_profile(self.store))
+
+    def test_tileset_dependencies_include_nested_layouts_and_recipes(self):
+        data = self.oracle / "data"
+        (data / "layout.json").write_text(json.dumps({"sources": {
+            "primary": {"slot": "Chapter3"},
+            "nested": {"tileset_layout": "donor.json", "seed_recipe": "material"}
+        }}), encoding="utf-8")
+        (data / "donor.json").write_text(json.dumps({"sources": {
+            "secondary": {"slot": "Chapter4"},
+            "piece": {"tileset_recipe": "detail"}
+        }}), encoding="utf-8")
+        recipes = {"material": {"sources": [["Chapter1", 21, 0]]},
+                   "detail": {"sources": [["Chapter5", 4, 0]]}}
+        self.assertEqual(assets.tile_chapters({"tileset_layout": "layout.json"}, data, recipes),
+                         {"Chapter1", "Chapter3", "Chapter4", "Chapter5"})
+
+
+if __name__ == "__main__":
+    unittest.main()

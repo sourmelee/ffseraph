@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.1.260 - 2026-11-28
+
+### Added
+
+- Add a desktop launcher with Android, direct Mobile, and Android with
+  Mobile artwork profiles. Import from an original Android OBB, selected
+  Mobile scratchpads and an optional JAR using FFOracle's approved recipes.
+- Validate PNG output and keep the active profile available during a
+  rebuild. Remember the selected sources for repeat imports.
+
 ## 0.1.259 - 2026-11-28
 
 ### Fixed
