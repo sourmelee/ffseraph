@@ -2,11 +2,12 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.263**. Previous functional commit:
-  `1cd55994607a1b92305e8830725eafba01783057` (0.1.262).
-  This mission started at `304b0754ec673e11681230e9f75af8d485671bd7`,
-  then matching live GitHub. Use `git rev-parse HEAD` for the current commit.
-- FFOracle checkout is **0.41.0** (`00e5599`), read-only for this change.
+- FFSeraph main: **0.1.264**, following the verified OBB-only palette import
+  baseline at `80bc3689954f29d4e04c5d3fa4c2fa7379e1ab4e`. Use
+  `git rev-parse HEAD` for the current commit.
+- The converter consumes FFOracle **0.42.0** at
+  `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
+  gameplay and presentation contract pins. FFOracle stays read-only.
   Adopted circle authority remains
   `a8b7fe7054478d259ec2dbe4f6a356b80e242215`.
   Corrected FillCircle contract labels and an explicit native GL color test;
@@ -39,6 +40,14 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- 0.1.264 shows the selected game data and verifies the overlay against that
+  base. **Check save…** compares native-save game data fingerprints. A copy
+  of Save 19 matches `6dc8a8b544445e17` and differs from the newer import
+  (`14c8a8c6dd5661df`). FFSeraph restored and rendered the copied save on
+  Map 507. Ten launcher tests and the archived checkpoint suite passed.
+  The standalone converter and launcher were exercised from a fresh package.
+  See [launcher setup](launcher/README.md).
 
 - 0.1.263 adds configurable function-key actions and two-button controller
   shortcuts. See [desktop controls](reports/desktop-shortcuts-263.md).

@@ -58,6 +58,18 @@ def discover(sources, slots, previous=None):
             "ignored_scratchpads": sorted(ignored)}
 
 
+def check_data(oracle, root, save):
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(oracle))
+    from ffd.formats.ffseraph_save import decode, replay_data_fingerprint
+
+    expected = decode(save.read_bytes())["meta"]["game_data"] if save else None
+    actual = replay_data_fingerprint(root)
+    return {"fingerprint": f"{actual:016x}",
+            "expected": f"{expected:016x}" if expected is not None else None,
+            "matches": actual == expected if expected is not None else None}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     internal = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else (
@@ -67,12 +79,19 @@ def main(argv=None):
     parser.add_argument("--workspace", type=Path)
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--recipe", action="append", default=None)
+    parser.add_argument("--game-data", type=Path)
+    parser.add_argument("--save-file", type=Path)
     pin = json.loads(Path(__file__).with_name("recipe-source.json").read_text(encoding="utf-8"))
     parser.add_argument("--version", action="version",
                         version=f"FFOracleConverter {pin['fforacle_version']} ({pin['commit']})")
-    parser.add_argument("action", choices=("scan", "import"))
+    parser.add_argument("action", choices=("scan", "import", "check-data"))
     args = parser.parse_args(argv)
     try:
+        if args.action == "check-data":
+            if args.game_data is None:
+                raise ValueError("Select an extracted game-data folder.")
+            print(json.dumps(check_data(args.oracle, args.game_data, args.save_file)))
+            return 0
         install = args.install.resolve()
         workspace = (args.workspace or install / "launcher-data").resolve()
         previous = read_profile(workspace)

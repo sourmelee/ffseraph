@@ -10,19 +10,12 @@ import re
 import sys
 import tempfile
 import uuid
-from profile_store import REQUIRED, artwork_path, changed_artwork, profile_path, read_profile, ready, sha256
+from profile_store import (REQUIRED, android_signature, artwork_path, changed_artwork,
+                           profile_path, read_profile, ready, sha256)
 
 
 PNG = b"\x89PNG\r\n\x1a\n"
 IMAGE_NAME = re.compile(r"(?:fldchr|mc|feimg|mon|btlbg|sysimg|efcimg)[0-9]+(?:_[0-9]+)+\.png")
-
-
-def android_signature(root):
-    digest = hashlib.sha256()
-    for path in sorted(root.iterdir()):
-        if path.is_file():
-            digest.update(path.name.encode("utf-8") + b"\0" + bytes.fromhex(sha256(path)))
-    return digest.hexdigest()
 
 
 def catalog_at(oracle):

@@ -12,7 +12,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import asset_import as assets
 from asset_converter import discover
-from ffseraph_launcher import game_root, select_game_data
+from ffseraph_launcher import game_root, launch_profile, select_game_data, start_game
 from profile_store import artwork_path, changed_artwork
 
 
@@ -114,6 +114,35 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(game_root(self.store,"hybrid"),existing)
         select_game_data(self.store,"imported")
         self.assertEqual(game_root(self.store,"android"),android)
+
+    @patch.object(assets, "extract_obb", extract)
+    @patch.object(assets, "convert", convert)
+    def test_launch_binds_old_overlay_to_the_verified_base(self):
+        profile = assets.import_profile(self.store, self.oracle, self.obb, {"Chapter3": self.chapter},
+                                        None, log=lambda _: None)
+        overlay = artwork_path(self.store, profile)
+        profile["hybrid"] = str((overlay.parent / "hybrid").relative_to(self.store))
+        del profile["overlay"]
+        assets.write_profile(self.store / "active.json", profile)
+        existing = self.root / "existing"
+        self.extract(self.obb, existing)
+        select_game_data(self.store, str(existing))
+        self.assertEqual(launch_profile(self.store, "hybrid", self.root)[1], overlay)
+
+        (existing / "mon1_0.png").write_bytes(png("purple"))
+        executable = self.root / "FFSeraphGame.exe"
+        executable.touch()
+        with patch("ffseraph_launcher.subprocess.Popen") as launch:
+            with self.assertRaisesRegex(ValueError, "different game data"):
+                start_game(self.store, "hybrid", executable, self.root)
+            launch.assert_not_called()
+            start_game(self.store, "android", executable, self.root)
+            argv = launch.call_args.args[0]
+            self.assertTrue(Path(argv[1]).samefile(existing))
+            self.assertNotIn("--artwork-overlay", argv)
+            select_game_data(self.store, "imported")
+            start_game(self.store, "hybrid", executable, self.root)
+            self.assertIn("--artwork-overlay", launch.call_args.args[0])
 
     @patch.object(assets, "extract_obb", extract)
     def test_obb_only_import_uses_enabled_exact_embedded_recipes(self):

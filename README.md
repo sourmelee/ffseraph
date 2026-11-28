@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.263**.
+Started 2026-09-19. Current version **0.1.264**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -18,6 +18,8 @@ For OBB and Mobile scratchpad imports, open **FFSeraphLauncher.exe** from the
 Windows package. Place the files beside it or choose their folder. Select
 **Import found files**, then **Play**. See [launcher setup](launcher/README.md).
 Press **F1** to switch between imported Mobile artwork and Android artwork.
+The launcher shows the selected game data and whether its Mobile artwork has
+been verified. **Check save…** compares a native save with the selected folder.
 Use arrows to move or select, Enter/Space to interact or confirm, and Esc to
 open the party menu on the field. F10 opens the desktop pause menu. Config
 exposes keyboard and XInput bindings. Hold **Shift** or the controller's
@@ -64,7 +66,7 @@ holds recent recovery files and stop bundles. See [automatic capture](docs/AUTOM
 - The same five-member route crosses Faerie Forest, passes the Gypsy camera
   stop, defeats Formation 88 and receives Bubbly Water. Android and Mobile
   produce identical quest state; ordinary reloads preserve rewards without
-  duplicating them. A cutscene-end sprite tint remains under investigation.
+  duplicating them. Version 0.1.256 corrected the cutscene-end sprite tint.
   [Camera and quest verification](reports/map-camera-milestone-254.md)
 - A copied Asmodai continuation passes the chapter-ending save and reloads
   into story bank 4, reaching Map 300. The original stopped battle snapshot

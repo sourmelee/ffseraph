@@ -8,8 +8,9 @@
    `Chapter3.sp` map to the same FFOracle catalog slot.
 3. Select **Import found files**. Add future chapters the same way. The
    converter also uses remembered sources that are still available.
-4. Select **Play**. **Use Mobile artwork** sets the initial artwork.
-   Press **F1** in the game to switch artwork at any time.
+4. Check the selected game-data path and artwork status, then select **Play**.
+   **Use Mobile artwork** sets the initial artwork when an overlay is verified
+   for the selected data. Press **F1** in the game to switch available artwork.
 
 The converter preserves source files in place. New imports keep the
 Android base and separate PNG replacements under `launcher-data/profiles`.
@@ -35,7 +36,12 @@ existing saves when updating an existing installation. Compatible saves
 can be opened by either artwork choice for the same Android base.
 If an import uses different game data from the original save, use
 **Choose folder** to select the original extracted Android directory.
-`FFSeraphLauncher.exe --use-game-data imported` returns to the imported data.
+**Check save…** reads the selected `.ffsave` and compares its game-data
+fingerprint with the chosen folder. Suspended sessions also depend on their
+recorded runtime and text layout. A different Android base can still play with
+its own artwork while the imported overlay is unavailable. **Use imported
+data** restores the imported base. The command line also accepts
+`FFSeraphLauncher.exe --use-game-data imported`.
 
 Open **Config → Controls** in the game to remap F1–F12. On the Controller
 page, select a desktop shortcut and hold both buttons together, then release

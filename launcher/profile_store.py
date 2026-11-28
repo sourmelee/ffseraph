@@ -18,6 +18,15 @@ def sha256(path):
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
+def android_signature(root):
+    """Identity of the flat Android base validated by the converter."""
+    digest = hashlib.sha256()
+    for path in sorted(root.iterdir()):
+        if path.is_file():
+            digest.update(path.name.encode("utf-8") + b"\0" + bytes.fromhex(sha256(path)))
+    return digest.hexdigest()
+
+
 def ready(root):
     return all((root / name).is_file() for name in REQUIRED)
 

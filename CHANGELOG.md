@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.1.264 - 2026-11-28
+
+- Bind the Mobile artwork overlay to the selected, verified Android base.
+  Preserve Android play for folders that match older saves and show the reason
+  when an overlay cannot be used. Add a read-only native save compatibility
+  check and a launcher control to return to imported game data.
+- Pin the FFOracle 0.42.0 converter catalog. Expose opt-in palette review
+  drafts and use verified retained Mobile textures in OBB-only imports.
+
 ## 0.1.263 - 2026-11-28
 
 - Remap desktop function-key actions in Controls and assign two-button
