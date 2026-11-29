@@ -1586,6 +1586,26 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
 bool FieldEventLoop::awaitingKey() const {
     return std::any_of(roots_.begin(),roots_.end(),[](const auto& root){return root && root->keyWait().has_value();});
 }
+const char* FieldMachine::waitDescription() const {
+    if(service_)return "Engine operation pending";
+    if(battleWait_)return "Waiting for battle to return";
+    if(keyWait_)return "Waiting for input";
+    if(!multiChoiceBlocks_.empty()||choiceNoBlock_)return "Waiting for a choice";
+    if(messageWaitTrigger_||sentenceWait_)return "Waiting for dialogue";
+    if(actorWait_)return "Waiting for actor movement";
+    if(fadeWait_)return "Waiting for a fade";
+    if(wait_)return "Waiting for a timer";
+    if(menuWait_||connectWait_)return "Waiting for a menu";
+    if(bgmWait_)return "Waiting for music";
+    if(waiting())return "Waiting for a field effect";
+    return nullptr;
+}
+const char* FieldEventLoop::synchronousWaitDescription() const {
+    for(std::size_t i=0;i<roots_.size();++i)
+        if(roots_[i]&&events_[i].header[8]!=5)
+            if(const auto* wait=roots_[i]->waitDescription())return wait;
+    return nullptr;
+}
 bool FieldEventLoop::synchronousActive() const {
     for(std::size_t i=0;i<roots_.size();++i) if(roots_[i] && events_[i].header[8]!=5) return true;
     return false;

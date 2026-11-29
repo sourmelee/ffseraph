@@ -2,8 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.272**, with scripted level and job changes after
-  Styx. Use
+- FFSeraph main: **0.1.273**, with a read-only Story Inspector under F4.
+  Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
   `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
@@ -64,6 +64,11 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- The Story Inspector shows the walk-on exit 14 tiles south of the
+  post-Styx checkpoint on Android and Mobile. The read-only field contract
+  and Windows title frontend tests pass. Opening and closing the inspector
+  preserves the live field fingerprint and RNG.
 
 - The 0.1.266 [battle observation](reports/capability-observation-266.md)
   runs 4,580 fixed-entry contexts with the shared-action probe.

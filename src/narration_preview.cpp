@@ -33,6 +33,7 @@
 #include "story_save.h"
 #include "native_save.h"
 #include "debug_profile.h"
+#include "debug_story_inspector.h"
 #include "story_capture.h"
 #include <sstream>
 #include <cstdio>
@@ -97,6 +98,9 @@ FrontPage controlsBack=FrontPage::options;
 FrontPage debugBack=FrontPage::game;
 int debugBackRow=0;
 DebugScenario debugScenario;
+DebugStoryInspection storyInspection;
+std::size_t storyInspectionPage=0;
+constexpr std::size_t storyTriggersPerPage=8;
 std::optional<std::string> debugNumber;
 struct DebugField {
     const wchar_t* label;
@@ -591,6 +595,7 @@ void returnFromMenu() {
     if(front.page==FrontPage::controls){front.open(controlsBack);if(controlsBack==FrontPage::options)front.row=4;frontNotice.clear();capturingBinding=false;}
     else if(front.page==FrontPage::debug){front.open(debugBack);front.row=debugBackRow;frontNotice.clear();}
     else if(front.page==FrontPage::debugScenario){front.open(FrontPage::debug);front.row=3;frontNotice.clear();debugNumber.reset();}
+    else if(front.page==FrontPage::storyInspector){front.open(FrontPage::debug);front.row=front.rows()-4;frontNotice.clear();}
     else if(front.page==FrontPage::loading){replay.reset();pendingNativeLoad.reset();suspendReplay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
     else if(front.page==FrontPage::overwrite){
         front.open(confirmingGameLoad?FrontPage::load:FrontPage::save);
@@ -617,6 +622,22 @@ void saveNativeSlot(int slot) {
 }
 void beginNativeLoad(const std::filesystem::path& path,FrontPage returnPage,int row) {
     pendingNativeLoad=path;loadingReturn=returnPage;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
+}
+bool copyDebugText(HWND window,const std::wstring& value) {
+    if(!OpenClipboard(window))return false;
+    const auto bytes=(value.size()+1)*sizeof(wchar_t);
+    auto memory=GlobalAlloc(GMEM_MOVEABLE,bytes);
+    bool copied=false;
+    if(memory){
+        if(auto* data=GlobalLock(memory)){
+            std::memcpy(data,value.c_str(),bytes);
+            GlobalUnlock(memory);
+            copied=EmptyClipboard()&&SetClipboardData(CF_UNICODETEXT,memory);
+        }
+        if(!copied)GlobalFree(memory);
+    }
+    CloseClipboard();
+    return copied;
 }
 void captureSuspend() {
     if(!story||!suspendRecording)throw Unsupported("Load a Game File or start a Debug Scenario to begin suspend recording.");
@@ -773,6 +794,13 @@ void activateMenu(HWND window) {
                 if(std::filesystem::exists(savedScenario))beginNativeLoad(savedScenario,page,row);
                 else frontNotice="Capture a field checkpoint while playing a debug scenario first.";
             }else if(row==5&&(front.hasDebugReturn||front.hasParkedScenario))swapDebugGame();
+            else if(row==front.rows()-4){
+                if(!story){frontNotice="Load a game to inspect its story triggers.";return;}
+                storyInspection=inspectDebugStory(*story,stopped);
+                if(automaticCapture){const auto report=automaticCapture->status().lastReport;
+                    if(!report.empty())storyInspection.diagnostic+="Latest stop bundle: "+report.filename().string()+"\r\n";}
+                storyInspectionPage=0;front.open(FrontPage::storyInspector);frontNotice.clear();
+            }
             else if(row==front.rows()-3)captureSuspend();
             else if(row==front.rows()-2)beginSuspendLoad(page,row);
             else returnFromMenu();
@@ -780,6 +808,9 @@ void activateMenu(HWND window) {
             if(row==front.rows()-2)playDebugScenario();
             else if(row==front.rows()-1)returnFromMenu();
             else debugNumber.emplace();
+        }else if(page==FrontPage::storyInspector){
+            if(row==0)frontNotice=copyDebugText(window,wide(storyInspection.diagnostic))?"Diagnostic copied.":"Clipboard is unavailable.";
+            else returnFromMenu();
         }else if(page==FrontPage::display) {
             displayAdjust(window,row,1);
         }else if(page==FrontPage::options) {
@@ -842,8 +873,8 @@ void pumpLoad() {
     }catch(const std::exception& e){replay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}
 }
 // The title can show both recovery and Quick Save alongside the current game.
-int frontRowStep(){return front.page==FrontPage::debug?48:front.page==FrontPage::debugScenario?27:front.page==FrontPage::display?29:front.rows()>7?49:front.page==FrontPage::options||front.rows()>6?56:66;}
-int frontRowTop(){return front.page==FrontPage::debugScenario?106:front.page==FrontPage::display?92:180;}
+int frontRowStep(){return front.page==FrontPage::debug?40:front.page==FrontPage::debugScenario?27:front.page==FrontPage::display?29:front.rows()>7?49:front.page==FrontPage::options||front.rows()>6?56:66;}
+int frontRowTop(){return front.page==FrontPage::debug?128:front.page==FrontPage::debugScenario?106:front.page==FrontPage::display?92:180;}
 int frontRowsBottom(){return frontRowTop()+front.rows()*frontRowStep();}
 // Display options (also F7, F8, F11 and the [ ] \\ hotkeys during play). Every
 // change applies immediately and is saved to preview-display.cfg.
@@ -897,6 +928,7 @@ std::vector<std::wstring> menuLabels() {
             L"Load Field Checkpoint",L"Resume Field Recovery",L"Set Up Scenario",L"Load Scenario Checkpoint"};
         if(front.hasDebugReturn)rows.push_back(L"Return to Previous Game");
         else if(front.hasParkedScenario)rows.push_back(L"Resume Parked Scenario");
+        rows.push_back(L"Story Inspector");
         rows.push_back(L"Write Suspend");rows.push_back(L"Load Suspend");
         rows.push_back(L"Back");return rows;
     }
@@ -1284,6 +1316,34 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226)),accent(Color(255,255,232,169));
     Font logo(pixelFamily.get(),26,FontStyleRegular,UnitPixel),subtitle(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
     Font label(pixelFamily.get(),19,FontStyleRegular,UnitPixel),captionFont(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    if(front.page==FrontPage::storyInspector){
+        paint.window(60,98,430,468);
+        const auto line=[&](const std::string& text,int y,Brush* brush){
+            paint.text(wideSaveLabel(text).c_str(),-1,&captionFont,RectF(82,float(y),395,25),nullptr,brush);
+        };
+        paint.text(L"Story Inspector",-1,&label,PointF(82,118),&ink);
+        line(storyInspection.location,155,&muted);
+        line(storyInspection.wait,182,&accent);
+        if(!storyInspection.recent.empty())line("Last: "+storyInspection.recent,210,&muted);
+        line("Nearby exits and interactions",245,&ink);
+        const auto first=storyInspectionPage*storyTriggersPerPage;
+        const auto last=std::min(first+storyTriggersPerPage,storyInspection.nearby.size());
+        if(last==first)line("No visible local triggers within 16 tiles.",276,&muted);
+        for(auto i=first;i<last;++i)line(debugStoryTriggerLabel(storyInspection.nearby[i]),276+int(i-first)*27,&ink);
+        if(storyInspection.nearby.size()>storyTriggersPerPage)
+            line("Left / Right   Page "+std::to_string(storyInspectionPage+1)+" / "+
+                std::to_string((storyInspection.nearby.size()+storyTriggersPerPage-1)/storyTriggersPerPage),508,&muted);
+        line("Directions are tile offsets. Story details are hidden.",534,&muted);
+        paint.window(510,frontRowTop()-10,390,front.rows()*frontRowStep()+20);
+        const wchar_t* actions[]{L"Copy Diagnostic",L"Back"};
+        for(int i=0;i<front.rows();++i){
+            const int y=frontRowTop()+i*frontRowStep();
+            if(i==front.row)paint.selection(520,y,370,frontRowStep()-6);
+            paint.text(actions[i],-1,&captionFont,PointF(544,float(y+19)),i==front.row?&accent:&ink);
+        }
+        if(!frontNotice.empty())paint.text(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(532,335,344,68),nullptr,&accent);
+        return;
+    }
     if(front.page==FrontPage::debugScenario){
         paint.window(60,96,430,284);
         paint.text(L"Debug Scenario",-1,&label,PointF(82,116),&ink);
@@ -1404,8 +1464,12 @@ void menuKey(HWND window,WPARAM key) {
     }
     if(key==VK_ESCAPE){returnFromMenu();return;}
     if(front.page==FrontPage::loading)return;
-    if(front.page==FrontPage::debug&&key==VK_BACK){returnFromMenu();return;}
-    if(front.page==FrontPage::debug&&key==VK_F3)return;
+    if(front.page==FrontPage::storyInspector){
+        if(key==VK_LEFT&&storyInspectionPage)--storyInspectionPage;
+        if(key==VK_RIGHT&&(storyInspectionPage+1)*storyTriggersPerPage<storyInspection.nearby.size())++storyInspectionPage;
+    }
+    if((front.page==FrontPage::debug||front.page==FrontPage::storyInspector)&&key==VK_BACK){returnFromMenu();return;}
+    if((front.page==FrontPage::debug||front.page==FrontPage::storyInspector)&&key==VK_F3)return;
     if(key==VK_F3 && front.page!=FrontPage::options && front.page!=FrontPage::display && front.page!=FrontPage::overwrite){openMenu(FrontPage::options);return;}
     if(key==VK_UP)front.move(-1);else if(key==VK_DOWN)front.move(1);
     else if(key==VK_RETURN || key==VK_SPACE)activateMenu(window);
@@ -2534,7 +2598,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 return 0;
             }
             if(wp==VK_F4&&front.page!=FrontPage::loading){
-                if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
+                if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario||front.page==FrontPage::storyInspector){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
                 else openDebugTools();
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
@@ -2621,6 +2685,13 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
             "Recovery loads its pending destination in one native step");
         snapshot(directory/"field-recovery.png",960,736);
         check(stopped.empty(),"Recovered Map 2011 drew successfully");
+        const auto fieldState=storyStateFingerprint(*story);
+        key(VK_F4);front.row=front.rows()-4;key(VK_RETURN);
+        check(front.page==FrontPage::storyInspector&&storyInspection.location.find("Map 2011")!=std::string::npos,
+            "F4 Story Inspector did not inspect the live recovered field");
+        tick();snapshot(directory/"story-inspector.png",960,736);
+        key(VK_ESCAPE);key(VK_ESCAPE);
+        check(front.playing()&&storyStateFingerprint(*story)==fieldState,"Story Inspector changed the current game");
         audio.reset();story.reset();scene=nullptr;nativeSession=false;
         recoveryDirectory.clear();front={};refreshQuickSave();
     }

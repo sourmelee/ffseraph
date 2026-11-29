@@ -7,6 +7,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.273 - 2026-11-29
+
+- Add the read-only Story Inspector to Debug Tools. Show nearby visible
+  interactions and possible exits, current waits, and a copyable diagnostic.
+
 ## 0.1.272 - 2026-11-29
 
 - Support scripted level and job changes through the existing stat refresh

@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.272**.
+Started 2026-09-19. Current version **0.1.273**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -41,6 +41,11 @@ session for testing. A session started from a native game file, recovery, or
 Debug Scenario can use **Write Suspend**, then **Load Suspend** from the title
 screen. F5 and F6 open the separate Replay States (`.ffs`) screens. See
 [Debug Scenarios](reports/debug-scenarios-232.md) and [disk suspend](reports/disk-suspend-234.md).
+
+**F4 → Story Inspector** shows nearby visible exits and interactions, how to
+activate them, and what the story is currently waiting for. Left and Right
+page through the results. Copy Diagnostic copies technical details for a
+report. The page hides destination names and story conditions.
 
 New **Write Suspend** captures use `saves/debug-tools/suspend.ffsave`.
 They contain a native field anchor and at most 12,000 subsequent inputs,

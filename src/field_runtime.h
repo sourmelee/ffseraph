@@ -245,6 +245,7 @@ public:
     std::size_t depth() const { return stack_.size(); }
     std::array<std::size_t,2> record(std::size_t index) const;
     bool waiting() const { return battleWait_ || wait_.has_value() || paletteWait_.has_value() || fadeWait_ || shakeWait_ || flashWait_ || mapZoomWait_ || sentenceWait_ || messageWaitTrigger_ || choiceNoBlock_.has_value() || !multiChoiceBlocks_.empty() || menuWait_ || connectWait_ || obliqueWait_ || effectWait_.has_value() || keyWait_.has_value() || bgmWait_.has_value() || actorWait_.has_value(); }
+    const char* waitDescription() const;
     std::optional<int> choiceNoBlock() const {return choiceNoBlock_;}
     const std::vector<int>& multiChoiceBlocks() const {return multiChoiceBlocks_;}
     int messageWaitTrigger() const {return messageWaitTrigger_;}
@@ -413,6 +414,7 @@ public:
     void callItemEvent(int itemEvent,const Bytes& constants,FieldBanks&,FieldSceneServices&);
     const std::vector<FieldLocation>& trace() const { return trace_; }
     bool awaitingKey() const;
+    const char* synchronousWaitDescription() const;
     bool synchronousActive() const;
     bool eventActive(int id) const;
     std::int32_t eventActiveState(const FieldBanks&,int eventId,int controlEventId) const;
