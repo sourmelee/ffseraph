@@ -37,6 +37,7 @@
 #include "battle_menu.h"
 #include "battle_equipment.h"
 #include "field_equipment.h"
+#include "field_job.h"
 #include "battle_command_commit.h"
 #include "battle_commands.h"
 #include "battle_physical.h"
@@ -326,6 +327,14 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     scene.messageConstants=&constants_;scene.shake=&work.shake;
     scene.battle=&battle;banks.battleReferences=&battle;banks.battleConstants=&constants_;
     scene.progression=&battlePersistent;
+    scene.setMemberLevel=[this](MemberStatusImage& member,int level,bool absolute){
+        setBattleMemberLevel(member,memberTables.initial.levels,level,absolute,
+            [this](MemberStatusImage& m){refreshBattleMember(battlePersistent,m,memberTables);});
+    };
+    scene.changeMemberJob=[this](MemberStatusImage& member,int job){
+        if(!banks.inventory)throw Unsupported("Field ChangeJob requires the persistent bag");
+        changeFieldJob(member,*banks.inventory,battlePersistent,memberTables,job);
+    };
     scene.formationSource.load=[this]{formationBytes_=Bytes::load(root_/"form.bin");};
     scene.formationSource.get=[this]()->const Bytes&{return formationBytes_;};
     scene.formationSource.release=[this]{formationBytes_.data.clear();};

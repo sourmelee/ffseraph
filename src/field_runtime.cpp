@@ -416,6 +416,13 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         const int member=all?0:indirect(b.u8(2),(flags&4)!=0);
         return request({all,member,indirect(b.u8(3),(flags&8)!=0)});
     }
+    case 0x7c: {
+        b.require(0,5);
+        const auto flags=b.u8(1);
+        const int level=indirect(b.sbe16(3),(flags&8)!=0);
+        const int member=(flags&1)?0:indirect(b.u8(2),(flags&4)!=0);
+        return request({flags,member,level});
+    }
     case 0x39:case 0x3a: {
         if(!state.map)throw Unsupported("Map environment update requires loaded map metadata");
         // GetReferenceMap uses indices 5 and 0 for battle BGM and encounter ratio.
@@ -453,7 +460,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
         scriptWork_[1]=indirect(b.sbe16(6),mask&2);
         return request({b.u8(1),b.u8(2),scriptWork_[0],scriptWork_[1]});
     }
-    case 0x08: {
+    case 0x08:case 0x0b: {
         b.require(0,6);scriptWork_.fill(0);
         const unsigned mask=b.u8(1);
         scriptWork_[0]=indirect(b.sbe16(2),mask&1);
@@ -1145,6 +1152,31 @@ bool FieldSceneServices::apply(const FieldService& request) {
                 throw Unsupported("Field AddJP requires its original member record");
             grant(member->second);
         }
+        return true;
+    }
+    if(request.opcode==0x7c) {
+        const auto& args=request.arguments;
+        const int flags=args.at(0),level=args.at(2);
+        if(!progression||!setMemberLevel||((flags&1)&&!partyMembers))return false;
+        const auto applyLevel=[&](int id) {
+            if(id<0||id>=24)return;
+            const auto member=progression->members.find(id);
+            if(member==progression->members.end())throw Unsupported("Field SetMemberLevel requires its original member record");
+            setMemberLevel(member->second,level,(flags&2)!=0);
+        };
+        // Party aliases are evaluated in slot order, including repeated members.
+        if(flags&1)for(int id:partyMembers->ids())applyLevel(id);
+        else applyLevel(args.at(1));
+        return true;
+    }
+    if(request.opcode==0x0b) {
+        if(!progression||!changeMemberJob)return false;
+        const auto& args=request.arguments;
+        const unsigned id=args.at(0),job=args.at(1);
+        if(id>=24||job>=20||!(progression->learnedJobs&(1U<<job)))return true;
+        const auto member=progression->members.find(int(id));
+        if(member==progression->members.end())throw Unsupported("Field ChangeJob requires its original member record");
+        changeMemberJob(member->second,int(job));
         return true;
     }
     if(request.opcode==0x6d||request.opcode==0x0e) {

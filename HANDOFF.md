@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.272 verifies a [Styx victory and the reunion route](reports/styx-reunion-272.md)
+on Android and Mobile. The field VM now supports scripted level and job changes.
 Version 0.1.271 expands [desktop menu panels](docs/PRESENTATION.md#ui-layout-and-scale)
 to the adaptive viewport. The viewport, UI scale, and aspect ratio are local display settings.
 The same build clears the [Underwater Temple statue puzzle and guard](reports/temple-styx-route-271.md)

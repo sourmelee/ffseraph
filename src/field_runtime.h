@@ -320,6 +320,8 @@ struct FieldSceneServices {
     std::optional<FieldMoney> money;
     std::function<void(int,int)> addItem;
     BattlePersistentState* progression=nullptr;
+    std::function<void(MemberStatusImage&,int,bool)> setMemberLevel;
+    std::function<void(MemberStatusImage&,int)> changeMemberJob;
     bool scriptKnowledgeOwned=false;
     std::optional<FieldPartyMembers> partyMembers;
     std::optional<FieldPartyTable> partyTable;

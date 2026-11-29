@@ -2,8 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.271**, following the native stop capture milestone
-  at `f2d2ca0`. Use
+- FFSeraph main: **0.1.272**, with scripted level and job changes after
+  Styx. Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
   `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
@@ -27,17 +27,18 @@ The campaign checkpoint below remains the latest route evidence.
 
 ## Campaign checkpoint
 
-The copied Chapter 4 route solves the statue puzzle, defeats the Map 1010
-guard and reaches **Underwater Temple 1F, Map 1015**. Both asset sets restore
-and render at **(9,7), layer 0**, beside the Styx encounter. The exact
-checkpoint is **frame 928477**, runtime fingerprint **39700812072476380**,
-and **213718** RNG draws.
+The copied Chapter 4 route defeats Styx in Formation 148 and completes
+the reunion on **Underwater Temple 1F, Map 1015**. On both asset sets the
+new ordinary checkpoint is at **(10,9), layer 0, frame 938075**, persistent fingerprint
+**15571415658015673379**. Both files cold-load across asset sets and
+settle at frame 938117 with matching persistent state.
 
-- Ordinary: `build/temple-descent-271/{android,mobile}-styx-door/map-1015-walk.ffsave`
-- Exact bounded session: `build/temple-descent-271/{android,mobile}-styx-door/map-1015-walk.session.ffsave`
-- Map 1015 entry before recovery: `build/temple-descent-271/{android,mobile}-1014-exit/map-1015-route.ffsave`
+- Ordinary: `build/styx-272/{android,mobile}-reunion/continued.ffsave`
+- Exact bounded session: `build/styx-272/{android,mobile}-reunion/continued-session.ffsave`
+- Exact stop before the scripted progression commands: `build/styx-271/{android,mobile}-finish-early/stopped-session.ffsave`
 
-See the [statue puzzle and Styx route](reports/temple-styx-route-271.md).
+See the [Styx victory and reunion route](reports/styx-reunion-272.md) and
+the [statue puzzle and Styx approach](reports/temple-styx-route-271.md).
 The [previous route](reports/temple-temptation-269.md) retains the exact Map
 1009 endpoint and Temptation stop evidence.
 
@@ -147,9 +148,8 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Continue from the ordinary Map 1015 checkpoint and verify a Styx
-   victory and the following story sequence. The attack-only probes
-   reached a normal defeat.
+1. Resume from the ordinary post-reunion Map 1015 checkpoint and follow
+   the next mandatory Chapter 4 story trigger.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

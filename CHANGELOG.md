@@ -7,6 +7,14 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.272 - 2026-11-29
+
+- Support scripted level and job changes through the existing stat refresh
+  and job-change logic. This clears both progression commands in the
+  reunion after Styx.
+- Defeat Styx on both Android and Mobile assets using ordinary menu and
+  battle inputs.
+
 ## 0.1.271 - 2026-11-29
 
 - Fill the adaptive viewport with party menu, shop, Help, and game file

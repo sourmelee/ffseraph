@@ -24,6 +24,8 @@ bool addBattleMemberAp(BattlePersistentState&,const InitialParty&,const BattleMe
 void addBattleMemberExp(BattlePersistentState&,const InitialParty&,const BattleMemberTables&,int slot,int amount);
 bool levelUpBattleMember(BattlePersistentState&,const InitialParty&,const BattleMemberTables&,int slot,
     const std::function<void(MemberStatusImage&)>& refresh);
+void setBattleMemberLevel(MemberStatusImage&,const std::vector<LevelRow>&,int level,bool absolute,
+    const std::function<void(MemberStatusImage&)>& refresh);
 void initMemberStatus(MemberStatusImage&);
 void setBattleMemberName(MemberStatusImage&,const std::string&);
 // Numeric SetJobStatus plus its original downstream call seam. Tests supply the

@@ -87,6 +87,22 @@ bool levelUpBattleMember(BattlePersistentState& game,const InitialParty& party,c
     if(!refresh) throw Unsupported("LevelUp requires original SetJobStatus ownership");
     refresh(m);return true;
 }
+void setBattleMemberLevel(MemberStatusImage& member,const std::vector<LevelRow>& levels,int level,bool absolute,
+    const std::function<void(MemberStatusImage&)>& refresh) {
+    if(!refresh)throw Unsupported("SetLV requires original SetJobStatus ownership");
+    auto m=member.view();
+    const int current=m.i8(0x114);
+    const int requested=wrap(std::int64_t(level)+(absolute?-1:current));
+    if(requested!=current) {
+        const unsigned index=unsigned(std::max(0,requested));
+        if(index>=levels.size()||index>=99)throw Unsupported("SetLV requires a level in the original EXP table");
+        m.put8(0x114,index);
+        m.put32(0x38,levels[index].experience);
+    }
+    refresh(member);
+    m.put32(0x118,std::min(m.i32(0x118),m.i32(0x1f0)));
+    m.put32(0x11c,std::min(m.i32(0x11c),m.i32(0x1f4)));
+}
 bool addBattleMemberAp(BattlePersistentState& game,const InitialParty& party,const BattleMemberTables& tables,int slot,int amount) {
     if(std::uint32_t(slot)>=9)return false;
     const int id=progressMember(party,slot);if(id==-1)return false;
