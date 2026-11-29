@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.276**.
+Started 2026-09-19. Current version **0.1.277**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -64,6 +64,12 @@ safe field point. Open it to start an exact recording, then choose
 the recording is within its input limit. Both kinds open paused. The list
 shows the saved location and frame. Enter accepts the suggested name, or
 type your own before saving.
+
+**F4 → Capture Issue Report** writes a local bundle under
+`saves/debug-tools/issue-reports`. It includes the last presented game
+image, up to 240 recent gameplay inputs, and the current event or battle
+diagnostic. Use it when a scene looks wrong or stops responding to normal
+play. [Capture details](docs/AUTOMATIC_CAPTURE.md#manual-issue-reports)
 
 New **Write Suspend** captures use `saves/debug-tools/suspend.ffsave`.
 They contain a native field anchor and at most 12,000 subsequent inputs,

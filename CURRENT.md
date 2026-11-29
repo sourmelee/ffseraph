@@ -2,8 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.276**, with named field and exact session bookmarks
-  under F4.
+- FFSeraph main: **0.1.277**, with manual issue reports under F4.
   Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
@@ -65,6 +64,11 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- The manual issue report matches the last presented field frame pixel for
+  pixel after opening Debug Tools. The retail Hornet battle test retains its
+  screenshot and current wait without changing the game state or recording.
+  The capture contract covers input rotation and PNG failure recovery.
 
 - Retry Bookmarks reopened the saved Hornet battle paused at its verified
   fingerprint after the test advanced the live fight. The Windows test also

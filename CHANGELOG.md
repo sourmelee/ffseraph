@@ -7,6 +7,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.277 - 2026-11-29
+
+- Add a manual issue report in Debug Tools. Save the last presented gameplay
+  pixels with recent inputs, current engine diagnostics and display settings.
+
 ## 0.1.276 - 2026-11-29
 
 - Keep named retry bookmarks under Debug Tools. Choose between a safe field

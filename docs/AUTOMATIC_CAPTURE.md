@@ -70,3 +70,18 @@ For deterministic developer captures, `--capture-directory` selects an isolated
 test directory and `--capture-interval` sets its tick interval. Ordinary snapshot
 and frontend tests do not write to the interactive capture directory. All paths
 used by tests stay under the build output.
+
+## Manual issue reports
+
+Open **F4 → Capture Issue Report** during play to write a new bundle under
+`saves/debug-tools/issue-reports`. `diagnostic.txt` records the live frame,
+field event or battle state, asset identities and display settings.
+`recent-inputs.csv` records up to 240 input dispatches and whether each was
+completed, returned a field service, or remained attempted. Typed name text
+is omitted. This input window continues after a suspend recording expires.
+
+`screen.png` copies the last frame presented by the game. The diagnostic
+labels its own frame and the image frame separately. If no completed game
+image is available or PNG capture fails, the bundle still contains the
+diagnostic and inputs. Manual bundles are kept separately from the automatic
+capture rotation and from player saves.

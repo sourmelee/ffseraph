@@ -14,6 +14,12 @@ public:
     PreviewBuffer(const PreviewBuffer&)=delete;
     PreviewBuffer& operator=(const PreviewBuffer&)=delete;
     ~PreviewBuffer() {reset();}
+    int width() const {return width_;}
+    int height() const {return height_;}
+    void copyTo(HDC target) const {
+        if(!dc_||!BitBlt(target,0,0,width_,height_,dc_,0,0,SRCCOPY))
+            throw std::runtime_error("Cannot present completed preview frame");
+    }
     void reset() noexcept {
         if(dc_) {
             SelectObject(dc_,original_);
@@ -38,8 +44,7 @@ public:
             draw(dc_,width,height);
         }
         // GDI+ Graphics instances in draw have been destroyed before presentation.
-        if(!BitBlt(target,0,0,width,height,dc_,0,0,SRCCOPY))
-            throw std::runtime_error("Cannot present completed preview frame");
+        copyTo(target);
     }
 private:
     HDC dc_=nullptr;
@@ -61,7 +66,7 @@ private:
     }
 };
 
-template<class Draw> void paintPreview(HWND window,PreviewBuffer& buffer,Draw draw) {
+template<class Draw> bool paintPreview(HWND window,PreviewBuffer& buffer,Draw draw) {
     struct Paint {
         HWND window;PAINTSTRUCT state{};HDC dc;
         explicit Paint(HWND value):window(value),dc(BeginPaint(value,&state)) {}
@@ -69,6 +74,8 @@ template<class Draw> void paintPreview(HWND window,PreviewBuffer& buffer,Draw dr
     } paint(window);
     RECT client{};
     if(!paint.dc || !GetClientRect(window,&client)) throw std::runtime_error("Cannot begin preview repaint");
+    if(client.right<=client.left||client.bottom<=client.top)return false;
     buffer.present(paint.dc,client.right-client.left,client.bottom-client.top,draw);
+    return true;
 }
 }

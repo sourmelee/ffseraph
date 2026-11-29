@@ -213,6 +213,17 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
         timer();press(VK_ESCAPE);press(VK_ESCAPE);
         check(front.playing()&&storyStateFingerprint(*story)==observedState&&suspendRecording->actions==beforeJournal,
             "Battle Inspector changed runtime state, RNG or recorded inputs");
+        InvalidateRect(window,nullptr,FALSE);SendMessageW(window,WM_PAINT,0,0);
+        press(VK_F4);front.row=front.rows()-manualIssueFromEnd;press(VK_RETURN);
+        check(frontNotice.find("Report saved:")==0,"Manual issue capture must be available in an active debug battle");
+        const auto bundle=std::filesystem::directory_iterator(manualIssuesPath())->path();
+        const auto bytes=Bytes::load(bundle/"diagnostic.txt");
+        const std::string diagnostic(bytes.data.begin(),bytes.data.end());
+        check(diagnostic.find("Battle wait:")!=std::string::npos&&std::filesystem::is_regular_file(bundle/"screen.png"),
+            "The battle report must retain a screenshot and the observed wait");
+        press(VK_ESCAPE);
+        check(front.playing()&&storyStateFingerprint(*story)==observedState&&suspendRecording->actions==beforeJournal,
+            "Battle issue capture changed the scenario or its suspend inputs");
     }
     {
         const auto battleState=storyStateFingerprint(*story);

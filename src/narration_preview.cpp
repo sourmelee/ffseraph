@@ -37,6 +37,7 @@
 #include "debug_stop_history.h"
 #include "debug_battle_inspector.h"
 #include "debug_retry_bookmarks.h"
+#include "manual_issue_capture.h"
 #include "story_capture.h"
 #include <sstream>
 #include <cstdio>
@@ -104,7 +105,7 @@ DebugScenario debugScenario;
 DebugStoryInspection storyInspection;
 std::size_t storyInspectionPage=0;
 constexpr std::size_t inspectorRowsPerPage=8;
-constexpr int storyInspectorFromEnd=7,stopHistoryFromEnd=6,battleInspectorFromEnd=5,retryBookmarksFromEnd=4;
+constexpr int storyInspectorFromEnd=8,stopHistoryFromEnd=7,battleInspectorFromEnd=6,retryBookmarksFromEnd=5,manualIssueFromEnd=4;
 std::vector<DebugStopBundle> stopHistory;
 std::size_t selectedStop=0;
 bool confirmStopLoad=false;
@@ -164,11 +165,15 @@ struct ParkedGame {
     bool battleArt=false;
     bool paused=false,nativeSession=false;
     std::deque<std::string> battleRecent;
+    ManualIssueInputs issueInputs;
 };
 std::optional<ParkedGame> debugReturn,parkedScenario;
 std::string stopped;
 Bytes fieldConstants;
-PreviewBuffer windowBuffer;
+PreviewBuffer windowBuffer,gameFrameBuffer;
+struct PresentedGameFrame {unsigned frame,generation;int map;};
+std::optional<PresentedGameFrame> presentedGameFrame;
+ManualIssueInputs issueInputs;
 PreviewDisplay display;
 TitleMenu front;
 StoryJournal journal;
@@ -202,6 +207,7 @@ void refreshRecovery();
 void setHostSoundtrack(Soundtrack);
 void openControls(FrontPage);
 void openDebugTools();
+void captureManualIssue();
 std::uint64_t checkedAssets();
 std::uint64_t checkedReplayData();
 Soundtrack effectiveSoundtrack(){return story&&story->battlePersistent.configSoundtrack>=0?Soundtrack(story->battlePersistent.configSoundtrack):audioSoundtrack;}
@@ -297,9 +303,11 @@ void startAudio(bool restore=false) {
 FieldDispatch recordedInput(const StoryInput& input) {
     std::optional<DebugBattleSample> battleBefore;
     if(story->battleGame.current==4)battleBefore=debugBattleSample(*story);
+    issueInputs.attempting(story->frame,input);
     if(automaticCapture&&!debugScenarioActive())automaticCapture->attempting(input);
     if(!nativeSession)journal.append(input);
     const auto result=applyStoryInput(*story,input);
+    issueInputs.finished(result.service.has_value());
     if(battleBefore)try{observeDebugBattle(*story,*battleBefore,battleRecent);}catch(const std::exception&){battleRecent.clear();}
     if(suspendRecording&&!result.service){
         const bool atLimit=suspendRecording->actions==StorySuspend::maxInputs;
@@ -316,6 +324,7 @@ void setHostSoundtrack(Soundtrack value){
 }
 void reset() {
     battleRecent.clear();
+    issueInputs.clear();presentedGameFrame.reset();
     auto candidate=std::make_unique<FieldStoryRuntime>(root);configureStory(*candidate);
     audio.reset();story=std::move(candidate);scene=&story->scene;heldKeys.fill(false);journal.clear();nativeSession=false;
     debugReturn.reset();parkedScenario.reset();suspendRecording.reset();
@@ -326,6 +335,7 @@ void reset() {
 bool showTitleAfterDefeat() {
     if(!story || story->battleGame.current!=1)return false;
     audio.reset();scene=nullptr;story.reset();journal.clear();suspendRecording.reset();
+    issueInputs.clear();presentedGameFrame.reset();
     heldKeys.fill(false);paused=false;audioOptionsOpen=false;stopped.clear();
     battleArtAssets.reset();battleArtError.clear();
     front.hasGame=false;front.open(FrontPage::title);frontNotice.clear();
@@ -776,7 +786,7 @@ void openDebugScenario() {
 }
 ParkedGame parkCurrentGame() {
     return {std::move(story),std::move(audio),std::move(journal),std::move(suspendRecording),std::move(battleArtAssets),
-        std::move(stopped),std::move(battleArtError),battleArt,paused,nativeSession,std::move(battleRecent)};
+        std::move(stopped),std::move(battleArtError),battleArt,paused,nativeSession,std::move(battleRecent),std::move(issueInputs)};
 }
 void retainDebugReturn() {
     if(story&&!debugReturn&&!debugScenarioActive())debugReturn=parkCurrentGame();
@@ -792,6 +802,7 @@ void playDebugScenario() {
     audio.reset();
     story=std::move(candidate);scene=&story->scene;
     battleRecent.clear();
+    issueInputs.clear();presentedGameFrame.reset();
     suspendRecording=SuspendRecording{std::move(save)};
     journal.clear();nativeSession=true;stopped.clear();frame=story->frame;paused=false;audioOptionsOpen=false;
     heldKeys.fill(false);padKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;
@@ -804,6 +815,7 @@ void restoreParkedGame(ParkedGame game) {
     stopped=std::move(game.stopped);battleArtError=std::move(game.battleArtError);
     battleArtAssets=std::move(game.battleArtAssets);battleArt=game.battleArt;
     battleRecent=std::move(game.battleRecent);
+    issueInputs=std::move(game.issueInputs);presentedGameFrame.reset();
     frame=story->frame;heldKeys.fill(false);padKeys.fill(false);audioOptionsOpen=false;
     front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();updateAudioPause();
 }
@@ -894,6 +906,7 @@ void activateMenu(HWND window) {
                 retrySelection=0;retryName.reset();confirmRetryLoad=false;refreshRetryBookmarks();
                 front.open(FrontPage::retryBookmarks);frontNotice.clear();
             }
+            else if(row==front.rows()-manualIssueFromEnd)captureManualIssue();
             else if(row==front.rows()-3)captureSuspend();
             else if(row==front.rows()-2)beginSuspendLoad(page,row);
             else returnFromMenu();
@@ -980,6 +993,7 @@ void pumpLoad() {
             if(candidate->debugProfile==scenarioDebugProfile){retainDebugReturn();parkedScenario.reset();}
             audio.reset();story=std::move(candidate);scene=&story->scene;
             battleRecent.clear();
+            issueInputs.clear();presentedGameFrame.reset();
             suspendRecording=std::move(recording);
             journal.clear();stopped.clear();frame=story->frame;paused=suspended||loadingReturn==FrontPage::stopHistory||loadingReturn==FrontPage::retryBookmarks;nativeSession=true;
             if(!debugScenarioActive()){
@@ -1000,6 +1014,7 @@ void pumpLoad() {
         auto loadedJournal=replay->checkpoint().journal;auto boundary=replay->checkpoint().boundary;const auto loadedSeed=replay->checkpoint().seed;
         auto candidate=replay->take();audio.reset();story=std::move(candidate);scene=&story->scene;
         battleRecent.clear();
+        issueInputs.clear();presentedGameFrame.reset();
         debugReturn.reset();parkedScenario.reset();suspendRecording.reset();
         journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=loadingReturn==FrontPage::stopHistory;storySeed=loadedSeed;nativeSession=false;
         if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
@@ -1069,6 +1084,7 @@ std::vector<std::wstring> menuLabels() {
         rows.push_back(L"Stop History");
         rows.push_back(L"Battle Inspector");
         rows.push_back(L"Retry Bookmarks");
+        rows.push_back(L"Capture Issue Report");
         rows.push_back(L"Write Suspend");rows.push_back(L"Load Suspend");
         rows.push_back(L"Back");return rows;
     }
@@ -2710,10 +2726,11 @@ void draw(HDC dc,int w,int h) {
         g.DrawString(L"Enter, F3 or Esc: return to the game",-1,&body,Gdiplus::PointF(205,484),&white);
     }
 }
-void snapshot(const std::filesystem::path& path,int width,int height) {
+template<class Paint> void writePreviewPng(const std::filesystem::path& path,int width,int height,const Paint& paint) {
     Gdiplus::Bitmap bitmap(width,height,PixelFormat32bppARGB);Gdiplus::Graphics g(&bitmap);
     HDC dc=g.GetHDC();
-    try {PreviewBuffer buffer;buffer.present(dc,width,height,draw);}
+    if(!dc)throw std::runtime_error("Cannot capture preview pixels");
+    try {paint(dc);}
     catch(...) {g.ReleaseHDC(dc);throw;}
     g.ReleaseHDC(dc);
     UINT count=0,size=0;Gdiplus::GetImageEncodersSize(&count,&size);std::vector<std::uint8_t> data(size);
@@ -2723,9 +2740,56 @@ void snapshot(const std::filesystem::path& path,int width,int height) {
     }
     throw std::runtime_error("PNG encoder missing");
 }
+void snapshot(const std::filesystem::path& path,int width,int height) {
+    writePreviewPng(path,width,height,[&](HDC dc){PreviewBuffer buffer;buffer.present(dc,width,height,draw);});
+}
+std::filesystem::path manualIssuesPath(){return saveDirectory.empty()?std::filesystem::path{}:saveDirectory/"debug-tools"/"issue-reports";}
+void captureManualIssue(){
+    if(!story)throw std::runtime_error("Open a game to capture an issue report.");
+    std::ostringstream diagnostic;
+    writeStopReport(diagnostic);
+    diagnostic<<"State fingerprint="<<storyStateFingerprint(*story)<<"  Field RNG draws="<<story->randomDraws<<'\n';
+    try{
+        const auto data=checkedReplayData(),assets=checkedAssets();
+        diagnostic<<"Game data="<<data<<"  Artwork="<<assets<<'\n';
+    }catch(const std::exception&){diagnostic<<"Asset identity unavailable\n";}
+    if(story->actors&&story->battleGame.current==3&&!story->fieldSceneReleased){
+        const auto& player=story->actors->at(0);
+        diagnostic<<"Player layer="<<player[FieldActor::layer]<<" x="<<player[FieldActor::x]<<" y="<<player[FieldActor::y]<<'\n';
+        if(story->scene.yesNo.active)diagnostic<<"Waiting for a choice\n";
+        else if(story->scene.message.active()||story->scene.sentences.awaitingInput())diagnostic<<"Dialogue is open\n";
+        else if(story->loop)if(const auto* wait=story->loop->synchronousWaitDescription())diagnostic<<wait<<'\n';
+    }
+    if(story->pendingService){
+        const auto& request=*story->pendingService;
+        diagnostic<<"Pending field service opcode="<<unsigned(request.opcode)<<" event="<<request.location.event<<" block="<<request.location.block<<'\n';
+    }
+    if(story->battleGame.current==4){
+        const auto inspection=inspectDebugBattle(*story,false,stopped);
+        diagnostic<<"Battle wait: "<<inspection.wait<<"\nPending actions: "<<inspection.queue<<'\n';
+        for(const auto& observation:battleRecent)diagnostic<<observation<<'\n';
+    }
+    diagnostic<<"\nDisplay settings\n"<<serializeDisplayFile(display.expanded,display.debug,display.fullscreen,display.presentation);
+    std::function<void(const std::filesystem::path&)> image;
+    if(presentedGameFrame){
+        const auto& painted=*presentedGameFrame;
+        diagnostic<<"\nPresented image frame="<<painted.frame<<" map="<<painted.map<<" generation="<<painted.generation
+            <<" size="<<gameFrameBuffer.width()<<'x'<<gameFrameBuffer.height()<<'\n';
+        image=[](const auto& path){writePreviewPng(path,gameFrameBuffer.width(),gameFrameBuffer.height(),[](HDC dc){gameFrameBuffer.copyTo(dc);});};
+    }
+    const auto report=writeManualIssueBundle(manualIssuesPath(),diagnostic.str(),issueInputs,image);
+    frontNotice=std::string(report.screenshot?"Report saved: ":"Diagnostic saved: ")+report.directory.filename().string()+
+        " under saves/debug-tools/issue-reports.";
+}
 LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
     try {
-        if(message==WM_PAINT) {paintPreview(window,windowBuffer,draw);return 0;}
+        if(message==WM_PAINT) {
+            if(story&&(front.playing()||inGameFiles())){
+                presentedGameFrame.reset();
+                if(paintPreview(window,gameFrameBuffer,draw))presentedGameFrame=PresentedGameFrame{story->frame,story->mapGeneration,story->mapId};
+            }else paintPreview(window,windowBuffer,draw);
+            return 0;
+        }
         if(message==WM_SIZE) {InvalidateRect(window,nullptr,FALSE);return 0;}
         if(message==WM_GETMINMAXINFO) {minimumPreviewTrack(window,*reinterpret_cast<MINMAXINFO*>(lp),display.debug?canvasHeight:576);return 0;}
         if(message==WM_DPICHANGED) {resizePreviewForDpi(window,*reinterpret_cast<RECT*>(lp));return 0;}
@@ -2951,7 +3015,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             else if(wp==VK_RETURN || wp==VK_SPACE) advance(true);
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
-        if(message==WM_DESTROY) {audio.reset();windowBuffer.reset();PostQuitMessage(0);return 0;}
+        if(message==WM_DESTROY) {audio.reset();windowBuffer.reset();gameFrameBuffer.reset();PostQuitMessage(0);return 0;}
     } catch(const std::exception& e) {if(front.playing()){stopped=e.what();paused=true;retainStopReport();}else frontNotice=e.what();std::cerr<<e.what()<<'\n';}
     return DefWindowProcW(window,message,wp,lp);
 }
@@ -3054,6 +3118,28 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     handleController(window,0);
     check(!padKeys[VK_SHIFT]&&!padKeys['Q'],"Releasing left bumper left a stale held action");
     for(int i=0;i<533;++i)tick();const auto savedFrame=story->frame;const auto savedState=storyStateFingerprint(*story);
+    {
+        InvalidateRect(window,nullptr,FALSE);SendMessageW(window,WM_PAINT,0,0);
+        check(presentedGameFrame&&presentedGameFrame->frame==savedFrame,"Issue capture needs the actual presented frame");
+        const auto expected=directory/"issue-source.png";
+        writePreviewPng(expected,gameFrameBuffer.width(),gameFrameBuffer.height(),[](HDC dc){gameFrameBuffer.copyTo(dc);});
+        const auto beforeInputs=journal.ticks;
+        key(VK_F4);InvalidateRect(window,nullptr,FALSE);SendMessageW(window,WM_PAINT,0,0);
+        front.row=front.rows()-manualIssueFromEnd;key(VK_RETURN);
+        check(frontNotice.find("Report saved:")==0,"Manual issue action did not write a local bundle");
+        const auto bundle=std::filesystem::directory_iterator(manualIssuesPath())->path();
+        check(Bytes::load(bundle/"screen.png").data==Bytes::load(expected).data,
+            "Manual issue screenshot must match the displayed game and exclude Debug Tools");
+        const auto details=Bytes::load(bundle/"diagnostic.txt");
+        const std::string report(details.data.begin(),details.data.end());
+        const auto inputs=Bytes::load(bundle/"recent-inputs.csv");
+        check(report.find("Presented image frame="+std::to_string(savedFrame))!=std::string::npos&&
+            report.find("State fingerprint="+std::to_string(savedState))!=std::string::npos&&
+            std::count(inputs.data.begin(),inputs.data.end(),'\n')==241,"Manual issue report has missing frame or input evidence");
+        key(VK_ESCAPE);
+        check(front.playing()&&storyStateFingerprint(*story)==savedState&&journal.ticks==beforeInputs&&stopped.empty(),
+            "Manual capture must preserve gameplay, input and stop state");
+    }
     {
         StoryCaptureConfig cfg;cfg.directory=directory/"stop-history";cfg.assets=root;cfg.layout=layoutFingerprint();cfg.knownAssets=checkedAssets();
         StoryCapture capture(cfg);capture.startSession(*story,journal,storySeed);
