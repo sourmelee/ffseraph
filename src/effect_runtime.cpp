@@ -127,12 +127,21 @@ void FieldEffects::releaseFieldManagers() {
     // those objects, not a loaded actor model. RemoveEffect can retain a bound
     // endpoint until ReleaseEffectWork finalizes its embedded empty controller.
     auto owned=leakedObjects,used=objectPool.used;
+    std::array<int,13> live{};
+    // FieldClass::ReleaseEffect releases the pools before clearing its records.
+    for(const auto& record:records) if(record.state) {
+        for(int actor:{record.sourceActor,record.targetActor}) {
+            if(actor<0||std::size_t(actor)>=present.size()||live[actor]++)
+                throw Unsupported("Field effect cleanup requires its retained endpoint object owners");
+            owned.push_back(actorObject[actor]);
+        }
+    }
     std::sort(owned.begin(),owned.end());std::sort(used.begin(),used.end());
-    if(owned!=used||std::adjacent_find(owned.begin(),owned.end())!=owned.end()||
-        std::any_of(present.begin(),present.end(),[](int value){return value!=0;}))
+    if(owned!=used||std::adjacent_find(owned.begin(),owned.end())!=owned.end()||live!=present)
         throw Unsupported("Field effect cleanup requires its retained endpoint object owners");
     releaseBattleManagers([this](int object){objects.at(std::size_t(object))={};});
-    leakedObjects.clear();
+    leakedObjects.clear();present.fill(0);actorObject.fill(-1);
+    records={};for(int i=0;i<13;++i)records[i].index=i;
 }
 std::optional<int> FieldEffects::start(const FieldEffectCommand& command) {
     const bool attached=command.sourceMode==0 || command.targetMode==0;

@@ -39,4 +39,6 @@ struct EffectDrawControl {
 // Typed graphics call stream. Numbers retain float32 results or exact integer args.
 struct EffectDrawOp {std::string name;std::vector<double> args;int layer=-1;}; // Resource provenance, not a graphics-call argument.
 std::vector<EffectDrawOp> effectDrawOps(const EffectData&,const std::vector<EffectKeyState>&,const EffectDrawControl&);
+// MtxGraphics3D::Flip, in column order. CalcFlipMatrix leaves unknown values at identity.
+std::array<double,4> effectGraphicsFlip(int);
 }

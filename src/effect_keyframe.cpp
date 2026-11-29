@@ -101,6 +101,14 @@ void evaluateEffect(const EffectData& d,std::vector<EffectKeyState>& states,int 
         if(afterLayer) afterLayer(li,kp);
     }
 }
+std::array<double,4> effectGraphicsFlip(int flip) {
+    static constexpr std::array<std::array<double,4>,8> basis{{
+        {1,0,0,1},{-1,0,0,1},{1,0,0,-1},{-1,0,0,-1},
+        {0,-1,1,0},{0,1,1,0},{0,-1,-1,0},{0,1,-1,0}
+    }};
+    return basis[unsigned(flip)<basis.size()?unsigned(flip):0];
+}
+
 std::vector<EffectDrawOp> effectDrawOps(const EffectData& d,const std::vector<EffectKeyState>& states,const EffectDrawControl& c) {
     int layer=-1;
     std::vector<EffectDrawOp> out;auto op=[&](const char* name,std::initializer_list<double> a={}) {out.push_back({name,a,layer});};

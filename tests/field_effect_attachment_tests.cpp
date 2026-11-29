@@ -4,6 +4,7 @@
 #include "field_effect_player.h"
 #include "field_walk.h"
 #include <algorithm>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -332,6 +333,102 @@ void verifyScreenTint(const std::filesystem::path& assets) {
     try{effects.start(encounter);}catch(const Unsupported& e){stopped=std::string(e.what())==fieldEffectBindingBoundary(encounter);}
     check(stopped,"Non-rectangle screen effect keeps its binding stop");
 }
+
+void verifyScreenAnimation(const std::filesystem::path& assets,const std::filesystem::path& armFixture) {
+    std::ifstream fixture(armFixture);std::string header;std::getline(fixture,header);
+    check(header=="SERAPH_FIELD_SCREEN_ANIMATION_ARM_V1","screen animation fixture version");
+    FieldEffectPlayer player(assets,1);
+    auto& effects=*player.runtime;
+    const FieldEffectCommand command{6,53,1,7,0,2,0,0,2,0,0,0x3004};
+    const auto render=[&] {
+        ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4,32)};
+        player.draw(canvas);
+        return canvas.rgba;
+    };
+    const auto blank=render();
+    effects.legacyBindingBoundary=fieldEffectBindingBoundary(command);
+    bool retained=false;
+    try {effects.start(command);}
+    catch(const Unsupported& e){retained=effects.legacyBindingBoundary==e.what();}
+    check(retained&&effects.objectPool.used.empty()&&effects.textureReferences.empty(),
+        "Archived screen animation stop must come before allocation");
+    effects.legacyBindingBoundary.clear();
+    check(effects.start(command)==0&&effects.observe(1)==0&&effects.objectPool.used.size()==2,
+        "Screen animation has two endpoints and one observed record");
+    auto& controller=effects.controllers.at(effects.records[0].controller);
+    check(controller.duration==90&&controller.autoRelease==0&&controller.drawOrder==7&&
+        effects.animationPool.used.size()==3&&effects.textureReferences.size()==3&&
+        std::all_of(effects.textureReferences.begin(),effects.textureReferences.end(),
+            [](const auto& key){return key.bank==2&&key.entry==151&&key.variant==0;}),
+        "Screen animation owns three controllers and texture references for the held effect");
+    EffectDrawControl draw;
+    for(int handle:controller.animations)draw.bound.push_back(handle>=0);
+    const auto mix=[](std::uint64_t& hash,std::uint8_t byte){hash=(hash^byte)*1099511628211ULL;};
+    constexpr std::uint64_t seed=14695981039346656037ULL;
+    bool visibleAnimation=false;int animationCalls=0,triggers=0;
+    const auto trigger=[&](int type,int index){check(type==16&&index==0,"Wrong screen animation scan trigger");++triggers;};
+    for(int tick=1;tick<=98;++tick) {
+        try {
+            effects.advance(trigger);
+            std::uint64_t keys=seed,calls=seed;
+            for(const auto& key:controller.keys)for(auto byte:key.bytes)mix(keys,byte);
+            int animations=0,rectangles=0;
+            for(const auto& op:effectDrawOps(*controller.data,controller.keys,draw)) {
+                for(char byte:op.name)mix(calls,std::uint8_t(byte));
+                mix(calls,0);mix(calls,std::uint8_t(op.args.size()));
+                for(double arg:op.args) {
+                    if(arg==0)arg=0.0; // Canonicalize signed zero like the exporter.
+                    std::uint64_t bits=0;std::memcpy(&bits,&arg,sizeof(bits));
+                    for(int shift=0;shift<64;shift+=8)mix(calls,std::uint8_t(bits>>shift));
+                }
+                animations+=op.name=="anm";rectangles+=op.name=="rect_fill";
+            }
+            int expectedTick=0,expectedAnimations=0,expectedRectangles=0;
+            std::uint64_t expectedKeys=0,expectedCalls=0;
+            fixture>>expectedTick>>std::hex>>expectedKeys>>expectedCalls>>std::dec>>expectedAnimations>>expectedRectangles;
+            check(bool(fixture)&&tick==expectedTick,"Missing screen animation tick");
+            check(keys==expectedKeys,"Screen animation key state differs from ARM");
+            check(calls==expectedCalls&&animations==expectedAnimations&&rectangles==expectedRectangles,
+                "Screen animation draw calls differ from ARM");
+            animationCalls+=animations;
+            const auto composed=render();
+            if(tick==16||tick==31||tick==46) {
+                const auto handles=controller.animations;
+                std::fill(controller.animations.begin(),controller.animations.end(),-1);
+                const auto rectanglesOnly=render();
+                controller.animations=handles;
+                visibleAnimation|=composed!=rectanglesOnly;
+            }
+        } catch(const std::exception& error) {
+            throw std::runtime_error("Screen animation tick "+std::to_string(tick)+": "+error.what());
+        }
+    }
+    check(visibleAnimation&&animationCalls==285&&triggers==1&&effects.observe(1)==0&&effects.state(0)==1,
+        "Screen sprites draw and stay held after the nominal duration");
+    effects.remove(0);effects.advance(trigger);
+    check(!effects.observe(1)&&effects.active.empty()&&effects.animationPool.used.empty()&&
+        effects.objectPool.used.empty()&&effects.leakedObjects.empty()&&render()==blank,
+        "Screen animation removes the endpoints and all live draw owners");
+    player.releaseSceneResources();
+    effects.releaseFieldManagers();
+    check(effects.textureReferences.empty(),"Scene cleanup releases the screen animation's textures");
+
+    check(effects.start(command)==0,"Screen animation can start again after cleanup");
+    effects.advance(trigger);
+    const int encounter=player.playEncounter(6,44);
+    check(encounter>=0,"Encounter transition owns a separate controller");
+    bool rejected=false;
+    try {player.releaseSceneResources();}
+    catch(const Unsupported& e){rejected=std::string_view(e.what())=="Field effect resource release requires completed controller/object owners";}
+    check(rejected&&effects.active.size()==2,"Field teardown leaves a borrowed encounter controller with its owner");
+    effects.releaseControlled(encounter);
+    player.releaseSceneResources();
+    effects.releaseFieldManagers();
+    check(!effects.observe(1)&&effects.active.empty()&&effects.controllerPool.used.empty()&&effects.animationPool.used.empty()&&
+        effects.objectPool.used.empty()&&effects.leakedObjects.empty()&&effects.textureReferences.empty()&&render()==blank,
+        "Field teardown releases a held screen controller through the original managers");
+}
+
 void verifyMazewoodEffects(const std::filesystem::path& assets) {
     // Map 105 event 3 (Mazewood): 3/0 on actor 7 has a kind-3 layer on bank 0 (the base object), and
     // 4/33 on actor 3 plays 4/279 twice as nested kind-4 layers. Both packets carry flags 0x0e.
@@ -393,6 +490,11 @@ void verifyMazewoodEffects(const std::filesystem::path& assets) {
 int main(int argc,char** argv) {
     unsigned count=0;
     try {
+        if(argc==4 && std::string(argv[1])=="--screen-animation") {
+            verifyScreenAnimation(argv[2],argv[3]);
+            std::cout<<"98 original screen animation frames drew and released\n";
+            return 0;
+        }
         if(argc==3 && std::string(argv[1])=="--render") {
             verifyCircle(argv[2]);
             verifyAttachedAnimation(argv[2]);

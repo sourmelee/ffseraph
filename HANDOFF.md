@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.267 clears the [Map 209 screen effect](reports/map209-screen-animation-267.md)
+and passes Formation 133 to reach Map 1001 on both asset sets.
 The [0.1.266 capability observation](reports/capability-observation-266.md)
 records the current probe counts, test groups and priority order.
 Version 0.1.266 documents [desktop presentation measurements](reports/presentation-performance-266.md)

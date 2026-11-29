@@ -141,3 +141,21 @@ target mode 2, variant 0, like 7/8 (`fieldTitleCardEffect`). First retail use
 reached: Map 1603, "Chapter 1 — Reckoning" (7/13 in English). Save states
 that stopped at "Opening effect binding unavailable for 7/N variant 0" for a
 title card keep that stop on replay.
+
+## Screen effects combining animation and rectangles (0.1.267)
+
+Variant-zero field packets with two absolute screen endpoints can use an
+unbound transform parent, independently bound animation layers and plain
+rectangles in one controller. They follow the original evaluated layer order
+and use the shared affine sprite renderer. The animation controller uses
+the eight matrices of `MtxGraphics3D::Flip` before drawing its sprite parts.
+The existing effect manager continues to own endpoints, animation
+controllers and texture references.
+
+When the field ends while a screen effect is held, the original pool-wide
+release finalizes its controllers and endpoint objects before clearing the
+field records. Map 1000 exercises this path when it enters battle.
+
+Map 209 effect 6/53 is the retail specimen. Its original ARM comparison,
+cleanup checks and campaign checkpoints are documented in the
+[0.1.267 milestone](../reports/map209-screen-animation-267.md).

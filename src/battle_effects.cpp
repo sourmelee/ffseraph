@@ -7,8 +7,8 @@
 #include <set>
 namespace seraph {
 std::array<double,4> battleBoostEffectOrientation(int flip){
-    static constexpr std::array<std::array<double,4>,8> basis={{{1,0,0,1},{-1,0,0,1},{1,0,0,-1},{-1,0,0,-1},{0,-1,1,0},{0,1,1,0},{0,-1,-1,0},{0,1,-1,0}}};
-    if(flip<0||flip>=8)throw Unsupported("Boost effect orientation outside original eight matrices");return basis[unsigned(flip)];
+    if(flip<0||flip>=8)throw Unsupported("Boost effect orientation outside original eight matrices");
+    return effectGraphicsFlip(flip);
 }
 std::array<unsigned,2> battleEffectBlendFactors(int mode){
     if(mode==0)return {1,0}; // GL blending disabled, equivalent source replacement.
@@ -386,8 +386,7 @@ void BattleEffects::draw(int id,ImagePixels& out,const FieldEffects& f,const Fie
             const int seq=int(a[1]);if(seq<0 || std::size_t(seq)>=animation->sequences.size()) continue;
             const auto& sequence=animation->sequences[seq];const auto& key=sequence.keys.at(animationKeyAt(sequence,int(a[2])));
             const int flip=int(a[3]);
-            // CalcFlipMatrix leaves the identity for values outside its eight orientations.
-            const auto basis=flip>=0&&flip<=7?battleBoostEffectOrientation(flip):std::array<double,4>{1,0,0,1};
+            const auto basis=effectGraphicsFlip(flip);
             const Matrix orientation{basis[0],basis[1],basis[2],basis[3],0,0};
             const auto am=product(m,orientation);
             for(const auto& part:key.parts) {

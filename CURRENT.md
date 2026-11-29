@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.266**, following the native stop capture milestone
+- FFSeraph main: **0.1.267**, following the native stop capture milestone
   at `f2d2ca0`. Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
@@ -20,12 +20,19 @@
 
 ## Campaign checkpoint
 
-The latest copied route used Bubbly Water at the Rusalka pier and entered
-Map **209**. The last successful input is at frame **900362** and runtime
-fingerprint **2642829910521267048** on both asset sets. The next neutral tick
-stops at field effect binding **6/53**, variant 0. A 707-tick native suspend
-and its attempted input reproduce the stop. See the
-[return route and evidence](reports/bubbly-water-return-265.md).
+The copied Chapter 4 route clears Map **209**, wins Formation **133**
+on Map **1000** and reaches controllable Map **1001** at frame **903045**,
+position **(12,20), layer 0**. Android and Mobile produce the same exact
+runtime fingerprint **5763467893205007680** with **207822** RNG draws.
+Both render the endpoint. The ordinary save cross-loads both ways
+and returns to stable field at frame **903087**.
+
+- Ordinary: `build/map209-267/{android,mobile}-exit-after-battle/map-1001-route.ffsave`
+- Exact bounded session: `build/map209-267/{android,mobile}-exit-after-battle/map-1001-route.session.ffsave`
+- Archived stop: `build/eduardo-return/{android,mobile}/automatic/stop-01-before.ffsave`
+  at frame 900362 with state fingerprint 2642829910521267048.
+
+See the [effect comparison and route](reports/map209-screen-animation-267.md).
 
 ### Starting checkpoint for the return route
 
@@ -51,8 +58,7 @@ hashes are in [the milestone](reports/map-camera-milestone-254.md).
 ## Verification and limits
 
 - The 0.1.266 [battle observation](reports/capability-observation-266.md)
-  runs 4,580 fixed-entry contexts with the shared-action probe. Map 209's
-  field effect still has priority because it stops the ordinary route.
+  runs 4,580 fixed-entry contexts with the shared-action probe.
   CTest groups now separate contract, retail, replay and frontend tests.
 
 - 0.1.266 defers Mobile overlay decoding in Android mode. Measurements and
@@ -134,10 +140,8 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Resolve the absolute-coordinate field effect binding on Map 209 with the
-   original effect contract. Replay the saved prefix on both asset sets.
-2. Continue ordinary inputs from the first stable checkpoint in Map 209.
-3. Extend direct runtime snapshots only with explicit owner schemas and
+1. Continue the ordinary Chapter 4 route from the Map 1001 checkpoint.
+2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 
 Original #670 snapshot, continuous normal-difficulty campaign proof, complete

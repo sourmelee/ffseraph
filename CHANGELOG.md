@@ -7,6 +7,15 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.267 - 2026-11-29
+
+- Play absolute-coordinate field effects that combine independent animation
+  layers with solid rectangles. Field effect animations share the original
+  eight-orientation transform with battle.
+- Release held screen animations when the field gives way to battle.
+- Verify the ordinary Rusalka continuation through Map 209 and Formation 133
+  to Map 1001 on Android and Mobile assets.
+
 ## 0.1.266 - 2026-11-29
 
 - Defer decoding the Mobile overlay when starting in Android artwork. The

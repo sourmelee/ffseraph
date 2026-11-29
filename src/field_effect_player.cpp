@@ -126,6 +126,23 @@ void drawFieldVignette(ImagePixels& out,int originX,int originY,std::uint32_t ce
     });
 }
 namespace {
+bool absoluteEffectEndpoints(unsigned flags) {
+    // AddEffect discards the supplied flags if neither enable bit is set.
+    return (flags&12U)!=0&&(flags&0x3000U)==0x3000U;
+}
+
+bool screenAnimationWithRectangles(const PreparedFieldEffect& effect) {
+    bool animation=false,rectangle=false;
+    for(std::size_t i=0;i<effect.data.layers.size();++i) {
+        const auto& layer=effect.data.layers[i];
+        if(layer.category!=0)continue;
+        if(layer.type==3&&effect.bindings[i].animation)animation=true;
+        else if(layer.bank<0&&layer.entry<0&&layer.type==5)rectangle=true;
+        else if(layer.bank>=0||layer.entry>=0||layer.type!=0)return false;
+    }
+    return animation&&rectangle;
+}
+
 // Prepares an effect and, for its kind-4 layers, the effects they play as nested controllers
 // (EffectPlay's recursion), so the runtime's definition lookup finds them.
 std::shared_ptr<PreparedFieldEffect> preparedFieldAsset(std::vector<std::shared_ptr<PreparedFieldEffect>>& p,
@@ -165,12 +182,16 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
             unsigned(command.sourceMode)<=2 && unsigned(command.targetMode)<=2;
         const bool opening=command.bank==7 && (command.entry==72 || command.entry==8 || fieldTitleCardEffect(command.bank,command.entry) || fieldScreenLogoAnimation(command.bank,command.entry))
             && command.sourceMode==2 && command.targetMode==2;
-        bool screenRect=false;
+        bool screen=false;
         if(!attached&&!opening&&command.variant==0&&command.sourceMode==2&&command.targetMode==2) {
             // Any other effect keeps its binding stop text, so a failed preparation is not a new stop.
-            try {screenRect=fieldScreenRectEffect(prepare(command)->data);} catch(const std::exception&) {}
+            try {
+                const auto asset=prepare(command);
+                screen=fieldScreenRectEffect(asset->data)||
+                    (absoluteEffectEndpoints(command.flags)&&screenAnimationWithRectangles(*asset));
+            } catch(const std::exception&) {}
         }
-        if(command.variant!=0 || (!attached&&!opening&&!screenRect))
+        if(command.variant!=0 || (!attached&&!opening&&!screen))
             throw Unsupported(fieldEffectBindingBoundary(command));
         const auto asset=prepare(command); // Resolve assets before mutating the pools or acknowledging the script.
         const auto boundObject=[](const EffectLayer& l){return l.category==0&&(l.type==2||l.type==3)&&l.bank>=0&&l.bank<2&&l.entry>=0;};
@@ -202,10 +223,21 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
 }
 void FieldEffectPlayer::releaseSceneResources() {
     std::vector<int> attached;
-    for(const auto& record:runtime->records)
-        if(record.state&&(record.sourceCharacter>=0||record.targetCharacter>=0)) attached.push_back(record.index);
-    if(runtime->active.size()!=attached.size() || runtime->controllerPool.used.size()!=attached.size() ||
-       runtime->objectPool.used.size()!=2*attached.size()+runtime->leakedObjects.size())
+    std::size_t owned=0;
+    for(const auto& record:runtime->records) {
+        if(!record.state)continue;
+        const int controller=record.controller;
+        if(record.sourceCharacter>=0||record.targetCharacter>=0) {
+            attached.push_back(record.index);++owned;
+        } else if(absoluteEffectEndpoints(record.flags)&&
+                  std::find(runtime->active.begin(),runtime->active.end(),controller)!=runtime->active.end()) {
+            const auto* data=runtime->controllers.at(controller).data.get();
+            const auto asset=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& a){return &a->data==data;});
+            if(asset!=prepared_->end()&&screenAnimationWithRectangles(**asset))++owned;
+        }
+    }
+    if(runtime->active.size()!=owned || runtime->controllerPool.used.size()!=owned ||
+       runtime->objectPool.used.size()!=2*owned+runtime->leakedObjects.size())
         throw Unsupported("Field effect resource release requires completed controller/object owners");
     for(int index:attached) {
         const int controller=runtime->records[index].controller;
@@ -218,8 +250,8 @@ void FieldEffectPlayer::releaseSceneResources() {
         runtime->releaseControlled(controller);
     }
     // textureReferences records image keys for prepared field effects. The prepared assets own
-    // their pixels and animations, and no live binding may borrow them after the scene releases
-    // this cache. The texture-manager references (runtime->textureSlots, FieldResources) stay:
+    // their pixels and animations. Held screen controllers retain the asset through their
+    // definition until ReleaseEffectWork. Texture-manager references (FieldResources) stay:
     // effect teardown never returns them in the original.
     prepared_->clear();runtime->textureReferences.clear();
 }
@@ -245,10 +277,12 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
     };
     const auto& rootPrepared=preparedOf(root);
     const bool logoReveal=fieldScreenLogoReveal(rootPrepared.command.bank,rootPrepared.resolvedEntry);
-    const bool attached=std::any_of(runtime->records.begin(),runtime->records.end(),[&](const auto& record){
-        return record.state&&record.controller==id&&(record.sourceCharacter>=0||record.targetCharacter>=0);
+    const auto record=std::find_if(runtime->records.begin(),runtime->records.end(),[&](const auto& record){
+        return record.state&&record.controller==id;
     });
-    const bool affineAnimation=attached||fieldScreenLogoAnimation(rootPrepared.command.bank,rootPrepared.resolvedEntry);
+    const bool attached=record!=runtime->records.end()&&(record->sourceCharacter>=0||record->targetCharacter>=0);
+    const bool screenAnimation=record!=runtime->records.end()&&absoluteEffectEndpoints(record->flags)&&screenAnimationWithRectangles(rootPrepared);
+    const bool affineAnimation=attached||screenAnimation||fieldScreenLogoAnimation(rootPrepared.command.bank,rootPrepared.resolvedEntry);
     // MtxEfcCtrl::Draw draws a kind-4 layer's nested controller at the layer's frame inside the
     // layer's transform (battle_effects.cpp render; FFOracle effects.md §3.4).
     std::function<void(int,const std::vector<EffectKeyState>*,bool,int,std::uint32_t,Transform)> render;
@@ -349,8 +383,8 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
             const int tick=affineAnimation?int(time):integral(time);
             const auto& key=seq.keys.at(animationKeyAt(seq,tick));const int flip=integral(a.at(3));
             if(affineAnimation) {
-                if(flip<0||flip>3)throw Unsupported("Field effect animation flip");
-                const Point x=m.linear(flip&1?-1.:1.,0),y=m.linear(0,flip&2?-1.:1.);
+                const auto [a00,a10,a01,a11]=effectGraphicsFlip(flip);
+                const Point x=m.linear(a00,a10),y=m.linear(a01,a11);
                 for(const auto& part:key.parts) {
                     if(part.sprite<0||std::size_t(part.sprite)>=asset.data.frames.size())continue;
                     const double angle=double(part.rotation)*0.017453292;
