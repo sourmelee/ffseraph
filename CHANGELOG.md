@@ -7,6 +7,12 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.279 - 2026-11-29
+
+- Apply the original masked field application flags and honor the party-menu
+  and script-button flag. Clear the Map 1201 stop and verify the campaign
+  route through the gryphon landing on both asset sets.
+
 ## 0.1.278 - 2026-11-29
 
 - Compare native game files, retry bookmarks, and captured native stop

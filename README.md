@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.278**.
+Started 2026-09-19. Current version **0.1.279**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -117,6 +117,10 @@ last completed state as `stop-NN-before.ffsave`.
   produce identical quest state; ordinary reloads preserve rewards without
   duplicating them. Version 0.1.256 corrected the cutscene-end sprite tint.
   [Camera and quest verification](reports/map-camera-milestone-254.md)
+- The copied post-Styx route returns to the surface, clears the scripted
+  pirate battle, and flies with Adrian to the next continent. The ordinary
+  world-map checkpoint loads with either asset set.
+  [Temple return and gryphon route](reports/temple-return-279.md)
 - A copied Asmodai continuation passes the chapter-ending save and reloads
   into story bank 4, reaching Map 300. The original stopped battle snapshot
   has not been replayed; see [handoff](HANDOFF.md) for evidence and limits.

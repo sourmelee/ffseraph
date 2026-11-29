@@ -523,6 +523,7 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     case 0x37:return request({});
     case 0x67:b.require(0,5);return request({signedWord(b.be32(1))});
     case 0x6e:b.require(0,5);return request({signedWord(b.be32(1))}); // SetFogColor: FC+0xf9d0.
+    case 0x70:b.require(0,5);return request({b.sbe16(1),b.sbe16(3)});
     case 0x26:b.require(0,2);return request({b.u8(1)});
     case 0x25: {
         const auto command=fieldEffectCommand(b);
@@ -1129,6 +1130,13 @@ void FieldMachine::applyMapChangeService(FieldMapChange& change,FieldEventMode& 
     ++stack_.back().block;service_.reset();
 }
 bool FieldSceneServices::apply(const FieldService& request) {
+    if(request.opcode==0x70) {
+        // SetAppFlags updates masked bits 0..10 in original MoveScript.
+        const auto values=std::uint32_t(request.arguments.at(0));
+        const auto mask=std::uint32_t(request.arguments.at(1))&0x7ffU;
+        appFlags=(appFlags&~mask)|(values&mask);
+        return true;
+    }
     if(request.opcode==0x6e) {
         // MoveScript stores the word as it is; Set3DFog reads bytes 2 / 1 / 0 as red / green / blue.
         if(!view.selectionWork)return false;

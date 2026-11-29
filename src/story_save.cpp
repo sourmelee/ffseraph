@@ -105,6 +105,7 @@ FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
 }
 static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=false) {
     Fingerprint h;h.number(s.frame);
+    if(s.scene.appFlags!=FieldSceneServices::initialAppFlags){h.text("FieldAppFlags");h.number(s.scene.appFlags);}
     if(s.jobMenuAdopted){
         h.text("JobMenu160");h.number(s.fieldJobMenuPending());h.number(s.battlePersistent.learnedJobs);
         if(s.fieldMenu.active()){h.number(s.fieldMenu.jobEnabled);h.number(s.fieldMenu.jobFollow);}

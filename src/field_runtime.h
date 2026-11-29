@@ -178,6 +178,7 @@ inline unsigned fieldLegacyUnsupportedOpcode(std::string_view boundary) {
     if(boundary.rfind("Unimplemented field opcode 57 at event ",0)==0)return 0x39;
     if(boundary.rfind("Unimplemented field opcode 58 at event ",0)==0)return 0x3a;
     if(boundary.rfind("Unimplemented field opcode 110 at event ",0)==0)return 0x6e;
+    if(boundary.rfind("Unimplemented field opcode 112 at event ",0)==0)return 0x70;
     if(boundary.rfind("Unimplemented field opcode 81 at event ",0)==0)return 0x51;
     return 0;
 }
@@ -303,7 +304,11 @@ struct FieldMoney {
     void add(std::int32_t);
 };
 struct FieldSceneServices {
+    static constexpr std::uint32_t initialAppFlags=UINT32_MAX;
     int controlEventId;
+    // GameClass +0x3447c. Original initialization sets all bits; the field
+    // survives scene changes with this owner until the game is recreated.
+    std::uint32_t appFlags=initialAppFlags;
     bool controlVisible=true; // InitChara 0x443, then InitPlayer OR 0xc00.
     std::optional<int> playingBgm,currentMapBgm;
     std::optional<FieldSoundReservation> soundReservation;

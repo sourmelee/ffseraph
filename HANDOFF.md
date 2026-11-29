@@ -2,6 +2,9 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.279 fixes the Map 1201 masked application-flag stop. The
+[temple return and gryphon route](reports/temple-return-279.md) reaches
+controllable Map 1 in story bank 5 with either asset set.
 Version 0.1.278 adds read-only checkpoint comparison under F4 Debug Tools.
 Version 0.1.277 adds manual issue reports with screenshots, recent inputs,
 and live diagnostics under F4 Debug Tools.

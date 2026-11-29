@@ -998,7 +998,7 @@ void FieldStoryRuntime::moveView() {
     }
 }
 bool FieldStoryRuntime::canOpenFieldMenu()const {
-    if(retainedBoundary || pendingService || battleGame.current!=3 || !actors || !loop || !scene.eventMode || fieldMenu.active() || fieldShop)return false;
+    if(!(scene.appFlags&1U) || retainedBoundary || pendingService || battleGame.current!=3 || !actors || !loop || !scene.eventMode || fieldMenu.active() || fieldShop)return false;
     const auto& mode=*scene.eventMode;const auto& player=actors->at(0);
     const bool moving=player[A::action]>=0 && player[A::action]<9 && ((1U<<player[A::action])&0x196)!=0;
     return mode.current==0x20000 && mode.next==mode.current && player[A::state]!=4 &&

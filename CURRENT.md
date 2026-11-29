@@ -2,9 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.278**, with checkpoint comparison under F4.
-  Use
-  `git rev-parse HEAD` for the current commit.
+- FFSeraph main is **0.1.279**, with masked field application flags.
+  Use `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
   `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
   gameplay and presentation contract pins. FFOracle stays read-only.
@@ -23,26 +22,30 @@ adds retail ratings, current job sprites and adaptive stock/party layouts.
 The desktop menu panels now expand into the [adaptive viewport](docs/PRESENTATION.md#ui-layout-and-scale).
 The 0.1.271 checks passed for the frontend, saves and historical replays.
 Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
-The campaign checkpoint below remains the latest route evidence.
 
 ## Campaign checkpoint
 
-The copied Chapter 4 route defeats Styx in Formation 148 and completes
-the reunion on **Underwater Temple 1F, Map 1015**. On both asset sets the
-new ordinary checkpoint is at **(10,9), layer 0, frame 938075**, persistent fingerprint
-**15571415658015673379**. Both files cold-load across asset sets and
-settle at frame 938117 with matching persistent state.
+The copied post-Styx route leaves the Underwater Temple, completes the
+scripted ending of Formation 149, receives Queen Cilque's missive, and
+lands on **world Map 1, story bank 5**. Both asset sets reach **(48,101),
+layer 0, frame 949020**, with persistent fingerprint **2695123603336257718**.
+Ordinary saves reload in both directions across Android and Mobile.
 
-- Ordinary: `build/styx-272/{android,mobile}-reunion/continued.ffsave`
-- Exact bounded session: `build/styx-272/{android,mobile}-reunion/continued-session.ffsave`
-- Exact stop before the scripted progression commands: `build/styx-271/{android,mobile}-finish-early/stopped-session.ffsave`
+- Ordinary file for desktop play: `build/app-flags-279/{android,mobile}-gryphon/continued.ffsave`
+- Exact headless session: `build/app-flags-279/{android,mobile}-gryphon/continued-session.ffsave`
+- Reproduced 0.1.278 Map 1201 stop: `build/temple-return-278/{android,mobile}-burst/stopped-session.ffsave`
+
+The Map 1201 chapter-ending save page opens. Native writes at that page
+remain gated until its ordinary reload continuation is verified. The
+route closes the page and saves after landing. See the
+[temple return and gryphon route](reports/temple-return-279.md).
 
 See the [Styx victory and reunion route](reports/styx-reunion-272.md) and
 the [statue puzzle and Styx approach](reports/temple-styx-route-271.md).
 The [previous route](reports/temple-temptation-269.md) retains the exact Map
 1009 endpoint and Temptation stop evidence.
 
-### Starting checkpoint for the return route
+### Earlier Bubbly Water checkpoint
 
 Normal inputs complete the Gypsy scene, Formation 88 and the Bubbly Water
 award on Map 801. Android and Mobile produce identical endpoint state.
@@ -180,8 +183,9 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Resume from the ordinary post-reunion Map 1015 checkpoint and follow
-   the next mandatory Chapter 4 story trigger.
+1. Resume on world Map 1 from the ordinary gryphon-landing checkpoint.
+   Adrian points to a nearby settlement and the dwarves beyond the northern
+   forest. Separately verify the Map 1201 chapter-ending save and cold load.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 
