@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+The [Kokkol route](reports/kokkol-route-279.md) reaches Aulë after the
+Umberwood events and delivers the missive on both asset sets at 0.1.279.
 Version 0.1.279 fixes the Map 1201 masked application-flag stop. The
 [temple return and gryphon route](reports/temple-return-279.md) reaches
 controllable Map 1 in story bank 5 with either asset set.

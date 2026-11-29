@@ -25,6 +25,19 @@ Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 
 ## Campaign checkpoint
 
+The party delivered Queen Cilque’s missive to Kokkol in **Aulë, Map 301,
+story bank 5**. The Android and Mobile routes passed Kurgis, Umberwood,
+and the northern Dark Knight scene. Both reached **(10,6), layer 0,
+frame 965180**, persistent fingerprint **12756791404076123193**. Quest
+flag 1:224 survives ordinary reload on either asset set.
+
+- Ordinary file for desktop play: `build/dwarf-route-279/{android,mobile}-chief/map-301-talk.ffsave`
+- Exact headless session: `build/dwarf-route-279/{android,mobile}-chief/map-301-talk.session.ffsave`
+
+See the [Kokkol and Umberwood route](reports/kokkol-route-279.md).
+
+### Earlier gryphon landing
+
 The copied post-Styx route leaves the Underwater Temple, completes the
 scripted ending of Formation 149, receives Queen Cilque's missive, and
 lands on **world Map 1, story bank 5**. Both asset sets reach **(48,101),
@@ -183,11 +196,11 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Resume on world Map 1 from the ordinary gryphon-landing checkpoint.
-   Adrian points to a nearby settlement and the dwarves beyond the northern
-   forest. Separately verify the Map 1201 chapter-ending save and cold load.
+1. Resume from Kokkol’s audience in Aulë. Follow his directions through the
+   eastern cove toward Castle Falgabard.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
+   The Map 1201 chapter-ending ordinary save and cold load also need verification.
 
 Original #670 snapshot, continuous normal-difficulty campaign proof, complete
 direct runtime snapshots and interactive retail visual comparison remain
