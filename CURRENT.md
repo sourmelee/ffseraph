@@ -27,20 +27,19 @@ The campaign checkpoint below remains the latest route evidence.
 
 ## Campaign checkpoint
 
-The copied Chapter 4 route clears Temptation in the Map 1004 guard
-fight and reaches **Underwater Temple 3F, Map 1009** at frame **916341**,
-position **(5,14), layer 0**. Android and Mobile match at exact runtime
-fingerprint **9511357354099943256** and **211214** RNG draws.
-Both exact sessions restore and render. The ordinary saves cross-load
-both ways and settle at frame **916383**.
+The copied Chapter 4 route solves the statue puzzle, defeats the Map 1010
+guard and reaches **Underwater Temple 1F, Map 1015**. Both asset sets restore
+and render at **(9,7), layer 0**, beside the Styx encounter. The exact
+checkpoint is **frame 928477**, runtime fingerprint **39700812072476380**,
+and **213718** RNG draws.
 
-- Ordinary: `build/temple-269/{android,mobile}-1008-door/map-1009-route.ffsave`
-- Exact bounded session: `build/temple-269/{android,mobile}-1008-door/map-1009-route.session.ffsave`
-- Temptation stop before the fix: `build/map1001-268/{android,mobile}/1004-guard/stopped-session.ffsave`
-  at frame **911484**, fingerprint **5630011332369963949**.
+- Ordinary: `build/temple-descent-271/{android,mobile}-styx-door/map-1015-walk.ffsave`
+- Exact bounded session: `build/temple-descent-271/{android,mobile}-styx-door/map-1015-walk.session.ffsave`
+- Map 1015 entry before recovery: `build/temple-descent-271/{android,mobile}-1014-exit/map-1015-route.ffsave`
 
-See the [Temptation and campaign evidence](reports/temple-temptation-269.md)
-and the earlier [Underwater Temple atlas fix](reports/underwater-temple-atlas-268.md).
+See the [statue puzzle and Styx route](reports/temple-styx-route-271.md).
+The [previous route](reports/temple-temptation-269.md) retains the exact Map
+1009 endpoint and Temptation stop evidence.
 
 ### Starting checkpoint for the return route
 
@@ -148,8 +147,9 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Continue the Underwater Temple descent from the ordinary Map 1009
-   checkpoint. The exit at (5,8) is reachable.
+1. Continue from the ordinary Map 1015 checkpoint and verify a Styx
+   victory and the following story sequence. The attack-only probes
+   reached a normal defeat.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

@@ -4,6 +4,8 @@ The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
 Version 0.1.271 expands [desktop menu panels](docs/PRESENTATION.md#ui-layout-and-scale)
 to the adaptive viewport. The viewport, UI scale, and aspect ratio are local display settings.
+The same build clears the [Underwater Temple statue puzzle and guard](reports/temple-styx-route-271.md)
+and has verified ordinary checkpoints beside Styx on Map 1015.
 Version 0.1.270 adds the [equipment shop comparison](reports/equipment-shop-comparison-270.md)
 and verifies it on the archived Lux shop routes.
 Version 0.1.269 clears the [Temptation stop and the Map 1004 guard](reports/temple-temptation-269.md)
