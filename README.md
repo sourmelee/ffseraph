@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.273**.
+Started 2026-09-19. Current version **0.1.274**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -46,6 +46,11 @@ screen. F5 and F6 open the separate Replay States (`.ffs`) screens. See
 activate them, and what the story is currently waiting for. Left and Right
 page through the results. Copy Diagnostic copies technical details for a
 report. The page hides destination names and story conditions.
+
+**F4 → Stop History** browses completed captures. Use Left and Right to
+choose a bundle, then open its exact pre-stop checkpoint paused, pin it, or
+copy its diagnostic. Map-entry recovery is listed separately. Pinned bundles
+are saved in `saves/debug-tools/pinned-stops`.
 
 New **Write Suspend** captures use `saves/debug-tools/suspend.ffsave`.
 They contain a native field anchor and at most 12,000 subsequent inputs,

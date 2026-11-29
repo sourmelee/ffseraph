@@ -34,6 +34,7 @@
 #include "native_save.h"
 #include "debug_profile.h"
 #include "debug_story_inspector.h"
+#include "debug_stop_history.h"
 #include "story_capture.h"
 #include <sstream>
 #include <cstdio>
@@ -101,6 +102,9 @@ DebugScenario debugScenario;
 DebugStoryInspection storyInspection;
 std::size_t storyInspectionPage=0;
 constexpr std::size_t storyTriggersPerPage=8;
+std::vector<DebugStopBundle> stopHistory;
+std::size_t selectedStop=0;
+bool confirmStopLoad=false;
 std::optional<std::string> debugNumber;
 struct DebugField {
     const wchar_t* label;
@@ -596,6 +600,7 @@ void returnFromMenu() {
     else if(front.page==FrontPage::debug){front.open(debugBack);front.row=debugBackRow;frontNotice.clear();}
     else if(front.page==FrontPage::debugScenario){front.open(FrontPage::debug);front.row=3;frontNotice.clear();debugNumber.reset();}
     else if(front.page==FrontPage::storyInspector){front.open(FrontPage::debug);front.row=front.rows()-4;frontNotice.clear();}
+    else if(front.page==FrontPage::stopHistory){front.open(FrontPage::debug);front.row=front.rows()-5;frontNotice.clear();confirmStopLoad=false;}
     else if(front.page==FrontPage::loading){replay.reset();pendingNativeLoad.reset();suspendReplay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
     else if(front.page==FrontPage::overwrite){
         front.open(confirmingGameLoad?FrontPage::load:FrontPage::save);
@@ -660,6 +665,19 @@ void beginSuspendLoad(FrontPage page,int row) {
     suspendReplay=std::make_unique<StorySuspendReplay>(readStorySuspend(path),root,configureStory,
         checkedReplayData(),layoutFingerprint());
     loadingReturn=page;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
+}
+std::filesystem::path stopPinsPath(){return saveDirectory/"debug-tools"/"pinned-stops";}
+void refreshStopHistory(){
+    stopHistory=debugStopHistory(recoveryDirectory,stopPinsPath());
+    selectedStop=stopHistory.empty()?0:std::min(selectedStop,stopHistory.size()-1);
+}
+void resumeDebugStop(const DebugStopBundle& stop){
+    auto prefix=readDebugStopPrefix(stop);
+    if(auto* native=std::get_if<StorySuspend>(&prefix))
+        suspendReplay=std::make_unique<StorySuspendReplay>(std::move(*native),root,configureStory,checkedReplayData(),layoutFingerprint());
+    else replay=std::make_unique<StoryReplay>(std::get<StoryCheckpoint>(std::move(prefix)),checkedAssets(),layoutFingerprint(),root,configureStory,checkedReplayData());
+    loadingReturn=FrontPage::stopHistory;loadingRow=front.row;
+    front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
 }
 void beginRecovery(FrontPage page,int row) {
     const auto path=latestNativeRecovery(recoveryDirectory,checkedReplayData());
@@ -794,6 +812,10 @@ void activateMenu(HWND window) {
                 if(std::filesystem::exists(savedScenario))beginNativeLoad(savedScenario,page,row);
                 else frontNotice="Capture a field checkpoint while playing a debug scenario first.";
             }else if(row==5&&(front.hasDebugReturn||front.hasParkedScenario))swapDebugGame();
+            else if(row==front.rows()-5){
+                selectedStop=0;confirmStopLoad=false;refreshStopHistory();
+                front.open(FrontPage::stopHistory);frontNotice.clear();
+            }
             else if(row==front.rows()-4){
                 if(!story){frontNotice="Load a game to inspect its story triggers.";return;}
                 storyInspection=inspectDebugStory(*story,stopped);
@@ -811,6 +833,20 @@ void activateMenu(HWND window) {
         }else if(page==FrontPage::storyInspector){
             if(row==0)frontNotice=copyDebugText(window,wide(storyInspection.diagnostic))?"Diagnostic copied.":"Clipboard is unavailable.";
             else returnFromMenu();
+        }else if(page==FrontPage::stopHistory){
+            if(row==4){returnFromMenu();return;}
+            if(row==3){
+                if(story&&!confirmStopLoad){confirmStopLoad=true;frontNotice="Confirm again to replace the current session with the latest map-entry recovery.";return;}
+                confirmStopLoad=false;beginRecovery(page,row);return;
+            }
+            if(stopHistory.empty()){frontNotice="There are no completed stop bundles.";return;}
+            const auto& bundle=stopHistory.at(selectedStop);
+            if(row==0){
+                if(bundle.prefix==DebugStopBundle::Prefix::none){frontNotice="This stop only has a diagnostic.";return;}
+                if(story&&!confirmStopLoad){confirmStopLoad=true;frontNotice="Confirm again to replace the current session. The checkpoint will open paused.";return;}
+                confirmStopLoad=false;resumeDebugStop(bundle);
+            }else if(row==1){pinDebugStop(bundle,stopPinsPath());refreshStopHistory();frontNotice="Stop bundle pinned.";}
+            else frontNotice=copyDebugText(window,wide(readDebugStopDiagnostic(bundle)))?"Diagnostic copied.":"Clipboard is unavailable.";
         }else if(page==FrontPage::display) {
             displayAdjust(window,row,1);
         }else if(page==FrontPage::options) {
@@ -845,7 +881,7 @@ void pumpLoad() {
             if(candidate->debugProfile==scenarioDebugProfile){retainDebugReturn();parkedScenario.reset();}
             audio.reset();story=std::move(candidate);scene=&story->scene;
             suspendRecording=std::move(recording);
-            journal.clear();stopped.clear();frame=story->frame;paused=suspended;nativeSession=true;
+            journal.clear();stopped.clear();frame=story->frame;paused=suspended||loadingReturn==FrontPage::stopHistory;nativeSession=true;
             if(!debugScenarioActive()){
                 debugReturn.reset();parkedScenario.reset();
                 if(automaticCapture){
@@ -864,7 +900,7 @@ void pumpLoad() {
         auto loadedJournal=replay->checkpoint().journal;auto boundary=replay->checkpoint().boundary;const auto loadedSeed=replay->checkpoint().seed;
         auto candidate=replay->take();audio.reset();story=std::move(candidate);scene=&story->scene;
         debugReturn.reset();parkedScenario.reset();suspendRecording.reset();
-        journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=false;storySeed=loadedSeed;nativeSession=false;
+        journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=loadingReturn==FrontPage::stopHistory;storySeed=loadedSeed;nativeSession=false;
         if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
         heldKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;prepareBattleArt();
         replay.reset();
@@ -928,6 +964,7 @@ std::vector<std::wstring> menuLabels() {
             L"Load Field Checkpoint",L"Resume Field Recovery",L"Set Up Scenario",L"Load Scenario Checkpoint"};
         if(front.hasDebugReturn)rows.push_back(L"Return to Previous Game");
         else if(front.hasParkedScenario)rows.push_back(L"Resume Parked Scenario");
+        rows.push_back(L"Stop History");
         rows.push_back(L"Story Inspector");
         rows.push_back(L"Write Suspend");rows.push_back(L"Load Suspend");
         rows.push_back(L"Back");return rows;
@@ -1316,6 +1353,31 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226)),accent(Color(255,255,232,169));
     Font logo(pixelFamily.get(),26,FontStyleRegular,UnitPixel),subtitle(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
     Font label(pixelFamily.get(),19,FontStyleRegular,UnitPixel),captionFont(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    if(front.page==FrontPage::stopHistory){
+        paint.window(60,132,430,345);
+        paint.text(L"Stop History",-1,&label,PointF(82,153),&ink);
+        if(stopHistory.empty())paint.text(L"No completed stop bundles.",-1,&captionFont,PointF(82,201),&muted);
+        else{
+            const auto& item=stopHistory.at(selectedStop);
+            const auto summary=std::string(item.pinned?"Pinned":"Recent")+"   #"+std::to_string(item.sequence)+"   Map "+std::to_string(item.map)+"   Frame "+std::to_string(item.frame);
+            paint.text(wide(summary).c_str(),-1,&captionFont,PointF(82,199),&ink);
+            const wchar_t* kind=item.prefix==DebugStopBundle::Prefix::native?L"Exact native resume":
+                item.prefix==DebugStopBundle::Prefix::legacy?L"Exact legacy replay":L"Diagnostic only";
+            paint.text(kind,-1,&captionFont,PointF(82,225),&accent);
+            paint.text(wideSaveLabel(item.reason).c_str(),-1,&captionFont,RectF(82,252,382,143),nullptr,&ink);
+            const auto page=L"Left / Right   "+std::to_wstring(selectedStop+1)+L" / "+std::to_wstring(stopHistory.size());
+            paint.text(page.c_str(),-1,&captionFont,PointF(82,420),&muted);
+        }
+        paint.window(510,frontRowTop()-10,390,front.rows()*frontRowStep()+20);
+        const wchar_t* actions[]{L"Open Exact Pre-stop State",L"Pin Stop Bundle",L"Copy Diagnostic",L"Latest Map-entry Recovery",L"Back"};
+        for(int i=0;i<front.rows();++i){
+            const int y=frontRowTop()+i*frontRowStep();
+            if(i==front.row)paint.selection(520,y,370,frontRowStep()-6);
+            paint.text(actions[i],-1,&captionFont,PointF(544,float(y+19)),i==front.row?&accent:&ink);
+        }
+        if(!frontNotice.empty())paint.text(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(532,533,344,76),nullptr,&accent);
+        return;
+    }
     if(front.page==FrontPage::storyInspector){
         paint.window(60,98,430,468);
         const auto line=[&](const std::string& text,int y,Brush* brush){
@@ -1468,8 +1530,16 @@ void menuKey(HWND window,WPARAM key) {
         if(key==VK_LEFT&&storyInspectionPage)--storyInspectionPage;
         if(key==VK_RIGHT&&(storyInspectionPage+1)*storyTriggersPerPage<storyInspection.nearby.size())++storyInspectionPage;
     }
-    if((front.page==FrontPage::debug||front.page==FrontPage::storyInspector)&&key==VK_BACK){returnFromMenu();return;}
-    if((front.page==FrontPage::debug||front.page==FrontPage::storyInspector)&&key==VK_F3)return;
+    if(front.page==FrontPage::stopHistory){
+        if(key==VK_LEFT||key==VK_RIGHT){
+            if(key==VK_LEFT&&selectedStop)--selectedStop;
+            if(key==VK_RIGHT&&selectedStop+1<stopHistory.size())++selectedStop;
+            confirmStopLoad=false;frontNotice.clear();return;
+        }
+        if(key==VK_UP||key==VK_DOWN){confirmStopLoad=false;frontNotice.clear();}
+    }
+    if((front.page==FrontPage::debug||front.page==FrontPage::storyInspector||front.page==FrontPage::stopHistory)&&key==VK_BACK){returnFromMenu();return;}
+    if((front.page==FrontPage::debug||front.page==FrontPage::storyInspector||front.page==FrontPage::stopHistory)&&key==VK_F3)return;
     if(key==VK_F3 && front.page!=FrontPage::options && front.page!=FrontPage::display && front.page!=FrontPage::overwrite){openMenu(FrontPage::options);return;}
     if(key==VK_UP)front.move(-1);else if(key==VK_DOWN)front.move(1);
     else if(key==VK_RETURN || key==VK_SPACE)activateMenu(window);
@@ -2502,7 +2572,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 const auto p=MenuCanvas{{0,0,640,384},menuPanelBounds(lastLayout?&lastLayout->panel:nullptr)}.toSource((*d)[0],(*d)[1]);
                 const int row=saveSceneRowAt(float(p[0])+fileX,float(p[1])+fileY);
                 if(row>=0){
-                    if(front.row!=row){front.row=row;InvalidateRect(window,nullptr,FALSE);}
+                    if(front.row!=row){front.row=row;if(front.page==FrontPage::stopHistory){confirmStopLoad=false;frontNotice.clear();}InvalidateRect(window,nullptr,FALSE);}
                     if(message==WM_LBUTTONUP){activateMenu(window);InvalidateRect(window,nullptr,FALSE);}
                 }
             }
@@ -2598,7 +2668,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 return 0;
             }
             if(wp==VK_F4&&front.page!=FrontPage::loading){
-                if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario||front.page==FrontPage::storyInspector){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
+                if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario||front.page==FrontPage::storyInspector||front.page==FrontPage::stopHistory){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
                 else openDebugTools();
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
@@ -2761,6 +2831,26 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
     handleController(window,0);
     check(!padKeys[VK_SHIFT]&&!padKeys['Q'],"Releasing left bumper left a stale held action");
     for(int i=0;i<533;++i)tick();const auto savedFrame=story->frame;const auto savedState=storyStateFingerprint(*story);
+    {
+        StoryCaptureConfig cfg;cfg.directory=directory/"stop-history";cfg.assets=root;cfg.layout=layoutFingerprint();cfg.knownAssets=checkedAssets();
+        StoryCapture capture(cfg);capture.startSession(*story,journal,storySeed);
+        capture.stopped(*story,journal,"Frontend stop test",StoryStopKind::display,"sample diagnostic");capture.flush();
+        recoveryDirectory=cfg.directory;
+        key(VK_F4);front.row=front.rows()-5;key(VK_RETURN);
+        check(front.page==FrontPage::stopHistory&&stopHistory.size()==1&&stopHistory.front().prefix==DebugStopBundle::Prefix::legacy,
+            "Stop History should list the completed pre-stop replay");
+        key(VK_DOWN);key(VK_RETURN);key(VK_RIGHT);
+        check(stopHistory.size()==2&&stopHistory.at(selectedStop).pinned,"Stop History did not retain or display a pinned bundle");
+        snapshot(directory/"stop-history.png",960,736);
+        key(VK_UP);key(VK_RETURN);
+        check(front.page==FrontPage::stopHistory&&confirmStopLoad&&storyStateFingerprint(*story)==savedState,
+            "Recovery must wait for confirmation before replacing the game");
+        key(VK_RETURN);
+        for(int i=0;i<100&&front.page==FrontPage::loading;++i)tick();
+        check(front.playing()&&paused&&storyStateFingerprint(*story)==savedState,
+            "Pinned pre-stop replay did not publish the exact paused state");
+        paused=false;updateAudioPause();recoveryDirectory.clear();
+    }
     key(VK_F5);check(front.page==FrontPage::save,"F5 did not open Save Game");tick();check(story->frame==savedFrame,"Save menu advanced gameplay");
     key(VK_RETURN);check(saveSlots[0].valid,"Save Game did not write slot one");const auto original=Bytes::load(slotPath(0)).data;
     stopped="Test display error";bool rejected=false;try{saveSlot(0);}catch(const std::exception&){rejected=true;}stopped.clear();

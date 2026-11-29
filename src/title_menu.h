@@ -5,7 +5,7 @@ inline constexpr int normalSaveSlots=30,debugSaveSlot=normalSaveSlots,totalSaveS
 inline constexpr int saveRowsPerPage=5,gameFileRowsPerPage=3;
 constexpr bool saveSlotAcceptsProfile(int slot,bool debug){return slot>=0&&slot<totalSaveSlots&&((slot==debugSaveSlot)==debug);}
 
-enum class FrontPage {game,title,pause,load,save,overwrite,options,loading,display,controls,debug,debugScenario,storyInspector};
+enum class FrontPage {game,title,pause,load,save,overwrite,options,loading,display,controls,debug,debugScenario,storyInspector,stopHistory};
 // The same controller drives keyboard, mouse and the presentation tests.
 struct TitleMenu {
     FrontPage page=FrontPage::title,back=FrontPage::title;
@@ -20,9 +20,10 @@ struct TitleMenu {
         case FrontPage::load:case FrontPage::save:return totalSaveSlots+1;
         case FrontPage::options:return 6; // Soundtrack, Volume, Sound, Display, Controls, Back
         case FrontPage::display:return 16;
-        case FrontPage::debug:return 9+int(hasDebugReturn||hasParkedScenario);
+        case FrontPage::debug:return 10+int(hasDebugReturn||hasParkedScenario);
         case FrontPage::debugScenario:return 19;
         case FrontPage::storyInspector:return 2;
+        case FrontPage::stopHistory:return 5;
         case FrontPage::overwrite:return 2;default:return 0;}
     }
     void move(int delta){const int n=rows();if(n)row=(row+delta+n)%n;}

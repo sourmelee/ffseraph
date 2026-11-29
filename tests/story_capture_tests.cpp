@@ -1,4 +1,5 @@
 #include "story_capture.h"
+#include "debug_stop_history.h"
 #include "native_save.h"
 #include "field_story_render.h"
 #include <chrono>
@@ -142,7 +143,12 @@ int main(int argc,char** argv){try{
         const auto path=cfg.directory/"stop-01-before.ffsave";
         check(meta.find("native-before 1")!=std::string::npos&&meta.find("attempt 0 262144 0")!=std::string::npos,
             "Native stop must record the attempted input separately");
-        auto saved=readStorySuspend(path);
+        const auto pins=dir/"pinned";
+        const auto stops=debugStopHistory(cfg.directory,pins);
+        check(stops.size()==1&&stops.front().prefix==DebugStopBundle::Prefix::native&&
+            readDebugStopDiagnostic(stops.front())=="sample","Stop History must read the committed native prefix and diagnostic");
+        auto saved=std::get<StorySuspend>(readDebugStopPrefix(stops.front()));
+        pinDebugStop(stops.front(),pins);
         check(saved.state==completed&&saved.journal.ticks==3,"Native stop must encode only completed inputs");
         StorySuspendReplay replay(std::move(saved),root,configure,data,10);
         while(!replay.step()){}
@@ -153,6 +159,12 @@ int main(int argc,char** argv){try{
         capture.flush();
         check(!std::filesystem::exists(path)&&!std::filesystem::exists(cfg.directory/"stop-01-before.ffs"),
             "Rotating an unanchored stop must clear stale before files");
+        const auto after=debugStopHistory(cfg.directory,pins);
+        check(after.size()==2&&after[0].prefix==DebugStopBundle::Prefix::none&&after[1].pinned&&
+            std::get<StorySuspend>(readDebugStopPrefix(after[1])).state==completed,
+            "Pinned native prefix must survive rotation and a diagnostic-only stop stays diagnostic-only");
+        bool replaced=false;try{readDebugStopPrefix(stops.front());}catch(const std::exception&){replaced=true;}
+        check(replaced,"An old selection must not open a newly rotated slot");
     }
     std::cout<<"CAPTURE: bounded rolling/stops;deduplicated paints;restart;exclusive writer;64KiB diagnostics;unmarked/asset directory protection;read-only failures;exact109 menu replay;actual completed Poison damage/prefix replay;archived115 failure retained;custom seed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

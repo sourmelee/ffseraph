@@ -7,6 +7,12 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.274 - 2026-11-29
+
+- Browse completed stop captures from Debug Tools. Pin a bundle past history
+  rotation, copy its diagnostic, or verify and open its exact prefix paused.
+  Keep map-entry recovery separate from exact continuation.
+
 ## 0.1.273 - 2026-11-29
 
 - Add the read-only Story Inspector to Debug Tools. Show nearby visible

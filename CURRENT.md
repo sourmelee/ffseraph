@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.273**, with a read-only Story Inspector under F4.
+- FFSeraph main: **0.1.274**, with Story Inspector and Stop History under F4.
   Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
@@ -64,6 +64,10 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- Stop History passes the capture, Windows frontend and historical
+  checkpoint tests. A pinned native prefix survives rotation, and a
+  pinned legacy prefix opens paused at its verified fingerprint.
 
 - The Story Inspector shows the walk-on exit 14 tiles south of the
   post-Styx checkpoint on Android and Mobile. The read-only field contract

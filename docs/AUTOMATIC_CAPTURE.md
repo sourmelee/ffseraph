@@ -35,6 +35,13 @@ the recorded attempted input to reproduce the boundary. Treat the failed-state
 file as diagnostic evidence; future implementations may change that failure
 path. Existing user-save compatibility validators remain in place.
 
+In the Windows game, **F4 → Stop History** lists completed bundles. Left and
+Right select a bundle. Opening an exact prefix uses the existing gameplay data,
+layout and fingerprint checks, then opens the result paused. The attempted
+input stays in the report. The separate map-entry recovery action uses the
+latest compatible field recovery. Pinning copies the bundle to
+`saves/debug-tools/pinned-stops` outside the rotating capture directory.
+
 The writer never receives live runtime pointers. Input-thread work records a
 state fingerprint and compressed-journal prefix; copying and disk writes occur
 only for a due checkpoint or a new stop, with disk I/O on the worker. The input
