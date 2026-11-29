@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.269**, following the native stop capture milestone
+- FFSeraph main: **0.1.270**, following the native stop capture milestone
   at `f2d2ca0`. Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
@@ -17,6 +17,10 @@
   are adopted separately from older gameplay/presentation pins.
 - No push. Existing worktrees and all 36 protected player/Debug save hashes
   are preserved.
+
+The [equipment shop comparison](reports/equipment-shop-comparison-270.md)
+adds retail ratings, current job sprites and adaptive stock/party layouts.
+The campaign checkpoint below remains the latest route evidence.
 
 ## Campaign checkpoint
 

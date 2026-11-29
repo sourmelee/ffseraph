@@ -1551,9 +1551,45 @@ void pressScriptButton(int id){StoryInput a;a.kind=StoryInput::Kind::scriptButto
 // A key pressed for one frame (right-click Back, wheel in the field menu).
 void pulseKey(unsigned key){heldKeys[key]=true;advance();heldKeys[key]=false;}
 FieldMenuPresentation fieldMenuView() {
-    return story->fieldShopOpen()?story->fieldShop->presentation(*scene->money,*story->banks.inventory,story->battlePersistent):
-        story->fieldMenu.presentation(story->scene.partyMembers->ids(),story->battlePersistent,story->memberTables,
+    return story->fieldMenu.presentation(story->scene.partyMembers->ids(),story->battlePersistent,story->memberTables,
         story->scene.money->wallets.at(story->scene.money->side),[](int id){return story->battleSystemMessage(id);},story->banks.inventory.get());
+}
+FieldShopLayout shopLayout(const UiSpace* panel,bool comparison) {
+    return fieldShopLayout(panel?panel->band(UiAnchor::center,0,0).width:640,comparison);
+}
+bool fieldShopMouse(double x,double y,bool click) {
+    const auto& shop=*story->fieldShop;
+    const auto layout=shopLayout(lastLayout?&lastLayout->panel:nullptr,shop.hasEquipmentOffers(story->battlePersistent));
+    const bool canSelect=shop.phase==FieldShop::Phase::buy||shop.phase==FieldShop::Phase::sell;
+    for(bool sell:{false,true}) {
+        const auto r=layout.tab(sell);
+        if(x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3]){
+            if(click&&canSelect&&sell!=shop.selling())pulseKey(VK_TAB);
+            return true;
+        }
+    }
+    const int target=shop.rowAt(layout,x,y);
+    if(target<0)return false;
+    const bool selectingQuantity=shop.phase==FieldShop::Phase::buyItem||shop.phase==FieldShop::Phase::buyMagic||
+        shop.phase==FieldShop::Phase::sellItem;
+    if(!canSelect) {
+        if(click&&selectingQuantity&&target==shop.cursor)advance(true);
+        return true;
+    }
+    const int columns=shop.selling()?2:1;
+    // Use the same recorded input as the keyboard.
+    while(story->fieldShopOpen()&&shop.cursor!=target) {
+        const int current=shop.cursor;
+        const int rowDelta=target/columns-current/columns;
+        // The final row of the two-column Sell grid can have just a left entry.
+        if(rowDelta>0&&current+columns>=int(shop.rows.size()))pulseKey(VK_LEFT);
+        else pulseKey(rowDelta<0?VK_UP:rowDelta>0?VK_DOWN:target<current?VK_LEFT:VK_RIGHT);
+        if(!story->fieldShopOpen())return true;
+        advance();
+        if(!story->fieldShopOpen()||shop.cursor==current)return true;
+    }
+    if(click&&story->fieldShopOpen())advance(true);
+    return true;
 }
 // Field menu and shop mouse: the menus are keyboard-driven, so a pointer becomes the arrow
 // presses that walk the highlight onto the pointed entry (each a recorded key frame and a
@@ -1565,6 +1601,7 @@ bool fieldMenuMouse(int px,int py,bool click) {
     if(!open())return false;
     const auto p=gameUiPoint(px,py);if(!p)return false;
     const double x=(*p)[0],y=(*p)[1];
+    if(story->fieldShopOpen())return fieldShopMouse(x,y,click);
     const auto inside=[&](const std::array<int,4>& r){return x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3];};
     const auto nearest=[&](const FieldMenuPresentation& m) {
         std::array<int,4> best=m.selections.front();double bestDistance=1e18;
@@ -1572,22 +1609,16 @@ bool fieldMenuMouse(int px,int py,bool click) {
             if(dx*dx+dy*dy<bestDistance){bestDistance=dx*dx+dy*dy;best=r;}}
         return best;
     };
-    {   // Labels that stand for a key: "S: sort" (Item, Equip screens) and the shop's Buy / Sell tabs.
+    {   // The "S: sort" label stands for a key in the Item and Equip screens.
         const auto m=fieldMenuView();
         if(click)for(const auto& t:m.text)if(t.text.find("S: sort")!=std::string::npos){
             const int left=(t.flags&7)==4?t.x-(t.width?t.width:300):t.x,width=t.width?t.width:300;
             if(x>=left&&x<left+width&&y>=t.y&&y<t.y+t.height){pulseKey('S');return true;}
         }
-        if(story->fieldShopOpen()&&y>=32&&y<55&&((x>=12&&x<110)||(x>=120&&x<218))) {
-            const bool sell=x>=120,selling=!m.selections.empty()&&m.selections.front()[0]==120;
-            if(click&&sell!=selling)pulseKey(VK_TAB);
-            return true;
-        }
     }
     unsigned last=0;
     for(int step=0;step<32&&open();++step) {
         auto m=fieldMenuView();
-        if(story->fieldShopOpen())m.selections.erase(std::remove_if(m.selections.begin(),m.selections.end(),[](const auto& r){return r[1]<62;}),m.selections.end());
         if(m.selections.empty())return false;
         if(std::any_of(m.selections.begin(),m.selections.end(),inside)){fieldHoverMiss.reset();if(click)advance(true);return true;}
         const auto s=nearest(m);
@@ -1603,7 +1634,6 @@ bool fieldMenuMouse(int px,int py,bool click) {
         if(last&&key==opposite(last)){fieldHoverMiss=miss;return true;}
         pulseKey(key);if(!open())return true;advance();last=key;
         auto after=fieldMenuView();
-        if(story->fieldShopOpen())after.selections.erase(std::remove_if(after.selections.begin(),after.selections.end(),[](const auto& r){return r[1]<62;}),after.selections.end());
         if(after.selections.empty()||nearest(after)==s){fieldHoverMiss=miss;return true;}
     }
     return true;
@@ -1970,16 +2000,57 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
         }
     }
     if(story->fieldMenu.active()||story->fieldShopOpen()) {
-        const auto menu=story->fieldShopOpen()?story->fieldShop->presentation(*scene->money,*story->banks.inventory,story->battlePersistent):
-            story->fieldMenu.presentation(story->scene.partyMembers->ids(),story->battlePersistent,story->memberTables,
-            story->scene.money->wallets.at(story->scene.money->side),[](int id){return story->battleSystemMessage(id);},story->banks.inventory.get());
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
+        std::optional<FieldShopComparison> comparison;
+        FieldShopLayout stock;
+        const auto menu=[&]{
+            if(!story->fieldShopOpen())return fieldMenuView();
+            const auto& shop=*story->fieldShop;
+            stock=shopLayout(layers.adaptive()?&layers.space(1):nullptr,shop.hasEquipmentOffers(story->battlePersistent));
+            if(const int id=shop.comparisonItem(story->battlePersistent))
+                comparison=fieldShopCompareEquipment(id,scene->partyMembers->ids(),story->battlePersistent,story->memberTables);
+            return shop.presentation(*scene->money,*story->banks.inventory,story->battlePersistent,stock,comparison?&*comparison:nullptr);
+        }();
         Gdiplus::SolidBrush background(Gdiplus::Color(255,12,24,58));const auto all=layers.canvas();g.FillRectangle(&background,all.x,all.y,all.width,all.height);
         for(const auto& r:menu.windows)previewWindow(g,r[0],r[1],r[2],r[3]);
         for(const auto& r:menu.selections)previewSelection(g,r[0],r[1],r[2],r[3]);
         if(!menu.sprites.rgba.empty()){
             auto pixels=menu.sprites.rgba;for(std::size_t i=0;i<pixels.size();i+=4)std::swap(pixels[i],pixels[i+2]);
             Gdiplus::Bitmap bitmap(640,384,640*4,PixelFormat32bppARGB,pixels.data());g.DrawImage(&bitmap,0,0,640,384);
+        }
+        if(comparison) {
+            auto& art=gameFileArt();
+            for(int i=0;i<int(comparison->party.size());++i) {
+                const auto& entry=comparison->party[i];
+                const auto p=stock.portrait(i);
+                auto& pixels=art.portrait(story->battlePersistent.members.at(entry.member));
+                if(!pixels.rgba.empty()) {
+                    Gdiplus::Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());
+                    g.DrawImage(&bitmap,p[0]-21,p[1]-18,42,36);
+                }
+                const int x=p[0]-22,y=p[1]+10;
+                switch(entry.mark) {
+                case FieldShopMark::better:
+                case FieldShopMark::worse: {
+                    const bool up=entry.mark==FieldShopMark::better;
+                    Gdiplus::SolidBrush ink{Gdiplus::Color(up?0xff9be9b1U:0xffffadacU)};
+                    const Gdiplus::Point triangle[]{{x,y+(up?8:0)},{x+10,y+(up?8:0)},{x+5,y+(up?0:8)}};
+                    g.FillPolygon(&ink,triangle,3);
+                    break;
+                }
+                case FieldShopMark::equal: {
+                    Gdiplus::SolidBrush ink{Gdiplus::Color(0xffe4e8f0U)};
+                    g.FillRectangle(&ink,x,y+2,10,2);g.FillRectangle(&ink,x,y+6,10,2);
+                    break;
+                }
+                case FieldShopMark::equipped: {
+                    Gdiplus::SolidBrush ink{Gdiplus::Color(0xffffdc8eU)};
+                    g.FillEllipse(&ink,x+1,y+1,8,8);
+                    break;
+                }
+                case FieldShopMark::unable:break;
+                }
+            }
         }
         Gdiplus::Font menuFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel),compactFont(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         for(const auto& t:menu.text){Gdiplus::SolidBrush ink(Gdiplus::Color(t.color&255,t.color>>24,(t.color>>16)&255,(t.color>>8)&255));

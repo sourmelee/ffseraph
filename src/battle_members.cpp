@@ -238,7 +238,7 @@ void setMemberMagicStatus(MemberStatusImage& m,const BattleMemberTables& tables,
         v.put8(0x2b4+i/8,v.u8(0x2b4+i/8)|(1U<<(i&7)));v.put16(0x264+2*category,v.u16(0x264+2*category)+1);
     }
 }
-void refreshBattleMemberEquipment(BattlePersistentState& game,MemberStatusImage& m,const BattleMemberTables& tables) {
+void refreshBattleMemberEquipment(const BattlePersistentState& game,MemberStatusImage& m,const BattleMemberTables& tables) {
     const auto v=m.view();std::array<std::uint8_t,32> bits{};
     for(unsigned i=0;i<bits.size();++i)bits[i]=v.u8(0x5c+i);
     const auto known=resolvedMagicKnowledge(tables.initial.categories,tables.initial.links,game.sharedMagic.at(game.bagSide),bits);

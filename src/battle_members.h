@@ -42,7 +42,7 @@ void setMemberMagicStatus(MemberStatusImage&,const BattleMemberTables&,const std
 // SetJobStatus(false)'s real equipment/passive/magic chain, preserving the member owner.
 void refreshBattleMember(BattlePersistentState&,MemberStatusImage&,const BattleMemberTables&);
 // Menu's SetMemberEquipStatus wrapper; does not run SetJobStatus or SetMagicStatus.
-void refreshBattleMemberEquipment(BattlePersistentState&,MemberStatusImage&,const BattleMemberTables&);
+void refreshBattleMemberEquipment(const BattlePersistentState&,MemberStatusImage&,const BattleMemberTables&);
 // Numeric equipment/command image, preserving the FFOracle isolated passive seam.
 void setMemberEquipmentStatus(MemberStatusImage&,const BattlePersistentState&,
     const std::vector<PassiveRecord>&,std::uint32_t jobMask,

@@ -7,6 +7,14 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.270 - 2026-11-29
+
+- Compare shop equipment against each active party member using the
+  original Attack and Defense rating rules. Include current job sprites,
+  ownership counts, projected stat changes and two-handed tradeoffs.
+- Keep the comparison open when choosing quantity, and use the same
+  responsive stock layout for rendering and mouse selection.
+
 ## 0.1.269 - 2026-11-29
 
 - Run the Underwater Temple guard's Temptation through the shared battle

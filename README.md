@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.269**.
+Started 2026-09-19. Current version **0.1.270**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -310,6 +310,11 @@ Field **Equipment** now supports all five slots, real inventory exchanges,
 stat comparisons, Q/E member changes and the original three sort modes (S).
 Choose Equipment in the party menu; Enter selects/equips and Esc backs out.
 O runs Optimize and R runs Remove All from the slot screen. See [automatic Equipment](docs/FIELD_EQUIPMENT_AUTO.md).
+
+Equipment shops show current job sprites, per-character comparisons and
+owned/equipped counts while browsing and choosing a quantity. The ratings
+use the retail Attack and Defense rules. The panel moves beside the stock
+list when there is enough UI space. See [shop comparison](reports/equipment-shop-comparison-270.md).
 
 Field **Magic/Skills** now shows each member's actual commands and spells,
 supports party targeting and casting with real MP costs, and returns to the field.

@@ -1,6 +1,7 @@
 #include "field_menu.h"
 #include "field_shop.h"
 #include "oracle_data.h"
+#include <algorithm>
 #include <iostream>
 
 using namespace seraph;
@@ -122,6 +123,104 @@ void playShop() {
     require(shop.phase==Phase::buy&&money.wallets==std::array<std::int32_t,2>{17,7}&&
         game.sharedMagic[1][0]==16&&game.sharedMagic[0][0]==0,"Magic purchase teaches its own side and refuses repeats");
 }
+
+void compareShopEquipment() {
+    using Mark=FieldShopMark;
+    BattlePersistentState game;
+    BattleMemberTables tables;
+    tables.jobs.resize(1);
+    tables.jobs[0].base.flags=0xffffffffU;
+    tables.initial.passives.resize(2);
+    const auto item=[&](int id,int type,int stat,int magic=0,int flags=0){
+        auto v=game.items[id].view();
+        v.put8(0x10,type);
+        v.put32(0x14,10);
+        v.put16(0x26,flags);
+        v.put16(0x38,stat);
+        v.put16(0x3c,magic);
+    };
+    item(1,20,10,3);
+    item(2,20,4,6);
+    item(3,20,16,3);
+    item(4,20,10,1);
+    item(5,2,20);
+    item(6,4,35,0,1);
+    item(7,16,3);
+    item(8,24,0);
+    const std::array<int,8> party{0,1,-1,2,3,4,-1,-1};
+    const std::array<int,5> worn{2,3,4,1,0};
+    std::array<MemberStatusImage,5> before;
+    for(int id=0;id<5;++id){
+        auto& m=game.members[id];
+        initMemberStatus(m);
+        setBattleMemberName(m,"Member "+std::to_string(id));
+        auto v=m.view();
+        v.put32(0x128,0xffffffffU);
+        v.put16(0x54,worn[id]);
+        v.put32(0x58,id==4?8:0);
+        v.put32(0x118,17);
+        v.put32(0x11c,13);
+        before[id]=m;
+    }
+    const auto armor=fieldShopCompareEquipment(1,party,game,tables);
+    require(armor.equipped==1&&armor.party.size()==5,"All five active members, skipping empty aliases");
+    constexpr std::array<Mark,5> marks{Mark::better,Mark::worse,Mark::equal,Mark::equipped,Mark::unable};
+    for(int id=0;id<5;++id){
+        const auto& m=armor.party[id];
+        require(m.member==id&&m.mark==marks[id],"Retail comparison categories and party order");
+        require(before[id].words==game.members.at(id).words,
+            "Comparison leaves every byte of each persistent member unchanged");
+    }
+    require(armor.party[0].defense==6&&armor.party[0].magicDefense==-3&&
+        armor.party[1].defense==-6&&armor.party[2].magicDefense==2,"Primary Defense rating and secondary tradeoffs");
+
+    auto fighter=game.members[0].view();
+    fighter.put16(0x4e,5);
+    fighter.put16(0x50,7);
+    const auto weapon=fieldShopCompareEquipment(6,party,game,tables).party[0];
+    require(weapon.mark==Mark::better&&weapon.attack==15&&weapon.defense==-3&&weapon.removedOtherHand==7,
+        "Two-handed shop preview clears the shield and compares displayed Attack");
+    require(fighter.u16(0x50)==7,"Preview does not remove the shield");
+    fighter.put16(0x50,0);
+    const auto shield=fieldShopCompareEquipment(7,party,game,tables).party[0];
+    require(shield.mark==Mark::better&&shield.replacedItem==0&&shield.defense==3&&shield.attack==0,
+        "Tied shield ratings show the empty hand and preserve the currently equipped weapon");
+    fighter.put8(0x12c,4);
+    tables.initial.passives[1].body[16]=4;
+    require(fieldShopCompareEquipment(5,party,game,tables).party[0].mark==Mark::better,
+        "Original better mark takes priority over the already equipped copy");
+    require(fieldShopCompareEquipment(8,party,game,tables).party.empty(),"Consumables have no equipment comparison");
+
+    FieldMoney money{{80,0},0};
+    FieldItemInventory bag;
+    bag.counts[0][1]=2;
+    FieldShop shop;
+    shop.definition.ids={1,2,3,4,5,6,7,8,1};
+    shop.itemNames.resize(9,{"Item","Description"});
+    shop.open();
+    require(shop.hasEquipmentOffers(game)&&shop.comparisonItem(game)==1,"Buy highlight owns the comparison");
+    shop.step(0x100000,0x100000,money,bag,game,{});
+    shop.step(0x40000,0x40000,money,bag,game,{});
+    for(int available:{640,840}) {
+        const auto layout=fieldShopLayout(available,shop.hasEquipmentOffers(game));
+        const auto panel=shop.presentation(money,bag,game,layout,&armor);
+        const auto hasLabel=[&](const std::string& s){
+            return std::any_of(panel.text.begin(),panel.text.end(),[&](const auto& t){return t.text==s;});
+        };
+        const auto stock=layout.stockRow(7,1);
+        const auto last=layout.portrait(4);
+        require(layout.sideComparison==(available==840)&&panel.windows.size()==4,"Shop reflows into a rail or sidebar");
+        require(shop.rowAt(layout,stock[0]+10,stock[1]+1)==7&&shop.rowAt(layout,last[0],last[1])==-1,
+            "Every visible stock row is hittable and the party panel never selects stock");
+        require(hasLabel("Owned 2   Equipped 1")&&hasLabel("Can't equip")&&hasLabel("Buy Item  x2"),
+            "Comparison and quote survive reflow during quantity selection");
+    }
+    shop.phase=FieldShop::Phase::buy;
+    shop.cursor=7;
+    require(shop.hasEquipmentOffers(game)&&shop.comparisonItem(game)==0,"Mixed stock retains geometry on a consumable");
+    shop.phase=FieldShop::Phase::sell;
+    require(!shop.hasEquipmentOffers(game)&&shop.comparisonItem(game)==0,"Sell uses the original list");
+}
 }
 
 int main(int argc,char** argv) {try{
@@ -134,6 +233,7 @@ int main(int argc,char** argv) {try{
         throw std::runtime_error(row.at("kind").string()+" "+std::to_string(number(row,"index"))+": "+e.what());
     }
     playShop();
-    std::cout<<cases.size()<<" original ARM shop projections plus keyboard transaction flows passed\n";
+    compareShopEquipment();
+    std::cout<<cases.size()<<" original ARM shop projections plus transactions and comparison passed\n";
     return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
