@@ -35,6 +35,7 @@
 #include "debug_profile.h"
 #include "debug_story_inspector.h"
 #include "debug_stop_history.h"
+#include "debug_battle_inspector.h"
 #include "story_capture.h"
 #include <sstream>
 #include <cstdio>
@@ -101,10 +102,15 @@ int debugBackRow=0;
 DebugScenario debugScenario;
 DebugStoryInspection storyInspection;
 std::size_t storyInspectionPage=0;
-constexpr std::size_t storyTriggersPerPage=8;
+constexpr std::size_t inspectorRowsPerPage=8;
+constexpr int storyInspectorFromEnd=6,stopHistoryFromEnd=5,battleInspectorFromEnd=4;
 std::vector<DebugStopBundle> stopHistory;
 std::size_t selectedStop=0;
 bool confirmStopLoad=false;
+DebugBattleInspection battleInspection;
+std::deque<std::string> battleRecent;
+bool revealBattleEnemies=false,showBattleRecent=false;
+std::size_t battleInspectionPage=0;
 std::optional<std::string> debugNumber;
 struct DebugField {
     const wchar_t* label;
@@ -151,6 +157,7 @@ struct ParkedGame {
     std::string stopped,battleArtError;
     bool battleArt=false;
     bool paused=false,nativeSession=false;
+    std::deque<std::string> battleRecent;
 };
 std::optional<ParkedGame> debugReturn,parkedScenario;
 std::string stopped;
@@ -282,9 +289,12 @@ void startAudio(bool restore=false) {
     }catch(const std::exception& e){audioError=e.what();std::cerr<<"Audio: "<<audioError<<'\n';}
 }
 FieldDispatch recordedInput(const StoryInput& input) {
+    std::optional<DebugBattleSample> battleBefore;
+    if(story->battleGame.current==4)battleBefore=debugBattleSample(*story);
     if(automaticCapture&&!debugScenarioActive())automaticCapture->attempting(input);
     if(!nativeSession)journal.append(input);
     const auto result=applyStoryInput(*story,input);
+    if(battleBefore)try{observeDebugBattle(*story,*battleBefore,battleRecent);}catch(const std::exception&){battleRecent.clear();}
     if(suspendRecording&&!result.service){
         const bool atLimit=suspendRecording->actions==StorySuspend::maxInputs;
         suspendRecording->append(input);
@@ -299,6 +309,7 @@ void setHostSoundtrack(Soundtrack value){
     if(audio)audio->setSoundtrack(value);saveAudioOptions();
 }
 void reset() {
+    battleRecent.clear();
     auto candidate=std::make_unique<FieldStoryRuntime>(root);configureStory(*candidate);
     audio.reset();story=std::move(candidate);scene=&story->scene;heldKeys.fill(false);journal.clear();nativeSession=false;
     debugReturn.reset();parkedScenario.reset();suspendRecording.reset();
@@ -599,8 +610,9 @@ void returnFromMenu() {
     if(front.page==FrontPage::controls){front.open(controlsBack);if(controlsBack==FrontPage::options)front.row=4;frontNotice.clear();capturingBinding=false;}
     else if(front.page==FrontPage::debug){front.open(debugBack);front.row=debugBackRow;frontNotice.clear();}
     else if(front.page==FrontPage::debugScenario){front.open(FrontPage::debug);front.row=3;frontNotice.clear();debugNumber.reset();}
-    else if(front.page==FrontPage::storyInspector){front.open(FrontPage::debug);front.row=front.rows()-4;frontNotice.clear();}
-    else if(front.page==FrontPage::stopHistory){front.open(FrontPage::debug);front.row=front.rows()-5;frontNotice.clear();confirmStopLoad=false;}
+    else if(front.page==FrontPage::storyInspector){front.open(FrontPage::debug);front.row=front.rows()-storyInspectorFromEnd;frontNotice.clear();}
+    else if(front.page==FrontPage::stopHistory){front.open(FrontPage::debug);front.row=front.rows()-stopHistoryFromEnd;frontNotice.clear();confirmStopLoad=false;}
+    else if(front.page==FrontPage::battleInspector){front.open(FrontPage::debug);front.row=front.rows()-battleInspectorFromEnd;frontNotice.clear();}
     else if(front.page==FrontPage::loading){replay.reset();pendingNativeLoad.reset();suspendReplay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
     else if(front.page==FrontPage::overwrite){
         front.open(confirmingGameLoad?FrontPage::load:FrontPage::save);
@@ -716,7 +728,7 @@ void openDebugScenario() {
 }
 ParkedGame parkCurrentGame() {
     return {std::move(story),std::move(audio),std::move(journal),std::move(suspendRecording),std::move(battleArtAssets),
-        std::move(stopped),std::move(battleArtError),battleArt,paused,nativeSession};
+        std::move(stopped),std::move(battleArtError),battleArt,paused,nativeSession,std::move(battleRecent)};
 }
 void retainDebugReturn() {
     if(story&&!debugReturn&&!debugScenarioActive())debugReturn=parkCurrentGame();
@@ -731,6 +743,7 @@ void playDebugScenario() {
     parkedScenario.reset();
     audio.reset();
     story=std::move(candidate);scene=&story->scene;
+    battleRecent.clear();
     suspendRecording=SuspendRecording{std::move(save)};
     journal.clear();nativeSession=true;stopped.clear();frame=story->frame;paused=false;audioOptionsOpen=false;
     heldKeys.fill(false);padKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;
@@ -742,6 +755,7 @@ void restoreParkedGame(ParkedGame game) {
     suspendRecording=std::move(game.suspendRecording);
     stopped=std::move(game.stopped);battleArtError=std::move(game.battleArtError);
     battleArtAssets=std::move(game.battleArtAssets);battleArt=game.battleArt;
+    battleRecent=std::move(game.battleRecent);
     frame=story->frame;heldKeys.fill(false);padKeys.fill(false);audioOptionsOpen=false;
     front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();updateAudioPause();
 }
@@ -812,16 +826,21 @@ void activateMenu(HWND window) {
                 if(std::filesystem::exists(savedScenario))beginNativeLoad(savedScenario,page,row);
                 else frontNotice="Capture a field checkpoint while playing a debug scenario first.";
             }else if(row==5&&(front.hasDebugReturn||front.hasParkedScenario))swapDebugGame();
-            else if(row==front.rows()-5){
+            else if(row==front.rows()-stopHistoryFromEnd){
                 selectedStop=0;confirmStopLoad=false;refreshStopHistory();
                 front.open(FrontPage::stopHistory);frontNotice.clear();
             }
-            else if(row==front.rows()-4){
+            else if(row==front.rows()-storyInspectorFromEnd){
                 if(!story){frontNotice="Load a game to inspect its story triggers.";return;}
                 storyInspection=inspectDebugStory(*story,stopped);
                 if(automaticCapture){const auto report=automaticCapture->status().lastReport;
                     if(!report.empty())storyInspection.diagnostic+="Latest stop bundle: "+report.filename().string()+"\r\n";}
                 storyInspectionPage=0;front.open(FrontPage::storyInspector);frontNotice.clear();
+            }
+            else if(row==front.rows()-battleInspectorFromEnd){
+                if(!story||story->battleGame.current!=4){frontNotice="Open during an active battle to inspect it.";return;}
+                revealBattleEnemies=showBattleRecent=false;battleInspectionPage=0;
+                battleInspection=inspectDebugBattle(*story,false,stopped);front.open(FrontPage::battleInspector);frontNotice.clear();
             }
             else if(row==front.rows()-3)captureSuspend();
             else if(row==front.rows()-2)beginSuspendLoad(page,row);
@@ -847,6 +866,15 @@ void activateMenu(HWND window) {
                 confirmStopLoad=false;resumeDebugStop(bundle);
             }else if(row==1){pinDebugStop(bundle,stopPinsPath());refreshStopHistory();frontNotice="Stop bundle pinned.";}
             else frontNotice=copyDebugText(window,wide(readDebugStopDiagnostic(bundle)))?"Diagnostic copied.":"Clipboard is unavailable.";
+        }else if(page==FrontPage::battleInspector){
+            if(row==0){showBattleRecent=!showBattleRecent;battleInspectionPage=0;frontNotice.clear();}
+            else if(row==1){revealBattleEnemies=!revealBattleEnemies;battleInspectionPage=0;
+                battleInspection=inspectDebugBattle(*story,revealBattleEnemies,stopped);frontNotice.clear();}
+            else if(row==2){
+                auto diagnostic=battleInspection.diagnostic;
+                for(const auto& entry:battleRecent)diagnostic+=entry+"\r\n";
+                frontNotice=copyDebugText(window,wide(diagnostic))?"Diagnostic copied.":"Clipboard is unavailable.";
+            }else returnFromMenu();
         }else if(page==FrontPage::display) {
             displayAdjust(window,row,1);
         }else if(page==FrontPage::options) {
@@ -880,6 +908,7 @@ void pumpLoad() {
             }
             if(candidate->debugProfile==scenarioDebugProfile){retainDebugReturn();parkedScenario.reset();}
             audio.reset();story=std::move(candidate);scene=&story->scene;
+            battleRecent.clear();
             suspendRecording=std::move(recording);
             journal.clear();stopped.clear();frame=story->frame;paused=suspended||loadingReturn==FrontPage::stopHistory;nativeSession=true;
             if(!debugScenarioActive()){
@@ -899,6 +928,7 @@ void pumpLoad() {
         if(!replay->step())return;
         auto loadedJournal=replay->checkpoint().journal;auto boundary=replay->checkpoint().boundary;const auto loadedSeed=replay->checkpoint().seed;
         auto candidate=replay->take();audio.reset();story=std::move(candidate);scene=&story->scene;
+        battleRecent.clear();
         debugReturn.reset();parkedScenario.reset();suspendRecording.reset();
         journal=std::move(loadedJournal);stopped=std::move(boundary);frame=story->frame;paused=loadingReturn==FrontPage::stopHistory;storySeed=loadedSeed;nativeSession=false;
         if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);
@@ -964,8 +994,9 @@ std::vector<std::wstring> menuLabels() {
             L"Load Field Checkpoint",L"Resume Field Recovery",L"Set Up Scenario",L"Load Scenario Checkpoint"};
         if(front.hasDebugReturn)rows.push_back(L"Return to Previous Game");
         else if(front.hasParkedScenario)rows.push_back(L"Resume Parked Scenario");
-        rows.push_back(L"Stop History");
         rows.push_back(L"Story Inspector");
+        rows.push_back(L"Stop History");
+        rows.push_back(L"Battle Inspector");
         rows.push_back(L"Write Suspend");rows.push_back(L"Load Suspend");
         rows.push_back(L"Back");return rows;
     }
@@ -1378,32 +1409,41 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
         if(!frontNotice.empty())paint.text(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(532,533,344,76),nullptr,&accent);
         return;
     }
-    if(front.page==FrontPage::storyInspector){
+    if(front.page==FrontPage::storyInspector||front.page==FrontPage::battleInspector){
         paint.window(60,98,430,468);
         const auto line=[&](const std::string& text,int y,Brush* brush){
             paint.text(wideSaveLabel(text).c_str(),-1,&captionFont,RectF(82,float(y),395,25),nullptr,brush);
         };
-        paint.text(L"Story Inspector",-1,&label,PointF(82,118),&ink);
-        line(storyInspection.location,155,&muted);
-        line(storyInspection.wait,182,&accent);
-        if(!storyInspection.recent.empty())line("Last: "+storyInspection.recent,210,&muted);
-        line("Nearby exits and interactions",245,&ink);
-        const auto first=storyInspectionPage*storyTriggersPerPage;
-        const auto last=std::min(first+storyTriggersPerPage,storyInspection.nearby.size());
-        if(last==first)line("No visible local triggers within 16 tiles.",276,&muted);
-        for(auto i=first;i<last;++i)line(debugStoryTriggerLabel(storyInspection.nearby[i]),276+int(i-first)*27,&ink);
-        if(storyInspection.nearby.size()>storyTriggersPerPage)
-            line("Left / Right   Page "+std::to_string(storyInspectionPage+1)+" / "+
-                std::to_string((storyInspection.nearby.size()+storyTriggersPerPage-1)/storyTriggersPerPage),508,&muted);
-        line("Directions are tile offsets. Story details are hidden.",534,&muted);
+        const bool battle=front.page==FrontPage::battleInspector;
+        paint.text(battle?L"Battle Inspector":L"Story Inspector",-1,&label,PointF(82,118),&ink);
+        line(battle?battleInspection.location:storyInspection.location,155,&muted);
+        line(battle?battleInspection.wait:storyInspection.wait,182,&accent);
+        if(battle&&!battleInspection.queue.empty())line("Pending: "+battleInspection.queue,210,&muted);
+        if(!battle&&!storyInspection.recent.empty())line("Last: "+storyInspection.recent,210,&muted);
+        line(battle?(showBattleRecent?"Observed action and resource changes":"Combatants"):
+            "Nearby exits and interactions",245,&ink);
+        const auto page=battle?battleInspectionPage:storyInspectionPage;
+        const auto count=battle?(showBattleRecent?battleRecent.size():battleInspection.roster.size()):storyInspection.nearby.size();
+        const auto first=page*inspectorRowsPerPage;
+        const auto last=std::min(first+inspectorRowsPerPage,count);
+        if(last==first)line(battle?"No entries yet.":"No visible local triggers within 16 tiles.",276,&muted);
+        for(auto i=first;i<last;++i)line(battle?(showBattleRecent?battleRecent[battleRecent.size()-1-i]:battleInspection.roster[i]):
+            debugStoryTriggerLabel(storyInspection.nearby[i]),276+int(i-first)*27,&ink);
+        if(count>inspectorRowsPerPage)
+            line("Left / Right   Page "+std::to_string(page+1)+" / "+
+                std::to_string((count+inspectorRowsPerPage-1)/inspectorRowsPerPage),508,&muted);
+        line(battle?(revealBattleEnemies?"Enemy details visible.":"Enemy HP, MP and statuses are hidden."):
+            "Directions are tile offsets. Story details are hidden.",534,&muted);
         paint.window(510,frontRowTop()-10,390,front.rows()*frontRowStep()+20);
-        const wchar_t* actions[]{L"Copy Diagnostic",L"Back"};
+        const wchar_t* storyActions[]{L"Copy Diagnostic",L"Back"};
+        const wchar_t* battleActions[]{showBattleRecent?L"Show Combatants":L"Show Recent Actions",
+            revealBattleEnemies?L"Hide Enemy Details":L"Reveal Enemy Details",L"Copy Diagnostic",L"Back"};
         for(int i=0;i<front.rows();++i){
             const int y=frontRowTop()+i*frontRowStep();
             if(i==front.row)paint.selection(520,y,370,frontRowStep()-6);
-            paint.text(actions[i],-1,&captionFont,PointF(544,float(y+19)),i==front.row?&accent:&ink);
+            paint.text(battle?battleActions[i]:storyActions[i],-1,&captionFont,PointF(544,float(y+19)),i==front.row?&accent:&ink);
         }
-        if(!frontNotice.empty())paint.text(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(532,335,344,68),nullptr,&accent);
+        if(!frontNotice.empty())paint.text(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(532,float(frontRowsBottom()+18),344,68),nullptr,&accent);
         return;
     }
     if(front.page==FrontPage::debugScenario){
@@ -1526,9 +1566,12 @@ void menuKey(HWND window,WPARAM key) {
     }
     if(key==VK_ESCAPE){returnFromMenu();return;}
     if(front.page==FrontPage::loading)return;
-    if(front.page==FrontPage::storyInspector){
-        if(key==VK_LEFT&&storyInspectionPage)--storyInspectionPage;
-        if(key==VK_RIGHT&&(storyInspectionPage+1)*storyTriggersPerPage<storyInspection.nearby.size())++storyInspectionPage;
+    if(front.page==FrontPage::storyInspector||front.page==FrontPage::battleInspector){
+        const bool battle=front.page==FrontPage::battleInspector;
+        auto& page=battle?battleInspectionPage:storyInspectionPage;
+        const auto count=battle?(showBattleRecent?battleRecent.size():battleInspection.roster.size()):storyInspection.nearby.size();
+        if(key==VK_LEFT&&page)--page;
+        if(key==VK_RIGHT&&(page+1)*inspectorRowsPerPage<count)++page;
     }
     if(front.page==FrontPage::stopHistory){
         if(key==VK_LEFT||key==VK_RIGHT){
@@ -1538,8 +1581,10 @@ void menuKey(HWND window,WPARAM key) {
         }
         if(key==VK_UP||key==VK_DOWN){confirmStopLoad=false;frontNotice.clear();}
     }
-    if((front.page==FrontPage::debug||front.page==FrontPage::storyInspector||front.page==FrontPage::stopHistory)&&key==VK_BACK){returnFromMenu();return;}
-    if((front.page==FrontPage::debug||front.page==FrontPage::storyInspector||front.page==FrontPage::stopHistory)&&key==VK_F3)return;
+    if(front.page==FrontPage::debug||front.page==FrontPage::storyInspector||front.page==FrontPage::stopHistory||front.page==FrontPage::battleInspector){
+        if(key==VK_BACK){returnFromMenu();return;}
+        if(key==VK_F3)return;
+    }
     if(key==VK_F3 && front.page!=FrontPage::options && front.page!=FrontPage::display && front.page!=FrontPage::overwrite){openMenu(FrontPage::options);return;}
     if(key==VK_UP)front.move(-1);else if(key==VK_DOWN)front.move(1);
     else if(key==VK_RETURN || key==VK_SPACE)activateMenu(window);
@@ -2668,7 +2713,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 return 0;
             }
             if(wp==VK_F4&&front.page!=FrontPage::loading){
-                if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario||front.page==FrontPage::storyInspector||front.page==FrontPage::stopHistory){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
+                if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario||front.page==FrontPage::storyInspector||front.page==FrontPage::stopHistory||front.page==FrontPage::battleInspector){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
                 else openDebugTools();
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
@@ -2756,7 +2801,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         snapshot(directory/"field-recovery.png",960,736);
         check(stopped.empty(),"Recovered Map 2011 drew successfully");
         const auto fieldState=storyStateFingerprint(*story);
-        key(VK_F4);front.row=front.rows()-4;key(VK_RETURN);
+        key(VK_F4);front.row=front.rows()-storyInspectorFromEnd;key(VK_RETURN);
         check(front.page==FrontPage::storyInspector&&storyInspection.location.find("Map 2011")!=std::string::npos,
             "F4 Story Inspector did not inspect the live recovered field");
         tick();snapshot(directory/"story-inspector.png",960,736);
@@ -2836,7 +2881,7 @@ void frontendTest(HWND window,const std::filesystem::path& directory,const std::
         StoryCapture capture(cfg);capture.startSession(*story,journal,storySeed);
         capture.stopped(*story,journal,"Frontend stop test",StoryStopKind::display,"sample diagnostic");capture.flush();
         recoveryDirectory=cfg.directory;
-        key(VK_F4);front.row=front.rows()-5;key(VK_RETURN);
+        key(VK_F4);front.row=front.rows()-stopHistoryFromEnd;key(VK_RETURN);
         check(front.page==FrontPage::stopHistory&&stopHistory.size()==1&&stopHistory.front().prefix==DebugStopBundle::Prefix::legacy,
             "Stop History should list the completed pre-stop replay");
         key(VK_DOWN);key(VK_RETURN);key(VK_RIGHT);

@@ -7,6 +7,12 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.275 - 2026-11-29
+
+- Add the read-only Battle Inspector to Debug Tools. Show live waits,
+  pending actions, combatant status and recent observed results. Hide enemy
+  HP, MP and statuses until requested.
+
 ## 0.1.274 - 2026-11-29
 
 - Browse completed stop captures from Debug Tools. Pin a bundle past history

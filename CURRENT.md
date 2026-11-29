@@ -2,7 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.274**, with Story Inspector and Stop History under F4.
+- FFSeraph main: **0.1.275**, with Story Inspector, Stop History, and Battle
+  Inspector under F4.
   Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
@@ -64,6 +65,13 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- The Battle Inspector opens during retail Formation 4, hides enemy stats
+  by default, and preserves the live battle fingerprint and suspend journal.
+  The archived Styx fight on Android and Mobile reported a miss and a
+  six-MP spend, then matched the original frame 938044 state and RNG.
+  Recent Actions reports changes observed between ticks and uses the game's
+  result flags for misses, reflection, and barriers.
 
 - Stop History passes the capture, Windows frontend and historical
   checkpoint tests. A pinned native prefix survives rotation, and a

@@ -168,6 +168,31 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     check(beginScenario()==scenarioState,"Identical scenario settings did not reproduce the battle state");
     for(int i=0;i<120&&!story->battleInitTail.completed;++i)timer();
     check(story->battleInitTail.completed,"Suspend test did not reach the active retail battle");
+    {
+        const auto live=debugBattleSample(*story);
+        check(live[0].visible&&live[5].visible,"Battle Inspector test needs a visible party member and enemy");
+        const auto observedState=storyStateFingerprint(*story);
+        const auto beforeJournal=suspendRecording->actions;
+        const auto hidden=inspectDebugBattle(*story,false,{}),shown=inspectDebugBattle(*story,true,{});
+        check(shown.diagnostic!=hidden.diagnostic&&shown.roster.size()>=hidden.roster.size(),"Enemy reveal should add hidden data");
+        const auto enemy=story->battleControls.enemies.at(story->battle.actor(5).i32(0x10));
+        check(std::none_of(hidden.roster.begin(),hidden.roster.end(),[&](const auto& row){return row.find(enemy+"   HP ")==0;})&&
+            std::any_of(shown.roster.begin(),shown.roster.end(),[&](const auto& row){return row.find(enemy+"   HP ")==0;}),
+            "Only explicit enemy reveal may show enemy HP");
+        auto earlier=live;++earlier[0].mp;
+        std::deque<std::string> observations;
+        observeDebugBattle(*story,earlier,observations);
+        check(observations.size()==1&&observations.front().find("MP -1")!=std::string::npos,"Recent actions must show an observed MP delta");
+        const auto press=[&](WPARAM code){SendMessageW(window,WM_KEYDOWN,code,0);SendMessageW(window,WM_KEYUP,code,0);};
+        press(VK_F4);front.row=front.rows()-battleInspectorFromEnd;press(VK_RETURN);
+        check(front.page==FrontPage::battleInspector&&!revealBattleEnemies,"F4 did not open the Battle Inspector with spoilers hidden");
+        snapshot(directory/"battle-inspector.png",960,736);
+        press(VK_DOWN);press(VK_RETURN);check(revealBattleEnemies,"Battle Inspector reveal did not respond to input");
+        press(VK_UP);press(VK_RETURN);check(showBattleRecent,"Battle Inspector recent actions did not respond to input");
+        timer();press(VK_ESCAPE);press(VK_ESCAPE);
+        check(front.playing()&&storyStateFingerprint(*story)==observedState&&suspendRecording->actions==beforeJournal,
+            "Battle Inspector changed runtime state, RNG or recorded inputs");
+    }
     for(int i=0;i<31;++i)timer();
     key(VK_F4);front.row=front.rows()-3;
     const auto suspendState=storyStateFingerprint(*story);
