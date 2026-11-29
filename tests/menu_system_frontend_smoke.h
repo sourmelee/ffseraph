@@ -250,6 +250,28 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
         enter();for(int i=0;i<120&&front.page==FrontPage::loading;++i)timer();
         check(front.playing()&&paused&&debugScenarioActive()&&storyStateFingerprint(*story)==battleState&&
             Bytes::load(exactPath).data==exactBytes,"Named retry did not return to the identical active battle paused");
+        auto* resumed=story.get();
+        key(VK_F4);front.row=front.rows()-checkpointCompareFromEnd;enter();
+        check(front.page==FrontPage::checkpointCompare,"F4 did not open the checkpoint comparator");
+        const auto sourceIndex=[&](const std::string& label){
+            const auto i=std::find_if(compareSources.begin(),compareSources.end(),[&](const auto& entry){return entry.label.find(label)==0;});
+            check(i!=compareSources.end(),"Checkpoint must be available from Retry Bookmarks");
+            return std::size_t(i-compareSources.begin());
+        };
+        compareSelection={sourceIndex("Before the road"),sourceIndex("Hornet battle retry")};front.row=2;enter();
+        check(compareReading.has_value()&&front.page==FrontPage::loading,"Comparison verification must be staged");
+        key(VK_ESCAPE);
+        check(front.page==FrontPage::checkpointCompare&&!compareReading&&story.get()==resumed,"Cancelling comparison replaced the live game");
+        enter();for(int i=0;i<120&&front.page==FrontPage::loading;++i)timer();
+        check(front.page==FrontPage::checkpointCompare&&compareResult&&std::any_of(compareResult->begin(),compareResult->end(),[](const auto& row){
+            return row.group=="Battle"&&row.label=="Formation"&&row.after=="4";
+        })&&std::any_of(compareResult->begin(),compareResult->end(),[](const auto& row){return row.group=="Battle vitals";}),
+            "Exact bookmark comparison must use the reconstructed battle endpoint, including live HP/MP");
+        snapshot(directory/"checkpoint-comparison.png",960,736);
+        key(VK_ESCAPE);key(VK_ESCAPE);
+        check(front.playing()&&story.get()==resumed&&storyStateFingerprint(*story)==battleState&&
+            Bytes::load(exactPath).data==exactBytes&&Bytes::load(fieldBookmarkPath).data==fieldBookmarkBytes,
+            "Checkpoint comparison changed the live game or source checkpoints");
         paused=false;
     }
     for(int i=0;i<31;++i)timer();

@@ -2,6 +2,7 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.278 adds read-only checkpoint comparison under F4 Debug Tools.
 Version 0.1.277 adds manual issue reports with screenshots, recent inputs,
 and live diagnostics under F4 Debug Tools.
 Version 0.1.276 adds named field or exact session retry bookmarks under F4.

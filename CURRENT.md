@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.277**, with manual issue reports under F4.
+- FFSeraph main: **0.1.278**, with checkpoint comparison under F4.
   Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
@@ -64,6 +64,12 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- Checkpoint comparison reconstructed a bounded Hornet battle bookmark and
+  displayed its live party vitals alongside the field bookmark. The Windows
+  test preserved the active runtime and both source files. The two archival
+  pre- and post-Styx comparisons matched, including one party slot change,
+  16 equipment changes, and two story flags.
 
 - The manual issue report matches the last presented field frame pixel for
   pixel after opening Debug Tools. The retail Hornet battle test retains its

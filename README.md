@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.277**.
+Started 2026-09-19. Current version **0.1.278**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -70,6 +70,11 @@ type your own before saving.
 image, up to 240 recent gameplay inputs, and the current event or battle
 diagnostic. Use it when a scene looks wrong or stops responding to normal
 play. [Capture details](docs/AUTOMATIC_CAPTURE.md#manual-issue-reports)
+
+**F4 → Compare Checkpoints** shows changes between two native Game Files,
+bookmarks, or captured native stop prefixes. Select Before or After and use
+Left or Right to choose a source. Select Compare to see changes or Copy
+Comparison for the full text. Exact sessions are verified before comparison.
 
 New **Write Suspend** captures use `saves/debug-tools/suspend.ffsave`.
 They contain a native field anchor and at most 12,000 subsequent inputs,

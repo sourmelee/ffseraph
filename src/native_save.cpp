@@ -390,6 +390,10 @@ std::uint64_t nativePersistentFingerprint(const NativeSaveState& s) {
     return f.value;
 }
 std::uint64_t nativeRuntimeFingerprint(const FieldStoryRuntime& r){return nativePersistentFingerprint(capture(r));}
+NativeSaveState inspectNativeRuntime(const FieldStoryRuntime& r,std::uint64_t gameData){
+    if(!r.actors||!r.banks.inventory||!r.scene.money)throw std::runtime_error("Checkpoint has incomplete persistent state.");
+    auto s=capture(r);s.gameData=gameData;s.mapNameId=r.work.mapNameId;return s;
+}
 std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData) {
     require(!s.suspend,"This file is a suspended session; restore its verified continuation instead of loading only its anchor.");

@@ -119,6 +119,9 @@ std::uint64_t nativePersistentFingerprint(const NativeSaveState&);
 // The same fingerprint for a live runtime at any moment (no safe-point gate),
 // for regression comparisons of continued gameplay.
 std::uint64_t nativeRuntimeFingerprint(const FieldStoryRuntime&);
+// Read persistent values at a verified endpoint, including during battle.
+// This projection is for inspection and does not authorize a field save.
+NativeSaveState inspectNativeRuntime(const FieldStoryRuntime&,std::uint64_t gameData);
 // Builds and verifies a fresh candidate. Never touches any live runtime: the
 // caller publishes the result only after this returns.
 std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState&,const std::filesystem::path& root,

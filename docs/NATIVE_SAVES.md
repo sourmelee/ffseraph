@@ -173,6 +173,12 @@ in the list. Each name gets its own directory under
 `saves/debug-tools/retry-bookmarks`. Loading a field bookmark starts a fresh
 exact recording for that route.
 
+**Compare Checkpoints** reads ordinary files as saved and reconstructs
+bounded sessions in a temporary runtime. It shows persistent member HP and
+MP separately from live battle vitals. Map-local flags and variables are
+compared within the same map and chapter bank. The report shows changes in
+the displayed fields and requires matching gameplay data between sources.
+
 `str` = u16 length + bytes. The MEMBER_STATUS image uses the ARM byte layout
 (`battle_state.h` views): name +0, job +0x34, EXP +0x38, permanent bonuses
 +0x3c/+0x3e, equipment +0x4e.., learned magic +0x5c, learned abilities +0x9c,

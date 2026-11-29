@@ -7,6 +7,12 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.278 - 2026-11-29
+
+- Compare native game files, retry bookmarks, and captured native stop
+  prefixes from Debug Tools. Show party, equipment, vitals, inventory,
+  story data, and RNG changes. Verify exact endpoints before comparing.
+
 ## 0.1.277 - 2026-11-29
 
 - Add a manual issue report in Debug Tools. Save the last presented gameplay
