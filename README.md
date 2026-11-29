@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.268**.
+Started 2026-09-19. Current version **0.1.269**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -57,6 +57,10 @@ last completed state as `stop-NN-before.ffsave`.
 
 ## Verified campaign progress
 
+- The copied Chapter 4 route completes the second Underwater Temple guard
+  encounter and reaches Underwater Temple 3F (Map 1009) on both asset
+  sets. The guard's Temptation action uses the shared battle-script runner.
+  [Temptation and campaign evidence](reports/temple-temptation-269.md)
 - The copied Chapter 4 route continues through the Underwater Temple.
   The Mobile artwork profile now draws the harp attack that stopped
   Formation 147. [Temple route and atlas evidence](reports/underwater-temple-atlas-268.md)

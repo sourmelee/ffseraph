@@ -7,6 +7,13 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.269 - 2026-11-29
+
+- Run the Underwater Temple guard's Temptation through the shared battle
+  action runner, including its per-target rolls and Confuse application.
+- Replay the Map 1004 stop to a guard victory and reach Map 1009 on
+  Android and Mobile assets.
+
 ## 0.1.268 - 2026-11-29
 
 - When a legacy asset folder contains two copies of a weapon texture key,

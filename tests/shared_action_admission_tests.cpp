@@ -1,6 +1,8 @@
 #include "battle_script_runtime.h"
 #include "battle_message.h"
 #include "battle_spells.h"
+#include "battle_render.h"
+#include "story_save.h"
 #include <algorithm>
 #include <iostream>
 #include <vector>
@@ -11,8 +13,62 @@ using namespace seraph;
 namespace {
 void check(bool ok,const std::string& why){if(!ok)throw std::runtime_error(why);}
 template<class F> std::string stopped(F f){try{f();}catch(const Unsupported& e){return e.what();}return {};}
+
+void verifyTempleGuard(const std::filesystem::path& assets,const std::filesystem::path& checkpoint){
+    const auto configure=[](FieldStoryRuntime& r){r.setFieldTextLayout([](const auto& text){return int(text.size())*10;});};
+    StorySuspendReplay replay(storySuspendFromNativeSave(readNativeSave(checkpoint)),assets,configure,storyReplayDataFingerprint(assets),10);
+    while(!replay.step()){}
+    const auto r=replay.take();
+    check(r->frame==911484&&r->mapId==1004&&storyStateFingerprint(*r)==5630011332369963949ULL,
+        "The captured native prefix must restore at the original Temptation stop");
+    const auto& script=r->battleScene.script.bytes;
+    const auto bank=script.le32(8),first=bank+script.be32(bank+437*4)+8,last=bank+script.be32(bank+438*4);
+    const int mp=r->battle.actor(5).i32(0x38);
+    std::array<unsigned,256> count{};
+    unsigned queued=0,confused=0;
+    bool rendered=false;
+    std::size_t cursor=r->battleScriptRuntime.trace.size();
+    for(unsigned n=0;n<3000;++n) {
+        StoryInput input;input.confirm=n%30==29;input.keys=input.confirm?0x100000U:0;
+        check(!applyStoryInput(*r,input).service,"Temple guard reached an unowned service");
+        const auto& trace=r->battleScriptRuntime.trace;
+        if(trace.size()<cursor)cursor=0;
+        const bool alreadyEnded=count[0xff]!=0;
+        for(;cursor<trace.size();++cursor) {
+            const auto& instruction=trace[cursor];
+            if(instruction.completed&&instruction.pc>=first&&instruction.pc<last)++count[instruction.opcode];
+        }
+        if(count[0x18]&&!alreadyEnded) for(unsigned k=0;k<5;++k) {
+            const auto actor=r->battle.actor(k);
+            if(actor.u32(0xe0)&0x400U)queued|=1U<<k;
+            if(actor.u32(0xb4)&0x400U)confused|=1U<<k;
+            check(!actor.i32(0xc8),"Temptation must never queue HP damage");
+        }
+        if(count[0x1b]&&!rendered) {
+            const auto state=storyStateFingerprint(*r);
+            const auto image=renderBattleStory(*r,prepareBattleRenderAssets(*r),BattleRenderMode::setupInspection);
+            check(!image.pixels.rgba.empty()&&storyStateFingerprint(*r)==state,"Render the retail status action without changing battle state");
+            rendered=true;
+        }
+        if(count[0xff]&&!alreadyEnded) {
+            check(r->frame==911592&&r->randomDraws==210060&&r->battle.actor(5).i32(0x38)==mp,
+                "The complete cast preserves MP and consumes six RNG values");
+            check(count[0x6e]==1&&count[0x1b]==4&&count[0x1a]==2&&count[0xf5]==1&&count[0xf6]==1&&
+                queued==2&&confused==2&&rendered,"Four targets receive effects, one receives Confuse, and apply and fade waits finish");
+        }
+        if(r->battleGame.current==3&&r->canOpenFieldMenu()) {
+            check(count[0xff]==1&&r->battle.view().i32(0x7dc4)==147&&(r->battle.view().u32(0x7dec)&0x100U)&&
+                r->frame==912508&&storyStateFingerprint(*r)==10551736845270139485ULL,
+                "The second Temple guard ends in a victory and restores control on Map 1004");
+            return;
+        }
+    }
+    throw std::runtime_error("Temple guard did not finish in the recorded window");
 }
-int main(){try{
+}
+int main(int argc,char** argv){try{
+    if(argc==3){verifyTempleGuard(argv[1],argv[2]);std::cout<<"Temptation completed with its original status and guard victory\n";return 0;}
+    check(argc==1,"Expected no arguments, or assets and a captured Temple guard checkpoint");
     // Retail bytes of the enemy script that stopped at pc 6022 (formation 152, Map 1009).
     const Bytes retail{{0x50,0,0,3,0,0,2,0xff}};
     {
@@ -112,6 +168,7 @@ int main(){try{
     // 0.1.209: PlayStanEfc is owned, so Aim: Legs (script 147, payload 390) is admitted.
     check(admitted(147),"Aim: Legs is admitted once the stun word effect is owned");
     check(admitted(323),"Bomb's Self-Destruct runs its retail action script");
+    check(admitted(437),"The Underwater Temple guard's Temptation runs through the shared action runner");
 
     const std::string where=": formation 3 from Map 1";
     const std::string script="BattleScene retained Native BattleScriptExec retained pc=6022 opcode=";

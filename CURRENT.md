@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.268**, following the native stop capture milestone
+- FFSeraph main: **0.1.269**, following the native stop capture milestone
   at `f2d2ca0`. Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
@@ -20,22 +20,20 @@
 
 ## Campaign checkpoint
 
-The copied Chapter 4 route passes the Underwater Temple 5F guard,
-speaks with the mermaid on Map 1003 and reaches **Underwater Temple 4F**
-(Map **1004**) at frame **909563**, position **(17,5), layer 0**.
-Android and Mobile produce the same exact runtime fingerprint
-**684843429068812518** and **209529** RNG draws. The ordinary checkpoint
-cross-loads between asset sets and settles at frame **909605**.
+The copied Chapter 4 route clears Temptation in the Map 1004 guard
+fight and reaches **Underwater Temple 3F, Map 1009** at frame **916341**,
+position **(5,14), layer 0**. Android and Mobile match at exact runtime
+fingerprint **9511357354099943256** and **211214** RNG draws.
+Both exact sessions restore and render. The ordinary saves cross-load
+both ways and settle at frame **916383**.
 
-- Ordinary: `build/map1001-268/{android,mobile}/1018-continue/map-1004-route.ffsave`
-- Exact bounded session: `build/map1001-268/{android,mobile}/1018-continue/map-1004-route.session.ffsave`
-- Next stop: Formation **147**, spell **437**, on Map 1004. The exact
-  prefix `build/map1001-268/{android,mobile}/1004-guard/stopped-session.ffsave`
-  restores at frame **911484**, fingerprint **5630011332369963949**.
-  One neutral tick reproduces the same boundary on both asset sets.
+- Ordinary: `build/temple-269/{android,mobile}-1008-door/map-1009-route.ffsave`
+- Exact bounded session: `build/temple-269/{android,mobile}-1008-door/map-1009-route.session.ffsave`
+- Temptation stop before the fix: `build/map1001-268/{android,mobile}/1004-guard/stopped-session.ffsave`
+  at frame **911484**, fingerprint **5630011332369963949**.
 
-See the [Underwater Temple route and atlas evidence](reports/underwater-temple-atlas-268.md)
-and the earlier [Map 209 effect and Map 1001 checkpoint](reports/map209-screen-animation-267.md).
+See the [Temptation and campaign evidence](reports/temple-temptation-269.md)
+and the earlier [Underwater Temple atlas fix](reports/underwater-temple-atlas-268.md).
 
 ### Starting checkpoint for the return route
 
@@ -143,8 +141,8 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Integrate the scripted enemy status action used by spell 437 and retry
-   the Map 1004 guard from its bounded native prefix.
+1. Continue the Underwater Temple descent from the ordinary Map 1009
+   checkpoint. The exit at (5,8) is reachable.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

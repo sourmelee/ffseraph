@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.269 clears the [Temptation stop and the Map 1004 guard](reports/temple-temptation-269.md)
+and reaches Map 1009 on both asset sets.
 Version 0.1.268 fixes the [Underwater Temple harp atlas stop](reports/underwater-temple-atlas-268.md)
 seen with legacy Mobile artwork.
 Version 0.1.267 clears the [Map 209 screen effect](reports/map209-screen-animation-267.md)
