@@ -50,6 +50,11 @@ hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
 
+- The 0.1.266 [battle observation](reports/capability-observation-266.md)
+  runs 4,580 fixed-entry contexts with the shared-action probe. Map 209's
+  field effect still has priority because it stops the ordinary route.
+  CTest groups now separate contract, retail, replay and frontend tests.
+
 - 0.1.266 defers Mobile overlay decoding in Android mode. Measurements and
   rendering scope are in [desktop presentation performance](reports/presentation-performance-266.md).
 

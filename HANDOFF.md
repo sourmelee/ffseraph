@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+The [0.1.266 capability observation](reports/capability-observation-266.md)
+records the current probe counts, test groups and priority order.
 Version 0.1.266 documents [desktop presentation measurements](reports/presentation-performance-266.md)
 and defers unused Mobile artwork loading.
 Version 0.1.265 reaches [Map 209 via the Rusalka pier](reports/bubbly-water-return-265.md)

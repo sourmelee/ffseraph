@@ -444,6 +444,24 @@ implementation; one verified local commit per milestone, never push.
 
 ## Build and verify
 
+CTest labels provide focused runs. `contract` selects tests without direct
+retail-asset arguments. `retail` selects tests that use extracted game data.
+`replay` and `frontend` identify the replay and Windows presentation paths.
+Some contracts use generated FFOracle vectors.
+
+```powershell
+ctest --test-dir build -C Release -L '^contract$' --output-on-failure
+ctest --test-dir build -C Release -L '^frontend$' --output-on-failure
+```
+
+Set the CMake paths `SERAPH_ANDROID_ASSETS` and `SERAPH_MOBILE_ASSETS` to
+override the sibling asset directories. CMake reports unavailable roots and
+disables the registered tests that use them. Use `SERAPH_ORACLE_TESTS=OFF`
+when configuring without the FFOracle vector inputs.
+
+See the [current battle observation](reports/capability-observation-266.md)
+for the census command and the next capability priorities.
+
 From this directory in PowerShell 7, with Visual Studio 2022 C++ tools and CMake:
 
 ```powershell

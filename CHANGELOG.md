@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Label CTest contracts, retail runs, replays and Windows frontend tests.
+  Make extracted retail data roots configurable.
+- Add a read-only current observation mode to the battle capability census.
+  Current preflight counts are reported separately from historical admissions.
+
 ## 0.1.266 - 2026-11-29
 
 - Defer decoding the Mobile overlay when starting in Android artwork. The
