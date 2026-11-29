@@ -2,8 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.275**, with Story Inspector, Stop History, and Battle
-  Inspector under F4.
+- FFSeraph main: **0.1.276**, with named field and exact session bookmarks
+  under F4.
   Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
@@ -65,6 +65,11 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- Retry Bookmarks reopened the saved Hornet battle paused at its verified
+  fingerprint after the test advanced the live fight. The Windows test also
+  checked cancellation and duplicate names, then opened the Android field
+  bookmark with Mobile assets and matched its persistent fingerprint.
 
 - The Battle Inspector opens during retail Formation 4, hides enemy stats
   by default, and preserves the live battle fingerprint and suspend journal.

@@ -7,6 +7,12 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.276 - 2026-11-29
+
+- Keep named retry bookmarks under Debug Tools. Choose between a safe field
+  reload and a verified bounded session. Reopen either paused and require
+  confirmation before replacing the current session.
+
 ## 0.1.275 - 2026-11-29
 
 - Add the read-only Battle Inspector to Debug Tools. Show live waits,

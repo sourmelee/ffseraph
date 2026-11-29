@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.275**.
+Started 2026-09-19. Current version **0.1.276**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -56,6 +56,14 @@ are saved in `saves/debug-tools/pinned-stops`.
 wait, pending actions, party HP/MP and known status counters. Recent Actions
 shows observed changes such as MP use, misses, and reflection. Enemy HP,
 MP and statuses start hidden each time the page opens.
+
+**F4 → Retry Bookmarks** keeps named checkpoints in
+`saves/debug-tools/retry-bookmarks`. Choose **Bookmark Field Reload** at a
+safe field point. Open it to start an exact recording, then choose
+**Bookmark Exact Session** to keep a battle or dialogue in progress while
+the recording is within its input limit. Both kinds open paused. The list
+shows the saved location and frame. Enter accepts the suggested name, or
+type your own before saving.
 
 New **Write Suspend** captures use `saves/debug-tools/suspend.ffsave`.
 They contain a native field anchor and at most 12,000 subsequent inputs,

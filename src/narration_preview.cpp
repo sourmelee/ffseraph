@@ -36,6 +36,7 @@
 #include "debug_story_inspector.h"
 #include "debug_stop_history.h"
 #include "debug_battle_inspector.h"
+#include "debug_retry_bookmarks.h"
 #include "story_capture.h"
 #include <sstream>
 #include <cstdio>
@@ -103,7 +104,7 @@ DebugScenario debugScenario;
 DebugStoryInspection storyInspection;
 std::size_t storyInspectionPage=0;
 constexpr std::size_t inspectorRowsPerPage=8;
-constexpr int storyInspectorFromEnd=6,stopHistoryFromEnd=5,battleInspectorFromEnd=4;
+constexpr int storyInspectorFromEnd=7,stopHistoryFromEnd=6,battleInspectorFromEnd=5,retryBookmarksFromEnd=4;
 std::vector<DebugStopBundle> stopHistory;
 std::size_t selectedStop=0;
 bool confirmStopLoad=false;
@@ -111,6 +112,11 @@ DebugBattleInspection battleInspection;
 std::deque<std::string> battleRecent;
 bool revealBattleEnemies=false,showBattleRecent=false;
 std::size_t battleInspectionPage=0;
+std::vector<DebugRetryBookmark> retryBookmarks;
+std::size_t retrySelection=0;
+constexpr std::size_t retryRowsPerPage=6;
+std::optional<std::string> retryName,pendingRetryCapture;
+bool retryExact=false,retryNameSelected=false,confirmRetryLoad=false;
 std::optional<std::string> debugNumber;
 struct DebugField {
     const wchar_t* label;
@@ -613,7 +619,12 @@ void returnFromMenu() {
     else if(front.page==FrontPage::storyInspector){front.open(FrontPage::debug);front.row=front.rows()-storyInspectorFromEnd;frontNotice.clear();}
     else if(front.page==FrontPage::stopHistory){front.open(FrontPage::debug);front.row=front.rows()-stopHistoryFromEnd;frontNotice.clear();confirmStopLoad=false;}
     else if(front.page==FrontPage::battleInspector){front.open(FrontPage::debug);front.row=front.rows()-battleInspectorFromEnd;frontNotice.clear();}
-    else if(front.page==FrontPage::loading){replay.reset();pendingNativeLoad.reset();suspendReplay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice="Loading cancelled.";}
+    else if(front.page==FrontPage::retryBookmarks){front.open(FrontPage::debug);front.row=front.rows()-retryBookmarksFromEnd;retryName.reset();confirmRetryLoad=false;frontNotice.clear();}
+    else if(front.page==FrontPage::loading){
+        const bool verifying=pendingRetryCapture.has_value();
+        replay.reset();pendingNativeLoad.reset();suspendReplay.reset();pendingRetryCapture.reset();
+        front.open(loadingReturn);front.row=loadingRow;frontNotice=verifying?"Bookmark cancelled.":"Loading cancelled.";
+    }
     else if(front.page==FrontPage::overwrite){
         front.open(confirmingGameLoad?FrontPage::load:FrontPage::save);
         front.row=front.slot;confirmingGameLoad=false;
@@ -656,18 +667,24 @@ bool copyDebugText(HWND window,const std::wstring& value) {
     CloseClipboard();
     return copied;
 }
-void captureSuspend() {
+std::unique_ptr<StorySuspendReplay> verifyCurrentSuspend() {
     if(!story||!suspendRecording)throw Unsupported("Load a Game File or start a Debug Scenario to begin suspend recording.");
     if(suspendRecording->actions>StorySuspend::maxInputs)
         throw Unsupported("Suspend recording reached its input limit. Load a recent field checkpoint or start a new scenario.");
-    auto save=suspendRecording->save;
-    StorySuspendReplay verify(save,root,configureStory,checkedReplayData(),layoutFingerprint());
-    while(!verify.step()){}
+    return std::make_unique<StorySuspendReplay>(suspendRecording->save,root,configureStory,checkedReplayData(),layoutFingerprint());
+}
+StorySuspend verifiedCurrentSuspend(StorySuspendReplay& verify) {
     const auto candidate=verify.take(false);
+    auto save=verify.releaseSave();
     save.state=storyStateFingerprint(*candidate);save.frame=candidate->frame;save.map=candidate->mapId;
     if(stopped.empty()&&(save.state!=storyStateFingerprint(*story)||save.frame!=story->frame||save.map!=story->mapId))
         throw Unsupported("The current state did not reproduce from its suspend recording.");
-    writeNativeStorySuspend(debugSuspendPath(),save);
+    return save;
+}
+void captureSuspend() {
+    auto verify=verifyCurrentSuspend();
+    while(!verify->step()){}
+    writeNativeStorySuspend(debugSuspendPath(),verifiedCurrentSuspend(*verify));
     frontNotice=stopped.empty()?"Suspend written.":"Suspend written at the last completed input before the stop.";
 }
 void beginSuspendLoad(FrontPage page,int row) {
@@ -690,6 +707,37 @@ void resumeDebugStop(const DebugStopBundle& stop){
     else replay=std::make_unique<StoryReplay>(std::get<StoryCheckpoint>(std::move(prefix)),checkedAssets(),layoutFingerprint(),root,configureStory,checkedReplayData());
     loadingReturn=FrontPage::stopHistory;loadingRow=front.row;
     front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
+}
+std::filesystem::path retryBookmarksPath(){return saveDirectory.empty()?std::filesystem::path{}:saveDirectory/"debug-tools"/"retry-bookmarks";}
+void refreshRetryBookmarks(const std::filesystem::path& select={}){
+    retryBookmarks=debugRetryBookmarks(retryBookmarksPath());
+    const auto found=std::find_if(retryBookmarks.begin(),retryBookmarks.end(),[&](const auto& entry){return entry.path==select;});
+    retrySelection=found==retryBookmarks.end()?(retryBookmarks.empty()?0:std::min(retrySelection,retryBookmarks.size()-1)):
+        std::size_t(found-retryBookmarks.begin());
+}
+void beginRetryName(bool exact){
+    if(!story)throw Unsupported("Load a game before making a bookmark.");
+    if(!stopped.empty()||story->retainedBoundary||story->pendingService)throw Unsupported("Use Stop History to open the checkpoint before a stop.");
+    if(exact){
+        if(!suspendRecording)throw Unsupported("Open a Field Reload bookmark or a Game File first to start exact recording.");
+        if(suspendRecording->actions>StorySuspend::maxInputs)
+            throw Unsupported("Exact recording reached its input limit. Bookmark the next safe field point and reopen it.");
+    }else if(const auto why=nativeSaveBlocker(*story);!why.empty())throw Unsupported(why);
+    retryName=std::string(exact?"Exact":"Field")+" Frame "+std::to_string(story->frame);
+    retryExact=exact;retryNameSelected=true;frontNotice.clear();
+}
+void saveRetryName(){
+    if(!retryName)return;
+    if(retryExact){
+        checkDebugRetryBookmarkName(retryBookmarksPath(),*retryName);
+        auto verify=verifyCurrentSuspend();
+        pendingRetryCapture=std::move(*retryName);retryName.reset();suspendReplay=std::move(verify);
+        loadingReturn=FrontPage::retryBookmarks;loadingRow=front.row;
+        front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
+    }else{
+        const auto path=writeDebugRetryBookmark(retryBookmarksPath(),*retryName,captureCurrentGame(NativeSaveKind::normal));
+        refreshRetryBookmarks(path);retryName.reset();frontNotice="Field reload bookmark saved.";
+    }
 }
 void beginRecovery(FrontPage page,int row) {
     const auto path=latestNativeRecovery(recoveryDirectory,checkedReplayData());
@@ -842,6 +890,10 @@ void activateMenu(HWND window) {
                 revealBattleEnemies=showBattleRecent=false;battleInspectionPage=0;
                 battleInspection=inspectDebugBattle(*story,false,stopped);front.open(FrontPage::battleInspector);frontNotice.clear();
             }
+            else if(row==front.rows()-retryBookmarksFromEnd){
+                retrySelection=0;retryName.reset();confirmRetryLoad=false;refreshRetryBookmarks();
+                front.open(FrontPage::retryBookmarks);frontNotice.clear();
+            }
             else if(row==front.rows()-3)captureSuspend();
             else if(row==front.rows()-2)beginSuspendLoad(page,row);
             else returnFromMenu();
@@ -875,6 +927,15 @@ void activateMenu(HWND window) {
                 for(const auto& entry:battleRecent)diagnostic+=entry+"\r\n";
                 frontNotice=copyDebugText(window,wide(diagnostic))?"Diagnostic copied.":"Clipboard is unavailable.";
             }else returnFromMenu();
+        }else if(page==FrontPage::retryBookmarks){
+            if(retryName){saveRetryName();return;}
+            if(row==3){returnFromMenu();return;}
+            if(row<2){beginRetryName(row==1);return;}
+            if(retryBookmarks.empty()){frontNotice="Create a bookmark first.";return;}
+            const auto& entry=retryBookmarks.at(retrySelection);
+            if(!entry.valid||entry.data!=checkedReplayData()){frontNotice="This bookmark is damaged or needs compatible game data.";return;}
+            if(story&&!confirmRetryLoad){confirmRetryLoad=true;frontNotice="Confirm again to open the bookmark and replace the current session.";return;}
+            confirmRetryLoad=false;beginNativeLoad(entry.path,page,row);
         }else if(page==FrontPage::display) {
             displayAdjust(window,row,1);
         }else if(page==FrontPage::options) {
@@ -888,6 +949,16 @@ void activateMenu(HWND window) {
     }catch(const std::exception& e){frontNotice=e.what();}
 }
 void pumpLoad() {
+    if(pendingRetryCapture){
+        try{
+            if(!suspendReplay->step())return;
+            auto save=verifiedCurrentSuspend(*suspendReplay);
+            const auto path=writeDebugRetryBookmark(retryBookmarksPath(),*pendingRetryCapture,save);
+            refreshRetryBookmarks(path);frontNotice="Exact session bookmark saved.";
+        }catch(const std::exception& e){frontNotice=std::string("Could not save bookmark: ")+e.what();}
+        pendingRetryCapture.reset();suspendReplay.reset();front.open(loadingReturn);front.row=loadingRow;updateAudioPause();
+        return;
+    }
     if(pendingNativeLoad||suspendReplay) {
         try {
             SuspendRecording recording;
@@ -910,7 +981,7 @@ void pumpLoad() {
             audio.reset();story=std::move(candidate);scene=&story->scene;
             battleRecent.clear();
             suspendRecording=std::move(recording);
-            journal.clear();stopped.clear();frame=story->frame;paused=suspended||loadingReturn==FrontPage::stopHistory;nativeSession=true;
+            journal.clear();stopped.clear();frame=story->frame;paused=suspended||loadingReturn==FrontPage::stopHistory||loadingReturn==FrontPage::retryBookmarks;nativeSession=true;
             if(!debugScenarioActive()){
                 debugReturn.reset();parkedScenario.reset();
                 if(automaticCapture){
@@ -997,6 +1068,7 @@ std::vector<std::wstring> menuLabels() {
         rows.push_back(L"Story Inspector");
         rows.push_back(L"Stop History");
         rows.push_back(L"Battle Inspector");
+        rows.push_back(L"Retry Bookmarks");
         rows.push_back(L"Write Suspend");rows.push_back(L"Load Suspend");
         rows.push_back(L"Back");return rows;
     }
@@ -1373,6 +1445,16 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     using namespace Gdiplus;
     const MenuPaint paint{g,placement};
     if(front.page==FrontPage::controls){drawControls(g,placement);return;}
+    if(front.page==FrontPage::loading&&pendingRetryCapture){
+        if(expandedFrontMenu())paint.window(0,0,canvasWidth,canvasHeight);
+        paint.window(230,260,500,175);
+        SolidBrush ink(Color(255,240,245,255));
+        Font label(pixelFamily.get(),18,FontStyleRegular,UnitPixel),caption(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+        paint.text(L"Verifying Exact Bookmark",-1,&label,PointF(252,286),&ink);
+        paint.text(wide(*pendingRetryCapture).c_str(),-1,&caption,PointF(252,329),&ink);
+        paint.text(L"Esc cancels",-1,&caption,PointF(252,391),&ink);
+        return;
+    }
     if(showingSaveScene()){
         if(expandedFrontMenu())paint.window(0,0,canvasWidth,canvasHeight);
         drawSaveScene(g,placement);return;
@@ -1384,6 +1466,49 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226)),accent(Color(255,255,232,169));
     Font logo(pixelFamily.get(),26,FontStyleRegular,UnitPixel),subtitle(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
     Font label(pixelFamily.get(),19,FontStyleRegular,UnitPixel),captionFont(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
+    if(front.page==FrontPage::retryBookmarks){
+        paint.window(60,132,430,430);
+        paint.text(L"Retry Bookmarks",-1,&label,PointF(82,153),&ink);
+        if(retryBookmarks.empty())paint.text(L"No bookmarks yet.",-1,&captionFont,PointF(82,201),&muted);
+        const auto first=retrySelection/retryRowsPerPage*retryRowsPerPage;
+        const auto last=std::min(first+retryRowsPerPage,retryBookmarks.size());
+        const auto data=retryBookmarks.empty()?0:checkedReplayData();
+        for(auto i=first;i<last;++i){
+            const auto& entry=retryBookmarks[i];const int y=190+int(i-first)*50;const bool selected=i==retrySelection;
+            if(selected)paint.selection(72,y,405,46);
+            paint.text(wide(entry.name).c_str(),-1,&captionFont,PointF(82,float(y+5)),selected?&accent:&ink);
+            const auto details=!entry.valid?std::string("Damaged bookmark"):entry.data!=data?std::string("Different game data"):
+                std::string(entry.exact?"Exact session":"Field reload")+(entry.scenario?" (Debug)":"")+
+                "   "+saveLocationName(entry.map,entry.mapNameId,entry.story)+"   Frame "+std::to_string(entry.frame);
+            paint.text(wideSaveLabel(details).c_str(),-1,&captionFont,RectF(82,float(y+25),383,21),nullptr,&muted);
+        }
+        if(!retryBookmarks.empty()){
+            const auto page=L"Left / Right   "+std::to_wstring(retrySelection+1)+L" / "+std::to_wstring(retryBookmarks.size());
+            paint.text(page.c_str(),-1,&captionFont,PointF(82,528),&muted);
+        }
+        if(retryName){
+            paint.window(510,154,390,230);
+            paint.text(retryExact?L"Name the exact session":L"Name the field bookmark",-1,&label,PointF(531,174),&ink);
+            paint.selection(522,218,365,40);
+            const auto name=wide(*retryName)+(retryNameSelected?L"":L"_");
+            paint.text(name.c_str(),-1,&captionFont,PointF(534,231),&accent);
+            paint.text(L"Letters, digits, spaces, hyphens, underscores",-1,&captionFont,PointF(531,276),&muted);
+            paint.selection(522,310,365,42);
+            paint.text(L"Save   /   Enter",-1,&captionFont,PointF(542,324),&accent);
+            paint.text(L"Esc cancels",-1,&captionFont,PointF(531,360),&muted);
+        }else{
+            paint.window(510,frontRowTop()-10,390,front.rows()*frontRowStep()+20);
+            const wchar_t* actions[]{L"Bookmark Field Reload",L"Bookmark Exact Session",L"Open Selected Bookmark",L"Back"};
+            for(int i=0;i<front.rows();++i){
+                const int y=frontRowTop()+i*frontRowStep();
+                if(i==front.row)paint.selection(520,y,370,frontRowStep()-6);
+                paint.text(actions[i],-1,&captionFont,PointF(544,float(y+19)),i==front.row?&accent:&ink);
+            }
+        }
+        if(!frontNotice.empty())paint.text(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,
+            RectF(532,retryName?404.f:float(frontRowsBottom()+18),344,85),nullptr,&accent);
+        return;
+    }
     if(front.page==FrontPage::stopHistory){
         paint.window(60,132,430,345);
         paint.text(L"Stop History",-1,&label,PointF(82,153),&ink);
@@ -1540,6 +1665,21 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
 }
 void menuKey(HWND window,WPARAM key) {
     if(front.page==FrontPage::controls){controlsKey(unsigned(key));return;}
+    if(front.page==FrontPage::retryBookmarks){
+        if(retryName){
+            if(key==VK_RETURN)activateMenu(window);
+            else if(key==VK_ESCAPE){retryName.reset();frontNotice.clear();}
+            return;
+        }
+        if(key==VK_LEFT||key==VK_RIGHT){
+            if(key==VK_LEFT&&retrySelection)--retrySelection;
+            if(key==VK_RIGHT&&retrySelection+1<retryBookmarks.size())++retrySelection;
+            confirmRetryLoad=false;frontNotice.clear();return;
+        }
+        if(key==VK_UP||key==VK_DOWN){confirmRetryLoad=false;frontNotice.clear();}
+        if(key==VK_BACK){returnFromMenu();return;}
+        if(key==VK_F3)return;
+    }
     if(front.page==FrontPage::debugScenario){
         if(debugNumber){
             if(key==VK_ESCAPE)debugNumber.reset();
@@ -2632,6 +2772,19 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 const auto localX=(px-menu.left())/menu.scale,localY=(py-menu.top())/menu.scale;
                 const auto point=menu.placement.toSource(localX,localY);
                 const auto x=point[0],y=point[1];
+                if(front.page==FrontPage::retryBookmarks){
+                    if(retryName){
+                        if(message==WM_LBUTTONUP&&x>=522&&x<887&&y>=310&&y<352){activateMenu(window);InvalidateRect(window,nullptr,FALSE);}
+                        return 0;
+                    }
+                    if(x>=72&&x<477&&y>=190&&y<190+50*int(retryRowsPerPage)){
+                        const auto selected=retrySelection/retryRowsPerPage*retryRowsPerPage+std::size_t((y-190)/50);
+                        if(message==WM_LBUTTONUP&&selected<retryBookmarks.size()){
+                            retrySelection=selected;confirmRetryLoad=false;frontNotice.clear();InvalidateRect(window,nullptr,FALSE);
+                        }
+                        return 0;
+                    }
+                }
                 int row=-1;
                 if(showingSaveScene()){
                     if(!replayStates&&expandedFrontMenu()){
@@ -2644,7 +2797,12 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                     if(candidate<front.rows() && y<frontRowTop()+candidate*frontRowStep()+frontRowStep()-6)row=candidate;
                 }
                 if(row>=0){
-                    if(front.row!=row){front.row=row;InvalidateRect(window,nullptr,FALSE);}
+                    if(front.row!=row){
+                        front.row=row;
+                        if(front.page==FrontPage::retryBookmarks){confirmRetryLoad=false;frontNotice.clear();}
+                        if(front.page==FrontPage::stopHistory){confirmStopLoad=false;frontNotice.clear();}
+                        InvalidateRect(window,nullptr,FALSE);
+                    }
                     if(message==WM_LBUTTONUP){activateMenu(window);InvalidateRect(window,nullptr,FALSE);}
                 }
             }
@@ -2654,6 +2812,11 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             const int pages=GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA;
             if(pages)front.moveSavePage(-pages,savePageSize());
             InvalidateRect(window,nullptr,FALSE);return 0;
+        }
+        if(message==WM_MOUSEWHEEL&&front.page==FrontPage::retryBookmarks&&!retryName&&!retryBookmarks.empty()){
+            const int notches=GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA;
+            retrySelection=std::size_t(std::clamp(std::int64_t(retrySelection)-notches,std::int64_t(0),std::int64_t(retryBookmarks.size()-1)));
+            confirmRetryLoad=false;frontNotice.clear();InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_MOUSEWHEEL && front.playing() && !audioOptionsOpen && scene && scene->helpInput.active) {
             if(scene->helpInput.stage==1){StoryInput input;input.kind=StoryInput::Kind::scroll;input.amount=-GET_WHEEL_DELTA_WPARAM(wp)/WHEEL_DELTA*72;
@@ -2668,6 +2831,17 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         if(message==WM_CHAR&&front.page==FrontPage::debugScenario&&debugNumber){
             if(wp==8&&!debugNumber->empty())debugNumber->pop_back();
             else if((wp>='0'&&wp<='9'&&debugNumber->size()<11)||(wp=='-'&&debugNumber->empty()))debugNumber->push_back(char(wp));
+            InvalidateRect(window,nullptr,FALSE);return 0;
+        }
+        if(message==WM_CHAR&&front.page==FrontPage::retryBookmarks&&retryName){
+            if(wp==8){
+                if(retryNameSelected)retryName->clear();else if(!retryName->empty())retryName->pop_back();
+                retryNameSelected=false;
+            }else if(wp<127&&retryBookmarkNameCharacter(char(wp))){
+                if(retryNameSelected)retryName->clear();
+                retryNameSelected=false;
+                if(retryName->size()<retryBookmarkNameLimit)retryName->push_back(char(wp));
+            }
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_CHAR && (!front.playing() || audioOptionsOpen))return 0;
@@ -2697,6 +2871,10 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }
             const auto physical=wp;
+            if(front.page==FrontPage::retryBookmarks&&retryName){
+                if(wp==VK_RETURN||wp==VK_ESCAPE)menuKey(window,wp);
+                InvalidateRect(window,nullptr,FALSE);return 0;
+            }
             if(!fromController&&front.page==FrontPage::debugScenario&&debugNumber&&(physical==VK_RETURN||physical==VK_ESCAPE)){
                 menuKey(window,physical);InvalidateRect(window,nullptr,FALSE);return 0;
             }
@@ -2713,7 +2891,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 return 0;
             }
             if(wp==VK_F4&&front.page!=FrontPage::loading){
-                if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario||front.page==FrontPage::storyInspector||front.page==FrontPage::stopHistory||front.page==FrontPage::battleInspector){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
+                if(front.page==FrontPage::debug||front.page==FrontPage::debugScenario||front.page==FrontPage::storyInspector||front.page==FrontPage::stopHistory||front.page==FrontPage::battleInspector||front.page==FrontPage::retryBookmarks){returnFromMenu();InvalidateRect(window,nullptr,FALSE);return 0;}
                 else openDebugTools();
                 InvalidateRect(window,nullptr,FALSE);return 0;
             }

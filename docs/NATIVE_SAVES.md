@@ -166,6 +166,13 @@ legacy fixtures. FFOracle 0.39.0 inspects/round-trips sessions, but refuses
 edits to either the anchor or continuation. Only FFSeraph executes the journal
 and validates runtime availability, resource/layout identity and final state.
 
+**Retry Bookmarks** use the same native container. A Field Reload bookmark
+stores an ordinary save captured at a safe field point. An Exact Session
+bookmark stores the verified bounded continuation and shows its endpoint frame
+in the list. Each name gets its own directory under
+`saves/debug-tools/retry-bookmarks`. Loading a field bookmark starts a fresh
+exact recording for that route.
+
 `str` = u16 length + bytes. The MEMBER_STATUS image uses the ARM byte layout
 (`battle_state.h` views): name +0, job +0x34, EXP +0x38, permanent bonuses
 +0x3c/+0x3e, equipment +0x4e.., learned magic +0x5c, learned abilities +0x9c,

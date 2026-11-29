@@ -130,6 +130,27 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     paused=true;
     auto* previous=story.get();
     const auto sourceState=storyStateFingerprint(*story);
+    const auto openRetry=[&]{
+        key(VK_F4);front.row=front.rows()-retryBookmarksFromEnd;key(VK_RETURN);
+        check(front.page==FrontPage::retryBookmarks,"Debug Tools did not open Retry Bookmarks");
+    };
+    const auto typeRetryName=[&](const char* name){
+        for(;*name;++name)SendMessageW(window,WM_CHAR,WPARAM(*name),0);
+    };
+    openRetry();enter();typeRetryName("Before the road");enter();
+    check(retryBookmarks.size()==1&&retryBookmarks.front().name=="Before the road"&&!retryBookmarks.front().exact&&
+        storyStateFingerprint(*story)==sourceState,"Named field bookmark did not preserve the live field");
+    const auto fieldBookmarkPath=retryBookmarks.front().path;
+    const auto fieldBookmarkBytes=Bytes::load(fieldBookmarkPath).data;
+    const auto fieldBookmark=readNativeSave(fieldBookmarkPath);
+    enter();typeRetryName("Before the road");enter();
+    check(frontNotice.find("already in use")!=std::string::npos&&Bytes::load(fieldBookmarkPath).data==fieldBookmarkBytes,
+        "A duplicate bookmark name must keep the original bytes");
+    key(VK_ESCAPE);key(VK_ESCAPE);key(VK_ESCAPE);
+    check(front.playing()&&story.get()==previous&&storyStateFingerprint(*story)==sourceState,"Closing Retry Bookmarks changed the current field");
+    bool unsafeName=false;
+    try{writeDebugRetryBookmark(retryBookmarksPath(),"../escape",fieldBookmark);}catch(const std::exception&){unsafeName=true;}
+    check(unsafeName,"Invalid names must be rejected before writing any bookmark");
     key(VK_F4);front.row=3;key(VK_RETURN);
     check(front.page==FrontPage::debugScenario,"Debug Tools did not open Scenario Setup");
     const auto setNumber=[&](int row,const char* value){
@@ -192,6 +213,33 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
         timer();press(VK_ESCAPE);press(VK_ESCAPE);
         check(front.playing()&&storyStateFingerprint(*story)==observedState&&suspendRecording->actions==beforeJournal,
             "Battle Inspector changed runtime state, RNG or recorded inputs");
+    }
+    {
+        const auto battleState=storyStateFingerprint(*story);
+        auto* active=story.get();
+        openRetry();front.row=1;enter();typeRetryName("Canceled boss retry");enter();
+        check(front.page==FrontPage::loading&&pendingRetryCapture&&story.get()==active,"Exact bookmark should stage verification");
+        key(VK_ESCAPE);
+        check(front.page==FrontPage::retryBookmarks&&!pendingRetryCapture&&retryBookmarks.size()==1&&storyStateFingerprint(*story)==battleState,
+            "Cancel should discard the verifying bookmark and keep the battle");
+        enter();typeRetryName("Hornet battle retry");enter();
+        for(int i=0;i<120&&front.page==FrontPage::loading;++i)timer();
+        check(front.page==FrontPage::retryBookmarks&&retryBookmarks.size()==2&&story.get()==active&&
+            storyStateFingerprint(*story)==battleState,"Exact bookmark verification replaced the live battle");
+        const auto& book=retryBookmarks.at(retrySelection);
+        check(book.name=="Hornet battle retry"&&book.valid&&book.exact&&book.scenario&&book.frame==story->frame&&book.map==story->mapId,
+            "Exact bookmark must display its verified endpoint rather than its anchor");
+        const auto exactPath=book.path;
+        const auto exactBytes=Bytes::load(exactPath).data;
+        snapshot(directory/"retry-bookmarks.png",960,736);
+        key(VK_ESCAPE);key(VK_ESCAPE);for(int i=0;i<3;++i)timer();
+        check(storyStateFingerprint(*story)!=battleState,"Original battle must advance before testing a retry");
+        openRetry();key(VK_RIGHT);front.row=2;enter();
+        check(confirmRetryLoad&&front.page==FrontPage::retryBookmarks&&story.get()==active,"Opening a retry must ask before replacing the current battle");
+        enter();for(int i=0;i<120&&front.page==FrontPage::loading;++i)timer();
+        check(front.playing()&&paused&&debugScenarioActive()&&storyStateFingerprint(*story)==battleState&&
+            Bytes::load(exactPath).data==exactBytes,"Named retry did not return to the identical active battle paused");
+        paused=false;
     }
     for(int i=0;i<31;++i)timer();
     key(VK_F4);front.row=front.rows()-3;
@@ -285,6 +333,10 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
         check(front.playing()&&story->assetsRoot()==root&&story->mapId==debugSave.map&&
             Bytes::load(nativeSlotPath(lastSlot)).data==normalNative,"Mobile did not load the unchanged Android Game File");
     }
+    openRetry();front.row=2;enter();enter();timer();
+    check(front.playing()&&paused&&story->mapId==fieldBookmark.map&&story->frame==fieldBookmark.frames&&
+        nativeRuntimeFingerprint(*story)==nativePersistentFingerprint(fieldBookmark)&&
+        Bytes::load(fieldBookmarkPath).data==fieldBookmarkBytes,"Field bookmark did not reload the original persistent game state");
     std::ofstream out(directory/"result.json");out<<"{\"runtime\":\""<<checkpointRuntime<<"\",\"config_rows\":7,\"menu_entries_added\":3,\"town_save_allowed\":false,\"world_save_allowed\":true,\"quick_save_cancelled_without_io\":true,\"quick_save_resumed\":true,\"quick_load_cancel_preserved_live_game\":true,\"quick_save_failure_preserved_previous\":true,\"numbered_slots_preserved_by_quick_save\":"<<normalSaveSlots<<",\"debug_slot_preserved_by_quick_save\":true,\"manual_overwrite_cancel_preserved_file\":true,\"replay_and_tamper_proofs\":"<<replayProofs<<",\"rendering_read_only\":true,\"player_save_writes\":false,\"story_advancement\":false}\n";
     std::cout<<"System menus: Config / Quick Save / Save, original gates, cancellation, I/O failure and "<<replayProofs<<" replay/tamper proofs passed; artifacts="<<directory.string()<<'\n';
 }

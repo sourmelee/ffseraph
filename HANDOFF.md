@@ -2,6 +2,7 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.276 adds named field or exact session retry bookmarks under F4.
 Version 0.1.275 adds the read-only Battle Inspector and recent action observations.
 Version 0.1.274 adds Stop History with pinned bundles and paused pre-stop recovery.
 Version 0.1.273 adds the read-only Story Inspector under F4 Debug Tools.
