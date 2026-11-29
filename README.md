@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.267**.
+Started 2026-09-19. Current version **0.1.268**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -57,6 +57,9 @@ last completed state as `stop-NN-before.ffsave`.
 
 ## Verified campaign progress
 
+- The copied Chapter 4 route continues through the Underwater Temple.
+  The Mobile artwork profile now draws the harp attack that stopped
+  Formation 147. [Temple route and atlas evidence](reports/underwater-temple-atlas-268.md)
 - The copied Chapter 4 route uses Bubbly Water at the Rusalka pier and enters
   Map 209 on both asset sets. Its screen animation now completes. The route
   wins Formation 133 on Map 1000 and reaches a saveable Map 1001.

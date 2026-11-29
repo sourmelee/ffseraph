@@ -9,7 +9,7 @@ void FieldResources::loadSystemNumberImage() {
     palette.controllers.disposeImage(2);systemNumberImage_=std::move(image);
     palette.controllers.loadImage(2,systemNumberImage_->pixels.width>0,0);
 }
-int FieldResources::acquireEffectImage(const std::filesystem::path& root,int bank,int entry,int variant) {
+int FieldResources::acquireEffectImage(const std::filesystem::path& root,int bank,int entry,int variant,std::array<unsigned,2> minimumCanvas) {
     if(bank<0 || bank>254 || entry<0 || entry>65535 || variant<0 || variant>255)
         throw Unsupported("Effect texture key outside original packed range");
     const auto key=(unsigned(bank+1)<<24)|unsigned(entry)|(unsigned(variant)<<16);
@@ -19,7 +19,7 @@ int FieldResources::acquireEffectImage(const std::filesystem::path& root,int ban
         if(slot<0 && !t.references) slot=i;
     }
     if(slot<0) return -1;
-    auto image=loadEffectImage(root,{bank,entry,variant});
+    auto image=loadEffectImage(root,{bank,entry,variant},minimumCanvas);
     auto& t=effectTextures_[slot];t.key=key;t.references=1;t.image=std::move(image);
     palette.controllers.disposeImage(slot);palette.controllers.loadImage(slot,true,1);return slot;
 }

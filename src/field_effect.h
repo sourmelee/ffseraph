@@ -69,5 +69,7 @@ using EffectImageLoader=std::function<FieldImage(const EffectImageKey&)>;
 // the field PC, emit completion or approximate nested/actor-dependent bindings.
 PreparedFieldEffect prepareFieldEffect(const FieldEffectCommand&,int language,
     const Bytes& effects,const Bytes& animations,const EffectImageLoader&);
-FieldImage loadEffectImage(const std::filesystem::path&,const EffectImageKey&);
+// A loose PNG for the same key can supply an atlas whose crop origins fit the
+// retained animation when a legacy DAT beside it uses a different layout.
+FieldImage loadEffectImage(const std::filesystem::path&,const EffectImageKey&,std::array<unsigned,2> minimumCanvas={});
 }

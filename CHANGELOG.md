@@ -7,6 +7,13 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.268 - 2026-11-29
+
+- When a legacy asset folder contains two copies of a weapon texture key,
+  use the compatible PNG if the retained swing animation's crop origins
+  fall outside the DAT canvas. Keep the original texture key and lifetime.
+- Verify the Underwater Temple guard encounter on both asset sets.
+
 ## 0.1.267 - 2026-11-29
 
 - Play absolute-coordinate field effects that combine independent animation

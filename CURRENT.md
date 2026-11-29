@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.267**, following the native stop capture milestone
+- FFSeraph main: **0.1.268**, following the native stop capture milestone
   at `f2d2ca0`. Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
@@ -20,19 +20,22 @@
 
 ## Campaign checkpoint
 
-The copied Chapter 4 route clears Map **209**, wins Formation **133**
-on Map **1000** and reaches controllable Map **1001** at frame **903045**,
-position **(12,20), layer 0**. Android and Mobile produce the same exact
-runtime fingerprint **5763467893205007680** with **207822** RNG draws.
-Both render the endpoint. The ordinary save cross-loads both ways
-and returns to stable field at frame **903087**.
+The copied Chapter 4 route passes the Underwater Temple 5F guard,
+speaks with the mermaid on Map 1003 and reaches **Underwater Temple 4F**
+(Map **1004**) at frame **909563**, position **(17,5), layer 0**.
+Android and Mobile produce the same exact runtime fingerprint
+**684843429068812518** and **209529** RNG draws. The ordinary checkpoint
+cross-loads between asset sets and settles at frame **909605**.
 
-- Ordinary: `build/map209-267/{android,mobile}-exit-after-battle/map-1001-route.ffsave`
-- Exact bounded session: `build/map209-267/{android,mobile}-exit-after-battle/map-1001-route.session.ffsave`
-- Archived stop: `build/eduardo-return/{android,mobile}/automatic/stop-01-before.ffsave`
-  at frame 900362 with state fingerprint 2642829910521267048.
+- Ordinary: `build/map1001-268/{android,mobile}/1018-continue/map-1004-route.ffsave`
+- Exact bounded session: `build/map1001-268/{android,mobile}/1018-continue/map-1004-route.session.ffsave`
+- Next stop: Formation **147**, spell **437**, on Map 1004. The exact
+  prefix `build/map1001-268/{android,mobile}/1004-guard/stopped-session.ffsave`
+  restores at frame **911484**, fingerprint **5630011332369963949**.
+  One neutral tick reproduces the same boundary on both asset sets.
 
-See the [effect comparison and route](reports/map209-screen-animation-267.md).
+See the [Underwater Temple route and atlas evidence](reports/underwater-temple-atlas-268.md)
+and the earlier [Map 209 effect and Map 1001 checkpoint](reports/map209-screen-animation-267.md).
 
 ### Starting checkpoint for the return route
 
@@ -140,7 +143,8 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Continue the ordinary Chapter 4 route from the Map 1001 checkpoint.
+1. Integrate the scripted enemy status action used by spell 437 and retry
+   the Map 1004 guard from its bounded native prefix.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

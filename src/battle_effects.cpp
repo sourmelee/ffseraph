@@ -104,7 +104,14 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
             if(weapon>0 && item!=game.items.end()) {
                 const auto it=item->second.view();const int image=it.i16(0x4e);
                 if(image>=0 && weaponAllowed(Bytes::load(root/"boot_data.dat"),l.entry,image)) {
-                    const int t=resources.acquireEffectImage(root,0,image,it.i16(0x50));
+                    // Each weapon picture uses one boot-data swing layout.
+                    // A crop can straddle a texture edge, so qualify its origin.
+                    std::array<unsigned,2> minimumCanvas{};
+                    for(const auto& frame:animation->frames) {
+                        if(frame.width)minimumCanvas[0]=std::max(minimumCanvas[0],frame.x+1);
+                        if(frame.height)minimumCanvas[1]=std::max(minimumCanvas[1],frame.y+1);
+                    }
+                    const int t=resources.acquireEffectImage(root,0,image,it.i16(0x50),minimumCanvas);
                     // The original reads once, then binds every image-list cell.
                     if(t>=0) {binding.ownedReferences.push_back(t);std::fill(binding.textures[i].begin(),binding.textures[i].end(),t);}
                 }

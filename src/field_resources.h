@@ -24,7 +24,7 @@ public:
     const std::optional<FieldImage>& battleBackground() const {return battleBackground_;}
     std::array<int,2> battleBackgroundKey() const {return battleBackgroundKey_;}
     bool loadBattleBackgroundImage(int image,int palette); // InitBtl's original shared texture12 load.
-    int acquireEffectImage(const std::filesystem::path&,int bank,int entry,int variant);
+    int acquireEffectImage(const std::filesystem::path&,int bank,int entry,int variant,std::array<unsigned,2> minimumCanvas={});
     // EffectPlay btlanm bank 5 image list: reference key 0x5000000 | id, mon{id}_0 below 0x200,
     // otherwise the character image id - 0x200 (LoadCharaImage).
     int acquireCharacterEffectImage(int id);

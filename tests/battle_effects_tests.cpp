@@ -2,6 +2,7 @@
 #include "battle_main.h"
 #include "effect_sine_table.h"
 #include "field_effect_player.h"
+#include <fstream>
 #include <iostream>
 #include <cstring>
 using namespace seraph;
@@ -50,6 +51,48 @@ void imageReferences(const std::filesystem::path& root) {
     r.releaseEffectImage(a);require(r.effectImage(35) && r.palette.controllers.texture(35).valid,"Shared image released too early");
     r.releaseEffectImage(b);require(!r.effectImage(35) && !r.effectReferenceCount(35) && !r.palette.controllers.texture(35).valid,"Last reference must release image and texture");
     require(r.acquireEffectImage(root,0,2,0)==35,"Freed original texture slot not reused");
+}
+void weaponAtlasSelection(const std::filesystem::path& root) {
+    // Two solid-color PNGs with different canvases, for one packed texture key.
+    constexpr unsigned char tall[]{
+        0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00,0x00,0x00,0x0d,
+        0x49,0x48,0x44,0x52,0x00,0x00,0x00,0x01,0x00,0x00,0x00,0x02,
+        0x08,0x06,0x00,0x00,0x00,0x99,0x81,0xb6,0x27,0x00,0x00,0x00,
+        0x0f,0x49,0x44,0x41,0x54,0x78,0x9c,0x63,0xa8,0x56,0xb2,0xf8,
+        0xcf,0x00,0x22,0x00,0x10,0xb0,0x03,0xa9,0x3a,0x68,0x28,0x11,
+        0x00,0x00,0x00,0x00,0x49,0x45,0x4e,0x44,0xae,0x42,0x60,0x82};
+    constexpr unsigned char wide[]{
+        0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00,0x00,0x00,0x0d,
+        0x49,0x48,0x44,0x52,0x00,0x00,0x00,0x02,0x00,0x00,0x00,0x01,
+        0x08,0x06,0x00,0x00,0x00,0xf4,0x22,0x7f,0x8a,0x00,0x00,0x00,
+        0x0e,0x49,0x44,0x41,0x54,0x78,0x9c,0x63,0xa8,0x56,0xb2,0xf8,
+        0x0f,0xc2,0x00,0x0e,0xdb,0x03,0xa9,0x7d,0xe1,0x4a,0xa1,0x00,
+        0x00,0x00,0x00,0x49,0x45,0x4e,0x44,0xae,0x42,0x60,0x82};
+    std::filesystem::create_directories(root);
+    const auto write=[](const auto& path,const auto& bytes) {
+        std::ofstream stream(path,std::ios::binary);
+        stream.write(reinterpret_cast<const char*>(bytes),sizeof(bytes));
+        require(bool(stream),"Could not write the synthetic weapon atlas");
+    };
+    const auto packed=root/"efcimg0_9_6.dat",loose=root/"efcimg0_9_6.png";
+    write(packed,tall);
+    write(loose,wide);
+    const EffectImageKey key{0,9,6};
+    require(loadEffectImage(root,key).source==packed,"Unqualified loader keeps DAT precedence");
+    require(loadEffectImage(root,key,{1,2}).source==packed,"A compatible DAT keeps precedence");
+    require(loadEffectImage(root,key,{2,2}).source==packed,"An undersized alternate is ignored");
+    FieldResources resources({});
+    resources.initBattleTextureWork(35,511);
+    const auto a=resources.acquireEffectImage(root,0,9,6,{2,1});
+    const auto b=resources.acquireEffectImage(root,0,9,6,{2,1});
+    const auto* image=resources.effectImage(a);
+    require(a==35&&b==a&&resources.effectReferenceCount(a)==2&&image&&image->source==loose&&
+        image->pixels.width==2&&image->pixels.height==1,"The compatible same-key PNG owns the shared texture");
+    ImagePixels canvas{1,1,{0,0,0,0}};
+    drawAffineEffectSprite(canvas,image->pixels,{1,0,0,1,0,0},{1,0,1,1},0,0xffffffffU,0xffffffffU,1);
+    require(canvas.rgba==std::vector<std::uint8_t>{123,34,56,255},"The animation draws the previously out-of-bounds crop");
+    resources.releaseEffectImage(a);resources.releaseEffectImage(b);
+    require(!resources.effectImage(a)&&resources.effectReferenceCount(a)==0,"An alternate atlas uses original reference lifetime");
 }
 void fusedActorClock() {
     FieldEffects f({},{});FieldResources r({});BattleState b;std::array<BattlePlayerModel,13> m;BattleEffects e;
@@ -291,4 +334,15 @@ void sustainedWaitEffect(const std::filesystem::path& root) {
     for(int texture:owned)require(resources.effectReferenceCount(texture)==0,"Wait effect release leaked a texture reference");
 }
 }
-int main(int argc,char** argv) {try {if(argc!=2) throw std::runtime_error("Expected retail assets");unblendedSprite();boundLifetime(false);boundLifetime(true);fusedActorClock();imageReferences(argv[1]);damageNumbers(argv[1]);missEffects(argv[1]);stunEffects(argv[1]);bossDeathEffect(argv[1]);quarterTurnRetailEffect(argv[1]);sustainedWaitEffect(argv[1]);std::cout<<"11 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
+int main(int argc,char** argv) {try {
+    if(argc==3&&std::string_view(argv[1])=="--weapon-atlas") {
+        weaponAtlasSelection(argv[2]);
+        std::cout<<"Weapon atlas selection, draw and texture lifetime passed\n";
+        return 0;
+    }
+    if(argc!=2) throw std::runtime_error("Expected retail assets");
+    unblendedSprite();boundLifetime(false);boundLifetime(true);fusedActorClock();imageReferences(argv[1]);
+    damageNumbers(argv[1]);missEffects(argv[1]);stunEffects(argv[1]);bossDeathEffect(argv[1]);
+    quarterTurnRetailEffect(argv[1]);sustainedWaitEffect(argv[1]);
+    std::cout<<"11 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;
+}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}
