@@ -47,6 +47,7 @@ struct Job {
     bool stop=false,recovery=false;
     StoryCheckpoint location;
     std::optional<StoryCheckpoint> current,before;
+    std::optional<StorySuspend> nativeBefore;
     std::optional<StoryInput> attempted;
     std::optional<NativeSaveState> native;
     StoryStopKind kind=StoryStopKind::host;
@@ -123,7 +124,7 @@ public:
                 textFile("owner.txt",std::string(magic)+' '+std::to_string(c.recentSlots)+' '+std::to_string(c.stopSlots)+'\n');}
             std::vector<std::string> names{"owner.txt",stopLogName};
             for(const char* kind:{"recent","stop","recovery"})for(unsigned i=1;i<=(std::string_view(kind)=="recent"?c.recentSlots:std::string_view(kind)=="stop"?c.stopSlots:2);++i){
-                const auto base=slotName(kind,i);for(const char* suffix:{".meta",".ffs","-before.ffs",".txt",".ffsave"})names.push_back(base+suffix);
+                const auto base=slotName(kind,i);for(const char* suffix:{".meta",".ffs","-before.ffs",".txt",".ffsave","-before.ffsave"})names.push_back(base+suffix);
                 std::ifstream in(root_/(base+".meta"));std::string tag,type;std::uint64_t n=0;int complete=0;
                 if(in>>tag>>type>>n>>complete){require(tag==magic&&type==kind&&(complete==0||complete==1),"Automatic capture metadata differs");
                     sequence_=std::max(sequence_,n);
@@ -168,10 +169,16 @@ public:
         for(auto* c:{&job.current,&job.before})if(*c){(*c)->assets=assets;(*c)->replayData=replayData;}
         if(job.current)checkpoint(base+".ffs",*job.current);else remove(base+".ffs");
         if(job.before)checkpoint(base+"-before.ffs",*job.before);else remove(base+"-before.ffs");
+        if(job.stop){
+            const auto name=base+"-before.ffsave";
+            if(job.nativeBefore){check(root_/name);writeNativeStorySuspend(root_/name,*job.nativeBefore);}
+            else remove(name);
+        }
         if(job.stop)textFile(base+".txt",job.diagnostic);else remove(base+".txt");
         std::ostringstream metadata;metadata<<header<<" 1\n"<<"runtime "<<std::quoted(checkpointRuntime)<<"\nframe "<<job.location.frame<<"\nmap "<<job.location.map
             <<"\ngeneration "<<job.location.generation<<"\nseed "<<job.location.seed<<"\nassets "<<assets<<"\nlayout "<<job.location.layout
-            <<"\nstate "<<job.location.state<<"\nkind "<<int(job.kind)<<"\nreason "<<std::quoted(job.reason)<<"\nreplay "<<bool(job.current)<<"\nbefore "<<bool(job.before)<<'\n';
+            <<"\nstate "<<job.location.state<<"\nkind "<<int(job.kind)<<"\nreason "<<std::quoted(job.reason)<<"\nreplay "<<bool(job.current)<<"\nbefore "<<bool(job.before)
+            <<"\nnative-before "<<bool(job.nativeBefore)<<'\n';
         if(job.attempted){const auto& a=*job.attempted;metadata<<"attempt "<<int(a.kind)<<' '<<a.keys<<' '<<a.confirm<<' '<<a.amount<<' '<<std::quoted(a.text)<<'\n';}
         textFile(base+".meta",metadata.str());
         if(!job.stop)return {};
@@ -183,6 +190,7 @@ public:
 struct StoryCapture::Impl {
     StoryCaptureConfig config;
     std::optional<Mark> safe;
+    std::optional<StorySuspend> nativeAnchor;
     std::optional<StoryInput> attempted;
     std::uint32_t seed=0x53455241;
     unsigned rolledAt=0;
@@ -235,7 +243,15 @@ void StoryCapture::startSession(const FieldStoryRuntime& s,const StoryJournal& j
     }catch(const std::exception& e){impl_->warning(e);}
 }
 void StoryCapture::startNativeSession(){
-    impl_->replayable=false;impl_->safe.reset();impl_->attempted.reset();impl_->lastStop.clear();
+    impl_->replayable=false;impl_->nativeAnchor.reset();impl_->safe.reset();impl_->attempted.reset();impl_->lastStop.clear();
+}
+void StoryCapture::startNativeSession(const FieldStoryRuntime& s,const StorySuspend& recording){
+    startNativeSession();
+    try {
+        if(s.retainedBoundary||s.pendingService)return;
+        impl_->safe=mark(s,recording.journal,impl_->seed,recording.layout);
+        impl_->nativeAnchor=StorySuspend{recording.anchor,recording.runtime,recording.formation,recording.background,{},recording.layout};
+    }catch(const std::exception& e){impl_->safe.reset();impl_->warning(e);}
 }
 void StoryCapture::attempting(const StoryInput& a){try{impl_->attempted=a;}catch(const std::exception& e){impl_->warning(e);}}
 void StoryCapture::succeeded(const FieldStoryRuntime& s,const StoryJournal& j){
@@ -244,9 +260,9 @@ void StoryCapture::succeeded(const FieldStoryRuntime& s,const StoryJournal& j){
             const auto now=std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
             Job job;job.recovery=true;job.native=captureNativeMapEntry(s,std::uint64_t(now));impl_->push(std::move(job));
         }
-        if(!impl_->replayable)return;
+        if(!impl_->replayable&&!impl_->nativeAnchor)return;
         impl_->safe=mark(s,j,impl_->seed,impl_->config.layout);
-        if(s.frame-impl_->rolledAt>=impl_->config.interval){Job job;job.location=impl_->safe->checkpoint;job.current=prefix(*impl_->safe,j);impl_->push(std::move(job));impl_->rolledAt=s.frame;}
+        if(impl_->replayable&&s.frame-impl_->rolledAt>=impl_->config.interval){Job job;job.location=impl_->safe->checkpoint;job.current=prefix(*impl_->safe,j);impl_->push(std::move(job));impl_->rolledAt=s.frame;}
     }catch(const std::exception& e){impl_->warning(e);}
 }
 void StoryCapture::stopped(const FieldStoryRuntime& s,const StoryJournal& j,const std::string& reason,StoryStopKind kind,const std::string& diagnostic){
@@ -254,7 +270,15 @@ void StoryCapture::stopped(const FieldStoryRuntime& s,const StoryJournal& j,cons
         Job job;job.stop=true;job.kind=kind;job.reason=reason.substr(0,2048);job.location=mark(s,j,impl_->seed,impl_->config.layout).checkpoint;job.attempted=impl_->attempted;
         const std::string truncated="\n[Automatic diagnostic truncated at64KiB]\n";
         job.diagnostic=diagnostic.size()>diagnosticLimit?diagnostic.substr(0,diagnosticLimit-truncated.size())+truncated:diagnostic;
-        if(impl_->safe)job.before=prefix(*impl_->safe,j);
+        if(impl_->safe) {
+            auto previous=prefix(*impl_->safe,j);
+            if(impl_->nativeAnchor){
+                job.nativeBefore=impl_->nativeAnchor;
+                auto& save=*job.nativeBefore;
+                save.frame=previous.frame;save.map=previous.map;save.state=previous.state;
+                save.journal=std::move(previous.journal);
+            }else job.before=std::move(previous);
+        }
         if(impl_->replayable&&kind==StoryStopKind::runtime&&!s.pendingService&&s.retainedBoundary&&*s.retainedBoundary==reason&&reason.size()<=2048){job.current=job.location;job.current->journal=j;job.current->boundary=reason;}
         impl_->push(std::move(job));impl_->lastStop=key.str();
     }catch(const std::exception& e){impl_->warning(e);}

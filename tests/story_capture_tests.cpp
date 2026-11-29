@@ -117,5 +117,42 @@ int main(int argc,char** argv){try{
             !std::filesystem::exists(cfg.directory/"stop-01-before.ffs"),"Native stops retain a log without a bogus journal");
         check(latestNativeRecovery(cfg.directory,data)==path,"The stop leaves its recovery available");
     }
+    {
+        const auto source=readStoryCheckpoint(fixtures/"pc_checkpoint_0_1_108_field.ffs");
+        auto live=restore(source);
+        for(int i=0;i<180&&!nativeSaveBlocker(*live).empty();++i)live->tick();
+        const auto data=storyReplayDataFingerprint(root);
+        StorySuspend recording;recording.layout=10;
+        recording.anchor=captureNativeSave(*live,NativeSaveKind::normal,data,assets,0);
+        live=loadStorySuspendAnchor(recording,root,configure,data);
+        auto cfg=config("native-before");
+        cfg.stopSlots=1;
+        StoryCapture capture(cfg);capture.startNativeSession(*live,recording);
+        StoryInput input;
+        for(int i=0;i<3;++i){
+            capture.attempting(input);
+            check(!applyStoryInput(*live,input).service,"Native prefix reached a pending service");
+            recording.journal.append(input);capture.succeeded(*live,recording.journal);
+        }
+        const auto completed=storyStateFingerprint(*live);
+        input.keys=0x40000;capture.attempting(input);
+        capture.stopped(*live,recording.journal,"native before attempted input",StoryStopKind::runtime,"sample");
+        capture.flush();
+        const auto meta=read(cfg.directory/"stop-01.meta");
+        const auto path=cfg.directory/"stop-01-before.ffsave";
+        check(meta.find("native-before 1")!=std::string::npos&&meta.find("attempt 0 262144 0")!=std::string::npos,
+            "Native stop must record the attempted input separately");
+        auto saved=readStorySuspend(path);
+        check(saved.state==completed&&saved.journal.ticks==3,"Native stop must encode only completed inputs");
+        StorySuspendReplay replay(std::move(saved),root,configure,data,10);
+        while(!replay.step()){}
+        check(storyStateFingerprint(*replay.take())==completed&&storyStateFingerprint(*live)==completed,
+            "Native stop must reproduce its safe prefix without changing the running game");
+        capture.startNativeSession();
+        capture.stopped(*live,{},"native capture without anchor",StoryStopKind::host,"sample");
+        capture.flush();
+        check(!std::filesystem::exists(path)&&!std::filesystem::exists(cfg.directory/"stop-01-before.ffs"),
+            "Rotating an unanchored stop must clear stale before files");
+    }
     std::cout<<"CAPTURE: bounded rolling/stops;deduplicated paints;restart;exclusive writer;64KiB diagnostics;unmarked/asset directory protection;read-only failures;exact109 menu replay;actual completed Poison damage/prefix replay;archived115 failure retained;custom seed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

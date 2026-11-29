@@ -147,6 +147,7 @@ PreviewBuffer windowBuffer;
 PreviewDisplay display;
 TitleMenu front;
 StoryJournal journal;
+const StoryJournal& captureJournal(){return suspendRecording?suspendRecording->save.journal:journal;}
 std::unique_ptr<StoryCapture> automaticCapture;
 std::optional<BattleHudAssets> battleHudAssets;
 std::uint32_t storySeed=0x53455241;
@@ -272,8 +273,12 @@ FieldDispatch recordedInput(const StoryInput& input) {
     if(automaticCapture&&!debugScenarioActive())automaticCapture->attempting(input);
     if(!nativeSession)journal.append(input);
     const auto result=applyStoryInput(*story,input);
-    if(suspendRecording&&!result.service)suspendRecording->append(input);
-    if(automaticCapture&&!debugScenarioActive()&&!result.service)automaticCapture->succeeded(*story,journal);
+    if(suspendRecording&&!result.service){
+        const bool atLimit=suspendRecording->actions==StorySuspend::maxInputs;
+        suspendRecording->append(input);
+        if(atLimit&&automaticCapture&&!debugScenarioActive())automaticCapture->startNativeSession();
+    }
+    if(automaticCapture&&!debugScenarioActive()&&!result.service)automaticCapture->succeeded(*story,captureJournal());
     return result;
 }
 void setHostSoundtrack(Soundtrack value){
@@ -412,7 +417,7 @@ void retainStopReport(StoryStopKind fallback=StoryStopKind::host) {
         }
         if(automaticCapture&&!debugScenarioActive()){const auto kind=story->pendingService?StoryStopKind::pendingService:
             story->retainedBoundary && *story->retainedBoundary==stopped?StoryStopKind::runtime:fallback;
-            automaticCapture->stopped(*story,journal,stopped,kind,text);}
+            automaticCapture->stopped(*story,captureJournal(),stopped,kind,text);}
     }catch(const std::exception& e){std::cerr<<"Stop report: "<<e.what()<<'\n';}
 }
 // The Item screen's list (or its just-sorted state), where S is Sort.
@@ -806,7 +811,13 @@ void pumpLoad() {
             audio.reset();story=std::move(candidate);scene=&story->scene;
             suspendRecording=std::move(recording);
             journal.clear();stopped.clear();frame=story->frame;paused=suspended;nativeSession=true;
-            if(!debugScenarioActive()){debugReturn.reset();parkedScenario.reset();if(automaticCapture)automaticCapture->startNativeSession();}
+            if(!debugScenarioActive()){
+                debugReturn.reset();parkedScenario.reset();
+                if(automaticCapture){
+                    if(suspendRecording->actions<=StorySuspend::maxInputs)automaticCapture->startNativeSession(*story,suspendRecording->save);
+                    else automaticCapture->startNativeSession();
+                }
+            }
             heldKeys.fill(false);battleArtAssets.reset();battleArtError.clear();battleArt=startBattleArt;prepareBattleArt();
             front.hasGame=true;front.open(FrontPage::game);frontNotice.clear();startAudio(true);updateAudioPause();
         }catch(const std::exception& e){suspendReplay.reset();front.open(loadingReturn);front.row=loadingRow;frontNotice=std::string("Could not load game: ")+e.what();updateAudioPause();}

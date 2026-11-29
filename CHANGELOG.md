@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.1.265 - 2026-11-29
+
+- Automatically keep a bounded native prefix and the attempted input when
+  a native session stops. Preserve the existing map-entry recovery and
+  legacy replay evidence paths.
+- Verify the ordinary Bubbly Water return through Rusalka and into Map 209
+  on both asset sets. Preserve the field effect 6/53 stopper.
+
 ## 0.1.264 - 2026-11-28
 
 - Bind the Mobile artwork overlay to the selected, verified Android base.

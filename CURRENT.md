@@ -2,8 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.264**, following the verified OBB-only palette import
-  baseline at `80bc3689954f29d4e04c5d3fa4c2fa7379e1ab4e`. Use
+- FFSeraph main: **0.1.265**, following the launcher compatibility milestone
+  at `cb3fc58`. Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
   `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
@@ -19,6 +19,15 @@
   are preserved.
 
 ## Campaign checkpoint
+
+The latest copied route used Bubbly Water at the Rusalka pier and entered
+Map **209**. The last successful input is at frame **900362** and runtime
+fingerprint **2642829910521267048** on both asset sets. The next neutral tick
+stops at field effect binding **6/53**, variant 0. A 707-tick native suspend
+and its attempted input reproduce the stop. See the
+[return route and evidence](reports/bubbly-water-return-265.md).
+
+### Starting checkpoint for the return route
 
 Normal inputs complete the Gypsy scene, Formation 88 and the Bubbly Water
 award on Map 801. Android and Mobile produce identical endpoint state.
@@ -40,6 +49,10 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- 0.1.265 writes a bounded `stop-NN-before.ffsave` after a stop in a native
+  session. When the 12,000-input window is exceeded, map-entry recovery and
+  diagnostics remain available.
 
 - 0.1.264 shows the selected game data and verifies the overlay against that
   base. **Check save…** compares native-save game data fingerprints. A copy
@@ -113,8 +126,9 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Return Bubbly Water to Eduardo through normal story interactions.
-2. Address the next reproducible mandatory engine boundary from that route.
+1. Resolve the absolute-coordinate field effect binding on Map 209 with the
+   original effect contract. Replay the saved prefix on both asset sets.
+2. Continue ordinary inputs from the first stable checkpoint in Map 209.
 3. Extend direct runtime snapshots only with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

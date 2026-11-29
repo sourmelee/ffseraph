@@ -1,8 +1,8 @@
-# Automatic replay and stop evidence (0.1.110)
+# Automatic replay and stop evidence
 
 Interactive Opening Preview automatically keeps evidence in
 `build/Release/reports/automatic-stops/`, beside the executable. It is separate
-from the three user save slots and the original Android data. No report is sent
+from the user save slots and the original Android data. No report is sent
 or uploaded. Screenshots supplied by the user remain in the versioned reports
 archive; automatic capture currently writes replays and diagnostics.
 
@@ -21,8 +21,14 @@ state is known. The metadata separately records the attempted input. For a
 retained runtime boundary whose whole failed state can use the existing replay
 contract, `stop-NN.ffs` also records the partial failed state and original error.
 Display/host errors and pending services do not masquerade as loadable runtime
-failures. A stop loaded directly from an existing save may have failed-state
-evidence without a known preceding checkpoint.
+failures.
+
+When a session has a native anchor and a bounded continuation, the before file
+is `stop-NN-before.ffsave`. Its endpoint is the last completed input. The
+`native-before` marker and attempted input are in the bundle metadata. The
+12,000-input limit still applies. Longer sessions keep diagnostics and may
+have a map-entry recovery. A bounded continuation requires its original
+game-data fingerprint and text layout.
 
 Use the before file to resume development at the completed prefix, then apply
 the recorded attempted input to reproduce the boundary. Treat the failed-state
@@ -35,8 +41,9 @@ only for a due checkpoint or a new stop, with disk I/O on the worker. The input
 thread never waits for capture I/O. Asset identity is computed/cached on the
 worker; text layout and the actual session RNG seed accompany every checkpoint.
 
-Retention uses fixed slots: at most13 checkpoint files, five64KiB diagnostics,
-eight metadata files and two ownership/lock files with the default capacities.
+Retention uses fixed slots. The before member of a stop holds a legacy replay
+or a bounded native continuation. Each of the five stop diagnostics can use
+up to 64 KiB. Map-entry recoveries have two separate slots.
 Atomic replacements use bounded in-flight temporary files; owned stale
 checkpoint temporaries are removed on restart. Queue bounds are one pending
 rolling write and five pending stops, plus the one job being written. This is

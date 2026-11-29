@@ -29,6 +29,7 @@ public:
     StoryCapture& operator=(const StoryCapture&)=delete;
     void startSession(const FieldStoryRuntime&,const StoryJournal&,std::uint32_t seed);
     void startNativeSession();
+    void startNativeSession(const FieldStoryRuntime&,const StorySuspend&);
     void attempting(const StoryInput&);
     void succeeded(const FieldStoryRuntime&,const StoryJournal&);
     void stopped(const FieldStoryRuntime&,const StoryJournal&,const std::string& reason,

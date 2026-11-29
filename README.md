@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.264**.
+Started 2026-09-19. Current version **0.1.265**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -50,9 +50,14 @@ pending. See [the save milestone](reports/save-consolidation-253.md).
 **Automatic stop reports** are stored in
 `build/Release/reports/automatic-stops/stop-history.log`. The same directory
 holds recent recovery files and stop bundles. See [automatic capture](docs/AUTOMATIC_CAPTURE.md).
+When a bounded native session encounters a stop, its bundle also keeps the
+last completed state as `stop-NN-before.ffsave`.
 
 ## Verified campaign progress
 
+- The copied Chapter 4 route uses Bubbly Water at the Rusalka pier and enters
+  Map 209 on both asset sets. The field effect binding is the next mandatory
+  boundary. [Campaign continuation](reports/bubbly-water-return-265.md)
 - Ordinary weapon attacks now read the original item flags. Mythril Sword
   no longer produces unintended HP recovery, and Blood Lance retains its drain.
   See the [weapon and development audit](reports/development-audit-2026-11-20.md).
