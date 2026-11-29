@@ -11,6 +11,7 @@
 4. Check the selected game-data path and artwork status, then select **Play**.
    **Use Mobile artwork** sets the initial artwork when an overlay is verified
    for the selected data. Press **F1** in the game to switch available artwork.
+   Android startup defers preparing the Mobile images until the first switch.
 
 The converter preserves source files in place. New imports keep the
 Android base and separate PNG replacements under `launcher-data/profiles`.

@@ -38,6 +38,7 @@
 #include <cwchar>
 #include "title_menu.h"
 #include <chrono>
+#include <future>
 #include <ctime>
 #include <algorithm>
 #include <tuple>
@@ -74,6 +75,8 @@ bool paused=false;
 bool startBattleArt=true,battleArt=true;
 std::optional<BattleRenderAssets> battleArtAssets;
 std::optional<ArtworkOverlay> mobileArtwork;
+std::optional<std::filesystem::path> artworkDirectory;
+std::future<ArtworkOverlay> pendingArtwork;
 bool useMobileArtwork=false;
 std::string artworkError;
 std::wstring artworkNotice;
@@ -2050,12 +2053,40 @@ std::wstring presentationStatus() {
     if(!display.saveError.empty())text+="   (preferences not saved)";
     return wide(text);
 }
+void showArtworkNotice(std::wstring message) {
+    artworkNotice=std::move(message);
+    artworkNoticeUntil=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+}
+void acceptArtwork(ArtworkOverlay overlay) {
+    if(overlay.empty())throw std::runtime_error("The overlay has no eligible images");
+    mobileArtwork=std::move(overlay);
+}
+void rejectArtwork(const std::exception& error) {
+    artworkError=std::string("Mobile artwork rejected: ")+error.what();
+    useMobileArtwork=false;
+    std::cerr<<artworkError<<'\n';
+    showArtworkNotice(wide(artworkError));
+}
+bool pollArtwork() {
+    if(!pendingArtwork.valid()||pendingArtwork.wait_for(std::chrono::seconds(0))!=std::future_status::ready)return false;
+    try {
+        acceptArtwork(pendingArtwork.get());
+        useMobileArtwork=true;
+        showArtworkNotice(L"Mobile artwork");
+    }catch(const std::exception& error){rejectArtwork(error);}
+    return true;
+}
 void toggleArtwork() {
     if(mobileArtwork) {
         useMobileArtwork=!useMobileArtwork;
-        artworkNotice=useMobileArtwork?L"Mobile artwork":L"Android artwork";
-    }else artworkNotice=artworkError.empty()?L"Import Mobile artwork in the launcher first.":wide(artworkError);
-    artworkNoticeUntil=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+        showArtworkNotice(useMobileArtwork?L"Mobile artwork":L"Android artwork");
+    }else if(artworkDirectory&&artworkError.empty()){
+        try {
+            if(!pendingArtwork.valid())pendingArtwork=std::async(std::launch::async,
+                [directory=*artworkDirectory]{return ArtworkOverlay(directory);});
+            showArtworkNotice(L"Preparing Mobile artwork…");
+        }catch(const std::exception& error){rejectArtwork(error);}
+    }else showArtworkNotice(artworkError.empty()?L"Import Mobile artwork in the launcher first.":wide(artworkError));
 }
 // Presentation hotkeys stay outside gameplay input and the journal.
 bool presentationKey(HWND window,WPARAM key) {
@@ -2282,6 +2313,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if(message==WM_TIMER && wp==1) {
+            if(pollArtwork())InvalidateRect(window,nullptr,FALSE);
             if(front.page==FrontPage::loading){pumpLoad();InvalidateRect(window,nullptr,FALSE);return 0;}
             pollController(window);
             const bool loading=audio && audio->loading();pollMusic();
@@ -2735,8 +2767,8 @@ int wmain(int argc,wchar_t** argv) {
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) return 1;
     int result=0;
     try {
-        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory,stateReport,debugSource,debugOutput,artworkDirectory;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false,artworkCycle=false;std::string frontSnapshot;
-        bool systemMenuSmoke=false,rowMenuSmoke=false,abilityMenuSmoke=false,jobMenuSmoke=false;std::filesystem::path menuTownSource,menuWorldSource,alternateTestAssets;int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false;unsigned benchmarkFrames=0;std::optional<std::filesystem::path> presentationMatrixDirectory;
+        root=argv[1];std::optional<std::filesystem::path> output,frontendDirectory,captureDirectory,stateReport,debugSource,debugOutput;unsigned captureInterval=900;unsigned ticks=533;std::optional<unsigned> confirmTick;std::vector<unsigned> keyTicks,rightTicks,downTicks,upTicks,leftTicks,backTicks,menuTicks;std::optional<bool> requestedAudio;std::optional<Soundtrack> requestedSoundtrack;bool showAudioOptions=false,artworkCycle=false;std::string frontSnapshot;
+        bool systemMenuSmoke=false,rowMenuSmoke=false,abilityMenuSmoke=false,jobMenuSmoke=false;std::filesystem::path menuTownSource,menuWorldSource,alternateTestAssets;int outputWidth=canvasWidth,outputHeight=canvasHeight;bool outputSize=false,benchmarkAdvance=false;unsigned benchmarkFrames=0;std::optional<std::filesystem::path> presentationMatrixDirectory;
         for(int i=2;i<argc;i+=2) {
             if(i+1>=argc) throw std::runtime_error("Preview option missing value");
             const std::wstring option=argv[i];
@@ -2781,6 +2813,7 @@ int wmain(int argc,wchar_t** argv) {
             std::size_t used=0;const std::wstring number=argv[i+1];const auto n=std::stoll(number,&used);
             if(used!=number.size() || n<0 || n>100000) throw std::runtime_error("Invalid preview tick");
             if(option==L"--benchmark-frames"){if(n<1 || n>1000)throw std::runtime_error("Benchmark frames must be 1..1000");benchmarkFrames=unsigned(n);}
+            else if(option==L"--benchmark-advance"){if(n>1)throw std::runtime_error("Invalid benchmark advance flag");benchmarkAdvance=n!=0;}
             else if(option==L"--mobile-art"){if(n>1)throw std::runtime_error("Invalid artwork selection");useMobileArtwork=n!=0;}
             else if(option==L"--artwork-cycle"){if(n>1)throw std::runtime_error("Invalid artwork test option");artworkCycle=n!=0;}
             else if(option==L"--capture-interval"){if(n<1)throw std::runtime_error("Capture interval must be positive");captureInterval=unsigned(n);}
@@ -2800,11 +2833,9 @@ int wmain(int argc,wchar_t** argv) {
             else if(option==L"--show-audio-options") {if(n>1)throw std::runtime_error("Audio options must be 0 or 1");showAudioOptions=n!=0;}
             else throw std::runtime_error("Unknown preview option");
         }
-        if(artworkDirectory)try {
-            mobileArtwork.emplace(*artworkDirectory);
-            if(mobileArtwork->empty())mobileArtwork.reset();
-        }catch(const std::exception& e){artworkError=std::string("Mobile artwork rejected: ")+e.what();std::cerr<<artworkError<<'\n';}
-        if(artworkCycle&&(!output||!mobileArtwork))throw std::runtime_error("Artwork cycle test requires a snapshot and validated overlay");
+        if(artworkDirectory&&useMobileArtwork)try {acceptArtwork(ArtworkOverlay(*artworkDirectory));}
+        catch(const std::exception& error){rejectArtwork(error);}
+        if(artworkCycle&&(!output||!artworkDirectory))throw std::runtime_error("Artwork cycle test requires a snapshot and overlay");
         layoutFont=std::make_unique<Gdiplus::Font>(L"Segoe UI",16.0f,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
         if(layoutFont->GetLastStatus()!=Gdiplus::Ok) throw std::runtime_error("Windows replay font unavailable");
         const auto module=GetModuleHandleW(nullptr);const auto resource=FindResourceW(module,MAKEINTRESOURCEW(101),MAKEINTRESOURCEW(10));
@@ -2884,13 +2915,37 @@ int wmain(int argc,wchar_t** argv) {
             }
             audioOptionsOpen=showAudioOptions;
             if(benchmarkFrames){
+                if(benchmarkAdvance&&(!story||!stopped.empty()))throw std::runtime_error("An advancing benchmark needs a playable scene");
                 Gdiplus::Bitmap target(outputWidth,outputHeight,PixelFormat32bppARGB);Gdiplus::Graphics graphics(&target);const auto dc=graphics.GetHDC();
                 PreviewBuffer buffer;buffer.present(dc,outputWidth,outputHeight,draw);
-                const auto start=std::chrono::steady_clock::now();
-                for(unsigned i=0;i<benchmarkFrames;++i)buffer.present(dc,outputWidth,outputHeight,draw);
-                const auto ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count()/benchmarkFrames;
-                graphics.ReleaseHDC(dc);std::cout<<"PAINT_BENCHMARK frames="<<benchmarkFrames<<" ms_per_frame="<<ms<<" expanded="<<display.expanded<<" debug="<<display.debug<<" size="<<outputWidth<<'x'<<outputHeight
+                using Clock=std::chrono::steady_clock;
+                const auto millis=[](Clock::duration value){return std::chrono::duration<double,std::milli>(value).count();};
+                std::vector<double> paint,step,frameTime;
+                paint.reserve(benchmarkFrames);step.reserve(benchmarkFrames);frameTime.reserve(benchmarkFrames);
+                double paintSum=0;
+                for(unsigned i=0;i<benchmarkFrames;++i){
+                    const auto start=Clock::now();
+                    if(benchmarkAdvance)advance();
+                    const auto afterStep=Clock::now();
+                    buffer.present(dc,outputWidth,outputHeight,draw);
+                    const auto finish=Clock::now();
+                    paint.push_back(millis(finish-afterStep));paintSum+=paint.back();
+                    step.push_back(millis(afterStep-start));frameTime.push_back(millis(finish-start));
+                    if(!stopped.empty()&&benchmarkAdvance)break;
+                }
+                graphics.ReleaseHDC(dc);
+                if(!stopped.empty()&&benchmarkAdvance)throw std::runtime_error("Advancing benchmark stopped: "+stopped);
+                const auto percentile=[](std::vector<double>& samples,unsigned percent){
+                    const auto at=(samples.size()*percent+99)/100-1;
+                    std::nth_element(samples.begin(),samples.begin()+at,samples.end());
+                    return samples[at];
+                };
+                std::cout<<"PAINT_BENCHMARK frames="<<benchmarkFrames<<" ms_per_frame="<<paintSum/paint.size()
+                    <<" paint_p95_ms="<<percentile(paint,95)<<" tick_p95_ms="<<percentile(step,95)
+                    <<" frame_p95_ms="<<percentile(frameTime,95)<<" frame_p99_ms="<<percentile(frameTime,99)
+                    <<" advance="<<benchmarkAdvance<<" expanded="<<display.expanded<<" debug="<<display.debug<<" size="<<outputWidth<<'x'<<outputHeight
                     <<" presentation="<<presentationModeName(display.presentation.mode)<<" battle="<<battleZoomName(display.presentation.battleZoom)<<" field="<<fieldZoomName(display.presentation.fieldZoom)<<" ui_allocations="<<presentationCache.allocations<<'\n';
+                if(story)std::cout<<"BENCHMARK_STATE frame="<<story->frame<<" state="<<storyStateFingerprint(*story)<<" RNG="<<story->randomDraws<<'\n';
             }
             snapshot(*output,outputWidth,outputHeight);
             if(artworkCycle){
@@ -2898,7 +2953,10 @@ int wmain(int argc,wchar_t** argv) {
                 const auto before=storyStateFingerprint(*story);const auto inputs=journal.ticks;
                 auto alternate=*output;alternate.replace_extension(".alternate.png");
                 auto restored=*output;restored.replace_extension(".restored.png");
-                toggleArtwork();artworkNoticeUntil={};snapshot(alternate,outputWidth,outputHeight);
+                toggleArtwork();
+                if(pendingArtwork.valid()){pendingArtwork.wait();pollArtwork();}
+                if(!mobileArtwork)throw std::runtime_error("Artwork cycle could not load its overlay");
+                artworkNoticeUntil={};snapshot(alternate,outputWidth,outputHeight);
                 toggleArtwork();artworkNoticeUntil={};snapshot(restored,outputWidth,outputHeight);
                 if(before!=storyStateFingerprint(*story)||inputs!=journal.ticks||!stopped.empty())
                     throw std::runtime_error("Live artwork changed story state or introduced a stop");
@@ -2927,5 +2985,6 @@ int wmain(int argc,wchar_t** argv) {
             }
         }
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';result=1;}
+    if(pendingArtwork.valid())pendingArtwork.wait();
     automaticCapture.reset();audio.reset();debugReturn.reset();parkedScenario.reset();titleLogo.reset();format.reset();measuring.reset();measuringImage.reset();font.reset();layoutFont.reset();pixelFamily.reset();pixelFonts.reset();presentationCache.reset();Gdiplus::GdiplusShutdown(token);return result;
 }

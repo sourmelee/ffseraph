@@ -2,8 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.265**, following the launcher compatibility milestone
-  at `cb3fc58`. Use
+- FFSeraph main: **0.1.266**, following the native stop capture milestone
+  at `f2d2ca0`. Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
   `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
@@ -49,6 +49,9 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- 0.1.266 defers Mobile overlay decoding in Android mode. Measurements and
+  rendering scope are in [desktop presentation performance](reports/presentation-performance-266.md).
 
 - 0.1.265 writes a bounded `stop-NN-before.ffsave` after a stop in a native
   session. When the 12,000-input window is exceeded, map-entry recovery and

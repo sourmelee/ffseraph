@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.1.266 - 2026-11-29
+
+- Defer decoding the Mobile overlay when starting in Android artwork. The
+  first switch prepares the overlay on a worker and publishes it as one set.
+- Add advancing-scene paint and frame-time percentiles to the desktop
+  benchmark. Exercise 6× integer cover in the rendering contracts.
+
 ## 0.1.265 - 2026-11-29
 
 - Automatically keep a bounded native prefix and the attempted input when

@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.266 documents [desktop presentation measurements](reports/presentation-performance-266.md)
+and defers unused Mobile artwork loading.
 Version 0.1.265 reaches [Map 209 via the Rusalka pier](reports/bubbly-water-return-265.md)
 and retains a bounded native prefix for automatic stops.
 Version 0.1.264 adds [launcher save checks and artwork validation](launcher/README.md).

@@ -54,7 +54,8 @@ void battleComposition() {
     const Case cases[]{{640,384,BattleZoomMode::autoCover,1,"640x384 Auto Cover 1x"},{1280,720,BattleZoomMode::autoCover,2,"1280x720 Auto Cover 2x"},
         {1920,1080,BattleZoomMode::autoCover,3,"1920x1080 Auto Cover 3x"},{1280,960,BattleZoomMode::autoCover,3,"1280x960 Auto Cover 3x"},
         {1920,1080,BattleZoomMode::autoFit,2,"1920x1080 Auto Fit 2x"},{1920,1080,BattleZoomMode::manual,4,"1920x1080 Manual 4x"},
-        {1920,1080,BattleZoomMode::manual,1,"1920x1080 Manual 1x"},{1919,1081,BattleZoomMode::autoCover,3,"1919x1081 Auto Cover 3x"}};
+        {1920,1080,BattleZoomMode::manual,1,"1920x1080 Manual 1x"},{1919,1081,BattleZoomMode::autoCover,3,"1919x1081 Auto Cover 3x"},
+        {3840,2160,BattleZoomMode::autoCover,6,"3840x2160 Auto Cover 6x"}};
     for(const auto& c:cases) {
         PresentationSettings s;s.battleZoom=c.mode;s.battleScale=c.scale;
         const auto t=battleSceneTransform({0,0,c.w,c.h},s);

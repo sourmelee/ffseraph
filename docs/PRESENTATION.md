@@ -267,6 +267,18 @@ composition; the field raster covers only the visible logical area; UI layer
 bitmaps are allocated once per canvas size and reused. Measurements:
 `reports/adaptive-presentation-milestone.md`.
 
+Use `--benchmark-frames 120 --benchmark-advance 1` with a gameplay snapshot
+to advance one neutral gameplay tick per paint. The report separates tick,
+paint, and combined frame timings and prints the endpoint fingerprint.
+For 1280×720 handheld use, Manual 2× field zoom preserves integer pixels and
+crops 24 physical pixels on the top and bottom. A safe margin of 8 UI pixels
+keeps the minimap inset in the tested world-map scene.
+
+Android startup keeps the decoded Mobile overlay out of memory until the
+first artwork switch. The overlay is prepared on a worker and the renderer
+publishes it as a complete set. See the
+[0.1.266 measurements](../reports/presentation-performance-266.md).
+
 ## Limitations
 
 * Effects drawn by the field effect player and battle effect owners with

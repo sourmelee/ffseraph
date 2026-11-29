@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.265**.
+Started 2026-09-19. Current version **0.1.266**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -18,6 +18,8 @@ For OBB and Mobile scratchpad imports, open **FFSeraphLauncher.exe** from the
 Windows package. Place the files beside it or choose their folder. Select
 **Import found files**, then **Play**. See [launcher setup](launcher/README.md).
 Press **F1** to switch between imported Mobile artwork and Android artwork.
+If the game starts with Android artwork, the first switch prepares the
+Mobile images in the background and applies them when ready.
 The launcher shows the selected game data and whether its Mobile artwork has
 been verified. **Check save…** compares a native save with the selected folder.
 Use arrows to move or select, Enter/Space to interact or confirm, and Esc to
@@ -101,6 +103,8 @@ anchoring. Fades and flashes cover the whole viewport in their original order.
 F7 aspect, `[` `]` zoom, `\` battle fit, Shift+`[` `]` UI scale, Options →
 Display. Gameplay, saves and replays are unaffected. See
 [presentation](docs/PRESENTATION.md).
+For a 1280×720 display, **Manual 2× field zoom** fills the viewport with
+integer pixels and crops 24 physical pixels at the top and bottom.
 
 The world map has a minimap. **Options → Display** also offers experimental
 field perspective for compatible maps. Flagged terrain blends the lower part
