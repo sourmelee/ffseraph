@@ -26,6 +26,7 @@
 #include "preview_clock.h"
 #include "presentation.h"
 #include "presentation_layers.h"
+#include "menu_canvas.h"
 #include "preview_ui.h"
 #include "audio_runtime.h"
 #include "audio_settings.h"
@@ -975,7 +976,7 @@ GameFileArt& gameFileArt(){
     if(!art||root!=artRoot){art.emplace(root);artRoot=root;}
     return *art;
 }
-void drawGameFiles(Gdiplus::Graphics& g,int originX=fileX,int originY=fileY) {
+void drawGameFiles(Gdiplus::Graphics& g,int originX=fileX,int originY=fileY,const MenuCanvas& placement={}) {
     using namespace Gdiplus;
     auto& art=gameFileArt();
     const auto style=g.Save();
@@ -983,14 +984,22 @@ void drawGameFiles(Gdiplus::Graphics& g,int originX=fileX,int originY=fileY) {
     g.SetInterpolationMode(InterpolationModeNearestNeighbor);g.SetPixelOffsetMode(PixelOffsetModeHalf);
     SolidBrush ink(Color(255,255,255,255)),muted(Color(255,176,196,226)),selected(Color(255,255,232,169));
     SolidBrush backdrop(Color(255,12,24,58));
-    g.FillRectangle(&backdrop,0,0,640,384);
+    const auto& area=placement.target;
+    g.FillRectangle(&backdrop,area.x,area.y,area.width,area.height);
     Font labels(pixelFamily.get(),12,FontStyleRegular,UnitPixel);
+    const auto window=[&](int x,int y,int w,int h){
+        const auto r=placement.rect(x,y,w,h);previewWindow(g,r.x,r.y,r.width,r.height);
+    };
+    const auto selection=[&](int x,int y,int w,int h){
+        const auto r=placement.rect(x,y,w,h);previewSelection(g,r.x,r.y,r.width,r.height);
+    };
     const auto text=[&](const std::wstring& value,int x,int y,int width,SolidBrush& brush,StringAlignment align=StringAlignmentNear) {
         StringFormat line;line.SetTrimming(StringTrimmingEllipsisCharacter);line.SetFormatFlags(StringFormatFlagsNoWrap);line.SetAlignment(align);
-        g.DrawString(value.c_str(),-1,&labels,RectF(float(x),float(y),float(width),19),&line,&brush);
+        const auto r=placement.rect(x,y,width,19);
+        g.DrawString(value.c_str(),-1,&labels,RectF(float(r.x),float(r.y),float(r.width),float(r.height)),&line,&brush);
     };
     const auto layout=[&](unsigned id){return fieldMenuLayout(art.layout,id);};
-    const auto block=[&](unsigned id){const auto r=layout(id);previewWindow(g,r.x,r.y,r.width,r.height);};
+    const auto block=[&](unsigned id){const auto r=layout(id);window(r.x,r.y,r.width,r.height);};
     const auto fileLabel=[](int id){return id==totalSaveSlots?std::wstring(L"Back"):id==debugSaveSlot?std::wstring(L"Debug"):L"File "+std::to_wstring(id+1);};
     const auto portraits=[&](const SaveSlot& slot,int x,int y){
         for(unsigned i=0;i<slot.party.size();++i){
@@ -999,15 +1008,17 @@ void drawGameFiles(Gdiplus::Graphics& g,int originX=fileX,int originY=fileY) {
                 auto& pixels=art.portrait(slot.party[i]->image);
                 if(pixels.rgba.empty())continue;
                 Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());
-                g.DrawImage(&bitmap,x+48*int(i)-28,y-24,pixels.width,pixels.height);
+                const auto centerX=int(std::lround(placement.x(x+48*int(i))));
+                const auto centerY=int(std::lround(placement.y(y)));
+                g.DrawImage(&bitmap,centerX-28,centerY-24,pixels.width,pixels.height);
             }catch(const std::exception&){
                 // Missing custom artwork does not affect save compatibility.
             }
         }
     };
     const auto row=[&](int index,int y,bool active){
-        previewWindow(g,2,y+70,592,fileRowHeight);
-        if(active)previewSelection(g,8,y+73,100,20);
+        window(2,y+70,592,fileRowHeight);
+        if(active)selection(8,y+73,100,20);
         const auto draw=[&](unsigned id,const std::string& value,SolidBrush& color,int maxWidth=120,int dx=0){
             const auto r=layout(id);const auto align=(r.flags&7)==4?StringAlignmentFar:StringAlignmentNear;
             text(wideSaveLabel(value),r.x+dx-(align==StringAlignmentFar?maxWidth:0),y+r.y-4,maxWidth,color,align);
@@ -1046,10 +1057,11 @@ void drawGameFiles(Gdiplus::Graphics& g,int originX=fileX,int originY=fileY) {
         const auto anchor=layout(0x136);
         portraits(slot,anchor.x,y+anchor.y);
     };
+    if(area.width!=640||area.height!=384)window(0,0,640,384);
     if(front.page==FrontPage::overwrite){
         const auto& slot=saveSlots.at(front.slot);
-        previewWindow(g,0,0,376,336);
-        previewWindow(g,12,76,352,100); // Holds the full stand pose (origin 150, feet +23).
+        window(0,0,376,336);
+        window(12,76,352,100); // Holds the full stand pose (origin 150, feet +23).
         text(fileLabel(front.slot),24,88,304,ink);
         if(slot.valid){
             text(wideSaveLabel(slot.leader),24,109,304,ink);
@@ -1060,8 +1072,8 @@ void drawGameFiles(Gdiplus::Graphics& g,int originX=fileX,int originY=fileY) {
         text(confirmingGameLoad?L"Load this file?":L"Overwrite this file?",396,64,236,selected);
         for(int i=0;i<2;++i){
             const auto r=layout(0x142+i);
-            previewWindow(g,r.x,r.y,r.width,r.height);
-            if(front.row==i)previewSelection(g,r.x+4,r.y+4,r.width-8,r.height-8);
+            window(r.x,r.y,r.width,r.height);
+            if(front.row==i)selection(r.x+4,r.y+4,r.width-8,r.height-8);
             text(i==0?L"Yes":L"No",r.x,r.y+11,r.width,ink,StringAlignmentCenter);
         }
         if(slot.valid){
@@ -1078,15 +1090,72 @@ void drawGameFiles(Gdiplus::Graphics& g,int originX=fileX,int originY=fileY) {
             const int first=front.firstSaveRow(gameFileRowsPerPage);
             for(int i=first;i<std::min(first+gameFileRowsPerPage,front.rows());++i)
                 row(i,(i-first)*fileRowHeight,i==front.row);
-            previewScroll(g,610,70,264,front.rows(),first,gameFileRowsPerPage);
+            const auto scroll=placement.rect(610,70,0,264);
+            previewScroll(g,scroll.x,scroll.y,scroll.height,front.rows(),first,gameFileRowsPerPage);
             text(std::to_wstring(first/gameFileRowsPerPage+1)+L" / "+std::to_wstring(front.lastSavePage(gameFileRowsPerPage)+1),540,345,84,muted,StringAlignmentFar);
         }
     }
     if(!frontNotice.empty())text(wideSaveLabel(frontNotice),14,345,505,selected);
     g.Restore(style);
 }
-void drawSaveScene(Gdiplus::Graphics& g) {
-    if(!replayStates){drawGameFiles(g);return;}
+struct MenuPaint {
+    Gdiplus::Graphics& g;
+    const MenuCanvas& placement;
+    void window(int x,int y,int w,int h) const {
+        const auto r=placement.rect(x,y,w,h);previewWindow(g,r.x,r.y,r.width,r.height);
+    }
+    void selection(int x,int y,int w,int h) const {
+        const auto r=placement.rect(x,y,w,h);previewSelection(g,r.x,r.y,r.width,r.height);
+    }
+    void fill(const Gdiplus::Brush* brush,int x,int y,int w,int h) const {
+        const auto r=placement.rect(x,y,w,h);g.FillRectangle(brush,r.x,r.y,r.width,r.height);
+    }
+    Gdiplus::PointF point(float x,float y) const {
+        return {float(placement.x(x)),float(placement.y(y))};
+    }
+    void text(const wchar_t* value,int length,const Gdiplus::Font* face,const Gdiplus::PointF& p,const Gdiplus::Brush* brush) const {
+        g.DrawString(value,length,face,point(p.X,p.Y),brush);
+    }
+    void text(const wchar_t* value,int length,const Gdiplus::Font* face,const Gdiplus::RectF& r,
+        const Gdiplus::StringFormat* format,const Gdiplus::Brush* brush) const {
+        const auto x=placement.x(r.X),y=placement.y(r.Y);
+        g.DrawString(value,length,face,Gdiplus::RectF(float(x),float(y),float(placement.x(r.GetRight())-x),
+            float(placement.y(r.GetBottom())-y)),format,brush);
+    }
+};
+
+bool expandedFrontMenu() {
+    return display.presentation.mode==PresentationMode::adaptive&&display.presentation.uiLayout==UiLayoutMode::adaptive;
+}
+struct FrontMenuSpace {
+    PixelRect viewport;
+    float scale;
+    MenuCanvas placement;
+    float left()const{return viewport.x+(viewport.width-placement.target.width*scale)/2;}
+    float top()const{return viewport.y+(viewport.height-placement.target.height*scale)/2;}
+};
+FrontMenuSpace frontMenuSpace(int width,int height) {
+    const PixelRect client{0,0,width,height};
+    const auto viewport=expandedFrontMenu()?presentationViewport(client,display.presentation):client;
+    const float scale=std::min(float(viewport.width)/canvasWidth,float(viewport.height)/canvasHeight);
+    const PixelRect original{0,0,canvasWidth,canvasHeight};
+    auto resized=original;
+    if(expandedFrontMenu()&&scale>0){
+        resized.width=int(std::lround(viewport.width/scale));
+        resized.height=int(std::lround(viewport.height/scale));
+    }
+    return {viewport,scale,{original,resized}};
+}
+PixelRect frontContentBounds(const MenuCanvas& placement) {
+    return display.debug?placement.rect(0,48,canvasWidth,canvasHeight-48):placement.target;
+}
+void drawSaveScene(Gdiplus::Graphics& g,const MenuCanvas& placement) {
+    if(!replayStates){
+        if(expandedFrontMenu())drawGameFiles(g,0,0,MenuCanvas{{0,0,640,384},frontContentBounds(placement)});
+        else drawGameFiles(g);
+        return;
+    }
+    const MenuPaint paint{g,placement};
     using namespace Gdiplus;
     SolidBrush ink(Color(255,235,244,255)),muted(Color(255,178,197,221)),accent(Color(255,255,232,169));
     Font heading(pixelFamily.get(),19,FontStyleRegular,UnitPixel);
@@ -1094,48 +1163,48 @@ void drawSaveScene(Gdiplus::Graphics& g) {
     StringFormat text;
     text.SetTrimming(StringTrimmingEllipsisCharacter);
     text.SetFormatFlags(StringFormatFlagsNoWrap);
-    previewWindow(g,savePanelX,savePanelY,savePanelWidth,384);
+    paint.window(savePanelX,savePanelY,savePanelWidth,384);
     const wchar_t* title=front.page==FrontPage::load?(replayStates?L"Load State":L"Load Game"):
         front.page==FrontPage::overwrite?L"Replace this save?":
         front.page==FrontPage::loading?L"Loading Game":(replayStates?L"Save State":L"Save Game");
-    g.DrawString(title,-1,&heading,PointF(saveListX+8,savePanelY+12),&ink);
+    paint.text(title,-1,&heading,PointF(saveListX+8,savePanelY+12),&ink);
 
     if(front.slotList()) {
         const int first=front.firstSaveRow();
         const auto page=L"Page "+std::to_wstring(first/saveRowsPerPage+1)+L" / "+std::to_wstring(front.lastSavePage()+1);
-        g.DrawString(page.c_str(),-1,&detail,PointF(saveListX+476,savePanelY+17),&muted);
+        paint.text(page.c_str(),-1,&detail,PointF(saveListX+476,savePanelY+17),&muted);
         for(int row=first;row<std::min(first+saveRowsPerPage,front.rows());++row) {
             const int y=saveListY+(row-first)*saveRowStep;
-            previewWindow(g,saveListX,y,saveListWidth,saveRowHeight);
-            if(row==front.row)previewSelection(g,saveListX+4,y+4,saveListWidth-8,saveRowHeight-8);
+            paint.window(saveListX,y,saveListWidth,saveRowHeight);
+            if(row==front.row)paint.selection(saveListX+4,y+4,saveListWidth-8,saveRowHeight-8);
             const auto name=row==totalSaveSlots?L"Back":wide(saveSlotName(row));
-            g.DrawString(name.c_str(),-1,&label,PointF(saveListX+23,float(y+12)),row==front.row?&accent:&ink);
+            paint.text(name.c_str(),-1,&label,PointF(saveListX+23,float(y+12)),row==front.row?&accent:&ink);
             if(row<totalSaveSlots) {
                 const auto& slot=saveSlots[row];
-                g.DrawString(wideSaveLabel(slot.label).c_str(),-1,&detail,RectF(saveListX+175,float(y+15),410,25),&text,slot.valid?&ink:&muted);
+                paint.text(wideSaveLabel(slot.label).c_str(),-1,&detail,RectF(saveListX+175,float(y+15),410,25),&text,slot.valid?&ink:&muted);
             }
         }
-        g.DrawString(L"Up / Down select   Left / Right page   Enter confirm   Esc back",-1,&detail,PointF(saveListX+8,savePanelY+344),&muted);
+        paint.text(L"Up / Down select   Left / Right page   Enter confirm   Esc back",-1,&detail,PointF(saveListX+8,savePanelY+344),&muted);
     }else if(front.page==FrontPage::overwrite) {
         const wchar_t* choices[]{L"Overwrite save",L"Keep existing save"};
         for(int row=0;row<front.rows();++row) {
             const int y=saveListY+row*saveRowStep;
-            previewWindow(g,saveListX,y,saveListWidth,saveRowHeight);
-            if(row==front.row)previewSelection(g,saveListX+4,y+4,saveListWidth-8,saveRowHeight-8);
-            g.DrawString(choices[row],-1,&label,PointF(saveListX+23,float(y+12)),row==front.row?&accent:&ink);
+            paint.window(saveListX,y,saveListWidth,saveRowHeight);
+            if(row==front.row)paint.selection(saveListX+4,y+4,saveListWidth-8,saveRowHeight-8);
+            paint.text(choices[row],-1,&label,PointF(saveListX+23,float(y+12)),row==front.row?&accent:&ink);
         }
         const auto warning=wide(saveSlotName(front.slot))+L" will be replaced.";
-        g.DrawString(warning.c_str(),-1,&detail,PointF(saveListX+8,savePanelY+166),&muted);
+        paint.text(warning.c_str(),-1,&detail,PointF(saveListX+8,savePanelY+166),&muted);
     }else if(replay) {
         const auto total=replay->total();
         const int progress=total?int(std::uint64_t(replay->completed())*100/total):100;
-        previewWindow(g,saveListX,saveListY,saveListWidth,20);
-        g.FillRectangle(&accent,saveListX+4,saveListY+4,(saveListWidth-8)*progress/100,12);
+        paint.window(saveListX,saveListY,saveListWidth,20);
+        paint.fill(&accent,saveListX+4,saveListY+4,(saveListWidth-8)*progress/100,12);
         const auto note=std::to_wstring(progress)+L"%   /   Esc to cancel";
-        g.DrawString(note.c_str(),-1,&detail,PointF(saveListX+8,saveListY+34),&muted);
+        paint.text(note.c_str(),-1,&detail,PointF(saveListX+8,saveListY+34),&muted);
     }
     if(!frontNotice.empty())
-        g.DrawString(wide(frontNotice).c_str(),-1,&detail,RectF(saveListX+8,savePanelY+305,592,36),&text,&accent);
+        paint.text(wide(frontNotice).c_str(),-1,&detail,RectF(saveListX+8,savePanelY+305,592,36),&text,&accent);
 }
 std::wstring controlKeyName(unsigned key) {
     if(key==VK_ESCAPE)return L"Esc";
@@ -1166,22 +1235,24 @@ void controlsKey(unsigned key) {
         else returnFromMenu();
     }
 }
-void drawControls(Gdiplus::Graphics& g) {
+void drawControls(Gdiplus::Graphics& g,const MenuCanvas& placement) {
+    const auto content=expandedFrontMenu()?MenuCanvas{{170,86,620,600},frontContentBounds(placement)}:placement;
+    const MenuPaint paint{g,content};
     using namespace Gdiplus;
     static constexpr const wchar_t* padNames[]{
         L"D-pad Up",L"D-pad Down",L"D-pad Left",L"D-pad Right",L"Start",L"Back",L"L3",L"R3",
         L"LB",L"RB",L"",L"",L"A",L"B",L"X",L"Y"};
     SolidBrush ink(Color(255,240,245,255)),accent(Color(255,255,232,169));
     Font heading(pixelFamily.get(),18,FontStyleRegular,UnitPixel);
-    const auto draw=[&](const std::wstring& text,int x,int y,Font* face){g.DrawString(text.c_str(),-1,face,PointF(float(x),float(y)),&ink);};
-    previewWindow(g,170,86,620,600);
+    const auto draw=[&](const std::wstring& text,int x,int y,Font* face){paint.text(text.c_str(),-1,face,PointF(float(x),float(y)),&ink);};
+    paint.window(170,86,620,600);
     draw(L"Controls",194,101,&heading);
     draw(bindController?L"Controller":L"Keyboard",639,107,font.get());
     constexpr int visible=16;
     const int first=std::clamp(bindingRow-visible+1,0,controlCount+3-visible);
     for(int row=first;row<std::min(first+visible,controlCount+3);++row){
         const int y=140+(row-first)*27;
-        if(row==bindingRow)previewSelection(g,185,y,588,25);
+        if(row==bindingRow)paint.selection(185,y,588,25);
         if(row<controlCount){
             draw(controlActions[row].label,209,y+5,font.get());
             std::wstring pad;
@@ -1195,32 +1266,40 @@ void drawControls(Gdiplus::Graphics& g) {
     }
     const auto hint=capturingBinding?(bindController?(bindingRow>=gameplayControlCount?L"Hold two buttons together, then release.":L"Press a controller button."):L"Press a keyboard key."):
         (bindController?L"Left / Right switches device. Delete clears a shortcut chord.":L"Left / Right switches device. Confirm changes the binding.");
-    g.DrawString(hint,-1,font.get(),PointF(194,636),&accent);
+    paint.text(hint,-1,font.get(),PointF(194,636),&accent);
     if(!frontNotice.empty())draw(wide(frontNotice),194,659,font.get());
 }
-void drawFront(Gdiplus::Graphics& g) {
+void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
     using namespace Gdiplus;
-    if(front.page==FrontPage::controls){drawControls(g);return;}
-    if(showingSaveScene()){drawSaveScene(g);return;}
+    const MenuPaint paint{g,placement};
+    if(front.page==FrontPage::controls){drawControls(g,placement);return;}
+    if(showingSaveScene()){
+        if(expandedFrontMenu())paint.window(0,0,canvasWidth,canvasHeight);
+        drawSaveScene(g,placement);return;
+    }
+    if(expandedFrontMenu()){
+        paint.window(0,0,502,canvasHeight);
+        paint.window(502,0,canvasWidth-502,canvasHeight);
+    }
     SolidBrush ink(Color(255,240,245,255)),muted(Color(255,176,196,226)),accent(Color(255,255,232,169));
     Font logo(pixelFamily.get(),26,FontStyleRegular,UnitPixel),subtitle(pixelFamily.get(),15,FontStyleRegular,UnitPixel);
     Font label(pixelFamily.get(),19,FontStyleRegular,UnitPixel),captionFont(pixelFamily.get(),13,FontStyleRegular,UnitPixel);
     if(front.page==FrontPage::debugScenario){
-        previewWindow(g,60,96,430,284);
-        g.DrawString(L"Debug Scenario",-1,&label,PointF(82,116),&ink);
-        g.DrawString(L"Creates a copy of the current field.",-1,&captionFont,PointF(82,160),&ink);
-        g.DrawString(L"Left / Right adjusts a value.",-1,&captionFont,PointF(82,188),&muted);
-        g.DrawString(L"Enter lets you type a number.",-1,&captionFont,PointF(82,212),&muted);
-        g.DrawString(L"Member ID -1 clears the selected slot.",-1,&captionFont,PointF(82,244),&muted);
-        g.DrawString(L"F4 offers Return to Previous Game.",-1,&captionFont,PointF(82,268),&muted);
-        if(!frontNotice.empty())g.DrawString(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(82,307,384,56),nullptr,&accent);
-        previewWindow(g,510,96,390,front.rows()*frontRowStep()+20);
+        paint.window(60,96,430,284);
+        paint.text(L"Debug Scenario",-1,&label,PointF(82,116),&ink);
+        paint.text(L"Creates a copy of the current field.",-1,&captionFont,PointF(82,160),&ink);
+        paint.text(L"Left / Right adjusts a value.",-1,&captionFont,PointF(82,188),&muted);
+        paint.text(L"Enter lets you type a number.",-1,&captionFont,PointF(82,212),&muted);
+        paint.text(L"Member ID -1 clears the selected slot.",-1,&captionFont,PointF(82,244),&muted);
+        paint.text(L"F4 offers Return to Previous Game.",-1,&captionFont,PointF(82,268),&muted);
+        if(!frontNotice.empty())paint.text(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(82,307,384,56),nullptr,&accent);
+        paint.window(510,96,390,front.rows()*frontRowStep()+20);
         for(int i=0;i<front.rows();++i){
             const int y=frontRowTop()+i*frontRowStep();
             const bool selected=i==front.row;
-            if(selected)previewSelection(g,520,y,370,frontRowStep()-3);
+            if(selected)paint.selection(520,y,370,frontRowStep()-3);
             const auto* caption=i<int(debugFields.size())?debugFields[i].label:i==int(debugFields.size())?L"Start Scenario":L"Back";
-            g.DrawString(caption,-1,&captionFont,PointF(540,float(y+5)),selected?&accent:&ink);
+            paint.text(caption,-1,&captionFont,PointF(540,float(y+5)),selected?&accent:&ink);
             if(i<int(debugFields.size())){
                 const auto& field=debugFields[i];
                 const int n=debugScenario.*field.value;
@@ -1229,41 +1308,41 @@ void drawFront(Gdiplus::Graphics& g) {
                     field.value==&DebugScenario::direction?directions.at(n):
                     field.defaultLabel&&n==field.minimum?field.defaultLabel:
                     field.maximum==1&&field.minimum==0&&field.defaultLabel?L"Yes":std::to_wstring(n);
-                g.DrawString(value.c_str(),-1,&captionFont,PointF(798,float(y+5)),selected?&accent:&muted);
+                paint.text(value.c_str(),-1,&captionFont,PointF(798,float(y+5)),selected?&accent:&muted);
             }
         }
         return;
     }
     if(front.page==FrontPage::debug){
-        previewWindow(g,60,170,429,284);
-        g.DrawString(L"Debug Tools",-1,&label,PointF(82,190),&ink);
+        paint.window(60,170,429,284);
+        paint.text(L"Debug Tools",-1,&label,PointF(82,190),&ink);
         if(story){
             const auto location=L"Map "+std::to_wstring(story->mapId)+L"   Frame "+std::to_wstring(story->frame);
-            g.DrawString(location.c_str(),-1,&captionFont,PointF(82,232),&ink);
+            paint.text(location.c_str(),-1,&captionFont,PointF(82,232),&ink);
             if(story->actors){
                 const auto& player=story->actors->at(0);
                 const auto position=L"Tile "+std::to_wstring(player[FieldActor::x])+L", "+std::to_wstring(player[FieldActor::y])+
                     L"   Layer "+std::to_wstring(player[FieldActor::layer]);
-                g.DrawString(position.c_str(),-1,&captionFont,PointF(82,256),&ink);
+                paint.text(position.c_str(),-1,&captionFont,PointF(82,256),&ink);
             }
             const auto rng=L"Random draws "+std::to_wstring(story->randomDraws);
-            g.DrawString(rng.c_str(),-1,&captionFont,PointF(82,280),&ink);
+            paint.text(rng.c_str(),-1,&captionFont,PointF(82,280),&ink);
             if(story->loop&&!story->loop->trace().empty()){
                 const auto& at=story->loop->trace().back();
                 const auto event=L"Last event "+std::to_wstring(at.event)+L"   Block "+std::to_wstring(at.block);
-                g.DrawString(event.c_str(),-1,&captionFont,PointF(82,304),&ink);
+                paint.text(event.c_str(),-1,&captionFont,PointF(82,304),&ink);
             }
             const auto why=stopped.empty()?nativeSaveBlocker(*story):stopped;
-            if(!why.empty())g.DrawString(wideSaveLabel(why).c_str(),-1,&captionFont,RectF(82,334,388,98),nullptr,&muted);
-        }else g.DrawString(L"Load a game to inspect the field.",-1,&captionFont,PointF(82,232),&muted);
+            if(!why.empty())paint.text(wideSaveLabel(why).c_str(),-1,&captionFont,RectF(82,334,388,98),nullptr,&muted);
+        }else paint.text(L"Load a game to inspect the field.",-1,&captionFont,PointF(82,232),&muted);
         const auto rows=menuLabels();
-        previewWindow(g,510,frontRowTop()-10,390,int(rows.size())*frontRowStep()+20);
+        paint.window(510,frontRowTop()-10,390,int(rows.size())*frontRowStep()+20);
         for(int i=0;i<int(rows.size());++i){
             const auto y=frontRowTop()+i*frontRowStep();
-            if(i==front.row)previewSelection(g,520,y,370,frontRowStep()-6);
-            g.DrawString(rows[i].c_str(),-1,&captionFont,PointF(544,float(y+17)),i==front.row?&accent:&ink);
+            if(i==front.row)paint.selection(520,y,370,frontRowStep()-6);
+            paint.text(rows[i].c_str(),-1,&captionFont,PointF(544,float(y+17)),i==front.row?&accent:&ink);
         }
-        if(!frontNotice.empty())g.DrawString(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(82,479,405,94),nullptr,&accent);
+        if(!frontNotice.empty())paint.text(wideSaveLabel(frontNotice).c_str(),-1,&captionFont,RectF(82,479,405,94),nullptr,&accent);
         return;
     }
     const auto logoPath=root/"TitleLogo.png";
@@ -1271,31 +1350,31 @@ void drawFront(Gdiplus::Graphics& g) {
     if(titleLogo&&titleLogo->GetWidth()&&titleLogo->GetHeight()) {
         const float scale=std::min(378.f/titleLogo->GetWidth(),240.f/titleLogo->GetHeight());
         const float width=titleLogo->GetWidth()*scale,height=titleLogo->GetHeight()*scale;
-        g.DrawImage(titleLogo.get(),RectF(237-width/2,293-height/2,width,height));
-    }else g.DrawString(L"FFSeraph",-1,&logo,PointF(160,280),&ink);
+        g.DrawImage(titleLogo.get(),RectF(float(placement.x(237))-width/2,float(placement.y(293))-height/2,width,height));
+    }else paint.text(L"FFSeraph",-1,&logo,PointF(160,280),&ink);
     const bool displayPage=front.page==FrontPage::display,optionsPage=front.page==FrontPage::options;
     const wchar_t* title=front.page==FrontPage::title?L"Welcome":front.page==FrontPage::pause?L"Game paused":displayPage?L"Display":L"Options";
-    g.DrawString(title,-1,&label,PointF(540,displayPage?48.0f:128.0f),&ink);
+    paint.text(title,-1,&label,PointF(540,displayPage?48.0f:128.0f),&ink);
     const auto rows=menuLabels();Font compact(pixelFamily.get(),14,FontStyleRegular,UnitPixel);
     constexpr int footerStep=20,footerGap=6;
     const int optionsFooter=optionsPage?footerGap+3*footerStep:0;
-    previewWindow(g,510,frontRowTop()-10,390,frontRowsBottom()-frontRowTop()+20+optionsFooter);
-    for(int i=0;i<int(rows.size());++i){const int y=frontRowTop()+i*frontRowStep();if(i==front.row)previewSelection(g,520,y,370,frontRowStep()-(displayPage?3:6));
-        g.DrawString(rows[i].c_str(),-1,displayPage?&compact:&label,PointF(544,float(y+(displayPage?3:6))),i==front.row?&accent:&ink);
+    paint.window(510,frontRowTop()-10,390,frontRowsBottom()-frontRowTop()+20+optionsFooter);
+    for(int i=0;i<int(rows.size());++i){const int y=frontRowTop()+i*frontRowStep();if(i==front.row)paint.selection(520,y,370,frontRowStep()-(displayPage?3:6));
+        paint.text(rows[i].c_str(),-1,displayPage?&compact:&label,PointF(544,float(y+(displayPage?3:6))),i==front.row?&accent:&ink);
     }
     if(displayPage) {
-        g.DrawString(L"Left / Right change   Enter next   Esc back",-1,&captionFont,PointF(540,562),&muted);
-        g.DrawString(display.saveError.empty()?L"Applies immediately; not part of saves or replays.":L"Display preferences could not be saved.",-1,&captionFont,PointF(540,582),&muted);
+        paint.text(L"Left / Right change   Enter next   Esc back",-1,&captionFont,PointF(540,562),&muted);
+        paint.text(display.saveError.empty()?L"Applies immediately; not part of saves or replays.":L"Display preferences could not be saved.",-1,&captionFont,PointF(540,582),&muted);
     }
     if(optionsPage) {
         const float y=float(frontRowsBottom()+footerGap);
-        g.DrawString(L"Left / Right to change the selected option",-1,&captionFont,PointF(540,y),&muted);
-        g.DrawString(L"Original music fills any missing Chiptune tracks.",-1,&captionFont,PointF(540,y+footerStep),&muted);
-        g.DrawString(settingsError.empty()?L"Preferences save automatically.":L"Preferences could not be saved.",-1,&captionFont,PointF(540,y+2*footerStep),&muted);
+        paint.text(L"Left / Right to change the selected option",-1,&captionFont,PointF(540,y),&muted);
+        paint.text(L"Original music fills any missing Chiptune tracks.",-1,&captionFont,PointF(540,y+footerStep),&muted);
+        paint.text(settingsError.empty()?L"Preferences save automatically.":L"Preferences could not be saved.",-1,&captionFont,PointF(540,y+2*footerStep),&muted);
     }
-    if(!frontNotice.empty())g.DrawString(wide(frontNotice).c_str(),-1,&subtitle,RectF(84,579,800,70),nullptr,&accent);
-    else if(story)g.DrawString((L"Current game: Map "+std::to_wstring(story->mapId)).c_str(),-1,&subtitle,PointF(84,579),&muted);
-    g.DrawString(L"Arrow keys to choose    Enter to select    Esc to go back    Mouse supported",-1,&captionFont,PointF(84,682),&muted);
+    if(!frontNotice.empty())paint.text(wide(frontNotice).c_str(),-1,&subtitle,RectF(84,579,800,70),nullptr,&accent);
+    else if(story)paint.text((L"Current game: Map "+std::to_wstring(story->mapId)).c_str(),-1,&subtitle,PointF(84,579),&muted);
+    paint.text(L"Arrow keys to choose    Enter to select    Esc to go back    Mouse supported",-1,&captionFont,PointF(84,682),&muted);
 }
 void menuKey(HWND window,WPARAM key) {
     if(front.page==FrontPage::controls){controlsKey(unsigned(key));return;}
@@ -1550,16 +1629,19 @@ std::optional<int> scriptButtonAt(int px,int py) {
 void pressScriptButton(int id){StoryInput a;a.kind=StoryInput::Kind::scriptButton;a.amount=id;recordedInput(a);}
 // A key pressed for one frame (right-click Back, wheel in the field menu).
 void pulseKey(unsigned key){heldKeys[key]=true;advance();heldKeys[key]=false;}
-FieldMenuPresentation fieldMenuView() {
+FieldMenuPresentation fieldMenuView(std::array<int,2> sprites={}) {
     return story->fieldMenu.presentation(story->scene.partyMembers->ids(),story->battlePersistent,story->memberTables,
-        story->scene.money->wallets.at(story->scene.money->side),[](int id){return story->battleSystemMessage(id);},story->banks.inventory.get());
+        story->scene.money->wallets.at(story->scene.money->side),[](int id){return story->battleSystemMessage(id);},story->banks.inventory.get(),sprites);
 }
 FieldShopLayout shopLayout(const UiSpace* panel,bool comparison) {
     return fieldShopLayout(panel?panel->band(UiAnchor::center,0,0).width:640,comparison);
 }
 bool fieldShopMouse(double x,double y,bool click) {
     const auto& shop=*story->fieldShop;
-    const auto layout=shopLayout(lastLayout?&lastLayout->panel:nullptr,shop.hasEquipmentOffers(story->battlePersistent));
+    const auto panel=lastLayout?&lastLayout->panel:nullptr;
+    const auto layout=shopLayout(panel,shop.hasEquipmentOffers(story->battlePersistent));
+    const auto point=MenuCanvas{{layout.x,0,layout.width,384},menuPanelBounds(panel)}.toSource(x,y);
+    x=point[0];y=point[1];
     const bool canSelect=shop.phase==FieldShop::Phase::buy||shop.phase==FieldShop::Phase::sell;
     for(bool sell:{false,true}) {
         const auto r=layout.tab(sell);
@@ -1600,8 +1682,9 @@ bool fieldMenuMouse(int px,int py,bool click) {
     const auto open=[]{return gameMouseReady()&&(story->fieldMenu.active()||story->fieldShopOpen());};
     if(!open())return false;
     const auto p=gameUiPoint(px,py);if(!p)return false;
-    const double x=(*p)[0],y=(*p)[1];
-    if(story->fieldShopOpen())return fieldShopMouse(x,y,click);
+    if(story->fieldShopOpen())return fieldShopMouse((*p)[0],(*p)[1],click);
+    const auto point=MenuCanvas{{0,0,640,384},menuPanelBounds(lastLayout?&lastLayout->panel:nullptr)}.toSource((*p)[0],(*p)[1]);
+    const double x=point[0],y=point[1];
     const auto inside=[&](const std::array<int,4>& r){return x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3];};
     const auto nearest=[&](const FieldMenuPresentation& m) {
         std::array<int,4> best=m.selections.front();double bestDistance=1e18;
@@ -1953,29 +2036,36 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
     if(scene->helpInput.active) {
         const auto& help=scene->helpInput;const auto& catalog=scene->helpCatalog;
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
-        Gdiplus::SolidBrush background(Gdiplus::Color(255,15,24,40)),panel(Gdiplus::Color(255,23,38,59)),ink(Gdiplus::Color(255,240,245,255));
-        const auto all=layers.canvas();g.FillRectangle(&background,all.x,all.y,all.width,all.height);previewWindow(g,0,0,640,28);previewWindow(g,0,24,640,312);
+        Gdiplus::SolidBrush background(Gdiplus::Color(255,15,24,40)),ink(Gdiplus::Color(255,240,245,255));
+        const auto panel=layers.adaptive()?&layers.space(1):nullptr;
+        const MenuCanvas placement{{0,0,640,384},menuPanelBounds(panel)};
+        const MenuPaint paint{g,placement};
+        const auto all=layers.canvas();g.FillRectangle(&background,all.x,all.y,all.width,all.height);
+        paint.window(0,0,640,28);paint.window(0,24,640,312);
+        if(panel&&panel->adaptive)paint.window(0,336,640,48);
         Gdiplus::StringFormat center;center.SetAlignment(Gdiplus::StringAlignmentCenter);
         const auto title=help.current==2?catalog.columns.at(help.column).title:std::string("Help");
-        g.DrawString(wide(title).c_str(),-1,font.get(),Gdiplus::RectF(0,0,640,24),&center,&ink);
-        const auto clip=g.Save();g.SetClip(Gdiplus::Rect(0,26,640,308));
+        paint.text(wide(title).c_str(),-1,font.get(),Gdiplus::RectF(0,0,640,24),&center,&ink);
+        const auto clip=g.Save();
+        const auto body=placement.rect(0,26,640,308);
+        g.SetClip(Gdiplus::Rect(body.x,body.y,body.width,body.height));
         if(help.current==2) {
             const auto& lines=catalog.columns.at(help.column).lines;
             for(unsigned i=0;i<lines.size();++i) {
                 const float y=float(34+int(i)*24-help.scroll);if(y<8 || y>334) continue;
-                g.DrawString(wide(lines[i]).c_str(),-1,font.get(),Gdiplus::PointF(38,y),format.get(),&ink);
+                g.DrawString(wide(lines[i]).c_str(),-1,font.get(),paint.point(38,y),format.get(),&ink);
             }
         } else {
             for(unsigned i=0;i<catalog.columns.size();++i) {
                 const float y=float(32+int(i)*44-help.scroll);if(y<-12 || y>334) continue;
                 const auto text=(int(i)==help.column?"> ":"  ")+catalog.columns[i].title;
-                g.DrawString(wide(text).c_str(),-1,font.get(),Gdiplus::PointF(22,y),format.get(),&ink);
+                g.DrawString(wide(text).c_str(),-1,font.get(),paint.point(22,y),format.get(),&ink);
             }
         }
         g.Restore(clip);
         const auto hint=help.current==2?L"Up/Down or wheel: scroll   Enter: next ("+std::to_wstring(help.page+1)+L"/"+std::to_wstring(catalog.pageCount(help.column))+L")   Backspace: return"
             :std::wstring(L"Up/Down: select   Enter: read   Backspace: return");
-        g.DrawString(hint.c_str(),-1,font.get(),Gdiplus::RectF(12,344,620,34),format.get(),&ink);
+        paint.text(hint.c_str(),-1,font.get(),Gdiplus::RectF(12,344,620,34),format.get(),&ink);
     }
     if(scene->nameInput.active) {
         const auto& input=scene->nameInput;Gdiplus::SolidBrush ink(Gdiplus::Color(255,240,245,255));
@@ -2001,28 +2091,34 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
     }
     if(story->fieldMenu.active()||story->fieldShopOpen()) {
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
+        const auto panel=layers.adaptive()?&layers.space(1):nullptr;
+        const auto bounds=menuPanelBounds(panel);
+        MenuCanvas placement{{0,0,640,384},bounds};
         std::optional<FieldShopComparison> comparison;
         FieldShopLayout stock;
         const auto menu=[&]{
-            if(!story->fieldShopOpen())return fieldMenuView();
+            if(!story->fieldShopOpen())return fieldMenuView({bounds.width,bounds.height});
             const auto& shop=*story->fieldShop;
-            stock=shopLayout(layers.adaptive()?&layers.space(1):nullptr,shop.hasEquipmentOffers(story->battlePersistent));
+            stock=shopLayout(panel,shop.hasEquipmentOffers(story->battlePersistent));
+            placement.source={stock.x,0,stock.width,384};
             if(const int id=shop.comparisonItem(story->battlePersistent))
                 comparison=fieldShopCompareEquipment(id,scene->partyMembers->ids(),story->battlePersistent,story->memberTables);
             return shop.presentation(*scene->money,*story->banks.inventory,story->battlePersistent,stock,comparison?&*comparison:nullptr);
         }();
         Gdiplus::SolidBrush background(Gdiplus::Color(255,12,24,58));const auto all=layers.canvas();g.FillRectangle(&background,all.x,all.y,all.width,all.height);
-        for(const auto& r:menu.windows)previewWindow(g,r[0],r[1],r[2],r[3]);
-        for(const auto& r:menu.selections)previewSelection(g,r[0],r[1],r[2],r[3]);
+        for(const auto& r:menu.windows){const auto box=placement.rect(r[0],r[1],r[2],r[3]);previewWindow(g,box.x,box.y,box.width,box.height);}
+        for(const auto& r:menu.selections){const auto box=placement.rect(r[0],r[1],r[2],r[3]);previewSelection(g,box.x,box.y,box.width,box.height);}
         if(!menu.sprites.rgba.empty()){
             auto pixels=menu.sprites.rgba;for(std::size_t i=0;i<pixels.size();i+=4)std::swap(pixels[i],pixels[i+2]);
-            Gdiplus::Bitmap bitmap(640,384,640*4,PixelFormat32bppARGB,pixels.data());g.DrawImage(&bitmap,0,0,640,384);
+            Gdiplus::Bitmap bitmap(bounds.width,bounds.height,bounds.width*4,PixelFormat32bppARGB,pixels.data());
+            g.DrawImage(&bitmap,bounds.x,bounds.y,bounds.width,bounds.height);
         }
         if(comparison) {
             auto& art=gameFileArt();
             for(int i=0;i<int(comparison->party.size());++i) {
                 const auto& entry=comparison->party[i];
-                const auto p=stock.portrait(i);
+                const auto location=stock.portrait(i);
+                const std::array<int,2> p{int(std::lround(placement.x(location[0]))),int(std::lround(placement.y(location[1])))};
                 auto& pixels=art.portrait(story->battlePersistent.members.at(entry.member));
                 if(!pixels.rgba.empty()) {
                     Gdiplus::Bitmap bitmap(pixels.width,pixels.height,pixels.width*4,PixelFormat32bppARGB,pixels.rgba.data());
@@ -2059,14 +2155,15 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             if((t.flags&7)==4){alignment.SetAlignment(Gdiplus::StringAlignmentFar);if(!width){width=300;x-=width;}}
             else if((t.flags&7)==2)alignment.SetAlignment(Gdiplus::StringAlignmentCenter);
             if((t.flags&0x38)==0x10)alignment.SetLineAlignment(Gdiplus::StringAlignmentCenter);
-            g.DrawString(wide(t.text).c_str(),-1,t.fontSize==12?&compactFont:&menuFont,Gdiplus::RectF(float(x),float(y),float(width?width:640-x),float(t.height)),&alignment,&ink);
+            const auto box=placement.rect(x,y,width?width:placement.source.right()-x,t.height);
+            g.DrawString(wide(t.text).c_str(),-1,t.fontSize==12?&compactFont:&menuFont,
+                Gdiplus::RectF(float(box.x),float(box.y),float(box.width),float(box.height)),&alignment,&ink);
         }
     }
     if(inGameFiles()) {
-        // Same layer, scale and backdrop as the party menu; the file list keeps its 640x384 layout.
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
         Gdiplus::SolidBrush background(Gdiplus::Color(255,12,24,58));const auto all=layers.canvas();g.FillRectangle(&background,all.x,all.y,all.width,all.height);
-        drawGameFiles(g,0,0);
+        drawGameFiles(g,0,0,MenuCanvas{{0,0,640,384},menuPanelBounds(layers.adaptive()?&layers.space(1):nullptr)});
     }
     layers.finish();
 }
@@ -2184,6 +2281,16 @@ void draw(HDC dc,int w,int h) {
     Gdiplus::Graphics g(dc);g.Clear(Gdiplus::Color(255,0,0,0));if(w<=0 || h<=0) return;
     const float scale=std::min(float(w)/canvasWidth,float(h)/canvasHeight);
     g.TranslateTransform((w-canvasWidth*scale)/2,(h-canvasHeight*scale)/2);g.ScaleTransform(scale,scale);
+    const bool frontMenu=!front.playing()&&!inGameFiles();
+    if(frontMenu&&expandedFrontMenu()){
+        const auto menu=frontMenuSpace(w,h);
+        if(menu.scale>0){
+            const auto saved=g.Save();g.ResetTransform();
+            g.SetClip(Gdiplus::Rect(menu.viewport.x,menu.viewport.y,menu.viewport.width,menu.viewport.height));
+            g.TranslateTransform(menu.left(),menu.top());g.ScaleTransform(menu.scale,menu.scale);
+            drawFront(g,menu.placement);g.Restore(saved);
+        }
+    }
     Gdiplus::Font heading(L"Segoe UI",20,Gdiplus::FontStyleBold,Gdiplus::UnitPixel),body(L"Segoe UI",14,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
     Gdiplus::SolidBrush white(Gdiplus::Color(255,240,245,255)),muted(Gdiplus::Color(255,169,188,212));
     if(display.debug) {
@@ -2195,7 +2302,7 @@ void draw(HDC dc,int w,int h) {
     }
     if(std::chrono::steady_clock::now()<artworkNoticeUntil)
         g.DrawString(artworkNotice.c_str(),-1,&body,Gdiplus::RectF(20,39,910,23),nullptr,&white);
-    if(!front.playing()&&!inGameFiles()){drawFront(g);return;}
+    if(frontMenu){if(!expandedFrontMenu())drawFront(g,MenuCanvas{});return;}
     const bool showingBattleArt=story->battleGame.current==4 && battleArt && battleArtAssets.has_value();
     if(display.presentation.mode==PresentationMode::original) {
     // Original compatibility: one logical surface, one integer transform.
@@ -2327,9 +2434,9 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             InvalidateRect(window,nullptr,FALSE);return 0;
         }
         if((message==WM_LBUTTONUP || message==WM_MOUSEMOVE) && inGameFiles()) {
-            // Pointer through the game UI transform into the list's 640x384 layout.
             if(const auto d=gameUiPoint(short(LOWORD(lp)),short(HIWORD(lp)))) {
-                const int row=saveSceneRowAt(float((*d)[0])+fileX,float((*d)[1])+fileY);
+                const auto p=MenuCanvas{{0,0,640,384},menuPanelBounds(lastLayout?&lastLayout->panel:nullptr)}.toSource((*d)[0],(*d)[1]);
+                const int row=saveSceneRowAt(float(p[0])+fileX,float(p[1])+fileY);
                 if(row>=0){
                     if(front.row!=row){front.row=row;InvalidateRect(window,nullptr,FALSE);}
                     if(message==WM_LBUTTONUP){activateMenu(window);InvalidateRect(window,nullptr,FALSE);}
@@ -2339,11 +2446,20 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
         }
         if((message==WM_LBUTTONUP || message==WM_MOUSEMOVE) && !front.playing()) {
             if(front.page==FrontPage::debugScenario&&debugNumber)return 0;
-            RECT client{};GetClientRect(window,&client);const float fit=std::min(float(client.right)/canvasWidth,float(client.bottom)/canvasHeight);
-            if(fit>0){const float x=(short(LOWORD(lp))-(client.right-canvasWidth*fit)/2)/fit;
-                const float y=(short(HIWORD(lp))-(client.bottom-canvasHeight*fit)/2)/fit;
+            RECT client{};GetClientRect(window,&client);
+            const auto menu=frontMenuSpace(client.right,client.bottom);
+            const int px=short(LOWORD(lp)),py=short(HIWORD(lp));
+            if(menu.scale>0&&px>=menu.viewport.x&&px<menu.viewport.right()&&py>=menu.viewport.y&&py<menu.viewport.bottom()){
+                const auto localX=(px-menu.left())/menu.scale,localY=(py-menu.top())/menu.scale;
+                const auto point=menu.placement.toSource(localX,localY);
+                const auto x=point[0],y=point[1];
                 int row=-1;
-                if(showingSaveScene())row=saveSceneRowAt(x,y);
+                if(showingSaveScene()){
+                    if(!replayStates&&expandedFrontMenu()){
+                        const auto file=MenuCanvas{{0,0,640,384},frontContentBounds(menu.placement)}.toSource(localX,localY);
+                        row=saveSceneRowAt(float(file[0])+fileX,float(file[1])+fileY);
+                    }else row=saveSceneRowAt(float(x),float(y));
+                }
                 else if(x>=520 && x<890 && y>=frontRowTop()) {
                     const int candidate=int((y-frontRowTop())/frontRowStep());
                     if(candidate<front.rows() && y<frontRowTop()+candidate*frontRowStep()+frontRowStep()-6)row=candidate;

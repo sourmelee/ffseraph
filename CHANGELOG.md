@@ -7,6 +7,15 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.271 - 2026-11-29
+
+- Fill the adaptive viewport with party menu, shop, Help, and game file
+  panels. Keep pixel-art sprites and typography proportional and align
+  mouse selection with the expanded panels.
+- Use the selected aspect ratio for the adaptive title, options, controls,
+  and debug pages. Scale a panel down when the available viewport is smaller
+  than its design size.
+
 ## 0.1.270 - 2026-11-29
 
 - Compare shop equipment against each active party member using the

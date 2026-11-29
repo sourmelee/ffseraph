@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main: **0.1.270**, following the native stop capture milestone
+- FFSeraph main: **0.1.271**, following the native stop capture milestone
   at `f2d2ca0`. Use
   `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
@@ -20,6 +20,9 @@
 
 The [equipment shop comparison](reports/equipment-shop-comparison-270.md)
 adds retail ratings, current job sprites and adaptive stock/party layouts.
+The desktop menu panels now expand into the [adaptive viewport](docs/PRESENTATION.md#ui-layout-and-scale).
+The 0.1.271 checks passed for the frontend, saves and historical replays.
+Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 The campaign checkpoint below remains the latest route evidence.
 
 ## Campaign checkpoint

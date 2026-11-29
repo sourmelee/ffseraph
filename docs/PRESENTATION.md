@@ -143,9 +143,10 @@ Two UI spaces share the settings:
 
 * **Overlay** families (battle HUD, battle command/target lists, dialogue,
   speaker names, Yes/No, map-name banner, top messages, story sentences).
-* **Panel** families (party menu and all its pages, shops, Help, name entry,
-  battle victory and item results) need the complete 640×384 block and clamp
-  to the largest scale that holds it.
+* **Panel** families (party menu and all its pages, shops, Help, game files,
+  and contextual panels) start from a 640×384 design space and clamp to a
+  scale that holds it. Adaptive panels can scale below 1× if a narrow
+  viewport would otherwise clip the controls.
 
 UI scale is a percentage (50–200 %, step 25) of the automatic size (the
 largest integer that fits 640×384). By default it snaps to a whole number of
@@ -167,12 +168,16 @@ Adaptive anchoring (`UiSpace::offset`) places each original design group:
 | Map-name banner | top, full-width band |
 | Story sentences | centre (composed against the original frame) |
 | Dialogue, money, Yes/No | bottom (or top when the script places the message at the top) |
-| Help, name entry, party menu, shops | centre (panel); background fills the whole canvas |
+| Party menu pages, shops, Help, game files | the panels, rows and labels use the available canvas |
+| Name entry and chapter prompt | centre (panel) |
 
 Safe margins (0–64 UI px) inset every anchored group. **Original** UI layout
-keeps the fixed centred 640×384 block, still with its own UI scale. Text,
-line breaks, paging and the 600-pixel dialogue interior are unchanged; the
-historical replay measurements are untouched.
+keeps the fixed centred 640×384 block, still with its own UI scale.
+Adaptive menus expand their layout geometry and keep text and sprites
+proportional at the chosen scale. The main menu, options, controls, and
+debug pages also use the adaptive aspect viewport. Explicit aspect ratios can
+leave bars outside that viewport when the window has a different shape.
+Dialogue measurements and menu paging remain stable across resizes.
 
 ## Original compatibility
 

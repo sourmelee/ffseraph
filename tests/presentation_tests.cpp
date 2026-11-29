@@ -4,6 +4,7 @@
 // effect regions and the preview-display.cfg v1 -> v2 migration.
 #include "presentation.h"
 #include "presentation_compose.h"
+#include "menu_canvas.h"
 #include <cstdio>
 #include <iostream>
 #include <string>
@@ -130,6 +131,41 @@ void ui() {
     check(dz==d,"Battle zoom does not affect UI hit testing");
     const auto b=battleSceneTransform(full(1920,1080),zoomed);const auto sc=b.toScene(960,540);check(sc[0]==320&&sc[1]==192,"Scene inverse of the viewport centre is the battle centre");
 }
+void menuPanels() {
+    struct Screen {int width,height;const char* aspect;};
+    const Screen screens[]{{1600,900,"16:9"},{1280,960,"4:3"},{1280,1024,"5:4"},
+        {1600,960,"5:3"},{2520,1080,"21:9"},{640,384,"5:4"}};
+    for(const auto& screen:screens){
+        auto settings=adaptive();
+        check(parseAspect(screen.aspect,settings),std::string("Select menu aspect ")+screen.aspect);
+        const auto layout=computePresentationLayout(full(screen.width,screen.height),settings,false);
+        const auto& panel=layout.panel;
+        const auto offset=panel.offset(UiAnchor::center);
+        const MenuCanvas menu{{0,0,640,384},menuPanelBounds(&panel)};
+        const auto frame=menu.rect(0,0,640,384);
+        const auto focus=menu.rect(375,88,260,54);
+        const auto point=panel.toDesign(panel.originX+(menu.x(400)+offset[0])*panel.scale,
+            panel.originY+(menu.y(100)+offset[1])*panel.scale,UiAnchor::center);
+        const auto source=menu.toSource(point[0],point[1]);
+        const auto label=std::to_string(screen.width)+"x"+std::to_string(screen.height);
+        check(frame==panel.canvas(UiAnchor::center)&&frame.width*panel.scale>=layout.viewport.width-1&&
+            frame.height*panel.scale>=layout.viewport.height-1,"Panel fills the viewport at "+label);
+        check(focus.x<=point[0]&&point[0]<focus.right()&&focus.y<=point[1]&&point[1]<focus.bottom()&&
+            std::abs(source[0]-400.0)<0.001&&std::abs(source[1]-100.0)<0.001,
+            "The resized selection and inverse pointer map agree at "+label);
+        check(menu.rect(0,0,375,336).right()==menu.rect(375,0,265,279).x,
+            "Adjacent party panels share an edge at "+label);
+    }
+    auto settings=adaptive();
+    settings.safeMargin=16;
+    const auto panel=uiSpace(full(1600,900),settings,UiFamily::panel);
+    const auto canvas=panel.canvas(UiAnchor::center);
+    check(menuPanelBounds(&panel)==PixelRect{canvas.x+16,canvas.y+16,canvas.width-32,canvas.height-32},
+        "The full-view menu honors the requested safety inset");
+    settings.uiLayout=UiLayoutMode::original;
+    const auto original=uiSpace(full(1600,900),settings,UiFamily::panel);
+    check(menuPanelBounds(&original)==PixelRect{0,0,640,384},"Original keeps its fixed menu panel");
+}
 void visibility() {
     auto s=adaptive();s.battleZoom=BattleZoomMode::manual;s.battleScale=4;s.battleVisibilitySafe=true;
     // Party on the right (x 400..470) cropped at 4x centred 1920x1080 (visible scene x 80..560).
@@ -224,7 +260,7 @@ void compose() {
 }
 int main() {
     compose();
-    controls();battleCover();battleFitManualFractional();viewports();field();ui();visibility();settingsFile();pixelBlocks();
+    controls();battleCover();battleFitManualFractional();viewports();field();ui();menuPanels();visibility();settingsFile();pixelBlocks();
     std::cout<<checks-failures<<'/'<<checks<<" presentation geometry checks passed\n";
     return failures?1:0;
 }

@@ -66,6 +66,7 @@ struct FieldMenu {
         const std::function<ConstBattleImageView(int)>& member={},FieldItemServices* items=nullptr,const BattleMemberTables* magicTables=nullptr,
         FieldSystemMenuServices* system=nullptr,FieldFormationServices* formation=nullptr,bool desktopGrid=false);
     FieldMenuPresentation presentation(const std::array<int,8>&,const BattlePersistentState&,
-        const BattleMemberTables&,int money,const std::function<std::string(int)>&,const FieldItemInventory* bag=nullptr)const;
+        const BattleMemberTables&,int money,const std::function<std::string(int)>&,const FieldItemInventory* bag=nullptr,
+        std::array<int,2> spriteCanvas={640,384})const;
 };
 }

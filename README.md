@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.270**.
+Started 2026-09-19. Current version **0.1.271**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -315,6 +315,10 @@ Equipment shops show current job sprites, per-character comparisons and
 owned/equipped counts while browsing and choosing a quantity. The ratings
 use the retail Attack and Defense rules. The panel moves beside the stock
 list when there is enough UI space. See [shop comparison](reports/equipment-shop-comparison-270.md).
+
+With Adaptive UI layout, menu panels use the full game viewport, including
+at 16:9, 4:3 and 5:4. Sprites and text keep their proportions as the panels
+expand. See [presentation settings](docs/PRESENTATION.md#ui-layout-and-scale).
 
 Field **Magic/Skills** now shows each member's actual commands and spells,
 supports party targeting and casting with real MP costs, and returns to the field.

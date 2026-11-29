@@ -1,6 +1,7 @@
 #include "field_menu.h"
 #include "battle_render.h"
 #include "field_equipment_auto.h"
+#include "menu_canvas.h"
 #include <algorithm>
 
 namespace seraph {
@@ -324,13 +325,22 @@ void FieldMenu::step(std::uint32_t key,std::uint32_t repeat,const std::array<int
     for(auto& model:models)if(model.data)model.clock.phase=float(v.i32(0x18));
 }
 FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const BattlePersistentState& game,
-    const BattleMemberTables& tables,int money,const std::function<std::string(int)>& message,const FieldItemInventory* bag)const {
-    FieldMenuPresentation p;p.sprites={640,384,std::vector<std::uint8_t>(640*384*4)};const auto v=state.view();
+    const BattleMemberTables& tables,int money,const std::function<std::string(int)>& message,const FieldItemInventory* bag,
+    std::array<int,2> spriteCanvas)const {
+    FieldMenuPresentation p;
+    const auto v=state.view();
+    const bool drawSprites=spriteCanvas[0]>0&&spriteCanvas[1]>0;
+    const MenuCanvas spriteSpace{{0,0,640,384},{0,0,spriteCanvas[0],spriteCanvas[1]}};
+    if(drawSprites)p.sprites={spriteCanvas[0],spriteCanvas[1],std::vector<std::uint8_t>(std::size_t(spriteCanvas[0])*spriteCanvas[1]*4)};
+    auto drawModel=[&](const BattlePlayerModel& model,const FieldImage& image,int x,int y){
+        const std::array<float,2> point{float(std::lround(spriteSpace.x(x))),float(std::lround(spriteSpace.y(y)))};
+        for(const auto& cmd:battleModelDraw(model,point,0))drawBattleRectangle(p.sprites,image.pixels,cmd);
+    };
     auto text=[&](std::string s,int x,int y,int w=0,int flags=0,std::uint32_t color=0xffffffff,int height=20){p.text.push_back({std::move(s),x,y,w,height,flags,color});};
     auto memberText=[&](int slot,int kind){return fieldMenuMemberText(game.members.at(ids.at(slot)).view(),tables,kind,jobs,message);};
-    auto sprite=[&](int slot,int x,int y){const auto physical=formationEnabled?v.u32(0x54+4*unsigned(slot)):unsigned(slot);auto model=models.at(physical);const auto m=game.members.at(ids.at(slot)).view();
+    auto sprite=[&](int slot,int x,int y){if(!drawSprites)return;const auto physical=formationEnabled?v.u32(0x54+4*unsigned(slot)):unsigned(slot);auto model=models.at(physical);const auto m=game.members.at(ids.at(slot)).view();
         model.clock.sequence=(m.i32(0x118)==0 || m.i8(0x120)<0)?9:m.i32(0x118)<=m.i32(0x1f0)/8?3:0;
-        for(const auto& cmd:battleModelDraw(model,{float(x),float(y)},0))drawBattleRectangle(p.sprites,images.at(physical).pixels,cmd);
+        drawModel(model,images.at(physical),x,y);
     };
     auto layoutText=[&](unsigned id,int slot){const auto r=fieldMenuLayout(layout,id);std::string value;
         if(r.type==1)value=message(r.value);else if(r.type==5)value=memberText(slot,r.value);else return;
@@ -371,10 +381,7 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
         text("Change Job",23,62);
         text("Raise Job Level Cap",333,62);
         if(phase==2){
-            if(jobPreviewModel.data){
-                for(const auto& cmd:battleModelDraw(jobPreviewModel,{32.0f,121.0f},0))
-                    drawBattleRectangle(p.sprites,jobPreviewImage.pixels,cmd);
-            }
+            if(drawSprites&&jobPreviewModel.data)drawModel(jobPreviewModel,jobPreviewImage,32,121);
             text(jobName(job),58,112);
             if(job>=2)text("Lv "+std::to_string(level(job))+" / "+std::to_string(cap(job)),263,112);
             if(v.i32(0x2c)==0){
@@ -585,10 +592,11 @@ FieldMenuPresentation FieldMenu::presentation(const std::array<int,8>& ids,const
             }
             const auto iconLayout=fieldMenuLayout(layout,0x106);
             const auto mask=tables.jobs.at(m.u8(0x34)).base.flags;
-            for(const auto& icon:fieldMenuEquipmentIcons(mask,iconLayout.x,iconLayout.y)){
+            if(drawSprites)for(const auto& icon:fieldMenuEquipmentIcons(mask,iconLayout.x,iconLayout.y)){
                 const auto& r=systemAnimation.frames.at(icon[0]);const int texture=systemAnimation.imageReferences.at(r.texture)[1];
                 if(texture<0 || texture>=4)throw Unsupported("Status equipment icon requires its original system texture");
-                BattleDrawCommand cmd;cmd.source={int(r.x),int(r.y),int(r.width),int(r.height)};cmd.destination={float(icon[1]),float(icon[2]),float(r.width),float(r.height)};
+                BattleDrawCommand cmd;cmd.source={int(r.x),int(r.y),int(r.width),int(r.height)};
+                cmd.destination={float(std::lround(spriteSpace.x(icon[1]))),float(std::lround(spriteSpace.y(icon[2]))),float(r.width),float(r.height)};
                 drawBattleRectangle(p.sprites,systemImages[texture].pixels,cmd);
             }
         }else{

@@ -401,8 +401,13 @@ inline UiSpace uiSpace(const PixelRect& v,const PresentationSettings& s,UiFamily
     // Overlay families tolerate up to 24 design pixels of vertical overlap.
     // The original UI layout always needs the complete fixed design block.
     const int needH=family==UiFamily::panel||!u.adaptive?presentationNativeHeight:presentationNativeHeight-24;
-    const double fit=std::max(1.0,std::min(double(v.width)/presentationNativeWidth,double(v.height)/needH));
-    if(s.uiFractional) {
+    const double available=std::min(double(v.width)/presentationNativeWidth,double(v.height)/needH);
+    const double fit=std::max(1.0,available);
+    if(u.adaptive&&family==UiFamily::panel&&available>0.0&&available<1.0) {
+        // A narrow aspect preset may produce a sub-native viewport even at
+        // the desktop minimum window size. Keep all panel controls visible.
+        u.scale=available;u.integer=false;
+    } else if(s.uiFractional) {
         u.scale=std::clamp(requested,1.0,fit);
         if(std::fabs(u.scale-std::round(u.scale))<1e-9){u.integer=true;u.integerScale=int(std::lround(u.scale));u.scale=u.integerScale;}
         else u.integer=false;
