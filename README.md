@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.286**.
+Started 2026-09-19. Current version **0.1.287**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -176,7 +176,8 @@ as in the original engine. This fixes Alba's campfire silhouette and the black
 player sprite after Bubbly Water. See [palette verification](reports/field-palette-selection-256.md).
 
 **Audio.** Field and battle music use the original sample loop points in both
-soundtrack modes. F3 opens Original/Chiptune options. M toggles mute and
+soundtracks, including portable Android OBB imports. F3 opens
+Original/Chiptune options. M toggles mute and
 plus/minus changes volume. See [audio controls](docs/AUDIO.md).
 
 **Lux's reunion is playable.** Visit Diana's house and return to town to

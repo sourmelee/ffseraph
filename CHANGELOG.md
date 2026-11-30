@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.287 - 2026-11-30
+
+- Preserve retail music sample intervals when importing an Android OBB.
+  Recover them for existing portable imports from the matching OBB.
+
 ## 0.1.286 - 2026-11-30
 
 - Bind field animation effects to map tiles and mixed screen/tile

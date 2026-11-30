@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from profile_store import (REPO, android_signature, artwork_path, changed_artwork, installation,
+from profile_store import (MUSIC_LOOPS, REPO, android_signature, artwork_path, changed_artwork, installation,
                            profile_path, read_profile, ready)
 
 
@@ -114,6 +114,18 @@ def convert_command(install, workspace, action, folder=None, recipes=None):
     if result.returncode:
         raise ValueError(result.stderr.strip() or "The asset converter did not complete the operation.")
     return json.loads(result.stdout)
+
+
+def prepare_launch_profile(workspace, mode, install):
+    root, overlay, notice = launch_profile(workspace, mode, install)
+    profile = read_profile(workspace)
+    if (profile and root == profile_path(workspace, profile["android"]) and
+            not (root.parent / MUSIC_LOOPS).is_file()):
+        try:
+            convert_command(install, workspace, "restore-music-loops")
+        except (OSError, ValueError):
+            notice += "\nMusic loop points need the original imported OBB."
+    return root, overlay, notice
 
 
 def controller_reader():
@@ -277,7 +289,7 @@ def gui(install, workspace, executable, smoke=None):
                 button.state(["disabled"])
             mobile.state(["disabled"])
             if action == "profile":
-                pending = worker.submit(launch_profile, workspace, "android", install)
+                pending = worker.submit(prepare_launch_profile, workspace, "android", install)
             elif action == "check-data":
                 pending = worker.submit(check_save_data, executable, checked[0], save)
             else:
@@ -414,7 +426,8 @@ def main(argv=None):
             select_game_data(args.workspace, args.use_game_data)
         if args.action == "play":
             game_args = args.game_args[1:] if args.game_args[:1] == ["--"] else args.game_args
-            return start_game(args.workspace, args.profile, args.game.resolve(), install, game_args).wait()
+            checked = prepare_launch_profile(args.workspace, args.profile, install)
+            return start_game(args.workspace, args.profile, args.game.resolve(), install, game_args, prepared=checked).wait()
         gui(install, args.workspace, args.game.resolve(), args.smoke_report)
     except (OSError, ValueError) as error:
         if getattr(sys, "frozen", False):

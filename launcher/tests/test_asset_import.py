@@ -1,5 +1,6 @@
 from io import BytesIO
 import json
+import struct
 from pathlib import Path
 import sys
 import tempfile
@@ -23,6 +24,23 @@ def png(color, size=(3, 3)):
 
 
 class ImportTests(unittest.TestCase):
+    def test_obb_music_metadata_is_written_beside_the_game_data(self):
+        ogg = bytearray(b"OggS" + bytes(23))
+        struct.pack_into("<I", ogg, 14, 123)
+        struct.pack_into("<I", ogg, 22, 456)
+        wrapped = b"mtxs" + struct.pack("<III", 0, 32, 120) + ogg
+        row = assets.music_loop_row("sndc0_1.ogg", wrapped)
+        self.assertEqual(row, ("sndc0_1.ogg", 27, 123, 456, 32, 120))
+        self.assertIsNone(assets.music_loop_row("snd2_1.ogg", wrapped))
+        root = self.root / "obb_data"
+        root.mkdir()
+        track = root / "sndc0_1.ogg"
+        track.write_bytes(ogg)
+        assets.write_music_loops(root, [row])
+        self.assertEqual(track.read_bytes(), ogg)
+        self.assertEqual((root.parent / assets.MUSIC_LOOPS).read_text().splitlines(),
+                         ["FFSERAPH_MUSIC_LOOPS 1", "sndc0_1.ogg 27 123 456 32 120"])
+
     def test_review_choices_are_optional_and_preserve_catalog_promotions(self):
         def recipe(key, kind="picture", enabled=False):
             return {"id": key, "kind": kind, "enabled": enabled, "source": {"slot": "Chapter3"},

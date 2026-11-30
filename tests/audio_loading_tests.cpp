@@ -76,10 +76,11 @@ void variantsAndDecoder(const std::filesystem::path& root) {
     require(normal==44 && alternate==42 && catalog.path(2,19,Soundtrack::chiptune)==catalog.path(2,19),"Original/Chiptune/effect inventory");
     std::atomic<bool> cancel{false};
     for(int id:{1,31})for(auto style:{Soundtrack::original,Soundtrack::chiptune}) {
-        const auto data=Bytes::load(catalog.path(0,id,style));const auto original=decodeVorbis(data);const auto chunked=decodeVorbisCancellable(data,cancel);
+        const auto path=catalog.path(0,id,style);
+        const auto original=decodeVorbis(Bytes::load(path));const auto chunked=decodeVorbisFile(path,cancel);
         require(chunked && chunked->rate==original.rate && chunked->channels==original.channels && chunked->samples==original.samples,"Cancellable decoder changed PCM output");
     }
-    cancel.store(true);require(!decodeVorbisCancellable(Bytes::load(catalog.path(0,1)),cancel),"Cancelled decode returned PCM");
+    cancel.store(true);require(!decodeVorbisFile(catalog.path(0,1),cancel),"Cancelled decode returned PCM");
     std::cout<<"44 Original / 42 Chiptune tracks, two original fallbacks, four exact PCM comparisons pass\n";
 }
 void settings(const std::filesystem::path& build) {

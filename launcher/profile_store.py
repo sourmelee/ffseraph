@@ -7,6 +7,7 @@ import sys
 
 REPO = Path(__file__).resolve().parents[1]
 REQUIRED = ("boot_data.dat", "field_constant.dat", "layout.dat", "system_message.msd")
+MUSIC_LOOPS = "ffseraph-music-loops.txt"
 
 
 def installation():

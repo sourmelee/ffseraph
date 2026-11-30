@@ -47,7 +47,7 @@ class BackgroundMusic final:public MusicLoader {
     }
 public:
     BackgroundMusic(std::size_t budget,MusicDecode decode):budget_(budget),decode_(std::move(decode)) {
-        if(!decode_)decode_=[](const auto& path,const auto& cancelled){if(cancelled.load())return std::shared_ptr<const AudioClip>{};return decodeVorbisCancellable(Bytes::load(path),cancelled);};
+        if(!decode_)decode_=decodeVorbisFile;
         worker_=std::thread([this]{run();});
     }
     ~BackgroundMusic() override {
@@ -82,7 +82,7 @@ public:
 class ImmediateMusic final:public MusicLoader {
     MusicLoadResult result_;std::filesystem::path path_;
 public:
-    void request(const std::filesystem::path& path) override {path_=path;try{result_={MusicLoadState::ready,std::make_shared<AudioClip>(decodeVorbis(Bytes::load(path))),{}};}catch(const std::exception& e){result_={MusicLoadState::failed,{},e.what()};}}
+    void request(const std::filesystem::path& path) override {path_=path;try{result_={MusicLoadState::ready,decodeVorbisFile(path,std::atomic<bool>{false}),{}};}catch(const std::exception& e){result_={MusicLoadState::failed,{},e.what()};}}
     void prefetch(const std::filesystem::path&) override{}
     MusicLoadResult poll(const std::filesystem::path& path) override{return path==path_?result_:MusicLoadResult{};}
     void cancel() override{result_={};path_.clear();}

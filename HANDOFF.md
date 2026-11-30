@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.287 preserves original music sample intervals in portable imports.
+[Portable playback evidence](reports/portable-music-loops-287.md)
 Version 0.1.286 plays map-coordinate field animations at Inside Mt. Gulg.
 [Map 808 effect and replay proof](reports/map808-effect-286.md)
 Version 0.1.285 defaults to the local portable import and recognizes the

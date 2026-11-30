@@ -34,7 +34,7 @@ void assets(const std::filesystem::path& root) {
         const auto bytes=Bytes::load(catalog.path(0,id,variant));
         const auto clip=decodeVorbis(bytes);
         const std::atomic<bool> cancelled{false};
-        const auto background=decodeVorbisCancellable(bytes,cancelled);
+        const auto background=decodeVorbisFile(catalog.path(0,id,variant),cancelled);
         for(const auto* decoded:{&clip,background.get()}) {
             require(decoded->loop && decoded->loop->start==start && decoded->loop->length==end-start,
                 "Retail BGM loop does not match the original sample interval");
@@ -102,6 +102,29 @@ void device(const std::filesystem::path& root) {
 }
 #endif
 int main(int argc,char** argv){try{
+    if(argc==3&&std::string(argv[1])=="--imported"){
+        const std::filesystem::path root=argv[2];
+        auto output=std::make_unique<TestAudioOutput>();
+        const auto* device=output.get();
+        AudioRuntime audio(root,std::move(output),createImmediateMusicLoader());
+        const auto constants=Bytes::load(root/"field_constant.dat");
+        FieldSceneServices scene(constants);
+        const struct {int id;Soundtrack mode;unsigned start,end;} cases[]{
+            {1,Soundtrack::original,283196,5687782},
+            {1,Soundtrack::chiptune,1627932,6582178},
+            {31,Soundtrack::original,315619,1704762},
+            {31,Soundtrack::chiptune,536828,1926004},
+        };
+        for(const auto& test:cases){
+            audio.setSoundtrack(test.mode);
+            scene.reserveBgm(test.id,true);audio.synchronize(scene);
+            const auto& voice=device->voices[0];
+            require(voice.clip&&voice.loop&&voice.clip->loop&&voice.clip->loop->start==test.start&&
+                voice.clip->loop->start+voice.clip->loop->length==test.end,"Imported playback lost the retail sample interval");
+        }
+        std::cout<<"Four Original and Chiptune retail intervals reached the playback output\n";
+        return 0;
+    }
     require(argc==3 || argc==4,"Expected original assets and ARM fade fixture");
 #ifdef _WIN32
     if(argc==4){require(std::string(argv[3])=="--device","Unknown audio test option");device(argv[1]);return 0;}

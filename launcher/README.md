@@ -20,6 +20,11 @@ The renderer draws eligible replacement PNGs using the Android texture
 geometry. Missing or mismatched replacements fall back to Android.
 Import errors leave the previous profile available.
 
+An OBB import retains the original music sample intervals in a small file
+beside its extracted asset directory. When opening an older profile, the
+launcher restores those intervals using the matching original OBB if it is
+still available. This keeps the imported Ogg files and save identities intact.
+
 The November 28 catalog adds 197 effect textures verified against two Android
 OBBs. The converter checks those pixels again for the files you supply.
 An OBB-only import can use 191 exact textures from its retained Mobile picture

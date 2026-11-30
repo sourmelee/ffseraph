@@ -14,7 +14,7 @@ struct AudioClip {
 };
 AudioClip decodeVorbis(const Bytes&);
 // Worker-only decoder; cancellation is checked between bounded PCM blocks.
-std::shared_ptr<const AudioClip> decodeVorbisCancellable(const Bytes&,const std::atomic<bool>&);
+std::shared_ptr<const AudioClip> decodeVorbisFile(const std::filesystem::path&,const std::atomic<bool>&);
 enum class Soundtrack { original,chiptune };
 class AudioCatalog {
     std::filesystem::path root_;

@@ -7,10 +7,11 @@ import io
 import json
 from pathlib import Path, PureWindowsPath
 import re
+import struct
 import sys
 import tempfile
 import uuid
-from profile_store import (REQUIRED, android_signature, artwork_path, changed_artwork,
+from profile_store import (MUSIC_LOOPS, REQUIRED, android_signature, artwork_path, changed_artwork,
                            profile_path, read_profile, ready, sha256)
 
 
@@ -59,20 +60,85 @@ def safe_name(name):
     )
 
 
+MUSIC_NAME = re.compile(r"sndc?[01]_[0-9]+\.ogg")
+
+
+def music_loop_row(name, wrapped):
+    if (not MUSIC_NAME.fullmatch(name) or len(wrapped) < 43 or
+            wrapped[:4] != b"mtxs" or wrapped[16:20] != b"OggS"):
+        return None
+    start, end = struct.unpack_from("<II", wrapped, 8)
+    if start >= end:
+        return None
+    serial = struct.unpack_from("<I", wrapped, 30)[0]
+    checksum = struct.unpack_from("<I", wrapped, 38)[0]
+    return name, len(wrapped) - 16, serial, checksum, start, end
+
+
+def write_music_loops(root, rows):
+    path = root.parent / MUSIC_LOOPS
+    with tempfile.NamedTemporaryFile(mode="w", encoding="ascii", dir=path.parent,
+                                     delete=False, prefix=".music-loops-") as out:
+        temporary = Path(out.name)
+        try:
+            out.write("FFSERAPH_MUSIC_LOOPS 1\n")
+            for row in sorted(rows):
+                out.write(" ".join(map(str, row)) + "\n")
+            out.close()
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
 def extract_obb(obb, directory):
-    from ffd.containers.obb import _decrypted_obb_bytes, _iter_obb_entries
+    from ffd.containers.obb import _decrypted_obb_bytes, _iter_obb_entries, convert_for_proper_mode
 
     directory.mkdir()
     seen = set()
-    for name, data, _ in _iter_obb_entries(_decrypted_obb_bytes(obb), "proper"):
+    loops = []
+    for raw_name, payload, _ in _iter_obb_entries(_decrypted_obb_bytes(obb), "raw"):
+        name, data, kind = convert_for_proper_mode(raw_name, payload)
         key = name.casefold()
         if not safe_name(name) or key in seen:
             raise ValueError(f"Unsafe or duplicate Android asset name: {name}")
         seen.add(key)
         (directory / name).write_bytes(data)
+        if kind == "ogg" and (row := music_loop_row(name, payload)):
+            loops.append(row)
     if not ready(directory):
         raise ValueError("The Android OBB is missing required game files")
+    write_music_loops(directory, loops)
     return len(seen)
+
+
+def restore_music_loops(workspace, oracle):
+    profile = read_profile(workspace)
+    if not profile:
+        raise ValueError("Import an Android OBB first.")
+    root = profile_path(workspace, profile["android"])
+    if (root.parent / MUSIC_LOOPS).is_file():
+        return 0
+    source = profile["inputs"]["obb"]
+    obb = Path(source["path"])
+    if sha256(obb) != source["sha256"]:
+        raise ValueError("The original imported OBB is required to restore its music loop points.")
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(oracle.resolve()))
+    from ffd.containers.obb import _decrypted_obb_bytes, _iter_obb_entries
+
+    rows = []
+    for name, wrapped, _ in _iter_obb_entries(_decrypted_obb_bytes(obb), "raw"):
+        if not name.endswith(".dat"):
+            continue
+        row = music_loop_row(name[:-4] + ".ogg", wrapped)
+        if row:
+            clip = root / row[0]
+            if clip.is_file() and clip.read_bytes() == wrapped[16:]:
+                rows.append(row)
+    if sha256(obb) != source["sha256"]:
+        raise ValueError("The imported OBB changed while restoring music loop points.")
+    write_music_loops(root, rows)
+    return len(rows)
 
 
 def catalog_spec(item, data_dir):

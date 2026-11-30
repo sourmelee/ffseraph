@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import sys
 
-from asset_import import catalog_choices, import_profile
+from asset_import import catalog_choices, import_profile, restore_music_loops
 from profile_store import REPO, installation, read_profile, sha256
 
 
@@ -84,7 +84,7 @@ def main(argv=None):
     pin = json.loads(Path(__file__).with_name("recipe-source.json").read_text(encoding="utf-8"))
     parser.add_argument("--version", action="version",
                         version=f"FFOracleConverter {pin['fforacle_version']} ({pin['commit']})")
-    parser.add_argument("action", choices=("scan", "import", "check-data"))
+    parser.add_argument("action", choices=("scan", "import", "check-data", "restore-music-loops"))
     args = parser.parse_args(argv)
     try:
         if args.action == "check-data":
@@ -94,6 +94,9 @@ def main(argv=None):
             return 0
         install = args.install.resolve()
         workspace = (args.workspace or install / "launcher-data").resolve()
+        if args.action == "restore-music-loops":
+            print(json.dumps({"music_tracks": restore_music_loops(workspace, args.oracle)}))
+            return 0
         previous = read_profile(workspace)
         slots, optional = catalog_choices(args.oracle)
         folders = [args.folder] if args.folder else []

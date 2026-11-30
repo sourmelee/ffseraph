@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.286**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.287**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -122,6 +122,11 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- The portable Android 1.2.0 import now uses the sample intervals retained
+  in its original OBB. Existing imports restore those intervals beside
+  their asset folder while preserving save and asset fingerprints.
+  [Portable playback evidence](reports/portable-music-loops-287.md)
 
 - The Inside Mt. Gulg stop `#761` replays from its exact pre-stop file.
   The same event clears reported stop `#760`. The route returns to

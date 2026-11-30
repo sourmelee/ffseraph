@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cctype>
+#include <fstream>
 #include <limits>
 #include <string_view>
 #define STB_VORBIS_NO_STDIO
@@ -37,6 +38,23 @@ std::optional<AudioLoop> readLoop(stb_vorbis* decoder,std::size_t frames) {
     // The original reader trims the tail only when the tagged end precedes EOF.
     return AudioLoop{*start,unsigned(std::min<std::size_t>(*length,frames-*start))};
 }
+std::optional<AudioLoop> readImportedLoop(const std::filesystem::path& path,const Bytes& data,std::size_t frames) {
+    std::ifstream metadata(path.parent_path().parent_path()/"ffseraph-music-loops.txt");
+    std::string header,name;
+    unsigned version=0;
+    if(!(metadata>>header>>version)||header!="FFSERAPH_MUSIC_LOOPS"||version!=1||
+        data.data.size()<27||data.le32(0)!=0x5367674fU)return {};
+    const auto clip=path.filename().string();
+    std::uint64_t size;
+    std::uint32_t serial,checksum,start,end;
+    while(metadata>>name>>size>>serial>>checksum>>start>>end) {
+        if(name!=clip)continue;
+        if(size!=data.data.size()||serial!=data.le32(14)||checksum!=data.le32(22)||
+            start>=frames||start>=end)return {};
+        return AudioLoop{start,unsigned(std::min<std::size_t>(end-start,frames-start))};
+    }
+    return {};
+}
 std::optional<AudioClip> decode(const Bytes& b,const std::atomic<bool>& cancelled) {
     if(cancelled.load())return {};
     if(b.data.size()>std::size_t(INT_MAX))throw Unsupported("Compressed audio exceeds decoder input limit");
@@ -64,9 +82,12 @@ AudioClip decodeVorbis(const Bytes& b) {
     const std::atomic<bool> cancelled{false};
     return std::move(*decode(b,cancelled));
 }
-std::shared_ptr<const AudioClip> decodeVorbisCancellable(const Bytes& b,const std::atomic<bool>& cancelled) {
-    auto clip=decode(b,cancelled);
+std::shared_ptr<const AudioClip> decodeVorbisFile(const std::filesystem::path& path,const std::atomic<bool>& cancelled) {
+    if(cancelled.load())return {};
+    const auto bytes=Bytes::load(path);
+    auto clip=decode(bytes,cancelled);
     if(!clip)return {};
+    if(!clip->loop)clip->loop=readImportedLoop(path,bytes,clip->frames());
     return std::make_shared<AudioClip>(std::move(*clip));
 }
 }

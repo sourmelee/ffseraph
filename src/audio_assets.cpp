@@ -25,7 +25,7 @@ std::filesystem::path AudioCatalog::path(int kind,int id,Soundtrack soundtrack) 
 }
 std::shared_ptr<const AudioClip> AudioCatalog::load(int kind,int id) {
     if(kind==2) {const auto found=effects_.find(id);if(found!=effects_.end())return found->second;}
-    auto clip=std::make_shared<AudioClip>(decodeVorbis(Bytes::load(path(kind,id))));
+    auto clip=decodeVorbisFile(path(kind,id),std::atomic<bool>{false});
     if(kind==2)effects_[id]=clip;return clip;
 }
 }
