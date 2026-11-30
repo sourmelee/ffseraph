@@ -1,4 +1,4 @@
-# Guest appearance in the caves toward Fabrica
+# Guest appearance in Ashmonte
 
 The copied Android 1.2.0 route resumes at World Map 1 in story bank 6.
 It completes the split-party scenes, wins Formation 23 on Map 606,
@@ -46,3 +46,23 @@ The native `battle_player_model_contracts` and `field_name_menu_contracts`
 tests pass. The local retail inventory still lists 248 field and 46 battle
 opcode candidates. The guest stop came from battle actor initialization,
 outside those opcode counts.
+
+## Continuation into Hierro Cave
+
+The route also returns through Mathel and reaches Hierro Cave on the way
+to Fabrica. The latest ordinary checkpoint is
+`build/route-bank6-291/hierro-west-503/map-503-route.ffsave`, Map 503,
+story bank 6, tile (8,4), frame 1185176. Both asset sets restore and render
+it, then reach persistent fingerprint `6198561252491856570` at frame
+1185218. The save SHA-256 is
+`7af4b40230b84d6a47cf46d68660785e6025be89c0ced2ce5f1c9e544f642bc5`.
+
+Formation 36 reaches an unowned Toadsong action (spell 408) at frame
+1186294. The exact prefix is
+`build/route-bank6-291/hierro-west-501/stopped-session.ffsave`, SHA-256
+`64b023cc7c4ee56ede1d7ed50ea1b7d7fd8fdcc0c8342842e69dbc426a4f40a2`.
+It restores at runtime fingerprint `17675891250457206934` and reproduces
+the stop on the next input. The original bank-1 script uses existing BSC
+target, effect, random branch, cast-payload and apply operations. Before
+admission, verify its two status payloads, miss path and visual waits
+together with the native battle-to-field return.

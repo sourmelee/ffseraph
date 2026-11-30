@@ -28,10 +28,13 @@ Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 ## Campaign checkpoint
 
 The newest copied route recruits Argy, completes the split-party reunion
-on Map 608 and returns through Maps 609–611. The ordinary checkpoint is
-**Map 604, story bank 6, tile (9,18), frame 1176036**. Both asset sets load
-and render it, then settle at persistent fingerprint `683642217743877948`.
-It is `build/route-bank6-291/leave-611/map-604-route.ffsave`.
+in Ashmonte and continues through Mathel to Hierro Cave. The ordinary
+checkpoint is **Map 503, story bank 6, tile (8,4), frame 1185176**.
+Both asset sets load and render it, then settle at persistent fingerprint
+`6198561252491856570`. It is
+`build/route-bank6-291/hierro-west-503/map-503-route.ffsave`.
+Formation 36 stops on Toadsong (spell 408) at frame 1186294, preserved in
+`build/route-bank6-291/hierro-west-501/stopped-session.ffsave`.
 [Guest appearance and campaign evidence](reports/guest-appearance-291.md)
 
 The previous copied route cleared the two Mt. Gulg formations, the Dark
