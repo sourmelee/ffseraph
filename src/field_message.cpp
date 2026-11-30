@@ -8,13 +8,26 @@ std::int32_t wrap(std::int64_t n) {auto u=std::uint32_t(n);return u<=0x7fffffffU
 void FieldMessage::set(std::vector<std::string> text,std::string name,int close,int typing,
     std::uint32_t align,int fl,bool defaults,bool append,int showName,const Bytes& c) {
     const int n=c.u8(0x70);
-    if(append) throw Unsupported("Appending a message needs original parser ownership verification");
     if(text.size()>0x7fffffffU-unsigned(n)) throw Unsupported("Message line count outside original signed range");
     FieldMessage out;
-    out.lines=std::move(text);out.speaker=std::move(name);out.alignment=align;out.nameShown=showName;
-    // InitMessageInfo clears style before this check. A custom style is assigned afterwards.
-    out.words[mode]=c.u8(0x6e)==0?3:1;
-    if(out.words[mode]==3) out.words[shown]=std::min(n,int(out.lines.size()));
+    if(append) {
+        // SetMessage retains the old current page, padded to a whole page, and
+        // enters the existing page turn before revealing the appended text.
+        const auto first=std::size_t(std::max(0,words[page]))*unsigned(n);
+        out.lines.resize(n);
+        for(int i=0;i<n&&first+unsigned(i)<lines.size();++i)out.lines[i]=lines[first+unsigned(i)];
+        out.lines.reserve(n+text.size());
+        // The original shifts parser pointers forward in ascending order.
+        // A new message longer than one page repeats the first page's lines.
+        for(std::size_t i=0;i<text.size();++i)out.lines.push_back(text[n?i%unsigned(n):i]);
+        out.words[mode]=2;out.words[shown]=n;
+    }else{
+        out.lines=std::move(text);
+        // InitMessageInfo clears style before this check. A custom style is assigned afterwards.
+        out.words[mode]=c.u8(0x6e)==0?3:1;
+        if(out.words[mode]==3) out.words[shown]=std::min(n,int(out.lines.size()));
+    }
+    out.speaker=std::move(name);out.alignment=align;out.nameShown=showName;
     out.words[next]=out.words[mode];out.words[style]=defaults?c.u8(0x6e):typing;
     out.words[flags]=fl;out.words[automatic]=close;out.words[count]=int(out.lines.size());*this=std::move(out);
 }

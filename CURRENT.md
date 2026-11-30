@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.288**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.289**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -26,6 +26,13 @@ The 0.1.271 checks passed for the frontend, saves and historical replays.
 Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 
 ## Campaign checkpoint
+
+The newest copied route continues past the two Mt. Gulg formations and
+the Dark Knight reward into **story bank 6, Map 0, frame 1123492**. It
+stops at SetPartyMemory, event 1, block 14. The latest exact restart
+in that route is `build/event-audit-287/message-android/continued-session.ffsave`
+at frame 1120860. The preceding Map 808 save remains available for
+ordinary desktop play. [Continuation evidence](reports/field-message-append-289.md)
 
 Both story-bank-5 copies cleared Castle Falgabard, defeated Dundoth, won
 the passage guard battle and completed the Empire’s energy-harvesting scene.

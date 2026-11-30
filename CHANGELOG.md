@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.289 - 2026-11-30
+
+- Support field messages that retain the current dialogue page and append
+  a new page using the original page-turn timing.
+
 ## 0.1.288 - 2026-11-30
 
 - Inventory retail field events, battle scripts and formations from the

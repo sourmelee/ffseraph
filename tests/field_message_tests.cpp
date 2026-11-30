@@ -130,8 +130,42 @@ void waitTiming() {
     scene.messageInput.key=false;require(loop.tick(banks,{},scene).outcome==FieldOutcome::waiting,"message completion visible too early");scene.finishFrame();
     require(scene.nextFrameTriggers.size()==1 && scene.nextFrameTriggers[0].type==9,"message close producer");
     require(loop.tick(banks,{},scene).outcome==FieldOutcome::running && !loop.rootWaiting(0),"message wait did not resume next pass");
-    FieldMessage m;const auto before=m;bool refused=false;try {m.set({"new"},"",0,0,17,6,true,true,0,c);} catch(const Unsupported&) {refused=true;}
-    require(refused && m.words==before.words && m.lines==before.lines,"unverified append mutated message");
+    FieldMessage m;m.set({"old"},"",0,0,17,6,true,false,0,c);
+    m.set({"new"},"",0,0,17,6,true,true,0,c);
+    require(m.words[FieldMessage::mode]==2&&m.words[FieldMessage::shown]==3&&
+        m.lines==std::vector<std::string>{"old","","","new"},"Append must hold a padded previous page");
+    FieldMessageInput input;std::vector<FieldTrigger> triggers;
+    for(unsigned i=0;i<12;++i)m.advance(c,input,triggers);
+    require(m.words[FieldMessage::mode]==2&&m.words[FieldMessage::next]==3&&triggers.empty(),"Wait for the original page-turn interval");
+    m.advance(c,input,triggers);
+    require(m.words[FieldMessage::page]==1&&m.words[FieldMessage::shown]==1,"The appended page must reveal its actual line count");
+}
+int appendArm(const char* path) {
+    std::ifstream fixture(path);std::string header;fixture>>header;
+    require(header=="SERAPH_MESSAGE_APPEND_ARM_V1","Original append fixture identity");
+    int cases=0,caseId,pageSize,page,oldCount,newCount;
+    while(fixture>>caseId>>pageSize>>page>>oldCount>>newCount) {
+        require(caseId==cases&&oldCount>=0&&oldCount<=12&&newCount>=0&&newCount<=12,
+            "Original append fixture shape");
+        Bytes c{std::vector<std::uint8_t>(512)};c.data[0x70]=std::uint8_t(pageSize);c.data[0x6e]=std::uint8_t(7*(caseId%2));
+        FieldMessage message;std::vector<std::string> text;
+        for(int i=0;i<oldCount;++i)message.lines.push_back(std::to_string(i));
+        for(int i=0;i<newCount;++i)text.push_back(std::to_string(100+i));
+        message.words[FieldMessage::page]=page;message.words[FieldMessage::count]=oldCount;
+        message.set(std::move(text),"next speaker",12,3,0x11,6,caseId%2!=0,true,1,c);
+        for(const int actual:message.words) {
+            int expected=0;require(bool(fixture>>expected)&&actual==expected,"Append message word differs from ARM");
+        }
+        for(const auto& line:message.lines) {
+            int label=0;require(bool(fixture>>label)&&line==(label<0?"":std::to_string(label)),
+                "Retained or appended line differs from ARM");
+        }
+        require(message.speaker=="next speaker"&&message.alignment==0x11&&message.windowPosition()==1,
+            "Append needs the new message's speaker and layout");
+        ++cases;
+    }
+    require(cases==12&&fixture.eof(),"Complete original append fixture");
+    return cases;
 }
 void choiceTiming() {
     for(int answer:{0,1,2}) {
@@ -183,9 +217,9 @@ void multiChoiceTiming() {
 }
 int main(int argc,char** argv) {
     int pass=0,fail=0;try {
-        require(argc==6,"Expected message/flow/dialog transports and sound/setup ARM fixtures");
+        require(argc==7,"Expected message/flow/dialog transports and sound/setup/append ARM fixtures");
         pass+=message_test::replay(oracle::load(argv[1]).at("document"));pass+=projections(argv[2],argv[3]);
-        pass+=soundArm(argv[4]);pass+=setup(argv[5]);waitTiming();choiceTiming();multiChoiceTiming();pass+=3;
+        pass+=soundArm(argv[4]);pass+=setup(argv[5]);pass+=appendArm(argv[6]);waitTiming();choiceTiming();multiChoiceTiming();pass+=3;
     } catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
     std::cout<<pass<<" message/sound checks, "<<fail<<" failures (300 MoveMessage vectors and field operand/wait projections)\n";return fail?1:0;
 }
