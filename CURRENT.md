@@ -2,7 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.281**, with the Outcast’s battle conditions verified.
+- FFSeraph main is **0.1.282**, with Curse Breath verified through its
+  original shared battle script.
   Use `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
   `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
@@ -24,6 +25,20 @@ The 0.1.271 checks passed for the frontend, saves and historical replays.
 Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 
 ## Campaign checkpoint
+
+Both story-bank-5 copies defeated Hecatoncheir and completed Graham’s
+recruitment. The ordinary save is in **Cave of Dread, Map 403,
+(15,23), layer 0, frame 999817** with persistent fingerprint
+**6835708929505575108**. Graham occupies the fifth party slot and
+story flag 1:103 is set. Both survive cross-asset reload.
+
+- Ordinary file for desktop play: `build/falgabard-route-279/{android,mobile}-gate-victory/continued.ffsave`
+- Exact headless session: `build/falgabard-route-279/{android,mobile}-gate-victory/continued.session.ffsave`
+- Original Curse Breath stop: `build/falgabard-route-279/{android,mobile}-save-point-battle/stopped-session.ffsave`
+
+See the [Curse Breath and Graham route](reports/curse-breath-282.md).
+
+### Earlier Cave of Dread entrance
 
 The copied story-bank-5 route leaves Aulë, clears the Outcast encounters,
 and enters **Cave of Dread, Map 403**. Both asset sets reach **(27,30),
@@ -208,8 +223,8 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Continue from Cave of Dread Map 403 toward Castle Falgabard. The nearby
-   save point is the next story interaction.
+1. Continue from Graham’s recruitment in Cave of Dread. The forward exit
+   leads to Mt. Falgabard, then the road leads to Castle Falgabard.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

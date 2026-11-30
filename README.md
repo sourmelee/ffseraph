@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.281**.
+Started 2026-09-19. Current version **0.1.282**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -122,6 +122,9 @@ last completed state as `stop-NN-before.ffsave`.
   pirate battle, and flies with Adrian to the next continent. The ordinary
   world-map checkpoint loads with either asset set.
   [Temple return and gryphon route](reports/temple-return-279.md)
+- The Cave of Dread route defeats Hecatoncheir and completes Graham’s
+  recruitment. Its ordinary checkpoint loads with either asset set.
+  [Cave of Dread verification](reports/curse-breath-282.md)
 - A copied Asmodai continuation passes the chapter-ending save and reloads
   into story bank 4, reaching Map 300. The original stopped battle snapshot
   has not been replayed; see [handoff](HANDOFF.md) for evidence and limits.

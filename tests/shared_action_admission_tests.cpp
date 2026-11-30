@@ -65,10 +65,53 @@ void verifyTempleGuard(const std::filesystem::path& assets,const std::filesystem
     }
     throw std::runtime_error("Temple guard did not finish in the recorded window");
 }
+void verifyCurseBreath(const std::filesystem::path& assets,const std::filesystem::path& checkpoint){
+    const auto configure=[](FieldStoryRuntime& r){r.setFieldTextLayout([](const auto& text){return int(text.size())*10;});};
+    StorySuspendReplay replay(storySuspendFromNativeSave(readNativeSave(checkpoint)),assets,configure,storyReplayDataFingerprint(assets),10);
+    while(!replay.step()){}
+    const auto r=replay.take();
+    check(r->frame==991609&&r->mapId==403&&storyStateFingerprint(*r)==8491896722830097973ULL,
+        "Curse Breath must start at the preserved retail stop");
+    auto cursor=r->battleScriptRuntime.trace.size();
+    unsigned casts=0;
+    bool rendered=false;
+    for(unsigned n=0;n<120;++n){
+        check(!applyStoryInput(*r,{}).service,"Curse Breath returned an unowned service");
+        const auto& trace=r->battleScriptRuntime.trace;
+        if(trace.size()<cursor)cursor=0;
+        for(;cursor<trace.size();++cursor){
+            const auto& step=trace[cursor];
+            if(!step.completed||step.pc<134463||step.pc>134687)continue;
+            if(step.opcode==0x6e)++casts;
+            if(step.opcode==0x1b&&!rendered){
+                const auto state=storyStateFingerprint(*r);
+                const auto image=renderBattleStory(*r,prepareBattleRenderAssets(*r),BattleRenderMode::setupInspection);
+                check(!image.pixels.rgba.empty()&&storyStateFingerprint(*r)==state,"Curse Breath effect must render without touching the battle");
+                rendered=true;
+            }
+            if(step.opcode==0xff){
+                check(casts==3&&rendered&&r->frame==991708&&r->randomDraws==230226&&
+                    r->battle.actor(5).i32(0x38)==750&&storyStateFingerprint(*r)==18117075549673662734ULL,
+                    "Curse Breath must finish both payloads, damage application and fade");
+                const std::array<int,4> hp{303,1991,487,2010};
+                for(unsigned slot=0;slot<hp.size();++slot){
+                    const auto a=r->battle.actor(slot);
+                    check(a.i32(0x30)==hp[slot]&&bool(a.u32(0xb4)&0x4000U)==(slot==1||slot==3),
+                        "Curse Breath damage or Curse recipients differ");
+                }
+                return;
+            }
+        }
+    }
+    throw std::runtime_error("Curse Breath did not finish in the recorded window");
+}
 }
 int main(int argc,char** argv){try{
     if(argc==3){verifyTempleGuard(argv[1],argv[2]);std::cout<<"Temptation completed with its original status and guard victory\n";return 0;}
-    check(argc==1,"Expected no arguments, or assets and a captured Temple guard checkpoint");
+    if(argc==4&&std::string(argv[3])=="--curse-breath"){
+        verifyCurseBreath(argv[1],argv[2]);std::cout<<"Curse Breath completed with its original damage and status\n";return 0;
+    }
+    check(argc==1,"Expected no arguments, or assets and a preserved battle checkpoint");
     // Retail bytes of the enemy script that stopped at pc 6022 (formation 152, Map 1009).
     const Bytes retail{{0x50,0,0,3,0,0,2,0xff}};
     {
@@ -169,6 +212,7 @@ int main(int argc,char** argv){try{
     check(admitted(147),"Aim: Legs is admitted once the stun word effect is owned");
     check(admitted(323),"Bomb's Self-Destruct runs its retail action script");
     check(admitted(437),"The Underwater Temple guard's Temptation runs through the shared action runner");
+    check(admitted(438),"Hecatoncheir's Curse Breath runs through the shared action runner");
 
     const std::string where=": formation 3 from Map 1";
     const std::string script="BattleScene retained Native BattleScriptExec retained pc=6022 opcode=";

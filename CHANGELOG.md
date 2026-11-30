@@ -7,6 +7,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.282 - 2026-11-30
+
+- Run Hecatoncheir’s Curse Breath through the existing shared battle-script
+  services. Verify group damage, Curse, rendering and replay in the Cave of Dread.
+
 ## 0.1.281 - 2026-11-30
 
 - Execute battle-script conditions that read the last hit and actor identity.
