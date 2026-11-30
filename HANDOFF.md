@@ -2,6 +2,9 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.291 supports the original guest appearance variant and
+continues the story-bank-6 route after Argy joins.
+[Guest appearance and campaign evidence](reports/guest-appearance-291.md)
 Version 0.1.290 implements SetPartyMemory at the start of story bank 6.
 [Party Memory contract](reports/field-party-memory-290.md)
 Version 0.1.289 supports the original field-message append command.

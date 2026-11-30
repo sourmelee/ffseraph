@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.291 - 2026-11-30
+
+- Use the original character sprites for Argy and Sophia when the job
+  table has no model for their appearance variant.
+
 ## 0.1.290 - 2026-11-30
 
 - Apply scripted Party Memory changes to the saved Recollect counters

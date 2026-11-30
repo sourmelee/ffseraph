@@ -19,10 +19,12 @@ BattlePlayerAppearance battlePlayerAppearance(const MemberStatusImage& member,co
     if(status&32) return {2,palette,3};
     if(status&16) return {4,palette,0};
     if(m.u8(0xb0)) return {m.i16(0xb2),m.u8(0xb4),m.u8(0xb5)};
-    const auto& job=tables.jobs.at(m.u8(0x34));const auto sex=m.u8(0x31);
-    if(useJob) {
-        if(sex>=job.images.size()) throw Unsupported("Player job appearance reads uninitialized sex entry");
-        if(job.images[sex] && (!(status&128) || !forceStone)) return {job.images[sex],palette,job.animations[sex]};
+    const auto& job=tables.jobs.at(m.u8(0x34));const auto variant=m.u8(0x31);
+    // LoadJobData leaves model byte +0x13 zero in the original allocation.
+    // Members with appearance variant 2 use their own sheet and animation.
+    if(useJob && variant!=2) {
+        if(variant>=job.images.size()) throw Unsupported("Player job appearance reads uninitialized sex entry");
+        if(job.images[variant] && (!(status&128) || !forceStone)) return {job.images[variant],palette,job.animations[variant]};
     }
     return {m.i16(0xb6),m.u8(0xb8),m.u8(0xba)};
 }

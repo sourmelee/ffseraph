@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.290**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.291**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -27,12 +27,17 @@ Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 
 ## Campaign checkpoint
 
-The newest copied route continues past the two Mt. Gulg formations,
-the Dark Knight reward and the story-bank-6 initializer. The ordinary
-checkpoint is **World Map 1, story bank 6, tile (47,101), frame 1128973**.
-Both asset sets load and render that save and reach the same persistent
-fingerprint `4095738655293461177`. It is
-`build/event-audit-287/party-memory-retry/map-1-route.ffsave`.
+The newest copied route recruits Argy, completes the split-party reunion
+on Map 608 and returns through Maps 609–611. The ordinary checkpoint is
+**Map 604, story bank 6, tile (9,18), frame 1176036**. Both asset sets load
+and render it, then settle at persistent fingerprint `683642217743877948`.
+It is `build/route-bank6-291/leave-611/map-604-route.ffsave`.
+[Guest appearance and campaign evidence](reports/guest-appearance-291.md)
+
+The previous copied route cleared the two Mt. Gulg formations, the Dark
+Knight reward and the story-bank-6 initializer. Its cross-checked save is
+`build/event-audit-287/party-memory-retry/map-1-route.ffsave` at World Map 1,
+tile (47,101), frame 1128973.
 [Story bank 6 evidence](reports/field-party-memory-290.md)
 
 Both story-bank-5 copies cleared Castle Falgabard, defeated Dundoth, won

@@ -80,6 +80,15 @@ void palettes() {
 void actualPlayer(const std::filesystem::path& root) {
     const auto boot=Bytes::load(root/"boot_data.dat");const auto tables=battleMemberTables(boot);BattlePersistentState game;loadBattleTables(game,boot);
     initializeNewGameMembers(game,tables,startingData(Bytes::load(root/"chara_set.dat")),scenarioStarts(boot).at(0),fieldMemberNames(Bytes::load(root/"system_message.msd"),1));
+    for(const auto& [id,image]:std::array<std::pair<int,int>,2>{{{13,26},{17,3}}}) {
+        auto guest=game.members.at(id);
+        require(guest.view().u8(0x31)==2,"Retail guest uses the third appearance variant");
+        require(battlePlayerAppearance(guest,tables,0).packed()==unsigned(image),"Retail guest uses the original own sheet");
+        guest.view().put8(0x34,2); // A job with both replacement columns populated.
+        require(tables.jobs.at(2).images[0]&&tables.jobs.at(2).images[1],"Cross-check a populated retail job");
+        require(battlePlayerAppearance(guest,tables,0).packed()==unsigned(image),"Third variant ignores the two populated job columns");
+        require(battlePlayerAppearance(guest,tables,0x20).image==2,"Toad retains priority over guest appearance");
+    }
     auto& sol=game.members.at(0);const auto before=sol.words;const auto* owner=&sol;
     require(tables.jobs.at(1).images==std::array<std::uint8_t,2>{0,0} && tables.jobs.at(1).animations==std::array<std::uint8_t,2>{0,0} && sol.view().i16(0xb6)==13 && sol.view().u8(0xb8)==0 && sol.view().u8(0xba)==0,"Actual Jobless fallback appearance fields differ");
     auto e=effects();BattleState b;initBattleSceneActorPrefix(b,3,5);initBattleWorkPrefix(b,game);initBattlePartyPrefix(b,5);
