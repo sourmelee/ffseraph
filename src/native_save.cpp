@@ -280,9 +280,12 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
     if(r.banks.story!=r.loadedStoryBank())return "Saving is unavailable during a story-bank transition.";
     if(r.chapterGateSaving())return {};
     // The host acknowledges StartSaveScene before displaying its save page.
-    // Only the chapter transition with a verified init_load continuation is safe.
+    // Only chapter transitions with a verified init_load continuation are safe.
     if(r.scene.eventMode->current==0x30005&&r.scene.eventMode->next==0x31000) {
         if(r.mapId==1401&&r.banks.story==3)return {};
+        // Map 1201 event 0 sets flag 2:1 before StartSaveScene. On init_load
+        // the boot event uses that persistent flag to skip the prompt.
+        if(r.mapId==1201&&r.banks.story==4&&r.banks.flag(2,1))return {};
         return "Saving in this scripted scene is not yet verified.";
     }
     if(r.canOpenFieldMenu())return {};

@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.280 verifies the [ship’s chapter-ending save and reload](reports/chapter-save-280.md)
+at Map 1201 with both asset sets.
 The [Kokkol route](reports/kokkol-route-279.md) reaches Aulë after the
 Umberwood events and delivers the missive on both asset sets at 0.1.279.
 Version 0.1.279 fixes the Map 1201 masked application-flag stop. The

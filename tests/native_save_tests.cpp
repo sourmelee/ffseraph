@@ -297,11 +297,12 @@ int main(int argc,char** argv) {
             auto upgraded=replay.releaseSave();check(upgraded.runtime==checkpointRuntime,"Suspend upgrades after verifying the endpoint");
             writeStorySuspend(path,upgraded);check(readStorySuspend(path).runtime==checkpointRuntime,"Upgraded suspend keeps its explicit epoch");
         }
-        {
+        const auto scenarioStart=scenarioStarts(Bytes::load(root/"boot_data.dat"));
+        for(const auto& [map,bank]:{std::pair{1401,3},std::pair{1201,4}}) {
             auto chapterFile=saved;
-            chapterFile.story=chapterFile.messageBank=3;
-            chapterFile.basePage=chapterFile.page=2;
-            chapterFile.map=1401;chapterFile.layer=chapterFile.x=chapterFile.y=chapterFile.direction=chapterFile.facing=0;
+            chapterFile.story=chapterFile.messageBank=bank;
+            chapterFile.basePage=chapterFile.page=scenarioStart.at(bank).metadata[7];
+            chapterFile.map=map;chapterFile.layer=chapterFile.x=chapterFile.y=chapterFile.direction=chapterFile.facing=0;
             const auto chapterConfig=[](FieldStoryRuntime& r){r.setFieldTextLayout([](const std::string& text){return int(text.size())*10;});};
             auto chapter=loadNativeSave(chapterFile,root,chapterConfig,data);
             chapter->banks.setVariable(0,fieldConstants.u8(0x27),0);
@@ -309,7 +310,7 @@ int main(int argc,char** argv) {
                 const auto result=advance(*chapter,i%30==0?0x100000U:0U);
                 check(result.stop.empty()&&!result.service,"Chapter save setup stopped: "+result.stop);
             }
-            check(chapter->menuHostReady()&&chapter->saveSceneOpen()&&chapter->mapId==1401,
+            check(chapter->menuHostReady()&&chapter->saveSceneOpen()&&chapter->mapId==map,
                 "Retail chapter-ending event did not open its scripted save scene");
             check(nativeSaveBlocker(*chapter).empty(),"Chapter save scene refused before host acknowledgement");
             chapter->acknowledgeMenuHostAction(FieldMenuHostAction::save);
@@ -317,19 +318,27 @@ int main(int argc,char** argv) {
             const auto nextMode=chapter->scene.eventMode->next;chapter->scene.eventMode->next=0x20000;
             check(!nativeSaveBlocker(*chapter).empty(),"Unrelated active script was accepted as a chapter save");
             chapter->scene.eventMode->next=nextMode;
-            chapter->mapId=1400;
+            chapter->mapId=map==1201?1202:1400;
             check(!nativeSaveBlocker(*chapter).empty(),"Unverified scripted save scene was accepted");
-            chapter->mapId=1401;
+            chapter->mapId=map;
+            if(map==1201) {
+                check(chapter->banks.flag(2,1),"Chapter must set its persistent resume flag before saving");
+                chapter->banks.setFlag(2,1,false);
+                check(!nativeSaveBlocker(*chapter).empty(),"Chapter save was accepted without its persistent resume flag");
+                chapter->banks.setFlag(2,1,true);
+            }
             const auto captured=saveOf(*chapter,data,art);
-            const auto path=dir/"chapter-end.ffsave";writeNativeSave(path,captured);
+            const auto path=dir/("chapter-end-"+std::to_string(map)+".ffsave");writeNativeSave(path,captured);
             auto reloaded=loadNativeSave(readNativeSave(path),root,chapterConfig,data);
-            const auto reachNextChapter=[](FieldStoryRuntime& r) {
-                for(unsigned i=0;i<500&&!(r.banks.story==4&&r.mapId==0);++i) {
-                    if(r.menuHostReady())r.acknowledgeMenuHostAction(r.menuHostAction);
+            check(reloaded->banks.flag(2,1)&&reloaded->randomDraws==chapter->randomDraws,
+                "Chapter cold load lost its persistent resume flag or saved RNG");
+            const auto reachNextChapter=[bank](FieldStoryRuntime& r) {
+                for(unsigned i=0;i<500&&!(r.banks.story==bank+1&&r.mapId==0);++i) {
+                    check(!r.menuHostReady(),"Chapter continuation opened a second save prompt");
                     const auto result=advance(r,i%30==0?0x100000U:0U);
                     check(result.stop.empty()&&!result.service,"Chapter continuation stopped: "+result.stop);
                 }
-                check(r.banks.story==4&&r.mapId==0,"Chapter save did not continue into the next story bank");
+                check(r.banks.story==bank+1&&r.mapId==0,"Chapter save did not continue into the next story bank");
             };
             reachNextChapter(*chapter);reachNextChapter(*reloaded);
             check(chapter->banks.inventory->counts==reloaded->banks.inventory->counts&&

@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.279**, with masked field application flags.
+- FFSeraph main is **0.1.280**, with the Map 1201 chapter-ending save verified.
   Use `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
   `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
@@ -48,10 +48,10 @@ Ordinary saves reload in both directions across Android and Mobile.
 - Exact headless session: `build/app-flags-279/{android,mobile}-gryphon/continued-session.ffsave`
 - Reproduced 0.1.278 Map 1201 stop: `build/temple-return-278/{android,mobile}-burst/stopped-session.ffsave`
 
-The Map 1201 chapter-ending save page opens. Native writes at that page
-remain gated until its ordinary reload continuation is verified. The
-route closes the page and saves after landing. See the
-[temple return and gryphon route](reports/temple-return-279.md).
+The [temple return and gryphon route](reports/temple-return-279.md) originally
+closed the Map 1201 chapter-ending save page and saved after landing.
+The [chapter save verification](reports/chapter-save-280.md) now covers
+writing an ordinary save at the prompt and loading it with either asset set.
 
 See the [Styx victory and reunion route](reports/styx-reunion-272.md) and
 the [statue puzzle and Styx approach](reports/temple-styx-route-271.md).
@@ -200,7 +200,6 @@ remain, including `.ffs` for New Game sessions without a native anchor.
    eastern cove toward Castle Falgabard.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
-   The Map 1201 chapter-ending ordinary save and cold load also need verification.
 
 Original #670 snapshot, continuous normal-difficulty campaign proof, complete
 direct runtime snapshots and interactive retail visual comparison remain

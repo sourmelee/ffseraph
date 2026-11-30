@@ -67,9 +67,11 @@ retail `save.bin`.
   no foreground event count, player not mid-step, no menu or shop), or
 * the party menu's **Save** command is waiting on the host save scene (menu
   state 10, `saveAllowed` from the original eligibility common, menu mode), or
-* **HIGH:** the story-bank-3 Map 1401 script-requested save scene is waiting
-  at field mode `0x30005` with next mode `0x31000`, including after host
-  acknowledgement (`FieldStoryRuntime::menuHostReady`, `fieldModeFrame`,
+* **HIGH:** the story-bank-3 Map 1401 or story-bank-4 Map 1201 scripted save
+  scene is waiting at field mode `0x30005` with next mode `0x31000`,
+  including after host acknowledgement. Map 1201 also requires its
+  persistent resume flag 2:1
+  (`FieldStoryRuntime::menuHostReady`, `fieldModeFrame`,
   `nativeSaveBlocker`), or
 * the Prologue chapter gate opened the numbered save scene. Loading the
   saved location reruns Map 9's own boot event to reopen the gate.
@@ -84,7 +86,11 @@ Quick Save accepts any idle field frame, like the original Suspend command.
 its replayed entry script advances the restored game into story bank 4, Map 0.
 `tests/native_save_tests.cpp` checks the host acknowledgement, disk round trip,
 next-bank transition and persistent flags, variables, members and resources.
-Other scripted save scenes remain refused until their reload behavior is verified.
+The Map 1201 chapter-ending save uses the same field modes. Its event 0
+sets flag 2:1 before requesting the prompt. On load the entry script uses
+that flag to skip the prompt and enter story bank 5. Both asset sets cold-load
+and reach the gryphon landing. Other scripted save scenes remain gated.
+[Map 1201 verification](../reports/chapter-save-280.md)
 
 **HIGH:** The original `FieldClass::MoveScript` opcode `0x51` requests
 `GameClass::StartSaveScene(0)` through mode `0x30005`; it resumes the waiting

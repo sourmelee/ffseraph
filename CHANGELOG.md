@@ -7,6 +7,12 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.280 - 2026-11-30
+
+- Enable native saving at the ship’s chapter-ending prompt once its
+  persistent resume flag is set. Reloads continue into the next chapter
+  without reopening the prompt.
+
 ## 0.1.279 - 2026-11-29
 
 - Apply the original masked field application flags and honor the party-menu

@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.279**.
+Started 2026-09-19. Current version **0.1.280**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -31,9 +31,10 @@ Config → Controls also remaps **F1–F12 actions** and assigns two-button
 controller shortcuts to desktop actions.
 
 **Save Game and Load Game** offer 30 numbered native game files (`.ffsave`)
-with map names, party sprites, and play time. The post-Asmodai chapter-ending
-save prompt can also write these files. The party menu also offers Quick
-Save. The two launchers share these files when their gameplay data is compatible.
+with map names, party sprites, and play time. The chapter-ending prompts
+after Asmodai and the pirate battle can also write these files. The party
+menu offers Quick Save. The two launchers share these files when their
+gameplay data is compatible.
 Debug has a separate file. See the [retail save list](reports/retail-save-list-233.md).
 
 **F4** opens Debug Tools. Use **Set Up Scenario** from an idle field to copy the
