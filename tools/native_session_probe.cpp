@@ -1,4 +1,4 @@
-// Restore a headless-layout native session, optionally advance normal input,
+// Restore a native session, optionally advance normal input,
 // and preserve any next unsupported boundary without replaying from New Game.
 #include "story_save.h"
 #include "field_story_render.h"
@@ -7,21 +7,36 @@
 #include <iostream>
 using namespace seraph;
 int main(int argc,char** argv){try{
-    if(argc<4||argc>5)throw std::runtime_error("Expected assets, checkpoint.ffsave, NEW output directory, optional tick budget");
+    if(argc<4||argc>6)throw std::runtime_error("Expected assets, checkpoint.ffsave, NEW output directory, optional tick budget and text widths file");
     const std::filesystem::path root=argv[1],directory=argv[3];
     if(std::filesystem::exists(directory))throw std::runtime_error("Output directory already exists; choose a fresh directory");
-    std::size_t used=0;const std::string requested=argc==5?argv[4]:"0";
+    std::size_t used=0;const std::string requested=argc>=5?argv[4]:"0";
     const auto limit=std::stoull(requested,&used);
     if(used!=requested.size()||limit>StorySuspend::maxInputs)throw std::runtime_error("Probe budget exceeds the bounded session limit");
     const unsigned budget=unsigned(limit);
-    const auto configure=configureStoryFixedWidth10;
+    std::function<void(FieldStoryRuntime&)> configure=configureStoryFixedWidth10;
+    auto layout=storyFixedWidth10Layout;
+    if(argc==6){
+        std::ifstream metrics(argv[5]);
+        std::array<int,256> widths{};
+        if(!(metrics>>layout))throw std::runtime_error("Missing text layout fingerprint");
+        for(auto& width:widths)
+            if(!(metrics>>width)||width<0||width>1000)throw std::runtime_error("Invalid text width table");
+        configure=[widths](FieldStoryRuntime& r) {
+            r.setFieldTextLayout([widths](const std::string& text){
+                int width=0;
+                for(unsigned char c:text)if(c!='\n')width+=widths[c];
+                return width;
+            });
+        };
+    }
     const auto data=storyReplayDataFingerprint(root);const auto start=std::chrono::steady_clock::now();
     auto file=readNativeSave(argv[2]);StorySuspend recording;std::unique_ptr<FieldStoryRuntime> r;
     if(file.suspend){
-        StorySuspendReplay replay(storySuspendFromNativeSave(std::move(file)),root,configure,data,storyFixedWidth10Layout);
+        StorySuspendReplay replay(storySuspendFromNativeSave(std::move(file)),root,configure,data,layout);
         while(!replay.step()){}r=replay.take();recording=replay.releaseSave();
     }else{
-        recording.anchor=std::move(file);recording.layout=storyFixedWidth10Layout;r=loadStorySuspendAnchor(recording,root,configure,data);
+        recording.anchor=std::move(file);recording.layout=layout;r=loadStorySuspendAnchor(recording,root,configure,data);
         recording.state=storyStateFingerprint(*r);recording.frame=r->frame;recording.map=r->mapId;
     }
     unsigned actions=0;for(const auto& input:recording.journal.inputs)actions+=input.repeat;
@@ -49,7 +64,7 @@ int main(int argc,char** argv){try{
             if(applyStoryInput(*r,input).service)throw Unsupported("Probe reached an unowned field service");
             recording.journal.append(input);
         }catch(const Unsupported& e){
-            StorySuspendReplay prefix(recording,root,configure,data,storyFixedWidth10Layout);while(!prefix.step()){}const auto good=prefix.take(false);
+            StorySuspendReplay prefix(recording,root,configure,data,layout);while(!prefix.step()){}const auto good=prefix.take(false);
             recording.state=storyStateFingerprint(*good);recording.frame=good->frame;recording.map=good->mapId;
             writeNativeStorySuspend(directory/"stopped-session.ffsave",recording);
             std::cout<<"STOP "<<e.what()<<" prefix frame="<<recording.frame<<" state="<<recording.state

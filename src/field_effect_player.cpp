@@ -126,21 +126,22 @@ void drawFieldVignette(ImagePixels& out,int originX,int originY,std::uint32_t ce
     });
 }
 namespace {
-bool absoluteEffectEndpoints(unsigned flags) {
-    // AddEffect discards the supplied flags if neither enable bit is set.
-    return (flags&12U)!=0&&(flags&0x3000U)==0x3000U;
-}
-
-bool screenAnimationWithRectangles(const PreparedFieldEffect& effect) {
+bool coordinateAnimation(const PreparedFieldEffect& effect,unsigned flags) {
+    // Modes 1 and 2 bind map tiles and absolute screen points respectively.
+    // AddEffect discards these bits if neither endpoint is enabled.
+    if(!(flags&12U))return false;
+    const auto endpoints=flags&0x3300U;
+    const bool screen=endpoints==0x3000U;
+    if(!screen&&endpoints!=0x0300U&&endpoints!=0x1200U&&endpoints!=0x2100U)return false;
     bool animation=false,rectangle=false;
     for(std::size_t i=0;i<effect.data.layers.size();++i) {
         const auto& layer=effect.data.layers[i];
         if(layer.category!=0)continue;
         if(layer.type==3&&effect.bindings[i].animation)animation=true;
-        else if(layer.bank<0&&layer.entry<0&&layer.type==5)rectangle=true;
+        else if(screen&&layer.bank<0&&layer.entry<0&&layer.type==5)rectangle=true;
         else if(layer.bank>=0||layer.entry>=0||layer.type!=0)return false;
     }
-    return animation&&rectangle;
+    return animation&&(!screen||rectangle);
 }
 
 // Prepares an effect and, for its kind-4 layers, the effects they play as nested controllers
@@ -182,16 +183,16 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
             unsigned(command.sourceMode)<=2 && unsigned(command.targetMode)<=2;
         const bool opening=command.bank==7 && (command.entry==72 || command.entry==8 || fieldTitleCardEffect(command.bank,command.entry) || fieldScreenLogoAnimation(command.bank,command.entry))
             && command.sourceMode==2 && command.targetMode==2;
-        bool screen=false;
-        if(!attached&&!opening&&command.variant==0&&command.sourceMode==2&&command.targetMode==2) {
-            // Any other effect keeps its binding stop text, so a failed preparation is not a new stop.
+        bool coordinate=false;
+        if(!attached&&!opening&&command.variant==0&&command.sourceMode>=1&&command.sourceMode<=2&&
+            command.targetMode>=1&&command.targetMode<=2) {
             try {
                 const auto asset=prepare(command);
-                screen=fieldScreenRectEffect(asset->data)||
-                    (absoluteEffectEndpoints(command.flags)&&screenAnimationWithRectangles(*asset));
+                coordinate=coordinateAnimation(*asset,command.flags)||
+                    (command.sourceMode==2&&command.targetMode==2&&fieldScreenRectEffect(asset->data));
             } catch(const std::exception&) {}
         }
-        if(command.variant!=0 || (!attached&&!opening&&!screen))
+        if(command.variant!=0 || (!attached&&!opening&&!coordinate))
             throw Unsupported(fieldEffectBindingBoundary(command));
         const auto asset=prepare(command); // Resolve assets before mutating the pools or acknowledging the script.
         const auto boundObject=[](const EffectLayer& l){return l.category==0&&(l.type==2||l.type==3)&&l.bank>=0&&l.bank<2&&l.entry>=0;};
@@ -229,11 +230,10 @@ void FieldEffectPlayer::releaseSceneResources() {
         const int controller=record.controller;
         if(record.sourceCharacter>=0||record.targetCharacter>=0) {
             attached.push_back(record.index);++owned;
-        } else if(absoluteEffectEndpoints(record.flags)&&
-                  std::find(runtime->active.begin(),runtime->active.end(),controller)!=runtime->active.end()) {
+        } else if(std::find(runtime->active.begin(),runtime->active.end(),controller)!=runtime->active.end()) {
             const auto* data=runtime->controllers.at(controller).data.get();
             const auto asset=std::find_if(prepared_->begin(),prepared_->end(),[&](const auto& a){return &a->data==data;});
-            if(asset!=prepared_->end()&&screenAnimationWithRectangles(**asset))++owned;
+            if(asset!=prepared_->end()&&coordinateAnimation(**asset,record.flags))++owned;
         }
     }
     if(runtime->active.size()!=owned || runtime->controllerPool.used.size()!=owned ||
@@ -281,8 +281,8 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
         return record.state&&record.controller==id;
     });
     const bool attached=record!=runtime->records.end()&&(record->sourceCharacter>=0||record->targetCharacter>=0);
-    const bool screenAnimation=record!=runtime->records.end()&&absoluteEffectEndpoints(record->flags)&&screenAnimationWithRectangles(rootPrepared);
-    const bool affineAnimation=attached||screenAnimation||fieldScreenLogoAnimation(rootPrepared.command.bank,rootPrepared.resolvedEntry);
+    const bool affineAnimation=attached||(record!=runtime->records.end()&&coordinateAnimation(rootPrepared,record->flags))||
+        fieldScreenLogoAnimation(rootPrepared.command.bank,rootPrepared.resolvedEntry);
     // MtxEfcCtrl::Draw draws a kind-4 layer's nested controller at the layer's frame inside the
     // layer's transform (battle_effects.cpp render; FFOracle effects.md §3.4).
     std::function<void(int,const std::vector<EffectKeyState>*,bool,int,std::uint32_t,Transform)> render;

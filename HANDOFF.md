@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.286 plays map-coordinate field animations at Inside Mt. Gulg.
+[Map 808 effect and replay proof](reports/map808-effect-286.md)
 Version 0.1.285 defaults to the local portable import and recognizes the
 audited Android 1.1.9 and 1.2.0 native-save identities as compatible.
 [Cross-version save evidence](reports/android-save-compatibility-285.md)

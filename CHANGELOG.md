@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.286 - 2026-11-30
+
+- Bind field animation effects to map tiles and mixed screen/tile
+  coordinates. The Inside Mt. Gulg scene completes.
+
 ## 0.1.285 - 2026-11-30
 
 - Load native saves across the audited Android 1.1.9 and 1.2.0 extracts.

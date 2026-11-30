@@ -429,6 +429,50 @@ void verifyScreenAnimation(const std::filesystem::path& assets,const std::filesy
         "Field teardown releases a held screen controller through the original managers");
 }
 
+void verifyCoordinateAnimations(const std::filesystem::path& assets) {
+    // Map 808 event 11 blocks 52, 55, 60 and 62. Expected key hashes and
+    // animation call counts were captured from the original ARM controller.
+    struct Case {int entry,sourceMode,x,y,tx,ty,flags,frames,draws;std::uint64_t keys;};
+    const Case cases[]{
+        {6,2,0,0,3,8,0x120b,11,10,0x693d4a40bea1be39ULL},
+        {121,1,2,8,2,8,0x030f,54,146,0x6b0a4681d5065a2aULL},
+        {206,1,12,10,12,10,0x030f,19,39,0x926beb9827b51497ULL},
+        {206,1,7,3,7,3,0x030f,19,39,0xf4849f14dc0703f7ULL},
+    };
+    for(const auto& specimen:cases) {
+        FieldEffectPlayer player(assets,1);
+        auto& effects=*player.runtime;
+        const FieldEffectCommand command{4,specimen.entry,0,4,0,specimen.sourceMode,specimen.x,specimen.y,
+            1,specimen.tx,specimen.ty,unsigned(specimen.flags)};
+        check(effects.start(command)==0&&effects.objectPool.used.size()==2,"Coordinate effect must own its endpoints");
+        const auto& controller=effects.controllers.at(effects.records[0].controller);
+        EffectDrawControl draw;
+        for(int handle:controller.animations)draw.bound.push_back(handle>=0);
+        std::uint64_t keys=14695981039346656037ULL;
+        int draws=0,frames=0;
+        bool visible=false;
+        for(int i=0;i<=specimen.frames;++i) {
+            effects.advance([](int,int){});
+            if(effects.active.empty())break;
+            ++frames;
+            for(const auto& key:controller.keys)for(auto byte:key.bytes)keys=(keys^byte)*1099511628211ULL;
+            for(const auto& op:effectDrawOps(*controller.data,controller.keys,draw))draws+=op.name=="anm";
+            ImagePixels canvas{1280,768,std::vector<std::uint8_t>(1280*768*4,32)};
+            player.draw(canvas,-320,-192);
+            visible|=std::any_of(canvas.rgba.begin(),canvas.rgba.end(),[](auto channel){return channel!=32;});
+        }
+        check(frames==specimen.frames&&draws==specimen.draws&&keys==specimen.keys,
+            "Coordinate effect keys, draw counts or lifetime differ from original ARM");
+        check(effects.active.empty()&&effects.objectPool.used.empty()&&effects.animationPool.used.empty(),
+            "Coordinate animation did not auto-release its owners");
+        if(!visible)throw std::runtime_error("Coordinate animation 4/"+std::to_string(specimen.entry)+" drew no pixels");
+        check(effects.start(command)==0,"Coordinate effect did not restart for teardown");
+        player.releaseSceneResources();effects.releaseFieldManagers();
+        check(effects.active.empty()&&effects.objectPool.used.empty()&&effects.animationPool.used.empty(),
+            "Field teardown did not finalize the live coordinate effect");
+    }
+}
+
 void verifyMazewoodEffects(const std::filesystem::path& assets) {
     // Map 105 event 3 (Mazewood): 3/0 on actor 7 has a kind-3 layer on bank 0 (the base object), and
     // 4/33 on actor 3 plays 4/279 twice as nested kind-4 layers. Both packets carry flags 0x0e.
@@ -501,6 +545,7 @@ int main(int argc,char** argv) {
             verifyScreenLogoReveal(argv[2]);
             verifyScreenLogoFade(argv[2]);
             verifyScreenTint(argv[2]);
+            verifyCoordinateAnimations(argv[2]);
             verifyMazewoodEffects(argv[2]);
             std::cout<<"Attached torch, Teleport, logo reveals and fades, and the screen tint rendered and released\n";
             return 0;

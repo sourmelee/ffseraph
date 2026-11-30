@@ -159,3 +159,12 @@ field records. Map 1000 exercises this path when it enters battle.
 Map 209 effect 6/53 is the retail specimen. Its original ARM comparison,
 cleanup checks and campaign checkpoints are documented in the
 [0.1.267 milestone](../reports/map209-screen-animation-267.md).
+
+## Coordinate-bound animations (0.1.286)
+
+Animation-only controllers can combine tile and absolute screen endpoints,
+or use two tile endpoints. Actor-attached effects and screen-only
+animation/rectangle effects retain their existing paths. Coordinate
+animations use the original endpoint conversion and the shared affine draw
+path. Field teardown finalizes their objects and animation controllers.
+[Map 808 packets and ARM comparison](../reports/map808-effect-286.md)
