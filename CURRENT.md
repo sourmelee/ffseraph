@@ -26,6 +26,20 @@ Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 
 ## Campaign checkpoint
 
+Both story-bank-5 copies cleared Castle Falgabard, defeated Dundoth, won
+the passage guard battle and completed the Empire’s energy-harvesting scene.
+Both end at **Inside Mt. Gulg 1F, Map 806, (15,36), layer 0, frame 1065388**.
+Exact restore fingerprint **4027635362102934078** and cross-asset ordinary
+reload fingerprint **7026844599108904753** agree at their respective frames.
+
+- Ordinary file for desktop play: `build/falgabard-282/{android,mobile}-audit-volcano-exit/map-806-route.ffsave`
+- Exact headless session: `build/falgabard-282/{android,mobile}-audit-volcano-exit/map-806-route.session.ffsave`
+
+The route uses successive copied saves and inherits 20× rewards.
+[Castle Falgabard and Mt. Gulg evidence](reports/falgabard-passage-282.md)
+
+### Earlier Graham recruitment
+
 Both story-bank-5 copies defeated Hecatoncheir and completed Graham’s
 recruitment. The ordinary save is in **Cave of Dread, Map 403,
 (15,23), layer 0, frame 999817** with persistent fingerprint
@@ -107,6 +121,13 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- The portable build at `e8f32982d1de650de89aef5d6e2abe223555e20a`
+  compiles the Release game and packages the pinned Oracle converter.
+  An in-place build retained all 38 portable save hashes. The packaged
+  GUI found six scratchpads, checked a copied save and launched the native
+  frontend test. Ten launcher unit tests and the Release title frontend
+  CTest passed. [Windows launcher workflow](launcher/README.md)
 
 - Checkpoint comparison reconstructed a bounded Hornet battle bookmark and
   displayed its live party vitals alongside the field bookmark. The Windows
@@ -223,8 +244,7 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Continue from Graham’s recruitment in Cave of Dread. The forward exit
-   leads to Mt. Falgabard, then the road leads to Castle Falgabard.
+1. Continue from Map 806 through the walk-on exit at (19,3) to Map 807.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

@@ -127,6 +127,10 @@ last completed state as `stop-NN-before.ffsave`.
 - The Cave of Dread route defeats Hecatoncheir and completes Graham’s
   recruitment. Its ordinary checkpoint loads with either asset set.
   [Cave of Dread verification](reports/curse-breath-282.md)
+- The Chapter 5 route clears Castle Falgabard and the hidden passage, then
+  completes the lower Mt. Gulg story scene. Both asset sets load the
+  resulting Map 806 checkpoint.
+  [Castle Falgabard and Mt. Gulg verification](reports/falgabard-passage-282.md)
 - A copied Asmodai continuation passes the chapter-ending save and reloads
   into story bank 4, reaching Map 300. The original stopped battle snapshot
   has not been replayed; see [handoff](HANDOFF.md) for evidence and limits.

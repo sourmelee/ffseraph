@@ -2,6 +2,10 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+The 0.1.282 [Castle Falgabard and Mt. Gulg route](reports/falgabard-passage-282.md)
+wins the castle and passage battles and completes the lower-volcano story scene
+on both asset sets. The [portable Windows build](launcher/README.md) now provides
+the default launch path and an incremental game-only update.
 Version 0.1.282 verifies [Hecatoncheir’s Curse Breath and Graham’s recruitment](reports/curse-breath-282.md)
 on both asset sets.
 Version 0.1.281 fixes the [Outcast’s two battle-script stops](reports/outcast-cave-281.md)
