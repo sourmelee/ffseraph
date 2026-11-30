@@ -1,7 +1,8 @@
 # FFSeraph Windows launcher
 
-1. Keep `FFSeraphLauncher.exe`, `FFOracleConverter.exe` and
-   `FFSeraphGame.exe` in the same folder.
+1. Double-click **FFSeraphLauncher.exe**. Keep `FFOracleConverter.exe` and
+   `FFSeraphGame.exe` beside it. A local build puts all three in
+   `build/portable-launcher`.
 2. Put your Android OBB and any original Mobile `.sp` files beside the
    launcher, in its `raw_data` folder, or use **Choose folder** once to
    select their location. Chapter names such as `Chapter 3.sp` and
@@ -32,9 +33,9 @@ The Mobile JAR contains two bitmaps used by the optional Mobile HUD
 conversion. This startup profile uses the Android HUD layout, so the
 launcher imports the OBB and scratchpads alone.
 
-Game saves and preferences live beside `FFSeraphGame.exe`. Keep your
-existing saves when updating an existing installation. Compatible saves
-can be opened by either artwork choice for the same Android base.
+Game saves live in `saves` beside `FFSeraphGame.exe`. The display settings,
+raw files and imported profiles also live in the portable folder.
+Both artwork choices open compatible saves for the same Android base.
 If an import uses different game data from the original save, use
 **Choose folder** to select the original extracted Android directory.
 **Check save…** reads the selected `.ffsave` and compares its game-data
@@ -51,17 +52,37 @@ bindings, including the contextual field Dash button.
 
 ## Build locally
 
-Build the Release game and use a build environment with Python 3.11 or
-later, Tk, Pillow, NumPy and PyInstaller 6.16.0. Run:
+Use Windows x64, PowerShell 7, Git, CMake, the Visual Studio 2022 C++
+desktop workload and Python 3.11 or later with Tk. Clone FFOracle
+as a sibling directory named `Python`, with the commit in
+[recipe-source.json](recipe-source.json) available. To use a different
+checkout, pass `-OracleRoot 'D:\path\to\FFOracle'`.
+
+From the FFSeraph checkout, create the build environment once. If you
+already have a suitable Python environment, pass its executable to
+`-Python` in the final command.
 
 ```powershell
-./build-launcher.ps1 -Python 'C:\path\to\python.exe'
+python -m venv .\build\launcher-venv
+.\build\launcher-venv\Scripts\python.exe -m pip install 'PyInstaller==6.16.0' Pillow NumPy
+.\build-launcher.ps1 -Python .\build\launcher-venv\Scripts\python.exe
 ```
 
-The build writes the three executables under `build/portable-launcher`.
-The recipe source manifest pins the FFOracle commit shared by the build and
-the converter's `--version` output. [Recipe source](recipe-source.json)
+The script configures the game on the first run, builds the Windows Release
+game target incrementally and packages the launcher and pinned converter.
+Open `build/portable-launcher/FFSeraphLauncher.exe` when it finishes. To
+build into a different folder, add `-Output 'D:\Games\FFSeraph'`.
 
-The resulting launcher and
-converter can run without an installed Python or FFOracle checkout.
-The package contains application binaries and converter recipe metadata.
+Close the programs in the destination folder before updating it. The build
+replaces the three executables and preserves saves, settings and imported
+data. To refresh an existing package after a C++ change, run
+`./build-launcher.ps1 -GameOnly`. This updates the game executable and
+skips Python packaging. After launcher or converter changes, run the full
+build again.
+
+If PowerShell flags scripts in a trusted downloaded checkout as unsigned,
+review the files and unblock them with
+`Unblock-File -LiteralPath ./build-launcher.ps1,./build-narration.ps1`.
+
+Players can run the resulting package without Python or an FFOracle checkout.
+Supply your own retail files when setting up game data.

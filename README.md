@@ -9,14 +9,14 @@ save-system scope and next blocker. Historical evidence stays in [handoff](HANDO
 
 ## Play the campaign
 
-Build with `./build.ps1 -Retail` in PowerShell 7 with the Visual Studio 2022
-C++ tools and CMake installed. Launch [Opening Preview.cmd](Opening%20Preview.cmd)
-with Android assets in `../Android/proper_obb`, or
-[Opening Preview - Mobile.cmd](Opening%20Preview%20-%20Mobile.cmd) with Mobile
-assets in `../Android/proper_obb_mobile`. Choose **New Game** or **Load Game**.
-For OBB and Mobile scratchpad imports, open **FFSeraphLauncher.exe** from the
-Windows package. Place the files beside it or choose their folder. Select
-**Import found files**, then **Play**. See [launcher setup](launcher/README.md).
+Open **FFSeraphLauncher.exe** from the portable Windows package. A local
+build puts it in `build/portable-launcher`. On first launch, place your
+Android OBB and any Mobile scratchpads beside the executable or use
+**Choose folder**. Select **Import found files**, then **Play**. If you
+already have extracted Android game data, select its folder instead.
+Choose **New Game** or **Load Game** in the game.
+[Portable build and setup instructions](launcher/README.md)
+
 Press **F1** to switch between imported Mobile artwork and Android artwork.
 If the game starts with Android artwork, the first switch prepares the
 Mobile images in the background and applies them when ready.
@@ -33,9 +33,10 @@ controller shortcuts to desktop actions.
 **Save Game and Load Game** offer 30 numbered native game files (`.ffsave`)
 with map names, party sprites, and play time. The chapter-ending prompts
 after Asmodai and the pirate battle can also write these files. The party
-menu offers Quick Save. The two launchers share these files when their
-gameplay data is compatible.
-Debug has a separate file. See the [retail save list](reports/retail-save-list-233.md).
+menu offers Quick Save. The portable installation keeps saves in its own
+`saves` folder. Either artwork option can use those saves with compatible
+game data. Debug has a separate file.
+[Retail save list](reports/retail-save-list-233.md)
 
 **F4** opens Debug Tools. Use **Set Up Scenario** from an idle field to copy the
 session for testing. A session started from a native game file, recovery, or
@@ -85,8 +86,9 @@ snapshots of every live owner and retirement of legacy Replay States remain
 pending. See [the save milestone](reports/save-consolidation-253.md).
 
 **Automatic stop reports** are stored in
-`build/Release/reports/automatic-stops/stop-history.log`. The same directory
-holds recent recovery files and stop bundles. See [automatic capture](docs/AUTOMATIC_CAPTURE.md).
+`reports/automatic-stops/stop-history.log` beside the game executable.
+The same directory holds recent recovery files and stop bundles.
+[Automatic capture](docs/AUTOMATIC_CAPTURE.md)
 When a bounded native session encounters a stop, its bundle also keeps the
 last completed state as `stop-NN-before.ffsave`.
 
@@ -502,6 +504,13 @@ implementation; one verified local commit per milestone, never push.
 [GitHub Desktop description](reports/commit-0.1.93.txt).
 
 ## Build and verify
+
+For a playable Windows package, use [build-launcher.ps1](build-launcher.ps1).
+For direct testing with extracted assets, the developer previews
+[Opening Preview.cmd](Opening%20Preview.cmd) and
+[Opening Preview - Mobile.cmd](Opening%20Preview%20-%20Mobile.cmd) use
+`../Android/proper_obb` and `../Android/proper_obb_mobile`, respectively.
+The build below also runs the developer test suite.
 
 CTest labels provide focused runs. `contract` selects tests without direct
 retail-asset arguments. `retail` selects tests that use extracted game data.

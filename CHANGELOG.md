@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Make the portable Windows executable the standard launch path. Build it
+  with one PowerShell command, or refresh the game binary with `-GameOnly`.
+
 - Label CTest contracts, retail runs, replays and Windows frontend tests.
   Make extracted retail data roots configurable.
 - Add a read-only current observation mode to the battle capability census.
