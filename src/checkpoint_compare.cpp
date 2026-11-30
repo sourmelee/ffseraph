@@ -28,7 +28,7 @@ CheckpointComparisonState inspectCheckpointEndpoint(const FieldStoryRuntime& r,s
 std::vector<CheckpointChange> compareCheckpoints(const CheckpointComparisonState& before,const CheckpointComparisonState& after,const CheckpointNames& names){
     const auto& a=before.persistent;const auto& b=after.persistent;
     if(a.suspend||b.suspend)throw std::runtime_error("Verify the session endpoint before comparing it.");
-    if(a.gameData!=b.gameData)throw std::runtime_error("These checkpoints use different game data ("+std::to_string(a.gameData)+" and "+std::to_string(b.gameData)+").");
+    if(!nativeSaveGameDataCompatible(a.gameData,b.gameData))throw std::runtime_error("These checkpoints use different game data ("+std::to_string(a.gameData)+" and "+std::to_string(b.gameData)+").");
     std::vector<CheckpointChange> changes;
     const auto add=[&](const char* group,const std::string& label,std::string oldValue,std::string newValue){
         if(oldValue!=newValue)changes.push_back({group,label,std::move(oldValue),std::move(newValue)});

@@ -2,6 +2,9 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.285 defaults to the local portable import and recognizes the
+audited Android 1.1.9 and 1.2.0 native-save identities as compatible.
+[Cross-version save evidence](reports/android-save-compatibility-285.md)
 Version 0.1.284 matches available game data to existing numbered saves in
 automatic mode. Play uses the folder verified in the launcher.
 [Portable data selection](launcher/README.md)

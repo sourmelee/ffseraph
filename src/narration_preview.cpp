@@ -53,6 +53,7 @@
 #include <memory>
 #include <fstream>
 #include <cstring>
+#include <iomanip>
 
 namespace {
 using namespace seraph;
@@ -241,9 +242,9 @@ std::filesystem::path slotPath(int slot){
     if(slot==3)return saveDirectory/"slot-4-normal.ffs";
     return saveDirectory/("slot-"+std::to_string(slot+1)+".ffs");
 }
-std::filesystem::path nativeSlotPath(int slot,const std::filesystem::path& directory=saveDirectory){
+std::filesystem::path nativeSlotPath(int slot){
     if(slot<0||slot>=totalSaveSlots)throw std::runtime_error("Save slot is unavailable.");
-    return directory/(slot==debugSaveSlot?std::string("debug.ffsave"):"save-"+std::to_string(slot+1)+".ffsave");
+    return saveDirectory/(slot==debugSaveSlot?std::string("debug.ffsave"):"save-"+std::to_string(slot+1)+".ffsave");
 }
 std::string saveSlotName(int slot){return slot==debugSaveSlot?"Debug save":"Save "+std::to_string(slot+1);}
 constexpr const char* wrongSaveSlot(bool debug){
@@ -577,7 +578,7 @@ void refreshNativeSlots() {
             slot.exists=std::filesystem::exists(nativeSlotPath(i));if(!slot.exists)continue;
             const auto s=readNativeSaveSummary(nativeSlotPath(i));slot.debug=s.debugProfile!=0;
             if(!saveSlotAcceptsProfile(i,slot.debug)){slot.label=wrongSaveSlot(slot.debug);continue;}
-            if(s.gameData!=checkedReplayData()){slot.label="This save needs different game data";continue;}
+            if(!nativeSaveGameDataCompatible(s.gameData,checkedReplayData())){slot.label="This save needs different game data";continue;}
             slot.leader=s.leader;
             slot.location=(s.suspended?"Session from ":"")+saveLocationName(s.map,s.mapNameId,s.story);
             const auto minutes=std::min(5999U,s.frames/(30*60));
@@ -608,7 +609,7 @@ std::filesystem::path nativeQuickSavePath(){return saveDirectory/"quick-save.ffs
 void refreshQuickSave(){
     front.hasQuickSave=false;quickSaveValid=false;if(saveDirectory.empty())return;
     // A native Quick Save takes precedence; an older quick-save.ffs still replays.
-    try{if(std::filesystem::exists(nativeQuickSavePath())){front.hasQuickSave=true;quickSaveValid=readNativeSaveSummary(nativeQuickSavePath()).gameData==checkedReplayData();return;}}catch(const std::exception&){return;}
+    try{if(std::filesystem::exists(nativeQuickSavePath())){front.hasQuickSave=true;quickSaveValid=nativeSaveGameDataCompatible(readNativeSaveSummary(nativeQuickSavePath()).gameData,checkedReplayData());return;}}catch(const std::exception&){return;}
     try{front.hasQuickSave=std::filesystem::exists(quickSavePath());if(front.hasQuickSave){const auto c=readStoryCheckpoint(quickSavePath());quickSaveValid=c.layout==layoutFingerprint()&&storyReplayAssetsMatch(c,checkedAssets(),checkedReplayData());}}catch(const std::exception&){}
 }
 std::uint64_t checkedAssets(){if(!assetFingerprint)assetFingerprint=storyAssetFingerprint(root);return *assetFingerprint;}
@@ -778,7 +779,7 @@ void openCheckpointComparison(){
             if(!std::filesystem::is_regular_file(std::filesystem::symlink_status(path)))return;
             try{
                 const auto save=readNativeSaveSummary(path);
-                if(!save.suspended&&save.gameData==checkedReplayData())label+=" / "+saveLocationName(save.map,save.mapNameId,save.story);
+                if(!save.suspended&&nativeSaveGameDataCompatible(save.gameData,checkedReplayData()))label+=" / "+saveLocationName(save.map,save.mapNameId,save.story);
                 compareSources.push_back({std::move(label),path});
             }catch(const std::exception&){}
         };
@@ -826,7 +827,8 @@ void pumpCheckpointComparison(){
         if(++work.side<work.values.size())return;
         CheckpointNames names;
         std::vector<std::vector<std::string>> items,jobs;
-        if(work.values[0]->persistent.gameData==checkedReplayData()&&work.values[1]->persistent.gameData==checkedReplayData()){
+        if(nativeSaveGameDataCompatible(work.values[0]->persistent.gameData,checkedReplayData())&&
+            nativeSaveGameDataCompatible(work.values[1]->persistent.gameData,checkedReplayData())){
             const auto msd=Bytes::load(root/"system_message.msd");
             items=battleLocalizedSection(msd,0x1c,2,1);jobs=battleLocalizedSection(msd,0x20,2,1);
             const auto name=[](const auto& rows,int id){return unsigned(id)<rows.size()&&!rows[id].empty()?rows[id].front():std::string{};};
@@ -1037,7 +1039,7 @@ void activateMenu(HWND window) {
             if(row<2){beginRetryName(row==1);return;}
             if(retryBookmarks.empty()){frontNotice="Create a bookmark first.";return;}
             const auto& entry=retryBookmarks.at(retrySelection);
-            if(!entry.valid||entry.data!=checkedReplayData()){frontNotice="This bookmark is damaged or needs compatible game data.";return;}
+            if(!entry.valid||!nativeSaveGameDataCompatible(entry.data,checkedReplayData())){frontNotice="This bookmark is damaged or needs compatible game data.";return;}
             if(story&&!confirmRetryLoad){confirmRetryLoad=true;frontNotice="Confirm again to open the bookmark and replace the current session.";return;}
             confirmRetryLoad=false;beginNativeLoad(entry.path,page,row);
         }else if(page==FrontPage::checkpointCompare){
@@ -1628,7 +1630,7 @@ void drawFront(Gdiplus::Graphics& g,const MenuCanvas& placement) {
             const auto& entry=retryBookmarks[i];const int y=190+int(i-first)*50;const bool selected=i==retrySelection;
             if(selected)paint.selection(72,y,405,46);
             paint.text(wide(entry.name).c_str(),-1,&captionFont,PointF(82,float(y+5)),selected?&accent:&ink);
-            const auto details=!entry.valid?std::string("Damaged bookmark"):entry.data!=data?std::string("Different game data"):
+            const auto details=!entry.valid?std::string("Damaged bookmark"):!nativeSaveGameDataCompatible(entry.data,data)?std::string("Different game data"):
                 std::string(entry.exact?"Exact session":"Field reload")+(entry.scenario?" (Debug)":"")+
                 "   "+saveLocationName(entry.map,entry.mapNameId,entry.story)+"   Frame "+std::to_string(entry.frame);
             paint.text(wideSaveLabel(details).c_str(),-1,&captionFont,RectF(82,float(y+25),383,21),nullptr,&muted);
@@ -3552,24 +3554,14 @@ void presentationMatrix(const std::filesystem::path& directory) {
 #include "../tests/ability_menu_frontend_smoke.h"
 #include "../tests/job_menu_frontend_smoke.h"
 
-int matchNumberedSaveData(const std::filesystem::path& saves,int count,wchar_t** candidates) {
-    std::optional<std::uint64_t> expected;
-    for(int slot=0;slot<normalSaveSlots;++slot) {
-        const auto path=nativeSlotPath(slot,saves);
-        if(!std::filesystem::is_regular_file(path))continue;
-        try {
-            const auto save=readNativeSave(path);
-            if(save.debugProfile)continue;
-            if(expected&&*expected!=save.gameData)return -1;
-            expected=save.gameData;
-        }catch(const std::runtime_error&){} // A damaged file cannot select the data for other slots.
-    }
-    if(expected)for(int i=0;i<count;++i) {
-        try {
-            if(storyReplayDataFingerprint(candidates[i])==*expected)return i;
-        }catch(const std::runtime_error&){} // The user may have moved an extracted folder.
-    }
-    return -1;
+void checkNativeSaveData(const std::filesystem::path& assets,const std::filesystem::path& path) {
+    const auto save=readNativeSave(path);
+    const auto data=storyReplayDataFingerprint(assets);
+    std::cout<<std::hex<<std::setfill('0')
+        <<"{\"fingerprint\":\""<<std::setw(16)<<data<<"\",\"expected\":\""<<std::setw(16)<<save.gameData
+        <<"\",\"matches\":"<<(nativeSaveGameDataCompatible(save.gameData,data)?"true":"false")
+        <<",\"exact\":"<<(save.gameData==data?"true":"false")
+        <<",\"suspended\":"<<(save.suspend?"true":"false")<<"}\n";
 }
 }
 // Test diagnostics: an unhandled crash prints its exception code and module-relative return
@@ -3589,9 +3581,9 @@ static LONG WINAPI seraphCrashReport(EXCEPTION_POINTERS* e) {
 }
 int wmain(int argc,wchar_t** argv) {
     SetUnhandledExceptionFilter(seraphCrashReport);
-    if(argc>=4&&std::wcscmp(argv[1],L"--match-save-data")==0) {
+    if(argc==4&&std::wcscmp(argv[1],L"--check-native-save-data")==0) {
         try {
-            std::cout<<matchNumberedSaveData(argv[2],argc-3,argv+3)<<'\n';
+            checkNativeSaveData(argv[2],argv[3]);
             return 0;
         }catch(const std::exception& error){
             std::cerr<<error.what()<<'\n';

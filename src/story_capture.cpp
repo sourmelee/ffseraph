@@ -292,7 +292,7 @@ std::optional<std::filesystem::path> latestNativeRecovery(const std::filesystem:
         if(!(metadata>>tag>>kind>>id>>complete)||tag!=magic||kind!="recovery"||complete!=1||id<=newest)continue;
         try {
             const auto s=readNativeSave(path);
-            if(s.mapEntry&&s.gameData==data){latest=path;newest=id;}
+            if(s.mapEntry&&nativeSaveGameDataCompatible(s.gameData,data)){latest=path;newest=id;}
         }catch(const std::exception&){}
     }
     return latest;

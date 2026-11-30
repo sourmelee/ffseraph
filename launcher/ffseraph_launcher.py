@@ -35,7 +35,7 @@ def select_game_data(workspace, folder):
         temp.replace(setting)
 
 
-def game_root(workspace, mode, install=REPO, *, profile=None, executable=None):
+def game_root(workspace, mode, install=REPO, *, profile=None):
     if mode == "mobile":
         root = install.parent / "Android" / "proper_obb_mobile"
     else:
@@ -46,34 +46,21 @@ def game_root(workspace, mode, install=REPO, *, profile=None, executable=None):
             if profile is None:
                 profile = read_profile(workspace)
             packaged = install / "obb_data"
-            imported = profile_path(workspace, profile["android"]) if profile else packaged
-            root = imported
-            if choice is None:
-                checkout = install.parent.parent if install.parent.name == "build" else install
-                candidates = [imported, packaged]
-                if (checkout / "build-launcher.ps1").is_file():
-                    candidates.append(checkout.parent / "Android" / "proper_obb")
-                candidates = list(dict.fromkeys(p.resolve() for p in candidates if ready(p)))
-                if candidates:
-                    root = candidates[0]
-                saves = install / "saves"
-                if len(candidates) > 1 and executable and any(saves.glob("save-*.ffsave")):
-                    result = subprocess.run([str(executable), "--match-save-data", str(saves),
-                                             *(str(p) for p in candidates)], cwd=install,
-                                            capture_output=True, text=True, check=True,
-                                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-                    match = int(result.stdout.strip())
-                    if 0 <= match < len(candidates):
-                        root = candidates[match]
+            root = profile_path(workspace, profile["android"]) if profile else packaged
+            if choice is None and not ready(root):
+                if ready(packaged):
+                    root = packaged
+                elif not getattr(sys, "frozen", False):
+                    root = REPO.parent / "Android" / "proper_obb"
     if not ready(root):
         raise ValueError("Import your Android OBB before playing." if mode == "android" else
                          f"{PROFILES[mode]} game files are missing at {root}")
     return root
 
 
-def launch_profile(workspace, mode, install, *, executable=None):
+def launch_profile(workspace, mode, install):
     profile = read_profile(workspace)
-    root = game_root(workspace, mode, install, profile=profile, executable=executable)
+    root = game_root(workspace, mode, install, profile=profile)
     overlay = artwork_path(workspace, profile) if mode != "mobile" else None
     if overlay is None:
         return root, None, "No Mobile artwork imported."
@@ -90,7 +77,7 @@ def launch_profile(workspace, mode, install, *, executable=None):
 def start_game(workspace, mode, executable, install, args=(), *, prepared=None):
     if not executable.is_file():
         raise ValueError(f"Game executable is missing at {executable}")
-    root, overlay, notice = prepared or launch_profile(workspace, mode, install, executable=executable)
+    root, overlay, notice = prepared or launch_profile(workspace, mode, install)
     if mode == "hybrid" and overlay is None:
         raise ValueError(notice)
     art_args = ["--artwork-overlay", str(overlay), "--mobile-art", str(int(mode == "hybrid"))] if overlay else []
@@ -98,7 +85,16 @@ def start_game(workspace, mode, executable, install, args=(), *, prepared=None):
                             creationflags=0 if args else getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
-def convert_command(install, workspace, action, folder=None, recipes=None, *, game_data=None, save=None):
+def check_save_data(executable, root, save):
+    result = subprocess.run([str(executable), "--check-native-save-data", str(root), str(save)],
+                            capture_output=True, text=True, encoding="utf-8", errors="replace",
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if result.returncode:
+        raise ValueError(result.stderr.strip() or "The game could not check this save.")
+    return json.loads(result.stdout)
+
+
+def convert_command(install, workspace, action, folder=None, recipes=None):
     if getattr(sys, "frozen", False):
         executable = install / "FFOracleConverter.exe"
         if not executable.is_file():
@@ -112,10 +108,6 @@ def convert_command(install, workspace, action, folder=None, recipes=None, *, ga
     if recipes is not None:
         for recipe in recipes or [""]:
             command.extend(("--recipe", recipe))
-    if game_data is not None:
-        command.extend(("--game-data", str(game_data)))
-    if save is not None:
-        command.extend(("--save-file", str(save)))
     command.append(action)
     result = subprocess.run(command, cwd=install, capture_output=True, text=True, encoding="utf-8", errors="replace",
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -198,7 +190,7 @@ def gui(install, workspace, executable, smoke=None):
             choice = existing_game_data(workspace)
             has_imported = read_profile(workspace) is not None or ready(install / "obb_data")
             imported_button.configure(text="Use automatic data" if choice == "imported" or not has_imported else "Use imported data")
-            imported_button.state(["!disabled" if choice or has_imported else "disabled"])
+            imported_button.state(["!disabled" if choice else "disabled"])
             extras.state(["!disabled" if selection.get("optional") else "disabled"])
 
         def complete(action):
@@ -208,7 +200,7 @@ def gui(install, workspace, executable, smoke=None):
                 return
             try:
                 result = pending.result()
-            except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            except (OSError, ValueError) as error:
                 if action == "profile":
                     game_details.set(str(error))
                     checked = None
@@ -228,10 +220,15 @@ def gui(install, workspace, executable, smoke=None):
             elif result is not None and action == "check-data":
                 root, _, notice = checked
                 game_details.set(f"Game data: {root}\nFingerprint: {result['fingerprint']}\n{notice}")
-                text = "This save matches the selected game data." if result["matches"] else (
-                    f"This save expects {result['expected']}.\n"
-                    f"The selected data is {result['fingerprint']}.\n"
-                    "Choose the extracted folder used to make the save.")
+                if result["matches"]:
+                    text = ("This save matches the selected game data." if result["exact"] else
+                            "This save is compatible with the selected game data.")
+                    if result["suspended"]:
+                        text += "\nThe game verifies the exact session when you load it."
+                else:
+                    text = (f"This save expects {result['expected']}.\n"
+                            f"The selected data is {result['fingerprint']}.\n"
+                            "Choose the extracted folder used to make the save.")
                 messagebox.showinfo("Save compatibility", text, parent=window)
             if result is not None and action == "scan":
                 selection = result
@@ -280,11 +277,11 @@ def gui(install, workspace, executable, smoke=None):
                 button.state(["disabled"])
             mobile.state(["disabled"])
             if action == "profile":
-                pending = worker.submit(launch_profile, workspace, "android", install, executable=executable)
+                pending = worker.submit(launch_profile, workspace, "android", install)
+            elif action == "check-data":
+                pending = worker.submit(check_save_data, executable, checked[0], save)
             else:
-                root = checked[0] if action == "check-data" else None
-                pending = worker.submit(convert_command, install, workspace, action, folder, recipes,
-                                        game_data=root, save=save)
+                pending = worker.submit(convert_command, install, workspace, action, folder, recipes)
             window.after(60, complete, action)
 
         def choose_folder():
@@ -419,7 +416,7 @@ def main(argv=None):
             game_args = args.game_args[1:] if args.game_args[:1] == ["--"] else args.game_args
             return start_game(args.workspace, args.profile, args.game.resolve(), install, game_args).wait()
         gui(install, args.workspace, args.game.resolve(), args.smoke_report)
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError) as error:
         if getattr(sys, "frozen", False):
             from tkinter import messagebox
             messagebox.showerror("FFSeraph Launcher", str(error))

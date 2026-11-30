@@ -36,24 +36,16 @@ launcher imports the OBB and scratchpads alone.
 Game saves live in `saves` beside `FFSeraphGame.exe`. The display settings,
 raw files and imported profiles also live in the portable folder.
 Both artwork choices open compatible saves for the same Android base.
-In automatic mode, if the readable numbered saves agree on one data
-fingerprint, the launcher looks for that exact match among the imported
-base, a bundled `obb_data` folder, and `../Android/proper_obb` beside
-an FFSeraph source checkout. Play uses the folder shown in the launcher.
-If the saves have different fingerprints or no available folder matches,
-automatic mode keeps the usual data preference.
+The portable launcher defaults to the data it imported into
+`launcher-data/profiles`, or to a bundled `obb_data` directory.
+Play uses the folder shown in the launcher.
 
-If an import uses different game data from the original save, use
-**Choose folder** to select the original extracted Android directory.
-**Check save…** reads the selected `.ffsave` and compares its game-data
-fingerprint with the chosen folder. For saves made with a checkout's
-**Opening Preview.cmd**, that folder is usually `../Android/proper_obb`
-relative to the FFSeraph checkout. **Choose folder** remembers the selection
-and **Check save…** verifies it before play. A matching fingerprint confirms
-the game data. An exact session also verifies its runtime, recorded text
-layout and endpoint in the game. Windows 0.1.283 supports sessions recorded
-with the headless fixed-width layout. A different Android base can still
-play with its own artwork while the imported overlay is unavailable.
+**Check save…** uses the game's compatibility rules. The audited 1.1.9 and
+1.2.0 extracts can load each other's native saves. Exact sessions also
+verify the recorded text layout and final state during load. For
+incompatible sources, **Choose folder** remembers an explicitly selected
+extracted data folder. Artwork overlays are verified for the selected
+base separately.
 **Use imported data** explicitly selects the imported base. **Use automatic
 data** restores automatic selection. The command line accepts
 `FFSeraphLauncher.exe --use-game-data imported` or `--use-game-data auto`.

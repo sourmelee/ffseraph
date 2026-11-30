@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.284**.
+Started 2026-09-19. Current version **0.1.285**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -12,7 +12,8 @@ save-system scope and next blocker. Historical evidence stays in [handoff](HANDO
 Open **FFSeraphLauncher.exe** from the portable Windows package. A local
 build puts it in `build/portable-launcher`. On first launch, place your
 Android OBB and any Mobile scratchpads beside the executable or use
-**Choose folder**. Select **Import found files**, then **Play**. If you
+**Choose folder**. Select **Import found files**, then **Play**. The package
+defaults to its local import. If you
 already have extracted Android game data, select its folder instead.
 Choose **New Game** or **Load Game** in the game.
 [Portable build and setup instructions](launcher/README.md)
@@ -34,8 +35,8 @@ controller shortcuts to desktop actions.
 with map names, party sprites, and play time. The chapter-ending prompts
 after Asmodai and the pirate battle can also write these files. The party
 menu offers Quick Save. The portable installation keeps saves in its own
-`saves` folder. Either artwork option can use those saves with compatible
-game data. Debug has a separate file.
+`saves` folder. The audited Android 1.1.9 and 1.2.0 extracts can use each
+other's native saves. Debug has a separate file.
 [Retail save list](reports/retail-save-list-233.md)
 
 **F4** opens Debug Tools. Use **Set Up Scenario** from an idle field to copy the

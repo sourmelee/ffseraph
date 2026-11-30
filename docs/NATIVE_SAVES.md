@@ -170,8 +170,8 @@ Windows 0.1.283 can restore sessions recorded by the headless tools with
 layout ID 10. It uses the recorded ten pixels per text byte for replay and
 keeps that layout while continuing the session, so another exact suspend
 can be verified. Ordinary field saves start a fresh desktop-layout
-recording. The selected game-data fingerprint and exact endpoint must match
-in either layout.
+recording. Either layout requires compatible game data and a verified exact
+endpoint.
 
 This schema preserves the existing bounded suspend capability. It is not
 direct event/battle/effect serialization and does not retire whole-journal
@@ -200,10 +200,15 @@ JP +0xc0, job levels +0xc4, caps +0xd8, AP +0xec, HP/MP +0x118/+0x11c, status
 
 **Compatibility.** Three separate notions: the *format version* (this table),
 the *engine version* (`META` engine string, informational for persistent saves;
-the reader must also understand every required chunk), and *gameplay-data compatibility* (the
-`storyReplayDataFingerprint`, which ignores artwork, so changing compatible
-art or switching between the Android and converted Mobile extracts keeps saves
-loadable). The artwork fingerprint is stored for information only. A future
+the reader must also understand every required chunk), and *gameplay-data
+compatibility*. The saved `storyReplayDataFingerprint` excludes artwork
+and includes system text and audio. FFSeraph 0.1.285 accepts either member
+of the audited Android 1.1.9 and 1.2.0 pair for native saves. The persistent
+tables and scripts are byte-identical and the changed clips have equal
+gameplay durations. The raw fingerprints and recorded session layout checks
+remain intact. [Release comparison](../reports/android-save-compatibility-285.md)
+
+The artwork fingerprint is stored for information only. A future
 schema change adds chunks or bumps the format version with a reader that
 upgrades older versions; unknown optional chunks survive tools.
 
@@ -211,7 +216,7 @@ upgrades older versions; unknown optional chunks survive tools.
 
 `loadNativeSave(state, root, configure, gameData)`:
 
-1. require the game-data fingerprint; validate members, names, map and items
+1. require compatible game data and validate members, names, map and items
    against the retail data the candidate is built from;
 2. construct a new `FieldStoryRuntime` (immutable data, owners, callbacks);
 3. apply the persistent owners, then re-capture and require an identical

@@ -2,9 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.284**. The portable launcher can match a common data
-  fingerprint across numbered saves before starting the game. Windows also
-  restores native sessions with the fixed-width headless layout.
+- FFSeraph main is **0.1.285**. The portable launcher defaults to its local
+  import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
+  [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
   `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
@@ -122,6 +122,11 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- The installed portable launcher loaded File 23 at Inside Mt. Gulg 4F
+  from its local 1.2.0 import. Twenty-four native saves restored and
+  rendered on 1.2.0. A new 1.2.0 file reloaded on both asset versions.
+  [Cross-version save evidence](reports/android-save-compatibility-285.md)
 
 - With the portable folder selection absent, the 0.1.283 package fell back
   to the imported data. The 0.1.284 package matched the original numbered

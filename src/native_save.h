@@ -111,6 +111,7 @@ NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>&);
 NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>&);
 NativeSaveState readNativeSave(const std::filesystem::path&);
 NativeSaveSummary readNativeSaveSummary(const std::filesystem::path&);
+bool nativeSaveGameDataCompatible(std::uint64_t saved,std::uint64_t selected);
 // Temporary file plus atomic replacement; a failed write keeps the old file.
 void writeNativeSave(const std::filesystem::path&,const NativeSaveState&);
 // Canonical persistent-gameplay fingerprint: FNV-1a over the encoded

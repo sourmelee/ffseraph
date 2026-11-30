@@ -191,6 +191,11 @@ void sessionTests(const NativeSaveState& saved,const std::filesystem::path& root
     rejects([&]{writeNativeStorySuspend(dir/"long.ffsave",longSession);},"Unbounded session accepted");
 }
 void formatTests(const NativeSaveState& good,const std::filesystem::path& dir) {
+    constexpr std::uint64_t android119=0x6dc8a8b544445e17ULL,android120=0x14c8a8c6dd5661dfULL;
+    check(nativeSaveGameDataCompatible(android119,android120)&&nativeSaveGameDataCompatible(android120,android119),
+        "The audited Android releases must accept each other's native saves");
+    check(!nativeSaveGameDataCompatible(android119,android120^1)&&!nativeSaveGameDataCompatible(android119^1,android120),
+        "Unknown game data must still fail native-save compatibility");
     const auto bytes=encodeNativeSave(good);
     check(encodeNativeSave(decodeNativeSave(bytes))==bytes,"Decode/encode is not byte-identical");
     const auto summary=decodeNativeSaveSummary(bytes);check(summary.map==good.map&&summary.frames==good.frames&&summary.leader==good.leader,"Summary lost metadata");

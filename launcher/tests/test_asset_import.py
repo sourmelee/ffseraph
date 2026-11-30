@@ -12,7 +12,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import asset_import as assets
 from asset_converter import discover
-from ffseraph_launcher import game_root, launch_profile, select_game_data, start_game
+from ffseraph_launcher import check_save_data, game_root, launch_profile, select_game_data, start_game
 from profile_store import artwork_path, changed_artwork
 
 
@@ -146,7 +146,7 @@ class ImportTests(unittest.TestCase):
 
     @patch.object(assets, "extract_obb", extract)
     @patch.object(assets, "convert", convert)
-    def test_automatic_checkout_data_survives_missing_selection(self):
+    def test_portable_defaults_to_local_data_with_existing_saves(self):
         profile = assets.import_profile(self.store, self.oracle, self.obb, {}, None, log=lambda _: None)
         checkout = self.root / "FFSeraph"
         install = checkout / "build" / "portable-launcher"
@@ -161,22 +161,28 @@ class ImportTests(unittest.TestCase):
         executable = install / "FFSeraphGame.exe"
         executable.touch()
         (saves / "save-22.ffsave").touch()
-        with patch("ffseraph_launcher.subprocess.run", return_value=SimpleNamespace(stdout="1\n")) as probe:
-            checked = launch_profile(self.store, "android", install, executable=executable)
-            self.assertEqual(checked[0], legacy)
-            args = probe.call_args.args[0]
-            self.assertEqual(args[1], "--match-save-data")
-            self.assertEqual([Path(arg) for arg in args[2:]], [saves, primary, legacy])
-            self.assertFalse((self.store / "game-data.json").exists())
-            select_game_data(self.store, "imported")
-            self.assertEqual(game_root(self.store, "android", install, executable=executable), primary)
+        with patch("ffseraph_launcher.subprocess.run") as probe:
+            checked = launch_profile(self.store, "android", install)
+            self.assertEqual(checked[0], primary)
+            select_game_data(self.store, str(legacy))
+            self.assertEqual(game_root(self.store, "android", install), legacy)
             with patch("ffseraph_launcher.subprocess.Popen") as launch:
                 start_game(self.store, "android", executable, install, prepared=checked)
-                self.assertEqual(Path(launch.call_args.args[0][1]), legacy)
-            probe.assert_called_once()
+                self.assertEqual(Path(launch.call_args.args[0][1]), primary)
             select_game_data(self.store, "auto")
-            probe.return_value.stdout = "-1\n"
-            self.assertEqual(game_root(self.store, "android", install, executable=executable), primary)
+            self.assertEqual(game_root(self.store, "android", install), primary)
+            probe.assert_not_called()
+
+    @patch("ffseraph_launcher.subprocess.run")
+    def test_save_check_uses_game_compatibility(self, run):
+        game = self.root / "FFSeraphGame.exe"
+        root = self.root / "obb_data"
+        save = self.root / "save-22.ffsave"
+        result = {"fingerprint": "14c8a8c6dd5661df", "expected": "6dc8a8b544445e17",
+                  "matches": True, "exact": False, "suspended": True}
+        run.return_value = SimpleNamespace(returncode=0, stdout=json.dumps(result))
+        self.assertEqual(check_save_data(game, root, save), result)
+        self.assertEqual(run.call_args.args[0], [str(game), "--check-native-save-data", str(root), str(save)])
 
     @patch.object(assets, "extract_obb", extract)
     def test_obb_only_import_uses_enabled_exact_embedded_recipes(self):

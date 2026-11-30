@@ -397,10 +397,16 @@ NativeSaveState inspectNativeRuntime(const FieldStoryRuntime& r,std::uint64_t ga
     if(!r.actors||!r.banks.inventory||!r.scene.money)throw std::runtime_error("Checkpoint has incomplete persistent state.");
     auto s=capture(r);s.gameData=gameData;s.mapNameId=r.work.mapNameId;return s;
 }
+bool nativeSaveGameDataCompatible(std::uint64_t saved,std::uint64_t selected) {
+    // Audited Android extracts share the same persistent tables and scripts.
+    // Keep exact identities on disk. See reports/android-save-compatibility-285.md.
+    constexpr std::uint64_t android119=0x6dc8a8b544445e17ULL,android120=0x14c8a8c6dd5661dfULL;
+    return saved==selected||(saved==android119&&selected==android120)||(saved==android120&&selected==android119);
+}
 std::unique_ptr<FieldStoryRuntime> loadNativeSave(const NativeSaveState& s,const std::filesystem::path& root,
     const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData) {
     require(!s.suspend,"This file is a suspended session; restore its verified continuation instead of loading only its anchor.");
-    require(s.gameData==gameData,"This save needs compatible game data.");
+    require(nativeSaveGameDataCompatible(s.gameData,gameData),"This save needs compatible game data.");
     auto r=std::make_unique<FieldStoryRuntime>(root);
     if(configure)configure(*r);
     NativeSaveAccess::selectStory(*r,s);

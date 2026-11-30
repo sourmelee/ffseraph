@@ -10,6 +10,13 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.285 - 2026-11-30
+
+- Load native saves across the audited Android 1.1.9 and 1.2.0 extracts.
+  Retain exact verification for recorded session endpoints and legacy replays.
+- Default to data imported beside the portable launcher. Use the game's
+  compatibility check for the launcher's **Check save** action.
+
 ## 0.1.284 - 2026-11-30
 
 - Automatically choose available game data that matches the numbered saves
