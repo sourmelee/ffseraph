@@ -39,10 +39,15 @@ Both artwork choices open compatible saves for the same Android base.
 If an import uses different game data from the original save, use
 **Choose folder** to select the original extracted Android directory.
 **Check save…** reads the selected `.ffsave` and compares its game-data
-fingerprint with the chosen folder. Suspended sessions also depend on their
-recorded runtime and text layout. A different Android base can still play with
-its own artwork while the imported overlay is unavailable. **Use imported
-data** restores the imported base. The command line also accepts
+fingerprint with the chosen folder. For saves made with a checkout's
+**Opening Preview.cmd**, that folder is usually `../Android/proper_obb`
+relative to the FFSeraph checkout. **Choose folder** remembers the selection
+and **Check save…** verifies it before play. A matching fingerprint confirms
+the game data. An exact session also verifies its runtime, recorded text
+layout and endpoint in the game. Windows 0.1.283 supports sessions recorded
+with the headless fixed-width layout. A different Android base can still
+play with its own artwork while the imported overlay is unavailable.
+**Use imported data** restores the imported base. The command line also accepts
 `FFSeraphLauncher.exe --use-game-data imported`.
 
 Open **Config → Controls** in the game to remap F1–F12. On the Controller

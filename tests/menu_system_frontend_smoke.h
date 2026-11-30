@@ -370,6 +370,48 @@ void systemMenuTest(HWND window,const std::filesystem::path& directory,
     check(front.playing()&&paused&&story->mapId==fieldBookmark.map&&story->frame==fieldBookmark.frames&&
         nativeRuntimeFingerprint(*story)==nativePersistentFingerprint(fieldBookmark)&&
         Bytes::load(fieldBookmarkPath).data==fieldBookmarkBytes,"Field bookmark did not reload the original persistent game state");
+    {
+        StorySuspend session;
+        session.anchor=fieldBookmark;
+        session.layout=storyFixedWidth10Layout;
+        auto expected=loadStorySuspendAnchor(session,root,configureStoryFixedWidth10,checkedReplayData());
+        for(int i=0;i<24;++i){
+            check(!applyStoryInput(*expected,{}).service,"Fixed-width test encountered a field service");
+            session.journal.append({});
+        }
+        session.frame=expected->frame;
+        session.map=expected->mapId;
+        session.state=storyStateFingerprint(*expected);
+        constexpr int slot=21;
+        const auto path=nativeSlotPath(slot);
+        writeNativeStorySuspend(path,session);
+        const auto bytes=Bytes::load(path).data;
+        const auto loadSession=[&]{
+            openMenu(FrontPage::load);front.row=slot;
+            enter();enter();
+            for(int i=0;i<120&&front.page==FrontPage::loading;++i)timer();
+        };
+        auto unknownLayout=session;
+        unknownLayout.layout=11;
+        writeNativeStorySuspend(path,unknownLayout);
+        const auto* active=story.get();
+        loadSession();
+        check(story.get()==active&&front.page==FrontPage::load&&frontNotice.find("compatible text layout")!=std::string::npos,
+            "Desktop accepted an unknown session layout");
+        writeNativeStorySuspend(path,session);
+        loadSession();
+        check(front.playing()&&paused&&story->frame==session.frame&&story->mapId==session.map&&
+            storyStateFingerprint(*story)==session.state&&story->scene.choiceMeasure("Test")==40,
+            "Desktop did not restore the fixed-width numbered session with its recorded layout");
+        paused=false;timer();paused=true;
+        auto verifier=verifyCurrentSuspend();
+        while(!verifier->step()){}
+        const auto continued=verifiedCurrentSuspend(*verifier);
+        check(continued.frame>session.frame&&continued.layout==storyFixedWidth10Layout&&
+            continued.state==storyStateFingerprint(*story)&&Bytes::load(path).data==bytes,
+            "Continuing a fixed-width session failed exact verification or changed the source slot");
+        std::cout<<"FRONTEND_SUSPEND: fixed-width numbered load, continuation and unknown-layout rejection pass\n";
+    }
     std::ofstream out(directory/"result.json");out<<"{\"runtime\":\""<<checkpointRuntime<<"\",\"config_rows\":7,\"menu_entries_added\":3,\"town_save_allowed\":false,\"world_save_allowed\":true,\"quick_save_cancelled_without_io\":true,\"quick_save_resumed\":true,\"quick_load_cancel_preserved_live_game\":true,\"quick_save_failure_preserved_previous\":true,\"numbered_slots_preserved_by_quick_save\":"<<normalSaveSlots<<",\"debug_slot_preserved_by_quick_save\":true,\"manual_overwrite_cancel_preserved_file\":true,\"replay_and_tamper_proofs\":"<<replayProofs<<",\"rendering_read_only\":true,\"player_save_writes\":false,\"story_advancement\":false}\n";
     std::cout<<"System menus: Config / Quick Save / Save, original gates, cancellation, I/O failure and "<<replayProofs<<" replay/tamper proofs passed; artifacts="<<directory.string()<<'\n';
 }

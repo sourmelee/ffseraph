@@ -14,14 +14,14 @@ int main(int argc,char** argv){try{
     const auto limit=std::stoull(requested,&used);
     if(used!=requested.size()||limit>StorySuspend::maxInputs)throw std::runtime_error("Probe budget exceeds the bounded session limit");
     const unsigned budget=unsigned(limit);
-    const auto configure=[](FieldStoryRuntime& r){r.setFieldTextLayout([](const auto& text){return int(text.size())*10;});};
+    const auto configure=configureStoryFixedWidth10;
     const auto data=storyReplayDataFingerprint(root);const auto start=std::chrono::steady_clock::now();
     auto file=readNativeSave(argv[2]);StorySuspend recording;std::unique_ptr<FieldStoryRuntime> r;
     if(file.suspend){
-        StorySuspendReplay replay(storySuspendFromNativeSave(std::move(file)),root,configure,data,10);
+        StorySuspendReplay replay(storySuspendFromNativeSave(std::move(file)),root,configure,data,storyFixedWidth10Layout);
         while(!replay.step()){}r=replay.take();recording=replay.releaseSave();
     }else{
-        recording.anchor=std::move(file);recording.layout=10;r=loadStorySuspendAnchor(recording,root,configure,data);
+        recording.anchor=std::move(file);recording.layout=storyFixedWidth10Layout;r=loadStorySuspendAnchor(recording,root,configure,data);
         recording.state=storyStateFingerprint(*r);recording.frame=r->frame;recording.map=r->mapId;
     }
     unsigned actions=0;for(const auto& input:recording.journal.inputs)actions+=input.repeat;
@@ -49,7 +49,7 @@ int main(int argc,char** argv){try{
             if(applyStoryInput(*r,input).service)throw Unsupported("Probe reached an unowned field service");
             recording.journal.append(input);
         }catch(const Unsupported& e){
-            StorySuspendReplay prefix(recording,root,configure,data,10);while(!prefix.step()){}const auto good=prefix.take(false);
+            StorySuspendReplay prefix(recording,root,configure,data,storyFixedWidth10Layout);while(!prefix.step()){}const auto good=prefix.take(false);
             recording.state=storyStateFingerprint(*good);recording.frame=good->frame;recording.map=good->mapId;
             writeNativeStorySuspend(directory/"stopped-session.ffsave",recording);
             std::cout<<"STOP "<<e.what()<<" prefix frame="<<recording.frame<<" state="<<recording.state

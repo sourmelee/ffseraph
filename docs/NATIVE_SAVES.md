@@ -166,6 +166,13 @@ versions, trailing data, nested sessions and invalid inputs are refused.
 The outer native checksum and 4 MiB bound cover the continuation too.
 Ordinary persistent-save bytes and their format version remain unchanged.
 
+Windows 0.1.283 can restore sessions recorded by the headless tools with
+layout ID 10. It uses the recorded ten pixels per text byte for replay and
+keeps that layout while continuing the session, so another exact suspend
+can be verified. Ordinary field saves start a fresh desktop-layout
+recording. The selected game-data fingerprint and exact endpoint must match
+in either layout.
+
 This schema preserves the existing bounded suspend capability. It is not
 direct event/battle/effect serialization and does not retire whole-journal
 legacy fixtures. FFOracle 0.39.0 inspects/round-trips sessions, but refuses

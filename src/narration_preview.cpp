@@ -298,6 +298,15 @@ std::uint64_t layoutFingerprint() {
 void configureStory(FieldStoryRuntime& runtime) {
     runtime.setFieldTextLayout(measure);
 }
+std::unique_ptr<StorySuspendReplay> desktopSuspendReplay(StorySuspend save) {
+    // Keep the recorded measurements for the lifetime of the restored session,
+    // including any later inputs added to its bounded journal.
+    if(save.layout==storyFixedWidth10Layout)
+        return std::make_unique<StorySuspendReplay>(std::move(save),root,configureStoryFixedWidth10,
+            checkedReplayData(),storyFixedWidth10Layout);
+    return std::make_unique<StorySuspendReplay>(std::move(save),root,configureStory,
+        checkedReplayData(),layoutFingerprint());
+}
 void startAudio(bool restore=false) {
     audio.reset();audioError.clear();
     if(restore && scene){
@@ -695,7 +704,7 @@ std::unique_ptr<StorySuspendReplay> verifyCurrentSuspend() {
     if(!story||!suspendRecording)throw Unsupported("Load a Game File or start a Debug Scenario to begin suspend recording.");
     if(suspendRecording->actions>StorySuspend::maxInputs)
         throw Unsupported("Suspend recording reached its input limit. Load a recent field checkpoint or start a new scenario.");
-    return std::make_unique<StorySuspendReplay>(suspendRecording->save,root,configureStory,checkedReplayData(),layoutFingerprint());
+    return desktopSuspendReplay(suspendRecording->save);
 }
 StorySuspend verifiedCurrentSuspend(StorySuspendReplay& verify) {
     const auto candidate=verify.take(false);
@@ -715,8 +724,7 @@ void beginSuspendLoad(FrontPage page,int row) {
     auto path=debugSuspendPath();
     if(!std::filesystem::exists(path))path.replace_extension(".ffsuspend");
     if(!std::filesystem::exists(path))throw Unsupported("Write a suspend first.");
-    suspendReplay=std::make_unique<StorySuspendReplay>(readStorySuspend(path),root,configureStory,
-        checkedReplayData(),layoutFingerprint());
+    suspendReplay=desktopSuspendReplay(readStorySuspend(path));
     loadingReturn=page;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
 }
 std::filesystem::path stopPinsPath(){return saveDirectory/"debug-tools"/"pinned-stops";}
@@ -727,7 +735,7 @@ void refreshStopHistory(){
 void resumeDebugStop(const DebugStopBundle& stop){
     auto prefix=readDebugStopPrefix(stop);
     if(auto* native=std::get_if<StorySuspend>(&prefix))
-        suspendReplay=std::make_unique<StorySuspendReplay>(std::move(*native),root,configureStory,checkedReplayData(),layoutFingerprint());
+        suspendReplay=desktopSuspendReplay(std::move(*native));
     else replay=std::make_unique<StoryReplay>(std::get<StoryCheckpoint>(std::move(prefix)),checkedAssets(),layoutFingerprint(),root,configureStory,checkedReplayData());
     loadingReturn=FrontPage::stopHistory;loadingRow=front.row;
     front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
@@ -811,7 +819,7 @@ void pumpCheckpointComparison(){
                 }
             }else session=std::get<StorySuspend>(readDebugStopPrefix(std::get<DebugStopBundle>(source)));
             if(!value){
-                work.replay=std::make_unique<StorySuspendReplay>(std::move(session),root,configureStory,checkedReplayData(),layoutFingerprint());
+                work.replay=desktopSuspendReplay(std::move(session));
                 return;
             }
         }
@@ -1078,7 +1086,7 @@ void pumpLoad() {
                 const auto path=*pendingNativeLoad;pendingNativeLoad.reset();
                 recording.save.anchor=readNativeSave(path);recording.save.layout=layoutFingerprint();
                 if(recording.save.anchor.suspend){
-                    suspendReplay=std::make_unique<StorySuspendReplay>(storySuspendFromNativeSave(std::move(recording.save.anchor)),root,configureStory,checkedReplayData(),layoutFingerprint());
+                    suspendReplay=desktopSuspendReplay(storySuspendFromNativeSave(std::move(recording.save.anchor)));
                     return;
                 }
                 candidate=loadStorySuspendAnchor(recording.save,root,configureStory,checkedReplayData());
@@ -3685,13 +3693,10 @@ int wmain(int argc,wchar_t** argv) {
         if(output && frontSnapshot.empty())reset();else {front.open(FrontPage::title);refreshSlots();refreshQuickSave();refreshRecovery();}
         if(!testCheckpoint.empty()) {
             if(!output || !frontSnapshot.empty())throw std::runtime_error("Test checkpoint requires a gameplay snapshot");
-            const auto c=readStoryCheckpoint(testCheckpoint);if(c.layout!=10 && c.layout!=layoutFingerprint())throw std::runtime_error("Snapshot checkpoint needs compatible desktop or fixed-width10 text layout");
-            const auto configure=[](FieldStoryRuntime& s) {
-                s.setFieldTextLayout([](const std::string& text){return int(text.size())*10;});
-            };
+            const auto c=readStoryCheckpoint(testCheckpoint);if(c.layout!=storyFixedWidth10Layout && c.layout!=layoutFingerprint())throw std::runtime_error("Snapshot checkpoint needs compatible desktop or fixed-width10 text layout");
             const bool desktopLayout=c.layout==layoutFingerprint();
-            const std::function<void(FieldStoryRuntime&)> replayLayout=desktopLayout?std::function<void(FieldStoryRuntime&)>(configureStory):configure;
-            StoryReplay load(c,storyAssetFingerprint(root),desktopLayout?layoutFingerprint():10,root,replayLayout,checkedReplayData());while(!load.step()){}
+            const auto replayLayout=desktopLayout?configureStory:configureStoryFixedWidth10;
+            StoryReplay load(c,storyAssetFingerprint(root),c.layout,root,replayLayout,checkedReplayData());while(!load.step()){}
             const auto restored=load.checkpoint();story=load.take();if(!automaticCapture && !desktopLayout)configureStory(*story);
             scene=&story->scene;journal=restored.journal;frame=story->frame;storySeed=restored.seed;stopped=restored.boundary;paused=!stopped.empty();
             if(automaticCapture)automaticCapture->startSession(*story,journal,storySeed);

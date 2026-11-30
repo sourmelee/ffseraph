@@ -2,6 +2,10 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.283 restores fixed-width sessions through the Windows save menu.
+Existing portable installations can choose the original extracted folder
+when a save's gameplay-data fingerprint differs from the imported base.
+[Save format and verification](docs/NATIVE_SAVES.md#required-session-continuation-susp-01253)
 The 0.1.282 [Castle Falgabard and Mt. Gulg route](reports/falgabard-passage-282.md)
 wins the castle and passage battles and completes the lower-volcano story scene
 on both asset sets. The [portable Windows build](launcher/README.md) now provides

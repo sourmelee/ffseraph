@@ -10,6 +10,12 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.283 - 2026-11-30
+
+- Restore fixed-width native sessions in the Windows Load Game menu and retain
+  their recorded layout when continuing or writing another exact checkpoint.
+  Keep the original gameplay-data and endpoint checks.
+
 ## 0.1.282 - 2026-11-30
 
 - Run Hecatoncheir’s Curse Breath through the existing shared battle-script

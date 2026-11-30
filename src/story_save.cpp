@@ -310,6 +310,9 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     return h.value;
 }
 std::uint64_t storyStateFingerprint(const FieldStoryRuntime& s){return stateFingerprint(s);}
+void configureStoryFixedWidth10(FieldStoryRuntime& runtime) {
+    runtime.setFieldTextLayout([](const std::string& text){return int(text.size())*10;});
+}
 namespace {
 bool previewArtwork(const std::filesystem::path& relative) {
     if(relative.extension()==".png" || relative=="sysanm.dat")return true;

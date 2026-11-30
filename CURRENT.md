@@ -2,8 +2,8 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.282**, with Curse Breath verified through its
-  original shared battle script.
+- FFSeraph main is **0.1.283**. Windows can restore native sessions recorded
+  with the fixed-width headless layout.
   Use `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
   `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
@@ -121,6 +121,17 @@ Use the ordinary file for interactive continuation. Local drivers/logs and
 hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
+
+- The portable save set expects game data `6dc8a8b544445e17`. The previously
+  selected imported base was `14c8a8c6dd5661df`, with a different system
+  message table and audio. The installed launcher now selects
+  `../Android/proper_obb`. All 23 native files restored and rendered in
+  the save probe. Slot 22 reproduced frame 1040666 on Mt. Gulg: Station 5
+  (Map 812) with runtime fingerprint `12629324128096478967` and 244678 RNG
+  draws on either asset set. The Windows save-menu regression covers
+  fixed-width load, continued exact recording and unknown-layout rejection.
+  Original file hashes match across both local save directories.
+  [Portable save setup](launcher/README.md)
 
 - The portable build at `e8f32982d1de650de89aef5d6e2abe223555e20a`
   compiles the Release game and packages the pinned Oracle converter.
