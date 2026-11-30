@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.290 - 2026-11-30
+
+- Apply scripted Party Memory changes to the saved Recollect counters
+  and refresh the eight original member equipment records.
+
 ## 0.1.289 - 2026-11-30
 
 - Support field messages that retain the current dialogue page and append

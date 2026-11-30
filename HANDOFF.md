@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.290 implements SetPartyMemory at the start of story bank 6.
+[Party Memory contract](reports/field-party-memory-290.md)
 Version 0.1.289 supports the original field-message append command.
 [Message append contract and Map 813 replay](reports/field-message-append-289.md)
 Version 0.1.288 inventories the active Android import and its six installed

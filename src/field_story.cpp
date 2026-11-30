@@ -292,6 +292,20 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
             if(member==battlePersistent.members.end()) throw Unsupported("Party mutation lacks persistent member ownership");
             return &member->second;
         },[this](int position){setControlMember(position);}};
+    scene.partyMemory=[this](unsigned flags,int stat,int value) {
+        auto& memory=battlePersistent.recollect;
+        if(unsigned(stat)>=memory.size())throw Unsupported("Party Memory index outside the five owned counters");
+        const auto set=[&](unsigned index) {
+            const auto next=flags&2U?value:fieldCalculate(memory[index],1,value);
+            memory[index]=std::clamp(next,10,255);
+            // SetPartyMemoryParam refreshes the eight member records in ID
+            // order after each counter, including when setting all five.
+            for(int id=0;id<8;++id)
+                refreshBattleMemberEquipment(battlePersistent,battlePersistent.members.at(id),memberTables);
+        };
+        if(flags&1U)for(unsigned i=0;i<memory.size();++i)set(i);
+        else set(unsigned(stat));
+    };
     battlePersistent.experienceRate=battlePersistent.gilRate=battlePersistent.apRate=100;
     battlePersistent.random.source([this]{++randomDraws;return random_();});
     scene.shakeHelpers.random=[this](int bound) {
@@ -381,6 +395,11 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         }
         if(name=="GameClass::GetMemberNum") return int(std::count_if(group.begin(),group.end(),[](int id){return id!=-1;}));
         if(name=="GameClass::IsLearnJob")return unsigned(arg)<20?int((battlePersistent.learnedJobs>>unsigned(arg))&1U):0;
+        if(name=="GameClass::GetMemory") {
+            const auto& memory=battlePersistent.recollect;
+            if(unsigned(arg)>=memory.size())throw Unsupported("Party Memory index outside the five owned counters");
+            return memory[unsigned(arg)];
+        }
         if(name=="GameClass::IsLearnMagicGlobal") {
             if(legacyBoundaryValidation_.rfind(fieldSharedMagicLegacyPrefix,0)==0)throw Unsupported(fieldSharedMagicLegacyPrefix);
             return int(fieldSharedMagicLearned(battlePersistent.sharedMagic.at(battlePersistent.bagSide),arg));

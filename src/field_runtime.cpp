@@ -434,6 +434,12 @@ FieldOutcome FieldMachine::step(FieldBanks& state,bool retainMapNameBoundary,boo
     case 0x51:return request({}); // Save scene (FFOracle modes.py: mode 0x30005 = StartSaveScene(0)).
     case 0x61:b.require(0,3);return request({b.u8(1),b.u8(2)}); // SetConnect(type = byte 2, scenario = byte 1).
     case 0x71:b.require(0,4);return request({b.u8(1),b.u8(2),b.u8(3)}); // Party side / item bag (FFOracle events.md, op 0x71).
+    case 0x7b: {
+        b.require(0,5);const auto flags=b.u8(1);
+        const auto value=indirect(b.sbe16(3),flags&8U);
+        const auto stat=(flags&1U)?0:indirect(b.u8(2),flags&4U);
+        return request({flags,stat,value});
+    }
     case 0x17: { // SetPartyLineup: 5 x (chara s8, value u8) (FFOracle events.md, op 0x17; c:139860).
         b.require(0,11);std::vector<std::int32_t> args;
         for(unsigned i=0;i<5;++i){args.push_back(b.u8(1+2*i)<128?int(b.u8(1+2*i)):int(b.u8(1+2*i))-256);args.push_back(b.u8(2+2*i));}
@@ -767,6 +773,7 @@ void FieldMachine::completeService() {
     if(service_->opcode==0x61) throw Unsupported("Connect pause requires store, menu and mode ownership");
     if(service_->opcode==0x2e) throw Unsupported("Layer scroll speed requires the map scroll owner");
     if(service_->opcode==0x71) throw Unsupported("Party side and item bag require their persistent owners");
+    if(service_->opcode==0x7b) throw Unsupported("Party Memory requires the persistent counters and member equipment");
     if(service_->opcode==0x72) throw Unsupported("Map zoom requires field tween and wait ownership");
     if(service_->opcode==0x07) throw Unsupported("Money completion requires persistent wallet ownership");
     if(service_->opcode==0x08) throw Unsupported("AddItem completion requires persistent bag ownership");
@@ -908,6 +915,12 @@ void FieldMachine::applyPartyConfigService(const std::function<void(unsigned,int
     if(!service_ || service_->opcode!=0x71) throw std::runtime_error("No party side request to service");
     const auto& a=service_->arguments;set(unsigned(a.at(0)),a.at(1),a.at(2));
     if(afterMutation) afterMutation();
+    ++stack_.back().block;service_.reset();
+}
+void FieldMachine::applyPartyMemoryService(const std::function<void(unsigned,int,int)>& set) {
+    if(!service_ || service_->opcode!=0x7b) throw std::runtime_error("No Party Memory request to service");
+    const auto& args=service_->arguments;
+    set(unsigned(args.at(0)),args.at(1),args.at(2));
     ++stack_.back().block;service_.reset();
 }
 void FieldMachine::applyLayerScrollService(const std::function<void(unsigned,int,int)>& set) {
@@ -1433,6 +1446,9 @@ FieldDispatch FieldEventLoop::dispatch(FieldBanks& banks,const std::vector<Field
                     vm.applyPartyConfigService(services.partyConfig,[&] {
                         if(actors_ && (appearanceObservers_&24)) actors_->update(events_,banks);
                     });continue;
+                }
+                if(vm.service()->opcode==0x7b && services.partyMemory) {
+                    vm.applyPartyMemoryService(services.partyMemory);continue;
                 }
                 if(vm.service()->opcode==0x2e && services.layerScrollSpeed) {
                     vm.applyLayerScrollService(services.layerScrollSpeed);continue;

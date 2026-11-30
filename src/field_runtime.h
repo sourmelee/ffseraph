@@ -217,6 +217,7 @@ public:
     void applyEquipService(const std::function<void(bool,int,int,int)>&);
     void applyLayerScrollService(const std::function<void(unsigned,int,int)>&);
     void applyPartyConfigService(const std::function<void(unsigned,int,int)>&,const std::function<void()>& afterMutation);
+    void applyPartyMemoryService(const std::function<void(unsigned,int,int)>&);
     void applyShopService(const std::function<void(FieldShopDefinition)>&,FieldEventMode&);
     void applyBattleService(BattleEncounter&,const FieldBanks&,const Bytes&,int bank,int partyCount,const FormationSource&,FieldEventMode&,int root);
     const std::array<std::int32_t,10>& scriptWork() const {return scriptWork_;}
@@ -376,6 +377,7 @@ struct FieldSceneServices {
     std::optional<FieldConnect> connect; // Present once the chapter-end pause is owned.
     std::function<void(unsigned,int,int)> layerScrollSpeed; // Opcode 0x2e: layer, x and y speed in 1/4096 pixel per frame.
     std::function<void(unsigned,int,int)> partyConfig; // Opcode 0x71: flags, party side, item bag.
+    std::function<void(unsigned,int,int)> partyMemory; // Opcode 0x7b: flags, stat, value.
     std::function<void(bool,int,int,int)> equipItem; // Opcode 0x09: force, slot, member, item.
     std::optional<FieldMapChange> mapChange;
     std::function<std::vector<std::string>(int,int)> sentenceLayout;

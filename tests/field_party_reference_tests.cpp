@@ -69,6 +69,33 @@ void battleBoundary() {
     bool refused=false;try{vm.completeService();}catch(const Unsupported&){refused=true;}require(refused && vm.location().block==0 && vm.service(),"Generic battle acknowledgement advanced PC");
     for(unsigned size=1;size<22;++size) {auto truncated=e;truncated.commands[0].bytes.resize(size);FieldMachine shortVm({truncated},5);refused=false;try{shortVm.step(banks);}catch(const std::exception&){refused=true;}require(refused && shortVm.location().block==0,"Truncated battle packet advanced PC");}
 }
+void partyMemory(const std::filesystem::path& assets) {
+    FieldStoryRuntime story(assets,1);
+    auto& game=story.battlePersistent;
+    game.recollect={11,12,13,250,15};
+    for(int member=0;member<9;++member)game.members.at(member).view().put32(0x20c,99999);
+    FieldEvent event{};event.header[1]=5;event.header[7]=1;
+    event.commands={{0,{0x7b,12,1,0,2}},{5,{0x7b,2,4,0xff,0xf6}},
+        {10,{0x7b,7,255,0,10}},{15,{0x57}}};
+    story.banks.setVariable(2,1,3);story.banks.setVariable(2,2,20);
+    FieldMachine vm({event},5);
+    require(vm.step(story.banks)==FieldOutcome::service,"Memory packet requires its owner");
+    bool refused=false;try{vm.completeService();}catch(const Unsupported&){refused=true;}
+    require(refused&&vm.location().block==0,"Unowned Memory changes cannot advance the event");
+    vm.applyPartyMemoryService(story.scene.partyMemory);
+    require(fieldReference(story.banks,5,0,7,3)==255&&game.recollect==std::array<int,5>{11,12,13,255,15},
+        "Indirect relative Memory update clamps to 255 and is visible to references");
+    require(vm.step(story.banks)==FieldOutcome::service,"Absolute Memory packet must decode");
+    vm.applyPartyMemoryService(story.scene.partyMemory);
+    require(game.recollect[4]==10,"Absolute negative values clamp to 10");
+    require(vm.step(story.banks)==FieldOutcome::service,"All-counters update ignores the index operand");
+    vm.applyPartyMemoryService(story.scene.partyMemory);
+    require(game.recollect==std::array<int,5>{10,10,10,10,10}&&vm.step(story.banks)==FieldOutcome::finished,
+        "Reset all five counters and retire the event");
+    for(int member=0;member<8;++member)
+        require(game.members.at(member).view().i32(0x20c)!=99999,"Recompute the first eight members' equipment");
+    require(game.members.at(8).view().i32(0x20c)==99999,"Memory refresh leaves the ninth member alone");
+}
 }
 void sharedMagicBank() {
     // GameClass::IsLearnMagicGlobal: bit id of the active side's 32-byte bank; 256 and above are never learned.
@@ -80,7 +107,11 @@ void sharedMagicBank() {
     require(stopped,"A negative shared magic id stays explicit");
 }
 int main(int argc,char** argv) {
-    int pass=0,fail=0;try{require(argc==2,"Expected frozen subref transport");pass+=replay(argv[1]);ownership();++pass;caller();++pass;battleBoundary();++pass;sharedMagicBank();++pass;}
+    int pass=0,fail=0;try{
+        if(argc==3&&std::string_view(argv[1])=="--memory"){
+            partyMemory(argv[2]);std::cout<<"Party Memory operations and equipment ownership passed\n";return 0;
+        }
+        require(argc==2,"Expected frozen subref transport");pass+=replay(argv[1]);ownership();++pass;caller();++pass;battleBoundary();++pass;sharedMagicBank();++pass;}
     catch(const std::exception& e){++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
     std::cout<<pass<<" party-reference cases, "<<fail<<" failures (66 complete party-query records; full subref200 pending)\n";return fail?1:0;
 }
