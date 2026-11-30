@@ -10,6 +10,13 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.284 - 2026-11-30
+
+- Automatically choose available game data that matches the numbered saves
+  when their data fingerprints agree. Play uses the verified folder shown
+  in the launcher. Explicit data selections remain available.
+- Show the save list's specific data or file error when a slot is rejected.
+
 ## 0.1.283 - 2026-11-30
 
 - Restore fixed-width native sessions in the Windows Load Game menu and retain

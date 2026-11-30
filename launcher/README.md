@@ -36,6 +36,13 @@ launcher imports the OBB and scratchpads alone.
 Game saves live in `saves` beside `FFSeraphGame.exe`. The display settings,
 raw files and imported profiles also live in the portable folder.
 Both artwork choices open compatible saves for the same Android base.
+In automatic mode, if the readable numbered saves agree on one data
+fingerprint, the launcher looks for that exact match among the imported
+base, a bundled `obb_data` folder, and `../Android/proper_obb` beside
+an FFSeraph source checkout. Play uses the folder shown in the launcher.
+If the saves have different fingerprints or no available folder matches,
+automatic mode keeps the usual data preference.
+
 If an import uses different game data from the original save, use
 **Choose folder** to select the original extracted Android directory.
 **Check save…** reads the selected `.ffsave` and compares its game-data
@@ -47,8 +54,9 @@ the game data. An exact session also verifies its runtime, recorded text
 layout and endpoint in the game. Windows 0.1.283 supports sessions recorded
 with the headless fixed-width layout. A different Android base can still
 play with its own artwork while the imported overlay is unavailable.
-**Use imported data** restores the imported base. The command line also accepts
-`FFSeraphLauncher.exe --use-game-data imported`.
+**Use imported data** explicitly selects the imported base. **Use automatic
+data** restores automatic selection. The command line accepts
+`FFSeraphLauncher.exe --use-game-data imported` or `--use-game-data auto`.
 
 Open **Config → Controls** in the game to remap F1–F12. On the Controller
 page, select a desktop shortcut and hold both buttons together, then release

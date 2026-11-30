@@ -2,8 +2,9 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.283**. Windows can restore native sessions recorded
-  with the fixed-width headless layout.
+- FFSeraph main is **0.1.284**. The portable launcher can match a common data
+  fingerprint across numbered saves before starting the game. Windows also
+  restores native sessions with the fixed-width headless layout.
   Use `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
   `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
@@ -122,10 +123,17 @@ hashes are in [the milestone](reports/map-camera-milestone-254.md).
 
 ## Verification and limits
 
+- With the portable folder selection absent, the 0.1.283 package fell back
+  to the imported data. The 0.1.284 package matched the original numbered
+  files to the checkout's extracted Android data on first launch. The
+  installed launcher’s Play button passed that folder to the native game.
+  Load Game opened the original File 22 at Mt. Gulg: Station 5, paused at
+  frame 1040666. All 78 files in the portable and Release save directories
+  retained their SHA-256 hashes.
+
 - The portable save set expects game data `6dc8a8b544445e17`. The previously
   selected imported base was `14c8a8c6dd5661df`, with a different system
-  message table and audio. The installed launcher now selects
-  `../Android/proper_obb`. All 23 native files restored and rendered in
+  message table and audio. All 23 native files restored and rendered in
   the save probe. Slot 22 reproduced frame 1040666 on Mt. Gulg: Station 5
   (Map 812) with runtime fingerprint `12629324128096478967` and 244678 RNG
   draws on either asset set. The Windows save-menu regression covers

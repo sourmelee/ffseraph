@@ -145,6 +145,40 @@ class ImportTests(unittest.TestCase):
             self.assertIn("--artwork-overlay", launch.call_args.args[0])
 
     @patch.object(assets, "extract_obb", extract)
+    @patch.object(assets, "convert", convert)
+    def test_automatic_checkout_data_survives_missing_selection(self):
+        profile = assets.import_profile(self.store, self.oracle, self.obb, {}, None, log=lambda _: None)
+        checkout = self.root / "FFSeraph"
+        install = checkout / "build" / "portable-launcher"
+        saves = install / "saves"
+        saves.mkdir(parents=True)
+        (checkout / "build-launcher.ps1").touch()
+        legacy = self.root / "Android" / "proper_obb"
+        legacy.parent.mkdir()
+        self.extract(self.obb, legacy)
+        (legacy / "system_message.msd").write_bytes(b"legacy text")
+        primary = self.store / profile["android"]
+        executable = install / "FFSeraphGame.exe"
+        executable.touch()
+        (saves / "save-22.ffsave").touch()
+        with patch("ffseraph_launcher.subprocess.run", return_value=SimpleNamespace(stdout="1\n")) as probe:
+            checked = launch_profile(self.store, "android", install, executable=executable)
+            self.assertEqual(checked[0], legacy)
+            args = probe.call_args.args[0]
+            self.assertEqual(args[1], "--match-save-data")
+            self.assertEqual([Path(arg) for arg in args[2:]], [saves, primary, legacy])
+            self.assertFalse((self.store / "game-data.json").exists())
+            select_game_data(self.store, "imported")
+            self.assertEqual(game_root(self.store, "android", install, executable=executable), primary)
+            with patch("ffseraph_launcher.subprocess.Popen") as launch:
+                start_game(self.store, "android", executable, install, prepared=checked)
+                self.assertEqual(Path(launch.call_args.args[0][1]), legacy)
+            probe.assert_called_once()
+            select_game_data(self.store, "auto")
+            probe.return_value.stdout = "-1\n"
+            self.assertEqual(game_root(self.store, "android", install, executable=executable), primary)
+
+    @patch.object(assets, "extract_obb", extract)
     def test_obb_only_import_uses_enabled_exact_embedded_recipes(self):
         catalog = self.oracle / "data" / "approved_ports.json"
         catalog.write_text(json.dumps({"items": [{"id": "texture", "enabled": True,

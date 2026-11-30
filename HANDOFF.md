@@ -2,6 +2,9 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.284 matches available game data to existing numbered saves in
+automatic mode. Play uses the folder verified in the launcher.
+[Portable data selection](launcher/README.md)
 Version 0.1.283 restores fixed-width sessions through the Windows save menu.
 Existing portable installations can choose the original extracted folder
 when a save's gameplay-data fingerprint differs from the imported base.

@@ -16,46 +16,64 @@ PROFILES = {"android": "Android", "mobile": "Mobile", "hybrid": "Android with Mo
 
 def existing_game_data(workspace):
     setting = workspace / "game-data.json"
-    return Path(json.loads(setting.read_text(encoding="utf-8"))["folder"]) if setting.is_file() else None
+    return json.loads(setting.read_text(encoding="utf-8"))["folder"] if setting.is_file() else None
 
 
 def select_game_data(workspace, folder):
-    path = Path(folder).resolve()
-    if folder != "imported" and not ready(path):
-        raise ValueError("Choose an extracted Android game-data directory.")
+    if folder not in ("auto", "imported"):
+        path = Path(folder).resolve()
+        if not ready(path):
+            raise ValueError("Choose an extracted Android game-data directory.")
+        folder = str(path)
     workspace.mkdir(parents=True, exist_ok=True)
     setting = workspace / "game-data.json"
-    if folder == "imported":
+    if folder == "auto":
         setting.unlink(missing_ok=True)
     else:
         temp = setting.with_suffix(".tmp")
-        temp.write_text(json.dumps({"folder": str(path)}), encoding="utf-8")
+        temp.write_text(json.dumps({"folder": folder}), encoding="utf-8")
         temp.replace(setting)
 
 
-def game_root(workspace, mode, install=REPO, *, profile=None):
-    packaged_base = install / "obb_data"
+def game_root(workspace, mode, install=REPO, *, profile=None, executable=None):
     if mode == "mobile":
         root = install.parent / "Android" / "proper_obb_mobile"
     else:
-        root = existing_game_data(workspace)
-        if profile is None and root is None:
-            profile = read_profile(workspace)
-        if root is None and profile:
-            root = profile_path(workspace, profile["android"])
-        elif root is None:
-            root = packaged_base
-            if not ready(root) and not getattr(sys, "frozen", False):
-                root = REPO.parent / "Android" / "proper_obb"
+        choice = existing_game_data(workspace)
+        if choice and choice != "imported":
+            root = Path(choice)
+        else:
+            if profile is None:
+                profile = read_profile(workspace)
+            packaged = install / "obb_data"
+            imported = profile_path(workspace, profile["android"]) if profile else packaged
+            root = imported
+            if choice is None:
+                checkout = install.parent.parent if install.parent.name == "build" else install
+                candidates = [imported, packaged]
+                if (checkout / "build-launcher.ps1").is_file():
+                    candidates.append(checkout.parent / "Android" / "proper_obb")
+                candidates = list(dict.fromkeys(p.resolve() for p in candidates if ready(p)))
+                if candidates:
+                    root = candidates[0]
+                saves = install / "saves"
+                if len(candidates) > 1 and executable and any(saves.glob("save-*.ffsave")):
+                    result = subprocess.run([str(executable), "--match-save-data", str(saves),
+                                             *(str(p) for p in candidates)], cwd=install,
+                                            capture_output=True, text=True, check=True,
+                                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                    match = int(result.stdout.strip())
+                    if 0 <= match < len(candidates):
+                        root = candidates[match]
     if not ready(root):
         raise ValueError("Import your Android OBB before playing." if mode == "android" else
                          f"{PROFILES[mode]} game files are missing at {root}")
     return root
 
 
-def launch_profile(workspace, mode, install):
+def launch_profile(workspace, mode, install, *, executable=None):
     profile = read_profile(workspace)
-    root = game_root(workspace, mode, install, profile=profile)
+    root = game_root(workspace, mode, install, profile=profile, executable=executable)
     overlay = artwork_path(workspace, profile) if mode != "mobile" else None
     if overlay is None:
         return root, None, "No Mobile artwork imported."
@@ -69,10 +87,10 @@ def launch_profile(workspace, mode, install):
     return root, overlay, f"Mobile artwork verified for this folder ({len(profile['assets'])} textures)."
 
 
-def start_game(workspace, mode, executable, install, args=()):
+def start_game(workspace, mode, executable, install, args=(), *, prepared=None):
     if not executable.is_file():
         raise ValueError(f"Game executable is missing at {executable}")
-    root, overlay, notice = launch_profile(workspace, mode, install)
+    root, overlay, notice = prepared or launch_profile(workspace, mode, install, executable=executable)
     if mode == "hybrid" and overlay is None:
         raise ValueError(notice)
     art_args = ["--artwork-overlay", str(overlay), "--mobile-art", str(int(mode == "hybrid"))] if overlay else []
@@ -163,7 +181,7 @@ def gui(install, workspace, executable, smoke=None):
         def play():
             try:
                 mode = "hybrid" if use_mobile.get() else "android"
-                start_game(workspace, mode, executable, install)
+                start_game(workspace, mode, executable, install, prepared=checked)
             except (OSError, ValueError) as error:
                 messagebox.showerror("Cannot play", str(error))
 
@@ -177,7 +195,10 @@ def gui(install, workspace, executable, smoke=None):
             verify_button.state(["!disabled" if available else "disabled"])
             import_button.state(["!disabled" if selection.get("obb") else "disabled"])
             folder_button.state(["!disabled"])
-            imported_button.state(["!disabled" if existing_game_data(workspace) else "disabled"])
+            choice = existing_game_data(workspace)
+            has_imported = read_profile(workspace) is not None or ready(install / "obb_data")
+            imported_button.configure(text="Use automatic data" if choice == "imported" or not has_imported else "Use imported data")
+            imported_button.state(["!disabled" if choice or has_imported else "disabled"])
             extras.state(["!disabled" if selection.get("optional") else "disabled"])
 
         def complete(action):
@@ -187,7 +208,7 @@ def gui(install, workspace, executable, smoke=None):
                 return
             try:
                 result = pending.result()
-            except (OSError, ValueError) as error:
+            except (OSError, ValueError, subprocess.CalledProcessError) as error:
                 if action == "profile":
                     game_details.set(str(error))
                     checked = None
@@ -259,7 +280,7 @@ def gui(install, workspace, executable, smoke=None):
                 button.state(["disabled"])
             mobile.state(["disabled"])
             if action == "profile":
-                pending = worker.submit(launch_profile, workspace, "android", install)
+                pending = worker.submit(launch_profile, workspace, "android", install, executable=executable)
             else:
                 root = checked[0] if action == "check-data" else None
                 pending = worker.submit(convert_command, install, workspace, action, folder, recipes,
@@ -278,7 +299,17 @@ def gui(install, workspace, executable, smoke=None):
             work("scan")
 
         def use_imported():
-            select_game_data(workspace, "imported")
+            choice = existing_game_data(workspace)
+            if choice == "imported" or (read_profile(workspace) is None and not ready(install / "obb_data")):
+                select_game_data(workspace, "auto")
+            else:
+                if any((install / "saves").glob("save-*.ffsave")) and not messagebox.askyesno(
+                    "Use imported game data?",
+                    "Existing saves may need the current data. Switch to the imported data?",
+                    parent=window,
+                ):
+                    return
+                select_game_data(workspace, "imported")
             work("profile")
 
         def check_save():
@@ -374,7 +405,7 @@ def main(argv=None):
                     REPO / "build" / "Release" / "ffseraph_narration.exe")
     parser.add_argument("--workspace", type=Path, default=install / "launcher-data")
     parser.add_argument("--game", type=Path, default=default_game)
-    parser.add_argument("--use-game-data", metavar="FOLDER", help="Remember an extracted game-data folder, or use 'imported'")
+    parser.add_argument("--use-game-data", metavar="FOLDER", help="Select an extracted folder, 'auto', or 'imported'")
     parser.add_argument("--smoke-report", type=Path, help=argparse.SUPPRESS)
     actions = parser.add_subparsers(dest="action")
     launch = actions.add_parser("play")
@@ -388,7 +419,7 @@ def main(argv=None):
             game_args = args.game_args[1:] if args.game_args[:1] == ["--"] else args.game_args
             return start_game(args.workspace, args.profile, args.game.resolve(), install, game_args).wait()
         gui(install, args.workspace, args.game.resolve(), args.smoke_report)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
         if getattr(sys, "frozen", False):
             from tkinter import messagebox
             messagebox.showerror("FFSeraph Launcher", str(error))

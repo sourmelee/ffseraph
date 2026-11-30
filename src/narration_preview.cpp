@@ -241,9 +241,9 @@ std::filesystem::path slotPath(int slot){
     if(slot==3)return saveDirectory/"slot-4-normal.ffs";
     return saveDirectory/("slot-"+std::to_string(slot+1)+".ffs");
 }
-std::filesystem::path nativeSlotPath(int slot){
+std::filesystem::path nativeSlotPath(int slot,const std::filesystem::path& directory=saveDirectory){
     if(slot<0||slot>=totalSaveSlots)throw std::runtime_error("Save slot is unavailable.");
-    return saveDirectory/(slot==debugSaveSlot?std::string("debug.ffsave"):"save-"+std::to_string(slot+1)+".ffsave");
+    return directory/(slot==debugSaveSlot?std::string("debug.ffsave"):"save-"+std::to_string(slot+1)+".ffsave");
 }
 std::string saveSlotName(int slot){return slot==debugSaveSlot?"Debug save":"Save "+std::to_string(slot+1);}
 constexpr const char* wrongSaveSlot(bool debug){
@@ -949,7 +949,7 @@ void activateMenu(HWND window) {
                 if(!story||!saveSlotAcceptsProfile(row,story->debugProfile!=0)){frontNotice=wrongSaveSlot(story&&story->debugProfile);return;}
                 front.slot=row;if(saveSlots[row].exists){confirmingGameLoad=false;front.open(FrontPage::overwrite);front.row=1;}else saveSlot(row);}
             else {
-                if(!saveSlots[row].valid){frontNotice=saveSlots[row].exists?"This save cannot be loaded by this version.":"No game has been saved in this slot yet.";return;}
+                if(!saveSlots[row].valid){frontNotice=saveSlots[row].exists?saveSlots[row].label:"No game has been saved in this slot yet.";return;}
                 if(!replayStates){
                     front.slot=row;confirmingGameLoad=true;front.open(FrontPage::overwrite);front.row=0;return;
                 }
@@ -3552,6 +3552,25 @@ void presentationMatrix(const std::filesystem::path& directory) {
 #include "../tests/ability_menu_frontend_smoke.h"
 #include "../tests/job_menu_frontend_smoke.h"
 
+int matchNumberedSaveData(const std::filesystem::path& saves,int count,wchar_t** candidates) {
+    std::optional<std::uint64_t> expected;
+    for(int slot=0;slot<normalSaveSlots;++slot) {
+        const auto path=nativeSlotPath(slot,saves);
+        if(!std::filesystem::is_regular_file(path))continue;
+        try {
+            const auto save=readNativeSave(path);
+            if(save.debugProfile)continue;
+            if(expected&&*expected!=save.gameData)return -1;
+            expected=save.gameData;
+        }catch(const std::runtime_error&){} // A damaged file cannot select the data for other slots.
+    }
+    if(expected)for(int i=0;i<count;++i) {
+        try {
+            if(storyReplayDataFingerprint(candidates[i])==*expected)return i;
+        }catch(const std::runtime_error&){} // The user may have moved an extracted folder.
+    }
+    return -1;
+}
 }
 // Test diagnostics: an unhandled crash prints its exception code and module-relative return
 // addresses (resolve them with the linker map, build/Release/ffseraph_narration.map), so a CTest
@@ -3570,6 +3589,15 @@ static LONG WINAPI seraphCrashReport(EXCEPTION_POINTERS* e) {
 }
 int wmain(int argc,wchar_t** argv) {
     SetUnhandledExceptionFilter(seraphCrashReport);
+    if(argc>=4&&std::wcscmp(argv[1],L"--match-save-data")==0) {
+        try {
+            std::cout<<matchNumberedSaveData(argv[2],argc-3,argv+3)<<'\n';
+            return 0;
+        }catch(const std::exception& error){
+            std::cerr<<error.what()<<'\n';
+            return 1;
+        }
+    }
     if(argc<2) {std::cout<<"ffseraph_narration <asset-directory> [--snapshot output.png --tick N] [--snapshot-width N --snapshot-height N] [--confirm-tick N] [--key-tick N] [--right-tick N] [--battle-view 0|1] [--audio 0|1] [--soundtrack original|chiptune] [--show-audio-options 0|1] [--screen title|load|options]\n";return 0;}
     Gdiplus::GdiplusStartupInput input;ULONG_PTR token=0;
     if(Gdiplus::GdiplusStartup(&token,&input,nullptr)!=Gdiplus::Ok) return 1;
