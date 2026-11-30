@@ -10,6 +10,14 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.288 - 2026-11-30
+
+- Inventory retail field events, battle scripts and formations from the
+  active Android import and the installed Mobile chapter archives.
+- Run the Mt. Gulg encounter’s mixed and scripted attacks through the shared
+  battle-script services. Use the original 256-controller effect pool for
+  nested battle effects.
+
 ## 0.1.287 - 2026-11-30
 
 - Preserve retail music sample intervals when importing an Android OBB.

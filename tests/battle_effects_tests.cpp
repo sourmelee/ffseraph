@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iostream>
 #include <cstring>
+#include <set>
 using namespace seraph;
 namespace {
 void require(bool v,const char* text) {if(!v) throw std::runtime_error(text);}
@@ -333,6 +334,34 @@ void sustainedWaitEffect(const std::filesystem::path& root) {
         f.objectPool.used==std::vector<int>{object},"Interruption releases the effect and preserves the borrowed singer");
     for(int texture:owned)require(resources.effectReferenceCount(texture)==0,"Wait effect release leaked a texture reference");
 }
+void nestedEffectPool(const std::filesystem::path& root) {
+    FieldResources resources([&](const std::string& name,int id,int palette){return loadFieldImage(root,name,id,palette);});
+    resources.initBattleTextureWork(35,511);
+    FieldEffects field({},{});BattleState battle;BattlePersistentState game;
+    std::array<BattlePlayerModel,13> models;BattleEffects effects;
+    const auto play=[&]{return effects.play(root,field,resources,battle,game,models,4,179,-1,-1,0,7,0);};
+    std::vector<int> roots;
+    // Retail 4/179 uses one controller and sixteen children. Five targets
+    // can share the pool on a single field-to-battle route.
+    for(unsigned n=0;n<15;++n) {
+        const auto id=play();
+        require(id>=0&&effects.bindings.size()==17*(n+1),"Nested battle effects must share the original controller pool");
+        roots.push_back(id);
+    }
+    const auto last=play();
+    require(last>=0&&field.active.size()==16&&field.controllerPool.free.empty()&&
+        effects.bindings.size()==256&&play()==-1,"The native pool permits a parent with no available child controllers");
+    roots.push_back(last);
+    std::set<int> textures;
+    for(const auto& [id,binding]:effects.bindings) {
+        require(field.controllers.at(id).externallyDriven,"Every binding owns a live controller");
+        textures.insert(binding.ownedReferences.begin(),binding.ownedReferences.end());
+    }
+    for(int id:roots)effects.release(id,field,resources);
+    require(effects.released==256&&effects.bindings.empty()&&field.active.empty()&&
+        field.controllerPool.used.empty()&&field.animationPool.used.empty(),"Finalizing roots returns all child ownership to the pools");
+    for(int texture:textures)require(resources.effectReferenceCount(texture)==0,"Nested effect release leaked a texture reference");
+}
 }
 int main(int argc,char** argv) {try {
     if(argc==3&&std::string_view(argv[1])=="--weapon-atlas") {
@@ -343,6 +372,6 @@ int main(int argc,char** argv) {try {
     if(argc!=2) throw std::runtime_error("Expected retail assets");
     unblendedSprite();boundLifetime(false);boundLifetime(true);fusedActorClock();imageReferences(argv[1]);
     damageNumbers(argv[1]);missEffects(argv[1]);stunEffects(argv[1]);bossDeathEffect(argv[1]);
-    quarterTurnRetailEffect(argv[1]);sustainedWaitEffect(argv[1]);
-    std::cout<<"11 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;
+    quarterTurnRetailEffect(argv[1]);sustainedWaitEffect(argv[1]);nestedEffectPool(argv[1]);
+    std::cout<<"12 grouped effect ownership/evaluation contracts, 0 failures\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

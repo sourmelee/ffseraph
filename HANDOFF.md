@@ -2,6 +2,9 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.288 inventories the active Android import and its six installed
+Mobile archives and clears three boundaries on the unverified Mt. Gulg route.
+[Retail event inventory and headless evidence](reports/retail-event-inventory-288.md)
 Version 0.1.287 preserves original music sample intervals in portable imports.
 [Portable playback evidence](reports/portable-music-loops-287.md)
 Version 0.1.286 plays map-coordinate field animations at Inside Mt. Gulg.

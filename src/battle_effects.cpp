@@ -83,7 +83,8 @@ int BattleEffects::play(const std::filesystem::path& root,FieldEffects& f,FieldR
     const int id=f.playPrepared(allocation,base,target,variant,priority,[](int,int){return std::vector<std::array<int,2>>{};});
     if(id<0) return id;
     auto& controller=f.controllers[id];controller.data=data;
-    if(bindings.size()>64)throw Unsupported("Nested battle effect exceeds bounded ownership");
+    // The shared 256-entry controller pool bounds parents and children alike.
+    // A child allocation returns -1 when the original free list is exhausted.
     for(std::size_t i=0;i<data->layers.size();++i) {
         if(controller.animations[i]<0) continue;const auto& l=data->layers[i];const auto& animation=binding.animations[i];
         if(!animation) continue;

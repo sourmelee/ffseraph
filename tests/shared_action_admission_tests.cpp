@@ -105,11 +105,48 @@ void verifyCurseBreath(const std::filesystem::path& assets,const std::filesystem
     }
     throw std::runtime_error("Curse Breath did not finish in the recorded window");
 }
+void verifyFireSlash(const std::filesystem::path& assets,const std::filesystem::path& checkpoint){
+    StorySuspendReplay replay(storySuspendFromNativeSave(readNativeSave(checkpoint)),assets,
+        configureStoryFixedWidth10,storyReplayDataFingerprint(assets),storyFixedWidth10Layout);
+    while(!replay.step()){}
+    const auto runtime=replay.take();auto& r=*runtime;
+    check(r.frame==1114446&&r.mapId==813&&r.randomDraws==257517&&
+        storyStateFingerprint(r)==14370067208832140882ULL,"Restore the original Fire Slash stop prefix");
+    const auto mp=r.battle.actor(5).i32(0x38);
+    const auto hp=r.battle.actor(0).i32(0x30);
+    auto cursor=r.battleScriptRuntime.trace.size();
+    unsigned casts=0;bool rendered=false;
+    for(unsigned tick=0;tick<110;++tick){
+        check(!applyStoryInput(r,{}).service,"Fire Slash returned an unowned field service");
+        const auto& trace=r.battleScriptRuntime.trace;
+        for(;cursor<trace.size();++cursor){
+            const auto& ins=trace[cursor];
+            if(!ins.completed||ins.pc<134696||ins.pc>134839)continue;
+            if(ins.opcode==0x6e)++casts;
+            if(ins.opcode==0x1b&&!rendered){
+                const auto before=storyStateFingerprint(r);
+                const auto image=renderBattleStory(r,prepareBattleRenderAssets(r),BattleRenderMode::setupInspection);
+                check(!image.pixels.rgba.empty()&&storyStateFingerprint(r)==before,"Fire Slash must render without mutating the battle");
+                rendered=true;
+            }
+            if(ins.opcode==0xff){
+                check(casts==2&&rendered&&r.frame==1114535&&r.randomDraws==257521&&
+                    r.battle.actor(5).i32(0x38)==mp&&hp==4454&&r.battle.actor(0).i32(0x30)==3877&&
+                    storyStateFingerprint(r)==6752095208436407119ULL,"Fire Slash completes physical damage and its Fire payload in order");
+                return;
+            }
+        }
+    }
+    throw std::runtime_error("Fire Slash did not finish in the recorded window");
+}
 }
 int main(int argc,char** argv){try{
     if(argc==3){verifyTempleGuard(argv[1],argv[2]);std::cout<<"Temptation completed with its original status and guard victory\n";return 0;}
     if(argc==4&&std::string(argv[3])=="--curse-breath"){
         verifyCurseBreath(argv[1],argv[2]);std::cout<<"Curse Breath completed with its original damage and status\n";return 0;
+    }
+    if(argc==4&&std::string(argv[3])=="--fire-slash"){
+        verifyFireSlash(argv[1],argv[2]);std::cout<<"Fire Slash completed both attacks, paid no MP and rendered\n";return 0;
     }
     check(argc==1,"Expected no arguments, or assets and a preserved battle checkpoint");
     // Retail bytes of the enemy script that stopped at pc 6022 (formation 152, Map 1009).
