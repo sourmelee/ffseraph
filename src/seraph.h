@@ -260,6 +260,8 @@ struct State {
     // Optional live bank1 binding; receives the current selected actor slot.
     std::function<bool(int,int)> actorFlagRead;
     std::function<void(int,int,bool)> actorFlagWrite;
+    // IF_HIT_BY reads the selected slot's last command and effect IDs.
+    std::function<std::pair<std::int32_t,std::int32_t>(unsigned)> lastHit;
     // Native parameters outside the isolated life-stat snapshot can bind to
     // their actual actor word. An empty result keeps the existing fallback.
     std::function<std::optional<std::int32_t>(int,std::uint32_t)> actorParameterRead;

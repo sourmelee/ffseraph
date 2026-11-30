@@ -172,7 +172,20 @@ Actor snapshotActor(const BattleState& b,unsigned slot) {
     for(unsigned k=0;k<10;++k) actor.scriptStatus->at(k)=a.u32(statusOffsets[k]);
     return actor;
 }
-State snapshot(BattleState& b,unsigned partySlots,int top,bool actorFields,bool retainScalarBoundary) {
+std::optional<std::int32_t> readActorParameter(const BattleState& battle,const BattlePersistentState& game,
+    int slot,std::uint32_t key,bool plainFields) {
+    if(key!=56||!plainFields)return battleScriptActorParameter(battle,slot,key,plainFields);
+    if(std::uint32_t(slot)>=13)return 0;
+    const auto actor=battle.actor(unsigned(slot));
+    if(actor.i32(0x14)!=0)return actor.i32(0x10);
+    const auto handle=actor.u64(8);
+    if(!handle)return 0;
+    if(handle-1>INT32_MAX)throw Unsupported("BSC actor identity requires its persistent member");
+    const auto member=game.members.find(int(handle-1));
+    if(member==game.members.end())throw Unsupported("BSC actor identity requires its persistent member");
+    return member->second.view().i8(0x30);
+}
+State snapshot(BattleState& b,const BattlePersistentState& game,unsigned partySlots,int top,bool actorFields,bool retainScalarBoundary) {
     if(partySlots>5) throw Unsupported("Native BSC party partition exceeds original five slots");
     const auto v=b.view();const unsigned at=frameBase+frameSize*unsigned(top);State s;
     s.rosterKnown=true;s.partySize=partySlots;
@@ -195,10 +208,11 @@ State snapshot(BattleState& b,unsigned partySlots,int top,bool actorFields,bool 
     }
     s.actorFlagRead=[&b,actorFields](int selected,int key) {return actorFields?battleScriptActorFlag(b,selected,key):actorFlag(b,selected,key);};
     s.actorFlagWrite=[&b,actorFields](int selected,int key,bool value) {if(actorFields)setBattleScriptActorFlag(b,selected,key,value);else setActorFlag(b,selected,key,value);};
-    s.actorParameterRead=[&b,actorFields,retainScalarBoundary](int selected,std::uint32_t key)->std::optional<std::int32_t> {
+    s.actorParameterRead=[&b,&game,actorFields,retainScalarBoundary](int selected,std::uint32_t key)->std::optional<std::int32_t> {
         // Original BSC_GetParamValue source92882..92884 and frozen key table:
         // key0 is the selected actor's turn count, not a life-stat value.
-        if(actorFields||key==0)return battleScriptActorParameter(b,selected,key,!retainScalarBoundary);return {};
+        if(actorFields||key==0)return readActorParameter(b,game,selected,key,!retainScalarBoundary);
+        return {};
     };
     if(actorFields)s.actorParameterWrite=[&b,retainScalarBoundary](int selected,std::uint32_t key,std::int32_t value){
         setBattleScriptActorParameter(b,selected,key,value,!retainScalarBoundary);
@@ -315,6 +329,7 @@ void setBattleScriptActorParameter(BattleState& b,int selected,std::uint32_t key
 }
 bool battleScriptScalarLegacyBoundary(const std::string& reason){
     if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
+    if(reason.find(": Actor parameter 56: formation ")!=std::string::npos)return true;
     if(reason.find(": Native BSC actor parameter write 50 requires its original handler: formation ")!=std::string::npos)return true;
     for(const auto& field:actorScalarFields){
         const auto key=std::to_string(field.key);
@@ -413,7 +428,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         work.top=top;work.sequence=v.i32(at+8);work.cursor=v.u32(at+0x14);
         if(!work.cursor) return false;
         const auto bounds=section(script.bytes,v.u32(at));
-        work.state=snapshot(b,partySlots,top,visuals.actorFields,visuals.retainScalarBoundary);
+        work.state=snapshot(b,persistent,partySlots,top,visuals.actorFields,visuals.retainScalarBoundary);
         work.state.externalValueRead=[&b,partySlots,money=visuals.money](unsigned bank,std::uint32_t key)->std::optional<std::int32_t>{
             if(bank!=6)return {};
             return otherValue(b,partySlots,money,key);
@@ -423,6 +438,10 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         work.state.closeBottomMessage=visuals.closeBottomMessage;
         work.state.statusBits=visuals.statusBits;
         work.state.retainStatusConditionBoundary=visuals.retainStatusConditionBoundary;
+        if(!visuals.retainHitConditionBoundary)work.state.lastHit=[&b](unsigned slot) {
+            const auto actor=b.actor(slot);
+            return std::make_pair(actor.i32(0x4f8),actor.i32(0x4fc));
+        };
         work.state.showActors=visuals.showActors;work.state.eventStart=visuals.eventStart;
         work.state.eventStartRevive=visuals.eventStartRevive;
         if(visuals.actorVariables){
@@ -466,7 +485,11 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             };
         if(visuals.sharedAction||visuals.scriptedRevival||visuals.scriptedPhysical||visuals.scriptedStrikes||visuals.boostJump||visuals.dragoonJump){
             if(visuals.scriptedRevival){
-            work.state.actorParameterRead=[&b,plain=!visuals.retainScalarBoundary](int k,std::uint32_t key)->std::optional<std::int32_t>{if(std::uint32_t(k)>=13)return 0;if(key==5)return b.actor(unsigned(k)).i32(0x30);return battleScriptActorParameter(b,k,key,plain);};
+            work.state.actorParameterRead=[&b,&persistent,plain=!visuals.retainScalarBoundary](int k,std::uint32_t key)->std::optional<std::int32_t>{
+                if(std::uint32_t(k)>=13)return 0;
+                if(key==5)return b.actor(unsigned(k)).i32(0x30);
+                return readActorParameter(b,persistent,k,key,plain);
+            };
             work.state.targetSave=[&b](unsigned index){saveBattleScriptTargets(b,index);};
             work.state.targetLoad=[&b,&work](unsigned index){loadBattleScriptTargets(b,index);work.state.targetSlots=std::vector<int>{};const auto v=b.view();for(int i=0;i<v.i32(0x7e9c);++i){const auto h=v.u64(0x7ea0+8*unsigned(i));work.state.targetSlots->push_back(h?battleActorSlot(h).value():-1);}};
             }

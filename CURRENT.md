@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.280**, with the Map 1201 chapter-ending save verified.
+- FFSeraph main is **0.1.281**, with the Outcast’s battle conditions verified.
   Use `git rev-parse HEAD` for the current commit.
 - The converter consumes FFOracle **0.42.0** at
   `b913dbefd22cb44987d5195b772adb431a9007ab`. This is separate from the
@@ -24,6 +24,18 @@ The 0.1.271 checks passed for the frontend, saves and historical replays.
 Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 
 ## Campaign checkpoint
+
+The copied story-bank-5 route leaves Aulë, clears the Outcast encounters,
+and enters **Cave of Dread, Map 403**. Both asset sets reach **(27,30),
+layer 1, frame 986183**, and cross-load the ordinary save.
+
+- Ordinary file for desktop play: `build/falgabard-route-279/{android,mobile}-cave-exit-281/map-403-route.ffsave`
+- Exact headless session: `build/falgabard-route-279/{android,mobile}-cave-exit-281/map-403-route.session.ffsave`
+- Original Formation 39 stop: `build/falgabard-route-279/{android,mobile}-cave403/stopped-session.ffsave`
+
+See the [Outcast and Cave of Dread route](reports/outcast-cave-281.md).
+
+### Earlier Kokkol audience
 
 The party delivered Queen Cilque’s missive to Kokkol in **Aulë, Map 301,
 story bank 5**. The Android and Mobile routes passed Kurgis, Umberwood,
@@ -196,8 +208,8 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Resume from Kokkol’s audience in Aulë. Follow his directions through the
-   eastern cove toward Castle Falgabard.
+1. Continue from Cave of Dread Map 403 toward Castle Falgabard. The nearby
+   save point is the next story interaction.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

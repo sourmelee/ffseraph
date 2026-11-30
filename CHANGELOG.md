@@ -7,6 +7,12 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.281 - 2026-11-30
+
+- Execute battle-script conditions that read the last hit and actor identity.
+  The Outcast’s original revival and magic-finisher branches now run through
+  victory and field return.
+
 ## 0.1.280 - 2026-11-30
 
 - Enable native saving at the ship’s chapter-ending prompt once its

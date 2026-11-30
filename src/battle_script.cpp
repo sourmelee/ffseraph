@@ -217,6 +217,17 @@ Step ScriptMachine::step(State& s) {
             const auto status=word?*word:0U;
             passed=mode==0 ? (mask&~status)==0 : mode==1 ? (status&mask)!=0 : mode==2 ? (status&mask)==0 : false;
             if(word && bytes_.u8(p+8)) *word&=~mask;
+        } else if(kind==3) {
+            if(!s.lastHit) throw Unsupported("Battle condition subtype 3");
+            require(p,7);
+            const auto type=bytes_.u8(p+2);
+            const auto id=bytes_.sbe16(p+3);
+            operand=p+5;
+            passed=false;
+            if(std::uint32_t(s.selectedSlot)<13 && type<=2) {
+                const auto [command,effect]=s.lastHit(unsigned(s.selectedSlot));
+                passed=type==0 ? command==id : (type==1 || command==2) && effect==id;
+            }
         } else if (kind==4) {
             require(p,8); int id=bytes_.sbe16(p+4);
             if (bytes_.u8(p+3)) id=value(s,3,std::uint32_t(id));

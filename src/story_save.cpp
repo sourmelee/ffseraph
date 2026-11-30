@@ -707,6 +707,11 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
             "Legacy BSC status-condition boundary has no failed tick");
         legacyInputBoundary_=true;
     }
+    if(versionUpgrade_ && battleScriptHitConditionLegacyBoundary(checkpoint_.boundary)) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
+            "Legacy BSC hit-condition boundary has no failed tick");
+        legacyInputBoundary_=true;
+    }
     if(versionUpgrade_ && (battleScriptBottomWaitLegacyBoundary(checkpoint_.boundary) ||
         battleScriptBottomMessageLegacyBoundary(checkpoint_.boundary))) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,

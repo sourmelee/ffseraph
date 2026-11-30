@@ -1189,6 +1189,7 @@ bool FieldStoryRuntime::executeBattleScript() {
     visuals.retainEnemyMagicRequestBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction requires an implemented enemy command branch")!=std::string::npos;
     visuals.retainDefaultTargetBoundary=legacyBoundaryValidation_.find("Native BSC_SetAction default target selection is not integrated")!=std::string::npos;
     visuals.retainStatusConditionBoundary=battleScriptStatusConditionLegacyBoundary(legacyBoundaryValidation_);
+    visuals.retainHitConditionBoundary=battleScriptHitConditionLegacyBoundary(legacyBoundaryValidation_);
     visuals.animation=[this](int slot,unsigned sequence,bool reverse){
         if(legacyBoundaryValidation_.find(" opcode=21 ")!=std::string::npos)
             throw Unsupported("Opcode 21 has not been reconstructed");

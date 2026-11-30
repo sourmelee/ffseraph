@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.281 fixes the [Outcast’s two battle-script stops](reports/outcast-cave-281.md)
+and reaches Cave of Dread Map 403 with both asset sets.
 Version 0.1.280 verifies the [ship’s chapter-ending save and reload](reports/chapter-save-280.md)
 at Map 1201 with both asset sets.
 The [Kokkol route](reports/kokkol-route-279.md) reaches Aulë after the

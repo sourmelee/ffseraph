@@ -14,6 +14,7 @@
 #include "battle_tables.h"
 #include "field_runtime.h"
 #include <algorithm>
+#include <fstream>
 #include <iostream>
 #include <random>
 
@@ -807,6 +808,80 @@ void statusConditions() {
     require(unsupported([&]{execNativeBattleScript(work,b,bytes,persistent,5,{}, {}, {},legacy);})==
         "Native BattleScriptExec retained pc=28 opcode=9 owner=5 selected=-1: BSC status condition requires initialized selected-actor status" &&
         work.instructions==0,"Archived status condition stop retained");
+}
+void hitConditions(const char* fixture) {
+    std::ifstream in(fixture);
+    std::string provenance,columns;
+    require(bool(std::getline(in,provenance))&&
+        provenance=="# Original Android ARM 4c6dec4cec9cb58dddcb85a7dd70e289356d55564902949da2a21844b38ef93e"&&
+        bool(std::getline(in,columns))&&columns=="# selected active kind id command effect rel next_relative",
+        "Expected hash-pinned hit condition vectors");
+    int slot,active,kind,id,command,effect,rel,next;
+    unsigned cases=0;
+    while(in>>slot) {
+        require(bool(in>>active>>kind>>id>>command>>effect>>rel>>next)&&
+            (rel==5||rel==12)&&(next==7||next==5+rel),"Incomplete hit condition vector");
+        std::vector<std::uint8_t> code(std::size_t(6+rel));
+        code[0]=9;code[1]=3;code[2]=std::uint8_t(kind);
+        code[3]=std::uint8_t(std::uint16_t(id)>>8);code[4]=std::uint8_t(id);code[6]=std::uint8_t(rel);
+        const auto bytes=script(code);
+        auto b=image();
+        require(startNativeBattleScript(b,bytes,0,5,100,0),"Start hit condition");
+        b.view().put32(0x81dc,std::uint32_t(slot));
+        auto a=b.actor(slot>=0&&slot<13?unsigned(slot):5);
+        a.put8(0,std::uint8_t(active));a.put32(0x14,1);
+        a.put32(0x30,0);
+        a.put32(0x4f8,std::uint32_t(command));a.put32(0x4fc,std::uint32_t(effect));
+        BattlePersistentState persistent;BattleScriptRuntimeWork work;
+        require(!execNativeBattleScript(work,b,bytes,persistent,5)&&work.trace.size()==2&&
+            work.trace[0].next==std::size_t(28+next)&&a.u8(0)==active&&a.i32(0x30)==0&&
+            a.i32(0x4f8)==command&&a.i32(0x4fc)==effect&&!persistent.random.used(),
+            "Hit condition branch and actor record must match the original");
+        ++cases;
+    }
+    require(in.eof()&&cases==22,"Missing hit condition vectors");
+    auto b=image();const auto bytes=script({9,3,0,0,1,0,3,0,0});
+    require(startNativeBattleScript(b,bytes,0,5,100,0),"Start archived hit condition");
+    BattlePersistentState persistent;BattleScriptRuntimeWork work;
+    BattleScriptVisualServices legacy;legacy.retainHitConditionBoundary=true;
+    require(unsupported([&]{execNativeBattleScript(work,b,bytes,persistent,5,{}, {}, {},legacy);})==
+        "Native BattleScriptExec retained pc=28 opcode=9 owner=5 selected=5: Battle condition subtype 3" &&
+        work.instructions==0,"Archived hit condition stop is retained");
+}
+void actorIdentityReads() {
+    const auto bytes=script({8,3,0,0,0,0,0,2,0,0,0,56,0});
+    struct Case {int slot,side,actorId;bool hasMember;int memberId,expected;};
+    // Original BSC_GetParamValue reads the signed member identity for party
+    // actors and the full 32-bit content ID for enemies.
+    constexpr Case cases[]{
+        {0,0,4,true,94,94},
+        {0,0,4,true,-1,-1},
+        {0,0,4,false,0,0},
+        {5,1,400,true,-1,400},
+        {5,2,-50,false,0,-50},
+        {-1,0,4,false,0,0},
+        {13,0,4,false,0,0},
+    };
+    for(const auto& t:cases) {
+        auto b=image();
+        BattlePersistentState game;BattleScriptRuntimeWork work;
+        if(std::uint32_t(t.slot)<13) {
+            auto actor=b.actor(unsigned(t.slot));
+            actor.put32(0x14,std::uint32_t(t.side));actor.put32(0x10,std::uint32_t(t.actorId));
+            actor.put64(8,t.hasMember?8:0);
+            if(t.hasMember)game.members[7].view().put8(0x30,std::uint8_t(t.memberId));
+        }
+        require(startNativeBattleScript(b,bytes,0,5,100,0),"Start actor identity read");
+        b.view().put32(0x81dc,std::uint32_t(t.slot));
+        BattleScriptVisualServices services;services.actorFields=true;
+        require(!execNativeBattleScript(work,b,bytes,game,5,{}, {}, {},services)&&
+            battleScriptVariable(b,0)==t.expected&&!game.random.used(),"Actor identity differs from original ARM");
+    }
+    auto b=image();BattlePersistentState game;BattleScriptRuntimeWork work;
+    require(startNativeBattleScript(b,bytes,0,5,100,0),"Start archived actor identity read");
+    BattleScriptVisualServices legacy;legacy.actorFields=true;legacy.retainScalarBoundary=true;
+    require(unsupported([&]{execNativeBattleScript(work,b,bytes,game,5,{}, {}, {},legacy);}).find("Actor parameter 56")!=std::string::npos&&
+        work.instructions==0,"Archived actor identity boundary is retained");
 }
 void scriptImpactOverride() {
     auto b=image();auto v=b.view();
@@ -1738,6 +1813,8 @@ int main(int argc,char** argv) {
         topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();standalonePartyAction();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
+        if(argc>2)hitConditions(argv[2]);
+        actorIdentityReads();
         retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);retailDecisiveShot(argc>1?argv[1]:nullptr);retailMissing(argc>1?argv[1]:nullptr);retailEyeGouge(argc>1?argv[1]:nullptr);retailCausticSpittle(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();playerScriptModel();
