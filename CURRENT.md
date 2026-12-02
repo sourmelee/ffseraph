@@ -27,7 +27,23 @@ Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 
 ## Campaign checkpoint
 
-**Portable File 24** starts in Fabrica, Map 800, story bank 6, tile (38,37)
+**Portable File 25** starts at Shipyard: Upper Level, Map 1002, story bank
+6, tile (15,11), frame 1219867. All five members have full HP and MP.
+Android 1.2.0 and converted Mobile assets load and render the installed
+file and agree on persistent fingerprint `13392782324268774739` at frame
+1219909. The handoff copy is
+`build/route-bank6-ashmonte/factory-handoff-healed.ffsave`,
+SHA-256 `7e3d9451df3618c854e8c1b1dd1039b3083a3e81996bba240be104b4ec06fec3`.
+
+The route starts from the healed File 24, pays for rest at Fabrica's
+inn, completes the overnight and cave entrance scenes, and wins Formation
+72. Its unedited endpoint is
+`build/route-bank6-ashmonte/factory-1002/map-1002-route.ffsave`. The
+handoff heal changes recovery fields for two party members. The run
+encounters no engine stop. The north-facing door behind the party
+returns to the Top Level, and Map 1002's lower exits lead to Map 1003.
+
+**Portable File 24** remains available in Fabrica, Map 800, story bank 6, tile (38,37)
 at frame 1205576, after Argy's flower scene. All five members have full HP
 and MP. Android 1.2.0 and converted Mobile assets load and render File 24
 and agree on persistent fingerprint `9517198602913917860` at frame 1205618.
