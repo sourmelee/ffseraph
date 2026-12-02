@@ -27,6 +27,22 @@ Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 
 ## Campaign checkpoint
 
+**Portable File 28** starts on The Heliogabalus B1F, Map 1111, story
+bank 6, tile (3,11), frame 1313586. All five party members have full HP
+and MP. Android 1.2.0 and converted Mobile load and render the installed
+file and reach persistent fingerprint `7519867130251644888` at frame
+1313628. The local handoff copy is
+`build/heliogabalus-route/heliogabalus-deck-healed.ffsave`,
+SHA-256 `458fda49f07796e9625dea06b46aaa6ae3e49c919772d10fded09b26f6859c55`.
+
+The short run starts from the healed File 27, uses the deck crossing
+through Map 1105, and activates the four controls on Maps 1103 and 1110.
+The installed save carries flags 1:242, 1:243, 1:244 and 1:246. The party
+wins Formation 95 twice and reaches Map 1111 through the lower deck.
+The ordinary endpoint before recovery is
+`build/heliogabalus-route/central-deck/map-1111-route.ffsave`. The
+route encounters no engine stop. The eastern exit leads to Map 1112.
+
 **Portable File 27** starts on The Heliogabalus 1F, Map 1103, story bank 6,
 tile (25,13), frame 1301934. All five party members have full HP and MP.
 The installed file loads and renders with Android 1.2.0 and converted
