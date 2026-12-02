@@ -27,6 +27,22 @@ Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 
 ## Campaign checkpoint
 
+**Portable File 27** starts on The Heliogabalus 1F, Map 1103, story bank 6,
+tile (25,13), frame 1301934. All five party members have full HP and MP.
+The installed file loads and renders with Android 1.2.0 and converted
+Mobile assets. Both reach persistent fingerprint `15554815761244521962`
+at frame 1301976. The local handoff copy is
+`build/shipyard-elevator/heliogabalus-handoff-healed.ffsave`,
+SHA-256 `f14841a51fabf633ec03a35d00e56de02eff922ce99c9a7078d1613b53195c9c`.
+
+The short run starts from the healed File 26, selects Heliogabalus in
+the elevator, completes the arrival scene, and wins Formation 96 after
+the security alarm. It uses the now-open door to Map 1103. Its ordinary
+endpoint before recovery is
+`build/shipyard-elevator/guard-door/map-1103-route.ffsave`. The handoff
+heal changes only the five active members' recovery fields. The route
+encounters no engine stop.
+
 **Portable File 26** starts in the Shipyard, Map 1005, story bank 6,
 tile (7,13), frame 1297399. The 0.1.293 run resumed the player's exact
 Wild Dance stop, won the battle, healed the party and switched on the
