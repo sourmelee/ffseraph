@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.291**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.292**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -27,14 +27,16 @@ Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 
 ## Campaign checkpoint
 
-The newest copied route recruits Argy, completes the split-party reunion
-in Ashmonte and continues through Mathel to Hierro Cave. The ordinary
-checkpoint is **Map 503, story bank 6, tile (8,4), frame 1185176**.
-Both asset sets load and render it, then settle at persistent fingerprint
-`6198561252491856570`. It is
-`build/route-bank6-291/hierro-west-503/map-503-route.ffsave`.
-Formation 36 stops on Toadsong (spell 408) at frame 1186294, preserved in
-`build/route-bank6-291/hierro-west-501/stopped-session.ffsave`.
+The newest copied route clears the Toadsong stop in Formation 36 and
+continues through Hierro Cave to **Map 500, story bank 6, tile (17,6),
+frame 1198345**. Both asset sets load and render the ordinary file
+`build/route-bank6-292/hierro-500/map-500-route.ffsave`, then settle at
+persistent fingerprint `285652994255057447`. The next attempt toward the
+cave exit ended in a normal defeat against Formation 35.
+[Toadsong and Hierro Cave evidence](reports/hierro-toadsong-292.md)
+
+The previous copied route recruits Argy, reunites the party in Ashmonte,
+and reaches Hierro Cave through Mathel.
 [Guest appearance and campaign evidence](reports/guest-appearance-291.md)
 
 The previous copied route cleared the two Mt. Gulg formations, the Dark

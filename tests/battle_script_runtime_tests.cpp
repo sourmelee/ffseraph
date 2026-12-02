@@ -1264,6 +1264,59 @@ void retailMissing(const char* root) {
                 "Missing queues per-target maximum MP damage and preserves its conditional result handling");
     }
 }
+void retailToadsong(const char* root) {
+    if(!root)return;
+    const auto assets=std::filesystem::path(root);
+    BattleScriptBuffer retail;retail.references=1;retail.bytes=Bytes::load(assets/"bsc.dat");
+    struct Case {unsigned roll,hitRoll,status,immunity;int payload,effect;};
+    const Case cases[]{
+        {0,0,0x20,0,30,46},{40,0,0x20,0,30,46},{41,0,0x800,0,29,47},
+        {80,0,0x800,0,29,47},{81,0,0,0,408,0},{100,0,0,0,408,0},
+        {40,9998,0,0,30,0},{80,9998,0,0,29,0},{40,0,0,0x20,30,0},{80,0,0,0x800,29,0}};
+    for(const auto& c:cases) {
+        BattlePersistentState game;loadBattleTables(game,Bytes::load(assets/"boot_data.dat"));
+        BattleState b;auto v=b.view();v.put32(0x81c0,UINT32_MAX);v.put32(0x8130,UINT32_MAX);
+        for(unsigned k:{0U,1U,5U}) {
+            auto a=b.actor(k);a.put8(0,1);a.put32(4,k);a.put32(0x14,k==5?1:0);
+            a.put32(0x2c,1000);a.put32(0x30,700);a.put32(0x38,100);a.put32(0xa8,100);
+            a.put32(0x174,UINT32_MAX);
+        }
+        b.actor(0).put32(0x94,c.immunity);
+        b.actor(5).put64(0x448,battleActorHandle(0));b.actor(5).put32(0x46c,408);
+        game.random.inject({c.roll,c.hitRoll});
+        require(startNativeBattleScript(b,retail,1,5,4,408)&&battleSharedActionScriptFrame(b,retail),
+            "Toadsong must use the shared retail action-script owner");
+        BattleScriptVisualServices services;services.sharedAction=true;services.castPayloads=true;
+        services.genericTargets=true;services.actorFields=true;
+        std::vector<std::pair<int,unsigned>> effects;
+        services.effect=[&](int owner,int target,unsigned spread,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority) {
+            require(owner==5&&target==5&&spread==1&&!hitOnly&&kind==3&&priority==7,"Toadsong effect roles");
+            effects.emplace_back(id,variant);
+        };
+        BattleScriptRuntimeWork work;
+        unsigned effectWaits=0;
+        std::uint32_t queuedStatus=0, payloadOutcome=0;
+        for(unsigned i=0;i<32&&v.i32(0x81c0)>=0;++i) {
+            execNativeBattleScript(work,b,retail,game,5,{}, {}, {},services);
+            if((v.u32(0x7df4)&8U)&&++effectWaits==2) {
+                queuedStatus=b.actor(0).u32(0xe0);
+                payloadOutcome=b.actor(0).u32(0xbc);
+                require(!b.actor(1).u32(0xe0)&&!b.actor(5).u32(0xe0),"Toadsong queues status only on the preset target");
+            }
+            v.put32(0x7df4,0);v.put32(0x7df8,0);
+        }
+        require(v.i32(0x81c0)==-1&&work.completedFrames==1&&effectWaits==2,
+            "Toadsong crosses both effect waits and retires");
+        require(!effects.empty()&&effects[0]==std::pair<int,unsigned>{186,0}&&
+            effects.size()==(c.effect?2U:1U)&&(!c.effect||effects[1]==std::pair<int,unsigned>{c.effect,c.effect==46?3U:0U}),
+            "Toadsong status visuals follow only successful application");
+        require(queuedStatus==c.status&&
+            !b.actor(0).i32(0xc8)&&!b.actor(0).i32(0xd0)&&b.actor(5).i32(0x38)==100,
+            "Toadsong queues one status on the preset target without HP or MP changes");
+        require(b.actor(5).i32(0x46c)==c.payload&&(c.status?bool(payloadOutcome&0x80U):bool(payloadOutcome&2U))&&
+            game.random.used()==(c.payload==408?1U:2U),"Toadsong branch, miss and RNG ownership");
+    }
+}
 void retailEyeGouge(const char* root) {
     if(!root)return;
     const auto assets=std::filesystem::path(root);
@@ -1815,7 +1868,7 @@ int main(int argc,char** argv) {
         stealActorParameters();stealAttackAwards();nestedPartyAttack();standalonePartyAction();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
         if(argc>2)hitConditions(argv[2]);
         actorIdentityReads();
-        retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);retailDecisiveShot(argc>1?argv[1]:nullptr);retailMissing(argc>1?argv[1]:nullptr);retailEyeGouge(argc>1?argv[1]:nullptr);retailCausticSpittle(argc>1?argv[1]:nullptr);
+        retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);retailDecisiveShot(argc>1?argv[1]:nullptr);retailMissing(argc>1?argv[1]:nullptr);retailToadsong(argc>1?argv[1]:nullptr);retailEyeGouge(argc>1?argv[1]:nullptr);retailCausticSpittle(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();playerScriptModel();
         actorScriptPosition();

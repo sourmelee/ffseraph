@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.292 - 2026-12-02
+
+- Run Toadsong through the shared battle-script runtime, including its
+  Toad, Sleep and miss branches.
+
 ## 0.1.291 - 2026-11-30
 
 - Use the original character sprites for Argy and Sophia when the job

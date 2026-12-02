@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.292 runs Toadsong through the shared battle-script owner.
+[Hierro Cave battle and campaign evidence](reports/hierro-toadsong-292.md)
 Version 0.1.291 supports the original guest appearance variant and
 continues the story-bank-6 route after Argy joins.
 [Guest appearance and campaign evidence](reports/guest-appearance-291.md)
