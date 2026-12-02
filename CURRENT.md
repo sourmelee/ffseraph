@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.292**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.293**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -26,6 +26,14 @@ The 0.1.271 checks passed for the frontend, saves and historical replays.
 Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 
 ## Campaign checkpoint
+
+**Portable File 26** starts in the Shipyard, Map 1005, story bank 6,
+tile (7,13), frame 1297399. The 0.1.293 run resumed the player's exact
+Wild Dance stop, won the battle, healed the party and switched on the
+elevator. Both asset sets load and render the ordinary file and settle at
+persistent fingerprint `11732381501083064077`. The local copy is
+`build/shipyard-293/argy-aftermath/map-1005-talk.ffsave`.
+[Map 1005 fixes and replay evidence](reports/shipyard-vata-293.md)
 
 **Portable File 25** starts at Shipyard: Upper Level, Map 1002, story bank
 6, tile (15,11), frame 1219867. All five members have full HP and MP.

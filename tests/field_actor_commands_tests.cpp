@@ -48,6 +48,27 @@ void replay(const std::string& line,const Bytes& c,const Bytes& types) {
     require(vm.location().block==1 && !vm.waiting(),"0x68 did not complete immediately");
     for(unsigned i=0;i<64;++i) if(i!=slot) require(w.actors.at(i).words==other[i].words,"unrelated actor changed");
 }
+void explicitLongWait(const Bytes& constants,const Bytes& types) {
+    auto c=constants;c.data.at(0x44)=45;c.data.at(0x46)=0;
+    for(bool legacy:{false,true}) {
+        World w(c,types);auto& a=w.actors.at(7);
+        a[A::id]=8;a[A::image]=3;a[A::state]=2;a[A::action]=3;a[A::flags]=0x4c02;
+        a[A::x]=a[A::y]=4;a[A::pixelX]=a[A::pixelY]=144;
+        a[A::facing]=a[A::look]=1;a[A::idleAnime]=1;a[A::baseFrequency]=2;
+        w.commands.retainLegacyLongWaits=legacy;
+        require(w.commands.start(8,3,4,0,std::vector<std::int32_t>(8,0x45)),"Long-pause actor owner");
+        require(a[A::frequency]==(legacy?2:4)&&a[A::duration]==(legacy?45:0)&&a[A::anime]==10,
+            "Long pause uses the original current frequency and stationary sequence");
+        require(w.commands.legacyLongWaitsEncountered==legacy,"Long-pause replay compatibility accounted for");
+        if(legacy)continue;
+        for(int i=2;i<=8;++i) {
+            const auto trigger=w.commands.tick(7);
+            require(a[A::commandIndex]==i&&a[A::duration]==0&&a[A::anime]==10&&a[A::pixelX]==144&&a[A::pixelY]==144,
+                "Eight original long-pause commands advance without moving or resetting frequency");
+            require(bool(trigger)==(i==8),"Long-pause completion trigger follows the last command");
+        }
+    }
+}
 void boundaries(const Bytes& c,const Bytes& types) {
     World w(c,types);auto& a=w.actors.at(7);a=initialFieldActor(c,7);a[A::id]=8;a[A::flags]=0x4c00;
     a[A::x]=a[A::y]=4;a[A::pixelX]=a[A::pixelY]=144;a[A::state]=2;a[A::animeType]=0;
@@ -293,7 +314,7 @@ int main(int argc,char** argv) {
         const auto bytes=[&] {std::getline(in,line);std::istringstream row(line);Bytes b;int n;while(row>>n) b.data.push_back(std::uint8_t(n));return b;};
         const auto c=bytes(),types=bytes();int rows=0;
         while(std::getline(in,line)) if(!line.empty()) {try {replay(line,c,types);++pass;} catch(const std::exception& e) {++fail;std::cout<<"FAIL ARM "<<rows<<": "<<e.what()<<'\n';}++rows;}
-        require(rows==128,"command fixture inventory");boundaries(c,types);++pass;passiveContact(c,types);++pass;malformed(c);++pass;
+        require(rows==128,"command fixture inventory");boundaries(c,types);++pass;passiveContact(c,types);++pass;malformed(c);++pass;explicitLongWait(c,types);++pass;
     } catch(const std::exception& e) {++fail;std::cout<<"FAIL "<<e.what()<<'\n';}
     std::cout<<pass<<" actor-command cases, "<<fail<<" failures\n";return fail?1:0;
 }

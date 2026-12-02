@@ -55,6 +55,8 @@ bool FieldStoryRuntime::legacyActorFrequencyWaits() const {return actorCommands_
 bool FieldStoryRuntime::legacyActorFrequencyWaitsEncountered() const {return actorCommands_->legacyFrequencyWaitsEncountered;}
 void FieldStoryRuntime::useLegacyActorRelativeWaits(bool value){actorCommands_->retainLegacyRelativeWaits=value;}
 bool FieldStoryRuntime::legacyActorRelativeWaits() const {return actorCommands_->retainLegacyRelativeWaits;}
+void FieldStoryRuntime::useLegacyActorLongWaits(bool value){actorCommands_->retainLegacyLongWaits=value;}
+bool FieldStoryRuntime::legacyActorLongWaitsEncountered() const {return actorCommands_->legacyLongWaitsEncountered;}
 bool FieldStoryRuntime::legacyActorRelativeWaitsEncountered() const {return actorCommands_->legacyRelativeWaitsEncountered;}
 bool FieldStoryRuntime::legacyActorFrequencyBoundaryEncountered() const {return actorCommands_->legacyFrequencyBoundaryEncountered;}
 void FieldStoryRuntime::setFieldTextLayout(SentenceMeasure measure) {

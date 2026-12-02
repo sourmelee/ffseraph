@@ -10,6 +10,13 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.293 - 2026-12-02
+
+- Honor the script-selected frequency for explicit field actor pauses.
+  This corrects the two prolonged animations before Vata's battle.
+- Run Wild Dance through the shared action-script runtime.
+- Release the in-battle equipment menu correctly during scene teardown.
+
 ## 0.1.292 - 2026-12-02
 
 - Run Toadsong through the shared battle-script runtime, including its

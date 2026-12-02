@@ -269,7 +269,11 @@ void FieldActorCommands::next(A& a,FieldActorAnimationState& clock,const std::ar
                 ++a[A::commandIndex];continue;
             }
         }
-        ++a[A::commandIndex];command(a,clock,cmd,nativeWait||relative);
+        // An explicit long pause uses the frequency selected by StartEntityAction.
+        // Appearance initialization and automatic idle commands retain their own paths.
+        const bool longWait=cmd==0x45;
+        if(longWait&&retainLegacyLongWaits&&!nativeWait)legacyLongWaitsEncountered=true;
+        ++a[A::commandIndex];command(a,clock,cmd,nativeWait||relative||(longWait&&!retainLegacyLongWaits));
         if(a[A::action]!=0) return; // Original executes consecutive property commands in one call.
     }
 }

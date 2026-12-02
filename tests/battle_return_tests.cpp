@@ -85,6 +85,17 @@ void autoOffAndSharedScriptReference() {
     scene.script.references=2;BattleSceneEndWork work;endBattleScene(work,battle,scene,controls,{[]{},[]{},{}});
     require(!battle.view().u8(0x6e35) && scene.script.references==1 && scene.script.bytes.data==std::vector<std::uint8_t>({11,22,33}),"Auto=false was not persisted or shared BSC storage was prematurely freed");
 }
+void openEquipmentDoesNotBlockSceneEnd() {
+    BattleState battle;auto v=battle.view();BattleSceneWork scene;BattleControls controls;owners(scene,controls);
+    v.put64(0x6e50,BattleSceneWork::subListsHandle);v.put64(0x6e70,BattleSceneWork::subWidgetsHandle);
+    v.put32(0x6fc8,2);v.put32(0x6fcc,0);v.put32(0x6fd0,UINT32_MAX);
+    prepareBattleEquipmentList(controls,scene,battle,"Remove","Back");
+    require(scene.subWidgets[5]->items==std::vector<std::uint64_t>{105,205} && v.u64(0x6e68)==500,
+        "Equipment opens with one attached list, one Back button and a borrowed image reference");
+    BattleSceneEndWork work;endBattleScene(work,battle,scene,controls,{[]{},[]{},{}});
+    require(work.completed && !scene.subWidgets[5] && !scene.subLists[5] && !controls.headings[5],
+        "BattleSceneEnd releases the open equipment menu");
+}
 void retainedUnknownItems() {
     for(bool main:{false,true}) {
         BattleState battle;BattleSceneWork scene;BattleControls controls;owners(scene,controls);BattleSceneEndWork work;
@@ -159,7 +170,7 @@ void fieldImageDisposalAndReload() {
 }
 }
 int main() {
-    try {exactOwnershipOrder();autoOffAndSharedScriptReference();retainedUnknownItems();reloadBankScope();fieldImageDisposalAndReload();
-        std::cout<<"5 grouped battle return/reload ownership contracts, 0 failures; source-derived, not whole ARM execution\n";return 0;
+    try {exactOwnershipOrder();autoOffAndSharedScriptReference();openEquipmentDoesNotBlockSceneEnd();retainedUnknownItems();reloadBankScope();fieldImageDisposalAndReload();
+        std::cout<<"6 grouped battle return/reload ownership contracts, 0 failures; source-derived, not whole ARM execution\n";return 0;
     }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}
 }

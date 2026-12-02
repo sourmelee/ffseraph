@@ -179,6 +179,13 @@ legacy fixtures. FFOracle 0.39.0 inspects/round-trips sessions, but refuses
 edits to either the anchor or continuation. Only FFSeraph executes the journal
 and validates runtime availability, resource/layout identity and final state.
 
+Starting with 0.1.293, a converted archived session can carry input
+kind 27 for field actor long waits. Amount 1 selects historical waits
+and amount 0 adopts the corrected behavior. Readers that only recognize
+input kinds through 26 need an update to inspect these converted sessions.
+Ordinary Game Files and sessions recorded entirely on the current
+behavior use the existing inputs.
+
 **Retry Bookmarks** use the same native container. A Field Reload bookmark
 stores an ordinary save captured at a safe field point. An Exact Session
 bookmark stores the verified bounded continuation and shows its endpoint frame

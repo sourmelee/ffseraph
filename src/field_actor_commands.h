@@ -29,6 +29,7 @@ struct FieldActorCommands {
     bool retainLegacySideTurnBoundary=false; // 0x14..0x19, owned from 0.1.248.
     bool retainLegacyOpacityBoundary=false;
     bool retainLegacyRelativeWaits=false,legacyRelativeWaitsEncountered=false;
+    bool retainLegacyLongWaits=false,legacyLongWaitsEncountered=false;
     bool retainLegacyStationaryCollision=false;
     std::vector<FieldTrigger>* passiveContacts=nullptr;
     bool retainLegacyPassiveHitBoundary=false;

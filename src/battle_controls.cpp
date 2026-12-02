@@ -196,7 +196,10 @@ void prepareBattleEquipmentList(BattleControls& c,BattleSceneWork& scene,BattleS
     auto& r=c.rows[5];auto& l=*scene.subLists[5];r.columns=2;r.itemHeight=42;
     l.rect={0,95,592,173};l.contentSize={592.0f,float((ids.size()+1)/2*r.itemHeight)};
     for(unsigned i=0;i<l.buttons.size();++i)l.buttons[i]->rect={4+int(i%2)*294,97+int(i/2)*r.itemHeight,294,r.itemHeight};
-    heading(c,scene,5,2,1,back);scene.subWidgets[5]->items.push_back(500);b.view().put64(0x6e68,500);
+    heading(c,scene,5,2,1,back);
+    // The equipment list is already attached by prepareRows. This alias is
+    // retained in the battle image for replay compatibility.
+    b.view().put64(0x6e68,500);
 }
 void updateBattleEquipmentRows(BattleControls& c,BattleSceneWork& scene,const BattleState& b,const std::function<int(int)>& count) {
     requireOwners(scene,b);const auto v=b.view();auto& l=*scene.subLists[5];

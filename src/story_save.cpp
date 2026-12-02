@@ -43,7 +43,7 @@ struct Fingerprint {
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void validate(const StoryInput& a) {
     require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
-    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::weaponFlagsProfile),"Unknown checkpoint input");
+    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::actorLongWaitProfile),"Unknown checkpoint input");
     require((a.keys&~(0x7f0e80U|fieldMenuGridInput|fieldDashInput))==0,"Unknown checkpoint key");
     require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
     if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
@@ -53,7 +53,7 @@ void validate(const StoryInput& a) {
     // Battle pointer: list*0x10000 + row*2 + pick (lists 0..8: rows, hand boxes, sprites, target buttons).
     if(a.kind==StoryInput::Kind::scriptButton)require(a.text.empty()&&a.amount>=0&&a.amount<256,"Invalid script button");
     else if(a.kind==StoryInput::Kind::battlePointer)require(a.text.empty()&&a.amount>=0&&(a.amount>>16)<=8&&((a.amount&0xffff)>>1)<640,"Invalid battle pointer");
-    else if(a.kind==StoryInput::Kind::actorFrequencyWaitProfile||a.kind==StoryInput::Kind::actorRelativeWaitProfile||a.kind==StoryInput::Kind::fieldTeleportProfile||a.kind==StoryInput::Kind::battleEffectAnchorProfile||a.kind==StoryInput::Kind::chapterGateProfile||a.kind==StoryInput::Kind::weaponFlagsProfile||a.kind==StoryInput::Kind::fieldMenuSystem||a.kind==StoryInput::Kind::menuSoundtrack||a.kind==StoryInput::Kind::fieldMenuFormation||a.kind==StoryInput::Kind::fieldMenuAbility||a.kind==StoryInput::Kind::fieldMenuJob||a.kind==StoryInput::Kind::fieldMenuRest)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid replay preference");
+    else if(a.kind==StoryInput::Kind::actorFrequencyWaitProfile||a.kind==StoryInput::Kind::actorRelativeWaitProfile||a.kind==StoryInput::Kind::actorLongWaitProfile||a.kind==StoryInput::Kind::fieldTeleportProfile||a.kind==StoryInput::Kind::battleEffectAnchorProfile||a.kind==StoryInput::Kind::chapterGateProfile||a.kind==StoryInput::Kind::weaponFlagsProfile||a.kind==StoryInput::Kind::fieldMenuSystem||a.kind==StoryInput::Kind::menuSoundtrack||a.kind==StoryInput::Kind::fieldMenuFormation||a.kind==StoryInput::Kind::fieldMenuAbility||a.kind==StoryInput::Kind::fieldMenuJob||a.kind==StoryInput::Kind::fieldMenuRest)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid replay preference");
     else if(a.kind==StoryInput::Kind::menuHostAcknowledgement)require(a.text.empty()&&(a.amount==1||a.amount==2),"Invalid menu host acknowledgement");
     else if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
     else require(a.amount>=-10000 && a.amount<=10000 && a.text.empty(),"Invalid checkpoint scroll");
@@ -79,6 +79,7 @@ FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
     case StoryInput::Kind::menuSoundtrack:s.systemMenusAdopted=true;fieldConfigChoice(s.battlePersistent,0x1cf+a.amount);break;
     case StoryInput::Kind::actorFrequencyWaitProfile:s.useLegacyActorFrequencyWaits(a.amount!=0);break;
     case StoryInput::Kind::actorRelativeWaitProfile:s.useLegacyActorRelativeWaits(a.amount!=0);break;
+    case StoryInput::Kind::actorLongWaitProfile:s.useLegacyActorLongWaits(a.amount!=0);break;
     case StoryInput::Kind::fieldTeleportProfile:s.useLegacyFieldTeleport(a.amount!=0);break;
     case StoryInput::Kind::battleEffectAnchorProfile:s.useLegacyEffectAnchors(a.amount!=0);break;
     case StoryInput::Kind::chapterGateProfile:s.useLegacyChapterGate(a.amount!=0);break;
@@ -491,6 +492,7 @@ std::unique_ptr<FieldStoryRuntime> loadStorySuspendAnchor(const StorySuspend& s,
     const std::function<void(FieldStoryRuntime&)>& configure,std::uint64_t gameData) {
     auto candidate=loadNativeSave(s.anchor,root,configure,gameData);
     candidate->battlePersistent.legacyWeaponPriceFlags=std::stoi(s.runtime.substr(4))<251;
+    candidate->useLegacyActorLongWaits(std::stoi(s.runtime.substr(4))<293);
     if(s.formation>=0){
         for(int tick=0;tick<180&&!candidate->canOpenFieldMenu();++tick)
             require(!candidate->tick().service,"The scenario map has a pending field request.");
@@ -526,6 +528,15 @@ std::unique_ptr<FieldStoryRuntime> StorySuspendReplay::take(bool verify) {
             save_.journal.append(adopt);
         }
         candidate_->battlePersistent.legacyWeaponPriceFlags=false;
+    }
+    if(std::stoi(save_.runtime.substr(4))<293) {
+        if(candidate_->legacyActorLongWaitsEncountered()) {
+            StoryInput old;old.kind=StoryInput::Kind::actorLongWaitProfile;old.amount=1;
+            save_.journal.inputs.insert(save_.journal.inputs.begin(),old);
+            StoryInput adopt;adopt.kind=StoryInput::Kind::actorLongWaitProfile;
+            save_.journal.append(adopt);
+        }
+        candidate_->useLegacyActorLongWaits(false);
     }
     save_.runtime=checkpointRuntime;
     return std::move(candidate_);
@@ -928,9 +939,11 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     legacyAnchorJournal_=version<220&&version!=217;
     legacyChapterGateJournal_=version<225;
     legacyWeaponFlagsJournal_=version<251;
+    legacyActorLongWaitJournal_=version<293;
     candidate_=std::make_unique<FieldStoryRuntime>(root,checkpoint_.seed);
     candidate_->useLegacyActorFrequencyWaits(legacyFrequencyJournal_);
     candidate_->useLegacyActorRelativeWaits(legacyRelativeJournal_);
+    candidate_->useLegacyActorLongWaits(legacyActorLongWaitJournal_);
     candidate_->useLegacyFieldTeleport(legacyTeleportJournal_);
     candidate_->useLegacyEffectAnchors(legacyAnchorJournal_);
     candidate_->useLegacyChapterGate(legacyChapterGateJournal_);
@@ -1021,6 +1034,7 @@ bool StoryReplay::step(unsigned budget) {
         candidate_=std::make_unique<FieldStoryRuntime>(root_,checkpoint_.seed);
         candidate_->useLegacyActorFrequencyWaits(legacyFrequencyJournal_);
         candidate_->useLegacyActorRelativeWaits(legacyRelativeJournal_);
+        candidate_->useLegacyActorLongWaits(legacyActorLongWaitJournal_);
         candidate_->useLegacyFieldTeleport(legacyTeleportJournal_);
         candidate_->useLegacyEffectAnchors(legacyAnchorJournal_);
         candidate_->useLegacyChapterGate(legacyChapterGateJournal_);
@@ -1091,6 +1105,17 @@ bool StoryReplay::step(unsigned budget) {
             StoryInput adopt;adopt.kind=StoryInput::Kind::weaponFlagsProfile;
             checkpoint_.journal.append(adopt);applyStoryInput(*candidate_,adopt);
         }else candidate_->battlePersistent.legacyWeaponPriceFlags=false;
+    }
+    if(legacyActorLongWaitJournal_) {
+        if(candidate_->legacyActorLongWaitsEncountered()) {
+            StoryInput old;old.kind=StoryInput::Kind::actorLongWaitProfile;old.amount=1;
+            checkpoint_.journal.inputs.insert(checkpoint_.journal.inputs.begin(),old);
+            if(boundary_.empty()) {
+                StoryInput adopt;adopt.kind=StoryInput::Kind::actorLongWaitProfile;
+                checkpoint_.journal.append(adopt);
+            }
+        }
+        if(boundary_.empty())candidate_->useLegacyActorLongWaits(false);
     }
     if(versionUpgrade_){checkpoint_.runtime=checkpointRuntime;checkpoint_.boundary=boundary_;checkpoint_.state=storyStateFingerprint(*candidate_);}
     checkpoint_.assets=selectedAssets_;
