@@ -27,12 +27,31 @@ Local captures at 16:9, 4:3 and 5:4 are in `build/menu-screens-271`.
 
 ## Campaign checkpoint
 
-The newest copied route clears the Toadsong stop in Formation 36 and
+**Portable File 24** starts in Fabrica, Map 800, story bank 6, tile (38,37)
+at frame 1205576, after Argy's flower scene. All five members have full HP
+and MP. Android 1.2.0 and converted Mobile assets load and render File 24
+and agree on persistent fingerprint `9517198602913917860` at frame 1205618.
+The handoff copy is `build/route-bank6-healed/fabrica-handoff-healed.ffsave`,
+SHA-256 `2fe85ca95a88292055af63deff95485f6f06955c1676c97ed26affd670922202`.
+
+The route applies the existing Full Heal operation to a copy of the
+Map 500 save before retrying. It wins Formations 35 and 155, enters
+Fabrica and completes event 30 through normal inputs. The unedited
+endpoint is `build/route-bank6-healed/fabrica-east-npc/map-800-talk.ffsave`.
+The handoff heal changes only the five active members' HP, MP and status
+fields. The short run encountered no engine stop.
+
+For subsequent passes, recover the active party first and make a short
+headless run from the latest playable save. When a stop appears, preserve
+the exact preceding session and verify its smallest shared fix. If a
+short pass turns up no stop, copy the latest verified ordinary save to an
+empty portable slot for manual play and record its location and provenance.
+
+The previous copied route cleared the Toadsong stop in Formation 36 and
 continues through Hierro Cave to **Map 500, story bank 6, tile (17,6),
 frame 1198345**. Both asset sets load and render the ordinary file
 `build/route-bank6-292/hierro-500/map-500-route.ffsave`, then settle at
-persistent fingerprint `285652994255057447`. The next attempt toward the
-cave exit ended in a normal defeat against Formation 35.
+persistent fingerprint `285652994255057447`.
 [Toadsong and Hierro Cave evidence](reports/hierro-toadsong-292.md)
 
 The previous copied route recruits Argy, reunites the party in Ashmonte,
