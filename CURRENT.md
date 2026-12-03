@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.296**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.297**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -29,13 +29,20 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
 
+**Portable File 29** starts in Chapter 3, *A Dance with Death*, on Map 1,
+story bank 7, tile (86,43), frame 1336019. Nacht, Diana, Alba and Glaive
+have full HP and MP. Both asset sets load and render the ordinary file.
+It comes from the exact continuation of the healed File 1 route through
+Formations 120, 122 and 123 and the chapter transition. See the
+[battle and save evidence](reports/heliogabalus-chapter-return-297.md).
+
 **Portable File 1** is the active player checkpoint at Map 1124, story
 bank 6, tile (3,5), frame 1317599. A healed copy reached Map 1125,
 completed Formation 120 and returned to the field at frame 1322926 on
 both asset sets. The following cutscene now renders effect 4/36 and advances
 into Formation 122. Its scripted ending returns to the field, then engages
-Formation 123. Both exact replays reach the same Blaster boundary. See the
-[battle and native session evidence](reports/heliogabalus-clear-command-296.md).
+Formation 123. The 0.1.297 continuation clears that battle and advances
+to the File 29 checkpoint above. The original slot remains available.
 
 **Portable File 28** starts on The Heliogabalus B1F, Map 1111, story
 bank 6, tile (3,11), frame 1313586. All five party members have full HP
@@ -386,8 +393,8 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Validate Blaster's status payload branches and continue Formation 123
-   from the captured session.
+1. Continue ordinary Chapter 3 play from Portable File 29. Preserve File 1
+   as the pre-Heliogabalus checkpoint.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

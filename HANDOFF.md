@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.297 clears the Heliogabalus sequence and reaches Chapter 3 on
+both asset sets. [Battle and File 29 evidence](reports/heliogabalus-chapter-return-297.md)
 Version 0.1.296 implements the scripted command reset and completes the
 Formation 122 ending. [Battle and route evidence](reports/heliogabalus-clear-command-296.md)
 Version 0.1.295 draws actor-attached filled rectangles and continues into

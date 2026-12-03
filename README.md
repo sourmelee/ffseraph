@@ -2,7 +2,7 @@
 
 Native C++17 reconstruction of Final Fantasy Dimensions for Windows, using
 FFOracle's original-game contracts and locally supplied retail assets.
-Started 2026-09-19. Current version **0.1.296**.
+Started 2026-09-19. Current version **0.1.297**.
 
 See [current development](CURRENT.md) for the latest checkpoint, test status,
 save-system scope and next blocker. Historical evidence stays in [handoff](HANDOFF.md).
@@ -95,6 +95,9 @@ last completed state as `stop-NN-before.ffsave`.
 
 ## Verified campaign progress
 
+- The copied File 1 route clears the Heliogabalus sequence and reaches
+  Chapter 3, *A Dance with Death*. Portable File 29 loads on both asset
+  sets. [Chapter and battle evidence](reports/heliogabalus-chapter-return-297.md)
 - The copied Chapter 4 route completes the second Underwater Temple guard
   encounter and reaches Underwater Temple 3F (Map 1009) on both asset
   sets. The guard's Temptation action uses the shared battle-script runner.

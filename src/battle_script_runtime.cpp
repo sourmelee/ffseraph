@@ -560,9 +560,8 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             work.state.scriptDamagePhase=[&b]{requestBattleScriptDamagePhase(b);};
         }
         if(visuals.impact&&v.u32(at)==0)work.state.scriptApplyPhase=[&b]{requestBattleScriptApplyPhase(b);};
-        // Bank-5 keys below 0x1000 are +0x7de8 bits (BSC_GetFlag / SetFlag); bit 2 is the back
-        // attack Midareyuki tests. BattleInitiative owns the word, so shared scripts read it as is.
-        if(visuals.scriptEscape||visuals.sharedAction)work.state.battleStartFlags=v.u32(0x7de8);
+        // Bank-5 low keys read and write the word owned by BattleInitiative.
+        if(visuals.startFlags||visuals.scriptEscape||visuals.sharedAction)work.state.battleStartFlags=v.u32(0x7de8);
         if(visuals.scriptEscape)work.state.escapePhaseOwned=true;
         // Screen fade and fade wait are ordinary BattleScript family operations,
         // not exclusive to escape/shared-action scripts. The live BattleState

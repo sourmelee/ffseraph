@@ -251,6 +251,27 @@ void effectActorRoles() {
     require(!execNativeBattleScript(work,b,bytes,persistent,5,{},{},{},visuals)&&b.words==expected.words&&
         effects==1&&work.completedFrames==1&&!persistent.random.used(),"Effect roles did not survive the yield");
 }
+void battleEndingFlags() {
+    const auto bytes=script({7,5,0,8,0,7,5,0x80,1,1,0});
+    auto b=image();auto v=b.view();
+    v.put32(0x7de8,0x80000002U);v.put32(0x7dec,0x11U);v.put8(0x6e7b,1);
+    require(startNativeBattleScript(b,bytes,0,5,0,0),"Battle ending flags did not start");
+    BattlePersistentState persistent;
+    BattleScriptRuntimeWork work;
+    const auto boundary=unsupported([&]{execNativeBattleScript(work,b,bytes,persistent,5);});
+    require(boundary.find("BSC flag bank 5 key 8")!=std::string::npos&&!work.instructions,
+        "Battle ending must retain the archived start-flag boundary");
+    auto expected=b;
+    expected.view().put32(0x7de8,0x80000102U);
+    expected.view().put8(0x6e7b,0);
+    expected.view().put32(0x81c0,UINT32_MAX);
+    expected.view().put32(0x81e4,0);
+    work={};
+    BattleScriptVisualServices services;services.startFlags=true;
+    require(!execNativeBattleScript(work,b,bytes,persistent,5,{},{},{},services)&&work.instructions==3&&
+        work.completedFrames==1&&b.words==expected.words&&!persistent.random.used(),
+        "Battle ending must set the start flag and clear the latch without changing other battle words");
+}
 void battleClearCommand() {
     const auto bytes=script({0x69,0});
     for(int selected:{2,13,-1}) {
@@ -1119,6 +1140,62 @@ void retailPhysicalBodySlam(const char* root) {
         expected.insert(expected.end(),{"damage","apply"});
         require(finished&&calls==expected&&draws==unsigned(scenario.hit)&&yields==std::vector<unsigned>{2,0xf5,0x1c,0xf6},
             "Physical Body Slam must resolve hit history and its status branch before applying damage");
+    }
+}
+void retailBlaster(const char* root) {
+    if(!root)return;
+    BattleScriptBuffer retail;
+    retail.references=1;
+    retail.bytes=Bytes::load(std::filesystem::path(root)/"bsc.dat");
+    auto b=image();
+    require(startNativeBattleScript(b,retail,1,5,4,421)&&battleSharedActionScriptFrame(b,retail),
+        "Blaster must use the shared retail action-script owner");
+    const auto entry=mainEntry(retail.bytes,1,421);
+    for(unsigned roll:{70,71})for(bool accepted:{false,true}) {
+        const int payload=roll<=70?229:44,impact=roll<=70?66:22;
+        State state;
+        state.ownerSlot=state.selectedSlot=5;
+        state.rosterKnown=true;
+        unsigned draws=0,casts=0,checks=0;
+        std::vector<unsigned> targets,yields;
+        std::vector<int> effects;
+        state.randomWord=[&]{++draws;return roll;};
+        state.selectTargets=[&](unsigned mode){
+            require((mode==0xfb&&state.selectedSlot==5)||(mode==0xff&&state.selectedSlot==0),
+                "Blaster must pivot from the preset group to the first target's own slot");
+            targets.push_back(mode);
+            state.targetSlots={0};
+        };
+        state.actorEffect=[&](unsigned spread,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
+            require(spread==1&&!hitOnly&&kind==3&&variant==0&&priority==7,"Blaster effect request differs");
+            effects.push_back(id);
+        };
+        state.scriptMagicAttack=[&](int slot,int id,int power){
+            require(slot==0&&state.ownerSlot==5&&id==payload&&power==100,"Blaster status payload or target differs");
+            ++casts;
+        };
+        state.actorFlagRead=[&](int slot,int key){
+            require(slot==0&&key==0x2007,"Blaster must check status acceptance on its target");
+            ++checks;
+            return accepted;
+        };
+        state.scriptDamagePhase=[]{};
+        state.scriptApplyPhase=[]{};
+        ScriptMachine vm(retail.bytes,entry.pc,entry.section,entry.sectionEnd);
+        bool finished=false;
+        for(unsigned i=0;i<24&&!finished;++i) {
+            const auto step=vm.step(state);
+            if(step.outcome==Outcome::yielded) {
+                yields.push_back(step.opcode);
+                require(state.pending==(step.opcode==0x1c?8U:0U),"Blaster scheduler wait differs");
+                state.pending=0;
+            }
+            finished=step.outcome==Outcome::finished;
+        }
+        const auto expectedEffects=accepted?std::vector<int>{180,impact}:std::vector<int>{180};
+        require(finished&&draws==1&&state.variables[0]==int(roll)&&casts==1&&checks==1&&effects==expectedEffects&&
+            targets==std::vector<unsigned>{0xfb,0xff}&&yields==std::vector<unsigned>{0x1c,0x1c,0xf5,0xf6},
+            "Blaster must resolve one rolled payload and wait for its conditional effect before applying");
     }
 }
 void retailStatusActionScripts(const char* root) {
@@ -1994,12 +2071,13 @@ int main(int argc,char** argv) {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
         asmodaiRetailScript(argc>1?argv[1]:nullptr);
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
-        battleClearCommand();battleMusicReservations();topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
+        battleEndingFlags();battleClearCommand();battleMusicReservations();topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();standalonePartyAction();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
         if(argc>2)hitConditions(argv[2]);
         actorIdentityReads();
         retailPhysicalBodySlam(argc>1?argv[1]:nullptr);
+        retailBlaster(argc>1?argv[1]:nullptr);
         retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);retailDecisiveShot(argc>1?argv[1]:nullptr);retailMissing(argc>1?argv[1]:nullptr);retailToadsong(argc>1?argv[1]:nullptr);retailEyeGouge(argc>1?argv[1]:nullptr);retailCausticSpittle(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();playerScriptModel();

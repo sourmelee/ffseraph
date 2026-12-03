@@ -10,6 +10,13 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.297 - 2026-12-03
+
+- Run Formation 123's Blaster through the shared action-script engine,
+  including its two status branches and hit-confirmed effects.
+- Expose the original battle start flags to ordinary battle scripts so
+  Formation 123 can run its scripted ending.
+
 ## 0.1.296 - 2026-12-03
 
 - Run battle-script Clear Command through the shared queue, guard and ATB

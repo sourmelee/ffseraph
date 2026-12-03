@@ -1198,6 +1198,8 @@ bool FieldStoryRuntime::executeBattleScript() {
     visuals.formulaAttack=!visuals.retainScalarBoundary&&!battleScriptFormulaLegacyBoundary(legacyBoundaryValidation_);
     visuals.formulaRecovery=visuals.formulaAttack&&battleScriptRecoveryFrame(battle,battleScene.script);
     visuals.scriptEscape=!battleScriptEscapeLegacyBoundary(legacyBoundaryValidation_)&&battleScriptEscapeFrame(battle,battleScene.script);
+    visuals.startFlags=!battleScriptEscapeLegacyBoundary(legacyBoundaryValidation_)&&
+        !battleScriptStartFlagsLegacyBoundary(legacyBoundaryValidation_);
     if(banks.inventory)visuals.addItem=scene.addItem;
     if(!battleScriptMusicLegacyBoundary(legacyBoundaryValidation_))
         visuals.reserveBgm=[this](unsigned id){scene.reserveBgm(int(id),false);};

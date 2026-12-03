@@ -142,14 +142,18 @@ bool battleScriptEffectRoleLegacyBoundary(const std::string&);
 bool battleScriptRecoveryFrame(const BattleState&,const BattleScriptBuffer&);
 bool battleScriptEscapeFrame(const BattleState&,const BattleScriptBuffer&);
 bool battleScriptEscapeLegacyBoundary(const std::string&);
+inline bool battleScriptStartFlagsLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=7 ")!=std::string::npos&&reason.find(": BSC flag bank 5 key 8: formation ")!=std::string::npos;
+}
 // Audited bank-1 action scripts that use the shared physical, magic and visual owners.
 // 48, 92, 95, 111 and 145 were admitted in 0.1.204, 40 more in 0.1.207 and 86, 89, 90, 97, 101, 110, 114, 121, 127, 134, 148, 165, 175, 177,
 // 184, 188 and 193 in 0.1.208 (reports/player-abilities-milestone-207.md, -208.md).
-inline constexpr std::array<unsigned,107> sharedBattleActionScripts{
+inline constexpr std::array<unsigned,108> sharedBattleActionScripts{
     47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,83,84,85,86,88,89,90,91,92,94,95,96,97,98,
     100,101,107,109,110,111,112,113,114,116,121,127,128,129,134,135,136,137,138,139,140,141,142,143,144,145,
     146,147,148,149,150,151,165,166,169,170,172,173,175,176,177,178,180,181,184,185,186,188,192,193,194,195,
-    196,197,198,201,203,323,363,402,408,409,412,413,414,415,416,417,418,419,437,438,441,442,444,452,848};
+    196,197,198,201,203,323,363,402,408,409,412,413,414,415,416,417,418,419,421,437,438,441,442,444,452,848};
 bool battleSharedActionScriptFrame(const BattleState&,const BattleScriptBuffer&);
 // JOIN_PARTY (0x3D) callees outside the battle image, in the order BattleScriptExec case 0x3d
 // calls them (libjniproxy_c.c 69669; FFOracle bsc_exec._join_party).
@@ -175,6 +179,7 @@ struct BattleScriptVisualServices {
     bool formulaAttack=false; // Scoped owner for ATTACK sub-op 4.
     bool formulaRecovery=false; // The verified HP/MP recovery scripts share their presentation and damage phase.
     bool scriptEscape=false; // Native battle start flags and phase-5 transition.
+    bool startFlags=false; // BSC bank 5 low selectors reference BattleInitiative's word.
     bool sharedAction=false;
     bool impact=false; // Shared attack modifiers and monster damage-phase services.
     bool shake=false; // SHAKE / SHAKE_STOP use the battle background owner in either bank.

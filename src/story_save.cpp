@@ -737,6 +737,11 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
             "Legacy BSC clear-command boundary has no failed tick");
         legacyInputBoundary_=true;
     }
+    if(versionUpgrade_ && battleScriptStartFlagsLegacyBoundary(checkpoint_.boundary)) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
+            "Legacy BSC start-flag boundary has no failed tick");
+        legacyInputBoundary_=true;
+    }
     if(versionUpgrade_ && battleVictoryApLegacyBoundary(checkpoint_.boundary)) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy AP reward boundary has no failed tick");
@@ -876,7 +881,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     bool newHPBoundary=false;
     for(int id:{7,12,13,19,25,26,27,31,32,33,46,67,68,69,70,101,102,103,104,107,157,226,227,228,230,
         118,119,120,123,124,126,130,132,234,235,236,237,238,239,240,241,243,244,245,246,247,248,249,250,256,257,258,259,260,261,262,263,264,265,266,267,
-        323,332,333,362,363,370,388,394,452,484,508})newHPBoundary|=checkpoint_.boundary.rfind(
+        323,332,333,362,363,370,388,394,421,452,484,508})newHPBoundary|=checkpoint_.boundary.rfind(
         "BattleScene retained Spell "+std::to_string(id)+" execution requires its native family owner: formation ",0)==0;
     if(versionUpgrade_ && newHPBoundary){
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy spell family has no failed tick");legacyInputBoundary_=true;

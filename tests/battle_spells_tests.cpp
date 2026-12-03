@@ -8,7 +8,7 @@ using namespace seraph;
 namespace {
 void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void archivedSharedAction(){
-  for(int id:{408,409,418,444,452}){
+  for(int id:{408,409,418,421,444,452}){
     BattleState b;BattlePersistentState game;
     auto actor=b.actor(0);auto magic=game.magic[id].view();
     actor.put32(0x14,1);actor.put8(0x628,1);actor.put32(0x46c,id);
