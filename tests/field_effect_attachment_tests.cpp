@@ -494,6 +494,45 @@ void verifyScreenAnimation(const std::filesystem::path& assets,const std::filesy
         "Field teardown releases a held screen controller through the original managers");
 }
 
+void verifyHeldScreenAnimation(const std::filesystem::path& assets) {
+    FieldEffectPlayer player(assets,1);
+    auto& effects=*player.runtime;
+    // Map 320 event 0 starts a permanent casino decoration at a screen point.
+    const auto command=fieldEffectCommand(Bytes{{0x25,7,45,1,4,0,2,0,0,0,0,2,0,0,0,0,4}});
+    effects.legacyBindingBoundary=fieldEffectBindingBoundary(command);
+    bool retained=false;
+    try {effects.start(command);}
+    catch(const Unsupported& e){retained=e.what()==effects.legacyBindingBoundary;}
+    check(retained&&effects.objectPool.used.empty(),"Held animation must reproduce its archived stop before allocation");
+    effects.legacyBindingBoundary.clear();
+    check(effects.start(command)==0&&effects.objectPool.used.size()==2&&effects.animationPool.used.size()==4,
+        "Held screen animation must own both endpoints and four animation layers");
+    const auto& controller=effects.controllers.at(effects.records.at(0).controller);
+    EffectDrawControl draw;
+    for(int handle:controller.animations)draw.bound.push_back(handle>=0);
+    const auto render=[&] {
+        ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4,32)};
+        player.draw(canvas);
+        return canvas.rgba;
+    };
+    bool visible=false;
+    std::uint64_t keys=14695981039346656037ULL;
+    int animations=0;
+    for(int tick=0;tick<8;++tick) {
+        effects.advance([](int,int){});
+        for(const auto& key:controller.keys)for(auto byte:key.bytes)keys=(keys^byte)*1099511628211ULL;
+        for(const auto& op:effectDrawOps(*controller.data,controller.keys,draw))animations+=op.name=="anm";
+        const auto image=render();
+        visible|=std::any_of(image.begin(),image.end(),[](auto value){return value!=32;});
+    }
+    check(keys==0x9c3fe7f870224a51ULL&&animations==32,"Held screen animation keys and draw counts differ from ARM");
+    check(visible&&effects.state(0)==1&&effects.active.size()==1,
+        "Screen-only sprites must draw and stay owned past their two-frame duration");
+    player.releaseSceneResources();
+    effects.releaseFieldManagers();
+    check(effects.active.empty()&&effects.objectPool.used.empty()&&effects.animationPool.used.empty()&&effects.textureReferences.empty(),
+        "Field teardown did not release the held screen animation");
+}
 void verifyCoordinateAnimations(const std::filesystem::path& assets) {
     // Map 808 event 11 blocks 52, 55, 60 and 62. Expected key hashes and
     // animation call counts were captured from the original ARM controller.
@@ -611,6 +650,7 @@ int main(int argc,char** argv) {
             verifyScreenLogoReveal(argv[2]);
             verifyScreenLogoFade(argv[2]);
             verifyScreenTint(argv[2]);
+            verifyHeldScreenAnimation(argv[2]);
             verifyCoordinateAnimations(argv[2]);
             verifyMazewoodEffects(argv[2]);
             std::cout<<"Attached torch, Teleport, logo reveals and fades, and the screen tint rendered and released\n";

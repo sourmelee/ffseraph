@@ -81,6 +81,10 @@ bool fieldScreenLogoLegacyBoundary(const std::string& reason) {
     for(int entry:{2,69,73,74}){c.entry=entry;if(reason==fieldEffectBindingBoundary(c))return true;}
     return false;
 }
+bool fieldCoordinateAnimationLegacyBoundary(const std::string& reason) {
+    FieldEffectCommand command;command.bank=7;command.entry=45;
+    return reason==fieldEffectBindingBoundary(command);
+}
 int localizedFieldEffect(int bank,int entry,int language) {
     if(bank!=7) return entry;
     if(language<0 || language>=6) throw Unsupported("Field effect language outside original six-language table");

@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.297**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.298**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -28,6 +28,12 @@ The [battle UI scaling assessment](reports/battle-ui-integer-fit-294.md)
 compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
+
+**Portable File 2** is the current player source at Map 1, tile (107,51),
+frame 1342122 in Chapter 3. Its copied route visited Gardenia, won
+Formation 157, delivered the Sand Pearl and exchanged the Gear for the
+Pickaxe. The 0.1.298 fix clears the casino entrance on both asset sets.
+[Route and exact replay](reports/gardenia-casino-animation-298.md)
 
 **Portable File 29** starts in Chapter 3, *A Dance with Death*, on Map 1,
 story bank 7, tile (86,43), frame 1336019. Nacht, Diana, Alba and Glaive
@@ -393,8 +399,8 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Continue ordinary Chapter 3 play from Portable File 29. Preserve File 1
-   as the pre-Heliogabalus checkpoint.
+1. Continue the Gardenia Slums errands on the route from File 2. The
+   latest verified casino checkpoint has the Pickaxe and X-Potion.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

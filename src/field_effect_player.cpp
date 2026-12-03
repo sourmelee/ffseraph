@@ -174,15 +174,15 @@ bool coordinateAnimation(const PreparedFieldEffect& effect,unsigned flags) {
     const auto endpoints=flags&0x3300U;
     const bool screen=endpoints==0x3000U;
     if(!screen&&endpoints!=0x0300U&&endpoints!=0x1200U&&endpoints!=0x2100U)return false;
-    bool animation=false,rectangle=false;
+    bool animation=false;
     for(std::size_t i=0;i<effect.data.layers.size();++i) {
         const auto& layer=effect.data.layers[i];
         if(layer.category!=0)continue;
         if(layer.type==3&&effect.bindings[i].animation)animation=true;
-        else if(screen&&layer.bank<0&&layer.entry<0&&layer.type==5)rectangle=true;
+        else if(screen&&layer.bank<0&&layer.entry<0&&layer.type==5)continue;
         else if(layer.bank>=0||layer.entry>=0||layer.type!=0)return false;
     }
-    return animation&&(!screen||rectangle);
+    return animation;
 }
 
 // Prepares an effect and, for its kind-4 layers, the effects they play as nested controllers

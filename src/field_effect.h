@@ -14,6 +14,7 @@ bool fieldScreenLogoReveal(int bank,int entry);
 bool fieldScreenLogoAnimation(int bank,int entry);
 std::string fieldEffectBindingBoundary(const FieldEffectCommand&);
 bool fieldScreenLogoLegacyBoundary(const std::string&);
+bool fieldCoordinateAnimationLegacyBoundary(const std::string&);
 // Bank-7 entries of SetEffect's localisation table (DAT_00419024): the chapter title cards, each an
 // event layer and one efcimg bank-3 image layer, like the opening's 7/8.
 bool fieldTitleCardEffect(int bank,int entry);

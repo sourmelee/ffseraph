@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.298 - 2026-12-03
+
+- Draw held screen-space animations that use sprite layers without a
+  rectangle layer, including the Gardenia casino decoration.
+
 ## 0.1.297 - 2026-12-03
 
 - Run Formation 123's Blaster through the shared action-script engine,
