@@ -44,6 +44,13 @@ void systemText() {
         "Story text must resolve live field work before the surrounding member tag");
     selected=0;
     require(fieldNameText("<cha<tmp0>>",party,temporary)=="Custom","Story text cached a field work value");
+    const FieldItemNameText item=[](int id){
+        require(id==422||id==480,"Story text passed the wrong item ID");
+        return std::string(id==422?"X-Potion":"White Dress");
+    };
+    selected=480;
+    require(fieldNameText("<ite422> / <ite<tmp0>>",party,temporary,item)=="X-Potion / White Dress",
+        "Story text lost a localized item name or expanded the nested lookup in the wrong order");
     bool refused=false;try{fieldSystemText("<job0>",names,refs);}catch(const Unsupported&){refused=true;}
     require(refused,"System text silently accepted a known tag with no provider");
     const BattleVariableText variables=[](int id){return std::array<int,2>{0,-37}.at(id);};

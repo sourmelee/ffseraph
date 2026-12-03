@@ -283,7 +283,9 @@ private:
     void loadStoryData(int scenario,int destination);
     void loadCommonEvents();
     FieldMessageContent layoutFieldMessage(int bank,int id,int width);
-    std::string parseStoryText(const std::string&,const FieldNames&) const;
+    std::string parseStoryText(const std::string&,const FieldNames&);
+    void loadFieldTextTables();
+    std::string fieldItemName(int);
     std::string battleMessageText(int id);
     std::string battleScriptMessageText(int id);
     std::string parseBattleMessage(const std::string&,const BattleResultTextReferences& result={});

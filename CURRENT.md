@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.298**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.299**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -34,6 +34,9 @@ frame 1342122 in Chapter 3. Its copied route visited Gardenia, won
 Formation 157, delivered the Sand Pearl and exchanged the Gear for the
 Pickaxe. The 0.1.298 fix clears the casino entrance on both asset sets.
 [Route and exact replay](reports/gardenia-casino-animation-298.md)
+The 0.1.299 fix clears the prize counter on both asset sets. The copied
+route traded the prizes in the slums and earned the fourth resident's trust.
+[Text and campaign evidence](reports/gardenia-casino-item-text-299.md)
 
 **Portable File 29** starts in Chapter 3, *A Dance with Death*, on Map 1,
 story bank 7, tile (86,43), frame 1336019. Nacht, Diana, Alba and Glaive

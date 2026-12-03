@@ -8,14 +8,19 @@ struct FieldNames {
     std::function<void(int,const std::string&)> memberChanged;
 };
 using FieldTemporaryText=std::function<std::int32_t(int)>;
-// Story strings use persistent names and the live field's temporary values.
-std::string fieldNameText(const std::string&,const FieldNames&,const FieldTemporaryText& temporary={});
+using FieldItemNameText=std::function<std::string(int)>;
+// Story strings can look up item names after expanding live field work values.
+std::string fieldNameText(const std::string&,const FieldNames&,const FieldTemporaryText& temporary={},
+    const FieldItemNameText& item={});
 inline bool fieldTemporaryTextLegacyBoundary(const std::string& reason) {
     return reason.rfind("Text needs original regular-name provider: tmp",0)==0;
 }
+inline bool fieldItemTextLegacyBoundary(const std::string& reason) {
+    return reason.rfind("Text needs original regular-name provider: ite",0)==0;
+}
 struct FieldSystemTextReferences {
     FieldTemporaryText temporary;
-    std::function<std::string(int)> item;
+    FieldItemNameText item;
 };
 std::string fieldSystemText(const std::string&,const FieldNames&,const FieldSystemTextReferences&);
 using BattleVariableText=std::function<std::int32_t(int)>;

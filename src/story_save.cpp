@@ -870,7 +870,7 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     if(versionUpgrade_&&fieldActorFlyLegacyBoundary(checkpoint_.boundary)){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy fly actor failure has no input");legacyInputBoundary_=true;}
     if(versionUpgrade_&&fieldActorDiagonalLegacyBoundary(checkpoint_.boundary)){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy diagonal actor failure has no input");legacyInputBoundary_=true;}
     if(versionUpgrade_&&checkpoint_.boundary.rfind("Unimplemented field opcode 2 at event ",0)==0){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy map-name failure has no input");legacyInputBoundary_=true;}
-    if(versionUpgrade_ && fieldTemporaryTextLegacyBoundary(checkpoint_.boundary)) {
+    if(versionUpgrade_ && (fieldTemporaryTextLegacyBoundary(checkpoint_.boundary)||fieldItemTextLegacyBoundary(checkpoint_.boundary))) {
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy field text boundary has no failed tick");
         legacyInputBoundary_=true;

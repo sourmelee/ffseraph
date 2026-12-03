@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.299 - 2026-12-03
+
+- Resolve localized item names in field dialogue and choice labels, including
+  nested item references in the Gardenia casino prize menu.
+
 ## 0.1.298 - 2026-12-03
 
 - Draw held screen-space animations that use sprite layers without a

@@ -69,9 +69,11 @@ void FieldStoryRuntime::setFieldTextLayout(SentenceMeasure measure) {
     scene.messageLayout=[this](int bank,int id,int width){return layoutFieldMessage(bank,id,width);};
 }
 bool FieldStoryRuntime::retainAsciiSentences() const {return legacyBoundaryValidation_.rfind(sentenceAsciiLegacyBoundary,0)==0;}
-std::string FieldStoryRuntime::parseStoryText(const std::string& text,const FieldNames& owner) const {
+std::string FieldStoryRuntime::parseStoryText(const std::string& text,const FieldNames& owner) {
     if(fieldTemporaryTextLegacyBoundary(legacyBoundaryValidation_))return fieldNameText(text,owner);
-    return fieldNameText(text,owner,[this](int index){return banks.variable(2,index);});
+    const FieldTemporaryText temporary=[this](int index){return banks.variable(2,index);};
+    if(fieldItemTextLegacyBoundary(legacyBoundaryValidation_))return fieldNameText(text,owner,temporary);
+    return fieldNameText(text,owner,temporary,[this](int index){return fieldItemName(index);});
 }
 FieldMessageContent FieldStoryRuntime::layoutFieldMessage(int bank,int id,int width) {
     if(bank==0) {
@@ -86,14 +88,11 @@ FieldMessageContent FieldStoryRuntime::layoutFieldMessage(int bank,int id,int wi
     const auto& text=fieldSystemMessage(id);
     const FieldSystemTextReferences refs{
         [this](int index){return banks.variable(2,index);},
-        [this](int index) {
-            if(index<0||std::size_t(index)>=fieldItemText_.size())throw Unsupported("Field item text ID outside the localized table");
-            return fieldItemText_[std::size_t(index)].front();
-        }
+        [this](int index){return fieldItemName(index);}
     };
     return {sentenceLines(fieldSystemText(text,names,refs),width,fieldStringWidth,retainAsciiSentences()),{}};
 }
-const std::string& FieldStoryRuntime::fieldSystemMessage(int id) {
+void FieldStoryRuntime::loadFieldTextTables() {
     if(!banks.language)throw Unsupported("Field system message needs the persistent language selector");
     if(systemTextLanguage_!=*banks.language) {
         const auto data=Bytes::load(root_/"system_message.msd");
@@ -101,6 +100,14 @@ const std::string& FieldStoryRuntime::fieldSystemMessage(int id) {
         fieldItemText_=battleLocalizedSection(data,0x1c,2,*banks.language);
         systemTextLanguage_=*banks.language;
     }
+}
+std::string FieldStoryRuntime::fieldItemName(int index) {
+    loadFieldTextTables();
+    if(index<0||std::size_t(index)>=fieldItemText_.size())throw Unsupported("Field item text ID outside the localized table");
+    return fieldItemText_[std::size_t(index)].front();
+}
+const std::string& FieldStoryRuntime::fieldSystemMessage(int id) {
+    loadFieldTextTables();
     if(id<0||std::size_t(id)>=fieldSystemMessages_.size())throw Unsupported("Field system message ID outside the localized table");
     return fieldSystemMessages_[std::size_t(id)];
 }
