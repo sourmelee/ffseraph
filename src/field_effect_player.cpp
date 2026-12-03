@@ -46,6 +46,40 @@ double blendChannel(int mode,double src,double alpha,double dst) {
 double edge(Point a,Point b,Point p) {return (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);}
 bool covered(double e,Point a,Point b) {return e>0 || (e==0&&(b.y<a.y||(b.y==a.y&&b.x>a.x)));}
 
+void drawEffectFillRect(ImagePixels& out,const Transform& m,int x,int y,int w,int h,
+                        std::uint32_t color,int blend) {
+    const double alpha=double(color&255U)/255.0;
+    if(w<=0||h<=0||(blend!=0&&alpha<=0.01))return;
+    const double right=double(x)+w,bottom=double(y)+h;
+    std::array<Point,4> corners{m.at(x,y),m.at(right,y),m.at(right,bottom),m.at(x,bottom)};
+    for(const auto& p:corners)
+        if(!std::isfinite(p.x)||!std::isfinite(p.y)||std::abs(p.x)>1000000||std::abs(p.y)>1000000)
+            throw Unsupported("Field effect rectangle is outside the supported coordinate range");
+    const auto area=edge(corners[0],corners[1],corners[2]);
+    if(area==0)return;
+    if(area<0)std::swap(corners[1],corners[3]);
+    const auto [leftmost,rightmost]=std::minmax_element(corners.begin(),corners.end(),[](Point a,Point b){return a.x<b.x;});
+    const auto [topmost,bottommost]=std::minmax_element(corners.begin(),corners.end(),[](Point a,Point b){return a.y<b.y;});
+    const int left=std::max(0,int(std::floor(leftmost->x))),rightPixel=std::min(out.width,int(std::ceil(rightmost->x)));
+    const int top=std::max(0,int(std::floor(topmost->y))),bottomPixel=std::min(out.height,int(std::ceil(bottommost->y)));
+    const auto inside=[&](Point p) {
+        for(unsigned i=0;i<corners.size();++i) {
+            const auto a=corners[i],b=corners[(i+1)%corners.size()];
+            if(!covered(edge(a,b,p),a,b))return false;
+        }
+        return true;
+    };
+    for(int row=top;row<bottomPixel;++row) for(int col=left;col<rightPixel;++col) {
+        if(!inside({col+.5,row+.5}))continue;
+        const auto dst=(std::size_t(row)*out.width+col)*4;
+        for(unsigned c=0;c<3;++c) {
+            const auto rgb=double((color>>(24-8*c))&255U)/255.0;
+            const auto ink=blendChannel(blend,rgb,alpha,double(out.rgba[dst+c])/255.0);
+            out.rgba[dst+c]=std::uint8_t(std::lround(std::clamp(ink,0.,1.)*255));
+        }
+    }
+}
+
 template<class Vertex>
 void drawColorFan(ImagePixels& out,Point o,int count,std::uint32_t rim,std::uint32_t centre,int blend,
                   const std::array<int,4>& clip,Vertex vertex) {
@@ -126,6 +160,13 @@ void drawFieldVignette(ImagePixels& out,int originX,int originY,std::uint32_t ce
     });
 }
 namespace {
+bool filledRectangleLayer(const EffectData& effect,const EffectLayer& layer) {
+    if(layer.type!=5||layer.bank>=0||layer.entry>=0||layer.tracks.empty())return false;
+    const auto& keys=layer.tracks.front().keys;
+    return !keys.empty()&&std::all_of(keys.begin(),keys.end(),[&](const EffectKey& key){
+        return key.value>=0&&effect.sections[10].le32(std::size_t(key.value)*20+4)!=0;
+    });
+}
 bool coordinateAnimation(const PreparedFieldEffect& effect,unsigned flags) {
     // Modes 1 and 2 bind map tiles and absolute screen points respectively.
     // AddEffect discards these bits if neither endpoint is enabled.
@@ -215,6 +256,7 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
                     // Type 3 already draws through the attached affine animation path.
                     if(layer.type==3 && owned.bindings.at(i).animation &&
                         (!retainLegacyAnimation||(bank==4&&owned.resolvedEntry==50)))continue;
+                    if(!retainLegacyAnimation&&filledRectangleLayer(owned.data,layer))continue;
                     throw Unsupported(fieldAttachedAnimationLegacyBoundary);
                 }
             };
@@ -331,11 +373,15 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
             render(child,&childKeys,true,integral(a.at(2)),std::uint32_t(a.at(3)),m);
         }
         else if(op.name=="rect" || op.name=="rect_fill") {
-            // Type-5 layer: a solid quad in the vertex colour (screen tints such as Map 1000's 6/37..39).
-            const int ox=integral(m.origin.x),oy=integral(m.origin.y),sx=integral(m.x.x),sy=integral(m.y.y);
-            if(sx!=1||sy!=1||m.x.y!=0||m.y.x!=0) throw Unsupported("Field effect rectangle transform");
             const int left=integral(a.at(0)),top=integral(a.at(1)),w=integral(a.at(2)),h=integral(a.at(3));
             const auto color=std::uint32_t(a.at(4));
+            if(op.name=="rect_fill"&&attached) {
+                drawEffectFillRect(out,m,left,top,w,h,color,blend);
+                continue;
+            }
+            // Screen tints use the axis-aligned fill path. Native DrawRect uses a line loop.
+            const int ox=integral(m.origin.x),oy=integral(m.origin.y),sx=integral(m.x.x),sy=integral(m.y.y);
+            if(sx!=1||sy!=1||m.x.y!=0||m.y.x!=0) throw Unsupported("Field effect rectangle transform");
             const double alpha=double(color&255U)/255.0;
             if(w<=0||h<=0||(blend!=0&&alpha<=0.01)) continue;
             const auto fill=[&](int x0,int y0,int width,int height) {
@@ -348,7 +394,7 @@ void FieldEffectPlayer::drawEffect(int id,ImagePixels& out,int originX,int origi
                         }
                     }
             };
-            if(op.name=="rect_fill") fill(left,top,w,h);
+            if(op.name=="rect_fill")fill(left,top,w,h);
             else {fill(left,top,w,1);fill(left,top+h-1,w,1);fill(left,top,1,h);fill(left+w-1,top,1,h);}
         }
         else if(op.name=="image") {

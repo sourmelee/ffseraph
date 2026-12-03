@@ -188,6 +188,71 @@ void verifyAttachedAnimation(const std::filesystem::path& assets) {
         player.runtime->objectPool.used.empty()&&player.runtime->textureReferences.empty(),
         "Retail attached animation left borrowed resources");
 }
+void verifyAttachedRectangles(const std::filesystem::path& assets) {
+    Bytes constants{std::vector<std::uint8_t>(256)};
+    FieldResources resources([](const auto&,int,int)->FieldImage {throw std::runtime_error("unexpected actor image load");});
+    FieldActors actors(constants,resources,{});
+    actor(actors.at(3),7,0,0,0,0,320,192);
+    FieldTileMap map;map.start.width=20;map.start.height=12;map.layers.resize(1);
+    const std::vector<FieldScrollLayer> scroll(1);
+    const std::array<int,16> shake{};
+    FieldEffectPlayer player(assets,1);
+    auto& effects=*player.runtime;
+    effects.field.emplace(EffectFieldScene{actors,map,scroll,shake});
+    const auto command=fieldEffectCommand(Bytes{{0x25,4,36,1,1,0,0,0,7,0,0,0,0,7,0,0,0x0f}});
+    effects.retainLegacyAttachedAnimationBoundary=true;
+    bool retained=false;
+    try{effects.start(command);}
+    catch(const Unsupported& e){retained=std::string_view(e.what())==fieldAttachedAnimationLegacyBoundary;}
+    check(retained&&effects.objectPool.used.empty(),"Archived attached rectangle must stop before allocation");
+    effects.retainLegacyAttachedAnimationBoundary=false;
+    check(effects.start(command)==0,"Attached rectangle effect did not acquire its source and target");
+    const auto advance=[&]{effects.advance([](int,int){});};
+    advance();
+    auto& controller=effects.controllers.at(effects.records[0].controller);
+    const auto retailKeys=controller.keys;
+    // Isolate one of the retail effect's filled layers. Match its transformed
+    // coverage and verify zero scale and near-plane clipping before live playback.
+    for(auto& k:controller.keys) {
+        k={};
+        for(unsigned offset:{0x60U,0x64U,0x68U,0x6cU,0x70U,0x74U,0x78U})k.real(offset,1);
+    }
+    auto& k=controller.keys.at(2);
+    check(controller.data->layers.at(2).type==5,"Retail rectangle layer changed");
+    k.integer(0,1);k.integer(4,1);k.integer(0x7c,1);
+    k.real(8,4);k.real(0xc,2);k.real(0x5c,90);k.real(0x60,-2);
+    k.real(0x70,0);k.real(0x74,0);k.real(0xa4,.25f);k.real(0xa8,.25f);
+    const auto drawShape=[&]{
+        ImagePixels canvas{32,32,std::vector<std::uint8_t>(32*32*4)};
+        player.draw(canvas,624,368);
+        return canvas;
+    };
+    const auto shape=drawShape();
+    for(int y=0;y<32;++y)for(int x=0;x<32;++x) {
+        const auto offset=(y*32+x)*4;
+        const bool covered=x>=15&&x<17&&y>=12&&y<20;
+        check(shape.rgba[offset]==(covered?255:0)&&!shape.rgba[offset+1]&&!shape.rgba[offset+2],
+            "Rotated, reflected and scaled rectangle differs at a pixel center");
+    }
+    k.real(0xac,1);
+    const auto clipped=drawShape();
+    check(std::none_of(clipped.rgba.begin(),clipped.rgba.end(),[](auto c){return c!=0;}),"Attached rectangle crossed the near plane");
+    k.real(0xac,0);k.real(0x60,0);
+    const auto collapsed=drawShape();
+    check(clipped.rgba==collapsed.rgba,"Zero-width affine rectangle drew a pixel");
+    controller.keys=retailKeys;
+    unsigned visible=0;
+    for(int frame=0;frame<60;++frame) {
+        ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4)};
+        player.draw(canvas);
+        visible+=std::any_of(canvas.rgba.begin(),canvas.rgba.end(),[](auto c){return c!=0;});
+        advance();
+    }
+    check(visible>0,"Retail attached rectangle and animation layers drew nothing");
+    player.releaseSceneResources();
+    check(effects.active.empty()&&effects.objectPool.used.empty()&&effects.animationPool.used.empty(),
+        "Retail attached rectangles left effect resources owned");
+}
 void verifyScreenLogoReveal(const std::filesystem::path& assets) {
     FieldEffectPlayer player(assets,1);
     auto& effects=*player.runtime;
@@ -542,6 +607,7 @@ int main(int argc,char** argv) {
         if(argc==3 && std::string(argv[1])=="--render") {
             verifyCircle(argv[2]);
             verifyAttachedAnimation(argv[2]);
+            verifyAttachedRectangles(argv[2]);
             verifyScreenLogoReveal(argv[2]);
             verifyScreenLogoFade(argv[2]);
             verifyScreenTint(argv[2]);

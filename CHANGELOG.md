@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.295 - 2026-12-03
+
+- Draw filled rectangle layers in actor-attached field effects, including
+  their rotation, scale, reflection and blend mode.
+
 ## 0.1.294 - 2026-12-03
 
 - Run Heliogabalus's physical Body Slam through the shared action-script
