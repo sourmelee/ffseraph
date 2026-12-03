@@ -30,6 +30,15 @@
 #include "portable_random.h"
 
 namespace seraph {
+inline bool battleScriptMusicLegacyBoundary(const std::string& reason) {
+    if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
+    for(const int opcode:{3,4}) {
+        const auto id=std::to_string(opcode);
+        if(reason.find(" opcode="+id+" ")!=std::string::npos &&
+            reason.find(": Opcode "+id+" has not been reconstructed: formation ")!=std::string::npos)return true;
+    }
+    return false;
+}
 inline bool battleScriptMessageLegacyBoundary(const std::string& reason) {
     if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
     for(const int opcode:{5,6,12,13}) {

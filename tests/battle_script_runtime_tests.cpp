@@ -251,6 +251,22 @@ void effectActorRoles() {
     require(!execNativeBattleScript(work,b,bytes,persistent,5,{},{},{},visuals)&&b.words==expected.words&&
         effects==1&&work.completedFrames==1&&!persistent.random.used(),"Effect roles did not survive the yield");
 }
+void battleMusicReservations() {
+    BattlePersistentState persistent;
+    const auto bytes=script({3,255,4,0xff});
+    auto b=image();
+    require(startNativeBattleScript(b,bytes,0,5,0,0),"Music script did not start");
+    auto expected=b;
+    expected.view().put32(0x81c0,UINT32_MAX);
+    expected.view().put32(0x81e4,255);
+    BattleScriptRuntimeWork work;
+    BattleScriptVisualServices services;
+    std::vector<unsigned> reservations;
+    services.reserveBgm=[&](unsigned id){reservations.push_back(id);};
+    require(!execNativeBattleScript(work,b,bytes,persistent,5,{},{},{},services)&&b.words==expected.words&&
+        reservations==std::vector<unsigned>{255,0}&&work.instructions==3&&work.completedFrames==1&&!persistent.random.used(),
+        "Battle music commands must reserve unsigned IDs, advance their own widths, and never yield");
+}
 void topMessagesAndSecondarySound() {
     BattlePersistentState persistent;
     for(const auto mode:{std::uint8_t(0),std::uint8_t(0x80)}) {
@@ -294,7 +310,7 @@ void topMessagesAndSecondarySound() {
         !pollBattleMainWait(b,{},{}) && v.u8(0x7c6c),"Unbound legacy MSG_WAIT must retain its archived behavior");
 
     for(const auto& code:std::vector<std::vector<std::uint8_t>>{
-        {5,1,0xff},{6,0xff},{0x0c,0,1,0,0xff},{0x0d,0xff}}) {
+        {3,1,0xff},{4,0xff},{5,1,0xff},{6,0xff},{0x0c,0,1,0,0xff},{0x0d,0xff}}) {
         const auto bytes=script(code);b=image();work={};
         require(startNativeBattleScript(b,bytes,0,5,0,0),"Legacy presentation boundary did not start");
         const auto error=unsupported([&]{execNativeBattleScript(work,b,bytes,persistent,5);});
@@ -310,10 +326,10 @@ void topMessagesAndSecondarySound() {
         b.words==expected.words && work.cursor==28 && !work.instructions,"Invalid message text must retain the exact instruction without committing message bytes");
 }
 void truncatedPresentationInstructions() {
-    for(const auto& code:std::vector<std::vector<std::uint8_t>>{{5,255},{6},{0x0c,0,1,0},{0x0d},{0x0e}}) {
+    for(const auto& code:std::vector<std::vector<std::uint8_t>>{{3,255},{4},{5,255},{6},{0x0c,0,1,0},{0x0d},{0x0e}}) {
         Bytes bytes;bytes.data=code;ScriptMachine machine(bytes,0,0,bytes.data.size());State state;
         unsigned calls=0;
-        state.secondarySound=[&](unsigned){++calls;};
+        state.reserveBgm=state.secondarySound=[&](unsigned){++calls;};
         state.topMessage=[&](int,int){++calls;};
         state.closeTopMessage=state.waitTopMessage=[&]{++calls;};
         bool failed=false;
@@ -988,6 +1004,80 @@ void retailBodySlam(const char* root) {
         const auto expected=hit&&roll<=30?std::vector<int>{1,2,363,3,11,4,5,6}:std::vector<int>{1,2,363,5,6};
         require(finished&&calls==expected&&draws==unsigned(hit)&&yields==std::vector<unsigned>{0x1c,0xf5,0x1c,0xf6},
             "Body Slam must gate Confuse and drain both effect waits before ending");
+    }
+}
+void retailPhysicalBodySlam(const char* root) {
+    if(!root)return;
+    BattleScriptBuffer retail;
+    retail.references=1;
+    retail.bytes=Bytes::load(std::filesystem::path(root)/"bsc.dat");
+    auto battle=image();
+    require(startNativeBattleScript(battle,retail,1,5,4,452)&&battleSharedActionScriptFrame(battle,retail),
+        "Physical Body Slam must use the shared retail action-script owner");
+    const auto entry=mainEntry(retail.bytes,1,452);
+    struct Scenario { bool hit; unsigned roll; bool statusAccepted; };
+    for(const auto scenario:std::array<Scenario,4>{{{false,0,false},{true,61,false},{true,60,false},{true,60,true}}}) {
+        State state;
+        state.ownerSlot=state.selectedSlot=5;
+        state.rosterKnown=true;
+        Actor target;
+        target.slot=0;
+        target.scriptStatus.emplace();
+        target.scriptStatus->at(7)=unsigned(scenario.hit);
+        state.actors.push_back(target);
+        unsigned draws=0;
+        std::vector<std::string> calls;
+        state.randomWord=[&]{++draws;return scenario.roll;};
+        state.selectTargets=[&](unsigned preset){
+            require(preset==0xfb,"Physical Body Slam must use its preset target");
+            state.targetSlots={0};
+        };
+        state.actorFlagRead=[&](int slot,int key){
+            require(slot==0&&key==0x2007,"Physical Body Slam must check status acceptance on its target");
+            return scenario.statusAccepted;
+        };
+        state.actorEffect=[&](unsigned spread,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
+            require(spread==1&&variant==0&&priority==7&&((kind==0&&id==89&&!hitOnly)||(kind==3&&id==21&&hitOnly)),
+                "Physical Body Slam effect request differs");
+            calls.push_back(kind==0?"impact":"status effect");
+        };
+        state.scriptPhysicalAttack=[&](int slot,int power,unsigned element,unsigned race,int status,bool heal){
+            require(slot==5&&power==85&&!element&&!race&&!status&&!heal,"Physical Body Slam's physical packet differs");
+            calls.push_back("physical");
+        };
+        state.attackModifiers=[&](int slot,unsigned element,unsigned race,int status){
+            require(slot==5&&!element&&!race&&status==1,"Physical Body Slam's status modifier differs");
+            calls.push_back("modifier");
+        };
+        state.scriptMagicAttack=[&](int slot,int id,int power){
+            require(slot==5&&id==11&&power==100,"Physical Body Slam's status payload differs");
+            calls.push_back("cast");
+        };
+        state.scriptDamagePhase=[&]{calls.push_back("damage");};
+        state.scriptApplyPhase=[&]{calls.push_back("apply");};
+        ScriptMachine vm(retail.bytes,entry.pc,entry.section,entry.sectionEnd);
+        std::vector<unsigned> yields;
+        bool finished=false;
+        for(unsigned i=0;i<20&&!finished;++i) {
+            const auto step=vm.step(state);
+            if(step.outcome==Outcome::yielded) {
+                yields.push_back(step.opcode);
+                const unsigned expectedPending=step.opcode==2?2U:step.opcode==0x1c?8U:0U;
+                require(state.pending==expectedPending&&state.waitAmount==(step.opcode==2?8:0),
+                    "Physical Body Slam scheduler wait differs");
+                state.pending=0;
+                state.waitAmount=0;
+            }
+            finished=step.outcome==Outcome::finished;
+        }
+        std::vector<std::string> expected{"impact","physical"};
+        if(scenario.hit&&scenario.roll<=60) {
+            expected.insert(expected.end(),{"modifier","cast"});
+            if(scenario.statusAccepted)expected.push_back("status effect");
+        }
+        expected.insert(expected.end(),{"damage","apply"});
+        require(finished&&calls==expected&&draws==unsigned(scenario.hit)&&yields==std::vector<unsigned>{2,0xf5,0x1c,0xf6},
+            "Physical Body Slam must resolve hit history and its status branch before applying damage");
     }
 }
 void retailStatusActionScripts(const char* root) {
@@ -1863,11 +1953,12 @@ int main(int argc,char** argv) {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
         asmodaiRetailScript(argc>1?argv[1]:nullptr);
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
-        topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
+        battleMusicReservations();topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();standalonePartyAction();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
         if(argc>2)hitConditions(argv[2]);
         actorIdentityReads();
+        retailPhysicalBodySlam(argc>1?argv[1]:nullptr);
         retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);retailDecisiveShot(argc>1?argv[1]:nullptr);retailMissing(argc>1?argv[1]:nullptr);retailToadsong(argc>1?argv[1]:nullptr);retailEyeGouge(argc>1?argv[1]:nullptr);retailCausticSpittle(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();playerScriptModel();

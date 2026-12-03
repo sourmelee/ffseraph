@@ -277,6 +277,7 @@ struct State {
     std::function<void(int,unsigned,unsigned,unsigned,unsigned,bool)> paletteFade;
     std::function<void(int,unsigned)> paletteNormal;
     std::function<void(unsigned,bool,unsigned,int,unsigned,unsigned)> actorEffect;
+    std::function<void(unsigned)> reserveBgm;
     std::function<void(unsigned)> secondarySound;
     std::function<void(unsigned,unsigned,unsigned,unsigned,unsigned,bool)> screenFade;
     std::function<void(unsigned)> clearScreenFade;

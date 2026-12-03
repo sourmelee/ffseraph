@@ -49,6 +49,10 @@ void systemText() {
     const BattleVariableText variables=[](int id){return std::array<int,2>{0,-37}.at(id);};
     require(fieldBattleText("<cha<blv0>> <blv1>",names,variables)=="Custom -37",
         "Battle text uses signed variables and nested member names");
+    require(fieldBattleText("<ARGY><cha0>!",names,variables)=="Custom!",
+        "Battle text must expand an unrecognized regular tag to an empty string");
+    refused=false;try{fieldBattleText("<job0>",names,variables);}catch(const Unsupported&){refused=true;}
+    require(refused,"Battle text still requires owners for recognized tags");
     const BattleResultTextReferences results{
         [](int id){return id==4?7:-31;},
         [](int id){require(id==7,"Battle item tag must receive the script result index");return std::string("Sample item");}

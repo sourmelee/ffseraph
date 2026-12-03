@@ -453,6 +453,7 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
             else if(const auto offset=otherValueOffset(key))b.view().put32(offset,std::uint32_t(value));
         };
         work.state.actorAnimation=visuals.animation;work.state.paletteFade=visuals.paletteFade;work.state.paletteNormal=visuals.paletteNormal;
+        work.state.reserveBgm=visuals.reserveBgm;
         work.state.secondarySound=visuals.secondarySound;
         work.state.scriptMove=visuals.move;
         work.state.scriptPosition=visuals.position;

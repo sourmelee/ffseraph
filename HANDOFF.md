@@ -2,6 +2,10 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.294 restores the first Heliogabalus encounter through field
+return. [Battle and campaign evidence](reports/heliogabalus-body-slam-294.md)
+The [battle UI scaling assessment](reports/battle-ui-integer-fit-294.md)
+includes a recommendation for an integer-scaled battle-only layout.
 Version 0.1.293 corrects the Shipyard scene timing, admits Wild Dance
 and fixes equipment-menu teardown.
 [Shipyard timing and battle evidence](reports/shipyard-vata-293.md)

@@ -159,6 +159,11 @@ Step ScriptMachine::step(State& s) {
         require(p,2); out.next=p+2;
         s.waitAmount=std::max(s.waitAmount,int(bytes_.u8(p+1))); s.pending |= 2;
         out.outcome=Outcome::yielded; out.detail="battle wait requested; decoded scheduler service not integrated"; break;
+    case 3: case 4:
+        if(!s.reserveBgm)throw Unsupported("Opcode " + std::to_string(op) + " has not been reconstructed");
+        out.next=p+(op==3?2:1);require(out.next,1);
+        s.reserveBgm(op==3?bytes_.u8(p+1):0);
+        out.detail="original battle music reservation";break;
     case 5: case 6:
         if(!s.secondarySound)throw Unsupported("Opcode " + std::to_string(op) + " has not been reconstructed");
         out.next=p+(op==5?2:1);require(out.next,1);

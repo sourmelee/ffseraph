@@ -44,10 +44,8 @@ std::string nameWord(const std::string& text,std::size_t start,const FieldNames&
     if(result&&type==9&&result->scriptValue)return std::to_string(result->scriptValue(regularIndex(word)));
     if(result&&type==3&&result->item)return result->item(regularIndex(word));
     if(type==0&&temporary)return std::to_string(temporary(regularIndex(word)));
-    if(refs) {
-        if(type==-1)return {}; // StrRegularToType's unknown token resolves to empty.
-        if(type==3)return refs->item(regularIndex(word));
-    }
+    if(type==-1&&(refs||battleVariable))return {}; // StrParseRegular resolves an unknown token to empty.
+    if(type==3&&refs)return refs->item(regularIndex(word));
     if(type!=1) throw Unsupported("Text needs original regular-name provider: "+word);
     const auto index=refs?regularIndex(word):nameIndex(word);
     if(index<0 || std::size_t(index)>=names.members.size()) throw Unsupported("Member-name text index outside owned status records");

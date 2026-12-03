@@ -1197,6 +1197,8 @@ bool FieldStoryRuntime::executeBattleScript() {
     visuals.formulaRecovery=visuals.formulaAttack&&battleScriptRecoveryFrame(battle,battleScene.script);
     visuals.scriptEscape=!battleScriptEscapeLegacyBoundary(legacyBoundaryValidation_)&&battleScriptEscapeFrame(battle,battleScene.script);
     if(banks.inventory)visuals.addItem=scene.addItem;
+    if(!battleScriptMusicLegacyBoundary(legacyBoundaryValidation_))
+        visuals.reserveBgm=[this](unsigned id){scene.reserveBgm(int(id),false);};
     if(!battleScriptMessageLegacyBoundary(legacyBoundaryValidation_)){
         visuals.topMessageText=[this](int id){return battleScriptMessageText(id);};
         visuals.secondarySound=[this](unsigned id){scene.secondarySoundEffectReservation=FieldSoundEffectReservation{int(id),2,true,false};};

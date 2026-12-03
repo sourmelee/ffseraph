@@ -10,6 +10,14 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.294 - 2026-12-03
+
+- Run Heliogabalus's physical Body Slam through the shared action-script
+  runtime, including its hit-gated status follow-up.
+- Play and stop music from battle scripts through the existing sound
+  reservation service.
+- Match Android's empty expansion for unrecognized tags in battle text.
+
 ## 0.1.293 - 2026-12-02
 
 - Honor the script-selected frequency for explicit field actor pauses.
