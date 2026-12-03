@@ -732,6 +732,11 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
             "Legacy BSC bottom-message wait boundary has no failed tick");
         legacyInputBoundary_=true;
     }
+    if(versionUpgrade_ && battleScriptClearCommandLegacyBoundary(checkpoint_.boundary)) {
+        require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
+            "Legacy BSC clear-command boundary has no failed tick");
+        legacyInputBoundary_=true;
+    }
     if(versionUpgrade_ && battleVictoryApLegacyBoundary(checkpoint_.boundary)) {
         require(!checkpoint_.journal.inputs.empty() && checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,
             "Legacy AP reward boundary has no failed tick");

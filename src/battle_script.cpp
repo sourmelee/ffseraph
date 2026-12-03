@@ -407,6 +407,10 @@ Step ScriptMachine::step(State& s) {
         if(!s.commandChange)throw Unsupported("Opcode 104 has not been reconstructed");
         require(p,2);out.next=p+2;if(s.commandChange(s.selectedSlot,bytes_.u8(p+1)))out.outcome=Outcome::finished;
         out.detail="original command transfer and frame retirement";break;
+    case 0x69:
+        if(!s.clearCommand)throw Unsupported("Opcode 105 has not been reconstructed");
+        if(unsigned(s.selectedSlot)<13)s.clearCommand(unsigned(s.selectedSlot));
+        out.detail="original command and ATB reset";break;
     case 0x3d:
         if(!s.joinParty)throw Unsupported("Opcode 61 has not been reconstructed");
         require(p,2);out.next=p+2;s.joinParty(bytes_.u8(p+1));

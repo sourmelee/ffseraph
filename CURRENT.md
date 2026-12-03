@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.295**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.296**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -33,8 +33,9 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 bank 6, tile (3,5), frame 1317599. A healed copy reached Map 1125,
 completed Formation 120 and returned to the field at frame 1322926 on
 both asset sets. The following cutscene now renders effect 4/36 and advances
-into Formation 122. Both exact replays reach `CLEAR_COMMAND` in bank-0 script
-296. See the [render proof and native session](reports/heliogabalus-field-rectangles-295.md).
+into Formation 122. Its scripted ending returns to the field, then engages
+Formation 123. Both exact replays reach the same Blaster boundary. See the
+[battle and native session evidence](reports/heliogabalus-clear-command-296.md).
 
 **Portable File 28** starts on The Heliogabalus B1F, Map 1111, story
 bank 6, tile (3,11), frame 1313586. All five party members have full HP
@@ -385,8 +386,8 @@ remain, including `.ffs` for New Game sessions without a native anchor.
 
 ## Next work
 
-1. Connect the battle script's `CLEAR_COMMAND` to the existing action
-   queue, guard and ATB owners. Retry Formation 122 from the captured session.
+1. Validate Blaster's status payload branches and continue Formation 123
+   from the captured session.
 2. Extend direct runtime snapshots with explicit owner schemas and
    restoration tests; retire older writers after equivalent coverage exists.
 

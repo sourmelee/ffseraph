@@ -1121,6 +1121,8 @@ void FieldStoryRuntime::hideBattleActorStatus(unsigned slot) {
 }
 bool FieldStoryRuntime::executeBattleScript() {
     BattleScriptVisualServices visuals;visuals.actorFields=true;visuals.scriptedRevival=isMegaRaiseScriptFrame(battle,battleScene.script);visuals.scriptedPhysical=battlePhysicalScriptFrame(battle,battleScene.script);visuals.scriptedStrikes=battleStrikeScriptFrame(battle,battleScene.script);visuals.boostJump=battleBoostJumpScriptFrame(battle,battleScene.script);
+    if(!battleScriptClearCommandLegacyBoundary(legacyBoundaryValidation_))
+        visuals.clearWaitEffect=[this](unsigned slot){clearBattleActorWaitEffect(slot);};
     visuals.dragoonJump=battleDragoonJumpScriptFrame(battle,battleScene.script);
     visuals.sharedAction=battleSharedActionScriptFrame(battle,battleScene.script);
     visuals.shake=!battleScriptMoveLegacyBoundary(legacyBoundaryValidation_);

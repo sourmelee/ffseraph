@@ -10,6 +10,12 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.296 - 2026-12-03
+
+- Run battle-script Clear Command through the shared queue, guard and ATB
+  owners, allowing the scripted Formation 122 ending to clear the party
+  actor's command.
+
 ## 0.1.295 - 2026-12-03
 
 - Draw filled rectangle layers in actor-attached field effects, including

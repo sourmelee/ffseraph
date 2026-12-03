@@ -251,6 +251,47 @@ void effectActorRoles() {
     require(!execNativeBattleScript(work,b,bytes,persistent,5,{},{},{},visuals)&&b.words==expected.words&&
         effects==1&&work.completedFrames==1&&!persistent.random.used(),"Effect roles did not survive the yield");
 }
+void battleClearCommand() {
+    const auto bytes=script({0x69,0});
+    for(int selected:{2,13,-1}) {
+        auto b=image();auto v=b.view();auto a=b.actor(2);
+        BattlePersistentState persistent;
+        a.put8(0,1);a.put32(4,2);a.put32(0x30,1);a.put32(0xb8,0);
+        a.put32(0x98,1U<<16); // Script clearing is independent of ATB reset status immunity.
+        a.put32(0xc0,0x1c);a.put32(0x408,500);a.put32(0x418,5);
+        for(unsigned offset:{0x204U,0x20cU,0x214U})a.put64(offset,0x1234);
+        for(unsigned head:{0x7fe8U,0x8058U}) {
+            v.put32(head,0);v.put32(head+4,1);v.put64(head+8,battleActorHandle(2));
+        }
+        require(startNativeBattleScript(b,bytes,0,5,0,0),"Clear Command script did not start");
+        v.put32(0x81dc,selected);
+        BattleScriptRuntimeWork work;
+        const auto boundary=unsupported([&]{execNativeBattleScript(work,b,bytes,persistent,5);});
+        require(boundary.find("Opcode 105 has not been reconstructed")!=std::string::npos&&!work.instructions,
+            "Unbound Clear Command must preserve its archived boundary");
+        work={};
+        BattleScriptVisualServices services;
+        std::vector<unsigned> calls;
+        services.clearWaitEffect=[&](unsigned slot) {
+            require(slot==2&&!a.u64(0x204)&&!(a.u32(0xc0)&4U)&&!a.u64(0x418),
+                "Clear Command must free the selected actor's boost effect after clearing its request");
+            calls.push_back(1);
+        };
+        const auto init=[&](unsigned slot) {
+            require(slot==2&&a.u32(0x30)==1&&!(a.u32(0xc0)&0x1cU)&&!a.u64(0x20c)&&!a.u64(0x214),
+                "Clear Command must initialize ATB after clearing all boost timers");
+            require(v.u32(0x7fe8)==1&&v.u32(0x8058)==1&&!v.u64(0x7ff0)&&!v.u64(0x8060),
+                "Clear Command must remove the selected actor from both queues");
+            calls.push_back(2);
+            a.put32(0x408,0);
+        };
+        require(!execNativeBattleScript(work,b,bytes,persistent,5,{},{},init,services)&&
+            work.instructions==2&&work.completedFrames==1&&!persistent.random.used(),
+            "Clear Command must continue to the next opcode without another RNG draw or yield");
+        require(selected==2?calls==std::vector<unsigned>{1,2}&&a.u32(0x408)==0:calls.empty()&&a.u32(0x408)==500,
+            "Clear Command mutated the wrong selection");
+    }
+}
 void battleMusicReservations() {
     BattlePersistentState persistent;
     const auto bytes=script({3,255,4,0xff});
@@ -1953,7 +1994,7 @@ int main(int argc,char** argv) {
         entryFrames();noDeathOwnerAndRetainedFrame(argc>1?argv[1]:nullptr);sharedBanksAndSuspension();
         asmodaiRetailScript(argc>1?argv[1]:nullptr);
         unsupportedEndAndInstructionRetention();nativeGuardsAndUnboundedRun();actorScalarBank();otherValueBank();
-        battleMusicReservations();topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
+        battleClearCommand();battleMusicReservations();topMessagesAndSecondarySound();truncatedPresentationInstructions();formulaAttackOwner();scriptedEscapeHandoff();effectActorRoles();
         globalByteFlags();byteFlagBranchesAndRefresh();byteFlagBoundaryRetention();retailVictoryByteSequence(argc>1?argv[1]:nullptr);
         stealActorParameters();stealAttackAwards();nestedPartyAttack();standalonePartyAction();scriptedFadeClear();asmodaiFadeOrdinaryScript();statusConditions();scriptImpactOverride();
         if(argc>2)hitConditions(argv[2]);

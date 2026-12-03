@@ -48,6 +48,10 @@ inline bool battleScriptBottomWaitLegacyBoundary(const std::string& reason) {
     return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
         reason.find(" opcode=17 ")!=std::string::npos&&reason.find(": Opcode 17 has not been reconstructed: formation ")!=std::string::npos;
 }
+inline bool battleScriptClearCommandLegacyBoundary(const std::string& reason) {
+    return reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)==0&&
+        reason.find(" opcode=105 ")!=std::string::npos&&reason.find(": Opcode 105 has not been reconstructed: formation ")!=std::string::npos;
+}
 inline bool battleScriptBottomMessageLegacyBoundary(const std::string& reason) {
     if(reason.rfind("BattleScene retained Native BattleScriptExec retained pc=",0)!=0)return false;
     for(const std::string id:{"15","16"})
@@ -220,6 +224,7 @@ struct BattleScriptVisualServices {
     std::function<void()> closeBottomMessage;
     std::function<void(unsigned)> reserveBgm;
     std::function<void(unsigned)> secondarySound;
+    std::function<void(unsigned)> clearWaitEffect;
 };
 bool startNativeBattleScript(BattleState&,const BattleScriptBuffer&,unsigned bank,
     unsigned actor,int mode,int id,const std::function<void(const char*)>& record={});

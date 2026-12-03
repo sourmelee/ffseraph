@@ -267,6 +267,7 @@ struct State {
     std::function<std::optional<std::int32_t>(int,std::uint32_t)> actorParameterRead;
     std::function<void(int,std::uint32_t,std::int32_t)> actorParameterWrite;
     std::function<bool(int,unsigned)> commandChange;
+    std::function<void(unsigned)> clearCommand;
     std::function<void(bool,unsigned,unsigned,unsigned)> scriptShake;
     std::function<void(int,unsigned,int,int,unsigned)> scriptMove; // selected slot, mode 0..3, x, y, frames
     std::function<void(int,unsigned,int,int)> scriptPosition;

@@ -1,5 +1,6 @@
 #include "battle_script_runtime.h"
 #include "battle_action_request.h"
+#include "battle_control.h"
 #include "battle_message.h"
 #include "battle_script_formula.h"
 #include "battle_script_revival.h"
@@ -578,6 +579,12 @@ bool execNativeBattleScript(BattleScriptRuntimeWork& work,BattleState& b,const B
         work.state.endAction=[&b,at,initATBWait,death=visuals.finishScriptedDeath](unsigned opcode) {
             endAction(b,at,opcode,initATBWait,death);
         };
+        if(visuals.clearWaitEffect&&initATBWait) {
+            BattleControlServices control;
+            control.clearWaitEffect=visuals.clearWaitEffect;
+            control.initATBWait=initATBWait;
+            work.state.clearCommand=[&b,control](unsigned slot){resetBattleCommandAndWait(b,slot,control);};
+        }
         work.state.selectTargets=[&b,&persistent,partySlots,&work,generic=visuals.genericTargets,cursor=visuals.cursorEnemyTarget,scripted=visuals.scriptedRevival||visuals.scriptedPhysical||visuals.scriptedStrikes||visuals.boostJump||visuals.dragoonJump](unsigned mode) {
             if(generic)setBattleScriptTarget(b,persistent,partySlots,mode,cursor);
             else if(scripted)setBattleRevivalScriptTarget(b,persistent,partySlots,mode);else setBattleScriptRandomPartyTarget(b,persistent,partySlots,mode);

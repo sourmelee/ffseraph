@@ -9,6 +9,7 @@ struct BattleControlServices {
     bool attackFactor=false;
     std::function<void(unsigned)> initATBWait;
 };
+void resetBattleCommandAndWait(BattleState&,unsigned slot,const BattleControlServices&);
 bool setBattleControlStatus(BattleState&,unsigned slot,unsigned type,int duration,const BattleControlServices& = {});
 // Native results: 0 idle, 1 expired, 2 death requested.
 int checkBattleControlInterval(BattleState&,unsigned slot,unsigned type,const BattleControlServices& = {});
