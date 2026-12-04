@@ -303,7 +303,7 @@ int main(int argc,char** argv) {
             writeStorySuspend(path,upgraded);check(readStorySuspend(path).runtime==checkpointRuntime,"Upgraded suspend keeps its explicit epoch");
         }
         const auto scenarioStart=scenarioStarts(Bytes::load(root/"boot_data.dat"));
-        for(const auto& [map,bank]:{std::pair{1401,3},std::pair{1201,4}}) {
+        for(const auto& [map,bank]:{std::pair{1401,3},std::pair{1201,4},std::pair{805,7}}) {
             auto chapterFile=saved;
             chapterFile.story=chapterFile.messageBank=bank;
             chapterFile.basePage=chapterFile.page=scenarioStart.at(bank).metadata[7];
@@ -323,10 +323,10 @@ int main(int argc,char** argv) {
             const auto nextMode=chapter->scene.eventMode->next;chapter->scene.eventMode->next=0x20000;
             check(!nativeSaveBlocker(*chapter).empty(),"Unrelated active script was accepted as a chapter save");
             chapter->scene.eventMode->next=nextMode;
-            chapter->mapId=map==1201?1202:1400;
+            chapter->mapId=map+1;
             check(!nativeSaveBlocker(*chapter).empty(),"Unverified scripted save scene was accepted");
             chapter->mapId=map;
-            if(map==1201) {
+            if(map!=1401) {
                 check(chapter->banks.flag(2,1),"Chapter must set its persistent resume flag before saving");
                 chapter->banks.setFlag(2,1,false);
                 check(!nativeSaveBlocker(*chapter).empty(),"Chapter save was accepted without its persistent resume flag");

@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.302 enables ordinary saving at the Map 805 chapter prompt.
+[Chapter save and reload evidence](reports/pride-regained-native-save-302.md)
 Version 0.1.301 runs Asmodai's Upheaval in Formation 155.
 [Battle and checkpoint evidence](reports/asmodai-upheaval-301.md)
 Version 0.1.300 corrects native map option ownership at the imperial camp

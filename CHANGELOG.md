@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.302 - 2026-12-04
+
+- Enable the ordinary save prompt after Asmodai and verify that the chapter
+  save resumes into *Pride Regained* on both asset sets.
+
 ## 0.1.301 - 2026-12-04
 
 - Run Asmodai's Upheaval through the shared battle script and damage owners.

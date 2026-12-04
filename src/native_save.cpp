@@ -283,9 +283,10 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
     // Only chapter transitions with a verified init_load continuation are safe.
     if(r.scene.eventMode->current==0x30005&&r.scene.eventMode->next==0x31000) {
         if(r.mapId==1401&&r.banks.story==3)return {};
-        // Map 1201 event 0 sets flag 2:1 before StartSaveScene. On init_load
-        // the boot event uses that persistent flag to skip the prompt.
-        if(r.mapId==1201&&r.banks.story==4&&r.banks.flag(2,1))return {};
+        // These entry scripts set flag 2:1 before StartSaveScene and use
+        // the saved flag to skip the prompt on init_load.
+        const bool resumedByFlag=(r.mapId==1201&&r.banks.story==4)||(r.mapId==805&&r.banks.story==7);
+        if(resumedByFlag&&r.banks.flag(2,1))return {};
         return "Saving in this scripted scene is not yet verified.";
     }
     if(r.canOpenFieldMenu())return {};
