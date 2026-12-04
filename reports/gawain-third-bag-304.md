@@ -35,3 +35,56 @@ The field wallet suite passed 163 checks. The victory reward, shop,
 battle-script, map-lifecycle and archived random-encounter suites passed.
 The archived live route checkpoint also reproduced the original state
 before the corrected tick.
+
+## Castle Burtgang checkpoint
+
+From the flashback return, the Android route descended Mt. Wells, visited
+the Berth inn and sailed with Lugae. Sarah crossed Mt. Burtgang and
+completed the flashback on Maps 910–912. The castle ambush restored
+control to the main party, which used the underwater passage and opened
+the lower castle gate. The hall encounter, Formation 151, returned at
+frame 1581111. Sarah and Gawain joined the party and the original script
+awarded 5 JP. The ordinary endpoint is Map 1110 at (14,11), frame 1583058,
+with state `11346032280523738083`. It is stored at
+`build/campaign-file2/v304/burtgang-formation151/map-1110-route.ffsave`.
+
+Portable **File 8** is a healed copy with all five members. Both asset
+sets loaded and rendered it, with matching persistent fingerprint
+`14249549084135329842` at frame 1583100. Its SHA-256 is
+`f98b0617ecc51b5fdb24b231d7037c61d7683d8c566736fcdc2199d79eb4c396`.
+Portable File 7 round-tripped byte for byte with the new reader. Version
+0.1.303 rejected a test file containing required third-bank data as
+expected. Existing portable slots were verified by hash when deploying
+0.1.304 and adding File 8.
+
+## Styx boundary
+
+The Android route continued from File 8, defeated Ghost Knight in the
+east wing (Formation 155, field return at frame 1589727) and Ghost Rider
+in the west wing (Formation 156, field return at frame 1600769). The
+rendered battle probes sampled 36 and 43 frames respectively. Both wing
+switches opened the central seal. At Map 1125, the two lower switches
+opened the bridge to the north exit. The party reached Map 1141 without
+an engine stop.
+
+Portable **File 9** is the healed ordinary save before Styx, Map 1141,
+tile (11,33), frame 1610256. Android 1.2.0 and converted Mobile both
+loaded and rendered it, with persistent fingerprint `17728804638570273941`
+at frame 1610298. The SHA-256 is
+`e3d82324b0a50157a9a011d2e1121aca7af2281971b578ca95bd6df70ac9de59`.
+The installed File 8 and prior slots were verified by hash when that
+file was added.
+
+The normal approach to Styx starts Formation 157 at frame 1612049. Both
+asset sets reproduce `Spell 469 execution requires its native family owner`
+at frame 1614012, exact pre-input state `16134980711779556483`, with 3,756
+recorded inputs and a neutral retry. The preserved ordinary-anchor session
+is `build/campaign-file2/v304/burtgang-styx/stopped-session.ffsave`, SHA-256
+`5a3cf58f60eb04cf228b52ee8f3631814feeb83fe4017b65b00ac853b23572cc`.
+
+The original bank-1 script 469, Siren Song, saves the preset target list,
+then resolves its Toad, Mini, Silence and miss branches per target. It
+will need verification of list restoration, RNG draws, status acceptance,
+effect selection, and normal battle return before admission. The current
+stop is at action admission, before the script executes. The route remains
+in Chapter 3, story bank 8.

@@ -29,6 +29,21 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
 
+**Portable File 9** is the latest ordinary save. It starts before Styx at
+Castle Burtgang, Map 1141, tile (11,33), frame 1610256. The party defeated
+both wing bosses, pulled both seals and opened the central bridge. All five
+members have full HP and MP. Both asset sets loaded and rendered the save
+and reached persistent fingerprint `17728804638570273941` after 42 ticks.
+The next confirmed stop occurs during Styx's Siren Song (spell 469) in
+Formation 157. [Exact reproduction](reports/gawain-third-bag-304.md#styx-boundary)
+
+**Portable File 8** starts at Castle Burtgang, Map 1110, tile (14,11),
+frame 1583058 in Chapter 3, story bank 8. The party won Formation 151,
+reunited with Sarah and recruited Gawain. All five members have full HP
+and MP. Android 1.2.0 and converted Mobile load and render the save and
+reach persistent fingerprint `14249549084135329842` after 42 ticks.
+[Castle route and checkpoint evidence](reports/gawain-third-bag-304.md#castle-burtgang-checkpoint)
+
 **Portable File 7** starts at the Mt. Wells camp, Map 707, tile (4,6),
 frame 1526460 in story bank 8, after Vata and the camp scene. All four
 active members have full HP and MP. Both asset sets loaded and rendered
