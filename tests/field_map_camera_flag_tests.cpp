@@ -6,41 +6,49 @@
 using namespace seraph;
 namespace {
 void clampProfiles(std::istream& file){
-    unsigned selectors,values,flags,mirrors,expectedFlags,expectedOverhead,clamp,save,minimap,camera,count=0;
-    while(file>>selectors>>values>>flags>>mirrors>>expectedFlags>>expectedOverhead>>clamp>>save>>minimap>>camera){
+    unsigned selectors,values,flags,mirrors,expectedFlags,expectedOverhead,teleport,terrain,minimap,camera,count=0;
+    while(file>>selectors>>values>>flags>>mirrors>>expectedFlags>>expectedOverhead>>teleport>>terrain>>minimap>>camera){
         Bytes constants;constants.data.resize(256);FieldSceneServices scene(constants);FieldTileMap map;
-        map.scriptFlags=flags;map.overhead=mirrors?2:0;map.clampCamera=mirrors&1;
+        const bool initialClamp=bool(flags&0x80U); // dc32 is independent of the four fixture mirrors.
+        map.scriptFlags=flags;map.overhead=mirrors?2:0;map.clampCamera=initialClamp;map.optionDc30=mirrors&1;
         map.optionDc31=mirrors&2;map.optionDc33=mirrors&4;map.optionDc34=mirrors&8;
         map.layers.resize(2);map.layers[0].scrollX=8;map.layers[1].scrollY=16;scene.view.map=&map;
-        FieldBanks banks(0);banks.map=FieldMapReferences{};banks.map->flags[0]=map.clampCamera;
-        scene.view.cameraClampMirror=[&](bool value){banks.map->flags[0]=value;};
+        FieldBanks banks(0);banks.map=FieldMapReferences{};banks.map->flags={map.optionDc31,map.optionDc30};
+        scene.view.mapReferences=&banks.map;
         if(!scene.apply({{0,0,0},0x64,{int(selectors),int(values)}})||map.scriptFlags!=expectedFlags||map.overhead!=expectedOverhead||
-            map.clampCamera!=bool(clamp)||map.optionDc31!=bool(save)||map.optionDc33!=bool(minimap)||map.optionDc34!=bool(camera))
+            map.clampCamera!=initialClamp||map.optionDc30!=bool(teleport)||map.optionDc31!=bool(terrain)||
+            map.optionDc33!=bool(minimap)||map.optionDc34!=bool(camera))
             throw std::runtime_error("Map camera owner differs from original ARM profile "+std::to_string(count));
-        if(fieldReference(banks,17,0,1,0)!=int(clamp))throw std::runtime_error("Map flag query did not read the live camera owner");
-        if(map.scriptCameraClampChanged!=bool(selectors&0x20U)||map.scriptOverheadChanged!=bool(selectors&1U)||
+        if(fieldReference(banks,17,0,1,0)!=int(terrain)||fieldReference(banks,17,0,1,1)!=int(teleport))
+            throw std::runtime_error("Map reference queries picked the wrong native mirrors");
+        if(map.scriptReferenceFlagsChanged!=bool(selectors&0x30U)||map.scriptCameraClampChanged||map.scriptOverheadChanged!=bool(selectors&1U)||
             map.layers[0].scrollX!=8||map.layers[1].scrollY!=16||!scene.nextFrameTriggers.empty())
             throw std::runtime_error("Map camera changed unrelated owners");
         ++count;
     }
     if(!file.eof()||count!=256)throw std::runtime_error("Truncated map camera ARM matrix");
     Bytes constants;constants.data.resize(256);FieldSceneServices scene(constants);FieldTileMap map;
-    map.clampCamera=true;map.scriptFlags=0x100;scene.view.map=&map;
-    scene.view.cameraClampMirror=[](bool){throw Unsupported("test missing map-reference owner");};
+    FieldBanks banks(0);map.clampCamera=true;map.optionDc30=true;map.scriptFlags=0x100;scene.view.map=&map;
+    scene.view.mapReferences=&banks.map;
     bool missing=false;try{scene.apply({{0,0,0},0x64,{0x31,0}});}catch(const Unsupported&){missing=true;}
-    if(!missing||map.scriptFlags!=0x100||!map.clampCamera||map.overhead||map.scriptCameraClampChanged)
+    if(!missing||map.scriptFlags!=0x100||!map.clampCamera||map.overhead||map.scriptReferenceFlagsChanged)
         throw std::runtime_error("Missing live query owner was not rejected before map writes");
-    scene.view.cameraClampMirror={};
+    banks.map=FieldMapReferences{};banks.map->flags={false,true};
     for(bool legacy:{false,true}){
         scene.view.retainLegacyOverheadBoundary=legacy;bool stopped=false;
         try{scene.apply({{0,0,0},0x64,{legacy?0x20:0x163,0}});}catch(const Unsupported&){stopped=true;}
-        if(!stopped||!map.clampCamera||map.scriptFlags!=0x100||map.scriptCameraClampChanged)
+        if(!stopped||!map.clampCamera||map.scriptFlags!=0x100||map.scriptReferenceFlagsChanged)
             throw std::runtime_error("Unsupported/archived camera flags mutated the map");
     }
     scene.view.retainLegacyOverheadBoundary=false;
-    if(!scene.apply({{0,0,0},0x64,{0x20,0}})||map.clampCamera||!map.scriptCameraClampChanged)
-        throw std::runtime_error("Camera flag did not adopt current behavior after archived validation");
-    std::cout<<count<<" original ARM map-camera profiles and atomic/archived boundaries passed\n";
+    scene.view.useLegacyMapFlags(true);
+    if(!scene.apply({{0,0,0},0x64,{0x30,0x800}})||map.clampCamera||!map.scriptCameraClampChanged||
+       !scene.view.legacyMapFlagsEncountered||banks.map->flags!=std::array<bool,2>{false,true})
+        throw std::runtime_error("Archived source did not retain the old reference and viewport behavior");
+    scene.view.useLegacyMapFlags(false);
+    if(!map.clampCamera||map.scriptCameraClampChanged||banks.map->flags!=std::array<bool,2>{true,false})
+        throw std::runtime_error("Restored session did not adopt the current flag owners");
+    std::cout<<count<<" original ARM map option profiles and atomic/archived boundaries passed\n";
 }
 }
 int main(int argc,char** argv) {

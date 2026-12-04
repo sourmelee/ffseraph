@@ -41,6 +41,7 @@ FieldTileMap fieldTileMap(const Bytes& b) {
     const auto end=std::size_t(b.be32(0))+4,tail=out.start.afterSpawn;
     if(tail>end || end-tail<18) throw std::runtime_error("Missing map overhead/camera fields");
     out.overhead=b.u8(tail+14);
+    out.optionDc30=b.u8(tail+15)!=0;out.optionDc31=b.u8(tail+16)!=0;
     out.outsideTile=b.sbe16(12);out.clampCamera=b.u8(tail+17)!=0;
     if(out.outsideTile<0) throw Unsupported("Negative outside-map chip ID");
     const auto cells=std::size_t(out.start.width)*out.start.height;

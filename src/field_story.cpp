@@ -420,10 +420,7 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
         throw Unsupported("Live party reference requires "+name+" owner");
     };
     scene.view={actors.get(),&map,&lookActorSlot,&work.selection,&constants_,&work.miniMapMode,&work.nextMiniMapMode};
-    scene.view.cameraClampMirror=[this](bool value){
-        if(!banks.map)throw Unsupported("Camera clamp flag requires the live map reference owner");
-        banks.map->flags[0]=value;
-    };
+    scene.view.mapReferences=&banks.map;
     banks.sceneEffectReference=[this]{return scene.sceneEffectActive();};
     // GetPushScriptButtonID (libjniproxy_c.c 123000): the selected widget item's id & 0xffff when the
     // widget is in its selected state and the id carries bit 16, else -1. Only AddScriptButton creates
@@ -759,6 +756,7 @@ void FieldStoryRuntime::loadMap(const std::array<int,6>& request) {
     const auto previousReferences=banks.map;
     if(reload && !previousReferences) throw Unsupported("Reload requires retained map reference owners");
     record("LoadMap.begin");mapBytes_=readMap(request[0]);map=fieldTileMap(mapBytes_);banks.map=fieldMapReferences(mapBytes_);
+    scene.view.legacyCameraClamp.reset();
     map.retainLegacyWrapBoundary=legacyBoundaryValidation_==fieldWrapLegacyBoundary;
     map.retainLegacyLayerBoundary=legacyBoundaryValidation_==fieldLayerLegacyBoundary;
     work.headerMapNameEnabled=mapBytes_.u8(5)!=0;work.mapNameId=fieldMapHeaderName(mapBytes_);

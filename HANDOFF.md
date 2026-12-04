@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.300 corrects native map option ownership at the imperial camp
+rear exit. [Campaign and replay evidence](reports/imperial-camp-map-options-300.md)
 Version 0.1.299 resolves nested item names in field dialogue and clears the
 Gardenia casino prize counter. [Text and campaign evidence](reports/gardenia-casino-item-text-299.md)
 Version 0.1.298 fixes the Gardenia casino entrance on the player's File 2

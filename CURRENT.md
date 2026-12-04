@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.299**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.300**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -28,6 +28,12 @@ The [battle UI scaling assessment](reports/battle-ui-integer-fit-294.md)
 compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
+
+**Portable File 3** continues the File 2 route in Chapter 3, at the Imperial
+Camp command hall, Map 507, tile (9,21), frame 1467680. All five party members
+have full HP and MP. Both asset sets loaded and rendered the file and agreed
+on persistent fingerprint `14387955229800375415` after 42 ticks.
+[Route and rear-exit evidence](reports/imperial-camp-map-options-300.md)
 
 **Portable File 2** is the current player source at Map 1, tile (107,51),
 frame 1342122 in Chapter 3. Its copied route visited Gardenia, won

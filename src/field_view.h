@@ -19,8 +19,10 @@ struct FieldViewServices {
     bool retainLegacyOverheadBoundary=false;
     bool retainLegacyTimedOblique=false; // Archived failed-state validation only.
     bool legacyOverheadBoundaryEncountered=false;
-    // Live GetReferenceMap(1,0) cache, when a runtime owns one. Standalone leaves need no cache.
-    std::function<void(bool)> cameraClampMirror;
+    std::optional<FieldMapReferences>* mapReferences=nullptr;
+    bool legacyMapFlags=false,legacyMapFlagsEncountered=false;
+    std::optional<bool> legacyCameraClamp;
+    void useLegacyMapFlags(bool);
     bool apply(const FieldService&);
 };
 // MoveFarScroll: accumulate first-layer camera deltas, then original signed remainders.

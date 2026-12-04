@@ -10,6 +10,12 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.300 - 2026-12-04
+
+- Keep camera clamping, Teleport eligibility and the terrain reference flag
+  independent when field scripts change map options. This fixes the rear
+  exit of the imperial camp.
+
 ## 0.1.299 - 2026-12-03
 
 - Resolve localized item names in field dialogue and choice labels, including

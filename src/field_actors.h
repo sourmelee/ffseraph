@@ -3,6 +3,7 @@
 #include "field_resources.h"
 
 namespace seraph {
+inline constexpr char fieldMissingPositionActorBoundary[]="Position script target has no field actor (original NULL dereference)";
 // Original 200-byte actor record. Indices are named here to keep motor, script,
 // image and animation state in one persistent slot (InitChara: 64 slots).
 struct FieldActor {

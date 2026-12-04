@@ -155,7 +155,7 @@ void FieldActors::setPosition(int eventId,unsigned updateMask,const std::array<s
     // This packet can indirectly name -1, which literally matches a free slot
     // in GetCharaOfEventID. Keep find()'s occupied-actor semantics unchanged.
     const auto actor=std::find_if(slots_.begin(),slots_.end(),[&](const A& a){return a[A::id]==eventId;});
-    if(actor==slots_.end()) throw Unsupported("Position script target has no field actor (original NULL dereference)");
+    if(actor==slots_.end()) throw Unsupported(fieldMissingPositionActorBoundary);
     if(map.start.width<=0 || map.start.height<=0) throw Unsupported("Position script requires positive map dimensions");
     A next=*actor;
     std::array<std::int32_t,5> position{next[A::layer],next[A::x],next[A::y],next[A::moveDirection],next[A::z]/32};

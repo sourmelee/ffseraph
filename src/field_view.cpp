@@ -4,6 +4,16 @@
 #include <algorithm>
 
 namespace seraph {
+void FieldViewServices::useLegacyMapFlags(bool enabled) {
+    if(legacyMapFlags&&!enabled&&map) {
+        if(legacyCameraClamp)map->clampCamera=*legacyCameraClamp;
+        legacyCameraClamp.reset();
+        map->scriptCameraClampChanged=false;
+        if(map->scriptReferenceFlagsChanged&&mapReferences&&*mapReferences)
+            (*mapReferences)->flags={map->optionDc31,map->optionDc30};
+    }
+    legacyMapFlags=enabled;
+}
 void fieldFarScroll(std::array<int,12>& work,int sequences,unsigned factor,
     const std::array<int,2>& cells,const std::array<int,2>& base,const std::array<int,2>& previous) {
     if(sequences<=1) return;
@@ -65,29 +75,43 @@ bool FieldViewServices::apply(const FieldService& request) {
         const auto selectors=std::uint32_t(a.at(0))&0x3ffU;
         // MoveScript case 100 (libjniproxy_c.c 126746): selector bit i takes DAT_00419524[i] =
         // {4,0x10,0x40,0x20,0x800,0x100,0x200,0x80,0x1000,0x2000} from the value into FC+0xdc28.
-        // Bits 1..3 rewrite layer records and bit 7 another byte; those remain explicit.
+        // Bits 1..3 rewrite layer records and bit 7 changes the camera clamp.
         if(selectors&~0x371U) throw Unsupported(fieldMapFlagsLegacyBoundary);
         if((selectors&0x231U)&&retainLegacyOverheadBoundary) {
             legacyOverheadBoundaryEncountered=true;
             throw Unsupported(fieldMapFlagsLegacyBoundary);
         }
-        if((selectors&0x20U)&&cameraClampMirror)cameraClampMirror((std::uint32_t(a.at(1))&0x100U)!=0);
+        FieldMapReferences* references=nullptr;
+        if((selectors&0x30U)&&mapReferences) {
+            if(!*mapReferences)throw Unsupported("Map options require the live map reference owner");
+            references=&**mapReferences;
+        }
+        if(selectors&0x30U) {
+            map->scriptReferenceFlagsChanged=true;
+            legacyMapFlagsEncountered|=legacyMapFlags;
+        }
         if(selectors&1U) {
             const auto value=std::uint32_t(a.at(1))&4U;
             map->scriptFlags=(map->scriptFlags&~4U)|value;
             map->overhead=value!=0;
             map->scriptOverheadChanged=true;
         }
-        if(selectors&0x10U) { // 0x800: FC+0xdc31, read by IsSaveMenuEnabled / IsSaveMenuVisible.
+        if(selectors&0x10U) { // 0x800: FC+0xdc31 and GetReferenceMap type 1, index 0.
             const auto value=std::uint32_t(a.at(1))&0x800U;
             map->scriptFlags=(map->scriptFlags&~0x800U)|value;
             map->optionDc31=value!=0;
+            if(references&&!legacyMapFlags)references->flags[0]=map->optionDc31;
         }
-        if(selectors&0x20U) { // Selector 5 -> flag 0x100 -> FC+0xdc30, GetScrollPosX/Y clamp owner.
+        if(selectors&0x20U) { // 0x100: FC+0xdc30, Teleport and GetReferenceMap type 1, index 1.
             const auto value=std::uint32_t(a.at(1))&0x100U;
             map->scriptFlags=(map->scriptFlags&~0x100U)|value;
-            map->clampCamera=value!=0;
-            map->scriptCameraClampChanged=true;
+            map->optionDc30=value!=0;
+            if(references)references->flags[legacyMapFlags?0:1]=map->optionDc30;
+            if(legacyMapFlags) {
+                if(!legacyCameraClamp)legacyCameraClamp=map->clampCamera;
+                map->clampCamera=map->optionDc30;
+                map->scriptCameraClampChanged=true;
+            }
         }
         if(selectors&0x40U) {
             const auto value=std::uint32_t(a.at(1))&0x200U;
