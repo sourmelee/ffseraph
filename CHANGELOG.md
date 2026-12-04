@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.306 - 2026-12-04
+
+- Allow attached effects with intentionally unbound animation layers.
+  The castle escape scene now reaches the duel with Shango.
+
 ## 0.1.305 - 2026-12-04
 
 - Run Styx's Siren Song through the shared battle-script engine so the

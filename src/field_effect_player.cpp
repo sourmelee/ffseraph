@@ -254,6 +254,8 @@ FieldEffectPlayer::FieldEffectPlayer(const std::filesystem::path& root,int langu
                         check(*prepare(nested),layer.bank,depth+1);continue;
                     }
                     // Type 3 already draws through the attached affine animation path.
+                    // EffectPlay leaves negative animation references unbound. Draw has no controller for them.
+                    if(!retainLegacyAnimation&&layer.type==3&&(layer.bank<0||layer.entry<0))continue;
                     if(layer.type==3 && owned.bindings.at(i).animation &&
                         (!retainLegacyAnimation||(bank==4&&owned.resolvedEntry==50)))continue;
                     if(!retainLegacyAnimation&&filledRectangleLayer(owned.data,layer))continue;

@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.306 draws the attached effect in the castle escape and reaches
+Shango. [Field rendering and replay evidence](reports/burtgang-unbound-effect-306.md)
 Version 0.1.305 clears the Styx battle at Castle Burtgang.
 [Siren Song and route evidence](reports/burtgang-siren-song-305.md)
 Version 0.1.304 supports the third item bag, wallet and learning tables.

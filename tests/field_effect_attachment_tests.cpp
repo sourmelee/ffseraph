@@ -187,6 +187,26 @@ void verifyAttachedAnimation(const std::filesystem::path& assets) {
     check(player.runtime->active.empty()&&player.runtime->animationPool.used.empty()&&
         player.runtime->objectPool.used.empty()&&player.runtime->textureReferences.empty(),
         "Retail attached animation left borrowed resources");
+
+    actor(actors.at(3),6,0,0,0,0,320,192);
+    const auto unbound=fieldEffectCommand(Bytes{{0x25,6,8,1,0,0,0,0,6,0,0,0,0,6,0,0,0x0e}});
+    check(player.runtime->start(unbound)==0,"Original attached effect must accept unbound animation layers");
+    const auto& c=player.runtime->controllers.at(player.runtime->records[0].controller);
+    check(c.duration==60&&c.animations.size()==6&&
+        std::all_of(c.animations.begin(),c.animations.begin()+4,[](int id){return id<0;})&&
+        c.animations[4]>=0&&c.animations[5]>=0&&player.runtime->animationPool.used.size()==2,
+        "Only the two real animations may acquire controllers");
+    bool drewUnboundEffect=false;
+    for(unsigned frame=0;frame<=60;++frame){
+        player.runtime->advance([](int,int){});
+        ImagePixels canvas{640,384,std::vector<std::uint8_t>(640*384*4)};
+        player.draw(canvas);
+        drewUnboundEffect|=std::any_of(canvas.rgba.begin(),canvas.rgba.end(),[](auto channel){return channel!=0;});
+    }
+    check(drewUnboundEffect,"Valid layers must still render beside unbound layers");
+    player.releaseSceneResources();
+    check(player.runtime->active.empty()&&player.runtime->animationPool.used.empty()&&player.runtime->objectPool.used.empty(),
+        "Unbound layers must not leave allocations");
 }
 void verifyAttachedRectangles(const std::filesystem::path& assets) {
     Bytes constants{std::vector<std::uint8_t>(256)};

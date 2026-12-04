@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.305**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.306**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -33,7 +33,8 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 tile (14,3), frame 1619466 in Chapter 3, story bank 8. The four active
 members have full HP and MP. Both asset sets loaded and rendered the
 file and reached persistent fingerprint `9766857938397375680` after 42 ticks.
-[Castle escape evidence](reports/burtgang-siren-song-305.md#castle-escape)
+The escape now reaches Shango's duel. The next confirmed stop is Voltage
+Cross (spell 470) in Formation 158. [Exact reproduction](reports/burtgang-unbound-effect-306.md)
 
 **Portable File 9** starts before Styx at
 Castle Burtgang, Map 1141, tile (11,33), frame 1610256. The party defeated
