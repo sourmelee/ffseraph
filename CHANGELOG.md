@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.307 - 2026-12-04
+
+- Execute Shango's Voltage Cross, including both damage payloads and their
+  shared effect, through the existing battle-script engine.
+
 ## 0.1.306 - 2026-12-04
 
 - Allow attached effects with intentionally unbound animation layers.

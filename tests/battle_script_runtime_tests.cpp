@@ -1264,6 +1264,59 @@ void retailSirenSong(const char* root) {
             "Siren Song must visit each saved target once and retire after applying results");
     }
 }
+void retailVoltageCross(const char* root) {
+    if(!root)return;
+    BattleScriptBuffer retail;
+    retail.references=1;
+    retail.bytes=Bytes::load(std::filesystem::path(root)/"bsc.dat");
+    auto b=image();
+    require(startNativeBattleScript(b,retail,1,5,4,470)&&battleSharedActionScriptFrame(b,retail),
+        "Voltage Cross must use the shared retail action runner");
+
+    State state;
+    state.ownerSlot=state.selectedSlot=5;
+    state.rosterKnown=true;
+    bool modified=false;
+    std::vector<std::string> phases;
+    std::vector<unsigned> waits;
+    state.selectTargets=[&](unsigned mode){
+        require(mode==0xfb,"Voltage Cross must restore the preset target list");
+        state.targetSlots=std::vector<int>{2};
+    };
+    state.attackModifiers=[&](int actor,unsigned element,unsigned race,int status){
+        require(actor==5&&!modified&&!element&&!race&&status==1,"Expected a fresh status modifier for each payload");
+        modified=true;
+        phases.push_back("modify");
+    };
+    state.scriptMagicAttack=[&](int actor,int id,int power){
+        require(actor==5&&modified&&power==100&&state.targetSlots==std::vector<int>{2},
+            "Both payloads must keep the original caster and preset target");
+        phases.push_back(std::to_string(id));
+    };
+    state.clearAttackModifiers=[&](int actor){
+        require(actor==5&&modified,"The caster must clear each payload's modifier");
+        modified=false;
+        phases.push_back("clear");
+    };
+    state.actorEffect=[&](unsigned spread,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
+        require(!modified&&spread==1&&!hitOnly&&kind==3&&id==297&&!variant&&priority==7,
+            "The two payloads share one effect with original operands");
+        phases.push_back("effect");
+    };
+    state.scriptDamagePhase=[&]{phases.push_back("damage");};
+    state.scriptApplyPhase=[&]{phases.push_back("apply");};
+    const auto entry=mainEntry(retail.bytes,1,470);
+    ScriptMachine vm(retail.bytes,entry.pc,entry.section,entry.sectionEnd);
+    bool finished=false;
+    for(unsigned i=0;i<12&&!finished;++i){
+        const auto step=vm.step(state);
+        if(step.outcome==Outcome::yielded){waits.push_back(step.opcode);state.pending=0;}
+        finished=step.outcome==Outcome::finished;
+    }
+    require(finished&&waits==std::vector<unsigned>{0x1c,0xf5,0xf6}&&
+        phases==std::vector<std::string>{"modify","470","clear","modify","42","clear","effect","damage","apply"},
+        "Voltage Cross must resolve both ordered payloads before its effect, damage and apply phases");
+}
 void retailStatusActionScripts(const char* root) {
     if(!root)return;
     const auto assets=std::filesystem::path(root);
@@ -2156,6 +2209,7 @@ int main(int argc,char** argv) {
         retailPhysicalBodySlam(argc>1?argv[1]:nullptr);
         retailBlaster(argc>1?argv[1]:nullptr);
         retailSirenSong(argc>1?argv[1]:nullptr);
+        retailVoltageCross(argc>1?argv[1]:nullptr);
         retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);retailDecisiveShot(argc>1?argv[1]:nullptr);retailMissing(argc>1?argv[1]:nullptr);retailToadsong(argc>1?argv[1]:nullptr);retailEyeGouge(argc>1?argv[1]:nullptr);retailCausticSpittle(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();playerScriptModel();
