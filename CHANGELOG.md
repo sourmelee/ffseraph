@@ -10,6 +10,10 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.301 - 2026-12-04
+
+- Run Asmodai's Upheaval through the shared battle script and damage owners.
+
 ## 0.1.300 - 2026-12-04
 
 - Keep camera clamping, Teleport eligibility and the terrain reference flag

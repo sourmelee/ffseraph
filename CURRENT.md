@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.300**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.301**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -28,6 +28,12 @@ The [battle UI scaling assessment](reports/battle-ui-integer-fit-294.md)
 compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
+
+**Portable File 5** starts in *Pride Regained*, Chapter 3, at Map 101,
+tile (8,8), frame 1492176 in story bank 8. Sol, Sarah, Aigis and Dusk have
+full HP and MP. Both asset sets loaded and rendered the file and agreed on
+persistent fingerprint `1646053445768229609` after 42 ticks.
+[Asmodai and transition evidence](reports/asmodai-upheaval-301.md)
 
 **Portable File 3** continues the File 2 route in Chapter 3, at the Imperial
 Camp command hall, Map 507, tile (9,21), frame 1467680. All five party members

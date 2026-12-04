@@ -1288,16 +1288,18 @@ void retailUpheaval(const char* root) {
     if(!root)return;
     const auto assets=std::filesystem::path(root);
     BattleScriptBuffer retail;retail.references=1;retail.bytes=Bytes::load(assets/"bsc.dat");
-    for(int formation:{113,0}) {
+    for(int formation:{113,0,155}) {
+        const int magic=formation==155?459:412;
         BattlePersistentState game;loadBattleTables(game,Bytes::load(assets/"boot_data.dat"));
         BattleState b;auto v=b.view();v.put32(0x81c0,UINT32_MAX);v.put32(0x8130,UINT32_MAX);v.put32(0x8bc4,formation);
-        for(unsigned k:{0U,1U,2U,3U,5U}) {
+        for(unsigned k:{0U,1U,2U,3U,4U,5U}) {
+            if(k==4&&formation!=155)continue;
             auto a=b.actor(k);a.put8(0,1);a.put32(4,k);a.put32(0x10,k==5?132:k);a.put32(0x14,k==5?1:0);
             a.put32(0x28,30);a.put32(0x2c,1000);a.put32(0x30,700);a.put32(0x38,100);
             a.put32(0xa8,100);a.put32(0x140,32);a.put32(0x144,32);a.put32(0x148,100);a.put32(0x14c,32);
             a.put32(0x150,100);a.put32(0x174,UINT32_MAX);a.put32(0x58,18);a.put32(0x5c,22);
         }
-        b.actor(5).put32(0x468,1);b.actor(5).put32(0x46c,412);b.actor(5).put32(0x434,1);
+        b.actor(5).put32(0x468,1);b.actor(5).put32(0x46c,magic);b.actor(5).put32(0x434,1);
         game.random.inject({0,0,0,0,0,0,0,0,0,0,0,0});
         for(unsigned i=0;i<13;++i)v.put32(0x8138+4*i,UINT32_MAX);
         BattleActionServices action;
@@ -1318,8 +1320,11 @@ void retailUpheaval(const char* root) {
             ++effects;
         };
         BattleScriptRuntimeWork work;
+        std::vector<std::array<int,3>> shakeStages;
         for(unsigned i=0;i<20&&v.i32(0x81c0)>=0;++i) {
             execNativeBattleScript(work,b,retail,game,5,{}, {}, {},services);
+            if(formation==155&&!work.trace.empty()&&work.trace.back().outcome==Outcome::yielded)
+                shakeStages.push_back({v.i32(0xe4),v.i32(0xf0),v.i32(0xf4)});
             v.put32(0x7df4,0);v.put32(0x7df8,0);
         }
         require(v.i32(0x81c0)==-1&&work.completedFrames==1&&effects==1,"Upheaval executes and retires");
@@ -1334,6 +1339,12 @@ void retailUpheaval(const char* root) {
         } else {
             for(unsigned k:{0U,1U,2U,3U})require(b.actor(k).i32(0xc8)<0,"Upheaval's default branch queues real damage");
             require(game.random.used()>0,"Upheaval's direct payload consumes RNG");
+        }
+        if(formation==155) {
+            require(b.actor(4).i32(0xc8)<0,"Asmodai's Upheaval includes the fifth party slot");
+            require(shakeStages==std::vector<std::array<int,3>>{{1,1,1},{1,2,2},{0,0,0},{0,0,0}},
+                "Upheaval must strengthen the shake and clear it before the damage phase");
+            require(b.actor(5).i32(0x38)==100,"Asmodai's Upheaval must preserve MP");
         }
         execBattleSpellAction(b,game,5,5,action,spell);execBattleSpellAction(b,game,5,5,action,spell);
         require(v.i32(0x8134)==0&&b.actor(5).i32(0x608)==-1,"Upheaval parent action retires");

@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.301 runs Asmodai's Upheaval in Formation 155.
+[Battle and checkpoint evidence](reports/asmodai-upheaval-301.md)
 Version 0.1.300 corrects native map option ownership at the imperial camp
 rear exit. [Campaign and replay evidence](reports/imperial-camp-map-options-300.md)
 Version 0.1.299 resolves nested item names in field dialogue and clears the
