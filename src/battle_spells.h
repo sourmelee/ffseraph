@@ -73,6 +73,7 @@ bool calcBattleRegenMagicStatus(BattleState&,unsigned target,int duration,unsign
 bool calcBattleFactorMagicStatus(BattleState&,unsigned target,unsigned kind,int duration,unsigned liveTargets);
 void calcBattlePlainMagicHPDamage(BattleState&,BattlePersistentState&,unsigned attacker,unsigned target);
 inline constexpr char battleSpellRandomFallbackLegacyPrefix[]="BattleScene retained Spell requires original random target fallback: formation ";
+inline constexpr char battleSpellRandomAllyLegacyPrefix[]="BattleScene retained Spell action target mode 12 requires its native owner: formation ";
 struct BattleSpellServices {
     std::function<void(const std::string&,int,int)> message;
     // bank, entry, base, target, variant, priority, weapon, flip
@@ -87,6 +88,7 @@ struct BattleSpellServices {
     // 0.1.220); with an older journal's drawn-position anchors its caster drifts, so it stops.
     bool destinationAnchors=false;
     bool retainTargetMode6=false; // Archived "Spell action target mode 6" stops keep stopping.
+    bool retainTargetMode12=false;
     bool retainGroupFamilyBoundary=false;
     bool retainStatusFamilyBoundary=false;
     bool retainRegenFamilyBoundary=false;

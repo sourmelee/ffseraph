@@ -1759,6 +1759,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
                                 legacyBoundaryValidation_.find("Spell reflected effect requires its native owner")!=std::string::npos;
                             spell.destinationAnchors=!legacyEffectAnchors_;
                             spell.retainTargetMode6=legacyBoundaryValidation_.find("Spell action target mode 6 requires its native owner")!=std::string::npos;
+                            spell.retainTargetMode12=legacyBoundaryValidation_.rfind(battleSpellRandomAllyLegacyPrefix,0)==0;
                             spell.retainHPFamilyBoundary=legacyBoundaryValidation_.rfind("BattleScene retained Spell ",0)==0&&
                                 legacyBoundaryValidation_.find(" execution requires its native family owner: formation ")!=std::string::npos;
                             spell.retainRandomFallback=legacyBoundaryValidation_.rfind(battleSpellRandomFallbackLegacyPrefix,0)==0;

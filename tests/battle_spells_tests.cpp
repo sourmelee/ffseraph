@@ -279,8 +279,46 @@ void randomTargetFallback(){
         check(std::string("BattleScene retained Spell requires original random target fallback: formation 154 from Map 2603").rfind(battleSpellRandomFallbackLegacyPrefix,0)==0,"Archived stop prefix");
     }
 }
+void randomAllyTarget(){
+    const auto actor=[](BattleState& b,BattlePersistentState& g,unsigned k){
+        auto a=b.actor(k);a.put8(0,1);a.put32(4,k);a.put32(0x10,k);a.put32(0x14,k>=5);
+        if(k<5)g.members[int(k)];
+        return a;
+    };
+    for(unsigned scenario=0;scenario<4;++scenario){
+        BattleState b;BattlePersistentState g;
+        const unsigned caster=scenario==1?0:7;
+        auto a=actor(b,g,caster);a.put32(0x46c,384);a.put32(0x41c,0);a.put32(0x434,12);
+        a.put64(0x448,battleActorHandle(int(caster)));
+        g.magic[384];
+        actor(b,g,5).put32(0xb4,0x80);
+        actor(b,g,6).put8(0,scenario<2);
+        actor(b,g,8).put32(4,caster);
+        actor(b,g,1);actor(b,g,2).put32(0xa0,1);
+        auto v=b.view();v.put64(0x7e90,battleActorHandle(6));v.put32(0x7e9c,2);
+        v.put64(0x7ea0,battleActorHandle(9));v.put64(0x7f80,battleActorHandle(9));v.put64(0x7f74,3);
+        g.random.inject({4});
+
+        BattleSpellServices services;
+        services.retainTargetMode12=scenario==3;
+        if(services.retainTargetMode12){
+            bool stopped=false;
+            try{setBattleSpellTargets(b,g,4,caster,{},services);}
+            catch(const Unsupported& e){stopped=std::string(e.what())=="Spell action target mode 12 requires its native owner";}
+            check(stopped&&!g.random.used(),"Archived random ally stop retains the original boundary");
+            continue;
+        }
+        setBattleSpellTargets(b,g,4,caster,{},services);
+        const unsigned count=scenario<2?1:0;
+        const auto winner=count?battleActorHandle(scenario==0?6:2):0;
+        check(v.u32(0x7f08)==count&&v.u64(0x7f10)==winner&&g.random.used()==count,
+            "Same-side random target excludes the caster identity, honors KO and preserves the weighted draw");
+        check(v.u32(0x7e98)==unsigned(caster>=5)&&!v.u64(0x7e90)&&!v.u32(0x7e9c)&&
+            !v.u64(0x7ea0)&&!v.u64(0x7f80)&&!v.u64(0x7f74),"Random ally selection clears temporary target owners and retains the base mask");
+    }
+}
 int main(int argc,char** argv){try{
-    check(argc==2,"Expected original ARM fixture");randomTargetFallback();std::ifstream in(argv[1]);std::string line;std::getline(in,line);check(line=="SERAPH_BATTLE_SPELLS_ARM_V1","Fixture version");unsigned cases=0;
+    check(argc==2,"Expected original ARM fixture");randomTargetFallback();randomAllyTarget();std::ifstream in(argv[1]);std::string line;std::getline(in,line);check(line=="SERAPH_BATTLE_SPELLS_ARM_V1","Fixture version");unsigned cases=0;
     while(std::getline(in,line)){std::istringstream row(line);char tag;row>>tag;std::vector<std::int64_t> x;std::int64_t n;while(row>>n)x.push_back(n);
         BattleState b;BattlePersistentState g;auto a=b.actor(0),t=b.actor(5),v=b.view();auto m=g.magic[1].view(),p=g.members[0].view();a.put8(0,1);a.put64(8,1);a.put32(0xa8,100);a.put32(0x150,100);t.put32(0x150,100);t.put32(0x14c,32);a.put32(0x46c,1);a.put32(0x468,1);t.put8(0,1);t.put32(4,5);
         const auto set=[&](BattleImageView view,unsigned at,std::int64_t value){view.put32(at,value);};

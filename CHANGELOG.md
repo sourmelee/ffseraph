@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.303 - 2026-12-04
+
+- Resolve spell targets that select a random ally and exclude the caster.
+  This clears the stop during Juggernaut's Rage counter at Mt. Wells.
+
 ## 0.1.302 - 2026-12-04
 
 - Enable the ordinary save prompt after Asmodai and verify that the chapter

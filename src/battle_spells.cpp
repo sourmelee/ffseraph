@@ -163,11 +163,22 @@ void setBattleSpellTargets(BattleState& b,BattlePersistentState& g,unsigned part
     // monster path already ported, and the mask is left in +0x7e98.
     if(mode==6&&!(mask&6U)&&!p.retainTargetMode6){setBattleActionTargetBuffer(b,g,partySlots,mode,0);v.put32(0x7e98,mask);return;}
     const bool allActors=mode==8&&(battleSupportFAbilityFamily(m)||fieldElementMagic(m));
-    if(mode!=0&&mode!=1&&mode!=4&&mode!=5&&mode!=9&&!allActors)throw Unsupported("Spell action target mode "+std::to_string(mode)+" requires its native owner");
+    const bool randomAlly=mode==12&&!p.retainTargetMode12;
+    if(mode!=0&&mode!=1&&mode!=4&&mode!=5&&mode!=9&&!allActors&&!randomAlly)throw Unsupported("Spell action target mode "+std::to_string(mode)+" requires its native owner");
     for(unsigned p=0x7f80;p<=0x7fe0;p+=8)v.put64(p,0);clearResolved(v);v.put32(0x7f04,0);v.put32(0x7f08,0);
     for(unsigned p=0x7f10;p<=0x7f68;p+=8)v.put64(p,0);v.put64(0x7f6c,0);v.put64(0x7f74,0);
+    const auto cacheRandom=[&](int side,unsigned selectionMask,std::optional<unsigned> exclude={}){
+        if(setBattleRandomTarget(b,g,partySlots,side,selectionMask,exclude)){
+            v.put64(0x7f10,v.u64(0x7ea0));v.put32(0x7f08,1);
+        }
+        clearResolved(v);
+    };
     const auto add=[&](unsigned i){const auto t=b.actor(i);if(!t.u8(0)||(t.u32(0xb8)&0x20400U)||(t.i32(0x14)==0&&(t.u32(0xb8)&0x800U))||(!(mask&2)&&(t.u32(0xb4)&0x40U))||(!(mask&4)&&(t.u32(0xb4)&0x80U)))return;const auto n=v.u32(0x7f08);v.put64(0x7f10+8*n,battleActorHandle(int(i)));v.put32(0x7f08,n+1);};
-    if(sharedPhysicalMagic(m)&&(mode==1||mode==5)){
+    if(randomAlly){
+        // SetAtkTargetBuf case 12 excludes the caster by slot identity for this draw only.
+        cacheRandom(a.i32(0x14)!=0,mask|8U,k);
+        v.put64(0x7e90,0);
+    }else if(sharedPhysicalMagic(m)&&(mode==1||mode==5)){
         for(unsigned i=mode==1?0:5;i<(mode==1?partySlots:13);++i)add(i);
     }else if(sustainedFieldMagic(m)&&mode==5){
         for(unsigned i=5;i<13;++i)add(i);
@@ -187,8 +198,7 @@ void setBattleSpellTargets(BattleState& b,BattlePersistentState& g,unsigned part
             if(p.retainRandomFallback)throw Unsupported("Spell requires original random target fallback");
             // SetAtkTargetBuf (FFOracle auto.set_atk_target_buf): without a usable chosen target and
             // with mask bit 0 clear, SetRandomTarget draws from the mode's side with the same mask.
-            if(setBattleRandomTarget(b,g,partySlots,mode==4?1:0,mask)){v.put64(0x7f10,v.u64(0x7ea0));v.put32(0x7f08,1);}
-            clearResolved(v);
+            cacheRandom(mode==4?1:0,mask);
         }
     }
     v.put32(0x7e98,mask);
