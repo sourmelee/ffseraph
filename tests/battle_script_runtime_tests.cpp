@@ -1198,6 +1198,72 @@ void retailBlaster(const char* root) {
             "Blaster must resolve one rolled payload and wait for its conditional effect before applying");
     }
 }
+void retailSirenSong(const char* root) {
+    if(!root)return;
+    BattleScriptBuffer retail;
+    retail.references=1;
+    retail.bytes=Bytes::load(std::filesystem::path(root)/"bsc.dat");
+    auto b=image();
+    require(startNativeBattleScript(b,retail,1,5,4,469)&&battleSharedActionScriptFrame(b,retail),
+        "Siren Song must use the shared retail action runner");
+    const auto entry=mainEntry(retail.bytes,1,469);
+    for(bool acceptsMini:{false,true}) {
+        const std::array<unsigned,5> rolls{10,11,30,31,20};
+        const std::vector<int> preset{0,1,2,3,4};
+        State state;
+        state.ownerSlot=state.selectedSlot=5;
+        state.rosterKnown=true;
+        unsigned draws=0,loads=0;
+        int modified=-1;
+        std::vector<int> saved,misses;
+        std::vector<unsigned> waits;
+        std::vector<std::pair<int,int>> casts,effects;
+        state.randomWord=[&]{return rolls.at(draws++);};
+        state.externalValueRead=[&](unsigned kind,unsigned key)->std::optional<std::int32_t>{
+            if(kind==6&&key==0x65)return std::int32_t(state.targetSlots->size());
+            return {};
+        };
+        state.selectTargets=[&](unsigned mode){
+            require(mode==0xfb||mode==0xff,"Siren Song must pivot to each target from the preset list");
+            state.targetSlots=mode==0xfb?preset:std::vector<int>{state.selectedSlot};
+        };
+        state.targetSave=[&](unsigned slot){require(slot==0,"Unexpected target-save slot");saved=*state.targetSlots;};
+        state.targetLoad=[&](unsigned slot){require(slot==0,"Unexpected target-load slot");++loads;state.targetSlots=saved;};
+        state.attackModifiers=[&](int slot,unsigned element,unsigned race,int status){
+            require(modified==-1&&!element&&!race&&status==1,"Expected one status modifier for each cast");modified=slot;
+        };
+        state.clearAttackModifiers=[&](int slot){require(modified==slot,"Status modifier leaked to another target");modified=-1;};
+        state.scriptMagicAttack=[&](int slot,int id,int power){
+            require(modified==slot&&power==100&&*state.targetSlots==std::vector<int>{slot},"Status cast must target the selected actor only");
+            casts.emplace_back(slot,id);
+        };
+        state.actorFlagRead=[&](int slot,int key){
+            if(key==0x2001)return false; // The miss instruction reads the old result bit before writing it.
+            require(key==0x2007,"Unexpected acceptance bit");return slot!=1||acceptsMini;
+        };
+        state.actorFlagWrite=[&](int slot,int key,bool on){require(key==0x2001&&on,"Expected explicit miss");misses.push_back(slot);};
+        state.actorEffect=[&](unsigned spread,bool hitOnly,unsigned kind,int id,unsigned variant,unsigned priority){
+            require(kind==3&&!hitOnly&&priority==7&&spread==unsigned(id==46),"Unexpected Siren Song effect request");
+            effects.emplace_back(id,variant);
+        };
+        state.scriptDamagePhase=[]{};
+        state.scriptApplyPhase=[]{};
+        ScriptMachine vm(retail.bytes,entry.pc,entry.section,entry.sectionEnd);
+        bool finished=false;
+        for(unsigned i=0;i<120&&!finished;++i){
+            const auto step=vm.step(state);
+            if(step.outcome==Outcome::yielded){waits.push_back(step.opcode);state.pending=0;}
+            finished=step.outcome==Outcome::finished;
+        }
+        std::vector<std::pair<int,int>> expectedEffects{{204,0},{46,3}};
+        if(acceptsMini)expectedEffects.emplace_back(46,1);
+        expectedEffects.insert(expectedEffects.end(),{{46,0},{46,1}});
+        require(finished&&draws==5&&loads==6&&modified==-1&&saved==preset&&misses==std::vector<int>{3}&&
+            casts==std::vector<std::pair<int,int>>{{0,30},{1,6},{2,5},{4,6}}&&effects==expectedEffects&&
+            waits==std::vector<unsigned>{0x1c,0x1c,0xf5,0xf6},
+            "Siren Song must visit each saved target once and retire after applying results");
+    }
+}
 void retailStatusActionScripts(const char* root) {
     if(!root)return;
     const auto assets=std::filesystem::path(root);
@@ -2089,6 +2155,7 @@ int main(int argc,char** argv) {
         actorIdentityReads();
         retailPhysicalBodySlam(argc>1?argv[1]:nullptr);
         retailBlaster(argc>1?argv[1]:nullptr);
+        retailSirenSong(argc>1?argv[1]:nullptr);
         retailBodySlam(argc>1?argv[1]:nullptr);retailStatusActionScripts(argc>1?argv[1]:nullptr);retailUpheaval(argc>1?argv[1]:nullptr);retailDoubleshot(argc>1?argv[1]:nullptr);retailDecisiveShot(argc>1?argv[1]:nullptr);retailMissing(argc>1?argv[1]:nullptr);retailToadsong(argc>1?argv[1]:nullptr);retailEyeGouge(argc>1?argv[1]:nullptr);retailCausticSpittle(argc>1?argv[1]:nullptr);
         enemyScriptShake();
         enemyScriptModel();playerScriptModel();

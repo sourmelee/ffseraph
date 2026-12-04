@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.304**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.305**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -29,13 +29,19 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
 
-**Portable File 9** is the latest ordinary save. It starts before Styx at
+**Portable File 10** resumes after Styx at Castle Burtgang, Map 1110,
+tile (14,3), frame 1619466 in Chapter 3, story bank 8. The four active
+members have full HP and MP. Both asset sets loaded and rendered the
+file and reached persistent fingerprint `9766857938397375680` after 42 ticks.
+[Castle escape evidence](reports/burtgang-siren-song-305.md#castle-escape)
+
+**Portable File 9** starts before Styx at
 Castle Burtgang, Map 1141, tile (11,33), frame 1610256. The party defeated
 both wing bosses, pulled both seals and opened the central bridge. All five
 members have full HP and MP. Both asset sets loaded and rendered the save
 and reached persistent fingerprint `17728804638570273941` after 42 ticks.
-The next confirmed stop occurs during Styx's Siren Song (spell 469) in
-Formation 157. [Exact reproduction](reports/gawain-third-bag-304.md#styx-boundary)
+Version 0.1.305 fixes Styx's Siren Song (spell 469) and clears the encounter
+on both asset sets. [Siren Song evidence](reports/burtgang-siren-song-305.md)
 
 **Portable File 8** starts at Castle Burtgang, Map 1110, tile (14,11),
 frame 1583058 in Chapter 3, story bank 8. The party won Formation 151,

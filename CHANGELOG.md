@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.305 - 2026-12-04
+
+- Run Styx's Siren Song through the shared battle-script engine so the
+  Castle Burtgang encounter can finish.
+
 ## 0.1.304 - 2026-12-04
 
 - Support the original third inventory, gil and shared knowledge bank used
