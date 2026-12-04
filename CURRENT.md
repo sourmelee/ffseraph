@@ -29,6 +29,22 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 
 ## Campaign checkpoint
 
+**Portable File 7** starts at the Mt. Wells camp, Map 707, tile (4,6),
+frame 1526460 in story bank 8, after Vata and the camp scene. All four
+active members have full HP and MP. Both asset sets loaded and rendered
+the file and agreed on persistent fingerprint `6810076654129335723` after
+42 ticks. The south exit starts the flashback. Its first unsupported
+operation is the Map 1130 event's switch to the third gil and knowledge
+bank. [Exact reproduction and original contract](reports/mt-wells-random-ally-303.md#flashback-boundary)
+
+**Portable File 6** continues the File 5 route at the Mt. Wells save point,
+Map 705, tile (7,25), frame 1518703, story bank 8. The party defeated
+Formation 16, crossed to the next cave and finished the save-point
+tutorial. Sol, Sarah, Aigis and Dusk have full HP and MP. Both asset sets
+loaded and rendered the file and agreed on persistent fingerprint
+`3566220806096206041` after 42 ticks.
+[Mt. Wells battle and checkpoint evidence](reports/mt-wells-random-ally-303.md)
+
 **Portable File 5** starts in *Pride Regained*, Chapter 3, at Map 101,
 tile (8,8), frame 1492176 in story bank 8. Sol, Sarah, Aigis and Dusk have
 full HP and MP. Both asset sets loaded and rendered the file and agreed on

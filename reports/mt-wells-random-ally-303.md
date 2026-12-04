@@ -40,3 +40,40 @@ spell regressions and four new cases for random ally targeting on both
 sides, no eligible targets and retention of the old failure boundary.
 The legacy spell recovery test also rebuilt the 0.1.113 prefix, rejected
 the altered checkpoint, and reproduced the cancelled spell menu replay.
+
+After returning to Map 704, a healed working copy won Formation 17,
+entered Map 705 and stepped on the save point at (7,25). The ordinary
+checkpoint at frame 1518703 became portable **File 6** after healing the
+four active members. It loads and renders on both asset sets and reaches
+persistent fingerprint `3566220806096206041` at frame 1518745. Its SHA-256
+is `cbdc241a1a7a35a87bd6f088a834da36bd1e55e6a38bf46333d6b020192d1c6d`.
+The lower path from the save point continues through Map 708. The party
+spoke to Vata in the east passage and won Formation 150 at frame
+1521428. The route returned to the upper side of Map 705, crossed Map 706
+and completed the camp scene on Map 707.
+
+## Flashback boundary
+
+Portable **File 7** is the healed ordinary camp save, Map 707 at (4,6),
+frame 1526460. Both asset sets loaded and rendered it, with persistent
+fingerprint `6810076654129335723` after 42 ticks. SHA-256
+`e9e8055a4da3f7312101927f2d2270ee4489d88a5da56ce321566fb7a9cdd980`.
+The installed launcher is 0.1.303. Existing saves were verified by hash
+after publishing both new slots.
+
+Walking to (6,11) returns to Map 706 and starts the flashback through the
+automatic entry event. At Map 1130, frame 1527005, both asset sets reproduce
+`Item bag outside the owned wallets and shared tables`, with pre-input
+state `8799037819047840498` and a neutral retry. The original Android
+session in `v303/mt-wells-gawain-memory/stopped-session.ffsave` has SHA-256
+`89b0157aaa3b5e252590c7243e6c15a5908314c10dac5927c2211c7fb34d4ee6`.
+
+Map 1130 event 12 block 3 executes `71 02 00 02`, the ARM-verified
+`SetUseItemBagNo(2)` contract. The original banks item counts and order,
+gil, shared magic and shared abilities by this selector, with ownership
+independent of the party side. The script clears ordinary inventory in
+the selected bag and later explicitly returns to bag 0. Map 1140 repeats
+the switch. FFSeraph already stores all three item bags. Its two-wallet
+and two-knowledge-bank limits cause the stop. This is a known contract
+implementation gap. Extending those owners also requires native save
+round-trip and historical fingerprint coverage for the third bank.
