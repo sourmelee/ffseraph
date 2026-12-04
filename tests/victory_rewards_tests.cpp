@@ -27,7 +27,7 @@ void boundaries(){
  check(stopped,"Missing job must retain its owner");
  Fixture f;f.b.view().put32(0x6e00,1);f.b.actor(0).put8(0,1);f.active=1;const auto before=f.b.words;stopped=false;
  try{f.run();}catch(const Unsupported&){stopped=true;}
- check(stopped&&f.money.wallets==std::array<int,2>{0,0},"Missing member must not invent reward modifiers or money");
+ check(stopped&&f.money.wallets==std::array<int,3>{0,0},"Missing member must not invent reward modifiers or money");
 }
 }
 int main(int argc,char** argv){try{
@@ -51,7 +51,7 @@ int main(int argc,char** argv){try{
   }else if(tag=='p'){
    unsigned slot;int sequence;in>>slot>>sequence;check(nextPose<f->poses.size()&&f->poses[nextPose++]==std::make_pair(slot,sequence),"Native ordered victory animations");++poses;
   }else if(tag=='R'){
-   std::uint64_t expected;std::array<int,2> wallets;in>>expected>>wallets[0]>>wallets[1];
+   std::uint64_t expected;std::array<int,3> wallets{};in>>expected>>wallets[0]>>wallets[1];
    check(hash(f->b)==expected&&f->money.wallets==wallets&&nextPose==f->poses.size(),"Native complete BC/both-wallet comparison case"+std::to_string(profile));fades+=f->b.view().i32(0x6e00)==300;
   }else if(tag=='A'){
    in>>profile;check(profile==int(apCases++),"AP case order");f=std::make_unique<Fixture>();

@@ -10,6 +10,11 @@
 - Add a read-only current observation mode to the battle capability census.
   Current preflight counts are reported separately from historical admissions.
 
+## 0.1.304 - 2026-12-04
+
+- Support the original third inventory, gil and shared knowledge bank used
+  by Gawain's flashback. Native saves preserve the third bank when needed.
+
 ## 0.1.303 - 2026-12-04
 
 - Resolve spell targets that select a random ally and exclude the caster.

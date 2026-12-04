@@ -299,9 +299,10 @@ struct FieldScreenFilter {
     std::uint32_t word=0,floatBits=0;
 };
 inline constexpr const char* fieldScreenFilterLegacyPrefix="Unimplemented field opcode 150 at event ";
+inline constexpr char fieldItemBagLegacyBoundary[]="Item bag outside the owned wallets and shared tables";
 struct FieldMoney {
-    std::array<std::int32_t,2> wallets{}; // GameClass+21488/+2148c, initialized by InitGameData.
-    unsigned side=0; // GameClass+21730, from scenario BeforeStory.
+    std::array<std::int32_t,3> wallets{}; // GameClass+21488 + 4*bag, initialized by InitGameData.
+    unsigned side=0; // GameClass+21730, the active item bag.
     void add(std::int32_t);
 };
 struct FieldSceneServices {

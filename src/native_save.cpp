@@ -80,6 +80,7 @@ using A=FieldActor;
 constexpr std::size_t headerSize=32,maxFile=4*1024*1024;
 constexpr std::uint32_t requiredChunk=1;
 constexpr std::array<const char*,11> chunkOrder{"META","BANK","BAGS","GILS","PRTY","MEMB","NAME","PERS","WRLD","RAND","PROF"};
+constexpr char thirdBagChunk[]="BAG3";
 constexpr char mapNameChunk[]="MPNM";
 constexpr char mapEntryChunk[]="MOVE";
 constexpr char suspendChunk[]="SUSP";
@@ -114,6 +115,10 @@ struct In {
     void end(){require(at==n,"Save chunk has unexpected data");}
 };
 bool flagValue(unsigned v){return v<=1;}
+bool needsThirdBag(const NativeSaveState& s) {
+    const auto nonzero=[](const auto& bank){return std::any_of(bank.begin(),bank.end(),[](auto n){return n!=0;});};
+    return s.walletSide==2||s.bagSide==2||s.wallets[2]!=0||nonzero(s.sharedAbilities[2])||nonzero(s.sharedMagic[2]);
+}
 void chunk(Out& file,const char* id,const Out& data,std::uint32_t flags=requiredChunk) {
     for(unsigned i=0;i<4;++i)file.u8(std::uint8_t(id[i]));
     file.u32(flags);file.u32(std::uint32_t(data.b.size()));file.b.insert(file.b.end(),data.b.begin(),data.b.end());
@@ -128,11 +133,16 @@ Out encodeChunk(const NativeSaveState& s,const std::string& id) {
         for(const auto& p:s.flags1)o.words(p);o.words(s.flags2);for(const auto& p:s.flags3)o.words(p);o.words(s.flags4);o.u32(s.flags5);
         for(const auto& p:s.vars1)o.words(p);o.words(s.vars3);for(const auto& p:s.vars4)o.words(p);
     } else if(id=="BAGS") {o.u32(s.activeBag);for(const auto& b:s.counts)o.words(b);for(const auto& b:s.slots)o.words(b);}
-    else if(id=="GILS") {o.u32(s.walletSide);o.words(s.wallets);}
+    else if(id=="GILS") {o.u32(s.walletSide);o.i32(s.wallets[0]);o.i32(s.wallets[1]);}
     else if(id=="PRTY") {o.u32(s.activeParty);for(const auto& g:s.groups)o.words(g);}
     else if(id=="MEMB") {o.u32(std::uint32_t(s.members.size()));for(const auto& m:s.members){o.i32(m.id);o.u32(MemberStatusImage::size);o.words(m.image.words);}}
     else if(id=="NAME") {o.u32(std::uint32_t(s.names.size()));for(const auto& n:s.names)o.text(n);}
-    else if(id=="PERS") {o.u32(s.learnedJobs);o.words(s.config);for(const auto& a:s.sharedAbilities)o.raw(a);for(const auto& a:s.sharedMagic)o.raw(a);o.u32(s.bagSide);o.words(s.recollect);o.words(s.rates);}
+    else if(id=="PERS") {
+        o.u32(s.learnedJobs);o.words(s.config);
+        for(unsigned b=0;b<2;++b)o.raw(s.sharedAbilities[b]);
+        for(unsigned b=0;b<2;++b)o.raw(s.sharedMagic[b]);
+        o.u32(s.bagSide);o.words(s.recollect);o.words(s.rates);
+    } else if(id==thirdBagChunk) {o.i32(s.wallets[2]);o.raw(s.sharedAbilities[2]);o.raw(s.sharedMagic[2]);}
     else if(id=="WRLD") {o.u8(s.dungeon?1:0);o.words(s.dungeon.value_or(std::array<std::int32_t,4>{}));o.words(s.miniMapOptions);}
     else if(id=="RAND") {o.u32(s.randomIndex);o.words(s.random);o.u32(s.randomDraws);o.u64(s.battleRandomUsed);}
     else if(id=="PROF") {o.u8(s.legacyFrequencyWaits);o.u8(s.legacyRelativeWaits);o.u8(s.legacyTeleport);o.u8(0);}
@@ -160,8 +170,8 @@ void decodeChunk(NativeSaveState& s,const std::string& id,In in) {
         for(const auto& b:s.counts)require(std::all_of(b.begin(),b.end(),[](std::int32_t n){return n>=0&&n<=99;}),"Save item quantity is impossible");
         for(const auto& b:s.slots)require(std::all_of(b.begin(),b.end(),[](std::int32_t n){return n>=-1&&n<640;}),"Save bag slot is invalid");
     } else if(id=="GILS") {
-        s.walletSide=in.u32();in.words(s.wallets);require(s.walletSide<2,"Save wallet side is invalid");
-        for(auto w:s.wallets)require(w>=0&&w<=99999999,"Save gil is impossible");
+        s.walletSide=in.u32();require(s.walletSide<s.wallets.size(),"Save wallet side is invalid");
+        for(unsigned b=0;b<2;++b){s.wallets[b]=in.i32();require(s.wallets[b]>=0&&s.wallets[b]<=99999999,"Save gil is impossible");}
     } else if(id=="PRTY") {
         s.activeParty=in.u32();require(s.activeParty<3,"Save party side is invalid");
         for(auto& g:s.groups){in.words(g);std::set<int> seen;for(int m:g){require(m>=-1&&m<24,"Save party member is invalid");if(m>=0)require(seen.insert(m).second,"Save party repeats a member");}}
@@ -173,9 +183,14 @@ void decodeChunk(NativeSaveState& s,const std::string& id,In in) {
         const auto count=in.u32();require(count<=64,"Save has too many names");
         for(unsigned i=0;i<count;++i){auto n=in.text(47);require(n.find('\0')==std::string::npos,"Save name is invalid");s.names.push_back(std::move(n));}
     } else if(id=="PERS") {
-        s.learnedJobs=in.u32();in.words(s.config);for(auto& a:s.sharedAbilities)in.raw(a);for(auto& a:s.sharedMagic)in.raw(a);
-        s.bagSide=in.u32();require(s.bagSide<2,"Save ability bag is invalid");in.words(s.recollect);in.words(s.rates);
+        s.learnedJobs=in.u32();in.words(s.config);
+        for(unsigned b=0;b<2;++b)in.raw(s.sharedAbilities[b]);
+        for(unsigned b=0;b<2;++b)in.raw(s.sharedMagic[b]);
+        s.bagSide=in.u32();require(s.bagSide<s.sharedAbilities.size(),"Save ability bag is invalid");in.words(s.recollect);in.words(s.rates);
         for(auto r:s.rates)require(r>=0&&r<=100000,"Save reward rate is invalid");
+    } else if(id==thirdBagChunk) {
+        s.wallets[2]=in.i32();require(s.wallets[2]>=0&&s.wallets[2]<=99999999,"Save gil is impossible");
+        in.raw(s.sharedAbilities[2]);in.raw(s.sharedMagic[2]);
     } else if(id=="WRLD") {
         const auto has=in.u8();require(flagValue(has),"Save dungeon marker is invalid");std::array<std::int32_t,4> d{};in.words(d);if(has)s.dungeon=d;in.words(s.miniMapOptions);
     } else if(id=="RAND") {
@@ -203,7 +218,7 @@ void decodeChunk(NativeSaveState& s,const std::string& id,In in) {
     }
     in.end();
 }
-struct Parsed {std::vector<std::pair<std::string,In>> known;std::vector<NativeSaveChunk> unknown;};
+struct Parsed {std::vector<std::pair<std::string,In>> known;std::vector<NativeSaveChunk> unknown;std::optional<In> thirdBag;};
 Parsed parse(const std::vector<std::uint8_t>& file) {
     require(file.size()>=headerSize&&file.size()<=maxFile,"Save file has an invalid size");
     require(std::memcmp(file.data(),"FFSV",4)==0,"This is not an FFSeraph save");
@@ -219,7 +234,10 @@ Parsed parse(const std::vector<std::uint8_t>& file) {
         body.need(12);std::array<char,4> raw{};for(auto& c:raw)c=char(body.u8());const auto flags=body.u32(),bytes=body.u32();
         body.need(bytes);const std::string id(raw.begin(),raw.end());require(seen.insert(id).second,"Save repeats a chunk");
         In data(body.p+body.at,bytes);
-        if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk||id==suspendChunk){
+        if(id==thirdBagChunk){
+            require(flags==requiredChunk,"Third bag must be required data");
+            out.thirdBag=data;
+        }else if(std::find(chunkOrder.begin(),chunkOrder.end(),id)!=chunkOrder.end()||id==mapNameChunk||id==mapEntryChunk||id==suspendChunk){
             if(id==suspendChunk)require(flags==requiredChunk,"Session continuation must be required data");
             out.known.emplace_back(id,data);
         }
@@ -320,6 +338,7 @@ NativeSaveState captureNativeMapEntry(const FieldStoryRuntime& r,std::uint64_t s
 std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
     Out body;unsigned count=0;
     for(const char* id:chunkOrder){chunk(body,id,encodeChunk(s,id));++count;}
+    if(needsThirdBag(s)){chunk(body,thirdBagChunk,encodeChunk(s,thirdBagChunk));++count;}
     if(s.mapNameId){Out name;name.i32(*s.mapNameId);chunk(body,mapNameChunk,name,0);++count;}
     if(s.mapEntry){
         const auto& entry=*s.mapEntry;Out move;
@@ -335,7 +354,7 @@ std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
     }
     for(const auto& e:s.extensions) {
         const std::string id(e.id.begin(),e.id.end());
-        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=mapNameChunk&&id!=mapEntryChunk&&id!=suspendChunk,"Extension repeats a known chunk");
+        require(std::find(chunkOrder.begin(),chunkOrder.end(),id)==chunkOrder.end()&&id!=thirdBagChunk&&id!=mapNameChunk&&id!=mapEntryChunk&&id!=suspendChunk,"Extension repeats a known chunk");
         require(!(e.flags&requiredChunk),"Unknown required chunks cannot be written");
         for(char c:e.id)body.u8(std::uint8_t(c));body.u32(e.flags);body.u32(std::uint32_t(e.data.size()));body.b.insert(body.b.end(),e.data.begin(),e.data.end());++count;
     }
@@ -348,6 +367,8 @@ std::vector<std::uint8_t> encodeNativeSave(const NativeSaveState& s) {
 NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>& file) {
     auto parsed=parse(file);NativeSaveState s;
     for(auto& [id,in]:parsed.known)decodeChunk(s,id,in);
+    if(parsed.thirdBag)decodeChunk(s,thirdBagChunk,*parsed.thirdBag);
+    else require(s.walletSide!=2&&s.bagSide!=2,"Save is missing third-bag data");
     s.extensions=std::move(parsed.unknown);
     require(s.names.size()>=s.members.size(),"Save names do not cover its members");
     return s;
@@ -355,6 +376,8 @@ NativeSaveState decodeNativeSave(const std::vector<std::uint8_t>& file) {
 NativeSaveSummary decodeNativeSaveSummary(const std::vector<std::uint8_t>& file) {
     auto parsed=parse(file);NativeSaveState s;
     for(auto& [id,in]:parsed.known)if(id=="META"||id==mapNameChunk||id=="BANK"||id=="PRTY"||id=="MEMB"||id=="GILS")decodeChunk(s,id,in);
+    if(parsed.thirdBag)decodeChunk(s,thirdBagChunk,*parsed.thirdBag);
+    else require(s.walletSide!=2,"Save is missing third-bag data");
     NativeSaveSummary out;out.suspended=std::any_of(parsed.known.begin(),parsed.known.end(),[](const auto& c){return c.first==suspendChunk;});
     out.kind=s.kind;out.engine=s.engine;out.leader=s.leader;out.gameData=s.gameData;out.savedAt=s.savedAt;
     out.frames=s.frames;out.debugProfile=s.debugProfile;out.map=s.map;out.mapNameId=s.mapNameId;
@@ -390,6 +413,10 @@ std::uint64_t nativePersistentFingerprint(const NativeSaveState& s) {
             f.bytes(o.b.data(),o.b.size());continue;
         }
         const auto o=encodeChunk(s,id);f.bytes(reinterpret_cast<const std::uint8_t*>(id),4);f.bytes(o.b.data(),o.b.size());
+    }
+    if(needsThirdBag(s)){
+        const auto o=encodeChunk(s,thirdBagChunk);
+        f.bytes(reinterpret_cast<const std::uint8_t*>(thirdBagChunk),4);f.bytes(o.b.data(),o.b.size());
     }
     return f.value;
 }

@@ -32,11 +32,11 @@ reconstruct a moment by replaying every input from New Game.
 | `banks.story`, `language`, `messageBank` | persistent registers | saved |
 | `banks.system5/6/7`, `map`, `controlMotion`, reference callbacks | per-map / owner handles | rebuilt by LoadMap / constructor |
 | `FieldItemInventory` counts, slots (3 bags), active bag | persistent | saved (`BAGS`); catalog rebuilt from `boot_data.dat` |
-| `FieldMoney` wallets, side | persistent | saved (`GILS`) |
+| `FieldMoney` wallets, active bag | persistent | saved (`GILS`, `BAG3`) |
 | `InitialParty` groups (3 × 8), active side | persistent | saved (`PRTY`) |
 | `BattlePersistentState::members` (24 × MEMBER_STATUS 0x4c4) | persistent | saved whole, little-endian image (`MEMB`) |
 | member names (`FieldNames::members`) | persistent | saved (`NAME`); defaults rebuilt |
-| learned jobs, Config values, shared ability/magic tables, bag side, Recollect counters, EXP/gil/AP rates | persistent | saved (`PERS`) |
+| learned jobs, Config values, shared ability/magic tables, bag side, Recollect counters, EXP/gil/AP rates | persistent | saved (`PERS`, `BAG3`) |
 | item / magic / monster / command records, member tables, fusions | immutable retail data | rebuilt |
 | `scene.dungeon` (DegeonReset arguments), mini-map words 2..4 | persistent | saved (`WRLD`) |
 | field RNG (`PortableMt19937`), `randomDraws`, battle RNG draw count | determinism | saved (`RAND`) |
@@ -130,14 +130,27 @@ without it use the map header and the same localized table as the field banner.
 | `META` | u8 kind (0 normal, 1 quick), u8 0, u16 0, str engine, u64 game-data fingerprint, u64 artwork fingerprint, u64 saved-at (Unix s), u32 frames, i32 map, layer, x, y, direction, facing, u32 debug profile, str leader name |
 | `BANK` | i32 base page, page, story, language, message bank; flags1 6×16 u32; flags2 3 u32; flags3 6×16 u32; flags4 6 u32; flags5 u32; vars1 6×80 i32; vars3 24 i32; vars4 6×8 i32 |
 | `BAGS` | u32 active bag; counts 3×640 i32 (0..99); slots 3×640 i32 (−1..639) |
-| `GILS` | u32 side (0..1); 2 × i32 gil (0..99 999 999) |
+| `GILS` | u32 wallet selector (0..2); 2 × i32 gil (0..99 999 999) for bags 0 and 1 |
 | `PRTY` | u32 active side (0..2); 3×8 i32 member ids (−1..23, no repeats) |
 | `MEMB` | u32 count (≤24); per member: i32 id, u32 size (0x4c4), 0x4c4 bytes MEMBER_STATUS image |
 | `NAME` | u32 count (≤64); per name: str (≤47 bytes, no NUL) |
-| `PERS` | u32 learned jobs; 10 i32 config (active, battle speed, message speed, command memory, BGM, SE, movement, cursor, fixed screen, soundtrack); 2×16 u8 shared abilities; 2×32 u8 shared magic; u32 bag side; 5 i32 Recollect; 3 i32 EXP/gil/AP rates |
+| `PERS` | u32 learned jobs; 10 i32 config (active, battle speed, message speed, command memory, BGM, SE, movement, cursor, fixed screen, soundtrack); 2×16 u8 shared abilities and 2×32 u8 shared magic for bags 0 and 1; u32 knowledge selector (0..2); 5 i32 Recollect; 3 i32 EXP/gil/AP rates |
 | `WRLD` | u8 has-dungeon, 4 i32 DegeonReset arguments; 3 i32 mini-map words 2..4 |
 | `RAND` | u32 MT19937 position (0..624), 624 u32 state words, u32 field draw count, u64 battle draw count |
 | `PROF` | u8 legacy frequency waits, u8 legacy relative waits, u8 legacy teleport, u8 0 |
+
+### Third inventory bank (`BAG3`, 0.1.304)
+
+The original item bag selector also selects the gil wallet and global
+learning tables. `BAGS` already stores all three item tables. `BAG3` stores
+bag 2's i32 gil, 16 bytes of ability flags and 32 bytes of magic flags.
+It contributes to the persistent gameplay fingerprint and carries the required flag.
+
+The writer includes it when the wallet or learning selector is 2, or when
+the third wallet or learning tables hold data. Older files initialize those
+values to zero. A selector of 2 in `GILS` or `PERS` requires `BAG3`. Files
+using only the first two wallets and learning banks retain the existing
+encoding. Readers older than 0.1.304 reject files containing `BAG3`.
 
 ### Required session continuation (`SUSP`, 0.1.253)
 

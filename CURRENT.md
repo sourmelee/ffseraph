@@ -2,7 +2,7 @@
 
 ## Repository baseline
 
-- FFSeraph main is **0.1.303**. The portable launcher defaults to its local
+- FFSeraph main is **0.1.304**. The portable launcher defaults to its local
   import. The audited Android 1.1.9 and 1.2.0 extracts share native saves.
   [Android save compatibility](reports/android-save-compatibility-285.md)
   Use `git rev-parse HEAD` for the current commit.
@@ -33,9 +33,9 @@ compares the independent Adaptive HUD with a single integer-fitted frame.
 frame 1526460 in story bank 8, after Vata and the camp scene. All four
 active members have full HP and MP. Both asset sets loaded and rendered
 the file and agreed on persistent fingerprint `6810076654129335723` after
-42 ticks. The south exit starts the flashback. Its first unsupported
-operation is the Map 1130 event's switch to the third gil and knowledge
-bank. [Exact reproduction and original contract](reports/mt-wells-random-ally-303.md#flashback-boundary)
+42 ticks. The south exit starts the flashback. Version 0.1.304 completes
+its three battles and returns to Map 707 at (6,7), frame 1534512, on both
+asset sets. [Flashback and save evidence](reports/gawain-third-bag-304.md)
 
 **Portable File 6** continues the File 5 route at the Mt. Wells save point,
 Map 705, tile (7,25), frame 1518703, story bank 8. The party defeated

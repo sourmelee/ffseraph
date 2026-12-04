@@ -72,7 +72,7 @@ void checkArm(const Node& row) {
         shop.cursor==number(after,"cursor")&&shop.quantity==number(after,"quantity")&&shop.total==number(after,"total"),
         "Original shop phase, selection and quote");
     require(sounds==ints(row.at("sounds")),"Original shop sound trace");
-    require(money.wallets==std::array<std::int32_t,2>{at(row.at("expected_money"),0),at(row.at("expected_money"),1)}&&
+    require(money.wallets==std::array<std::int32_t,3>{at(row.at("expected_money"),0),at(row.at("expected_money"),1)}&&
         inventory.counts[side]==sparse(row.at("expected_counts"))&&inventory.slots[side]==sparse(row.at("expected_bag")),
         "Original wallet and bag");
     const auto learned=unhex(row.at("expected_shared").string());
@@ -120,7 +120,7 @@ void playShop() {
     shop.definition={true,0,{4}};
     shop.open();
     key(ok);key(ok);key(0);key(ok);
-    require(shop.phase==Phase::buy&&money.wallets==std::array<std::int32_t,2>{17,7}&&
+    require(shop.phase==Phase::buy&&money.wallets==std::array<std::int32_t,3>{17,7}&&
         game.sharedMagic[1][0]==16&&game.sharedMagic[0][0]==0,"Magic purchase teaches its own side and refuses repeats");
 }
 

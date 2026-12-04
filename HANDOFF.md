@@ -2,6 +2,8 @@
 
 The compact live summary is now [CURRENT.md](CURRENT.md). It supersedes
 the historical entries below for versions, checkpoints and immediate tasks.
+Version 0.1.304 supports the third item bag, wallet and learning tables.
+[Flashback and save compatibility evidence](reports/gawain-third-bag-304.md)
 Version 0.1.303 resolves spells that target a random ally other than the
 caster. [Mt. Wells battle evidence](reports/mt-wells-random-ally-303.md)
 Version 0.1.302 enables ordinary saving at the Map 805 chapter prompt.

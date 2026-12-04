@@ -57,7 +57,7 @@ void opening(const std::filesystem::path& root) {
     FieldStoryRuntime s(root);const auto* scene=&s.scene;const auto* actors=s.actors.get();const auto* resources=&s.resources;
     const auto initialMembers=s.battlePersistent.members;
     std::map<int,const MemberStatusImage*> memberOwners;for(const auto& [id,m]:s.battlePersistent.members) memberOwners[id]=&m;
-    require(s.scene.money && s.scene.money->side==0 && s.scene.money->wallets==std::array<std::int32_t,2>{0,0},"New Game wallet provenance");
+    require(s.scene.money && s.scene.money->side==0 && s.scene.money->wallets==std::array<std::int32_t,3>{0,0},"New Game wallet provenance");
     const auto messages=storyMessages(Bytes::load(root/"msg0.msd"),1);
     s.scene.sentenceLayout=[&](int id,int width){return sentenceLines(fieldNameText(messages.records.at(std::size_t(id)).text,s.names),width,[](const auto& text){return int(text.size())*10;});};
     s.scene.messageLayout=[&](int bank,int id,int width) {
@@ -140,11 +140,11 @@ void opening(const std::filesystem::path& root) {
     require(s.local.size()==4 && s.loop->eventCount()==30 && s.actors->find(2) && s.actors->find(3) &&
         std::count_if(s.actors->slots().begin(),s.actors->slots().end(),[](const auto& a){return a[A::id]!=-1;})==3,"actual Map100 event/actor inventory");
     require(s.scene.dungeon==std::optional<std::array<std::int32_t,4>>({-1,0,0,0}) && s.resources.miniMap(),"persistent game/minimap state lost during map release");
-    require(s.scene.money->wallets==std::array<std::int32_t,2>{0,0},"map lifecycle fabricated money before the story award");
+    require(s.scene.money->wallets==std::array<std::int32_t,3>{0,0},"map lifecycle fabricated money before the story award");
     bool poseSeen=false,lockSeen=false;unsigned poseFrame=0,lockFrame=0;
     for(unsigned i=1083;i<1289;++i) {
         require(!s.tick().service,"Map100 money/actor continuation stopped early");
-        require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"live AddMoney must award once to scenario side0");
+        require(s.scene.money->wallets==std::array<std::int32_t,3>{300,0},"live AddMoney must award once to scenario side0");
         const auto& a=s.actors->at(*s.actors->find(2));
         if(!poseSeen && a[A::action]==5 && a[A::pose]==2) {poseSeen=true;poseFrame=i;
             require(a[A::state]==4 && a[A::eventOwner]==1 && a[A::commandIndex]==3 && a[A::commandCount]==4 && a[A::anime]==15 && s.characterAnimations[1].clock.sequence==15,"live pose/controller ownership");}
@@ -160,7 +160,7 @@ void opening(const std::filesystem::path& root) {
     bool messageSeen=false;unsigned thirdRequest=0,thirdLoad=0;
     for(unsigned i=1289;i<1407;++i) {
         require(!s.tick(i==1360?0x100000:0,i==1360).service,"live message continuation stopped early");
-        require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"message/map cycle repeated gil award");
+        require(s.scene.money->wallets==std::array<std::int32_t,3>{300,0},"message/map cycle repeated gil award");
         if(i==1289) require(s.scene.soundEffectReservation && s.scene.soundEffectReservation->id==66 && s.scene.soundEffectReservation->pending,"live ReserveSE66 ownership");
         if(i==1349) {messageSeen=true;require(s.scene.message.words[FieldMessage::mode]==3 && s.scene.message.words[FieldMessage::timer]==1 &&
             s.scene.message.words[FieldMessage::flags]==6 && s.scene.message.words[FieldMessage::count]==1 && s.scene.message.lines==std::vector<std::string>{"This noise--I can almost feel it."},"actual story message50/page state");}
@@ -175,7 +175,7 @@ void opening(const std::filesystem::path& root) {
     unsigned elevatedEnd=0,map200Request=0,map200Load=0,map1Request=0,map1Load=0;
     for(unsigned i=1407;i<2255;++i) {
         require(!s.tick((i==2000 || i==2200)?0x100000:0,i==2000 || i==2200).service,"live elevated continuation stopped early");
-        require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"later transitions changed story wallets");
+        require(s.scene.money->wallets==std::array<std::int32_t,3>{300,0},"later transitions changed story wallets");
         if(i==1407) {
             const auto& a=s.actors->at(6);
             std::cout<<"ELEVATED start="<<i<<" speed="<<a[A::speed]<<" frequency="<<a[A::frequency]<<" queue="<<a[A::commandIndex]<<'/'<<a[A::commandCount]<<" duration="<<a[A::duration]<<" z="<<a[A::z]<<'\n';
@@ -212,7 +212,7 @@ void opening(const std::filesystem::path& root) {
     unsigned cameraEnd=0,map300Request=0,map300Load=0;
     for(unsigned i=2255;i<2505;++i) {
         require(!s.tick().service,"live stock/camera continuation stopped early");
-        require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0 && s.banks.inventory==inventoryOwner && s.banks.inventory->catalog.data()==inventoryCatalog,"live transition changed inventory/wallet ownership");
+        require(s.scene.money->wallets==std::array<std::int32_t,3>{300,0} && s.banks.inventory->stock(418)==0 && s.banks.inventory==inventoryOwner && s.banks.inventory->catalog.data()==inventoryCatalog,"live transition changed inventory/wallet ownership");
         if(i==2255) {
             const auto& a=s.actors->at(10);
             require(s.map.scriptFlags==0x1000 && !s.map.optionDc33 && s.map.optionDc34 && s.lookActorSlot==10 && a[A::offsetX]==16 && a[A::offsetY]==0,"real Map1 camera flag/offset setup");
@@ -238,7 +238,7 @@ void opening(const std::filesystem::path& root) {
     for(unsigned i=2505;i<2618;++i) {
         require(!s.tick().service,"live collision/walk continuation stopped early");
         require(!s.scene.controlVisible && !(s.actors->at(0)[A::flags]&0x440),"Real collision/visibility instruction did not persist");
-        require(s.mapId==300 && s.mapGeneration==7 && s.banks.inventory==inventoryOwner && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Map300 continuation changed persistent owners");
+        require(s.mapId==300 && s.mapGeneration==7 && s.banks.inventory==inventoryOwner && s.scene.money->wallets==std::array<std::int32_t,3>{300,0},"Map300 continuation changed persistent owners");
         if(i==2505) {const auto& npc=s.actors->at(1);
             require(s.lookActorSlot==1 && npc[A::id]==0 && npc[A::state]==4 && npc[A::eventOwner]==4 && npc[A::commandCount]==8 && npc[A::commandIndex]==1 && npc[A::action]==2 && npc[A::elapsed]==1 && s.loop->rootWaiting(4),"Actual Map300 camera/walk/wait setup");
             std::cout<<"MAP300 first_tail="<<i<<" speed="<<npc[A::speed]<<" duration="<<npc[A::duration]<<" player_flags="<<s.actors->at(0)[A::flags]<<" look_slot="<<s.lookActorSlot<<'\n';}
@@ -250,7 +250,7 @@ void opening(const std::filesystem::path& root) {
     for(unsigned i=2618;i<3436;++i) {
         try {require(!s.tick((i==3000 || i==3200)?0x100000:0,i==3000 || i==3200).service,"Live shake continuation stopped early");}
         catch(const Unsupported& e) {jumpBoundary=std::string(e.what()).find("Actor queue command 48")!=std::string::npos;std::cout<<"RETAINED "<<e.what()<<'\n';break;}
-        require(s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Shake corridor changed persistent game owners");
+        require(s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,3>{300,0},"Shake corridor changed persistent game owners");
         if(i==2618) {require(s.work.shake==std::array<int,16>{1,0,7,1,1,0,2,0,4,0,6,2,0,0,0,0} && s.loop->rootWaiting(4),"Live triangle shake setup/first tail/wait cancellation");std::cout<<"SHAKE first_tail="<<i<<" phase="<<s.work.shake[3]<<" offset="<<s.work.shake[6]<<','<<s.work.shake[7]<<" duration="<<s.work.shake[5]<<'\n';}
         if(s.scene.mapChange->load) {std::cout<<"SHAKE_REQUEST frame="<<i<<" words=";for(auto value:*s.scene.mapChange->load) std::cout<<value<<',';std::cout<<'\n';}
         if(s.mapGeneration!=previousGeneration) {previousGeneration=s.mapGeneration;std::cout<<"SHAKE_DESTINATION frame="<<i<<" map="<<s.mapId<<" generation="<<s.mapGeneration<<" events="<<s.loop->eventCount()<<'\n';require(s.work.shake[0]==-1,"Original map InitInit did not clear shake owner");}
@@ -266,7 +266,7 @@ void opening(const std::filesystem::path& root) {
         if(a[A::action]==4 && a[A::elapsed]==a[A::duration]) {if(a[A::commandIndex]==1) firstJumpEnd=i;else if(a[A::commandIndex]==3) secondJumpEnd=i;require(a[A::z]==0,"Jump end failed original z alignment");}
         if(!ownerRelease && a[A::eventOwner]==-1) ownerRelease=i;
         if(!waitResume && std::any_of(s.loop->trace().begin(),s.loop->trace().end(),[](const auto& p){return p.event==5 && p.block>10;})) waitResume=i;
-        require(s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Jump corridor changed persistent game owners");
+        require(s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,3>{300,0},"Jump corridor changed persistent game owners");
     }
     require(s.frame==3817 && s.mapId==300 && s.mapGeneration==9,"Live jump corridor must reach original name-input packet");
     require(firstJumpEnd==3449 && secondJumpEnd==3463 && ownerRelease==3465 && waitResume==3466,"Original live paired jumps/owner wait completion timing");
@@ -287,7 +287,7 @@ void opening(const std::filesystem::path& root) {
         }
         if(s.scene.eventMode->current==0x31000 && s.scene.eventMode->next==0x20000) {pauseEnd=i;require(s.banks.flag(0,Bytes::load(root/"field_constant.dat").u8(0x24)) && std::any_of(s.scene.nextFrameTriggers.begin(),s.scene.nextFrameTriggers.end(),[](const auto& t){return t.type==0x20 && t.parameter==0;}),"Menu end flag/retained trigger");}
         if(!menuResume && i>3817 && std::any_of(s.loop->trace().begin(),s.loop->trace().end(),[](const auto& p){return p.event==5 && p.block>16;})) menuResume=i;
-        require(s.names.members.at(0)=="Sol" && s.names.defaults.at(0)=="Sol" && s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Name corridor changed persistent provenance");
+        require(s.names.members.at(0)=="Sol" && s.names.defaults.at(0)=="Sol" && s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,3>{300,0},"Name corridor changed persistent provenance");
     }
     require(s.frame==4056 && s.mapId==300 && s.mapGeneration==9,"Actual name corridor must reach its original message");
     require(menuOpen==3826 && menuClose==4005 && pauseEnd==4006 && menuResume==4007,"Actual menu delay/close/queued trigger/resume timing");
@@ -299,7 +299,7 @@ void opening(const std::filesystem::path& root) {
             require(text=="Always with your head in the clouds, Sol!" && s.scene.message.speaker=="???" && s.loop->rootWaiting(5),"Actual member substitution/message ownership");
             std::cout<<"TEXT frame="<<i<<" speaker="<<s.scene.message.speaker<<" text="<<text<<'\n';
         }
-        require(s.names.members.at(0)=="Sol" && s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,2>{300,0},"Text corridor changed persistent owners");
+        require(s.names.members.at(0)=="Sol" && s.banks.inventory==inventoryOwner && s.banks.inventory->stock(418)==0 && s.scene.money->wallets==std::array<std::int32_t,3>{300,0},"Text corridor changed persistent owners");
     }
     require(s.actors->at(0)[A::x]==1 && s.actors->at(0)[A::y]==2 && s.actors->at(0)[A::facing]==0 && s.controlMember==0,"Real returned Map300 player provenance");
     require(!s.tick().service && s.frame==4239 && s.scene.eventMode->next==0x40000,"Actual op50 must execute and request battle pause");
@@ -463,7 +463,7 @@ void opening(const std::filesystem::path& root) {
         } else require(s.battle.words==battleWords,"Retained SceneInit retry mutated initialized prefix");
         require(s.battle.view().u32(0x7de8)==26 && s.battle.view().u8(0x6e35)==0 && s.battle.view().u32(0x8bc0)==1000,"Scene prefix changed encounter flags/script/Auto");
         require(&s.battlePersistent.monsters.at(48)==enemyDefinition && &s.battlePersistent.members.at(0)==sol && sol->words==solWords,"Retained battle entry rebuilt tables or persistent member");
-        require(s.scene.money->wallets==std::array<std::int32_t,2>{300,0} && s.banks.inventory->stock(418)==0,"boundary retry changed persistent game owners");
+        require(s.scene.money->wallets==std::array<std::int32_t,3>{300,0} && s.banks.inventory->stock(418)==0,"boundary retry changed persistent game owners");
     };
     boundary();
     std::cout<<"ENCOUNTER formation="<<s.battle.at(0x7dc4)<<" start_flags="<<s.battle.at(0x7de8)<<" flags="<<s.battle.at(0x7dd4)<<" script="<<s.battle.at(0x8bc0)<<" enemy="<<s.battle.at(0x6cf0)<<" effect_start="<<startEffect<<" effect_release="<<releasedEffect<<" game_mode="<<s.battleGame.current<<" player_saved="<<s.banks.variable(0,10)<<','<<s.banks.variable(0,11)<<" caller="<<s.banks.variable(0,60)<<'\n';

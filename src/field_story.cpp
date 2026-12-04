@@ -195,9 +195,9 @@ FieldStoryRuntime::FieldStoryRuntime(const std::filesystem::path& root,std::uint
     if(end<begin) throw std::runtime_error("Invalid animation-type section");boot.require(begin,end-begin);
     types_={{boot.data.begin()+begin,boot.data.begin()+end}};
     banks.language=1;banks.story=0;scene.effects=effectPlayer.runtime;effectPlayer.palettes=&resources.palette.controllers;scene.actorPalette=&resources.palette;
-    scene.money=FieldMoney{{0,0},start(root).beforeStory};
-    battlePersistent.bagSide=scene.money->side;
     banks.inventory=std::make_shared<FieldItemInventory>(newGameFieldItems(start(root),boot));
+    scene.money=FieldMoney{{},banks.inventory->activeBag};
+    battlePersistent.bagSide=banks.inventory->activeBag;
     scene.addItem=[this](int item,int amount) {
         if(!banks.inventory)throw Unsupported("Field AddItem needs the persistent bag");
         addEquipmentInventoryItem(*banks.inventory,battlePersistent,item,amount);
@@ -2432,11 +2432,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(!scene.connect)scene.connect.emplace();
         if(!scene.partyConfig)scene.partyConfig=[this](unsigned flags,int side,int bag) {
             // FFOracle events.md "Op 0x71": bit 0 SetUsePartyNumber + InitControlMember, bit 1 SetUseItemBagNo.
-            // The wallet and the shared ability / magic tables are owned for bags 0 and 1 only.
             if((flags&1) && (side<0 || side>=int(party_.groups.size()))) throw Unsupported("Party side outside the original three tables");
             if((flags&2) && (bag<0 || !scene.money || !banks.inventory || bag>=int(scene.money->wallets.size()) ||
-                bag>=int(battlePersistent.sharedAbilities.size()) || bag>=int(banks.inventory->counts.size())))
-                throw Unsupported("Item bag outside the owned wallets and shared tables");
+                bag>=int(battlePersistent.sharedAbilities.size()) || bag>=int(battlePersistent.sharedMagic.size()) ||
+                bag>=int(banks.inventory->counts.size()) || (bag==2&&legacyBoundaryValidation_==fieldItemBagLegacyBoundary)))
+                throw Unsupported(fieldItemBagLegacyBoundary);
             if(flags&1) {
                 party_.active=unsigned(side);
                 const auto& group=party_.groups.at(party_.active);

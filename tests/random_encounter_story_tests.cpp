@@ -74,8 +74,8 @@ int main(int argc,char** argv){try{
     StoryReplay rewardUpgrade(rewardStop,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!rewardUpgrade.step()){}
     check(rewardUpgrade.checkpoint().boundary.empty()&&rewardUpgrade.checkpoint().journal.ticks+1==rewardStop.journal.ticks,"Old reward failed tick must verify before successful-prefix reconstruction");
     auto rewardResumed=rewardUpgrade.take();const auto& rewardInput=rewardStop.journal.inputs.back();
-    check(rewardResumed->frame==9063&&!rewardResumed->retainedBoundary&&rewardResumed->battle.view().i32(0x6e00)==1&&rewardResumed->scene.money->wallets==std::array<int,2>{300,0},"Successful old prefix must precede the first gil grant");
-    check(!rewardResumed->tick(rewardInput.keys,rewardInput.confirm).service&&rewardResumed->frame==9064&&rewardResumed->battle.view().i32(0x6e00)==2&&rewardResumed->scene.money->wallets==std::array<int,2>{308,0}&&
+    check(rewardResumed->frame==9063&&!rewardResumed->retainedBoundary&&rewardResumed->battle.view().i32(0x6e00)==1&&rewardResumed->scene.money->wallets==std::array<int,3>{300,0},"Successful old prefix must precede the first gil grant");
+    check(!rewardResumed->tick(rewardInput.keys,rewardInput.confirm).service&&rewardResumed->frame==9064&&rewardResumed->battle.view().i32(0x6e00)==2&&rewardResumed->scene.money->wallets==std::array<int,3>{308,0}&&
         rewardResumed->battle.view().i32(0x7e04)==12&&!rewardResumed->battle.view().i32(0x7e0c),"Old reward tick must reserve12 EXP per survivor, grant8 gil once and retain native AP eligibility");
     for(unsigned slot:{0U,1U,3U})check(rewardResumed->battleModels[slot].clock.sequence==14,"Old reward tick must start real victory animations");
     std::cout<<"Legacy0.1.106 exact reward tick verified; reconstructed prefix grants8 gil once and prepares12 EXP/zero AP\n";
@@ -134,7 +134,7 @@ int main(int argc,char** argv){try{
                     for(unsigned slot:{0U,1U,3U})check(restored->battleModels[slot].placement.current==s.battleModels[slot].placement.current&&restored->battleModels[slot].placement.home==s.battleModels[slot].placement.home,"Victory wait checkpoint must reconstruct original home movement");
                 }
                 if(s.lifecycle[n].phase=="BattleScaduleWin.prepareRewards") {
-                    ++rewardPreparations;check(s.frame==9052&&s.battle.view().i32(0x6e00)==2&&s.scene.money->wallets==std::array<int,2>{308,0},"Original reward preparation must grant8 gil at phase1 exactly once");
+                    ++rewardPreparations;check(s.frame==9052&&s.battle.view().i32(0x6e00)==2&&s.scene.money->wallets==std::array<int,3>{308,0},"Original reward preparation must grant8 gil at phase1 exactly once");
                     StoryCheckpoint prepared;prepared.assets=assets;prepared.layout=10;prepared.state=storyStateFingerprint(s);prepared.frame=s.frame;prepared.map=s.mapId;prepared.generation=s.mapGeneration;prepared.journal=journal;
                     StoryReplay replay(prepared,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}auto restored=replay.take();
                     check(restored->battle.words==s.battle.words&&restored->scene.money->wallets==s.scene.money->wallets,"Post-gil checkpoint must reconstruct the transaction once");
@@ -181,10 +181,10 @@ int main(int argc,char** argv){try{
     std::cout<<"RANDOM_DEATH ko="<<ko<<" enemies="<<v.i32(0x7e00)<<" exp="<<v.i32(0x7e04)<<" gil="<<v.i32(0x7e08)<<" ap="<<v.i32(0x7e0c)<<" drops="<<v.i32(0x7e2c)<<'\n';
     check(ko==4&&v.i32(0x7e00)==0&&v.i32(0x7e04)==4*monster.i32(0x10)/3&&v.i32(0x7e08)==4*monster.i32(0x14)&&!v.i32(0x7e0c),"Victory preparation must split native EXP between3 survivors and zero ineligible AP");
     for(const auto& [id,m]:membersBefore){auto expected=m;auto v=expected.view();if(id==0||id==6||id==7)v.put32(0x38,v.u32(0x38)+12);if(id==0)v.put32(0x118,53);if(id==7)v.put32(0x118,61);if(id==6){v.put32(0x118,25);v.put32(0x120,1);}check(expected.words==s.battlePersistent.members.at(id).words,"Only native EXP and battle HP/status writeback may change members");}
-    check(bagBefore==s.banks.inventory->counts&&moneyBefore==std::array<int,2>{300,0}&&s.scene.money->wallets==std::array<int,2>{308,0},"Reward grant must preserve bag and add8 gil once");
+    check(bagBefore==s.banks.inventory->counts&&moneyBefore==std::array<int,3>{300,0}&&s.scene.money->wallets==std::array<int,3>{308,0},"Reward grant must preserve bag and add8 gil once");
     StoryCheckpoint current;current.assets=assets;current.layout=10;current.state=storyStateFingerprint(s);current.frame=s.frame;current.map=s.mapId;current.generation=s.mapGeneration;current.boundary=boundary;current.journal=journal;
     StoryReplay replay(current,assets,10,root,[&](auto& candidate){configure(candidate,root);});while(!replay.step()){}
-    auto restored=replay.take();check(storyStateFingerprint(*restored)==current.state&&restored->battle.words==s.battle.words&&restored->scene.money->wallets==std::array<int,2>{308,0},"Returned-field checkpoint must replay exactly without granting money or EXP twice");
+    auto restored=replay.take();check(storyStateFingerprint(*restored)==current.state&&restored->battle.words==s.battle.words&&restored->scene.money->wallets==std::array<int,3>{308,0},"Returned-field checkpoint must replay exactly without granting money or EXP twice");
     const auto beforeX=a[FieldActor::pixelX],beforeY=a[FieldActor::pixelY];for(unsigned i=0;i<32;++i)check(!tick(0x40000U).service,"Returned player movement must remain supported");
     check(!s.retainedBoundary&&s.battleGame.current==3&&(a[FieldActor::pixelX]!=beforeX||a[FieldActor::pixelY]!=beforeY),"Player must move again after results");
     std::cout<<"RANDOM_WALK_RESUMED frame="<<s.frame<<" cell="<<a[FieldActor::x]<<','<<a[FieldActor::y]<<'\n';

@@ -14,7 +14,7 @@ std::vector<std::uint8_t> packet(int mask,int operand) {
     const auto b=std::uint32_t(operand);return {7,std::uint8_t(mask),std::uint8_t(b>>24),std::uint8_t(b>>16),std::uint8_t(b>>8),std::uint8_t(b)};
 }
 void arm(const std::string& line) {
-    std::istringstream row(line);int side,mask,operand,value;FieldMoney money;std::array<int,2> expected;
+    std::istringstream row(line);int side,mask,operand,value;FieldMoney money;std::array<int,3> expected{};
     row>>side>>mask>>operand>>value>>money.wallets[0]>>money.wallets[1]>>expected[0]>>expected[1];require(bool(row),"money fixture truncated");std::string extra;require(!(row>>extra),"money fixture suffix");
     money.side=unsigned(side);FieldBanks banks(0);banks.setVariable(2,mask?operand:0,value);const auto before=banks;
     FieldMachine vm({event(packet(mask,operand))},10);require(vm.step(banks)==FieldOutcome::service,"money request missing");bool refused=false;
@@ -59,7 +59,11 @@ int projections(const std::filesystem::path& path) {
     return moneyCount+itemCount;
 }
 void ownership() {
-    FieldMoney money{{3,7},2};const auto before=money.wallets;bool refused=false;try {money.add(300);} catch(const Unsupported&) {refused=true;}
+    FieldMoney third{{111,222,123},2};third.add(333);
+    require(third.wallets==std::array<int,3>{111,222,456},"Third wallet receives gil without changing the first two");
+    third.add(99999999);require(third.wallets[2]==99999999,"Third wallet obeys the original cap");
+    third.add(-100000000);require(third.wallets[2]==0,"Third wallet obeys the original floor");
+    FieldMoney money{{3,7},3};const auto before=money.wallets;bool refused=false;try {money.add(300);} catch(const Unsupported&) {refused=true;}
     require(refused && money.wallets==before,"invalid wallet side committed money");
     Bytes c{std::vector<std::uint8_t>(512)};FieldSceneServices scene(c);FieldBanks banks(0);FieldEventLoop loop({event(packet(0,300))});
     const auto result=loop.tick(banks,{},scene);require(result.service && result.service->opcode==7 && result.service->location.block==0,"unowned money service bypassed boundary");

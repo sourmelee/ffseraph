@@ -64,7 +64,7 @@ struct NativeSaveState {
     std::uint32_t activeBag=0;
     std::array<std::array<std::int32_t,640>,3> counts{},slots{};
     std::uint32_t walletSide=0;
-    std::array<std::int32_t,2> wallets{};
+    std::array<std::int32_t,3> wallets{}; // The third wallet is stored in BAG3 when needed.
     std::uint32_t activeParty=0;
     std::array<std::array<int,8>,3> groups{};
     // MEMB / NAME
@@ -73,8 +73,8 @@ struct NativeSaveState {
     // PERS: BattlePersistentState scalars owned across battles and maps.
     std::uint32_t learnedJobs=0;
     std::array<std::int32_t,10> config{}; // active,battleSpeed,messageSpeed,commandMemory,bgm,se,movement,cursor,fixScreen,soundtrack
-    std::array<std::array<std::uint8_t,16>,2> sharedAbilities{};
-    std::array<std::array<std::uint8_t,32>,2> sharedMagic{};
+    std::array<std::array<std::uint8_t,16>,3> sharedAbilities{};
+    std::array<std::array<std::uint8_t,32>,3> sharedMagic{};
     std::uint32_t bagSide=0;
     std::array<std::int32_t,5> recollect{};
     std::array<std::int32_t,3> rates{}; // experience, gil, AP

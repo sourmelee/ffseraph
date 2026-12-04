@@ -105,8 +105,8 @@ struct BattlePersistentState {
     std::int32_t configBgmVolume=100,configSeVolume=100; // +0x1a138/+0x1a13c.
     std::int32_t configMovement=0,configCursor=1,configFixScreen=0; // Original mobile preferences.
     std::int32_t configSoundtrack=-1; // Desktop: -1 inherits the existing host preference; 0/1 is an explicit choice.
-    std::array<std::array<std::uint8_t,16>,2> sharedAbilities{}; // +0x214f4, indexed by current bag side.
-    std::array<std::array<std::uint8_t,32>,2> sharedMagic{};
+    std::array<std::array<std::uint8_t,16>,3> sharedAbilities{}; // +0x214f4, indexed by current item bag.
+    std::array<std::array<std::uint8_t,32>,3> sharedMagic{};
     unsigned bagSide=0;
     std::array<int,5> recollect{10,10,10,10,10};
     int selectAbilityCount=0; // +0x21528; rebuilt scratch list, not persistent equipped abilities.

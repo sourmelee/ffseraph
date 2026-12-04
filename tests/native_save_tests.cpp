@@ -224,6 +224,9 @@ void formatTests(const NativeSaveState& good,const std::filesystem::path& dir) {
     mutate([](NativeSaveState& s){s.counts[0][1]=500;},"Impossible item quantity accepted");
     mutate([](NativeSaveState& s){s.slots[1][3]=700;},"Invalid bag slot accepted");
     mutate([](NativeSaveState& s){s.wallets[0]=-5;},"Negative gil accepted");
+    mutate([](NativeSaveState& s){s.wallets[2]=-5;},"Negative third-bag gil accepted");
+    mutate([](NativeSaveState& s){s.walletSide=3;},"A fourth wallet selector was accepted");
+    mutate([](NativeSaveState& s){s.bagSide=3;},"A fourth knowledge selector was accepted");
     mutate([](NativeSaveState& s){s.groups[0][1]=s.groups[0][0]>=0?s.groups[0][0]:0;s.groups[0][0]=s.groups[0][1];},"Repeated party member accepted");
     mutate([](NativeSaveState& s){s.kind=NativeSaveKind(7);},"Invalid save kind accepted");
     mutate([](NativeSaveState& s){s.randomIndex=900;},"Invalid RNG position accepted");
@@ -233,6 +236,21 @@ void formatTests(const NativeSaveState& good,const std::filesystem::path& dir) {
         check(back.extensions.size()==1&&back.extensions[0].data==e.data&&encodeNativeSave(back)==b,"Optional extension chunk was not preserved");
         auto required=b;const auto at=std::search(required.begin(),required.end(),e.id.begin(),e.id.end())-required.begin();
         required[std::size_t(at)+4]=1;rejects([&]{decodeNativeSave(rewrite(required));},"Unknown required chunk accepted");}
+    {
+        const auto chunkOffset=[](const auto& data,const std::array<char,4>& id){
+            const auto it=std::search(data.begin(),data.end(),id.begin(),id.end());
+            check(it!=data.end(),"Expected save chunk is missing");return std::size_t(it-data.begin());
+        };
+        auto missing=bytes;missing[chunkOffset(missing,{'G','I','L','S'})+12]=2;
+        const auto missingPayload=rewrite(missing);
+        rejects([&]{decodeNativeSave(missingPayload);},"Wallet 2 was accepted without a BAG3 chunk");
+        rejects([&]{decodeNativeSaveSummary(missingPayload);},"Summary accepted wallet 2 without a BAG3 chunk");
+        auto empty=good;empty.activeBag=empty.walletSide=empty.bagSide=2;
+        const auto activeEmpty=encodeNativeSave(empty);
+        check(encodeNativeSave(decodeNativeSave(activeEmpty))==activeEmpty,"Active empty third bag must round-trip");
+        auto optional=activeEmpty;optional[chunkOffset(optional,{'B','A','G','3'})+4]=0;
+        rejects([&]{decodeNativeSave(rewrite(optional));},"Optional third-bag chunk was accepted");
+    }
     {
         auto old=good;old.mapNameId.reset();
         const auto oldBytes=encodeNativeSave(old);
@@ -250,7 +268,7 @@ void formatTests(const NativeSaveState& good,const std::filesystem::path& dir) {
     rejects([&]{writeNativeSave(dir/"not-a-directory"/"x.ffsave",good);},"Write into an impossible location succeeded");
     check(bytesOf(path)==before,"Failed write changed an existing save");
     for(const auto& e:std::filesystem::directory_iterator(dir))check(e.path().filename().string().find(".tmp-")==std::string::npos,"Temporary save file left behind");
-    std::cout<<"Format: byte-identical round trip, 7 corruption cases, 10 invalid-value cases, optional chunk preserved, required unknown chunk rejected, failed write kept the old file\n";
+    std::cout<<"Format: byte-identical round trip, corruption and range checks, third-bank chunk checks, optional chunk preserved, failed write kept the old file\n";
 }
 }
 int main(int argc,char** argv) {
@@ -281,6 +299,32 @@ int main(int argc,char** argv) {
         check(fieldMiniMapOverlay(*live,fieldConstants)->rgba==minimap->rgba,"World minimap redraw is deterministic");
         const auto saved=saveOf(*live,data,art);
         formatTests(saved,dir);
+        {
+            auto third=saved;
+            third.activeBag=third.walletSide=third.bagSide=2;
+            third.wallets={111,222,456};
+            third.sharedAbilities[2][15]=0x20;
+            third.sharedMagic[2][31]=0x08;
+            third.counts[2][1]=3;third.slots[2][0]=1;
+            const auto path=dir/"third-bag.ffsave";writeNativeSave(path,third);
+            check(readNativeSaveSummary(path).gil==456,"Save list must show the selected third wallet");
+            auto restored=loadNativeSave(readNativeSave(path),root,configure,data);
+            check(nativeRuntimeFingerprint(*restored)==nativePersistentFingerprint(third),"Third bank failed exact native load");
+            for(unsigned tick=0;tick<30&&!restored->scene.partyConfig;++tick)advance(*restored,0);
+            check(bool(restored->scene.partyConfig),"Retail field has no party configuration service");
+            const auto party=restored->scene.partyMembers->ids();
+            restored->scene.partyConfig(2,0,0);
+            auto inactive=inspectNativeRuntime(*restored,data);
+            check(inactive.activeBag==0&&inactive.walletSide==0&&inactive.bagSide==0&&restored->scene.partyMembers->ids()==party,
+                "Bag-only switch changed the party or left a third-bank selector active");
+            const auto encoded=encodeNativeSave(inactive);
+            const auto reread=decodeNativeSave(encoded);
+            check(reread.wallets==third.wallets&&reread.counts==third.counts&&reread.slots==third.slots&&
+                reread.sharedAbilities==third.sharedAbilities&&reread.sharedMagic==third.sharedMagic&&
+                decodeNativeSaveSummary(encoded).gil==111,"Switching back must preserve all three persisted banks");
+            auto withoutKnowledge=inactive;withoutKnowledge.sharedAbilities[2]={};
+            check(nativePersistentFingerprint(inactive)!=nativePersistentFingerprint(withoutKnowledge),"Third-bank abilities must affect the fingerprint");
+        }
         sessionTests(saved,root,configure,data,dir);
         {   // Version-1 suspends predate the weapon-flag correction. Both formats remain readable.
             StorySuspend suspend;suspend.anchor=saved;suspend.runtime="0.1.250";suspend.layout=10;

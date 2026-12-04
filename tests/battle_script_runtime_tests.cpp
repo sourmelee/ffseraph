@@ -460,7 +460,7 @@ void stealAttackAwards() {
     require(b.actor(5).u32(0xc0)==seed.actor(5).u32(0xc0)&&b.actor(6).u32(0xc0)==seed.actor(6).u32(0xc0),
         "The script owns the already-stolen flags");
     b=seed;run(1);
-    require(b.view().i32(0x7e10)==33&&b.view().i32(0x7e14)==91&&money.wallets==std::array<std::int32_t,2>{17,167}
+    require(b.view().i32(0x7e10)==33&&b.view().i32(0x7e14)==91&&money.wallets==std::array<std::int32_t,3>{17,167}
         && additions.size()==3,"Pickpocket uses per-target C division, minimum one gil, and the active wallet");
     b=seed;run(2,255);
     require(b.view().i32(0x7e14)==91&&additions.size()==3,"Null selected actor must consume the packet without an award");
@@ -645,7 +645,7 @@ void otherValueBank() {
     BattleScriptRuntimeWork work;BattlePersistentState persistent;
     require(!execNativeBattleScript(work,b,code,persistent,5,{},{},{},services) && work.instructions==11 &&
         v.i32(0x7e14)==0 && v.i32(0x7e10)==40 && v.i32(0x7e08)==40 && v.i32(0x8bc4)==-1 &&
-        v.i32(0x7de0)==6 && money.wallets==std::array<std::int32_t,2>{99,0} && !persistent.random.used(),
+        v.i32(0x7de0)==6 && money.wallets==std::array<std::int32_t,3>{99,0} && !persistent.random.used(),
         "Other bank wrote the wrong results, wallet or clock");
     require(battleScriptVariable(b,2)==4 && battleScriptVariable(b,3)==11 &&
         battleScriptVariable(b,4)==8 && battleScriptVariable(b,5)==0,

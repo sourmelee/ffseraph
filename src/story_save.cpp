@@ -254,7 +254,15 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     if(s.scene.partyMembers)h.words(s.scene.partyMembers->ids());
     if(s.banks.inventory&&s.banks.inventory->sortMode){h.text("ItemSort248");h.number(s.banks.inventory->sortMode);} // Absent before 0.1.248.
     if(s.banks.inventory){h.number(s.banks.inventory->activeBag);for(const auto& a:s.banks.inventory->counts)h.words(a);for(const auto& a:s.banks.inventory->slots)h.words(a);}
-    if(s.scene.money){h.words(s.scene.money->wallets);h.number(s.scene.money->side);}
+    if(s.scene.money){h.number(s.scene.money->wallets[0]);h.number(s.scene.money->wallets[1]);h.number(s.scene.money->side);}
+    const auto& learned=s.battlePersistent;
+    const auto nonzero=[](const auto& bank){return std::any_of(bank.begin(),bank.end(),[](auto n){return n!=0;});};
+    const auto thirdGil=s.scene.money?s.scene.money->wallets[2]:0;
+    if(thirdGil||(s.scene.money&&s.scene.money->side==2)||learned.bagSide==2||
+        nonzero(learned.sharedAbilities[2])||nonzero(learned.sharedMagic[2])){
+        h.text("ThirdItemBag304");h.number(thirdGil);h.number(learned.bagSide);
+        h.words(learned.sharedAbilities[2]);h.words(learned.sharedMagic[2]);
+    }
     for(const auto& name:s.names.members)h.text(name);
     h.text(s.scene.nameInput.text);h.number(s.scene.nameInput.stage);h.number(s.scene.nameInput.active);
     h.number(s.scene.helpInput.active);h.number(s.scene.helpInput.stage);h.number(s.scene.helpInput.scroll);
@@ -268,11 +276,11 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
         h.number(int(shop.phase));h.number(shop.cursor);h.number(shop.top);h.number(shop.quantity);h.number(shop.total);h.text(shop.notice);
     }
     if(s.shopMagicPurchased) {
-        h.text("ShopMagic170");for(const auto& side:s.battlePersistent.sharedMagic)h.words(side);
+        h.text("ShopMagic170");for(unsigned b=0;b<2;++b)h.words(learned.sharedMagic[b]);
     }
     if(s.scene.scriptKnowledgeOwned){
         h.text("ScriptKnowledge227");h.number(s.battlePersistent.learnedJobs);
-        for(const auto& side:s.battlePersistent.sharedMagic)h.words(side);
+        for(unsigned b=0;b<2;++b)h.words(learned.sharedMagic[b]);
     }
     if(s.banks.map&&s.banks.map->scriptEnvironment){
         h.text("ScriptMapEnvironment228");h.number(s.banks.map->values[0]);h.number(s.banks.map->values[5]);
@@ -884,6 +892,10 @@ StoryReplay::StoryReplay(StoryCheckpoint c,std::uint64_t assets,std::uint64_t la
     if(versionUpgrade_&&checkpoint_.boundary.rfind("BattleScene retained Spell action target mode 6 requires its native owner: formation ",0)==0){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy spell target mode 6 has no failed tick");legacyInputBoundary_=true;}
     if(versionUpgrade_&&checkpoint_.boundary.rfind(battleSpellRandomAllyLegacyPrefix,0)==0){
         require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy random ally spell has no failed tick");
+        legacyInputBoundary_=true;
+    }
+    if(versionUpgrade_&&checkpoint_.boundary==fieldItemBagLegacyBoundary){
+        require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy item bag stop has no failed tick");
         legacyInputBoundary_=true;
     }
     if(versionUpgrade_&&(fieldActorRandomTurnLegacyBoundary(checkpoint_.boundary)||fieldActorSideTurnLegacyBoundary(checkpoint_.boundary))){require(!checkpoint_.journal.inputs.empty()&&checkpoint_.journal.inputs.back().kind==StoryInput::Kind::tick,"Legacy random turn failure has no input");legacyInputBoundary_=true;}
