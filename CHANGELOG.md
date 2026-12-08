@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add the FFArchitect intake note and its story-battle site table
+  (`docs/FFARCHITECT_INTAKE.md`, `reports/ffarchitect-battle-sites.json`):
+  where each formation is started, and a request for an event-op capability
+  manifest. Documentation and data only; no code or admission change.
+
 - Make the portable Windows executable the standard launch path. Build it
   with one PowerShell command, or refresh the game binary with `-GameOnly`.
 

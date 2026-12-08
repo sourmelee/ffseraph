@@ -1,0 +1,5413 @@
+{
+ "schema": "ffarchitect.battle-sites/1",
+ "generated": "2026-12-08",
+ "android_release": "android-1.1.9-119-ffdeus-core, android-1.2.0-core",
+ "fforacle_version": "0.43.3",
+ "maps_scanned": 1679,
+ "map_failures": [],
+ "story_call_sites": 421,
+ "start_battle_packets": [
+  {
+   "map": "0:6:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "10:4:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "11:6:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "12:4:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "14:2:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "15:0:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "1:2:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "2:3:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "3:5:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "4:3:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "5:3:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "6:4:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "7:5:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "8:4:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  },
+  {
+   "map": "9:4:10000",
+   "event": 1,
+   "block": 11,
+   "indirect": true
+  }
+ ],
+ "unresolved_story_calls": [
+  {
+   "map": "0:6:10000",
+   "bank": 0,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "0:6:10000",
+   "bank": 0,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "10:3:1013",
+   "bank": 10,
+   "event": 9,
+   "block": 16
+  },
+  {
+   "map": "10:3:1014",
+   "bank": 10,
+   "event": 5,
+   "block": 14
+  },
+  {
+   "map": "10:3:1015",
+   "bank": 10,
+   "event": 13,
+   "block": 16
+  },
+  {
+   "map": "10:4:10000",
+   "bank": 10,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "10:4:10000",
+   "bank": 10,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "11:6:10000",
+   "bank": 11,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "11:6:10000",
+   "bank": 11,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "12:4:10000",
+   "bank": 12,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "12:4:10000",
+   "bank": 12,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "14:2:10000",
+   "bank": 14,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "14:2:10000",
+   "bank": 14,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "15:0:10000",
+   "bank": 15,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "15:0:10000",
+   "bank": 15,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "1:2:10000",
+   "bank": 1,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "1:2:10000",
+   "bank": 1,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "2:3:10000",
+   "bank": 2,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "2:3:10000",
+   "bank": 2,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "3:5:10000",
+   "bank": 3,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "3:5:10000",
+   "bank": 3,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "4:3:10000",
+   "bank": 4,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "4:3:10000",
+   "bank": 4,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "5:3:10000",
+   "bank": 5,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "5:3:10000",
+   "bank": 5,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "5:3:2002",
+   "bank": 5,
+   "event": 13,
+   "block": 5
+  },
+  {
+   "map": "5:3:2004",
+   "bank": 5,
+   "event": 13,
+   "block": 5
+  },
+  {
+   "map": "5:3:2005",
+   "bank": 5,
+   "event": 13,
+   "block": 5
+  },
+  {
+   "map": "5:3:2006",
+   "bank": 5,
+   "event": 13,
+   "block": 5
+  },
+  {
+   "map": "6:3:1601",
+   "bank": 6,
+   "event": 33,
+   "block": 29
+  },
+  {
+   "map": "6:3:1601",
+   "bank": 6,
+   "event": 35,
+   "block": 23
+  },
+  {
+   "map": "6:3:1601",
+   "bank": 6,
+   "event": 36,
+   "block": 23
+  },
+  {
+   "map": "6:3:1611",
+   "bank": 6,
+   "event": 33,
+   "block": 29
+  },
+  {
+   "map": "6:3:1611",
+   "bank": 6,
+   "event": 35,
+   "block": 23
+  },
+  {
+   "map": "6:3:1611",
+   "bank": 6,
+   "event": 36,
+   "block": 23
+  },
+  {
+   "map": "6:4:10000",
+   "bank": 6,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "6:4:10000",
+   "bank": 6,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "7:5:10000",
+   "bank": 7,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "7:5:10000",
+   "bank": 7,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "7:5:1101",
+   "bank": 7,
+   "event": 1,
+   "block": 2
+  },
+  {
+   "map": "7:5:1102",
+   "bank": 7,
+   "event": 1,
+   "block": 2
+  },
+  {
+   "map": "7:5:1103",
+   "bank": 7,
+   "event": 1,
+   "block": 2
+  },
+  {
+   "map": "7:5:1104",
+   "bank": 7,
+   "event": 1,
+   "block": 2
+  },
+  {
+   "map": "8:4:10000",
+   "bank": 8,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "8:4:10000",
+   "bank": 8,
+   "event": 6,
+   "block": 64
+  },
+  {
+   "map": "9:4:10000",
+   "bank": 9,
+   "event": 3,
+   "block": 38
+  },
+  {
+   "map": "9:4:10000",
+   "bank": 9,
+   "event": 6,
+   "block": 64
+  }
+ ],
+ "formations": [
+  {
+   "bank": 0,
+   "formation": 121,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 7,
+     "block": 25,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 9,
+     "block": 25,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 136,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2604",
+     "event": 8,
+     "block": 38,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2605",
+     "event": 8,
+     "block": 44,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2605",
+     "event": 11,
+     "block": 39,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2606",
+     "event": 6,
+     "block": 44,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2614",
+     "event": 2,
+     "block": 17,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2614",
+     "event": 3,
+     "block": 17,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2615",
+     "event": 4,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 3,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 6,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 2,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 7,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 137,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2604",
+     "event": 8,
+     "block": 38,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2605",
+     "event": 8,
+     "block": 44,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2605",
+     "event": 11,
+     "block": 39,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2606",
+     "event": 6,
+     "block": 44,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2614",
+     "event": 2,
+     "block": 17,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2614",
+     "event": 3,
+     "block": 17,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2615",
+     "event": 4,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 3,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 6,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 2,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 7,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 138,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2614",
+     "event": 3,
+     "block": 17,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2615",
+     "event": 4,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 6,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 7,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 139,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2604",
+     "event": 8,
+     "block": 38,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2605",
+     "event": 8,
+     "block": 44,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2605",
+     "event": 11,
+     "block": 39,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2606",
+     "event": 6,
+     "block": 44,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2614",
+     "event": 2,
+     "block": 17,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2614",
+     "event": 3,
+     "block": 17,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2615",
+     "event": 4,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 3,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 6,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 2,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 7,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 140,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2614",
+     "event": 3,
+     "block": 17,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2615",
+     "event": 4,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2617",
+     "event": 2,
+     "block": 18,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 6,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 7,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 141,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2603",
+     "event": 14,
+     "block": 23,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2615",
+     "event": 2,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 5,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 8,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 142,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2615",
+     "event": 2,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 5,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 8,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 143,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2603",
+     "event": 29,
+     "block": 58,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2604",
+     "event": 8,
+     "block": 38,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2605",
+     "event": 8,
+     "block": 44,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2605",
+     "event": 11,
+     "block": 39,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2606",
+     "event": 6,
+     "block": 44,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2614",
+     "event": 2,
+     "block": 17,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2615",
+     "event": 2,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 3,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 5,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 2,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 8,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 144,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2601",
+     "event": 1,
+     "block": 87,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2604",
+     "event": 8,
+     "block": 38,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2605",
+     "event": 8,
+     "block": 44,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2605",
+     "event": 11,
+     "block": 39,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2606",
+     "event": 6,
+     "block": 44,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2614",
+     "event": 2,
+     "block": 17,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2615",
+     "event": 2,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 3,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 5,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 2,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 8,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 145,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2603",
+     "event": 30,
+     "block": 62,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2615",
+     "event": 2,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2620",
+     "event": 5,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2621",
+     "event": 8,
+     "block": 18,
+     "alternatives": 5,
+     "partial": true
+    },
+    {
+     "kind": "story",
+     "map": "0:5:2625",
+     "event": 4,
+     "block": 15,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 146,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2609",
+     "event": 5,
+     "block": 26,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 150,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:0:300",
+     "event": 5,
+     "block": 27,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 151,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:1:902",
+     "event": 10,
+     "block": 44,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 152,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:1:1009",
+     "event": 0,
+     "block": 170,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 153,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:3:2010",
+     "event": 12,
+     "block": 110,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 154,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2603",
+     "event": 21,
+     "block": 24,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 155,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2603",
+     "event": 11,
+     "block": 68,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 156,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:4:2500",
+     "event": 6,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2500",
+     "event": 7,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2500",
+     "event": 18,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 158,
+   "in_candidate_bank": false,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:2625",
+     "event": 3,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 159,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:4:2501",
+     "event": 3,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 160,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 7,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 8,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 9,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 6,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 7,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 8,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 9,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 161,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 7,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 8,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 6,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 7,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 9,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 162,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 7,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 8,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 9,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 6,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 7,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 8,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 9,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 163,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 8,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 9,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 6,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 7,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 8,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 164,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 9,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 8,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 165,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 8,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 9,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 6,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 7,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 8,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 166,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 7,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 9,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 167,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 7,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 8,
+     "block": 25,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 6,
+     "block": 25,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 7,
+     "block": 25,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 9,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 168,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:4:2504",
+     "event": 9,
+     "block": 25,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "0:4:2512",
+     "event": 8,
+     "block": 25,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 0,
+   "formation": 189,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "0:5:3002",
+     "event": 6,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 1,
+   "formation": 50,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "1:0:405",
+     "event": 1,
+     "block": 41,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 1,
+   "formation": 64,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "1:0:800",
+     "event": 3,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 1,
+   "formation": 65,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "1:1:805",
+     "event": 9,
+     "block": 129,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 1,
+   "formation": 90,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "1:0:600",
+     "event": 13,
+     "block": 88,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 1,
+   "formation": 91,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "1:1:1012",
+     "event": 23,
+     "block": 246,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 1,
+   "formation": 92,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "1:1:1012",
+     "event": 21,
+     "block": 180,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 1,
+   "formation": 93,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "1:1:1012",
+     "event": 3,
+     "block": 98,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 1,
+   "formation": 94,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "1:2:1303",
+     "event": 7,
+     "block": 130,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "1:2:1303",
+     "event": 30,
+     "block": 4,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 2,
+   "formation": 50,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "2:0:405",
+     "event": 1,
+     "block": 41,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 2,
+   "formation": 64,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "2:1:800",
+     "event": 3,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "2:1:850",
+     "event": 3,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 2,
+   "formation": 65,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "2:1:805",
+     "event": 9,
+     "block": 130,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "2:1:855",
+     "event": 9,
+     "block": 116,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 2,
+   "formation": 90,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "2:0:600",
+     "event": 13,
+     "block": 88,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 2,
+   "formation": 91,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "2:2:1012",
+     "event": 23,
+     "block": 246,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "2:2:1062",
+     "event": 23,
+     "block": 246,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 2,
+   "formation": 92,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "2:2:1012",
+     "event": 21,
+     "block": 185,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "2:2:1062",
+     "event": 21,
+     "block": 180,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 2,
+   "formation": 93,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "2:2:1012",
+     "event": 3,
+     "block": 98,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "2:2:1062",
+     "event": 3,
+     "block": 98,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 2,
+   "formation": 94,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "2:2:1303",
+     "event": 7,
+     "block": 130,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "2:2:1303",
+     "event": 30,
+     "block": 4,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 2,
+   "formation": 140,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "2:3:1403",
+     "event": 7,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 5,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:0:3",
+     "event": 6,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 62,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:0:101",
+     "event": 5,
+     "block": 4,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 83,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:3:1000",
+     "event": 14,
+     "block": 58,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:3:1000",
+     "event": 27,
+     "block": 8,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 100,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:3:1204",
+     "event": 4,
+     "block": 33,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 113,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:4:1327",
+     "event": 19,
+     "block": 277,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 114,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:4:1327",
+     "event": 28,
+     "block": 23,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 115,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:4:1327",
+     "event": 16,
+     "block": 250,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 116,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:4:1305",
+     "event": 11,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 117,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:4:1315",
+     "event": 3,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 159,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:5:1603",
+     "event": 9,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 180,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 13,
+     "block": 7,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 14,
+     "block": 7,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 15,
+     "block": 7,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 16,
+     "block": 7,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 17,
+     "block": 7,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 5,
+     "block": 10,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 6,
+     "block": 10,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 7,
+     "block": 10,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 8,
+     "block": 10,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 9,
+     "block": 10,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 183,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 13,
+     "block": 11,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 14,
+     "block": 11,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 15,
+     "block": 11,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 16,
+     "block": 11,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 17,
+     "block": 11,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 5,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 6,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 7,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 8,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 9,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 184,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 13,
+     "block": 15,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 14,
+     "block": 15,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 15,
+     "block": 15,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 16,
+     "block": 15,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 17,
+     "block": 15,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 5,
+     "block": 24,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 6,
+     "block": 24,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 7,
+     "block": 24,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 8,
+     "block": 24,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 9,
+     "block": 24,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 3,
+   "formation": 187,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 13,
+     "block": 20,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 14,
+     "block": 20,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 15,
+     "block": 20,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 16,
+     "block": 20,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:0:105",
+     "event": 17,
+     "block": 20,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 5,
+     "block": 32,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 6,
+     "block": 32,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 7,
+     "block": 32,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 8,
+     "block": 32,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "3:1:155",
+     "event": 9,
+     "block": 32,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 4,
+   "formation": 42,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "4:0:302",
+     "event": 3,
+     "block": 19,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "4:0:302",
+     "event": 5,
+     "block": 19,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "4:0:302",
+     "event": 7,
+     "block": 19,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "4:0:302",
+     "event": 8,
+     "block": 19,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "4:1:524",
+     "event": 2,
+     "block": 68,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 4,
+   "formation": 43,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "4:1:524",
+     "event": 11,
+     "block": 43,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 4,
+   "formation": 88,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "4:2:801",
+     "event": 15,
+     "block": 109,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 4,
+   "formation": 118,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "4:2:910",
+     "event": 5,
+     "block": 80,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "4:2:910",
+     "event": 15,
+     "block": 7,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 4,
+   "formation": 147,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "4:2:1002",
+     "event": 4,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "4:2:1004",
+     "event": 3,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "4:2:1007",
+     "event": 3,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "4:2:1010",
+     "event": 3,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 4,
+   "formation": 148,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "4:3:1015",
+     "event": 11,
+     "block": 42,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 4,
+   "formation": 149,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "4:0:209",
+     "event": 0,
+     "block": 114,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 4,
+   "formation": 150,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "4:1:608",
+     "event": 3,
+     "block": 90,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 4,
+   "formation": 185,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "4:0:2",
+     "event": 23,
+     "block": 6,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 40,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:1:403",
+     "event": 4,
+     "block": 4,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 70,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:2:603",
+     "event": 10,
+     "block": 43,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 71,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:2:605",
+     "event": 8,
+     "block": 38,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 147,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:3:909",
+     "event": 2,
+     "block": 83,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:3:909",
+     "event": 15,
+     "block": 12,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 190,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 7,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 8,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 9,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 10,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 11,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 12,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 13,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 11,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 12,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 13,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 14,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 15,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 16,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 17,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 18,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 191,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 7,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 8,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 9,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 10,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 11,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 12,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 13,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 11,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 12,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 13,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 14,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 15,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 16,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 17,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 18,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 192,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 7,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 8,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 9,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 10,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 11,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 12,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 13,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 11,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 12,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 13,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 14,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 15,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 16,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 17,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 18,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 193,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 7,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 8,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 9,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 10,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 11,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 12,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 13,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 11,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 12,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 13,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 14,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 15,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 16,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 17,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 18,
+     "block": 17,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 194,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 7,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 8,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 9,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 10,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 11,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 12,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:802",
+     "event": 13,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 11,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 12,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 13,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 14,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 15,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 16,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 17,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "5:2:806",
+     "event": 18,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 195,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:2:808",
+     "event": 2,
+     "block": 34,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 196,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:2:701",
+     "event": 6,
+     "block": 8,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 200,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:2:813",
+     "event": 11,
+     "block": 96,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 201,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:2:813",
+     "event": 15,
+     "block": 47,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 202,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:3:2020",
+     "event": 5,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 215,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:3:2002",
+     "event": 13,
+     "block": 8,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 225,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:3:2004",
+     "event": 13,
+     "block": 8,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 235,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:3:2005",
+     "event": 13,
+     "block": 8,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 5,
+   "formation": 245,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "5:3:2006",
+     "event": 13,
+     "block": 8,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 6,
+   "formation": 23,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "6:1:606",
+     "event": 6,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "6:1:606",
+     "event": 9,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 6,
+   "formation": 70,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "6:2:1005",
+     "event": 14,
+     "block": 13,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 6,
+   "formation": 80,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "6:2:1005",
+     "event": 3,
+     "block": 66,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 6,
+   "formation": 96,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "6:2:1102",
+     "event": 1,
+     "block": 57,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 6,
+   "formation": 120,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "6:2:1125",
+     "event": 11,
+     "block": 191,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 6,
+   "formation": 121,
+   "in_candidate_bank": false,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "6:2:1125",
+     "event": 12,
+     "block": 33,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 6,
+   "formation": 122,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "6:2:1125",
+     "event": 13,
+     "block": 68,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 6,
+   "formation": 123,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "6:2:1125",
+     "event": 14,
+     "block": 82,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 6,
+   "formation": 213,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "6:3:1503",
+     "event": 4,
+     "block": 60,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "6:3:1503",
+     "event": 21,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "6:3:1513",
+     "event": 4,
+     "block": 60,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "6:3:1513",
+     "event": 21,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 6,
+   "formation": 260,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "6:4:2020",
+     "event": 2,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 7,
+   "formation": 1,
+   "in_candidate_bank": false,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "7:2:340",
+     "event": 19,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "7:2:340",
+     "event": 20,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "7:2:340",
+     "event": 21,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 7,
+   "formation": 149,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "7:4:609",
+     "event": 11,
+     "block": 74,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 7,
+   "formation": 150,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "7:3:503",
+     "event": 4,
+     "block": 4,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 7,
+   "formation": 151,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "7:3:505",
+     "event": 12,
+     "block": 31,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 7,
+   "formation": 152,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "7:3:505",
+     "event": 13,
+     "block": 18,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 7,
+   "formation": 153,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "7:3:506",
+     "event": 10,
+     "block": 25,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 7,
+   "formation": 154,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "7:3:507",
+     "event": 11,
+     "block": 41,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 7,
+   "formation": 155,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "7:4:720",
+     "event": 9,
+     "block": 113,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 7,
+   "formation": 156,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "7:4:1001",
+     "event": 7,
+     "block": 55,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 7,
+   "formation": 157,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "7:1:253",
+     "event": 7,
+     "block": 69,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 7,
+   "formation": 158,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "7:5:1105",
+     "event": 2,
+     "block": 4,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 8,
+   "formation": 150,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "8:1:708",
+     "event": 8,
+     "block": 50,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 8,
+   "formation": 151,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "8:2:1110",
+     "event": 21,
+     "block": 25,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 8,
+   "formation": 152,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "8:3:1130",
+     "event": 12,
+     "block": 82,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 8,
+   "formation": 153,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "8:3:1130",
+     "event": 29,
+     "block": 61,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 8,
+   "formation": 154,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "8:3:1130",
+     "event": 13,
+     "block": 148,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 8,
+   "formation": 155,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "8:2:1124",
+     "event": 2,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 8,
+   "formation": 156,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "8:3:1139",
+     "event": 2,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 8,
+   "formation": 157,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "8:3:1141",
+     "event": 7,
+     "block": 130,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 8,
+   "formation": 158,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "8:3:1140",
+     "event": 17,
+     "block": 210,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 8,
+   "formation": 160,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "8:4:1915",
+     "event": 3,
+     "block": 4,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 170,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:0:101",
+     "event": 9,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "9:0:101",
+     "event": 10,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "9:0:101",
+     "event": 11,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 171,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:1:405",
+     "event": 10,
+     "block": 33,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 173,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:3:810",
+     "event": 10,
+     "block": 30,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 174,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:4:811",
+     "event": 2,
+     "block": 39,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 175,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:4:813",
+     "event": 11,
+     "block": 24,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 176,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:4:825",
+     "event": 8,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 177,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:4:830",
+     "event": 13,
+     "block": 117,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 178,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:3:700",
+     "event": 12,
+     "block": 124,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 179,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:3:726",
+     "event": 12,
+     "block": 78,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 180,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:3:731",
+     "event": 8,
+     "block": 6,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 181,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:3:731",
+     "event": 9,
+     "block": 115,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 182,
+   "in_candidate_bank": false,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:3:731",
+     "event": 15,
+     "block": 60,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 184,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:4:1211",
+     "event": 2,
+     "block": 97,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 185,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:3:706",
+     "event": 6,
+     "block": 29,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 9,
+   "formation": 210,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "9:4:1115",
+     "event": 3,
+     "block": 4,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 10,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:0:100",
+     "event": 16,
+     "block": 135,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "10:0:100",
+     "event": 20,
+     "block": 199,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 29,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:1:421",
+     "event": 8,
+     "block": 15,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 33,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:1:412",
+     "event": 4,
+     "block": 15,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 34,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:1:432",
+     "event": 2,
+     "block": 95,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 35,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:1:436",
+     "event": 9,
+     "block": 41,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 36,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:1:441",
+     "event": 8,
+     "block": 99,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 65,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:2:809",
+     "event": 8,
+     "block": 76,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 94,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:3:1111",
+     "event": 5,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "10:3:1120",
+     "event": 13,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 96,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:2:812",
+     "event": 4,
+     "block": 93,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "10:2:812",
+     "event": 13,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 126,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:2:714",
+     "event": 8,
+     "block": 66,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "10:2:764",
+     "event": 8,
+     "block": 48,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 127,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:2:714",
+     "event": 9,
+     "block": 61,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "10:2:764",
+     "event": 9,
+     "block": 61,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 175,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:3:1025",
+     "event": 9,
+     "block": 157,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 176,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:3:1025",
+     "event": 12,
+     "block": 171,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 10,
+   "formation": 177,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "10:3:1024",
+     "event": 17,
+     "block": 118,
+     "alternatives": 1,
+     "partial": false
+    },
+    {
+     "kind": "story",
+     "map": "10:3:1024",
+     "event": 32,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 10,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:3:1201",
+     "event": 12,
+     "block": 131,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 11,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:3:1401",
+     "event": 12,
+     "block": 166,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 12,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:3:1001",
+     "event": 12,
+     "block": 177,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 13,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:5:2650",
+     "event": 11,
+     "block": 93,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 14,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:5:2505",
+     "event": 12,
+     "block": 85,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 15,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:5:2750",
+     "event": 13,
+     "block": 91,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 17,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:5:2750",
+     "event": 2,
+     "block": 51,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 20,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:2:600",
+     "event": 19,
+     "block": 140,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 21,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:2:600",
+     "event": 22,
+     "block": 55,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 22,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:3:1500",
+     "event": 5,
+     "block": 6,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 23,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:3:1500",
+     "event": 7,
+     "block": 6,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 24,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:3:1500",
+     "event": 9,
+     "block": 6,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 25,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:4:2300",
+     "event": 1,
+     "block": 3,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 26,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:3:1605",
+     "event": 12,
+     "block": 53,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 27,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:3:1605",
+     "event": 13,
+     "block": 146,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 101,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:5:2435",
+     "event": 8,
+     "block": 15,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 103,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:5:2430",
+     "event": 8,
+     "block": 15,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 220,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:4:2115",
+     "event": 5,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 223,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:4:2115",
+     "event": 19,
+     "block": 8,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 225,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:4:2115",
+     "event": 7,
+     "block": 9,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 227,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:4:2113",
+     "event": 3,
+     "block": 2,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 228,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:4:2113",
+     "event": 4,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 229,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:4:2113",
+     "event": 14,
+     "block": 21,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 11,
+   "formation": 230,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "11:4:2116",
+     "event": 3,
+     "block": 98,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 10,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:0:300",
+     "event": 27,
+     "block": 80,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 11,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:4:1699",
+     "event": 11,
+     "block": 380,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 12,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:4:1900",
+     "event": 16,
+     "block": 264,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 13,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:4:1699",
+     "event": 21,
+     "block": 77,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 15,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:1:903",
+     "event": 11,
+     "block": 71,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 16,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:1:1150",
+     "event": 12,
+     "block": 77,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 17,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:2:1351",
+     "event": 11,
+     "block": 112,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 18,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:2:1450",
+     "event": 2,
+     "block": 79,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 19,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:1:812",
+     "event": 3,
+     "block": 8,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 20,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:4:2400",
+     "event": 2,
+     "block": 14,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 21,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:1:900",
+     "event": 15,
+     "block": 48,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 22,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:0:300",
+     "event": 25,
+     "block": 168,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 23,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:4:2301",
+     "event": 2,
+     "block": 72,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 150,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:3:1620",
+     "event": 23,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 151,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:3:1620",
+     "event": 22,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 152,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:3:1631",
+     "event": 12,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 12,
+   "formation": 153,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "12:3:1630",
+     "event": 53,
+     "block": 5,
+     "alternatives": 1,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 1,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:500",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 2,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:500",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 3,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:500",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 4,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:500",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 5,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:500",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 6,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:300",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 7,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:300",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 8,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:300",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 9,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:300",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 10,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:300",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 11,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:400",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 12,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:400",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 13,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:400",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 14,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:400",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 15,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:400",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 16,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:500",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 17,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:300",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  },
+  {
+   "bank": 15,
+   "formation": 18,
+   "in_candidate_bank": true,
+   "sites": [
+    {
+     "kind": "story",
+     "map": "15:0:400",
+     "event": 2,
+     "block": 21,
+     "alternatives": 6,
+     "partial": false
+    }
+   ]
+  }
+ ],
+ "limitations": [
+  "Bank is the map's pack group (candidate); some packs run under another story bank.",
+  "Story candidates are a static over-approximation; 'partial' means some path is unresolved.",
+  "Random-encounter selection (common event 262) is not simulated; areas are listed only with --areas."
+ ],
+ "generated_by": {
+  "tool": "FFArchitect tools/battle_sites.py",
+  "ffarchitect_commit": "2713407 + battle_sites tool",
+  "note": "Identical output for the 1.1.9 and 1.2.0 extracts apart from android_release."
+ }
+}
