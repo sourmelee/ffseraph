@@ -67,7 +67,7 @@ std::vector<CheckpointChange> compareCheckpoints(const CheckpointComparisonState
         constexpr const char* slots[]{"right hand","left hand","head","body","accessory"};
         const auto gear=[&](int id){return id?named(names.item,"Item",id):"Empty";};
         for(unsigned slot=0;slot<std::size(slots);++slot){
-            const int oldItem=x.u16(0x4e+2*slot),newItem=y.u16(0x4e+2*slot);
+            const int oldItem=x.u16(0x4e + 2*slot),newItem=y.u16(0x4e + 2*slot);
             if(oldItem!=newItem)add("Equipment",label+" "+slots[slot],gear(oldItem),gear(newItem));
         }
     }

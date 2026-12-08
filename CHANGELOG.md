@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Build with GCC and Clang as well as MSVC: separate hexadecimal literals ending
+  in `e` from a following `+` (`0x11e + …`, `0x4e + …`; GCC and Clang read
+  `0x11e+std` as one preprocessing number) and include `<utility>` for
+  `std::exchange` in `field_story.cpp`. No behaviour change.
 - Add `ffseraph --field-capabilities`: a JSON manifest of the event opcodes
   `FieldMachine::step` dispatches, probed from the switch (zero-operand packet per
   opcode; only "Unimplemented field opcode" counts as missing). Answers the

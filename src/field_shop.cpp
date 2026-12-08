@@ -66,16 +66,16 @@ FieldShopComparison fieldShopCompareEquipment(int id,const std::array<int,8>& id
             if(!equipmentAllowed(game,current,jobClass,id,part,false))continue;
             FieldShopMemberComparison candidate;
             candidate.member=memberId;
-            candidate.replacedItem=current.i16(0x4e+2*part);
+            candidate.replacedItem=current.i16(0x4e + 2*part);
             if(candidate.replacedItem==id) {
                 ++out.equipped;
                 candidate.mark=FieldShopMark::equipped;
             } else {
                 auto proposed=base;
                 auto slots=proposed.view();
-                slots.put16(0x4e+2*part,id);
+                slots.put16(0x4e + 2*part,id);
                 if(weapon&&part<2&&(item.u16(0x26)&1U)) {
-                    const unsigned other=0x4e+2*(part^1);
+                    const unsigned other=0x4e + 2*(part^1);
                     candidate.removedOtherHand=slots.i16(other);
                     slots.put16(other,0);
                 }

@@ -62,9 +62,9 @@ void synthetic() {
     rejects([&]{fieldWalkPosition(6,10,0,7,6);},"walking cannot overrun completed step");
     Bytes constants;constants.data.resize(0x130);constants.data[0x34]=8;constants.data[0x3a]=6;constants.data[0x3e]=6;
     check(fieldWalkDuration(constants,3)==6 && fieldWalkDuration(constants,20)==6,"normal speed clamps to original table range");
-    constants.data[0x11e+(129&15)]=15;
+    constants.data[0x11e + (129&15)]=15;
     check(fieldWalkDuration(constants,129)==15,"special speed reads field_constant.dat nibble table");
-    constants.data[0x11e+(128&15)]=0;
+    constants.data[0x11e + (128&15)]=0;
     check(fieldWalkDuration(constants,128)==0,"native zero special duration remains valid");
     rejects([&]{fieldWalkDuration(constants,-1);},"special contextual speed does not invent game state");
     constants.data[0x92]=30;FieldChip fire{256|(3<<11)|(1<<15),1};

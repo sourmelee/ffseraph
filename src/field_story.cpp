@@ -44,6 +44,7 @@
 #include "field_story_render.h"
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 namespace seraph {
 bool* FieldStoryRuntime::retainStaticCursePalette() {
