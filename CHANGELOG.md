@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add section 4 to the FFArchitect intake note: the story bank is the active
+  scenario (variable 5:0, set from 5:3 on map load); FFSeraph already
+  implements this. Docs only.
 - Add the FFArchitect intake note and its story-battle site table
   (`docs/FFARCHITECT_INTAKE.md`, `reports/ffarchitect-battle-sites.json`):
   where each formation is started, and a request for an event-op capability

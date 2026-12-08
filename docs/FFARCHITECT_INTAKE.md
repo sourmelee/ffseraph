@@ -23,10 +23,8 @@ and 1.2.0 extracts; both give identical results.
 - **Formation 158** (current stop: retained effect texture at battle teardown):
   started at `8:3:1140` event 17 block 210 (story bank 8, Castle Burtgang), and
   also at `0:5:2625` event 3 block 2 and `7:5:1105` event 2 block 4.
-- Caveat: `bank` is the map's pack group. 114 references name formations
-  absent from that bank but present in others, so some packs run under another
-  story bank. Treat bank as a candidate until FFOracle decodes the per-map
-  story bank.
+- Caveat: `bank` is the map's pack group, a candidate only. The runtime bank
+  is the active scenario; see section 4.
 
 Two related FFOracle 0.43.2 facts: retail `0x50` packets are **23 bytes** (one
 trailing byte `ScriptEncount` never reads; ARM on 1.1.9 and 1.2.0), and
@@ -68,3 +66,28 @@ file; generating and maintaining it stays FFSeraph's decision.
 - Minimal reproduction builds (FFSeraph target): a one-room test map whose event
   starts a chosen formation or op, for isolating a stop.
 - Playtest at a site through FFSeraph's existing `--map` / `--spawn` flags.
+
+## 4. Story bank decoded (2026-12-08, FFOracle `ab77923`)
+
+- `LoadFormation` takes its `form.bin` bank from variable 5:0
+  (GameClass+0x19fe0). `FieldClass::LoadData` copies the pending scenario 5:3
+  (FieldClass+0xe464) into 5:0 on map load when it differs from the loaded
+  story ("MoveScenario", then `LoadStoryGameData`). The bank therefore follows
+  progression, not the map (decompile, HIGH; FFOracle `formats/battles.md`
+  § Formations).
+- **FFSeraph already matches this.** `FieldStoryRuntime::loadMap` calls
+  `loadStoryData(*banks.story)`, which sets `banks.messageBank` (5:0) from
+  `banks.story` (5:3) when the scenario changes, and battles pass
+  `banks.variable(5,0)` to `applyBattleService`. No code change is requested.
+- What this means for the site table: its `bank` field (pack group) fits the
+  runtime bank on 929 of 946 maps whose references constrain it. The other 17
+  (mostly pack 0:5, plus `12:4:2000`, `14:1:1424`, `14:1:1426`, `14:2:1440`,
+  `9:4:830`, `7:2:340`, `9:3:731`, `6:2:1125`, `14:1:1101`) only fit
+  another bank. When FFSeraph reaches one of them, the battle's formation comes
+  from whatever scenario is active then. Formation 158's `0:5:2625` site fits no
+  single bank (best banks 0, 4, 5 cover 7 of its 8 formations); its `8:3:1140`
+  site fits pack bank 8.
+- 43 maps carry encounter areas with header encounter ratio 0. Common event 262
+  reads that ratio, so those areas never roll unless a script changes it.
+
+Per-map details: FFArchitect `tools/decode_census.py` (local output).
