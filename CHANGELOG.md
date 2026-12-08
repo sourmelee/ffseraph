@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add `ffseraph --field-capabilities`: a JSON manifest of the event opcodes
+  `FieldMachine::step` dispatches, probed from the switch (zero-operand packet per
+  opcode; only "Unimplemented field opcode" counts as missing). Answers the
+  FFArchitect intake request; contract test `field_capability_manifest`. No
+  gameplay or admission change.
 - Add section 4 to the FFArchitect intake note: the story bank is the active
   scenario (variable 5:0, set from 5:3 on map load); FFSeraph already
   implements this. Docs only.

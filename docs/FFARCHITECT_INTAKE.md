@@ -36,6 +36,20 @@ in FFArchitect (`--areas` adds the 8,154 random-encounter areas).
 
 ## 2. Request: an event-op capability manifest
 
+**Implemented (2026-12-08, owner-approved):** `ffseraph --field-capabilities` prints
+`ffseraph.field-capabilities/1` JSON — `handled` and `unimplemented` opcode lists
+and `notes` — probed from `FieldMachine::step` itself (`fieldOpcodeCapabilities()`
+in `src/field_runtime.cpp`): every opcode steps once as the only command of an event
+with zero operands, and only "Unimplemented field opcode" counts as missing. It
+covers step-level dispatch; a dispatched opcode can still stop later in its service
+owner, so the richer `status`/`lengths`/`evidence` shape below remains a possible
+extension. Contract test: `field_capability_manifest`. At 0.1.307 it reports 80
+dispatched opcodes; of those in retail use, 0x0d, 0x14, 0x16, 0x28, 0x40, 0x54,
+0x55, 0x6f and 0xaa are unimplemented (248 packets in 1.2.0).
+
+The original request follows.
+
+
 FFArchitect can list every retail site FFSeraph would reach with an operation it
 does not implement yet, and open the editor or a playtest at that site. It needs a
 machine-readable statement of FFSeraph's event-VM coverage, similar in spirit to

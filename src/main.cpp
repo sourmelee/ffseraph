@@ -9,6 +9,11 @@
 
 int main(int argc, char** argv) {
     using namespace seraph;
+    if(argc==2 && std::string(argv[1])=="--field-capabilities") {
+        // Machine-readable event-opcode manifest (FFArchitect intake request).
+        std::cout<<fieldCapabilitiesJson(checkpointRuntime)<<"\n";
+        return 0;
+    }
     if (argc<3) {
         std::cout << "FFSeraph " << checkpointRuntime << " - native reconstruction research harness\n"
             "Inspect field records: ffseraph <asset-directory> --inspect-field-map <map-id>\n"
@@ -17,6 +22,7 @@ int main(int argc, char** argv) {
             "Inspect scenario party seeds: ffseraph <asset-directory> --inspect-scenario-start\n"
             "Integrated initial probe: ffseraph <asset-directory> --inspect-initial-state\n"
             "Inspect starting records: ffseraph <asset-directory> --inspect-start-data\n"
+            "Event-opcode capability manifest (JSON): ffseraph --field-capabilities\n"
             "Usage: ffseraph <asset-directory> <formation-id> [--enemy-only-fixture] [--enemy-hp N] [--run-end-sequence]\n"
             "Reads bank 0 form.bin and its bsc.dat mode-100 main entry.\n"
             "The optional fixture loads enemy life stats from boot_data.dat, with no player party.\n"

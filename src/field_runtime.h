@@ -282,6 +282,15 @@ private:
     void validateBlock(std::size_t event,int block) const;
     std::int32_t readReference(const FieldBanks&,int target,int parameter,int type,std::int32_t index) const;
 };
+// Event opcodes FieldMachine::step dispatches, probed from the switch itself:
+// each opcode steps once as the only command of an event whose operands are
+// zero (256-byte packet). Only "Unimplemented field opcode" counts as missing;
+// any other exception is recorded as a note (the opcode is dispatched but its
+// zero-operand form hits a guard). A dispatched opcode can still stop later in
+// its service owner. Consumers: --field-capabilities, FFArchitect.
+struct FieldOpcodeCapability { unsigned opcode=0; bool handled=false; std::string note; };
+std::vector<FieldOpcodeCapability> fieldOpcodeCapabilities();
+std::string fieldCapabilitiesJson(std::string_view version);
 // Logical asynchronous reservation, separate from playback. The previous track
 // can remain unknown until the platform sound lifecycle has been initialized.
 struct FieldSoundReservation {

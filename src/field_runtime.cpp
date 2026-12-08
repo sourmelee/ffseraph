@@ -1688,4 +1688,51 @@ std::vector<std::vector<int>> FieldEventLoop::multiChoiceWaitingRoots() const {
 void FieldEventLoop::release() {
     roots_.clear();dormantRecords_.clear();events_.clear();trace_.clear();frameTriggers_.clear();executingRoot_.reset();appearanceObservers_=0;
 }
+
+std::vector<FieldOpcodeCapability> fieldOpcodeCapabilities() {
+    std::vector<FieldOpcodeCapability> out;
+    for(unsigned opcode=0;opcode<256;++opcode) {
+        FieldCommand command{0,std::vector<std::uint8_t>(256)};
+        command.bytes[0]=std::uint8_t(opcode);
+        FieldEvent event{};
+        event.commands={command};
+        FieldOpcodeCapability capability{opcode,true,{}};
+        try {
+            FieldBanks banks(0);
+            FieldMachine machine({event},event.id());
+            machine.step(banks);
+        } catch(const Unsupported& error) {
+            const std::string text=error.what();
+            if(text.rfind("Unimplemented field opcode",0)==0) capability.handled=false;
+            else capability.note=text;
+        } catch(const std::exception& error) {
+            capability.note=error.what();
+        }
+        out.push_back(std::move(capability));
+    }
+    return out;
+}
+std::string fieldCapabilitiesJson(std::string_view version) {
+    auto escape=[](const std::string& text) {
+        std::string out;
+        for(const char c:text) {
+            if(c=='"'||c=='\\') out+='\\';
+            if(static_cast<unsigned char>(c)<0x20) out+=' '; else out+=c;
+        }
+        return out;
+    };
+    auto hex=[](unsigned v) {
+        const char* digits="0123456789abcdef";
+        return std::string("0x")+digits[v>>4]+digits[v&15];
+    };
+    std::string handled,missing,notes;
+    for(const auto& c:fieldOpcodeCapabilities()) {
+        auto& list=c.handled ? handled : missing;
+        list+=(list.empty() ? "\"" : ",\"")+hex(c.opcode)+"\"";
+        if(!c.note.empty()) notes+=(notes.empty() ? "\"" : ",\"")+hex(c.opcode)+"\":\""+escape(c.note)+"\"";
+    }
+    return "{\"schema\":\"ffseraph.field-capabilities/1\",\"ffseraph\":\""+std::string(version)+
+        "\",\"method\":\"FieldMachine::step probe, zero operands\",\"handled\":["+handled+
+        "],\"unimplemented\":["+missing+"],\"notes\":{"+notes+"}}";
+}
 }
