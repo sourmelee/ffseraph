@@ -1953,8 +1953,6 @@ std::vector<FieldOpcodeCapability> fieldOpcodeCapabilities() {
 const std::vector<FieldPendingOwner>& fieldPendingOwners() {
     // Keep in step with FieldStoryRuntime's mode providers (field_story.cpp, modes.call / modes.end).
     static const std::vector<FieldPendingOwner> owners{
-        {0x16,"MenuClass::MenuInit(7): the party-select menu (mode 0x30001)"},
-        {0x55,"GameClass::StartSaveScene(5) (mode 0x30006)"},
         {0xaa,"MenuClass::MenuInit(0x10): the special menu (mode 0x30007)"},
     };
     return owners;

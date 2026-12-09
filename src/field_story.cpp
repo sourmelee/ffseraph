@@ -1115,6 +1115,50 @@ std::string FieldStoryRuntime::chapterGateSaveNotice() {
     if(const auto p=text.find("%s");p!=std::string::npos)text.replace(p,2,fieldSystemMessage(0x219+scene.connect->scenario));
     return text;
 }
+void FieldStoryRuntime::enterTitleScene() {
+    // ChangeMainFunc to TitleScene after a wipe to main function 1: the field scene ends here and
+    // the host shows its title (the session's state is discarded, as when the original returns).
+    resources.palette.controllers.sync();record("FieldScene.PaletteSync");
+    scene.soundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE0");
+    scene.secondarySoundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE2_0");
+    endFieldScene();
+    battleGame.previous=battleGame.current;battleGame.current=1;battleGame.requested=1;battleGame.requestFlag=0;
+    record("ChangeMainFunc.Title");
+}
+std::string FieldStoryRuntime::clearSavePrompt() {
+    if(!clearSave||clearSave->state==1)return {};
+    if(clearSave->state==0x34)return fieldSystemMessage(0x1a4);
+    // 0x1a3 names the cleared story through user message 0 (CreateStoryTitleAll of the current
+    // story); the chapter name of system message 0x219 + story stands in for it here.
+    auto text=fieldSystemMessage(0x1a3);
+    const std::string title=banks.story?fieldSystemMessage(0x219+*banks.story):std::string();
+    if(const auto p=text.find("<usm0>");p!=std::string::npos)text.replace(p,6,title);
+    return text;
+}
+void FieldStoryRuntime::advanceClearSave(std::uint32_t pressed) {
+    auto& c=*clearSave;
+    if(c.state==1)return; // The host save page and its result own this state.
+    if(pressed&0xa0000U)c.selection=1-c.selection;
+    const bool yes=(pressed&0x100000U)&&c.selection==0,no=((pressed&0x100000U)&&c.selection==1)||(pressed&0x400000U);
+    if(!yes&&!no)return;
+    scene.soundEffectReservation=FieldSoundEffectReservation{1,2,true,false};
+    if(c.state==0) {
+        // State 0x32: yes opens the slot list (state 1), no asks 0x1a4 (state 0x34).
+        if(yes){c.state=1;c.selection=0;saveSceneOpen_=true;menuHostAction=FieldMenuHostAction::save;record("ClearSave.slots");}
+        else {c.state=0x34;c.selection=0;record("ClearSave.titlePrompt");}
+        return;
+    }
+    // State 0x34: yes wipes to TitleScene (GameClass+0x17630 = 1); no asks 0x1a3 again.
+    if(yes){clearSave.reset();record("ClearSave.title");enterTitleScene();}
+    else {c.state=0;c.selection=0;record("ClearSave.prompt");}
+}
+void FieldStoryRuntime::clearSaveResult(bool saved) {
+    if(!clearSaveAwaitingResult())throw Unsupported("Clear-save result without an open clear-save page");
+    // Saved: "Save complete." then EndSaveScene; the field resumes at mode 0x31000.
+    // Cancelled: SaveSceneExec asks 0x1a4 (state 0x34).
+    if(saved){clearSave.reset();record("ClearSave.end");}
+    else {clearSave->state=0x34;clearSave->selection=0;clearSave->awaitingResult=false;record("ClearSave.titlePrompt");}
+}
 bool FieldStoryRuntime::menuHostReady()const {
     if(menuHostAction==FieldMenuHostAction::save)return saveSceneOpen_||chapterGateSaving()||(fieldMenu.active()&&fieldMenu.state.view().i32(0x10)==10);
     return menuHostAction==FieldMenuHostAction::quickSave&&canOpenFieldMenu();
@@ -1132,6 +1176,7 @@ void FieldStoryRuntime::pointBattleMenu(int list,int row,bool pick) {
 void FieldStoryRuntime::acknowledgeMenuHostAction(FieldMenuHostAction action) {
     if(action==FieldMenuHostAction::none||action!=menuHostAction||!menuHostReady())throw Unsupported("Menu host acknowledgement has no matching request");
     menuHostAction=FieldMenuHostAction::none;saveSceneOpen_=false;
+    if(clearSave&&clearSave->state==1)clearSave->awaitingResult=true;
 }
 void FieldStoryRuntime::releaseBattleActorWaitEffect(unsigned slot) {
     auto actor=battle.actor(slot);
@@ -2369,6 +2414,11 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         scene.nameAction=FieldNameAction::none;
         ++frame;return {FieldOutcome::waiting,{}};
     }
+    if(clearSave) {
+        advanceClearSave(menuPressed|(confirm?0x100000U:0U));
+        if(battleGame.current==1)return {FieldOutcome::transition,{}};
+        ++frame;return {FieldOutcome::waiting,{}};
+    }
     if(scene.helpInput.active) {
         const auto pressed=menuPressed|(confirm?0x100000U:0U);
         scene.helpInput.tick({pressed,pressed},scene.helpCatalog,[this](int id){scene.apply(FieldService{{0,0,0},0x36,{id}});});
@@ -2393,9 +2443,31 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         }
         if(name=="MenuClass::MenuInit") {
             if(args.at(0)==0){fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);fieldMenu.itemsEnabled=fieldItemsRequested_;fieldMenu.magicEnabled=fieldMagicRequested_;fieldMenu.equipmentEnabled=fieldEquipmentRequested_;fieldMenu.equipmentAutoEnabled=fieldEquipmentAutoRequested_;fieldMenu.systemEnabled=fieldSystemRequested_;fieldMenu.formationEnabled=fieldFormationRequested_;fieldFormationRequested_=false;fieldMenu.abilityEnabled=fieldAbilityRequested_;fieldAbilityRequested_=false;fieldMenu.jobEnabled=fieldJobRequested_;fieldJobRequested_=false;fieldMenu.restItemsEnabled=fieldRestRequested_;fieldRestRequested_=false;fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;fieldSystemRequested_=false;if(fieldMenu.systemEnabled)fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;fieldItemsRequested_=fieldMagicRequested_=fieldEquipmentRequested_=fieldEquipmentAutoRequested_=false;record("FieldMenu.open");return 0;}
+            if(args.at(0)==7) {
+                // Op 0x16: MenuInit(7) opens the menu on the Formation screen (+0xc/+0x10/+0x14 = 7,
+                // InitMenuMode(7, first, reset)). Leaving it shows the main menu (FormationFunc's
+                // cancel requests mode 0); cancelling there closes it (MenuSelectFunc returns 1).
+                // A script-opened menu offers every screen FFSeraph owns (the full desktop profile).
+                if(!scene.partyTable)throw Unsupported("Formation requires actual party table ownership");
+                fieldMenu.open(root_,scene.partyMembers->ids(),battlePersistent,memberTables);if(debugProfile)labelDebugMenuCatalog(fieldMenu);
+                fieldMenu.itemsEnabled=fieldMenu.magicEnabled=fieldMenu.equipmentEnabled=fieldMenu.equipmentAutoEnabled=true;
+                fieldMenu.systemEnabled=fieldMenu.formationEnabled=fieldMenu.abilityEnabled=fieldMenu.jobEnabled=fieldMenu.restItemsEnabled=true;
+                fieldMenu.configSoundtrackDisplay=fieldSystemSoundtrack_;
+                fieldMenu.saveAllowed=loop->commonResult(constants_.sbe16(0x0c)|constants_.u8(0x1d),banks,scene)==1;
+                auto v=fieldMenu.state.view();v.put32(0xc,7);v.put32(0x10,7);v.put32(0x14,7);
+                int model=-1;
+                FieldFormationServices formation{*scene.partyTable,[this,&model](const std::string& hook,int a,int b){
+                    if(hook=="SE")scene.soundEffectReservation=FieldSoundEffectReservation{a,2,true,false};
+                    else if(hook=="ReserveSoft")battleGame.softReservation=std::array<int,2>{a,b};
+                    else if(hook=="JobModel")model=a;
+                    else if(hook=="SetAnimeID"&&model>=0)fieldMenu.models.at(unsigned(model)).clock.sequence=a;
+                }};
+                openFieldFormation(v,formation,true,true,fieldFormationPartySize);fieldMenu.formationWidget={};
+                record("FieldMenu.openFormation");return 0;
+            }
             if(args.at(0)==11) {scene.helpInput.open();record("HelpMenu.open");return 0;}
             if(args.at(0)==13&&fieldShop) {fieldShop->open();record("FieldShop.open");return 0;}
-            if(args.at(0)!=15) throw Unsupported("Live menu kind "+std::to_string(args.at(0))+" requires its native owner"); // 7: party select (op 0x16); 16: special menu (op 0xaa).
+            if(args.at(0)!=15) throw Unsupported("Live menu kind "+std::to_string(args.at(0))+" requires its native owner"); // 16: world map (op 0xaa).
             scene.nameInput.open();return 0;
         }
         if(name=="FieldClass::SetControlMember") {
@@ -2404,8 +2476,9 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         if(name=="GameClass::StartSaveScene") {
             // The original leaves the field for the numbered save scene and resumes at mode 0x31000.
             // Here the host shows its save page; the field waits until it acknowledges.
+            if(menuHostAction!=FieldMenuHostAction::none||clearSave)throw Unsupported("Save scene opened over a pending host request");
+            if(args.at(0)==5){clearSave.emplace();record("SaveScene.start5");return 0;}
             if(args.at(0)!=0)throw Unsupported("Save scene kind "+std::to_string(args.at(0))+" requires its native owner");
-            if(menuHostAction!=FieldMenuHostAction::none)throw Unsupported("Save scene opened over a pending host request");
             saveSceneOpen_=true;menuHostAction=FieldMenuHostAction::save;record("SaveScene.start");return 0;
         }
         if(name=="FieldClass::MoveConnect") {
@@ -2531,16 +2604,7 @@ FieldDispatch FieldStoryRuntime::tick(std::uint32_t keys,bool confirm) {
         finishPlayerInput(selectPressed);
     };
     fieldModeFrame(*scene.eventMode,modeWork,banks,constants_,work.miniMapMode,work.nextMiniMapMode,scene.nextFrameTriggers,modes);
-    if(battleGame.requestFlag && battleGame.current==3 && battleGame.requested==1) {
-        // ChangeMainFunc to TitleScene after the field end wipe: the field scene ends here and the
-        // host shows its title (the session's state is discarded, as when the original returns).
-        resources.palette.controllers.sync();record("FieldScene.PaletteSync");
-        scene.soundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE0");
-        scene.secondarySoundEffectReservation=FieldSoundEffectReservation{0,2,true,false};record("ChangeMainFunc.ReserveSE2_0");
-        endFieldScene();
-        battleGame.previous=battleGame.current;battleGame.current=1;battleGame.requestFlag=0;
-        record("ChangeMainFunc.Title");
-    }
+    if(battleGame.requestFlag && battleGame.current==3 && battleGame.requested==1)enterTitleScene();
     if(battleGame.requestFlag) {
         if(battleGame.current!=3 || battleGame.requested!=4)
             throw Unsupported("Game scene change requires a fresh native battle lifecycle");

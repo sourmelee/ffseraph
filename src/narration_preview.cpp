@@ -645,6 +645,13 @@ void openDebugTools() {
     front.open(FrontPage::debug);frontNotice.clear();
     heldKeys.fill(false);padKeys.fill(false);updateAudioPause();
 }
+// Op 0x55's clear save (StartSaveScene(5)): the page reports whether a file was written.
+bool clearSavePage=false,clearSaveWritten=false;
+void reportClearSave() {
+    if(!clearSavePage)return;
+    clearSavePage=false;
+    if(story&&story->clearSaveAwaitingResult()){StoryInput r;r.kind=StoryInput::Kind::clearSaveResult;r.amount=clearSaveWritten?1:0;recordedInput(r);}
+}
 void returnFromMenu() {
     if(front.page==FrontPage::controls){front.open(controlsBack);if(controlsBack==FrontPage::options)front.row=4;frontNotice.clear();capturingBinding=false;}
     else if(front.page==FrontPage::debug){front.open(debugBack);front.row=debugBackRow;frontNotice.clear();}
@@ -666,7 +673,11 @@ void returnFromMenu() {
     else if(front.page==FrontPage::display){front.page=FrontPage::options;front.row=3;}
     else if(front.page==FrontPage::options){front.open(front.back);front.row=front.optionsRow;front.back=front.optionsParent;}
     else if(front.page==FrontPage::pause){front.open(FrontPage::game);}
-    else if(front.page!=FrontPage::title){front.open(front.back);}
+    else if(front.page!=FrontPage::title){
+        const bool leavingClearSave=front.page==FrontPage::save&&front.back==FrontPage::game;
+        front.open(front.back);
+        if(leavingClearSave)reportClearSave();
+    }
     heldKeys.fill(false);updateAudioPause();
 }
 NativeSaveState captureCurrentGame(NativeSaveKind kind) {
@@ -681,6 +692,7 @@ void saveNativeSlot(int slot) {
     if(!saveSlotAcceptsProfile(slot,story->debugProfile!=0))throw std::runtime_error(wrongSaveSlot(story->debugProfile!=0));
     writeNativeSave(nativeSlotPath(slot),captureCurrentGame(NativeSaveKind::normal));refreshSlots();front.open(FrontPage::save);front.row=slot;
     frontNotice=saveSlotName(slot)+" written.";
+    if(clearSavePage)clearSaveWritten=true;
 }
 void beginNativeLoad(const std::filesystem::path& path,FrontPage returnPage,int row) {
     pendingNativeLoad=path;loadingReturn=returnPage;loadingRow=row;front.open(FrontPage::loading);frontNotice.clear();updateAudioPause();
@@ -864,7 +876,10 @@ void saveSlot(int slot) {
 void handleSystemMenuRequest(){
     if(!story||!story->menuHostReady())return;const auto action=story->menuHostAction;
     StoryInput ack;ack.kind=StoryInput::Kind::menuHostAcknowledgement;ack.amount=int(action);recordedInput(ack);
-    if(action==FieldMenuHostAction::save){replayStates=false;openMenu(FrontPage::save,FrontPage::game);return;}
+    if(action==FieldMenuHostAction::save){
+        clearSavePage=story->clearSaveAwaitingResult();clearSaveWritten=false;
+        replayStates=false;openMenu(FrontPage::save,FrontPage::game);return;
+    }
     try{
         if(debugScenarioActive())throw std::runtime_error("Use F4 to save a debug scenario checkpoint.");
         if(saveDirectory.empty())throw std::runtime_error("Quick Save location is unavailable.");
@@ -2101,7 +2116,7 @@ bool wheelBattle(int notches) {
 // Field text waiting for a key: a click is the confirm key, as a released tap is on Android.
 bool fieldTextWaiting() {
     if(!gameMouseReady()||story->battleGame.current==4)return false;
-    if(scene->nameInput.active||scene->helpInput.active||scene->yesNo.active||story->fieldMenu.active()||story->fieldShopOpen()||story->chapterGateVisible())return false;
+    if(scene->nameInput.active||scene->helpInput.active||scene->yesNo.active||story->fieldMenu.active()||story->fieldShopOpen()||story->chapterGateVisible()||story->clearSave)return false;
     return scene->message.active()||scene->sentences.awaitingInput()||story->loop->awaitingKey();
 }
 // The field HUD script button under the pointer (drawn at its rect, anchored like other overlay UI).
@@ -2473,6 +2488,18 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
             previewWindow(g,86,120,468,112);
             g.DrawString(wideSaveLabel(story->chapterGateSaveNotice()).c_str(),-1,font.get(),Gdiplus::RectF(102,130,436,92),&align,&ink);
         }
+    }
+    if(story->clearSave&&!story->clearSaveAwaitingResult()&&story->clearSave->state!=1) {
+        // SaveSceneExec kind 5's yes/no dialogs (system messages 0x1a3 / 0x1a4).
+        auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,240,245,255));
+        Gdiplus::StringFormat align;align.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+        previewWindow(g,46,96,548,136);
+        g.DrawString(wideSaveLabel(story->clearSavePrompt()).c_str(),-1,font.get(),Gdiplus::RectF(62,104,516,120),&align,&ink);
+        previewWindow(g,250,240,140,76);
+        previewSelection(g,254,248+34*story->clearSave->selection,132,32);
+        g.DrawString(L"Yes",-1,font.get(),Gdiplus::RectF(272,248,110,32),&align,&ink);
+        g.DrawString(L"No",-1,font.get(),Gdiplus::RectF(272,282,110,32),&align,&ink);
     }
     const auto verticalAnchor=[](int y,int h){return y+h/2<presentationNativeHeight/2?UiAnchor::top:UiAnchor::bottom;};
     if(scene->message.active()) {
@@ -3155,6 +3182,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
                 advance();InvalidateRect(window,nullptr,FALSE);return 0;
             }
             if(story->chapterGateVisible()&&(wp==VK_UP||wp==VK_DOWN)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
+            if(story->clearSave&&!story->clearSaveAwaitingResult()&&(wp==VK_UP||wp==VK_DOWN||wp==VK_BACK)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(scene->yesNo.active&&(wp==VK_UP||wp==VK_DOWN||wp==VK_BACK)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_F2 && scene->nameInput.active) {StoryInput input;input.kind=StoryInput::Kind::restore;recordedInput(input);advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(scene->nameInput.active && wp>=33 && wp<127 && wp!=VK_RETURN && wp!=VK_SPACE)return 0;

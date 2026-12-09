@@ -234,6 +234,15 @@ public:
     const std::string& fieldSystemMessage(int);
     void acknowledgeMenuHostAction(FieldMenuHostAction);
     bool saveSceneOpen() const {return saveSceneOpen_;}
+    // GameClass::SaveSceneExec kind 5 (op 0x55's "Clear save", StartSaveScene(5)): state 0 asks
+    // system message 0x1a3 (save?), 1 is the host save page, 0x34 asks 0x1a4 (title without
+    // saving?). Yes on 0x34 ends in TitleScene; a save ends the scene and the field resumes.
+    struct ClearSave {int state=0,selection=0;bool awaitingResult=false;};
+    std::optional<ClearSave> clearSave;
+    bool clearSaveSaving()const{return clearSave&&clearSave->state==1&&!clearSave->awaitingResult;}
+    bool clearSaveAwaitingResult()const{return clearSave&&clearSave->state==1&&clearSave->awaitingResult;}
+    std::string clearSavePrompt(); // The current yes/no prompt text, or empty.
+    void clearSaveResult(bool saved); // Host: the clear-save page closed, with or without a save.
     bool fieldItemsPending()const{return fieldItemsRequested_;}
     bool fieldMagicPending()const{return fieldMagicRequested_;}
     bool fieldEquipmentPending()const{return fieldEquipmentRequested_;}
@@ -275,6 +284,8 @@ private:
     bool legacyFieldTeleport_=false,legacyFieldTeleportEncountered_=false;
     bool legacyChapterGate_=false,legacyChapterGateEncountered_=false;
     bool saveSceneOpen_=false; // GameClass::StartSaveScene(0) until the host acknowledges.
+    void enterTitleScene(); // ChangeMainFunc to TitleScene: the field scene ends, the host shows its title.
+    void advanceClearSave(std::uint32_t pressed);
     // Drawn-position battle effect anchors: only while a journal recorded before 0.1.220 (other
     // than 0.1.217's) replays its history; the original's destination anchors otherwise.
     bool legacyEffectAnchors_=false,legacyEffectAnchorsEncountered_=false;

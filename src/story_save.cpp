@@ -44,7 +44,7 @@ struct Fingerprint {
 void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 void validate(const StoryInput& a) {
     require(a.repeat>=1 && a.repeat<=maxTicks,"Invalid checkpoint input count");
-    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::mapFlagsProfile),"Unknown checkpoint input");
+    const int kind=int(a.kind);require(kind>=0 && kind<=int(StoryInput::Kind::clearSaveResult),"Unknown checkpoint input");
     require((a.keys&~(0x7f0e80U|fieldMenuGridInput|fieldDashInput))==0,"Unknown checkpoint key");
     require(a.text.size()<=6 && std::all_of(a.text.begin(),a.text.end(),[](unsigned char c){return c>=33 && c<127;}),"Invalid checkpoint name");
     if(a.kind==StoryInput::Kind::tick)require(a.text.empty() && a.amount==0,"Invalid checkpoint tick");
@@ -56,6 +56,7 @@ void validate(const StoryInput& a) {
     else if(a.kind==StoryInput::Kind::battlePointer)require(a.text.empty()&&a.amount>=0&&(a.amount>>16)<=8&&((a.amount&0xffff)>>1)<640,"Invalid battle pointer");
     else if(a.kind==StoryInput::Kind::actorFrequencyWaitProfile||a.kind==StoryInput::Kind::actorRelativeWaitProfile||a.kind==StoryInput::Kind::actorLongWaitProfile||a.kind==StoryInput::Kind::mapFlagsProfile||a.kind==StoryInput::Kind::fieldTeleportProfile||a.kind==StoryInput::Kind::battleEffectAnchorProfile||a.kind==StoryInput::Kind::chapterGateProfile||a.kind==StoryInput::Kind::weaponFlagsProfile||a.kind==StoryInput::Kind::fieldMenuSystem||a.kind==StoryInput::Kind::menuSoundtrack||a.kind==StoryInput::Kind::fieldMenuFormation||a.kind==StoryInput::Kind::fieldMenuAbility||a.kind==StoryInput::Kind::fieldMenuJob||a.kind==StoryInput::Kind::fieldMenuRest)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid replay preference");
     else if(a.kind==StoryInput::Kind::menuHostAcknowledgement)require(a.text.empty()&&(a.amount==1||a.amount==2),"Invalid menu host acknowledgement");
+    else if(a.kind==StoryInput::Kind::clearSaveResult)require(a.text.empty()&&(a.amount==0||a.amount==1),"Invalid clear-save result");
     else if(a.kind!=StoryInput::Kind::scroll)require(a.amount==0,"Invalid checkpoint scroll");
     else require(a.amount>=-10000 && a.amount<=10000 && a.text.empty(),"Invalid checkpoint scroll");
     if((a.kind==StoryInput::Kind::restore || a.kind==StoryInput::Kind::fieldMenu || a.kind==StoryInput::Kind::fieldMenuItems || a.kind==StoryInput::Kind::fieldMenuMagic || a.kind==StoryInput::Kind::fieldMenuEquipment || a.kind==StoryInput::Kind::debugProfileSolNacht || a.kind==StoryInput::Kind::fieldMenuEquipmentAuto))require(a.text.empty(),"Invalid checkpoint restore");
@@ -77,6 +78,7 @@ FieldDispatch applyStoryInput(FieldStoryRuntime& s,const StoryInput& a) {
     case StoryInput::Kind::fieldMenuRest:s.requestFieldRestMenu(a.amount);break;
     case StoryInput::Kind::fieldMenuSystem:s.requestFieldSystemMenu(a.amount);break;
     case StoryInput::Kind::menuHostAcknowledgement:s.acknowledgeMenuHostAction(FieldMenuHostAction(a.amount));break;
+    case StoryInput::Kind::clearSaveResult:s.clearSaveResult(a.amount!=0);break;
     case StoryInput::Kind::menuSoundtrack:s.systemMenusAdopted=true;fieldConfigChoice(s.battlePersistent,0x1cf+a.amount);break;
     case StoryInput::Kind::actorFrequencyWaitProfile:s.useLegacyActorFrequencyWaits(a.amount!=0);break;
     case StoryInput::Kind::actorRelativeWaitProfile:s.useLegacyActorRelativeWaits(a.amount!=0);break;
@@ -275,6 +277,7 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
         h.number(shop.definition.ids.size());h.words(shop.definition.ids);h.number(shop.rows.size());h.words(shop.rows);
         h.number(int(shop.phase));h.number(shop.cursor);h.number(shop.top);h.number(shop.quantity);h.number(shop.total);h.text(shop.notice);
     }
+    if(s.clearSave){h.text("ClearSave309");h.number(s.clearSave->state);h.number(s.clearSave->selection);h.number(s.clearSave->awaitingResult);}
     if(s.shopMagicPurchased) {
         h.text("ShopMagic170");for(unsigned b=0;b<2;++b)h.words(learned.sharedMagic[b]);
     }

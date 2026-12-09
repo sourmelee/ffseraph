@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Op 0x16 opens the menu on the Formation screen (`MenuInit(7)`).
+  - Leaving Formation shows the main menu, and cancelling there closes it,
+    as in the original.
+  - A menu that a script opens offers every screen FFSeraph has.
+- Op 0x55's save scene kind 5 ("Clear save") is now handled:
+  - It asks system message 0x1a3 ("Cleared … Would you like to save?").
+  - Yes opens the host save page.
+  - Cancelling the page asks 0x1a4 ("Return to the title screen without
+    saving?"). Yes there goes to the title; no asks 0x1a3 again.
+  - A save ends the scene, and the script's op 0x54 then returns to the title.
+- The host reports the clear-save result with the new journal input
+  `clearSaveResult`.
+- The save blocker allows these saves at the location MovePlayer set.
+
 - Run the six MoveScript ops no retail script uses:
   - 0x06 is the script timer: state, MoveTimer, appear condition and
     GetReferenceEtc type 0 indices 0 to 2.

@@ -302,6 +302,8 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
     if(r.fieldShop)return "Saving is unavailable in a shop.";
     if(r.banks.story!=r.loadedStoryBank())return "Saving is unavailable during a story-bank transition.";
     if(r.chapterGateSaving())return {};
+    // Op 0x55's clear save: MovePlayer already set the next location (FC+0xdc10 and the player).
+    if(r.clearSaveSaving()||r.clearSaveAwaitingResult())return {};
     // The host acknowledges StartSaveScene before displaying its save page.
     // Only chapter transitions with a verified init_load continuation are safe.
     if(r.scene.eventMode->current==0x30005&&r.scene.eventMode->next==0x31000) {
