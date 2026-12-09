@@ -1,3 +1,4 @@
+#include <cmath>
 #include "battle_ailments.h"
 #include "battle_shapes.h"
 #include "battle_auto_command.h"
@@ -270,6 +271,8 @@ static std::uint64_t stateFingerprint(const FieldStoryRuntime& s,bool legacy=fal
     h.number(s.scene.helpInput.active);h.number(s.scene.helpInput.stage);h.number(s.scene.helpInput.scroll);
     h.number(s.lifecycle.size());h.number(s.loop?s.loop->rootCount():0);
     if(s.loop)for(const auto& t:s.loop->trace()){h.number(t.event);h.number(t.block);h.number(t.sourceOffset);}
+    if(s.worldMap){const auto& m=*s.worldMap;h.text("WorldMap309");h.number(m.tab);h.number(m.selection);h.number(m.places.size());h.number(m.list.size());
+        for(const auto v:{m.view[0],m.view[1],m.zoom[0],m.zoom[1],m.target[0],m.target[1]})h.number(std::uint64_t(std::int64_t(std::lround(v*256.0f))));}
     if(s.fieldMenu.active()){h.text("FieldMenu109");h.words(s.fieldMenu.state.words);h.number(s.fieldMenu.previousKeys);h.text(s.fieldMenu.notice);}
     if(s.fieldShop) {
         const auto& shop=*s.fieldShop;

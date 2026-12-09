@@ -11,7 +11,9 @@
 #include "field_palette.h"
 #include "native_save.h"
 #include "field_modes.h"
+#include "field_world_map.h"
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <iostream>
 #include <set>
@@ -265,10 +267,56 @@ void entrySaveChunk() {
 }
 }
 
+// Op 0xaa: SetWorldMapParam records, CreateWorldMapPlaceList order and ExecWorldMap's view
+// arithmetic (libjniproxy.so_new.c:176009, 195306, 182475).
+void worldMap() {
+    const auto event=[](int kind,int message,int order,int area,int x,int y){
+        FieldEvent e{0,{},{}};e.header[0x2f]=std::uint8_t(kind);e.header[0x30]=std::uint8_t(message>>8);e.header[0x31]=std::uint8_t(message);
+        e.header[0x32]=std::uint8_t(order>>8);e.header[0x33]=std::uint8_t(order);e.header[7]=std::uint8_t(area);
+        e.header[2]=std::uint8_t(x);e.header[3]=std::uint8_t(y);e.header[4]=2;e.header[5]=3;e.header[1]=std::uint8_t(x);return e;
+    };
+    // Events: town (order 5), hidden, dungeon, untagged, town (order 1, character), town (order 5).
+    std::vector<FieldEvent> local{event(2,0x120,5,1,10,20),event(2,0x121,0,1,1,1),event(3,0x122,2,1,30,40),
+        event(0,0,0,1,0,0),event(2,0x123,1,0,0,0),event(2,0x124,5,1,50,60)};
+    local[4].header[1]=77;
+    const auto appears=[](const FieldEvent& e){return e.header[0x31]!=0x21;};
+    const auto chara=[](const FieldEvent& e)->std::optional<std::array<int,2>>{if(e.id()==77)return std::array<int,2>{0x305,0x406};return std::nullopt;};
+    ImagePixels image{512,512,std::vector<std::uint8_t>(512*512*4)};
+    auto m=fieldWorldMap(local,appears,chara,{64,64},image);
+    check(m.places.size()==4,"World map keeps appearing tagged events only");
+    check(m.places[0].kind==2&&m.places[0].message==0x120&&m.places[0].x==10&&m.places[0].y==20&&m.places[0].width==2&&m.places[0].height==3,"Area place record");
+    check(m.places[2].x==5&&m.places[2].y==6&&m.places[2].width==1&&m.places[2].height==1,"Character place: GetAfterPosition cell, 1x1");
+    check(m.tab==0&&m.list==std::vector<int>{2,0,3}&&m.selection==-1,"Town list sorted by order<<8|record");
+    m.createList(1);check(m.list==std::vector<int>{1},"Dungeon list");
+    m.createList(0);
+    const auto p=m.point(10,20);
+    check(p[0]==0.75f*(476.0f/64.0f*10.0f+18.0f)&&p[1]==0.75f*(476.0f/64.0f*20.0f+18.0f),"Place point: 384/texture scale, 18-pixel border");
+    std::vector<int> sounds;const auto se=[&](int id){sounds.push_back(id);};
+    // At zoom 1 every target clamps to 0.
+    check(!m.step(0x80000U,se)&&m.selection==0&&m.target==std::array<float,2>{0.f,0.f},"Down highlights and centres (clamped)");
+    // Zoom in twice about the centre: 1 -> 2, view keeps the centre point.
+    m.step(0x200U,se);m.step(0x200U,se);
+    check(m.zoom==std::array<float,2>{2.f,2.f}&&m.view==std::array<float,2>{-192.f,-192.f},"Zoom about the view centre");
+    m.step(0x20000U,se);check(m.selection==0,"Up stops at the first item");
+    m.step(0x80000U,se);check(m.selection==1&&m.highlighted()==0,"Second item is record 0");
+    const float sx=384.0f/512.0f*2.0f,expected=std::min(0.0f,std::max(-192.0f+(192.0f-(-192.0f+(476.0f/64.0f*10.0f+18.0f)*sx)),-384.0f));
+    check(m.target[0]==expected,"List event 2 target");
+    // MoveValue steps: clamp(|d|*0.25, 8, 32) * zoom.
+    const float before=m.view[0];m.step(0,se);
+    const float d=std::fabs(m.target[0]-before),step=std::max(8.0f,std::min(d*0.25f,32.0f))*2.0f;
+    check(m.view[0]==(step<=d?(m.target[0]>before?before+step:before-step):m.target[0]),"Easing step");
+    for(int i=0;i<64;++i)m.step(0,se);
+    check(m.view==m.target,"Easing settles on the target");
+    check(fieldMoveValue(0.f,5.f,8.f)==5.f&&fieldMoveValue(0.f,-20.f,8.f)==-8.f&&fieldMoveValue(3.f,3.f,8.f)==3.f,"MoveValue");
+    m.step(0x40000U,se);check(m.tab==1&&m.list==std::vector<int>{1}&&m.selection==0,"Dungeon tab keeps a clamped highlight");
+    check(sounds.empty()&&m.step(0x400000U,se)&&sounds==std::vector<int>{1},"Cancel closes with SE 1");
+    rejects([&]{fieldWorldMap(local,appears,[](const FieldEvent&)->std::optional<std::array<int,2>>{return std::nullopt;},{64,64},image);},"Place without its character");
+    rejects([&]{fieldWorldMap(local,appears,chara,{0,64},image);},"World map without map size");
+}
 int main() {
     try {
         randomJump();learnAbility();entryList();paletteUpdate();mergeParty();menus();fieldEnd();movePlayer();entrySaveChunk();
-        scriptTimer();quietOps();fieldEndMode();
+        scriptTimer();quietOps();fieldEndMode();worldMap();
         std::cout<<"Field owner ops 0x06 0x0d 0x14 0x16 0x1a 0x28 0x29 0x40 0x52 0x53 0x54 0x55 0x6f 0xaa 0xab: OK\n";
         return 0;
     } catch(const std::exception& e) {

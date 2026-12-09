@@ -27,6 +27,7 @@
 #include "battle_return.h"
 #include "field_scene_ownership.h"
 #include "field_menu.h"
+#include "field_world_map.h"
 #include "portable_random.h"
 
 namespace seraph {
@@ -239,6 +240,10 @@ public:
     // saving?). Yes on 0x34 ends in TitleScene; a save ends the scene and the field resumes.
     struct ClearSave {int state=0,selection=0;bool awaitingResult=false;};
     std::optional<ClearSave> clearSave;
+    // Op 0xaa: MenuInit(0x10), the World Map screen (MenuClass mode 0x10).
+    std::optional<FieldWorldMap> worldMap;
+    std::string worldMapText(int message);   // GetMessageData(0, id) for a place name
+    std::string worldMapLabel(int id);       // GetSystemMessage(id): 0x1ea, 0x1eb, 0x1b8
     bool clearSaveSaving()const{return clearSave&&clearSave->state==1&&!clearSave->awaitingResult;}
     bool clearSaveAwaitingResult()const{return clearSave&&clearSave->state==1&&clearSave->awaitingResult;}
     std::string clearSavePrompt(); // The current yes/no prompt text, or empty.
@@ -286,6 +291,7 @@ private:
     bool saveSceneOpen_=false; // GameClass::StartSaveScene(0) until the host acknowledges.
     void enterTitleScene(); // ChangeMainFunc to TitleScene: the field scene ends, the host shows its title.
     void advanceClearSave(std::uint32_t pressed);
+    void refreshWorldMapIcons();
     // Drawn-position battle effect anchors: only while a journal recorded before 0.1.220 (other
     // than 0.1.217's) replays its history; the original's destination anchors otherwise.
     bool legacyEffectAnchors_=false,legacyEffectAnchorsEncountered_=false;

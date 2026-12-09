@@ -1952,9 +1952,8 @@ std::vector<FieldOpcodeCapability> fieldOpcodeCapabilities() {
 }
 const std::vector<FieldPendingOwner>& fieldPendingOwners() {
     // Keep in step with FieldStoryRuntime's mode providers (field_story.cpp, modes.call / modes.end).
-    static const std::vector<FieldPendingOwner> owners{
-        {0xaa,"MenuClass::MenuInit(0x10): the special menu (mode 0x30007)"},
-    };
+    // Empty since 0.1.309: op 0xaa's World Map (MenuInit 0x10) was the last one.
+    static const std::vector<FieldPendingOwner> owners{};
     return owners;
 }
 std::string fieldCapabilitiesJson(std::string_view version) {

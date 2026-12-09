@@ -300,6 +300,7 @@ std::string nativeSaveBlocker(const FieldStoryRuntime& r) {
     if(r.battleGame.current!=3||r.battleGame.requestFlag)return "Saving is unavailable during battle.";
     if(!r.actors||!r.loop||!r.scene.eventMode||!r.scene.mapChange||!r.banks.inventory||!r.scene.money||r.mapId<0)return "The field is not ready to be saved.";
     if(r.fieldShop)return "Saving is unavailable in a shop.";
+    if(r.worldMap)return "Saving is unavailable on the world map.";
     if(r.banks.story!=r.loadedStoryBank())return "Saving is unavailable during a story-bank transition.";
     if(r.chapterGateSaving())return {};
     // Op 0x55's clear save: MovePlayer already set the next location (FC+0xdc10 and the player).

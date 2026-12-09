@@ -31,6 +31,19 @@
   - ChangeMainFunc ends the field scene. The host shows its title.
 - The play-time reference (Etc type 0 indices 3 to 5) remains a boundary.
 
+- Op 0xaa opens the World Map (`MenuInit(0x10)`), the last pending owner.
+  - SetWorldMapParam keeps appearing local events with header byte 0x2f:
+    kind, story-message name, cell, size and sort word.
+  - The Town (kind 2) and Dungeon (kind 3) lists sort by `order<<8 | record`.
+  - Centring, MoveValue easing and the 1.0 to 3.5 zoom clamp follow
+    ExecWorldMap, including its vertical step quirk.
+  - Desktop keys stand in for touch: Left/Right tabs, Up/Down places,
+    Enter re-centres, Q/E zoom about the centre, Esc closes with SE 1.
+  - The host draws `sys_etc_img0_0` at integer nearest-neighbour scales.
+    The player and vehicle icons (0xa5, 166, 167) are drawn as squares.
+- `pending_owners` in the capability manifest is now empty.
+- Saving is refused while the World Map is open.
+
 ## 0.1.308 - 2026-12-09
 
 - Run event ops 0x0d LearnForgetAbility (member or bag table, then

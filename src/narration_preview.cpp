@@ -498,6 +498,7 @@ void advance(bool confirm=false) {
         if(story->fieldMenu.active()&&((story->fieldMenu.magicEnabled&&story->fieldMenu.state.view().i32(0x10)==4&&story->fieldMenu.state.view().i32(0x40)<=1)||(story->fieldMenu.equipmentEnabled&&story->fieldMenu.state.view().i32(0x10)==5&&(story->fieldMenu.state.view().i32(0x40)==1||story->fieldMenu.state.view().i32(0x40)==10))))
             *scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U);
         if(story->fieldMenu.active()&&story->fieldMenu.equipmentEnabled&&story->fieldMenu.state.view().i32(0x10)==5) *scene->heldKeys|=pressed('S')?0x200000U:0U;
+        if(story->worldMap) *scene->heldKeys|=(pressed('Q')?0x80U:0U)|(pressed('E')?0x200U:0U); // World map zoom out / in.
         if(itemSortScreen()) *scene->heldKeys|=pressed('S')?0x200000U:0U;
         if(story->fieldMenu.active()&&story->fieldMenu.abilityEnabled&&story->fieldMenu.state.view().i32(0x10)==2){
             const int phase=story->fieldMenu.state.view().i32(0x40);
@@ -2116,7 +2117,7 @@ bool wheelBattle(int notches) {
 // Field text waiting for a key: a click is the confirm key, as a released tap is on Android.
 bool fieldTextWaiting() {
     if(!gameMouseReady()||story->battleGame.current==4)return false;
-    if(scene->nameInput.active||scene->helpInput.active||scene->yesNo.active||story->fieldMenu.active()||story->fieldShopOpen()||story->chapterGateVisible()||story->clearSave)return false;
+    if(scene->nameInput.active||scene->helpInput.active||scene->yesNo.active||story->fieldMenu.active()||story->fieldShopOpen()||story->chapterGateVisible()||story->clearSave||story->worldMap)return false;
     return scene->message.active()||scene->sentences.awaitingInput()||story->loop->awaitingKey();
 }
 // The field HUD script button under the pointer (drawn at its rect, anchored like other overlay UI).
@@ -2675,6 +2676,78 @@ void drawGameUi(GameLayers& layers,bool showingBattleArt) {
                 Gdiplus::RectF(float(box.x),float(box.y),float(box.width),float(box.height)),&alignment,&ink);
         }
     }
+    if(story->worldMap) {
+        // Op 0xaa's World Map (DrawWorldMap). The 384x384 view keeps the original layout; the
+        // map texture is drawn at an integer nearest-neighbour scale chosen from the zoom, and
+        // the view centre keeps the same map point as the original's fractional scale would.
+        const auto& m=*story->worldMap;
+        auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
+        const auto panel=layers.adaptive()?&layers.space(1):nullptr;
+        MenuCanvas placement{{0,0,640,384},menuPanelBounds(panel)};
+        Gdiplus::SolidBrush background(Gdiplus::Color(255,12,24,58));const auto all=layers.canvas();g.FillRectangle(&background,all.x,all.y,all.width,all.height);
+        const auto view=placement.rect(0,0,384,384);
+        std::array<int,2> scale{},offset{};
+        const std::array<int,2> extent{view.width,view.height},imageSize{m.image.width,m.image.height};
+        for(unsigned axis=0;axis<2;++axis) {
+            const double native=double(extent[axis])*m.zoom[axis];
+            scale[axis]=std::max(1,int(native/imageSize[axis]));
+            const int shown=imageSize[axis]*scale[axis];
+            const double centre=(192.0-m.view[axis])/(384.0*m.zoom[axis]);
+            int at=int(std::lround(extent[axis]/2.0-centre*shown));
+            at=shown>=extent[axis]?std::clamp(at,extent[axis]-shown,0):(extent[axis]-shown)/2;
+            offset[axis]=at;
+        }
+        const auto cell=[&](int x,int y){
+            const double fw=double(m.image.width-0x24)/m.mapSize[0],fh=double(m.image.height-0x24)/m.mapSize[1];
+            return std::array<int,2>{view.x+offset[0]+int(std::lround((fw*x+18.0)*scale[0])),view.y+offset[1]+int(std::lround((fh*y+18.0)*scale[1]))};
+        };
+        g.SetClip(Gdiplus::Rect(view.x,view.y,view.width,view.height));
+        {
+            auto pixels=m.image.rgba;for(std::size_t i=0;i+3<pixels.size();i+=4)std::swap(pixels[i],pixels[i+2]);
+            Gdiplus::Bitmap bitmap(m.image.width,m.image.height,m.image.width*4,PixelFormat32bppARGB,pixels.data());
+            const auto mode=g.GetInterpolationMode();const auto offsetMode=g.GetPixelOffsetMode();
+            g.SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHalf);
+            g.DrawImage(&bitmap,view.x+offset[0],view.y+offset[1],m.image.width*scale[0],m.image.height*scale[1]);
+            g.SetInterpolationMode(mode);g.SetPixelOffsetMode(offsetMode);
+        }
+        const int mark=std::max(2,int(std::lround(2.0*m.image.width*scale[0]/384.0)));
+        const auto colour=[](int kind){const auto c=0xbf+std::size_t(kind)*3;return Gdiplus::Color(255,fieldConstants.u8(c),fieldConstants.u8(c+1),fieldConstants.u8(c+2));};
+        const int highlighted=m.highlighted(),kind=FieldWorldMap::tabKind(m.tab);
+        for(std::size_t i=0;i<m.places.size();++i) {
+            const auto& p=m.places[i];if(p.kind!=kind||int(i)==highlighted)continue;
+            const auto at=cell(p.x,p.y);Gdiplus::SolidBrush ink(colour(p.kind));g.FillRectangle(&ink,at[0],at[1],mark,mark);
+        }
+        // Icons 166/167 (vehicles) and 0xa5 (player) stand in as outlined squares.
+        if(m.frames/6%4<2)for(const auto& v:m.vehicles){const auto at=cell(v.x,v.y);Gdiplus::SolidBrush ink(Gdiplus::Color(255,120,220,255));Gdiplus::Pen edge(Gdiplus::Color(255,0,0,0));
+            g.FillRectangle(&ink,at[0]-mark,at[1]-mark,mark*3,mark*3);g.DrawRectangle(&edge,at[0]-mark,at[1]-mark,mark*3,mark*3);}
+        if(m.frames/6%4<3){const auto at=cell(m.player[0],m.player[1]);Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,236,120));Gdiplus::Pen edge(Gdiplus::Color(255,0,0,0));
+            g.FillRectangle(&ink,at[0]-mark,at[1]-mark,mark*3,mark*3);g.DrawRectangle(&edge,at[0]-mark,at[1]-mark,mark*3,mark*3);}
+        if(highlighted>=0) {
+            const auto& p=m.places[std::size_t(highlighted)];const auto at=cell(p.x,p.y);Gdiplus::SolidBrush ink(colour(p.kind));
+            if(m.frames/8%4<3)g.FillRectangle(&ink,at[0]-2,at[1]-2,mark+4,mark+4);
+            Gdiplus::Pen cursor(Gdiplus::Color(255,255,255,255),2.0f);g.DrawRectangle(&cursor,at[0]-mark-3,at[1]-mark-3,mark*3+6,mark*3+6);
+        }
+        g.ResetClip();
+        Gdiplus::Font font(pixelFamily.get(),12,Gdiplus::FontStyleRegular,Gdiplus::UnitPixel);
+        Gdiplus::SolidBrush ink(Gdiplus::Color(255,255,255,255)),dim(Gdiplus::Color(255,150,158,176));
+        Gdiplus::StringFormat centred;centred.SetAlignment(Gdiplus::StringAlignmentCenter);centred.SetLineAlignment(Gdiplus::StringAlignmentCenter);
+        Gdiplus::StringFormat left;left.SetLineAlignment(Gdiplus::StringAlignmentCenter);left.SetFormatFlags(Gdiplus::StringFormatFlagsNoWrap);
+        const auto button=[&](int x,int y,int w,int h,int message,bool active){
+            const auto r=placement.rect(x,y,w,h);previewWindow(g,r.x,r.y,r.width,r.height);if(active)previewSelection(g,r.x,r.y,r.width,r.height);
+            g.DrawString(wide(story->worldMapLabel(message)).c_str(),-1,&font,Gdiplus::RectF(float(r.x),float(r.y),float(r.width),float(r.height)),&centred,active?&ink:&dim);
+        };
+        button(0x184,2,0x7e,0x28,0x1ea,m.tab==0);button(0x202,2,0x7e,0x28,0x1eb,m.tab==1);
+        {const auto r=placement.rect(0x184,0x2c,0xfc,0x124);previewWindow(g,r.x,r.y,r.width,r.height);}
+        constexpr int rowHeight=36,rows=8;
+        const int first=std::clamp(m.selection-rows+1,0,std::max(0,int(m.list.size())-rows));
+        for(int row=0;row<rows&&first+row<int(m.list.size());++row) {
+            const int item=first+row;const auto r=placement.rect(0x184+6,0x2c+4+row*rowHeight,216,rowHeight);
+            if(item==m.selection)previewSelection(g,r.x,r.y,r.width,r.height);
+            const auto& p=m.places[std::size_t(m.list[std::size_t(item)])];
+            g.DrawString(wide(story->worldMapText(p.message)).c_str(),-1,&font,Gdiplus::RectF(float(r.x+8),float(r.y),float(r.width-8),float(r.height)),&left,&ink);
+        }
+        button(0x200,0x158,0x80,0x28,0x1b8,false);
+    }
     if(inGameFiles()) {
         auto& g=layers.ui(UiFamily::panel,UiAnchor::center);
         Gdiplus::SolidBrush background(Gdiplus::Color(255,12,24,58));const auto all=layers.canvas();g.FillRectangle(&background,all.x,all.y,all.width,all.height);
@@ -2871,6 +2944,7 @@ void draw(HDC dc,int w,int h) {
     }
     if(story->fieldMenu.active())status=L"Party menu";
     if(story->fieldShopOpen())status=wide(story->fieldShop->title);
+    if(story->worldMap)status=L"World Map";
     if(debugScenarioActive())status=L"Debug scenario | "+status;
     else if(story->debugProfile)status=L"Debug Sol / Nacht | "+status;
     status+=L"  |  Tick "+std::to_wstring(frame)+L"  |  Map "+std::to_wstring(story->mapId);
@@ -2888,6 +2962,7 @@ void draw(HDC dc,int w,int h) {
     if(story->fieldMenu.active()&&story->fieldMenu.state.view().i32(0x10)==0&&story->fieldMenu.state.view().i32(0x40)==0)
         controls=L"Arrows select   Enter/Space confirm   Esc/Backspace back   F5 save   F10 pause";
     if(story->fieldShopOpen())controls=L"Arrows select   Enter/Space confirm   Tab Buy / Sell   Esc/Backspace back";
+    if(story->worldMap)controls=L"Left/Right Town / Dungeon   Up/Down place   Enter/Space centre   Q/E zoom   Esc/Backspace back";
     g.DrawString(controls,-1,&body,Gdiplus::PointF(20,710),&muted);
     g.DrawString(L"F4 Debug Tools   F8 expanded map   F9 panels   F11 full screen   F7 aspect   [ ] zoom   \\ auto fit   Shift+[ ] UI scale",-1,&body,Gdiplus::PointF(20,689),&muted);
     }
@@ -3159,7 +3234,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             }
             if(wp==VK_F10){openMenu(FrontPage::pause);InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_ESCAPE){
-                if(story->fieldMenu.active()||story->fieldShopOpen()||scene->yesNo.active){if(!fromController)heldKeys[VK_ESCAPE]=true;advance();}
+                if(story->fieldMenu.active()||story->fieldShopOpen()||scene->yesNo.active||story->worldMap){if(!fromController)heldKeys[VK_ESCAPE]=true;advance();}
                 else if(story->canOpenFieldMenu()){StoryInput a;a.kind=StoryInput::Kind::fieldMenuRest;a.amount=int(effectiveSoundtrack());recordedInput(a);heldKeys.fill(false);advance();}
                 else openMenu(FrontPage::pause);
                 InvalidateRect(window,nullptr,FALSE);return 0;
@@ -3183,6 +3258,7 @@ LRESULT CALLBACK windowProc(HWND window,UINT message,WPARAM wp,LPARAM lp) {
             }
             if(story->chapterGateVisible()&&(wp==VK_UP||wp==VK_DOWN)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(story->clearSave&&!story->clearSaveAwaitingResult()&&(wp==VK_UP||wp==VK_DOWN||wp==VK_BACK)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
+            if(story->worldMap&&(wp==VK_UP||wp==VK_DOWN||wp==VK_LEFT||wp==VK_RIGHT||wp==VK_BACK||wp=='Q'||wp=='E')){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(scene->yesNo.active&&(wp==VK_UP||wp==VK_DOWN||wp==VK_BACK)){advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(wp==VK_F2 && scene->nameInput.active) {StoryInput input;input.kind=StoryInput::Kind::restore;recordedInput(input);advance();InvalidateRect(window,nullptr,FALSE);return 0;}
             if(scene->nameInput.active && wp>=33 && wp<127 && wp!=VK_RETURN && wp!=VK_SPACE)return 0;
