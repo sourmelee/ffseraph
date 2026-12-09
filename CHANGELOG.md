@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.310 - 2026-12-09
+
+- The World Map's centring and cell positions use fused multiply-adds, as the original
+  ARM code does (FFOracle 0.43.18 `worldmap_oracle`; 20 ARM vectors replayed).
+
 - A battle that ends with effects still playing now finishes. `ReleaseEffectWork`
   finalizes every controller in use, and `MtxEfcCtrl::Finalize` returns its texture
   references; FFSeraph now does the same at BattleSceneEnd instead of stopping.

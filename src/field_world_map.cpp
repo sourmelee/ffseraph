@@ -38,14 +38,18 @@ std::array<float,2> FieldWorldMap::scale() const {
 std::array<float,2> FieldWorldMap::point(int x,int y) const {
     const auto s=scale();
     const float fw=float(image.width-0x24)/float(mapSize[0]),fh=float(image.height-0x24)/float(mapSize[1]);
-    return {view[0]+s[0]*(fw*float(x)+18.0f),view[1]+s[1]*(fh*float(y)+18.0f)};
+    // The original fuses both multiply-adds (ARM fmadd; FFOracle worldmap_oracle).
+    return {std::fma(s[0],std::fma(fw,float(x),18.0f),view[0]),std::fma(s[1],std::fma(fh,float(y),18.0f),view[1])};
 }
 void FieldWorldMap::center(int place) {
     const auto& p=places.at(std::size_t(place));
     const auto s=scale();
     const float fw=float(image.width-0x24)/float(mapSize[0]),fh=float(image.height-0x24)/float(mapSize[1]);
-    target[0]=std::min(0.0f,std::max(view[0]+(192.0f-(view[0]+(fw*float(p.x)+18.0f)*s[0])),low(zoom[0])));
-    target[1]=std::min(0.0f,std::max((192.0f-(view[1]+(fh*float(p.y)+18.0f)*s[1]))+view[1],low(zoom[1])));
+    // ExecWorldMap list event 2: fmadd(fmadd(fw, cell, 18), scale, view), checked on ARM by
+    // FFOracle's tools/worldmap_oracle.py (9,600 cases, 0 mismatches).
+    const float ax=std::fma(std::fma(fw,float(p.x),18.0f),s[0],view[0]),ay=std::fma(std::fma(fh,float(p.y),18.0f),s[1],view[1]);
+    target[0]=std::min(0.0f,std::max((192.0f-ax)+view[0],low(zoom[0])));
+    target[1]=std::min(0.0f,std::max((192.0f-ay)+view[1],low(zoom[1])));
 }
 void FieldWorldMap::ease() {
     for(auto& z:zoom)z=std::max(1.0f,std::min(z,3.5f));

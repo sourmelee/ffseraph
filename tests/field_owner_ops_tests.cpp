@@ -14,6 +14,7 @@
 #include "field_world_map.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <functional>
 #include <iostream>
 #include <set>
@@ -290,7 +291,7 @@ void worldMap() {
     m.createList(1);check(m.list==std::vector<int>{1},"Dungeon list");
     m.createList(0);
     const auto p=m.point(10,20);
-    check(p[0]==0.75f*(476.0f/64.0f*10.0f+18.0f)&&p[1]==0.75f*(476.0f/64.0f*20.0f+18.0f),"Place point: 384/texture scale, 18-pixel border");
+    check(p[0]==std::fma(0.75f,std::fma(476.0f/64.0f,10.0f,18.0f),0.0f)&&p[1]==std::fma(0.75f,std::fma(476.0f/64.0f,20.0f,18.0f),0.0f),"Place point: 384/texture scale, 18-pixel border");
     std::vector<int> sounds;const auto se=[&](int id){sounds.push_back(id);};
     // At zoom 1 every target clamps to 0.
     check(!m.step(0x80000U,se)&&m.selection==0&&m.target==std::array<float,2>{0.f,0.f},"Down highlights and centres (clamped)");
@@ -299,7 +300,7 @@ void worldMap() {
     check(m.zoom==std::array<float,2>{2.f,2.f}&&m.view==std::array<float,2>{-192.f,-192.f},"Zoom about the view centre");
     m.step(0x20000U,se);check(m.selection==0,"Up stops at the first item");
     m.step(0x80000U,se);check(m.selection==1&&m.highlighted()==0,"Second item is record 0");
-    const float sx=384.0f/512.0f*2.0f,expected=std::min(0.0f,std::max(-192.0f+(192.0f-(-192.0f+(476.0f/64.0f*10.0f+18.0f)*sx)),-384.0f));
+    const float sx=384.0f/512.0f*2.0f,expected=std::min(0.0f,std::max((192.0f-std::fma(std::fma(476.0f/64.0f,10.0f,18.0f),sx,-192.0f))+-192.0f,-384.0f));
     check(m.target[0]==expected,"List event 2 target");
     // MoveValue steps: clamp(|d|*0.25, 8, 32) * zoom.
     const float before=m.view[0];m.step(0,se);
@@ -313,10 +314,46 @@ void worldMap() {
     rejects([&]{fieldWorldMap(local,appears,[](const FieldEvent&)->std::optional<std::array<int,2>>{return std::nullopt;},{64,64},image);},"Place without its character");
     rejects([&]{fieldWorldMap(local,appears,chara,{0,64},image);},"World map without map size");
 }
+// FFOracle tools/worldmap_oracle.py: ExecWorldMap run on the original ARM code (vectors from
+// tests/fixtures/worldmap_vectors.json of FFOracle 0.43.18): centring and easing, float for float.
+void worldMapArmVectors() {
+    struct Vector {bool center;int tab,item,count;std::array<int,2> map;std::array<std::uint32_t,2> view,zoom,target,outView,outTarget;std::vector<std::array<int,3>> places;};
+    const std::vector<Vector> vectors{
+        {true,1,3,8,{128,200},{0xc3cdcc67U,0xc46078ffU},{0x40300000U,0x3f800000U},{0xc46007d7U,0xc43d0c6aU},{0xc3cdcc67U,0xc46078ffU},{0xc41af260U,0x00000000U},{{3,48,47},{3,47,24},{3,23,137},{2,101,115},{2,3,135},{2,48,61},{2,118,83},{2,59,163}}},
+        {true,0,3,11,{200,100},{0xc2e48aaaU,0xc437894dU},{0x40000000U,0x3fc00000U},{0xc44a9fffU,0xc3d67092U},{0xc2e48aaaU,0xc437894dU},{0xc39755c4U,0xc3400000U},{{2,38,66},{3,148,88},{2,134,71},{2,131,71},{3,97,78},{3,36,69},{3,127,25},{2,1,77},{2,11,66},{2,23,88},{2,117,52}}},
+        {true,1,0,2,{32,128},{0xc45efa33U,0xc316e3d1U},{0x3fc00000U,0x3fc00000U},{0xc337eda3U,0xc3bf39afU},{0xc45efa33U,0xc316e3d1U},{0x00000000U,0xc3400000U},{{3,1,92},{2,7,107}}},
+        {true,0,10,11,{200,32},{0xc2d4e5b7U,0xc3974f1bU},{0x3f800000U,0x3fc00000U},{0xc2eca704U,0xc35bb801U},{0xc2d4e5b7U,0xc3974f1bU},{0x00000000U,0xc3400000U},{{2,21,8},{3,106,21},{2,92,17},{2,186,8},{2,67,10},{3,37,7},{3,93,15},{3,42,11},{2,8,25},{2,193,24},{2,51,26}}},
+        {true,1,1,2,{200,64},{0x419ee6e3U,0xc403bd50U},{0x40300000U,0x40300000U},{0xc22533e1U,0xc1e025edU},{0x419ee6e3U,0xc403bd50U},{0xc37c8d20U,0xc3369a00U},{{3,75,31},{3,83,22}}},
+        {true,1,0,9,{255,64},{0xc44899c4U,0xc2667f3eU},{0x40600000U,0x40300000U},{0xc42ec5d0U,0xc44cae03U},{0xc44899c4U,0xc2667f3eU},{0xc3415998U,0xc40d8640U},{{3,69,47},{2,132,29},{2,57,35},{2,251,9},{2,232,5},{3,64,54},{2,72,24},{2,187,3},{2,159,59}}},
+        {true,1,2,3,{100,100},{0xc3648195U,0xc43333bfU},{0x3f000000U,0x40300000U},{0xc3b0861fU,0xc42116b0U},{0xc3648195U,0xc43333bfU},{0x00000000U,0xc41b2d48U},{{2,8,8},{3,57,65},{3,20,79}}},
+        {true,0,1,9,{128,32},{0xc42919d9U,0xc3c9747aU},{0x3f000000U,0x3f800000U},{0xc3c49869U,0xc2d45c81U},{0xc42919d9U,0xc3c9747aU},{0x00000000U,0x00000000U},{{3,23,13},{3,108,23},{2,24,5},{2,64,21},{3,39,18},{3,125,3},{2,35,21},{2,54,0},{3,85,4}}},
+        {true,1,0,5,{100,32},{0xc3f4b469U,0xc3f08c92U},{0x3f000000U,0x3fc00000U},{0xc4147d46U,0xc44ed5c0U},{0xc3f4b469U,0xc3f08c92U},{0x00000000U,0xc3400000U},{{3,31,22},{2,32,18},{3,16,16},{2,3,18},{2,49,10}}},
+        {true,0,0,7,{128,32},{0xc3767ef0U,0xc4379edeU},{0x40000000U,0x3fc00000U},{0xc3c71b01U,0xc434c8fdU},{0xc3767ef0U,0xc4379edeU},{0xc2688000U,0x00000000U},{{2,40,9},{2,126,14},{3,34,9},{3,49,15},{2,116,23},{2,37,4},{3,12,7}}},
+        {false,1,4,10,{32,32},{0x41f0ceb2U,0xc2179691U},{0x3fc00000U,0x40300000U},{0xc303b906U,0xc3c6b19aU},{0xc18f314eU,0xc2cccdf0U},{0xc303b906U,0xc3c6b19aU},{{2,6,18},{2,0,13},{2,24,25},{2,12,17},{2,21,0},{2,15,6},{2,31,11},{2,12,8},{3,25,26},{2,19,1}}},
+        {false,0,0,2,{32,32},{0xc442f7e1U,0xc30ab8c7U},{0x40300000U,0x3f000000U},{0xc44c6535U,0xc4380164U},{0xc4280000U,0x00000000U},{0xc4280000U,0x00000000U},{{2,15,0},{3,29,8}}},
+        {false,0,0,8,{255,128},{0xc2f9228dU,0xc394ef2aU},{0x40600000U,0x3fc00000U},{0xc424e755U,0xc3eadf5fU},{0xc36c9146U,0xc3400000U},{0xc424e755U,0xc3400000U},{{2,12,26},{2,246,65},{3,107,125},{2,250,17},{2,143,18},{2,191,4},{3,114,63},{2,72,94}}},
+        {false,1,1,2,{200,32},{0xc3e969e9U,0xc38b9b12U},{0x40300000U,0x3f000000U},{0xc29deb05U,0xc1a07e27U},{0xc3bd69e9U,0x00000000U},{0xc29deb05U,0x00000000U},{{2,29,16},{3,188,29}}},
+        {false,1,3,5,{32,100},{0xc449859cU,0xc266e684U},{0x3fc00000U,0x40300000U},{0xc45c94bdU,0xc438eb00U},{0xc3400000U,0xc311b9a1U},{0xc3400000U,0xc4280000U},{{2,12,66},{3,28,63},{3,16,25},{3,12,27},{2,20,26}}},
+        {false,1,6,7,{64,128},{0x414cd572U,0xc429e2efU},{0x3fc00000U,0x3fc00000U},{0xc3f0ae8dU,0xc2023ae3U},{0xc20ccaa4U,0xc3400000U},{0xc3400000U,0xc2023ae3U},{{3,40,115},{2,4,71},{2,35,90},{2,17,103},{2,34,60},{2,6,29},{2,47,19}}},
+        {false,1,0,9,{200,255},{0xc3f7a2c8U,0xc3db59f3U},{0x3f800000U,0x3f800000U},{0xc1cc8dfbU,0xc4360e79U},{0x00000000U,0x00000000U},{0x00000000U,0x00000000U},{{2,179,231},{2,184,99},{3,50,160},{3,145,167},{3,83,166},{2,164,236},{2,62,230},{2,137,250},{3,4,89}}},
+        {false,1,0,1,{200,100},{0xc3b662cdU,0xc31491aaU},{0x40300000U,0x40000000U},{0xc3e6a701U,0xc15e03aaU},{0xc3d791b1U,0xc2a92354U},{0xc3e6a701U,0xc15e03aaU},{{2,51,23}}},
+        {false,1,5,6,{255,100},{0xc3781f5eU,0xc3f33829U},{0x3f800000U,0x3f800000U},{0xc3bb0f2cU,0xc3ea4dbbU},{0x00000000U,0x00000000U},{0x00000000U,0x00000000U},{{2,103,72},{2,131,63},{2,30,97},{2,157,13},{2,113,51},{2,50,82}}},
+        {false,0,0,11,{200,200},{0xc2b14056U,0x4235e503U},{0x3f000000U,0x3fc00000U},{0xc301ed98U,0xc457fd48U},{0x00000000U,0x00000000U},{0x00000000U,0xc3400000U},{{2,40,98},{2,126,138},{2,126,107},{3,79,93},{3,167,69},{3,183,191},{2,197,62},{2,40,104},{3,80,191},{2,185,81},{2,184,122}}},
+    };
+    const auto real=[](std::uint32_t bits){float f;std::memcpy(&f,&bits,4);return f;};
+    const auto pair=[&](std::array<std::uint32_t,2> b){return std::array<float,2>{real(b[0]),real(b[1])};};
+    for(const auto& v:vectors) {
+        FieldWorldMap m;m.mapSize=v.map;m.image=ImagePixels{512,512,{}};m.tab=v.tab;
+        for(const auto& p:v.places){FieldWorldMapPlace place;place.kind=p[0];place.x=p[1];place.y=p[2];m.places.push_back(place);}
+        m.view=pair(v.view);m.zoom=pair(v.zoom);m.target=pair(v.target);
+        if(v.center)m.center(v.item);else m.ease();
+        check(m.view==pair(v.outView)&&m.target==pair(v.outTarget),"World Map arithmetic differs from the original ARM ExecWorldMap");
+    }
+}
 int main() {
     try {
         randomJump();learnAbility();entryList();paletteUpdate();mergeParty();menus();fieldEnd();movePlayer();entrySaveChunk();
-        scriptTimer();quietOps();fieldEndMode();worldMap();
+        scriptTimer();quietOps();fieldEndMode();worldMap();worldMapArmVectors();
         std::cout<<"Field owner ops 0x06 0x0d 0x14 0x16 0x1a 0x28 0x29 0x40 0x52 0x53 0x54 0x55 0x6f 0xaa 0xab: OK\n";
         return 0;
     } catch(const std::exception& e) {
