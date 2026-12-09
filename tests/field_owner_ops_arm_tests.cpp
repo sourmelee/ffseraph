@@ -6,6 +6,8 @@
 #include "field_runtime.h"
 #include "field_items.h"
 #include "oracle_data.h"
+#include <algorithm>
+#include <functional>
 #include <iostream>
 #include <map>
 #include <set>

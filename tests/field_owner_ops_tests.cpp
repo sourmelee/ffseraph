@@ -10,6 +10,8 @@
 #include "field_items.h"
 #include "field_palette.h"
 #include "native_save.h"
+#include <algorithm>
+#include <functional>
 #include <iostream>
 #include <set>
 
